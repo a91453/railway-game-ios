@@ -47,17 +47,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.AdvisorRailRegion
+import io.github.a91453.railwaygame.DiagramAnomalyPresenter
 import io.github.a91453.railwaygame.DiagramStopInput
+import io.github.a91453.railwaygame.FinanceClearingPresenter
 import io.github.a91453.railwaygame.FleetLineSummary
 import io.github.a91453.railwaygame.FleetOverview
 import io.github.a91453.railwaygame.FleetOverviewMath
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDetail
+import io.github.a91453.railwaygame.LineDisruptionPresenter
+import io.github.a91453.railwaygame.LineDisruptionStop
 import io.github.a91453.railwaygame.LineDiagramMath
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineOperationalHealth
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
+import io.github.a91453.railwaygame.OperationalAdvisorLanguage
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDetail
@@ -234,6 +240,8 @@ fun FinancePanelLeaf(
     onOpenLines: () -> Unit,
     onOpenBuild: (() -> Unit)? = null,
     onClose: () -> Unit,
+    // Decision 1724: the map's region picks the e-ticket card; none follows Taiwan's rules.
+    region: AdvisorRailRegion? = null,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
@@ -326,6 +334,12 @@ fun FinancePanelLeaf(
                 }
             }
         }
+
+        // Decision 1724: today's takings as an e-ticket clearing estimate (decision 1623).
+        val clearing = remember(e.todayFareTrips, e.todayRevenueCents, region, locale) {
+            FinanceClearingPresenter.present(e, region, OperationalAdvisorLanguage.of(locale.language))
+        }
+        if (clearing != null) FinanceClearingCard(state = clearing)
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -471,6 +485,8 @@ fun LinesPanelLeaf(
     frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
     trainLinesFlow: StateFlow<Map<Long, Int>> = EmptyDispatchFlows.trainLines,
     followedTrainFlow: StateFlow<TrainFollowState?> = EmptyDispatchFlows.followed,
+    // Decision 1724: the map's region for the diagram's refund rules; none follows Taiwan's.
+    region: AdvisorRailRegion? = null,
 ) {
     val lines by linesFlow.collectAsStateWithLifecycle()
     val detail by lineDetailFlow.collectAsStateWithLifecycle()
@@ -493,6 +509,7 @@ fun LinesPanelLeaf(
             frameFlow = frameFlow,
             trainLinesFlow = trainLinesFlow,
             followedTrainFlow = followedTrainFlow,
+            region = region,
         )
     } else {
         LinesOverviewList(
@@ -530,6 +547,10 @@ private fun LinesOverviewList(
             )
             return
         }
+
+        // Decision 1724: lines out of service in service hours, named once above the list.
+        val disrupted = remember(lines) { LineDisruptionPresenter.disruptedLines(lines).map { it.name } }
+        LineDisruptionOverviewNotice(lineNames = disrupted)
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             lines.forEach { line ->
@@ -635,6 +656,7 @@ private fun LineDetailContent(
     frameFlow: StateFlow<WorldFrame?>,
     trainLinesFlow: StateFlow<Map<Long, Int>>,
     followedTrainFlow: StateFlow<TrainFollowState?>,
+    region: AdvisorRailRegion?,
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -717,6 +739,7 @@ private fun LineDetailContent(
                 frameFlow = frameFlow,
                 trainLinesFlow = trainLinesFlow,
                 followedTrainFlow = followedTrainFlow,
+                region = region,
             )
         } else {
             // 2x2 Key Metrics Grid (clean sizing inside <= 380dp side panels)
@@ -777,6 +800,23 @@ private fun LineDetailContent(
                 onSetHeadway = { minutes -> onSetLineHeadway(line.index, minutes, line.name) },
                 onDismissFeedback = onDismissFeedback,
             )
+
+            // Decision 1724: replacement coaches and turnbacks while the line is out of service (decision 1631).
+            val dispatch by lineDispatchFlow.collectAsStateWithLifecycle()
+            val operating = dispatch?.takeIf { it.lineIndex == line.index }?.isOperating
+            val disruption = remember(line, detail.stops, stations, operating, locale) {
+                val stops = detail.stops.map { stop ->
+                    val station = stations.getOrNull(stop.stationIndex)
+                    LineDisruptionStop(
+                        name = station?.name ?: "#${stop.stationIndex + 1}",
+                        x = station?.sceneX ?: 0f,
+                        z = station?.sceneZ ?: 0f,
+                        waitingForLine = stop.waitingForLine,
+                    )
+                }
+                LineDisruptionPresenter.present(line, stops, operating, OperationalAdvisorLanguage.of(locale.language))
+            }
+            if (disruption != null) LineDisruptionBridgeCard(state = disruption)
 
             // Revenue / Cost / Boardings strip
             Surface(
@@ -953,6 +993,7 @@ private fun LineDiagramLeaf(
     frameFlow: StateFlow<WorldFrame?>,
     trainLinesFlow: StateFlow<Map<Long, Int>>,
     followedTrainFlow: StateFlow<TrainFollowState?>,
+    region: AdvisorRailRegion? = null,
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
     val trainLines by trainLinesFlow.collectAsStateWithLifecycle()
@@ -988,6 +1029,25 @@ private fun LineDiagramLeaf(
             drawCadence = line.isOpenNow && (line.headwayMinutes > 0L || line.activeTrains > 0),
         )
     }
+    // Decision 1724: the diagram's service diagnostics (decision 1620) above the chart.
+    val locale = rememberUiLocale()
+    val inService = line.isOpenNow && (line.headwayMinutes > 0L || line.activeTrains > 0)
+    val anomalies = remember(diagram, stops, line, region, locale) {
+        DiagramAnomalyPresenter.present(
+            diagram = diagram,
+            stops = stops,
+            headwayMinutes = line.headwayMinutes,
+            speedKmh = LineDiagramMath.nominalSpeedKmh(line.isHighSpeed),
+            inService = inService,
+            nowSeconds = liveFrame?.seconds ?: 0L,
+            timeOfDaySeconds = liveFrame?.timeOfDaySeconds ?: 0.0,
+            isRing = line.isRing,
+            isFreight = line.isFreight,
+            region = region,
+            language = OperationalAdvisorLanguage.of(locale.language),
+        )
+    }
+    DiagramAnomalyBanner(state = anomalies)
     LineDiagramView(diagram = diagram, lineName = line.name, lineColor = accent)
 }
 

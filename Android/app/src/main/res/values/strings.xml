@@ -344,4 +344,29 @@
     <string name="storage_cleanup_action_fmt">Clean damaged files (%1$s)</string>
     <string name="storage_cleanup_hint">Removes only damaged or unfinished map files. Saves are never touched.</string>
     <string name="storage_cleanup_done_fmt">Freed %1$s.</string>
+    <!-- Decision 1724: the operations advisors' cards. -->
+    <string name="advisor_clearing_heading">E-ticket clearing</string>
+    <string name="advisor_clearing_estimate_tag">Estimate</string>
+    <string name="advisor_clearing_gross">Today\'s fares</string>
+    <string name="advisor_clearing_empty">No fares collected yet today.</string>
+    <string name="advisor_disruption_heading">Replacement buses</string>
+    <string name="advisor_disruption_paused">Suspended by you</string>
+    <string name="advisor_disruption_not_running">No trains running</string>
+    <string name="advisor_disruption_buses">Coaches</string>
+    <string name="advisor_disruption_headway">Bus headway</string>
+    <string name="advisor_disruption_stranded">Stranded</string>
+    <string name="advisor_disruption_turnback_both">Turnback at both ends</string>
+    <string name="advisor_disruption_turnback_one">Turnback at one end</string>
+    <string name="advisor_disruption_turnback_none">No turnback section</string>
+    <string name="advisor_disruption_unavailable">No bus estimate for this line yet.</string>
+    <string name="advisor_disruption_overview_fmt">Out of service: %1$s</string>
+    <string name="advisor_disruption_overview_hint">Open a line for its replacement bus estimate.</string>
+    <string name="advisor_diagram_healthy_fmt">No anomalies · %1$d trains checked</string>
+    <string name="advisor_diagram_anomalies_fmt">%1$d anomalies</string>
+    <string name="advisor_diagram_no_service">Diagnostics run while the line keeps a headway.</string>
+    <string name="advisor_diagram_pill_bunching">Bunching</string>
+    <string name="advisor_diagram_pill_gap">Headway gap</string>
+    <string name="advisor_diagram_pill_turnaround">Turnaround squeeze</string>
+    <string name="advisor_diagram_pill_stall">Stopped between stations</string>
+    <string name="advisor_diagram_pill_transfer">Missed connection</string>
 </resources>

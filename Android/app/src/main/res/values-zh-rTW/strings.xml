@@ -344,4 +344,29 @@
     <string name="storage_cleanup_action_fmt">清除損壞檔案（%1$s）</string>
     <string name="storage_cleanup_hint">只刪除損壞或未完成的地圖檔，不會動到存檔。</string>
     <string name="storage_cleanup_done_fmt">已釋放 %1$s。</string>
+    <!-- Decision 1724: the operations advisors' cards. -->
+    <string name="advisor_clearing_heading">電子票證清分</string>
+    <string name="advisor_clearing_estimate_tag">試算</string>
+    <string name="advisor_clearing_gross">今日票收</string>
+    <string name="advisor_clearing_empty">今天還沒有票收。</string>
+    <string name="advisor_disruption_heading">公車接駁</string>
+    <string name="advisor_disruption_paused">已手動暫停營運</string>
+    <string name="advisor_disruption_not_running">沒有列車行駛</string>
+    <string name="advisor_disruption_buses">接駁車</string>
+    <string name="advisor_disruption_headway">接駁班距</string>
+    <string name="advisor_disruption_stranded">滯留旅客</string>
+    <string name="advisor_disruption_turnback_both">雙端折返</string>
+    <string name="advisor_disruption_turnback_one">單端折返</string>
+    <string name="advisor_disruption_turnback_none">沒有可折返區間</string>
+    <string name="advisor_disruption_unavailable">這條路線暫時無法試算接駁。</string>
+    <string name="advisor_disruption_overview_fmt">停駛中：%1$s</string>
+    <string name="advisor_disruption_overview_hint">點選路線查看接駁試算。</string>
+    <string name="advisor_diagram_healthy_fmt">無異常 · 已檢查 %1$d 列</string>
+    <string name="advisor_diagram_anomalies_fmt">%1$d 項異常</string>
+    <string name="advisor_diagram_no_service">路線依班距行駛時才會診斷。</string>
+    <string name="advisor_diagram_pill_bunching">串車</string>
+    <string name="advisor_diagram_pill_gap">班距過大</string>
+    <string name="advisor_diagram_pill_turnaround">折返不足</string>
+    <string name="advisor_diagram_pill_stall">區間停滯</string>
+    <string name="advisor_diagram_pill_transfer">轉乘不足</string>
 </resources>
