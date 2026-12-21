@@ -155,7 +155,8 @@ extension RealLineLaying {
         // Decision 1385: nearer the drawing at a station on a real island
         // (``ringIsland(line:station:)``), over its platforms and their
         // margin, and back out over ``ringIslandRamp`` either side.
-        let heldHalf = Double(Int64(line.cars + 1) * Train.carLength) / 2 + RealWorldDemo.platformMargin
+        let platformLength = line.platformLength(real: world.realCarLengths)
+        let heldHalf = Double(platformLength) / 2 + RealWorldDemo.platformMargin
         let held: [(stop: Int, along: Double, shift: Double)] = runs.stops.indices.compactMap { index in
             guard let island = Self.ringIsland(line: line.id, station: runs.stops[index]) else { return nil }
             let at = smoothPath.nearest(points[index]).along, reach = heldHalf + Self.ringIslandRamp
@@ -187,7 +188,7 @@ extension RealLineLaying {
         // along the real ones where OpenStreetMap has them, as a line's
         // (``RealLineAcquisition/alignedStations(_:realEnds:half:length:endReach:gap:)``);
         // round the seam no loop, so an end needs only its platform's room.
-        let ringHalf = Double(Int64(line.cars + 1) * Train.carLength) / 2
+        let ringHalf = Double(platformLength) / 2
         let stationsAt = RealLineAcquisition.alignedStations(
             pointsAt,
             realEnds: runs.stops.map { stop in
@@ -213,7 +214,6 @@ extension RealLineLaying {
             }
         }
         let cars = line.cars
-        let platformLength = Int64(cars + 1) * Train.carLength
         // Decision 621: a strip yard's ground, along the line from its wye.
         let leads = path.nearest(sitePoints[0]).along
         let yardSamples = site.strip != nil

@@ -220,9 +220,12 @@ final class TaiwanBranchThroughTests: XCTestCase {
         XCTAssertEqual(Spec.consists["EMU3000"]?.pitch, Train.carPitch(of: .emu3000, real: true))
         XCTAssertEqual(Spec.consists["PUSHPULL"]?.pitch, Train.carPitch(of: .pushPull, real: true))
         XCTAssertEqual(Spec.branchConsist.pitch, Train.carPitch(of: .dr1000, real: true))
-        // The acquisition formula falls short; the demo's takes the whole train.
-        XCTAssertEqual(RealBranchLine.platformLength(cars: 12, of: .emu3000, real: true), 13_312)
-        XCTAssertEqual(RealBranchLine.platformLength(cars: 14, of: .pushPull, real: true), 15_360)
+        // Decision 1781: acquisition platforms match real car lengths when
+        // `real` is true, and keep the legacy 16 m formula when `real` is false.
+        XCTAssertEqual(RealBranchLine.platformLength(cars: 12, of: .emu3000, real: false), 13_312)
+        XCTAssertEqual(RealBranchLine.platformLength(cars: 14, of: .pushPull, real: false), 15_360)
+        XCTAssertEqual(RealBranchLine.platformLength(cars: 12, of: .emu3000, real: true), 15_588)
+        XCTAssertEqual(RealBranchLine.platformLength(cars: 14, of: .pushPull, real: true), 18_186)
         XCTAssertEqual(DemoRealLines.platformLength(cars: 12, of: .emu3000, carLength: Train.carLength, real: true), 15_588)
         XCTAssertEqual(DemoRealLines.platformLength(cars: 14, of: .pushPull, carLength: Train.carLength, real: true), 18_186)
     }

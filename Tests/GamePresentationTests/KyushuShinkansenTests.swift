@@ -79,15 +79,19 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(RealLineDepotSite.sites(of: Self.id).map(\.chinese), ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
     }
 
-    /// A high-speed set's platform is as long as the train with real car
-    /// lengths; every other line's as it was, a car more than its trains
-    /// at the standard car's length.
+    /// Decision 1781 (REAL-LINE-PLATFORM-LENGTH-TRUE-SCALE): with real car
+    /// lengths every train type's platform holds its whole train (not only
+    /// high-speed sets); without real car lengths every type keeps a car more
+    /// than its trains at the standard 16 m car length.
     func testAHighSpeedPlatformIsAsLongAsItsTrain() {
         let car = Train.carLength
         for type in [TrainType?.none, .a, .b, .c] {
-            for real in [false, true] {
-                XCTAssertEqual(RealBranchLine.platformLength(cars: 6, of: type, real: real), 7 * car, "\(String(describing: type)) \(real)")
-            }
+            XCTAssertEqual(RealBranchLine.platformLength(cars: 6, of: type, real: false), 7 * car, "\(String(describing: type)) false")
+            XCTAssertEqual(
+                RealBranchLine.platformLength(cars: 6, of: type, real: true),
+                max(7 * car, 6 * Train.carPitch(of: type, real: true)),
+                "\(String(describing: type)) true"
+            )
         }
         XCTAssertEqual(RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: false), 9 * car)
         XCTAssertEqual(RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: true), 200 * WorldCoordinate.unitsPerMetre, "eight 25 m cars")
