@@ -56,7 +56,8 @@ final class CatalogLineStockTests: XCTestCase {
     func testTheShinkansenSetsHaveNames() {
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DN700S.key, in: .traditionalChinese), "N700S")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DSeries700.key, in: .traditionalChinese), "700 系")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DN700S.key, in: .traditionalChinese), "N700S／700 系")
+        // Decision 1765: the 700 series retired (decision 1755), an N700S line is the N700S only.
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DN700S.key, in: .traditionalChinese), "N700S")
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DKyushuN700.key, in: .traditionalChinese), "N700／800 系")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu800.key, in: .english), "Series 800")
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DN700SKamome.key, in: .traditionalChinese), "N700S かもめ")

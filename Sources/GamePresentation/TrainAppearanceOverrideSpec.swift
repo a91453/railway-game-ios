@@ -1028,6 +1028,10 @@ public enum TrainAppearanceOverrideRegistry {
         ),
 
         // MARK: Hong Kong (.hongKong)
+        // Decision 1755: the urban lines (Tsuen Wan, Island, Kwun Tong,
+        // Tseung Kwan O), the Airport Express, Tung Chung and Disneyland
+        // Resort Lines run on 1,432 mm track; the East Rail and Tuen Ma
+        // Lines, once the KCR's, on 1,435 mm.
         TrainAppearanceOption(
             id: "hk.airport.express8",
             region: .hongKong,
@@ -1040,7 +1044,7 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 8, minCars: 4, maxCars: 8,
-                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+                gaugeMillimeters: 1432, propulsion: .electricMultipleUnit
             ),
             compatibility: .commuterRailOrMetro
         ),
@@ -1056,7 +1060,7 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 8, minCars: 4, maxCars: 8,
-                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+                gaugeMillimeters: 1432, propulsion: .electricMultipleUnit
             ),
             compatibility: .commuterRailOrMetro
         ),
@@ -1073,7 +1077,7 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 8, minCars: 4, maxCars: 8,
-                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+                gaugeMillimeters: 1432, propulsion: .electricMultipleUnit
             ),
             compatibility: .metroAndLightRail
         ),
@@ -1138,7 +1142,7 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 4, minCars: 3, maxCars: 4,
-                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+                gaugeMillimeters: 1432, propulsion: .electricMultipleUnit
             ),
             compatibility: .metroAndLightRail
         ),
@@ -1446,7 +1450,7 @@ public enum TrainAppearanceOverrideRegistry {
             id: "kansai.commuter.series1000",
             region: .kansai,
             sourceRealLineID: "hanshin:HS",
-            alternateSourceRealLineIDs: ["hanshin:HSN", "kintetsu:A"],
+            alternateSourceRealLineIDs: ["hanshin:HSN"],
             trainSetKey: Map3DHanshin1000.key,
             title: TrainAppearanceLocalizedText(
                 english: "Series 1000 Through-Running Commuter",
@@ -1455,6 +1459,24 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 6, minCars: 4, maxCars: 8,
+                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+            ),
+            compatibility: .commuterRailOrMetro
+        ),
+        // Decision 1755: the Namba and Nara Lines' own 5820 series, no
+        // longer drawn as the 1000 series above.
+        TrainAppearanceOption(
+            id: "kansai.commuter.series5820",
+            region: .kansai,
+            sourceRealLineID: "kintetsu:A",
+            trainSetKey: Map3DKintetsu5820.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Series 5820 Dual-Seat Commuter",
+                traditionalChinese: "5820 系雙向座椅通勤車",
+                japanese: "5820系 デュアルシート通勤電車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 6, minCars: 6, maxCars: 6,
                 gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
             ),
             compatibility: .commuterRailOrMetro

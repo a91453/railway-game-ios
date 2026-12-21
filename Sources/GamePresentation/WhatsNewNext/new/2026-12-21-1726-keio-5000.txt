@@ -1,2 +1,0 @@
-en: The train showcase adds Keio's ten-car 5000 series, the Keio Liner train, with doors that open.
-zh: 列車展示新增京王 5000 系 10 輛編組（京王 Liner 用車），車門可以開關。

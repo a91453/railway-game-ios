@@ -148,7 +148,13 @@ extension TimetableCheckupBudgets {
         // before. Not sent: the 10:14, 17:00 and 19:30 out of Taitung for
         // Fangliao. Late: two runs, 6.7 minutes at worst. Worst gap 臺東
         // 18:33, 41.7 min against 41.0. The simple rules are as they were.
-        "tra:南迴線 realistic": .init(notSent: 3, late: 2, lateOutOfDepot: 2, peakGapMinutes: 1),
+        // Decision 1752 (the loop's other track, a train kept at a full
+        // end while a run leaves first, long legs not set off head-on):
+        // 3 / 2 / 2 / +1 before. The 10:14 out of Taitung is sent. Not
+        // sent: the 17:00 and 19:30 out of Taitung, each waiting for a
+        // train out of Fangliao's sidings, 98 km of single line away.
+        // Late: the 17:04 out of Fangliao, 5.7 minutes.
+        "tra:南迴線 realistic": .init(notSent: 2, late: 1, lateOutOfDepot: 1, peakGapMinutes: 1),
         // Decision 1643: Pingtung's 216 passenger runs and 23 transfers.
         // With block sections only the 12:16 transfer out of Fangliao
         // (run 103) is not sent. Without them the longest peak gap is

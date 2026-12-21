@@ -151,6 +151,7 @@ enum Map3DTrainOwnGlassList {
         "set-keio5000", // Decision 1726: the Keio 5000 series, near and far.
         "set-keikyu2100", // Decision 1733: the Keikyu 2100 series, near and far.
         "set-odakyu5000", // Decision 1742: the Odakyu 5000 series, near and far.
+        "set-tokyu2020", // Decision 1757: the Tokyu 2020 series, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
@@ -254,6 +255,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKeio5000.Unit.allCases.map { Map3DKeio5000.model($0, far: far) } }, // Decision 1726.
         { far in Map3DKeikyu2100.Unit.allCases.map { Map3DKeikyu2100.model($0, far: far) } }, // Decision 1733.
         { far in Map3DOdakyu5000.Unit.allCases.map { Map3DOdakyu5000.model($0, far: far) } }, // Decision 1742.
+        { far in Map3DTokyu2020.Unit.allCases.map { Map3DTokyu2020.model($0, far: far) } }, // Decision 1757.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
     ]
 
@@ -333,5 +335,6 @@ enum Map3DTrainOwnGlassList {
         "keio-5000-", // Decision 1726: no dark or charcoal face is guessed as glass on any car at either distance.
         "keikyu-2100-", // Decision 1733: no dark or charcoal face is guessed as glass on any car at either distance.
         "odakyu-5000-", // Decision 1742: no dark or charcoal face is guessed as glass on any car at either distance.
+        "tokyu-2020-", // Decision 1757: no dark or charcoal face is guessed as glass on any car at either distance.
     ]
 }

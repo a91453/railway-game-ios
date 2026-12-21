@@ -480,15 +480,26 @@ extension Map3DScene.Builder {
             let skipped = Set(shells.keys).union(underLandmarks)
             for (id, indices) in byStation.sorted(by: { $0.key < $1.key }) {
                 let platforms = indices.map { state.platforms.laidPlatforms[$0] }
-                guard !platforms.isEmpty, platforms.allSatisfy({ ($0.structure == .elevated || $0.structure == .bridge) && !$0.tramStop }),
+                // Decision 1768: a studio concourse spanning tracks on the
+                // ground (Douliu's) is planned here too, over its tracks.
+                let raised = platforms.allSatisfy { $0.structure == .elevated || $0.structure == .bridge }
+                guard !platforms.isEmpty, raised || platforms.allSatisfy({ $0.structure == .surface }), platforms.allSatisfy({ !$0.tramStop }),
                       !underground.contains(id), !partial.contains(id), !skipped.contains(id),
                       let game = self.world.station(id: id), !game.isDepot,
                       let longest = platforms.compactMap({ Map3DStreetLife.Path($0.line) }).max(by: { $0.length < $1.length }) else { continue }
                 let middle = longest.at(longest.length / 2)
                 let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
-                let station = Map3DStationKit.recipe(for: id, at: at, layout: .elevated, frame: frame)
+                let station = Map3DStationKit.recipe(for: id, at: at, layout: raised ? .elevated : .surface(platforms: platforms.count, longest: longest.length),
+                                                     frame: frame)
+                guard raised || Map3DStudioStation(rawValue: station.id)?.throughTrackLayout?.groundLevel == true else { continue }
                 guard !drawnElsewhere.contains(station.profile),
                       exterior(for: id, profile: station.profile, at: anchors[id] ?? middle.point) == nil else { continue }
+                if !raised {
+                    if let own = Map3DStudioStation(rawValue: station.id), let placed = planThroughTrackStudioStation(own, indices: indices) {
+                        state.stations.throughTrackStudioStations[id] = placed
+                    }
+                    continue
+                }
                 if let own = Map3DStudioStation(rawValue: station.id) {
                     if own.isThroughTrack, let placed = planThroughTrackStudioStation(own, indices: indices) {
                         state.stations.throughTrackStudioStations[id] = placed

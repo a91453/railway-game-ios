@@ -59,6 +59,14 @@ final class Map3DTrainModels {
                 await Map3DTrainModels.shared.finished(restored: restored)
                 return
             }
+            // Decision 1766: else made a few groups at a time, each
+            // written to the files and let go of before the next, so the
+            // pack's vertices are never all in memory at once.
+            if let batched = Map3DUploadedModels.madeInBatches() {
+                await Map3DTrainModels.shared.finished(restored: batched)
+                return
+            }
+            // Where the files cannot be written: made whole, as before.
             let pack = Map3DView.makeModels()
             await Map3DTrainModels.shared.finished(pack, priority: priority)
         }
@@ -100,7 +108,9 @@ final class Map3DTrainModels {
     }
 
     /// Decision 1678: mapped from an earlier launch's files; no vertices
-    /// were made, so there is nothing to ready.
+    /// were made, so there is nothing to ready. Decision 1766: or made in
+    /// batches and written to the files as they were made, likewise
+    /// with nothing left to ready.
     private func finished(restored: Map3DUploadedModels) {
         made = true
         let woken = waiting
@@ -240,6 +250,32 @@ final class Map3DUploadedModels: @unchecked Sendable {
         #endif
     }
 
+    /// Decision 1766: the models made a few groups of recipes at a time
+    /// (``Map3DModelPack/batched(styles:in:groupsABatch:)``), each batch's
+    /// vertices written to the kept files and let go of before the next is
+    /// made, then drawn from those files as a later launch draws them
+    /// (``restored()``), with the manifest kept for it. Making the pack
+    /// whole held every vertex at once, more than once over (about 1.2 GB
+    /// at the highest on Linux for this build's 454 MB of vertices; the
+    /// system closes a 4 GB iPhone's app at 1.4 GB). `nil` where there is
+    /// no Metal or the files cannot be written (a full disk), and then the
+    /// pack is made whole as before (``make(from:)``).
+    /// ``Map3DModelPack/standard`` becomes the pack made, without its
+    /// vertices, as ``make(from:)`` leaves it.
+    static func madeInBatches() -> Map3DUploadedModels? {
+        guard let device = MTLCreateSystemDefaultDevice() else { return nil }
+        let caches = Self.caches
+        guard let made = Map3DModelPack.batched(in: caches) else { return nil }
+        Map3DModelPack.adoptStandard(made.pack)
+        Map3DModelManifest.save(build: cacheBuild, pack: made.pack, file: made.file, doors: made.doors, glass: made.glass,
+                                glows: made.glows, closedCCW: made.closedCCW, in: caches)
+        let glowBuffer = made.glows.floats.withUnsafeBytes { bytes in
+            bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
+        }
+        return Map3DUploadedModels(pack: made.pack, buffers: Map3DModelBuffers(device: device, file: made.file, doors: made.doors),
+                                   glass: made.glass, glows: made.glows, glowBuffer: glowBuffer, closedCCWModels: made.closedCCW)
+    }
+
     /// Decision 1678: the models an earlier launch of this build readied
     /// (``make(from:)``), drawn from the files it wrote with no vertices
     /// made: `nil` on a build's first launch, after the system cleared the
@@ -264,8 +300,17 @@ final class Map3DUploadedModels: @unchecked Sendable {
 /// draws a few train sets of the hundreds in the pack, so the rest never
 /// reach the GPU. Made where it is drawn, in the frame that first draws
 /// it (a few MB, read from the file), so no car is ever left out of a
-/// frame for want of its buffer. Kept for the app's life, as the whole
-/// pack was (decision 608).
+/// frame for want of its buffer.
+/// Decision 1759: no longer kept for the app's life. A ledger
+/// (``Map3DModelBufferLedger``) counts each buffer's bytes and the frame
+/// it was last drawn in; past the device's budget the least recently
+/// drawn go after each frame (``finishFrame(byteLimit:)``), the ones not
+/// drawn in the last frame go when memory runs short
+/// (``releaseColdBuffers()``), and all of them when the game or its map
+/// changes (``releaseAllBuffers()``). Each is made again from the mapped
+/// file (a liveried one from the model's own) the next time it is drawn.
+/// A frame already encoded keeps its own references: Metal's command
+/// buffers retain the buffers they draw until the GPU is done with them.
 final class Map3DModelBuffers: @unchecked Sendable {
     let device: MTLDevice
     private let file: Map3DModelVertexFile?
@@ -277,22 +322,29 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// Christmas livery, made once per model as they are first drawn (train
     /// and pedestrian liveries are applied dynamically on the GPU via `paintLUT`).
     private var liveried: [Int: MTLBuffer] = [:]
-    private var bytesMade = 0
+    /// Decision 1759: every buffer that can be made again, with its bytes
+    /// and the frame it was last drawn in.
+    private var ledger = Map3DModelBufferLedger()
+    /// Bytes of the buffers made before and never let go (no file to make
+    /// them again from).
+    private let pinnedBytes: Int
 
     init(device: MTLDevice, file: Map3DModelVertexFile, doors: Map3DModelPack.DoorFile?) {
         self.device = device
         self.doors = doors
         self.file = file
         buffers = Array(repeating: nil, count: file.count)
+        pinnedBytes = 0
     }
 
-    /// Every model's buffer made already (no file to make them from).
+    /// Every model's buffer made already (no file to make them from):
+    /// those stay; only doors and liveries are let go.
     init(device: MTLDevice, all: [MTLBuffer], doors: Map3DModelPack.DoorFile?) {
         self.device = device
         self.doors = doors
         file = nil
         buffers = all
-        bytesMade = all.reduce(0) { $0 + $1.length }
+        pinnedBytes = all.reduce(0) { $0 + $1.length }
     }
 
     /// How many models it can give a buffer of.
@@ -309,7 +361,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
     var bytes: Int {
         lock.lock()
         defer { lock.unlock() }
-        return bytesMade
+        return pinnedBytes + ledger.bytes
     }
 
     /// Model `index`'s buffer, made now if it is not yet; `nil` when it
@@ -317,9 +369,12 @@ final class Map3DModelBuffers: @unchecked Sendable {
     subscript(index: Int) -> MTLBuffer? {
         lock.lock()
         defer { lock.unlock() }
-        if let buffer = buffers[index] { return buffer }
+        if let buffer = buffers[index] {
+            ledger.touch(.base(index))
+            return buffer
+        }
         guard let file else { return nil }
-        let buffer = upload(file, at: index)
+        let buffer = upload(file, at: index, as: .base(index))
         buffers[index] = buffer
         return buffer
     }
@@ -328,8 +383,11 @@ final class Map3DModelBuffers: @unchecked Sendable {
         guard let doors, let slot = doors.slots[index] else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        if let buffer = doorBuffers[index] { return buffer }
-        let buffer = upload(doors.file, at: slot)
+        if let buffer = doorBuffers[index] {
+            ledger.touch(.door(index))
+            return buffer
+        }
+        let buffer = upload(doors.file, at: slot, as: .door(index))
         doorBuffers[index] = buffer
         return buffer
     }
@@ -338,16 +396,60 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// needs these doors can upload them again from the mapped file.
     func releaseDoorBuffers() {
         lock.withLock {
-            for buffer in doorBuffers.values { bytesMade -= buffer.length }
-            doorBuffers.removeAll()
+            for index in doorBuffers.keys { drop(.door(index)) }
         }
     }
 
-    private func upload(_ file: Map3DModelVertexFile, at index: Int) -> MTLBuffer? {
+    /// Decision 1759: a frame is drawn (its command buffer committed).
+    /// Past `byteLimit`, the buffers least recently drawn go, never one
+    /// this frame drew; then the next frame starts.
+    func finishFrame(byteLimit: Int) {
+        lock.withLock {
+            let gone = ledger.trim(toByteLimit: max(0, byteLimit - pinnedBytes), preservingUsedSince: ledger.frame)
+            for key in gone { forgetBuffer(key) }
+            ledger.finishFrame()
+        }
+    }
+
+    /// Decision 1759: memory runs short. Every buffer not drawn in the
+    /// last frame or the one being drawn goes; the 3D map on screen keeps
+    /// what it draws, so it does not make them all again next frame.
+    func releaseColdBuffers() {
+        lock.withLock {
+            let since = ledger.frame == 0 ? 0 : ledger.frame - 1
+            for key in ledger.evictUnused(usedBefore: since) { forgetBuffer(key) }
+        }
+    }
+
+    /// Decision 1759: the game or its map changed. Every buffer that can
+    /// be made again goes; the next frame makes only what it draws.
+    func releaseAllBuffers() {
+        lock.withLock {
+            for key in ledger.evictAll() { forgetBuffer(key) }
+        }
+    }
+
+    /// Drops `key`'s buffer and its bytes; called with the lock held.
+    private func drop(_ key: Map3DModelBufferKey) {
+        ledger.remove(key)
+        forgetBuffer(key)
+    }
+
+    /// Lets go of `key`'s buffer (the ledger already let go of its
+    /// bytes); called with the lock held.
+    private func forgetBuffer(_ key: Map3DModelBufferKey) {
+        switch key {
+        case .base(let index): if file != nil { buffers[index] = nil }
+        case .liveried(let index): liveried[index] = nil
+        case .door(let index): doorBuffers[index] = nil
+        }
+    }
+
+    private func upload(_ file: Map3DModelVertexFile, at index: Int, as key: Map3DModelBufferKey) -> MTLBuffer? {
         let buffer = file.withBytes(of: index) { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
-        bytesMade += buffer?.length ?? 0
+        if let buffer { ledger.recordUpload(key, bytes: buffer.length) }
         return buffer
     }
 
@@ -362,7 +464,10 @@ final class Map3DModelBuffers: @unchecked Sendable {
         guard let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        if let buffer = liveried[index] { return buffer }
+        if let buffer = liveried[index] {
+            ledger.touch(.liveried(index))
+            return buffer
+        }
         let packedPlain = UnsafeBufferPointer(
             start: plain.contents().bindMemory(to: Map3DPackedVertex.self, capacity: model.vertexCount),
             count: model.vertexCount
@@ -374,7 +479,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
         liveried[index] = buffer
-        bytesMade += buffer?.length ?? 0
+        if let buffer { ledger.recordUpload(.liveried(index), bytes: buffer.length) }
         return buffer
     }
 }
@@ -427,6 +532,8 @@ final class Map3DSceneCache {
         lastMemoryWarning = CACurrentMediaTime()
         // Both the system warning and the renderer's early warning come here.
         Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
+        // Decision 1759: and the models' buffers the map no longer draws.
+        Map3DTrainModels.shared.uploaded?.buffers.releaseColdBuffers()
         // Decision 1678: a build under way only for the week's growth is
         // cancelled, not held until it ends: until then the scene shown
         // and the one being built stand together, and the city's growth
@@ -536,6 +643,12 @@ final class Map3DSceneCache {
            Map3DScene.holds(focus, in: region, world: world) {
             hold.reuse()
             return building
+        }
+        // Decision 1759: another game, and so maybe another map: the last
+        // one's model buffers go, and the next frames make only what the
+        // new map draws.
+        if let previous = game, previous !== session {
+            Map3DTrainModels.shared.uploaded?.buffers.releaseAllBuffers()
         }
         // Decision 517 續 (PR 3b's measurement): why this one is built.
         let why: Map3DSceneBuildTime.Why = if let previous = self.key, game === session {

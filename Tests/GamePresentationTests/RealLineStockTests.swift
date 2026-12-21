@@ -79,7 +79,7 @@ final class RealLineStockTests: XCTestCase {
         if let own { XCTAssertNil(world.boughtStockText(of: own.id, in: .traditionalChinese)) }
     }
 
-    /// Dual-fleet real lines (Kyushu Shinkansen, Sanyo Shinkansen, Relay Kamome,
+    /// Dual-fleet real lines (Kyushu Shinkansen, Relay Kamome,
     /// Songshan-Xindian Line) split between primary and alternate stock by train
     /// number after acquisition, matching unbought ``Map3DRealTrains``, with
     /// matching names and the 800 series' fixed six-car formation.
@@ -99,10 +99,6 @@ final class RealLineStockTests: XCTestCase {
                  evenKey: Map3DKyushuN700.key, oddKey: Map3DKyushu800.key,
                  evenNameZh: "N700", oddNameZh: "800 系",
                  lineNameZh: "N700／800 系", lineNameEn: "N700 / Series 800", lineNameJa: "N700／800系"),
-            Case(realLine: "sanyoshinkansen:SY",
-                 evenKey: Map3DN700S.key, oddKey: Map3DSeries700.key,
-                 evenNameZh: "N700S", oddNameZh: "700 系",
-                 lineNameZh: "N700S／700 系", lineNameEn: "N700S / Series 700", lineNameJa: "N700S／700系"),
             Case(realLine: "jrkyushu:RK",
                  evenKey: Map3DKyushu885.key, oddKey: Map3DKyushu787.key,
                  evenNameZh: "885 系", oddNameZh: "787 系",
@@ -163,7 +159,13 @@ final class RealLineStockTests: XCTestCase {
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrkyushu:HH", number: 12), Map3DKyushuKiha185.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 2), Map3DN700S.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 6), Map3DN700S.key)
-        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 3), Map3DSeries700.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 3), Map3DN700S.key)
+        // Decision 1755: the Hakata side's runs are its day's too, and the
+        // retired 700 series no bought train's.
+        for number in 0..<8 {
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SY", number: number), Map3DN700S.key, "\(number)")
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "tokaidoshinkansen:TK", number: number), Map3DN700S.key, "\(number)")
+        }
         // The Kansai lines' third fleets by train number, as before.
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: 2), Map3DHanshin8000.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: 4), Map3DHanshin1000.key)
@@ -178,7 +180,7 @@ final class RealLineStockTests: XCTestCase {
         // with trains numbered past 6.
         let expected: [String: (Int) -> String] = [
             "jrkyushu:HH": { _ in Map3DKyushuKiha185.key },
-            "sanyoshinkansen:SYK": { $0 % 2 != 0 ? Map3DSeries700.key : Map3DN700S.key },
+            "sanyoshinkansen:SYK": { _ in Map3DN700S.key },
             "hanshin:HS": { $0 % 4 == 2 ? Map3DHanshin8000.key : $0 % 2 != 0 ? Map3DHanshin5700.key : Map3DHanshin1000.key },
             "osakametro:C": { $0 % 4 == 2 ? Map3DOsakaMetro30000A.key : $0 % 2 != 0 ? Map3DOsakaMetro20.key : Map3DOsakaMetro400.key },
             "kitaosaka:NB": { $0 % 4 == 2 ? Map3DKitaOsaka8000.key : $0 % 2 != 0 ? Map3DOsakaMetro30000.key : Map3DKitaOsaka9000.key },
@@ -215,8 +217,14 @@ final class RealLineStockTests: XCTestCase {
             ("kitaosaka:NB", "Kita-Osaka 9000 / 8000, Osaka Metro 30000", "北大阪急行 9000 形／8000 形、大阪 Metro 30000 系", "北大阪急行9000形・8000形、Osaka Metro 30000系"),
             ("hanshin:HS", "Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系", "阪神1000系／5700系／8000系"),
             ("hankyu:HK", "Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系", "阪急2300系／1300系"),
-            // A line of the 1000 series only keeps its one name.
-            ("hanshin:HSN", "Hanshin Series 1000", "阪神 1000 系", "阪神1000系"),
+            // Decision 1765: the fleets decision 1755 gave the Hanshin
+            // Namba, Kintetsu and Sanyo Shinkansen lines; the Tokaido
+            // Shinkansen the N700S only, the 700 series retired.
+            ("hanshin:HSN", "Hanshin Series 1000, Kintetsu 5820 / 9020", "阪神 1000 系、近鐵 5820 系／9020 系", "阪神1000系、近鉄5820系・9020系"),
+            ("kintetsu:A", "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系"),
+            ("sanyoshinkansen:SY", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
+            ("sanyoshinkansen:SYK", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
+            ("tokaidoshinkansen:TK", "N700S", "N700S", "N700S"),
         ]
         for (line, english, chinese, japanese) in names {
             XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .english), english, line)

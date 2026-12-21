@@ -415,6 +415,7 @@ Fixed Japanese news log and credits phrasing.	日本語のニュース履歴と�
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
+Fixed overlapping text in Blueprint Planner and Map Layers forms on iPhone and iPad, and reduced 3D memory usage on lower-RAM devices.	iPhone・iPadのブループリントや地図レイヤー画面の文字重なりを修正し、低メモリ端末での3D表示の安定性を高めました。
 Fixed single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.	台湾の東部・南廻線における単線対向列車の行き詰まり、回送入庫の閉塞、台東駅の番線変更デッドロックを修正しました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
 Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
@@ -981,6 +982,7 @@ Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with 
 Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。京都〜神戸のJR線と大阪梅田〜京都河原町の阪急線を買収できます。
 Japan's second map, Kansai, is open: open flights from Taiwan to Osaka, then start round Osaka, Kyoto, Kobe, Nara, Otsu or Wakayama.	日本の2つ目の地図「日本・京阪神」を公開しました。台湾〜大阪の航路を開くと、大阪・京都・神戸・奈良・大津・和歌山から始められます。
 Japanese interface translations now reach 100% coverage across all screens, including 3D building info, photo filters, and data credits.	3D建物情報・写真フィルター・データ出典など残り全ての画面を網羅し、日本語UI翻訳が100%完了しました。
+Japanese lines wire in real rolling stock including Kintetsu 5820, 9020, and 8A, Sanyo N700 and 500, and 7-car JR Kyushu 883.	日本の実在路線に近鉄5820・9020・8A系、山陽N700・500系、7両のJR九州883系を配備し、ゆふいんの森も刷新しました。
 Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.	日本マップの道路にトールワゴン軽自動車と軽トラックが走るようになりました。
 Japanese yen	日本円
 Jiji Line: Timber and Water	集集線：木材と水力
@@ -1014,6 +1016,7 @@ Kansai International, Osaka International (Itami) and Kobe Airports	関西国際
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
+Kansai timetables now run on time across Osaka Loop (5 min all day), Hanshin (with Ishiyagawa Depot), JR, Keihan, Nankai, and Haruka.	関西ダイヤを全面調整し、大阪環状線（終日5分間隔）・阪神（石屋川車庫追加）・JR・京阪・南海・新幹線・はるかの定時運転を実現しました。
 Kansai's lines now run Hankyu 1300, Hanshin 5700 and 8000, Nankai 8300, and Kita-Osaka 9000 trains.	関西の路線で阪急1300系、阪神5700・8000系、南海8300系、北大阪急行9000形が走るようになりました。
 Kansai’s Railways	関西の鉄道
 Kansai’s buildings	京阪神の建物

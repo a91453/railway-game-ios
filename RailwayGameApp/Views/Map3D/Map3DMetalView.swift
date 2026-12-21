@@ -205,6 +205,9 @@ final class Map3DMetalView: MTKView {
     /// GPU, and as the 3D look in Settings has it (decision 259's street
     /// detail with it).
     private var deviceTier: Map3DDeviceTier?
+    /// Decision 1759: the most bytes of model buffers kept on the GPU, by
+    /// how much memory the device gives the app.
+    private let modelBufferLimit = Map3DModelBufferBudget.byteLimit(for: FrameTimeRecorder.memoryTier)
     /// Map3D phone performance, step 5: whether this GPU keeps the finest
     /// sun shadows (``Map3DSunShadow/keepsFinest(gpuName:)``).
     private var keepsFinestShadows = false
@@ -3377,6 +3380,9 @@ final class Map3DMetalView: MTKView {
         #endif
         commands.present(drawable)
         commands.commit()
+        // Decision 1759: past the device's budget, the models' buffers least
+        // recently drawn go (the frame just committed keeps its own).
+        models?.buffers.finishFrame(byteLimit: modelBufferLimit)
         lastLife = (life?.people ?? 0, life?.vehicles ?? 0)
         let cpu = CACurrentMediaTime() - start - waited
         record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles, scene: sceneTriangles,

@@ -265,6 +265,51 @@ final class SouthLinkLineSaleTests: XCTestCase {
         XCTAssertFalse(loops.isEmpty, "no train stood at a loop to cross another")
     }
 
+    /// Decision 1752: the 10:14 out of Taitung, whose first call is Zhiben,
+    /// is sent though an empty train out of Fangliao's sidings is on its
+    /// way to Zhiben's main track: it takes the loop's other track. It was
+    /// held at Taitung for that train until it was dropped at 10:44. And
+    /// no two trains are let into the single line between two loops from
+    /// both ends: with the 10:14 running, the 11:51 out of Fangliao and an
+    /// empty train out of Taitung met face to face between Jinlun and
+    /// Longxi at 12:34 and stood there for good.
+    func testTheMidMorningOutOfTaitungTakesZhibensOtherTrack() throws {
+        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        world.setSpeed(.normal)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let run = try XCTUnwrap(line.runs.firstIndex { $0.times.first?.departure == 10 * 3_600 + 14 * 60 })
+        var stuck: (train: String, at: Int64)?
+        while world.clock.now.seconds < 13 * 3_600 {
+            try world.advance(ticks: 1)
+            if stuck == nil, let train = world.deadlockedTrains().first {
+                stuck = (world.train(id: train)?.name ?? "", world.clock.now.seconds)
+            }
+        }
+        let played = try XCTUnwrap(world.line(id: line.id))
+        XCTAssertEqual(played.runDays[run], 0, "the 10:14 out of Taitung was not sent out")
+        XCTAssertNil(stuck.map { "\($0.train) at \($0.at / 3_600):\($0.at % 3_600 / 60)" }, "a train was deadlocked")
+    }
+
+    /// Decision 1752: a train with no run to take is not sent the 98 km to
+    /// Fangliao's sidings from a full Taitung while a run leaves Taitung
+    /// before the next train comes in. On the second morning one left at
+    /// 09:58, with the 10:14 and 10:18 due out before the 10:56 arrival,
+    /// and stood on Zhiben's loop for 47 minutes on its way.
+    func testATrainStaysAtAFullTaitungWhenARunLeavesFirst() throws {
+        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        world.setSpeed(.normal)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let taitung = try XCTUnwrap(line.stops.first { world.station(id: $0)?.name == "臺東" })
+        var left: Int64?
+        while world.clock.now.seconds < GameTime.secondsPerDay + 10 * 3_600 + 10 * 60 {
+            try world.advance(ticks: 1)
+            let now = world.clock.now.seconds
+            guard left == nil, now > GameTime.secondsPerDay + 9 * 3_600 else { continue }
+            if world.trains.contains(where: { $0.isDeadheading && $0.timetable.first?.station == taitung }) { left = now }
+        }
+        XCTAssertNil(left.map { "\($0 % GameTime.secondsPerDay / 3_600):\($0 % 3_600 / 60)" }, "an empty train left a full Taitung on the second morning")
+    }
+
     /// Decision 1674: the rule is for single lines, and this is one: more
     /// than half of its track is the only way between its ends.
     func testTheLineCountsAsASingleLine() throws {

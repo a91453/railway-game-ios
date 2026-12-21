@@ -1,0 +1,433 @@
+import Foundation
+@testable import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1756: where the local studio's stations stand on the real map,
+/// against OpenStreetMap's own station buildings.
+///
+/// A studio station has no place of its own. Most are the kit's building,
+/// stood beside the middle of the station's laid platforms
+/// (``StationKitBuilder/studioStation(_:back:far:)``), so they are as near
+/// the real building as the platforms' middle is. Chiayi's and Tainan's
+/// are not: decision 665's exterior studies stand them on OpenStreetMap's
+/// outlines of the real buildings (``StationKitBuilder/chiayi1933(_:)``,
+/// ``StationKitBuilder/tainan1936(_:)``), and the kit draws none there.
+/// The audit that asked for this ticket took Chiayi's for the kit's and
+/// reckoned it 89 m up the line from the real building; these tests hold
+/// what the scene does: Chiayi's model on OSM way 286891391, Tainan's on
+/// relation 6477070, each whole, clear of the track, and the one
+/// building there.
+///
+/// The real buildings are `tools/station-alignment/data/taiwan.json`'s
+/// (© OpenStreetMap contributors, ODbL 1.0), the neighbours the app's own
+/// `taiwan_buildings.pmtiles`.
+///
+/// `STUDIO_STATION_PLACEMENT_REPORT=1` prints, for every studio station,
+/// where its building stands in the game and how far that is from
+/// OpenStreetMap's station buildings (skipped without it; some minutes):
+///
+///     STUDIO_STATION_PLACEMENT_REPORT=1 swift test --skip-build --filter Map3DStudioStationPlacementTests/testReport
+@MainActor
+final class Map3DStudioStationPlacementTests: XCTestCase {
+    typealias MapTests = Map3DStationExteriorBatch2MapTests
+    typealias Batch2 = Map3DStationExteriorBatch2.Station
+    typealias Builder = Map3DScene.Builder
+
+    // MARK: - The scene
+
+    struct Scene {
+        var builder: Builder
+        let frame: RealWorldFrame
+        let world: GameWorld
+        /// The cells the track, the stations and the studies clear.
+        let cleared: Set<Map3DScene.ChunkKey>
+
+        /// A place of the real world in the scene, on level ground.
+        func point(latitude: Double, longitude: Double) -> Map3DPoint {
+            let place = frame.worldPosition(latitude: latitude, longitude: longitude)
+            return builder.point(x: place.x, y: place.y, height: 0)
+        }
+
+        /// The track drawn on the ground or raised: the player's, and the
+        /// real lines' not yet bought.
+        var openTrack: [[Map3DPoint]] {
+            var lines = builder.state.realTrains.realTrackLines
+            for alignment in world.railwaySnapshot().edges {
+                for span in alignment.edge.sectionSpans where span.end > span.start && span.kind != .tunnel {
+                    lines.append(builder.sample(alignment.geometry, from: span.start, to: span.end).map { builder.point($0) })
+                }
+            }
+            return lines
+        }
+    }
+
+    /// What the scene does 900 m each way round a place up to its
+    /// stations, in its order
+    /// (``Map3DStationExteriorBatch2MapTests/built(round:in:studies:)``),
+    /// keeping the cells the studies clear.
+    static func scene(latitude: Double, longitude: Double, in session: GameSession) throws -> Scene {
+        let world = session.world
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let middle = frame.worldPosition(latitude: latitude, longitude: longitude)
+        let reach = 900 * Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: middle.x - reach, minY: middle.y - reach, maxX: middle.x + reach, maxY: middle.y + reach)
+        var builder = Builder(originX: middle.x.rounded(), originY: middle.y.rounded(), region: region, world: world, heights: session.heights)
+        let snapshot = world.railwaySnapshot()
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        builder.addGround(water: true)
+        var cleared = builder.addTrack(snapshot)
+        builder.addPlatforms(snapshot)
+        let realTrains = Map3DScene.realTrains(world: world, railways: session.railways, snapshot: snapshot, builder: &builder)
+        builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        builder.addViaducts()
+        for cells in builder.addStationExteriors(snapshot, frame: frame).values { cleared.formUnion(cells) }
+        cleared.formUnion(builder.addStations(snapshot, frame: frame, shops: false))
+        return Scene(builder: builder, frame: frame, world: world, cleared: cleared)
+    }
+
+    /// The demo's game at a real station, its real lines laid 4 km each
+    /// way when `laid` (a line not on sale is laid only so).
+    static func demo(at name: String, in system: String, laid: Bool) async throws -> GameSession {
+        let (session, view) = try DemoRealLinesTrackReportTests.game(at: name, in: system, half: 4_000)
+        if laid { _ = await session.layDemoRealLines(in: view) }
+        return session
+    }
+
+    // MARK: - Geometry, across the ground
+
+    /// A rectangle's middle, its two sides' directions and half lengths.
+    struct Box {
+        let centre: Map3DPoint
+        let long: Map3DPoint, short: Map3DPoint
+        let halfLong: Float, halfShort: Float
+
+        var corners: [Map3DPoint] {
+            [(-1, -1), (1, -1), (1, 1), (-1, 1)].map { centre + long * (Float($0.0) * halfLong) + short * (Float($0.1) * halfShort) }
+        }
+    }
+
+    /// The smallest rectangle round `points` with a side along `axis`.
+    static func box(round points: [Map3DPoint], along axis: Map3DPoint) -> Box {
+        let long = Map3DPoint(axis.x, 0, axis.z).normalized ?? Map3DPoint(1, 0, 0), short = Map3DPoint(-long.z, 0, long.x)
+        let u = points.map { $0.x * long.x + $0.z * long.z }, v = points.map { $0.x * short.x + $0.z * short.z }
+        let (u0, u1, v0, v1) = (u.min() ?? 0, u.max() ?? 0, v.min() ?? 0, v.max() ?? 0)
+        let centre = long * ((u0 + u1) / 2) + short * ((v0 + v1) / 2)
+        return Box(centre: centre, long: long, short: short, halfLong: (u1 - u0) / 2, halfShort: (v1 - v0) / 2)
+    }
+
+    /// The smallest rectangle round an outline with a side along one of
+    /// its own (``Map3DStationExterior/rectangle(round:)``), its long
+    /// side first.
+    static func box(round outline: [Map3DPoint]) -> Box {
+        let corners = Map3DStationExterior.rectangle(round: outline)
+        guard corners.count == 4 else { return box(round: outline, along: Map3DPoint(1, 0, 0)) }
+        let a = corners[1] - corners[0], b = corners[2] - corners[1]
+        return box(round: outline, along: a.length >= b.length ? a : b)
+    }
+
+    static func flat(_ p: Map3DPoint) -> Map3DPoint { Map3DPoint(p.x, 0, p.z) }
+
+    /// How far `p` is from the line `line`, across the ground.
+    static func distance(from p: Map3DPoint, to line: [Map3DPoint]) -> Float {
+        var nearest = Float.infinity
+        for (a, b) in zip(line, line.dropFirst()) {
+            let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z), ap = Map3DPoint(p.x - a.x, 0, p.z - a.z)
+            let share = min(max(ab.dot(ap) / max(ab.dot(ab), 1e-6), 0), 1)
+            nearest = min(nearest, (ap - ab * share).length)
+        }
+        return nearest
+    }
+
+    /// Whether two simple outlines overlap: a corner of either inside the
+    /// other, or two of their sides crossing.
+    static func overlap(_ a: [Map3DPoint], _ b: [Map3DPoint]) -> Bool {
+        if a.contains(where: { Map3DStationExterior.distance(from: $0, to: b) == 0 }) { return true }
+        if b.contains(where: { Map3DStationExterior.distance(from: $0, to: a) == 0 }) { return true }
+        for (i, p) in a.enumerated() {
+            for (j, q) in b.enumerated() where StationOutline.cross(p, a[(i + 1) % a.count], q, b[(j + 1) % b.count]) { return true }
+        }
+        return false
+    }
+
+    // MARK: - OpenStreetMap's station buildings
+
+    static let osm = Result { try StationAlignmentReportTests.osm("taiwan") }
+
+    /// The outline of OpenStreetMap's building `id` in `scene`.
+    static func outline(of id: String, in scene: Scene) throws -> [Map3DPoint] {
+        let building = try XCTUnwrap(try osm.get().buildings.first { $0.id == id }, id)
+        var ring = try XCTUnwrap(building.rings?.first, id).map { scene.point(latitude: $0[0], longitude: $0[1]) }
+        if let first = ring.first, let last = ring.last, ring.count > 3, (first - last).length < 0.01 { ring.removeLast() }
+        return ring
+    }
+
+    /// The app's own real buildings whose middles are within `reach`
+    /// metres of `centre` and which the scene would draw: none of their
+    /// corners on a cell the railway cleared, and not under the track or a
+    /// station's outline (``Map3DScene/Builder/addFootprints(_:clearOf:takenBy:)``).
+    static func neighbours(of centre: Map3DPoint, within reach: Float, in scene: Scene) throws -> [[Map3DPoint]] {
+        let tiles = try FootprintTiles(data: Data(contentsOf: Map3DRealTrainsTests.resources.appendingPathComponent("BaseMap/taiwan_buildings.pmtiles"),
+                                                  options: .alwaysMapped))
+        let builder = scene.builder
+        let metre = Builder.metre, cell = Double(Land.cellLength)
+        let x = builder.originX + Double(centre.x) * metre, y = builder.originY + Double(centre.z) * metre, r = Double(reach) * metre
+        let region = WorldRegion(minX: x - r, minY: y - r, maxX: x + r, maxY: y + r)
+        return Map3DFootprints(tiles: tiles, frame: scene.frame, region: region).buildings.compactMap { building in
+            guard let outline = building.rings.first, outline.count >= 3 else { return nil }
+            let cleared = outline.contains { scene.cleared.contains(Map3DScene.ChunkKey(column: Int(($0.x / cell).rounded(.down)), row: Int(($0.y / cell).rounded(.down)))) }
+            let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }
+            return cleared || builder.underRailway(ring) ? nil : ring
+        }
+    }
+
+    // MARK: - A study's model
+
+    struct Stood {
+        let exterior: Map3DStationExterior
+        /// The model's corners that stand (over half a metre up), on the
+        /// ground: the study's outline lies lower and is not the model.
+        let body: [Map3DPoint]
+        /// OpenStreetMap's outline of the real building, and the
+        /// smallest rectangle round it.
+        let real: [Map3DPoint]
+        let realBox: Box
+        /// The smallest rectangle round the model along the real one's sides.
+        let box: Box
+    }
+
+    /// `study`'s model as it stands in `scene`, beside the real building
+    /// `id`. Tainan's study draws the underground station's entrance
+    /// too, 60 m east: only what stands within 12 m of the real outline
+    /// is the old station.
+    static func stood(_ study: Batch2, real id: String, in scene: Scene) throws -> Stood {
+        let exterior = try XCTUnwrap(scene.builder.state.exteriors.stationExteriors.first { $0.station == .batch2(study) }, "\(study) stands")
+        let real = try outline(of: id, in: scene)
+        let body = exterior.near.vertices.map(\.position).filter { $0.y - exterior.origin.y > 0.5 }.map(flat)
+            .filter { Map3DStationExterior.distance(from: $0, to: real) < 12 }
+        XCTAssertFalse(body.isEmpty, "\(study)")
+        let realBox = box(round: real)
+        return Stood(exterior: exterior, body: body, real: real, realBox: realBox, box: box(round: body, along: realBox.long))
+    }
+
+    // MARK: - Chiayi
+
+    /// Chiayi's 1933 station stands on OpenStreetMap's outline of it (way
+    /// 286891391), not beside the middle of the platforms 92 m up the
+    /// line: its middle inside the outline and within 15 m of the
+    /// outline's (the ticket's allowance; it is under 5 m), its long side
+    /// the outline's, and all of it within 5 m of the outline. With the
+    /// line through Chiayi laid as without.
+    func testChiayisStationStandsOnItsRealOutline() async throws {
+        for laid in [false, true] {
+            let session = try await Self.demo(at: "嘉義", in: "tra_sched", laid: laid)
+            let origin = Map3DExteriorStudy.batch2(.chiayi).origin
+            let scene = try Self.scene(latitude: origin.latitude, longitude: origin.longitude, in: session)
+            let stood = try Self.stood(.chiayi, real: "w286891391", in: scene)
+            let label = laid ? "laid" : "not laid"
+            // Whole: nothing of it cut away for the track.
+            XCTAssertEqual(stood.exterior.kept.near, 1, accuracy: 0.001, label)
+            XCTAssertEqual(stood.exterior.kept.far, 1, accuracy: 0.001, label)
+            // On the real outline.
+            let off = stood.box.centre - stood.realBox.centre
+            XCTAssertLessThanOrEqual(off.length, 15, "\(label): \(off.length) m from the real building's middle")
+            XCTAssertLessThan(off.length, 5, label)
+            XCTAssertLessThan(abs(off.dot(stood.realBox.long)), 3, "\(label): along the line")
+            XCTAssertEqual(Map3DStationExterior.distance(from: stood.box.centre, to: stood.real), 0, "\(label): its middle inside the outline")
+            XCTAssertEqual(stood.box.halfLong * 2, 64.7, accuracy: 0.5, label)
+            XCTAssertEqual(stood.box.halfLong, stood.realBox.halfLong, accuracy: 1, label)
+            // Its front canopy's corners are the farthest out, 4.7 m.
+            let farthest = stood.body.map { Map3DStationExterior.distance(from: $0, to: stood.real) }.max() ?? .infinity
+            XCTAssertLessThan(farthest, 5, "\(label): its farthest corner from the outline")
+            // The station's own point, the platforms' middle, is 80 m and
+            // more up the line: the kit's place, where it does not stand.
+            let station = scene.point(latitude: 23.479916, longitude: 120.441569)
+            XCTAssertGreaterThan((stood.box.centre - station).length, 80, label)
+        }
+    }
+
+    /// Clear of the track, and the one building there: no corner of it
+    /// within the structure gauge of any track drawn, the real lines' and
+    /// the laid; the station laid at Chiayi draws no building of the
+    /// kit's (it would stand beside the platforms' middle, up the line);
+    /// and no real building the scene draws overlaps it.
+    func testChiayisStationIsClearOfTheTrackAndItsNeighbours() async throws {
+        let session = try await Self.demo(at: "嘉義", in: "tra_sched", laid: true)
+        let origin = Map3DExteriorStudy.batch2(.chiayi).origin
+        let scene = try Self.scene(latitude: origin.latitude, longitude: origin.longitude, in: session)
+        let stood = try Self.stood(.chiayi, real: "w286891391", in: scene)
+        let track = scene.openTrack
+        XCTAssertFalse(track.isEmpty)
+        let nearest = stood.body.map { corner in track.map { Self.distance(from: corner, to: $0) }.min() ?? .infinity }.min() ?? .infinity
+        XCTAssertGreaterThanOrEqual(nearest, Map3DStationExteriorsTests.gaugeHalf, "its nearest corner \(nearest) m from a track's middle")
+        XCTAssertLessThan(nearest, 20, "beside platform 1, as the real one")
+        // The laid station is the study's, and draws none of its own.
+        XCTAssertFalse(scene.world.stations.isEmpty)
+        XCTAssertFalse(scene.builder.state.stations.studiedStations.isEmpty)
+        let studied = stood.exterior.outlines.map(Map3DStationExterior.rectangle(round:))
+        let station = scene.point(latitude: 23.479916, longitude: 120.441569)
+        for footprint in scene.builder.state.stations.houseFootprints where !studied.contains(footprint) {
+            let middle = footprint.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(footprint.count))
+            XCTAssertGreaterThan((Self.flat(middle) - Self.flat(station)).length, 150, "a second building at Chiayi")
+            XCTAssertFalse(Self.overlap(footprint.map(Self.flat), stood.box.corners), "a building of the kit's on it")
+        }
+        // No real building drawn on it.
+        let neighbours = try Self.neighbours(of: stood.box.centre, within: 250, in: scene)
+        XCTAssertGreaterThan(neighbours.count, 20, "the town round the station")
+        for ring in neighbours {
+            XCTAssertFalse(Self.overlap(ring, stood.box.corners), "a real building on it at \(ring[0])")
+        }
+    }
+
+    // MARK: - Tainan
+
+    /// Tainan's 1936 station stands on OpenStreetMap's relation 6477070
+    /// (the old building with platform 1's canopy behind it): its middle
+    /// inside the outline, all of it within 8 m of it (its porch stands
+    /// out of the west face), whole. The line's new track is under the ground
+    /// there, so no track on the ground comes within the gauge of it.
+    func testTainansOldStationStandsOnItsRealOutlineClearOfTheTrack() async throws {
+        for laid in [false, true] {
+            let session = try await Self.demo(at: "臺南", in: "tra_sched", laid: laid)
+            let origin = Map3DExteriorStudy.batch2(.tainan).origin
+            let scene = try Self.scene(latitude: origin.latitude, longitude: origin.longitude, in: session)
+            let stood = try Self.stood(.tainan, real: "r6477070", in: scene)
+            let label = laid ? "laid" : "not laid"
+            XCTAssertGreaterThanOrEqual(stood.exterior.kept.near, 0.999, label)
+            XCTAssertEqual(stood.box.halfLong * 2, 51.0, accuracy: 0.5, label)
+            XCTAssertEqual(Map3DStationExterior.distance(from: stood.box.centre, to: stood.real), 0, "\(label): its middle inside the outline")
+            // Its porch's canopy stands out of the west face, 7.7 m.
+            let farthest = stood.body.map { Map3DStationExterior.distance(from: $0, to: stood.real) }.max() ?? .infinity
+            XCTAssertLessThan(farthest, 8, "\(label): its farthest corner from the outline")
+            let track = scene.openTrack
+            let nearest = stood.body.map { corner in track.map { Self.distance(from: corner, to: $0) }.min() ?? .infinity }.min() ?? .infinity
+            XCTAssertGreaterThanOrEqual(nearest, Map3DStationExteriorsTests.gaugeHalf, "\(label): \(nearest) m from a track on the ground")
+        }
+    }
+
+    // MARK: - The report
+
+    /// The study that stands a studio station where OpenStreetMap has it.
+    static let studied: [Map3DStudioStation: Map3DExteriorStudy] = [
+        .chiayi: .batch2(.chiayi), .tainan: .batch2(.tainan), .beimen: .batch2(.beimen),
+        .hsinchu: .batch1(.hsinchuTRA), .taichungOld: .batch1(.taichungTRA),
+    ]
+
+    /// The real building to measure to where the nearest is another: the
+    /// old station at Guanshan (now a bicycle shop), the old houses at
+    /// Shanjia and Tainan. (Taichung's old station, way 223056023, is not
+    /// in the tool's data: its row is measured to the new station.)
+    static let realBuilding: [Map3DStudioStation: String] = [
+        .chiayi: "w286891391", .tainan: "r6477070", .guanshanOld: "w407749113", .shanjia: "w236033179",
+        .hsinchu: "w293504390",
+    ]
+
+    /// Where the tool's data has no outline of the real building: which
+    /// of the study's own outlines is it (old Taichung's: way 223056023,
+    /// the second of the study's).
+    static let studyOutline: [Map3DStudioStation: Int] = [.taichungOld: 1]
+
+    func testReport() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_REPORT"] != nil, "STUDIO_STATION_PLACEMENT_REPORT=1 prints the table")
+        let only = (ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_ONLY"] ?? "").split(separator: ",").map(String.init)
+        // `STUDIO_STATION_PLACEMENT_DEMO=1`: every station in the demo's game
+        // (quicker for a station whose line is not on sale).
+        let demoOnly = ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_DEMO"] != nil
+        let bought = demoOnly ? nil : try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: nil, owned: []).session
+        let buildings = try Self.osm.get().buildings
+        print("STUDIO-STATION\tcase\tname\tworld\tstood as\tmodel m\tmodel middle (lat, lon)\tfrom the station point: m (along/across)\tplatform's middle from the station point m\tnearest track m\tOSM buildings: middle to middle m (along/across), middle to outline m")
+        for own in Map3DStudioStation.allCases where only.isEmpty || only.contains("\(own)") {
+            guard let real = Map3DStationKit.stations.first(where: { $0.id == own.rawValue }) else { continue }
+            // Where the game lays the station: in the game with every
+            // line on sale bought, else in the demo's.
+            var session = bought, world = "bought"
+            func near(_ session: GameSession) throws -> Bool {
+                let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+                let at = frame.worldPosition(latitude: real.latitude, longitude: real.longitude)
+                let reach = Map3DStationKit.realReach * Double(WorldCoordinate.unitsPerMetre)
+                return session.world.railwaySnapshot().platforms.contains { platform in
+                    platform.points.contains { hypot(Double($0.x) - at.x, Double($0.y) - at.y) <= reach }
+                }
+            }
+            if try bought.map(near) != true {
+                let demo = try await Self.demo(at: real.name, in: real.system, laid: true)
+                session = demo
+                world = try near(demo) ? "demo" : "demo, no platform"
+            }
+            let scene = try Self.scene(latitude: real.latitude, longitude: real.longitude, in: XCTUnwrap(session))
+            let station = scene.point(latitude: real.latitude, longitude: real.longitude)
+            let model = try XCTUnwrap(own.model())
+            // The way the line runs there: the laid platform nearest.
+            let platforms = scene.builder.state.platforms.laidPlatforms.compactMap { Map3DStreetLife.Path($0.line) }
+            let nearestPlatform = platforms.map { $0.at($0.length / 2) }.min { ($0.point - station).length < ($1.point - station).length }
+            var along = nearestPlatform.map { Self.flat($0.along) }
+            var how = "none", box: Box?, studyOutline: [Map3DPoint]?
+            if let placed = scene.builder.state.stations.throughTrackStudioStations.values.first(where: { $0.station == own }) {
+                how = "over its track"
+                let corners = [(model.minimum.x, model.minimum.y), (model.maximum.x, model.minimum.y), (model.maximum.x, model.maximum.y),
+                               (model.minimum.x, model.maximum.y)].map { Self.flat(placed.point($0.0, $0.1, 0)) }
+                box = Self.box(round: corners, along: placed.forward)
+            } else if let study = Self.studied[own],
+                      let exterior = scene.builder.state.exteriors.stationExteriors.first(where: { $0.station == study }) {
+                // The study's model: what of it stands within 12 m of the
+                // real building's outline (a study draws other buildings
+                // too), or in the model's own colours where the tool's
+                // data has no outline of it.
+                how = "study"
+                var real = try Self.realBuilding[own].map { try Self.outline(of: $0, in: scene) }
+                if real == nil, let index = Self.studyOutline[own], exterior.outlines.indices.contains(index) {
+                    let outline = exterior.outlines[index].map(Self.flat)
+                    real = outline
+                    studyOutline = outline
+                }
+                let palette = Set(own.meshPalette)
+                let body = exterior.near.vertices.filter { $0.position.y - exterior.origin.y > 0.5 }.filter { vertex in
+                    real.map { Map3DStationExterior.distance(from: Self.flat(vertex.position), to: $0) < 12 } ?? palette.contains(vertex.color)
+                }.map { Self.flat($0.position) }
+                if !body.isEmpty { box = Self.box(round: body, along: real.map { Self.box(round: $0).long } ?? along ?? Map3DPoint(1, 0, 0)) }
+            } else {
+                // The kit's: the footprint nearest the station point.
+                let footprints = scene.builder.state.stations.houseFootprints.map { $0.map(Self.flat) }
+                func middle(_ f: [Map3DPoint]) -> Map3DPoint { f.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(f.count)) }
+                if let footprint = footprints.min(by: { (middle($0) - station).length < (middle($1) - station).length }),
+                   (middle(footprint) - station).length < Float(Map3DStationKit.realReach) {
+                    how = own.keepsKitForecourt ? "kit, with its forecourt" : "kit"
+                    box = Self.box(round: footprint, along: footprint[3] - footprint[0])
+                }
+            }
+            guard let box else {
+                print("STUDIO-STATION\t\(own)\t\(real.name)\t\(world)\tnot drawn")
+                continue
+            }
+            if along == nil { along = box.long }
+            let axis = along ?? box.long, across = Map3DPoint(-axis.z, 0, axis.x)
+            func split(_ d: Map3DPoint) -> String { String(format: "%.1f (%+.0f/%+.0f)", d.length, d.dot(axis), d.dot(across)) }
+            let track = scene.openTrack
+            let nearestTrack = box.corners.map { corner in track.map { Self.distance(from: corner, to: $0) }.min() ?? .infinity }.min() ?? .infinity
+            // Where the model's middle is in the real world.
+            let metre = Builder.metre
+            let place = scene.frame.coordinate(worldX: scene.builder.originX + Double(box.centre.x) * metre, worldY: scene.builder.originY + Double(box.centre.z) * metre)
+            // OpenStreetMap's station buildings within 250 m of the station point.
+            var found: [(distance: Float, text: String)] = []
+            for building in buildings {
+                guard let ring = building.rings?.first, let first = ring.first,
+                      abs(first[0] - real.latitude) < 0.004, abs(first[1] - real.longitude) < 0.004 else { continue }
+                let outline = ring.map { scene.point(latitude: $0[0], longitude: $0[1]) }
+                let realBox = Self.box(round: outline)
+                guard (realBox.centre - station).length < 250 else { continue }
+                let off = box.centre - realBox.centre
+                let wanted = Self.realBuilding[own] == building.id
+                let text = "\(wanted ? "*" : "")\(building.id) \(building.name) \(String(format: "%.0f×%.0f", realBox.halfLong * 2, realBox.halfShort * 2)): \(split(off)), \(String(format: "%.1f", Map3DStationExterior.distance(from: box.centre, to: outline)))"
+                found.append((wanted ? -1 : off.length, text))
+            }
+            if let studyOutline {
+                let realBox = Self.box(round: studyOutline)
+                found.append((-1, "*the study's outline \(String(format: "%.0f×%.0f", realBox.halfLong * 2, realBox.halfShort * 2)): \(split(box.centre - realBox.centre)), \(String(format: "%.1f", Map3DStationExterior.distance(from: box.centre, to: studyOutline)))"))
+            }
+            let osmText = found.sorted { $0.distance < $1.distance }.prefix(3).map(\.text).joined(separator: " ／ ")
+            let size = String(format: "%.0f×%.0f", box.halfLong * 2, box.halfShort * 2)
+            let platform = nearestPlatform.map { String(format: "%.1f", (Self.flat($0.point) - Self.flat(station)).length) } ?? "none"
+            print("STUDIO-STATION\t\(own)\t\(real.name)\t\(world)\t\(how)\t\(size)\t\(String(format: "%.5f, %.5f", place.latitude, place.longitude))\t\(split(box.centre - station))\t\(platform)\t\(String(format: "%.1f", nearestTrack))\t\(osmText.isEmpty ? "none within 250 m" : osmText)")
+        }
+    }
+}

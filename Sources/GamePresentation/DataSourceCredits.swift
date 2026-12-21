@@ -45,6 +45,10 @@ public struct DataSourceSection: Identifiable, Hashable, Sendable {
     public let id: String
     public let title: String
     public let credits: [DataSourceCredit]
+    /// Decision 1763: a note under the section's credits that concerns all
+    /// of them (who processed the Japanese government's data, which PDL 1.0
+    /// asks to be stated), or nil.
+    public var footer: String?
 }
 
 public enum DataSourceCredits {
@@ -194,6 +198,43 @@ public enum DataSourceCredits {
     /// its data.
     static func openStreetMapCopyright(in language: DisplayLanguage) -> DataSourceCredit.Link {
         DataSourceCredit.Link(title: language.text("OpenStreetMap copyright", "OpenStreetMap 版權"), url: openStreetMapCopyrightURL)
+    }
+
+    /// Decision 1763: the Geospatial Information Authority of Japan's terms
+    /// of use, which follow the government's Public Data License, version
+    /// 1.0 (PDL 1.0), linked from every source drawn from its tiles.
+    static let gsiTermsURL = "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"
+
+    static func gsiTermsOfUse(in language: DisplayLanguage) -> DataSourceCredit.Link {
+        DataSourceCredit.Link(
+            title: written("GSI Terms of Use (PDL 1.0)", "國土地理院使用條款（PDL 1.0）", "国土地理院コンテンツ利用規約（PDL1.0）", in: language),
+            url: gsiTermsURL
+        )
+    }
+
+    /// Decision 1763: PDL 1.0 (1.1.2) asks that data made by processing the
+    /// government's own say who processed it, and that the result not be
+    /// shown as the government's. Under the Japanese maps' sections.
+    static func japanProcessingNote(in language: DisplayLanguage) -> String {
+        let brand = GameBrand.current
+        return written(
+            "The data above marked 「…を加工して作成」 (made by processing) were processed by the developer of \(brand.english) for this game. The processed data are not the work of the Government of Japan or the other publishers, who do not vouch for them.",
+            "上方標示「…を加工して作成」的資料，由\(brand.chinese)開發者為本遊戲加工。加工後的資料不是日本政府或其他提供者的作品，他們也不為其內容背書。",
+            "上記で「…を加工して作成」と記したデータは、\(brand.japanese ?? brand.english)の開発者が本ゲームのために加工したものです。加工後のデータは国その他の提供者が作成したものではなく、提供者がその内容を保証するものでもありません。",
+            in: language
+        )
+    }
+
+    /// Decision 1763: a legal title or notice written out in each language
+    /// where it is shown (an official title such as 国土地理院コンテンツ利用規約
+    /// is not a sentence the translation table should reword), as
+    /// ``ExplorationBounty`` does for the regions' names.
+    static func written(_ english: String, _ chinese: String, _ japanese: String, in language: DisplayLanguage) -> String {
+        switch language {
+        case .english: english
+        case .traditionalChinese: chinese
+        case .japanese: japanese
+        }
     }
 
     /// CC BY 4.0's licence page.

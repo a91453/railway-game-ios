@@ -37,7 +37,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(Registry.preferencesSchemaVersion, 1)
         XCTAssertEqual(Registry.storeProductKind, .allRegionsBundle)
         XCTAssertTrue(Registry.userDefaultsKey().hasPrefix(Registry.userDefaultsKeyPrefix))
-        XCTAssertEqual(Registry.catalog.count, 45)
+        XCTAssertEqual(Registry.catalog.count, 46)
 
         for region in IAPRegion.allCases {
             XCTAssertFalse(Registry.options(in: region).isEmpty, "Missing options for \(region.rawValue)")

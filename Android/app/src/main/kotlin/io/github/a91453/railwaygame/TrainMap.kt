@@ -71,6 +71,8 @@ fun TrainMap(
     regionId: String? = null,
     basemapPackRoot: File? = null,
     basemapExternalRoots: Map<String, File> = emptyMap(),
+    /** Decision 1769: forwards memory pressure trim signals to [MapView.onLowMemory] safely. */
+    runtimeGuard: RuntimeMemoryThermalController? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -95,6 +97,7 @@ fun TrainMap(
         MapLibre.getInstance(context)
         MapView(context).apply { onCreate(null) }
     }
+    val viewDestroyed = remember(view) { booleanArrayOf(false) }
 
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
@@ -108,8 +111,27 @@ fun TrainMap(
         }
         lifecycle.addObserver(observer)
         onDispose {
+            viewDestroyed[0] = true
             lifecycle.removeObserver(observer)
             view.onDestroy()
+        }
+    }
+
+    // Decision 1769: forward low-memory signals to MapLibre on the main thread while MapView is alive.
+    LaunchedEffect(view, runtimeGuard) {
+        val guard = runtimeGuard ?: return@LaunchedEffect
+        var lastHandledSeq = guard.state.value.mapLibreLowMemorySeq
+        guard.state.collect { snapshot ->
+            if (snapshot.mapLibreLowMemorySeq > lastHandledSeq) {
+                lastHandledSeq = snapshot.mapLibreLowMemorySeq
+                if (!viewDestroyed[0] && !view.isDestroyed) {
+                    try {
+                        view.onLowMemory()
+                    } catch (_: Throwable) {
+                        // Ignore if MapView native peer is already torn down.
+                    }
+                }
+            }
         }
     }
 

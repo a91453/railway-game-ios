@@ -1,2 +1,0 @@
-en: The 3D map uses less memory and runs more steadily on iPhones and iPads with less memory.
-zh: 記憶體較少的 iPhone 與 iPad 上，3D 地圖更省記憶體、執行更穩定。
