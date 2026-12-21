@@ -1,2 +1,0 @@
-en: The train showcase adds Tokyu's ten-car 2020 series, the Den-en-toshi Line train with a white nose and a green band, with doors that open.
-zh: 列車展示新增東急電鐵 2020 系 10 輛編組（白色車頭配綠色簷帶的田園都市線通勤車），車門可以開關。

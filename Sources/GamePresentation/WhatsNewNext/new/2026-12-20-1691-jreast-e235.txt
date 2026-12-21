@@ -1,2 +1,0 @@
-en: The train showcase adds JR East's eleven-car E235 series from the Yamanote Line, with doors that open.
-zh: 列車展示新增 JR 東日本山手線 E235 系 11 輛編組，車門可以開關。

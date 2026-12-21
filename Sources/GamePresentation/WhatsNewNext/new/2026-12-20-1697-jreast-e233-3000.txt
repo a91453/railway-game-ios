@@ -1,2 +1,0 @@
-en: The train showcase adds JR East's fifteen-car E233-3000 series from the Tokaido Line, with two double-deck Green Cars and doors that open.
-zh: 列車展示新增 JR 東日本東海道線 E233 系 3000 番台 15 輛編組，含兩輛雙層綠色車，車門可以開關。

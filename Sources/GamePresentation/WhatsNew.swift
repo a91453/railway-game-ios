@@ -39,6 +39,50 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 177: Taiwan custom 3D stations Changhua/Yuanlin/Douliu/Xinying (1768) + 33-station placement audit (1756); real-track OSM depots with multi-train stabling for Ankeng, Hakata (1730), Daliao/Beitun, Wenhu & Danhai (1754); Japanese real rolling stock wiring (1755) + Yufuin no Mori R3 (1689); Tokyo Wave 1-2 showcase 10 trains (1691, 1695-1697, 1710, 1718, 1726, 1733, 1742, 1757); 6 m stacked tunnels (1722, 1753), Rovaniemi 1.0 polish (1743), real POIs (1683, 1685, 1705); Kansai W1-W4 timetable convergence (1693, 1711, 1723, 1746) & single-side depot turn-back; first-launch batched 3D model pack (1766, 1555 -> 397 MiB), GPU buffer LRU (1759), 4 GB memory budget & MetricKit reports (1690, 1699); Okabe-Ito colorblind palette (1706, 1751), 44 pt 3D build bar & Dynamic Type (1760), cab announcer language match (1698, 1750), 57 Japanese train names (1749), offline licences + PDL 1.0 (1763); Fangliao Pingtung-after-South-Link fix (1688) & form overlap fix (1687).
+        Entry(
+            id: "2026-12-21-177",
+            items: [
+                Line(
+                    english: "Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus real-track depots with multi-train stabling.",
+                    chinese: "台灣新增彰化、員林、斗六與新營 3D 站房；安坑、淡海、文湖、北屯、大寮與博多改採真實股道機廠，長股道可停多列。"
+                ),
+                Line(
+                    english: "Japanese lines wire in real rolling stock including Kintetsu 5820, 9020, and 8A, Sanyo N700 and 500, and 7-car JR Kyushu 883.",
+                    chinese: "日本路線接上近鐵 5820／9020／8A、山陽 N700／500 與 7 輛 883 系實車，並精修由布院之森。"
+                ),
+                Line(
+                    english: "Ten Tokyo commuter and express trains with animated doors join the 3D showcase, from JR East E235/E233 to Tokyu 2020.",
+                    chinese: "3D 展示新增十款附開門動畫東京列車：E235／E233、東京メトロ、京王、京急、小田急與東急 2020。"
+                ),
+                Line(
+                    english: "Two tunnels can now stack with 6 m clearance, Rovaniemi gets 1.0 polish, and maps add harbour, civic, and service-station landmarks.",
+                    chinese: "雙層隧道上下最小高差放寬至 6 公尺；羅瓦涅米完成 1.0 潤飾，實景地圖新增港灣、加油站與公共建築。"
+                ),
+                Line(
+                    english: "Accessibility adds Okabe-Ito line colours, 44 pt 3D build buttons, 57 Japanese train names, and offline licences with PDL 1.0 notices.",
+                    chinese: "導入色盲友善配色、3D 建造列 44 pt 熱區、動態字級與 57 款日文車名，並內建離線授權與 PDL 1.0。"
+                ),
+                Line(
+                    english: "3D now builds model packs in batches with an LRU GPU buffer budget for 4–6 GB devices, and reports include MetricKit memory stats.",
+                    chinese: "3D 首啟改分批建模型包並加 GPU 緩衝回收，大幅壓低 4–6 GB 峰值記憶體，並附 MetricKit 指標。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Kansai timetables now run on time across Osaka Loop (5 min all day), Hanshin (with Ishiyagawa Depot), JR, Keihan, Nankai, and Haruka.",
+                    chinese: "京阪神時刻表全面準點：大阪環狀線全日 5 分班距、阪神增配石屋川車庫、新幹線與遙號準點並支援單側折返。"
+                ),
+                Line(
+                    english: "Bilingual cabin announcements now speak official line and transfer names in each broadcast language, and Fangliao lays cleanly.",
+                    chinese: "雙語車內廣播改依語系播報正確路線與轉乘名，並修正台灣真實地形先買南迴線後再買屏東線於枋寮受阻的問題。"
+                ),
+                Line(
+                    english: "Fixed overlapping text in Blueprint Planner and Map Layers forms on iPhone and iPad, and reduced 3D memory usage on lower-RAM devices.",
+                    chinese: "修正多線藍圖試算器與地圖圖層表單在 iPhone／iPad 的文字重疊，並提升低記憶體裝置 3D 執行穩定度。"
+                ),
+            ]
+        ),
         // 176: Taiwan Pingtung Line + Chaozhou Depot (1643), Kaohsiung Metro Red Line & Circular Line with real depots (1640), custom 3D stations for Fenglin/Zhiben (1638), Pingtung/Chaozhou/Fangliao (1650), and Taimali/Dawu (1663); Kyoto Togetsukyo Bridge (1639), Kyoto Toji Pagoda + Nagoya 2000 & Osaka Metro 22 bogie upgrades (1647), JR Central 313 bogie upgrade (1634); 3D corner minimap with FOV cone (1648, 1662), far-horizon fade & Clay Overview mode (1651), urban/harbor ambience & works SFX (1652), 3D miniature street props, vehicles, harbor fleet/cranes, commercial/civic halls & residential/Nordic houses (1664, 1666, 1667, 1668, 1669); operations & planning panels: multi-line blueprint (1627), Shinkansen departure board (1628), freight tonnage/shunting (1629), airport apron turnaround (1630), closure bus bridge (1631), overtake loop (1632), traction neutral sections (1633), degraded signal (1635), save health (1636); UI/perf/l10n & checkup fixes (1637, 1641, 1644, 1645, 1646, 1655, 1658, 1662).
         Entry(
             id: "2026-12-20-176",
