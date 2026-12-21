@@ -31,6 +31,14 @@
 /// `ac7da7ba7`) stands the signal posts on the kerb. Not #3508's
 /// footbridges and slopes, which the audit's own road steps do not add.
 /// The sample is unchanged.
+///
+/// Decision 1764 (2026-12-21): the whole audit's D11 `381 → 377`
+/// (中環金鐘 149 → 145) and D7 `29 → 30` (中環金鐘 16 → 17), side
+/// streets that would stand more than 2 m over another street kept on
+/// the ground: the one more is a street light that moved with its street
+/// to a steep corner's pavement, where two segments' beds differ by
+/// 0.22 m (the kind the count already held), not a new step. The sample
+/// is unchanged.
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -64,10 +72,10 @@ extension Map3DPlacementAuditBaseline {
         d4: 5,
         d5: 4,
         d6: 0,
-        d7: 29,
+        d7: 30,
         d8: 0,
         d9: 65,
         d10: 57,
-        d11: 381
+        d11: 377
     )
 }
