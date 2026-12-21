@@ -486,4 +486,21 @@
     <string name="air_estimate_note">1機の例のスケジュールでの試算です。ゲームには影響しません。</string>
     <string name="freight_cargo_assumed">積荷の重さがまだ分からないため、空車として試算しています。</string>
     <string name="signal_corridor_assumed">路線で最も長い駅間を単線とみなして試算しています。</string>
+    <string name="live_air_route_note">本日便数の最も多い航路を、空港の運用開始から往復した場合の試算です。</string>
+    <string name="live_bus_route_note">本日利用の最も多いバス路線の長さ・便数・台数で試算しています。</string>
+    <string name="live_freight_note">この路線で今いちばん積荷の多い列車と積荷で試算しています。</string>
+    <string name="region_pick_heading">マップを選ぶ</string>
+    <string name="region_pick_name_taiwan">台湾</string>
+    <string name="region_pick_name_hongkong">香港</string>
+    <string name="region_pick_name_fukuoka">九州・山口</string>
+    <string name="region_pick_name_kansai">関西</string>
+    <string name="region_pick_name_rovaniemi">ロヴァニエミ</string>
+    <string name="region_pick_always_free">いつでも無料</string>
+    <string name="region_pick_owned">プレイできます</string>
+    <string name="region_pick_free_first">最初の無料マップ：最初に始めたマップがずっと無料になります</string>
+    <string name="region_pick_locked">全マップ解放で遊べます</string>
+    <string name="region_pick_unlock_note_fmt">無料マップは%1$sです。全マップ解放ですべてのマップが遊べ、セーブデータはそのまま残ります。</string>
+    <string name="region_pick_start_free">無料で始める</string>
+    <string name="region_pick_confirm_free">もう一度タップで確定</string>
+    <string name="region_pick_locked_action">ロック中</string>
 </resources>

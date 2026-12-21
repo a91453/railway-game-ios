@@ -91,6 +91,17 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putBoolean(KEY_CLAY_OVERVIEW, enabled).apply()
     }
 
+    /**
+     * Decision 1741: the free first map (decision 1672's first fallback layer,
+     * by its wire name); `null` until the player starts a paid map with no
+     * free map chosen. Written once, when that game opens.
+     */
+    fun loadStarterFreeMap(): IapRegion? = NewRegionPicker.parseFreeMap(prefs.getString(KEY_STARTER_FREE_MAP, null))
+
+    fun saveStarterFreeMap(region: IapRegion) {
+        prefs.edit().putString(KEY_STARTER_FREE_MAP, region.rawValue).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -98,5 +109,6 @@ class AppPreferencesStore(context: Context) {
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
+        const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
     }
 }

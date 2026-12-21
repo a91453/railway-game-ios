@@ -163,11 +163,11 @@ class StringsAndWiringTest {
         // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34;
         // decision 1724 the operations advisors' cards' 24; decision 1727 the departure board's,
         // overtaking's and traction power's 13; decision 1734 the train look picker's and the
-        // last six advisor cards' 86.
-        assertEquals(464, english.size)
+        // last six advisor cards' 86; decision 1741 the map picker's 14 and the live advisor notes' 3.
+        assertEquals(481, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 464, table.size)
+            assertEquals("$folder: how many strings", 481, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)

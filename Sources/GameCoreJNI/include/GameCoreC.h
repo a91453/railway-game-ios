@@ -298,6 +298,28 @@ int32_t rg_world_car_poses_3d_v1(
     uint64_t *out_snapshot_seq
 );
 
+// Decision 1736: read-only advisor snapshots as UTF-8 JSON (schema 1)
+// (Sources/GameCoreC/AdvisorTelemetryBridge.swift). Each gives the
+// snapshot's length in bytes without the closing zero, or -1 for no world,
+// an index out of range or a snapshot too long. With `out == NULL` or
+// `capacity <= 0` nothing is written; with `capacity > length` the whole
+// snapshot and a closing zero are; otherwise only a closing zero at
+// `out[0]`. A snapshot is complete exactly when `0 <= result < capacity`.
+int32_t rg_world_line_capacity_json(void *world, int32_t line_index, char *out, int32_t capacity);
+int32_t rg_world_station_dwell_json(void *world, int32_t station_index, char *out, int32_t capacity);
+int32_t rg_world_bus_routes_json(void *world, char *out, int32_t capacity);
+int32_t rg_world_air_freight_json(void *world, char *out, int32_t capacity);
+
+// Decision 1738: a new game on one of the five maps the game sells
+// (Sources/GameCoreC/MultiRegionNewWorld.swift). `region_code` is a region
+// id or one of its short names ("taiwan", "hongKong", "fukuoka",
+// "jp-kansai", "rovaniemi", ...); NULL for an unknown code or a world
+// GameCore refused. Free it with rg_world_free.
+void *rg_world_create_region_new(const char *region_code, int32_t management_mode);
+// The five maps as UTF-8 JSON (schema 1), under the buffer convention above;
+// never -1.
+int32_t rg_world_supported_regions_json(char *out, int32_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

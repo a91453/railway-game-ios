@@ -37,6 +37,7 @@ import io.github.a91453.railwaygame.ClearanceCheck
 import io.github.a91453.railwaygame.LineCapacityAdvisor
 import io.github.a91453.railwaygame.LineCapacityCardState
 import io.github.a91453.railwaygame.LineCapacityLimit
+import io.github.a91453.railwaygame.LiveAdvisorInputs
 import io.github.a91453.railwaygame.PlannedDoubleDeckerKind
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDwellAdvisor
@@ -172,7 +173,9 @@ private fun busVehicleName(vehicle: BusOperatingVehicle): String = stringResourc
 @Composable
 fun BusOperatingCard(region: AdvisorRailRegion?, modifier: Modifier = Modifier) {
     var vehicleIndex by rememberSaveable { mutableIntStateOf(BusOperatingPresenter.wrap(1)) }
-    val state = remember(vehicleIndex, region) { BusOperatingPresenter.present(vehicleIndex, region) }
+    // Decision 1741: the world's busiest bus route when it runs one.
+    val route = LiveAdvisorInputs.primaryBusRoute(liveAdvisorTelemetry()?.busRoutes)
+    val state = remember(vehicleIndex, region, route) { BusOperatingPresenter.present(vehicleIndex, region, route) }
     BusOperatingCardContent(
         state = state,
         onPrevious = { vehicleIndex = BusOperatingPresenter.wrap(vehicleIndex - 1) },
@@ -253,6 +256,7 @@ private fun BusOperatingCardContent(
                 state.buses.toInt(),
             ),
         )
+        if (state.liveRoute) AdvisorCaption(stringResource(R.string.live_bus_route_note))
         AdvisorKeyValue(stringResource(R.string.bus_ops_daily_total), AdvisorText.moneyText(state.daily.total), c.textPrimary)
         AdvisorKeyValue(stringResource(R.string.bus_ops_energy), AdvisorText.moneyText(state.daily.energy), c.textSecondary)
         AdvisorKeyValue(stringResource(R.string.bus_ops_maintenance), AdvisorText.moneyText(state.daily.maintenance), c.textSecondary)
@@ -302,7 +306,13 @@ fun AirRotationCard(region: AdvisorRailRegion?, modifier: Modifier = Modifier) {
     var fullService by rememberSaveable { mutableStateOf(false) }
     val size = sizeName?.let { name -> ApronAircraftSize.entries.firstOrNull { it.name == name } }
     val service = if (fullService) AirRotationAdvisory.ServiceLevel.FULL else AirRotationAdvisory.ServiceLevel.QUICK
-    val state = remember(region, size, service) { AirRotationPresenter.present(region, size, service) } ?: return
+    // Decision 1741: the world's busiest air route when it flies one.
+    val air = liveAdvisorTelemetry()?.airFreight
+    val route = LiveAdvisorInputs.primaryAirRoute(air)
+    val airport = route?.let { r -> air?.airports?.firstOrNull { it.id == r.airport } }
+    val state = remember(region, size, service, route, airport) {
+        AirRotationPresenter.present(region, size, service, route, airport)
+    } ?: return
     AirRotationCardContent(
         state = state,
         onSize = { sizeName = it.name },
@@ -362,6 +372,6 @@ private fun AirRotationCardContent(
                 c.textSecondary,
             )
         }
-        AdvisorCaption(stringResource(R.string.air_estimate_note))
+        AdvisorCaption(stringResource(if (state.live) R.string.live_air_route_note else R.string.air_estimate_note))
     }
 }

@@ -486,4 +486,21 @@
     <string name="air_estimate_note">以一架飛機的範例日程試算，不會改變遊戲。</string>
     <string name="freight_cargo_assumed">貨物重量尚未得知：以空車估算。</string>
     <string name="signal_corridor_assumed">以路線最長的站間、視為單線估算。</string>
+    <string name="live_air_route_note">以今天班次最多的航線，從機場開放起來回飛行試算。</string>
+    <string name="live_bus_route_note">以今天搭乘最多的公車路線：長度、班次與車輛數。</string>
+    <string name="live_freight_note">以此路線目前載貨最多的列車與貨重試算。</string>
+    <string name="region_pick_heading">選擇地圖</string>
+    <string name="region_pick_name_taiwan">台灣</string>
+    <string name="region_pick_name_hongkong">香港</string>
+    <string name="region_pick_name_fukuoka">九州與山口</string>
+    <string name="region_pick_name_kansai">關西</string>
+    <string name="region_pick_name_rovaniemi">羅瓦涅米</string>
+    <string name="region_pick_always_free">永久免費</string>
+    <string name="region_pick_owned">可以遊玩</string>
+    <string name="region_pick_free_first">免費首張地圖：第一張開始的地圖永久免費</string>
+    <string name="region_pick_locked">解鎖全部地圖後開放</string>
+    <string name="region_pick_unlock_note_fmt">你的免費地圖是%1$s。解鎖全部地圖後可遊玩所有地圖，存檔都會保留。</string>
+    <string name="region_pick_start_free">免費開始</string>
+    <string name="region_pick_confirm_free">再點一次確定此地圖</string>
+    <string name="region_pick_locked_action">未解鎖</string>
 </resources>
