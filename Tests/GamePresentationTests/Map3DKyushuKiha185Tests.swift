@@ -108,9 +108,9 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
     }
 
     /// The Hohi Line's Kyushu Odan runs are drawn as the KiHa 185's two
-    /// cars, and only the ASO BOY!'s own runs (those between Kumamoto and
-    /// Miyaji, the timetable's first and eighth stations, the switchback
-    /// counted, decision 1161) as its four; decision 1164: its local runs
+    /// cars, its morning Kumamoto–Miyaji sightseeing round trip as the ASO
+    /// BOY!'s four and its afternoon Kumamoto–Miyaji round trip as the
+    /// Kawasemi Yamasemi's two (decision 1773); decision 1164: its local runs
     /// between Miyaji and Bungo-Taketa (the eleventh) as the KiHa 220, and
     /// those from Mie-machi or Oita to Miyaji as the KiHa 200's two. The
     /// run numbers ``Map3DRealTrains`` names are those of the bundled
@@ -131,19 +131,24 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
         func ending(_ ends: [Set<Int>]) -> Set<Int> {
             Set(runs.indices.filter { ends.contains([runs[$0].first ?? -1, runs[$0][runs[$0].count - 2]]) })
         }
-        let asoboy = ending([[kumamoto, miyaji]])
+        let sightseeing = ending([[kumamoto, miyaji]])
+        let asoboy = sightseeing.filter { runs[$0][1] < 13 * 3600 }
+        let kawasemi = sightseeing.filter { runs[$0][1] >= 13 * 3600 }
         let kiha220 = ending([[miyaji, taketa]])
         let kiha200 = ending([[miyaji, mieMachi], [miyaji, oita]])
         XCTAssertEqual(asoboy, Map3DRealTrains.hohiAsoboyRuns)
+        XCTAssertEqual(kawasemi, Map3DRealTrains.hohiKawasemiYamasemiRuns)
         XCTAssertEqual(kiha220, Map3DRealTrains.hohiKiha220Runs)
         XCTAssertEqual(kiha200, Map3DRealTrains.hohiKiha200Runs)
         XCTAssertEqual(ending([[kumamoto, oita]]).count, 6, "the Kyushu Odan's six")
-        XCTAssertEqual(asoboy.count + kiha220.count + kiha200.count + 6, runs.count, "no run of another kind")
+        XCTAssertEqual(asoboy.count + kawasemi.count + kiha220.count + kiha200.count + 6, runs.count, "no run of another kind")
 
         for number in runs.indices {
             let expected: Map3DRealTrains.Formation
             if asoboy.contains(number) {
                 expected = .init(key: Map3DKyushuAsoboy.key, cars: 4)
+            } else if kawasemi.contains(number) {
+                expected = .init(key: Map3DKyushuKawasemiYamasemi.key, cars: 2)
             } else if kiha220.contains(number) {
                 expected = .init(key: Map3DKyushuKiha200.key220, cars: 1)
             } else if kiha200.contains(number) {

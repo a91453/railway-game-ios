@@ -99,5 +99,6 @@ extension Map3DTrainRegistry {
         Map3DKeikyu2100.registration,
         Map3DOdakyu5000.registration,
         Map3DTokyu2020.registration,
+        Map3DKyushuKawasemiYamasemi.registration,
     ]
 }

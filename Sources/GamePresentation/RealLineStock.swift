@@ -125,19 +125,22 @@ public enum RealLineStock {
     /// The Hohi Line (decision 1144).
     static let hohiLine = "jrkyushu:HH"
 
-    /// Decision 1152 (continued): the ASO BOY!'s set when `train`, of the
-    /// Hohi Line, is on one of its runs, or was on one last: those between
-    /// Kumamoto and Miyaji (the Kyushu Odan runs through to Oita).
-    /// Decision 1164: the KiHa 220's on a local run between Miyaji and
-    /// Bungo-Taketa, the KiHa 200's on one from the Oita side to Miyaji
-    /// (Oita, Mie-machi). `nil` otherwise, the line's KiHa 185. GameCore's
-    /// runs carry no stock and any train takes any run, as on the Yilan
-    /// Line (``YilanLineExpressRuns``).
+    /// Decision 1152 (continued) & decision 1773: the morning Kumamoto–Miyaji
+    /// sightseeing runs (departing before 13:00) draw as the ASO BOY! and the
+    /// afternoon runs (departing from 13:00) as the Kawasemi Yamasemi (the
+    /// Kyushu Odan runs through to Oita). Decision 1164: the KiHa 220's on a
+    /// local run between Miyaji and Bungo-Taketa, the KiHa 200's on one from
+    /// the Oita side to Miyaji (Oita, Mie-machi). `nil` otherwise, the line's
+    /// KiHa 185. GameCore's runs carry no stock and any train takes any run,
+    /// as on the Yilan Line (``YilanLineExpressRuns``).
     static func hohiKey(of train: Train, in world: GameWorld) -> String? {
         guard let first = train.timetable.first, let last = train.timetable.last, train.timetable.count > 1 else { return nil }
         let ends = Set([first.station, last.station].compactMap { world.station(id: $0)?.name })
         guard ends.contains("宮地") else { return nil }
-        if ends.contains("熊本") { return Map3DKyushuAsoboy.key }
+        if ends.contains("熊本") {
+            let departure = (first.departure.seconds % GameTime.secondsPerDay + GameTime.secondsPerDay) % GameTime.secondsPerDay
+            return departure < 13 * GameTime.secondsPerHour ? Map3DKyushuAsoboy.key : Map3DKyushuKawasemiYamasemi.key
+        }
         if ends.contains("豐後竹田") { return Map3DKyushuKiha200.key220 }
         if !ends.isDisjoint(with: ["大分", "三重町"]) { return Map3DKyushuKiha200.key }
         return nil
@@ -205,8 +208,9 @@ public enum RealLineStock {
         // Decision 1028 (continued): the Relay Kamome's.
         case Map3DKyushu885.key: language.text("Series 885", "885 系")
         case Map3DKyushu787.key: language.text("Series 787", "787 系")
-        // Decision 1144: the Hohi Line's.
+        // Decision 1144 & decision 1773: the Hohi Line's sightseeing expresses.
         case Map3DKyushuAsoboy.key: language.text("ASO BOY!", "ASO BOY!")
+        case Map3DKyushuKawasemiYamasemi.key: language.text("Kawasemi Yamasemi", "翡翠 山翡翠")
         // Decision 1152: the Hohi and Nippo lines' local trains.
         case Map3DKyushu815.key: language.text("Series 815", "815 系")
         // Decision 1152: the Sonic's older fleet.
