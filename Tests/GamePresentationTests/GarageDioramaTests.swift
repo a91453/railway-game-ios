@@ -111,4 +111,46 @@ final class GarageDioramaTests: XCTestCase {
             }
         }
     }
+
+    /// Decision 1783: MTR urban, Airport Express, Tung Chung and Disneyland
+    /// Resort lines show their 1,432 mm gauge in the garage card while East
+    /// Rail, Tuen Ma and South Island lines keep 1,435 mm standard gauge.
+    func testHongKongMTRGarageGaugeLabelsDistinguish1432And1435Millimetres() throws {
+        let gauge1432Keys = [
+            Map3DMTRAirportLine.expressKey,
+            Map3DMTRAirportLine.tungChungKey,
+            Map3DMTRDisneylandLine.key,
+            Map3DMTRUrbanLine.key,
+        ]
+        for key in gauge1432Keys {
+            let entry = try XCTUnwrap(Map3DShowcase.entry(key), key)
+            XCTAssertEqual(entry.gauge, 1.432, accuracy: 0.0001, key)
+            XCTAssertEqual(GarageTrainStories.gaugeLabel(for: key, in: .english), "1,432 mm MTR gauge", key)
+            XCTAssertEqual(GarageTrainStories.gaugeLabel(for: key, in: .traditionalChinese), "1,432 mm 港鐵軌距", key)
+            XCTAssertEqual(GarageTrainStories.gaugeLabel(for: key, in: .japanese), "1,432 mm MTR軌間", key)
+        }
+
+        let gauge1435Keys = [
+            Map3DMTREastRailLine.key,
+            Map3DMTRTuenMaLine.key,
+            Map3DMTRSouthIslandLine.key,
+        ]
+        for key in gauge1435Keys {
+            let entry = try XCTUnwrap(Map3DShowcase.entry(key), key)
+            XCTAssertEqual(entry.gauge, 1.435, accuracy: 0.0001, key)
+            XCTAssertEqual(GarageTrainStories.gaugeLabel(for: key, in: .english), "1,435 mm standard gauge", key)
+            XCTAssertEqual(GarageTrainStories.gaugeLabel(for: key, in: .traditionalChinese), "1,435 mm 標準軌", key)
+            XCTAssertEqual(GarageTrainStories.gaugeLabel(for: key, in: .japanese), "1,435 mm 標準軌", key)
+        }
+
+        // Adjacent non-standard gauges remain untouched.
+        XCTAssertEqual(try XCTUnwrap(Map3DShowcase.entry(Map3DHKPeakTram.key)).gauge, 1.52, accuracy: 0.0001)
+        XCTAssertEqual(GarageTrainStories.gaugeLabel(for: Map3DKeio5000.key, in: .english), "1,372 mm Scotch gauge")
+
+        // Showcase ground and modern viaduct diorama build cleanly for all four 1,432 mm sets.
+        let rows = Map3DShowcase.layout(keys: gauge1432Keys)
+        XCTAssertEqual(rows.count, gauge1432Keys.count)
+        XCTAssertFalse(Map3DShowcase.ground(rows).mesh.isEmpty)
+        XCTAssertFalse(GarageDiorama.ground(rows, theme: .modernViaduct).mesh.isEmpty)
+    }
 }
