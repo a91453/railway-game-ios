@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -43,6 +44,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1300,7 +1305,10 @@ private fun StationDirectoryList(
         }
 
         // Decision 1406: the two filters wrap instead of running off narrow cards.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             FilterPill(
                 label = "${stringResource(R.string.stations_filter_passenger)} (${stations.count { !it.isDepot }})",
                 selected = passengerOnly,
@@ -1954,7 +1962,9 @@ internal fun TrainListLineFilter(
     onSelectLine: (Int?) -> Unit,
 ) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         FilterPill(
@@ -1990,7 +2000,12 @@ private fun BackChip(
     val shape = RoundedCornerShape(999.dp)
 
     // Decision 1406: the compact chip is drawn inside a 48 dp touch target.
-    AlongTouchTargetBox(onClick = onClick, interactionSource = interactionSource) {
+    AlongTouchTargetBox(
+        onClick = onClick,
+        role = Role.Button,
+        interactionSource = interactionSource,
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
+    ) {
         Box(
             modifier = Modifier
                 .clip(shape)
@@ -2007,6 +2022,7 @@ private fun BackChip(
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
                 softWrap = false,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }
@@ -2021,7 +2037,11 @@ private fun FilterPill(
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
     // Decision 1406: the compact pill is drawn inside a 48 dp touch target.
-    AlongTouchTargetBox(onClick = onClick) {
+    AlongTouchTargetBox(
+        onClick = onClick,
+        role = Role.RadioButton,
+        modifier = Modifier.semantics { this.selected = selected },
+    ) {
         Box(
             modifier = Modifier
                 .clip(shape)

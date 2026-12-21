@@ -27,7 +27,7 @@
    "stations": [
     {"name": "蘇澳", "code": "7120", "km": 0.0, "lat": 24.595004, "lon": 121.851467, "en": "Su'ao", "ja": "蘇澳", "passing_tracks": null},
     {"name": "蘇澳新", "code": "7130", "km": 3.27, "lat": 24.608313, "lon": 121.828246, "en": "Su'aoxin", "ja": "蘇澳新", "passing_tracks": 2},
-    {"name": "新馬", "code": "7140", "km": 4.3, "lat": 24.615709, "lon": 121.822671, "en": "Xinma", "ja": "新馬", "names_pending": true, "passing_tracks": 1},
+    {"name": "新馬", "code": "7140", "km": 4.3, "lat": 24.615709, "lon": 121.822671, "en": "Xinma", "ja": "新馬", "passing_tracks": 1},
     {"name": "冬山", "code": "7150", "km": 8.48, "lat": 24.636781, "lon": 121.792017, "en": "Dongshan", "ja": "冬山", "passing_tracks": 2},
     {"name": "羅東", "code": "7160", "km": 13.46, "lat": 24.67798, "lon": 121.77449, "en": "Luodong", "ja": "羅東", "passing_tracks": 3},
     {"name": "中里", "code": "7170", "km": 15.37, "lat": 24.695077, "lon": 121.775205, "en": "Zhongli_Yilan", "ja": "中里", "passing_tracks": 1},
@@ -299,7 +299,7 @@
   "japanese_line_names": [],
   "depots": {"tra:北迴線": ["hualien"], "tra:南迴線": ["fangliao"], "tra:屏東線": ["chaozhou"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
   "timetables_bundled": [],
-  "stations_without_names": ["新馬"],
+  "stations_without_names": [],
   "cab_audio_languages": ["en-US", "zh-TW"],
   "zh_spoken": {"太麻里": "太麻李", "猴硐": "侯洞", "玉里": "玉李"},
   "ja_spoken": {},

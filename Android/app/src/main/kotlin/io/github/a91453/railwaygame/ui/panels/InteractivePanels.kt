@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,7 +47,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -346,7 +350,9 @@ fun BuildPanelLeaf(
         // Filter chips wrap onto another line in narrow cards and at large font
         // scales instead of hiding off the edge (decision 1406).
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             InteractiveFilterChip(
@@ -720,6 +726,7 @@ fun LineDispatchControlCard(
                     ) {
                         StepperButton(
                             label = "−",
+                            description = stringResource(R.string.a11y_headway_shorter),
                             enabled = state.targetHeadwayMinutes > state.minHeadwayMinutes,
                             onClick = { onSetHeadway(minusTarget) },
                         )
@@ -732,6 +739,7 @@ fun LineDispatchControlCard(
                         )
                         StepperButton(
                             label = "+",
+                            description = stringResource(R.string.a11y_headway_longer),
                             enabled = state.targetHeadwayMinutes < state.maxHeadwayMinutes,
                             onClick = { onSetHeadway(plusTarget) },
                         )
@@ -1212,31 +1220,34 @@ private fun DeviceMemoryDiagnosticsCard(snapshot: GuardSnapshot) {
         text = stringResource(R.string.settings_device_memory_heading),
         color = c.textSecondary,
         style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+        modifier = Modifier.semantics { heading() },
     )
-    SourcesCard {
-        Text(
-            text = memoryLine,
-            color = c.textPrimary,
-            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
-        )
-        if (snapshot.thermalThrottled) {
+    Box(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        SourcesCard {
             Text(
-                text = stringResource(R.string.memory_guard_throttled_thermal),
-                color = c.statusOrange,
-                style = AlongTheme.typography.microLabel,
+                text = memoryLine,
+                color = c.textPrimary,
+                style = AlongTheme.typography.bodyCompact.copy(fontWeight = FontWeight.SemiBold),
             )
-        } else if (snapshot.memoryDegraded) {
+            if (snapshot.thermalThrottled) {
+                Text(
+                    text = stringResource(R.string.memory_guard_throttled_thermal),
+                    color = c.statusOrange,
+                    style = AlongTheme.typography.bodyCompact,
+                )
+            } else if (snapshot.memoryDegraded) {
+                Text(
+                    text = stringResource(R.string.memory_guard_throttled_low_mem),
+                    color = c.statusOrange,
+                    style = AlongTheme.typography.bodyCompact,
+                )
+            }
             Text(
-                text = stringResource(R.string.memory_guard_throttled_low_mem),
-                color = c.statusOrange,
-                style = AlongTheme.typography.microLabel,
+                text = stringResource(R.string.memory_previous_lmk_fmt, lmkCount),
+                color = if (lmkCount > 0) c.statusOrange else c.textSecondary,
+                style = AlongTheme.typography.bodyCompact,
             )
         }
-        Text(
-            text = stringResource(R.string.memory_previous_lmk_fmt, lmkCount),
-            color = if (lmkCount > 0) c.statusOrange else c.textSecondary,
-            style = AlongTheme.typography.microLabel,
-        )
     }
 }
 
@@ -1813,7 +1824,11 @@ private fun InteractiveFilterChip(
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
     // Decision 1406: the compact chip is drawn inside a 48 dp touch target.
-    AlongTouchTargetBox(onClick = onClick) {
+    AlongTouchTargetBox(
+        onClick = onClick,
+        role = Role.RadioButton,
+        modifier = Modifier.semantics { this.selected = selected },
+    ) {
         Box(
             modifier = Modifier
                 .clip(shape)
@@ -1855,13 +1870,18 @@ private fun CompactTagPill(text: String, color: Color) {
 @Composable
 private fun StepperButton(
     label: String,
+    description: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(7.dp)
     // Decision 1406: was a 28 dp tap square; now a 34 dp face in a 48 dp target.
-    AlongTouchTargetBox(onClick = onClick, enabled = enabled) {
+    AlongTouchTargetBox(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
@@ -1875,6 +1895,7 @@ private fun StepperButton(
                 color = if (enabled) c.textPrimary else c.textTertiary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }

@@ -540,4 +540,11 @@
     <string name="memory_guard_throttled_thermal">発熱保護が作動中（省電力 3D に制限）</string>
     <string name="memory_guard_throttled_low_mem">低メモリ保護が作動中（省電力 3D に制限）</string>
     <string name="memory_previous_lmk_fmt">前回のメモリ不足終了：%1$d 回</string>
+    <!-- Decision 1771: TalkBack action labels for follow card, headway stepper, and data source links. -->
+    <string name="a11y_stop_follow">追従を停止</string>
+    <string name="a11y_headway_shorter">運転間隔を短くする</string>
+    <string name="a11y_headway_longer">運転間隔を長くする</string>
+    <string name="a11y_expand">展開</string>
+    <string name="a11y_collapse">折りたたむ</string>
+    <string name="a11y_open_in_browser">ブラウザで開く</string>
 </resources>

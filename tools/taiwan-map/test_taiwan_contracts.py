@@ -360,18 +360,17 @@ class TheContractAgainstTheGame(Contract):
         self.assertFinds(problems, "臺東線 瑞穗", "瑞穂", "瑞穗")
 
     def test_the_station_the_game_has_no_names_of(self):
-        # Decision 1360 named 新城 (太魯閣) and 枋野; 新馬 is left.
-        self.assertEqual(self.contract["game"]["stations_without_names"], ["新馬"])
-        for name in self.contract["game"]["stations_without_names"]:
-            self.assertNotIn(name, self.game["names"])
-        for name in ("新城 (太魯閣)", "枋野"):
+        # Decision 1360 named 新城 (太魯閣) and 枋野; Decision 1771 named 新馬.
+        self.assertEqual(self.contract["game"]["stations_without_names"], [])
+        for name in ("新城 (太魯閣)", "枋野", "新馬"):
             self.assertIn(name, self.game["names"])
-        self.game["names"]["新馬"] = {"en": "Xinma", "ja": "新馬"}
-        self.assertFinds(tc.check_lines_in_game(self.contract, self.game), "宜蘭線 新馬", "drop names_pending")
+        station(self.contract, "南迴線", "大武")["names_pending"] = True
+        self.assertFinds(tc.check_lines_in_game(self.contract, self.game), "南迴線 大武", "drop names_pending")
+        del station(self.contract, "南迴線", "大武")["names_pending"]
         del self.game["names"]["枋野"], self.game["names"]["大武"]
         self.assertFinds(tc.check_lines_in_game(self.contract, self.game), "南迴線 大武", "mark it names_pending")
         contract = copy.deepcopy(self.real)
-        contract["game"]["stations_without_names"].remove("新馬")
+        contract["game"]["stations_without_names"].append("大武")
         self.assertFinds(tc.check_lines_in_game(contract, self.real_game), "game.stations_without_names")
 
     def test_the_station_data_reads_xincheng_by_its_short_name(self):
@@ -707,7 +706,7 @@ class TheLedger(Contract):
         self.assertTrue(text.startswith("| 線 | "))
         self.assertEqual(text.count("\n| "), 8)
         for words in ("| 北迴線（花蓮–蘇澳新） | 13 | 79.6 km | 雙 79.6 km | 已開賣 `北迴線`（蘇澳新–花蓮，鋪雙線） | 0 |", "| 臺東線（臺東–花蓮） | 27 | 151.3 km | 雙 50.0 km、單 101.3 km |",
-                      "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "沒有英文、日文站名的站：新馬\n", "太麻里→太麻李",
+                      "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "沒有英文、日文站名的站：\n", "太麻里→太麻李",
                       "| 南迴線（枋寮–臺東） | 12 | 98.1 km | 雙 23.2 km、單 74.9 km | 已開賣 `南迴線`（枋寮–臺東，鋪單雙線混合） | 0 |",
                       "已先收進遊戲、路線未開賣的時刻表：沒有\n"):
             self.assertIn(words, text)
