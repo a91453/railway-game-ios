@@ -32,6 +32,11 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
     /// opened. Empty until a first is chosen; `nil` in preferences written
     /// before, whose players began in Taiwan.
     public var airRoutesOpened: [String]?
+    /// Decision 1791: the player's chosen free real-world region (``AirMap/id``
+    /// or ``OverseasMap/rawValue``), mirrored locally as layer 1 of the
+    /// five-layer starter fallback (``IAPStarterClaimFlowResult/claimed``).
+    /// `nil` until chosen, and in preferences written before.
+    public var freeMap: String?
     /// Decision 712, continued: the most passengers in a day so far
     /// towards opening each closed map, by its id; `nil` before.
     public var airRouteBest: [String: Int64]?

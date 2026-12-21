@@ -681,7 +681,7 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
 
     // MARK: Ask to Buy
 
-    func testPendingApprovalIsNotAnErrorAndBlocksASecondRequest() async {
+    func testPendingApprovalIsNotAnErrorAndDoesNotBlockAnotherRequest() async {
         let harness = makeHarness()
         await harness.coordinator.start()
         harness.client.purchaseResult = .pending
@@ -693,15 +693,18 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
         let snapshot = harness.coordinator.snapshot()
         XCTAssertEqual(snapshot.phase, .awaitingApproval)
         XCTAssertTrue(snapshot.isAwaitingApproval)
-        XCTAssertEqual(snapshot.purchaseVerdict, .awaitingApprovalBlocked)
-        XCTAssertFalse(snapshot.canPurchase)
+        XCTAssertEqual(snapshot.purchaseVerdict, .allowedPurchase)
+        XCTAssertTrue(snapshot.canPurchase)
         XCTAssertTrue(snapshot.canRestore)
         XCTAssertEqual(snapshot.regions.map(\.origin), every(.locked))
         XCTAssertEqual(harness.client.finishedTransactionIDs, [])
 
+        // Decision 1791: StoreKit does not notify the app when a parent
+        // declines Ask to Buy, and lists repeated attempts without double
+        // charging, so a second request reaches the store cleanly.
         let second = await harness.coordinator.purchaseAllRegions()
-        XCTAssertEqual(second, .blocked(.awaitingApprovalBlocked))
-        XCTAssertEqual(harness.client.purchaseCalls.count, 1)
+        XCTAssertEqual(second, .awaitingApproval)
+        XCTAssertEqual(harness.client.purchaseCalls.count, 2)
 
         // Waiting for a parent does not take the free pick away.
         XCTAssertEqual(
@@ -738,9 +741,11 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
         await relaunched.coordinator.start()
         XCTAssertEqual(relaunched.coordinator.snapshot().phase, .idle)
         XCTAssertTrue(relaunched.coordinator.snapshot().isAwaitingApproval)
-        let blocked = await relaunched.coordinator.purchaseAllRegions()
-        XCTAssertEqual(blocked, .blocked(.awaitingApprovalBlocked))
-        XCTAssertEqual(relaunched.client.purchaseCalls, [])
+        XCTAssertTrue(relaunched.coordinator.snapshot().canPurchase)
+        relaunched.client.purchaseResult = .pending
+        let retry = await relaunched.coordinator.purchaseAllRegions()
+        XCTAssertEqual(retry, .awaitingApproval)
+        XCTAssertEqual(relaunched.client.purchaseCalls, [Self.productID])
 
         let window = AppStoreStoreKitFamilyRevocationSpec.askToBuyHoldWindowSec
         relaunched.clock.now = Self.startTime + window - 1

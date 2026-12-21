@@ -76,7 +76,16 @@ private struct WholeMapRow: View {
 }
 
 struct RealWorldPicker: View {
+    private struct PendingStartChoice {
+        let title: String
+        let message: String
+        let confirmLabel: String
+        let cancelLabel: String
+        let action: () -> Void
+    }
+
     let launcher: GameLauncher
+    @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
@@ -84,7 +93,8 @@ struct RealWorldPicker: View {
     /// The middle of the map in view: where the game's map would start.
     @State private var middle: CLLocationCoordinate2D
     @State private var query = ""
-    @State private var pendingStart: (title: String, action: () -> Void)?
+    @State private var pendingStart: PendingStartChoice?
+    @State private var unlockPresentation: MapUnlockPresentation?
     @State private var search = PlaceSearch()
     /// Counts the list's taps that moved the map, each of which leaves the
     /// search (``SearchLeaver``) so Build Here is there at once
@@ -198,17 +208,24 @@ struct RealWorldPicker: View {
             presenting: pendingStart
         ) { choice in
             Button(role: .cancel) {} label: {
-                Text(verbatim: launcher.language.text("Cancel", "取消"))
+                Text(verbatim: choice.cancelLabel)
             }
             Button(action: choice.action) {
-                Text(verbatim: launcher.language.text("Start", "開始"))
+                Text(verbatim: choice.confirmLabel)
             }
             .accessibilityIdentifier("realWorld.confirmFirstMap")
-        } message: { _ in
-            Text(verbatim: launcher.language.text(
-                "Other regions unlock when flights begin. Rovaniemi is always available.",
-                "其他地區要等航線開航後才能玩。羅瓦涅米隨時可玩。"
-            ))
+        } message: { choice in
+            Text(verbatim: choice.message)
+        }
+        .sheet(item: $unlockPresentation) { _ in
+            if let store {
+                MapUnlockSheet(store: store, language: launcher.language)
+            }
+        }
+        .onChange(of: launcher.pendingUnlock) { _, region in
+            guard let region else { return }
+            launcher.pendingUnlock = nil
+            unlockPresentation = MapUnlockPresentation(region: region)
         }
     }
 
@@ -434,8 +451,27 @@ struct RealWorldPicker: View {
 
     private var places: some View {
         List {
+            // Re-evaluate rows whenever StoreKit entitlements change.
+            let snapshot = store?.snapshot
             let routes = launcher.airRoutes
             let language = launcher.language
+            // Decision 1791: when the paywall is active, keep the unlock row
+            // visible at the top before and after choosing a free region
+            // (App Review Guideline 2.1(b)).
+            if let store, let snapshot, snapshot.isPaywallActive {
+                if let loss = snapshot.entitlementLossNotice {
+                    Section {
+                        MapUnlockRevocationBanner(cause: loss, language: language) {
+                            store.acknowledgeRevocationNotice()
+                        }
+                    }
+                }
+                Section {
+                    MapUnlockRow(snapshot: snapshot, language: language, style: .picker) {
+                        unlockPresentation = MapUnlockPresentation(region: nil)
+                    }
+                }
+            }
             // Keep the guidance together, leaving the top free for matches
             // while searching with the keyboard up.
             if query.isEmpty {
@@ -505,13 +541,20 @@ struct RealWorldPicker: View {
             // places, not after Taiwan's 22, where it was found last.
             // Keep whole maps ahead of recent places.
             Section {
+                let taiwanWhenClosed: (() -> Void)? = {
+                    if case .locked(let region) = launcher.newGameAccess(forMapID: AirMap.taiwan.id) {
+                        return { unlockPresentation = MapUnlockPresentation(region: region) }
+                    }
+                    return nil
+                }()
                 WholeMapRow(
                     id: "realWorld.wholeTaiwan", name: language.text("The whole of Taiwan", "全台灣"), symbol: "map.fill",
                     summary: language.text(
                         "The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
                         "本島加澎湖，約 286 × 390 公里，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
                     ),
-                    howToOpen: routes.canStart(AirMap.taiwan.id) ? nil : routes.howToOpen(AirMap.taiwan.id, in: language)
+                    howToOpen: routes.canStart(AirMap.taiwan.id) ? nil : routes.howToOpen(AirMap.taiwan.id, in: language),
+                    whenClosed: taiwanWhenClosed
                 ) {
                     confirmStart(on: AirMap.taiwan.id) {
                         dismiss()
@@ -528,7 +571,12 @@ struct RealWorldPicker: View {
                 let _ = mapPackAnswers
                 let maps = launcher.overseasMapRows(in: language)
                 let overseas = ForEach(maps, id: \.city) { row in
-                    let whenClosed: (() -> Void)? = row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
+                    let whenClosed: (() -> Void)? = {
+                        if case .locked(let region) = launcher.newGameAccess(forMapID: row.city.rawValue) {
+                            return { unlockPresentation = MapUnlockPresentation(region: region) }
+                        }
+                        return row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
+                    }()
                     // Decision 999: a row for each place its map can
                     // begin round (Japan: Fukuoka, Saga, Kumamoto).
                     ForEach(launcher.overseasStartRows(for: row, in: language), id: \.start) { start in
@@ -755,8 +803,18 @@ struct RealWorldPicker: View {
     /// Keep the exact place or overseas start the player tapped. Nothing
     /// is recorded or dismissed until the first choice is confirmed.
     private func confirmStart(on id: String?, action: @escaping () -> Void) {
+        if let id, case .locked(let region) = launcher.newGameAccess(forMapID: id) {
+            unlockPresentation = MapUnlockPresentation(region: region)
+            return
+        }
         if let id, let title = launcher.firstMapConfirmation(for: id) {
-            pendingStart = (title, action)
+            pendingStart = PendingStartChoice(
+                title: title,
+                message: launcher.firstMapConfirmationMessage(for: id),
+                confirmLabel: launcher.firstMapConfirmationConfirmLabel(for: id),
+                cancelLabel: launcher.firstMapConfirmationCancelLabel(),
+                action: action
+            )
         } else {
             action()
         }

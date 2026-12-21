@@ -32,6 +32,7 @@ struct StartView: View {
     @State private var screenHeight: CGFloat = 0
     @State private var menuHeight: CGFloat = 0
     @Environment(GameAudio.self) private var audio
+    @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     /// Compact: a phone on its side.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.windowLayout) private var windowLayout
@@ -146,6 +147,21 @@ struct StartView: View {
         }
         .sheet(isPresented: $showsWhatsNew, onDismiss: launcher.dismissWhatsNew) {
             WhatsNewView(language: launcher.language)
+        }
+        .alert(
+            Text(verbatim: MapUnlockCopy.legacyWelcomeTitle(in: launcher.language)),
+            isPresented: Binding(
+                get: { store?.showsLegacyWelcome == true },
+                set: { if !$0 { store?.dismissLegacyWelcome() } }
+            )
+        ) {
+            Button {
+                store?.dismissLegacyWelcome()
+            } label: {
+                Text(verbatim: MapUnlockCopy.noticeOK(in: launcher.language))
+            }
+        } message: {
+            Text(verbatim: MapUnlockCopy.legacyWelcomeBody(in: launcher.language))
         }
         .onAppear {
             // Decision 497: read off the main thread; the list as it was meanwhile.

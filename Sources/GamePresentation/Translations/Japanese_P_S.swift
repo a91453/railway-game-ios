@@ -83,6 +83,7 @@ Pick another station	別の駅を選ぶ
 Pick how often a train comes and tap once: missing trains are bought and wait at the first station, extra ones leave the line after their trip, and the rest keep evenly apart.	運転間隔を選んで1回タップ：足りない列車は購入して始発駅で待機、余った列車は便を終えて路線を離れ、残りは等間隔を保ちます。
 Pick how often a train comes. The trains are bought and set off in turn.	列車が何分おきに来るかを選びます。列車は自動で購入され、順に出発します。
 Pick on Map	地図で選ぶ
+Pick one of {0} to play free, with no time limit. The region of your first new real-world game becomes your free region and can't be changed later. Rovaniemi is always available.	{0}から1地域を選んで、時間制限なしで無料で遊べます。実在の地図で最初に新しいゲームを始めた地域があなたの無料地域になり、あとから変更はできません。ロヴァニエミはいつでも遊べます。
 Pick the line's first and last stations. The stations the track passes between them are found for you.	路線の始点と終点を選びます。間で線路が通る駅は自動で見つけます。
 Pick the minutes, then Every … min	間隔を選び、「…分間隔」をタップ
 Pick the station your new track starts at, then the sight's.	新しい線路の起点の駅を選び、次に名所の駅を選びます。
@@ -188,6 +189,9 @@ Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
 Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
 Punctuality	定時率
+Purchase for {0}	{0}で購入
+Purchase restored. Every region is open.	購入を復元しました。すべての地域が開放されています。
+Purchases	購入
 Purple	紫
 Push-pull Tze-Chiang	プッシュプル自強号
 Push-pull Tze-Chiang (E1000)	プッシュプル自強号（E1000）
@@ -304,6 +308,7 @@ Rejected for excess axle load	軸重制限を超えるため運転不可
 Rejected for excess tonnage	けん引定数を超えるため運転不可
 Relay Kamome	リレーかもめ
 Released	発生
+Reload Price	価格を再取得
 Remaining until {0} MiB · {1} B	上限 {0} MiB まで残り {1} B
 Remove	撤去
 Remove Freight Yard	貨物ヤードを撤去
@@ -372,6 +377,7 @@ Residents: 2021 Population Census, Census and Statistics Department. Jobs: Quart
 Resonant G Mixolydian mountain chime	奥行きのあるGミクソリディアンの山間の響き
 Resort	リゾートホテル
 Rest the trains at night	夜は列車を休ませる
+Restore Purchases	購入を復元
 Restore factory	工場出荷時に戻す
 Result	結果
 Resume	再開
@@ -574,6 +580,7 @@ Second train {0} min later	2本目は{0}分後
 Secretary	秘書
 Section	区間
 Section Chief	区長
+See Details	確認
 See the Legal link at the bottom left of the map for its notices.	ライセンス表示は地図左下の「法的情報」をご覧ください。
 See the exhibits	展示を見る
 See the game's trains up close: turn them round, change the time of day and take photos.	ゲームの列車を間近で：回転、時間帯の変更、撮影ができます。
@@ -881,6 +888,7 @@ Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
 Start New Game	ゲームを始める
 Start Over	最初から
+Start Playing	遊びはじめる
 Start Real-World Maps in 3D	実在の地図を3Dで始める
 Start a New Game from This Network	この路線網で新しいゲームを始める
 Start a new line at a station another line already calls at, so passengers can change there.	他の路線がすでに停まる駅から新しい路線を始めると、乗客がそこで乗り換えられます。
@@ -893,6 +901,7 @@ Start in {0} on your first real-world map?	最初の実在の地図に{0}を選�
 Start in {0} on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).	最初の実在の地図に{0}を選びますか？この地域の実在路線は初期資金より高額なため、最初は自前で路線を敷くか融資を受ける必要があります。台湾・香港や、いつでも遊べるロヴァニエミから始めることもできます。
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
+Starting with this version, new players pick one region to play free and open the rest with {0}. You've played since the early versions, so every region is already open for you. No purchase is needed.	このバージョンから、新しいプレイヤーは1地域を無料で選び、ほかの地域は「{0}」で開放するしくみになりました。早いバージョンから遊んでいただいているので、すべての地域が開放されています。購入は不要です。
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
 Starts once the map downloading now has finished.	いまダウンロード中の地図が終わると始まります。
 Starts with {0}. 	開始資金{0}。
