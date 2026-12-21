@@ -209,6 +209,7 @@ final class TractionPowerNeutralSectionAdvisorTests: XCTestCase {
             (Map3DJREastE2333000.key, .dc1500Overhead),
             (Map3DTokyoMetro1000.key, .dc600ThirdRail),
             (Map3DTokyoMetro2000.key, .dc600ThirdRail),
+            (Map3DKeio5000.key, .dc1500Overhead),
             (Map3DKeikyuNew1000.key, .dc1500Overhead),
             (Map3DFukuokaKaizukaLine.key, .dc1500Overhead),
             (Map3DN700ST.key, .ac25k60Hz),

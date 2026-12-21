@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train keio5000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "69ec01234d4207de",
+  "models" : {
+    "light-set-keio5000-car" : {
+      "hash" : "337a403d6278be75",
+      "triangles" : 144
+    },
+    "light-set-keio5000-head" : {
+      "hash" : "b09cf216eb410afd",
+      "triangles" : 124
+    },
+    "light-set-keio5000-panto" : {
+      "hash" : "337a403d6278be75",
+      "triangles" : 144
+    },
+    "light-set-keio5000-tail" : {
+      "hash" : "ecd12a27026668fd",
+      "triangles" : 124
+    },
+    "light-set-keio5000Far-car" : {
+      "hash" : "ac5ceb9e94165aad",
+      "triangles" : 64
+    },
+    "light-set-keio5000Far-head" : {
+      "hash" : "a5d7578c276c8561",
+      "triangles" : 60
+    },
+    "light-set-keio5000Far-panto" : {
+      "hash" : "ac5ceb9e94165aad",
+      "triangles" : 64
+    },
+    "light-set-keio5000Far-tail" : {
+      "hash" : "7a93d93986887461",
+      "triangles" : 60
+    },
+    "set-keio5000-car" : {
+      "hash" : "226ab42ec5321b94",
+      "triangles" : 3000
+    },
+    "set-keio5000-head" : {
+      "hash" : "7b464a3e440ef071",
+      "triangles" : 4146
+    },
+    "set-keio5000-panto" : {
+      "hash" : "7a9576893efaf83f",
+      "triangles" : 3348
+    },
+    "set-keio5000-tail" : {
+      "hash" : "f2befdaf652b8749",
+      "triangles" : 4146
+    },
+    "set-keio5000Far-car" : {
+      "hash" : "3ed6ec3bee0c8ff6",
+      "triangles" : 1204
+    },
+    "set-keio5000Far-head" : {
+      "hash" : "c20927d9d2c1de49",
+      "triangles" : 1984
+    },
+    "set-keio5000Far-panto" : {
+      "hash" : "30b9267e2626a179",
+      "triangles" : 1408
+    },
+    "set-keio5000Far-tail" : {
+      "hash" : "2270b75149da42c7",
+      "triangles" : 1984
+    }
+  }
+}
