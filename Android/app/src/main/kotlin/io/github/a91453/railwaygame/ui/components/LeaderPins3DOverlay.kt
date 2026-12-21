@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +42,7 @@ import io.github.a91453.railwaygame.LeaderLinePinLayoutResult
 import io.github.a91453.railwaygame.LeaderLinePinWorldAnchor
 import io.github.a91453.railwaygame.LeaderPinInsets
 import io.github.a91453.railwaygame.LeaderPinSize
+import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationPinClass
 import io.github.a91453.railwaygame.StationPlace
 import io.github.a91453.railwaygame.plannedFontScale
@@ -120,6 +124,7 @@ fun LeaderPins3DOverlay(
     val dotRing = c.badgeStationInk
     val hubRing = c.accentGoldCta
     val selectedRing = c.accentTeal
+    val openStationLabel = stringResource(R.string.a11y_open_station)
 
     Box(modifier = modifier.fillMaxSize()) {
         // Stems and dots under the capsules, lowest priority first.
@@ -152,12 +157,16 @@ fun LeaderPins3DOverlay(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .offset { IntOffset(pin.capsuleFrame.x.dp.roundToPx(), pin.capsuleFrame.y.dp.roundToPx()) }
+                        // Decision 1748: the capsule stays as drawn; a finger may land within 48 dp of it.
+                        .minimumInteractiveComponentSize()
                         .size(pin.capsuleFrame.width.dp, pin.capsuleFrame.height.dp)
                         .graphicsLayer { alpha = pin.opacity.toFloat() }
                         .clip(shape)
                         .background(c.surfaceHud, shape)
                         .border(if (pin.isSelected) 1.5.dp else 1.dp, ring, shape)
-                        .clickable { stationIndexOfPinId(pin.id)?.let { latestSelect(it) } }
+                        .clickable(role = Role.Button, onClickLabel = openStationLabel) {
+                            stationIndexOfPinId(pin.id)?.let { latestSelect(it) }
+                        }
                         .padding(horizontal = 6.dp),
                 ) {
                     Text(

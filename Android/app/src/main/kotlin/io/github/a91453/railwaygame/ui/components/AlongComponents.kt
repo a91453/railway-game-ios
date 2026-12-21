@@ -51,6 +51,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -372,9 +376,15 @@ fun AlongHudIconTile(
         modifier = modifier
             .size(hitSize)
             .alongPointerHover(interactionSource)
+            // Decision 1748: TalkBack reads the tile's name as one button; the glyph inside draws only.
+            .semantics {
+                this.contentDescription = contentDescription
+                role = Role.Button
+            }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,

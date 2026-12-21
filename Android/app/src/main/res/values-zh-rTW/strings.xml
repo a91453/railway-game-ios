@@ -35,7 +35,7 @@
     <string name="tool_menu">選單</string>
     <string name="tool_camera">視角</string>
     <string name="tool_trains">列車</string>
-    <string name="tool_follow">追蹤</string>
+    <string name="tool_follow">跟隨</string>
     <string name="tool_settings">設定</string>
     <string name="tool_hide_hud">隱藏介面</string>
     <string name="tool_show_hud">顯示介面</string>
@@ -514,4 +514,14 @@
     <string name="region_pick_start_free">免費開始</string>
     <string name="region_pick_confirm_free">再點一次確定此地圖</string>
     <string name="region_pick_locked_action">未解鎖</string>
+    <string name="a11y_open_station">開啟車站</string>
+    <string name="coach_buy_first_line">點「建設」，挑一條真實路線收購。</string>
+    <string name="coach_set_headway">點你的路線，設定多久一班。</string>
+    <string name="coach_follow_in_3d">點「跟隨」，用 3D 跟著列車走。</string>
+    <string name="coach_camera_3d_gestures">拖曳旋轉，雙指縮放，兩指移動。</string>
+    <string name="coach_check_finance">點「財務」看今天的票收與開銷。</string>
+    <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
+    <string name="coach_step_a11y_fmt">第 %1$d 則提示，共 %2$d 則</string>
+    <string name="coach_got_it">知道了</string>
+    <string name="coach_dismiss_a11y">關閉這則提示</string>
 </resources>

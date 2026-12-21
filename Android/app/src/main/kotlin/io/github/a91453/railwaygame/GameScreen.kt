@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,7 +77,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,7 +126,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -369,6 +376,14 @@ fun GameScreen(
         if (inspectionMode) LaunchRegions.FALLBACK else LaunchRegions.load { GameCoreNative.supportedRegionsJson() }
     }
     var starterFreeMap by remember { mutableStateOf(miniMapPrefs?.loadStarterFreeMap()) }
+    // Decision 1748: the first five minutes' coach steps done or dismissed, kept on the device.
+    var coachDone by remember { mutableStateOf(miniMapPrefs?.loadCoachStepsDone() ?: emptySet()) }
+    val updateCoachDone: (Set<CoachStep>) -> Unit = { next ->
+        if (next != coachDone) {
+            coachDone = next
+            miniMapPrefs?.saveCoachStepsDone(next)
+        }
+    }
     val regionEntitlement = RegionEntitlement(chosenFreeMap = starterFreeMap, unlockedAll = false)
     val regionPicker = remember(launchRegions, regionEntitlement) { NewRegionPicker.state(launchRegions, regionEntitlement) }
     val recordFreeMap: (IapRegion) -> Unit = { region ->
@@ -768,6 +783,21 @@ fun GameScreen(
                     )
                 }
 
+                // Decision 1748: one coach card at a time, only over the bare map.
+                FirstFiveMinCoachHudSlot(
+                    done = coachDone,
+                    onDoneChange = updateCoachDone,
+                    frameFlow = session.frame,
+                    linesFlow = session.lines,
+                    isRealMap = liveRegion?.let { it.regionId != null && it.isOpenForGameplay } == true,
+                    is3DActive = mode == ViewMode.MAP_3D,
+                    lineOpened = selectedLineIndex != null,
+                    followingTrain = isFollowingTrain,
+                    financeOpen = activePanel == HudPanel.FINANCE,
+                    visible = !hudHidden && activePanel == HudPanel.NONE && notice == null && pendingWorldSwitch == null,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+
                 notice?.let { shown ->
                     SessionNoticeCard(
                         notice = shown,
@@ -892,6 +922,124 @@ private fun SessionNoticeCard(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onDismiss,
             )
+        }
+    }
+}
+
+/**
+ * Decision 1748: the first five minutes' coach. Marks steps the player has already
+ * done, then shows the next one whose moment has come; it never leaves on a timer.
+ * The frame is read here, not in [GameScreen], so the 10 Hz frames recompose only this slot.
+ */
+@Composable
+private fun FirstFiveMinCoachHudSlot(
+    done: Set<CoachStep>,
+    onDoneChange: (Set<CoachStep>) -> Unit,
+    frameFlow: StateFlow<WorldFrame?>,
+    linesFlow: StateFlow<List<LineSummary>>,
+    isRealMap: Boolean,
+    is3DActive: Boolean,
+    lineOpened: Boolean,
+    followingTrain: Boolean,
+    financeOpen: Boolean,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (FirstFiveMinCoach.isFinished(done)) return
+    val lines by linesFlow.collectAsStateWithLifecycle()
+    val trainCountFlow = remember(frameFlow) { frameFlow.map { it?.trainCount ?: 0 }.distinctUntilChanged() }
+    val activeTrains by trainCountFlow.collectAsStateWithLifecycle(initialValue = 0)
+    val gameDayFlow = remember(frameFlow) {
+        frameFlow.map { ((it?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1) }.distinctUntilChanged()
+    }
+    val gameDay by gameDayFlow.collectAsStateWithLifecycle(initialValue = 1)
+    val context = CoachContext(
+        isRealMap = isRealMap,
+        ownedLines = lines.size,
+        activeTrains = activeTrains,
+        is3DActive = is3DActive,
+        gameDay = gameDay,
+        lineOpened = lineOpened,
+        followingTrain = followingTrain,
+        financeOpen = financeOpen,
+    )
+    LaunchedEffect(done, context) {
+        val next = FirstFiveMinCoach.complete(done, context)
+        if (next != done) onDoneChange(next)
+    }
+    val step = FirstFiveMinCoach.current(done, context) ?: return
+    if (!visible) return
+    FirstFiveMinCoachCard(
+        step = step,
+        onDismiss = { onDoneChange(FirstFiveMinCoach.dismiss(done, step)) },
+        modifier = modifier,
+    )
+}
+
+private fun coachStepText(step: CoachStep): Int = when (step) {
+    CoachStep.BUY_FIRST_LINE -> R.string.coach_buy_first_line
+    CoachStep.SET_HEADWAY -> R.string.coach_set_headway
+    CoachStep.FOLLOW_IN_3D -> R.string.coach_follow_in_3d
+    CoachStep.CAMERA_3D_GESTURES -> R.string.coach_camera_3d_gestures
+    CoachStep.CHECK_FINANCE -> R.string.coach_check_finance
+}
+
+@Composable
+private fun FirstFiveMinCoachCard(
+    step: CoachStep,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    val stepLabel = stringResource(R.string.coach_step_a11y_fmt, step.number, CoachStep.COUNT)
+    val dismissLabel = stringResource(R.string.coach_dismiss_a11y)
+    // A new node per step, so TalkBack reads each newly shown step once.
+    key(step) {
+        AlongFloatingCard(
+            modifier = modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(start = 16.dp, end = 16.dp, bottom = 88.dp)
+                .widthIn(max = 420.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            borderColor = c.accentTeal,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.coach_step_indicator_fmt, step.number, CoachStep.COUNT),
+                        color = c.textSecondary,
+                        style = AlongTheme.typography.microLabel,
+                        modifier = Modifier.semantics { contentDescription = stepLabel },
+                    )
+                    Text(
+                        text = stringResource(coachStepText(step)),
+                        color = c.textPrimary,
+                        style = AlongTheme.typography.bodyCompact,
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .widthIn(min = 48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button, onClickLabel = dismissLabel, onClick = onDismiss)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.coach_got_it),
+                        color = c.accentTeal,
+                        style = AlongTheme.typography.bodyCompact,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
         }
     }
 }
@@ -3541,7 +3689,13 @@ private fun SettingsSwitchRow(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
+            .toggleable(
+                value = isOn,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = { onToggle() },
+            )
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
