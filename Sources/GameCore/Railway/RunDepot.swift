@@ -519,33 +519,44 @@ extension GameWorld {
     /// of `line` standing in its depots: the first in ID order of the
     /// depot whose first has the shortest run (then the depot listed
     /// first), with its index. Kept in `memo` for where the train stands.
+    /// Decision 1725: the first, that is, that no other train boxes in on
+    /// its siding (``isBoxedIn(_:at:turned:)``).
     /// With `way` (decision 535) for a run going that way round a ring.
     private func runPullOut(of line: ServiceLine, to station: StationID, way: RingDirection? = nil, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
         var best: (index: Int, trip: LineTrip, seconds: Int64)?
         for depot in line.depots {
-            var foundIndex: Int?
+            var first: (index: Int, trip: LineTrip?)?
             for id in line.trains {
-                guard let candidate = trainIndexFast(of: id) else { continue }
-                let train = trains[candidate]
-                if train.execution == nil && train.movement.rate > 0 && isStopped(train, at: depot) {
-                    foundIndex = candidate
-                    break
+                guard let index = trainIndexFast(of: id) else { continue }
+                let train = trains[index]
+                guard train.execution == nil, train.movement.rate > 0, isStopped(train, at: depot), let placement = train.placement else { continue }
+                var trip: LineTrip?
+                // Decision 1398: on a line with lanes, kept by the lane of
+                // the run it would be sent for too, which names the platforms
+                // its way ends at (``emptyRun(of:for:to:facing:paths:)``).
+                let lane = emptyRunLane(of: train, on: line, to: station, memo: &memo.directions.paths)
+                let query = RunDepotQuery(train: train.id, from: placement, to: station, way: way, lane: lane)
+                if let known = memo.runDepotTrips[query] {
+                    trip = known
+                } else {
+                    trip = emptyRun(of: line, for: train, to: [station], facing: way, paths: &memo.directions.paths)
+                    memo.runDepotTrips[query] = .some(trip)
                 }
+                // Decision 1725: one boxed in on its siding the way it
+                // would set off leaves the other way where that is clear,
+                // and is passed over for the next in ID order where it is
+                // not (last in, first out). Not kept in `memo`: who stands
+                // in its way changes as trains move.
+                if let leaving = trip, isBoxedIn(train, at: depot, turned: leaving.turnsFirst) {
+                    guard !isBoxedIn(train, at: depot, turned: !leaving.turnsFirst),
+                          let other = emptyRun(of: line, for: train, to: [station], facing: way, turning: !leaving.turnsFirst, paths: &memo.directions.paths)
+                    else { continue }
+                    trip = other
+                }
+                first = (index, trip)
+                break
             }
-            guard let index = foundIndex, let placement = trains[index].placement else { continue }
-            let trip: LineTrip?
-            // Decision 1398: on a line with lanes, kept by the lane of
-            // the run it would be sent for too, which names the platforms
-            // its way ends at (``emptyRun(of:for:to:facing:paths:)``).
-            let lane = emptyRunLane(of: trains[index], on: line, to: station, memo: &memo.directions.paths)
-            let query = RunDepotQuery(train: trains[index].id, from: placement, to: station, way: way, lane: lane)
-            if let known = memo.runDepotTrips[query] {
-                trip = known
-            } else {
-                trip = emptyRun(of: line, for: trains[index], to: [station], facing: way, paths: &memo.directions.paths)
-                memo.runDepotTrips[query] = .some(trip)
-            }
-            guard let trip, let run = trip.deadhead, best.map({ run.seconds < $0.seconds }) ?? true else { continue }
+            guard let index = first?.index, let trip = first?.trip, let run = trip.deadhead, best.map({ run.seconds < $0.seconds }) ?? true else { continue }
             best = (index, trip, run.seconds)
         }
         return best.map { ($0.index, $0.trip) }

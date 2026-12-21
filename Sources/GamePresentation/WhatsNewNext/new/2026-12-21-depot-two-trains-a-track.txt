@@ -1,0 +1,2 @@
+en: A depot track long enough now holds two or more trains, one behind another; the one nearest the points leaves first.
+zh: 機廠的股道夠長就能前後停兩列以上，靠道岔的那一列先出庫。

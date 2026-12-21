@@ -80,7 +80,12 @@ final class EmptyRunTurnBackTests: XCTestCase {
         case .inDepot: train = try place("T", at: .onEdge(TrackTraversal(edge: .edge(6), direction: .forward), offset: siding - 2_048))
         }
         if depotTaken {
-            _ = try place("U", at: .onEdge(TrackTraversal(edge: .edge(6), direction: .forward), offset: siding - 2_048))
+            // Decision 1725: the siding holds three of these trains, one
+            // behind another, and is full with three.
+            XCTAssertEqual(world.depotStablingCapacity(depot, length: 1_024), 3)
+            for slot in 0..<3 {
+                _ = try place("U\(slot)", at: .onEdge(TrackTraversal(edge: .edge(6), direction: .forward), offset: siding - 2_048 - Int64(slot) * (1_024 + GameWorld.tandemGap)))
+            }
         }
         try world.setTrafficControl(true)
         world.setBlockSections(blockSections)
@@ -165,7 +170,7 @@ final class EmptyRunTurnBackTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 
-    /// With the depot's one siding taken it stays at B (decision 280): it
+    /// With the depot's one siding full it stays at B (decision 280): it
     /// is not sent to stand at M for a siding that is not there.
     func testItStaysWhereItIsWhileTheDepotIsFull() throws {
         var scene = try makeScene(.atB, depotTaken: true)

@@ -62,7 +62,9 @@ final class InTheWayDepotTests: XCTestCase {
         let depot = try world.buildStation(named: "D", at: PlanPoint(x: depotAt - 6_144, y: 8_192 + (depotAt - 313_344) / 46 + 3_072)).id
         for (station, edge) in [(a, 1), (cStation, 2), (depot, 3)] {
             let length = try XCTUnwrap(world.trackEdge(.edge(edge + 1))?.length)
-            try world.addTrackPlatform(station, on: .edge(edge + 1), from: length - 10_240, to: length - 2_048)
+            // The depot's siding holds one of these trains (decision 1725: one
+            // long enough for two would have room behind the first).
+            try world.addTrackPlatform(station, on: .edge(edge + 1), from: length - (station == depot ? 4_096 : 10_240), to: length - 2_048)
         }
         try world.setStationDepot(depot, to: true)
         let line = try world.createLine(named: "Main", stops: [b, x, a, cStation]).id

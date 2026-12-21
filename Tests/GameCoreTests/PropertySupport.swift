@@ -648,7 +648,11 @@ enum WorldInvariants {
         func endsAtBerth(of station: StationID) -> Bool {
             let fits = world.trackPlatforms(of: station).filter { $0.edge == lastEdge.id && $0.end - $0.start >= length }
             let berths = fits.flatMap { platform -> [(TrackEdgeDirection, Int64)] in [(.forward, platform.end), (.backward, lastEdge.length - platform.start)] }
+            // Decision 1725: or a slot behind another train on a siding of
+            // a depot long enough for two.
+            let slots = world.tandemBerths(of: station, length: length).filter { $0.traversal.edge == lastEdge.id }
             return berths.contains { berth in berth.1 == end && (lastWay == nil || berth.0 == lastWay) }
+                || slots.contains { berth in berth.offset == end && (lastWay == nil || berth.traversal.direction == lastWay) }
         }
         // Decision 58: a passing place is a berth of another station.
         let passing = world.stations.contains { $0.id != target && endsAtBerth(of: $0.id) }

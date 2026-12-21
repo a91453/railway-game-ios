@@ -53,7 +53,10 @@ final class RunDepotFallbackTests: XCTestCase {
         let b = try world.buildStation(named: "B", at: PlanPoint(x: 85_000, y: 10_240)).id
         for (station, edge) in [(d1, edges[0]), (d2, branch), (a, edges[1]), (c, edges[2]), (b, edges[3])] {
             let length = try XCTUnwrap(world.trackEdge(edge)?.length)
-            try world.addTrackPlatform(station, on: edge, from: length / 2 - 4_096, to: length / 2 + 4_096)
+            // The depot's siding holds one of these trains (decision 1725: one
+            // long enough for two would have room behind the first).
+            let half: Int64 = station == d1 || station == d2 ? 1_024 : 4_096
+            try world.addTrackPlatform(station, on: edge, from: length / 2 - half, to: length / 2 + half)
         }
         try world.setStationDepot(d1, to: true)
         try world.setStationDepot(d2, to: true)

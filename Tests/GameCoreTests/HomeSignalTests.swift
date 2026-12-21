@@ -267,7 +267,9 @@ final class HomeSignalTests: XCTestCase {
         try world.addTrackPlatform(zbStation, on: .edge(6), from: 2_048, to: 10_240)
         for (station, edge) in [(zStation, 4), (dStation, 5), (yStation, 7)] {
             let length = try XCTUnwrap(world.trackEdge(.edge(edge))?.length)
-            try world.addTrackPlatform(station, on: .edge(edge), from: length - 10_240, to: length - 2_048)
+            // The depot's siding holds one of these trains (decision 1725: one
+            // long enough for two would have room behind the first).
+            try world.addTrackPlatform(station, on: .edge(edge), from: length - (station == dStation ? 4_096 : 10_240), to: length - 2_048)
         }
         let lineA = try world.createLine(named: "A", stops: [pStation, zStation]).id
         let lineB = try world.createLine(named: "B", stops: [zbStation, yStation]).id
@@ -357,7 +359,9 @@ final class HomeSignalTests: XCTestCase {
         try world.addTrackPlatform(zbStation, on: .edge(6), from: 2_048, to: 10_240)
         for (station, edge) in [(zStation, 4), (dStation, 5), (yStation, 7)] {
             let length = try XCTUnwrap(world.trackEdge(.edge(edge))?.length)
-            try world.addTrackPlatform(station, on: .edge(edge), from: length - 10_240, to: length - 2_048)
+            // The depot's siding holds one of these trains (decision 1725: one
+            // long enough for two would have room behind the first).
+            try world.addTrackPlatform(station, on: .edge(edge), from: length - (station == dStation ? 4_096 : 10_240), to: length - 2_048)
         }
         let lineA = try world.createLine(named: "A", stops: [pStation, midStation, zStation]).id
         let lineB = try world.createLine(named: "B", stops: [zbStation, yStation]).id
