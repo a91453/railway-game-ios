@@ -46,6 +46,10 @@ final class Map3DStudioStationsTests: XCTestCase {
             .pingtung: (3916, 1788, 100.0, 21.5),
             .taimali: (2984, 1180, 56.8, 9.6),
             .dawu: (2744, 1188, 23.24, 12.8),
+            .changhua: (2819, 1295, 73.72, 12.8),
+            .yuanlin: (3982, 1788, 100.0, 17.5),
+            .douliu: (3848, 1768, 38.48, 16.2),
+            .xinying: (1990, 976, 76.2, 15.2),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -101,6 +105,10 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-7106c6c3").name, "屏東")
         XCTAssertEqual(try station("station-tra_sched-d5c25f67").name, "太麻里")
         XCTAssertEqual(try station("station-tra_sched-90cbc82d").name, "大武")
+        XCTAssertEqual(try station("station-tra_sched-31236ad5").name, "彰化")
+        XCTAssertEqual(try station("station-tra_sched-7a9dd77a").name, "員林")
+        XCTAssertEqual(try station("station-tra_sched-d0fb15e0").name, "斗六")
+        XCTAssertEqual(try station("station-tra_sched-37e750cd").name, "新營")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -1080,6 +1088,305 @@ final class Map3DStudioStationsTests: XCTestCase {
         }
     }
 
+    /// Decision 1768: Changhua's eleven white bow arches, central diagrid
+    /// glass box and glass-block wings, and Xinying's projecting concrete
+    /// frame, sign panels, porch canopy and white lift tower; both back on
+    /// the platforms at `Y = +5.80 m` and use `--centimetres`.
+    func testChanghuaAndXinyingStationsDecodeAndShowArchitecturalFeatures() throws {
+        let paletteHexes = Set(
+            Map3DPaletteGuardTests.paletteHexes(try Map3DPaletteGuardTests.sourceFiles())
+                .map { Map3DColor.rgb(UInt32($0, radix: 16)!) }
+        )
+
+        let changhua = Map3DStudioStation.changhua
+        XCTAssertFalse(changhua.isThroughTrack)
+        XCTAssertTrue(changhua.backsOnThePlatforms)
+        XCTAssertNil(changhua.throughTrackLayout)
+        XCTAssertEqual(changhua.perMetre, 100)
+        XCTAssertEqual(changhua.meshPalette, [
+            Map3DPalette.tileWhite, Map3DPalette.concrete, Map3DPalette.concreteWalls[2],
+            Map3DPalette.shedWalls[1], Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen,
+            Map3DPalette.portal, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+        for colour in changhua.meshPalette {
+            XCTAssertTrue(paletteHexes.contains(colour), "changhua colour not in Map3DPalette")
+        }
+        let changhuaEntry = try station(changhua.rawValue)
+        XCTAssertEqual(changhuaEntry.system, "tra_sched")
+        XCTAssertEqual(changhuaEntry.lines, ["山線", "海線", "縱貫線南段"])
+        XCTAssertEqual(changhuaEntry.latitude, 24.081649, accuracy: 0.0005)
+        XCTAssertEqual(changhuaEntry.longitude, 120.53825, accuracy: 0.0005)
+        XCTAssertLessThan(try XCTUnwrap(changhua.model(far: true)).triangleCount * 2,
+                          try XCTUnwrap(changhua.model(far: false)).triangleCount)
+
+        for far in [false, true] {
+            let model = try checkedStudioModel(changhua, name: "彰化", far: far, front: -20.06, platformEdge: 5.8,
+                                               farPalette: changhua.meshPalette)
+            let vertices = model.vertices, label = model.name
+            XCTAssertEqual(model.minimum.x, -36.86, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 36.86, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.z, 12.8, accuracy: 0.005, label)
+            // Eleven white bow-arch canopies on the front: wing crowns 4.88 m, middle three 4.63 m.
+            let arches = vertices.filter { $0.color == Map3DPalette.tileWhite }
+            XCTAssertEqual(arches.map(\.z).max() ?? 0, 4.88, accuracy: 0.01, "wing arch crown \(label)")
+            XCTAssertEqual(arches.map(\.z).min() ?? 0, 3.85, accuracy: 0.01, "arch springing \(label)")
+            XCTAssertTrue(arches.contains { abs($0.z - 4.63) < 0.01 }, "middle arch crown \(label)")
+            XCTAssertTrue(arches.allSatisfy { $0.y < -17.5 }, "arches on the front \(label)")
+            // The central glazed box's dark frame tops out at 12.80 m; its diagrid stays inside it.
+            let boxFrame = vertices.filter { $0.color == Map3DPalette.tymetroDark && $0.z > 12.0 }
+            XCTAssertEqual(boxFrame.map(\.x).min() ?? 0, -3.22, accuracy: 0.02, "box left \(label)")
+            XCTAssertEqual(boxFrame.map(\.x).max() ?? 0, 7.58, accuracy: 0.02, "box right \(label)")
+            let diagrid = vertices.filter { $0.color == Map3DPalette.slateRoofTile }
+            XCTAssertFalse(diagrid.isEmpty, "diagrid \(label)")
+            XCTAssertTrue(diagrid.allSatisfy { $0.x > -3.22 && $0.x < 7.58 && $0.z > 5.5 && $0.z < 12.5 }, "diagrid in the box \(label)")
+            // Glass-block panels only in the two wings, never in the box.
+            let glassBlock = vertices.filter { $0.color == Map3DPalette.shedWalls[1] }
+            XCTAssertTrue(glassBlock.contains { $0.x < -10 }, "left wing glass block \(label)")
+            XCTAssertTrue(glassBlock.contains { $0.x > 15 }, "right wing glass block \(label)")
+            XCTAssertFalse(glassBlock.contains { $0.x > -3 && $0.x < 7.4 }, "no glass block in the box \(label)")
+            // Platform-side corridor canopy reaches Y = +5.80 m at 3.40–3.70 m over the whole length.
+            let canopy = vertices.filter { $0.color == Map3DPalette.portal && $0.y > 5.75 }
+            XCTAssertEqual(canopy.map(\.x).min() ?? 0, -36.68, accuracy: 0.02, "platform canopy left \(label)")
+            XCTAssertEqual(canopy.map(\.x).max() ?? 0, 36.68, accuracy: 0.02, "platform canopy right \(label)")
+            XCTAssertEqual(canopy.map(\.z).max() ?? 0, 3.7, accuracy: 0.02, "platform canopy top \(label)")
+        }
+
+        let xinying = Map3DStudioStation.xinying
+        XCTAssertFalse(xinying.isThroughTrack)
+        XCTAssertTrue(xinying.backsOnThePlatforms)
+        XCTAssertNil(xinying.throughTrackLayout)
+        XCTAssertEqual(xinying.perMetre, 100)
+        XCTAssertEqual(xinying.meshPalette, [
+            Map3DPalette.concrete, Map3DPalette.arcade, Map3DPalette.concreteWalls[2],
+            Map3DPalette.tileWhite, Map3DPalette.patinaGreen, Map3DPalette.portal,
+            Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+        for colour in xinying.meshPalette {
+            XCTAssertTrue(paletteHexes.contains(colour), "xinying colour not in Map3DPalette")
+        }
+        let xinyingEntry = try station(xinying.rawValue)
+        XCTAssertEqual(xinyingEntry.system, "tra_sched")
+        XCTAssertEqual(xinyingEntry.lines, ["縱貫線南段"])
+        XCTAssertEqual(xinyingEntry.latitude, 23.306423, accuracy: 0.0005)
+        XCTAssertEqual(xinyingEntry.longitude, 120.323291, accuracy: 0.0005)
+        XCTAssertLessThan(try XCTUnwrap(xinying.model(far: true)).triangleCount * 2,
+                          try XCTUnwrap(xinying.model(far: false)).triangleCount)
+
+        for far in [false, true] {
+            let model = try checkedStudioModel(xinying, name: "新營", far: far, front: -13.63, platformEdge: 5.8,
+                                               farPalette: xinying.meshPalette)
+            let vertices = model.vertices, label = model.name
+            XCTAssertEqual(model.minimum.x, -38.1, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 38.1, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.z, 15.2, accuracy: 0.005, label)
+            // The central seven-bay concrete frame tops out at 10.60 m over X −26.10..+5.05.
+            let frameTop = vertices.filter { $0.color == Map3DPalette.concrete && $0.z > 10.0 }
+            XCTAssertEqual(frameTop.map(\.x).min() ?? 0, -26.1, accuracy: 0.02, "frame left \(label)")
+            XCTAssertEqual(frameTop.map(\.x).max() ?? 0, 5.05, accuracy: 0.02, "frame right \(label)")
+            XCTAssertEqual(frameTop.map(\.z).max() ?? 0, 10.6, accuracy: 0.02, "frame top \(label)")
+            // Six plain sign panels stand on the frame's front, 10.60–12.40 m.
+            let signs = vertices.filter { $0.color == Map3DPalette.concreteWalls[2] && $0.z > 10.5 }
+            XCTAssertEqual(signs.map(\.z).min() ?? 0, 10.6, accuracy: 0.02, "sign foot \(label)")
+            XCTAssertEqual(signs.map(\.z).max() ?? 0, 12.4, accuracy: 0.02, "sign top \(label)")
+            XCTAssertTrue(signs.allSatisfy { $0.y < -13 }, "signs on the front \(label)")
+            // The entrance canopy stays inside the recessed porch (X −25.40..−8.65, Y −13.55..−10.80).
+            let canopy = vertices.filter { $0.color == Map3DPalette.slateRoofTile && $0.z < 4 }
+            XCTAssertEqual(canopy.map(\.x).min() ?? 0, -25.4, accuracy: 0.02, "canopy left \(label)")
+            XCTAssertEqual(canopy.map(\.x).max() ?? 0, -8.65, accuracy: 0.02, "canopy right \(label)")
+            XCTAssertEqual(canopy.map(\.y).min() ?? 0, -13.55, accuracy: 0.02, "canopy front \(label)")
+            // The white lift tower on the platform side rises to 15.20 m (its dark coping on top).
+            let tower = vertices.filter { $0.color == Map3DPalette.tileWhite && $0.z > 12.5 }
+            XCTAssertEqual(tower.map(\.x).min() ?? 0, 20.0, accuracy: 0.02, "tower left \(label)")
+            XCTAssertEqual(tower.map(\.x).max() ?? 0, 25.5, accuracy: 0.02, "tower right \(label)")
+            XCTAssertTrue(vertices.contains { $0.color == Map3DPalette.slateRoofTile && $0.z > 15.1 && $0.x > 19.9 }, "tower coping \(label)")
+        }
+    }
+
+    /// Decision 1768: Yuanlin's elevated through-track hall keeps its
+    /// `Y ±10.50, Z 7.55–13.50 m` corridor clear before and after stretching
+    /// to `railTop = 10 m`, its street-level hall and east entrance canopy
+    /// grounded, and its `-Y` front facing east; Douliu's concourse spans its
+    /// tracks on the ground (`Y -11.50..+21.20, Z 0–6.50 m` clear), is not
+    /// stretched, and faces its `-Y` front north-west, whichever way the
+    /// platforms were laid.
+    func testYuanlinAndDouliuThroughTrackStationsDecodeClearanceAndPlacement() throws {
+        let paletteHexes = Set(
+            Map3DPaletteGuardTests.paletteHexes(try Map3DPaletteGuardTests.sourceFiles())
+                .map { Map3DColor.rgb(UInt32($0, radix: 16)!) }
+        )
+        func centroids(_ vertices: [Map3DVertex]) -> [(x: Float, y: Float, z: Float)] {
+            stride(from: 0, to: vertices.count, by: 3).map { start in
+                let a = vertices[start], b = vertices[start + 1], c = vertices[start + 2]
+                return ((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3)
+            }
+        }
+
+        let yuanlin = Map3DStudioStation.yuanlin
+        XCTAssertTrue(yuanlin.isThroughTrack)
+        XCTAssertFalse(yuanlin.backsOnThePlatforms)
+        XCTAssertEqual(yuanlin.perMetre, 100)
+        let yuanlinLayout = try XCTUnwrap(yuanlin.throughTrackLayout)
+        XCTAssertFalse(yuanlinLayout.groundLevel)
+        XCTAssertEqual(yuanlinLayout.trackCenterY, 0, accuracy: 0.01)
+        XCTAssertEqual(yuanlin.meshPalette, [
+            Map3DPalette.tileWhite, Map3DPalette.tankSteel, Map3DPalette.concrete,
+            Map3DPalette.limestoneWarm, Map3DPalette.containers[0], Map3DPalette.patinaGreen,
+            Map3DPalette.roofSlate, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+        let douliu = Map3DStudioStation.douliu
+        XCTAssertTrue(douliu.isThroughTrack)
+        XCTAssertFalse(douliu.backsOnThePlatforms)
+        XCTAssertEqual(douliu.perMetre, 100)
+        let douliuLayout = try XCTUnwrap(douliu.throughTrackLayout)
+        XCTAssertTrue(douliuLayout.groundLevel)
+        XCTAssertEqual(douliuLayout.trackCenterY, 4.85, accuracy: 0.01)
+        XCTAssertEqual(douliu.meshPalette, [
+            Map3DPalette.taipeiTempleOpeningWarm, Map3DPalette.gymGreen, Map3DPalette.tileWhite,
+            Map3DPalette.tankSteel, Map3DPalette.concreteWalls[2], Map3DPalette.mtrSilver,
+            Map3DPalette.concrete, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+        for own in [yuanlin, douliu] {
+            for colour in own.meshPalette {
+                XCTAssertTrue(paletteHexes.contains(colour), "\(own.name): colour not in Map3DPalette")
+            }
+            XCTAssertLessThan(try XCTUnwrap(own.model(far: true)).triangleCount * 2,
+                              try XCTUnwrap(own.model(far: false)).triangleCount, own.name)
+        }
+        let yuanlinEntry = try station(yuanlin.rawValue)
+        XCTAssertEqual(yuanlinEntry.name, "員林")
+        XCTAssertEqual(yuanlinEntry.system, "tra_sched")
+        XCTAssertEqual(yuanlinEntry.lines, ["縱貫線南段"])
+        XCTAssertEqual(yuanlinEntry.latitude, 23.959349, accuracy: 0.0005)
+        XCTAssertEqual(yuanlinEntry.longitude, 120.569674, accuracy: 0.0005)
+        let douliuEntry = try station(douliu.rawValue)
+        XCTAssertEqual(douliuEntry.name, "斗六")
+        XCTAssertEqual(douliuEntry.system, "tra_sched")
+        XCTAssertEqual(douliuEntry.lines, ["縱貫線南段"])
+        XCTAssertEqual(douliuEntry.latitude, 23.711823, accuracy: 0.0005)
+        XCTAssertEqual(douliuEntry.longitude, 120.541144, accuracy: 0.0005)
+
+        for far in [false, true] {
+            let model = try XCTUnwrap(yuanlin.model(far: far))
+            let label = "員林 far=\(far)"
+            XCTAssertEqual(model.minimum.x, -50, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 50, accuracy: 0.005, label)
+            XCTAssertEqual(model.minimum.y, -13.6, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.y, 13.6, accuracy: 0.005, label)
+            XCTAssertEqual(Set(model.vertices.map(\.color)), Set(yuanlin.meshPalette), label)
+            for c in centroids(model.vertices) {
+                XCTAssertFalse(abs(c.y) < 10.45 && c.z > 7.56 && c.z < 13.45, "\(label) centroid (\(c.y), \(c.z)) inside clearance")
+            }
+            // Stretched to railTop = 10 m: deck top 9.6 m, so everything above 5.25 m rises 2.1 m.
+            var stretched = Map3DMesh()
+            yuanlin.appendThroughTrack(model, to: &stretched, at: .zero,
+                                       forward: Map3DPoint(1, 0, 0), left: Map3DPoint(0, 0, -1), railTop: 10)
+            XCTAssertEqual(stretched.triangleCount, model.triangleCount, label)
+            let bounds = try XCTUnwrap(stretched.bounds)
+            XCTAssertEqual(bounds.min.y, 0, accuracy: 0.02, "grounded \(label)")
+            XCTAssertEqual(bounds.max.y, 17.5 + 2.1, accuracy: 0.05, "lifted top \(label)")
+            for c in centroids(stretched.vertices) {
+                // World z = -model y because left = (0, 0, -1); world y is up.
+                XCTAssertFalse(abs(c.z) < 10.45 && c.y > 9.66 && c.y < 15.55, "\(label) stretched centroid inside lifted clearance")
+            }
+            // The street-level hall glazing and the east entrance canopy's red band stay where they were.
+            for colour in [Map3DPalette.paneSky, Map3DPalette.containers[0]] {
+                let before = model.vertices.filter { $0.color == colour }.map(\.z).max() ?? 0
+                let after = stretched.vertices.filter { $0.color == colour }.map(\.y).max() ?? 0
+                XCTAssertEqual(after, before, accuracy: 0.01, "grounded hall \(label)")
+                XCTAssertLessThan(after, 5.25, label)
+            }
+            // The red band hangs from the canopy on the east front (-Y).
+            XCTAssertTrue(model.vertices.filter { $0.color == Map3DPalette.containers[0] }.allSatisfy { $0.y < -13.5 }, label)
+        }
+
+        for far in [false, true] {
+            let model = try XCTUnwrap(douliu.model(far: far))
+            let label = "斗六 far=\(far)"
+            XCTAssertEqual(model.minimum.x, -19.24, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 19.24, accuracy: 0.005, label)
+            XCTAssertEqual(model.minimum.y, -33.04, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.y, 33.04, accuracy: 0.005, label)
+            XCTAssertEqual(Set(model.vertices.map(\.color)), Set(douliu.meshPalette), label)
+            // Nothing under the span: the ground corridor is clear from the ground up to 6.50 m.
+            for c in centroids(model.vertices) {
+                XCTAssertFalse(c.y > -11.45 && c.y < 21.15 && c.z < 6.45, "\(label) centroid (\(c.y), \(c.z)) inside clearance")
+            }
+            XCTAssertFalse(model.vertices.contains { $0.y > -11.45 && $0.y < 21.15 && $0.z < 6.5 }, "\(label): no plinth under the span")
+            // The corner tower's twin-arc crown peaks at 16.20 m; the plinths stand at both ends only.
+            XCTAssertTrue(model.vertices.contains { $0.z > 16.15 }, label)
+            let plinth = model.vertices.filter { $0.color == Map3DPalette.concrete && $0.z < 0.5 }
+            XCTAssertTrue(plinth.contains { $0.y < -12 }, "front plinth \(label)")
+            XCTAssertTrue(plinth.contains { $0.y > 21.4 }, "rear plinth \(label)")
+            // Not stretched whatever railTop is passed.
+            var placed = Map3DMesh()
+            douliu.appendThroughTrack(model, to: &placed, at: .zero,
+                                      forward: Map3DPoint(1, 0, 0), left: Map3DPoint(0, 0, -1), railTop: 0.3)
+            let bounds = try XCTUnwrap(placed.bounds)
+            XCTAssertEqual(bounds.min.y, 0, accuracy: 0.02, label)
+            XCTAssertEqual(bounds.max.y, 16.2, accuracy: 0.02, label)
+        }
+
+        let reach = 400 * Double(WorldCoordinate.unitsPerMetre)
+        func builder(at entry: Map3DStationKit.Station) throws -> Map3DScene.Builder {
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: entry.latitude, longitudeDegrees: entry.longitude))
+            let world = GameWorld.newGame(anchor: anchor)
+            let frame = try XCTUnwrap(RealWorldFrame(world: world))
+            let at = frame.worldPosition(latitude: entry.latitude, longitude: entry.longitude)
+            let region = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
+            return Map3DScene.Builder(originX: at.x.rounded(), originY: at.y.rounded(), region: region, world: world)
+        }
+        func platforms(_ id: Int, along: Map3DPoint, height: Float, structure: TrackStructure,
+                       reversed: Bool) -> [Map3DScene.Builder.LaidPlatform] {
+            let across = Map3DPoint(-along.z, 0, along.x)
+            return [-2.5, 2.5].map { (side: Float) in
+                let start = across * side + along * (reversed ? 80 : -80) + Map3DPoint(0, height, 0)
+                let end = across * side + along * (reversed ? -80 : 80) + Map3DPoint(0, height, 0)
+                return Map3DScene.Builder.LaidPlatform(station: StationID(rawValue: id), line: [start, end],
+                                                       offset: side < 0 ? -2 : 2, width: 3, structure: structure,
+                                                       island: false, edge: nil, tramStop: false)
+            }
+        }
+
+        for reversed in [false, true] {
+            var yuanlinBuilder = try builder(at: yuanlinEntry)
+            yuanlinBuilder.state.platforms.laidPlatforms = platforms(3, along: Map3DPoint(0, 0, 1), height: 10, structure: .bridge, reversed: reversed)
+            // A viaduct station is not planned as a ground one, nor Douliu on a viaduct.
+            XCTAssertNil(yuanlinBuilder.planThroughTrackStudioStation(.douliu, indices: [0, 1]))
+            let placed = try XCTUnwrap(yuanlinBuilder.planThroughTrackStudioStation(.yuanlin, indices: [0, 1]))
+            XCTAssertEqual(placed.railTop, 10, accuracy: 0.05)
+            XCTAssertLessThan(placed.forward.z, -0.99, "Yuanlin forward points north (reversed=\(reversed))")
+            XCTAssertGreaterThan((-placed.left).x, 0.99, "Yuanlin -Y front faces east (reversed=\(reversed))")
+            XCTAssertEqual(placed.origin.x, 0, accuracy: 0.1)
+            XCTAssertEqual(placed.origin.y, 0, accuracy: 0.05)
+            XCTAssertTrue(placed.pierExclusion.contains(Map3DPoint(0, 5, 0)))
+            XCTAssertTrue(placed.pierExclusion.contains(Map3DPoint(0, 5, 49)))
+            XCTAssertFalse(placed.pierExclusion.contains(Map3DPoint(0, 5, 53)))
+            XCTAssertFalse(yuanlinBuilder.addThroughTrackStudioStation(placed).isEmpty)
+            XCTAssertEqual(yuanlinBuilder.state.stations.houseTriangleCount, 3982)
+            XCTAssertEqual(yuanlinBuilder.state.stations.houseFootprints.count, 1)
+
+            let southWest = Map3DPoint(-0.8261, 0, 0.5635)
+            var douliuBuilder = try builder(at: douliuEntry)
+            douliuBuilder.state.platforms.laidPlatforms = platforms(4, along: southWest, height: 0.3, structure: .surface, reversed: reversed)
+            XCTAssertNil(douliuBuilder.planThroughTrackStudioStation(.yuanlin, indices: [0, 1]))
+            let ground = try XCTUnwrap(douliuBuilder.planThroughTrackStudioStation(.douliu, indices: [0, 1]))
+            XCTAssertEqual(ground.forward.dot(southWest), 1, accuracy: 0.01, "Douliu forward points SW (reversed=\(reversed))")
+            // -Y front faces north-west: west (-x) and north (-z).
+            XCTAssertLessThan((-ground.left).x, -0.5, "Douliu front west (reversed=\(reversed))")
+            XCTAssertLessThan((-ground.left).z, -0.5, "Douliu front north (reversed=\(reversed))")
+            // On the ground, not lifted: the model's floor is the drawn ground under the tracks.
+            XCTAssertEqual(ground.railTop, 0.3, accuracy: 0.05)
+            XCTAssertEqual(ground.origin.y, 0, accuracy: 0.05)
+            // The corridor's middle (model Y +4.85) over the track centre.
+            let corridor = ground.origin + ground.left * douliuLayout.trackCenterY
+            XCTAssertEqual(corridor.x, 0, accuracy: 0.1)
+            XCTAssertEqual(corridor.z, 0, accuracy: 0.1)
+            XCTAssertFalse(douliuBuilder.addThroughTrackStudioStation(ground).isEmpty)
+            XCTAssertEqual(douliuBuilder.state.stations.houseTriangleCount, 3848)
+            XCTAssertEqual(douliuBuilder.state.stations.houseFootprints.count, 1)
+        }
+    }
+
     /// The platform side's clear line on x 7, where the kit's buildings
     /// have their backs (only eaves and canopies reach up to a metre past
     /// it); the long side along the platforms.
@@ -1090,7 +1397,11 @@ final class Map3DStudioStationsTests: XCTestCase {
             let bounds = try XCTUnwrap(kit.mesh.bounds)
             XCTAssertGreaterThanOrEqual(bounds.min.x, 6 - 0.01, own.name)
             XCTAssertLessThan(bounds.min.x, 7 + 0.01, own.name)
-            XCTAssertGreaterThan(bounds.max.z - bounds.min.z, bounds.max.x - bounds.min.x, own.name)
+            // Decision 1768: Douliu's concourse spans its tracks, so it is
+            // deeper across them (66 m) than long along them (38 m).
+            if own.throughTrackLayout?.groundLevel != true {
+                XCTAssertGreaterThan(bounds.max.z - bounds.min.z, bounds.max.x - bounds.min.x, own.name)
+            }
             XCTAssertEqual(bounds.min.y, 0.25, accuracy: 0.02, own.name)
             var far = StationKitBuilder()
             far.studioStation(own, far: true)

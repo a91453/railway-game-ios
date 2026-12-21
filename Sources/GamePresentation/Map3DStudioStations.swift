@@ -646,6 +646,113 @@ enum Map3DDawuStation {
     ]
 }
 
+/// Decision 1768: Changhua's 2019–2020 refurbished station on the Western
+/// Trunk Line from the local studio (lessons in `docs/studio/lessons/tw-station-changhua.md`):
+/// a 73.72 × 25.86 × 12.80 m hall with eleven white bow-arch canopies over
+/// a recessed storefront arcade, a central glazed box with a dark diagrid
+/// rising to 12.80 m between two four-bay glass-block wings under green flat
+/// roofs, and a platform-side corridor canopy reaching `Y = +5.80 m`
+/// (encoded with `--centimetres`, `perMetre: 100`).
+enum Map3DChanghuaStation {
+    /// GLB order: canopyWhite, wallConcrete, wallLight, glassBlock,
+    /// diagridSteel, roofGreen, roofPad, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tileWhite, Map3DPalette.concrete, Map3DPalette.concreteWalls[2],
+        Map3DPalette.shedWalls[1], Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen,
+        Map3DPalette.portal, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+}
+
+/// Decision 1768: Yuanlin's 2014 elevated through-track station on the
+/// Western Trunk Line from the local studio (lessons in `docs/studio/lessons/tw-station-yuanlin.md`):
+/// the 100 m core of a 100.00 × 27.20 × 17.50 m viaduct hall, eight pairs
+/// of white forked columns each side springing into continuous arches and
+/// nine white tube arches across silver wing roofs, a central skylight slot,
+/// and a twin-crest silver entrance canopy with a brick-red band on the east
+/// front; tracks and platforms pass straight through `X ±50.00,
+/// Y -10.50..+10.50, Z 7.55–13.50 m` (encoded with `--centimetres`,
+/// `perMetre: 100`).
+enum Map3DYuanlinStation {
+    /// GLB order: archWhite, roofSilver, viaductWall, viaductBeam,
+    /// canopyRed, screenGreen, trackSlate, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tileWhite, Map3DPalette.tankSteel, Map3DPalette.concrete,
+        Map3DPalette.limestoneWarm, Map3DPalette.containers[0], Map3DPalette.patinaGreen,
+        Map3DPalette.roofSlate, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+
+    static let halfLength: Float = 50.0
+    /// Lateral centre of the elevated track/platform corridor (`Y ∈ [-10.50, +10.50]`).
+    static let trackCenterY: Float = 0
+    /// Half-width of the viaduct deck exclusion zone: the viaduct's side walls at `|Y| = 12.85 m`.
+    static let pierHalfWidth: Float = 12.85
+    static let endPierAlong: Float = 52.0
+    /// Model `+X` compass bearing (`0.3°`, north), keeping `-Y` facing east onto the front plaza.
+    static let preferredForward = Map3DPoint(0.0052, 0, -1.0)
+    static let designDeckTop: Float = 7.5
+    static let deckDrop: Float = 0.4
+
+    /// Vertically stretches Yuanlin's forked columns, square piers and
+    /// viaduct side walls to match an elevated track's `railTop` while
+    /// keeping the under-viaduct hall, its glazing and lintels and the east
+    /// entrance canopy (`Z ≤ 5.20 m`) at street level, lifting the deck,
+    /// parapets, arches and wing roofs rigidly as a unit.
+    static func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
+        let targetDeckTop = max(railTop - deckDrop, 6.5)
+        let delta = targetDeckTop - designDeckTop
+        if vertex.z <= 5.25 { return vertex.z }
+        return vertex.z + delta
+    }
+}
+
+/// Decision 1768: Douliu's 2008 bridge-type station on the Western Trunk
+/// Line from the local studio (lessons in `docs/studio/lessons/tw-station-douliu.md`):
+/// a 38.48 × 66.08 × 16.20 m concourse spanning the tracks, a shallow
+/// barrel-vault hall and a twin-arc crowned corner tower on the north-west
+/// front, seven horizontal sun-shade louvres front and back, teal curtain
+/// walls, and a two-flight glazed ramp bridge with a taupe brick wall on the
+/// south-east rear. The tracks stay on the ground and pass under the
+/// concourse through `X ±19.24, Y -11.50..+21.20, Z 0–6.50 m`; nothing is
+/// stretched and nothing fills under the span (encoded with `--centimetres`,
+/// `perMetre: 100`).
+enum Map3DDouliuStation {
+    /// GLB order: wallTaupe, curtainTeal, trussWhite, roofMetal,
+    /// wallLight, roofSlate, plinthGrey, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.taipeiTempleOpeningWarm, Map3DPalette.gymGreen, Map3DPalette.tileWhite,
+        Map3DPalette.tankSteel, Map3DPalette.concreteWalls[2], Map3DPalette.mtrSilver,
+        Map3DPalette.concrete, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+
+    static let halfLength: Float = 19.24
+    /// Lateral centre of the ground track/platform corridor under the span (`Y ∈ [-11.50, +21.20]`).
+    static let trackCenterY: Float = 4.85
+    /// Half-width of the corridor around ``trackCenterY``.
+    static let pierHalfWidth: Float = 16.35
+    static let endPierAlong: Float = 21.24
+    /// Model `+X` compass bearing (`235.7°` SW, towards Dounan), keeping `-Y` facing north-west onto the front plaza.
+    static let preferredForward = Map3DPoint(-0.8261, 0, 0.5635)
+}
+
+/// Decision 1768: Xinying's 1976 front station on the Western Trunk Line
+/// from the local studio (lessons in `docs/studio/lessons/tw-station-xinying.md`):
+/// a 76.20 × 19.43 × 15.20 m hall whose central seven-bay projecting
+/// concrete frame holds dark pebble-dash bands and ribbon windows, a
+/// two-storey north-east wing, a single-storey south-west arcade with a
+/// pebble-dash block behind it, six plain sign panels on the frame, an
+/// entrance canopy inside a recessed porch, a white lift tower rising to
+/// 15.20 m, and a platform side reaching `Y = +5.80 m` (encoded with
+/// `--centimetres`, `perMetre: 100`).
+enum Map3DXinyingStation {
+    /// GLB order: frameConcrete, pebbleDark, wallLight, towerWhite,
+    /// roofGreen, roofPad, canopySlate, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.concrete, Map3DPalette.arcade, Map3DPalette.concreteWalls[2],
+        Map3DPalette.tileWhite, Map3DPalette.patinaGreen, Map3DPalette.portal,
+        Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -707,6 +814,11 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Decision 1663.
     case taimali = "station-tra_sched-d5c25f67"
     case dawu = "station-tra_sched-90cbc82d"
+    /// Decision 1768.
+    case changhua = "station-tra_sched-31236ad5"
+    case yuanlin = "station-tra_sched-7a9dd77a"
+    case douliu = "station-tra_sched-d0fb15e0"
+    case xinying = "station-tra_sched-37e750cd"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -717,12 +829,14 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// centreline) rather than a building beside the `Y = +6` platform line.
     var isThroughTrack: Bool {
         self == .dongshan || self == .chaozhou || self == .pingtung
+            || self == .yuanlin || self == .douliu
     }
 
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
     /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's, Yuli's,
-    /// Ruisui's, Fangliao's, Taimali's and Dawu's at y 5.8, Guangfu's at
+    /// Ruisui's, Fangliao's, Taimali's, Dawu's, Changhua's and Xinying's
+    /// at y 5.8, Guangfu's at
     /// y 5.75, Zhiben's at y 5.93). Fenglin's plinth reaches y 5.8. Draw
     /// the outer edge on the line.
     var backsOnThePlatforms: Bool {
@@ -730,14 +844,19 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
             || self == .guanshanOld || self == .fuli || self == .yuli
             || self == .ruisui || self == .guangfu || self == .fenglin || self == .zhiben
             || self == .fangliao || self == .taimali || self == .dawu
+            || self == .changhua || self == .xinying
             || keepsKitForecourt
     }
 
-    /// Dongshan (x ±40 m), Fenglin (x ±38.75 m), Chaozhou (x ±48.68 m) and
-    /// Pingtung (x ±50 m) exceed the 32.7 m range of Int16 millimetres, so
-    /// they use `--centimetres`.
+    /// Dongshan (x ±40 m), Fenglin (x ±38.75 m), Chaozhou (x ±48.68 m),
+    /// Pingtung (x ±50 m), Changhua (x ±36.86 m), Yuanlin (x ±50 m),
+    /// Douliu (y ±33.04 m) and Xinying (x ±38.10 m) exceed the 32.7 m range
+    /// of Int16 millimetres, so they use `--centimetres`.
     var perMetre: Float {
-        self == .dongshan || self == .fenglin || self == .chaozhou || self == .pingtung ? 100 : 1000
+        switch self {
+        case .dongshan, .fenglin, .chaozhou, .pingtung, .changhua, .yuanlin, .douliu, .xinying: 100
+        default: 1000
+        }
     }
 
     /// Placement parameters of an elevated through-track studio station.
@@ -749,6 +868,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         let trackCenterY: Float
         /// Preferred world `+X` bearing so an asymmetric station's `-Y` front faces its plaza.
         let preferredForward: Map3DPoint?
+        /// Decision 1768: a concourse spanning tracks on the ground (Douliu's),
+        /// standing on the ground over them, not lifted to a viaduct's deck.
+        var groundLevel = false
     }
 
     var throughTrackLayout: ThroughTrackLayout? {
@@ -770,6 +892,19 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
                                endPierAlong: Map3DPingtungStation.endPierAlong,
                                trackCenterY: Map3DPingtungStation.trackCenterY,
                                preferredForward: Map3DPingtungStation.preferredForward)
+        case .yuanlin:
+            ThroughTrackLayout(halfLength: Map3DYuanlinStation.halfLength,
+                               pierHalfWidth: Map3DYuanlinStation.pierHalfWidth,
+                               endPierAlong: Map3DYuanlinStation.endPierAlong,
+                               trackCenterY: Map3DYuanlinStation.trackCenterY,
+                               preferredForward: Map3DYuanlinStation.preferredForward)
+        case .douliu:
+            ThroughTrackLayout(halfLength: Map3DDouliuStation.halfLength,
+                               pierHalfWidth: Map3DDouliuStation.pierHalfWidth,
+                               endPierAlong: Map3DDouliuStation.endPierAlong,
+                               trackCenterY: Map3DDouliuStation.trackCenterY,
+                               preferredForward: Map3DDouliuStation.preferredForward,
+                               groundLevel: true)
         default:
             nil
         }
@@ -781,6 +916,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .dongshan: Map3DDongshanStation.stretchedZ(for: vertex, railTop: railTop)
         case .chaozhou: Map3DChaozhouStation.stretchedZ(for: vertex, railTop: railTop)
         case .pingtung: Map3DPingtungStation.stretchedZ(for: vertex, railTop: railTop)
+        case .yuanlin: Map3DYuanlinStation.stretchedZ(for: vertex, railTop: railTop)
         default: vertex.z
         }
     }
@@ -841,6 +977,10 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .pingtung: "station-pingtung"
         case .taimali: "station-taimali"
         case .dawu: "station-dawu"
+        case .changhua: "station-changhua"
+        case .yuanlin: "station-yuanlin"
+        case .douliu: "station-douliu"
+        case .xinying: "station-xinying"
         }
     }
 
@@ -879,6 +1019,10 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .pingtung: Map3DPingtungStation.meshPalette
         case .taimali: Map3DTaimaliStation.meshPalette
         case .dawu: Map3DDawuStation.meshPalette
+        case .changhua: Map3DChanghuaStation.meshPalette
+        case .yuanlin: Map3DYuanlinStation.meshPalette
+        case .douliu: Map3DDouliuStation.meshPalette
+        case .xinying: Map3DXinyingStation.meshPalette
         }
     }
 
@@ -919,6 +1063,10 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .pingtung: Map3DPingtungStation.encoded[name]
         case .taimali: Map3DTaimaliStation.encoded[name]
         case .dawu: Map3DDawuStation.encoded[name]
+        case .changhua: Map3DChanghuaStation.encoded[name]
+        case .yuanlin: Map3DYuanlinStation.encoded[name]
+        case .douliu: Map3DDouliuStation.encoded[name]
+        case .xinying: Map3DXinyingStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -938,8 +1086,9 @@ extension StationKitBuilder {
 
 extension Map3DScene.Builder {
     /// Decision 945 (continued) & Decision 1650: an elevated through-track
-    /// studio station (Dongshan, Chaozhou, Pingtung) planned straddling its
-    /// elevated tracks and platforms.
+    /// studio station (Dongshan, Chaozhou, Pingtung, Yuanlin) planned
+    /// straddling its elevated tracks and platforms; decision 1768: or a
+    /// concourse spanning its tracks on the ground (Douliu).
     struct PlacedThroughTrackStudioStation {
         let station: Map3DStudioStation
         /// Ground origin of the station's model space (`origin.y == railY - railTop`).
@@ -987,8 +1136,16 @@ extension Map3DScene.Builder {
         let originXZ = here.point + here.right * centre
         let groundY = drawnGround(x: originXZ.x, z: originXZ.z)
         let rawRailTop = railY - groundY
-        guard rawRailTop >= 5.5 else { return nil }
-        let railTop = min(max(rawRailTop, 6), 15)
+        // Decision 1768: a concourse spanning tracks on the ground stands
+        // on the drawn ground over them, nothing stretched, nothing under it.
+        let railTop: Float
+        if layout.groundLevel {
+            guard rawRailTop < 5.5 else { return nil }
+            railTop = rawRailTop
+        } else {
+            guard rawRailTop >= 5.5 else { return nil }
+            railTop = min(max(rawRailTop, 6), 15)
+        }
         var forward = here.along
         if let preferred = layout.preferredForward, forward.dot(preferred) < 0 {
             forward = -forward
@@ -1037,6 +1194,10 @@ extension Map3DBeimenStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DBeimenStationMesh.encoded }
 }
 
+extension Map3DChanghuaStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChanghuaStationMesh.encoded }
+}
+
 extension Map3DChaozhouStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DChaozhouStationMesh.encoded }
 }
@@ -1059,6 +1220,10 @@ extension Map3DDawuStation {
 
 extension Map3DDongshanStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DDongshanStationMesh.encoded }
+}
+
+extension Map3DDouliuStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDouliuStationMesh.encoded }
 }
 
 extension Map3DErshuiStation {
@@ -1143,6 +1308,14 @@ extension Map3DTaimaliStation {
 
 extension Map3DTainanStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DTainanStationMesh.encoded }
+}
+
+extension Map3DXinyingStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DXinyingStationMesh.encoded }
+}
+
+extension Map3DYuanlinStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYuanlinStationMesh.encoded }
 }
 
 extension Map3DYuliStation {
