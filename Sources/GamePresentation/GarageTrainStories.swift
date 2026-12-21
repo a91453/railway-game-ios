@@ -75,6 +75,10 @@ public enum GarageTrainStories {
         if abs(gauge - 1.067) < 0.01 {
             return Trilingual("1,067 mm narrow gauge", "1,067 mm 窄軌", "1,067 mm 狭軌").text(in: language)
         }
+        // Decision 1726: the Keio Line's 1,372 mm (Scotch) gauge.
+        if abs(gauge - 1.372) < 0.01 {
+            return Trilingual("1,372 mm Scotch gauge", "1,372 mm 蘇格蘭軌距", "1,372 mm 馬車軌間").text(in: language)
+        }
         if abs(gauge - 1.524) < 0.02 {
             return Trilingual("1,524 mm broad gauge", "1,524 mm 芬蘭寬軌", "1,524 mm 広軌").text(in: language)
         }

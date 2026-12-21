@@ -95,5 +95,6 @@ extension Map3DTrainRegistry {
         Map3DJREastE2333000.registration,
         Map3DTokyoMetro1000.registration,
         Map3DTokyoMetro2000.registration,
+        Map3DKeio5000.registration,
     ]
 }
