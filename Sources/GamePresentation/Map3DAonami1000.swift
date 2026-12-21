@@ -41,7 +41,7 @@ public enum Map3DAonami1000 {
         id: "aonami1000",
         sets: [Map3DTrainSet.aonami1000(), .aonami1000(far: true)],
         showcase: [
-            Map3DShowcase.Entry(key, "Aonami 1000 series", "あおなみ線 1000 形", .japan, cars: cars, fixed: true, gauge: 1.067),
+            Map3DShowcase.Entry(key, "Aonami 1000 series", "青波線 1000 形", .japan, cars: cars, fixed: true, gauge: 1.067),
         ],
         triangles: 1_440...4_000, length: 19.95...20.05)
 }

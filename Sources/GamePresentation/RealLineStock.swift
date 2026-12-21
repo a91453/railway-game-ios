@@ -205,9 +205,9 @@ public enum RealLineStock {
         // Decision 1697: the Tokaido Line's fifteen-car E233-3000 (10 + 5).
         case Map3DJREastE2333000.key: language.text("JR East E233-3000 series", "JR 東日本 E233 系 3000 番台")
         // Decision 1710: the Ginza Line's six-car 1000 series.
-        case Map3DTokyoMetro1000.key: language.text("Tokyo Metro 1000 series", "東京メトロ 1000 系")
+        case Map3DTokyoMetro1000.key: language.text("Tokyo Metro 1000 series", "東京地下鐵 1000 系")
         // Decision 1718: the Marunouchi Line's six-car 2000 series.
-        case Map3DTokyoMetro2000.key: language.text("Tokyo Metro 2000 series", "東京メトロ 2000 系")
+        case Map3DTokyoMetro2000.key: language.text("Tokyo Metro 2000 series", "東京地下鐵 2000 系")
         // Decision 1726: the Keio Line's ten-car second 5000 series.
         case Map3DKeio5000.key: language.text("Keio 5000 series", "京王 5000 系")
         // Decision 1733: the Keikyu Main Line's eight-car 2100 series express.
@@ -222,7 +222,7 @@ public enum RealLineStock {
         case Map3DHankyu9000.key: language.text("Hankyu Series 9000", "阪急 9000 系")
         // Decision 1468: the Hankyu Kyoto and Sakaisuji Lines' alternate 1300 series fleet.
         case Map3DHankyu1300.key: language.text("Hankyu Series 1300", "阪急 1300 系")
-        case Map3DAonami1000.key: language.text("Aonami 1000 series", "あおなみ線 1000 形")
+        case Map3DAonami1000.key: language.text("Aonami 1000 series", "青波線 1000 形")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.

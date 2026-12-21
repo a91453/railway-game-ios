@@ -255,6 +255,7 @@ extension TranslationTable {
 6:30–23:30, every 6 minutes at the weekday peak · HK$5.0 upper deck, HK$4.0 lower deck on weekdays	6:30〜23:30、平日ピーク時6分間隔 · 平日は上層HK$5.0、下層HK$4.0
 70-seat turboprop	70席のターボプロップ機
 70-seat twin turboprop	70席の双発ターボプロップ機
+700 Series	700系
 762 mm (forest railway)	762 mm（森林鉄道）
 7:20–23:00, every 8 minutes at the peak · HK$5.0 on weekdays, the lower deck for bicycles only	7:20〜23:00、ピーク時8分間隔 · 平日HK$5.0、下層は自転車専用
 8 passengers a cabin, 5 in a crystal cabin	1台8人、クリスタルキャビンは5人

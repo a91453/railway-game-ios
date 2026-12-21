@@ -57,6 +57,7 @@ Pays back in about {0} days	約{0}日で回収
 Pays {0} when due	期日に{0}支払い
 Peace Memorial Day	和平記念日
 Peak	ピーク
+Peak Tram car (2022)	ピークトラムの車両（2022年）
 Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
@@ -190,6 +191,8 @@ Punctuality	定時率
 Purple	紫
 Push-pull Tze-Chiang	プッシュプル自強号
 Push-pull Tze-Chiang (E1000)	プッシュプル自強号（E1000）
+Push-pull Tze-Chiang, E1000	プッシュプル自強号（E1000）
+Push-pull Tze-Chiang, E500	プッシュプル自強号（E500）
 Pushback	プッシュバック
 Pushing back from its stand	プッシュバック中
 Put It on Every Line With This Train	同じ列車の全路線に適用
@@ -647,6 +650,8 @@ Sets when its trips start and end over the day.	1日のうち旅客がいつ出�
 Settings	設定
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
 Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya Subway N1000 and 2000, Aonami 1000, Kintetsu 5200, and Meitetsu 2000.	車両展示に名古屋圏の7形式が登場：JR東海315・313系、名古屋市営N1000・2000形、あおなみ線1000形、近鉄5200系、名鉄2000系。
+Seven-section blue tram	7車体連接の青い路面電車
+Seven-section light rail	7車体連接のライトレール
 Several lines end near {0}: tap one to make this its depot.	{0}の近くで終わる路線が複数あります：タップしてこの車両基地を割り当てます。
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
@@ -962,6 +967,7 @@ Steepest {0}‰	最急{0}‰
 Step {0} of {1}: {2}	ステップ {0}/{1}：{2}
 Steps through 100, 200, 500, 1,000 and so on, up to 1,000,000 a day.	100、200、500、1,000…と段階的に変わり、最大1日1,000,000人です。
 Still reading the ground here	地面データを読み込み中
+Stone freight, R200 diesel	砂利輸送列車（R200ディーゼル機関車）
 Stop	停止
 Stop Picking	選択をやめる
 Stop Spotter TV	スポッターTVを終了

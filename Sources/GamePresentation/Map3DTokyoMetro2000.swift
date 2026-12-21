@@ -54,7 +54,7 @@ public enum Map3DTokyoMetro2000 {
         id: "tokyoMetro2000",
         sets: [Map3DTrainSet.tokyoMetro2000(), .tokyoMetro2000(far: true)],
         showcase: [
-            Map3DShowcase.Entry(key, "Tokyo Metro 2000 series", "東京メトロ 2000 系", .japan,
+            Map3DShowcase.Entry(key, "Tokyo Metro 2000 series", "東京地下鐵 2000 系", .japan,
                                 cars: cars, fixed: true, gauge: 1.435),
         ],
         triangles: 1_000...4_800, length: 17.99...18.01)

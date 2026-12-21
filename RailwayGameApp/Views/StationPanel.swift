@@ -1284,7 +1284,7 @@ struct StationPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(Text(verbatim: busTransferExpanded ? language.text("Expanded", "展開") : language.text("Collapsed", "收合")))
+                .accessibilityValue(Text(verbatim: busTransferExpanded ? language.text("Expanded", "已展開") : language.text("Collapsed", "已收合")))
                 .accessibilityIdentifier("station.busTransfer.toggle")
 
                 if busTransferExpanded {
