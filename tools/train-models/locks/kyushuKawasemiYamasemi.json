@@ -1,0 +1,39 @@
+{
+  "comment" : "Decision 782: the models of the registered train kyushuKawasemiYamasemi: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 4,
+  "lamps" : "3944096b47f59f3c",
+  "models" : {
+    "light-set-kyushuKawasemiYamasemi-head" : {
+      "hash" : "7a67c13dcc6b538d",
+      "triangles" : 36
+    },
+    "light-set-kyushuKawasemiYamasemi-tail" : {
+      "hash" : "a9dbe22d6ab4848d",
+      "triangles" : 36
+    },
+    "light-set-kyushuKawasemiYamasemiFar-head" : {
+      "hash" : "f26aefac5b1a6561",
+      "triangles" : 36
+    },
+    "light-set-kyushuKawasemiYamasemiFar-tail" : {
+      "hash" : "b74a15272497361",
+      "triangles" : 36
+    },
+    "set-kyushuKawasemiYamasemi-head" : {
+      "hash" : "df4d448a78975615",
+      "triangles" : 3212
+    },
+    "set-kyushuKawasemiYamasemi-tail" : {
+      "hash" : "664a6aeb224b74ab",
+      "triangles" : 3212
+    },
+    "set-kyushuKawasemiYamasemiFar-head" : {
+      "hash" : "81fc8e77ecd63576",
+      "triangles" : 1576
+    },
+    "set-kyushuKawasemiYamasemiFar-tail" : {
+      "hash" : "1fa0bc10cbfb8af6",
+      "triangles" : 1576
+    }
+  }
+}

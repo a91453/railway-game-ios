@@ -546,7 +546,7 @@ public enum Map3DCabModels {
             return .airport
         case "blue", "emu100", "alishan", "forestrailway", "hkpeaktram",
              "kumamototram", "nagasakitram", "kagoshimatram",
-             "kyushuasoboy", "kyushuyufuinomori", "kyushutamatebako":
+             "kyushuasoboy", "kyushuyufuinomori", "kyushutamatebako", "kyushukawasemiyamasemi":
             return .meiji
         case "a", "b", "l", "c381", "metroc341", "metroc371", "metroc381", "metro",
              "circular610", "taichunggreen", "danhailrt", "ankenglrt", "kaohsiung",

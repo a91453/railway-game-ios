@@ -132,6 +132,8 @@ final class Map3DCabInteriorTests: XCTestCase {
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DNagasakiTram.Unit.type3000.key), .meiji)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKagoshimaTram.Unit.type1000.key), .meiji)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKyushuAsoboy.key), .meiji)
+        XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKyushuKawasemiYamasemi.key), .meiji)
+        XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKyushuKawasemiYamasemi.key + "Far"), .meiji)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DTrainSet.freightKey), .standard)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DFinlandSr2.key), .standard)
 
