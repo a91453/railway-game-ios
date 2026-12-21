@@ -16,7 +16,7 @@ class MultiRegionNewGameTest {
             """{"regionId":"hongKong","anchorLatE7":223543496,"anchorLonE7":1141375000,"widthUnits":4008773,"heightUnits":2909631,"keepLeft":true,"countryCode":"HK","defaultUnlocked":false},""" +
             """{"regionId":"fukuoka","anchorLatE7":328594971,"anchorLonE7":1307950000,"widthUnits":17415075,"heightUnits":26505660,"keepLeft":true,"countryCode":"JP","defaultUnlocked":false},""" +
             """{"regionId":"jp-kansai","anchorLatE7":349791555,"anchorLonE7":1357300000,"widthUnits":8522739,"heightUnits":11755547,"keepLeft":true,"countryCode":"JP","defaultUnlocked":false},""" +
-            """{"regionId":"rovaniemi","anchorLatE7":665512574,"anchorLonE7":264000000,"widthUnits":6804050,"heightUnits":3562176,"keepLeft":false,"countryCode":"FI","defaultUnlocked":true}]}"""
+            """{"regionId":"rovaniemi","anchorLatE7":665512574,"anchorLonE7":264000000,"widthUnits":6804050,"heightUnits":3562176,"keepLeft":true,"countryCode":"FI","defaultUnlocked":true}]}"""
 
     private val paid = listOf("taiwan", "hongKong", "fukuoka", "jp-kansai")
 
@@ -26,7 +26,8 @@ class MultiRegionNewGameTest {
         assertEquals(LaunchRegions.IDS, regions.map { it.regionId })
         assertEquals(LaunchRegions.FALLBACK, regions)
         val rovaniemi = regions.last()
-        assertFalse(rovaniemi.keepLeft)
+        // Decision 1743: every launch world keeps left, as iOS's `GameWorld.newGame`; VR lines keep right by their own flag.
+        assertTrue(rovaniemi.keepLeft)
         assertEquals("FI", rovaniemi.countryCode)
         assertTrue(rovaniemi.isAlwaysFree)
         assertNull(rovaniemi.paidRegion)
@@ -57,7 +58,7 @@ class MultiRegionNewGameTest {
         // The same map twice is offered once.
         val twice = listJson.replace("]}", "," + listJson.substringAfter("[").substringBefore(",{\"regionId\":\"hongKong\"") + "]}")
         assertEquals(LaunchRegions.IDS, LaunchRegions.parse(twice)!!.map { it.regionId })
-        assertNull(LaunchRegions.parse(listJson.replace("\"keepLeft\":false", "\"keepLeft\":0")))
+        assertNull(LaunchRegions.parse(listJson.replace("\"keepLeft\":true,\"countryCode\":\"FI\"", "\"keepLeft\":0,\"countryCode\":\"FI\"")))
         assertEquals(RegionLaunchDecision.Unknown, NewRegionPicker.decide("jp-other", RegionEntitlement()))
         assertEquals(RegionLaunchDecision.Unknown, NewRegionPicker.decide("sandbox", RegionEntitlement()))
         assertEquals(5, LaunchRegions.IDS.size)

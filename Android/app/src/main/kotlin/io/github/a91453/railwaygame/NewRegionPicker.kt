@@ -40,7 +40,7 @@ object LaunchRegions {
         LaunchRegion("hongKong", 223_543_496, 1_141_375_000, 4_008_773, 2_909_631, true, "HK", false),
         LaunchRegion("fukuoka", 328_594_971, 1_307_950_000, 17_415_075, 26_505_660, true, "JP", false),
         LaunchRegion("jp-kansai", 349_791_555, 1_357_300_000, 8_522_739, 11_755_547, true, "JP", false),
-        LaunchRegion("rovaniemi", 665_512_574, 264_000_000, 6_804_050, 3_562_176, false, "FI", true),
+        LaunchRegion("rovaniemi", 665_512_574, 264_000_000, 6_804_050, 3_562_176, true, "FI", true),
     )
 
     fun paidRegionOf(regionId: String): IapRegion? = when (regionId) {
