@@ -106,6 +106,9 @@ public enum RealLineStock {
             return trilingual(language, "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系")
         case "sanyoshinkansen:SY", "sanyoshinkansen:SYK":
             return trilingual(language, "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系")
+        // Decision 1793: Nippo Line south runs four-car 787 and 783 series expresses.
+        case "jrkyushu:NS":
+            return trilingual(language, "Series 787 / 783", "787／783 系", "787／783系")
         default:
             break
         }
@@ -209,6 +212,8 @@ public enum RealLineStock {
         // Decision 1028 (continued): the Relay Kamome's.
         case Map3DKyushu885.key: language.text("Series 885", "885 系")
         case Map3DKyushu787.key: language.text("Series 787", "787 系")
+        // Decision 1793: JR Kyushu's 783 series Hyper Saloon on Nippo Line south.
+        case Map3DKyushu783.key: language.text("Series 783", "783 系")
         // Decision 1144 & decision 1773: the Hohi Line's sightseeing expresses.
         case Map3DKyushuAsoboy.key: language.text("ASO BOY!", "ASO BOY!")
         case Map3DKyushuKawasemiYamasemi.key: language.text("Kawasemi Yamasemi", "翡翠 山翡翠")

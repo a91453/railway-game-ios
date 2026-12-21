@@ -1910,5 +1910,24 @@ enum Map3DTrainDoorTable {
             Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: 1, wall: 1.375, left: 2480..<2586),
             Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: -1, wall: 1.375, right: 2586..<2692),
         ],
+        // Decision 1793: JR Kyushu's 783 series Hyper Saloon (four cars),
+        // 1 cm inside the door faces: one 0.94 m centre single passenger door
+        // a side splitting each car into A and B saloons.
+        "jrkyushu-783-cab-a": [
+            Door(x: -0.77...0.17, z: 1.14...3.04, side: 1, wall: 1.363, left: 3710..<3818),
+            Door(x: -0.77...0.17, z: 1.14...3.04, side: -1, wall: 1.363, right: 3818..<3926),
+        ],
+        "jrkyushu-783-mid-panto": [
+            Door(x: -0.47...0.47, z: 1.14...3.04, side: 1, wall: 1.364, left: 3074..<3182),
+            Door(x: -0.47...0.47, z: 1.14...3.04, side: -1, wall: 1.364, right: 3518..<3626),
+        ],
+        "jrkyushu-783-mid": [
+            Door(x: -0.47...0.47, z: 1.14...3.04, side: 1, wall: 1.364, left: 2948..<3056),
+            Door(x: -0.47...0.47, z: 1.14...3.04, side: -1, wall: 1.364, right: 3056..<3164),
+        ],
+        "jrkyushu-783-cab-b": [
+            Door(x: -0.77...0.17, z: 1.14...3.04, side: 1, wall: 1.363, left: 3710..<3818),
+            Door(x: -0.77...0.17, z: 1.14...3.04, side: -1, wall: 1.363, right: 3818..<3926),
+        ],
     ]
 }
