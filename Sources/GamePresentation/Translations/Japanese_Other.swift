@@ -556,6 +556,9 @@ extension TranslationTable {
 {0} shares the single track between {1} and {2} with {3}, with no place to pass: a train may turn back early at {4}. A passing loop lets them pass.	{0}は{1}〜{2}間の単線を{3}と共用し、行き違う場所がありません：列車が{4}で早めに折り返すことがあります。待避線を造ると行き違えます。
 {0} short	{0}手前
 {0} short of the price.	価格まであと{0}足りません。
+{0} short of the price. Even borrowing the remaining {1} is not enough.	価格まであと{0}足りません。残りの融資枠{1}を全額借りても足りません。
+{0} short of the price. Loan limit reached — no more can be borrowed.	価格まであと{0}足りません。融資上限に達しているため、これ以上借りられません。
+{0} short of the price. You can borrow up to {1} in Finance, or borrow and buy below.	価格まであと{0}足りません。財務で最大{1}まで借りられるほか、下から借りてそのまま買収できます。
 {0} sidings	留置線{0}本
 {0} sidings and a depot here. Choose it as a line's depot on the line panel.	ここに留置線{0}本と車両基地。路線パネルで路線の車両基地に選んでください。
 {0} stands at {1} with no line. Give it {2} instead of buying another.	{0}は路線なしで{1}に停まっています。新たに買わずに{2}に割り当てましょう。

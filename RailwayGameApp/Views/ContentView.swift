@@ -605,8 +605,10 @@ struct ContentView: View {
         session.applyCurrencyDisplayMode(currencyDisplayMode)
     }
 
-    /// Decision 1231: opens real-world maps directly into the playable 3D view
-    /// once per session when enabled, leaving tutorials and blank maps in 2D.
+    /// Decision 1231 / Decision 1782: opens real-world maps that already have
+    /// at least one line directly into the playable 3D view once per session
+    /// when enabled, leaving brand-new games with no lines yet, tutorials, and
+    /// blank maps in 2D.
     private func open3DOnStartIfEnabled() {
         guard !screen.didAutoOpen3D else { return }
         screen.didAutoOpen3D = true
@@ -623,7 +625,8 @@ struct ContentView: View {
             shows3D: map3DQuality.shows3D,
             hasTutorial: session.tutorial != nil,
             isRealWorldMap: Map3DPlayableSettings.isRealWorldMap(session.world),
-            isAutomatedTest: isAutomated
+            isAutomatedTest: isAutomated,
+            hasLines: !session.world.lines.isEmpty
         ), !screen.showsMap3D else { return }
         screen.map3DOpenedAt = Map3DPlayableSettings.openingPlan(
             for: session.world,

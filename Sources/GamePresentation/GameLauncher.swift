@@ -280,11 +280,25 @@ public final class GameLauncher {
         language.text("Loading the map… This usually takes a few seconds.", "實景地圖載入中（約需幾秒）。")
     }
 
-    /// Decision 1426: ask before takeMap remembers the first region.
-    /// Looking at the prompt or cancelling it changes no preferences.
+    /// Regions whose real lines cost more than the default starting cash
+    /// (decision 1782): the first-map confirmation lets players know before
+    /// they lock in their initial region.
+    static let highStartCostRealLineRegions: Set<String> = [
+        OverseasMap.fukuoka.rawValue,
+        OverseasMap.kansai.rawValue,
+    ]
+
+    /// Decision 1426 / Decision 1782: ask before takeMap remembers the first
+    /// region. Looking at the prompt or cancelling it changes no preferences.
     public func firstMapConfirmation(for id: String) -> String? {
         guard !isDemoMode, let map = airRoutes.firstMap(id) else { return nil }
         let name = map.regionName(in: language)
+        if Self.highStartCostRealLineRegions.contains(id) {
+            return language.text(
+                "Start in \(name) on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).",
+                "要選\(name)作為第一張實景地圖嗎？這一區的真實路線需要較高資金，開局要先自己鋪線賺錢或借款，也可以先選台灣、香港或隨時可玩的羅瓦涅米。"
+            )
+        }
         return language.text("Start in \(name) on your first real-world map?", "要選\(name)作為第一張實景地圖嗎？")
     }
 

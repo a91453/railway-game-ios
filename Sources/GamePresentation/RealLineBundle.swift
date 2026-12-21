@@ -272,9 +272,24 @@ public struct RealLineBundleOffer: Sendable {
     /// What the company still lacks to buy it with `balance`, or `nil`
     /// when it has enough (or there is nothing to buy).
     public func shortfallText(balance: Money, in language: DisplayLanguage) -> String? {
-        guard let total = price?.total, balance < total else { return nil }
-        let short = (total - balance).moneyText
-        return language.text("\(short) short of the price.", "還差 \(short)。")
+        guard let total = price?.total else { return nil }
+        return RealLineLoanPlan.shortfallText(total: total, balance: balance, availableLoan: nil, in: language)
+    }
+
+    /// What the company still lacks to buy it with `balance`, accounting for
+    /// `availableLoan` in management mode (decision 1782), or `nil` when it
+    /// already has enough (or there is nothing to buy).
+    public func shortfallText(balance: Money, availableLoan: Money, in language: DisplayLanguage) -> String? {
+        guard let total = price?.total else { return nil }
+        return RealLineLoanPlan.shortfallText(total: total, balance: balance, availableLoan: availableLoan, in: language)
+    }
+
+    /// Financing plan to borrow the shortfall and buy this bundle in `world`,
+    /// or `nil` when the offer has a problem, cash already covers it, or
+    /// borrowing cannot cover the shortfall (decision 1782).
+    public func loanPlan(in world: GameWorld) -> RealLineLoanPlan? {
+        guard acquisitions != nil, problem == nil, let total = price?.total else { return nil }
+        return RealLineLoanPlan.plan(price: total, in: world)
     }
 
     /// Decision 1351: shared-corridor reminder for bundles containing Hong
@@ -509,6 +524,32 @@ extension GameSession {
     public func acquireRealLines(_ offer: RealLineBundleOffer) -> Bool {
         // Decision 1451: timed, so a stall it causes is named.
         FrameCostMeter.shared.measure(.purchase) { buyRealLines(offer) }
+    }
+
+    /// Decision 1782: borrows the exact whole-step shortfall through the
+    /// existing `.borrow` command (if still short of cash) and immediately
+    /// acquires `offer`. Leaves `GameCore` and `PlayerCommand` unchanged.
+    @discardableResult
+    public func borrowAndAcquireRealLines(_ offer: RealLineBundleOffer) -> Bool {
+        guard offer.acquisitions != nil, offer.problem == nil, let total = offer.price?.total else {
+            message = StatusMessage(kind: .failure, text: offer.problemText(in: language) ?? "")
+            return false
+        }
+        if !world.economy.canAfford(total) {
+            guard let plan = RealLineLoanPlan.plan(price: total, in: world) else {
+                message = StatusMessage(
+                    kind: .failure,
+                    text: offer.shortfallText(
+                        balance: world.economy.balance,
+                        availableLoan: world.availableLoan,
+                        in: language
+                    ) ?? ""
+                )
+                return false
+            }
+            guard borrow(plan.borrowAmount) else { return false }
+        }
+        return acquireRealLines(offer)
     }
 
     private func buyRealLines(_ offer: RealLineBundleOffer) -> Bool {
