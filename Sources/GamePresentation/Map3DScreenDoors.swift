@@ -21,8 +21,11 @@ import GameCore
 /// Island lines, 1.8 m on the East Rail Line); Kaohsiung's underground
 /// stations full-height and only Daliao of its raised ones a gate;
 /// Taoyuan's and Taichung's raised stations gates and underground ones
-/// full-height. TRA, the high-speed railway, Finland, the light rails and
-/// the player's own lines none.
+/// full-height; Decision 1776: Fukuoka City Subway's Kūkō, Hakozaki and
+/// Nanakuma lines (`fksubway`) half-height gates (`otherGate`, 1.5 m) at
+/// every station, surface and underground. TRA, the high-speed railway,
+/// Finland, the light rails, other Japanese lines not yet listed and the
+/// player's own lines none.
 public enum Map3DScreenDoors {
     /// The doors along one platform's edge.
     public struct Doors: Hashable, Sendable {
@@ -77,6 +80,8 @@ public enum Map3DScreenDoors {
             return station == "大寮" ? otherGate : nil
         case "tymc", "tmrt":
             return underground ? .full : otherGate
+        case "fksubway":
+            return otherGate
         default:
             return nil
         }

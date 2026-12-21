@@ -79,6 +79,41 @@ final class Map3DScreenDoorsTests: XCTestCase {
         }
     }
 
+    func testFukuokaSubwayHasHalfHeightGatesAcrossAllThreeLinesAndOtherJapanLinesHaveNone() {
+        // Decision 1776: Fukuoka City Subway (Kūkō, Hakozaki, Nanakuma) has
+        // automatic half-height platform gates at every station, surface and
+        // underground, modelled with `otherGate` (1.5 m, non-full-height).
+        let fukuokaCases: [(line: String, station: String, underground: Bool)] = [
+            ("fksubway:K", "姪濱", false),
+            ("fksubway:K", "天神", true),
+            ("fksubway:K", "博多", true),
+            ("fksubway:K", "福岡機場", true),
+            ("fksubway:H", "貝塚", false),
+            ("fksubway:H", "中洲川端", true),
+            ("fksubway:H", "箱崎宮前", true),
+            ("fksubway:N", "橋本", false),
+            ("fksubway:N", "橋本", true),
+            ("fksubway:N", "天神南", true),
+            ("fksubway:N", "博多", true),
+        ]
+        for item in fukuokaCases {
+            let result = doors(item.line, item.station, underground: item.underground)
+            XCTAssertEqual(result, Doors.otherGate, "\(item.line) \(item.station) underground=\(item.underground)")
+            XCTAssertEqual(result?.height, 1.5)
+            XCTAssertEqual(result?.full, false)
+        }
+
+        // Malformed system-only key and other Japanese lines remain nil.
+        for line in [
+            "fksubway", "jrkyushu:RK", "jrkyushu:HH", "kyushushinkansen:KS",
+            "sanyoshinkansen:SY", "jrwest:O", "hankyu:HK", "osakametro:M",
+            "kumamotocity:A", "nagasakitram:1", "kagoshimatram:1", "kitakyushumonorail:KM",
+        ] {
+            XCTAssertNil(doors(line, "博多"), line)
+            XCTAssertNil(doors(line, "博多", underground: true), line)
+        }
+    }
+
     // MARK: Along the platform
 
     func testThereIsAnOpeningAtEachOfTheTrainsDoorsBetweenFixedPanels() {
