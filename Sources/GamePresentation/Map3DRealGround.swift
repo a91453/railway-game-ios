@@ -1056,9 +1056,37 @@ extension Map3DScene.Builder {
                 number % scale == 0 && Self.bends([rise(number - scale), rise(number), rise(number + scale)])
             }
             if bent { cuts.append((distance - start) / (end - start)) }
+            // Decision 1764: where the rise leaps within the step before (a
+            // deck's end with no ramp on from it), the leap found to
+            // ``leapFound`` and cut on both sides of it. One cut at the
+            // step stood on whichever side of the deck's end the strip's
+            // own point for it fell (the two differ in the last bits), and
+            // the strip ran straight to the next cut, 64 m on: a road
+            // ramping 6 m up inside the deck, under the lanes and buses on
+            // it (Fukuoka Tenjin's audit, 79 points off to 314).
+            if abs(rise(number) - rise(number - 1)) > Self.leapRise {
+                var low = distance - step, high = distance
+                let below = rise(number - 1), above = rise(number)
+                while high - low > Self.leapFound {
+                    let middle = (low + high) / 2
+                    let found = roadRise(at: at(middle), along: along, onDeck: onDeck).rise
+                    if abs(found - below) <= abs(found - above) { low = middle } else { high = middle }
+                }
+                // The far cut a little past where it was found: a leap at
+                // the step itself (a deck's end on it) leaves `high` there.
+                for side in [low, high + Self.leapFound] where side > start && side < end { cuts.append((side - start) / (end - start)) }
+            }
         }
-        return cuts
+        return cuts.sorted()
     }
+
+    /// Decision 1764: how far a road's rise may change in one
+    /// ``raisedStep`` before it is a leap (a deck's end with no ramp),
+    /// metres: more than any ramp climbs in one (a link road's steepest,
+    /// some 23 %, under a metre).
+    static let leapRise: Float = 1
+    /// How near a leap's two cuts are found, metres.
+    static let leapFound = 0.002
 
     /// Decision 391: the steps a raised road's bends are looked for over,
     /// in ``raisedStep``s: a step, four and sixteen, each on its own
