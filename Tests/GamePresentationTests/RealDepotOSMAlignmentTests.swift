@@ -23,7 +23,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             XCTAssertNotNil(site.traced, site.english)
             XCTAssertEqual(site.sidings, site.traced?.berths.count, site.english)
             XCTAssertEqual(RealLineDepotSite.all.filter { $0.line == site.line && $0.chinese == site.chinese }.count, 1, site.english)
-            XCTAssertEqual(RealLineDepotSite.sites(of: site.line, onRealTracks: true).filter { $0.traced != nil }.count, 1, site.english)
+            XCTAssertEqual(RealLineDepotSite.sites(of: site.line, onRealTracks: true).filter { $0.traced != nil && $0.chinese == site.chinese }.count, 1, site.english)
             XCTAssertTrue(RealLineDepotSite.sites(of: site.line).allSatisfy { $0.traced == nil }, site.english)
         }
     }
@@ -33,17 +33,21 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     /// at a station on its way to it (``GameSession/depotsOnRealTracks``).
     /// Decision 1700: one past the line's end, which a train runs on
     /// into, is what the line is bought with (``RealLineDepotSite/boughtOnRealTracks``);
+    /// decision 1730, Hakata General's beside the line too;
     /// ``RealLineDepotSite/sites(of:onRealTracks:)`` still names the old
     /// one, which a save bought before stands on.
     func testTheGameLaysOnlyThoseATrainRunsOnInto() throws {
         XCTAssertFalse(try YilanLineSaleTests.game(at: 22.66, 120.49).depotsOnRealTracks)
         XCTAssertTrue(RealLineDepotSite.all.allSatisfy { $0.traced == nil })
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠"])
-        XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.beyond != nil && $0.traced != nil })
+        // Decision 1730: and one beside the line measured no worse under
+        // either rules, named here (docs/decisions/1730.md).
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所"])
+        XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
+        let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
-            let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false).filter { $0.traced != nil }
-            XCTAssertEqual(laid.count, site.beyond == nil ? 0 : 1, site.english)
-            XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: true).filter { $0.traced != nil }.count, 1, site.english)
+            let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false).filter { $0.traced != nil && $0.chinese == site.chinese }
+            XCTAssertEqual(laid.count, bought.contains(site.english) ? 1 : 0, site.english)
+            XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: true).filter { $0.traced != nil && $0.chinese == site.chinese }.count, 1, site.english)
             XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: false).count, RealLineDepotSite.sites(of: site.line).count, site.english)
         }
     }
@@ -99,6 +103,18 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
 
     func testHakataGeneralStandsOnItsRealTracks() throws {
         try Self.assertStandsOnItsRealTracks("hakataGeneral")
+    }
+
+    func testTorikaiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("torikai")
+    }
+
+    func testKaohsiungSouthStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("kaohsiungSouth")
+    }
+
+    func testKaohsiungNorthStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("kaohsiungNorth")
     }
 
     /// Decision 1694's check of the depot `name`: each of its platforms'
@@ -260,6 +276,9 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         "daliao": (RealLineDepotSite.daliaoOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KO", side: 1 << 21, heights: true) }, ["krtc:KO"]),
         "beitun": (RealLineDepotSite.beitunOnRealTracks, { try RealLineAcquisitionTests.game(round: "tmrt:TG", side: 1 << 21, heights: true) }, ["tmrt:TG"]),
         "hakataGeneral": (RealLineDepotSite.hakataGeneralOnRealTracks, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
+        "torikai": (RealLineDepotSite.torikaiOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["tokaidoshinkansen:TK"]),
+        "kaohsiungSouth": (RealLineDepotSite.kaohsiungSouthOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }, ["krtc:KR"]),
+        "kaohsiungNorth": (RealLineDepotSite.kaohsiungNorthOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }, ["krtc:KR"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.

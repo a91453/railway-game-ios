@@ -4162,19 +4162,23 @@ extension RealLineLaying {
             // Decision 1714: a depot on its real tracks whose real lead
             // leaves the line on the second track's side: one turnout off
             // the second track where the real lead leaves it, between the
-            // two crossovers a depot's wye stands between.
+            // two crossovers a depot's wye stands between. Decision 1730:
+            // on the first track's side of a double track too, off the
+            // first track, the crossovers taking a train on the second
+            // track over to the first before it and back after it, so the
+            // lead never crosses the second track.
             for site in midDepotSites {
                 guard let trace = site.traced, let berth = trace.berths.first, let root = berth.nodes.first else { continue }
                 let real = trace.nodes.map { onMap(($0.latitude, $0.longitude)) }
                 guard real.allSatisfy({ world.bounds.contains($0.plan) }),
-                      let bearing = RealLineDepotLayout.Traced.bearing(of: berth.nodes.map { real[$0] }, along: path), bearing.side < 0 else { continue }
+                      let bearing = RealLineDepotLayout.Traced.bearing(of: berth.nodes.map { real[$0] }, along: path) else { continue }
                 let j = path.nearest(real[root]).along
                 let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength)
                 let reach = marks[0]...marks[marks.count - 1]
                 guard seconds.contains(where: { reach.lowerBound > $0.a + ramp + gap && reach.upperBound < $0.b - ramp - gap }),
                       !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) else { continue }
                 forced += marks
-                depotsAt.append((site, worldPoints(site), j, false))
+                depotsAt.append((site, worldPoints(site), j, bearing.side > 0))
                 taken.append(reach)
             }
         }
@@ -4831,16 +4835,17 @@ extension RealLineLaying {
         // the line stables (``RealLineDepotSite/stablesFor``).
         var depotStablesFor: [Int: String] = [:]
         for (((site, points, j, onFirst), marks), secondPiece) in zip(zip(depotsAt, depotMarks), depotSecondPieces) {
-            // Decision 1714: on its real tracks, off the second track.
+            // Decision 1714: on its real tracks, off the second track;
+            // decision 1730, off the first where its lead is on that side.
             if let trace = site.traced {
                 guard marks.count == 6 else { continue }
-                let second = plans[secondPiece].plan, at = marks[2].second
+                let off = onFirst ? main : plans[secondPiece].plan, at = onFirst ? marks[2].main : marks[2].second
                 let lineHeights = main
                 guard let laid = RealLineDepotLayout.lay(
                     site, traced: trace, real: trace.nodes.map { onMap(($0.latitude, $0.longitude)) }, along: path, at: j,
                     from: (
-                        RealLineAcquisition.NodeAt(piece: secondPiece, node: at), WorldVector(second.nodes[at].point), second.heights[at],
-                        second.nodes[at].direction.unit
+                        RealLineAcquisition.NodeAt(piece: onFirst ? 0 : secondPiece, node: at), WorldVector(off.nodes[at].point), off.heights[at],
+                        off.nodes[at].direction.unit
                     ),
                     lineHeight: { along in
                         guard let next = lineHeights.distances.firstIndex(where: { $0 > along }), next > 0 else {
