@@ -1,0 +1,87 @@
+{
+  "comment" : "Decision 782: the models of the registered train tokyu2020: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 10,
+  "lamps" : "625ab5dcc711af5a",
+  "models" : {
+    "light-set-tokyu2020-car" : {
+      "hash" : "58f73e60d7954cc9",
+      "triangles" : 144
+    },
+    "light-set-tokyu2020-centre" : {
+      "hash" : "58f73e60d7954cc9",
+      "triangles" : 144
+    },
+    "light-set-tokyu2020-head" : {
+      "hash" : "86ca81624e17c599",
+      "triangles" : 124
+    },
+    "light-set-tokyu2020-panto" : {
+      "hash" : "58f73e60d7954cc9",
+      "triangles" : 144
+    },
+    "light-set-tokyu2020-tail" : {
+      "hash" : "6ac09a49289e3f99",
+      "triangles" : 124
+    },
+    "light-set-tokyu2020Far-car" : {
+      "hash" : "9517cb21f13134f5",
+      "triangles" : 64
+    },
+    "light-set-tokyu2020Far-centre" : {
+      "hash" : "9517cb21f13134f5",
+      "triangles" : 64
+    },
+    "light-set-tokyu2020Far-head" : {
+      "hash" : "9d3f28ec8e734615",
+      "triangles" : 60
+    },
+    "light-set-tokyu2020Far-panto" : {
+      "hash" : "9517cb21f13134f5",
+      "triangles" : 64
+    },
+    "light-set-tokyu2020Far-tail" : {
+      "hash" : "dda95096fd7ef915",
+      "triangles" : 60
+    },
+    "set-tokyu2020-car" : {
+      "hash" : "fe0923c125e0af57",
+      "triangles" : 2624
+    },
+    "set-tokyu2020-centre" : {
+      "hash" : "22f47626aa1a7c82",
+      "triangles" : 2948
+    },
+    "set-tokyu2020-head" : {
+      "hash" : "d66d3fdf25aba4c",
+      "triangles" : 4694
+    },
+    "set-tokyu2020-panto" : {
+      "hash" : "76b170e33d3b7a95",
+      "triangles" : 3284
+    },
+    "set-tokyu2020-tail" : {
+      "hash" : "dcebfb31532411f7",
+      "triangles" : 4694
+    },
+    "set-tokyu2020Far-car" : {
+      "hash" : "37313baa579cb56b",
+      "triangles" : 1016
+    },
+    "set-tokyu2020Far-centre" : {
+      "hash" : "b12fb7c6ba50ef7",
+      "triangles" : 1220
+    },
+    "set-tokyu2020Far-head" : {
+      "hash" : "3bbfd3950cf62bc5",
+      "triangles" : 1924
+    },
+    "set-tokyu2020Far-panto" : {
+      "hash" : "cb3ba0fccbec001d",
+      "triangles" : 1424
+    },
+    "set-tokyu2020Far-tail" : {
+      "hash" : "2b8bd03ed019ea80",
+      "triangles" : 1924
+    }
+  }
+}

@@ -214,6 +214,8 @@ public enum RealLineStock {
         case Map3DKeikyu2100.key: language.text("Keikyu 2100 series", "京急 2100 形")
         // Decision 1742: the Odakyu Line's ten-car second 5000 series.
         case Map3DOdakyu5000.key: language.text("Odakyu 5000 series", "小田急 5000 形")
+        // Decision 1757: the Den-en-toshi Line's ten-car 2020 series.
+        case Map3DTokyu2020.key: language.text("Tokyu 2020 series", "東急電鐵 2020 系")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1465: the Hankyu Kobe Line's alternate 8000 series fleet.

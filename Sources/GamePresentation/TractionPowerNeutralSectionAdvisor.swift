@@ -147,7 +147,7 @@ public enum TractionPowerNeutralSectionAdvisor {
              Map3DNankai8300.key, Map3DNankai50000.key,
              Map3DJRCentral313.key, Map3DJRCentral315.key, Map3DJREastE235.key, Map3DJREastE2331000.key, Map3DJREastE2333000.key,
              Map3DMeitetsu2000.key, Map3DMeitetsu2200.key, Map3DMeitetsu3500.key,
-             Map3DJREastE2330.key, Map3DKeio5000.key, Map3DKeikyu2100.key, Map3DOdakyu5000.key,
+             Map3DJREastE2330.key, Map3DKeio5000.key, Map3DKeikyu2100.key, Map3DOdakyu5000.key, Map3DTokyu2020.key,
              Map3DAonami1000.key,
              Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.tungChungKey,
              Map3DMTRUrbanLine.key, Map3DMTRSouthIslandLine.key, Map3DMTRDisneylandLine.key:

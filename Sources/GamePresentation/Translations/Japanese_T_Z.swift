@@ -804,6 +804,7 @@ Today, to {0}:00	今日（{0}:00まで）
 Tohoku	東北
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
+Tokyu 2020 series	東急 2020系
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
