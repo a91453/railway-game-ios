@@ -82,7 +82,7 @@ import java.util.Locale
  */
 
 @Composable
-private fun AdvisorCardSurface(
+internal fun AdvisorCardSurface(
     accent: Color,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -104,7 +104,7 @@ private fun AdvisorCardSurface(
 }
 
 @Composable
-private fun AdvisorHeading(title: String, trailing: @Composable () -> Unit) {
+internal fun AdvisorHeading(title: String, trailing: @Composable () -> Unit) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
     AlongAdaptiveRow(
@@ -125,7 +125,7 @@ private fun AdvisorHeading(title: String, trailing: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AdvisorKeyValue(label: String, value: String, valueColor: Color) {
+internal fun AdvisorKeyValue(label: String, value: String, valueColor: Color) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
     AlongAdaptiveRow(
@@ -153,7 +153,7 @@ private fun AdvisorKeyValue(label: String, value: String, valueColor: Color) {
 }
 
 @Composable
-private fun AdvisorCaption(text: String, color: Color = AlongTheme.colors.textTertiary) {
+internal fun AdvisorCaption(text: String, color: Color = AlongTheme.colors.textTertiary) {
     val policy = rememberPanelLayoutPolicy()
     Text(
         text = text,

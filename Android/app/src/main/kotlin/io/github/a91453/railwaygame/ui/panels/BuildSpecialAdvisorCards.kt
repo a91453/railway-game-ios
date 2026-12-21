@@ -197,7 +197,7 @@ private fun SpecialToneLine(text: String, tone: SpecialAdvisorTone) {
 }
 
 @Composable
-private fun SpecialChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun SpecialChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
     val policy = rememberPanelLayoutPolicy()
@@ -224,7 +224,7 @@ private fun SpecialChoiceChip(label: String, selected: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun SpecialStepButton(forward: Boolean, description: String, onClick: () -> Unit) {
+internal fun SpecialStepButton(forward: Boolean, description: String, onClick: () -> Unit) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(7.dp)
     // The arrow points the way the list moves, mirrored in right-to-left layouts.

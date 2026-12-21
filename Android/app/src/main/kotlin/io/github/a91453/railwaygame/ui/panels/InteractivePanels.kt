@@ -75,6 +75,7 @@ import io.github.a91453.railwaygame.SaveHealthReport
 import io.github.a91453.railwaygame.SaveSlotSummary
 import io.github.a91453.railwaygame.StorageSpaceTier
 import io.github.a91453.railwaygame.ThemePreference
+import io.github.a91453.railwaygame.TrainLiveryChoice
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.canAddTrainToLine
 import io.github.a91453.railwaygame.canPurchaseCatalogLine
@@ -797,6 +798,11 @@ fun SettingsSavesPanelContent(
     /** The bytes the last cleanup freed, `null` before any. */
     lastCleanupFreedBytes: Long? = null,
     onCleanupStorageRemnants: () -> Unit = {},
+    /** Decision 1734: the train look picker (decision 1732), kept on the device; none listed without lines. */
+    liveryLines: List<LineSummary> = emptyList(),
+    liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
+    onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
+    onResetTrainLiveries: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
@@ -927,6 +933,14 @@ fun SettingsSavesPanelContent(
                     onToggle = { onLegacy2DChange(!legacy2DEnabled) },
                 )
             }
+
+            // Decision 1734: how each line's trains are drawn on the 3D map, under the display choices.
+            TrainLiverySettingsSection(
+                lines = liveryLines,
+                choices = liveryChoices,
+                onChoose = onChooseTrainLivery,
+                onReset = onResetTrainLiveries,
+            )
 
             if (showKeyboardHints) {
                 Text(
