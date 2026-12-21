@@ -690,6 +690,47 @@ jobs:
         run: |
           { echo "### Placement audit (${{ matrix.group }})"; echo '```'; cat "$RUNNER_TEMP/audit-progress.log" 2>/dev/null || echo "nothing was said"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Decision 1764: the buses' audit (Map3DPlacementAuditBusesTests,
+  # BUS-ON-ROAD-HEIGHT): in each of its five places, the points of the
+  # bus ways more than 0.5 m off the road drawn, against its ceilings.
+  # No run counted it, and Fukuoka Tenjin and Taipei Main Station went
+  # over theirs on main unseen (decision 1756's audit). Nightly and by
+  # hand only, beside the placement audit; the gate does not wait for it,
+  # and a red job turns the nightly run red. Measured on Linux (4 cores,
+  # 2026-12-21): about four minutes for the four maps.
+  # swift-shards-selftest.sh fails when this job is gone or does not
+  # count every map.
+  bus-placement-audit:
+    name: Placement audit (buses)
+    needs: [changes, swift-build]
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: ghcr.io/a91453/railway-game-swift:6.4-noble
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: swift-build
+          path: ${{ runner.temp }}/swift-build
+
+      - name: Unpack the build
+        run: .github/scripts/swift-shards.sh unpack "$RUNNER_TEMP/swift-build/swift-build.tar.gz"
+
+      # Not -e: the summary is written whether the test passes or not,
+      # and the step then fails with it.
+      - name: Count the buses off the road
+        env:
+          PLACEMENT_AUDIT_BUSES: all
+        run: |
+          set +e
+          swift test --skip-build --filter 'GamePresentationTests\.Map3DPlacementAuditBusesTests/testReport$' 2>&1 | tee "$RUNNER_TEMP/bus-audit.log"
+          status="${PIPESTATUS[0]}"
+          { echo "### Placement audit (buses)"; echo '```'; grep -E 'BUS-AUDIT|error:' "$RUNNER_TEMP/bus-audit.log" || echo "nothing was said"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
   # Decision 590: a function takes its whole stack frame as it is entered,
   # and 112.1 ran out of the main thread's stack on a chain of frames of
   # tens of kilobytes. A pull request that changes GameCore or

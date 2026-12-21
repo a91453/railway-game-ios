@@ -463,6 +463,88 @@ else
   failures=$((failures + 1))
 fi
 
+# Decision 1764: the buses' placement audit (Map3DPlacementAuditBusesTests)
+# runs in a nightly job of ci.yml, for every map its places are on
+# (PLACEMENT_AUDIT_BUSES all, or each map named), and never on a pull
+# request. No run counted it, and two of its places went over their
+# ceilings on main unseen.
+bus_audit_job() {
+  python3 -I - "$1" "$2" <<'PY'
+import re, sys
+
+yml_path, swift_path = sys.argv[1], sys.argv[2]
+swift_text = open(swift_path, encoding="utf-8").read()
+if not re.search(r"func testReport\(\) throws", swift_text):
+    print("FAIL no testReport() in " + swift_path)
+    sys.exit(1)
+maps = sorted(set(re.findall(r'Place\(map: "([a-z]+)"', swift_text)))
+if not maps:
+    print("FAIL no places in " + swift_path)
+    sys.exit(1)
+
+# ci.yml's jobs, by name, with their lines.
+jobs, name = {}, None
+for raw in open(yml_path, encoding="utf-8"):
+    line = raw.rstrip("\n")
+    m = re.match(r"^  ([a-z][a-z0-9-]*):\s*$", line)
+    if m:
+        name = m.group(1)
+        jobs[name] = []
+        continue
+    if re.match(r"^\S", line):
+        name = None
+    if name:
+        jobs[name].append(line)
+
+found = [n for n, lines in jobs.items()
+         if any(re.search(r"Map3DPlacementAuditBusesTests/testReport", l) for l in lines)]
+if not found:
+    print("FAIL no job of ci.yml runs Map3DPlacementAuditBusesTests/testReport")
+    sys.exit(1)
+errors = []
+for n in found:
+    text = "\n".join(jobs[n])
+    cond = re.search(r"^    if:\s*(.+)$", text, re.M)
+    if not cond or "schedule" not in cond.group(1) or "pull_request" in cond.group(1):
+        errors.append(f"job {n} must run on the schedule and never on a pull request")
+    env = re.search(r"^\s+PLACEMENT_AUDIT_BUSES:\s*['\"]?([A-Za-z,]+)['\"]?\s*$", text, re.M)
+    if not env:
+        errors.append(f"job {n} sets no PLACEMENT_AUDIT_BUSES (the test skips without it)")
+        continue
+    wanted = env.group(1).split(",")
+    if "all" not in wanted:
+        missing = [m for m in maps if m not in wanted]
+        if missing:
+            errors.append(f"job {n} leaves out the maps {', '.join(missing)}")
+if errors:
+    print("FAIL bus placement audit: " + "; ".join(errors))
+    sys.exit(1)
+print("ok   says  the buses' placement audit runs nightly, on every map of its places")
+PY
+}
+bus_audit_job "$ci_yml" "$tests_dir/PlacementAudit/Map3DPlacementAuditBusesTests.swift" || failures=$((failures + 1))
+# And the check can fail: a job left out, one on a pull request, one missing a map.
+cat >"$work/bus-audit.swift" <<'SWIFT'
+        Place(map: "hongkong", name: "A", latitude: 0, longitude: 0),
+        Place(map: "taiwan", name: "B", latitude: 0, longitude: 0),
+    func testReport() throws {
+SWIFT
+printf '  placement-audit:\n    if: github.event_name == '"'"'schedule'"'"'\n' >"$work/bus-audit-none.yml"
+printf '  bus-placement-audit:\n    if: github.event_name == '"'"'pull_request'"'"'\n    steps:\n        env:\n          PLACEMENT_AUDIT_BUSES: all\n        run: swift test --filter Map3DPlacementAuditBusesTests/testReport\n' >"$work/bus-audit-pr.yml"
+printf '  bus-placement-audit:\n    if: github.event_name == '"'"'schedule'"'"'\n    steps:\n        env:\n          PLACEMENT_AUDIT_BUSES: taiwan\n        run: swift test --filter Map3DPlacementAuditBusesTests/testReport\n' >"$work/bus-audit-map.yml"
+for case in "none:no job of ci.yml runs" "pr:never on a pull request" "map:leaves out the maps hongkong"; do
+  file="${case%%:*}" want="${case#*:}"
+  if out="$(bus_audit_job "$work/bus-audit-$file.yml" "$work/bus-audit.swift")"; then
+    echo "FAIL a bus audit job that is wrong ($file) must fail the check: $out"
+    failures=$((failures + 1))
+  elif [[ "$out" == *"$want"* ]]; then
+    echo "ok   says  a bus audit job that is wrong ($file) is named"
+  else
+    echo "FAIL the bus audit check ($file) must say '$want': $out"
+    failures=$((failures + 1))
+  fi
+done
+
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
 # with --verbose so XCTest's lines still reach the log; 1 and unset do not.
 rm -f "$work/args"
