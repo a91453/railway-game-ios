@@ -210,6 +210,8 @@ public enum RealLineStock {
         case Map3DTokyoMetro2000.key: language.text("Tokyo Metro 2000 series", "東京メトロ 2000 系")
         // Decision 1726: the Keio Line's ten-car second 5000 series.
         case Map3DKeio5000.key: language.text("Keio 5000 series", "京王 5000 系")
+        // Decision 1733: the Keikyu Main Line's eight-car 2100 series express.
+        case Map3DKeikyu2100.key: language.text("Keikyu 2100 series", "京急 2100 形")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1465: the Hankyu Kobe Line's alternate 8000 series fleet.

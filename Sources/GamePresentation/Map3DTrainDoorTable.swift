@@ -1802,5 +1802,26 @@ enum Map3DTrainDoorTable {
             Door(x: 1.76...3.06, z: 1.11...2.94, side: 1, wall: 1.31, left: 1488..<1554),
             Door(x: 6.58...7.88, z: 1.11...2.94, side: 1, wall: 1.31, left: 1554..<1620),
         ],
+        // Decision 1733: the Keikyu 2100, 1 cm inside the door faces: two
+        // 1.20 m double doors a side on every car, the cab's at its own
+        // places on the 18.170 m car.
+        "keikyu-2100-cab": [
+            Door(x: -6.535 ... -5.335, z: 1.1...3.03, side: -1, wall: 1.325, right: 2016..<2086),
+            Door(x: 5.165...6.365, z: 1.1...3.03, side: -1, wall: 1.325, right: 2086..<2156),
+            Door(x: -6.535 ... -5.335, z: 1.1...3.03, side: 1, wall: 1.325, left: 2156..<2226),
+            Door(x: 5.165...6.365, z: 1.1...3.03, side: 1, wall: 1.325, left: 2226..<2296),
+        ],
+        "keikyu-2100-mid": [
+            Door(x: -6.45 ... -5.25, z: 1.1...3.03, side: -1, wall: 1.325, right: 1056..<1126),
+            Door(x: 5.25...6.45, z: 1.1...3.03, side: -1, wall: 1.325, right: 1126..<1196),
+            Door(x: -6.45 ... -5.25, z: 1.1...3.03, side: 1, wall: 1.325, left: 1196..<1266),
+            Door(x: 5.25...6.45, z: 1.1...3.03, side: 1, wall: 1.325, left: 1266..<1336),
+        ],
+        "keikyu-2100-mid-panto": [
+            Door(x: -6.45 ... -5.25, z: 1.1...3.03, side: -1, wall: 1.325, right: 1056..<1126),
+            Door(x: 5.25...6.45, z: 1.1...3.03, side: -1, wall: 1.325, right: 1126..<1196),
+            Door(x: -6.45 ... -5.25, z: 1.1...3.03, side: 1, wall: 1.325, left: 1196..<1266),
+            Door(x: 5.25...6.45, z: 1.1...3.03, side: 1, wall: 1.325, left: 1266..<1336),
+        ],
     ]
 }
