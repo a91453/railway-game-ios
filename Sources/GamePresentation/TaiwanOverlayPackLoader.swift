@@ -1,8 +1,9 @@
-// Decision 1785: the Taiwan extra-layers pack (`mappack-taiwan-plus`) at
+// Decision 1785 / 1787: the Taiwan extra-layers pack (`mappack-taiwan-plus`) at
 // run time. A pack is a folder: `pack.json` (its id, format version, and
 // each file's size and SHA-256), the detached Ed25519 signature of that
-// `pack.json` (`pack.sig`), and up to four `TWX1` containers of decision
-// 1573, one a layer. ``PrivateMapPack/load(from:signature:trustedKeys:expectedFormatVersion:)``
+// `pack.json` (`pack.sig`), and up to five `TWX1` containers of decisions
+// 1573 and 1787, one a layer (with L5 `roads-lod.twx` optional for backward
+// compatibility with four-layer packs). ``PrivateMapPack/load(from:signature:trustedKeys:expectedFormatVersion:)``
 // takes it whole or not at all: any check that fails leaves every layer
 // empty with a short clue, and nothing throws. ``TaiwanOverlayPackStore``
 // keeps what was loaded and whether the player turned it on (off by
@@ -39,26 +40,34 @@ public struct PrivateMapPackManifest: Codable, Equatable, Sendable {
     public var sha256: [String: String]
     /// How many records each layer holds, by file name (for a clue only).
     public var records: [String: Int]
+    /// Decision 1787: optional L5 road LOD layer filename (must be
+    /// ``PrivateMapPack/roadLODFile`` when present; omitted in legacy 4-layer packs).
+    public var roadLOD: String?
 
     public init(id: String, formatVersion: Int, built: String, bytes: [String: Int64], sha256: [String: String],
-                records: [String: Int] = [:]) {
+                records: [String: Int] = [:], roadLOD: String? = nil) {
         self.id = id
         self.formatVersion = formatVersion
         self.built = built
         self.bytes = bytes
         self.sha256 = sha256
         self.records = records
+        self.roadLOD = roadLOD
     }
 }
 
 /// Decision 1785: an extra pack read from its folder and checked.
 public struct PrivateMapPack: Equatable, Sendable {
+    /// Decision 1787: whitelisted filename for the optional L5 road LOD container.
+    public static let roadLODFile = "roads-lod.twx"
+
     /// The file of each layer in the pack's folder.
     public static let layerFiles: [(name: String, layer: TaiwanOverlayLayer)] = [
         ("heights.twx", .heights),
         ("meshes-rail-corridor.twx", .railCorridor),
         ("meshes-city.twx", .cityLandmarks),
         ("names.twx", .placeNames),
+        (roadLODFile, .roadLOD),
     ]
     public static let manifestFile = "pack.json"
     public static let signatureFile = "pack.sig"
@@ -135,6 +144,17 @@ public struct PrivateMapPack: Equatable, Sendable {
             verified[name] = bytes
         }
 
+        if let declaredRoadLOD = manifest.roadLOD {
+            guard isPlainName(declaredRoadLOD), declaredRoadLOD == Self.roadLODFile else {
+                return refused("\(declaredRoadLOD): not a pack file name")
+            }
+            let ownSignatureURL = root.appendingPathComponent(declaredRoadLOD + ".sig")
+            let hasSignature = verified[declaredRoadLOD + ".sig"] != nil || contents(of: ownSignatureURL) != nil
+            guard verified[declaredRoadLOD] != nil || hasSignature else {
+                return refused("\(declaredRoadLOD): missing")
+            }
+        }
+
         var overlay = TaiwanOverlayPackStore.LoadedOverlay()
         for (name, layer) in layerFiles {
             let url = root.appendingPathComponent(name)
@@ -164,6 +184,7 @@ public struct PrivateMapPack: Equatable, Sendable {
             case .railCorridor(let meshes): overlay.railCorridor = meshes
             case .cityLandmarks(let meshes): overlay.cityLandmarks = meshes
             case .placeNames(let places): overlay.placeNames = places
+            case .roadLOD(let segments): overlay.roadLOD = segments
             }
         }
         return PrivateMapPack(manifest: manifest, overlay: overlay)
@@ -208,26 +229,30 @@ public struct PrivateMapPack: Equatable, Sendable {
 /// shared by the scene builder and the place names. Off by default, and
 /// every reader answers empty while off.
 public enum TaiwanOverlayPackStore {
-    /// The four layers of a loaded pack.
+    /// The five layers of a loaded pack (L5 `roadLOD` is optional).
     public struct LoadedOverlay: Equatable, Sendable {
         public var heights: TaiwanOverlayHeights?
         public var railCorridor: [TaiwanOverlayMesh]
         public var cityLandmarks: [TaiwanOverlayMesh]
         public var placeNames: [TaiwanOverlayPlace]
+        public var roadLOD: [TaiwanOverlayRoadSegment]
         /// Why the pack was refused, `nil` when it loaded.
         public var clue: String?
 
         public init(heights: TaiwanOverlayHeights? = nil, railCorridor: [TaiwanOverlayMesh] = [],
-                    cityLandmarks: [TaiwanOverlayMesh] = [], placeNames: [TaiwanOverlayPlace] = [], clue: String? = nil) {
+                    cityLandmarks: [TaiwanOverlayMesh] = [], placeNames: [TaiwanOverlayPlace] = [],
+                    roadLOD: [TaiwanOverlayRoadSegment] = [], clue: String? = nil) {
             self.heights = heights
             self.railCorridor = railCorridor
             self.cityLandmarks = cityLandmarks
             self.placeNames = placeNames
+            self.roadLOD = roadLOD
             self.clue = clue
         }
 
         public var isEmpty: Bool {
-            (heights?.keys.isEmpty ?? true) && railCorridor.isEmpty && cityLandmarks.isEmpty && placeNames.isEmpty
+            (heights?.keys.isEmpty ?? true) && railCorridor.isEmpty && cityLandmarks.isEmpty
+                && placeNames.isEmpty && roadLOD.isEmpty
         }
     }
 
@@ -238,11 +263,178 @@ public enum TaiwanOverlayPackStore {
     public static let maximumLandmarks = 2_048
     public static let maximumTrianglesPerLandmark = 12_000
     public static let maximumNearTriangles = 400_000
+    /// Decision 1787: upper bound on triangles emitted by L5 road LOD overlay
+    /// per 3D scene so dense urban road layers never blow the GPU triangle budget.
+    public static let maximumRoadLODTrianglesPerScene = 60_000
+
+    /// Decision 1787: lightweight per-tier spatial index prebuilt outside the lock.
+    private struct RoadLODIndex: Sendable {
+        struct Entry: Sendable {
+            let segment: TaiwanOverlayRoadSegment
+            let minLatE6: Int32
+            let maxLatE6: Int32
+            let minLonE6: Int32
+            let maxLonE6: Int32
+            let minimumTriangles: Int
+        }
+
+        struct TierBucket: Sendable {
+            let entries: [Entry]
+            let cells: [Int64: [Int]]
+            let overflow: [Int]
+            let minRow: Int
+            let maxRow: Int
+            let minCol: Int
+            let maxCol: Int
+
+            var isEmpty: Bool { entries.isEmpty }
+        }
+
+        /// Spatial grid cell size in 1e-6 degrees (0.05° ≈ 5.5 km).
+        private static let cellStepE6: Int32 = 50_000
+        /// Segments spanning more cells than this are placed in `overflow` to cap index build time.
+        private static let maximumCellsPerSegment = 256
+
+        let buckets: [TaiwanOverlayRoadLODTier: TierBucket]
+        let isEmpty: Bool
+
+        static let empty = RoadLODIndex(buckets: [:], isEmpty: true)
+
+        private static func cellCoord(_ valueE6: Int32) -> Int {
+            Int(floor(Double(valueE6) / Double(cellStepE6)))
+        }
+
+        private static func cellKey(row: Int, col: Int) -> Int64 {
+            Int64(row) << 32 | Int64(UInt32(truncatingIfNeeded: col))
+        }
+
+        static func minimumTriangles(for segment: TaiwanOverlayRoadSegment) -> Int {
+            let legs = max(1, segment.points.count - 1)
+            let trianglesPerLeg = segment.roadClass.rawValue <= TaiwanOverlayRoadClass.provincialHighway.rawValue ? 4 : 2
+            return legs * trianglesPerLeg
+        }
+
+        init(buckets: [TaiwanOverlayRoadLODTier: TierBucket], isEmpty: Bool) {
+            self.buckets = buckets
+            self.isEmpty = isEmpty
+        }
+
+        init(_ segments: [TaiwanOverlayRoadSegment]) {
+            guard !segments.isEmpty else {
+                self = .empty
+                return
+            }
+            var grouped: [TaiwanOverlayRoadLODTier: [Entry]] = [:]
+            for segment in segments {
+                guard segment.points.count >= TaiwanOverlaySpec.minimumRoadVertices,
+                      let box = segment.boundsE6 else { continue }
+                let entry = Entry(
+                    segment: segment,
+                    minLatE6: box.minLatitudeE6, maxLatE6: box.maxLatitudeE6,
+                    minLonE6: box.minLongitudeE6, maxLonE6: box.maxLongitudeE6,
+                    minimumTriangles: Self.minimumTriangles(for: segment)
+                )
+                grouped[segment.lodTier, default: []].append(entry)
+            }
+            var built: [TaiwanOverlayRoadLODTier: TierBucket] = [:]
+            for (tier, unsorted) in grouped where !unsorted.isEmpty {
+                let entries = unsorted.sorted { lhs, rhs in
+                    if lhs.segment.roadClass != rhs.segment.roadClass {
+                        return lhs.segment.roadClass < rhs.segment.roadClass
+                    }
+                    return lhs.segment.recordID < rhs.segment.recordID
+                }
+                var cells: [Int64: [Int]] = [:]
+                var overflow: [Int] = []
+                var globalMinRow = Int.max, globalMaxRow = Int.min
+                var globalMinCol = Int.max, globalMaxCol = Int.min
+                for (index, entry) in entries.enumerated() {
+                    let r0 = Self.cellCoord(entry.minLatE6), r1 = Self.cellCoord(entry.maxLatE6)
+                    let c0 = Self.cellCoord(entry.minLonE6), c1 = Self.cellCoord(entry.maxLonE6)
+                    if r0 < globalMinRow { globalMinRow = r0 }
+                    if r1 > globalMaxRow { globalMaxRow = r1 }
+                    if c0 < globalMinCol { globalMinCol = c0 }
+                    if c1 > globalMaxCol { globalMaxCol = c1 }
+                    let span = (r1 - r0 + 1) * (c1 - c0 + 1)
+                    if span > Self.maximumCellsPerSegment {
+                        overflow.append(index)
+                    } else {
+                        for row in r0...r1 {
+                            for col in c0...c1 {
+                                cells[Self.cellKey(row: row, col: col), default: []].append(index)
+                            }
+                        }
+                    }
+                }
+                built[tier] = TierBucket(
+                    entries: entries, cells: cells, overflow: overflow,
+                    minRow: globalMinRow, maxRow: globalMaxRow,
+                    minCol: globalMinCol, maxCol: globalMaxCol
+                )
+            }
+            self.buckets = built
+            self.isEmpty = built.isEmpty
+        }
+
+        func query(in bounds: TaiwanOverlayGeoBounds, tiers: Set<TaiwanOverlayRoadLODTier>,
+                   triangleBudget: Int) -> [TaiwanOverlayRoadSegment] {
+            guard !isEmpty, !tiers.isEmpty, triangleBudget > 0 else { return [] }
+            let qMinLat = bounds.minLatitudeE6, qMaxLat = bounds.maxLatitudeE6
+            let qMinLon = bounds.minLongitudeE6, qMaxLon = bounds.maxLongitudeE6
+            let qR0 = Self.cellCoord(qMinLat), qR1 = Self.cellCoord(qMaxLat)
+            let qC0 = Self.cellCoord(qMinLon), qC1 = Self.cellCoord(qMaxLon)
+
+            // Coarsest / highest-priority backbone tiers first (L4 -> L3 -> L2 -> L1).
+            let orderedTiers: [TaiwanOverlayRoadLODTier] = [.island, .regional, .urban, .detail].filter { tiers.contains($0) }
+            var result: [TaiwanOverlayRoadSegment] = []
+            var spentTriangles = 0
+
+            for tier in orderedTiers {
+                guard let bucket = buckets[tier], !bucket.isEmpty else { continue }
+                let r0 = max(qR0, bucket.minRow), r1 = min(qR1, bucket.maxRow)
+                let c0 = max(qC0, bucket.minCol), c1 = min(qC1, bucket.maxCol)
+                guard r0 <= r1, c0 <= c1 else { continue }
+
+                let cellSpan = (r1 - r0 + 1) * (c1 - c0 + 1)
+                if cellSpan >= bucket.entries.count {
+                    for entry in bucket.entries {
+                        guard entry.maxLatE6 >= qMinLat, entry.minLatE6 <= qMaxLat,
+                              entry.maxLonE6 >= qMinLon, entry.minLonE6 <= qMaxLon else { continue }
+                        guard spentTriangles + entry.minimumTriangles <= triangleBudget else { continue }
+                        spentTriangles += entry.minimumTriangles
+                        result.append(entry.segment)
+                        if spentTriangles + 2 > triangleBudget { return result }
+                    }
+                } else {
+                    var matched: Set<Int> = []
+                    for row in r0...r1 {
+                        for col in c0...c1 {
+                            guard let list = bucket.cells[Self.cellKey(row: row, col: col)] else { continue }
+                            for index in list { matched.insert(index) }
+                        }
+                    }
+                    for index in bucket.overflow { matched.insert(index) }
+                    guard !matched.isEmpty else { continue }
+                    for index in matched.sorted() {
+                        let entry = bucket.entries[index]
+                        guard entry.maxLatE6 >= qMinLat, entry.minLatE6 <= qMaxLat,
+                              entry.maxLonE6 >= qMinLon, entry.minLonE6 <= qMaxLon else { continue }
+                        guard spentTriangles + entry.minimumTriangles <= triangleBudget else { continue }
+                        spentTriangles += entry.minimumTriangles
+                        result.append(entry.segment)
+                        if spentTriangles + 2 > triangleBudget { return result }
+                    }
+                }
+            }
+            return result
+        }
+    }
 
     private struct Snapshot {
         var isEnabled = false
         var pack: LoadedOverlay?
         var registrations: [Map3DLandmarkRegistration] = []
+        var roadLODIndex = RoadLODIndex.empty
         var changes = 0
     }
 
@@ -268,10 +460,11 @@ public enum TaiwanOverlayPackStore {
     /// Counts each change of what the readers answer, for a scene's key.
     public static var changes: Int { read { snapshot in snapshot.changes } }
 
-    /// Sets the switch and the pack (`nil` for none). The landmarks are
-    /// made here, once, outside the lock.
+    /// Sets the switch and the pack (`nil` for none). The landmarks and road
+    /// LOD spatial index are built here, once, outside the lock.
     public static func configure(enabled: Bool, pack: LoadedOverlay?) {
         let registrations = enabled ? pack.map(Self.registrations) ?? [] : []
+        let roadLODIndex = enabled ? pack.map { RoadLODIndex($0.roadLOD) } ?? .empty : .empty
         box.lock.lock()
         defer { box.lock.unlock() }
         let wasActive = box.snapshot.isEnabled && box.snapshot.pack != nil
@@ -280,6 +473,7 @@ public enum TaiwanOverlayPackStore {
         box.snapshot.isEnabled = enabled
         box.snapshot.pack = pack
         box.snapshot.registrations = registrations
+        box.snapshot.roadLODIndex = roadLODIndex
     }
 
     /// L1 while on, else `nil`.
@@ -305,6 +499,49 @@ public enum TaiwanOverlayPackStore {
     /// empty, at no cost.
     public static func activeLandmarkRegistrations() -> [Map3DLandmarkRegistration] {
         read { snapshot in snapshot.isEnabled ? snapshot.registrations : [] }
+    }
+
+    /// Decision 1787: `true` only when the switch is on and the loaded pack
+    /// holds at least one valid L5 road LOD segment. O(1), zero allocations.
+    public static var hasActiveRoadLOD: Bool {
+        read { snapshot in snapshot.isEnabled && !snapshot.roadLODIndex.isEmpty }
+    }
+
+    /// Decision 1787: all L5 road LOD segments while on, else empty.
+    public static var activeRoadLOD: [TaiwanOverlayRoadSegment] {
+        read { snapshot in snapshot.isEnabled ? snapshot.pack?.roadLOD ?? [] : [] }
+    }
+
+    /// Decision 1787: queries active L5 road LOD segments overlapping `bounds`
+    /// for a camera at `cameraHeightMetres`, ordered highest-tier and
+    /// highest-class first, capped by `triangleBudget`. Returns `[]` with zero
+    /// allocations when disabled or when no road LOD data is loaded.
+    public static func activeRoadLODSegments(
+        in bounds: TaiwanOverlayGeoBounds,
+        cameraHeightMetres: Double,
+        includeHigherBackbone: Bool = true,
+        triangleBudget: Int = maximumRoadLODTrianglesPerScene
+    ) -> [TaiwanOverlayRoadSegment] {
+        let tiers = TaiwanOverlayRoadLODTier.activeTiers(
+            forCameraHeightMetres: cameraHeightMetres,
+            includeHigherBackbone: includeHigherBackbone
+        )
+        return activeRoadLODSegments(in: bounds, tiers: tiers, triangleBudget: triangleBudget)
+    }
+
+    /// Decision 1787: queries active L5 road LOD segments overlapping `bounds`
+    /// belonging to `tiers`, ordered highest-tier (`L4`..`L1`) and
+    /// highest-class (`0`..`11`) first, capped by `triangleBudget`.
+    public static func activeRoadLODSegments(
+        in bounds: TaiwanOverlayGeoBounds,
+        tiers: Set<TaiwanOverlayRoadLODTier>,
+        triangleBudget: Int = maximumRoadLODTrianglesPerScene
+    ) -> [TaiwanOverlayRoadSegment] {
+        guard !tiers.isEmpty, triangleBudget > 0 else { return [] }
+        return read { snapshot in
+            guard snapshot.isEnabled, !snapshot.roadLODIndex.isEmpty else { return [] }
+            return snapshot.roadLODIndex.query(in: bounds, tiers: tiers, triangleBudget: triangleBudget)
+        }
     }
 
     /// L2 (less the stations the studio has built) and L3 as landmarks of

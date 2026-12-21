@@ -931,6 +931,13 @@ public struct Map3DMesh: Sendable {
         for index in start..<vertices.count { vertices[index].layer = Map3DVertex.roadMarking }
     }
 
+    /// Decision 1787: marks road carriageway vertices added since `start`
+    /// with ``Map3DVertex/road`` so reversed-Z road depth bias and night
+    /// lighting apply consistently.
+    public mutating func makeRoad(from start: Int) {
+        for index in start..<vertices.count { vertices[index].layer = Map3DVertex.road }
+    }
+
     /// Night light on the ground (a street light's pool): `colour` at
     /// `strength` (0–1) at `centre`, fading to nothing at the `ring`
     /// round it. Drawn with the shadows: a colour in a shadow vertex is

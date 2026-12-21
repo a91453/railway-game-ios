@@ -190,7 +190,7 @@ final class TaiwanOverlayPackLoaderTests: XCTestCase {
         var version = good
         version[4] = 2
         refused(version, "header")
-        for layer: UInt8 in [0, 5, 0xFF] {
+        for layer: UInt8 in [0, 6, 0xFF] {
             var bad = good
             bad[6] = layer
             refused(bad, "header")
