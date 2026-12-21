@@ -44,7 +44,27 @@ struct DataSourcesView: View {
                         }
                     } header: {
                         Text(verbatim: section.title)
+                    } footer: {
+                        if let footer = section.footer {
+                            Text(verbatim: footer)
+                        }
                     }
+                }
+                // Decision 1763: the licence texts the app carries, readable
+                // with no network.
+                Section {
+                    ForEach(DataSourceCredits.bundledLicences) { licence in
+                        NavigationLink {
+                            BundledLicenceView(licence: licence, language: language)
+                        } label: {
+                            Text(verbatim: licence.title)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityHint(Text(verbatim: DataSourceCredits.bundledLicenceHint(in: language)))
+                    }
+                } header: {
+                    Text(verbatim: DataSourceCredits.bundledLicencesTitle(in: language))
                 }
                 // The bundled data files that could not be read: shown so a
                 // broken file is seen rather than silently missing.
@@ -83,5 +103,54 @@ struct DataSourcesView: View {
                 }
             }
         }
+    }
+}
+
+/// Decision 1763: one licence text the app carries, read from the bundle and
+/// shown whole in a monospaced, scrolling, selectable list of paragraphs.
+private struct BundledLicenceView: View {
+    let licence: DataSourceCredits.BundledLicence
+    let language: DisplayLanguage
+
+    /// The file in the bundle: under Licenses/ if it is ever copied as a
+    /// folder, else at the root, where the Resources group puts it now.
+    private var paragraphs: [String] {
+        let bundle = Bundle.main
+        let url = bundle.url(forResource: licence.resource, withExtension: licence.fileExtension, subdirectory: "Licenses")
+            ?? bundle.url(forResource: licence.resource, withExtension: licence.fileExtension)
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return DataSourceCredits.paragraphs(of: text)
+    }
+
+    var body: some View {
+        let paragraphs = paragraphs
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                if paragraphs.isEmpty {
+                    Text(verbatim: language.text("Files that could not be read", "無法讀取的檔案"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { @Sendable entry in
+                    BundledLicenceParagraphRow(text: entry.element)
+                }
+            }
+            .textSelection(.enabled)
+            .padding()
+        }
+        .navigationTitle(Text(verbatim: licence.title))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// CRASHSWEEP-2: one paragraph row built by a `@Sendable` `ForEach` inside a
+/// `LazyVStack`, so SwiftUI's async layout never trips a main-actor check.
+private struct BundledLicenceParagraphRow: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.footnote.monospaced())
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

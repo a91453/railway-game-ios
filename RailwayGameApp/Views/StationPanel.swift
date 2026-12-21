@@ -885,7 +885,7 @@ struct StationPanel: View {
     private func departureRow(_ row: DepartureBoard.Row, language: DisplayLanguage, opens3D: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             // Decision 216: the line's badge.
-            LineCodeBadge(code: LineBadge.codes(for: session.world.lines)[row.line] ?? "", color: Palette.lineColor(row.line, custom: row.color), size: .small)
+            LineCodeBadge(code: LineBadge.codes(for: session.world.lines)[row.line] ?? "", color: Palette.lineColor(row.line, custom: row.color, among: session.world.lines), size: .small)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(verbatim: row.trainName.isEmpty ? row.lineName : row.trainName)
@@ -1284,7 +1284,7 @@ struct StationPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(Text(verbatim: busTransferExpanded ? language.text("Expanded", "展開") : language.text("Collapsed", "收合")))
+                .accessibilityValue(Text(verbatim: busTransferExpanded ? language.text("Expanded", "已展開") : language.text("Collapsed", "已收合")))
                 .accessibilityIdentifier("station.busTransfer.toggle")
 
                 if busTransferExpanded {

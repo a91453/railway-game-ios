@@ -28,7 +28,7 @@
     <string name="preset_overview">俯瞰戰略</string>
     <string name="preset_taipei">台北車站</string>
     <string name="preset_101">台北101</string>
-    <string name="preset_train">追蹤列車</string>
+    <string name="preset_train">跟隨列車</string>
     <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk 三角面</string>
     <string name="low_power_badge">省電 3D</string>
 
@@ -57,8 +57,8 @@
     <string name="train_status_moving">行駛中</string>
     <string name="train_status_stopped">停靠中</string>
     <string name="train_status_empty">回送中</string>
-    <string name="train_follow_active">跟車中</string>
-    <string name="train_follow_action">追蹤</string>
+    <string name="train_follow_active">跟隨中</string>
+    <string name="train_follow_action">跟隨</string>
     <string name="train_next_action">下一列</string>
     <string name="train_empty_list">等待列車回報即時位置…</string>
     <string name="follow_card_header">3D 即時跟車</string>
@@ -289,8 +289,15 @@
     <string name="credit_swift_detail">執行環境程式庫 · Apache 2.0</string>
     <string name="sources_disclaimer_heading">獨立模擬作品</string>
     <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道或大眾運輸業者並無隸屬、贊助或背書關係。</string>
-    <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">地圖資料 © OpenStreetMap 貢獻者，開啟來源與授權。</string>
+    <!-- Decision 1762: every map's sources and the bundled licence texts. -->
+    <string name="sources_by_region_heading">各地圖的資料來源</string>
+    <string name="sources_active_map_badge">目前地圖</string>
+    <string name="sources_section_expanded">已展開</string>
+    <string name="sources_section_collapsed">已收合</string>
+    <string name="sources_view_license">閱讀授權條款全文</string>
+    <string name="sources_license_close">關閉</string>
+    <string name="sources_license_unavailable">無法開啟這份授權條款。</string>
     <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
     <string name="trains_tab_list">列車</string>
     <string name="trains_tab_fleet">車隊總覽</string>
@@ -524,4 +531,13 @@
     <string name="coach_step_a11y_fmt">第 %1$d 則提示，共 %2$d 則</string>
     <string name="coach_got_it">知道了</string>
     <string name="coach_dismiss_a11y">關閉這則提示</string>
+    <!-- Decision 1769: device memory tier, guard status, and prior low-memory exit diagnostics. -->
+    <string name="settings_device_memory_heading">裝置記憶體與穩定度</string>
+    <string name="memory_tier_low_ram">4 GB 記憶體分級（自動採平衡省電）</string>
+    <string name="memory_tier_standard">標準記憶體分級</string>
+    <string name="memory_tier_unknown">無法取得記憶體分級</string>
+    <string name="memory_total_ram_fmt">%1$s · %2$s 記憶體</string>
+    <string name="memory_guard_throttled_thermal">高溫保護啟動中（暫降極致省電 3D）</string>
+    <string name="memory_guard_throttled_low_mem">低記憶體保護啟動中（暫降極致省電 3D）</string>
+    <string name="memory_previous_lmk_fmt">前次低記憶體終止次數：%1$d 次</string>
 </resources>

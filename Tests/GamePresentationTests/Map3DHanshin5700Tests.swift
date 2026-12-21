@@ -205,7 +205,8 @@ final class Map3DHanshin5700Tests: XCTestCase {
 
     /// The Main Line (HS) keeps the 1000 series' six cars, its
     /// odd-numbered trains the 5700's four; the Namba Line (HSN) keeps
-    /// the 1000 series alone.
+    /// the 1000 series as primary with through-running Kintetsu 5820 as
+    /// its alternate (Decision 1755).
     func testTheMainLineRunsItBesideThe1000() throws {
         let main = Map3DRealTrains.formation(system: "hanshin", id: "HS", name: "")
         XCTAssertEqual(main.key, Map3DHanshin1000.key)
@@ -221,7 +222,7 @@ final class Map3DHanshin5700Tests: XCTestCase {
         }
         let namba = Map3DRealTrains.formation(system: "hanshin", id: "HSN", name: "")
         XCTAssertEqual(namba.key, Map3DHanshin1000.key)
-        XCTAssertNil(namba.alternate)
+        XCTAssertEqual(namba.alternate, Map3DKintetsu5820.key)
         XCTAssertEqual(RealLineStock.formation(ofRealLine: "hanshin:HS")?.key, "hanshin1000")
         XCTAssertEqual(RealLineStock.formation(ofRealLine: "hanshin:HS")?.cars, 6)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DHanshin5700.key), .slim)

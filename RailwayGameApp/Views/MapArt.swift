@@ -1118,7 +1118,9 @@ enum MapArt {
     /// share a colour while eight are free (``lineColours(_:palette:)``);
     /// a line hard to tell from the light map's track under it
     /// (``LinePalette/needsTrackContrastOutline(rgb:against:)``), and every
-    /// line with `outlines`, has a dark edge under it.
+    /// line with `outlines`, has a dark edge under it. Decision 1751: so has
+    /// a line under 3 : 1 against the light map's ground (yellows, oranges,
+    /// light greens; ``LineBadge/needsLightMapContrastCasing(rgb:)``).
     private static func drawLines(
         _ lines: LineMap, world: GameWorld, projection: some MapProjection, cached: [TrackEdgeID: MapEdgeDrawing], codes: [LineID: String] = [:],
         palette: LinePalette = .current, outlines: Bool = false, in context: GraphicsContext
@@ -1146,7 +1148,7 @@ enum MapArt {
             let path = offsetPolyline(points, by: stretch.offset * width)
             let color = lineColor(stretch.line, custom: stretch.color, colours: colours)
             let rgb = colours[stretch.line] ?? stretch.color?.rgb ?? LineBadge.automaticColor(of: stretch.line)
-            let outlined = outlines || (lightMap && LinePalette.needsTrackContrastOutline(rgb: rgb))
+            let outlined = outlines || (lightMap && LineBadge.needsLightMapContrastCasing(rgb: rgb))
             // Decision 124: in an automatic edge's tunnel too.
             let middle = (stretch.start + end) / 2
             let inTunnel = drawing.edge.sectionSpans.first { $0.start <= middle && middle <= $0.end }?.kind == .tunnel

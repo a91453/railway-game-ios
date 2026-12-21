@@ -233,11 +233,23 @@ extension LinePalette {
     /// The colour each of `lines` is drawn in on one map, keyed by line:
     /// its own colour, or the app's pick from its ID (``LineBadge/automaticColor(of:)``),
     /// through ``distinctSafeColors(for:)`` in the lines' order.
+    ///
+    /// Decision 1751: the lines are taken by ID, whatever order they come
+    /// in, so a list in another order gives each line the same colour.
     public func distinctSafeColors(
         for lines: [ServiceLine], automaticColor: (LineID) -> Int = LineBadge.automaticColor(of:)
     ) -> [LineID: Int] {
-        let colours = distinctSafeColors(for: lines.map { (id: String($0.id.rawValue), rgb: $0.color?.rgb ?? automaticColor($0.id)) })
-        return Dictionary(zip(lines.map(\.id), colours), uniquingKeysWith: { first, _ in first })
+        var own: [LineID: Int] = [:]
+        for line in lines where own[line.id] == nil { own[line.id] = line.color?.rgb ?? automaticColor(line.id) }
+        return distinctSafeColors(byLine: own)
+    }
+
+    /// Decision 1751: ``distinctSafeColors(for:)`` of each line's own
+    /// colour, keyed by line, taken in the order of the lines' IDs.
+    public func distinctSafeColors(byLine own: [LineID: Int]) -> [LineID: Int] {
+        let ordered = own.sorted { $0.key < $1.key }
+        let colours = distinctSafeColors(for: ordered.map(\.value))
+        return Dictionary(uniqueKeysWithValues: zip(ordered.map(\.key), colours))
     }
 
     static func allocateSafeColors(_ rgbs: [Int]) -> [Int] {
@@ -340,5 +352,38 @@ extension LinePalette {
         }
         let fx = f(x / 0.95047), fy = f(y), fz = f(z / 1.08883)
         return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+    }
+}
+
+// MARK: - Decision 1751: a dark edge for lines faint on the light map
+
+extension LineBadge {
+    /// The light map's ground (the app's `Palette.land` in light mode).
+    public static let lightLandRGB = 0xECEEF6
+
+    /// WCAG 2's relative luminance of an sRGB colour 0xRRGGBB, 0 (black)
+    /// to 1 (white).
+    public static func relativeLuminance(rgb: Int) -> Double {
+        func linear(_ shift: Int) -> Double {
+            let c = Double((rgb >> shift) & 0xFF) / 255
+            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+    }
+
+    /// WCAG 2's contrast ratio of two sRGB colours, 1 to 21, the same
+    /// either way round.
+    public static func contrastRatio(_ a: Int, _ b: Int) -> Double {
+        let la = relativeLuminance(rgb: a), lb = relativeLuminance(rgb: b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    /// Whether a line of colour `rgb` needs a dark edge on the light map:
+    /// under 3 : 1 against its ground (WCAG 1.4.11's least for a shape
+    /// that carries meaning: yellows, oranges, light greens), or hard to
+    /// tell from its teal track (``LinePalette/needsTrackContrastOutline(rgb:against:)``).
+    /// Deep reds, blues and purples stand out alone and get none.
+    public static func needsLightMapContrastCasing(rgb: Int) -> Bool {
+        contrastRatio(rgb, lightLandRGB) < 3 || LinePalette.needsTrackContrastOutline(rgb: rgb)
     }
 }

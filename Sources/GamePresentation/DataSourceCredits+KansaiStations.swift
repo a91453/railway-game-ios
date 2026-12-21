@@ -40,6 +40,6 @@ extension DataSourceCredits {
     /// Kansai's section with its station buildings' credit after its own.
     static func kansaiSectionWithStations(in language: DisplayLanguage) -> DataSourceSection {
         let section = kansaiSection(in: language)
-        return DataSourceSection(id: section.id, title: section.title, credits: section.credits + [kansaiStations(in: language)])
+        return DataSourceSection(id: section.id, title: section.title, credits: section.credits + [kansaiStations(in: language)], footer: section.footer)
     }
 }

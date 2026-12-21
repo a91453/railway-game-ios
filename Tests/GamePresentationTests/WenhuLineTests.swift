@@ -21,7 +21,9 @@ final class WenhuLineTests: XCTestCase {
         let offer = session.realLineOffer(for: line)
         let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
         let depots = [acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])
-        XCTAssertEqual(depots.map(\.platforms.count), [RealLineDepotSite.muzha.sidings, RealLineDepotSite.neihu.sidings])
+        // Decision 1754: each on its real tracks, two and three to a
+        // siding (decision 1740).
+        XCTAssertEqual(depots.map(\.platforms.count), [RealLineDepotSite.muzhaOnRealTracks.sidings, RealLineDepotSite.neihuOnRealTracks.sidings])
         XCTAssertEqual(acquisition.trains.count, 44)
         XCTAssertEqual(acquisition.trainType, .apm)
         XCTAssertEqual(acquisition.cars, 4)
@@ -32,10 +34,12 @@ final class WenhuLineTests: XCTestCase {
         let stations = world.stations.filter(\.isDepot)
         XCTAssertEqual(Set(stations.map(\.name)), ["木柵機廠", "內湖機廠"])
         XCTAssertEqual(Set(bought.depots), Set(stations.map(\.id)))
-        for site in [RealLineDepotSite.muzha, .neihu] {
+        // Overnight: the 22 the real timetable leaves at each end; Neihu's
+        // real tracks hold 21 of them, the last stands at Taipei Nangang
+        // Exhibition Center (decision 1740).
+        for (site, standing) in [(RealLineDepotSite.muzha, 22), (.neihu, 21)] {
             let station = try XCTUnwrap(stations.first { $0.name == site.chinese })
-            // Overnight: the 22 the real timetable leaves at its end.
-            XCTAssertEqual(world.trains.count { world.stationsStoppedAt(by: $0.id).contains(station.id) }, 22, site.english)
+            XCTAssertEqual(world.trains.count { world.stationsStoppedAt(by: $0.id).contains(station.id) }, standing, site.english)
         }
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "trtc:BR"), "wenhu370")
     }
@@ -68,6 +72,14 @@ final class WenhuLineTests: XCTestCase {
     /// Line's, some 90 m south-west of it; laid from there, the station
     /// stood 50 m off and the track bent 70 to 90 m south of the real
     /// line before turning back north-east to the depot.
+    ///
+    /// Decision 1754: with the Neihu Depot on its real tracks the line
+    /// runs on from the drawn end to where its viaduct really ends (node
+    /// 3162283811, 57 m east of the platform), and the end's loops need
+    /// that whole run: the station stands 24 m south-west of the platform,
+    /// along the line, and the track 31 m south of it. Stood on the
+    /// platform itself, the loops past it lie on the lead's curve and the
+    /// track is not laid.
     func testNangangExhibitionCenterStandsOnItsOwnPlatform() throws {
         let session = try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true)
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "trtc:BR" }, "on sale")
@@ -81,7 +93,7 @@ final class WenhuLineTests: XCTestCase {
         }
         let station = try XCTUnwrap(world.stations.first { !$0.isDepot && $0.name == "南港展覽館" })
         let off = metres(station.location.x, station.location.y)
-        XCTAssertLessThan((off.east * off.east + off.north * off.north).squareRoot(), 20, "the station \(off) from its platform")
+        XCTAssertLessThan((off.east * off.east + off.north * off.north).squareRoot(), 25, "the station \(off) from its platform")
         // The real line runs no more than some 10 m south of the platform
         // between it and the depot's leads (its junction, 8 m south).
         var southmost = Double.infinity
@@ -91,7 +103,7 @@ final class WenhuLineTests: XCTestCase {
                 if abs(at.east) < 200, at.north > -300 { southmost = min(southmost, at.north) }
             }
         }
-        XCTAssertGreaterThan(southmost, -30, "the track bends \(Int(-southmost)) m south of the platform")
+        XCTAssertGreaterThan(southmost, -35, "the track bends \(Int(-southmost)) m south of the platform")
     }
 
     /// Decision 602: the bought line's track near the two depots, as
@@ -262,7 +274,8 @@ final class WenhuLineTests: XCTestCase {
         let offer = session.realLineOffer(for: line)
         XCTAssertNil(offer.problem, offer.problem ?? "")
         let acquisition = try XCTUnwrap(offer.acquisition)
-        XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [22, 22])
+        // Decision 1754: on their real tracks (decision 1740).
+        XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [8, 11])
     }
 
     /// Decision 552 (continued, WENHUFIX): on the high-speed demo, with
@@ -288,6 +301,9 @@ final class WenhuLineTests: XCTestCase {
         let offer = session.realLineOffer(for: line)
         XCTAssertNil(offer.problem, offer.problem ?? "")
         let acquisition = try XCTUnwrap(offer.acquisition)
+        // Decision 1754: the demo's trains are longer than their real
+        // cars, so Muzha's real tracks hold 16 of the 22: bought with the
+        // line's own yards, as before.
         XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [22, 22])
         // Built on a funded copy: GameCore takes it.
         var built = session.world.pricingCopy()

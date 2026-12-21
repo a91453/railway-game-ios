@@ -139,7 +139,7 @@ struct NetworkFlowSheet: View {
     }
 
     private func lineRow(_ row: NetworkFlowReport.LineRow, largest: Double) -> some View {
-        let color = Palette.lineColor(row.line, custom: session.world.line(id: row.line)?.color)
+        let color = Palette.lineColor(row.line, custom: session.world.line(id: row.line)?.color, among: session.world.lines)
         let share = largest > 0 ? row.value(metric) / largest : 0
         return VStack(alignment: .leading, spacing: 4) {
             HStack {

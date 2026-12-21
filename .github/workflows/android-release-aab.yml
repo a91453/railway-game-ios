@@ -10,7 +10,9 @@ name: Android release bundle
 # (-PandroidNdkVersion): AGP strips them for the bundle and writes their symbol
 # tables into it. The bundle must carry GameCore's for both ABIs
 # (check-apk-16kb.py --require-debug-symbols), and the unstripped libraries
-# are zipped as Play Console takes native debug symbols by hand.
+# are zipped as Play Console takes native debug symbols by hand. Decision
+# 1758: the base module's compressed size is held under Play's limits
+# (check-aab-size.py).
 on:
   workflow_dispatch:
     inputs:
@@ -188,6 +190,10 @@ jobs:
           # 1739: BundleConfig.pb and GameCore's symbols in BUNDLE-METADATA.
           python3 -I tools/android-probe/check-apk-16kb.py --selftest
           python3 -I tools/android-probe/check-apk-16kb.py --require-debug-symbols Android/app/build/outputs/bundle/release/app-release.aab
+          # Decision 1758: the base module's compressed size against Play's
+          # limits (warning above 200 MB, failure above 450 MB).
+          python3 -I tools/android-probe/check-aab-size.py --selftest
+          python3 -I tools/android-probe/check-aab-size.py "$aab"
           if [ "$SIGNED" = true ]; then
             # jarsigner says "jar is unsigned" and still exits 0: read what it says.
             "$JAVA_HOME_17_X64/bin/jarsigner" -verify "$aab" > "$RUNNER_TEMP/jarsigner.txt" || true

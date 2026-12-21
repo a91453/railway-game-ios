@@ -265,7 +265,7 @@ final class Map3DKansaiModelsTests: XCTestCase {
         // Decision 1291: the JR Kyoto and Kobe Lines' odd-numbered trains
         // the 225 series 100, the Sanyo Shinkansen's fleets as they were.
         XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "A", name: "").alternate, Map3DJRWest225.key)
-        XCTAssertEqual(Map3DRealTrains.formation(system: "sanyoshinkansen", id: "SYK", name: "").alternate, Map3DSeries700.key)
+        XCTAssertNil(Map3DRealTrains.formation(system: "sanyoshinkansen", id: "SYK", name: "").alternate, "decision 1755: the 700 series retired")
     }
 
     /// Each set's name in all three languages, and its showcase row's.

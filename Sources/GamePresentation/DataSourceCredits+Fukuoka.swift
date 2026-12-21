@@ -26,7 +26,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // SHINKANSEN-SALE (decision 975): the Kyushu Shinkansen,
@@ -46,7 +46,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1028: the Relay Kamome, Hakata to Takeo-Onsen
@@ -66,7 +66,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1144: the Hohi Line, Kumamoto to Oita, run by the
@@ -87,7 +87,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1147: the Nippo Line, Kokura to Oita and on to
@@ -108,7 +108,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1029: the Sanyo Shinkansen, Hakata to Kokura; decision
@@ -129,7 +129,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1041: the Kumamoto City Tram's Lines A and B
@@ -150,7 +150,7 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("Kumamoto City Tram GTFS data", "熊本市電 GTFS 資料"), url: "https://gtfs-data.jp/search?target_feed=kumamoto-shiden/kumamotoshiden"),
                         DataSourceCredit.Link(title: "CC BY 2.1 JP", url: "https://creativecommons.org/licenses/by/2.1/jp/"),
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1102: the Nagasaki Electric Tramway's Routes 1 and
@@ -172,7 +172,7 @@ extension DataSourceCredits {
                     links: [
                         DataSourceCredit.Link(title: language.text("Nagasaki Electric Tramway", "長崎電氣軌道"), url: "https://www.naga-den.com/pages/9/"),
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1119: the Kagoshima City Tram's Routes 1 and 2
@@ -193,7 +193,7 @@ extension DataSourceCredits {
                     links: [
                         DataSourceCredit.Link(title: language.text("Kagoshima City Transportation Bureau", "鹿兒島市交通局"), url: "https://www.kotsu-city-kagoshima.jp/"),
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1272: the Kitakyushu Monorail's Kokura Line
@@ -214,7 +214,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // FUKUOKA-GROUND: the pack's base map, buildings, heights and people.
@@ -268,7 +268,7 @@ extension DataSourceCredits {
                         "国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
                     ),
                     links: [
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1223: the levels Kyushu's streets keep across all
@@ -287,7 +287,7 @@ extension DataSourceCredits {
                         "国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚沿 © OpenStreetMap 貢獻者〔依 ODbL 1.0 授權〕的道路中心線加工製作並平滑）。"
                     ),
                     links: [
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                         openStreetMapCopyright(in: language),
                     ]
                 ),
@@ -377,7 +377,8 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("Japan Post postal data", "日本郵便郵遞區號資料"), url: "https://www.post.japanpost.jp/zipcode/dl/readme_ro.html"),
                     ]
                 ),
-            ]
+            ],
+            footer: japanProcessingNote(in: language)
         )
     }
 

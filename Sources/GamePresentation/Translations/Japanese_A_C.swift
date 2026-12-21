@@ -368,6 +368,7 @@ An estimate from today's riders and fares. Weather, holidays and late trains cha
 An estimate only: nothing is built until you tap ✓.	見積のみです。✓を押すまで建設されません。
 An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
 Angle station	角度付きの駅
+Ankeng Light Rail	安坑ライトレール
 Ankeng light rail train	安坑ライトレール車両
 Announcements Muted	車内放送ミュート
 Announcements On	車内放送オン
@@ -729,6 +730,7 @@ Cash {0}	資金 {0}
 Catchment & Demographics	駅勢圏と人口
 Catchment coverage	駅勢圏のカバー
 Cell of land	土地のマス
+Cement freight, R200 diesel	セメント列車（R200ディーゼル機関車）
 Central Weather Administration open data: daily rainfall at 19 stations, 2017–2025, counted as days with 1 mm or more (edited; Open Government Data License, version 1.0). Thunder: airport weather reports of 2015–2024 from the Iowa Environmental Mesonet, Iowa State University, and the Global Summary of the Day of NOAA National Centers for Environmental Information (edited). Station positions: NOAA NCEI.	中央気象署オープンデータ：19観測所の日降水量（2017〜2025年）、1mm以上の日数として集計（加工して作成、Open Government Data License, version 1.0）。雷：Iowa State University の Iowa Environmental Mesonet による空港気象通報（2015〜2024年）と、NOAA National Centers for Environmental Information の Global Summary of the Day（加工して作成）。観測所の位置：NOAA NCEI。
 Central Weather Administration: open data	中央気象署：オープンデータ
 Central–Tsim Sha Tsui	中環〜尖沙咀
@@ -882,6 +884,7 @@ Constitution Day	行憲記念日
 Construction	建設
 Construction estimate	着工試算
 Construction phase	工期
+Container freight, R200 diesel	コンテナ列車（R200ディーゼル機関車）
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。実測も記録もない階数は本ゲームの推定です。

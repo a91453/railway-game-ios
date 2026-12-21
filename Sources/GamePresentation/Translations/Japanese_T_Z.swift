@@ -8,6 +8,7 @@ extension TranslationTable {
     static let japaneseSource_T_Z = #"""
 TEMU1000 Taroko	TEMU1000 太魯閣号
 TEMU2000 Puyuma	TEMU2000 普悠瑪号
+THSR 700T	台湾高鉄 700T
 THSR Hsinchu → Miaoli phase break	台湾高鉄 新竹 → 苗栗 き電区分
 TRA	台鉄
 TRA entries and exits	台鉄の駅別入場・出場
@@ -19,6 +20,7 @@ Taichung International Airport	台中国際空港
 Taichung Metro	台中MRT
 Taichung Metro Green Line	台中MRTグリーンライン
 Taichung Metro Green Line train	台中MRTグリーンライン車両
+Taichung Metro Green line	台中MRTグリーンライン
 Taichung Metro riders by station	台中MRTの駅別利用者
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
@@ -32,8 +34,12 @@ Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
 Taipei	台北
 Taipei Metro	台北MRT
+Taipei Metro C341	台北MRT C341
 Taipei Metro C371	台北MRT C371
 Taipei Metro C381	台北MRT C381
+Taipei Metro Circular line 610	台北MRT環状線 610
+Taipei Metro Wenhu line Type 370	台北MRT文湖線 370型
+Taipei Metro Wenhu line VAL256	台北MRT文湖線 VAL256
 Taipei Metro entries and exits	台北MRTの駅別入場・出場
 Taipei Metro {0}	台北MRT {0}
 Taipei Songshan Airport	台北松山空港
@@ -103,6 +109,8 @@ Tamsui–Bali	淡水〜八里
 Tamsui–Bali ferry	淡水〜八里フェリー
 Taoyuan Airport	桃園空港
 Taoyuan Airport MRT	桃園空港MRT
+Taoyuan Airport MRT Type 1000 (commuter)	桃園空港MRT 1000型（普通車）
+Taoyuan Airport MRT Type 2000 (express)	桃園空港MRT 2000型（直達車）
 Taoyuan Metro operating statistics	桃園MRTの営業統計
 Tap Add a Train	「列車を増発」をタップ
 Tap Add … to … under its stops.	停車駅の下にある「…を…に追加」をタップします。
@@ -760,6 +768,7 @@ This wooden bridge over the Tamsui was finished in 1889, two years before the Ke
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
 Three towns grow apart, a few kilometres from each other, with only buses between them. Link all three by rail, and carry their people.	数キロずつ離れた3つの町が、バスだけでつながってばらばらに育っています。3つの町を鉄道で結び、人々を運びましょう。
+Three-car urban EMU	3両編成の通勤形電車
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。
 Through the concourse, {0} min	コンコース経由 {0}分
 Thunderstorms	雷雨
@@ -795,6 +804,7 @@ Today, to {0}:00	今日（{0}:00まで）
 Tohoku	東北
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
+Tokyu 2020 series	東急 2020系
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
@@ -1009,6 +1019,7 @@ Two trains need the same track, so traffic control can't be turned on. Move one 
 Two years on, and when the fireflies come out in spring the trains are full of people who came for them. Next time you're up, I'll take you to see Hexing after dark.	2年たって、春にホタルが出るころには、ホタルを見に来た人で列車が満員です。今度来たら、夜の合興に連れていきますね。
 Two years on, every shop on the old street says business is steady. Next Lantern Festival, I'll write 'Safe travels, Pingxi Line' on a lantern for you.	2年たって、老街のどの店も商売は順調だって。次の天灯祭りには、あなたのために「平渓線、道中ご無事に」って天灯に書くね。
 Two years on, the square in front of Jiji station is lively again. Earthquake or landslide, this line always finds its way back.	2年たって、集集駅前の広場がまたにぎわっています。地震でも土砂崩れでも、この線はいつも戻ってくるんです。
+Two-car green EMU	2両編成の緑色の電車
 Typhoon	台風
 Typhoon arrives	台風接近
 Typhoon warning: it arrives in {0} day{1}, over {2} of our stations, about {3}% fewer passengers there.	台風警報：{0}日後に到来し、当社の{2}駅を通過します。そこでの乗客は約{3}%減ります。
