@@ -30,6 +30,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
             // Decision 1774: JR Shin-Tosu Station (Map3DShinTosuStationTests).
             "jp-station-shin-tosu",
+            // Decision 1778: JR Shin-Shimonoseki Station (Map3DShinShimonosekiStationTests).
+            "jp-station-shin-shimonoseki",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -45,6 +47,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DBeppuStation.registration.station?.railHeight, 9.5)
         XCTAssertEqual(Map3DSaseboStation.registration.station?.railHeight, 7.0)
         XCTAssertEqual(Map3DShinTosuStation.registration.station?.railHeight, 10.7)
+        XCTAssertEqual(Map3DShinShimonosekiStation.registration.station?.railHeight, 10.3)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
