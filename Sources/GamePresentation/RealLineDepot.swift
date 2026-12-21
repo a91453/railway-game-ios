@@ -116,6 +116,14 @@ struct RealLineDepotSite: Sendable {
     /// as the real yards' tracks hold two sets or more. `false`: a siding
     /// one train long at each track's far end, as the depots of before.
     var tandem = false
+    /// Decision 1767: whether its real lead (``traced``) leaves the line at
+    /// the throat of the end station it stables for, on the double track
+    /// there, where the crossovers either side of a depot's turnout find
+    /// no room between the station's loops and the second track's ramp
+    /// (Taitung's, 240 m past the station; Hualien's, 200 m short of it):
+    /// one turnout where the real one stands, off the track on the lead's
+    /// side, and none either side. `false`: as the depots of before.
+    var throatTurnout = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -1043,6 +1051,7 @@ struct RealLineDepotSite: Sendable {
         chaozhouOnRealTracks, ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
         torikaiOnRealTracks, kaohsiungSouthOnRealTracks, kaohsiungNorthOnRealTracks,
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
+        taitungOnRealTracks, hualienOnRealTracks,
     ]
 
     /// Decision 1700: those of ``onRealTracks`` every purchase lays, with
@@ -1147,6 +1156,10 @@ enum RealLineDepotLayout {
     /// Japan's technical standard allows a line only electric trains run
     /// on, and a yard kept near the ground at a real depot's place.
     static let grade = 0.03
+    /// Decision 1767: how far from a depot's platforms its own ``grade``
+    /// holds, the placement audit's reach (R4); beyond it a depot's track
+    /// keeps its line's ruling grade.
+    static let depotGradeReach = 800 * metre
     /// TRACK-GRADE-CAP: how far within ``grade`` of a node's height
     /// another may stand `over` away: a unit less, for the rounding of
     /// both heights to whole units (a 15 m lead was 30.3 ‰).
@@ -1250,7 +1263,7 @@ extension RealLineDepotLayout {
     static func lay(
         _ site: RealLineDepotSite, points: [WorldVector], along path: WorldPath, at j: Double, second: RealWorldDemo.TrackPlan,
         onFirst: Bool = false, secondPiece: Int = 1, quad: QuadLead? = nil, marks: [(main: Int, second: Int)], first: Int, length: Int64,
-        ground: (WorldVector) -> Double,
+        lineGrade: Double = RealWorldDemo.rulingGrade, ground: (WorldVector) -> Double,
         water: (WorldVector) -> Bool = { _ in false }, in language: DisplayLanguage
     ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
         guard marks.count == 6, points.count == 3, site.sidings > 0 else { return nil }
@@ -1274,7 +1287,14 @@ extension RealLineDepotLayout {
         // keeps the grade under); the yard's as ``yard`` sets it.
         // The Red Line's long approaches extend outside both yards.
         // Keep their turnout arms within the main line's ruling grade.
-        let armGrade = site.line == "krtc:KR" ? RealWorldDemo.rulingGrade : grade
+        // Decision 1767: so does a wye farther than ``depotGradeReach``
+        // from the middle of its yard's platforms (Tomiai's, 2.2 km up its
+        // 1.4 km lead: its arm fell 28 ‰ on the Kyushu Shinkansen's 25 ‰),
+        // at the line's ruling grade (`lineGrade`). Where the ground lies
+        // within it, the foot stands where it did.
+        let (start, far) = extent(of: site, length: length)
+        let platforms = points[1] + (points[2] - points[1]).unit * ((start + far) / 2)
+        let armGrade = site.line == "krtc:KR" || (foot - platforms).length > depotGradeReach ? min(grade, lineGrade) : grade
         func within(_ ranges: [(from: Int64, over: Double)], _ point: WorldVector) -> Int64? {
             let low = ranges.map { Double($0.from) - climb(over: $0.over, limit: armGrade) }.max()!
             let high = ranges.map { Double($0.from) + climb(over: $0.over, limit: armGrade) }.min()!
