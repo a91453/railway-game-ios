@@ -949,10 +949,12 @@ JR Kyushu 883 series	JR九州 883系
 JR Kyushu 885 series	JR九州 885系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
+JR Kyushu Kawasemi Yamasemi	JR九州 かわせみ やませみ
 JR Kyushu KiHa 185 series	JR九州 キハ185系
 JR Kyushu KiHa 200 series	JR九州 キハ200系
 JR Kyushu KiHa 220	JR九州 キハ220形
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
+JR Kyushu's two-car Kawasemi Yamasemi sightseeing train joins the garage and afternoon Hohi Line runs, with opening doors.	列車展示と豊肥本線の午後の観光列車に、JR九州の2両編成「かわせみ やませみ」が加わり、ドアが開閉します。
 JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
 JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
@@ -1042,6 +1044,7 @@ Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
 Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
+Kawasemi Yamasemi	かわせみ やませみ
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。
 Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this story back in England and no one would believe me.	1年もたたずに基隆から新竹まで。おかげで騰雲号は有名になった。イギリスに帰ってこの話をしても、誰も信じないだろうな。
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！

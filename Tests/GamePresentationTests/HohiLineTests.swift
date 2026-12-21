@@ -148,10 +148,12 @@ final class HohiLineTests: XCTestCase {
             drawn.formUnion(RealLineStock.setKeys(in: played).values)
         }
         XCTAssertEqual(stuck, 0, "minutes of the day with a deadlock")
-        // Decision 1152 (continued): drawn as the Kyushu Odan's KiHa 185,
-        // and on the ASO BOY!'s runs as the ASO BOY!; decision 1164: the
-        // locals as the KiHa 220 and the KiHa 200.
-        XCTAssertEqual(drawn, [Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key, Map3DKyushuKiha200.key, Map3DKyushuKiha200.key220])
+        // Decision 1152 (continued) & decision 1773: drawn as the Kyushu
+        // Odan's KiHa 185, the morning Kumamoto–Miyaji runs as ASO BOY!, the
+        // afternoon runs as Kawasemi Yamasemi; decision 1164: the locals as
+        // the KiHa 220 and the KiHa 200.
+        XCTAssertEqual(drawn, [Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key, Map3DKyushuKawasemiYamasemi.key,
+                               Map3DKyushuKiha200.key, Map3DKyushuKiha200.key220])
         let after = try XCTUnwrap(played.line(id: line.id))
         XCTAssertEqual(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 22, "every run of the day sent")
     }

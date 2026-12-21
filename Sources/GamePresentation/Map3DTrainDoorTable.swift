@@ -1899,5 +1899,16 @@ enum Map3DTrainDoorTable {
             Door(x: 1.76...3.06, z: 1.13...2.99, side: 1, wall: 1.304, left: 1252..<1302),
             Door(x: 6.58...7.88, z: 1.13...2.99, side: 1, wall: 1.304, left: 1302..<1352),
         ],
+        // Decision 1773: JR Kyushu's Kawasemi Yamasemi (two KiHa 47 cars),
+        // 1 cm inside the door faces: one 1.00 m passenger door a side near
+        // the rear end of each car.
+        "kyushu-kawasemi-kiha47-1": [
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: 1, wall: 1.375, left: 2480..<2586),
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: -1, wall: 1.375, right: 2586..<2692),
+        ],
+        "kyushu-yamasemi-kiha47-2": [
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: 1, wall: 1.375, left: 2480..<2586),
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: -1, wall: 1.375, right: 2586..<2692),
+        ],
     ]
 }
