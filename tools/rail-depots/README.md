@@ -238,3 +238,29 @@ python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/chaozho
 - 臺東機務分段：從北咽喉不折返到得了、4.0 m 以上最多 6 股（遊戲要 12）；沒進遊戲。
 - 花蓮機務段：最多 8 股（遊戲要 16，14 輛各 272 m）；沒進遊戲。
 - 新大阪引上線（way 1021548579 到 1021548582）：長 428 到 459 m，16 輛要 432 m 的只有 2 股（遊戲要 4）；沒進遊戲。
+
+## 一股停多列：內湖、木柵、淡海，企救丘（決策 1740）
+
+這個環境連不到 osmtoday.com 與 Overpass。臺灣三座改用 OSM 官方 API 的小範圍下載（`map` 一次最多 0.25 平方度、5 萬個節點，機廠一帶夠用），存成 `.osm`（XML，pyosmium 一樣讀）；九州用 download.openstreetmap.fr 的 `asia/japan/kyushu.osm.pbf`（356,877,544 bytes，2026-12-21）。
+
+```sh
+curl -o neihu.osm  'https://api.openstreetmap.org/api/0.6/map?bbox=121.61,25.048,121.63,25.068'   # 20,800,137 bytes, sha256 39eb3980…
+curl -o muzha.osm  'https://api.openstreetmap.org/api/0.6/map?bbox=121.572,24.99,121.595,25.008'  # 8,049,087 bytes,  sha256 9e05c928…
+curl -o danhai.osm 'https://api.openstreetmap.org/api/0.6/map?bbox=121.424,25.192,121.444,25.212' # 11,829,984 bytes, sha256 090a9e97…
+for s in neihu=25.048,121.61,25.068,121.63 muzha=24.99,121.572,25.008,121.595 danhai=25.192,121.424,25.212,121.444; do
+    python3 -I tools/rail-depots/extract_real_depot_tracks.py ${s%%=*}.osm --out traces/ --site $s
+done
+python3 -I tools/rail-depots/extract_real_depot_tracks.py kyushu.osm.pbf --out traces/ --site kikugaoka=33.81,130.868,33.83,130.89
+python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/danhai.json traces/muzha.json traces/neihu.json \
+    --berths danhai=6359832296:690355138,690355139,1342597590 \
+    --berths muzha=3125988494:1342641748,1342641750,1342641751,1342641753,1342641754,1342641756,1342641757,1342641759 \
+    --berths neihu=3162283811:499749923,1316259201,1316259203,1316259205,1316259206,1316259207,1316259209,1316259210,1316259212,1316259213,1316259215
+```
+
+輸出是 `RealLineDepotTracesTandem.swift` 前半；檔尾手寫的 `extension RealLineDepotSite`（內湖、木柵、淡海）要接回去。這三座與北屯設 `tandem: true`：一股停多列（決策 1725）。怎麼數一股放幾列：
+
+- 股道只算真實軌道**筆直**（離直線 1 cm 內）、離其他每一股 4.0 m 以上的那段，從那段起點往前 4 m 放節點、到車擋前 4 m；起點還要在這股最後一個道岔後 30 m 以上，旁邊 6 m 內的鄰股在那裡也已經是直線。一股放 n 列要（n − 1）×（車長＋32 m）＋車長（GameCore `GameWorld.stablingSlots`）。
+- 內湖：停車棚 16 股（way 1316259201 到 1316259216）在 OSM 上相隔 3.6 到 5.2 m（實地應是等距，OSM 畫得不準），4.0 m 以上最多 10 股；216 和 215 相隔 4.07 m，加進去收購檢核擋。10 股各 2 列＋棚外 499749923 一列 = 21（要 22）。
+- 木柵：8 股長股各 3 列 = 24（要 22）。497970111 標在橋上（場是平的）、1342641760 到 1342641763 太短或和鄰股疊在一起，不用。
+- 淡海：從崁頂不折返到得了、4.0 m 以上的只有 3 股（690355138、690355139 各 4 列，1342597590 一列）= 9；棚下中間那幾股要在場內折返。
+- 企救丘：到得了的 5 股（687710739、687710743、687710744 各 2 列，687710736、687710742 各 1 列）= 8，要 9；引線是穿過自己下方的螺旋。沒進遊戲。

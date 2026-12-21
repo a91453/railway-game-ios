@@ -1260,16 +1260,16 @@ extension RealLineDepotSite {
     /// the stabling yard (ways 506315946 to 506315964 and 1595832860 to
     /// 1595832878, each 136 m; they lie 3.6 to 6 m apart, and two trains
     /// stand no nearer than 4 m, so five are left out) and the long
-    /// siding south of it (way 506315933). The line has eighteen sets:
-    /// the game's own yard held them all, and here the other two stand
-    /// overnight at Beitun Main's platforms, a train to a real track
-    /// and none on a track that is not there.
+    /// siding south of it (way 506315933). The line has eighteen sets.
+    /// Decision 1740: they all stand here, two and more to a track where
+    /// its real one runs straight and clear of the others (``tandem``),
+    /// none at Beitun Main's platforms any more.
     static let beitunOnRealTracks = RealLineDepotSite(
         line: "tmrt:TG", english: "Beitun Depot", chinese: "北屯機廠",
         junction: (24.189802, 120.708537),
         yard: RealLineDepotTrace.beitun.yard,
         sidings: RealLineDepotTrace.beitun.berths.count, beyond: "北屯總站", compact: true,
-        traced: .beitun
+        traced: .beitun, tandem: true
     )
 
     /// Decision 1714: the Hakata General Rolling Stock Depot (博多総合車両所)

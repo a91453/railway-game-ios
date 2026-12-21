@@ -41,7 +41,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         XCTAssertTrue(RealLineDepotSite.all.allSatisfy { $0.traced == nil })
         // Decision 1730: and one beside the line measured no worse under
         // either rules, named here (docs/decisions/1730.md).
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所"])
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
@@ -115,6 +115,18 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
 
     func testKaohsiungNorthStandsOnItsRealTracks() throws {
         try Self.assertStandsOnItsRealTracks("kaohsiungNorth")
+    }
+
+    func testNeihuStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("neihu")
+    }
+
+    func testMuzhaStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("muzha")
+    }
+
+    func testDanhaiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("danhai")
     }
 
     /// Decision 1694's check of the depot `name`: each of its platforms'
@@ -279,6 +291,9 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         "torikai": (RealLineDepotSite.torikaiOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["tokaidoshinkansen:TK"]),
         "kaohsiungSouth": (RealLineDepotSite.kaohsiungSouthOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }, ["krtc:KR"]),
         "kaohsiungNorth": (RealLineDepotSite.kaohsiungNorthOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }, ["krtc:KR"]),
+        "neihu": (RealLineDepotSite.neihuOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true) }, ["trtc:BR"]),
+        "muzha": (RealLineDepotSite.muzhaOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true) }, ["trtc:BR"]),
+        "danhai": (RealLineDepotSite.danhaiOnRealTracks, { try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true) }, ["ntdlrt:V"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.
