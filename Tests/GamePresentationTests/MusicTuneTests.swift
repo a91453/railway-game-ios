@@ -123,4 +123,41 @@ final class MusicTuneTests: XCTestCase {
         let entry = try XCTUnwrap(entries.first { $0["file"] as? String == "music-winter.m4a" })
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(entry["seconds"] as? Double), 90)
     }
+
+    /// Decision 1775: seamless looping is declared explicitly on `MusicTrack`
+    /// rather than inferred from the file extension in `GameAudio.swift`.
+    func testSeamlessLoopFlagIsExplicitAndIndependentOfFileExtension() throws {
+        let themeLoop = MusicPlay(tune: .theme, loops: true)
+        let themeOnce = MusicPlay(tune: .theme, loops: false)
+        let winterOnce = MusicPlay(tune: .winter, loops: false)
+
+        XCTAssertTrue(themeLoop.track.loopsSeamlessly)
+        XCTAssertFalse(themeOnce.track.loopsSeamlessly)
+        XCTAssertFalse(winterOnce.track.loopsSeamlessly)
+        XCTAssertTrue(themeLoop.loopsSeamlessly(playing: themeLoop.track))
+        XCTAssertFalse(themeOnce.loopsSeamlessly(playing: themeOnce.track))
+        XCTAssertFalse(winterOnce.loopsSeamlessly(playing: winterOnce.track))
+
+        // Extension does not decide looping: an m4a marked seamless loops, a caf marked non-seamless does not.
+        let seamlessM4A = MusicTrack(name: "music-loop", fileExtension: "m4a", loopsSeamlessly: true)
+        let oneShotCAF = MusicTrack(name: "music-theme", fileExtension: "caf", loopsSeamlessly: false)
+        XCTAssertTrue(themeLoop.loopsSeamlessly(playing: seamlessM4A))
+        XCTAssertFalse(themeLoop.loopsSeamlessly(playing: oneShotCAF))
+        XCTAssertFalse(themeOnce.loopsSeamlessly(playing: seamlessM4A))
+
+        // Every mood pool declares explicit flags on its four candidate slots.
+        for pool in MusicMoodPool.allCases {
+            let tracks = pool.bundledTracks
+            XCTAssertEqual(tracks.count, 4, pool.id)
+            XCTAssertEqual(tracks.map(\.loopsSeamlessly), [true, false, true, false], pool.id)
+            XCTAssertEqual(tracks.map(\.name), pool.bundledTrackResources.map(\.name), pool.id)
+            XCTAssertEqual(tracks.map(\.fileExtension), pool.bundledTrackResources.map(\.extension), pool.id)
+        }
+
+        // GameAudio must use `loopsSeamlessly(playing:)` and never infer looping from `extension == "caf"`.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let gameAudio = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/App/GameAudio.swift"), encoding: .utf8)
+        XCTAssertFalse(gameAudio.contains(#"extension == "caf""#), "GameAudio must not infer seamless looping from the caf extension")
+        XCTAssertTrue(gameAudio.contains("play.loopsSeamlessly(playing: track)"))
+    }
 }

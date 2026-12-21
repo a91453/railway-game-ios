@@ -517,12 +517,13 @@ struct StationMasterCorner: View {
     /// the next title; opens the goals panel, where the rank is.
     private func titleBadge(_ title: StationMasterTitle) -> some View {
         let language = session.language
+        let titleText = title.title.title(in: language)
         return Button {
             screen.panel = .goals
         } label: {
             VStack(spacing: 2) {
-                Text(verbatim: title.title.title(in: language))
-                    .font(.system(size: 10, weight: .heavy))
+                Text(verbatim: titleText)
+                    .font(.caption2.weight(.heavy))
                     .lineLimit(1)
                     .fixedSize()
                     .foregroundStyle(Theme.onAccent)
@@ -538,8 +539,11 @@ struct StationMasterCorner: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: title.title.title(in: language)))
+        .accessibilityLabel(Text(verbatim: titleText))
         .accessibilityHint(Text(verbatim: language.text("Opens your company's rank.", "打開公司評等。")))
+        .accessibilityShowsLargeContentViewer {
+            Text(verbatim: titleText)
+        }
         .accessibilityIdentifier("stationMaster.title")
     }
 

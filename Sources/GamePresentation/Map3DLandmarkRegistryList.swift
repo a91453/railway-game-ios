@@ -239,6 +239,7 @@ extension Map3DLandmarkRegistry {
         Map3DKyotoTogetsukyo.registration,
         Map3DKyotoTojiPagoda.registration,
         Map3DMiyazakiAirportStation.registration,
+        Map3DShinShimonosekiStation.registration,
         Map3DShinTosuStation.registration,
     ]
 }

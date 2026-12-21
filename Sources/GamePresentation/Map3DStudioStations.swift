@@ -909,22 +909,68 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// platform-side buildings.
     static let platformLine: Float = 6
 
-    /// Decision 1772: OpenStreetMap centre (latitude, longitude) of the real
-    /// station building (from `tools/station-alignment/data/taiwan.json`,
+    /// Decision 1772 & 1779: OpenStreetMap centre (latitude, longitude) of the
+    /// real station building (from `tools/station-alignment/data/taiwan.json`,
     /// © OpenStreetMap contributors, ODbL 1.0) for kit-placed studio stations
     /// whose side of the tracks is aligned to the real building rather than
     /// the kit's default left-of-line tie-break. Stored as world coordinates
     /// so side selection stays invariant if track direction reverses.
     var realHouseCoordinate: (latitude: Double, longitude: Double)? {
         switch self {
+        case .neiwan: (24.705329, 121.182542)      // OSM way 211932597
+        case .ershui: (23.813210, 120.618057)      // OSM way 541688316
         case .shuili: (23.818511, 120.853377)      // OSM way 1004986902
+        case .ruifang: (25.108706, 121.806200)     // OSM way 193622251 (front station)
         case .chishang: (23.126188, 121.219653)    // OSM way 299297063
+        case .baoan: (22.932965, 120.231607)       // OSM way 440499083
         case .fuli: (23.179022, 121.248510)        // OSM way 747024863
         case .yuli: (23.331455, 121.311770)        // OSM way 646361636
         case .guangfu: (23.666462, 121.421193)     // OSM way 1434068725
         case .fenglin: (23.746213, 121.446886)     // OSM way 509776363
         case .fangliao: (22.368043, 120.595095)    // OSM way 101917176
+        case .taimali: (22.618815, 121.004929)     // OSM way 547476105
+        case .dawu: (22.365196, 120.900839)        // OSM way 369606389
         default: nil
+        }
+    }
+
+    /// Decision 1779: whether a kit-placed studio station also slides along
+    /// its laid platforms towards ``realHouseCoordinate`` when the aligned site
+    /// clears every track (`blocked == 0` and every corner ≥ 2.2 m from any
+    /// open track). Used for Ruifang, whose 1954 front station stands ~28 m
+    /// west of the platforms' midpoint.
+    var alignsAlongRealHouse: Bool {
+        self == .ruifang
+    }
+
+    /// Decision 1779: whether the generic station-front shop street should be
+    /// omitted because the studio station's real-side forecourt opens directly
+    /// into mapped base-map residential streets (Neiwan Old Street, Ershui).
+    var suppressesShopStreet: Bool {
+        self == .neiwan || self == .ershui
+    }
+
+    /// Decision 1779: OpenStreetMap real station building footprints (bounding
+    /// rectangle corners in `(latitude, longitude)`, from
+    /// `tools/station-alignment/data/taiwan.json`, © OpenStreetMap contributors,
+    /// ODbL 1.0) that lie outside the kit house's own footprint and must be
+    /// registered in `houseFootprints` so `stationOutlines` suppresses the
+    /// base-map building instead of drawing a second station beside the model.
+    var excludedRealStationFootprints: [[(latitude: Double, longitude: Double)]] {
+        switch self {
+        case .ershui:
+            [
+                // OSM way 541688316 (28 × 13 m) and way 497078920 (23 × 10 m).
+                [(23.813240, 120.617908), (23.813086, 120.618126), (23.813181, 120.618206), (23.813335, 120.617988)],
+                [(23.813074, 120.618148), (23.812943, 120.618325), (23.813015, 120.618389), (23.813146, 120.618212)],
+            ]
+        case .dawu:
+            [
+                // OSM way 369606389 (23 × 13 m), ~20 m downhill from the platform-side model.
+                [(22.365309, 120.900879), (22.365166, 120.900715), (22.365083, 120.900799), (22.365226, 120.900964)],
+            ]
+        default:
+            []
         }
     }
 

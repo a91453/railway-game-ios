@@ -1610,9 +1610,6 @@ final class CabAnnouncerTests: XCTestCase {
         let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("RailwayGameApp/Resources/MapPacks")
         let sources: [String: (pack: String, system: String, route: String)] = [
-            "jrwest:A": ("kansai", "jrwest", "JR 京都・神戶線"),
-            "hankyu:HK": ("kansai", "hankyu", "阪急京都本線"),
-            "osakametro:M": ("kansai", "osakametro", "御堂筋線"),
             "kyushushinkansen:KS2": ("fukuoka", "kyushushinkansen", "九州新幹線"),
         ]
         XCTAssertEqual(Set(sources.keys), Set(CabAnnouncer.spokenJapaneseRouteNames.keys))
@@ -1622,9 +1619,23 @@ final class CabAnnouncerTests: XCTestCase {
             let routes = try XCTUnwrap(file["routes"] as? [String: [String: [String: String]]])
             let japanese = try XCTUnwrap(routes[source.system]?[source.route]?["ja"], realLine)
             XCTAssertEqual(CabAnnouncer.spokenJapaneseRouteNames[realLine], japanese, realLine)
-            // Only lines the game itself has no Japanese name for.
+            // Only lines whose spoken route name differs from the game's display Japanese name.
             let gameJapanese = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: realLine))(.japanese)
             XCTAssertFalse(containsKana(gameJapanese) || gameJapanese == japanese, realLine)
+        }
+        // Decision 1775: Kansai lines that previously relied on spoken overrides now carry their exact Japanese names in the catalog.
+        let directSources: [String: (pack: String, system: String, route: String)] = [
+            "jrwest:A": ("kansai", "jrwest", "JR 京都・神戶線"),
+            "hankyu:HK": ("kansai", "hankyu", "阪急京都本線"),
+            "osakametro:M": ("kansai", "osakametro", "御堂筋線"),
+        ]
+        for (realLine, source) in directSources {
+            let data = try Data(contentsOf: packs.appendingPathComponent("\(source.pack)/station_names.json"))
+            let file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let routes = try XCTUnwrap(file["routes"] as? [String: [String: [String: String]]])
+            let japanese = try XCTUnwrap(routes[source.system]?[source.route]?["ja"], realLine)
+            let gameJapanese = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: realLine))(.japanese)
+            XCTAssertEqual(gameJapanese, japanese, realLine)
         }
     }
 

@@ -62,9 +62,12 @@ public struct MiniMap: Equatable, Sendable {
     /// colour-blind-safe palette gives each line the colour the big map does
     /// (``lineColours(palette:)``).
     public let ownColours: [LineID: Int]
+    /// Decision 1775: the name of each line drawn on the small map (those
+    /// with two stops or more), for VoiceOver jump actions.
+    public let lineNames: [LineID: String]
 
     public init(
-        region: WorldRegion, track: [Segment] = [], lines: [Line] = [], stations: [WorldPoint] = [], ownColours: [LineID: Int]? = nil
+        region: WorldRegion, track: [Segment] = [], lines: [Line] = [], stations: [WorldPoint] = [], ownColours: [LineID: Int]? = nil, lineNames: [LineID: String] = [:]
     ) {
         self.region = region
         self.track = track
@@ -73,6 +76,7 @@ public struct MiniMap: Equatable, Sendable {
         self.ownColours = ownColours ?? Dictionary(
             lines.map { ($0.id, $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id)) }, uniquingKeysWith: { first, _ in first }
         )
+        self.lineNames = lineNames
     }
 
     /// Decision 1751: the colour each line is drawn in with `palette`, as
@@ -99,11 +103,13 @@ public struct MiniMap: Equatable, Sendable {
             guard let from = positions[edge.from], let to = positions[edge.to] else { return nil }
             return Segment(from: from, to: to)
         }
+        var lineNames: [LineID: String] = [:]
         let lines = world.lines.compactMap { line -> Line? in
             var stops = line.stops.compactMap { world.station(id: $0).map(Self.point) }
             guard stops.count > 1 else { return nil }
             // A ring runs on from its last stop to its first (decision 49).
             if line.isRing, let first = stops.first { stops.append(first) }
+            lineNames[line.id] = line.name
             return Line(id: line.id, color: line.color, stops: stops)
         }
         self.init(
@@ -112,7 +118,8 @@ public struct MiniMap: Equatable, Sendable {
             track: track,
             lines: lines,
             stations: world.stations.map(Self.point),
-            ownColours: Self.ownColours(of: world)
+            ownColours: Self.ownColours(of: world),
+            lineNames: lineNames
         )
     }
 
@@ -137,12 +144,15 @@ public struct MiniMap: Equatable, Sendable {
         }
         var lines: [Line] = []
         lines.reserveCapacity(world.lines.count)
+        var lineNames: [LineID: String] = [:]
+        lineNames.reserveCapacity(world.lines.count)
         for line in world.lines {
             if Task.isCancelled { return nil }
             var stops = line.stops.compactMap { world.station(id: $0).map(Self.point) }
             guard stops.count > 1 else { continue }
             // A ring runs on from its last stop to its first (decision 49).
             if line.isRing, let first = stops.first { stops.append(first) }
+            lineNames[line.id] = line.name
             lines.append(Line(id: line.id, color: line.color, stops: stops))
         }
         guard !Task.isCancelled else { return nil }
@@ -153,7 +163,8 @@ public struct MiniMap: Equatable, Sendable {
             track: track,
             lines: lines,
             stations: stations,
-            ownColours: ownColours(of: world)
+            ownColours: ownColours(of: world),
+            lineNames: lineNames
         )
     }
 

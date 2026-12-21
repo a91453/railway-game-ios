@@ -156,6 +156,7 @@ Link the two towns by rail	2つの町を鉄道で結ぶ
 Lists what needs you.	対応が必要なことを一覧にします。
 Liu Mingchuan's Railway	劉銘伝の鉄道
 Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
+Liujia Line	六家線
 Live	リアルタイム
 Live Departure Board	発車案内板
 Load	乗車率
@@ -243,6 +244,7 @@ Manual driving now models traction curves, drag and grades, rain/snow wheel slip
 Many	多
 Maokong Gondola	猫空ロープウェイ
 Map	地図
+Map Layers	地図レイヤー
 Map alerts tell of each problem once; tap one to go to its train, station or line and see how much money the fix still needs.	地図の通知は同じ問題を一度だけ知らせます。タップするとその列車・駅・路線へ移動し、対応にあといくら必要かがわかります。
 Map downloads no longer hold up the whole queue: a slow one carries on while it makes progress, and Cancel really stops it.	マップのダウンロードで列全体が止まらなくなりました。遅くても進んでいれば続き、「キャンセル」で確実に止まります。
 Map downloads now go one at a time; one that stops at its start says so and offers Try Again, and Settings says when reinstalling the app is needed.	マップのダウンロードを1つずつ行うように変更しました。開始直後に止まった場合は通知して「再試行」でき、設定ではアプリの再インストールが必要な場合に案内が表示されます。
@@ -290,6 +292,7 @@ Miaoli	苗栗
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
 Midday off-peak is quiet here. Shops or leisure spots nearby can fill the daytime lull.	この駅は日中のオフピークが静かです。周辺に商業・レジャー施設を増やすと客流を補えます。
+Midosuji Line	御堂筋線
 Midsummer	夏至祭
 Midsummer Formosa steam train	仲夏宝島号
 Milestones of your own games, kept on this device	あなたのゲームで達成したマイルストーン、この端末に記録
@@ -428,6 +431,7 @@ Nearby City Buses	周辺の路線バス
 Needs attention	要注意
 Needs attention: {0}	要注意：{0}
 Needs double track	複線が必要
+Neiwan Line	内湾線
 Neiwan Line: Into the Hakka Hills	内湾線：客家の山里へ
 Neiwan! Have you eaten yet? Come in, I'll make you a bowl of rice noodles. This was a town for timber and coal once, then it went quiet. Now the old street fills up every weekend, and all of it arrives by train.	内湾だよ！ごはん食べた？入って入って、米粉を1杯作ってあげる。ここは昔、木材と石炭の町で、それから寂れてしまったの。今は週末になると老街がいっぱいで、みんな列車で来るのよ。
 Net change in cash	現金の増減額
@@ -993,6 +997,7 @@ Overtaking tracks: {0}	待避線：{0}
 Overture Maps Foundation (overturemaps.org), buildings, release {0} (the 3D maps’ buildings; the coverage file and the city tiles: release 2026-09-23.1), under the Open Database License (ODbL) 1.0. Its footprints in Taiwan are © OpenStreetMap contributors (ODbL 1.0) and, where OpenStreetMap has none, from Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0). The coverage file, the city tiles and the footprint tiles the game derives from them come with the app, and a complete machine-readable copy under the same licence is available by writing to {1}.	Overture Maps Foundation（overturemaps.org）buildings、リリース {0}（3D地図の建物。建蔽率ファイルと都市タイルはリリース 2026-09-23.1）、Open Database License (ODbL) 1.0 に基づき利用。台湾の建物形状は © OpenStreetMap contributors（ODbL 1.0）、OpenStreetMap にない場所は Qian Shi et al.「A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework」、Zenodo、2023（CC BY 4.0）によります。これらからゲームが作った建蔽率ファイル、都市タイル、形状タイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {1} 宛てにご連絡いただければ提供します。
 Overture Maps buildings	Overture Maps 建物
 Overview	概要
+Overview map	ミニマップ
 Own service day	独自ダイヤ
 lay this track	この線路を敷く
 layers	レイヤー

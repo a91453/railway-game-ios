@@ -141,6 +141,18 @@ struct MiniMapView: View {
         }
     }
 
+    private var lookingPoint: MiniMap.WorldPoint? {
+        switch indicator {
+        case .frame(let visible):
+            MiniMap.WorldPoint(
+                x: (visible.minX + visible.maxX) / 2,
+                y: (visible.minY + visible.maxY) / 2
+            )
+        case .cameraCone(let pose):
+            pose?.position
+        }
+    }
+
     private func content(_ map: MiniMap) -> some View {
         let size = MiniMap.size(of: map.region, longestSide: longestSide)
         let projection = MiniMapProjection(region: map.region, size: size)
@@ -205,7 +217,19 @@ struct MiniMapView: View {
                             }
                         }
                 )
-                .accessibilityHidden(true)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: language.text("Overview map", "小地圖")))
+                .accessibilityValue(Text(verbatim: MiniMapVoiceOver.summary(map: map, looking: lookingPoint, language: language)))
+                .accessibilityHint(Text(verbatim: language.text("Use the actions to move the map.", "用動作移動地圖。")))
+                .accessibilityActions {
+                    ForEach(MiniMapVoiceOver.targets(map: map, language: language)) { target in
+                        Button {
+                            onTapJump(target.point)
+                        } label: {
+                            Text(verbatim: target.name)
+                        }
+                    }
+                }
             Button {
                 isDraggingJump = false
                 if let onFold {

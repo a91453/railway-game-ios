@@ -2910,7 +2910,7 @@ enum MapArt {
     /// stations riders use.
     private static func stationNameText(_ name: String, signal: Bool) -> Text {
         signal
-            ? Text(verbatim: name).font(.system(size: 9, weight: .medium)).foregroundStyle(Palette.ink.opacity(0.7))
+            ? Text(verbatim: name).font(.caption2.weight(.regular)).foregroundStyle(Palette.ink.opacity(0.7))
             : Text(verbatim: name).font(.caption2.weight(.semibold)).foregroundStyle(Palette.ink)
     }
 
