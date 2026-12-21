@@ -21,7 +21,9 @@ the tutorial and the lessons and the first line's hints (`kept_sentences`,
 decision 1332), and, anywhere in the sources, a challenge's card
 (`titles:`/`stories:`), a story beat's line (`StoryBeat(id, moment,
 speaker, english, chinese`) and the help guide's questions and answers
-(`more_kept_sentences`, decision 1416).
+(`more_kept_sentences`, decision 1416), and the garage's train names
+(`Map3DShowcase.Entry(key, english, chinese, ...)`, `showcase_names`,
+decision 1749).
 """
 
 import json
@@ -329,11 +331,11 @@ HELP_FILES = ["Sources/GamePresentation/HelpGuide.swift"]
 HELP = re.compile(r"\b(question|answer):\s*\(")
 
 
-def labelled_pairs(src, pattern):
+def labelled_pairs(src, pattern, start=0):
     """`label: ("english", "chinese")` for each match of `pattern`, as
     ((english segments, args), (chinese segments, args), line); a label
     whose value is not two literals (a type, a variable) is passed by."""
-    for m in pattern.finditer(src):
+    for m in pattern.finditer(src, start):
         i = skip_space(src, m.end())
         if not is_literal(src, i):
             continue
@@ -400,6 +402,82 @@ def more_kept_sentences(path, rel):
     return rows
 
 
+# A garage train's name (`Map3DShowcase.Entry(key, english, chinese, ...)`)
+# is kept in the entry and shown with `language.text(english, chinese)` by
+# `Entry.name(in:)`, so `calls` cannot see it. Read in every source file;
+# inside Map3DShowcase.swift itself the type is written as plain `Entry(`,
+# and a registration's `showcase: [...]` list may write it `.init(`.
+# An entry built from a unit's `names` (`$0.names.0, $0.names.1`) takes the
+# `case .x: ("english", "chinese")` pairs of that file's `var names` switch.
+SHOWCASE = re.compile(r"\bMap3DShowcase\.Entry\(")
+SHOWCASE_FILE = "Sources/GamePresentation/Map3DShowcase.swift"
+SHOWCASE_LOCAL = re.compile(r"(?<![.\w])Entry\(")
+SHOWCASE_LIST = re.compile(r"\bshowcase:\s*\[")
+SHOWCASE_INIT = re.compile(r"(?<![\w)\]])\.init\(")
+NAMES = re.compile(r"\bvar\s+names\s*:\s*\(\s*String\s*,\s*String\s*\)\s*\{")
+NAME_CASE = re.compile(r"\bcase\s+\.\w+\s*:\s*\(")
+
+
+def showcase_starts(src, pattern):
+    """Where each showcase entry's arguments begin: each match of
+    `pattern`, and each `.init(` inside a `showcase: [...]` list."""
+    starts = [m.end() for m in pattern.finditer(src)]
+    for m in SHOWCASE_LIST.finditer(src):
+        end = skip_balanced(src, m.end(), "]")
+        starts += [n.end() for n in SHOWCASE_INIT.finditer(src, m.end(), end)]
+    return sorted(set(starts))
+
+
+def showcase_pairs(src, pattern):
+    """The English and Chinese of each showcase entry matched by
+    `pattern`: literals, or a unit's `names` pairs."""
+    names_used = False
+    for i in showcase_starts(src, pattern):
+        _, _, i = parse_argument(src, skip_space(src, i))
+        i = skip_space(src, i)
+        if src[i] != ",":
+            continue
+        i = skip_space(src, i + 1)
+        if not is_literal(src, i):
+            if re.match(r"[$\w.]*\bnames\.0\b", src[i:]):
+                names_used = True
+            continue
+        english, j = literal_chain(src, i)
+        k = skip_space(src, j)
+        if src[k] != ",":
+            continue
+        k = skip_space(src, k + 1)
+        if not is_literal(src, k):
+            continue
+        chinese, _ = literal_chain(src, k)
+        yield english, chinese, src.count("\n", 0, i) + 1
+    if names_used:
+        for block in NAMES.finditer(src):
+            end = skip_balanced(src, block.end(), "}")
+            yield from labelled_pairs(src[:end], NAME_CASE, start=block.end())
+
+
+def showcase_names(path, rel):
+    """The garage's train names (`Map3DShowcase.Entry`) in one file."""
+    src = open(path, encoding="utf-8").read()
+    pattern = SHOWCASE_LOCAL if rel == SHOWCASE_FILE else SHOWCASE
+    if not (pattern.search(src) or SHOWCASE_LIST.search(src)):
+        return []
+    try:
+        pairs = list(showcase_pairs(src, pattern))
+    except (ParseError, IndexError, ValueError) as error:
+        print(f"{path}: skipped showcase names ({error})", file=sys.stderr)
+        return []
+    return [{
+        "key": key_of(segments),
+        "english": render(segments, args),
+        "chinese": render(*chinese),
+        "args": args,
+        "file": rel,
+        "line": line,
+    } for (segments, args), chinese, line in pairs]
+
+
 def all_calls():
     found = []
     for folder in SOURCES:
@@ -410,6 +488,7 @@ def all_calls():
                     path = os.path.join(dirpath, name)
                     found.extend(calls(path))
                     found.extend(more_kept_sentences(path, os.path.relpath(path, ROOT)))
+                    found.extend(showcase_names(path, os.path.relpath(path, ROOT)))
     for rel in TUPLE_FILES + PAIR_FILES:
         found.extend(kept_sentences(os.path.join(ROOT, rel), rel))
     found.sort(key=lambda c: (c["file"], c["line"]))

@@ -38,7 +38,7 @@ final class Map3DAonami1000Tests: XCTestCase {
         XCTAssertEqual(entry.gauge, 1.067, accuracy: 0.0001)
         XCTAssertEqual([entry.fewestCars, entry.defaultCars, entry.mostCars], [4, 4, 4])
         let names: [(DisplayLanguage, String)] = [
-            (.english, "Aonami 1000 series"), (.traditionalChinese, "あおなみ線 1000 形"), (.japanese, "あおなみ線 1000形"),
+            (.english, "Aonami 1000 series"), (.traditionalChinese, "青波線 1000 形"), (.japanese, "あおなみ線 1000形"),
         ]
         for (language, name) in names {
             XCTAssertEqual(entry.name(in: language), name)

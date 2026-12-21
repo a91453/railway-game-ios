@@ -45,7 +45,7 @@ final class Map3DTokyoMetro2000Tests: XCTestCase {
         XCTAssertEqual(entry.gauge, 1.435, accuracy: 0.0001)
         XCTAssertEqual([entry.fewestCars, entry.defaultCars, entry.mostCars], [6, 6, 6])
         let names: [(DisplayLanguage, String)] = [
-            (.english, "Tokyo Metro 2000 series"), (.traditionalChinese, "東京メトロ 2000 系"),
+            (.english, "Tokyo Metro 2000 series"), (.traditionalChinese, "東京地下鐵 2000 系"),
             (.japanese, "東京メトロ 2000系"),
         ]
         for (language, name) in names {

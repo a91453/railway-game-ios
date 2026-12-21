@@ -16,6 +16,7 @@ Daily revenue	1日の収入
 Daily riders	1日の予想利用者数
 Daily upkeep	1日の維持費
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
+Danhai Light Rail	淡海ライトレール
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
 Dark	ダーク
@@ -199,9 +200,11 @@ E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観
 E500 and Chu-Kuang coaches	E500と莒光号客車
 EMU100 Tze-Chiang	EMU100 自強号
 EMU3000	EMU3000
+EMU3000 Tze-Chiang	EMU3000 新自強号
 EMU500	EMU500
 EMU500 / 800 / 900 local	EMU500／800／900 区間車
 EMU500 local	EMU500 区間車
+EMU700 local	EMU700 区間車
 EMU800 local	EMU800 区間車
 EMU900 local	EMU900 区間車
 Each 64 m cell's homes, shops or offices; darker for taller buildings.	64 mの各マスの住宅・商業・オフィス。高い建物ほど濃い色です。
@@ -235,7 +238,7 @@ Earned the company nothing: score over {0} to earn	会社への収益なし：{0
 Earned the company {0} · {1} aboard	会社に{0}の収益 · 乗客{1}人
 Earthwork	土工
 East	東
-East Asian buildings	East Asian buildings
+East Asian buildings	東アジア建物データ
 East Depot	東車両基地
 Easter	イースター
 Easy	やさしい
@@ -262,6 +265,7 @@ Embankment (+1)	盛土（+1）
 Emergency brake	非常ブレーキ
 Emergency bus bridge drill	緊急時のバス代行輸送の試算
 Empty	なし
+Empty freight, R200 diesel	空車の貨物列車（R200ディーゼル機関車）
 Empty land	空き地
 Empty run	回送
 End	終点
@@ -389,6 +393,10 @@ Finland	フィンランド
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
 Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
 Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.	3D地図のフィンランドの木造住宅とアパートは、ズームアウトしても屋根の高さが変わらなくなりました。
+Finnish intercity, Sr2 electric	フィンランドのインターシティ（Sr2電気機関車）
+Finnish intercity, Sr3 electric	フィンランドのインターシティ（Sr3電気機関車）
+Finnish night train, double-deck sleepers (Sr2)	フィンランドの夜行列車（2階建て寝台車・Sr2）
+Finnish night train, double-deck sleepers (Sr3)	フィンランドの夜行列車（2階建て寝台車・Sr3）
 First Class	一等駅
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
@@ -399,6 +407,7 @@ Fishing harbours and marinas have a new auction shed and lighthouse, with fishin
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
+Five-section light rail	5車体連接のライトレール
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
 Fixed Japanese capacity limit phrasing and added the required disk space API declaration for offline map storage.	日本語の輸送力上限の表記を修正し、オフライン地図キャッシュに必要なディスク容量APIのプライバシー宣言を追加しました。
@@ -458,6 +467,7 @@ Forecast	予報
 Formosa Star sightseeing train	環島之星
 Formosa Star's E500	環島之星のE500
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
+Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
 Free play cannot become a managed company again. Start a new game to manage one.	フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。
@@ -501,6 +511,9 @@ Fukuoka	福岡
 Fukuoka Airport	福岡空港
 Fukuoka City Subway	福岡市地下鉄
 Fukuoka City: Fukuoka Airport	福岡市：福岡空港について
+Fukuoka Kaizuka line train	福岡市地下鉄貝塚線の車両
+Fukuoka subway Airport line train	福岡市地下鉄空港線の車両
+Fukuoka subway Nanakuma line train	福岡市地下鉄七隈線の車両
 Fukuoka's Higashi Park now has the statue of the Retired Emperor Kameyama on its granite base, facing Hakata Bay.	福岡の東公園に、花崗岩の台座に立ち博多湾を望む亀山上皇像ができました。
 Fukuoka's traffic light poles are no longer half black, and their lamp frames are whole.	福岡の信号機の柱が半分黒くならなくなり、灯器の枠も欠けなくなりました。
 Fukuoka’s Railways	福岡の鉄道
@@ -590,6 +603,7 @@ Grand temple	大寺院
 Granny Peng	彭阿婆
 Green	緑
 Green Island Airport	緑島空港
+Green low-floor tram	緑色の超低床電車
 Grey	グレー
 Ground	地面
 Ground 0 m	地上 0 m
@@ -702,11 +716,18 @@ Home fleet {0} · Stand capacity unknown	配備機材{0}機 · スポット数�
 Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
+Hong Kong Airport Express train	香港エアポート・エクスプレスの車両
+Hong Kong Disneyland Resort line train	香港ディズニーランド・リゾート線の車両
+Hong Kong East Rail line train	香港東鉄線の車両
 Hong Kong International Airport	香港国際空港
 Hong Kong International Airport's terminals and control tower now stand on Hong Kong's 3D map.	香港の3Dマップに、香港国際空港のターミナルビルと管制塔が登場しました。
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
+Hong Kong South Island line train	香港南港島線の車両
+Hong Kong Tuen Ma line train	香港屯馬線の車両
+Hong Kong Tung Chung line train	香港東涌線の車両
 Hong Kong dollars	香港ドル
+Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港ペニーズ・ベイ支線の終着駅が、ヴィクトリア様式の鉄とガラスの駅舎になりました。
@@ -921,8 +942,15 @@ JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
+JR Kyushu 787 series	JR九州 787系
+JR Kyushu 815 series	JR九州 815系
+JR Kyushu 883 series	JR九州 883系
+JR Kyushu 885 series	JR九州 885系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
+JR Kyushu KiHa 185 series	JR九州 キハ185系
+JR Kyushu KiHa 200 series	JR九州 キハ200系
+JR Kyushu KiHa 220	JR九州 キハ220形
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
 JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
 JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。
@@ -997,9 +1025,12 @@ Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kanto	関東
 Kaohsiung International Airport	高雄国際空港
+Kaohsiung Light Rail Citadis 305	高雄ライトレール Citadis 305
+Kaohsiung Light Rail Urbos 3	高雄ライトレール Urbos 3
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄MRTオレンジライン
 Kaohsiung Metro Red Line	高雄MRTレッドライン
+Kaohsiung Metro Red and Orange lines	高雄MRTレッドライン・オレンジライン
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung Metro train	高雄MRT車両
 Kaohsiung North Depot	高雄MRT北車両基地
@@ -1053,6 +1084,7 @@ Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail po
 Kumamoto	熊本
 Kumamoto City Tram	熊本市電
 Kumamoto City Tram GTFS data	熊本市電 GTFS データ
+Kumamoto City Tram low-floor tram	熊本市電 超低床電車
 Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.	熊本市電の電停が電車のドアと同じ高さになり、カーブの内側の電停は電車に当たらないよう後ろへ下がりました。
 Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.	熊本市電を買ったあとで追加した電車も、ほかの電車と同じく最高40 km/hで走ります。
 Kumamoto low-floor tram	熊本市電 超低床電車
@@ -1065,6 +1097,8 @@ Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
 Kyushu Saga International Airport	九州佐賀国際空港
 Kyushu Shinkansen	九州新幹線
+Kyushu Shinkansen 800 series	九州新幹線 800系
+Kyushu Shinkansen N700 series	九州新幹線 N700系
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi place names	九州・山口の地名
 Kyushu’s weather	九州の天気
