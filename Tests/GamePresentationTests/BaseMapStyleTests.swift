@@ -154,6 +154,11 @@ final class BaseMapStyleTests: XCTestCase {
         XCTAssertEqual(terrain["url"] as? String, "pmtiles://file:///app/BaseMap/taiwan_terrain.pmtiles")
         XCTAssertEqual(terrain["encoding"] as? String, "terrarium")
         XCTAssertEqual(terrain["tileSize"] as? Int, 512)
+        XCTAssertEqual(terrain["attribution"] as? String, BaseMapStyle.taiwanTerrainAttribution)
+        XCTAssertTrue(BaseMapStyle.terrainAttribution(forCityName: "hongkong").contains("CSDI"))
+        XCTAssertTrue(BaseMapStyle.terrainAttribution(forCityName: "fukuoka").contains("国土地理院"))
+        XCTAssertTrue(BaseMapStyle.terrainAttribution(forCityName: "kansai").contains("国土地理院"))
+        XCTAssertTrue(BaseMapStyle.terrainAttribution(forCityName: "rovaniemi").contains("MML"))
         let layers = try XCTUnwrap(style["layers"] as? [[String: Any]])
         let ids = layers.compactMap { $0["id"] as? String }
         let shade = try XCTUnwrap(ids.firstIndex(of: "hillshade"))
