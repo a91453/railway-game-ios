@@ -43,10 +43,12 @@ final class TaichungGreenLineTests: XCTestCase {
         XCTAssertLessThan(away, 300)
 
         func standing(at id: StationID) -> Int { world.trains.count { world.stationsStoppedAt(by: $0.id).contains(id) } }
-        XCTAssertEqual(standing(at: depotStation.id), 16)
+        // Decision 1740: all eighteen in the depot, two and more to a
+        // track (decision 1725's tandem stabling).
+        XCTAssertEqual(standing(at: depotStation.id), 18)
         for stop in bought.stops {
             let name = world.station(id: stop)?.name ?? ""
-            XCTAssertEqual(standing(at: stop), name == "北屯總站" ? 2 : 0, name)
+            XCTAssertEqual(standing(at: stop), 0, name)
         }
     }
 

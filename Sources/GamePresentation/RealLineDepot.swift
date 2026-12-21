@@ -109,6 +109,13 @@ struct RealLineDepotSite: Sendable {
     /// ``yard`` are then the trace's own, and ``sidings`` its berths.
     /// `nil`: a yard of the game's own shape, as the depots of before.
     var traced: RealLineDepotTrace? = nil
+    /// Decision 1740: whether each of its real stabling tracks (a traced
+    /// depot's, ``traced``) is one siding as long as the track runs clear
+    /// of the others, holding as many trains as stand one behind another
+    /// there (decision 1725, `GameWorld.stablingSlots(platform:length:)`),
+    /// as the real yards' tracks hold two sets or more. `false`: a siding
+    /// one train long at each track's far end, as the depots of before.
+    var tandem = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -1035,6 +1042,7 @@ struct RealLineDepotSite: Sendable {
     static let onRealTracks: [RealLineDepotSite] = [
         chaozhouOnRealTracks, ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
         torikaiOnRealTracks, kaohsiungSouthOnRealTracks, kaohsiungNorthOnRealTracks,
+        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
     ]
 
     /// Decision 1700: those of ``onRealTracks`` every purchase lays, with
@@ -1044,8 +1052,13 @@ struct RealLineDepotSite: Sendable {
     /// takes the place of. Decision 1714: Daliao's and Beitun's too.
     /// Decision 1730: and Hakata General's, off the Kyushu Shinkansen's
     /// second track, measured no worse under either rules on `main`
-    /// since (docs/decisions/1730.md §2).
-    static let boughtOnRealTracks: [RealLineDepotSite] = [ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks]
+    /// since (docs/decisions/1730.md §2). Decision 1740 laid the Wenhu
+    /// Line's two, Neihu and Muzha, two and three to a track, but leaves
+    /// them behind the switch: bought into some worlds (the Taipei opening,
+    /// the high-speed demo) they find no room (docs/decisions/1740.md §4).
+    static let boughtOnRealTracks: [RealLineDepotSite] = [
+        ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
+    ]
 
     /// The depots a purchase of the line whose runs are `line` lays: those
     /// of ``boughtOnRealTracks`` (`onRealTracks`, of ``onRealTracks``) in
@@ -1193,6 +1206,29 @@ extension RealLineAcquisition {
         public let at: PlanPoint
         public let platforms: [PieceAt]
         public let length: Int64
+        /// Decision 1740: each siding's platform's own length, where its
+        /// trains stand one behind another along it (a tandem depot's,
+        /// ``RealLineDepotSite/tandem``); `nil`: every one `length` long,
+        /// a train's, as the depots of before (and in the logs of before).
+        public var lengths: [Int64]? = nil
+
+        /// Decision 1740: platform `index`'s length.
+        func length(of index: Int) -> Int64 { lengths?[index] ?? length }
+
+        /// Decision 1740: where its trains `train` long (`Train.length`)
+        /// stand overnight: each platform's start and the slot along it
+        /// (decision 1725, `GameWorld.stablingSlots(platform:length:)`),
+        /// every platform's slot 0 (at its far end) first, then every
+        /// one's slot 1 and on, so the trains a depot has fewer of than
+        /// room spread one to a siding. A depot of before: each platform
+        /// once, with no slot.
+        func berths(train: Int64) -> [(at: PieceAt, slot: Int?)] {
+            guard let lengths else { return platforms.map { ($0, nil) } }
+            let slots = lengths.map { GameWorld.stablingSlots(platform: $0, length: train) }
+            return (0..<(slots.max() ?? 0)).flatMap { slot in
+                platforms.indices.filter { slot < slots[$0] }.map { (platforms[$0], slot) }
+            }
+        }
     }
 }
 

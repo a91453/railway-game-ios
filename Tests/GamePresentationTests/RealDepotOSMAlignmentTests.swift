@@ -117,6 +117,18 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         try Self.assertStandsOnItsRealTracks("kaohsiungNorth")
     }
 
+    func testNeihuStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("neihu")
+    }
+
+    func testMuzhaStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("muzha")
+    }
+
+    func testDanhaiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("danhai")
+    }
+
     /// Decision 1694's check of the depot `name`: each of its platforms'
     /// ends and middle within ``nearest`` metres of one real stabling
     /// track, a track to each platform; each as that track stands (on the
@@ -279,6 +291,9 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         "torikai": (RealLineDepotSite.torikaiOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["tokaidoshinkansen:TK"]),
         "kaohsiungSouth": (RealLineDepotSite.kaohsiungSouthOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }, ["krtc:KR"]),
         "kaohsiungNorth": (RealLineDepotSite.kaohsiungNorthOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }, ["krtc:KR"]),
+        "neihu": (RealLineDepotSite.neihuOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true) }, ["trtc:BR"]),
+        "muzha": (RealLineDepotSite.muzhaOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true) }, ["trtc:BR"]),
+        "danhai": (RealLineDepotSite.danhaiOnRealTracks, { try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true) }, ["ntdlrt:V"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.

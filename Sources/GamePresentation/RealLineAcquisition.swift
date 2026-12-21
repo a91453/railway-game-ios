@@ -1127,6 +1127,16 @@ public struct RealBranchLine: Hashable, Sendable {
         return RealWorldDemo.rulingGrade
     }
 
+    /// Decision 1740: the grade the lead of a depot laid on its real
+    /// tracks keeps to (``RealLineDepotLayout/lay(_:traced:real:along:at:from:lineHeight:grade:first:length:beyond:tandem:ground:in:)``):
+    /// its ruling grade, but the Wenhu Line's a depot's own 3 %
+    /// (``RealLineDepotLayout/grade``): its rubber-tyred trains climb the
+    /// real line's 6 %, and the Neihu Depot's lead drops from the viaduct
+    /// past Taipei Nangang Exhibition Center to the yard 9.25 m below
+    /// within 380 m, which the line's 2.5 % does not reach. The line's
+    /// own track keeps its ruling grade.
+    var depotLeadGrade: Double { isWenhu ? RealLineDepotLayout.grade : rulingGrade }
+
     /// Decision 1045: the grades its track is tried at in turn: its
     /// ``rulingGrade``, then the demo's 2.5 % where that is gentler and no
     /// line within it fits.
@@ -1587,6 +1597,13 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         /// instead, at a station of the line it joins (``joins``); `nil`
         /// for one on its own track (and in the logs of before).
         public var onPlatform: TrackPlatform? = nil
+        /// Decision 1740: at a tandem depot's siding (whose platform
+        /// begins at `at`), the slot it stands at, its head `slot` trains
+        /// and gaps short of the platform's far end
+        /// (`GameWorld.depotStablingSlots(_:length:)`); `nil` for one at
+        /// the far end of a platform its own length (and in the logs of
+        /// before).
+        public var slot: Int? = nil
     }
 
     public let realLine: String
@@ -4854,9 +4871,9 @@ extension RealLineLaying {
                         let a = lineHeights.distances[next - 1], b = lineHeights.distances[next]
                         return Double(lineHeights.heights[next - 1]) + Double(lineHeights.heights[next] - lineHeights.heights[next - 1]) * (along - a) / (b - a)
                     },
-                    grade: line.rulingGrade, first: pieces.count,
+                    grade: line.depotLeadGrade, first: pieces.count,
                     length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                    ground: ground, in: language
+                    tandem: site.tandem, ground: ground, in: language
                 ) else { continue }
                 pieces += laid.pieces
                 depotAlong[depotsLaid.count] = j
@@ -4889,9 +4906,9 @@ extension RealLineLaying {
             guard let laid = RealLineDepotLayout.lay(
                 site, traced: trace, real: real, along: path, at: j,
                 from: (RealLineAcquisition.NodeAt(piece: 0, node: node), WorldVector(main.nodes[node].point), main.heights[node], main.nodes[node].direction.unit),
-                lineHeight: lineHeight, grade: line.rulingGrade, first: pieces.count,
+                lineHeight: lineHeight, grade: line.depotLeadGrade, first: pieces.count,
                 length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                ground: ground, in: language
+                tandem: site.tandem, ground: ground, in: language
             ) else { continue }
             pieces += laid.pieces
             depotAlong[depotsLaid.count] = j
@@ -4910,9 +4927,9 @@ extension RealLineLaying {
                 guard let laid = RealLineDepotLayout.lay(
                     site, traced: trace, real: real, along: path, at: end == 0 ? 0 : path.length,
                     from: (RealLineAcquisition.NodeAt(piece: 0, node: last), WorldVector(main.nodes[last].point), main.heights[last], way),
-                    lineHeight: { _ in height }, grade: line.rulingGrade, first: pieces.count,
+                    lineHeight: { _ in height }, grade: line.depotLeadGrade, first: pieces.count,
                     length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                    beyond: true, ground: ground, in: language
+                    beyond: true, tandem: site.tandem, ground: ground, in: language
                 ) else {
                     return refused("The line's depot does not fit here.", "這條線的機廠放不下。")
                 }
@@ -5100,7 +5117,10 @@ extension RealLineLaying {
         // between the ends stand in the depot, while it has room; decision
         // 489, those it leaves at the end the depot stands past.
         var starts: [RealLineAcquisition.Start] = []
-        var depotRooms = depotsLaid.map(\.depot.platforms)
+        // Decision 1740: a tandem depot's sidings a train to each slot,
+        // every siding's far end first (``RealLineAcquisition/Depot/berths(train:)``).
+        let trainLength = Int64(max(0, cars - 1)) * Train.carPitch(of: line.trainType, real: world.realCarLengths)
+        var depotRooms = depotsLaid.map { $0.depot.berths(train: trainLength) }
         let lastStop = runs.stops.count - 1
         // SHALUN-ONE-ISLAND: where the real ones stand at a station of the
         // line it joins, at that line's platforms there no train stands
@@ -5216,7 +5236,10 @@ extension RealLineLaying {
             for room in rooms {
                 if depotStablesFor[room] == name { reserved[room] = 0 }
                 while count > 0, depotRooms[room].count > (reserved[room] ?? 0) {
-                    starts.append(RealLineAcquisition.Start(name: "", at: depotRooms[room].removeFirst(), forward: true))
+                    let berth = depotRooms[room].removeFirst()
+                    var start = RealLineAcquisition.Start(name: "", at: berth.at, forward: true)
+                    start.slot = berth.slot
+                    starts.append(start)
                     count -= 1
                 }
             }
@@ -5266,10 +5289,21 @@ extension RealLineLaying {
                 ))
             }
         }
+        // Decision 1740: a tandem siding's trains placed from its points
+        // on, the slot nearest them first: under traffic control a train
+        // just placed holds its track to the far end until it is told
+        // where to stop, so one placed behind another would be refused.
+        let inTandem = starts.indices.filter { starts[$0].slot != nil }
+        for (index, start) in zip(inTandem, inTandem.map { starts[$0] }.enumerated().sorted {
+            ($0.element.slot ?? 0, -$0.offset) > ($1.element.slot ?? 0, -$1.offset)
+        }.map(\.element)) {
+            starts[index] = start
+        }
         let lineName = line.name(in: language)
         starts = starts.enumerated().map { number, start in
             var named = RealLineAcquisition.Start(name: RealWorldDemo.trainName(line: lineName, number: number + 1, in: language), at: start.at, forward: start.forward)
             named.onPlatform = start.onPlatform
+            named.slot = start.slot
             return named
         }
         // Decision 479: with the depot, its own empty runs take the
@@ -5330,7 +5364,7 @@ extension RealLineLaying {
                 )
             }
             if line.network == "TK", line.system == "tokaidoshinkansen", runs.stops.firstIndex(of: "京都") == 1 {
-                let spareTorikai = depotRooms.first ?? []
+                let spareTorikai = (depotRooms.first ?? []).map(\.at)
                 return KansaiShinkansenThroughRuns.plan(
                     sanyoRealLine: other, torikaiSpareBerths: spareTorikai, language: language, in: world
                 )
@@ -6261,9 +6295,10 @@ extension RealLineLaying {
         for depot in [acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? []) {
             let station = try world.buildStation(named: depot.name, at: depot.at)
             try world.deferringTrackFouling { (world: inout GameWorld) throws(GameError) in
-                for at in depot.platforms {
-                    let (on, offset) = try berth(at, length: depot.length, in: world.network)
-                    try world.addTrackPlatform(station.id, on: on, from: offset, to: offset + depot.length)
+                for (index, at) in depot.platforms.enumerated() {
+                    let length = depot.length(of: index)
+                    let (on, offset) = try berth(at, length: length, in: world.network)
+                    try world.addTrackPlatform(station.id, on: on, from: offset, to: offset + length)
                 }
             }
             try world.setStationDepot(station.id, to: true)
@@ -6297,7 +6332,15 @@ extension RealLineLaying {
                 (on, at) = try berth(start.at, length: length, in: world.network)
             }
             let edgeLength = world.network.edge(on)?.length ?? 0
-            let offset = start.forward ? at + length : edgeLength - at
+            var offset = start.forward ? at + length : edgeLength - at
+            // Decision 1740: at a slot of a tandem depot's siding, as
+            // GameCore's own (`GameWorld.depotStablingSlots(_:length:)`).
+            if let slot = start.slot, start.forward, start.onPlatform == nil, let standing = world.train(id: train) {
+                guard let platform = world.network.platforms.first(where: {
+                    $0.edge == on && $0.start <= at + Int64(RealLineAcquisition.metre) && at <= $0.end
+                }) else { throw .invalidTrackGeometry }
+                offset = platform.end - Int64(slot) * (standing.length + GameWorld.tandemGap)
+            }
             try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: on, direction: start.forward ? .forward : .backward), offset: offset))
             try world.setTrainContinuation(train, along: [], stoppingAt: offset)
             try world.setTrainMovementRate(train, to: 512)

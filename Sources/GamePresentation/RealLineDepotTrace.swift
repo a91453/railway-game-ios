@@ -87,6 +87,28 @@ extension RealLineDepotLayout {
         static let straight = 0.75 * metre
         /// How near the line the lead counts as beside it.
         static let beside = 3 * clear
+        /// Decision 1740: how far a tandem siding's real track keeps from
+        /// every other's (GameCore's track spacing: the real yards' are
+        /// 4.0 to 4.4 m apart, and the siding is laid straight along it),
+        /// and how finely that is looked for along it.
+        static let apart = Double(RailwayNetwork.trackSpacing)
+        /// Decision 1740: in a tandem yard, how near two switches of a
+        /// ladder may be and still each have its node: the real yards'
+        /// stand 30 m apart and less, and a track that left at the switch
+        /// before its own, along the track it really runs on for that far,
+        /// would be laid across it.
+        static let ladder = 20 * metre
+        /// Decision 1740: how far a tandem siding's platform keeps from
+        /// its node and from the buffer stop at its far end.
+        static let tandemMargin = 4 * metre
+        /// Decision 1740: how far a tandem siding, laid straight, may
+        /// stray from its real track: the real yards' are 4.03 m apart and
+        /// more, and track nearer than 4 m fouls the trains standing there.
+        static let flush = 0.01 * metre
+        /// Decision 1740: how near another track is a tandem siding's
+        /// neighbour (the track spacing and some).
+        static let neighbour = Double(RailwayNetwork.trackSpacing) + 2 * metre
+        static let sampled = 2 * metre
 
         /// How far a train's berth reaches back from a track's far end:
         /// its platform and a margin either end.
@@ -266,7 +288,7 @@ extension RealLineDepotLayout {
     static func lay(
         _ site: RealLineDepotSite, traced trace: RealLineDepotTrace, real: [WorldVector], along path: WorldPath, at j: Double,
         from: (at: RealLineAcquisition.NodeAt, point: WorldVector, height: Int64, way: WorldVector), lineHeight: (Double) -> Double,
-        grade: Double = RealLineDepotLayout.grade, first: Int, length: Int64, beyond: Bool = false,
+        grade: Double = RealLineDepotLayout.grade, first: Int, length: Int64, beyond: Bool = false, tandem: Bool = false,
         ground: (WorldVector) -> Double, in language: DisplayLanguage
     ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
         guard !trace.berths.isEmpty, let lead = trace.berths.first.map({ $0.nodes.map { real[$0] } }) else { return nil }
@@ -341,6 +363,86 @@ extension RealLineDepotLayout {
         }
         let need = Traced.need(length)
         guard (0..<count).allSatisfy({ runs[$0][runs[$0].count - 1] - need > (count > 1 ? split[$0] : 0) }) else { return nil }
+        // Decision 1740: with `tandem`, how far back from its far end each
+        // berth's way runs straight and clear of every other's
+        // (``Traced/apart``), from the switch it leaves each at on: its
+        // siding from there.
+        var clearFrom = (0..<count).map { runs[$0][runs[$0].count - 1] }
+        if tandem {
+            for k in 0..<count {
+                let others = (0..<count).filter { $0 != k }.map { j in ways[j].dropFirst(max(0, shared(j, k) - 1)).map(\.point) }
+                let end = runs[k][runs[k].count - 1]
+                var s = end
+                while s - Traced.sampled >= 0 {
+                    let at = point(k, s - Traced.sampled), far = point(k, end)
+                    // And straight: the siding is one edge, laid straight
+                    // where its real track runs straight (``Traced/flush``),
+                    // from its node a platform's margin short of it on,
+                    // and that node clear too.
+                    let lead = s - Traced.sampled - Traced.tandemMargin, chordFrom = point(k, max(0, lead))
+                    let near = others.contains { way in
+                        zip(way, way.dropFirst()).contains {
+                            at.distance(toSegment: $0, $1) < Traced.apart + 2 * Traced.flush || chordFrom.distance(toSegment: $0, $1) < Traced.apart + 2 * Traced.flush
+                        }
+                    }
+                    let bends = zip(runs[k], ways[k]).contains { $0.0 > lead && $0.1.point.distance(toSegment: chordFrom, far) > Traced.flush }
+                    if near || bends { break }
+                    s -= Traced.sampled
+                }
+                clearFrom[k] = s
+            }
+        }
+        // Where each tandem siding's platform starts: past its last switch
+        // and the yard's first, and beside a neighbour (a track within
+        // ``Traced/neighbour``) only where that one is laid straight along its
+        // real track too, from its own siding's node on: a track still
+        // curving to its node, a little off its real one, would come
+        // nearer than the track spacing and foul the trains standing
+        // there. `nil`: a single train's siding at the far end.
+        var tandemFrom = [Double?](repeating: nil, count: count)
+        if tandem {
+            let throatAt = count > 1 ? split[1...].min()! : runs[0][runs[0].count - 1] - need
+            let lastSwitch = (0..<count).map { k in
+                ((0..<count).filter { $0 > k && parent[$0] == k }.map { split[$0] } + [k > 0 ? split[k] : 0]).max()!
+            }
+            func node(_ k: Int) -> Double {
+                tandemFrom[k].map { max(lastSwitch[k] + Self.gap, $0 - Traced.tandemMargin) } ?? runs[k][runs[k].count - 1] - need
+            }
+            // How far along way `j` the point nearest `at` is, and how far
+            // from it, past its prefix shared with way `k`.
+            func nearest(_ j: Int, to at: WorldVector, past k: Int) -> (along: Double, away: Double) {
+                var best = (along: 0.0, away: Double.infinity)
+                for i in max(0, shared(j, k) - 1)..<(ways[j].count - 1) {
+                    let a = ways[j][i].point, b = ways[j][i + 1].point, span = (b - a).length
+                    guard span > 0 else { continue }
+                    let t = min(1, max(0, (at - a).dot(b - a) / (span * span)))
+                    let away = (a + (b - a) * t - at).length
+                    if away < best.away { best = (runs[j][i] + t * span, away) }
+                }
+                return best
+            }
+            for k in 0..<count {
+                let from = max(clearFrom[k], lastSwitch[k] + Self.gap + Traced.tandemMargin, throatAt)
+                if from < runs[k][runs[k].count - 1] - need + RealWorldDemo.platformMargin { tandemFrom[k] = from }
+            }
+            var moved = true, rounds = 0
+            while moved && rounds < 8 {
+                moved = false
+                rounds += 1
+                for k in 0..<count {
+                    guard var from = tandemFrom[k] else { continue }
+                    for j in 0..<count where j != k {
+                        let near = nearest(j, to: point(k, from), past: k)
+                        if near.away < Traced.neighbour, near.along < node(j) {
+                            from += node(j) - near.along
+                        }
+                    }
+                    guard from != tandemFrom[k] else { continue }
+                    moved = true
+                    tandemFrom[k] = from < runs[k][runs[k].count - 1] - need + RealWorldDemo.platformMargin ? from : nil
+                }
+            }
+        }
 
         // Heights. The yard, from the first switch on, is level: at the
         // ground's height under its berths (or where its real tracks
@@ -402,23 +504,37 @@ extension RealLineDepotLayout {
         let gap = Self.gap
         var pieces: [RealLineAcquisition.Piece] = []
         var platforms: [RealLineAcquisition.PieceAt] = []
+        var lengths: [Int64] = []
         var attached = [Laid?](repeating: nil, count: count)
         attached[0] = Laid(s: 0, at: from.at, point: from.point, tangent: leaving)
         var middles: [WorldVector] = []
         for k in 0..<count {
             guard let start = attached[k] else { return nil }
-            let end = runs[k][runs[k].count - 1], berthFrom = end - need
+            let end = runs[k][runs[k].count - 1]
+            var berthFrom = end - need
             // Its switches in order; one nearer than the shortest edge to
             // the node before it shares that node.
             let children = (0..<count).filter { $0 > k && parent[$0] == k }.sorted { split[$0] < split[$1] }
             var chosen = [start.s]
             var leaves: [(child: Int, node: Int)] = []
             for child in children {
-                if split[child] - chosen[chosen.count - 1] >= gap { chosen.append(split[child]) }
+                if split[child] - chosen[chosen.count - 1] >= (tandem ? Traced.ladder : gap) { chosen.append(split[child]) }
                 leaves.append((child, chosen.count - 1))
             }
             guard chosen[chosen.count - 1] <= berthFrom + 1 else { return nil }
-            if berthFrom - chosen[chosen.count - 1] >= gap { chosen.append(berthFrom) }
+            // Decision 1740: a tandem siding from where its track runs
+            // clear of the others (and past the yard's first switch), as
+            // far as that is short of a single train's.
+            let lastSwitch = chosen[chosen.count - 1]
+            var platformFrom: Double?, tandemBerth: Double?
+            // Its node an edge's length past its last switch at least, so
+            // that it runs straight from there, not from the switch.
+            if let from = tandemFrom[k].map({ max($0, lastSwitch + gap + Traced.tandemMargin, throat) }),
+               from < berthFrom + RealWorldDemo.platformMargin {
+                platformFrom = from
+                tandemBerth = max(lastSwitch + gap, from - Traced.tandemMargin)
+            }
+            if berthFrom - lastSwitch >= gap { chosen.append(berthFrom) }
             let berthNode = chosen.count - 1
             // No edge short of the berth longer than the stride.
             var marks: [Double] = [], index: [Int] = []
@@ -432,7 +548,17 @@ extension RealLineDepotLayout {
             }
             index.append(marks.count)
             marks.append(chosen[chosen.count - 1])
-            let berthAt = index[berthNode]
+            var berthAt = index[berthNode]
+            // Decision 1740: the tandem siding's node in place of the
+            // single train's, the nodes before it as they were: two tracks
+            // leaving one switch are laid as the single trains' were,
+            // which keeps them from crossing where they have hardly parted.
+            if let tandemBerth {
+                marks = marks.filter { $0 <= lastSwitch || $0 < tandemBerth - gap }
+                if tandemBerth - marks[marks.count - 1] >= gap { marks.append(tandemBerth) }
+                berthAt = marks.count - 1
+                berthFrom = marks[berthAt]
+            }
             marks.append(end)
             let piece = first + pieces.count
             // The berth straight where the real track is.
@@ -459,13 +585,22 @@ extension RealLineDepotLayout {
                 laid.enumerated().map { n, node in n == 0 && k == 0 ? coordinate(node.point, from.height) : coordinate(node.point, height(node.s)) },
                 curves, start: start.at
             )
-            platforms.append(RealLineAcquisition.PieceAt(
-                piece: piece, distance: built.distances[berthAt] + (berthFrom - marks[berthAt]) + RealWorldDemo.platformMargin
-            ))
+            if let platformFrom {
+                let at = built.distances[berthAt] + (platformFrom - marks[berthAt])
+                platforms.append(RealLineAcquisition.PieceAt(piece: piece, distance: at))
+                lengths.append(max(length, Int64((built.distances[built.distances.count - 1] - Traced.tandemMargin - at).rounded(.down))))
+            } else {
+                platforms.append(RealLineAcquisition.PieceAt(
+                    piece: piece, distance: built.distances[berthAt] + (berthFrom - marks[berthAt]) + RealWorldDemo.platformMargin
+                ))
+                lengths.append(length)
+            }
             middles.append(point(k, end - need / 2))
             pieces.append(built)
         }
         let centre = middles.reduce(WorldVector(x: 0, y: 0), +) * (1 / Double(middles.count))
-        return (pieces, RealLineAcquisition.Depot(name: site.name(in: language), at: centre.plan, platforms: platforms, length: length))
+        var depot = RealLineAcquisition.Depot(name: site.name(in: language), at: centre.plan, platforms: platforms, length: length)
+        if tandem { depot.lengths = lengths }
+        return (pieces, depot)
     }
 }
