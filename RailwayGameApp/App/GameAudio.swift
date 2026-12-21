@@ -106,7 +106,7 @@ final class GameAudio {
     /// to 6 January the winter tune and the theme in turns, the theme
     /// looping otherwise.
     @ObservationIgnored private var musicPlay: MusicPlay?
-    @ObservationIgnored private var musicResource: (name: String, extension: String)?
+    @ObservationIgnored private var musicTrack: MusicTrack?
     /// Tells this object when a turn of the music has played to its end
     /// (made with the first player).
     @ObservationIgnored private var musicEnd: MusicEnd?
@@ -542,9 +542,9 @@ final class GameAudio {
         musicRest = nil
         if plays && musicOn && isActive {
             let play = MusicTune.play(at: Date(), continuing: musicPlay)
-            let resource = resolvedMusicResource(for: play)
-            let loopsSeamlessly = play.loops && resource.extension == "caf"
-            let needsNewPlayer = music == nil || musicResource.map({ $0 != resource }) ?? true
+            let track = resolvedMusicTrack(for: play)
+            let loopsSeamlessly = play.loopsSeamlessly(playing: track)
+            let needsNewPlayer = music == nil || musicTrack != track
             if needsNewPlayer {
                 let outgoing = music
                 let useCrossfade = crossfade > 0 && outgoing?.isPlaying == true
@@ -566,14 +566,14 @@ final class GameAudio {
                     outgoing?.stop()
                 }
                 let startVolume: Float = useCrossfade ? 0 : musicLevel
-                let incoming = Self.player(named: resource.name, extension: resource.extension, volume: startVolume, rate: true)
+                let incoming = Self.player(named: track.name, extension: track.fileExtension, volume: startVolume, rate: true)
                 music = incoming
-                musicResource = resource
+                musicTrack = track
                 if musicEnd == nil {
                     musicEnd = MusicEnd { [weak self] player in self?.musicEnded(player) }
                 }
                 incoming?.delegate = musicEnd
-                incoming?.rate = musicRate(for: play, resource: resource)
+                incoming?.rate = musicRate(for: play, track: track)
                 incoming?.numberOfLoops = loopsSeamlessly ? -1 : 0
                 musicPlay = play
                 incoming?.play()
@@ -581,7 +581,7 @@ final class GameAudio {
                     incoming?.setVolume(musicLevel, fadeDuration: crossfade)
                 }
             } else {
-                music?.rate = musicRate(for: play, resource: resource)
+                music?.rate = musicRate(for: play, track: track)
                 music?.numberOfLoops = loopsSeamlessly ? -1 : 0
                 musicPlay = play
                 music?.play()
@@ -599,27 +599,27 @@ final class GameAudio {
         fadingOutMusic = nil
     }
 
-    /// Decision 1088: checks whether a bespoke real-instrument pool or zone
-    /// track (`.caf` / `.m4a`) is bundled for any theme turn (both year-round
-    /// and alternating with the winter tune during 1 Dec–6 Jan); falls back
-    /// cleanly to ``MusicPlay/resource``.
-    private func resolvedMusicResource(for play: MusicPlay) -> (name: String, extension: String) {
-        guard play.tune == .theme else { return play.resource }
-        for candidate in activeMoodPool.bundledTrackResources {
-            if Bundle.main.url(forResource: candidate.name, withExtension: candidate.extension) != nil {
+    /// Decision 1088 & 1775: checks whether a bespoke real-instrument pool or
+    /// zone track is bundled for any theme turn (both year-round and
+    /// alternating with the winter tune during 1 Dec–6 Jan); falls back
+    /// cleanly to ``MusicPlay/track``.
+    private func resolvedMusicTrack(for play: MusicPlay) -> MusicTrack {
+        guard play.tune == .theme else { return play.track }
+        for candidate in activeMoodPool.bundledTracks {
+            if Bundle.main.url(forResource: candidate.name, withExtension: candidate.fileExtension) != nil {
                 return candidate
             }
         }
-        return play.resource
+        return play.track
     }
 
-    /// The rate `resource` plays at: the pool's slight tempo balance only
+    /// The rate `track` plays at: the pool's slight tempo balance only
     /// for the shared theme recording. A zone's own track is already
     /// written for its place and plays at its own speed; slowing it
     /// stretched its harp and piano and made dusk and night sound heavier
     /// on a phone (decision 1088, later).
-    private func musicRate(for play: MusicPlay, resource: (name: String, extension: String)) -> Float {
-        play.tune == .theme && resource == play.resource ? activeMoodPool.profile.tempoRate : 1.0
+    private func musicRate(for play: MusicPlay, track: MusicTrack) -> Float {
+        play.tune == .theme && track == play.track ? activeMoodPool.profile.tempoRate : 1.0
     }
 
     /// Smoothly transitions the main soundtrack to ``activeMoodPool``,
@@ -628,12 +628,12 @@ final class GameAudio {
     private func applyMoodPool(crossfade: Double) {
         guard plays && musicOn && isActive else { return }
         if let play = musicPlay {
-            let resource = resolvedMusicResource(for: play)
-            if musicResource.map({ $0 != resource }) ?? false {
+            let track = resolvedMusicTrack(for: play)
+            if let musicTrack, musicTrack != track {
                 updateMusic(crossfade: crossfade)
                 return
             }
-            music?.rate = musicRate(for: play, resource: resource)
+            music?.rate = musicRate(for: play, track: track)
         }
         music?.setVolume(musicLevel, fadeDuration: crossfade)
     }

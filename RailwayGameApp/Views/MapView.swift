@@ -2157,7 +2157,7 @@ struct MapView: View {
                 .frame(width: 44, height: 44)
                 .glassBackground(in: Circle(), interactive: true)
         }
-        .accessibilityLabel("Map Layers")
+        .accessibilityLabel(Text(verbatim: session.language.text("Map Layers", "地圖圖層")))
         .accessibilityIdentifier("map.layers")
         // Decision 643: the tutorial's card keeps clear of it.
         .tutorialTarget(.mapLayers)
@@ -2373,7 +2373,7 @@ struct MapView: View {
                     .contentShape(Rectangle())
             }
             .disabled(!camera.canZoomOut)
-            .accessibilityLabel("Zoom out")
+            .accessibilityLabel(Text(verbatim: session.language.text("Zoom out", "縮小")))
 
             Divider().frame(height: divider).frame(height: face)
 
@@ -2387,7 +2387,7 @@ struct MapView: View {
                     .contentShape(Rectangle())
             }
             .disabled(!canZoomIn(camera, limit: limit))
-            .accessibilityLabel("Zoom in")
+            .accessibilityLabel(Text(verbatim: session.language.text("Zoom in", "放大")))
         }
     }
 

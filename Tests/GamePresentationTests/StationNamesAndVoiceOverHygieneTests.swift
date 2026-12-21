@@ -87,12 +87,13 @@ final class StationNamesAndVoiceOverHygieneTests: XCTestCase {
     static let voiceOverFiles = [
         "ContentView", "HUDView", "ControlPanel", "TrainControls", "InspectorView",
         "StationPanel", "NetworkOverview", "TimetableEditor", "LinesPanel",
+        "MapView", "MiniMapView",
     ]
 
     func testVoiceOverLabelsAndHintsFollowTheGameLanguage() throws {
-        // A string literal there is a LocalizedStringKey: it follows the
-        // system's language, not the one chosen in the game.
-        let literal = try NSRegularExpression(pattern: #"\.accessibility(Label|Hint|Value)\(\s*(Text\(\s*)?""#)
+        // A string literal there (including in a ternary) is a LocalizedStringKey:
+        // it follows the system's language, not the one chosen in the game.
+        let literal = try NSRegularExpression(pattern: #"\.accessibility(Label|Hint|Value)\(\s*(?:[^()\n]*\?\s*)?(?:Text\(\s*)?""#)
         for file in Self.voiceOverFiles {
             let url = Self.root.appendingPathComponent("RailwayGameApp/Views/\(file).swift")
             let source = try String(contentsOf: url, encoding: .utf8)
@@ -111,5 +112,13 @@ final class StationNamesAndVoiceOverHygieneTests: XCTestCase {
         XCTAssertEqual(table.translate("Edit stop 3, 博多"), "停車駅 3（博多）を編集")
         XCTAssertEqual(table.translate("Choose a station"), "駅を選択")
         XCTAssertEqual(DisplayLanguage.traditionalChinese.text("Dismiss message", "關閉訊息"), "關閉訊息")
+        // Decision 1775: pause/resume, controls toggle, map layers, and zoom controls.
+        XCTAssertEqual(DisplayLanguage.japanese.text("Resume", "繼續"), "再開")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Pause", "暫停"), "一時停止")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Hide Controls", "收起控制項"), "操作を隠す")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Show Controls", "展開控制項"), "操作を表示")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Map Layers", "地圖圖層"), "地図レイヤー")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Zoom out", "縮小"), "縮小")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Zoom in", "放大"), "拡大")
     }
 }
