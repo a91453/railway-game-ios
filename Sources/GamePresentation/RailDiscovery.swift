@@ -1054,25 +1054,25 @@ public enum RailDiscovery {
             titleZH: "瑞芳山城與東北角分岔",
             titleEN: "Ruifang Mountain Junction",
             titleJA: "瑞芳・山間の分岐駅",
-            guideZH: "宜蘭線與深澳、平溪線在此分流，昔日礦業山城的鐵道咽喉至今列車往來不息。",
-            guideEN: "Historic mining-town junction where the Yilan main line splits toward Pingxi and the coast.",
-            guideJA: "宜蘭線と平渓線・深澳線が分岐する、かつての炭鉱町の風情を残す要衝です。"
+            guideZH: "宜蘭線在此分出深澳線，平溪線列車也多開到這裡，昔日礦業山城的鐵道咽喉至今列車往來不息。",
+            guideEN: "Historic mining-town junction where the Shen'ao Line leaves the Yilan Line, and where many Pingxi Line trains begin and end.",
+            guideJA: "宜蘭線から深澳線が分岐し、平渓線の列車も多くが発着する、かつての炭鉱町の要衝です。"
         ),
         RailScenicSpot(
             id: "tw-danhai-bay",
             region: .taiwan,
             category: .scenic,
-            latitude: 25.1869,
-            longitude: 121.4342,
+            latitude: 25.1852,
+            longitude: 121.4180,
             distance: 620,
-            headingDegrees: 310,
+            headingDegrees: 225,
             pitchDegrees: 58,
             titleZH: "淡海輕軌河口視野",
             titleEN: "Danhai Coastal Light Rail",
             titleJA: "淡海ライトレール河口",
-            guideZH: "綠山線與藍海線沿淡水河口高架延伸，可遠眺出海口與夕陽海灣。",
-            guideEN: "Green Mountain and Blue Ocean light rail tracks sweep out toward the Tamsui River estuary.",
-            guideJA: "緑山線と藍海線が淡水河口へ向かって伸びる開放的な高架ビューです。"
+            guideZH: "藍海線沿沙崙海岸平面行駛到淡水漁人碼頭，可遠眺淡水河出海口與夕陽海灣。",
+            guideEN: "The Blue Ocean light rail runs at street level along the Shalun shore to Tamsui Fisherman's Wharf, looking out over the river mouth.",
+            guideJA: "藍海線が沙崙の海沿いを地上で走り、淡水漁人碼頭へ。淡水河の河口と夕日の湾を望めます。"
         ),
         RailScenicSpot(
             id: "tw-kaohsiung-canopy",
@@ -1083,12 +1083,12 @@ public enum RailDiscovery {
             distance: 520,
             headingDegrees: 15,
             pitchDegrees: 55,
-            titleZH: "高雄新站雲朵天棚",
-            titleEN: "Kaohsiung Station Canopy",
-            titleJA: "高雄駅クラウドキャノピー",
-            guideZH: "白色雲朵天棚與帝冠式舊站體並立，見證南台灣鐵道地下化後的嶄新門戶。",
-            guideEN: "The sweeping cloud canopy stands beside the preserved heritage station hall in southern Taiwan.",
-            guideJA: "雲を象った大屋根と歴史ある旧駅舎が並ぶ、南台湾の新たな鉄道玄関口です。"
+            titleZH: "高雄車站綠之丘天棚",
+            titleEN: "Kaohsiung Station Green Hill Canopy",
+            titleJA: "高雄駅「緑の丘」大屋根",
+            guideZH: "綠之丘天棚橫跨鐵道地下化後的站區，與帝冠式舊站體並立，是南台灣的嶄新鐵道門戶。",
+            guideEN: "The Green Hill Canopy spans the undergrounded station precinct beside the historic imperial-crown station hall.",
+            guideJA: "地下化された駅エリアを覆う『緑の丘』大屋根が帝冠様式の旧駅舎と並び立つ、南台湾の新たな玄関口です。"
         ),
     ]
 
@@ -1153,7 +1153,7 @@ public enum RailDiscovery {
             titleZH: "長崎港灣西九州新幹線",
             titleEN: "Nagasaki Harbor Terminus",
             titleJA: "長崎港と西九州新幹線",
-            guideZH: "高架新站房正對長崎港灣與山城梯田，西九州新幹線海鷗號從山海之間緩緩進站。",
+            guideZH: "高架新站房正對長崎港灣與坂道山城，西九州新幹線海鷗號從山海之間緩緩進站。",
             guideEN: "Elevated Shinkansen platforms overlook Nagasaki's deep harbour and hillside terraces.",
             guideJA: "長崎港と坂の街を望む高架ホームへ、西九州新幹線かもめが滑り込みます。"
         ),
@@ -1208,8 +1208,8 @@ public enum RailDiscovery {
             titleEN: "Umeda & Osaka Station",
             titleJA: "梅田・大阪駅",
             guideZH: "JR 大阪站、御堂筋線梅田站與阪急大阪梅田站緊鄰，是大阪北邊最大的轉乘樞紐。",
-            guideEN: "JR's Osaka, the Midosuji Line's Umeda and Hankyu's Osaka-umeda stand side by side in Osaka's busiest hub.",
-            guideJA: "JR大阪駅、御堂筋線梅田駅、阪急大阪梅田駅が隣り合う大阪最大のターミナルです。"
+            guideEN: "JR's Osaka, the Midosuji Line's Umeda and Hankyu's Osaka-umeda stand side by side in northern Osaka's busiest rail hub.",
+            guideJA: "JR大阪駅、御堂筋線梅田駅、阪急大阪梅田駅が隣り合う、大阪北部・梅田最大のターミナルです。"
         ),
         RailScenicSpot(
             id: "jp-midosuji-yodogawa",
@@ -1338,9 +1338,9 @@ public enum RailDiscovery {
             titleZH: "紅磡跨界鐵道樞紐",
             titleEN: "Hung Hom Rail Junction",
             titleJA: "紅磡鉄道ジャンクション",
-            guideZH: "百年九廣鐵路南端要衝，如今東鐵綫與屯馬綫多股軌道在此立體交會並延伸過海。",
-            guideEN: "Historic Kowloon-Canton Railway hub where the East Rail and Tuen Ma Lines cross toward the harbour.",
-            guideJA: "伝統ある九広鉄道の要衝。東鉄線と屯馬線が立体交差して港を越えます。"
+            guideZH: "百年九廣鐵路南端要衝，如今東鐵綫從這裡延伸過海，屯馬綫也在此轉乘。",
+            guideEN: "Historic Kowloon-Canton Railway hub, where the East Rail Line now continues under the harbour and meets the Tuen Ma Line.",
+            guideJA: "伝統ある九広鉄道の要衝。東鉄線はここから海底を越え、屯馬線と乗り換えられます。"
         ),
     ]
 

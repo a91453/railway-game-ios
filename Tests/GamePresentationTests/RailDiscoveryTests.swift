@@ -95,7 +95,7 @@ final class RailDiscoveryTests: XCTestCase {
         XCTAssertEqual(pingxiMatches.map(\.id), ["tw-pingxi-shifen"])
 
         // Japanese search matches Japanese titles/notes.
-        let jaMatches = RailDiscovery.curatedSpots(for: world, query: "クラウドキャノピー")
+        let jaMatches = RailDiscovery.curatedSpots(for: world, query: "緑の丘")
         XCTAssertEqual(jaMatches.map(\.id), ["tw-kaohsiung-canopy"])
 
         // Category filter restricts strictly to that category.
