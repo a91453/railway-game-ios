@@ -304,7 +304,7 @@ final class TaiwanOverlayPackLoaderTests: XCTestCase {
         let large = try folder(["pack.json": Self.oversizeManifest, "pack.sig": Self.oversizeSignature])
         let handle = try FileHandle(forWritingTo: {
             let url = large.appendingPathComponent("meshes-city.twx")
-            FileManager.default.createFile(atPath: url.path, contents: nil)
+            _ = FileManager.default.createFile(atPath: url.path, contents: nil)
             return url
         }())
         try handle.truncate(atOffset: UInt64(TaiwanOverlaySpec.maximumBytes + 1))
