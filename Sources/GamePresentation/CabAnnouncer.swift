@@ -465,51 +465,55 @@ public enum CabAnnouncer: Sendable {
     /// Acquired real-world lines whose stored name still matches one of their
     /// built-in localized names are mapped to `speechLanguage`'s canonical
     /// name; custom player lines and player-renamed lines keep `line.name`.
+    /// Decision 1750: the names are those the line is bought under
+    /// (``RealBranchLine/name(in:)``, the through-run Shinkansen's own), so
+    /// the lookup and the purchase share one source; a line in Japan with no
+    /// Japanese name of its own is spoken in Japanese by its route name
+    /// (``spokenJapaneseRouteNames``).
     static func localizedLineName(
         of line: ServiceLine,
         in world: GameWorld,
         for speechLanguage: CabSpeechLanguage
     ) -> String {
         let trimmed = line.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let realLine = world.acquisitions.first(where: { $0.kind == .railway && $0.line == line.id })?.realLine else {
-            return line.name
+        guard let realLine = world.acquisitions.first(where: { $0.kind == .railway && $0.line == line.id })?.realLine,
+              let name = purchasedName(ofRealLine: realLine),
+              DisplayLanguage.allCases.contains(where: { name($0) == trimmed })
+        else { return line.name }
+        if speechLanguage == .jaJP, let spoken = spokenJapaneseRouteNames[realLine] {
+            return spoken
         }
-        let targetDisplay = displayLanguage(for: speechLanguage)
-
-        if realLine == ShinkansenThroughRuns.realLineID {
-            let known = Set(DisplayLanguage.allCases.map { ShinkansenThroughRuns.lineName(in: $0) })
-            return known.contains(trimmed) ? ShinkansenThroughRuns.lineName(in: targetDisplay) : line.name
-        }
-        if realLine == KansaiShinkansenThroughRuns.realLineID {
-            let known = Set(DisplayLanguage.allCases.map { KansaiShinkansenThroughRuns.lineName(in: $0) })
-            return known.contains(trimmed) ? KansaiShinkansenThroughRuns.lineName(in: targetDisplay) : line.name
-        }
-
-        let parts = realLine.split(separator: ":", maxSplits: 1)
-        guard parts.count == 2 else { return line.name }
-        let dataSystem = String(parts[0])
-        let network = String(parts[1])
-
-        if let entry = (RealBranchLine.urbanLines + RealBranchLine.overseasLines).first(where: {
-            RealBranchLine.dataSystem(of: $0.system) == dataSystem && $0.network == network
-        }) {
-            let japanese = RealBranchLine.japaneseNames["\(entry.system)|\(entry.network)"]
-                ?? DisplayLanguage.japanese.text(entry.english, entry.chinese)
-            let known: Set<String> = [entry.english, entry.chinese, japanese]
-            guard known.contains(trimmed) else { return line.name }
-            if targetDisplay == .japanese { return japanese }
-            return targetDisplay.text(entry.english, entry.chinese)
-        }
-
-        if dataSystem == "tra", let entry = RealBranchLine.names[network] {
-            let japanese = DisplayLanguage.japanese.text(entry.english, entry.chinese)
-            let known: Set<String> = [entry.english, entry.chinese, japanese]
-            guard known.contains(trimmed) else { return line.name }
-            return targetDisplay.text(entry.english, entry.chinese)
-        }
-
-        return line.name
+        return name(displayLanguage(for: speechLanguage))
     }
+
+    /// Decision 1750: the name the real line `id` (``LineAcquisition/realLine``)
+    /// is bought under in each display language, or `nil` for an id no
+    /// catalog sells.
+    static func purchasedName(ofRealLine id: String) -> ((DisplayLanguage) -> String)? {
+        if id == ShinkansenThroughRuns.realLineID { return ShinkansenThroughRuns.lineName(in:) }
+        if id == KansaiShinkansenThroughRuns.realLineID { return KansaiShinkansenThroughRuns.lineName(in:) }
+        if let row = (RealBranchLine.urbanLines + RealBranchLine.overseasLines).first(where: {
+            "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" == id
+        }) {
+            return RealBranchLine(network: row.network, english: row.english, chinese: row.chinese, stops: [], system: row.system).name(in:)
+        }
+        let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
+        if parts.count == 2, parts[0] == "tra", let names = RealBranchLine.names[parts[1]] {
+            return RealBranchLine(network: parts[1], english: names.english, chinese: names.chinese, stops: []).name(in:)
+        }
+        return nil
+    }
+
+    /// Decision 1750: the Japanese a line in Japan is announced by where the
+    /// game has no Japanese name for it (it shows the English one in
+    /// Japanese): the route's `ja` in its map pack's `station_names.json`
+    /// (`routes`), which a test keeps these equal to.
+    static let spokenJapaneseRouteNames: [String: String] = [
+        "jrwest:A": "JR京都線・JR神戸線",
+        "hankyu:HK": "阪急京都本線",
+        "osakametro:M": "御堂筋線",
+        "kyushushinkansen:KS2": "九州新幹線",
+    ]
 
     private static func announcementServiceLabel(
         of train: Train,
