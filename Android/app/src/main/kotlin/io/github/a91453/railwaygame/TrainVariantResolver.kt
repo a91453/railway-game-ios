@@ -24,6 +24,10 @@ import java.util.Locale
  *
  * When the chosen model did not load, [withAvailable] gives the nearest one
  * that did.
+ *
+ * Decision 1732: before all of these, the player's own choice for the line
+ * ([TrainLiveryOverride], kept outside the save), passed as `liveryOverrides`
+ * by [TrainLiveryOverride.lineKey]; an empty map (the default) changes nothing.
  */
 internal object TrainVariantResolver {
     /** A train this long or longer, on a line that says nothing of its kind, is drawn as an intercity train. */
@@ -79,8 +83,17 @@ internal object TrainVariantResolver {
     fun fromCars(cars: Int): TrainModelVariant =
         if (cars >= INTERCITY_MIN_CARS) TrainModelVariant.INTERCITY else TrainModelVariant.COMMUTER
 
-    /** The model a train of [cars] cars on [line] (`null`: no line known) is drawn with. */
-    fun resolve(line: LineSummary?, cars: Int): TrainModelVariant = fromLine(line) ?: fromCars(cars)
+    /**
+     * The model a train of [cars] cars on [line] (`null`: no line known) is
+     * drawn with: the player's choice for the line in [liveryOverrides] first.
+     */
+    fun resolve(
+        line: LineSummary?,
+        cars: Int,
+        liveryOverrides: Map<String, TrainModelVariant> = emptyMap(),
+    ): TrainModelVariant =
+        line?.let { overrideOf(TrainLiveryOverride.lineKey(it), liveryOverrides) }
+            ?: fromLine(line) ?: fromCars(cars)
 
     /** [resolve] from a line's name, code and flags. */
     fun resolve(
@@ -89,7 +102,29 @@ internal object TrainVariantResolver {
         isHighSpeed: Boolean,
         isFreight: Boolean,
         cars: Int,
-    ): TrainModelVariant = fromLine(name, code, isHighSpeed, isFreight) ?: fromCars(cars)
+        liveryOverrides: Map<String, TrainModelVariant> = emptyMap(),
+    ): TrainModelVariant =
+        overrideOf(TrainLiveryOverride.lineKey(name, code), liveryOverrides)
+            ?: fromLine(name, code, isHighSpeed, isFreight) ?: fromCars(cars)
+
+    /** The player's choice for [lineKey] in [liveryOverrides], `null` for none (or a blank key). */
+    fun overrideOf(lineKey: String, liveryOverrides: Map<String, TrainModelVariant>): TrainModelVariant? =
+        if (lineKey.isEmpty() || liveryOverrides.isEmpty()) null else liveryOverrides[lineKey]
+
+    /**
+     * Decision 1732: the model actually drawn when the player chose
+     * [chosen] (`null`: no choice) and the automatic answer is [automatic].
+     * The choice when its model loaded; otherwise [withAvailable] of the
+     * automatic answer, as if no choice had been made.
+     */
+    fun withOverride(
+        chosen: TrainModelVariant?,
+        automatic: TrainModelVariant,
+        available: BooleanArray,
+    ): TrainModelVariant {
+        if (chosen != null && available.getOrElse(chosen.ordinal) { false }) return chosen
+        return withAvailable(automatic, available)
+    }
 
     /**
      * [preferred], or when its model did not load ([available] by
@@ -149,6 +184,7 @@ internal object TrainVariantResolver {
 internal class TrainVariantTable {
     @Volatile private var lines: List<LineSummary> = emptyList()
     @Volatile private var lineAnswers: Array<TrainModelVariant?> = emptyArray()
+    @Volatile private var lineKeys: Array<String?> = emptyArray()
     @Volatile private var trainLines: Map<Long, Int> = emptyMap()
 
     /** [GameSession.lines]: each line's answer, by its index. */
@@ -160,10 +196,15 @@ internal class TrainVariantTable {
         }
         val size = (next.maxOfOrNull { it.index } ?: -1) + 1
         val answers = arrayOfNulls<TrainModelVariant>(size.coerceIn(0, MAX_LINE_INDEX))
+        val keys = arrayOfNulls<String>(answers.size)
         for (line in next) {
-            if (line.index in answers.indices) answers[line.index] = TrainVariantResolver.fromLine(line)
+            if (line.index in answers.indices) {
+                answers[line.index] = TrainVariantResolver.fromLine(line)
+                keys[line.index] = TrainLiveryOverride.lineKey(line)
+            }
         }
         lines = next
+        lineKeys = keys
         lineAnswers = answers
     }
 
@@ -175,19 +216,26 @@ internal class TrainVariantTable {
     /**
      * The model train [trainId] of [cars] cars is drawn with, among those
      * [available]; [followed] is the followed train's own state (its line is
-     * read each tick, [TrainLineBadgeResolver.lineIndexOf]).
+     * read each tick, [TrainLineBadgeResolver.lineIndexOf]). Decision 1732:
+     * the player's choice for the train's line in [liveryOverrides] comes
+     * first when its model loaded ([TrainVariantResolver.withOverride]).
      */
     fun variantOf(
         trainId: Long,
         cars: Int,
         followed: TrainFollowState?,
         available: BooleanArray,
+        liveryOverrides: Map<String, TrainModelVariant> = emptyMap(),
     ): TrainModelVariant {
         val lineIndex = TrainLineBadgeResolver.lineIndexOf(trainId, followed, trainLines)
         val answers = lineAnswers
         val fromLine = if (lineIndex != null && lineIndex in answers.indices) answers[lineIndex] else null
         val preferred = fromLine ?: TrainVariantResolver.fromCars(cars)
-        return TrainVariantResolver.withAvailable(preferred, available)
+        if (liveryOverrides.isEmpty()) return TrainVariantResolver.withAvailable(preferred, available)
+        val keys = lineKeys
+        val key = if (lineIndex != null && lineIndex in keys.indices) keys[lineIndex] else null
+        val chosen = key?.let { TrainVariantResolver.overrideOf(it, liveryOverrides) }
+        return TrainVariantResolver.withOverride(chosen, preferred, available)
     }
 
     private fun sameKind(a: LineSummary, b: LineSummary): Boolean =
