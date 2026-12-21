@@ -243,6 +243,14 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
             if let place = placeNames?.nearby(coordinate).first {
                 return fromPlaceName(place, kind: .place, language: language, namesInLatin: namesInLatin)
             }
+            // Decision 1785: the Taiwan extra pack's sights, temples and
+            // schools (L4), while it is on; empty while off.
+            let packPlaces = TaiwanOverlayPackStore.activePlaces
+            if !packPlaces.isEmpty,
+               let place = TaiwanOverlayPlaces.nearest(packPlaces, latitude: coordinate.latitude, longitude: coordinate.longitude,
+                                                       within: streetReachMetres) {
+                return CurrentPlaceName(primary: place.name, kind: .place)
+            }
         }
 
         // 4. Containing township/district (O(1) cached-index fast path).
