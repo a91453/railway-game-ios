@@ -514,4 +514,14 @@
     <string name="region_pick_start_free">Start free</string>
     <string name="region_pick_confirm_free">Tap again to keep this map</string>
     <string name="region_pick_locked_action">Locked</string>
+    <string name="a11y_open_station">Open station</string>
+    <string name="coach_buy_first_line">Tap Build, then pick a real line to buy.</string>
+    <string name="coach_set_headway">Tap your line to set how often trains run.</string>
+    <string name="coach_follow_in_3d">Tap Follow to ride along in 3D.</string>
+    <string name="coach_camera_3d_gestures">Drag to turn, pinch to zoom, two fingers to move.</string>
+    <string name="coach_check_finance">Tap Finance to see today\'s fares and costs.</string>
+    <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
+    <string name="coach_step_a11y_fmt">Tip %1$d of %2$d</string>
+    <string name="coach_got_it">Got it</string>
+    <string name="coach_dismiss_a11y">Close this tip</string>
 </resources>

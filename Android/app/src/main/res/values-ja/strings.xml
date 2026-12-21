@@ -35,7 +35,7 @@
     <string name="tool_menu">メニュー</string>
     <string name="tool_camera">視点</string>
     <string name="tool_trains">列車</string>
-    <string name="tool_follow">追尾</string>
+    <string name="tool_follow">追従</string>
     <string name="tool_settings">設定</string>
     <string name="tool_hide_hud">UI非表示</string>
     <string name="tool_show_hud">UI表示</string>
@@ -186,7 +186,7 @@
     <string name="build_specs_fmt">%1$d 駅 · %2$s · %3$d編成(%4$d両) · %5$d分間隔</string>
     <string name="build_tag_elevated">高架</string>
     <string name="build_tag_underground">地下</string>
-    <string name="build_tag_light_rail">LRT</string>
+    <string name="build_tag_light_rail">ライトレール</string>
     <string name="build_tag_metro">メトロ</string>
     <string name="build_buy_cta_fmt">建設する · %1$s</string>
     <string name="build_insufficient_cta_fmt">資金不足 · %1$s</string>
@@ -514,4 +514,14 @@
     <string name="region_pick_start_free">無料で始める</string>
     <string name="region_pick_confirm_free">もう一度タップで確定</string>
     <string name="region_pick_locked_action">ロック中</string>
+    <string name="a11y_open_station">駅を開く</string>
+    <string name="coach_buy_first_line">「建設」をタップして、買収する実在の路線を選びましょう。</string>
+    <string name="coach_set_headway">路線をタップして、運転間隔を決めましょう。</string>
+    <string name="coach_follow_in_3d">「追従」をタップすると、3Dで列車を追いかけられます。</string>
+    <string name="coach_camera_3d_gestures">ドラッグで回転、ピンチで拡大縮小、2本指で移動。</string>
+    <string name="coach_check_finance">「財務」をタップして、今日の運賃収入と費用を確認しましょう。</string>
+    <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
+    <string name="coach_step_a11y_fmt">ヒント %2$d 件中 %1$d 件目</string>
+    <string name="coach_got_it">わかりました</string>
+    <string name="coach_dismiss_a11y">このヒントを閉じる</string>
 </resources>

@@ -164,11 +164,12 @@ class StringsAndWiringTest {
         // decision 1724 the operations advisors' cards' 24; decision 1727 the departure board's,
         // overtaking's and traction power's 13; decision 1734 the train look picker's and the
         // last six advisor cards' 86; decision 1741 the map picker's 14 and the live advisor notes' 3;
-        // decision 1745 the launch maps' 2D and 3D storage rows' 10.
-        assertEquals(491, english.size)
+        // decision 1745 the launch maps' 2D and 3D storage rows' 10; decision 1748 the first
+        // five minutes' coach cards' 9 and the 3D station pin's action name.
+        assertEquals(501, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 491, table.size)
+            assertEquals("$folder: how many strings", 501, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -306,6 +307,87 @@ class StringsAndWiringTest {
         assertTrue(leaf.contains("MapPackStorageAdvisor.inspectCombined("))
         assertTrue(leaf.contains("MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir))"))
         assertTrue(screen.contains("storageCombined = storage.combined,"))
+    }
+
+    @Test
+    fun decision1748_coachCardsAndLabels_areSaidInEveryLanguage_andWired() {
+        val texts = mapOf(
+            "values" to mapOf(
+                "coach_buy_first_line" to "Tap Build, then pick a real line to buy.",
+                "coach_set_headway" to "Tap your line to set how often trains run.",
+                "coach_follow_in_3d" to "Tap Follow to ride along in 3D.",
+                "coach_camera_3d_gestures" to "Drag to turn, pinch to zoom, two fingers to move.",
+                "coach_check_finance" to "Tap Finance to see today\\'s fares and costs.",
+                "coach_got_it" to "Got it",
+            ),
+            "values-zh-rTW" to mapOf(
+                "coach_buy_first_line" to "點「建設」，挑一條真實路線收購。",
+                "coach_set_headway" to "點你的路線，設定多久一班。",
+                "coach_follow_in_3d" to "點「跟隨」，用 3D 跟著列車走。",
+                "coach_camera_3d_gestures" to "拖曳旋轉，雙指縮放，兩指移動。",
+                "coach_check_finance" to "點「財務」看今天的票收與開銷。",
+                "coach_got_it" to "知道了",
+            ),
+            "values-ja" to mapOf(
+                "coach_buy_first_line" to "「建設」をタップして、買収する実在の路線を選びましょう。",
+                "coach_set_headway" to "路線をタップして、運転間隔を決めましょう。",
+                "coach_follow_in_3d" to "「追従」をタップすると、3Dで列車を追いかけられます。",
+                "coach_camera_3d_gestures" to "ドラッグで回転、ピンチで拡大縮小、2本指で移動。",
+                "coach_check_finance" to "「財務」をタップして、今日の運賃収入と費用を確認しましょう。",
+                "coach_got_it" to "わかりました",
+            ),
+        )
+        val labels = listOf("coach_step_indicator_fmt", "coach_step_a11y_fmt", "coach_dismiss_a11y", "a11y_open_station")
+        for (folder in languages) {
+            val table = strings(folder)
+            for ((name, text) in texts.getValue(folder)) assertEquals("$folder/$name", text, table[name])
+            for (name in labels) assertTrue("$folder lacks $name", table[name]?.isNotBlank() == true)
+            assertEquals(2, arguments(table.getValue("coach_step_indicator_fmt")).size)
+            assertEquals(2, arguments(table.getValue("coach_step_a11y_fmt")).size)
+        }
+        // The same words as iOS: Follow, and the light rail tag.
+        assertEquals("跟隨", strings("values-zh-rTW")["tool_follow"])
+        assertEquals("追従", strings("values-ja")["tool_follow"])
+        assertEquals("ライトレール", strings("values-ja")["build_tag_light_rail"])
+
+        val along = source("ui/components/AlongComponents.kt")
+        val tile = along.indexOf("fun AlongHudIconTile(").let { along.substring(it, minOf(along.length, it + 4000)) }
+        assertTrue(tile.contains("this.contentDescription = contentDescription"))
+        assertTrue(tile.contains("role = Role.Button"))
+
+        val pins = source("ui/components/LeaderPins3DOverlay.kt")
+        assertTrue(pins.contains(".minimumInteractiveComponentSize()"))
+        assertTrue(pins.indexOf(".minimumInteractiveComponentSize()") < pins.indexOf(".size(pin.capsuleFrame.width.dp"))
+        assertTrue(pins.contains(".clickable(role = Role.Button, onClickLabel = openStationLabel)"))
+        assertTrue(pins.contains("stringResource(R.string.a11y_open_station)"))
+
+        val screen = source("GameScreen.kt")
+        val panels = source("ui/panels/InteractivePanels.kt")
+        for ((text, start, end) in listOf(
+            Triple(screen, "private fun SettingsSwitchRow(", "role = Role.Switch"),
+            Triple(panels, "private fun InteractiveSwitchRow(", "role = Role.Switch"),
+        )) {
+            val row = text.indexOf(start).let { text.substring(it, minOf(text.length, it + 2500)) }
+            assertTrue("$start toggles", row.contains(".toggleable("))
+            assertTrue("$start is a switch", row.contains(end))
+            assertFalse("$start still clicks", row.contains(".clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)"))
+        }
+
+        assertTrue(screen.contains("FirstFiveMinCoachHudSlot("))
+        assertTrue(screen.contains("FirstFiveMinCoach.complete(done, context)"))
+        assertTrue(screen.contains("FirstFiveMinCoach.current(done, context)"))
+        assertTrue(screen.contains("liveRegion = LiveRegionMode.Polite"))
+        assertTrue(screen.contains(".heightIn(min = 48.dp)"))
+        assertTrue(screen.contains(".clickable(role = Role.Button, onClickLabel = dismissLabel, onClick = onDismiss)"))
+        assertTrue(screen.contains("miniMapPrefs?.loadCoachStepsDone()"))
+        assertTrue(screen.contains("miniMapPrefs?.saveCoachStepsDone(next)"))
+        for (name in texts.getValue("values").keys + labels) {
+            val shownIn = if (name == "a11y_open_station") pins else screen
+            assertTrue("$name is not shown", shownIn.contains("R.string.$name"))
+        }
+        // No timer takes a card away.
+        val slot = screen.substring(screen.indexOf("private fun FirstFiveMinCoachHudSlot("), screen.indexOf("private fun FirstFiveMinCoachCard("))
+        assertFalse(slot.contains("delay("))
     }
 
     @Test

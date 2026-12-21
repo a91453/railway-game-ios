@@ -45,8 +45,8 @@ const val CLAY_OVERVIEW_DEFAULT = false
 
 /**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
- * optional telemetry overlay, the 3D corner small map's open state, and the 3D
- * map's clay overview.
+ * optional telemetry overlay, the 3D corner small map's open state, the 3D
+ * map's clay overview, and the first five minutes' coach steps already done.
  */
 class AppPreferencesStore(context: Context) {
     private val prefs: SharedPreferences =
@@ -102,6 +102,13 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putString(KEY_STARTER_FREE_MAP, region.rawValue).apply()
     }
 
+    /** Decision 1748: the first five minutes' coach steps already done or dismissed. */
+    fun loadCoachStepsDone(): Set<CoachStep> = FirstFiveMinCoach.parse(prefs.getString(KEY_COACH_STEPS_DONE, null))
+
+    fun saveCoachStepsDone(done: Set<CoachStep>) {
+        prefs.edit().putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -110,5 +117,6 @@ class AppPreferencesStore(context: Context) {
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
+        const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
     }
 }
