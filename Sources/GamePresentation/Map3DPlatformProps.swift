@@ -407,6 +407,11 @@ extension Map3DScene.Builder {
             let name = styledBoard?.name ?? world.station(id: platform.station)?.name
             let second = styledBoard.map(\.second) ?? state.nameBoards.boardSecondNames[platform.station]
             let styled = styledBoard?.board
+            // Decision 1753: in a box whose ceiling is lowered under a
+            // stacked track or station, the signs hang from that.
+            let stackedTop: Float? = platform.structure == .tunnel
+                && state.underground.undergroundStations.isUnderStackedBox(path.at(path.length / 2).point)
+                ? Self.stackedCrown - Self.platformHeight - 0.05 : nil
             mesh(at: path.at(path.length / 2).point) { mesh in
                 func place(_ along: Float, _ across: Float, _ up: Float) -> (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint) {
                     let at = path.at(min(max(along, 0), path.length))
@@ -503,7 +508,7 @@ extension Map3DScene.Builder {
                 let furniture = Map3DPlatformProps.furniture(
                     length: path.length, depth: platform.width, island: platform.island,
                     rightHalf: (side < 0) == forward, forward: forward, bins: bins, roof: roof,
-                    signTop: under ? nil : old ? Map3DOldGroundStation.signTop : Map3DPlatformProps.signTopUnderCanopy,
+                    signTop: under ? stackedTop : old ? Map3DOldGroundStation.signTop : Map3DPlatformProps.signTopUnderCanopy,
                     columns: under ? [] : canopyColumns
                 )
                 for piece in furniture where clearOfCrossing(piece.along, piece.length / 2 + 0.3) {

@@ -51,11 +51,23 @@ struct Map3DUndergroundStations: Sendable {
         let platforms: [Int]
         /// How far across the path tracks leave its start and its end.
         var openings: (start: [Float], end: [Float]) = ([], [])
+        /// Decision 1753: whether another tunnel track or station is
+        /// stacked over or under it.
+        var stacked = Stacking()
 
         static func == (a: Box, b: Box) -> Bool {
             a.station == b.station && a.path == b.path && a.left == b.left && a.right == b.right && a.platforms == b.platforms
-                && a.openings.start == b.openings.start && a.openings.end == b.openings.end
+                && a.openings.start == b.openings.start && a.openings.end == b.openings.end && a.stacked == b.stacked
         }
+    }
+
+    /// Decision 1753: whether another tunnel track or underground station
+    /// runs over (`above`) or under (`below`) a bore or a box, its rails
+    /// within ``Map3DScene/Builder/closeStack`` of these
+    /// (``Map3DScene/Builder/isStacked(rise:)``).
+    struct Stacking: Equatable, Sendable {
+        var above = false
+        var below = false
     }
 
     let platforms: [Platform]
@@ -101,6 +113,8 @@ struct Map3DUndergroundStations: Sendable {
         let platforms = Self.lay(snapshot, point: point, stopping: stopping)
         var boxes = Self.boxes(platforms)
         for index in boxes.indices { boxes[index].openings = Self.openings(of: boxes[index], cover: cover) }
+        let laid = boxes
+        for index in boxes.indices { boxes[index].stacked = Self.stacking(of: index, among: laid, cover: cover) }
         self.platforms = platforms
         self.boxes = boxes
     }
@@ -244,6 +258,94 @@ struct Map3DUndergroundStations: Sendable {
             }
         }
         return (merged(start), merged(end))
+    }
+
+    // MARK: Stacked levels (decision 1753)
+
+    /// Whether `point` lies over or under `box` seen from above, within
+    /// `margin` metres past its sides and ends.
+    static func footprint(of box: Box, contains point: Map3DPoint, margin: Float) -> Bool {
+        guard let at = locate(point, along: box.path, beyond: margin) else { return false }
+        return at.across >= box.left - margin && at.across <= box.right + margin
+    }
+
+    /// Points over `box`'s floor, at most 4 m apart along it and 3 m
+    /// across, at its rails' height.
+    static func floorPoints(of box: Box) -> [Map3DPoint] {
+        var points: [Map3DPoint] = []
+        let width = box.right - box.left, columns = max(1, Int((width / 3).rounded(.up)))
+        for (a, b) in zip(box.path, box.path.dropFirst()) {
+            let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z), length = ab.length
+            guard length > 0 else { continue }
+            let right = Map3DPoint(-ab.z / length, 0, ab.x / length)
+            let rows = max(1, Int((length / 4).rounded(.up)))
+            for row in 0...rows {
+                let middle = a + (b - a) * (Float(row) / Float(rows))
+                for column in 0...columns {
+                    points.append(middle + right * (box.left + width * Float(column) / Float(columns)))
+                }
+            }
+        }
+        return points
+    }
+
+    /// Whether another tunnel track (`cover`'s) or another box of `boxes`
+    /// is stacked over or under the box `index`: a track that runs within
+    /// a bore's half width of its sides or ends, or a box whose floor and
+    /// this one's overlap seen from above.
+    static func stacking(of index: Int, among boxes: [Box], cover: Map3DTrackCover) -> Stacking {
+        let box = boxes[index], level = box.path[box.path.count / 2].y
+        let margin = Map3DScene.Builder.boreHalfWidth
+        let pad = max(-box.left, box.right) + margin
+        let xs = box.path.map(\.x), zs = box.path.map(\.z)
+        let minX = xs.min()! - pad, maxX = xs.max()! + pad, minZ = zs.min()! - pad, maxZ = zs.max()! + pad
+        var stacking = Stacking()
+        func note(_ rise: Float) {
+            guard Map3DScene.Builder.isStacked(rise: rise) else { return }
+            if rise > 0 { stacking.above = true } else { stacking.below = true }
+        }
+        for piece in cover.pieces where piece.isTunnel {
+            guard max(piece.a.x, piece.b.x) >= minX, min(piece.a.x, piece.b.x) <= maxX,
+                  max(piece.a.z, piece.b.z) >= minZ, min(piece.a.z, piece.b.z) <= maxZ,
+                  Map3DScene.Builder.isStacked(rise: piece.a.y - level) || Map3DScene.Builder.isStacked(rise: piece.b.y - level) else { continue }
+            let steps = max(1, Int((Map3DPoint(piece.b.x - piece.a.x, 0, piece.b.z - piece.a.z).length / 2).rounded(.up)))
+            for step in 0...steps {
+                let point = piece.a + (piece.b - piece.a) * (Float(step) / Float(steps))
+                if footprint(of: box, contains: point, margin: margin) { note(point.y - level) }
+            }
+        }
+        let own = floorPoints(of: box)
+        for (number, other) in boxes.enumerated() where number != index {
+            let rise = other.path[other.path.count / 2].y - level
+            guard Map3DScene.Builder.isStacked(rise: rise) else { continue }
+            if own.contains(where: { footprint(of: other, contains: $0, margin: 0) })
+                || floorPoints(of: other).contains(where: { footprint(of: box, contains: $0, margin: 0) }) {
+                note(rise)
+            }
+        }
+        return stacking
+    }
+
+    /// Whether a box is stacked over or under `point` (on a tunnel's
+    /// rails): `point` within `margin` of its sides or ends seen from
+    /// above, its rails stacked with the box's.
+    func boxesStacked(over point: Map3DPoint, margin: Float) -> Stacking {
+        var stacking = Stacking()
+        for box in boxes {
+            let rise = box.path[box.path.count / 2].y - point.y
+            guard Map3DScene.Builder.isStacked(rise: rise), Self.footprint(of: box, contains: point, margin: margin) else { continue }
+            if rise > 0 { stacking.above = true } else { stacking.below = true }
+        }
+        return stacking
+    }
+
+    /// Whether `point` (on a tunnel's rails) is in a box at its level
+    /// whose ceiling is lowered under a stacked track or station.
+    func isUnderStackedBox(_ point: Map3DPoint) -> Bool {
+        boxes.contains { box in
+            box.stacked.above && abs(box.path[box.path.count / 2].y - point.y) <= Self.sameLevel
+                && Self.footprint(of: box, contains: point, margin: 0)
+        }
     }
 
     // MARK: Bores
@@ -463,7 +565,11 @@ extension Map3DScene.Builder {
         let coverDepth = minGround - railsY
         let boxWidth = box.right - box.left
 
-        if islands.count == 1, islands[0].width >= 4.0, boxWidth >= 14.5, coverDepth >= 11.2,
+        // Decision 1753: a station stacked over or under another track or
+        // station is the procedural box at the stacked profile; the vault
+        // stands 7 m over its rails.
+        let stacked = box.stacked.above || box.stacked.below
+        if !stacked, islands.count == 1, islands[0].width >= 4.0, boxWidth >= 14.5, coverDepth >= 11.2,
            let chord = Self.straightChord(of: path), chord.length >= 40 {
             addVaultedIslandBox(box, chord: chord, railsY: railsY, coverDepth: coverDepth, includeRoof: includeRoof)
             return
@@ -589,14 +695,17 @@ extension Map3DScene.Builder {
                                            railsY: Float, coverDepth: Float, includeRoof: Bool) {
         typealias Station = Map3DUndergroundStations
         let path = box.path, across = Map3DMesh.acrossDirections(path)
-        let floor = -Station.floor, ceiling = Station.ceiling, top = Self.platformHeight
+        // Decision 1753: lower ceiling under a stacked track or station,
+        // higher floor over one.
+        let floor = box.stacked.below ? -Self.stackedFloor : -Station.floor
+        let ceiling = box.stacked.above ? Self.stackedCrown : Station.ceiling, top = Self.platformHeight
         let grounds = path.map { drawnGround(x: $0.x, z: $0.z) }
         let cover = ceiling + Self.coverThickness
 
         // Check whether a single side platform can dock `hall-s` / `hall-l` behind its wall.
         var hallDock: (size: Map3DOldUndergroundStation.HallSize, side: Float, origin: Map3DPoint,
                        forward: Map3DPoint, left: Map3DPoint, openStart: Float, openEnd: Float)?
-        if islands.isEmpty, box.platforms.count == 1, coverDepth >= 8.2, let chord = Self.straightChord(of: path),
+        if islands.isEmpty, box.platforms.count == 1, coverDepth >= 8.2, !box.stacked.above, !box.stacked.below, let chord = Self.straightChord(of: path),
            chord.length >= 60 {
             let platform = platforms[box.platforms[0]]
             let sideSign: Float = platform.offset >= 0 ? 1 : -1
@@ -672,7 +781,8 @@ extension Map3DScene.Builder {
                     }
                 }
                 // Decision 359: earth over it where the ground does not cover it.
-                if ends.contains(where: { path[$0].y + cover > grounds[$0] }) {
+                // Decision 1753: none under a stacked track or station.
+                if !box.stacked.above, ends.contains(where: { path[$0].y + cover > grounds[$0] }) {
                     let outer = Self.coverThickness
                     strip((box.left - outer, cover), (box.right + outer, cover), facing: up, color: Map3DPalette.embankment, paint: Self.bank)
                     for (wall, outward) in [(box.left - outer, across[index] * -1), (box.right + outer, across[index])] {
