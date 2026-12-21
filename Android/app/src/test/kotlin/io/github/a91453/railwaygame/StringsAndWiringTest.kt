@@ -165,11 +165,13 @@ class StringsAndWiringTest {
         // overtaking's and traction power's 13; decision 1734 the train look picker's and the
         // last six advisor cards' 86; decision 1741 the map picker's 14 and the live advisor notes' 3;
         // decision 1745 the launch maps' 2D and 3D storage rows' 10; decision 1748 the first
-        // five minutes' coach cards' 9 and the 3D station pin's action name.
-        assertEquals(501, english.size)
+        // five minutes' coach cards' 9 and the 3D station pin's action name; decision 1762 the
+        // sources tab's 7 by-map and licence-viewer strings, and took the corner's own label away;
+        // decision 1769 the device memory tier, guard status and prior low-memory exit strings (8).
+        assertEquals(515, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 501, table.size)
+            assertEquals("$folder: how many strings", 515, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -476,7 +478,8 @@ class StringsAndWiringTest {
             "credit_swift_title", "credit_swift_detail",
             "sources_disclaimer_heading", "sources_disclaimer_body",
         )
-        val creditStrings = listOf("osm_attribution_label", "osm_attribution_description")
+        // Decision 1762: the corner's words come from DataSourceCreditsCatalog.map3DCorner, per map.
+        val creditStrings = listOf("osm_attribution_description")
         val english = strings("values")
         for (folder in languages) {
             val table = strings(folder)
@@ -491,7 +494,6 @@ class StringsAndWiringTest {
             assertTrue(table.getValue("credit_maplibre_detail").contains("BSD-2-Clause"))
             assertTrue(table.getValue("credit_filament_detail").contains("Apache 2.0"))
             assertTrue(table.getValue("credit_swift_detail").contains("Apache 2.0"))
-            assertTrue(table.getValue("osm_attribution_label").contains("© OpenStreetMap"))
             assertTrue(table.getValue("osm_attribution_description").contains("© OpenStreetMap"))
         }
         // What is said, not named, is said in each language's own words.
@@ -521,7 +523,7 @@ class StringsAndWiringTest {
         val opener = panel.substring(panel.indexOf("private fun openExternalUrl("), panel.indexOf("private fun SourcesPrivacyTabContent("))
         assertTrue(opener.contains("runCatching {"))
         assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, Uri.parse(url))"))
-        assertTrue(panel.contains("SourcesPrivacyTabContent()"))
+        assertTrue(panel.contains("SourcesPrivacyTabContent(activeRegionId = activeRegionId)"))
 
         // The 3D map's credit opens that tab, and it and the station pins are mounted with the 3D map only.
         val screen = source("GameScreen.kt")
@@ -1039,5 +1041,83 @@ class StringsAndWiringTest {
         assertEquals("新北MRT 三鶯線", ja.getValue("catalog_line_sanying_lb"))
         assertEquals("桃園空港MRT・ライブデモ", ja.getValue("new_game_demo_title"))
         assertEquals("32編成が稼働する桃園空港MRTの実ダイヤ世界", ja.getValue("new_game_demo_sub"))
+    }
+
+    @Test
+    fun decision1769_memoryThermalGuard_isPureKotlin_trilingual_andWiredAcrossActivityMapsAndSettings() {
+        val added = listOf(
+            "settings_device_memory_heading",
+            "memory_tier_low_ram",
+            "memory_tier_standard",
+            "memory_tier_unknown",
+            "memory_total_ram_fmt",
+            "memory_guard_throttled_thermal",
+            "memory_guard_throttled_low_mem",
+            "memory_previous_lmk_fmt",
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        for (name in added) {
+            assertTrue("values lacks $name", en[name]?.isNotBlank() == true)
+            assertTrue("values-zh-rTW lacks $name", zh[name]?.isNotBlank() == true)
+            assertTrue("values-ja lacks $name", ja[name]?.isNotBlank() == true)
+            assertEquals("$name zh args", arguments(en.getValue(name)), arguments(zh.getValue(name)))
+            assertEquals("$name ja args", arguments(en.getValue(name)), arguments(ja.getValue(name)))
+            assertTrue("zh/$name is still English", zh.getValue(name) != en.getValue(name))
+            assertTrue("ja/$name is still English", ja.getValue(name) != en.getValue(name))
+        }
+
+        // Core guard logic is pure Kotlin with no Android or Compose imports.
+        val guard = source("RuntimeMemoryThermalGuard.kt")
+        assertFalse(guard.contains("import android"))
+        assertFalse(guard.contains("import androidx"))
+        assertTrue(guard.contains("const val LOW_RAM_4GB_THRESHOLD_BYTES: Long = 4_800_000_000L"))
+        assertTrue(guard.contains("const val THERMAL_COOLDOWN_MS: Long = 45_000L"))
+        assertTrue(guard.contains("const val PSS_SAMPLE_MIN_INTERVAL_MS: Long = 5_000L"))
+
+        // Host controller uses built-in Android APIs only and throttles Debug.getMemoryInfo().
+        val host = source("RuntimeMemoryThermalController.kt")
+        assertTrue(host.contains("getHistoricalProcessExitReasons"))
+        assertTrue(host.contains("addThermalStatusListener"))
+        assertTrue(host.contains("removeThermalStatusListener"))
+        assertTrue(host.contains("Debug.getMemoryInfo("))
+        assertTrue(host.contains("Debug.getNativeHeapAllocatedSize()"))
+        assertTrue(host.contains("pssThrottle.shouldSample("))
+
+        // MainActivity wires lifecycle hooks, trim callbacks, and shared controller.
+        val activity = source("MainActivity.kt")
+        assertTrue(activity.contains("override fun onTrimMemory(level: Int)"))
+        assertTrue(activity.contains("override fun onLowMemory()"))
+        assertTrue(activity.contains("runtimeGuard.initializeFromDevice("))
+        assertTrue(activity.contains("runtimeGuard.startThermalMonitoring(applicationContext)"))
+        assertTrue(activity.contains("runtimeGuard.stopThermalMonitoring(applicationContext)"))
+        assertTrue(activity.contains("runtimeGuard = runtimeGuard,"))
+
+        // TrainMap safely forwards low-memory signals to MapView.onLowMemory() while alive.
+        val map2d = source("TrainMap.kt")
+        assertTrue(map2d.contains("runtimeGuard: RuntimeMemoryThermalController? = null"))
+        assertTrue(map2d.contains("!viewDestroyed[0] && !view.isDestroyed"))
+        assertTrue(map2d.contains("view.onLowMemory()"))
+
+        // FilamentMap3D dynamically applies tier + shadow cascades, safely trims pools before buffers, and reports Stats3D.
+        val map3d = source("FilamentMap3D.kt")
+        assertTrue(map3d.contains("val pssMb: Int = -1"))
+        assertTrue(map3d.contains("val nativeHeapMb: Int = -1"))
+        assertTrue(map3d.contains("val availMb: Int = -1"))
+        assertTrue(map3d.contains("val lowMemory: Boolean = false"))
+        assertTrue(map3d.contains("val thermalStatus: Int ="))
+        assertTrue(map3d.contains("val trimCount: Int = 0"))
+        assertTrue(map3d.contains("val effectiveTier: RenderTier3D = RenderTier3D.AUTO"))
+        assertTrue(map3d.contains("lm.setShadowOptions(li, buildSunShadowOptions(clampedCascades))"))
+        val trim = map3d.substring(map3d.indexOf("fun trimRebuildableCaches()"), map3d.indexOf("fun markRegionalReloadNeeded()"))
+        assertTrue(trim.contains("if (destroyed) return"))
+        assertTrue(trim.indexOf("dropLivePool(kind)") < trim.indexOf("destroyRegionalTrainBuffers()"))
+
+        // Settings panel renders all 8 diagnostic strings in a read-only card with defaulted parameter.
+        val panel = source("ui/panels/InteractivePanels.kt")
+        assertTrue(panel.contains("runtimeDiagnostics: GuardSnapshot? = null"))
+        assertTrue(panel.contains("DeviceMemoryDiagnosticsCard(snapshot = runtimeDiagnostics)"))
+        for (name in added) assertTrue("$name not shown in InteractivePanels", panel.contains("R.string.$name"))
     }
 }

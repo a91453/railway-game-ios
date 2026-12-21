@@ -103,6 +103,27 @@ public enum BaseMapStyle {
     public static let bundledAttribution =
         "<a href=\"https://openmaptiles.org/\">© OpenMapTiles</a> <a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>"
 
+    /// The attribution of Taiwan's hill-shading terrain source (decision 1762):
+    /// shared with Android's bundled `style-*.json` so both platforms present
+    /// the same elevation credits under MapLibre's attribution button.
+    public static let taiwanTerrainAttribution =
+        "<a href=\"https://data.gov.tw/dataset/178729\">MOI DTM</a> <a href=\"https://data.gov.tw/license\">(Open Government Data License 1.0)</a> <a href=\"https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM\">Copernicus DEM</a>"
+
+    /// The attribution of a region's hill-shading terrain source in MapLibre's
+    /// attribution dialog (decision 1762).
+    public static func terrainAttribution(forCityName cityName: String?) -> String {
+        switch cityName?.lowercased() {
+        case "hongkong", "hong-kong", "hong_kong":
+            return "<a href=\"https://portal.csdi.gov.hk/csdi-webpage/doc/TNC\">© Lands Department, HKSAR Government (CSDI)</a>"
+        case "fukuoka", "kyushu", "kansai", "tokyo", "nagoya":
+            return "<a href=\"https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html\">国土地理院の標高タイルを加工して作成</a>"
+        case "rovaniemi":
+            return "<a href=\"https://www.maanmittauslaitos.fi/en/opendata-licence-cc40\">© National Land Survey of Finland (MML), CC BY 4.0</a>"
+        default:
+            return taiwanTerrainAttribution
+        }
+    }
+
     /// The style JSON object for `tiles`, light or dark, its glyphs at
     /// `glyphs` (a MapLibre glyph address with `{fontstack}` and `{range}`),
     /// the hills shaded from the Terrarium PMTiles file at `terrain`, if any.
@@ -111,7 +132,14 @@ public enum BaseMapStyle {
     /// map downloaded apart, each with tiles none of the others has: each
     /// is a source of its own, drawn by a copy of every layer of `tiles`
     /// right after it, so a part's water lies under every part's roads.
-    public static func style(tiles: Tiles, dark: Bool, glyphs: String, terrain: String? = nil, parts: [String] = []) -> [String: Any] {
+    public static func style(
+        tiles: Tiles,
+        dark: Bool,
+        glyphs: String,
+        terrain: String? = nil,
+        terrainAttribution: String? = taiwanTerrainAttribution,
+        parts: [String] = []
+    ) -> [String: Any] {
         let colors = dark ? Colors.dark : Colors.light
         var vector: [String: Any] = ["type": "vector", "url": address(of: tiles)]
         if tiles == .openFreeMap {
@@ -138,9 +166,13 @@ public enum BaseMapStyle {
             }
         }
         if let terrain {
-            sources[terrainSource] = [
+            var dem: [String: Any] = [
                 "type": "raster-dem", "url": "pmtiles://\(terrain)", "encoding": "terrarium", "tileSize": 512,
-            ] as [String: Any]
+            ]
+            if let terrainAttribution, !terrainAttribution.isEmpty {
+                dem["attribution"] = terrainAttribution
+            }
+            sources[terrainSource] = dem
             // Over the woods and parks, under the water and roads.
             let water = drawn.firstIndex { $0["id"] as? String == "water" } ?? drawn.count
             drawn.insert(hillshade(colors), at: water)
@@ -172,9 +204,24 @@ public enum BaseMapStyle {
     }
 
     /// The style as JSON, for a file MapLibre loads.
-    public static func json(tiles: Tiles, dark: Bool, glyphs: String, terrain: String? = nil, parts: [String] = []) throws -> Data {
+    public static func json(
+        tiles: Tiles,
+        dark: Bool,
+        glyphs: String,
+        terrain: String? = nil,
+        terrainAttribution: String? = taiwanTerrainAttribution,
+        parts: [String] = []
+    ) throws -> Data {
         try JSONSerialization.data(
-            withJSONObject: style(tiles: tiles, dark: dark, glyphs: glyphs, terrain: terrain, parts: parts), options: [.sortedKeys]
+            withJSONObject: style(
+                tiles: tiles,
+                dark: dark,
+                glyphs: glyphs,
+                terrain: terrain,
+                terrainAttribution: terrainAttribution,
+                parts: parts
+            ),
+            options: [.sortedKeys]
         )
     }
 
@@ -544,6 +591,7 @@ public enum BaseMapStyle {
             dark: dark,
             glyphs: glyphs,
             terrain: taiwan ? taiwanTerrain?.absoluteString : city?.terrain?.absoluteString,
+            terrainAttribution: taiwan ? taiwanTerrainAttribution : Self.terrainAttribution(forCityName: city?.name),
             parts: taiwan ? [] : city?.parts.map(\.absoluteString) ?? []
         ) else {
             return nil

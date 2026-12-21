@@ -289,8 +289,15 @@
     <string name="credit_swift_detail">ランタイムライブラリ · Apache 2.0</string>
     <string name="sources_disclaimer_heading">独立制作のシミュレーション</string>
     <string name="sources_disclaimer_body">このゲームは独立制作の鉄道シミュレーションです。実在の鉄道・公共交通事業者とは関係がなく、提携・後援・推奨を受けたものではありません。</string>
-    <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">地図データ © OpenStreetMap 貢献者。出典・ライセンスを開きます。</string>
+    <!-- Decision 1762: every map's sources and the bundled licence texts. -->
+    <string name="sources_by_region_heading">マップごとのデータ提供元</string>
+    <string name="sources_active_map_badge">このマップ</string>
+    <string name="sources_section_expanded">展開中</string>
+    <string name="sources_section_collapsed">折りたたみ中</string>
+    <string name="sources_view_license">ライセンス全文を読む</string>
+    <string name="sources_license_close">閉じる</string>
+    <string name="sources_license_unavailable">このライセンス文を開けませんでした。</string>
     <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
     <string name="trains_tab_list">列車</string>
     <string name="trains_tab_fleet">車両一覧</string>
@@ -524,4 +531,13 @@
     <string name="coach_step_a11y_fmt">ヒント %2$d 件中 %1$d 件目</string>
     <string name="coach_got_it">わかりました</string>
     <string name="coach_dismiss_a11y">このヒントを閉じる</string>
+    <!-- Decision 1769: device memory tier, guard status, and prior low-memory exit diagnostics. -->
+    <string name="settings_device_memory_heading">端末メモリと安定性</string>
+    <string name="memory_tier_low_ram">4 GB メモリ区分（自動時はバランス）</string>
+    <string name="memory_tier_standard">標準メモリ区分</string>
+    <string name="memory_tier_unknown">メモリ区分を確認できません</string>
+    <string name="memory_total_ram_fmt">%1$s · RAM %2$s</string>
+    <string name="memory_guard_throttled_thermal">発熱保護が作動中（省電力 3D に制限）</string>
+    <string name="memory_guard_throttled_low_mem">低メモリ保護が作動中（省電力 3D に制限）</string>
+    <string name="memory_previous_lmk_fmt">前回のメモリ不足終了：%1$d 回</string>
 </resources>

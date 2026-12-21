@@ -27,7 +27,7 @@ extension DataSourceCredits {
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1262 (KANSAI-GROUND) & Review L50 P2-2: the pack's base map,
@@ -86,7 +86,7 @@ extension DataSourceCredits {
                         ),
                     links: [
                         openStreetMapCopyright(in: language),
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                         DataSourceCredit.Link(title: "Project PLATEAU", url: "https://www.mlit.go.jp/plateau/site-policy/"),
                         DataSourceCredit.Link(title: language.text("Project PLATEAU: Osaka City (2025)", "Project PLATEAU：大阪市（2025）"),
                                               url: "https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025"),
@@ -104,7 +104,7 @@ extension DataSourceCredits {
                         "国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
                     ),
                     links: [
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                     ]
                 ),
                 // Decision 1280: the levels Kansai's streets keep across all
@@ -123,7 +123,7 @@ extension DataSourceCredits {
                         "国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚沿 © OpenStreetMap 貢獻者〔依 ODbL 1.0 授權〕的道路中心線加工製作並平滑）。"
                     ),
                     links: [
-                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        gsiTermsOfUse(in: language),
                         openStreetMapCopyright(in: language),
                     ]
                 ),
@@ -181,7 +181,8 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("Japan Post postal data", "日本郵便郵遞區號資料"), url: "https://www.post.japanpost.jp/zipcode/dl/readme_ro.html"),
                     ]
                 ),
-            ]
+            ],
+            footer: japanProcessingNote(in: language)
         )
     }
 }

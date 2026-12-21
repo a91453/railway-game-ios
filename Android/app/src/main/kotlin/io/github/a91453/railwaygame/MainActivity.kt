@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -37,6 +38,7 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
+    private val runtimeGuard = RuntimeMemoryThermalController()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +70,7 @@ class MainActivity : ComponentActivity() {
             else -> HudPanel.NONE
         }
         val preferOpenGL3D = intent?.getBooleanExtra("opengl3d", false) == true
+        val intentTierOverride = intent?.hasExtra("lowPower3d") == true || intent?.hasExtra("renderTier") == true
         val initialRenderTier3D = when {
             intent?.hasExtra("lowPower3d") == true ->
                 if (intent.getBooleanExtra("lowPower3d", false)) RenderTier3D.LOW_POWER else RenderTier3D.AUTO
@@ -75,6 +78,12 @@ class MainActivity : ComponentActivity() {
                 parseRenderTier3D(intent.getStringExtra("renderTier"))
             else -> prefsStore.loadRenderTier3D()
         }
+        // Decision 1769: inspect device RAM tier (4 GB bucket) and historical process exits on launch.
+        runtimeGuard.initializeFromDevice(
+            context = applicationContext,
+            initialTier = initialRenderTier3D,
+            intentTierOverride = intentTierOverride,
+        )
         val initialShowDevTelemetry = if (intent?.hasExtra("devTelemetry") == true) {
             intent.getBooleanExtra("devTelemetry", false)
         } else {
@@ -135,13 +144,17 @@ class MainActivity : ComponentActivity() {
                         initialPreset = initialPreset,
                         initialPanel = initialPanel,
                         initialRenderTier3D = initialRenderTier3D,
-                        onRenderTier3DChange = { tier -> prefsStore.saveRenderTier3D(tier) },
+                        onRenderTier3DChange = { tier ->
+                            prefsStore.saveRenderTier3D(tier)
+                            runtimeGuard.setRequestedRenderTier(tier, fromIntentOverride = false)
+                        },
                         initialShowDevTelemetry = initialShowDevTelemetry,
                         onShowDevTelemetryChange = { enabled -> prefsStore.saveShowDevTelemetry(enabled) },
                         preferOpenGL3D = preferOpenGL3D,
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,
+                        runtimeGuard = runtimeGuard,
                         onCloseGame = { finish() },
                     )
                 }
@@ -165,10 +178,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        runtimeGuard.startThermalMonitoring(applicationContext)
         session.setForeground(true)
     }
 
     override fun onStop() {
+        runtimeGuard.stopThermalMonitoring(applicationContext)
         session.setForeground(false)
         // The system may end the process any time after this returns.
         session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)
@@ -179,12 +194,27 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        runtimeGuard.stopThermalMonitoring(applicationContext)
         // The GameCore thread saves what changed since onStop before it ends.
         session.close(waitMillis = CLOSE_WAIT_MILLIS)
         super.onDestroy()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        Log.i(TAG, "onTrimMemory(level=$level)")
+        runtimeGuard.onTrimMemory(level)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        Log.i(TAG, "onLowMemory()")
+        runtimeGuard.onLowMemory()
+    }
+
     private companion object {
+        const val TAG = "MainActivity"
         /** `SaveFixtures/v107-terminal-platform-wait.json`, copied in by the build. */
         const val SAVE = "saves/demo.json"
         /** How long leaving the screen waits for the autosave; a longer one finishes by itself. */

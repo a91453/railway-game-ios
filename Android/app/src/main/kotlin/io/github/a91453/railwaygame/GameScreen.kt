@@ -108,6 +108,7 @@ import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
+import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
@@ -118,6 +119,7 @@ import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.rememberCreditLanguage
 import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
@@ -216,6 +218,10 @@ private class OperationalHudProps(
     /** Decision 1741: the new-game map picker of the settings panel. */
     val regionPicker: RegionPickerState? = null,
     val onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    /** Decision 1762: the open map's region, whose sources the sources tab lists first. */
+    val activeRegionId: String? = null,
+    /** Decision 1769: runtime memory/thermal/4 GB guard shared with Settings diagnostics. */
+    val runtimeGuard: RuntimeMemoryThermalController? = null,
 )
 
 /**
@@ -253,6 +259,8 @@ fun GameScreen(
     onCancelMapDraft: (() -> Unit)? = null,
     // Decision 1419: the way out of the page shown when the game cannot be opened.
     onCloseGame: (() -> Unit)? = null,
+    // Decision 1769: shared memory/thermal/4 GB device guard owned by MainActivity.
+    runtimeGuard: RuntimeMemoryThermalController? = null,
 ) {
     // Only low-frequency structural state is collected at the outer scaffold.
     val state by session.state.collectAsStateWithLifecycle()
@@ -633,6 +641,7 @@ fun GameScreen(
                         cameraRequests = map2DCameraRequests,
                         regionId = liveRegion?.regionId,
                         basemapPackRoot = basemapPackRoot,
+                        runtimeGuard = runtimeGuard,
                     )
                 } else {
                     FilamentMap3D(
@@ -667,6 +676,7 @@ fun GameScreen(
                         linesFlow = session.lines,
                         trainLinesFlow = session.trainLines,
                         regionalPackRoot = regionalPackRoot,
+                        runtimeGuard = runtimeGuard,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     LeaderPins3DHudSlot(
@@ -681,6 +691,7 @@ fun GameScreen(
                     )
                     OsmAttribution3DHudSlot(
                         hudHidden = hudHidden,
+                        regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
                     )
                 }
@@ -720,6 +731,8 @@ fun GameScreen(
                         onResetTrainLiveries = resetTrainLiveries,
                         regionPicker = regionPicker,
                         onStartRegionNewGame = startRegionNewGame,
+                        activeRegionId = liveRegion?.regionId,
+                        runtimeGuard = runtimeGuard,
                         hudHidden = hudHidden,
                         isFollowingTrain = isFollowingTrain,
                         followedTrainId = followedTrainId,
@@ -1278,15 +1291,18 @@ private fun LeaderPins3DHudSlot(
  * a small capsule in the top start corner under the top HUD
  * ([resolveOsmAttributionPlacement]), away from the small map's corners. A
  * tap opens the settings at the sources tab, with the full ODbL credit and
- * the privacy policy.
+ * the privacy policy. Decision 1762: it names the open map's own sources, as
+ * iOS's `DataSourceCredits.map3DPhoto` does ([DataSourceCreditsCatalog.map3DCorner]).
  */
 @Composable
 private fun OsmAttribution3DHudSlot(
     hudHidden: Boolean,
+    regionId: String?,
     onOpenSources: () -> Unit,
 ) {
     val c = AlongTheme.colors
-    val description = stringResource(R.string.osm_attribution_description)
+    val label = DataSourceCreditsCatalog.map3DCorner(regionId, rememberCreditLanguage())
+    val description = label + ". " + stringResource(R.string.osm_attribution_description)
     AlongSafeHudBox {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val fontScale = LocalDensity.current.fontScale
@@ -1303,15 +1319,17 @@ private fun OsmAttribution3DHudSlot(
                     .align(Alignment.TopStart)
                     .padding(start = placement.startMarginDp.dp, top = placement.topMarginDp.dp)
                     .height(OSM_ATTRIBUTION_HEIGHT_DP.dp)
-                    .clickable(onClick = onOpenSources)
+                    .widthIn(max = (maxWidth * 0.72f))
+                    .clickable(role = Role.Button, onClick = onOpenSources)
                     .semantics { contentDescription = description },
             ) {
                 Text(
-                    text = stringResource(R.string.osm_attribution_label),
+                    text = label,
                     color = c.textSecondary,
                     style = AlongTheme.typography.microLabel.copy(fontSize = 10.sp),
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .background(c.surfaceHud.copy(alpha = 0.78f), RoundedCornerShape(50))
                         .border(1.dp, c.borderSubtle, RoundedCornerShape(50))
@@ -1364,6 +1382,8 @@ fun GameHudOverlay(
     onResetTrainLiveries: () -> Unit = {},
     regionPicker: RegionPickerState? = null,
     onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    activeRegionId: String? = null,
+    runtimeGuard: RuntimeMemoryThermalController? = null,
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
@@ -1438,6 +1458,8 @@ fun GameHudOverlay(
         onResetTrainLiveries = onResetTrainLiveries,
         regionPicker = regionPicker,
         onStartRegionNewGame = onStartRegionNewGame,
+        activeRegionId = activeRegionId,
+        runtimeGuard = runtimeGuard,
     )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
@@ -2878,13 +2900,38 @@ private fun DevTelemetryLeaf(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (show3d && stats3d != null) {
                 val s = stats3d!!
-                val suffix = if (lowPower3D) " · ${stringResource(R.string.low_power_badge)}" else ""
+                val effectiveEco = lowPower3D || s.effectiveTier == RenderTier3D.LOW_POWER
+                val suffix = if (effectiveEco) " · ${stringResource(R.string.low_power_badge)}" else ""
                 Text(
                     text = stringResource(R.string.stats_3d, s.backend, s.fps, s.frameMs, s.triangles / 1000) + suffix,
                     color = c.accentTeal,
                     style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                 )
+                if (s.pssMb >= 0 || s.nativeHeapMb >= 0 || s.availMb >= 0 || s.lowMemory ||
+                    s.thermalStatus > RuntimeMemoryThermalGuard.THERMAL_STATUS_NONE || s.trimCount > 0 ||
+                    s.effectiveTier != RenderTier3D.AUTO
+                ) {
+                    Text(
+                        text = RuntimeMemoryThermalGuard.formatDevMemoryThermalLine(
+                            pssMb = s.pssMb,
+                            nativeHeapMb = s.nativeHeapMb,
+                            availMb = s.availMb,
+                            lowMemory = s.lowMemory,
+                            thermalStatus = s.thermalStatus,
+                            trimCount = s.trimCount,
+                            effectiveTier = s.effectiveTier,
+                        ),
+                        color = if (s.lowMemory || s.thermalStatus >= RuntimeMemoryThermalGuard.THERMAL_STATUS_SEVERE) {
+                            c.statusOrange
+                        } else {
+                            c.textSecondary
+                        },
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             frame?.let { f ->
                 Text(
@@ -3167,6 +3214,7 @@ private fun PanelBody(
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
+            runtimeGuard = ops.runtimeGuard,
         ) { storage ->
             SettingsSavesPanelContent(
                 themePreference = themePreference,
@@ -3202,6 +3250,8 @@ private fun PanelBody(
                 onResetTrainLiveries = ops.onResetTrainLiveries,
                 regionPicker = ops.regionPicker,
                 onStartRegionNewGame = ops.onStartRegionNewGame,
+                activeRegionId = ops.activeRegionId,
+                runtimeDiagnostics = storage.runtimeDiagnostics,
             )
         }
         HudPanel.NONE -> Unit
@@ -3216,6 +3266,8 @@ private class SettingsStorageState(
     val onCleanup: () -> Unit,
     /** Decision 1745: the five launch maps' 2D and 3D packs together. */
     val combined: CombinedMapPackStorageReport? = null,
+    /** Decision 1769: device memory tier, active guard throttle, and previous LMK count. */
+    val runtimeDiagnostics: GuardSnapshot? = null,
 )
 
 /**
@@ -3227,12 +3279,25 @@ private class SettingsStorageState(
 @Composable
 private fun SettingsPanelLeaf(
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
+    runtimeGuard: RuntimeMemoryThermalController? = null,
     content: @Composable (SettingsStorageState) -> Unit,
 ) {
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     val filesDir = remember(appContext) { appContext.filesDir }
     val saveSlots by saveSlotsFlow.collectAsStateWithLifecycle()
+    val initialDiagnostics = remember(runtimeGuard) { runtimeGuard?.currentSnapshot() }
+    val runtimeDiagnosticsFlow = remember(runtimeGuard) {
+        runtimeGuard?.state?.distinctUntilChanged { a, b ->
+            a.deviceMemoryTier == b.deviceMemoryTier &&
+                a.totalMemoryBytes == b.totalMemoryBytes &&
+                a.thermalThrottled == b.thermalThrottled &&
+                a.memoryDegraded == b.memoryDegraded &&
+                a.effectiveTier == b.effectiveTier &&
+                a.exitSummary == b.exitSummary
+        }
+    }
+    val runtimeDiagnostics = runtimeDiagnosticsFlow?.collectAsStateWithLifecycle(initialValue = initialDiagnostics)?.value
     val scope = rememberCoroutineScope()
     var saveHealth by remember { mutableStateOf<SaveHealthReport?>(null) }
     var snapshot by remember { mutableStateOf<MapPackStorageSnapshot?>(null) }
@@ -3284,7 +3349,7 @@ private fun SettingsPanelLeaf(
             }
         }
     }
-    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined))
+    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined, runtimeDiagnostics))
 }
 
 /**

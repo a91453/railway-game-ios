@@ -20,7 +20,9 @@ final class DanhaiDepotTests: XCTestCase {
         let offer = session.realLineOffer(for: line)
         let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
         let depot = try XCTUnwrap(acquisition.depot)
-        XCTAssertEqual(depot.platforms.count, RealLineDepotSite.danhai.sidings)
+        // Decision 1754: on its three real tracks, three to a track
+        // (decision 1740).
+        XCTAssertEqual(depot.platforms.count, RealLineDepotSite.danhaiOnRealTracks.sidings)
         XCTAssertEqual(acquisition.trains.count, 13)
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
 
@@ -59,7 +61,7 @@ final class DanhaiDepotTests: XCTestCase {
         XCTAssertEqual(line.stops.first, "紅樹林")
         let offer = session.realLineOffer(for: line)
         let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
-        XCTAssertEqual(acquisition.depot?.platforms.count, RealLineDepotSite.danhai.sidings)
+        XCTAssertEqual(acquisition.depot?.platforms.count, RealLineDepotSite.danhaiOnRealTracks.sidings)
         XCTAssertEqual(acquisition.trains.count, 13)
         let stations = session.world.stations.count
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
