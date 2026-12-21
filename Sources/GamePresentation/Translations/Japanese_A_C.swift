@@ -224,6 +224,7 @@ About {0} trips a day between its stops, about {1} min door to door	停留所間
 About {0} visitors a year ({1}, Tourism Administration)	年間約{0}人が来訪（{1}、交通部観光署）
 Above	後方上空
 Accelerates	加速
+Accessibility adds Okabe-Ito line colours, 44 pt 3D build buttons, 57 Japanese train names, and offline licences with PDL 1.0 notices.	色覚配慮カラー、3D建設バー44pt領域、Dynamic Type修正、57形式の日本語車両名、オフラインライセンス（PDL 1.0表記含む）を追加しました。
 Accounting says we're broke, and if this keeps up the company goes under! Shut down the lines that lose money and hold off on building anything new.	経理がもう金がないと言っている。このままじゃ会社がつぶれるぞ！赤字の路線を止めて、新しい建設はしばらく控えてくれ。
 Achievement unlocked: {0}	実績解除：{0}
 Achievement unlocked: {0} ({1})	実績解除：{0}（{1}）
@@ -484,6 +485,7 @@ Best: {0} {1}, {2}	最高記録：{0}日、{2}
 Between 0% and 100% of riders can switch to scooters or cars.	バイクや車に乗り換える利用者の割合は0%〜100%です。
 Big maps run more smoothly: Hong Kong with everything bought at rush hour, and Taiwan with everything bought under realistic rules.	大きな地図が軽くなりました：香港をすべて買った後のラッシュ時と、台湾をすべて買ったリアルルールです。
 Bigger concourse	コンコース拡張
+Bilingual cabin announcements now speak official line and transfer names in each broadcast language, and Fangliao lays cleanly.	二言語車内放送が各放送言語に応じた正しい路線名・乗換案内を読み上げ、南廻線購入後に屏東線を枋寮で接続できない不具合も修正しました。
 Black	黒
 Black face	黒い前面
 Blank Map	白紙の地図

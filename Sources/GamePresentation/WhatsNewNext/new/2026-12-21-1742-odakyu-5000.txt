@@ -1,2 +1,0 @@
-en: The train showcase adds Odakyu's ten-car 5000 series, the stainless commuter train with two blue bands, with doors that open.
-zh: 列車展示新增小田急 5000 形 10 輛編組（不鏽鋼車身配雙藍帶的通勤車），車門可以開關。
