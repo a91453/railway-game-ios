@@ -33,8 +33,13 @@ final class AirRoutesTests: XCTestCase {
         return world
     }
 
-    private func launcher(in directory: URL, demo: Bool = false, overseas: Set<OverseasMap> = [.hongKong]) async -> GameLauncher {
-        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
+    private func launcher(
+        in directory: URL,
+        demo: Bool = false,
+        overseas: Set<OverseasMap> = [.hongKong],
+        language: DisplayLanguage = .traditionalChinese
+    ) async -> GameLauncher {
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: language)
         launcher.isDemoMode = demo
         await launcher.loadRealWorldData {
             RealWorldData.load(overseas: overseas, pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
@@ -361,10 +366,13 @@ final class AirRoutesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let routes = AirRoutes(cities: Set(OverseasMap.allCases))
         let hint = try XCTUnwrap(routes.firstMapHint(in: .traditionalChinese))
-        for name in ["台灣", "香港", "九州・山口", "京阪神", "羅瓦涅米隨時可玩"] {
+        for name in ["台灣", "香港", "九州・山口", "京阪神", "第一次玩建議從台灣或香港開始", "羅瓦涅米隨時可玩", "不占這次選擇"] {
             XCTAssertTrue(hint.contains(name), hint)
         }
-        XCTAssertTrue(try XCTUnwrap(routes.firstMapHint(in: .english)).contains("Flights unlock the others"))
+        let englishHint = try XCTUnwrap(routes.firstMapHint(in: .english))
+        XCTAssertTrue(englishHint.contains("Flights unlock the others"), englishHint)
+        XCTAssertTrue(englishHint.contains("Taiwan or Hong Kong is a great place to start"), englishHint)
+        XCTAssertTrue(englishHint.contains("doesn't count as your first choice"), englishHint)
         XCTAssertNil(AirRoutes(cities: [.rovaniemi]).firstMapHint(in: .english))
         for map in routes.maps { XCTAssertEqual(routes.firstMap(map.id), map) }
 
@@ -381,6 +389,40 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertNil(launcher.airRoutes.firstMapHint(in: .traditionalChinese))
         XCTAssertNil(launcher.firstMapConfirmation(for: taiwan))
         XCTAssertNil(launcher.firstMapConfirmation(for: hongKong))
+    }
+
+    /// Decision 1782: Kansai and Kyushu/Yamaguchi warn new players on the first-map
+    /// confirmation that their real lines cost more than default starting cash,
+    /// while Taiwan and Hong Kong keep the concise confirmation.
+    func testFirstMapConfirmationWarnsForHighStartCostRegions() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let launcherZH = await launcher(in: directory, overseas: Set(OverseasMap.allCases), language: .traditionalChinese)
+        let launcherEN = await launcher(in: directory, overseas: Set(OverseasMap.allCases), language: .english)
+        let launcherJA = await launcher(in: directory, overseas: Set(OverseasMap.allCases), language: .japanese)
+        XCTAssertNil(launcherZH.firstMapConfirmation(for: OverseasMap.rovaniemi.rawValue))
+        XCTAssertEqual(launcherZH.firstMapConfirmation(for: taiwan), "要選台灣作為第一張實景地圖嗎？")
+        XCTAssertEqual(launcherZH.firstMapConfirmation(for: hongKong), "要選香港作為第一張實景地圖嗎？")
+
+        for (id, regionZH, regionEN, regionJA) in [
+            (OverseasMap.fukuoka.rawValue, "九州・山口", "Kyushu and Yamaguchi", "九州・山口"),
+            (OverseasMap.kansai.rawValue, "日本・京阪神", "Japan · Kansai", "日本・京阪神"),
+        ] {
+            let zh = try XCTUnwrap(launcherZH.firstMapConfirmation(for: id))
+            XCTAssertTrue(zh.contains(regionZH), zh)
+            XCTAssertTrue(zh.contains("真實路線需要較高資金"), zh)
+            XCTAssertTrue(zh.contains("羅瓦涅米"), zh)
+
+            let en = try XCTUnwrap(launcherEN.firstMapConfirmation(for: id))
+            XCTAssertTrue(en.contains(regionEN), en)
+            XCTAssertTrue(en.contains("Real lines here cost more than starting cash"), en)
+            XCTAssertTrue(en.contains("Rovaniemi"), en)
+
+            let ja = try XCTUnwrap(launcherJA.firstMapConfirmation(for: id))
+            XCTAssertTrue(ja.contains(regionJA), ja)
+            XCTAssertTrue(ja.contains("実在路線は初期資金より高額"), ja)
+            XCTAssertTrue(ja.contains("ロヴァニエミ"), ja)
+        }
     }
 
     /// A new player chooses the first map: Hong Kong can be it. Taiwan is

@@ -117,6 +117,9 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): non-observed live speed
     /// reader for active manual driving (km/h), polled by the camera callback.
     var manualDriveSpeedKMH: (@MainActor () -> Double?)? = nil
+    /// Decision 1782: fired when the player starts a 3D camera gesture
+    /// (drag, pinch, two-finger tilt, or two-finger rotate).
+    var onCameraGesture: (@MainActor () -> Void)? = nil
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -211,6 +214,7 @@ struct Map3DView: UIViewRepresentable {
         context.coordinator.farOut = farOut
         context.coordinator.onTap = onTap
         context.coordinator.tapsWhileFollowing = tapsWhileFollowing
+        context.coordinator.onCameraGesture = onCameraGesture
         var isFirstScene = false
         var sceneChanged = false
         defer {
@@ -527,6 +531,7 @@ struct Map3DView: UIViewRepresentable {
         var flownTo: Map3DNextDeparture?
         var farOut: ((Map3DCamera) -> Void)?
         var onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
+        var onCameraGesture: (@MainActor () -> Void)?
         /// Decision 987: the photo mode's tap, while following too.
         var tapsWhileFollowing = false
         /// Decision 269: how far out the camera a pinch handed over opened;
@@ -677,7 +682,10 @@ struct Map3DView: UIViewRepresentable {
         }
 
         @objc func pan(_ recognizer: UIPanGestureRecognizer) {
-            if recognizer.state == .began { stopTurningNorth() }
+            if recognizer.state == .began {
+                stopTurningNorth()
+                onCameraGesture?()
+            }
             guard let view else { return }
             view.noteCameraInteraction()
             // Decision 333: following, the camera stays on the train, as
@@ -693,7 +701,10 @@ struct Map3DView: UIViewRepresentable {
         }
 
         @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
-            if recognizer.state == .began { stopTurningNorth() }
+            if recognizer.state == .began {
+                stopTurningNorth()
+                onCameraGesture?()
+            }
             guard let view else { return }
             view.noteCameraInteraction()
             // Decision 333: following, a pinch moves the camera in or out.
@@ -746,6 +757,7 @@ struct Map3DView: UIViewRepresentable {
             switch recognizer.state {
             case .began:
                 stopTurningNorth()
+                onCameraGesture?()
                 tiltDrag = nil
                 tiltStart = nil
                 tiltDropped = 0
@@ -787,7 +799,10 @@ struct Map3DView: UIViewRepresentable {
         }
 
         @objc func rotate(_ recognizer: UIRotationGestureRecognizer) {
-            if recognizer.state == .began { stopTurningNorth() }
+            if recognizer.state == .began {
+                stopTurningNorth()
+                onCameraGesture?()
+            }
             guard let view else { return }
             view.noteCameraInteraction()
             guard view.following == nil, !leaning else {

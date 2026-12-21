@@ -977,8 +977,8 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: language.text("Start Real-World Maps in 3D", "實景地圖預設 3D 開局"))
                         Text(verbatim: language.text(
-                            "Tutorials and blank maps stay in 2D.",
-                            "教學與空白地圖維持 2D 開局。"
+                            "Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.",
+                            "已有路線的實景地圖會自動從 3D 開始；尚無路線的新局、教學與空白地圖維持 2D。"
                         ))
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
@@ -1017,8 +1017,8 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.map3DQuality")
         } footer: {
             Text(verbatim: ([language.text(
-                "See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.",
-                "用 3D 看你自己的鐵路、列車與城鎮。兩指拉近，地圖就會傾斜。角落的數字是這台裝置跑起來的流暢度。拉近自動變 3D：平面地圖拉到最近還繼續拉、放手就打開 3D 地圖；關掉時只有 3D 鈕會打開。實景地圖預設 3D 開局：進入實景地圖時直接開啟 3D 視角；教學與空白地圖維持 2D 開局。顯示地下：俯瞰地圖時，隔著地面看得到你的隧道、隧道裡的列車和地下月台。2D 地圖不受影響。"
+                "See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps with lines directly in 3D; new games with no lines yet, tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.",
+                "用 3D 看你自己的鐵路、列車與城鎮。兩指拉近，地圖就會傾斜。角落的數字是這台裝置跑起來的流暢度。拉近自動變 3D：平面地圖拉到最近還繼續拉、放手就打開 3D 地圖；關掉時只有 3D 鈕會打開。實景地圖預設 3D 開局：進入已有路線的實景地圖時直接開啟 3D 視角；尚無路線的新局、教學與空白地圖維持 2D 開局。顯示地下：俯瞰地圖時，隔著地面看得到你的隧道、隧道裡的列車和地下月台。2D 地圖不受影響。"
             )] + [Map3DQuality.automatic, .saving, .high, .off].map {
                 language.text("\($0.name(in: language)): ", "\($0.name(in: language))：") + $0.explanation(in: language)
             }).joined(separator: "\n"))

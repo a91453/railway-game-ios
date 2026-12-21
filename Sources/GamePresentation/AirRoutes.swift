@@ -204,14 +204,15 @@ public struct AirRoutes: Equatable, Sendable {
         opened.isEmpty ? map(id) : nil
     }
 
-    /// Name the regions actually offered, including Taiwan when starting abroad.
+    /// Name the regions actually offered, including Taiwan when starting abroad,
+    /// with a beginner-friendly recommendation (decision 1782).
     public func firstMapHint(in language: DisplayLanguage) -> String? {
         guard opened.isEmpty, !maps.isEmpty else { return nil }
         let regions = maps.map { $0.regionName(in: language) }
             .joined(separator: language == .english ? ", " : "、")
         return language.text(
-            "Choose your first real-world map (\(regions)). Flights unlock the others. Rovaniemi is always available.",
-            "選擇你的第一張實景地圖（\(regions)），其他地區等航線開航後解鎖。羅瓦涅米隨時可玩。"
+            "Choose your first real-world map (\(regions)). Flights unlock the others. New here? Taiwan or Hong Kong is a great place to start. Rovaniemi is always available and doesn't count as your first choice.",
+            "選擇你的第一張實景地圖（\(regions)），其他地區等航線開航後解鎖。第一次玩建議從台灣或香港開始；羅瓦涅米隨時可玩，不占這次選擇。"
         )
     }
 
