@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-miyazaki-airport: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-miyazaki-airport" : {
+      "hash" : "55a00f14514f0d13",
+      "triangles" : 2884
+    },
+    "jp-station-miyazaki-airport-far" : {
+      "hash" : "616178fbe15af1e8",
+      "triangles" : 1200
+    }
+  }
+}

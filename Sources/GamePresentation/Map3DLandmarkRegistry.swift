@@ -51,8 +51,24 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// (``Map3DVertex/floorLines``), as Fukuoka Tower's bands of mirror
     /// panes; lit at night as the rest.
     let bandedGlass: Set<Int>
-    /// Its near and far models, encoded (`glb_to_swift.py`'s `encoded`).
-    let encoded: [String: String]
+    /// Decision 1785: where its models' bytes come from.
+    public enum MeshSource: Sendable {
+        /// `glb_to_swift.py`'s `encoded`: base64 by model name (its id and
+        /// `<id>-far`).
+        case encoded([String: String])
+        /// The bytes themselves, as an extra map pack keeps them; `far`
+        /// `nil` draws the near model far away too.
+        case bytes(near: Data, far: Data?)
+    }
+
+    /// Decision 1785: its near and far models.
+    let source: MeshSource
+    /// Its near and far models, encoded (`glb_to_swift.py`'s `encoded`);
+    /// empty for one whose models are bytes.
+    var encoded: [String: String] {
+        if case .encoded(let encoded) = source { return encoded }
+        return [:]
+    }
     /// Its size, metres east, north and up, that
     /// `Map3DLandmarkRegistryTests` checks its models against (half a
     /// metre either way): the real building's.
@@ -109,6 +125,18 @@ public struct Map3DLandmarkRegistration: Sendable {
          replaces: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false) {
+        self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
+                  palette: palette, glass: glass, bandedGlass: bandedGlass, source: .encoded(encoded), station: station,
+                  replaces: replaces, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes)
+    }
+
+    /// Decision 1785: a landmark whose models come from `source`.
+    init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+         palette: [UInt32],
+         glass: Set<Int> = [], bandedGlass: Set<Int> = [], source: MeshSource, station: Map3DStationLandmark? = nil,
+         replaces: [(east: Float, north: Float)] = [],
+         body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
+         turning: [Map3DTurningPart] = [], drapes: Bool = false) {
         self.turning = turning
         self.drapes = drapes
         self.replaces = replaces
@@ -123,7 +151,7 @@ public struct Map3DLandmarkRegistration: Sendable {
         self.palette = palette
         self.glass = glass
         self.bandedGlass = bandedGlass
-        self.encoded = encoded
+        self.source = source
         self.station = station
         self.body = body
         self.size = size
@@ -138,8 +166,17 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// The model in full close by, or the far model; empty if it does not
     /// decode (`Map3DLandmarkRegistryTests` keeps that from happening).
     func model(full: Bool) -> LandmarkMesh {
-        guard let text = encoded[full ? id : id + "-far"], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: glass, bandedGlass: bandedGlass)
+        let bytes: [UInt8]
+        switch source {
+        case .encoded(let encoded):
+            guard let text = encoded[full ? id : id + "-far"], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
+            else { return LandmarkMesh(full: full) }
+            bytes = Array(data)
+        case .bytes(let near, let far):
+            // Decision 1785: no base64 round trip; no far model, the near one.
+            bytes = Array(full ? near : far ?? near)
+        }
+        guard let mesh = LandmarkMesh.decodedLandmark(bytes, full: full, palette: palette, glass: glass, bandedGlass: bandedGlass)
         else { return LandmarkMesh(full: full) }
         return mesh
     }

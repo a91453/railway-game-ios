@@ -1053,6 +1053,7 @@ struct RealLineDepotSite: Sendable {
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
         taitungOnRealTracks, hualienOnRealTracks,
         sanxiaOnRealTracks,
+        hinenoOnRealTracks, saidaijiOnRealTracks,
     ]
 
     /// Decision 1700: those of ``onRealTracks`` every purchase lays, with

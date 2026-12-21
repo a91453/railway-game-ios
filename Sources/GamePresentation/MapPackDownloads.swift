@@ -1473,11 +1473,34 @@ public enum MapPackFileCheck {
             return pmtilesProblem(data)
         case "dat":
             return gridProblem(data)
+        case "twx":
+            return twxProblem(data)
         case "bin" where bytes.count >= 8 && bytes[4 ..< 8].elementsEqual("ftyp".utf8):
             return boxesProblem(data)
         default:
             return zerosProblem(data)
         }
+    }
+
+    /// Decision 1785: a Taiwan overlay container (decision 1573's `TWX1`):
+    /// its header, the room its index takes, and its trailing SHA-256 of
+    /// every byte before it. Its records are its reader's to check.
+    private static func twxProblem(_ data: Data) -> String? {
+        let count = data.count
+        guard count >= TaiwanOverlaySpec.headerBytes + TaiwanOverlaySpec.checksumBytes else { return "bad twx header (cut short)" }
+        guard count <= TaiwanOverlaySpec.maximumBytes else { return "bad twx size (over its limit)" }
+        guard data.prefix(4).elementsEqual(TaiwanOverlaySpec.magic) else { return "bad twx header (no magic)" }
+        guard little(data, 4, 2) == UInt64(TaiwanOverlaySpec.version) else { return "bad twx header (another version)" }
+        guard TaiwanOverlayLayer(rawValue: data[data.startIndex + 6]) != nil else { return "bad twx header (unknown layer)" }
+        guard data[data.startIndex + 7] == 0 else { return "bad twx header (flags)" }
+        let chunks = little(data, 8, 4)
+        let room = UInt64(count - TaiwanOverlaySpec.headerBytes - TaiwanOverlaySpec.checksumBytes)
+        guard chunks <= room / UInt64(TaiwanOverlaySpec.indexEntryBytes) else { return "bad twx header (index runs past its end)" }
+        let body = count - TaiwanOverlaySpec.checksumBytes
+        guard TaiwanOverlayCrypto.sha256([UInt8](data.prefix(body))).elementsEqual(data.suffix(TaiwanOverlaySpec.checksumBytes)) else {
+            return "bad twx checksum"
+        }
+        return nil
     }
 
     private static func jsonProblem(_ data: Data) -> String? {

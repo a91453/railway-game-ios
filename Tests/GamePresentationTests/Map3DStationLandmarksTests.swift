@@ -32,6 +32,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-shin-tosu",
             // Decision 1778: JR Shin-Shimonoseki Station (Map3DShinShimonosekiStationTests).
             "jp-station-shin-shimonoseki",
+            // Decision 1780: JR Miyazaki Airport Station (Map3DMiyazakiAirportStationTests).
+            "jp-station-miyazaki-airport",
             // Decision 1789: JR Shin-Suizenji Station (Map3DShinSuizenjiStationTests).
             "jp-station-shin-suizenji",
         ])
@@ -50,6 +52,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DSaseboStation.registration.station?.railHeight, 7.0)
         XCTAssertEqual(Map3DShinTosuStation.registration.station?.railHeight, 10.7)
         XCTAssertEqual(Map3DShinShimonosekiStation.registration.station?.railHeight, 10.3)
+        XCTAssertEqual(Map3DMiyazakiAirportStation.registration.station?.railHeight, 7.9)
         XCTAssertEqual(Map3DShinSuizenjiStation.registration.station?.railHeight, 6.8)
         XCTAssertEqual(Map3DShinSuizenjiStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DShinSuizenjiStation.registration.station?.maxShift, 0)
