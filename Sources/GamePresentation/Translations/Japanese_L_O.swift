@@ -232,6 +232,7 @@ Make it longer: at least {0} m, so two stations fit.	駅が2つ入るよう、{0
 Make it {0}'s depot	{0}の車両基地にする
 Make the crossover longer: at least 44 m along the tracks.	渡り線をもっと長くしてください：線路沿いに44 m以上必要です。
 Make this line	この路線を作る
+Make {0} your free region?	{0}を無料地域にしますか？
 Makes again the edit Undo took back. Only until another edit or game time moves on.	取り消した編集をやり直します。別の編集をするかゲーム時間が進むまで使えます。
 Mall	ショッピングモール
 Mallard ducks and mute swan families now glide across lakes, park ponds and quiet harbours.	湖や公園の池、穏やかな港湾にマガモの群れやコブハクチョウの親子が浮かぶようになりました。
@@ -574,6 +575,7 @@ No payback	回収不可
 No platform built: 	ホーム未建設：
 No platform here: see the Network panel	ここにホームは置けません：「路線網」パネルを参照
 No platform yet. Add one with the network tool.	ホームがまだありません。路線網ツールで追加してください。
+No purchase of {0} was found for this Apple Account. Your saved games still open, play and save.	この Apple アカウントで「{0}」の購入が見つかりませんでした。保存済みのゲームはこれまでどおり遊べます。
 No real branch line runs through this map.	この地図を通る実在の支線はありません。
 No real line could be laid here.	ここには実在の路線を敷けませんでした。
 No real lines on sale on this map	このマップに買収可能な実在路線はありません
@@ -716,6 +718,7 @@ Noto Sans licence	Noto Sans ライセンス
 Now	現在
 Now at the station	駅の現況
 Now flown by {0} aircraft, for {1}.	{0}での運航に変更しました（{1}）。
+Now includes: {0}. Rovaniemi is always free.	現在の対象：{0}。ロヴァニエミはいつでも無料です。
 Now tap the other station.	次にもう一方の駅をタップしてください。
 Now tap where it ends.	次に終点をタップしてください。
 Now {0} flights each way a day.	1日片道{0}便になりました。
@@ -860,6 +863,7 @@ One more train: +{0} an hour each way, {1} min less between trains.	1編成増�
 One more train: +{0} an hour each way.	1編成増やすと：片方向あたり毎時 +{0} 本。
 One more train: the same trains an hour, {0} min less between trains.	1編成増やすと：毎時の本数は同じで、運転間隔 {0} 分短縮。
 One platform beside a single track.	単線の脇にホーム1面。
+One purchase opens every region, including regions added later.	1回の購入ですべての地域が開放されます。今後追加される地域も含まれます。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
 One token allows up to {0} trains in one direction. Reverse only after all trains clear and the token returns.	通票は一区間に1つ。同じ方向に最大{0}本まで続行できます。全列車が区間を出て通票を返却してから方向を切り替えます。
@@ -990,6 +994,7 @@ Overhead Crane	天井クレーン
 Overnight stand shortage · {0}	夜間駐機は{0}機分不足
 Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図
+Overseas map data downloads separately. Wi-Fi is recommended.	海外地域の地図データは別にダウンロードします。Wi-Fi をおすすめします。
 Overtake	追い越し
 Overtaking	待避駅
 Overtaking margins and connections	待避線での緩急接続と先行余裕

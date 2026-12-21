@@ -142,6 +142,21 @@ extension Airport {
     }
 }
 
+/// Decision 1791: whether a new game on a real-world map can open now,
+/// requires confirming the one free region pick, or requires the unlock bundle.
+public enum MapNewGameAccess: Equatable, Sendable {
+    case open
+    case needsFreePick(IAPRegion)
+    case locked(IAPRegion)
+}
+
+/// Decision 1791: paywall-mode picker hint state carried by ``AirRoutes``.
+public enum AirRoutesPaywallHint: Equatable, Sendable {
+    case needsStarterSelection
+    case starter(IAPRegion)
+    case refundedNoStarter
+}
+
 /// The maps this build of the game offers, the flights between them and
 /// the maps open to the player: what a game shows of them (the airport's
 /// row) and what the map picker lists. The player's first real map is open
@@ -159,13 +174,31 @@ public struct AirRoutes: Equatable, Sendable {
     /// The most passengers in a day so far towards opening each map, by
     /// its id, for the picker's closed rows.
     public var best: [String: Int64] = [:]
+    /// Decision 1791: whether the 0.8.0 paywall replaces flight-based map unlocks.
+    public var isPaywallActive = false
+    /// Decision 1791: map IDs locked behind "Unlock All Maps" while the paywall is active.
+    public var paywallLockedMapIDs: Set<String> = []
+    /// Decision 1791: picker hint state when the paywall is active.
+    public var paywallHint: AirRoutesPaywallHint? = nil
 
-    public init(maps: [AirMap] = [], routes: [AirRoute] = [], opened: Set<String> = [], here: String = AirMap.taiwan.id, best: [String: Int64] = [:]) {
+    public init(
+        maps: [AirMap] = [],
+        routes: [AirRoute] = [],
+        opened: Set<String> = [],
+        here: String = AirMap.taiwan.id,
+        best: [String: Int64] = [:],
+        isPaywallActive: Bool = false,
+        paywallLockedMapIDs: Set<String> = [],
+        paywallHint: AirRoutesPaywallHint? = nil
+    ) {
         self.maps = maps
         self.routes = routes.filter { route in maps.contains { $0.id == route.from } && maps.contains { $0.id == route.to } }
         self.opened = opened.intersection(maps.map(\.id))
         self.here = here
         self.best = best
+        self.isPaywallActive = isPaywallActive
+        self.paywallLockedMapIDs = paywallLockedMapIDs
+        self.paywallHint = paywallHint
     }
 
     /// Taiwan and `cities`, with flights both ways between Taiwan and each
@@ -173,12 +206,25 @@ public struct AirRoutes: Equatable, Sendable {
     /// whose map no flights open (``OverseasMap/opensByFlights``) is left
     /// out: the picker offers it from the start, and choosing it first
     /// leaves the others as they were.
-    public init(cities: Set<OverseasMap>, opened: Set<String> = [], here: String = AirMap.taiwan.id, best: [String: Int64] = [:]) {
+    public init(
+        cities: Set<OverseasMap>,
+        opened: Set<String> = [],
+        here: String = AirMap.taiwan.id,
+        best: [String: Int64] = [:],
+        isPaywallActive: Bool = false,
+        paywallLockedMapIDs: Set<String> = [],
+        paywallHint: AirRoutesPaywallHint? = nil
+    ) {
         let cities = OverseasMap.allCases.filter { cities.contains($0) && $0.opensByFlights }.map(AirMap.init)
         self.init(
             maps: cities.isEmpty ? [] : [.taiwan] + cities,
             routes: cities.flatMap { [AirRoute(from: AirMap.taiwan.id, to: $0.id), AirRoute(from: $0.id, to: AirMap.taiwan.id)] },
-            opened: opened, here: here, best: best
+            opened: opened,
+            here: here,
+            best: best,
+            isPaywallActive: isPaywallActive,
+            paywallLockedMapIDs: paywallLockedMapIDs,
+            paywallHint: paywallHint
         )
     }
 
@@ -191,11 +237,19 @@ public struct AirRoutes: Equatable, Sendable {
         map(id) != nil
     }
 
+    /// Decision 1791: whether `id` is currently locked by the 0.8.0 paywall.
+    public func isLockedByPurchase(_ id: String) -> Bool {
+        isPaywallActive && paywallLockedMapIDs.contains(id)
+    }
+
     /// Whether a new game can start on the map `id`: it is open, or the
     /// player has not chosen a first map yet, or the app offers no other
     /// map (so there is nothing to open).
     public func canStart(_ id: String) -> Bool {
-        opened.isEmpty || opened.contains(id) || !offers(id)
+        if isPaywallActive {
+            return !paywallLockedMapIDs.contains(id)
+        }
+        return opened.isEmpty || opened.contains(id) || !offers(id)
     }
 
     /// Decision 1426: only maps that participate in flight unlocks count.
@@ -205,8 +259,21 @@ public struct AirRoutes: Equatable, Sendable {
     }
 
     /// Name the regions actually offered, including Taiwan when starting abroad,
-    /// with a beginner-friendly recommendation (decision 1782).
+    /// with a beginner-friendly recommendation (decision 1782), or the 0.8.0
+    /// paywall free-region guidance when the paywall is active (decision 1791).
     public func firstMapHint(in language: DisplayLanguage) -> String? {
+        if isPaywallActive {
+            switch paywallHint {
+            case .needsStarterSelection:
+                return MapUnlockCopy.freeHintPicker(in: language)
+            case .starter(let region):
+                return MapUnlockCopy.freeRow(region: region, in: language)
+            case .refundedNoStarter:
+                return MapUnlockCopy.freeNoneRefunded(in: language)
+            case nil:
+                return nil
+            }
+        }
         guard opened.isEmpty, !maps.isEmpty else { return nil }
         let regions = maps.map { $0.regionName(in: language) }
             .joined(separator: language == .english ? ", " : "、")
@@ -253,6 +320,7 @@ public struct AirRoutes: Equatable, Sendable {
     /// when the destination is no airport of a map the game's own has
     /// flights to, or that map is open.
     public func opensByBuying(_ destination: String, in language: DisplayLanguage) -> String? {
+        guard !isPaywallActive else { return nil }
         guard let map = maps.first(where: { $0.airports.contains(destination) }), !opened.contains(map.id),
               routes.contains(where: { $0.from == here && $0.to == map.id }) else { return nil }
         let name = map.name(in: language)
@@ -265,6 +333,9 @@ public struct AirRoutes: Equatable, Sendable {
     /// What opens the map `id`, for the map picker's row while it is
     /// closed: from which maps, how many passengers, and the most so far.
     public func howToOpen(_ id: String, in language: DisplayLanguage) -> String {
+        if isPaywallActive {
+            return MapUnlockCopy.lockedRow(in: language)
+        }
         guard let map = map(id) else { return "" }
         let name = map.name(in: language)
         let ways = routes(to: id)
@@ -286,11 +357,19 @@ extension AirportDay {
     /// the map is open (decision 712): a sentence for each map the game's
     /// own has flights to and the airport flies to; `nil` when there is
     /// none.
-    public func airRouteText(in language: DisplayLanguage, routes: AirRoutes) -> String? {
+    public func airRouteText(
+        in language: DisplayLanguage,
+        routes: AirRoutes,
+        lockedByPurchase: ((String) -> Bool)? = nil
+    ) -> String? {
         let lines = routes.routes.filter { $0.from == routes.here }.compactMap { route -> String? in
             guard let map = routes.map(route.to), airport.flies(to: map) else { return nil }
+            let isLocked = lockedByPurchase?(map.id) ?? routes.isLockedByPurchase(map.id)
+            if isLocked, let region = AppStoreStarterRegionInferenceEngine.region(forMapID: map.id) {
+                return MapUnlockCopy.airLocked(region: region, in: language)
+            }
             let name = map.name(in: language)
-            if routes.opened.contains(map.id) {
+            if routes.opened.contains(map.id) || routes.isPaywallActive {
                 return language.text(
                     "\(name) flights are open. On the start screen, tap New Game, then Real-World Map: \(map.rowName(in: language)) is at the top of the list.",
                     "\(name)航線已開航。回開始畫面按「新遊戲」→「實景地圖」，清單最上面就有「\(map.rowName(in: language))」。"
@@ -342,6 +421,39 @@ extension GameLauncher {
         // a download.
         let cities = Set(overseasGrounds.map(\.city)).union(overseasAwaited.map(\.city))
         let all = AirRoutes(cities: cities)
+        if isPaywallActive, let coordinator = mapUnlock {
+            let snapshot = coordinator.snapshot()
+            var openIDs: Set<String> = []
+            var lockedIDs: Set<String> = []
+            for map in all.maps {
+                switch newGameAccess(forMapID: map.id) {
+                case .open:
+                    openIDs.insert(map.id)
+                case .locked:
+                    lockedIDs.insert(map.id)
+                case .needsFreePick:
+                    break
+                }
+            }
+            let hint: AirRoutesPaywallHint?
+            if snapshot.unlockOrigin != .locked {
+                hint = nil
+            } else if snapshot.needsStarterSelection {
+                hint = .needsStarterSelection
+            } else if let starter = snapshot.starterRegion {
+                hint = .starter(starter)
+            } else {
+                hint = .refundedNoStarter
+            }
+            return AirRoutes(
+                cities: cities,
+                opened: openIDs,
+                best: [:],
+                isPaywallActive: true,
+                paywallLockedMapIDs: lockedIDs,
+                paywallHint: hint
+            )
+        }
         return AirRoutes(
             cities: cities, opened: isDemoMode ? Set(all.maps.map(\.id)) : Set(preferences.airRoutesOpened ?? []),
             best: preferences.airRouteBest ?? [:]
@@ -375,6 +487,15 @@ extension GameLauncher {
             ) : nil
             let row = OverseasMapRow(city: city, closed: waiting, waitsForDownload: waiting != nil, asksForDownload: canAsk)
             if routes.offers(city.rawValue) {
+                if isPaywallActive, case .locked = newGameAccess(forMapID: city.rawValue) {
+                    // Decision 1791: purchase takes precedence over downloading a map pack.
+                    return OverseasMapRow(
+                        city: city,
+                        closed: MapUnlockCopy.lockedRow(in: language),
+                        waitsForDownload: false,
+                        asksForDownload: false
+                    )
+                }
                 guard routes.canStart(city.rawValue) else {
                     return OverseasMapRow(city: city, closed: routes.howToOpen(city.rawValue, in: language))
                 }
@@ -421,6 +542,9 @@ extension GameLauncher {
             guard let self, let session else { return }
             self.checkAirRoutes(of: session)
         }
+        // Decision 1791: under the 0.8.0 paywall, flights keep carrying
+        // passengers and earning revenue, but do not unlock other maps.
+        guard !isPaywallActive else { return }
         guard session.collectsStationStamps, !isDemoMode, !routes.opened.isEmpty else { return }
         var best = preferences.airRouteBest ?? [:]
         for route in routes.routes where route.from == routes.here && !routes.opened.contains(route.to) {
@@ -439,15 +563,37 @@ extension GameLauncher {
 
     /// Before a new game on the real map `id`: `false`, with the way to
     /// open it, while it is closed; and the player's first real map is
-    /// remembered as open.
+    /// remembered as open. Under the 0.8.0 paywall (decision 1791), consults
+    /// ``mapUnlock`` and claims the free starter region or sets ``pendingUnlock``.
     func takeMap(_ id: String) -> Bool {
-        let routes = airRoutes
-        guard routes.canStart(id) else {
-            message = StatusMessage(kind: .failure, text: routes.howToOpen(id, in: language))
+        guard isPaywallActive, let coordinator = mapUnlock else {
+            let routes = airRoutes
+            guard routes.canStart(id) else {
+                message = StatusMessage(kind: .failure, text: routes.howToOpen(id, in: language))
+                return false
+            }
+            if !isDemoMode, routes.firstMap(id) != nil { rememberAirRoutes([id]) }
+            return true
+        }
+        switch newGameAccess(forMapID: id) {
+        case .open:
+            return true
+        case .needsFreePick(let region):
+            switch coordinator.claimStarterRegion(region) {
+            case .claimed(_, let mapID):
+                rememberFreeMap(mapID)
+                return true
+            case .storageUnavailable:
+                message = StatusMessage(kind: .failure, text: MapUnlockCopy.resultStorage(in: language))
+                return false
+            case .blocked, .paywallDisabled:
+                pendingUnlock = region
+                return false
+            }
+        case .locked(let region):
+            pendingUnlock = region
             return false
         }
-        if !isDemoMode, routes.firstMap(id) != nil { rememberAirRoutes([id]) }
-        return true
     }
 }
 

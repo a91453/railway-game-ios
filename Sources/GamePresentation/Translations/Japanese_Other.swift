@@ -323,6 +323,7 @@ extension TranslationTable {
 {0} boats	{0}隻
 {0} buildings placed	建設済み {0}棟
 {0} bus routes	路線バス {0} 系統
+{0} can't be bought right now. Please try again later.	現在「{0}」を購入できません。しばらくしてからお試しください。
 {0} cannot be added: 	{0}を追加できません：
 {0} cannot be rebuilt: 	{0}を改良できません：
 {0} carries passengers again.	{0}は旅客路線に戻りました。
@@ -408,10 +409,12 @@ extension TranslationTable {
 {0} is outside the map.	{0}は地図の外です。
 {0} is over: {1} riders a day, {2}% fewer than before it. Were the trains full?	{0}が終わりました：1日{1}人、開始前より{2}%減です。列車が満員でしたか？
 {0} is over: {1} riders a day, {2}% more than before it.	{0}が終わりました：1日{1}人、開始前より{2}%増です。
+{0} is purchased and every region is open. Thank you!	「{0}」は購入済みで、すべての地域が開放されています。ありがとうございます！
 {0} is running its timetable.	{0}は時刻表どおり運行中です。
 {0} is saved.	{0}を保存しました。
 {0} is set to run {1} and keeps {2}	{0}は{1}本運行の設定で、{2}本が残ります
 {0} is set to {1} trains but the line has {2}: trains come less often than shown.	{0}は{1}本運行の設定ですが、路線には{2}本しかありません：実際の間隔は表示より長くなります。
+{0} is shared with you through Family Sharing, and every region is open.	ファミリー共有で「{0}」が有効になり、すべての地域が開放されています。
 {0} is standing here with no line and is in the way. Sell it to clear the track.	{0}は路線なしでここに停まっていて邪魔です。売却すると線路が空きます。
 {0} is too long for {1}: its longest platform is {2}, the train {3} {4}, {5}. Shorten it to {6} {7}, or lengthen a platform (tap the station, then Platforms).	{0}は{1}には長すぎます：最長のホームは{2}、列車は{3}両で{5}です。{6}両に減らすか、ホームを延長してください（駅をタップして「ホーム」）。
 {0} jobs	雇用{0}人
@@ -608,6 +611,7 @@ extension TranslationTable {
 {0} waiting · crowded	待ち {0} 人 · 混雑
 {0} waiting · full	待ち {0} 人 · 満員
 {0} waiting · up to {1} min	{0}人待ち · 最長{1}分
+{0} was refunded. Your saved games still open, play and save. New games in other regions need it again.	「{0}」が返金されました。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。ほかの地域で新しいゲームを始めるには、もう一度購入が必要です。
 {0} while you drive the train	運転時は{0}
 {0} will no longer be an outside connection	{0}は外部接続駅ではなくなります
 {0} would have no way along its stops: no line runs over a depot's sidings.	{0}が停車駅間を通れなくなります：路線は車両基地の留置線を走れません。

@@ -142,6 +142,37 @@ final class AppStoreStarterInferenceAndBuildGateTests: XCTestCase {
         XCTAssertFalse(aboveCutoff.isLegacyFreeAccess)
     }
 
+    /// Decision 1791: explicit 0.7.0 (177) / 0.8.0 (178) boundary coverage,
+    /// plus sandbox `"1.0"` and disabled (`nil`) cutoff checks.
+    func testLegacyGateBoundaryAt177And178Cutoff() {
+        for eligible in ["177", "177.1"] {
+            let verdict = BuildGate.evaluateLegacyBuild(
+                originalAppVersion: eligible,
+                environment: .production,
+                firstLockedBuild: 178
+            )
+            XCTAssertEqual(verdict, .legacyFreeAccess(parsedBuild: 177, firstLockedBuild: 178))
+            XCTAssertTrue(verdict.isLegacyFreeAccess)
+        }
+        for locked in ["178", "179"] {
+            let verdict = BuildGate.evaluateLegacyBuild(
+                originalAppVersion: locked,
+                environment: .production,
+                firstLockedBuild: 178
+            )
+            XCTAssertFalse(verdict.isLegacyFreeAccess)
+            XCTAssertEqual(verdict, .standardLocked(reason: .buildAtOrAboveCutoff, parsedBuild: Int(locked)))
+        }
+        XCTAssertFalse(
+            BuildGate.evaluateLegacyBuild(originalAppVersion: "1.0", environment: .sandbox, firstLockedBuild: 178)
+                .isLegacyFreeAccess
+        )
+        XCTAssertEqual(
+            BuildGate.evaluateLegacyBuild(originalAppVersion: "177", environment: .production, firstLockedBuild: nil),
+            .standardLocked(reason: .gateDisabledNoCutoff, parsedBuild: nil)
+        )
+    }
+
     func testLegacyGateUsesIntegerComparisonNotLexicographicalStringOrder() {
         // String comparison would falsely consider "148" < "2".
         let build2Before148 = BuildGate.evaluateLegacyBuild(

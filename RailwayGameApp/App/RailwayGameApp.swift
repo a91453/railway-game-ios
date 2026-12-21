@@ -22,6 +22,8 @@ struct RailwayGameApp: App {
     /// Game Center (decision 396): signed in in the background, never in
     /// the way of the start.
     @State private var gameCenter: GameCenterLink
+    /// Decision 1791: StoreKit 2 coordinator bridge for the 0.8.0 paywall.
+    @State private var iapStore: IAPStoreModel
     /// The combined phase of all the app's scenes.
     @Environment(\.scenePhase) private var scenePhase
 
@@ -106,8 +108,26 @@ struct RailwayGameApp: App {
         launcher.biomeAmbienceSound = { audio.setBiomeAmbience($0) }
         launcher.cabAnnouncement = { audio.handleCabAnnouncement($0) }
         launcher.musicMoodTarget = { audio.updateMoodTarget($0, at: $1) }
+        // Decision 1791: wire the StoreKit 2 coordinator at launch so
+        // `Transaction.updates` starts immediately. When the paywall is off
+        // (0.7.x default), `start` performs zero store or Keychain calls.
+        let iapConfiguration = RailwayGameApp.makeIAPConfiguration()
+        let iapCoordinator = AppStoreIAPCoordinator(
+            configuration: iapConfiguration,
+            client: LiveStoreKit2Client(),
+            keychain: IAPKeychainStore(synchronizableKeys: [AppStoreIAPCoordinator.freeMapKeychainKey])
+        )
+        launcher.mapUnlock = iapCoordinator
+        let iapStore = IAPStoreModel(coordinator: iapCoordinator) { [weak launcher] _ in
+            launcher?.syncSessionAirRoutes()
+        }
+        let initialStarterEvidence = launcher.starterEvidence()
+        Task { @MainActor in
+            await iapCoordinator.start(localEvidence: initialStarterEvidence)
+        }
         _audio = State(initialValue: audio)
         _launcher = State(initialValue: launcher)
+        _iapStore = State(initialValue: iapStore)
         let gameCenter = GameCenterLink()
         #if DEBUG
         // UI tests play signed out: no sign-in to come up over a test.
@@ -137,7 +157,7 @@ struct RailwayGameApp: App {
         // that stops the app (CRASH101's kind). So the haptic it follows is
         // read in ``AppRoot``'s body.
         WindowGroup {
-            AppRoot(launcher: launcher, audio: audio, gameCenter: gameCenter)
+            AppRoot(launcher: launcher, audio: audio, gameCenter: gameCenter, iapStore: iapStore)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // One game loop for the whole app, however many windows are
@@ -157,8 +177,42 @@ struct RailwayGameApp: App {
                 // Decision 1331: a download under way starts its wait again.
                 MapPackDownloader.appBecameActive()
                 MapPackDownloader.lookForNewVersions()
+                // Decision 1791: quietly refresh stale StoreKit entitlements
+                // (TTL 86,400 s; never revokes offline cache).
+                Task { await iapStore.coordinator.refreshIfStale() }
             }
         }
+    }
+
+    /// Decision 1791: derives the StoreKit paywall configuration for this launch.
+    /// In Debug builds the paywall stays off unless `-iap-paywall` is passed (and
+    /// QA save isolation is not active), keeping existing UI tests and screenshot
+    /// runs unchanged. Release builds follow `IAPStoreConfiguration.current`.
+    private static func makeIAPConfiguration() -> IAPStoreConfiguration {
+        #if DEBUG
+        let base = IAPStoreConfiguration.current
+        let paywallEnabled = DebugLaunch.isSet("-iap-paywall") && !QACommandRunner.shouldIsolateSaves()
+        return IAPStoreConfiguration(
+            allRegionsProductID: base.allRegionsProductID,
+            familySharingEnabled: base.familySharingEnabled,
+            firstLockedBuild: base.firstLockedBuild,
+            entitlementCacheTTLSeconds: base.entitlementCacheTTLSeconds,
+            purchaseTimeoutSeconds: base.purchaseTimeoutSeconds,
+            isPaywallEnabled: paywallEnabled
+        )
+        #elseif QA_HARNESS
+        let base = IAPStoreConfiguration.current
+        return IAPStoreConfiguration(
+            allRegionsProductID: base.allRegionsProductID,
+            familySharingEnabled: base.familySharingEnabled,
+            firstLockedBuild: base.firstLockedBuild,
+            entitlementCacheTTLSeconds: base.entitlementCacheTTLSeconds,
+            purchaseTimeoutSeconds: base.purchaseTimeoutSeconds,
+            isPaywallEnabled: false
+        )
+        #else
+        return IAPStoreConfiguration.current
+        #endif
     }
 
     private static func makeLauncher() -> GameLauncher {
@@ -1179,6 +1233,7 @@ private struct AppRoot: View {
     let launcher: GameLauncher
     let audio: GameAudio
     let gameCenter: GameCenterLink
+    let iapStore: IAPStoreModel
 
     /// The window's width and height classes, which the layout follows
     /// (decisions 656 and 1194): read here, at the window's root, since a
@@ -1197,6 +1252,7 @@ private struct AppRoot: View {
             )
             .environment(audio)
             .environment(gameCenter)
+            .environment(iapStore)
             // Decision 1261: the look chosen in the settings, at once.
             .alongAppearanceFromSettings()
             // Sendable: SwiftUI keeps it and calls it when a tap comes.

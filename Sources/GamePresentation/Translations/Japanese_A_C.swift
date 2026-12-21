@@ -474,6 +474,7 @@ Bar 1: {0}	1小節目: {0}
 Base {0}	基本 {0}
 Basic protection · Earlier autosaves passing both checks · {0}	基本保護 · 条件を満たす以前の自動保存 {0} 件
 Battery Saver	省電力
+Because {0} was refunded, there's no free region to choose right now. Rovaniemi, blank maps, the tutorial and challenges stay free, and your saved games still open, play and save.	「{0}」が返金されたため、現在選べる無料地域はありません。ロヴァニエミ、白地図、チュートリアル、チャレンジは引き続き無料で遊べます。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。
 Before that	それ以前
 Behind	後方
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
@@ -696,6 +697,8 @@ Can I draw track with a drag?	ドラッグで線路を引ける？
 Can't Save the Game	ゲームを保存できません
 Can't branch off where the slope changes	勾配の変わる所では分岐できない
 Can't cross other track on the level	他の線路と平面交差できません
+Can't reach the App Store. Please try again later.	App Store に接続できません。しばらくしてからお試しください。
+Can't reach the App Store. Regions already open on this device stay open.	App Store に接続できません。この端末で開放済みの地域はそのまま遊べます。
 Can't trace this stretch	この区間はトレース不可
 Cancel	キャンセル
 Cancel Download	ダウンロードをキャンセル
@@ -779,6 +782,7 @@ Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
 Choose your first real-world map ({0}). Flights unlock the others. New here? Taiwan or Hong Kong is a great place to start. Rovaniemi is always available and doesn't count as your first choice.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。初めての方は台湾か香港から始めるのがおすすめです。ロヴァニエミはいつでも遊べます（最初の選択には含まれません）。
 Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
+Choose {0}	{0}にする
 Chooses how fast game time runs.	ゲーム時間の速さを選びます。
 Chooses the train to control.	操作する列車を選びます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。

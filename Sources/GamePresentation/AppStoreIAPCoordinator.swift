@@ -681,7 +681,7 @@ public final class AppStoreIAPCoordinator {
         let engineSnapshot = Engine.snapshot(of: judged)
         let active = isPaywallActive
         let legacy = cachedUnlock.legacyFreeAccessVerified
-        let verdict = purchaseVerdict(judging: judged)
+        let verdict = purchaseVerdict()
         let claimable = active && !legacy
             ? IAPRegion.allCases.filter { Engine.claimStarter($0, ledger: judged).verdict == .allowedFreeClaim }
             : []
@@ -758,11 +758,15 @@ public final class AppStoreIAPCoordinator {
     }
 
     /// The engine's purchase guard, after the two things it cannot know.
-    private func purchaseVerdict(judging judged: IAPLedger) -> IAPPurchaseVerdict {
+    /// Decision 1791: judges the persisted `ledger` (without the Ask to Buy
+    /// placeholder) so a pending approval never blocks another attempt —
+    /// StoreKit does not notify the app when a parent declines, and lists each
+    /// request separately without double charging.
+    private func purchaseVerdict() -> IAPPurchaseVerdict {
         guard isPaywallActive else { return .notPurchasable }
         // A legacy player already has everything: never charge for it.
         if cachedUnlock.legacyFreeAccessVerified { return .alreadyOwnedBlocked }
-        return Engine.evaluatePurchase(.bundle, ledger: judged).verdict
+        return Engine.evaluatePurchase(.bundle, ledger: ledger).verdict
     }
 
     // MARK: Phase acknowledgement
@@ -835,7 +839,7 @@ public final class AppStoreIAPCoordinator {
             audit(.duplicateRequestIgnored, "op=purchase running=\(inFlight?.kind.rawValue ?? "purchaseStillProcessing")")
             return .ignoredOperationInFlight
         }
-        let verdict = purchaseVerdict(judging: evaluationLedger(nowSec: clock.nowUnixSeconds()))
+        let verdict = purchaseVerdict()
         guard verdict == .allowedPurchase else {
             audit(.purchaseBlocked, "verdict=\(verdict.rawValue)")
             publish()

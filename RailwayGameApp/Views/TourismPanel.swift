@@ -198,9 +198,13 @@ struct TourismPanel: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.textSecondary)
                 }
-                // Decision 712: how far its flights are from opening a
-                // city's map.
-                if let route = day.airRouteText(in: language, routes: session.airRoutes) {
+                // Decision 712 / 1791: how far its flights are from opening a
+                // city's map, or the paywall notice when active.
+                if let route = day.airRouteText(
+                    in: language,
+                    routes: session.airRoutes,
+                    lockedByPurchase: { session.airRoutes.isLockedByPurchase($0) }
+                ) {
                     Text(verbatim: route)
                         .font(.footnote)
                         .monospacedDigit()

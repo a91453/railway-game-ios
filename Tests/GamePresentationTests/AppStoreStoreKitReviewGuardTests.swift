@@ -56,7 +56,9 @@ final class AppStoreStoreKitReviewGuardTests: XCTestCase {
         guard code.range(of: #"\.\s*purchase(?:AllRegions)?\s*\("#, options: .regularExpression) != nil
         else { return [] }
         var missing = [String]()
-        if code.range(of: #"\bAppStore\s*\.\s*sync\s*\(\s*\)"#, options: .regularExpression) == nil {
+        let hasAppStoreSync = code.range(of: #"\bAppStore\s*\.\s*sync\s*\(\s*\)"#, options: .regularExpression) != nil
+        let hasCoordinatorRestore = code.range(of: #"\.\s*restorePurchases\s*\("#, options: .regularExpression) != nil
+        if !hasAppStoreSync && !hasCoordinatorRestore {
             missing.append("AppStore.sync()")
         }
         if code.range(of: #"\.\s*accessibilityIdentifier\s*\(\s*RESTORE_IDENTIFIER_LITERAL\s*\)"#,
@@ -70,9 +72,24 @@ final class AppStoreStoreKitReviewGuardTests: XCTestCase {
         XCTAssertEqual(missingRestoreRequirements(try appCode()), [])
     }
 
+    /// Decision 1791: because the app delegates restore to
+    /// `coordinator.restorePurchases()`, verify that `LiveStoreKit2Client.syncAndRestore()`
+    /// inside `AppStoreIAPCoordinator.swift` actually calls `AppStore.sync()`.
+    func testCoordinatorLiveRestoreCallsAppStoreSync() throws {
+        let coordinator = try read("Sources/GamePresentation/AppStoreIAPCoordinator.swift")
+        let clientStart = try XCTUnwrap(coordinator.range(of: "public actor LiveStoreKit2Client"))
+        let syncStart = try XCTUnwrap(coordinator.range(of: "public func syncAndRestore()", range: clientStart.upperBound..<coordinator.endIndex))
+        let syncEnd = coordinator.range(of: "public func currentVerifiedEntitlements()", range: syncStart.upperBound..<coordinator.endIndex)?.lowerBound
+            ?? coordinator.endIndex
+        let body = String(coordinator[syncStart.lowerBound..<syncEnd])
+        XCTAssertNotNil(body.range(of: #"\bAppStore\s*\.\s*sync\s*\(\s*\)"#, options: .regularExpression))
+    }
+
     func testRestoreRequirementsAreIndependent() {
         let purchase = "try await product.purchase (options: [])\n"
+        let coordinatorPurchase = "await coordinator.purchaseAllRegions()\n"
         let sync = "try await AppStore.sync()\n"
+        let coordinatorRestore = "await coordinator.restorePurchases()\n"
         let button = #".accessibilityIdentifier("settings.purchases.restore")"#
         XCTAssertEqual(missingRestoreRequirements(releaseCode("#if DEBUG\n" + purchase + "#endif")), [])
         let live = "#if !DEBUG\n" + purchase + "#else\n" + sync + button + "\n#endif"
@@ -81,6 +98,8 @@ final class AppStoreStoreKitReviewGuardTests: XCTestCase {
                        ["settings.purchases.restore"])
         XCTAssertEqual(missingRestoreRequirements(releaseCode(purchase + button)), ["AppStore.sync()"])
         XCTAssertEqual(missingRestoreRequirements(releaseCode(purchase + sync + button)), [])
+        XCTAssertEqual(missingRestoreRequirements(releaseCode(coordinatorPurchase + coordinatorRestore + button)), [])
+        XCTAssertEqual(missingRestoreRequirements(releaseCode(coordinatorPurchase + button)), ["AppStore.sync()"])
     }
 
     func testPaywallDefaultsOffUntilApproval() {

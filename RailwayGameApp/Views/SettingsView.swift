@@ -27,7 +27,9 @@ struct SettingsView: View {
     /// (decision 154: holidays and other events); `nil` from the start
     /// screen.
     var session: GameSession? = nil
+    @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
+    @State private var showsMapUnlock = false
     @State private var cityViewArea: CityViewArea?
     /// Decision 229: whether the game's own 3D map is open.
     @State private var showsMap3D = false
@@ -146,6 +148,9 @@ struct SettingsView: View {
                 if TestBuild.isTest {
                     testSection
                 }
+                if let store, store.snapshot.isPaywallActive {
+                    purchasesSection(store)
+                }
                 aboutSection
             }
             .listStyle(.insetGrouped)
@@ -168,6 +173,11 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showsDataSources) {
                 DataSourcesView(launcher: launcher)
+            }
+            .sheet(isPresented: $showsMapUnlock) {
+                if let store {
+                    MapUnlockSheet(store: store, language: DisplayLanguage.app)
+                }
             }
             .alert(
                 Text(verbatim: DisplayLanguage.app.text("Language", "語言")),
@@ -1291,6 +1301,48 @@ struct SettingsView: View {
         }
     }
 
+    /// Decision 1791: "Unlock All Maps" status and Restore Purchases entry
+    /// (shown only when the 0.8.0 paywall is active).
+    private func purchasesSection(_ store: IAPStoreModel) -> some View {
+        let language = DisplayLanguage.app
+        return Section {
+            if let loss = store.snapshot.entitlementLossNotice {
+                MapUnlockRevocationBanner(cause: loss, language: language) {
+                    store.acknowledgeRevocationNotice()
+                }
+            }
+            MapUnlockRow(snapshot: store.snapshot, language: language, style: .settings) {
+                showsMapUnlock = true
+            }
+            Button {
+                Task { await store.restore() }
+            } label: {
+                HStack {
+                    Label {
+                        Text(verbatim: MapUnlockCopy.paywallRestore(in: language))
+                    } icon: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    if store.snapshot.isBusy {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(!store.snapshot.canRestore)
+            .accessibilityIdentifier("settings.purchases.restore")
+            if let notice = store.notice {
+                Text(verbatim: notice.text(in: language))
+                    .font(.footnote)
+                    .foregroundStyle(notice.isError ? Theme.error : notice.isPositive ? Theme.success : Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings.purchases.notice")
+            }
+        } header: {
+            Text(verbatim: MapUnlockCopy.settingsSection(in: language))
+        }
+    }
+
     /// Decision 127: the version testers quote, and a note to send about a
     /// problem, through the share sheet to wherever the player chooses.
     private var aboutSection: some View {
@@ -1387,7 +1439,7 @@ struct SettingsView: View {
                     " Website, Privacy Policy and Support open \(site) in the game.",
                     "「官網」、「隱私權政策」和「支援與聯絡」都會在遊戲裡開啟 \(site)。"
                 )
-            } ?? ""))
+            } ?? "") + "\n\n" + MapUnlockCopy.aboutDisclaimer(in: language))
         }
     }
 
