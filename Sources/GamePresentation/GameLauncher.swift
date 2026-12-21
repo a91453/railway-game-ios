@@ -1036,11 +1036,29 @@ public final class GameLauncher {
         )
         options.apply(to: &world)
         if isDemoMode { world.setUnlimitedFunds(true) }
+        // Decision 1786: pre-approve opening construction financing on
+        // high-cost overseas maps (Kansai and Kyushu) under standard limited-
+        // funds management rules so players can buy a real line immediately.
+        let starterLoan = RegionalStarterLoan.apply(
+            to: &world, city: city, start: start, wholeMap: wholeMap || isDemoMode, isDemo: isDemoMode
+        )
         // Decision 726: on the city's own ground, when its pack has heights.
         // Decision 1229: once the base pack is present, start immediately and
         // ask for the chosen start's optional prefecture part in the background.
         let startingPart = (!wholeMap && !isDemoMode) ? city.partFolder(forStartIndex: start) : nil
-        return begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart)
+        guard begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart) else {
+            return false
+        }
+        if let starterLoan, let started = session {
+            let currency = started.displayCurrency
+            started.news.add(day: 0, .success) { starterLoan.noticeText(in: $0, currency: currency) }
+            if started.message == nil {
+                started.isMessageKeptOutOfNews = true
+                started.message = StatusMessage(kind: .success, text: starterLoan.noticeText(in: language, currency: currency))
+                started.isMessageKeptOutOfNews = false
+            }
+        }
+        return true
     }
 
     /// `world`, a new real-world game, with ground (decision 124) when the

@@ -206,6 +206,43 @@ extension GameWorld {
         return loan
     }
 
+    /// Grants a regional opening term loan on a brand-new managed world
+    /// (decision 1786): bypasses the ongoing equity-based credit ceiling
+    /// (``termLoanCredit()``) strictly at opening time (`clock.now == .zero`,
+    /// before any term loan exists) so high-cost overseas regions such as
+    /// Kansai and Kyushu can start with enough capital to acquire a real line,
+    /// while booking the exact same ``TermLoan`` contract, cash increase, and
+    /// capital-day record as ``takeTermLoan(principal:years:)``.
+    ///
+    /// - Throws, checked in this order: ``GameError/loanNeedsManagement``,
+    ///   ``GameError/loanNeedsLimitedFunds`` with unlimited funds, or
+    ///   ``GameError/invalidTermLoan`` if time has already advanced, a term
+    ///   loan already exists, or the principal/term violates term-loan bounds.
+    @discardableResult
+    public mutating func grantStarterTermLoan(principal: Money, years: Int64) throws(GameError) -> TermLoan {
+        guard accounts.mode == .management else { throw .loanNeedsManagement }
+        guard !economy.unlimitedFunds else { throw .loanNeedsLimitedFunds }
+        guard clock.now == .zero,
+              accounts.termLoans.isEmpty,
+              principal > .zero,
+              principal.amount <= Self.maximumAccrued,
+              principal.amount % CompanyAccounts.loanStep.amount == 0,
+              let rate = CompanyAccounts.termLoanRate(years: years),
+              economy.balance.amount <= Self.maximumBalance - principal.amount
+        else { throw .invalidTermLoan }
+        let interest = CompanyAccounts.termLoanInterest(principal: principal, rate: rate, years: years)
+        guard principal.amount <= Self.maximumAccrued - interest.amount else { throw .invalidTermLoan }
+        let loan = TermLoan(
+            id: accounts.nextTermLoanID, principal: principal, interest: interest, rate: rate, years: years,
+            borrowedDay: dayIndex(of: clock.now)
+        )
+        accounts.nextTermLoanID += 1
+        accounts.termLoans.append(loan)
+        economy.earn(principal)
+        bookLoan(borrowed: principal)
+        return loan
+    }
+
     /// Pays term loan `id` back now, at what
     /// ``termLoanRepaymentQuote(_:)`` says. Allowed in free play too, as
     /// repaying the loan of decision 67 is.

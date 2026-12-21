@@ -295,4 +295,72 @@ final class TermLoanTests: XCTestCase {
         XCTAssertEqual(loaded.accounts.years.last?.closing.termLoans, Money(90_000_000))
         XCTAssertNil(loaded.accountsProblem())
     }
+
+    /// Decision 1786: a regional starter term loan bypasses the ongoing
+    /// equity-based credit ceiling strictly at opening time (`clock.now == .zero`,
+    /// before any term loan exists), preserves the balance-sheet identity,
+    /// round-trips through `SavedGame`, and rejects mid-game or duplicate calls.
+    func testGrantStarterTermLoanEnforcesOpeningOnlyAndKeepsAccountingIdentity() throws {
+        var opening = try world(balance: 900_000_000)
+        // Regular term loan credit on NT$9M equity is capped at NT$4.2M.
+        XCTAssertEqual(opening.termLoanCredit().maximumPrincipal, Money(420_000_000))
+        XCTAssertThrowsError(try opening.takeTermLoan(principal: Money(8_400_000_000), years: 10)) {
+            XCTAssertEqual($0 as? GameError, .invalidTermLoan)
+        }
+
+        let granted = try opening.grantStarterTermLoan(principal: Money(8_400_000_000), years: 10)
+        XCTAssertEqual(granted.id, 1)
+        XCTAssertEqual(granted.principal, Money(8_400_000_000))
+        XCTAssertEqual(granted.years, 10)
+        XCTAssertEqual(granted.rate, 630)
+        XCTAssertEqual(granted.interest, Money(5_292_000_000))
+        XCTAssertEqual(granted.borrowedDay, 0)
+        XCTAssertEqual(opening.economy.balance, Money(9_300_000_000))
+        XCTAssertEqual(opening.accounts.termLoans, [granted])
+        XCTAssertEqual(opening.accounts.nextTermLoanID, 2)
+        XCTAssertNil(opening.accountsProblem())
+
+        // Balance sheet accounting identity holds and equity stays unchanged.
+        let sheet = opening.balanceSheet()
+        XCTAssertEqual(sheet.cash, Money(9_300_000_000))
+        XCTAssertEqual(sheet.termLoans, Money(8_400_000_000))
+        XCTAssertEqual(sheet.equity, Money(900_000_000))
+        XCTAssertEqual(sheet.totalAssets, sheet.loan + sheet.termLoans + sheet.taxPayable + sheet.equity)
+        XCTAssertEqual(opening.financeReport(.day).current.loanBorrowed, Money(8_400_000_000))
+        // Cannot stack more term loans until net worth grows.
+        XCTAssertEqual(opening.termLoanCredit().maximumPrincipal, .zero)
+
+        // Round-trips cleanly through SavedGame without changing save version.
+        let encoded = try JSONEncoder().encode(SavedGame(world: opening))
+        let decoded = try JSONDecoder().decode(SavedGame.self, from: encoded).world
+        XCTAssertEqual(decoded, opening)
+        XCTAssertNil(decoded.accountsProblem())
+
+        // Duplicate grant on the same world is refused atomically.
+        let afterFirst = opening
+        XCTAssertThrowsError(try opening.grantStarterTermLoan(principal: CompanyAccounts.loanStep, years: 1)) {
+            XCTAssertEqual($0 as? GameError, .invalidTermLoan)
+        }
+        XCTAssertEqual(opening, afterFirst)
+
+        // Mid-game grant after clock advances is refused atomically.
+        var started = try world(balance: 900_000_000)
+        try started.advance(ticks: 1)
+        let snapshot = started
+        XCTAssertThrowsError(try started.grantStarterTermLoan(principal: Money(8_400_000_000), years: 10)) {
+            XCTAssertEqual($0 as? GameError, .invalidTermLoan)
+        }
+        XCTAssertEqual(started, snapshot)
+
+        // Free play and unlimited funds are refused in the documented order.
+        var free = try world(managed: false, balance: 900_000_000)
+        XCTAssertThrowsError(try free.grantStarterTermLoan(principal: Money(300_000_000), years: 10)) {
+            XCTAssertEqual($0 as? GameError, .loanNeedsManagement)
+        }
+        var unlimited = try world(balance: 900_000_000)
+        unlimited.setUnlimitedFunds(true)
+        XCTAssertThrowsError(try unlimited.grantStarterTermLoan(principal: Money(300_000_000), years: 10)) {
+            XCTAssertEqual($0 as? GameError, .loanNeedsLimitedFunds)
+        }
+    }
 }
