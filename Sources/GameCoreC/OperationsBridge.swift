@@ -60,7 +60,7 @@ func isLineOperatingNow(_ line: ServiceLine, at now: GameTime) -> Bool {
         || line.targetHeadways.low != nil
 }
 
-private func timetableHeadwayMinutes(for box: WorldBox, line: ServiceLine, level: ServiceLevel?) -> Int64? {
+func timetableHeadwayMinutes(for box: WorldBox, line: ServiceLine, level: ServiceLevel?) -> Int64? {
     if line.hasRuns {
         let outboundCount = line.runs.count { run in
             if let way = run.way {
@@ -204,7 +204,7 @@ private func aggregateLineTally(records: LineRecords?, day: Int64, includePendin
     return total
 }
 
-private func collectStationArrivals(world: GameWorld, station: Station) -> [(
+func collectStationArrivals(world: GameWorld, station: Station) -> [(
     trainId: Int64,
     lineIndex: Int64,
     destStationIndex: Int64,
