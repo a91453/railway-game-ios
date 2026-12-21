@@ -130,25 +130,43 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
     /// The kept file's name: every byte of every model in it, and how many
     /// vertices each has, so a pack that differs anywhere has another name.
     static func keptName(of pack: Map3DModelPack) -> String {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        func mix(_ word: UInt64) {
-            hash ^= word
-            hash = (hash << 23 | hash >> 41) &* 0x0000_0100_0000_01b3
-        }
-        var total = 0
-        for model in pack.models {
-            model.vertices.withUnsafeBytes { bytes in
+        var name = KeptName()
+        for model in pack.models { name.add(model.vertices) }
+        return name.name
+    }
+
+    /// Decision 1766: ``keptName(of:)`` worked out a model at a time, in
+    /// the pack's order, so the name is known without every model's
+    /// vertices being held at once (``Writer``).
+    struct KeptName {
+        private var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        private var total = 0
+
+        /// The next model's vertices.
+        mutating func add(_ vertices: [Map3DVertex]) {
+            var hash = self.hash
+            func mix(_ word: UInt64) {
+                hash ^= word
+                hash = (hash << 23 | hash >> 41) &* 0x0000_0100_0000_01b3
+            }
+            vertices.withUnsafeBytes { bytes in
                 mix(UInt64(bytes.count))
                 let words = bytes.count / 8
                 for word in 0 ..< words { mix(bytes.loadUnaligned(fromByteOffset: word * 8, as: UInt64.self)) }
                 for index in words * 8 ..< bytes.count { mix(UInt64(bytes[index])) }
-                total += model.vertices.count * MemoryLayout<Map3DPackedVertex>.stride
             }
+            self.hash = hash
+            total += vertices.count * MemoryLayout<Map3DPackedVertex>.stride
         }
-        hash ^= hash >> 33
-        hash = hash &* 0xff51_afd7_ed55_8ccd
-        hash ^= hash >> 33
-        return "\(prefix)\(String(hash, radix: 16))-\(total).bin"
+
+        /// The name of the file of the models added so far.
+        var name: String {
+            var hash = self.hash
+            hash ^= hash >> 33
+            hash = hash &* 0xff51_afd7_ed55_8ccd
+            hash ^= hash >> 33
+            return "\(Map3DModelVertexFile.prefix)\(String(hash, radix: 16))-\(total).bin"
+        }
     }
 
     fileprivate static let prefix = "map3d-models-p32-"
@@ -158,6 +176,100 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         for other in (try? manager.contentsOfDirectory(atPath: directory.path)) ?? []
             where other != keptName && other.hasPrefix(legacyPrefix) {
             try? manager.removeItem(at: directory.appendingPathComponent(other))
+        }
+    }
+
+    /// Decision 1766: the kept file (``kept(_:in:)``) written a model at a
+    /// time, so a pack made in batches (``Map3DModelPack/batched(styles:in:groupsABatch:)``)
+    /// never holds all its vertices at once: each model's are packed and
+    /// written as they are handed over, in the pack's order, and the name
+    /// (every byte's hash, ``KeptName``) is worked out as they go by. The
+    /// file ``finish()`` gives is the one ``kept(_:in:)`` writes of the
+    /// same models, byte for byte, under the same name.
+    ///
+    /// Whatever else of this type's is in the directory (another version's
+    /// pack, a file a crash left half written) goes before the first byte
+    /// is written, as ``kept(_:in:)`` does before it writes, so the old
+    /// file and the new are never both on the disk. What is being written
+    /// is under a name no layout opens until it is whole, and is removed
+    /// if this is let go of unfinished.
+    public final class Writer {
+        private let directory: URL
+        private let writing: URL
+        private var handle: FileHandle?
+        private var ranges: [Range<Int>] = []
+        private var offset = 0
+        private var name = KeptName()
+
+        /// How many models have been written.
+        public var count: Int { ranges.count }
+
+        /// `nil` when nothing can be written in `directory`.
+        public init?(in directory: URL) {
+            let manager = FileManager.default
+            try? manager.createDirectory(at: directory, withIntermediateDirectories: true)
+            Map3DModelVertexFile.removeLegacyAndOtherFiles(in: directory, keeping: nil, using: manager)
+            self.directory = directory
+            writing = directory.appendingPathComponent("\(Map3DModelVertexFile.prefix)\(UUID().uuidString).writing")
+            guard manager.createFile(atPath: writing.path, contents: nil), let handle = try? FileHandle(forWritingTo: writing) else {
+                try? manager.removeItem(at: writing)
+                return nil
+            }
+            self.handle = handle
+        }
+
+        deinit {
+            guard let handle else { return }
+            try? handle.close()
+            try? FileManager.default.removeItem(at: writing)
+        }
+
+        /// The next model's vertices, packed and written; `false` when
+        /// they cannot be (the disk is full, say), and then nothing more
+        /// is written and ``finish()`` gives no file.
+        @discardableResult
+        public func append(_ vertices: [Map3DVertex]) -> Bool {
+            guard let handle else { return false }
+            let packed = Map3DPackedVertex.pack(vertices)
+            let bytes = packed.withUnsafeBytes { Data($0) }
+            do {
+                try handle.write(contentsOf: bytes)
+            } catch {
+                abandon()
+                return false
+            }
+            name.add(vertices)
+            ranges.append(offset ..< offset + bytes.count)
+            offset += bytes.count
+            return true
+        }
+
+        /// The file of the models written, on the disk under its name and
+        /// mapped; `nil` when a write failed or it cannot be kept, and
+        /// nothing half written is left behind.
+        public func finish() -> Map3DModelVertexFile? {
+            guard let handle else { return nil }
+            do {
+                try handle.synchronize()
+                try handle.close()
+            } catch {
+                abandon()
+                return nil
+            }
+            self.handle = nil
+            let manager = FileManager.default
+            defer { try? manager.removeItem(at: writing) }
+            let name = name.name
+            let url = directory.appendingPathComponent(name)
+            try? manager.removeItem(at: url)
+            guard (try? manager.moveItem(at: writing, to: url)) != nil else { return nil }
+            return Map3DModelVertexFile.mapped(url, ranges: ranges, name: name)
+        }
+
+        private func abandon() {
+            try? handle?.close()
+            handle = nil
+            try? FileManager.default.removeItem(at: writing)
         }
     }
 

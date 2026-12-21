@@ -59,6 +59,14 @@ final class Map3DTrainModels {
                 await Map3DTrainModels.shared.finished(restored: restored)
                 return
             }
+            // Decision 1766: else made a few groups at a time, each
+            // written to the files and let go of before the next, so the
+            // pack's vertices are never all in memory at once.
+            if let batched = Map3DUploadedModels.madeInBatches() {
+                await Map3DTrainModels.shared.finished(restored: batched)
+                return
+            }
+            // Where the files cannot be written: made whole, as before.
             let pack = Map3DView.makeModels()
             await Map3DTrainModels.shared.finished(pack, priority: priority)
         }
@@ -100,7 +108,9 @@ final class Map3DTrainModels {
     }
 
     /// Decision 1678: mapped from an earlier launch's files; no vertices
-    /// were made, so there is nothing to ready.
+    /// were made, so there is nothing to ready. Decision 1766: or made in
+    /// batches and written to the files as they were made, likewise
+    /// with nothing left to ready.
     private func finished(restored: Map3DUploadedModels) {
         made = true
         let woken = waiting
@@ -238,6 +248,32 @@ final class Map3DUploadedModels: @unchecked Sendable {
         #else
         return "\(version) (\(build))"
         #endif
+    }
+
+    /// Decision 1766: the models made a few groups of recipes at a time
+    /// (``Map3DModelPack/batched(styles:in:groupsABatch:)``), each batch's
+    /// vertices written to the kept files and let go of before the next is
+    /// made, then drawn from those files as a later launch draws them
+    /// (``restored()``), with the manifest kept for it. Making the pack
+    /// whole held every vertex at once, more than once over (about 1.2 GB
+    /// at the highest on Linux for this build's 454 MB of vertices; the
+    /// system closes a 4 GB iPhone's app at 1.4 GB). `nil` where there is
+    /// no Metal or the files cannot be written (a full disk), and then the
+    /// pack is made whole as before (``make(from:)``).
+    /// ``Map3DModelPack/standard`` becomes the pack made, without its
+    /// vertices, as ``make(from:)`` leaves it.
+    static func madeInBatches() -> Map3DUploadedModels? {
+        guard let device = MTLCreateSystemDefaultDevice() else { return nil }
+        let caches = Self.caches
+        guard let made = Map3DModelPack.batched(in: caches) else { return nil }
+        Map3DModelPack.adoptStandard(made.pack)
+        Map3DModelManifest.save(build: cacheBuild, pack: made.pack, file: made.file, doors: made.doors, glass: made.glass,
+                                glows: made.glows, closedCCW: made.closedCCW, in: caches)
+        let glowBuffer = made.glows.floats.withUnsafeBytes { bytes in
+            bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
+        }
+        return Map3DUploadedModels(pack: made.pack, buffers: Map3DModelBuffers(device: device, file: made.file, doors: made.doors),
+                                   glass: made.glass, glows: made.glows, glowBuffer: glowBuffer, closedCCWModels: made.closedCCW)
     }
 
     /// Decision 1678: the models an earlier launch of this build readied

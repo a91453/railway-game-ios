@@ -36,8 +36,16 @@ public enum Map3DTransparentGlass {
     /// buffers; an ordinary pack has none and does no per-frame glass work.
     public struct Cache: Sendable, Codable {
         /// Each model's glass triangles, three vertices a triangle.
-        private let triangles: [Int: [Map3DVertex]]
+        let triangles: [Int: [Map3DVertex]]
         public var isEmpty: Bool { triangles.isEmpty }
+
+        /// Decision 1766: the cache of the models whose glass triangles
+        /// are `triangles`, by model index: a pack made in batches puts
+        /// each batch's together under the whole pack's indices.
+        init(triangles: [Int: [Map3DVertex]]) {
+            self.triangles = triangles
+        }
+
         public init(models: [Map3DModelPack.Model]) {
             var cached: [Int: [Map3DVertex]] = [:]
             for (index, model) in models.enumerated() {
