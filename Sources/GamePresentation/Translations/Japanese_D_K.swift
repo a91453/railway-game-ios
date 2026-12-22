@@ -127,6 +127,7 @@ Direct passengers to the replacement buses.	代行バスに案内します。
 Direct some passengers to Taiwan Railway express trains.	一部の乗客を台鉄の自強号に案内します。
 Direct some passengers to parallel trunk express trains.	一部の乗客を代替の幹線特急列車に案内します。
 Direct train	直通
+Disclaimer	免責事項
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
@@ -893,6 +894,7 @@ Income tax (daily): {0}% of each day's profit beyond {1}, paid at midnight	所�
 Income tax paid	所得税の支払
 Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
 Increase	増加
+Independent Simulation	独立制作のシミュレーション
 Indigo	藍
 Industrial	工業
 Industrial Building	工業施設

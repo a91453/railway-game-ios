@@ -277,11 +277,37 @@ public enum DataSourceCredits {
         }
     }
 
+    /// Decision 1797: independent-simulation and non-affiliation disclaimer
+    /// shown at the very top of the data sources screen, aligned with
+    /// Android's disclaimer and App Review guidelines 4.1(c) / 5.2.1.
+    static func independentSection(in language: DisplayLanguage) -> DataSourceSection {
+        DataSourceSection(
+            id: "independent",
+            title: language.text("Disclaimer", "免責聲明"),
+            credits: [
+                DataSourceCredit(
+                    id: "independent",
+                    title: language.text("Independent Simulation", "獨立模擬作品"),
+                    detail: language.text(
+                        "This game is an independently developed railway simulation using publicly available geographic, map, and transit datasets.",
+                        "本遊戲為獨立製作的鐵道模擬作品，採用公開地理、地圖與大眾運輸資料建構。"
+                    ),
+                    notice: language.text(
+                        "This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, or government agency. All real-world place, line, and station names are used solely for geographic and simulation reference.",
+                        "本遊戲與任何真實鐵道公司、大眾運輸業者、航空公司或政府機關並無隸屬、贊助、授權或背書關係。所有真實地名、路線與車站名稱僅供地理與模擬參考。"
+                    ),
+                    links: []
+                ),
+            ]
+        )
+    }
+
     /// Taiwan's sections, in the order the page shows them; each is in a
     /// file of its own (DATA-CREDITS-PER-MAP), so a change to one source
     /// touches only that section's file.
     static func taiwanSections(in language: DisplayLanguage) -> [DataSourceSection] {
         [
+            independentSection(in: language),
             taiwanRailwaysSection(in: language),
             railwayDataSection(in: language),
             peopleSection(in: language),
