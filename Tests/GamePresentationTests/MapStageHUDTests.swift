@@ -190,7 +190,7 @@ final class MapStageHUDTests: XCTestCase {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("case ") }
             .flatMap { $0.dropFirst(5).components(separatedBy: ", ") }
-        XCTAssertEqual(declared.count, 18)
+        XCTAssertEqual(declared.count, 19)
         for panel in declared {
             XCTAssertTrue(panels.contains("case .\(panel):"), "GamePanelContent shows .\(panel)")
         }

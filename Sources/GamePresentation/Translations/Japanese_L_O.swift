@@ -455,6 +455,7 @@ Network Postcard	路線網ポストカード
 Network Status Wall	路線網状況表示盤
 Network example	路線網の例
 Network expansion	路線網の拡張
+Network overview	路線網マップ
 Neutral	ニュートラル
 New	追加
 New Bus Route from Here	この駅から新しいバス路線
@@ -910,6 +911,7 @@ Open the company's figures	経営データを開く
 Open the game menu (the three lines at the top) and choose Report a Problem. It writes a note with the version, your device and what is in the game, for Mail, Messages or any app you choose; you may also attach the game's save and what you did since, so the problem can be played again. Nothing is sent until you send it. Settings has the same button, and the report says where to send it.	ゲームメニュー（上部の三本線）を開き、「問題を報告」を選びます。バージョン、端末、ゲームの状況を書いたメモができ、メール、メッセージ、好きなアプリで送れます。ゲームのセーブデータとその後の操作を添付すると、問題を再現できます。あなたが送信するまで何も送られません。「設定」にも同じボタンがあり、報告画面に送り先が書かれています。
 Open the game menu and choose Tutorial. The station master's first-line card on the start screen also starts a short tutorial game of about five minutes.	ゲームメニューを開いて「チュートリアル」を選びます。スタート画面の駅長の「最初の路線」カードからも、5分ほどの短いチュートリアルゲームを始められます。
 Open the game menu, choose Make a Postcard, then Share Network. A friend who opens it can start a game from your network or just look round it.	ゲームメニューを開き、「ポストカードを作る」から「路線網を共有」を選びます。受け取った友達は、あなたの路線網からゲームを始めたり、眺めたりできます。
+Open the network overview	路線網マップを開く
 Open this bus route	このバス路線を開設
 Open this ferry route	このフェリー航路を開設
 Open this line	この路線を開く

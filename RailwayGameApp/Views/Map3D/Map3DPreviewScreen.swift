@@ -91,6 +91,8 @@ struct Map3DPreviewScreen: View {
     /// pose for its field-of-view cone.
     @State private var miniMap: MiniMap?
     @State private var miniMapCamera = Map3DMiniMapState()
+    /// Decision 1847: the network overview, opened from the corner map.
+    @State private var overview = NetworkOverviewState()
     @State private var cameraLink = Map3DCameraLink()
     @State private var trainLabels = Map3DTrainLabelState()
     /// Decision 517 續: the station tapped and where its tag stands.
@@ -209,18 +211,22 @@ struct Map3DPreviewScreen: View {
         let activePreview = activeBuildPreview(ambient: ambient)
         let effectiveShowsUnderground = showsUnderground
             || (quickBuildTool == .track && (session.networkHeight < 0 || session.networkStructure == .tunnel))
-        let showsMiniMap = !Self.screenshotClean
+        // Decision 1847: while a vehicle is followed, the corner keeps only
+        // the button of the network overview.
+        let hasMiniMap = !Self.screenshotClean
             && !photoMode.isOpen
             && ambient == nil
             && built != nil
-            && !session.isFollowingVehicle
             && driving == nil
             && session.tutorial == nil
             && quickBuildTool == nil
+            && map3DScreen.panel != .networkOverview
             && discoveryTour == nil
             && activeBuilding.card == nil
             && !showsAircraftCard
             && (miniMap?.hasContent == true)
+        let showsMiniMap = hasMiniMap && !session.isFollowingVehicle
+        let opensOverview = hasMiniMap && canOpenOverview
         let showsIn3DGestureHint = Map3DPlayableSettings.shouldShowIn3DGestureHint(
             canManageIn3D: openStation != nil,
             hasSeenGestureHint: hasSeenGestureHint,
@@ -266,7 +272,7 @@ struct Map3DPreviewScreen: View {
                 canManageIn3D: openStation != nil,
                 isQuickBuilding: quickBuildTool != nil,
                 dockDepth: hud.toolsInColumn ? 16 : unfoldedTool == nil ? 74 : 126,
-                foldedAlertLeading: hud.miniMapLeads && showsMiniMap && !showsIn3DGestureHint ? (miniMapWidth > 0 ? miniMapWidth : 96) + 8 : 0,
+                foldedAlertLeading: hud.miniMapLeads && (showsMiniMap || opensOverview) && !showsIn3DGestureHint ? (miniMapWidth > 0 ? miniMapWidth : 96) + 8 : 0,
                 foldedAlertBottom: hud.mode == .portraitPhone && showsDock ? (unfoldedTool == nil ? 64 : 116) : 0,
                 coverTrailing: coverTrailing,
                 canOpenAirports: openAirports != nil,
@@ -341,6 +347,7 @@ struct Map3DPreviewScreen: View {
                     cameraSpots: cameraSpots,
                     miniMap: showsMiniMap ? miniMap : nil,
                     miniMapCamera: miniMapCamera,
+                    openOverview: opensOverview ? { openOverview() } : nil,
                     followView: $followView,
                     reduceMotion: reduceMotion,
                     aircraftCard: { aircraftCard(language: language) },
@@ -460,6 +467,7 @@ struct Map3DPreviewScreen: View {
             let world = session.map3DWorld
             guard let builtMiniMap = await MiniMap.build(world: world), !Task.isCancelled else { return }
             miniMap = builtMiniMap
+            overview.map = builtMiniMap
         }
         .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: scenePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
             let made = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: scenePalette, base: built, pinWeek: quickBuildTool != nil)
@@ -811,6 +819,15 @@ struct Map3DPreviewScreen: View {
             fly: fly(to:),
             leaveForTutorial: { if let toMap2D { leave(to: toMap2D) } }
         ))
+        // Decision 1847: what is picked on the network overview happens here.
+        .onChange(of: overview.pick) { _, pick in
+            if let pick { show(pick.hit) }
+        }
+        // Its half sheet leaves the controls above it in reach; what one of
+        // them puts up takes the overview's place.
+        .onChange(of: showsMenuCover || menuPrompts.isAsking || showsCameraSpots || photo.snapshot != nil) { _, isInterrupted in
+            if isInterrupted, sheetPanel.wrappedValue == .networkOverview { map3DScreen.panel = nil }
+        }
     }
 
     // MARK: - The map's buttons
@@ -1747,7 +1764,9 @@ struct Map3DPreviewScreen: View {
     }
 
     private var isCoveredBySheet: Bool {
-        sheetPanel.wrappedValue != nil || showsMenuCover || showsCameraSpots || photo.snapshot != nil || (sheetHost?.coversScene3D == true)
+        // Decision 1847: half of the map shows, and flies, over the overview.
+        let isPanelOver = sheetPanel.wrappedValue.map { $0 != .networkOverview || overview.isWhole } ?? false
+        return isPanelOver || showsMenuCover || showsCameraSpots || photo.snapshot != nil || (sheetHost?.coversScene3D == true)
     }
 
     private func followTappedTrain(_ id: TrainID) {
@@ -1761,6 +1780,40 @@ struct Map3DPreviewScreen: View {
         map3DScreen.stationFocus = nil
         map3DScreen.renamesStationOnOpen = rename
         map3DScreen.panel = .station
+    }
+
+    // MARK: - Decision 1847 (UI-C): the network overview
+
+    /// Not from the settings' own preview, which has no panels.
+    private var canOpenOverview: Bool { openStation != nil && launcher != nil }
+
+    private func openOverview(page: NetworkOverviewPage = .map) {
+        unfoldedTool = nil
+        overview.open(on: map3DScreen, page: page)
+    }
+
+    /// What was tapped on the overview, shown on this map: the ground flown
+    /// to; a station flown to, selected and tagged; a train followed, the
+    /// overview put away.
+    private func show(_ hit: NetworkOverviewHit) {
+        stopSpotterTV(stopFollow: true)
+        switch hit {
+        case .ground(let point):
+            session.lookAt(point)
+        case .station(let id):
+            guard let station = session.map3DWorld.station(id: id) else { return }
+            buildingCard = nil
+            tappedAircraftCard = nil
+            session.selectStation(id)
+            session.lookAt(station.point)
+            guard let scene, let camera = cameraLink.camera else { return }
+            let world = session.map3DWorld
+            stationTag.show(id, at: Map3DTap.anchor(of: id, in: world, space: Map3DPick.Space(scene: scene), ground: Map3DPick.ground(of: scene, world: world)),
+                            seenBy: camera)
+        case .train(let id):
+            map3DScreen.panel = nil
+            followTappedTrain(id)
+        }
     }
 
     private func openTourismIn3D(focus: AttractionID?) {
@@ -1927,6 +1980,7 @@ struct Map3DPreviewScreen: View {
         if let launcher, let audio = panelAudio ?? audio {
             GamePanelContent(panel: panel, session: session, launcher: launcher, audio: audio, screen: map3DScreen)
                 .environment(\.onMap3D, true)
+                .environment(overview)
         }
     }
 
@@ -2018,6 +2072,7 @@ struct Map3DPreviewScreen: View {
         case .lines: .lines
         case .station: .stations
         case .fleet: .trains
+        case .networkOverview: overview.page == .stations ? .stations : nil
         default: nil
         }
     }
@@ -2040,7 +2095,9 @@ struct Map3DPreviewScreen: View {
             map3DScreen.panel = .lines
         case .stations:
             switch MapStageHUD.stationsAction(stationCount: session.map3DWorld.stations.count) {
-            case .panel: openStationIn3D(rename: false)
+            // Decision 1847: with none picked, the overview's list of them.
+            case .panel:
+                if session.selectedStationID == nil { openOverview(page: .stations) } else { openStationIn3D(rename: false) }
             case .build: unfoldedTool = .build
             }
         case .trains:
@@ -2058,12 +2115,15 @@ struct Map3DPreviewScreen: View {
         leavePhotoFollow()
         let ground = view.ground
         let target = cameraTarget(worldX: Double(request.location.x), worldY: Double(request.location.y), in: scene)
+        let isOverHalfSheet = sheetPanel.wrappedValue == .networkOverview
         view.noteCameraInteraction()
         view.fly(reduceMotion: reduceMotion) { current in
             var goal = current
             goal.target = target
             goal.pitch = nil
             if let distance = request.distance3D(viewport: current.viewport) { goal.distance = distance }
+            // Decision 1847: not behind the overview's half sheet.
+            if isOverHalfSheet { goal = goal.clearOfOverviewSheet() }
             return ground.map { goal.held(over: $0) } ?? goal
         }
     }
@@ -2493,6 +2553,8 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     let cameraSpots: [CameraSpot]
     let miniMap: MiniMap?
     let miniMapCamera: Map3DMiniMapState
+    /// Decision 1847: opens the network overview; `nil` where it has none.
+    let openOverview: (() -> Void)?
     @Binding var followView: Map3DFollow.View
     let reduceMotion: Bool
     @ViewBuilder let aircraftCard: () -> AircraftCard
@@ -2531,20 +2593,36 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                 .padding(.bottom, 8)
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             }
-            if let miniMap {
+            if miniMap != nil || openOverview != nil {
                 HStack {
                     // Decision 1840: on a phone on its side the tools have
                     // the trailing edge.
                     if !hud.miniMapLeads { Spacer(minLength: 0) }
-                    Map3DMiniMapOverlay(
-                        map: miniMap,
-                        state: miniMapCamera,
-                        language: language,
-                        longestSide: verticalSizeClass == .compact ? 96 : MiniMapView.longestSide,
-                        leads: hud.miniMapLeads,
-                        onTap: onMiniMapTap,
-                        onDrag: onMiniMapDrag
-                    )
+                    // Decision 1847: the overview's button stands off the
+                    // small map's top trailing corner, over none of it: above
+                    // it, or beside it where the height is short.
+                    let corner = hud.miniMapLeads
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+                        : AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+                    corner {
+                        if !hud.miniMapLeads, let openOverview {
+                            NetworkOverviewOpenButton(language: language, isAlone: miniMap == nil, open: openOverview)
+                        }
+                        if let miniMap {
+                            Map3DMiniMapOverlay(
+                                map: miniMap,
+                                state: miniMapCamera,
+                                language: language,
+                                longestSide: verticalSizeClass == .compact ? 96 : MiniMapView.longestSide,
+                                leads: hud.miniMapLeads,
+                                onTap: onMiniMapTap,
+                                onDrag: onMiniMapDrag
+                            )
+                        }
+                        if hud.miniMapLeads, let openOverview {
+                            NetworkOverviewOpenButton(language: language, isAlone: miniMap == nil, open: openOverview)
+                        }
+                    }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { onMiniMapWidth($0) }
                     if hud.miniMapLeads { Spacer(minLength: 0) }
                 }

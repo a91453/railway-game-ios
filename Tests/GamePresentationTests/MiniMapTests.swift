@@ -50,6 +50,48 @@ final class MiniMapTests: XCTestCase {
         XCTAssertEqual(stops.first, stops.last)
     }
 
+    /// Decision 1847: each station's ID and name, a depot marked as one.
+    func testTheStationsCarryTheirIDsAndNames() async throws {
+        var world = try makeWorld(width: 8_192, height: 4_096, balance: 100_000)
+        for (name, x) in [("Alpha", 1), ("Beta", 3)] {
+            try world.buildStation(named: name, at: TestLine.centre(x, 0))
+        }
+        try world.setStationDepot(Self.beta, to: true)
+        let map = MiniMap(world: world)
+        XCTAssertEqual(map.stationMarks.map(\.id), [Self.alpha, Self.beta])
+        XCTAssertEqual(map.stationMarks.map(\.name), ["Alpha", "Beta"])
+        XCTAssertEqual(map.stationMarks.map(\.isDepot), [false, true])
+        XCTAssertEqual(map.stationMarks.map(\.point), map.stations)
+        let built = await MiniMap.build(world: world)
+        XCTAssertEqual(built, map)
+    }
+
+    /// Decision 1847: the contract the small map's cost rests on. It is
+    /// worked out again only when the network changes, so neither it nor
+    /// its key may hold a train or the clock: trains running for minutes
+    /// leave both as they were.
+    func testNeitherTheMapNorItsKeyKnowsTheClockOrATrain() throws {
+        var world = DemoWorld.make(in: .english)
+        try world.advance(ticks: 60)
+        let map = MiniMap(world: world), key = MiniMapWorldKey(world: world, commandRevision: 3)
+        let clock = world.clock.now, trains = world.trains.map(\.position)
+        for _ in 0..<20 where world.trains.map(\.position) == trains { try world.advance(ticks: 30) }
+        XCTAssertNotEqual(world.clock.now, clock)
+        XCTAssertNotEqual(world.trains.map(\.position), trains, "trains ran")
+        XCTAssertEqual(MiniMap(world: world), map)
+        XCTAssertEqual(MiniMapWorldKey(world: world, commandRevision: 3), key)
+
+        for (name, mirror) in [("MiniMap", Mirror(reflecting: map)), ("MiniMapWorldKey", Mirror(reflecting: key))] {
+            let labels = mirror.children.compactMap(\.label)
+            XCTAssertFalse(labels.isEmpty)
+            for label in labels {
+                for word in ["train", "clock", "time", "tick", "second", "minute", "hour", "now"] {
+                    XCTAssertFalse(label.lowercased().contains(word), "\(name).\(label): what moves belongs in NetworkOverviewTrains")
+                }
+            }
+        }
+    }
+
     func testTheSizeKeepsTheMapsShapeAndATappableWidth() {
         let wide = WorldRegion(minX: 0, minY: 0, maxX: 2_000, maxY: 1_000)
         XCTAssertEqual(MiniMap.size(of: wide, longestSide: 120), ScreenSize(width: 120, height: 60))
@@ -93,7 +135,7 @@ final class MiniMapTests: XCTestCase {
         let empty = MiniMap(region: region)
         XCTAssertFalse(empty.isShown(beside: part), "Nothing drawn")
         XCTAssertFalse(empty.isShown(beside: all))
-        let station = MiniMap(region: region, stations: [.init(x: 100, y: 100)])
+        let station = MiniMap(region: region, stationMarks: [.init(id: Self.alpha, name: "Alpha", point: .init(x: 100, y: 100))])
         XCTAssertTrue(station.isShown(beside: part))
         XCTAssertFalse(station.isShown(beside: all), "The view already shows all of it")
         XCTAssertFalse(station.isShown(beside: region), "Exactly all of it")
