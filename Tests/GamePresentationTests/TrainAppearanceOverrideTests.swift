@@ -1,6 +1,6 @@
 import Foundation
 @testable import GameCore
-import GamePresentation
+@testable import GamePresentation
 import XCTest
 
 /// Decision 1654 & Decision 1796 (`D1`): presentation-layer "Real Train
@@ -1477,6 +1477,265 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
         // Confirm zero mutation to GameCore world or save version.
         XCTAssertEqual(world, worldBefore)
+        XCTAssertEqual(SavedGame.currentVersion, 131)
+    }
+
+    // MARK: - 12. The Picker and the 3D Map (Decision 1834)
+
+    /// A track with four stations and two lines of ordinary trains, `worn`
+    /// and `plain`, run on until their trains are out.
+    @MainActor
+    private func playedSession(ticks: Int = 90) throws -> (session: GameSession, worn: LineID, plain: LineID) {
+        let track = TestLine(tiles: 9, row: 1)
+        var world = try makeWorld(width: 9_216, height: 4_096, balance: 100_000_000, speed: .normal)
+        try track.build(in: &world)
+        var stops: [StationID] = []
+        for (name, x) in [("Alpha", 1), ("Beta", 3), ("Gamma", 5), ("Delta", 7)] {
+            stops.append(try track.buildStation(named: name, beside: x, at: 0, in: &world))
+        }
+        let worn = try world.createLine(named: "Worn", stops: [stops[0], stops[1]]).id
+        let plain = try world.createLine(named: "Plain", stops: [stops[2], stops[3]]).id
+        for line in [worn, plain] { try world.setLineServiceWindow(line, to: .allDay) }
+        let staffing = GameSession(world: world, language: .traditionalChinese)
+        for line in [worn, plain] {
+            staffing.selectLine(line)
+            staffing.staffSelectedLine(headway: 10)
+            XCTAssertEqual(staffing.message?.kind, .success, staffing.message?.text ?? "")
+        }
+        world = staffing.world
+        try world.advance(ticks: ticks)
+        return (GameSession(world: world, language: .traditionalChinese), worn, plain)
+    }
+
+    /// Every appearance of the catalogue is a set the shipped model pack
+    /// has, near and far, for a train of any length, and is laid no more
+    /// than half a car longer than the train wearing it.
+    func testEveryAppearanceIsDrawnWithItsOwnModelsAtAnyLength() throws {
+        let pack = Map3DModelPack.standard
+        var mapped = 0
+        for option in Registry.catalog {
+            let set = try XCTUnwrap(option.trainSet, option.id), key = option.trainSetKey
+            XCTAssertEqual(set.key, Map3DTrainSet.byKey[key]?.key)
+            XCTAssertNotNil(pack.models(forType: key), option.id)
+            for count in [1, 2, 3, 4, 6, 8, 12, 16] {
+                let drawn = try XCTUnwrap(pack.drawnSet(forKey: key, count: count), option.id)
+                XCTAssertEqual(drawn.key, set.key, "\(option.id), \(count) cars: another train's set")
+                let length = Float(count) * 20
+                let laid = pack.wornLayout(forType: key, count: count, trainLength: length)
+                let models = laid?.map(\.model) ?? (0..<count).compactMap { pack.modelIndex(forType: key, carIndex: $0, count: count) }
+                XCTAssertEqual(models.count, laid?.count ?? count, option.id)
+                XCTAssertEqual(models.first, pack.modelIndex(of: drawn, carIndex: 0, count: models.count), "\(option.id): its own front")
+                for model in models {
+                    XCTAssertNotNil(drawn.unit(of: pack.models[model].name), "\(option.id): \(pack.models[model].name)")
+                    XCTAssertFalse(pack.models[model].vertices.isEmpty, option.id)
+                    XCTAssertNotNil(pack.model(model, forType: key, count: count, at: 100), option.id)
+                }
+                if let laid, let fixed = set.fixedCars, laid.count > 1 {
+                    XCTAssertLessThanOrEqual(laid.count, fixed)
+                    XCTAssertLessThanOrEqual(laid.reduce(0) { $0 + $1.length }, length + 10, "\(option.id), \(count) cars")
+                }
+            }
+            XCTAssertEqual(option.cabVariant, Map3DCabModels.variant(forModelKey: key))
+            mapped += 1
+        }
+        XCTAssertEqual(mapped, 49)
+    }
+
+    /// The frame draws a chosen train as that very set, its cab too, and
+    /// leaves the other line's as it was; with the choice taken back the
+    /// frame is the one before it. Keys whose own trains are shared out
+    /// among several fleets by number stay the one chosen.
+    @MainActor
+    func testTheFrameDrawsTheChosenSetAndGoesBack() throws {
+        let (session, worn, plain) = try playedSession()
+        let world = session.world, pack = Map3DModelPack.standard
+        let scene = Map3DScene(world: world), motion = TrainMotion(world: world, time: 0), heights = Map3DTrains.Heights(world: world)
+        let boxes = Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: nil, eye: nil)
+        let out = boxes.heads.map(\.train)
+        let train = try XCTUnwrap(world.line(id: worn)?.assignedTrains.first(where: out.contains), "a train of the line is out")
+        let other = try XCTUnwrap(world.line(id: plain)?.assignedTrains.first(where: out.contains), "and one of the other line's")
+        let eye = try XCTUnwrap(boxes.heads.first { $0.train == train }).point + Map3DPoint(0, 60, 0)
+
+        /// Each train's cars by model name, from the frame's ends.
+        func cars(_ frame: Map3DTrains.Frame) -> [TrainID: [String]] {
+            var cars: [TrainID: [String]] = [:]
+            let fronts = frame.ends.filter { !$0.isTail }.map(\.instance), tails = frame.ends.filter(\.isTail).map(\.instance)
+            for (head, (front, tail)) in zip(frame.heads, zip(fronts, tails)) {
+                cars[head.train] = (front...tail).map { pack.models[frame.instances[$0].model].name }
+            }
+            return cars
+        }
+        func frame(_ heights: Map3DTrains.Heights) -> Map3DTrains.Frame {
+            Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: pack, eye: eye)
+        }
+        let own = frame(heights), ownCars = cars(own)
+        XCTAssertEqual(ownCars.count, out.count, "every train drawn with its models")
+        for option in Registry.catalog {
+            let set = try XCTUnwrap(option.trainSet)
+            let dressed = frame(heights.wearing([train: option.trainSetKey])), drawn = cars(dressed)
+            let names = try XCTUnwrap(drawn[train], option.id)
+            let units = set.far.flatMap { Map3DTrainSet.byKey[$0] }
+            XCTAssertTrue(names.allSatisfy { set.unit(of: $0) != nil || units?.unit(of: $0) != nil }, "\(option.id): \(names)")
+            XCTAssertEqual(dressed.heads.first { $0.train == train }?.cabVariant, option.cabVariant, option.id)
+            XCTAssertEqual(drawn[other], ownCars[other], "\(option.id): the other line's train")
+        }
+        let back = frame(heights.wearing([train: "highSpeed"]).wearing([:]))
+        XCTAssertEqual(back.instances.map(\.model), own.instances.map(\.model))
+        XCTAssertEqual(back.instances.map(\.transform), own.instances.map(\.transform))
+        XCTAssertEqual(back.heads, own.heads)
+
+        // Shared-out keys: at some number each of these is another fleet's
+        // set, but not when chosen.
+        let run = try XCTUnwrap(motion.runs.first { $0.train == train })
+        for key in ["emu800", "metroC381", "klrtCitadis", Map3DTrainSet.wenhu370Key, Map3DNagasakiTram.lineKey, Map3DKagoshimaTram.lineKey] {
+            XCTAssertTrue((1...40).contains { Map3DTrainSet.variant(of: key, number: $0) != key }, key)
+            XCTAssertEqual(Map3DTrains.modelKey(of: run, heights: heights.wearing([train: key]), locked: []), key)
+        }
+    }
+
+    /// The line page: the free region's player sees locks with their
+    /// reasons and cannot put one on; the unlock opens them; the choice is
+    /// the line's alone, tells the device once, is no command, and goes back.
+    @MainActor
+    func testTheLinePagesChoiceLocksAndRestore() throws {
+        let (session, worn, plain) = try playedSession()
+        var told: [TrainAppearancePreferenceSnapshot] = []
+        session.trainAppearanceChanged = { told.append($0) }
+        let world = session.world, trains = try XCTUnwrap(world.line(id: worn)?.assignedTrains)
+
+        // Until the launcher says what is unlocked, nothing is.
+        XCTAssertTrue(session.offersTrainAppearance(on: worn))
+        XCTAssertFalse(session.offersTrainAppearance(on: LineID(rawValue: 999)))
+        XCTAssertEqual(session.trainAppearanceMenu(for: worn)?.availableOptions, [])
+
+        session.setTrainAppearanceAccess(.freeStarter(.taiwan), region: .taiwan)
+        let menu = try XCTUnwrap(session.trainAppearanceMenu(for: worn))
+        XCTAssertEqual(menu.regionGroups.map(\.region).first, .taiwan, "this map's first")
+        XCTAssertEqual(menu.regionGroups.flatMap(\.entries).map(\.id), menu.compatibleOptions.map(\.id))
+        XCTAssertTrue(menu.compatibleOptions.allSatisfy { !$0.isSelectable && !$0.statusText(in: .japanese).isEmpty })
+        XCTAssertEqual(session.chooseTrainAppearance("kansai.subway.series30000", on: worn), .lockedRequiresAllRegionsBundle)
+        XCTAssertEqual(session.chooseTrainAppearance("tw.metro.c341", on: worn), .lockedRequiresRealLineAcquisition)
+        XCTAssertEqual(session.chooseTrainAppearance("tw.hsr.700t", on: worn), .lockedIncompatibleLineOrTrainType)
+        XCTAssertNil(session.chooseTrainAppearance("tw.metro.c341", on: LineID(rawValue: 999)))
+        XCTAssertEqual(told, [], "a locked one changes nothing")
+        XCTAssertEqual(session.trainAppearanceSetKeys, [:])
+
+        session.setTrainAppearanceAccess(.allRegionsUnlocked(), region: .taiwan)
+        XCTAssertEqual(session.chooseTrainAppearance("kansai.subway.series30000", on: worn), .allowedCrossRegionMix)
+        XCTAssertEqual(told.count, 1)
+        XCTAssertEqual(session.trainAppearance(of: worn)?.effectiveOption?.id, "kansai.subway.series30000")
+        XCTAssertEqual(session.trainAppearance(of: plain)?.usesSystemDefault, true)
+        XCTAssertEqual(session.trainAppearanceSetKeys, Dictionary(uniqueKeysWithValues: trains.map { ($0, Map3DOsakaMetro30000.key) }))
+        XCTAssertEqual(session.trainAppearancePortraitKey(for: worn), Map3DOsakaMetro30000.key)
+        XCTAssertNotEqual(session.trainAppearancePortraitKey(for: worn, asDefault: true), Map3DOsakaMetro30000.key)
+        session.chooseTrainAppearance("kansai.subway.series30000", on: worn)
+        XCTAssertEqual(told.count, 1, "nothing changed, nothing told")
+
+        // The unlock lost: its own trains, the choice kept; and back again.
+        session.setTrainAppearanceAccess(.freeStarter(.taiwan, hasRevocation: true), region: .taiwan)
+        XCTAssertEqual(session.trainAppearanceSetKeys, [:])
+        XCTAssertEqual(session.trainAppearance(of: worn)?.didFallbackToSystemDefault, true)
+        session.setTrainAppearanceAccess(.allRegionsUnlocked(), region: .taiwan)
+        XCTAssertEqual(session.trainAppearanceSetKeys.count, trains.count)
+        XCTAssertEqual(told.count, 1)
+
+        session.restoreDefaultTrainAppearance(on: worn)
+        XCTAssertEqual(session.trainAppearancePreferences, .empty)
+        XCTAssertEqual(session.trainAppearanceSetKeys, [:])
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(session.world, world, "no command: the game is as it was")
+        XCTAssertEqual(session.undoCount, 0)
+
+        // A real line the company bought keeps its own trains.
+        session.world.acquisitions.append(LineAcquisition(realLine: "tra:NEIWAN", line: plain, day: 0, value: .zero))
+        XCTAssertFalse(session.offersTrainAppearance(on: plain))
+        // A newer build's record is not written over.
+        session.takeTrainAppearances(TrainAppearancePreferenceSnapshot(schemaVersion: 2))
+        XCTAssertFalse(session.offersTrainAppearance(on: worn))
+        XCTAssertNil(session.chooseTrainAppearance("kansai.subway.series30000", on: worn))
+        XCTAssertEqual(told.count, 2)
+    }
+
+    /// R-14: the table of what is drawn is made once a choice, not once a
+    /// frame or a tick, and again when a line it covers gets a train.
+    @MainActor
+    func testTheTableIsMadeOnceAChange() throws {
+        let (session, worn, plain) = try playedSession()
+        XCTAssertEqual(session.trainAppearanceSetKeys, [:])
+        XCTAssertNil(session.trainAppearanceTable, "none chosen, none made")
+        session.setTrainAppearanceAccess(.allRegionsUnlocked(), region: nil)
+        session.chooseTrainAppearance("hk.metro.urban8", on: worn)
+        let keys = session.trainAppearanceSetKeys
+        XCTAssertEqual(Set(keys.keys), Set(session.world.line(id: worn)?.assignedTrains ?? []))
+        XCTAssertFalse(keys.isEmpty)
+        for _ in 0..<100 { XCTAssertEqual(session.trainAppearanceSetKeys, keys) }
+        for _ in 0..<20 {
+            try session.world.advance(ticks: 1)
+            XCTAssertEqual(session.trainAppearanceSetKeys, keys)
+        }
+        XCTAssertEqual(session.trainAppearanceTable?.build, 1)
+        // A train for the other line leaves it; one for this line does not.
+        let another = try session.world.purchaseTrain(named: "Another").id
+        try session.world.assignTrain(another, to: plain)
+        _ = session.trainAppearanceSetKeys
+        XCTAssertEqual(session.trainAppearanceTable?.build, 1)
+        let added = try session.world.purchaseTrain(named: "Added").id
+        try session.world.assignTrain(added, to: worn)
+        XCTAssertEqual(session.trainAppearanceSetKeys[added], Map3DMTRUrbanLine.key)
+        XCTAssertEqual(session.trainAppearanceTable?.build, 2)
+    }
+
+    /// The device keeps the choice by the game's row, not the save, and the
+    /// launcher says what the purchases unlock, as they change.
+    @MainActor
+    func testTheLauncherKeepsTheChoiceByRowAndFollowsThePurchase() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("TrainAppearance-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (made, worn, _) = try playedSession()
+        let day = Date(timeIntervalSince1970: 1_800_000_000), store = InMemoryTrainAppearancePreferenceStore()
+        try SaveLibrary(directory: directory).save(made.world, as: .autosave, at: day)
+
+        func launcher(_ coordinator: AppStoreIAPCoordinator?) -> GameLauncher {
+            let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
+            launcher.trainAppearanceStore = store
+            launcher.mapUnlock = coordinator
+            coordinator?.onSnapshotChange = { [weak launcher] _ in launcher?.syncSessionAirRoutes() }
+            return launcher
+        }
+        // No paywall: everything on a blank map.
+        let first = launcher(nil)
+        await first.continueGame(at: day)?.value
+        let session = try XCTUnwrap(first.session)
+        XCTAssertNil(first.gameRow, "never saved by hand")
+        XCTAssertTrue(session.trainAppearanceEntitlement.allRegionsBundleActive)
+        XCTAssertNil(session.trainAppearanceRegion)
+        XCTAssertEqual(session.chooseTrainAppearance("hk.metro.urban8", on: worn), .allowedCrossRegionMix)
+        let row = try XCTUnwrap(first.gameRow, "the first choice gives the game its row")
+        XCTAssertEqual(store.load(forSaveRow: row).snapshot.overrideID(for: worn), "hk.metro.urban8")
+        XCTAssertTrue(first.autosaveCurrentGame(at: day))
+        await first.savesWritten()
+
+        // Reopened with the paywall on and nothing bought: kept, not drawn.
+        let harness = makeCoordinator(paywallEnabled: true)
+        await harness.coordinator.start()
+        defer { harness.coordinator.stop() }
+        let second = launcher(harness.coordinator)
+        await second.continueGame(at: day.addingTimeInterval(86_400))?.value
+        let reopened = try XCTUnwrap(second.session)
+        XCTAssertEqual(reopened.trainAppearancePreferences.overrideID(for: worn), "hk.metro.urban8", "the autosave's row keeps it")
+        XCTAssertEqual(reopened.trainAppearanceSetKeys, [:])
+        let before = reopened.trainAppearanceRevision
+
+        // Bought in the game: drawn at once.
+        harness.client.purchaseResult = verifiedBundleTransaction(id: 9_301)
+        let bought = await harness.coordinator.purchaseAllRegions()
+        XCTAssertEqual(bought, .purchased)
+        XCTAssertGreaterThan(reopened.trainAppearanceRevision, before, "the 3D map sees it, paused too")
+        XCTAssertEqual(Set(reopened.trainAppearanceSetKeys.values), [Map3DMTRUrbanLine.key])
+
+        reopened.restoreDefaultTrainAppearance(on: worn)
+        XCTAssertNil(store.rawPayload(for: "row:\(row)"), "nothing chosen, nothing kept")
         XCTAssertEqual(SavedGame.currentVersion, 131)
     }
 }

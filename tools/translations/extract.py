@@ -24,6 +24,12 @@ speaker, english, chinese`) and the help guide's questions and answers
 (`more_kept_sentences`, decision 1416), and the garage's train names
 (`Map3DShowcase.Entry(key, english, chinese, ...)`, `showcase_names`,
 decision 1749).
+
+A `.text(...)` argument that joins its words with `+` ("Every " + n) is an
+error (decision 1830): it has no key to look up, so its Japanese would be
+missing without anyone being told. The tool names each file and line, writes
+nothing and exits 1, and so do batches.py and merge.py, which read the same
+list. Write the sentence as one literal with `\\(...)` instead.
 """
 
 import json
@@ -182,6 +188,135 @@ def parse_argument(src, i):
             break
         i += 1
     return None, " ".join(src[start:i].split()), i
+
+
+def joined_operands(src, i):
+    """The operands of the argument expression at `i` split at its own `+`
+    (one operand when it joins nothing), looking inside parentheses that
+    wrap the whole of it. Returns (operand sources, end)."""
+    closers = {"(": ")", "[": "]", "{": "}"}
+    operands, start, first = [], i, i
+    wrapped = None
+    while i < len(src):
+        c = src[i]
+        if is_literal(src, i):
+            _, i = parse_literal(src, i)
+        elif src.startswith("//", i) or src.startswith("/*", i):
+            i = skip_space(src, i)
+        elif c in closers:
+            end = skip_balanced(src, i + 1, closers[c])
+            if c == "(" and i == first:
+                wrapped = (i + 1, end)
+            i = end
+        elif c in ",)]}":
+            break
+        elif c == "+":
+            operands.append(src[start:i].strip())
+            i += 1
+            start = i
+        else:
+            i += 1
+    if not operands and wrapped and skip_space(src, wrapped[1]) == i:
+        return joined_operands(src, skip_space(src, wrapped[0]))[0], i
+    return operands + [src[start:i].strip()], i
+
+
+def has_words(operand):
+    """Whether a string literal anywhere in `operand` holds a letter."""
+    i = 0
+    while i < len(operand):
+        if is_literal(operand, i):
+            (segments, _), i = parse_literal(operand, i)
+            if any(c.isalpha() for c in "".join(segments)):
+                return True
+        else:
+            i += 1
+    return False
+
+
+def joins_words(operands):
+    """Whether the operands join a sentence's words with `+`: one of them
+    has words of its own, or the first is a literal (", " + names). Finished
+    sentences joined by a space (`body + " " + note`) are not: each is
+    listed where it is written (`kept_sentences`)."""
+    return len(operands) > 1 and (is_literal(operands[0], 0) or any(map(has_words, operands)))
+
+
+def joined_key(operands):
+    """The key the joined sentence has once finished: its literals' words,
+    and `{n}` for each other operand and each interpolation."""
+    segments, args = [""], []
+    for operand in operands:
+        if is_literal(operand, 0):
+            (more, inner), end = parse_literal(operand, 0)
+            if end == len(operand):
+                segments[-1] += more[0]
+                segments += more[1:]
+                args += inner
+                continue
+        segments.append("")
+        args.append(operand)
+    return key_of(segments), args
+
+
+# Joined sentences left as they are, by file and key: a list from data
+# begins them, and the table finds the finished sentence by its words
+# (`TranslationTable.translate(String)`), so their Japanese is listed and
+# counted like any other. Not a way round the check: a new sentence is
+# written as one literal.
+JOINED_FROM_DATA = {
+    ("Sources/GamePresentation/DataSourceCredits+CityViewAndSounds.swift",
+     "{0}, all by Wu, Tsan-Cheng, under CC BY 3.0, on radio aporee ::: maps. "
+     "The game plays none of the recordings themselves: its sounds are made after them."),
+}
+
+
+def joined_calls(path, rel):
+    """The `.text(english, chinese)` calls of a file that join either one's
+    words with `+`: (rows of those in JOINED_FROM_DATA, [(line, source)] of
+    the others)."""
+    src = open(path, encoding="utf-8").read()
+    rows, refused = [], []
+    for m in CALL.finditer(src):
+        line = src.count("\n", 0, m.start()) + 1
+        try:
+            english, i = joined_operands(src, skip_space(src, m.end()))
+            if src[i] != ",":
+                continue
+            i = skip_space(src, i + 1)
+            if re.match(r"[A-Za-z_]+:", src[i:]):
+                continue
+            chinese, _ = joined_operands(src, i)
+            if not (joins_words(english) or joins_words(chinese)):
+                continue
+            key, args = joined_key(english)
+        except (ParseError, IndexError, ValueError) as error:
+            print(f"{path}:{line}: skipped ({error})", file=sys.stderr)
+            continue
+        if (rel, key) not in JOINED_FROM_DATA:
+            shown = english if joins_words(english) else chinese
+            refused.append((line, " ".join(" + ".join(shown).split())))
+            continue
+        rows.append({
+            "key": key,
+            "english": " + ".join(english),
+            "chinese": " + ".join(chinese),
+            "args": args,
+            "file": rel,
+            "line": line,
+        })
+    return rows, refused
+
+
+class JoinedSentences(SystemExit):
+    """Sentences joined with `+`, which no key can name: the tool that meets
+    them prints each file and line and exits 1."""
+
+    def __init__(self, refused):
+        self.refused = refused
+        super().__init__("\n".join(
+            [f"{rel}:{line}: error: joined with +, so it has no key and no Japanese: {shown[:120]}" for rel, line, shown in refused]
+            + [f"{len(refused)} joined: write each sentence as one literal with \\(...) (decision 1830)"]))
 
 
 def key_of(segments):
@@ -479,16 +614,23 @@ def showcase_names(path, rel):
 
 
 def all_calls():
-    found = []
+    """Every sentence; raises `JoinedSentences` when a call joins one."""
+    found, refused = [], []
     for folder in SOURCES:
         base = os.path.join(ROOT, folder)
         for dirpath, _, files in os.walk(base):
             for name in sorted(files):
                 if name.endswith(".swift"):
                     path = os.path.join(dirpath, name)
+                    rel = os.path.relpath(path, ROOT)
                     found.extend(calls(path))
-                    found.extend(more_kept_sentences(path, os.path.relpath(path, ROOT)))
-                    found.extend(showcase_names(path, os.path.relpath(path, ROOT)))
+                    found.extend(more_kept_sentences(path, rel))
+                    found.extend(showcase_names(path, rel))
+                    rows, joined = joined_calls(path, rel)
+                    found.extend(rows)
+                    refused.extend((rel, line, shown) for line, shown in joined)
+    if refused:
+        raise JoinedSentences(refused)
     for rel in TUPLE_FILES + PAIR_FILES:
         found.extend(kept_sentences(os.path.join(ROOT, rel), rel))
     found.sort(key=lambda c: (c["file"], c["line"]))

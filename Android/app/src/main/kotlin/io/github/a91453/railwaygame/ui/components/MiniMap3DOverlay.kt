@@ -74,7 +74,8 @@ class MiniMap2DBinding(
  * corner small map. The track and stations over a plain ground, the camera's
  * field of view as a fan with a dot at the camera; a tap flies the camera
  * there, a drag of [MINI_MAP_3D_DRAG_THRESHOLD_DP] or more moves it with the
- * finger. Collapsed, it is a 44 dp round button in the same corner.
+ * finger. Collapsed, it is a 44 dp round button in a 48 dp touch target in the
+ * same corner.
  *
  * Only the fan reads [orbitFlow] (10 Hz at most), so the camera moving redraws
  * the fan alone: the track layer is cached and the screen above does not
@@ -85,6 +86,9 @@ class MiniMap2DBinding(
  * With [map2D] the same small map sits over the 2D map: the 2D camera's
  * visible area is a box instead of the fan, and a tap or drag moves the 2D
  * camera; [orbitFlow] and [onFocusWorld] are then unused.
+ *
+ * Decision 1838: with [lookOnly] (a train is followed) the camera belongs to
+ * the train, so a tap closes the small map instead of flying it away.
  */
 @Composable
 fun MiniMap3DOverlay(
@@ -97,6 +101,7 @@ fun MiniMap3DOverlay(
     modifier: Modifier = Modifier,
     linePaths: List<MiniMapLinePath> = emptyList(),
     map2D: MiniMap2DBinding? = null,
+    lookOnly: Boolean = false,
 ) {
     if (!expanded) {
         AlongHudIconTile(
@@ -115,6 +120,7 @@ fun MiniMap3DOverlay(
     val projection = remember(content, mapSize) { MiniMapProjection(content.region, mapSize) }
     val latestFocus by rememberUpdatedState(onFocusWorld)
     val latest2D by rememberUpdatedState(map2D)
+    val latestExpandedChange by rememberUpdatedState(onExpandedChange)
     val is2D = map2D != null
     val scope = rememberCoroutineScope()
     val flight = remember { arrayOfNulls<Job>(1) }
@@ -182,7 +188,7 @@ fun MiniMap3DOverlay(
                         }
                     }
                 }
-                .pointerInput(projection, is2D) {
+                .pointerInput(projection, is2D, lookOnly) {
                     val perDp = size.width / mapSize.width.toFloat()
                     fun dpAt(position: Offset): MiniMapPoint =
                         MiniMapPoint(position.x / perDp.toDouble(), position.y / perDp.toDouble())
@@ -195,6 +201,12 @@ fun MiniMap3DOverlay(
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (lookOnly) {
+                                change.consume()
+                                if (change.pressed) continue
+                                if ((change.position - down.position).getDistance() < slop) latestExpandedChange(false)
+                                break
+                            }
                             if (!change.pressed) {
                                 change.consume()
                                 val binding = latest2D

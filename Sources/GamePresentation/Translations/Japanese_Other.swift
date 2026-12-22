@@ -93,6 +93,8 @@ extension TranslationTable {
  {0} more make it a {1}.	あと{0}人で{1}になります。
  {0} more of its trains have nowhere to stand now, so some trains may run late.	ほかに {0} 編成は今は留置する場所がなく、一部の列車が遅れることがあります。
  {0} more {1} off the track, not assigned to the line: 	ほか{0}本は線路外で、路線に未割り当て：
+ {0} more {1} off the track, not assigned to the line: traffic control lets only one train wait at {2}'s platform. Once it is free, place {3} at {4} and assign {5} to {6}.	ほか{0}本は線路外で、路線に未割り当て：運行管理により、{2}のホームで待てるのは1本だけです。ホームが空いたら{4}に置き、{6}に割り当ててください。
+ {0} more {1} off the track, not assigned to the line: {2} too long to stand at {3}. Fewer cars would fit.	ほか{0}本は線路外で、路線に未割り当て：編成が長すぎて{3}に停まれません。両数を減らせば停まれます。
  {0} now runs {1}.	{0}は{1}本運行になりました。
  {0} of them go on by your trains and {1} come by your trains to catch a coach.	うち{0}人があなたの列車に乗り継ぎ、{1}人があなたの列車で来てバスに乗ります。
  {0} of them {1} off the track, not assigned: 	うち{0}本は線路外で未割り当て：
@@ -147,6 +149,7 @@ extension TranslationTable {
 , stopping assist braking	、停車アシストでブレーキ中
 , stopping {0} along it	、途中{0}で停車
 , too fast for the stopping assist: brake harder	、速すぎてアシスト不可：ブレーキを強めてください
+, {0}	、{0}
 , {0} built again	、再構築 {0}
 , {0} frames not on screen	、画面に出なかったフレーム{0}
 , {0} jobs moving in	（雇用{0}人分を移転）
@@ -484,7 +487,9 @@ extension TranslationTable {
 {0} now runs for {1}.	{0}は{1}の運行に移りました。
 {0} now runs for {1}. It leaves once it waits at the first stop.	{0}は{1}の運行に入りました。最初の停車駅で待ってから発車します。
 {0} now runs up to {1} {2}.	{0}は最大{1}本運行になりました。
+{0} now runs {1} {2}, every {3} min. {4} more {5} to no line: back to the depot, or once a trip under way is over.	{0}は列車{1}本、{3}分間隔の運行になりました。ほか{4}本は未所属になります：待機中の列車は車両基地へ戻り、走行中の列車は今の便を終えてから外れます。
 {0} now runs {1} {2}, for {3}.	{0}は列車{1}本の運行になりました（{3}）。
+{0} now runs {1} {2}, {3}, from {4}, for {5}.	{0}は{4}から{3}で列車{1}本の運行になりました（{5}）。
 {0} now runs, for {1}.	{0}が開通しました（{1}）。
 {0} now sail.	運航：{0}。
 {0} now sails, for {1}.	{0}が運航を開始しました（{1}）。
@@ -696,6 +701,7 @@ extension TranslationTable {
 {0}'s yard sends {1}.	{0}のヤードは{1}を出荷します。
 {0}'s {1} m of track are laid again level, with a passing track beside each platform, and the express trains run again, passing the stations they pass in real life and overtaking at {2}. For {3}.	{0}前後の線路{1} mを平坦に敷き直し、各ホームの脇に待避線を設けます。急行が復活し、実際どおり駅を通過して{2}で追い越します。{3}。
 {0}'s {1} trains have no place to pass on the single track between {2} and {3}: they stand waiting for each other. A passing loop there lets them pass.	{0}の列車{1}本は、{2}〜{3}間の単線で行き違う場所がなく、互いに待ち続けています。そこに待避線を造ると行き違えます。
+{0}, all by Wu, Tsan-Cheng, under CC BY 3.0, on radio aporee ::: maps. The game plays none of the recordings themselves: its sounds are made after them.	{0}。いずれもWu, Tsan-Cheng、CC BY 3.0、radio aporee ::: mapsにあります。ゲームは録音そのものは再生せず、それをもとに音を作っています。
 {0}, ends here	{0}（終点）
 {0}, high-speed	{0}、高速鉄道
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。

@@ -389,6 +389,8 @@ fun GameScreen(
         miniMap3DExpanded = expanded
         miniMapPrefs?.saveMiniMap3DExpanded(expanded)
     }
+    // Decision 1838: closed at the start of every ride, and apart from the kept choice.
+    var miniMapOpenedWhileFollowing by remember { mutableStateOf(false) }
     // Decision 1712 (YEO-4): the 3D map's clay overview, kept across launches, off at first.
     var clayOverview by remember { mutableStateOf(miniMapPrefs?.loadClayOverview() ?: CLAY_OVERVIEW_DEFAULT) }
     val setClayOverview: (Boolean) -> Unit = { enabled ->
@@ -579,6 +581,9 @@ fun GameScreen(
         preset = CameraPreset3D.LIVE_TRAIN
     }
     val isFollowingTrain = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
+    LaunchedEffect(isFollowingTrain) {
+        if (!isFollowingTrain) miniMapOpenedWhileFollowing = false
+    }
     val stopFollow: () -> Unit = {
         preset = CameraPreset3D.TAIPEI
         setFollowedTrain(null)
@@ -772,8 +777,10 @@ fun GameScreen(
                 MiniMap3DHudSlot(
                     map = current.map,
                     orbitFlow = cameraOrbitFlow,
-                    expanded = miniMap3DExpanded,
-                    onExpandedChange = setMiniMap3DExpanded,
+                    expanded = miniMap3DExpanded(isFollowingTrain, miniMap3DExpanded, miniMapOpenedWhileFollowing),
+                    onExpandedChange = { expanded ->
+                        if (isFollowingTrain) miniMapOpenedWhileFollowing = expanded else setMiniMap3DExpanded(expanded)
+                    },
                     activePanel = activePanel,
                     hudHidden = hudHidden,
                     isFollowingTrain = isFollowingTrain,
@@ -1326,6 +1333,7 @@ private fun MiniMap3DHudSlot(
                     modifier = Modifier.align(alignment).then(padding),
                     linePaths = linePaths,
                     map2D = map2D,
+                    lookOnly = isFollowingTrain,
                 )
             }
         }
@@ -1845,7 +1853,7 @@ private fun TabletFoldableHudLayout(
                 }
 
                 if (mode == ViewMode.MAP_3D) {
-                    CameraViewModesPill(selected = preset, onSelect = onPreset)
+                    CameraViewModesPill(regionId = ops.activeRegionId, selected = preset, onSelect = onPreset)
                 } else {
                     Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
                 }
@@ -1906,7 +1914,7 @@ private fun TabletFoldableHudLayout(
                         Spacer(Modifier.width(1.dp))
                     }
                     if (mode == ViewMode.MAP_3D) {
-                        CameraViewModesPill(selected = preset, onSelect = onPreset)
+                        CameraViewModesPill(regionId = ops.activeRegionId, selected = preset, onSelect = onPreset)
                     } else {
                         Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
                     }
@@ -2108,6 +2116,7 @@ private fun PhoneLandscapeRailHudLayout(
 
             if (mode == ViewMode.MAP_3D) {
                 CameraViewModesPill(
+                    regionId = ops.activeRegionId,
                     selected = preset,
                     onSelect = onPreset,
                 )
@@ -2188,7 +2197,7 @@ private fun PhoneLandscapeRailHudLayout(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(start = 12.dp, bottom = 12.dp)
-                    .widthIn(min = 256.dp, max = 304.dp),
+                    .widthIn(min = 256.dp, max = FOLLOW_CARD_MAX_WIDTH_DP),
             )
         }
     }
@@ -2945,16 +2954,13 @@ private fun SpeedChipsRow(
 /** Top-end 3D Camera View Modes pill replacing the legacy prominent 2D/3D switch. */
 @Composable
 private fun CameraViewModesPill(
+    regionId: String?,
     selected: CameraPreset3D,
     onSelect: (CameraPreset3D) -> Unit,
 ) {
     val c = AlongTheme.colors
-    val presets = listOf(
-        CameraPreset3D.OVERVIEW to stringResource(R.string.preset_overview),
-        CameraPreset3D.TAIPEI to stringResource(R.string.preset_taipei),
-        CameraPreset3D.TAIPEI_101 to stringResource(R.string.preset_101),
-        CameraPreset3D.LIVE_TRAIN to stringResource(R.string.preset_train),
-    )
+    // Decision 1838: named after places on the live world's own map.
+    val presets = remember(regionId) { CameraPresets3D.labels(regionId) }
     AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
         Row(
             modifier = Modifier
@@ -2965,7 +2971,8 @@ private fun CameraViewModesPill(
         ) {
             AlongGlyphIcon(glyph = AlongGlyph.Camera3D, tint = c.accentTeal, size = 14.dp)
             Spacer(Modifier.width(2.dp))
-            for ((presetOption, label) in presets) {
+            for ((presetOption, title) in presets) {
+                val label = stringResource(title)
                 val active = selected == presetOption
                 val interactionSource = remember { MutableInteractionSource() }
                 val hovered by interactionSource.collectIsHoveredAsState()
@@ -3309,6 +3316,7 @@ private fun PanelBody(
 ) {
     when (activePanel) {
         HudPanel.CAMERA -> CameraPanelContent(
+            regionId = ops.activeRegionId,
             selected = preset,
             lowPower3D = lowPower3D,
             showKeyboardHints = showKeyboardHints,
@@ -3599,6 +3607,7 @@ internal fun PanelHeader(
 
 @Composable
 private fun CameraPanelContent(
+    regionId: String?,
     selected: CameraPreset3D,
     lowPower3D: Boolean,
     showKeyboardHints: Boolean,
@@ -3609,25 +3618,22 @@ private fun CameraPanelContent(
     onClayOverviewChange: (Boolean) -> Unit = {},
 ) {
     val c = AlongTheme.colors
-    val items = listOf(
-        Triple(CameraPreset3D.OVERVIEW, stringResource(R.string.preset_overview), stringResource(R.string.camera_desc_overview)),
-        Triple(CameraPreset3D.TAIPEI, stringResource(R.string.preset_taipei), stringResource(R.string.camera_desc_taipei)),
-        Triple(CameraPreset3D.TAIPEI_101, stringResource(R.string.preset_101), stringResource(R.string.camera_desc_101)),
-        Triple(CameraPreset3D.LIVE_TRAIN, stringResource(R.string.preset_train), stringResource(R.string.camera_desc_train)),
-    )
+    val items = remember(regionId) { CameraPresets3D.labels(regionId) }
     val policy = rememberPanelLayoutPolicy()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelHeader(
             glyph = AlongGlyph.Camera3D,
             title = stringResource(R.string.panel_camera_title),
-            subtitle = stringResource(R.string.panel_camera_subtitle),
+            subtitle = stringResource(CameraPresets3D.panelSubtitle(regionId)),
             onClose = onClose,
         )
         Column(
             modifier = Modifier.selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            for ((option, title, desc) in items) {
+            for ((option, titleId, descriptionId) in items) {
+                val title = stringResource(titleId)
+                val desc = stringResource(descriptionId)
                 val active = option == selected
                 val interactionSource = remember { MutableInteractionSource() }
                 val hovered by interactionSource.collectIsHoveredAsState()

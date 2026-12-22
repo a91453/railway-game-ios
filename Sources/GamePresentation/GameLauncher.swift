@@ -457,6 +457,9 @@ public final class GameLauncher {
     /// Decision 1791: 0.8.0 StoreKit 2 paywall coordinator. When `nil` or
     /// inactive, new real-world games keep the flight-unlock rules (0.7.x).
     @ObservationIgnored public var mapUnlock: AppStoreIAPCoordinator?
+    /// Decision 1834: where the appearances chosen for the lines' trains are
+    /// kept on the device, by the game's row (decision 1801).
+    @ObservationIgnored public var trainAppearanceStore: any TrainAppearancePreferenceStore = UserDefaultsTrainAppearancePreferenceStore()
     /// Decision 1791: whether the 0.8.0 paywall is active for new real-world games.
     public var isPaywallActive: Bool { mapUnlock?.isPaywallActive == true }
     /// Decision 1791: set when a new-game entry is blocked by the paywall;
@@ -791,6 +794,12 @@ public final class GameLauncher {
                 preferences.trainPaints?[row] = nil
                 preferences.trainPaints?[moved] = paints
                 savePreferences()
+            }
+            // Decision 1834: and its trains' appearances.
+            let appearances = trainAppearanceStore.load(forSaveRow: row)
+            if appearances.allowsWriteBack, !appearances.snapshot.isEmpty {
+                trainAppearanceStore.save(appearances.snapshot, forSaveRow: moved)
+                trainAppearanceStore.clear(forSaveRow: row)
             }
         }
         keptTwiceToTell += outcome.keptBoth.count
@@ -1343,6 +1352,37 @@ public final class GameLauncher {
         savePreferences()
     }
 
+    /// Decision 1834: gives `session` the appearances `row`'s lines wore
+    /// (kept on the device, not in the save), says which it may use, and
+    /// keeps each change the player makes.
+    func attachTrainAppearances(to session: GameSession, row: String?) {
+        session.takeTrainAppearances(trainAppearanceStore.load(forSaveRow: row).snapshot)
+        syncTrainAppearanceAccess(of: session)
+        session.trainAppearanceChanged = { [weak self, weak session] _ in
+            guard let self, let session, self.session === session else { return }
+            self.keepTrainAppearances()
+        }
+    }
+
+    /// Decision 1834: writes the game's appearances under its row. A game
+    /// not saved yet takes its row now, as for the paints (decision 983).
+    func keepTrainAppearances(at date: Date = Date()) {
+        guard let session, !isLookingAtSharedNetwork else { return }
+        if gameRow == nil, !session.trainAppearancePreferences.isEmpty {
+            gameRow = library.newRow(at: date)
+        }
+        trainAppearanceStore.save(session.trainAppearancePreferences, forSaveRow: gameRow)
+    }
+
+    /// Decision 1834: what the purchases unlock of the appearances, on the
+    /// map `session` is on; everything while there is no paywall.
+    func syncTrainAppearanceAccess(of session: GameSession) {
+        session.setTrainAppearanceAccess(
+            mapUnlock.map { TrainAppearanceEntitlementContext(coordinator: $0.snapshot()) } ?? .allRegionsUnlocked(),
+            region: paywallMapID(of: session.world).flatMap(AppStoreStarterRegionInferenceEngine.region(forMapID:))
+        )
+    }
+
     /// Stamps the real stations `session`'s trains served yesterday
     /// (decision 348) into the passport, and says so in the game. As the
     /// achievements, the demos, the tutorial and the lessons count none:
@@ -1405,6 +1445,8 @@ public final class GameLauncher {
         var routes = airRoutes
         routes.here = session.airRoutes.here
         session.airRoutes = routes
+        // Decision 1834: and which trains' appearances it may use.
+        syncTrainAppearanceAccess(of: session)
     }
 
     /// Decision 1791: the paywall-governed map ID for `world`, or `nil` for
@@ -2595,6 +2637,8 @@ public final class GameLauncher {
         attachChristmasLivery(to: started, row: row)
         // Decision 983: and the paints its lines' trains wore.
         attachTrainPaints(to: started, row: row)
+        // Decision 1834: and the appearances they were given.
+        attachTrainAppearances(to: started, row: row)
         // Decision 1095 (FUSE-LINE-ERA): per-line modern/vintage 3D trackside style.
         if !isLookingAtSharedNetwork {
             started.attachLineEraPersistence(key: row.map { "row:\($0)" })
@@ -2704,6 +2748,8 @@ public final class GameLauncher {
             session.sightVisitors = sightVisitors
             session.landCover = self.landCover(for: session.world)
             session.railways = railways
+            // Decision 1834: the map's region, known once its data is read.
+            syncTrainAppearanceAccess(of: session)
             // Decision 88: land not read round a station built while the
             // app had no population, as when a game begins (``begin``);
             // its roads read already.
@@ -2873,6 +2919,7 @@ public final class GameLauncher {
         gameRow = row
         keepChristmasLivery()
         keepTrainPaints()
+        keepTrainAppearances()
         return write(session.worldToSave, news: session.news, as: .manual, at: date, named: name, row: row) { [weak self, weak session] result in
             switch result {
             case .success(let entry):

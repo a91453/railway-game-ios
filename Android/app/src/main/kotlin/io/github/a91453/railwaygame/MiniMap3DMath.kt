@@ -516,8 +516,29 @@ data class MiniMap3DPlacement(
     val longestSide: Dp = 0.dp,
 )
 
-/** The collapsed small map's round button. */
+/** The collapsed small map's round button, as drawn. */
 val MINI_MAP_3D_BUTTON_SIZE_DP: Dp = 44.dp
+
+/** The room that button takes and answers a finger in (decision 1406's 48 dp). */
+val MINI_MAP_3D_BUTTON_TOUCH_DP: Dp = touchTargetFor(MINI_MAP_3D_BUTTON_SIZE_DP)
+
+/** The followed train's card: its widest in the phone-landscape layout (`PhoneLandscapeRailHudLayout`). */
+val FOLLOW_CARD_MAX_WIDTH_DP: Dp = 304.dp
+
+/**
+ * How tall the followed train's card may be: its padding, gap and 48 dp button
+ * row, and up to three lines of text, which grow with the font scale.
+ */
+fun followCardReserve(fontScale: Float): Dp = 74.dp + 46.dp * plannedFontScale(fontScale)
+
+/**
+ * Decision 1838: whether the small map is open. While a train is
+ * followed it starts collapsed each time and [openedWhileFollowing] is the
+ * player's choice for that ride alone; otherwise [saved], the choice kept
+ * across launches.
+ */
+fun miniMap3DExpanded(isFollowingTrain: Boolean, saved: Boolean, openedWhileFollowing: Boolean): Boolean =
+    if (isFollowingTrain) openedWhileFollowing else saved
 
 /** Drag distance after which a touch on the small map pans instead of tapping (iOS: 4 pt). */
 val MINI_MAP_3D_DRAG_THRESHOLD_DP: Dp = 4.dp
@@ -533,8 +554,7 @@ val MINI_MAP_3D_MIN_LONGEST_SIDE_DP: Dp = 96.dp
 
 /**
  * Decision 1672: where the 3D small map sits so it covers none of the HUD of
- * [AdaptiveHudPolicy]'s layout. Like iOS (decision 1648), it is hidden while a
- * train is followed and while the HUD is hidden. Otherwise:
+ * [AdaptiveHudPolicy]'s layout. Hidden while the HUD is hidden. Otherwise:
  * - [HudLayoutMode.TABLET_FOLDABLE_DOCK]: trailing, above the bottom dock
  *   (82 dp); leading while the side card is open on the trailing side. In
  *   tabletop posture it moves to the top half, below the top HUD and above the
@@ -550,6 +570,12 @@ val MINI_MAP_3D_MIN_LONGEST_SIDE_DP: Dp = 96.dp
  * holds the base map's logo and its attribution button, so a small map there
  * sits [MINI_MAP_2D_BOTTOM_START_RESERVE_DP] higher; the other corners are
  * already above the dock.
+ *
+ * Decision 1838: while a train is followed it stays, collapsed at first
+ * ([miniMap3DExpanded]), and keeps off the train's card as well: above the card
+ * where both are at the same edge (the narrow layout; the tablet with a side
+ * card open), beside it in the phone-landscape layout (above it when an open
+ * panel leaves no room beside).
  */
 fun resolveMiniMap3DPlacement(
     layoutMode: HudLayoutMode,
@@ -563,9 +589,10 @@ fun resolveMiniMap3DPlacement(
     isRtl: Boolean = false,
     map2D: Boolean = false,
 ): MiniMap3DPlacement {
-    if (hudHidden || isFollowingTrain) return MiniMap3DPlacement(visible = false)
+    if (hudHidden) return MiniMap3DPlacement(visible = false)
     val panelOpen = activePanel != HudPanel.NONE
     val large = isLargeFontScale(fontScale)
+    val followCard = if (isFollowingTrain) followCardReserve(fontScale) + 8.dp else 0.dp
     return when (layoutMode) {
         HudLayoutMode.NARROW_BOTTOM_SHEET -> {
             if (panelOpen) return MiniMap3DPlacement(visible = false)
@@ -574,7 +601,7 @@ fun resolveMiniMap3DPlacement(
                 NarrowTopHudLayout.TWO_ROW -> 116.dp
                 NarrowTopHudLayout.STACKED -> if (large) 132.dp else 116.dp
             }
-            val bottomReserve = if (large) 100.dp else 84.dp
+            val bottomReserve = (if (large) 100.dp else 84.dp) + followCard
             sized(
                 corner = MiniMap3DCorner.BOTTOM_END,
                 horizontalMargin = 12.dp,
@@ -586,14 +613,25 @@ fun resolveMiniMap3DPlacement(
         }
         HudLayoutMode.PHONE_LANDSCAPE_RAIL -> {
             val bottom = if (map2D) 12.dp + MINI_MAP_2D_BOTTOM_START_RESERVE_DP else 12.dp
+            // The trailing rail (48 dp + margins) and, when open, its panel.
+            val widthRoom = maxWidth - 76.dp - (if (panelOpen) computePhoneLandscapePanelWidth(maxWidth, fontScale) else 0.dp) - 24.dp
+            val besideCard = if (isFollowingTrain) FOLLOW_CARD_MAX_WIDTH_DP + 8.dp else 0.dp
+            val beside = sized(
+                corner = MiniMap3DCorner.BOTTOM_START,
+                horizontalMargin = 12.dp + besideCard,
+                verticalMargin = bottom,
+                preferred = 120.dp,
+                widthRoom = widthRoom - besideCard,
+                heightRoom = maxHeight - 56.dp - bottom - 8.dp,
+            )
+            if (beside.visible || !isFollowingTrain) return beside
             sized(
                 corner = MiniMap3DCorner.BOTTOM_START,
                 horizontalMargin = 12.dp,
-                verticalMargin = bottom,
+                verticalMargin = bottom + followCard,
                 preferred = 120.dp,
-                // The trailing rail (48 dp + margins) and, when open, its panel.
-                widthRoom = maxWidth - 76.dp - (if (panelOpen) computePhoneLandscapePanelWidth(maxWidth, fontScale) else 0.dp) - 24.dp,
-                heightRoom = maxHeight - 56.dp - bottom - 8.dp,
+                widthRoom = widthRoom,
+                heightRoom = maxHeight - 56.dp - bottom - followCard - 8.dp,
             )
         }
         HudLayoutMode.TABLET_FOLDABLE_DOCK -> {
@@ -621,13 +659,15 @@ fun resolveMiniMap3DPlacement(
             } else {
                 maxWidth - 28.dp - (if (panelOpen) sidePanel + 14.dp else 0.dp)
             }
+            // The followed train's card is in the leading bottom corner, 12 dp up; the dock is trailing.
+            val bottomMargin = if (corner == MiniMap3DCorner.BOTTOM_START) maxOf(bottomReserve, 12.dp + followCard) else bottomReserve
             sized(
                 corner = corner,
                 horizontalMargin = 14.dp,
-                verticalMargin = bottomReserve,
+                verticalMargin = bottomMargin,
                 preferred = 168.dp,
                 widthRoom = paneRoom,
-                heightRoom = maxHeight - topReserve - bottomReserve - 16.dp,
+                heightRoom = maxHeight - topReserve - bottomMargin - 16.dp,
             )
         }
     }

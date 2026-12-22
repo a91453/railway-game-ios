@@ -345,7 +345,7 @@ extension GameSession {
                         bought += language.text(", \(building.jobs) jobs moving in", "，搬進工作 \(building.jobs) 個")
                     }
                 } else if let movingIn = Self.movingInText(residents: building.residents, jobs: building.jobs, moving: true) {
-                    bought += language.text(", " + movingIn.english, "，" + movingIn.chinese)
+                    bought += language.text(", \(movingIn.english)", "，\(movingIn.chinese)")
                 }
             }
             // A finished string loses the boundary between adjacent arguments.

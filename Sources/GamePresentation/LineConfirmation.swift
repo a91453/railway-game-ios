@@ -235,11 +235,9 @@ extension LineConfirmation.Row {
     /// "About every 9 min"; "約每 9 分一班".
     public func headwayText(in language: DisplayLanguage) -> String {
         guard headway >= 60 else { return language.text("About every \(headway) min", "約每 \(headway) 分一班") }
-        let rest = headway % 60
-        return language.text(
-            "About every \(headway / 60) h" + (rest == 0 ? "" : " \(rest) min"),
-            "約每 \(headway / 60) 小時" + (rest == 0 ? "" : " \(rest) 分") + "一班"
-        )
+        let hours = headway / 60, rest = headway % 60
+        guard rest != 0 else { return language.text("About every \(hours) h", "約每 \(hours) 小時一班") }
+        return language.text("About every \(hours) h \(rest) min", "約每 \(hours) 小時 \(rest) 分一班")
     }
 }
 

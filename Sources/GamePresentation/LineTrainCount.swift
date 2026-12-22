@@ -197,8 +197,7 @@ extension GameSession {
         if change.removing > 0 {
             perform(.removeLineTrains(line.id, count: change.removing, targets: change.targets)) { _, _, _ in
                 language.text(
-                    "\(line.name) now runs \(change.trains) \(change.trains == 1 ? "train" : "trains"), every \(headway) min. "
-                        + "\(change.removing) more \(change.removing == 1 ? "goes" : "go") to no line: back to the depot, or once a trip under way is over.",
+                    "\(line.name) now runs \(change.trains) \(change.trains == 1 ? "train" : "trains"), every \(headway) min. \(change.removing) more \(change.removing == 1 ? "goes" : "go") to no line: back to the depot, or once a trip under way is over.",
                     "「\(line.name)」現在跑 \(change.trains) 列，每 \(headway) 分一班。另外 \(change.removing) 列回到未配屬：等車的收回車庫，正在跑的跑完這一趟。"
                 )
             }

@@ -177,6 +177,7 @@ Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
+Locked	ロック中
 Locked land	未開放の土地
 Long section	縦断面
 Long section and costs	縦断面と費用
@@ -572,6 +573,7 @@ No one gets on or off at the busiest door.	最も混むドアで乗り降りす�
 No one lives along your lines yet.	沿線にはまだ誰も住んでいません。
 No one lives in the ring, so few would ride. Try nearer the houses.	円の中に住む人がいないので、利用者はわずかです。家の近くで試してください。
 No one rides this line yet, so its fares cannot be estimated.	この路線にはまだ利用者がいないため、運賃を見積もれません。
+No other appearance suits this line's trains.	この路線の車種に合う外観は、ほかにありません。
 No pantograph	パンタグラフなし
 No path ahead	前方に進路なし
 No payback	回収不可
@@ -879,6 +881,7 @@ One year, and the trains to Neiwan run full all week. The old people will tell y
 Only a managed company can borrow.	借り入れできるのは経営モードのみです。
 Only a managed company can sign a term loan. Free play cannot.	定期借入を契約できるのは経営モードのみです。フリープレイでは契約できません。
 Only affordable	購入可能のみ
+Only appearances that suit this line's trains are listed. Your choice is kept on this device.	この路線の車種に合う外観だけを表示しています。選んだ外観はこの端末に保存されます。
 Only self-powered trains can continue.	この先は自力走行できる車両のみ通行できます。
 Only the stations picked	選んだ駅のみ
 Only the track layout: an island platform stands between the two tracks, so the new track lies 11 m out and needs 88 m of straight, level track past each end of the platform; side platforms stand outside each track, 5 m apart, and need 50 m. Trains and passengers use both the same way. Each choice in the station panel's platform track menu shows its cost.	違うのは線路の配置だけです。島式ホームは2本の線路の間にあるので、新しい線路は11 m外側に敷かれ、ホームの両端の先に88 mずつ直線で平坦な線路が必要です。相対式ホームはそれぞれの線路の外側にあって線路の間隔は5 m、必要な長さは50 mです。列車と乗客はどちらも同じように使います。駅パネルのホーム線メニューに、それぞれの費用が表示されます。
@@ -1018,6 +1021,7 @@ lines	路線
 longest frame {0} · other {1}	最長フレーム {0} · その他 {1}
 look {0}	画質 {0}
 loss {0}	損失 {0}
+low-rise {0}	低層{0}棟
 make it an island platform	島式ホームにする
 make this track double	この線路を複線にする
 managed	経営モード
@@ -1028,6 +1032,7 @@ map glide	地図の滑らか移動
 map pulses	地図の通知
 map traffic	地図の交通
 memory up to {0} MB	メモリ最大 {0} MB
+mid-rise {0}	中層{0}棟
 middle (spread): median {0} ({1}), p95 {2} ({3}), severe {4} ({5}), longest {6} ({7})	中間値（ばらつき）：中央値 {0}（{1}）、p95 {2}（{3}）、深刻 {4}（{5}）、最長 {6}（{7}）
 midnight	深夜0時
 most {0} triangles, {1} draw calls, {2} chunks	最大 三角形{0}、描画呼び出し{1}、チャンク{2}

@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -294,8 +295,7 @@ class MiniMap3DMathTest {
         assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.STATIONS, false, false, 393.dp, 866.dp).visible)
         assertEquals(100.dp, resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, false, 393.dp, 866.dp, fontScale = 1.5f).verticalMargin)
 
-        // Following a train or with the HUD hidden (as iOS): not shown.
-        assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, true, 1280.dp, 800.dp).visible)
+        // With the HUD hidden (as iOS): not shown.
         assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, true, false, 1280.dp, 800.dp).visible)
         // Too short a window for a 96 dp map: not shown.
         assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, false, 400.dp, 250.dp).visible)
@@ -304,6 +304,86 @@ class MiniMap3DMathTest {
             assertTrue(p.longestSide >= MINI_MAP_3D_MIN_LONGEST_SIDE_DP)
             assertTrue(p.longestSide >= MINI_MAP_3D_BUTTON_SIZE_DP)
         }
+    }
+
+    // Decision 1838: the small map stays, collapsed, while a train is followed.
+
+    private data class FollowWindow(val mode: HudLayoutMode, val width: Dp, val height: Dp)
+
+    private val followWindows = listOf(
+        FollowWindow(HudLayoutMode.NARROW_BOTTOM_SHEET, 393.dp, 866.dp),
+        FollowWindow(HudLayoutMode.NARROW_BOTTOM_SHEET, 320.dp, 640.dp),
+        FollowWindow(HudLayoutMode.PHONE_LANDSCAPE_RAIL, 866.dp, 393.dp),
+        FollowWindow(HudLayoutMode.PHONE_LANDSCAPE_RAIL, 720.dp, 340.dp),
+        FollowWindow(HudLayoutMode.TABLET_FOLDABLE_DOCK, 1280.dp, 800.dp),
+        FollowWindow(HudLayoutMode.TABLET_FOLDABLE_DOCK, 700.dp, 840.dp),
+    )
+
+    @Test
+    fun following_keepsA48dpButton_andHidesWithTheHud() {
+        assertTrue(MINI_MAP_3D_BUTTON_TOUCH_DP >= 48.dp)
+        for (w in followWindows) for (scale in listOf(1f, 1.5f, 2f)) {
+            val shown = resolveMiniMap3DPlacement(w.mode, HudPanel.NONE, false, true, w.width, w.height, fontScale = scale)
+            assertTrue("$w at $scale", shown.visible)
+            // The whole touch target is on the screen, and the open map has room too.
+            assertTrue("$w", shown.horizontalMargin >= 0.dp && shown.horizontalMargin + MINI_MAP_3D_BUTTON_TOUCH_DP <= w.width)
+            assertTrue("$w", shown.verticalMargin >= 0.dp && shown.verticalMargin + MINI_MAP_3D_BUTTON_TOUCH_DP <= w.height)
+            assertTrue("$w", shown.longestSide >= MINI_MAP_3D_MIN_LONGEST_SIDE_DP)
+            assertTrue("$w", shown.verticalMargin + shown.longestSide <= w.height)
+            for (panel in listOf(HudPanel.NONE, HudPanel.LINES)) for (following in listOf(true, false)) {
+                val hidden = resolveMiniMap3DPlacement(w.mode, panel, true, following, w.width, w.height, fontScale = scale)
+                assertFalse("$w $panel following=$following", hidden.visible)
+            }
+        }
+    }
+
+    @Test
+    fun following_startsCollapsed_andLeavesTheKeptChoiceAlone() {
+        assertFalse(miniMap3DExpanded(isFollowingTrain = true, saved = true, openedWhileFollowing = false))
+        assertTrue(miniMap3DExpanded(isFollowingTrain = true, saved = false, openedWhileFollowing = true))
+        assertTrue(miniMap3DExpanded(isFollowingTrain = false, saved = true, openedWhileFollowing = false))
+        assertFalse(miniMap3DExpanded(isFollowingTrain = false, saved = false, openedWhileFollowing = true))
+
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        assertTrue(screen.contains("if (!isFollowingTrain) miniMapOpenedWhileFollowing = false"))
+        assertTrue(screen.contains("if (isFollowingTrain) miniMapOpenedWhileFollowing = expanded else setMiniMap3DExpanded(expanded)"))
+        assertTrue(screen.contains("lookOnly = isFollowingTrain"))
+        // The button is drawn by the tile that never answers a finger in less than 48 dp.
+        val overlay = StringsAndWiringTestSources.source("ui/components/MiniMap3DOverlay.kt")
+        assertTrue(overlay.contains("tileSize = MINI_MAP_3D_BUTTON_SIZE_DP"))
+    }
+
+    @Test
+    fun following_keepsOffTheTrainCard() {
+        assertEquals(120.dp, followCardReserve(1f))
+        assertTrue(followCardReserve(2f) > followCardReserve(1f))
+        // Narrow: the card fills the width over the dock, so the map goes above it.
+        val still = resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, false, 393.dp, 866.dp)
+        val narrow = resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, true, 393.dp, 866.dp)
+        assertEquals(still.corner, narrow.corner)
+        assertTrue(narrow.verticalMargin >= still.verticalMargin + followCardReserve(1f))
+        // The bottom drawer still covers the place it would stand in.
+        assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.LINES, false, true, 393.dp, 866.dp).visible)
+
+        // Phone landscape: beside the card (12 dp in, at most 304 dp wide).
+        val rail = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.NONE, false, true, 866.dp, 393.dp)
+        assertEquals(MiniMap3DCorner.BOTTOM_START, rail.corner)
+        assertTrue(rail.horizontalMargin >= 12.dp + FOLLOW_CARD_MAX_WIDTH_DP)
+        assertTrue(rail.horizontalMargin + rail.longestSide <= 866.dp - 76.dp)
+        // With a panel open and no room beside the card: above it.
+        val railPanel = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.LINES, false, true, 740.dp, 393.dp)
+        assertTrue(railPanel.visible)
+        assertEquals(12.dp, railPanel.horizontalMargin)
+        assertTrue(railPanel.verticalMargin >= 12.dp + followCardReserve(1f))
+        assertTrue(railPanel.verticalMargin + railPanel.longestSide <= 393.dp - 56.dp)
+
+        // Tablet: the card is leading and the map trailing; with a side card open both lead, map above.
+        val tablet = resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, true, 700.dp, 840.dp)
+        assertEquals(MiniMap3DCorner.BOTTOM_END, tablet.corner)
+        assertTrue(700.dp - tablet.horizontalMargin - tablet.longestSide >= 14.dp + 280.dp)
+        val tabletPanel = resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.LINES, false, true, 1280.dp, 800.dp)
+        assertEquals(MiniMap3DCorner.BOTTOM_START, tabletPanel.corner)
+        assertTrue(tabletPanel.verticalMargin >= 12.dp + followCardReserve(1f))
     }
 
     // Decision 1708: line colours and the small map over the 2D map.
