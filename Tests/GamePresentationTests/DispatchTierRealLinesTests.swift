@@ -11,30 +11,26 @@ import XCTest
 /// newly sells is red until it is listed here.
 @MainActor
 final class DispatchTierRealLinesTests: XCTestCase {
-    /// The tiers of the lines on sale in `sessions`, games on one map begun
-    /// in different places: each game buys, in turn, every bundle on sale
-    /// that no game before it bought and that its land reaches, those of
-    /// `first` before the others. Printed with what they were told by.
-    private func tiers(_ name: String, first: [String] = [], in sessions: [() throws -> GameSession]) throws -> [String: DispatchTier] {
+    /// The tiers of every line on sale on `map`, each bundle the first a
+    /// game buys, on the whole map and on flat ground: bought one after
+    /// another, or on the real ground, they take a CI shard's whole time
+    /// (Kansai's alone seven minutes), and neither the hills nor the lines
+    /// beside it change a line's length or where it is single. A bundle
+    /// that only finds its way after another is bought after it (`after`).
+    /// Printed with what they were told by.
+    private func tiers(_ map: RealLineDualGroundTests.Map, after: [String: String] = [:]) throws -> [String: DispatchTier] {
+        let session = try RealLineDualGroundTests.game(map, flat: true, everything: true)
+        let empty = session.world
         var result: [String: DispatchTier] = [:]
-        var onSale: Set<String> = []
-        for open in sessions {
-            let session = try open()
-            var asked: Set<String> = Set(result.keys)
-            var bought: [String] = []
-            let bundle = { (ids: [String]?) in
-                session.realLineBundles.first { bundle in
-                    !bundle.lines.contains { asked.contains($0.id) } && (ids.map { ids in bundle.lines.contains { ids.contains($0.id) } } ?? true)
-                }
+        for ids in session.realLineBundles.map({ $0.lines.map(\.id) }) {
+            session.world = empty
+            for id in ids.compactMap({ after[$0] }) + [ids[0]] {
+                let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, id)
+                let offer = session.realLineBundleOffer(for: bundle)
+                XCTAssertTrue(session.acquireRealLines(offer), "\(id): \(offer.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")")
             }
-            while let bundle = first.lazy.compactMap({ bundle([$0]) }).first ?? bundle(nil) {
-                asked.formUnion(bundle.lines.map(\.id))
-                if session.acquireRealLines(session.realLineBundleOffer(for: bundle)) { bought += bundle.lines.map(\.id) }
-            }
-            onSale.formUnion(asked)
-            try result.merge(tiers(name, of: bought, in: session.world)) { first, _ in first }
+            try result.merge(tiers(map.rawValue, of: ids, in: session.world)) { first, _ in first }
         }
-        XCTAssertEqual(onSale.subtracting(result.keys), [], "on sale and not bought in any of the games")
         return result
     }
 
@@ -67,20 +63,13 @@ final class DispatchTierRealLinesTests: XCTestCase {
     }
 
     func testHongKong() throws {
-        check(try tiers("hongkong", in: [{ try TimetableCheckupAllBoughtTests.hongKong(rules: .realistic) }]),
+        check(try tiers(.hongKong),
               short: ["hkmtr:SIL"], mid: ["hkmtr:TCL", "hkmtr:EAL_LMC", "hkmtr:TKL_LHP", "hkmtr:DRL"], long: ["hkmtr:AEL"])
     }
 
     func testKyushu() throws {
         check(
-            // Round Fukuoka, Kumamoto, Nagasaki, Oita and Kagoshima, as the
-            // checkup buys them. The Sanyo Shinkansen only finds its way
-            // into Hakata right after the Kyushu Shinkansen, whose track it
-            // runs onto; what those two leave no room for, the second game
-            // round Fukuoka buys.
-            try tiers("fukuoka", first: ["kyushushinkansen:KS", "sanyoshinkansen:SY"], in: [0, 0, 2, 3, NippoLineTests.oita, KagoshimaTramTests.kagoshima].map { start in
-                { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic, start: start) }
-            }),
+            try tiers(.fukuoka, after: ["sanyoshinkansen:SY": "kyushushinkansen:KS"]),
             short: [
                 "fksubway:K", "fksubway:H", "fksubway:N", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
                 "kagoshimatram:1", "kagoshimatram:2", "kitakyushumonorail:KM",
@@ -94,7 +83,7 @@ final class DispatchTierRealLinesTests: XCTestCase {
 
     func testKansai() throws {
         check(
-            try tiers("kansai", in: [{ try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }]),
+            try tiers(.kansai),
             short: [
                 "jrwest:O", "osakametro:M", "hankyu:HK", "jrwest:R", "hanshin:HS", "hanshin:HSN", "kintetsu:A", "keihan:KH", "keihan:KHN", "nankai:NK",
             ],
@@ -104,12 +93,12 @@ final class DispatchTierRealLinesTests: XCTestCase {
     }
 
     func testRovaniemi() throws {
-        check(try tiers("rovaniemi", in: [{ try TimetableCheckupAllBoughtTests.rovaniemi(rules: .realistic) }]), short: [], mid: [], long: ["vr:KJA", "vr:MUL"])
+        check(try tiers(.rovaniemi), short: [], mid: [], long: ["vr:KJA", "vr:MUL"])
     }
 
     func testTaiwan() throws {
         check(
-            try tiers("taiwan", in: [{ try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic) }]),
+            try tiers(.taiwan),
             short: [
                 "ntdlrt:V", "ntdlrt:VB", "ntalrt:K", "trtc:R_XBT", "trtc:G_XBT", "trtc:Y", "trtc:BR", "krtc:KR", "krtc:KO", "krtc:C", "tmrt:TG", "sanying:LB",
             ],
