@@ -470,6 +470,21 @@ public enum GarageTrainStories {
                 Trilingual("131.3 m 7-car 3M4T standard-gauge consist with crossed-arm PT-4805-A pantographs on cars 1, 4 and 7", "131.3 公尺標準軌 7 輛 3M4T 編成，1、4、7 號車配備下枠交差式集電弓與流線車頂空調罩", "全長131.3 mの標準軌7両3M4T編成、1・4・7号車に下枠交差式パンタグラフを搭載")
             ]
         ),
+        Story(
+            key: Map3DNankai12000.key,
+            tagline: Trilingual("South Wave Reserved-Seat Coastal Express", "深海藍橘波浪線・大阪灣岸指定席特急", "深海ブルーとオレンジの波が駆ける大阪湾岸の指定席特急"),
+            summary: Trilingual(
+                "Sporting brushed stainless bodywork swept by deep-blue and orange South Wave bands, Nankai's 12000 series operates four-car reserved-seat express consists along Osaka Bay between Namba and Wakayamashi, with distinct car 1 and car 4 cab layouts engineered to couple seamlessly with the 8300 series.",
+                "不鏽鋼銀色車身劃過深海藍與橘金交織的 South Wave 波浪線條，南海 12000 系以 4 輛指定席固定編成奔馳於難波與和歌山市間的大阪灣岸；1 號車與 4 號車擁有各自獨立的窗門配置，難波端更與 8300 系連結面高度精準對齊。",
+                "ステンレス車体に青とオレンジのサウスウェーブ帯をまとった南海12000系。難波〜和歌山市間の大阪湾岸を走る4両固定の指定席特急で、1号車と4号車で異なる窓・扉配置を持ち、難波側先頭車は8300系と連結面高さを揃えた設計です。"
+            ),
+            route: Trilingual("Namba – Izumisano – Wakayamashi (Nankai Main Line)", "難波 — 泉佐野 — 和歌山市（南海本線）", "難波〜泉佐野〜和歌山市（南海本線）"),
+            era: Trilingual("2011–Present (4-Car Express Set)", "2011 年登場・4 輛指定席特急編成", "2011年〜現役（4両指定席特急編成）"),
+            highlights: [
+                Trilingual("Two distinct cab cars: car 1 (6 wide + 1 narrow windows) and car 4 (7 wide + 1 narrow) with coupler height matched to the 8300 series", "兩端採獨立先頭車造型：1 號車 6 寬 1 窄窗、4 號車 7 寬 1 窄窗，連結器與車頂線條與 8300 系精準齊平", "1号車（6+1窓）と4号車（7+1窓）の異なる先頭車形状を忠実再現、連結器高さも8300系と一致"),
+                Trilingual("82.86 m 1,067 mm narrow-gauge consist with twin upper headlamps, amber-red trapezoidal cheek lamps and inner-end single-arm pantographs", "82.86 公尺 1,067 mm 窄軌 4 輛編成，配備貫通門上雙圓頭燈、梯形琥珀紅複合燈與兩端內側單臂集電弓", "全長82.86 mの1,067 mm狭軌4両編成、貫通扉上の2灯前照灯・台形標識灯と両端内側のシングルアームパンタを搭載")
+            ]
+        ),
         // MARK: Hong Kong
         Story(
             key: Map3DMTRAirportLine.expressKey,

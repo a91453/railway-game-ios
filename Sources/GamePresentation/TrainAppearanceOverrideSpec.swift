@@ -1702,6 +1702,24 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             compatibility: .commuterRailOrMetro
         ),
+        // Decision 1817: the four-car 12000 series blue-and-orange reserved-seat
+        // express fleet sharing the Nankai Main Line alongside the 8300 series.
+        TrainAppearanceOption(
+            id: "kansai.express.series12000",
+            region: .kansai,
+            sourceRealLineID: "nankai:NK",
+            trainSetKey: Map3DNankai12000.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Series 12000 Bay Limited Express",
+                traditionalChinese: "12000 系海灣特急列車",
+                japanese: "12000系 湾岸特急電車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 4, minCars: 4, maxCars: 8,
+                gaugeMillimeters: 1067, propulsion: .electricMultipleUnit
+            ),
+            compatibility: .railwayOnly
+        ),
     ]
 
     public static let catalogByID: [String: TrainAppearanceOption] = Dictionary(

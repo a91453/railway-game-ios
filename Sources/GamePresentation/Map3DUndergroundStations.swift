@@ -487,6 +487,12 @@ extension Map3DScene.Builder {
     /// (``laidUnderground``) for their props and screen doors.
     mutating func addUndergroundPlatforms() {
         let underground = state.underground.undergroundStations
+        // Decision 1819: a station with storeys of its own has its own
+        // platforms and walls; its crowd, doors and boards stay the game's.
+        let storeyed = Map3DMinquanWestStation.placement(of: underground.platforms.map { ($0.station, $0.line) }, cover: trackCover)
+        if let storeyed, contains(scenePoint: storeyed.middle) {
+            mesh(at: storeyed.middle) { storeyed.addSolid(to: &$0) }
+        }
         for (index, platform) in underground.platforms.enumerated() {
             guard platform.line.contains(where: { contains(scenePoint: $0) }) else { continue }
             let line = platform.line, middle = line[line.count / 2]
@@ -495,6 +501,7 @@ extension Map3DScene.Builder {
             // Decision 259: its waiting crowd; no one outside, over it.
             addStationLife(line: line, offset: platform.offset, width: platform.width, station: platform.station, outside: false)
             mesh(at: middle) { mesh in
+                guard platform.station != storeyed?.station else { return }
                 mesh.addRibbon(along: line, width: platform.width, offset: platform.offset, lift: Self.platformHeight,
                                depth: Self.platformHeight + Self.bedDrop, top: Map3DPalette.platform, side: Map3DPalette.platform,
                                topPaint: Self.paving, sidePaint: Self.concrete)
@@ -515,7 +522,7 @@ extension Map3DScene.Builder {
             }
             state.underground.laidUnderground.append(laid)
         }
-        for box in underground.boxes where box.path.contains(where: { contains(scenePoint: $0) }) {
+        for box in underground.boxes where box.station != storeyed?.station && box.path.contains(where: { contains(scenePoint: $0) }) {
             addUndergroundBox(box, platforms: underground.platforms)
         }
     }

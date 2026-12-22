@@ -106,6 +106,8 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "keihan:KH", number: 2), Map3DKeihan3000.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "keihan:KHN", number: 1), Map3DKeihan13000.key)
         XCTAssertNotNil(Map3DTrainSet.set(forKey: Map3DKeihan13000.key, count: Map3DKeihan13000.cars))
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "nankai:NK", number: 1), Map3DNankai12000.key)
+        XCTAssertNotNil(Map3DTrainSet.set(forKey: Map3DNankai12000.key, count: Map3DNankai12000.cars))
         XCTAssertEqual(TrackGauge.ofRealLine("keihan:KH"), .standard)
         XCTAssertEqual(TrackGauge.ofRealLine("keihan:KHN"), .standard)
         XCTAssertEqual(TrackGauge.ofRealLine("nankai:NK"), .cape)

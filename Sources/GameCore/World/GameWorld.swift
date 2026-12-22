@@ -398,9 +398,9 @@ public struct GameWorld: Equatable, Sendable {
     public internal(set) var wholeMapOpen: Bool = false
     /// How the world's money rules differ from the standard ones (decision
     /// 1800). ``WorldRuleModifiers/standard`` in a new world and in saves
-    /// from before it. May be changed at any time, for what is charged and
-    /// earned from then on.
-    public var ruleModifiers: WorldRuleModifiers {
+    /// from before it. Set by ``setRuleModifiers(_:)`` only, for what is
+    /// charged and earned from then on (decision 1818).
+    public internal(set) var ruleModifiers: WorldRuleModifiers {
         get { worldExtrasBox?.ruleModifiers ?? .standard }
         set {
             worldExtrasBox = WorldExtrasBox.make(economyDepth: worldExtrasBox?.economyDepth, ruleModifiers: newValue)

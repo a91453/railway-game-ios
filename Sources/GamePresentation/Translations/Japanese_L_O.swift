@@ -403,13 +403,16 @@ Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
+Nankai 12000 series	南海 12000系
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
 Nankai 8300 series	南海 8300系
 Nankai Airport Line	南海空港線
 Nankai Electric Railway	南海電気鉄道
 Nankai Main Line	南海本線
+Nankai Series 12000	南海12000系
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nankai Series 8300	南海8300系
+Nankai's four-car 12000 series express train joins the garage and Nankai Main Line runs, with opening doors.	列車展示と南海本線に南海12000系4両特急編成が加わり、ドアが開閉します。
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
 Narrow-body jet	ナローボディ機
 National Cultural Heritage Database	国家文化資産網
@@ -778,7 +781,7 @@ On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
 On a map of the real place.	実在の場所の地図で。
 On a map that is bought tile by tile, tap Expand Map at the bottom left of the map (put the build tools away first; while building, the message about land not yet yours has the same button), then tap a tile next to one you own. The price depends on how many tiles you own, and you must have carried enough riders in a day to unlock the next. Track and stations can only be built on land you own.	区画ごとに買い足す地図では、地図左下の「地図を拡張」をタップし（先に建設ツールをしまいます。建設中は、まだ自社の土地でないことを知らせるメッセージに同じボタンがあります）、自社の区画の隣の区画をタップします。価格は持っている区画の数で決まり、次の区画を開けるには1日に十分な乗客を運んでいる必要があります。線路と駅は自社の土地にしか建設できません。
-On a real-world map, acquire every real railway line available for sale.	実景マップで、買収可能な実在鉄道路線をすべて買収します。
+On a real-world map, acquire every real railway line available for sale.	実在の地図で、買収可能な実在鉄道路線をすべて買収します。
 On a real-world map, open Lines: Real lines for sale lists the TRA branch lines whose stations are all on the map, such as the Pingxi or Jiji Line. Tap one to see its price; it comes with its track, stations, trains and real timetable. A station on such a line has the same button at the top of its panel. When none is listed, the line under the heading says why.	実在の地図で「路線」を開くと、「買収できる実在路線」に、駅がすべて地図上にある台鉄の支線（平渓線や集集線など）が並びます。タップすると価格が表示され、線路・駅・列車・実際の時刻表が一緒に付いてきます。そうした路線の駅でも、駅パネルの上部に同じボタンがあります。1つも並んでいないときは、見出しの下にその理由が表示されます。
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
 On a trip: try again when it finishes	運行中：便が終わってから再試行
@@ -829,7 +832,7 @@ On the TRA Yilan Line, limited expresses run as their own trains: the EMU3000, P
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
 On the Taiwan map, land is dear where real land is dear: a lot in a city's middle costs far more than one in the hills, whatever you zone it.	台湾の地図では地価が実際の相場どおりになりました。市の中心の土地は山間部よりずっと高く、用途地域を変えても同じです。
-On the Taiwan real-world map you can buy the South-Link Line from Fangliao to Taitung, meeting the Taitung Line at Taitung. The Blue Train on the line now shows as its own blue coaches.	台湾の実景マップで南廻線（枋寮〜台東）を購入でき、台東駅で台東線と接続します。藍皮解憂号も専用の青い客車で走ります。
+On the Taiwan real-world map you can buy the South-Link Line from Fangliao to Taitung, meeting the Taitung Line at Taitung. The Blue Train on the line now shows as its own blue coaches.	台湾の実在の地図で南廻線（枋寮〜台東）を購入でき、台東駅で台東線と接続します。藍皮解憂号も専用の青い客車で走ります。
 On the card, turn on Freight line, then tap Open Line.	カードで「貨物路線」をオンにしてから、「路線を開業」をタップします。
 On the first of every month the city asks for up to three things. Take one on and meet it in time: the subsidy is paid on the first of the next month and the city trusts you a star more. Missing one costs a star, never money. Two stars of trust let you hold two at once, four stars three.	毎月1日に都市が最大3件の依頼を出します。引き受けて期限内に達成すると、翌月1日に補助金が入り、信頼が星1つ上がります。未達成なら星1つ下がるだけで、お金は取られません。星2つで2件、星4つで3件まで同時に引き受けられます。
 On the ground	地平

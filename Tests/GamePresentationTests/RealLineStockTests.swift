@@ -111,6 +111,10 @@ final class RealLineStockTests: XCTestCase {
                  evenKey: Map3DKeihan3000.key, oddKey: Map3DKeihan13000.key,
                  evenNameZh: "京阪 3000 系", oddNameZh: "京阪 13000 系",
                  lineNameZh: "京阪 3000 系／13000 系", lineNameEn: "Keihan Series 3000 / 13000", lineNameJa: "京阪3000系・13000系"),
+            Case(realLine: "nankai:NK",
+                 evenKey: Map3DNankai8300.key, oddKey: Map3DNankai12000.key,
+                 evenNameZh: "南海 8300 系", oddNameZh: "南海 12000 系",
+                 lineNameZh: "南海 8300 系／12000 系", lineNameEn: "Nankai Series 8300 / 12000", lineNameJa: "南海8300系・12000系"),
         ]
 
         let track = TestLine(tiles: 7, row: 1)
@@ -239,6 +243,7 @@ final class RealLineStockTests: XCTestCase {
             ("tokaidoshinkansen:TK", "N700S", "N700S", "N700S"),
             ("keihan:KH", "Keihan Series 8000 / 3000 / 13000", "京阪 8000 系／3000 系／13000 系", "京阪8000系・3000系・13000系"),
             ("keihan:KHN", "Keihan Series 3000 / 13000", "京阪 3000 系／13000 系", "京阪3000系・13000系"),
+            ("nankai:NK", "Nankai Series 8300 / 12000", "南海 8300 系／12000 系", "南海8300系・12000系"),
         ]
         for (line, english, chinese, japanese) in names {
             XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .english), english, line)

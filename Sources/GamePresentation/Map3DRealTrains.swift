@@ -315,6 +315,7 @@ public struct Map3DRealTrains: Sendable {
         Map3DKeihan3000.key: Map3DKeihan3000.cars,
         Map3DKeihan13000.key: Map3DKeihan13000.cars,
         Map3DKintetsu9020.key: Map3DKintetsu9020.cars,
+        Map3DNankai12000.key: Map3DNankai12000.cars,
     ]
 
     /// The formation the train at `place` (its key in

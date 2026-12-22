@@ -157,6 +157,7 @@ enum Map3DTrainOwnGlassList {
         "set-kyushu783", // Decision 1793: JR Kyushu 783 series Hyper Saloon, near and far.
         "set-keihan3000", // Decision 1810: Keihan 3000 series (2nd-gen), near and far.
         "set-keihan13000", // Decision 1813: Keihan 13000 series (20-bandai), near and far.
+        "set-nankai12000", // Decision 1817: Nankai 12000 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -265,6 +266,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKyushu783.Unit.allCases.map { Map3DKyushu783.model($0, far: far) } }, // Decision 1793.
         { far in Map3DKeihan3000.Unit.allCases.map { Map3DKeihan3000.model($0, far: far) } }, // Decision 1810.
         { far in Map3DKeihan13000.Unit.allCases.map { Map3DKeihan13000.model($0, far: far) } }, // Decision 1813.
+        { far in Map3DNankai12000.Unit.allCases.map { Map3DNankai12000.model($0, far: far) } }, // Decision 1817.
     ]
 
     /// Decision 1550: use exact names here because the 315's mid-panto
@@ -349,5 +351,6 @@ enum Map3DTrainOwnGlassList {
         "jrkyushu-783-", // Decision 1793: no dark or charcoal face is guessed as glass on any car at either distance.
         "keihan-3000-", // Decision 1810: no dark or charcoal face is guessed as glass on any car at either distance.
         "keihan-13000-", // Decision 1813: no dark or charcoal face is guessed as glass on any car at either distance.
+        "nankai-12000-", // Decision 1817: no dark or charcoal face is guessed as glass on any car at either distance.
     ]
 }

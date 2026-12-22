@@ -599,11 +599,18 @@ public struct SaveLibrary: Sendable {
     }
 
     /// The news log kept beside `entry` (decision 175), or an empty one
-    /// when there is none or it cannot be read.
+    /// when there is none or it cannot be read. When full decoding fails
+    /// (for example, damaged `items` or a newer sidecar `version`), still
+    /// salvages `highestCompanyTitle` into a fresh log so monotonic company
+    /// titles do not demote (decision 1818, L2-03).
     public func news(for entry: Entry) -> NewsLog {
-        guard let data = try? Data(contentsOf: url(of: Self.newsFile(of: entry.id))),
-              let log = try? JSONDecoder().decode(NewsLog.self, from: data) else { return NewsLog() }
-        return log
+        guard let data = try? Data(contentsOf: url(of: Self.newsFile(of: entry.id))) else {
+            return NewsLog()
+        }
+        if let log = try? JSONDecoder().decode(NewsLog.self, from: data) {
+            return log
+        }
+        return NewsLog.salvagingHighestCompanyTitle(from: data)
     }
 
     /// The file name of the news log of save file `name`.

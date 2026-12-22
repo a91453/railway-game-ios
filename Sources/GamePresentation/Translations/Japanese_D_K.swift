@@ -752,7 +752,7 @@ Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glas
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
 Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up outgoing morning trains or overnight stabling.	香港の南港島線・東涌線で車庫連絡線に回送列車が滞留する不具合を修正し、夜間入庫と始発出庫が円滑になりました。
-Hong Kong, Lapland and Kyushu maps now show real local districts and place names for current location, station naming and city requests.	香港・ラップランド・九州の実景マップに地域の行政区や地名を追加し、現在地表示・駅名付け・都市からの依頼に反映しました。
+Hong Kong, Lapland and Kyushu maps now show real local districts and place names for current location, station naming and city requests.	香港・ラップランド・九州の実在の地図に地域の行政区や地名を追加し、現在地表示・駅名付け・都市からの依頼に反映しました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物

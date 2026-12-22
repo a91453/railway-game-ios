@@ -1250,7 +1250,8 @@ public final class GameLauncher {
     @discardableResult
     func checkCompanyRankPromotion(of session: GameSession, rank: CompanyRank? = nil) -> CompanyTitle? {
         guard !session.news.isDemo, session.tutorial == nil, session.lesson == nil,
-              !session.world.economy.unlimitedFunds, session.world.scenario == nil
+              !session.world.economy.unlimitedFunds, session.world.scenario == nil,
+              session.news.unrecognizedCompanyTitleIdentifier == nil
         else { return nil }
         let evaluated = rank ?? CompanyRank(world: session.world, highestTitle: session.news.highestCompanyTitle)
         let earned = evaluated.earnedTitle

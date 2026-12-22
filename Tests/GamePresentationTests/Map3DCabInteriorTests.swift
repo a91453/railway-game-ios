@@ -140,6 +140,8 @@ final class Map3DCabInteriorTests: XCTestCase {
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKeihan3000.key + "Far"), .slim)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKeihan13000.key), .slim)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DKeihan13000.key + "Far"), .slim)
+        XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DNankai12000.key), .slim)
+        XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DNankai12000.key + "Far"), .slim)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DTrainSet.freightKey), .standard)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DFinlandSr2.key), .standard)
 

@@ -272,7 +272,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 1473: the Hanshin 8000's middle pantograph cars, raised to 4.65 m.
                     : [Map3DHanshin5700.key, Map3DHanshin5700.key + "Far", Map3DHanshin8000.key, Map3DHanshin8000.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1461: the Nankai 8300's cab cars, their pantographs raised to 4.65 m.
-                    : [Map3DNankai8300.key, Map3DNankai8300.key + "Far"].contains(set.key) ? 3.6...4.7
+                    // Decision 1817: the Nankai 12000's cab cars (`cab` and `cab4`), their pantographs raised to 4.65 m.
+                    : [Map3DNankai8300.key, Map3DNankai8300.key + "Far",
+                       Map3DNankai12000.key, Map3DNankai12000.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1555: Mu-Sky's raised pantographs on cars 3 and 4.
                     : muSky ? 3.9...4.6
                     // Decision 1602: the 2200 series' raised pantographs on cars 1, 4 and 6.

@@ -37,7 +37,18 @@ public struct Map3DXRay: Sendable {
     public init(scene: Map3DScene, snapshot: RailwaySnapshot) {
         var mesh = Map3DMesh()
         Self.addTunnels(scene.trackCover, to: &mesh)
-        for platform in Self.platforms(snapshot, in: scene) { Self.addPlatform(platform, to: &mesh) }
+        let platforms = Self.platforms(snapshot, in: scene)
+        // Decision 1819: a station with storeys of its own shows those in
+        // place of its plain slabs, which keep only their screen doors.
+        let storeyed = Map3DMinquanWestStation.placement(of: platforms.map { ($0.station, $0.line) }, cover: scene.trackCover)
+        storeyed?.addXRay(to: &mesh)
+        for platform in platforms {
+            if platform.station != storeyed?.station {
+                Self.addPlatform(platform, to: &mesh)
+            } else if let doors = platform.doors {
+                Self.addScreenDoors(doors, along: platform, to: &mesh)
+            }
+        }
         self.mesh = mesh
     }
 

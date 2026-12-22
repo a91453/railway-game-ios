@@ -149,6 +149,7 @@ enum KansaiWave3RollingStockSpec {
         Map3DJRWest271.key: .capeOverhead,
         Map3DJRWest281.key: .capeOverhead,
         Map3DNankai50000.key: .capeOverhead,
+        Map3DNankai12000.key: .capeOverhead,
     ]
 
     private static func stock(_ name: String, _ traction: KansaiTraction, _ key: String? = nil) -> KansaiWave3Stock {
