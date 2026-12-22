@@ -5,6 +5,7 @@
 // Open Font License travel inside the app (RailwayGameApp/Resources/Licenses,
 // copied to the bundle's root as resources), so the page opens them without
 // a network rather than only linking to their projects' pages.
+// Decision 1799: earcut's ISC licence text travels inside the app too.
 
 extension DataSourceCredits {
     /// A licence text the app carries as a resource.
@@ -21,6 +22,7 @@ extension DataSourceCredits {
     public static let bundledLicences: [BundledLicence] = [
         BundledLicence(title: "MapLibre Native", resource: "MapLibre-iOS-LICENSE", fileExtension: "md"),
         BundledLicence(title: "Noto Sans", resource: "NotoSans-OFL", fileExtension: "txt"),
+        BundledLicence(title: "earcut", resource: "earcut-ISC", fileExtension: "txt"),
     ]
 
     /// The heading of the licence texts on the data sources page.

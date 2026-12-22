@@ -114,6 +114,9 @@ object DataSourceCreditsCatalog {
     /** Digitraffic's required source line, word for word. */
     const val DIGITRAFFIC_SOURCE_LINE = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
 
+    /** Decision 1799: Overture Maps buildings release, aligned with iOS `DataSourceCredits.taiwanFootprintRelease`. */
+    const val OVERTURE_BUILDINGS_RELEASE = "2026-11-18.0"
+
     /** The National Land Numerical Information railway data's required line (CC BY 4.0). */
     const val MLIT_RAILWAY_LINE = "「国土数値情報（鉄道データ）」（国土交通省）を加工して作成"
 
@@ -195,8 +198,8 @@ object DataSourceCreditsCatalog {
                     "3D 地図で OpenStreetMap にない建物の形。",
                 ),
                 CreditText(
-                    "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
-                    "© OpenStreetMap 貢獻者，Overture Maps Foundation（overturemaps.org）建物，依開放資料庫授權（ODbL）1.0 使用。外形來自 © OpenStreetMap 貢獻者（ODbL 1.0）、Microsoft ML Building Footprints（ODbL 1.0），OpenStreetMap 沒有的地方來自 Qian Shi 等人〈A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework〉，Zenodo，2023（CC BY 4.0）。",
+                    "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, release $OVERTURE_BUILDINGS_RELEASE, under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
+                    "© OpenStreetMap 貢獻者，Overture Maps Foundation（overturemaps.org）建物，$OVERTURE_BUILDINGS_RELEASE 版，依開放資料庫授權（ODbL）1.0 使用。外形來自 © OpenStreetMap 貢獻者（ODbL 1.0）、Microsoft ML Building Footprints（ODbL 1.0），OpenStreetMap 沒有的地方來自 Qian Shi 等人〈A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework〉，Zenodo，2023（CC BY 4.0）。",
                 ),
                 listOf(
                     CreditLink(CreditText("Overture Maps"), OVERTURE_URL),
@@ -499,8 +502,8 @@ object DataSourceCreditsCatalog {
                     "建物の形と高さ、地面の高さと陰影。",
                 ),
                 CreditText(
-                    "Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), Elevation model 10 m (08/2023) and Elevation model 2 m, under the Creative Commons Attribution 4.0 licence.",
-                    "含芬蘭國土測量局（Maanmittauslaitos）地形資料庫與 3D 建物（2022）、10 公尺高程模型（2023 年 8 月）與 2 公尺高程模型的資料，依創用 CC 姓名標示 4.0 授權使用。",
+                    "Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), Elevation model 10 m, 08/2023 and Elevation model 2 m, 08/2023, under the Creative Commons Attribution 4.0 licence.",
+                    "含芬蘭國土測量局（Maanmittauslaitos）地形資料庫與 3D 建物（2022）、10 公尺高程模型 2023 年 8 月與 2 公尺高程模型 2023 年 8 月的資料，依創用 CC 姓名標示 4.0 授權使用。",
                 ),
                 listOf(mmlLicence, ccBy),
             ),

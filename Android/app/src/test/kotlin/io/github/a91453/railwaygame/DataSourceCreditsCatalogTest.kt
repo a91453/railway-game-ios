@@ -68,10 +68,13 @@ class DataSourceCreditsCatalogTest {
             assertEquals(DataSourceCreditsCatalog.COPERNICUS_DEM_STATEMENT, text)
             assertTrue(text.contains("© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."))
         }
-        // Finland: Digitraffic's line.
+        // Finland: Digitraffic's line and MML 10 m / 2 m release months (decision 1799).
         inEveryLanguage(CreditSectionId.ROVANIEMI, "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY")
         anyNotice(CreditSectionId.ROVANIEMI, "National Land Survey of Finland")
         anyNotice(CreditSectionId.ROVANIEMI, "Maanmittauslaitos")
+        anyNotice(CreditSectionId.ROVANIEMI, "Elevation model 10 m, 08/2023")
+        anyNotice(CreditSectionId.ROVANIEMI, "Elevation model 2 m, 08/2023")
+        anyNotice(CreditSectionId.ROVANIEMI, "2 公尺高程模型 2023 年 8 月")
         anyNotice(CreditSectionId.ROVANIEMI, "Statistics Finland")
         anyNotice(CreditSectionId.ROVANIEMI, "Digiroad")
         // Japan: the 「…を加工して作成」 lines, in every language.
@@ -90,10 +93,12 @@ class DataSourceCreditsCatalogTest {
         val hkLinks = catalog.section(CreditSectionId.HONG_KONG).credits.flatMap { it.links }.map { it.url }
         assertTrue("https://data.gov.hk/en/terms-and-conditions" in hkLinks)
         assertTrue("https://portal.csdi.gov.hk/csdi-webpage/doc/TNC" in hkLinks)
-        // The whole map's.
+        // The whole map's (decision 1799: Overture release aligned with iOS).
         inEveryLanguage(CreditSectionId.GLOBAL, "OpenStreetMap")
         inEveryLanguage(CreditSectionId.GLOBAL, "ODbL")
         inEveryLanguage(CreditSectionId.GLOBAL, "Overture Maps")
+        assertEquals("2026-11-18.0", DataSourceCreditsCatalog.OVERTURE_BUILDINGS_RELEASE)
+        inEveryLanguage(CreditSectionId.GLOBAL, DataSourceCreditsCatalog.OVERTURE_BUILDINGS_RELEASE)
         inEveryLanguage(CreditSectionId.GLOBAL, "Microsoft ML Building Footprints")
         inEveryLanguage(CreditSectionId.GLOBAL, "© ESA WorldCover project")
         inEveryLanguage(CreditSectionId.OPEN_SOURCE, "SIL Open Font License 1.1")

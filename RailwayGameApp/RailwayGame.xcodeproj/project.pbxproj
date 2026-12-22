@@ -297,6 +297,7 @@
 		BEF6C6FD0A62EBDEDD8E4244 /* MapConstructionHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BB64062D209FDE3EC54BAE7 /* MapConstructionHUD.swift */; };
 		C067788F4EEC569365740088 /* ICloudSaveFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F535381372C4F02DE0EF39B /* ICloudSaveFolder.swift */; };
 		C1EFF57A2944814982E3D1E7 /* TickStable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66DEEFE5F63CD7DD3B715B3B /* TickStable.swift */; };
+		C29371FA964765D9223DAFCC /* earcut-ISC.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6B859EE8AAD89B6E40E56C55 /* earcut-ISC.txt */; };
 		C2A0206D4D8F4C5F50DE9083 /* warning.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5BF4BA3F66CFC369FCBE3407 /* warning.wav */; };
 		C318C4DBF7381ACEFA41A082 /* DemoRealLinesButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A496FD2BF3857D45FD0B8E /* DemoRealLinesButton.swift */; };
 		C33BDAC958DED2B1CE5808EC /* brake-release.wav in Resources */ = {isa = PBXBuildFile; fileRef = 44F6A47A751C3DFEA9771744 /* brake-release.wav */; };
@@ -597,6 +598,7 @@
 		69236EA935C27C1BCE988215 /* taiwan_no_build.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = taiwan_no_build.json; sourceTree = "<group>"; };
 		6A22BE1BF7A8EAABCEEAE25D /* StationPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationPanel.swift; sourceTree = "<group>"; };
 		6B5BA7FA721C9F96C83683A7 /* taiwan_population.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = taiwan_population.json; sourceTree = "<group>"; };
+		6B859EE8AAD89B6E40E56C55 /* earcut-ISC.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "earcut-ISC.txt"; sourceTree = "<group>"; };
 		6CB95E702FC79F2019F1E0D7 /* tra-taitung-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tra-taitung-schedule.json"; sourceTree = "<group>"; };
 		6F0A16C9226467AD2F29C92B /* TrainLoadBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainLoadBar.swift; sourceTree = "<group>"; };
 		6F61CF6608AD046A6A225B1A /* melody-felt-93.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-felt-93.wav"; sourceTree = "<group>"; };
@@ -1134,6 +1136,7 @@
 		8382CA8983A43BE4B8E22C4F /* Licenses */ = {
 			isa = PBXGroup;
 			children = (
+				6B859EE8AAD89B6E40E56C55 /* earcut-ISC.txt */,
 				F093629816AA56C52D91E5B8 /* MapLibre-iOS-LICENSE.md */,
 				F0F5EA47E14A5423014B49B8 /* NotoSans-OFL.txt */,
 			);
@@ -1519,6 +1522,7 @@
 				FCACC6D082F78ADFFCC373DB /* departure-e.m4a in Resources */,
 				D77FAC2389BC1DABF160CCE9 /* departure-f.m4a in Resources */,
 				F9FA945E465A52492F40154D /* door-lock.wav in Resources */,
+				C29371FA964765D9223DAFCC /* earcut-ISC.txt in Resources */,
 				3BF980E4856C5B1F96BF5FBA /* env-bird-01.m4a in Resources */,
 				3F137174156E35A7C97FF5C7 /* env-bird-02.m4a in Resources */,
 				1E339B29FB62B741B13033CD /* env-bird-03.m4a in Resources */,

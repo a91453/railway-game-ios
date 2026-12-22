@@ -18,6 +18,8 @@ on:
       - .github/workflows/testflight-checks.yml
       - .github/scripts/testflight-*
       - .github/testflight-whats-new.md
+      - tools/release/testflight-local.sh
+      - tools/release/test_testflight_local_cleanup.py
   workflow_dispatch:
 
 permissions:
@@ -81,6 +83,13 @@ jobs:
       # throwaway git history.
       - name: Map pack choice tests (throwaway repository)
         run: python3 -I .github/scripts/testflight-map-packs.py --selftest
+
+      # Decision 1799: Release flag guard and local 3-build cleanup self-tests.
+      - name: Release flag guard tests (fake settings and archives)
+        run: .github/scripts/testflight-selftest-release-flags.sh
+
+      - name: Local TestFlight 3-build cleanup tests (temporary directory)
+        run: python3 -I tools/release/test_testflight_local_cleanup.py
 
   # The macOS dry run takes an unsigned archive (the longest check a pull
   # request has). A pull request that only rewrites the What to Test text

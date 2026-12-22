@@ -22,6 +22,12 @@ class PlayComplianceGuardTest {
         "com.google.android.gms.permission.AD_ID",
     )
 
+    private val allowed = setOf(
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "io.github.a91453.railwaygame.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    )
+
     private fun permissionsOf(manifest: String): Set<String> =
         Regex("""<uses-permission(?:-sdk-\d+)?\b[^>]*android:name="([^"]+)"""")
             .findAll(manifest).map { it.groupValues[1] }.toSet()
@@ -54,12 +60,17 @@ class PlayComplianceGuardTest {
         assertTrue("no merged manifest was made under ${build.path}", merged.isNotEmpty())
         assertTrue("no permission report under ${build.path}", reports.map { it.nameWithoutExtension }.containsAll(listOf("debug", "release")))
         for (file in merged) {
-            val found = permissionsOf(file.readText()).intersect(forbidden.toSet())
+            val declared = permissionsOf(file.readText())
+            val found = declared.intersect(forbidden.toSet())
             assertTrue("${file.path} holds $found", found.isEmpty())
+            val unexpected = declared - allowed
+            assertTrue("${file.path} holds unexpected permission(s) $unexpected", unexpected.isEmpty())
         }
         for (report in reports) {
             val declared = report.readLines().filter { it.isNotBlank() }.toSet()
             assertTrue("${report.path} holds a forbidden permission", declared.intersect(forbidden.toSet()).isEmpty())
+            val unexpected = declared - allowed
+            assertTrue("${report.path} holds unexpected permission(s) $unexpected", unexpected.isEmpty())
             assertTrue("${report.path}: $declared", "android.permission.INTERNET" in declared)
         }
     }
@@ -70,6 +81,13 @@ class PlayComplianceGuardTest {
         assertTrue(gradle.contains("abstract class VerifyMergedManifestPermissions"))
         assertTrue(gradle.contains("SingleArtifact.MERGED_MANIFEST"))
         for (permission in forbidden) assertTrue(permission, gradle.contains("\"$permission\""))
+        assertTrue(gradle.contains("abstract val allowed: SetProperty<String>"))
+        assertTrue(gradle.contains("\"android.permission.INTERNET\""))
+        assertTrue(gradle.contains("\"android.permission.ACCESS_NETWORK_STATE\""))
+        assertTrue(gradle.contains("DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"))
+        assertTrue(gradle.contains("not in allowlist"))
+        assertTrue(gradle.contains("""val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuard")"""))
+        assertTrue(gradle.contains("dependsOn(verifyManifestPermissionGuard)"))
         val release = gradle.substringAfter("getByName(\"release\") {").substringBefore("\n        }\n")
         assertTrue(Regex("""ndk\s*\{\s*debugSymbolLevel\s*=\s*"SYMBOL_TABLE"\s*}""").containsMatchIn(release))
         // No Play library came in with it.

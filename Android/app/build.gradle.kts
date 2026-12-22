@@ -172,9 +172,11 @@ android {
     }
 }
 
-// Decision 1737: permissions the merged manifest must never hold (Data safety
-// says the game collects no location and no advertising id). A library update
-// that brings one back fails the build of every variant, and the JVM tests.
+// Decision 1737 & 1799: strict allowlist for merged manifest permissions
+// (Data safety says the game collects no location and no advertising id).
+// Known dangerous/privacy permissions report an explicit message first; any
+// other permission outside the allowlist (e.g. brought in by a library update)
+// also fails the build of every variant, and the JVM tests.
 abstract class VerifyMergedManifestPermissions : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -183,19 +185,36 @@ abstract class VerifyMergedManifestPermissions : DefaultTask() {
     @get:Input
     abstract val forbidden: ListProperty<String>
 
+    @get:Input
+    abstract val allowed: SetProperty<String>
+
     @get:OutputFile
     abstract val report: RegularFileProperty
 
     @TaskAction
     fun verify() {
         val text = mergedManifest.get().asFile.readText()
-        val declared = Regex("""<uses-permission(?:-sdk-\d+)?\b[^>]*android:name="([^"]+)"""")
-            .findAll(text).map { it.groupValues[1] }.toSortedSet()
+        val declared = declaredPermissions(text)
         val found = forbidden.get().filter { it in declared }
         check(found.isEmpty()) {
             "The merged manifest ${mergedManifest.get().asFile} holds $found: remove them with tools:node=\"remove\" in src/main/AndroidManifest.xml (decision 1737)."
         }
+        val allowlist = allowed.get()
+        val unexpected = unexpectedPermissions(declared, allowlist)
+        check(unexpected.isEmpty()) {
+            "The merged manifest ${mergedManifest.get().asFile} holds unexpected permission(s) $unexpected not in allowlist $allowlist: remove them with tools:node=\"remove\" in src/main/AndroidManifest.xml or review Play Data safety before allowlisting (decision 1799)."
+        }
         report.get().asFile.writeText(declared.joinToString("\n", postfix = "\n"))
+    }
+
+    companion object {
+        private val usesPermission = Regex("""<uses-permission(?:-sdk-\d+)?\b[^>]*android:name="([^"]+)"""")
+
+        fun declaredPermissions(manifest: String): java.util.SortedSet<String> =
+            usesPermission.findAll(manifest).map { it.groupValues[1] }.toSortedSet()
+
+        fun unexpectedPermissions(declared: Collection<String>, allowed: Collection<String>): List<String> =
+            declared.filter { it !in allowed }.sorted()
     }
 }
 
@@ -205,15 +224,23 @@ val forbiddenPermissions = listOf(
     "android.permission.ACCESS_WIFI_STATE",
     "com.google.android.gms.permission.AD_ID",
 )
+val allowedBasePermissions = setOf(
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+)
 val verifyManifestTasks = mutableListOf<TaskProvider<VerifyMergedManifestPermissions>>()
 androidComponents {
     onVariants { variant ->
         val suffix = variant.name.replaceFirstChar { it.uppercase() }
+        val alwaysAllowed = allowedBasePermissions
         val verify = tasks.register<VerifyMergedManifestPermissions>("verify${suffix}MergedManifestPermissions") {
             group = "verification"
-            description = "Fails when the ${variant.name} merged manifest holds a permission the game must not ask for (decision 1737)."
+            description = "Fails when the ${variant.name} merged manifest holds any permission outside the strict allowlist (decision 1737, 1799)."
             mergedManifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
             forbidden.set(forbiddenPermissions)
+            allowed.set(variant.applicationId.map { appId ->
+                alwaysAllowed + "$appId.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+            })
             report.set(layout.buildDirectory.file("reports/manifestPermissions/${variant.name}.txt"))
         }
         verifyManifestTasks += verify
@@ -221,6 +248,35 @@ androidComponents {
             .configureEach { dependsOn(verify) }
     }
 }
+
+// Decision 1799: self-test proving the merged-manifest allowlist guard rejects
+// unexpected permissions (including uses-permission-sdk-NN) on synthetic XML.
+val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuard") {
+    group = "verification"
+    description = "Checks that the merged-manifest permission guard refuses permissions outside its allowlist (decision 1799)."
+    doLast {
+        val sampleAllowed = setOf(
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "io.example.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
+        fun outside(xml: String) = VerifyMergedManifestPermissions.unexpectedPermissions(
+            VerifyMergedManifestPermissions.declaredPermissions(xml),
+            sampleAllowed,
+        )
+        val ok = """<manifest><uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="io.example.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" /></manifest>"""
+        check(outside(ok).isEmpty()) { "allowlist guard refused a clean manifest: ${outside(ok)}" }
+        val notifications = ok.replace("</manifest>", """<uses-permission android:name="android.permission.POST_NOTIFICATIONS" /></manifest>""")
+        check(outside(notifications) == listOf("android.permission.POST_NOTIFICATIONS")) {
+            "allowlist guard failed to reject POST_NOTIFICATIONS"
+        }
+        val camera = ok.replace("</manifest>", """<uses-permission-sdk-23 android:maxSdkVersion="40" android:name="android.permission.CAMERA" /></manifest>""")
+        check(outside(camera) == listOf("android.permission.CAMERA")) {
+            "allowlist guard failed to reject uses-permission-sdk-23 CAMERA"
+        }
+    }
+}
+tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
 tasks.named("preBuild") {
     dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
@@ -251,9 +307,10 @@ tasks.withType<Test>().configureEach {
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    // Decision 1737: MergedManifestPermissionsTest reads every variant's merged
-    // manifest permissions, so they are made (and checked) first.
+    // Decision 1737 & 1799: PlayComplianceGuardTest reads every variant's merged
+    // manifest permissions and verifies the allowlist guard self-test runs first.
     dependsOn(verifyManifestTasks)
+    dependsOn(verifyManifestPermissionGuard)
     inputs.files(provider { verifyManifestTasks.map { task -> task.flatMap { it.report } } })
         .withPropertyName("mergedManifestPermissions")
         .withPathSensitivity(PathSensitivity.RELATIVE)

@@ -206,11 +206,17 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: .github/scripts/testflight-signing.sh setup
 
+      - name: Check Release build settings (no DEBUG/QA_HARNESS/TEST_SWITCHES)
+        run: .github/scripts/testflight-check-release-flags.sh --project RailwayGameApp/RailwayGame.xcodeproj
+
       - name: Archive (Release, generic iOS device)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: .github/scripts/testflight-archive.sh "$ARCHIVE_SIGNING" "$TESTING_SCOPE"
+
+      - name: Check archived binary (no DEBUG/QA_HARNESS/TEST_SWITCHES)
+        run: .github/scripts/testflight-check-release-flags.sh --archive "$ARCHIVE_PATH"
 
       # Automatic signing for App Store Connect distribution; with no local
       # distribution certificate, xcodebuild uses the team's cloud-managed one.

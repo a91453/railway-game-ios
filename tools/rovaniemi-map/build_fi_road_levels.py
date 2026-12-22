@@ -308,7 +308,7 @@ def refresh_manifest(pack, has_dem):
         nls_parts = []
         if 'heights.dat' in files:
             nls_parts.append('Elevation model 10 m, 08/2023')
-        nls_parts.append('Elevation model 2 m')
+        nls_parts.append('Elevation model 2 m, 08/2023')
         if 'buildings.pmtiles' in files:
             nls_parts.append('Topographic Database and Buildings 3D (2022)')
         licences['National Land Survey of Finland'] = 'National Land Survey of Finland, ' + ', '.join(nls_parts) + ', CC BY 4.0'
