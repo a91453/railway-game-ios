@@ -122,6 +122,13 @@ public enum LedgerItem: String, CaseIterable, Codable, Sendable {
     /// in the stations' stocks beyond their free part, out (decision 1151;
     /// native).
     case storageRent
+    /// The underground malls (decision 1854; native): what the people who
+    /// walk through them spend, in, and their upkeep, out.
+    case undergroundMallRevenue
+    case undergroundMallUpkeep
+    /// The upkeep of the stations' stairs, escalators and lifts, out
+    /// (decision 1854; native).
+    case verticalLinkUpkeep
 }
 
 /// One line of a ledger row's breakdown.
@@ -227,6 +234,9 @@ public struct LedgerEntry: Hashable, Sendable {
         case hourlyExport
         /// A day's rent of the building materials stored (decision 1151).
         case dailyStorage
+        /// The underground malls' takings and upkeep, and the upkeep of the
+        /// stations' links (decision 1854).
+        case dailyUnderground
     }
 
     public let kind: Kind
@@ -294,12 +304,12 @@ public struct DayAccount: Hashable, Sendable {
             switch line.item {
             case .fareRevenue: fareRevenue = fareRevenue + line.amount
             case .operatingCost: operatingCost = operatingCost + cost
-            case .maintenanceCost, .depotUpkeep, .stationUpkeep, .lineFee: maintenanceCost = maintenanceCost + cost
+            case .maintenanceCost, .depotUpkeep, .stationUpkeep, .lineFee, .verticalLinkUpkeep: maintenanceCost = maintenanceCost + cost
             case .routeEnergy, .trainEnergy: energyCost = energyCost + cost
             case .stationStaff, .trainStaff: staffCost = staffCost + cost
             case .loanInterest: interestCost = interestCost + cost
-            case .propertyRent, .tourismRevenue, .stationCommerceRevenue, .subsidiarySales, .subsidy, .dayPassSales, .busFares, .cablewayFares, .ferryFares, .airFares, .drivingBonus: propertyRevenue = propertyRevenue + line.amount
-            case .propertyUpkeep, .tourismUpkeep, .stationCommerceUpkeep, .propertyTax, .houseTax, .propertyDemolition, .subsidiaryCost, .dayPassFares, .busRunning, .cablewayRunning, .ferryRunning, .airRunning, .landingFees: propertyCost = propertyCost + cost
+            case .propertyRent, .tourismRevenue, .stationCommerceRevenue, .undergroundMallRevenue, .subsidiarySales, .subsidy, .dayPassSales, .busFares, .cablewayFares, .ferryFares, .airFares, .drivingBonus: propertyRevenue = propertyRevenue + line.amount
+            case .propertyUpkeep, .tourismUpkeep, .stationCommerceUpkeep, .undergroundMallUpkeep, .propertyTax, .houseTax, .propertyDemolition, .subsidiaryCost, .dayPassFares, .busRunning, .cablewayRunning, .ferryRunning, .airRunning, .landingFees: propertyCost = propertyCost + cost
             case .incomeTax: taxCost = taxCost + cost
             case .freightRevenue: freightRevenue = freightRevenue + line.amount
             case .exportRevenue:

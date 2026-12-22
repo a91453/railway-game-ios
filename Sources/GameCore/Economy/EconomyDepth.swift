@@ -98,35 +98,38 @@ public struct EconomyDepth: Hashable, Sendable {
 }
 
 /// Immutable reference box combining optional deeper-economy state (decision
-/// 1802) and non-standard world rule modifiers (decision 1800) into a single
-/// 8-byte pointer on ``GameWorld``, keeping stack frames within decision 590's
+/// 1802), non-standard world rule modifiers (decision 1800) and what is built
+/// underground (decision 1854) into a single 8-byte pointer on ``GameWorld``, keeping stack frames within decision 590's
 /// limit while preserving zero heap allocations for default worlds.
 ///
-/// Always normalized to `nil` when `economyDepth == nil && ruleModifiers == .standard`
-/// so synthesized ``GameWorld`` equality stays canonical even after setting and
-/// resetting either property. Every mutation stores a fresh immutable box, so
+/// Always normalized to `nil` when `economyDepth == nil`, `ruleModifiers ==
+/// .standard` and `underground == .empty`, so synthesized ``GameWorld`` equality stays canonical even after setting and
+/// resetting any of them. Every mutation stores a fresh immutable box, so
 /// world copies never share mutable state across threads.
 final class WorldExtrasBox: Hashable, Sendable {
     let economyDepth: EconomyDepth?
     let ruleModifiers: WorldRuleModifiers
+    let underground: UndergroundLedger
 
-    private init(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers) {
+    private init(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers, underground: UndergroundLedger) {
         self.economyDepth = economyDepth
         self.ruleModifiers = ruleModifiers
+        self.underground = underground
     }
 
-    static func make(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers) -> WorldExtrasBox? {
-        guard economyDepth != nil || ruleModifiers != .standard else { return nil }
-        return WorldExtrasBox(economyDepth: economyDepth, ruleModifiers: ruleModifiers)
+    static func make(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers, underground: UndergroundLedger) -> WorldExtrasBox? {
+        guard economyDepth != nil || ruleModifiers != .standard || underground != .empty else { return nil }
+        return WorldExtrasBox(economyDepth: economyDepth, ruleModifiers: ruleModifiers, underground: underground)
     }
 
     static func == (lhs: WorldExtrasBox, rhs: WorldExtrasBox) -> Bool {
-        lhs === rhs || (lhs.economyDepth == rhs.economyDepth && lhs.ruleModifiers == rhs.ruleModifiers)
+        lhs === rhs || (lhs.economyDepth == rhs.economyDepth && lhs.ruleModifiers == rhs.ruleModifiers && lhs.underground == rhs.underground)
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(economyDepth)
         hasher.combine(ruleModifiers)
+        hasher.combine(underground)
     }
 }
 

@@ -332,6 +332,7 @@ That train is running its timetable. Stop its service first.	その列車は時�
 That train must be stopped at its timetable's first station to start its service.	運行を始めるには、列車を時刻表の最初の駅に停めておく必要があります。
 That train runs for a line. Take it off the line first.	その列車は路線用です。先に路線から外してください。
 That turns too sharply: from the track it continues, new track may turn at most 90° toward the other end.	曲がりが急すぎます：つながる線路から、新しい線路はもう一方の端へ最大90°まで曲がれます。
+That underground mall no longer exists.	その地下街はもうありません。
 That way of sending trains out does not work on this line.	その発車方式はこの路線では使えません。
 That would stand on another building.	ほかの建物と重なります。
 That's the tour	チュートリアルはここまで
@@ -756,9 +757,13 @@ This route can't be flown from this airport.	この空港からはこの路線�
 This run could not be counted.	この運転は記録できませんでした。
 This share code was made by a newer version.	この共有コードは新しいバージョンで作成されています。
 This size cannot fly the route.	この大きさではこの路線を運航できません。
+This station already has {0} of these, the most it can have.	この駅にはこの設備がすでに{0}基あり、上限です。
+This station does not have that level.	この駅にその階はありません。
 This station has been expanded, so it cannot become a depot.	この駅は拡張済みのため、車両基地にできません。
+This station has levels built underground, so it cannot become a depot or a signal station.	この駅には地下の設備があるため、車両基地や信号場にはできません。
 This station has no shops.	この駅には店舗がありません。
 This station has shops: demolish them before making it a depot.	この駅には店舗があります：車両基地にする前に解体してください。
+This station needs an underground platform or a way down from the street first.	この駅には、先に地下ホームか地上から下りる出入口が必要です。
 This stretch can't be estimated with the others. Build it with ✓ instead.	この区間はほかと合わせて見積できません。✓で直接建設してください。
 This stretch cannot be traced.	この区間はトレースできません。
 This stretch is double already. Tap another one.	この区間はすでに複線です。別の区間をタップしてください。
@@ -1058,6 +1063,9 @@ Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Under realistic signalling, if you own the Tung Chung Line, trains west of Tsing Yi share its tracks across the Tsing Ma Bridge.	リアル信号ルールで東涌線を所有している場合、青衣より西は東涌線と線路を共用して青馬大橋を渡ります。
 Under simple rules, the Airport Express stays on its own tracks and does not share track with the Tung Chung Line.	簡易ルールでは、エアポート・エクスプレスは東涌線と線路を共用せず専用線路を走ります。
+Underground mall takings	地下街の売上
+Underground mall upkeep	地下街の維持費
+Underground malls and escalators (daily)	地下街とエスカレーター（日次）
 Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
 Underwater shield tunnel	水底シールドトンネル
 Undid the last edit.	直前の編集を取り消しました。

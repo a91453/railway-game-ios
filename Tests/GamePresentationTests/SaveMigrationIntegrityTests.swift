@@ -21,8 +21,8 @@ final class SaveMigrationIntegrityTests: XCTestCase {
     func testRegistryHoldsTheContract() {
         XCTAssertEqual(Engine.selfCheck(), [])
         XCTAssertEqual(Registry.minimumSupportedSchemaVersion, 1)
-        XCTAssertEqual(Registry.currentSchemaVersion, 131)
-        XCTAssertEqual(Registry.maxDirectHopCount, 130)
+        XCTAssertEqual(Registry.currentSchemaVersion, 132)
+        XCTAssertEqual(Registry.maxDirectHopCount, 131)
         XCTAssertEqual(Registry.maxSavePayloadBytes, 33_554_432)
         XCTAssertEqual(Registry.epochs.count, 6)
         XCTAssertEqual(Registry.scenarios.count, 12)
@@ -52,7 +52,7 @@ final class SaveMigrationIntegrityTests: XCTestCase {
         XCTAssertEqual(outcome(130), .upToDate)
         XCTAssertEqual(outcome(131), .rejectedNewerVersionRequiresAppUpdate)
         XCTAssertEqual(outcome(Int.max), .rejectedNewerVersionRequiresAppUpdate)
-        XCTAssertEqual(Engine.planMigration(sourceVersion: 10, targetVersion: 132, hasPreMigrationBackup: true).outcome, .rejectedInvalidTarget)
+        XCTAssertEqual(Engine.planMigration(sourceVersion: 10, targetVersion: 133, hasPreMigrationBackup: true).outcome, .rejectedInvalidTarget)
         XCTAssertEqual(Engine.planMigration(sourceVersion: 10, targetVersion: 0, hasPreMigrationBackup: true).outcome, .rejectedInvalidTarget)
 
         let single = Engine.planMigration(sourceVersion: 129, targetVersion: 130, hasPreMigrationBackup: true)
@@ -210,7 +210,7 @@ final class SaveMigrationIntegrityTests: XCTestCase {
         // Same play, different content: ask.
         XCTAssertEqual(Engine.resolveConflict(local: snap("iPhone", 100, 1_000), cloud: snap("iPad", 100, 1_200)).outcome, .conflictAskPlayerKeepBoth)
         // A save from a newer build is never chosen or replaced silently.
-        let newer = Engine.resolveConflict(local: snap("iPhone", 100, 1_000), cloud: snap("iPad", 300, 9_000, schema: 132))
+        let newer = Engine.resolveConflict(local: snap("iPhone", 100, 1_000), cloud: snap("iPad", 300, 9_000, schema: 133))
         XCTAssertEqual(newer.outcome, .conflictAskPlayerKeepBoth)
     }
 

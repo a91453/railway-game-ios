@@ -73,15 +73,20 @@ public struct AssetRecord: Hashable, Sendable {
         /// What line ``owner``, a real line bought, cost for its riders
         /// (decision 315), written down as track is.
         case acquiredLine
+        /// Underground mall ``owner``, its ID (decision 1854).
+        case undergroundMall
+        /// Stairs, an escalator or a lift of station ``owner`` (decision
+        /// 1854), a record each, written down as stations are.
+        case verticalLink
 
         public var assetClass: AssetClass {
             switch self {
             case .track, .acquiredLine: .track
-            case .station, .stationExpansion: .stations
+            case .station, .stationExpansion, .verticalLink: .stations
             case .train, .cars: .rollingStock
             case .building: .buildings
             case .mapTile: .land
-            case .souvenirShop, .stationCommerce: .buildings
+            case .souvenirShop, .stationCommerce, .undergroundMall: .buildings
             }
         }
     }
@@ -544,6 +549,7 @@ extension GameWorld {
         var shopLevels: [Int: Int] = [:]
         var commerceLevels: [Int: Int] = [:]
         var expansionSteps: [Int: Int] = [:]
+        var verticalLinks: [Int: Int] = [:]
         var total: Int64 = 0
         for record in accounts.assets {
             let exists = switch record.kind {
@@ -555,6 +561,8 @@ extension GameWorld {
             case .stationCommerce: station(id: StationID(rawValue: record.owner))?.commerce != nil
             case .stationExpansion: station(id: StationID(rawValue: record.owner))?.expansion != nil
             case .acquiredLine: line(id: LineID(rawValue: record.owner)) != nil
+            case .undergroundMall: underground[UndergroundMallID(rawValue: record.owner)] != nil
+            case .verticalLink: underground[StationID(rawValue: record.owner)] != nil
             case .mapTile: mapExpansion.map { record.owner >= 0 && $0.owns(MapTile(row: record.owner / mapTileColumns, column: record.owner % mapTileColumns)) } ?? false
             }
             guard exists else { return "An asset record names a \(record.kind.rawValue) that does not exist." }
@@ -583,6 +591,13 @@ extension GameWorld {
                 let steps = station(id: StationID(rawValue: record.owner))?.expansion?.rawValue ?? 0
                 guard record.cars == 0, expansionSteps[record.owner, default: 0] <= steps else {
                     return "A station has at most one asset record an expansion."
+                }
+            } else if record.kind == .verticalLink {
+                // A record each (decision 1854).
+                verticalLinks[record.owner, default: 0] += 1
+                let links = underground[StationID(rawValue: record.owner)]?.links.count ?? 0
+                guard record.cars == 0, verticalLinks[record.owner, default: 0] <= links else {
+                    return "A station has at most one asset record a link."
                 }
             } else {
                 guard record.cars == 0, owners.insert("\(record.kind.rawValue) \(record.owner)").inserted else {

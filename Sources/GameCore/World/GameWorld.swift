@@ -237,8 +237,9 @@ public struct GameWorld: Equatable, Sendable {
     /// new free games turn them on. Set by ``setCityRequests(seed:)``, the
     /// request commands, the counts and every managed midnight only.
     public internal(set) var cityRequests: CityRequests?
-    /// Immutable heap box combining ``economyDepthState`` (decision 1802) and
-    /// non-standard ``ruleModifiers`` (decision 1800) into one 8-byte pointer on
+    /// Immutable heap box combining ``economyDepthState`` (decision 1802),
+    /// non-standard ``ruleModifiers`` (decision 1800) and ``underground``
+    /// (decision 1854) into one 8-byte pointer on
     /// ``GameWorld``, keeping stack frames within decision 590's limit.
     var worldExtrasBox: WorldExtrasBox?
     /// The deeper economy's contracts and bonuses (decision 1802), or `nil`
@@ -247,7 +248,16 @@ public struct GameWorld: Equatable, Sendable {
     /// commands, the counts and every managed midnight only.
     public internal(set) var economyDepthState: EconomyDepth? {
         get { worldExtrasBox?.economyDepth }
-        set { worldExtrasBox = WorldExtrasBox.make(economyDepth: newValue, ruleModifiers: ruleModifiers) }
+        set { worldExtrasBox = WorldExtrasBox.make(economyDepth: newValue, ruleModifiers: ruleModifiers, underground: underground) }
+    }
+    /// The stations' storeys and the underground malls (decision 1854),
+    /// ``UndergroundLedger/empty`` in a new world and in saves from before
+    /// version 132. Set by ``addVerticalLink(at:from:to:kind:)``,
+    /// ``buildUndergroundMall(from:to:path:level:style:)``,
+    /// ``demolishUndergroundMall(_:)`` and removing a station only.
+    public internal(set) var underground: UndergroundLedger {
+        get { worldExtrasBox?.underground ?? .empty }
+        set { worldExtrasBox = WorldExtrasBox.make(economyDepth: economyDepthState, ruleModifiers: ruleModifiers, underground: newValue) }
     }
     /// Whether the stations by the map's edge are outside connections
     /// (decision 137). Off in a new world and in saves from before them; the
@@ -403,7 +413,7 @@ public struct GameWorld: Equatable, Sendable {
     public internal(set) var ruleModifiers: WorldRuleModifiers {
         get { worldExtrasBox?.ruleModifiers ?? .standard }
         set {
-            worldExtrasBox = WorldExtrasBox.make(economyDepth: worldExtrasBox?.economyDepth, ruleModifiers: newValue)
+            worldExtrasBox = WorldExtrasBox.make(economyDepth: worldExtrasBox?.economyDepth, ruleModifiers: newValue, underground: underground)
             misbuildRefundLedger.prune(at: clock.now, window: newValue.misbuildRefundWindowSeconds)
         }
     }
@@ -1923,6 +1933,7 @@ public struct GameWorld: Equatable, Sendable {
             guard !lines.contains(where: { $0.stops.contains(id) }) else { throw .depotIsLineStop(id) }
             guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
             guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
+            guard underground[id] == nil else { throw .stationHasUnderground(id) }
             var changed = self
             changed.stations[index].isDepot = true
             for line in lines {
@@ -2035,8 +2046,10 @@ public struct GameWorld: Equatable, Sendable {
     ///
     /// - Throws, checked in this order: ``GameError/unknownStation(_:)``;
     ///   making it a signal station, ``GameError/stationIsDepot(_:)`` for a
-    ///   depot, ``GameError/stationHasCommerce(_:)`` while it has shops and
-    ///   ``GameError/stationIsExpanded(_:)`` while it is expanded.
+    ///   depot, ``GameError/stationHasCommerce(_:)`` while it has shops,
+    ///   ``GameError/stationIsExpanded(_:)`` while it is expanded and
+    ///   ``GameError/stationHasUnderground(_:)`` while it has a link or a
+    ///   mall under it.
     public mutating func setStationSignal(_ id: StationID, to isSignal: Bool) throws(GameError) {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { throw .unknownStation(id) }
         guard stations[index].isSignal != isSignal else { return }
@@ -2044,6 +2057,7 @@ public struct GameWorld: Equatable, Sendable {
             guard !stations[index].isDepot else { throw .stationIsDepot(id) }
             guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
             guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
+            guard underground[id] == nil else { throw .stationHasUnderground(id) }
             if stations[index].transferPoints > 0 {
                 setTransferPoints(0, at: index)
                 passengerPlan = PassengerPlanCache()
@@ -2214,6 +2228,8 @@ public struct GameWorld: Equatable, Sendable {
         disposeAsset(.stationCommerce, owner: id.rawValue)
         // Decision 506: and its expansions.
         disposeAsset(.stationExpansion, owner: id.rawValue)
+        // Decision 1854: and what is under it.
+        forgetUnderground(of: id)
 
         abandonUnservedPassengers()
         refreshLandDemand()
@@ -3787,7 +3803,7 @@ extension GameWorld: Codable {
     private enum CodingKeys: String, CodingKey {
         case bounds, map, stations, trains, lines, serviceDay, clock, economy, nextStationID, nextTrainID, nextLineID, network, trafficControl
         case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, busSubsidies, busSatisfactionFeedback, transitDisruptions, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
-        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, economyDepth, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
+        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, economyDepth, underground, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
         case quadTrackBindings
@@ -3985,7 +4001,12 @@ extension GameWorld: Codable {
         wholeMapOpen = try container.decodeIfPresent(Bool.self, forKey: .wholeMapOpen) ?? false
         // Decision 1800: a world without either has the standard rules.
         let decodedRuleModifiers = try container.decodeIfPresent(WorldRuleModifiers.self, forKey: .ruleModifiers) ?? .standard
-        worldExtrasBox = WorldExtrasBox.make(economyDepth: decodedEconomyDepth, ruleModifiers: decodedRuleModifiers)
+        // Decision 1854 (save version 132): written only when there is some.
+        let decodedUnderground = try container.decodeIfPresent(UndergroundLedger.self, forKey: .underground) ?? .empty
+        if container.contains(.underground), decodedUnderground == .empty {
+            throw DecodingError.dataCorruptedError(forKey: .underground, in: container, debugDescription: "A world is written with \"underground\" only when it built something there.")
+        }
+        worldExtrasBox = WorldExtrasBox.make(economyDepth: decodedEconomyDepth, ruleModifiers: decodedRuleModifiers, underground: decodedUnderground)
         misbuildRefundLedger = try container.decodeIfPresent(MisbuildRefundLedger.self, forKey: .misbuildRefundLedger) ?? MisbuildRefundLedger()
         // Decision 400's later point 2: no more road cells than the world
         // has, refused before they are spread out.
@@ -4201,6 +4222,9 @@ extension GameWorld: Codable {
         try container.encodeIfPresent(driving, forKey: .driving)
         try container.encodeIfPresent(cityRequests, forKey: .cityRequests)
         try container.encodeIfPresent(economyDepthState, forKey: .economyDepth)
+        if underground != .empty {
+            try container.encode(underground, forKey: .underground)
+        }
         if outsideConnections {
             try container.encode(true, forKey: .outsideConnections)
         }
@@ -4435,6 +4459,7 @@ extension GameWorld: Codable {
         if let problem = drivingProblem() { return problem }
         if let problem = cityRequestsProblem() { return problem }
         if let problem = economyDepthProblem() { return problem }
+        if let problem = undergroundProblem() { return problem }
         var assigned: Set<TrainID> = []
         for line in lines {
             guard Self.isValidName(line.name) else { return "Line \(line.id.rawValue) has an invalid name." }

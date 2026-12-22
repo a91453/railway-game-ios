@@ -167,6 +167,7 @@ A train was full yesterday ({0}%). Add a train or longer trains so nobody is lef
 A train was over full	定員超過の列車あり
 A train's rate cannot be negative.	列車のレートは負にできません。
 A train's route runs over that track. Wait for it to pass.	列車の進路がその線路を通ります。通過を待ってください。
+A tunnel is too close here. Try another level or another way.	トンネルに近すぎます。別の階か、別の経路にしてください。
 A turnout can stand on a grade of at most 25 in 1000, and this track is steeper. Start from its end, or from gentler track.	分岐器は25‰以下の勾配にしか置けず、この線路はそれより急です。線路の端か、緩やかな線路から始めてください。
 A turnout can't stand where the track's grade is changing, near this end of the slope. Pick a point farther along, or start from its end.	勾配が変わる場所、この坂の端の近くには分岐器を置けません。もっと先の地点を選ぶか、坂の端から始めてください。
 A typhoon blows over it today	今日は台風が通過中です
@@ -373,6 +374,7 @@ An estimate for the busiest door of one train, starting from the riders waiting 
 An estimate from today's riders and fares. Weather, holidays and late trains change the real day.	今日の利用者と運賃からの見積もりです。天気、休日、遅れで実際は変わります。
 An estimate only: nothing is built until you tap ✓.	見積のみです。✓を押すまで建設されません。
 An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
+An underground mall runs from one station to another, 50 to 1,000 m long, without turning back on itself.	地下街は駅と駅を結び、長さは50〜1,000 mで、途中で折り返せません。
 Angle station	角度付きの駅
 Ankeng LRT	安坑ライトレール
 Ankeng Light Rail	安坑ライトレール
@@ -381,6 +383,7 @@ Announcements Muted	車内放送ミュート
 Announcements On	車内放送オン
 Another level from {0}	{0}と別の階
 Another level, {0} min	別の階へ {0}分
+Another underground mall is in the way on this level.	この階には別の地下街があり、通せません。
 Another year gone. Shiqiuling cost many lives to dig, so let's make this railway last: check this year's books and start with whichever stretch loses money.	また1年がたった。獅球嶺は多くの命を犠牲にして掘られたんだ。この鉄道を長く続けよう。今年の帳簿を確かめて、赤字の区間から手を付けてくれ。
 Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.	各駅ページから全画面発車標（パタパタ式／LED式切替、夜間高コントラスト発光・秒単位カウントダウン付き）を開けるようになりました。
 Aonami 1000 series	あおなみ線 1000形

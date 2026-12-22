@@ -1030,6 +1030,9 @@ extension GameWorld {
         /// Decision 400, 10i-2: each bus route's station, trips and
         /// door-to-door minutes, which the mode shift reads.
         let busFeeders: [Int64]
+        /// Decision 1854: the stations' links, which make a change between
+        /// storeys quicker.
+        let underground: [StationUnderground]
     }
 
     /// Each sight's rating now, with its hotels and sightseeing trains
@@ -1062,7 +1065,8 @@ extension GameWorld {
             curveSpeedLimits: curveSpeedLimits,
             busFeeders: busRoutes.flatMap { [Int64($0.feeds?.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] }
                 + cableways.flatMap { [Int64($0.transfer?.station.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] }
-                + ferryRoutes.flatMap { [Int64($0.transfer?.station.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] }
+                + ferryRoutes.flatMap { [Int64($0.transfer?.station.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] },
+            underground: underground.stations
         )
     }
 
@@ -1621,9 +1625,10 @@ extension GameWorld {
         let valid = servedWaitingLegs(onFreightLines: true)
         for record in passengers {
             let id = record.station.rawValue
-            guard let standing = station(id: record.station) else { return "Passengers wait at station \(id), which does not exist." }
-            // Decision 506: an expanded station holds more.
-            guard record.waitingCount <= standing.capacity else { return "More passengers wait at station \(id) than it holds." }
+            guard station(id: record.station) != nil else { return "Passengers wait at station \(id), which does not exist." }
+            // Decision 506: an expanded station holds more; decision 1854,
+            // so does one with links between storeys.
+            guard record.waitingCount <= stationCapacity(of: record.station) else { return "More passengers wait at station \(id) than it holds." }
             if let day = record.lastFullDay, day > clock.now.seconds / 86_400 {
                 return "Station \(id) was full on a day still to come."
             }

@@ -454,4 +454,29 @@ public enum GameError: Error, Hashable, Sendable {
     case tooManyMelodies
     /// No player melody has this number (decision 883).
     case unknownPlayerMelody(PlayerMelodyID)
+    /// An underground mall on a storey none may be on, or whose path has too
+    /// few or too many points, turns back or crosses itself, leaves the
+    /// world, is too short or too long, or does not start and end beside its
+    /// stations (decision 1854).
+    case invalidUndergroundMall
+    /// The mall would lie over this one, on the same storey (decision 1854).
+    case undergroundMallOverlaps(UndergroundMallID)
+    /// The mall's floor would come nearer this track's rails, in a tunnel,
+    /// than ``UndergroundRules/tunnelClearance`` (decision 1854).
+    case undergroundMallNearTunnel(TrackEdgeID)
+    /// The station has no platform underground and no way down from the
+    /// street, so no mall may start there (decision 1854).
+    case stationHasNoUndergroundAccess(StationID)
+    /// No underground mall has this number (decision 1854).
+    case unknownUndergroundMall(UndergroundMallID)
+    /// Stairs, an escalator or a lift from a storey to itself (decision
+    /// 1854).
+    case invalidVerticalLink
+    /// The station has no such storey (decision 1854).
+    case stationLevelMissing(StationID, StationLevelKind)
+    /// The station has as many of the kind as it may (decision 1854).
+    case verticalLinkLimitReached(limit: Int)
+    /// A station with a link or a mall under it cannot become a depot or a
+    /// signal station (decision 1854).
+    case stationHasUnderground(StationID)
 }
