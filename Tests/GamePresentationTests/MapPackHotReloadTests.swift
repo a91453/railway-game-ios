@@ -101,8 +101,118 @@ final class MapPackHotReloadTests: XCTestCase {
     func testOSMMapBackgroundObservesStatusChangedAndPassesGeneration() throws {
         let view = try Self.source("RailwayGameApp/Views/OSMMapBackground.swift")
         XCTAssertTrue(view.contains("MapPackDownloads.statusChanged"), "H2: OSMMapBackground must observe statusChanged")
-        XCTAssertTrue(view.contains("let generation = max(mapPackChanges, MapPackDownloads.changes)"), "H1/H2: updateUIView must compute generation from mapPackChanges/changes")
+        XCTAssertTrue(view.contains("mapPackChanges: mapPackChanges"), "H2: any pack's change must still have SwiftUI call updateUIView")
+        XCTAssertTrue(view.contains("let generation = BaseMapStyle.generation(of: city?.city)"), "Decision 1831: the generation is the shown map's own")
+        XCTAssertFalse(view.contains("generation: Int = MapPackDownloads.changes"), "Decision 1831: no style falls back to every map's count")
         XCTAssertTrue(view.contains("generation: generation"), "H1: BaseMapFiles.styleAddress must forward generation to BaseMapStyle")
+    }
+
+    // MARK: - Decision 1831: each map's style follows its own pack
+
+    /// The light style's address of each map as it would be drawn now, by
+    /// its name, Taiwan's too. The tiles' places never change here, so only
+    /// the generation can move an address.
+    private func styleAddresses(in caches: URL, written: inout [String: String]) throws -> [String: String] {
+        let shown: [OverseasMap?] = OverseasMap.allCases + [nil]
+        var addresses: [String: String] = [:]
+        for city in shown {
+            addresses[city?.rawValue ?? "taiwan"] = try XCTUnwrap(BaseMapStyle.styleFileAddress(
+                in: caches,
+                written: &written,
+                taiwan: city == nil,
+                taiwanTiles: URL(fileURLWithPath: "/app/BaseMap/taiwan.pmtiles"),
+                city: city.map {
+                    BaseMapStyle.StyleCity(
+                        name: $0.rawValue, tiles: URL(fileURLWithPath: "/MapPacks/\($0.packFolder)/basemap.pmtiles"), terrain: nil, parts: []
+                    )
+                },
+                dark: false,
+                glyphs: "file:///app/BaseMap/fonts/{fontstack}/{range}.pbf",
+                generation: BaseMapStyle.generation(of: city)
+            ))
+        }
+        return addresses
+    }
+
+    /// A small whole pack of `city`, with `part`'s files when given.
+    private func smallPack(_ city: OverseasMap, part: MapPackPart? = nil) throws -> URL {
+        let root = folder(city.packFolder).appendingPathComponent(city.packFolder)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try MapPackFixtures.pmtiles(bytes: 200, fill: 1).write(to: root.appendingPathComponent("basemap.pmtiles"))
+        var files = #""basemap.pmtiles":{"bytes":200}"#
+        if let part {
+            let name = "\(part.folder)/basemap.pmtiles"
+            let place = MapPack.place(of: name, root: root)
+            try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try MapPackFixtures.pmtiles(bytes: 300, fill: 2).write(to: place)
+            files += #","\#(name)":{"bytes":300}"#
+        }
+        try Data(#"{"id":"\#(city.packFolder)","files":{\#(files)}}"#.utf8).write(to: root.appendingPathComponent("pack.json"))
+        return root
+    }
+
+    /// L3-07: a download of Kyushu's map moved every map's style address,
+    /// so the map being played was loaded again from nothing.
+    func testAPacksChangeMovesOnlyItsOwnMapsStyleURL() throws {
+        let caches = folder("styles-by-map")
+        try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
+        var written: [String: String] = [:]
+        let saga = MapPackPart(city: .fukuoka, folder: "fukuoka-saga")
+        let kyushu = try smallPack(.fukuoka, part: saga)
+        let manifest = try Data(contentsOf: kyushu.appendingPathComponent("pack.json"))
+        let hongKong = try smallPack(.hongKong)
+
+        var addresses = try styleAddresses(in: caches, written: &written)
+        XCTAssertEqual(Set(addresses.keys), ["hongKong", "rovaniemi", "fukuoka", "kansai", "taiwan"])
+
+        /// Does `step`, which changes `changed`'s pack, or none's for `nil`.
+        func check(_ step: String, changes changed: OverseasMap?, _ body: () throws -> Void) throws {
+            let all = MapPackDownloads.changes
+            let counts = Dictionary(uniqueKeysWithValues: OverseasMap.allCases.map { ($0, MapPackDownloads.changeCount(of: $0)) })
+            try body()
+            XCTAssertEqual(MapPackDownloads.changes, all + (changed == nil ? 0 : 1), "\(step): every map's count")
+            let now = try styleAddresses(in: caches, written: &written)
+            for city in OverseasMap.allCases {
+                XCTAssertEqual(MapPackDownloads.changeCount(of: city), counts[city]! + (city == changed ? 1 : 0), "\(step): \(city)")
+            }
+            for (map, address) in now {
+                if map == changed?.rawValue {
+                    XCTAssertNotEqual(address, addresses[map], "\(step): \(map) must be loaded again")
+                } else {
+                    XCTAssertEqual(address, addresses[map], "\(step): \(map) must stay as it is")
+                }
+            }
+            addresses = now
+        }
+
+        try check("Kyushu taken", changes: .fukuoka) {
+            XCTAssertNil(MapPackDownloads.use(.fukuoka, locators: [{ MapPack.place(of: $0, root: kyushu) }], expected: manifest, removedParts: [saga.folder]))
+        }
+        try check("Kyushu taken again unchanged", changes: nil) {
+            XCTAssertNil(MapPackDownloads.use(.fukuoka, locators: [{ MapPack.place(of: $0, root: kyushu) }], expected: manifest, removedParts: [saga.folder]))
+        }
+        try check("Saga taken", changes: .fukuoka) {
+            XCTAssertNil(MapPackDownloads.usePart(saga, root: kyushu, expected: manifest))
+        }
+        try check("Hong Kong taken", changes: .hongKong) {
+            XCTAssertNil(MapPackDownloads.use(.hongKong, root: hongKong, bundled: nil))
+        }
+        try check("Saga removed", changes: .fukuoka) { MapPackDownloads.forget(saga) }
+        try check("Kyushu unreadable", changes: .fukuoka) { MapPackDownloads.noteUnreadable(.fukuoka) }
+        // The same files at the same place, as after Download Again.
+        try check("Kyushu downloaded again", changes: .fukuoka) {
+            XCTAssertNil(MapPackDownloads.use(.fukuoka, root: kyushu, bundled: nil))
+        }
+        try check("Kyushu's base fetched whole", changes: .fukuoka) { MapPackDownloads.forgetBase(.fukuoka) }
+        try check("Kyushu forgotten with nothing taken", changes: nil) { MapPackDownloads.forget(.fukuoka) }
+        try check("Hong Kong removed", changes: .hongKong) { MapPackDownloads.forget(.hongKong) }
+    }
+
+    func testMapsWithoutADownloadedPackHaveNoGeneration() throws {
+        XCTAssertNil(MapPackDownloads.use(.fukuoka, root: try smallPack(.fukuoka), bundled: nil))
+        XCTAssertGreaterThan(MapPackDownloads.changes, 0)
+        XCTAssertEqual(BaseMapStyle.generation(of: nil), 0)
+        XCTAssertEqual(BaseMapStyle.generation(of: .fukuoka), MapPackDownloads.changeCount(of: .fukuoka))
     }
 
     // MARK: - P1-D (H5): `noteUnreadable` invalidates manifest so identical redownload reloads

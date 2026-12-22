@@ -55,7 +55,10 @@ struct OSMMapBackground: View {
 
     /// Decision 1812 (H2): observes `MapPackDownloads.statusChanged` directly
     /// so redownloading or updating a map pack refreshes `updateUIView`
-    /// immediately without waiting for camera movement.
+    /// immediately without waiting for camera movement. Decision 1831: this
+    /// counts every map's packs, only to look again (the shown map's first
+    /// pack may just have come); whether the style is loaded again is up to
+    /// the shown map's own count.
     @State private var mapPackChanges = MapPackDownloads.changes
 
     init(
@@ -144,6 +147,7 @@ private struct OSMMapBackgroundRepresentable: UIViewRepresentable {
     let onAttributionFrames: @MainActor ([CGRect]) -> Void
     let onCredit: @MainActor () -> Void
     var allowsTilt = false
+    /// Not read: its change alone has SwiftUI call ``updateUIView(_:context:)``.
     let mapPackChanges: Int
 
     func makeUIView(context: Context) -> FollowingMapLibreView {
@@ -164,10 +168,12 @@ private struct OSMMapBackgroundRepresentable: UIViewRepresentable {
         // Decision 712: a city's map draws its pack's tiles. Decision 726:
         // the city is found first, as its map's water is now its own,
         // whose land would read as Taiwan's.
-        let generation = max(mapPackChanges, MapPackDownloads.changes)
         let city = BaseMapFiles.cityTiles.first {
             $0.extent.holds(latitude: realWorld.anchor.latitudeDegrees, longitude: realWorld.anchor.longitudeDegrees)
         }
+        // Decision 1831: the shown city's own count, so another map's
+        // download does not load this one's style again.
+        let generation = BaseMapStyle.generation(of: city?.city)
         let taiwan = city == nil && BaseMapStyle.drawsTaiwan(anchor: realWorld.anchor, water: water) && BaseMapFiles.tiles != nil
         map.show(
             style: BaseMapFiles.styleAddress(
@@ -852,7 +858,7 @@ enum BaseMapFiles {
         taiwan: Bool,
         city: (name: String, tiles: URL, terrain: URL?, parts: [URL])? = nil,
         dark: Bool,
-        generation: Int = MapPackDownloads.changes
+        generation: Int
     ) -> String? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return nil
