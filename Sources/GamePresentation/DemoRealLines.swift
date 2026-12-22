@@ -960,10 +960,13 @@ extension GameSession {
         for (id, back) in [(calling[0], false), (calling[calling.count - 1], true)] {
             let platforms = world.network.platforms(of: id)
             guard platforms.count == 1, let name = world.station(id: id)?.name,
-                  let stop = route.stops.first(where: { demoStationName($0.chinese, of: route) == name }),
-                  let right = [true, false].first(where: { demoTrack(along: route.path, right: $0, at: stop.along)?.edge == platforms[0].edge }),
-                  demoTrack(along: route.path, right: !right, at: stop.along)?.edge != platforms[0].edge else { continue }
-            layDemoCrossover(along: route.path, onto: right, before: back ? stop.platform.lowerBound : stop.platform.upperBound, back: back)
+                  let platform = route.stops.first(where: { demoStationName($0.chinese, of: route) == name })?.platform else { continue }
+            // The platform's middle: a station where the drawn way ends has
+            // its place at the platform's far end.
+            let middle = (platform.lowerBound + platform.upperBound) / 2
+            guard let right = [true, false].first(where: { demoTrack(along: route.path, right: $0, at: middle)?.edge == platforms[0].edge }),
+                  demoTrack(along: route.path, right: !right, at: middle)?.edge != platforms[0].edge else { continue }
+            layDemoCrossover(along: route.path, onto: right, before: back ? platform.lowerBound : platform.upperBound, back: back)
         }
     }
 
