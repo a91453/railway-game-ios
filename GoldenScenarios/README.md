@@ -1080,3 +1080,12 @@ fixture 一個位元組都沒動。執行器（`Tests/GameCoreTests/GoldenScenar
   - 最終狀態：餘額 3,000,000 − 軌道 696,000（232 段 1,024，每段 3,000：每列 56 段、每條渡線 4 段）− 四站 600,000 − 兩列車 1,200,000 = 504,000；`runDays` [0, 0]。
 - 每個時刻、月台與金額都是照規則手算的；最終狀態取 GameCore 的，上面逐項核對過。車道的其他情形（靠左開與關、偏好寫整條走法、內側快車的排法、改站序、存檔）由 `QuadTrackLaneTests` 驗。差分模型不跑時刻表，所以這份 fixture 只在 GameCore 上跑。
 - 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。
+
+## 決策 1802：經濟深度——爬坡、準點、快遞與政府合約（schema 79）
+
+- 新指令：`setEconomyDepth`（`enabled`、`seed`、`regionMultiplier`）、`acceptGovernmentContract`、`declineGovernmentContract`、`setFreightExpress`；新觀察：`economyDepth`；世界摘要新增可選 `"economyDepth"`，`FreightSummary` 的貨運場新增可選 `"express": true`、車上貨物新增可選 `"loadedHour"`。規則關閉時全部省略，既有 82 個 golden 一個字節都不變。
+- `economy-depth.json`（新）：200,000 × 200,000 單位的世界，Low（`z = 0`）與 High（`z = 1,280`）直線距離 80,000 單位（1,250 m），淨爬升 20 m，爬坡加成 160‰（+16%，上坡貨運計費距 92,800 單位＝1,450 m）；Low 旁工業格 2,400 就業（兩端均低於 3,000 人，客運線 Hill 屬偏鄉），另設貨運線 Express。開關關閉時 `economyDepth` 回 `found: false`，合約指令回 `cityRequestsNotEnabled`，`setFreightExpress` 回 `freightNotEnabled`。
+  - 第 23 天（1 月 24 日）以種子 7、地區倍率 2 打開後，Low 貨運場改送快遞：產量降為 40%（每小時剛好 20 噸），在承諾時間 1,930 秒內送抵 High（比例 0、係數 1,000‰），每小時快遞運費 20 × 1.45 × NT$15 × 3 = NT$1,305（130,500 分）。
+  - 第 31 天（2 月 1 日）Hill 因前 7 天持續虧損獲偏鄉補助合約 1（上限 NT$1,800 萬）；承接後當日不計，第 32 天虧損 16,132,900 分，補 50% 四捨五入至整元為 8,066,500 分（NT$80,665，低於每日上限 NT$10 萬）。第 33 天主動放棄：不罰款，已賺 8,066,500 分保留於 `owed`，並在 3 月 1 日（第 59 天）以 `monthlySubsidy` 入帳；因仍在 30 天冷卻期內（59 − 33 = 26 < 30），3 月不再開出新合約。
+- 所有加成、快遞運費、補助額與入帳時點另由 `tools/golden-checks/economy_depth.py --check` 獨立依規則驗算一致；最終狀態並鎖住快遞場 `"express": true` 與車上快遞 `"loadedHour": 1416`。
+- 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。

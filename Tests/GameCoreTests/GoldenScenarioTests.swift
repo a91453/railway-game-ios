@@ -512,6 +512,16 @@ final class GoldenScenarioTests: XCTestCase {
             var owed = requests
             owed.owed += 100
             return [.cityRequests(nil), .cityRequests(trust), .cityRequests(owed)]
+        case .economyDepth(nil):
+            return []
+        case .economyDepth(let depth?):
+            var owed = depth
+            owed.owed += 100
+            var active = depth
+            active.active.removeAll()
+            active.offer = nil
+            active.results.append(.init(id: 99, kind: "ruralBranch", succeeded: true, day: 0, earned: 0))
+            return [.economyDepth(nil), .economyDepth(owed), .economyDepth(active)]
         case .fuel(let spell?):
             var index = spell
             index.index += 1

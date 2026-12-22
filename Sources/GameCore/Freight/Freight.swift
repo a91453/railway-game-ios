@@ -182,18 +182,24 @@ public struct CargoGroup: Hashable, Sendable {
     public let origin: StationID
     /// What it is (decision 156); goods for cargo loaded before then.
     public let kind: CargoKind
+    /// The game hour express goods were loaded in, counted from hour 0
+    /// (decision 1802); `nil` for ordinary goods and building materials,
+    /// whose price does not depend on it.
+    public let loadedHour: Int64?
     /// How many tons, at least 1.
     public internal(set) var tons: Int64
 
-    public init(origin: StationID, kind: CargoKind = .goods, tons: Int64) {
+    public init(origin: StationID, kind: CargoKind = .goods, loadedHour: Int64? = nil, tons: Int64) {
         self.origin = origin
         self.kind = kind
+        self.loadedHour = loadedHour
         self.tons = tons
     }
 
-    /// Groups are kept by origin, then kind.
-    var key: (Int, CargoKind) {
-        (origin.rawValue, kind)
+    /// Groups are kept by origin, then kind, then the hour express was
+    /// loaded in, ordinary cargo first.
+    var key: (Int, CargoKind, Int64) {
+        (origin.rawValue, kind, loadedHour ?? .min)
     }
 }
 
@@ -208,6 +214,9 @@ public struct StationFreight: Hashable, Sendable {
     /// What it sends (decision 156): goods unless set to building
     /// materials.
     public internal(set) var product: CargoKind = .goods
+    /// Whether it sends its goods as express (decision 1802,
+    /// ``ExpressCargo``); never with building materials.
+    public internal(set) var isExpress = false
 
     public init(station: StationID) {
         self.station = station
@@ -217,7 +226,8 @@ public struct StationFreight: Hashable, Sendable {
 /// The cargo on one train.
 public struct TrainCargo: Hashable, Sendable {
     public let train: TrainID
-    /// By ascending origin, then kind, each once.
+    /// By ascending origin, then kind, then the hour express was loaded in,
+    /// each once.
     public internal(set) var groups: [CargoGroup]
 
     public var tons: Int64 {
@@ -371,14 +381,21 @@ public struct FreightState: Hashable, Sendable {
 
 extension CargoGroup: Codable {
     private enum CodingKeys: String, CodingKey {
-        case origin, kind, tons
+        case origin, kind, loadedHour, tons
     }
 
-    /// Goods have no `"kind"`, as cargo saved before decision 156 reads.
+    /// Goods have no `"kind"`, as cargo saved before decision 156 reads, and
+    /// only express has a `"loadedHour"` (decision 1802).
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         origin = try container.decode(StationID.self, forKey: .origin)
         kind = try container.decodeIfPresent(CargoKind.self, forKey: .kind) ?? .goods
+        loadedHour = try container.decodeIfPresent(Int64.self, forKey: .loadedHour)
+        // No game hour is further from hour 0 than these.
+        let hours = Int64.min / GameTime.secondsPerHour...Int64.max / GameTime.secondsPerHour - 1
+        if let loadedHour, kind != .goods || !hours.contains(loadedHour) {
+            throw DecodingError.dataCorruptedError(forKey: .loadedHour, in: container, debugDescription: "Only goods are express, loaded in a game hour.")
+        }
         tons = try container.decode(Int64.self, forKey: .tons)
     }
 
@@ -386,6 +403,7 @@ extension CargoGroup: Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(origin, forKey: .origin)
         if kind != .goods { try container.encode(kind, forKey: .kind) }
+        try container.encodeIfPresent(loadedHour, forKey: .loadedHour)
         try container.encode(tons, forKey: .tons)
     }
 }
@@ -418,7 +436,7 @@ extension StationMaterials: Codable {
 }
 extension StationFreight: Codable {
     private enum CodingKeys: String, CodingKey {
-        case station, stock, accrual, product
+        case station, stock, accrual, product, express
     }
 
     public init(from decoder: any Decoder) throws {
@@ -427,6 +445,10 @@ extension StationFreight: Codable {
         stock = try container.decodeIfPresent(Int64.self, forKey: .stock) ?? 0
         accrual = try container.decodeIfPresent(Int64.self, forKey: .accrual) ?? 0
         product = try container.decodeIfPresent(CargoKind.self, forKey: .product) ?? .goods
+        isExpress = try container.decodeIfPresent(Bool.self, forKey: .express) ?? false
+        guard !isExpress || product == .goods else {
+            throw DecodingError.dataCorruptedError(forKey: .express, in: container, debugDescription: "Only a yard that sends goods sends them as express.")
+        }
         guard (0...Freight.stockLimit).contains(stock), (0..<Freight.accrualUnit).contains(accrual) else {
             throw DecodingError.dataCorruptedError(
                 forKey: .stock, in: container, debugDescription: "A freight facility holds 0 to \(Freight.stockLimit) tons."
@@ -440,6 +462,7 @@ extension StationFreight: Codable {
         if stock != 0 { try container.encode(stock, forKey: .stock) }
         if accrual != 0 { try container.encode(accrual, forKey: .accrual) }
         if product != .goods { try container.encode(product, forKey: .product) }
+        if isExpress { try container.encode(true, forKey: .express) }
     }
 }
 
@@ -650,7 +673,8 @@ extension GameWorld {
     }
 
     /// Sets what station `id`'s freight yard sends (decision 156). What
-    /// waits there is sent as the new kind. Free.
+    /// waits there is sent as the new kind, and no longer as express
+    /// (``setFreightExpress(at:to:)``). Free.
     ///
     /// - Throws, checked in this order: ``GameError/freightNotEnabled``,
     ///   ``GameError/noFreightFacility(_:)`` or, for building materials,
@@ -660,6 +684,7 @@ extension GameWorld {
         guard let index = state.facilityIndex(of: id) else { throw .noFreightFacility(id) }
         if kind == .materials, !state.buildingMaterials { throw .buildingMaterialsNotEnabled }
         state.facilities[index].product = kind
+        state.facilities[index].isExpress = false
         freight = state
     }
 
@@ -731,7 +756,8 @@ extension GameWorld {
     // MARK: - Making cargo
 
     /// The thousandths of a ton a day the industry round `station` makes,
-    /// with its port: every industrial job of the cells within
+    /// with its port, ``ExpressCargo/supplyPercent`` of it at a yard that
+    /// sends express (decision 1802): every industrial job of the cells within
     /// ``Freight/catchmentRadius`` whose nearest facility (the lower station
     /// when they are as near) is this one.
     func dailyMilliTons(of station: Station, facilities: [Station]) -> Int64 {
@@ -747,7 +773,8 @@ extension GameWorld {
             jobs += cell.jobs
         }
         let port = isOutsideConnection(station.id) ? Freight.portTonsPerDay * 1_000 : 0
-        return jobs * Freight.milliTonsPerJobDay + port
+        let made = jobs * Freight.milliTonsPerJobDay + port
+        return sendsExpress(at: station.id) ? made * ExpressCargo.supplyPercent / 100 : made
     }
 
     /// The hour's work of freight, at the start of the hour `now`: the fares
@@ -888,7 +915,14 @@ extension GameWorld {
                         countRequestMaterials(group.tons, at: here)
                     }
                     if accounts.mode == .management, let squared = squaredDistance(from: group.origin, to: here) {
-                        let fare = Freight.fare(tons: group.tons, distance: FixedPoint.squareRoot(squared))
+                        // Decision 1802: a climb counts as a longer way,
+                        // and express pays by its time on board.
+                        let distance = EconomyDepthRules.billedDistance(
+                            FixedPoint.squareRoot(squared), climbPermille: climbPermille(from: group.origin, to: here)
+                        )
+                        let fare = group.loadedHour.map {
+                            ExpressCargo.fare(tons: group.tons, distance: distance, seconds: ExpressCargo.secondsOnBoard(loadedHour: $0, at: clock.now))
+                        } ?? Freight.fare(tons: group.tons, distance: distance)
                         state.pendingRevenue = Money(min(state.pendingRevenue.amount + fare.amount, Self.maximumHourly / 100 * 100))
                     }
                 }
@@ -907,16 +941,17 @@ extension GameWorld {
             if taken > 0 {
                 state.facilities[facility].stock -= taken
                 let kind = state.facilities[facility].product
+                let hour = state.facilities[facility].isExpress ? CompanyAccounts.floorDivide(clock.now.seconds, GameTime.secondsPerHour) : nil
                 if let slot = state.loadIndex(of: train.id) {
-                    if let group = state.loads[slot].groups.firstIndex(where: { $0.origin == here && $0.kind == kind }) {
+                    if let group = state.loads[slot].groups.firstIndex(where: { $0.origin == here && $0.kind == kind && $0.loadedHour == hour }) {
                         state.loads[slot].groups[group].tons += taken
                     } else {
-                        state.loads[slot].groups.append(CargoGroup(origin: here, kind: kind, tons: taken))
+                        state.loads[slot].groups.append(CargoGroup(origin: here, kind: kind, loadedHour: hour, tons: taken))
                         state.loads[slot].groups.sort { $0.key < $1.key }
                     }
                 } else {
                     let at = state.loads.firstIndex { $0.train > train.id } ?? state.loads.count
-                    state.loads.insert(TrainCargo(train: train.id, groups: [CargoGroup(origin: here, kind: kind, tons: taken)]), at: at)
+                    state.loads.insert(TrainCargo(train: train.id, groups: [CargoGroup(origin: here, kind: kind, loadedHour: hour, tons: taken)]), at: at)
                 }
             }
         }

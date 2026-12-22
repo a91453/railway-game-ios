@@ -1388,6 +1388,6 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
         // Confirm zero mutation to GameCore world or save version.
         XCTAssertEqual(world, worldBefore)
-        XCTAssertEqual(SavedGame.currentVersion, 130)
+        XCTAssertEqual(SavedGame.currentVersion, 131)
     }
 }

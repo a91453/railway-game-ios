@@ -139,6 +139,10 @@ extension GameWorld {
         if cityRequests != nil, distance != nil, !train.isDeadheading, let line = assignedLine(of: id), lines.first(where: { $0.id == line })?.isFreight == false {
             countRequestCall(at: train.timetable[stop].station)
         }
+        // Decision 1802: and for the government's contracts.
+        if economyDepth, distance != nil, !train.isDeadheading, let id = assignedLine(of: id), let line = line(id: id), !line.isFreight {
+            countContractDeparture(of: train, from: stop, on: line)
+        }
     }
 
     /// The exchange of train `index` at stop `stop` of its timetable, as its

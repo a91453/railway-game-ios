@@ -237,6 +237,11 @@ public struct GameWorld: Equatable, Sendable {
     /// new free games turn them on. Set by ``setCityRequests(seed:)``, the
     /// request commands, the counts and every managed midnight only.
     public internal(set) var cityRequests: CityRequests?
+    /// The deeper economy's contracts and bonuses (decision 1802), or `nil`
+    /// while it is off: in a new world and in saves from before version 131.
+    /// Set by ``setEconomyDepth(_:seed:regionMultiplier:)``, the contract
+    /// commands, the counts and every managed midnight only.
+    public internal(set) var economyDepthState: EconomyDepth?
     /// Whether the stations by the map's edge are outside connections
     /// (decision 137). Off in a new world and in saves from before them; the
     /// app's new games but those of the whole of Taiwan turn them on. Set by
@@ -2126,6 +2131,7 @@ public struct GameWorld: Equatable, Sendable {
         }
         passengers.removeAll { $0.station == id }
         forgetFreight(of: id)
+        forgetAirportDepartures(at: id)
         passengerRouteBalances.removeAll { balance in
             balance.origin == id || balance.destination == id
                 || balance.journeys.contains { $0.legs.contains { $0.from == id || $0.to == id } }
@@ -3770,7 +3776,7 @@ extension GameWorld: Codable {
     private enum CodingKeys: String, CodingKey {
         case bounds, map, stations, trains, lines, serviceDay, clock, economy, nextStationID, nextTrainID, nextLineID, network, trafficControl
         case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, busSubsidies, busSatisfactionFeedback, transitDisruptions, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
-        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
+        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, economyDepth, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
         case quadTrackBindings
@@ -3937,6 +3943,7 @@ extension GameWorld: Codable {
         tourism = try container.decodeIfPresent(Tourism.self, forKey: .tourism)
         driving = try container.decodeIfPresent(DrivingRecord.self, forKey: .driving)
         cityRequests = try container.decodeIfPresent(CityRequests.self, forKey: .cityRequests)
+        economyDepthState = try container.decodeIfPresent(EconomyDepth.self, forKey: .economyDepth)
         outsideConnections = try container.decodeIfPresent(Bool.self, forKey: .outsideConnections) ?? false
         // Decision 298: written only when on (every save before version 64
         // has it off), and only then may a station have transfer points.
@@ -4181,6 +4188,7 @@ extension GameWorld: Codable {
         try container.encodeIfPresent(tourism, forKey: .tourism)
         try container.encodeIfPresent(driving, forKey: .driving)
         try container.encodeIfPresent(cityRequests, forKey: .cityRequests)
+        try container.encodeIfPresent(economyDepthState, forKey: .economyDepth)
         if outsideConnections {
             try container.encode(true, forKey: .outsideConnections)
         }
@@ -4414,6 +4422,7 @@ extension GameWorld: Codable {
         if let problem = tourismProblem() { return problem }
         if let problem = drivingProblem() { return problem }
         if let problem = cityRequestsProblem() { return problem }
+        if let problem = economyDepthProblem() { return problem }
         var assigned: Set<TrainID> = []
         for line in lines {
             guard Self.isValidName(line.name) else { return "Line \(line.id.rawValue) has an invalid name." }
