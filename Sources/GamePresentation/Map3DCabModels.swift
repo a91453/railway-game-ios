@@ -553,7 +553,7 @@ public enum Map3DCabModels {
              "klrtcaf", "klrtcitadis", "redcommuter",
              "emu500", "emu700", "emu800", "emu900", "keikyunew1000", "kyushu815",
              "jrcentral313", "jrcentral315", "jrwest223", "hankyu2300", "osakametro30000",
-             "jrwest225", "keihan8000", "keihan3000", "hanshin1000", "jrwest323", "jrwest321", "jrwest207", "hankyu1000",
+             "jrwest225", "keihan8000", "keihan3000", "keihan13000", "hanshin1000", "jrwest323", "jrwest321", "jrwest207", "hankyu1000",
              "hankyu8000", "hankyu9000", "hankyu1300",
              "kyotosubway20", "kitaosaka9000", "kitaosaka8000", "hanshin5700", "hanshin8000", "nankai8300",
              "kintetsu5200", "kintetsu5820", "kintetsu8a", "kintetsu9020", "kintetsu2610", "meitetsu3500", "aonami1000", "nagoyan1000", "nagoya2000", "nagoya5050", "meitetsu2200",

@@ -102,5 +102,6 @@ extension Map3DTrainRegistry {
         Map3DKyushuKawasemiYamasemi.registration,
         Map3DKyushu783.registration,
         Map3DKeihan3000.registration,
+        Map3DKeihan13000.registration,
     ]
 }

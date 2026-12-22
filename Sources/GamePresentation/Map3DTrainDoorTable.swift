@@ -1960,5 +1960,31 @@ enum Map3DTrainDoorTable {
             Door(x: -5.67 ... -4.43, z: 1.13...3.03, side: -1, wall: 1.301, right: 1042..<1104),
             Door(x: -5.67 ... -4.43, z: 1.13...3.03, side: 1, wall: 1.301, left: 1104..<1166),
         ],
+        // Decision 1813: Keihan's 13000 series (20-bandai, seven cars), 1 cm
+        // inside the door faces: three 1.30 m double doors a side on every car.
+        "keihan-13000-cab": [
+            Door(x: -6.1 ... -4.8, z: 1.1...3.08, side: 1, wall: 1.301, left: 3396..<3510),
+            Door(x: -0.85...0.45, z: 1.1...3.08, side: 1, wall: 1.301, left: 3510..<3624),
+            Door(x: 4.37...5.67, z: 1.1...3.08, side: 1, wall: 1.301, left: 3624..<3738),
+            Door(x: -6.1 ... -4.8, z: 1.1...3.08, side: -1, wall: 1.301, right: 4146..<4260),
+            Door(x: -0.85...0.45, z: 1.1...3.08, side: -1, wall: 1.301, right: 4260..<4374),
+            Door(x: 4.37...5.67, z: 1.1...3.08, side: -1, wall: 1.301, right: 4374..<4488),
+        ],
+        "keihan-13000-mid": [
+            Door(x: -6.0 ... -4.7, z: 1.1...3.08, side: 1, wall: 1.301, left: 2572..<2686),
+            Door(x: -0.65...0.65, z: 1.1...3.08, side: 1, wall: 1.301, left: 2686..<2800),
+            Door(x: 4.7...6.0, z: 1.1...3.08, side: 1, wall: 1.301, left: 2800..<2914),
+            Door(x: -6.0 ... -4.7, z: 1.1...3.08, side: -1, wall: 1.301, right: 2914..<3028),
+            Door(x: -0.65...0.65, z: 1.1...3.08, side: -1, wall: 1.301, right: 3028..<3142),
+            Door(x: 4.7...6.0, z: 1.1...3.08, side: -1, wall: 1.301, right: 3142..<3256),
+        ],
+        "keihan-13000-mid-panto": [
+            Door(x: -6.0 ... -4.7, z: 1.1...3.08, side: 1, wall: 1.301, left: 2572..<2686),
+            Door(x: -0.65...0.65, z: 1.1...3.08, side: 1, wall: 1.301, left: 2686..<2800),
+            Door(x: 4.7...6.0, z: 1.1...3.08, side: 1, wall: 1.301, left: 2800..<2914),
+            Door(x: -6.0 ... -4.7, z: 1.1...3.08, side: -1, wall: 1.301, right: 3322..<3436),
+            Door(x: -0.65...0.65, z: 1.1...3.08, side: -1, wall: 1.301, right: 3436..<3550),
+            Door(x: 4.7...6.0, z: 1.1...3.08, side: -1, wall: 1.301, right: 3550..<3664),
+        ],
     ]
 }

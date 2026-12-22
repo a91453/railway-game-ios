@@ -1079,14 +1079,17 @@ Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年�
 Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
+Keihan 13000 series	京阪 13000系
 Keihan 3000 series	京阪 3000系
 Keihan 8000 series	京阪 8000系
 Keihan Electric Railway	京阪電気鉄道
 Keihan Main and Oto Lines	京阪本線・鴨東線
 Keihan Nakanoshima Line	京阪中之島線
+Keihan Series 13000	京阪13000系
 Keihan Series 3000	京阪3000系
 Keihan Series 8000	京阪8000系
 Keihan's eight-car 3000 series with twin Premium Cars joins the garage, Nakanoshima Line and Main Line runs, with opening doors.	列車展示と京阪中之島線・京阪本線にプレミアムカー2両連結の京阪3000系8両編成が加わり、ドアが開閉します。
+Keihan's seven-car 13000 series commuter train joins the garage, Main Line and Nakanoshima Line runs, with opening doors.	列車展示と京阪本線・中之島線に京阪13000系7両通勤編成が加わり、ドアが開閉します。
 Keikyu 2100 series	京急 2100形
 Keikyu New 1000	京急新1000形
 Keio 5000 series	京王 5000系
