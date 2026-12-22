@@ -92,6 +92,7 @@ private fun AdaptivePhase3PreviewHost(
                 )
             }
             GameHudOverlay(
+                activeRegionId = "taiwan",
                 frameFlow = frameFlow,
                 stats3dFlow = statsFlow,
                 speed = Speed.X10,
