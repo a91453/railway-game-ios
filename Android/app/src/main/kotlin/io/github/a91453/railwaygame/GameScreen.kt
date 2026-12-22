@@ -263,7 +263,10 @@ fun GameScreen(
     preferOpenGL3D: Boolean = false,
     onPreferOpenGL3DChange: (Boolean) -> Unit = {},
     initialGraphicsNotice: GraphicsFallbackNotice? = null,
-    onVulkanProbePendingChange: (Boolean) -> Unit = {},
+    /** Decisions 1814 & 1829: the 3D backend being tried, `null` once it runs stably or is closed. */
+    onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
+    /** Decision 1829: the player went to 3D in a game that opened on the 2D map. */
+    onReturnTo3D: () -> Unit = {},
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
     initialFocusDistance: Float? = null,
@@ -415,6 +418,8 @@ fun GameScreen(
     }
     LaunchedEffect(mode) {
         if (mode != ViewMode.MAP_2D) map2DViewportFlow.value = null
+        // Decision 1829: nothing but the player's own choice leaves 2D for 3D.
+        if (mode == ViewMode.MAP_3D && initialMode == ViewMode.MAP_2D) onReturnTo3D()
     }
     // Decision 1703: which settings tab opens; the 3D map's OpenStreetMap credit opens the sources tab.
     var settingsInitialTab by remember { mutableIntStateOf(0) }
@@ -742,7 +747,7 @@ fun GameScreen(
                         trainLinesFlow = session.trainLines,
                         regionalPackRoot = regionalPackRoot,
                         runtimeGuard = runtimeGuard,
-                        onVulkanProbePendingChange = onVulkanProbePendingChange,
+                        onGraphicsProbeChange = onGraphicsProbeChange,
                         on3DUnavailable = handle3DUnavailable,
                         trainLiveryChoices = trainLiveryChoices,
                     )

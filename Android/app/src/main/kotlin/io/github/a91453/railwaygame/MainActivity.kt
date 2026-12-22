@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Process
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -48,11 +49,12 @@ class MainActivity : ComponentActivity() {
         val prefsStore = AppPreferencesStore(applicationContext)
         val saveRepository = SaveSlotRepository(applicationContext.filesDir)
         val assets = applicationContext.assets
-        val initialMode = when {
+        val requestedMode: ViewMode? = when {
             intent?.hasExtra("map3d") == true ->
                 if (intent.getBooleanExtra("map3d", true)) ViewMode.MAP_3D else ViewMode.MAP_2D
             intent?.getStringExtra("view") == "2d" -> ViewMode.MAP_2D
-            else -> ViewMode.MAP_3D
+            intent?.getStringExtra("view") == "3d" -> ViewMode.MAP_3D
+            else -> null
         }
         val initialPreset = when (intent?.getStringExtra("preset")) {
             "overview" -> CameraPreset3D.OVERVIEW
@@ -89,34 +91,39 @@ class MainActivity : ComponentActivity() {
             initialTier = initialRenderTier3D,
             intentTierOverride = intentTierOverride,
         )
-        // Decision 1814 (A2): auto-persist OpenGL ES 3.0 fallback only if the prior launch left
-        // the Vulkan startup probe armed AND exited with ApplicationExitInfo.REASON_CRASH_NATIVE.
+        // Decision 1814 (A2): fall back only if the prior launch left its 3D startup probe armed
+        // AND exited with ApplicationExitInfo.REASON_CRASH_NATIVE: from Vulkan to OpenGL ES 3.0,
+        // from OpenGL ES 3.0 to the 2D map (decision 1829).
         val graphicsStartup = VulkanFallbackPolicy.resolveStartup(
             store = prefsStore,
             exitSummary = runtimeGuard.currentSnapshot().exitSummary,
             intentPreferOpenGL = intentOpenGL3DOverride,
         )
         when (graphicsStartup.probeOutcome) {
-            VulkanStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_OPENGL -> Log.w(
+            GraphicsStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_OPENGL -> Log.w(
                 TAG,
                 "Previous launch exited with CRASH_NATIVE during Vulkan 3D startup; " +
                     "enabled persistent OpenGL ES 3.0 compatibility mode " +
                     "(effectivePreferOpenGL=${graphicsStartup.effectivePreferOpenGL})",
             )
-            VulkanStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED -> Log.i(
+            GraphicsStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_2D -> Log.w(
                 TAG,
-                "Cleared prior Vulkan startup probe after non-native exit " +
+                "Previous launch exited with CRASH_NATIVE during OpenGL ES 3.0 3D startup; " +
+                    "opening on the 2D map until the player switches back to 3D",
+            )
+            GraphicsStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED -> Log.i(
+                TAG,
+                "Cleared prior 3D startup probe after non-native exit " +
                     "(latest=${runtimeGuard.currentSnapshot().exitSummary.latestReasonLabel}); " +
                     "keeping preferOpenGL3D=${graphicsStartup.persistedPreferOpenGL}",
             )
-            VulkanStartupProbeOutcome.NO_PENDING_PROBE -> Unit
+            GraphicsStartupProbeOutcome.NO_PENDING_PROBE -> Unit
         }
+        // Decision 1829: before the session reads a save.
+        clearSaveSuspicionAfter3DCrash(saveRepository, graphicsStartup)
         val preferOpenGL3D = graphicsStartup.effectivePreferOpenGL
-        val initialGraphicsNotice = if (graphicsStartup.autoFallbackToOpenGL) {
-            GraphicsFallbackNotice.AUTO_SWITCHED_TO_OPENGL
-        } else {
-            null
-        }
+        val initialMode = requestedMode ?: if (graphicsStartup.startIn2D) ViewMode.MAP_2D else ViewMode.MAP_3D
+        val initialGraphicsNotice = graphicsStartup.notice(opensIn3D = initialMode == ViewMode.MAP_3D)
         val initialShowDevTelemetry = if (intent?.hasExtra("devTelemetry") == true) {
             intent.getBooleanExtra("devTelemetry", false)
         } else {
@@ -193,7 +200,10 @@ class MainActivity : ComponentActivity() {
                         preferOpenGL3D = preferOpenGL3D,
                         onPreferOpenGL3DChange = { enabled -> prefsStore.savePreferOpenGL3D(enabled) },
                         initialGraphicsNotice = initialGraphicsNotice,
-                        onVulkanProbePendingChange = { pending -> prefsStore.saveVulkanStartupProbePending(pending) },
+                        onGraphicsProbeChange = { backend ->
+                            prefsStore.saveStartupProbe(backend?.let { GraphicsStartupProbe(it, Process.myPid()) })
+                        },
+                        onReturnTo3D = { prefsStore.saveStartIn2D(false) },
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,

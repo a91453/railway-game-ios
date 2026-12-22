@@ -338,6 +338,97 @@ class ColdStartGuardTest {
         assertTrue(before.contentEquals(mark(root).readBytes()))
     }
 
+    /** What the launch after a native crash finds when [backend] was being tried. */
+    private fun startupAfterCrashOn(backend: GraphicsBackend3D, reason: Int = RuntimeMemoryThermalGuard.EXIT_REASON_CRASH_NATIVE) =
+        VulkanFallbackPolicy.resolveStartup(
+            store = InMemoryGraphicsBackendPreferenceStore(startupProbe = GraphicsStartupProbe(backend, pid = 7)),
+            exitSummary = ProcessExitSummary.analyze(listOf(ProcessExitRecord(reasonCode = reason, pid = 7))),
+        )
+
+    @Test
+    fun whenThe3DBackendDied_theNewestSaveOpensAgain_notTheAutosaveBeforeIt() {
+        for (backend in GraphicsBackend3D.entries) {
+            val root = tempDir.newFolder("files-${backend.storageKey}")
+            val bridge = Bridge(root)
+            SaveSlotRepository(root).also {
+                store(it, "older")
+                store(it, "newest")
+            }
+            // The save opened, the 3D view started on it and died within 5 seconds: both marks stay.
+            start(root, bridge, stable = false)
+            assertTrue(mark(root).isFile)
+
+            val repo = SaveSlotRepository(root)
+            clearSaveSuspicionAfter3DCrash(repo, startupAfterCrashOn(backend))
+            assertFalse(mark(root).exists())
+            val opened = openColdStart(repo, bridge, demo)
+            assertEquals("world:newest", bridge.worlds[opened.world])
+            assertEquals(SaveSlotRepository.AUTOSAVE_ID, opened.slot?.id)
+            assertTrue(opened.skipped.isEmpty())
+            assertNull(opened.notice)
+            assertTrue(opened.isNewestSaveAsWritten)
+        }
+    }
+
+    @Test
+    fun whenThe3DBackendDied_aSaveAlreadyKnownToEndTheApp_isStillPassedBy() {
+        val root = tempDir.newFolder("files")
+        val bridge = Bridge(root)
+        SaveSlotRepository(root).also {
+            store(it, "good")
+            store(it, "deadly")
+        }
+        bridge.deadly += "deadly"
+        // The newest save ends the app; the next start opens the one before it, and 3D dies there.
+        assertNull(start(root, bridge))
+        assertEquals("world:good", bridge.worlds[start(root, bridge, stable = false)!!.world])
+
+        val repo = SaveSlotRepository(root)
+        clearSaveSuspicionAfter3DCrash(repo, startupAfterCrashOn(GraphicsBackend3D.VULKAN))
+        val opened = openColdStart(repo, bridge, demo)
+        assertEquals("world:good", bridge.worlds[opened.world])
+        assertEquals(listOf(SaveSlotRepository.AUTOSAVE_ID), opened.skipped.map { it.id })
+        assertEquals(3, repo.launchAttemptCount)
+    }
+
+    @Test
+    fun whenThe3DBackendWasNotTheCause_theSaveStaysASuspect() {
+        val root = tempDir.newFolder("files")
+        val bridge = Bridge(root)
+        SaveSlotRepository(root).also {
+            store(it, "good")
+            store(it, "deadly")
+        }
+        bridge.deadly += "deadly"
+        assertNull(start(root, bridge))
+
+        // The app died reading: no 3D view, so no probe. And a probe whose process ended otherwise.
+        val noProbe = VulkanFallbackPolicy.resolveStartup(
+            store = InMemoryGraphicsBackendPreferenceStore(),
+            exitSummary = ProcessExitSummary.analyze(
+                listOf(ProcessExitRecord(reasonCode = RuntimeMemoryThermalGuard.EXIT_REASON_CRASH_NATIVE, pid = 7)),
+            ),
+        )
+        val javaCrash = startupAfterCrashOn(GraphicsBackend3D.VULKAN, RuntimeMemoryThermalGuard.EXIT_REASON_CRASH)
+        val repo = SaveSlotRepository(root)
+        for (startup in listOf(noProbe, javaCrash)) {
+            clearSaveSuspicionAfter3DCrash(repo, startup)
+            assertTrue(mark(root).isFile)
+        }
+        val opened = openColdStart(repo, bridge, demo)
+        assertEquals("world:good", bridge.worlds[opened.world])
+        assertEquals(SessionNotice.CRASHED_SAVE_SKIPPED, opened.notice)
+    }
+
+    @Test
+    fun clearingTheInterruptedRead_withNoMark_writesNone() {
+        val root = tempDir.newFolder("files")
+        val repo = SaveSlotRepository(root)
+        store(repo, "mine")
+        repo.clearInterruptedLoading()
+        assertFalse(mark(root).exists())
+    }
+
     @Test
     fun theMarkIsNoSave_andSavingLeavesItAlone() {
         val root = tempDir.newFolder("files")

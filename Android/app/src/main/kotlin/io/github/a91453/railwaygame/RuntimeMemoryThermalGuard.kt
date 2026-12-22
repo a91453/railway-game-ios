@@ -54,6 +54,8 @@ data class ProcessExitRecord(
     val pssKb: Long = 0L,
     val rssKb: Long = 0L,
     val description: String? = null,
+    /** Decision 1829: the process that ended, to match the 3D startup probe it left. */
+    val pid: Int? = null,
 )
 
 /** Summary of recent process exits (LMK / OOM / crash / ANR) for startup diagnostics. */
@@ -69,6 +71,8 @@ data class ProcessExitSummary(
     val latestLowMemoryPssMb: Int?,
     val latestLowMemoryTimestampMs: Long?,
     val diagnosticLine: String,
+    /** Decision 1829: the pid of the latest exit, `null` when there is none on record. */
+    val latestPid: Int? = null,
 ) {
     companion object {
         val EMPTY = ProcessExitSummary(
@@ -165,6 +169,7 @@ data class ProcessExitSummary(
                 latestLowMemoryPssMb = latestLowMemPssMb,
                 latestLowMemoryTimestampMs = latestLowMem?.timestampMs?.takeIf { it > 0L },
                 diagnosticLine = summary,
+                latestPid = latest.pid,
             )
         }
     }

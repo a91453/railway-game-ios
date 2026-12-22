@@ -325,6 +325,22 @@ class SaveSlotRepository(
     }
 
     /**
+     * Decision 1829: the 3D backend ended the start before this one, which had
+     * its save open already: the save it named is no suspect. The saves earlier
+     * starts passed by stay suspects. Call it before [beginColdStart].
+     */
+    @Synchronized
+    internal fun clearInterruptedLoading() {
+        val record = readLaunchRecord() ?: return
+        if (record.loading == null) return
+        if (record.suspects.isEmpty()) {
+            removeLaunchMark()
+        } else {
+            writeLaunchRecord(LaunchRecord(null, record.suspects, record.attempts))
+        }
+    }
+
+    /**
      * Whether [bytes] hold a paused line: not empty and not `"lines": []`.
      * Decision 1400 (REVIEW-L51 P3-10): kept for files an older build wrote, though
      * the native export no longer hands over an empty list (decision 1296).

@@ -220,6 +220,7 @@ class RuntimeMemoryThermalController(
                         pssKb = info.pss,
                         rssKb = info.rss,
                         description = info.description,
+                        pid = info.pid,
                     )
                 }
         }.onFailure { e ->
