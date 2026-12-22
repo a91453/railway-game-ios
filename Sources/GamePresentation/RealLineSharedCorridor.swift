@@ -112,6 +112,13 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
         "keihan:KH|淀屋橋": (.underground, 0),
         "keihan:KHN|浪花橋": (.underground, 0),
         "keihan:KHN|大江橋": (.underground, 0),
+        // Decision 1823: Minquan West Road, where the Red Line's island
+        // (B1) crosses over the Orange Line's (B3), the transfer hall
+        // between them. The Orange Line's two branches are one track there
+        // (``SharedCorridorSpec/xinzhuangOnLuzhou``).
+        "trtc:R|民權西路": (.underground, 1),
+        "trtc:O_LUZHOU|民權西路": (.underground, 0),
+        "trtc:O_XINZHUANG|民權西路": (.underground, 0),
     ]
 
     /// ``declared`` for the station `station` of line `line`.
@@ -227,6 +234,14 @@ extension SharedCorridorSpec {
     /// Airport Tracks 3–4, passing Rinku Town without calling.
     static let harukaOnKanku = SharedCorridorSpec(
         line: "jrwest:HRK", host: "jrwest:S", merge: .past("日根野"), diverge: .lineEnd
+    )
+
+    /// Decision 1823: the Zhonghe–Xinlu Line's Xinzhuang branch on the
+    /// Luzhou branch's track, from the line's south end to past Daqiaotou,
+    /// where the two part. Neither is for sale, so it is not one of
+    /// ``declared``, which the purchase reads: the demo's real lines ask it.
+    static let xinzhuangOnLuzhou = SharedCorridorSpec(
+        line: "trtc:O_XINZHUANG", host: "trtc:O_LUZHOU", merge: .lineStart, diverge: .tracesMeet(after: "大橋頭", before: "台北橋")
     )
 
     /// The real stretches of shared track.
