@@ -106,6 +106,9 @@ public enum RealLineStock {
             return trilingual(language, "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系")
         case "sanyoshinkansen:SY", "sanyoshinkansen:SYK":
             return trilingual(language, "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系")
+        // Decision 1793: Nippo Line south runs four-car 787 and 783 series expresses.
+        case "jrkyushu:NS":
+            return trilingual(language, "Series 787 / 783", "787／783 系", "787／783系")
         default:
             break
         }
@@ -192,7 +195,8 @@ public enum RealLineStock {
         case Map3DMTRDisneylandLine.key: trilingual(language, "Hong Kong bay resort shuttle train", "香港海灣樂園接駁列車", "香港ベイリゾート連絡電車")
         case Map3DFukuokaAirportLine.key: language.text("Fukuoka subway Airport line train", "福岡市地鐵空港線列車")
         case Map3DFukuokaNanakumaLine.key: language.text("Fukuoka subway Nanakuma line train", "福岡市地鐵七隈線列車")
-        case Map3DGuidedMonorail.key: language.text("Monorail train", "單軌列車")
+        // Decision 1783: the Kitakyushu Monorail's 1000 series.
+        case Map3DGuidedMonorail.key: language.text("Kitakyushu Monorail 1000 series", "北九州單軌 1000 形")
         case Map3DFinlandSr2.key: language.text("Finnish intercity, Sr2 electric", "芬蘭城際列車（Sr2 電力機車）")
         case Map3DFinlandSr3.key: language.text("Finnish intercity, Sr3 electric", "芬蘭城際列車（Sr3 電力機車）")
         case Map3DFinlandSleeper.key: language.text("Finnish night train, double-deck sleepers (Sr2)", "芬蘭夜車（雙層臥鋪車，Sr2）")
@@ -208,6 +212,8 @@ public enum RealLineStock {
         // Decision 1028 (continued): the Relay Kamome's.
         case Map3DKyushu885.key: language.text("Series 885", "885 系")
         case Map3DKyushu787.key: language.text("Series 787", "787 系")
+        // Decision 1793: JR Kyushu's 783 series Hyper Saloon on Nippo Line south.
+        case Map3DKyushu783.key: language.text("Series 783", "783 系")
         // Decision 1144 & decision 1773: the Hohi Line's sightseeing expresses.
         case Map3DKyushuAsoboy.key: language.text("ASO BOY!", "ASO BOY!")
         case Map3DKyushuKawasemiYamasemi.key: language.text("Kawasemi Yamasemi", "翡翠 山翡翠")
@@ -346,6 +352,8 @@ public enum RealLineStock {
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
         case Map3DKagoshimaTram.lineKey: language.text("Kagoshima City Tram 1000 / 7000 / 7500 types", "鹿兒島市電 1000／7000／7500 形")
+        // Decision 1783: Kumamoto City Tram Lines A and B operate both high-floor and low-floor fleets.
+        case Map3DKumamotoTram.key: language.text("Kumamoto City Tram", "熊本市電")
         default: name(ofSet: key, in: language)
         }
     }

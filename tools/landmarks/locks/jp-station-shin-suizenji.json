@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-shin-suizenji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-shin-suizenji" : {
+      "hash" : "404fd8072ec1a632",
+      "triangles" : 2756
+    },
+    "jp-station-shin-suizenji-far" : {
+      "hash" : "17af34882eb76b26",
+      "triangles" : 1172
+    }
+  }
+}

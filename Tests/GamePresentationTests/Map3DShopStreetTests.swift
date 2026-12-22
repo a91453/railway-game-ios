@@ -92,4 +92,28 @@ final class Map3DShopStreetTests: XCTestCase {
         XCTAssertTrue(b.nearMeshes.isEmpty)
         XCTAssertTrue(b.farMeshes.isEmpty)
     }
+
+    /// Decision 1779: studio stations whose real-side forecourt opens directly
+    /// into mapped residential houses (Neiwan, Ershui) suppress the generic
+    /// shop street, while other non-landmark studio stations keep theirs.
+    func testSuppressedStudioStationsOmitShopStreets() throws {
+        let plazaCells = Set((-4...4).flatMap { c in (-4...4).map { Map3DScene.ChunkKey(column: c, row: $0) } })
+        for suppressed in [Map3DStudioStation.neiwan, .ershui] {
+            let entry = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == suppressed.rawValue }, suppressed.name)
+            XCTAssertFalse(entry.isLandmark)
+            XCTAssertTrue(suppressed.suppressesShopStreet)
+            var b = builder()
+            b.addShopStreet(entry, centre: Map3DPoint(0, 0, 40), forward: Map3DPoint(0, 0, 1), depth: 15, wide: 26,
+                            cells: plazaCells)
+            XCTAssertTrue(b.nearMeshes.isEmpty, suppressed.name)
+            XCTAssertTrue(b.farMeshes.isEmpty, suppressed.name)
+            XCTAssertTrue(b.state.shops.shopFootprints.isEmpty, suppressed.name)
+        }
+        let regular = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.taimali.rawValue })
+        XCTAssertFalse(Map3DStudioStation.taimali.suppressesShopStreet)
+        var b = builder()
+        b.addShopStreet(regular, centre: Map3DPoint(0, 0, 40), forward: Map3DPoint(0, 0, 1), depth: 21, wide: 57,
+                        cells: plazaCells)
+        XCTAssertFalse(b.state.shops.shopFootprints.isEmpty, "non-suppressed studio station keeps its shop street")
+    }
 }

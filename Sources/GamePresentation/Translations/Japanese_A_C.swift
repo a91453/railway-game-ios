@@ -276,6 +276,7 @@ Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追�
 Adding a depot to an existing real-world line now buys the trains its timetable needs, and the Hanshin Main Line no longer runs without its Amagasaki depot.	既存の実景路線に車庫を追加するとダイヤに必要な編成も補充され、阪神本線が尼崎車庫なしで売られることもなくなりました。
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
+Adds {0} a day in interest, paid at midnight.	毎日{0}の利息が加わり、深夜0時に支払います。
 Adjust track sections	区間ごとの工法を調整
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
 Adopt Bar 1 from My Melodies	マイメロディの1小節目を使う
@@ -313,6 +314,7 @@ Airports on the 3D map have flat ground: each runway lies on one level.	3D地図
 Airports on this map	この地図の空港
 Alert	警告
 Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.	福岡市地下鉄七隈線の橋本車両基地を実測の西端線路に合わせ、基地付き購入時の接続を改善しました。
+Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline licences.	台湾13駅の実景駅舎を実在側へ統一し、データ出典に独立開発免責と完全なオフラインライセンス表記を追加しました。
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
@@ -348,6 +350,7 @@ Along {0} of road already there, free	既存の道路沿い{0}、無料
 Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
+Already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.	購入済みの実在路線は、路線画面の「最新ダイヤに更新」から最新版ダイヤを一括適用できるようになりました。
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
@@ -369,6 +372,7 @@ An estimate from today's riders and fares. Weather, holidays and late trains cha
 An estimate only: nothing is built until you tap ✓.	見積のみです。✓を押すまで建設されません。
 An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
 Angle station	角度付きの駅
+Ankeng LRT	安坑ライトレール
 Ankeng Light Rail	安坑ライトレール
 Ankeng light rail train	安坑ライトレール車両
 Announcements Muted	車内放送ミュート
@@ -472,6 +476,7 @@ Bar 1: {0}	1小節目: {0}
 Base {0}	基本 {0}
 Basic protection · Earlier autosaves passing both checks · {0}	基本保護 · 条件を満たす以前の自動保存 {0} 件
 Battery Saver	省電力
+Because {0} was refunded, there's no free region to choose right now. Rovaniemi, blank maps, the tutorial and challenges stay free, and your saved games still open, play and save.	「{0}」が返金されたため、現在選べる無料地域はありません。ロヴァニエミ、白地図、チュートリアル、チャレンジは引き続き無料で遊べます。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。
 Before that	それ以前
 Behind	後方
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
@@ -504,6 +509,7 @@ Bookmarked	登録済み
 Bookmarks	ブックマーク
 Borrow	借り入れ
 Borrow {0}	{0}を借り入れ
+Borrow {0} and Buy	{0}を借りて買収
 Borrow {0}…	{0}を借り入れ…
 Borrowed	借入
 Borrowed for 1 to {0} years. The interest is fixed when you sign, and the loan and its interest are paid in one sum on the due day. A longer term costs more a year. The bank lends up to half of what the company is worth.	期間は1〜{0}年。利息は契約時に固定され、元金と利息は期日に一括で支払います。期間が長いほど年利は高くなります。融資額は会社の価値の半分までです。
@@ -693,6 +699,8 @@ Can I draw track with a drag?	ドラッグで線路を引ける？
 Can't Save the Game	ゲームを保存できません
 Can't branch off where the slope changes	勾配の変わる所では分岐できない
 Can't cross other track on the level	他の線路と平面交差できません
+Can't reach the App Store. Please try again later.	App Store に接続できません。しばらくしてからお試しください。
+Can't reach the App Store. Regions already open on this device stay open.	App Store に接続できません。この端末で開放済みの地域はそのまま遊べます。
 Can't trace this stretch	この区間はトレース不可
 Cancel	キャンセル
 Cancel Download	ダウンロードをキャンセル
@@ -774,7 +782,9 @@ Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
+Choose your first real-world map ({0}). Flights unlock the others. New here? Taiwan or Hong Kong is a great place to start. Rovaniemi is always available and doesn't count as your first choice.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。初めての方は台湾か香港から始めるのがおすすめです。ロヴァニエミはいつでも遊べます（最初の選択には含まれません）。
 Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
+Choose {0}	{0}にする
 Chooses how fast game time runs.	ゲーム時間の速さを選びます。
 Chooses the train to control.	操作する列車を選びます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
@@ -1020,6 +1030,7 @@ buy {0} station	{0}駅を買収
 buying lines and maps	路線購入と地図導入
 c	c
 career goal: {0}	経営目標：{0}
+centre	中央
 change bus model	バス車種を変更
 change the aircraft	機材を変更
 change the train's type	車種を変更

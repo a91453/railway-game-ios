@@ -156,6 +156,7 @@ Link the two towns by rail	2つの町を鉄道で結ぶ
 Lists what needs you.	対応が必要なことを一覧にします。
 Liu Mingchuan's Railway	劉銘伝の鉄道
 Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
+Liujia Line	六家線
 Live	リアルタイム
 Live Departure Board	発車案内板
 Load	乗車率
@@ -231,6 +232,7 @@ Make it longer: at least {0} m, so two stations fit.	駅が2つ入るよう、{0
 Make it {0}'s depot	{0}の車両基地にする
 Make the crossover longer: at least 44 m along the tracks.	渡り線をもっと長くしてください：線路沿いに44 m以上必要です。
 Make this line	この路線を作る
+Make {0} your free region?	{0}を無料地域にしますか？
 Makes again the edit Undo took back. Only until another edit or game time moves on.	取り消した編集をやり直します。別の編集をするかゲーム時間が進むまで使えます。
 Mall	ショッピングモール
 Mallard ducks and mute swan families now glide across lakes, park ponds and quiet harbours.	湖や公園の池、穏やかな港湾にマガモの群れやコブハクチョウの親子が浮かぶようになりました。
@@ -243,6 +245,7 @@ Manual driving now models traction curves, drag and grades, rain/snow wheel slip
 Many	多
 Maokong Gondola	猫空ロープウェイ
 Map	地図
+Map Layers	地図レイヤー
 Map alerts tell of each problem once; tap one to go to its train, station or line and see how much money the fix still needs.	地図の通知は同じ問題を一度だけ知らせます。タップするとその列車・駅・路線へ移動し、対応にあといくら必要かがわかります。
 Map downloads no longer hold up the whole queue: a slow one carries on while it makes progress, and Cancel really stops it.	マップのダウンロードで列全体が止まらなくなりました。遅くても進んでいれば続き、「キャンセル」で確実に止まります。
 Map downloads now go one at a time; one that stops at its start says so and offers Try Again, and Settings says when reinstalling the app is needed.	マップのダウンロードを1つずつ行うように変更しました。開始直後に止まった場合は通知して「再試行」でき、設定ではアプリの再インストールが必要な場合に案内が表示されます。
@@ -290,6 +293,7 @@ Miaoli	苗栗
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
 Midday off-peak is quiet here. Shops or leisure spots nearby can fill the daytime lull.	この駅は日中のオフピークが静かです。周辺に商業・レジャー施設を増やすと客流を補えます。
+Midosuji Line	御堂筋線
 Midsummer	夏至祭
 Midsummer Formosa steam train	仲夏宝島号
 Milestones of your own games, kept on this device	あなたのゲームで達成したマイルストーン、この端末に記録
@@ -428,6 +432,7 @@ Nearby City Buses	周辺の路線バス
 Needs attention	要注意
 Needs attention: {0}	要注意：{0}
 Needs double track	複線が必要
+Neiwan Line	内湾線
 Neiwan Line: Into the Hakka Hills	内湾線：客家の山里へ
 Neiwan! Have you eaten yet? Come in, I'll make you a bowl of rice noodles. This was a town for timber and coal once, then it went quiet. Now the old street fills up every weekend, and all of it arrives by train.	内湾だよ！ごはん食べた？入って入って、米粉を1杯作ってあげる。ここは昔、木材と石炭の町で、それから寂れてしまったの。今は週末になると老街がいっぱいで、みんな列車で来るのよ。
 Net change in cash	現金の増減額
@@ -570,6 +575,7 @@ No payback	回収不可
 No platform built: 	ホーム未建設：
 No platform here: see the Network panel	ここにホームは置けません：「路線網」パネルを参照
 No platform yet. Add one with the network tool.	ホームがまだありません。路線網ツールで追加してください。
+No purchase of {0} was found for this Apple Account. Your saved games still open, play and save.	この Apple アカウントで「{0}」の購入が見つかりませんでした。保存済みのゲームはこれまでどおり遊べます。
 No real branch line runs through this map.	この地図を通る実在の支線はありません。
 No real line could be laid here.	ここには実在の路線を敷けませんでした。
 No real lines on sale on this map	このマップに買収可能な実在路線はありません
@@ -712,6 +718,7 @@ Noto Sans licence	Noto Sans ライセンス
 Now	現在
 Now at the station	駅の現況
 Now flown by {0} aircraft, for {1}.	{0}での運航に変更しました（{1}）。
+Now includes: {0}. Rovaniemi is always free.	現在の対象：{0}。ロヴァニエミはいつでも無料です。
 Now tap the other station.	次にもう一方の駅をタップしてください。
 Now tap where it ends.	次に終点をタップしてください。
 Now {0} flights each way a day.	1日片道{0}便になりました。
@@ -856,6 +863,7 @@ One more train: +{0} an hour each way, {1} min less between trains.	1編成増�
 One more train: +{0} an hour each way.	1編成増やすと：片方向あたり毎時 +{0} 本。
 One more train: the same trains an hour, {0} min less between trains.	1編成増やすと：毎時の本数は同じで、運転間隔 {0} 分短縮。
 One platform beside a single track.	単線の脇にホーム1面。
+One purchase opens every region, including regions added later.	1回の購入ですべての地域が開放されます。今後追加される地域も含まれます。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
 One token allows up to {0} trains in one direction. Reverse only after all trains clear and the token returns.	通票は一区間に1つ。同じ方向に最大{0}本まで続行できます。全列車が区間を出て通票を返却してから方向を切り替えます。
@@ -908,6 +916,7 @@ OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権
 OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
 Opening 3D view on a large network no longer piles up cancelled scene builds or drops automatic graphics quality while the first frame loads.	大きな路線網で3Dを開いてもキャンセルされた構築が重なって落ちず、初回読み込み中に自動画質が下がらなくなりました。
+Opening financing of {0} ({1}-year term) has been approved to help acquire your first real line. Repay when due or early in Finance.	最初の実在路線の買収に向けて、開業建設融資 {0}（期間{1}年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放
@@ -986,6 +995,7 @@ Overhead Crane	天井クレーン
 Overnight stand shortage · {0}	夜間駐機は{0}機分不足
 Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図
+Overseas map data downloads separately. Wi-Fi is recommended.	海外地域の地図データは別にダウンロードします。Wi-Fi をおすすめします。
 Overtake	追い越し
 Overtaking	待避駅
 Overtaking margins and connections	待避線での緩急接続と先行余裕
@@ -993,6 +1003,7 @@ Overtaking tracks: {0}	待避線：{0}
 Overture Maps Foundation (overturemaps.org), buildings, release {0} (the 3D maps’ buildings; the coverage file and the city tiles: release 2026-09-23.1), under the Open Database License (ODbL) 1.0. Its footprints in Taiwan are © OpenStreetMap contributors (ODbL 1.0) and, where OpenStreetMap has none, from Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0). The coverage file, the city tiles and the footprint tiles the game derives from them come with the app, and a complete machine-readable copy under the same licence is available by writing to {1}.	Overture Maps Foundation（overturemaps.org）buildings、リリース {0}（3D地図の建物。建蔽率ファイルと都市タイルはリリース 2026-09-23.1）、Open Database License (ODbL) 1.0 に基づき利用。台湾の建物形状は © OpenStreetMap contributors（ODbL 1.0）、OpenStreetMap にない場所は Qian Shi et al.「A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework」、Zenodo、2023（CC BY 4.0）によります。これらからゲームが作った建蔽率ファイル、都市タイル、形状タイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {1} 宛てにご連絡いただければ提供します。
 Overture Maps buildings	Overture Maps 建物
 Overview	概要
+Overview map	ミニマップ
 Own service day	独自ダイヤ
 lay this track	この線路を敷く
 layers	レイヤー

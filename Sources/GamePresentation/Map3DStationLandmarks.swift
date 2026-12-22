@@ -219,7 +219,7 @@ extension Map3DScene.Builder {
         let near = landmark.model(full: true), far = landmark.model(full: false)
         let half = Map3DHongKongLandmark.body(of: near)
         let body = LandmarkMesh.corners(half, origin: real, rotation: 0)
-        let reach = Self.stationShift
+        let reach = landmark.station?.maxShift.map { max(0, min(Self.stationShift, $0)) } ?? Self.stationShift
         let box = (min: Map3DPoint(body.map(\.x).min()! - reach, 0, body.map(\.z).min()! - reach),
                    max: Map3DPoint(body.map(\.x).max()! + reach, 0, body.map(\.z).max()! + reach))
         let beam = landmark.station?.guideway
@@ -284,7 +284,7 @@ extension Map3DScene.Builder {
                                         share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan)
         }
         var made = placed(at: real)
-        if made.intrusion > 0, let across = room.across(near: real, within: max(half.x, half.y)) {
+        if made.intrusion > 0, reach >= Self.stationShiftStep, let across = room.across(near: real, within: max(half.x, half.y)) {
             // Decision 1781: once snapped onto a landmark's guideway portal
             // (Kokura Station's monorail beams), slide strictly along the beam
             // axis so intrusion adjustments across the railway tracks never
@@ -294,7 +294,7 @@ extension Map3DScene.Builder {
             } else {
                 across
             }
-            let steps = Int((Self.stationShift / Self.stationShiftStep).rounded())
+            let steps = Int((reach / Self.stationShiftStep).rounded())
             for step in 1...steps {
                 for sign: Float in [1, -1] {
                     let moved = placed(at: real + shiftAxis * (sign * Float(step) * Self.stationShiftStep))

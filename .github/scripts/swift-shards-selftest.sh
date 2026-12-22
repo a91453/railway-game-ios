@@ -24,6 +24,7 @@ make_list() {
     printf 'GameCoreTests.UnitTests/testA\nGameCoreTests.GoldenTests/testB\n'
     printf 'GamePresentationTests.SessionTests/testC\n'
     printf 'GamePresentationTests.TrainSessionPropertyTests/testD\n'
+    printf 'GamePresentationTests.LayoutTests/testE\n'
   } >"$1"
 }
 make_list "$work/list.txt"
@@ -1029,16 +1030,29 @@ else
   echo "FAIL selected parts with GameCore classes: $parts"
   failures=$((failures + 1))
 fi
-# Decision 620 / 1452 (CIOPT-35): rest's three parts split rest exactly, each
-# class in one part, a weighted class in a part of its own.
-printf 'M.A/t\nM.B/t\nM.C/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
+# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41): rest's five parts split
+# rest exactly, each class in one part, a weighted class in a part of its own.
+printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
+rest_part_count="$("$script" shards | grep -c '^rest-')"
 rest_all="$(SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select rest | sort | tr '\n' ' ')"
-rest_parts="$(for k in 1 2 3; do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
+rest_parts="$(for k in $(seq 1 "$rest_part_count"); do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
 rest_union="$(tr ' ' '\n' <<<"$rest_parts" | sed '/^$/d' | sort | tr '\n' ' ')"
-if [[ "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.C/t \nM.B/t ' && "$rest_union" == "$rest_all" ]]; then
+if [[ "$rest_part_count" -eq 5 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.E/t \nM.B/t \nM.C/t \nM.D/t ' && "$rest_union" == "$rest_all" ]]; then
   echo "ok   pass  rest's parts split rest by the classes' weights"
 else
-  echo "FAIL rest parts: $rest_parts (rest: $rest_all)"
+  echo "FAIL rest parts (count=$rest_part_count): $rest_parts (rest: $rest_all)"
+  failures=$((failures + 1))
+fi
+# Decision 1803 (CIOPT-41): CLASS_WEIGHT_PREFIXES gives an unweighted
+# RealDepot* class a default weight of 200 (ahead of HighSpeedDemoTests 169),
+# while an explicit CLASS_WEIGHTS entry (RealDepotPhase2hAlignmentTests 44)
+# keeps its own weight rather than taking the prefix default.
+printf 'M.Z/t\nM.AirportLineWholeIslandTests/t\nM.HighSpeedDemoTests/t\nM.RealDepotPhase2hAlignmentTests/t\nM.RealDepotFooAlignmentTests/t\n' >"$work/prefix-weights.txt"
+prefix_parts="$(for k in 1 2 3; do SELECTED_TESTS='M.*' SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/prefix-weights.txt" "$script" select selected | tr '\n' ' '; echo; done)"
+if [[ "$prefix_parts" == $'M.RealDepotFooAlignmentTests/t \nM.HighSpeedDemoTests/t \nM.AirportLineWholeIslandTests/t M.RealDepotPhase2hAlignmentTests/t M.Z/t ' ]]; then
+  echo "ok   pass  prefix default weight separates unweighted RealDepot classes without overriding explicit weights"
+else
+  echo "FAIL prefix default weight parts: $prefix_parts"
   failures=$((failures + 1))
 fi
 SELECTED_TESTS='GoneTests' WHY='GoneTests has no tests' expect fail "a selected class that does not exist fails" "$script" run selected
@@ -1323,6 +1337,45 @@ expect_decision true full full "the package beside a source file" EVENT=pull_req
   Sources/GamePresentation/TrainPack.swift Package.swift
 expect_decision true full full "full-ci beside a source file" EVENT=pull_request LISTED=true LABELS="full-ci" -- \
   Sources/GamePresentation/TrainPack.swift
+
+# Decision 1803 (CIOPT-41): affected-tests.py applies CLASS_WEIGHT_PREFIXES
+# to unweighted classes while keeping explicit CLASS_WEIGHTS entries intact.
+prefix_tree="$work/prefix-tree"
+mkdir -p "$prefix_tree/Tests/GamePresentationTests"
+cat >"$prefix_tree/Tests/GamePresentationTests/RealDepotFooAlignmentTests.swift" <<'SWIFT'
+import XCTest
+
+final class RealDepotFooAlignmentTests: XCTestCase {
+    func testFoo() {}
+}
+SWIFT
+cat >"$prefix_tree/Tests/GamePresentationTests/RealDepotExplicitTests.swift" <<'SWIFT'
+import XCTest
+
+final class RealDepotExplicitTests: XCTestCase {
+    func testBar() {}
+}
+SWIFT
+cat >"$prefix_tree/Tests/GamePresentationTests/BigTests.swift" <<'SWIFT'
+import XCTest
+
+final class BigTests: XCTestCase {
+    func testBig() {}
+}
+SWIFT
+prefix_out_unweighted="$(cd "$prefix_tree" && printf '%s\n' Tests/GamePresentationTests/RealDepotFooAlignmentTests.swift | \
+  BROAD_TIER=presentation BROAD_TESTS='GamePresentationTests.*' CLASS_WEIGHTS='BigTests:2000 RealDepotExplicitTests:44' CLASS_WEIGHT_PREFIXES='RealDepot:200' CLASS_WEIGHT_DEFAULT=1 \
+  python3 -I "$(dirname "$script")/affected-tests.py" 2>/dev/null)" || prefix_out_unweighted=""
+prefix_out_explicit="$(cd "$prefix_tree" && printf '%s\n' Tests/GamePresentationTests/RealDepotExplicitTests.swift | \
+  BROAD_TIER=presentation BROAD_TESTS='GamePresentationTests.*' CLASS_WEIGHTS='BigTests:2000 RealDepotExplicitTests:44' CLASS_WEIGHT_PREFIXES='RealDepot:200' CLASS_WEIGHT_DEFAULT=1 \
+  python3 -I "$(dirname "$script")/affected-tests.py" 2>/dev/null)" || prefix_out_explicit=""
+if grep -qx 'weight=200' <<<"$prefix_out_unweighted" && grep -qx 'broad=2244' <<<"$prefix_out_unweighted" &&
+  grep -qx 'weight=44' <<<"$prefix_out_explicit" && grep -qx 'broad=2244' <<<"$prefix_out_explicit"; then
+  echo "ok   pass  affected-tests.py applies CLASS_WEIGHT_PREFIXES without overriding explicit weights"
+else
+  echo "FAIL affected-tests.py prefix weights: unweighted=[$(tr '\n' ' ' <<<"$prefix_out_unweighted")] explicit=[$(tr '\n' ' ' <<<"$prefix_out_explicit")]"
+  failures=$((failures + 1))
+fi
 
 # decide's docs output (decision 830): the number check runs when a listed
 # file is one doc_numbers.py reads, and always when the files are not listed.

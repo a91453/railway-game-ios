@@ -280,12 +280,58 @@ public final class GameLauncher {
         language.text("Loading the map… This usually takes a few seconds.", "實景地圖載入中（約需幾秒）。")
     }
 
-    /// Decision 1426: ask before takeMap remembers the first region.
-    /// Looking at the prompt or cancelling it changes no preferences.
+    /// Regions whose real lines cost more than the default starting cash
+    /// (decision 1782): the first-map confirmation lets players know before
+    /// they lock in their initial region.
+    static let highStartCostRealLineRegions: Set<String> = [
+        OverseasMap.fukuoka.rawValue,
+        OverseasMap.kansai.rawValue,
+    ]
+
+    /// Decision 1426 / Decision 1782 / Decision 1791: ask before `takeMap`
+    /// remembers the first region. Looking at the prompt or cancelling it
+    /// changes no preferences.
     public func firstMapConfirmation(for id: String) -> String? {
+        if isPaywallActive {
+            guard case .needsFreePick(let region) = newGameAccess(forMapID: id) else { return nil }
+            return MapUnlockCopy.freeConfirmTitle(region: region, in: language)
+        }
         guard !isDemoMode, let map = airRoutes.firstMap(id) else { return nil }
         let name = map.regionName(in: language)
+        if Self.highStartCostRealLineRegions.contains(id) {
+            return language.text(
+                "Start in \(name) on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).",
+                "要選\(name)作為第一張實景地圖嗎？這一區的真實路線需要較高資金，開局要先自己鋪線賺錢或借款，也可以先選台灣、香港或隨時可玩的羅瓦涅米。"
+            )
+        }
         return language.text("Start in \(name) on your first real-world map?", "要選\(name)作為第一張實景地圖嗎？")
+    }
+
+    /// Decision 1791: body message of the first-map confirmation dialog.
+    public func firstMapConfirmationMessage(for id: String) -> String {
+        if isPaywallActive {
+            return MapUnlockCopy.freeConfirmBody(in: language)
+        }
+        return language.text(
+            "Other regions unlock when flights begin. Rovaniemi is always available.",
+            "其他地區要等航線開航後才能玩。羅瓦涅米隨時可玩。"
+        )
+    }
+
+    /// Decision 1791: confirmation button title of the first-map confirmation dialog.
+    public func firstMapConfirmationConfirmLabel(for id: String) -> String {
+        if isPaywallActive, let region = AppStoreStarterRegionInferenceEngine.region(forMapID: id) {
+            return MapUnlockCopy.freeConfirmOK(region: region, in: language)
+        }
+        return language.text("Start", "開始")
+    }
+
+    /// Decision 1791: cancellation button title of the first-map confirmation dialog.
+    public func firstMapConfirmationCancelLabel() -> String {
+        if isPaywallActive {
+            return MapUnlockCopy.freeConfirmCancel(in: language)
+        }
+        return language.text("Cancel", "取消")
     }
 
     /// The real-world files that could not be read, and why
@@ -400,6 +446,14 @@ public final class GameLauncher {
     /// lesson is open, a new game has unlimited funds and the whole map,
     /// and every game it starts counts nothing, as a demo.
     public var isDemoMode = false
+    /// Decision 1791: 0.8.0 StoreKit 2 paywall coordinator. When `nil` or
+    /// inactive, new real-world games keep the flight-unlock rules (0.7.x).
+    @ObservationIgnored public var mapUnlock: AppStoreIAPCoordinator?
+    /// Decision 1791: whether the 0.8.0 paywall is active for new real-world games.
+    public var isPaywallActive: Bool { mapUnlock?.isPaywallActive == true }
+    /// Decision 1791: set when a new-game entry is blocked by the paywall;
+    /// the presenting screen opens `MapUnlockSheet` and clears it.
+    public var pendingUnlock: IAPRegion?
     @ObservationIgnored private var isActive = false
     @ObservationIgnored private var autosaveLoop: Task<Void, Never>?
     /// The world of the last autosave taken in turn, or of the game when
@@ -1012,6 +1066,11 @@ public final class GameLauncher {
     /// (``MapPack/Layout/starts``), round the `start`th of them.
     @discardableResult
     public func startOverseasMap(_ city: OverseasMap, wholeMap: Bool = false, start: Int = 0) -> Bool {
+        // Decision 1791: purchase takes precedence over downloading a map pack.
+        if isPaywallActive, case .locked(let region) = newGameAccess(forMapID: city.rawValue) {
+            pendingUnlock = region
+            return false
+        }
         guard let ground = overseasGrounds.first(where: { $0.city == city }) else {
             // Decision 858: its map pack is not on the device yet.
             // Decision 1118: one that comes only at the player's word is
@@ -1036,11 +1095,29 @@ public final class GameLauncher {
         )
         options.apply(to: &world)
         if isDemoMode { world.setUnlimitedFunds(true) }
+        // Decision 1786: pre-approve opening construction financing on
+        // high-cost overseas maps (Kansai and Kyushu) under standard limited-
+        // funds management rules so players can buy a real line immediately.
+        let starterLoan = RegionalStarterLoan.apply(
+            to: &world, city: city, start: start, wholeMap: wholeMap || isDemoMode, isDemo: isDemoMode
+        )
         // Decision 726: on the city's own ground, when its pack has heights.
         // Decision 1229: once the base pack is present, start immediately and
         // ask for the chosen start's optional prefecture part in the background.
         let startingPart = (!wholeMap && !isDemoMode) ? city.partFolder(forStartIndex: start) : nil
-        return begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart)
+        guard begin(Self.grounded(world, options.ground, heights: ground.heights), keepingAutosave: true, startingPart: startingPart) else {
+            return false
+        }
+        if let starterLoan, let started = session {
+            let currency = started.displayCurrency
+            started.news.add(day: 0, .success) { starterLoan.noticeText(in: $0, currency: currency) }
+            if started.message == nil {
+                started.isMessageKeptOutOfNews = true
+                started.message = StatusMessage(kind: .success, text: starterLoan.noticeText(in: language, currency: currency))
+                started.isMessageKeptOutOfNews = false
+            }
+        }
+        return true
     }
 
     /// `world`, a new real-world game, with ground (decision 124) when the
@@ -1260,6 +1337,58 @@ public final class GameLauncher {
         guard opened != preferences.airRoutesOpened ?? [] else { return }
         preferences.airRoutesOpened = opened
         savePreferences()
+    }
+
+    /// Decision 1791: records the chosen free real-world region locally as
+    /// layer 1 of the five-layer starter fallback (`LauncherPreferences.freeMap`).
+    func rememberFreeMap(_ mapID: String) {
+        guard preferences.freeMap != mapID else { return }
+        preferences.freeMap = mapID
+        savePreferences()
+    }
+
+    /// Decision 1791: local evidence passed to `AppStoreIAPCoordinator.start(localEvidence:)`.
+    public func starterEvidence() -> AppStoreStarterInferenceInput {
+        AppStoreStarterInferenceInput(
+            launcherPreferencesFreeMapID: preferences.freeMap,
+            keychainFreeMapID: nil,
+            airRoutesOpenedMapIDs: preferences.airRoutesOpened ?? [],
+            saveCandidates: entries.map { AppStoreSaveCandidate(entry: $0, mapID: nil) }
+        )
+    }
+
+    /// Decision 1791: pure query for whether a new game on `id` can open now,
+    /// requires confirming the one free region pick, or requires the unlock bundle.
+    public func newGameAccess(forMapID id: String) -> MapNewGameAccess {
+        guard isPaywallActive, let coordinator = mapUnlock else { return .open }
+        guard let region = AppStoreStarterRegionInferenceEngine.region(forMapID: id) else { return .open }
+        if coordinator.canStartNewGame(in: region) { return .open }
+        if coordinator.snapshot().claimableStarterRegions.contains(region) {
+            return .needsFreePick(region)
+        }
+        return .locked(region)
+    }
+
+    /// Decision 1791: refreshes the running session's `airRoutes` snapshot
+    /// after an entitlement change (e.g. purchasing or restoring in Settings).
+    public func syncSessionAirRoutes() {
+        guard let session else { return }
+        var routes = airRoutes
+        routes.here = session.airRoutes.here
+        session.airRoutes = routes
+    }
+
+    /// Decision 1791: the paywall-governed map ID for `world`, or `nil` for
+    /// blank maps and free-placement areas outside Taiwan and overseas packs.
+    public func paywallMapID(of world: GameWorld) -> String? {
+        if let city = overseasGrounds.first(where: { $0.holds(world) })?.city ?? awaitedCity(of: world) {
+            return city.rawValue
+        }
+        guard let anchor = world.geoAnchor else { return nil }
+        if anchor == WholeTaiwan.anchor || RealWorldExpansion(around: anchor) != nil {
+            return AirMap.taiwan.id
+        }
+        return nil
     }
 
     /// Decision 712 (continued): the maps open to the player and the best
@@ -2208,6 +2337,11 @@ public final class GameLauncher {
         receivedNetwork = nil
         switch choice {
         case .newGame:
+            // Decision 1791: starting a new saved game from a friend's shared
+            // network is governed by the same paywall gate as other new games.
+            if isPaywallActive, let mapID = paywallMapID(of: network.world), !takeMap(mapID) {
+                return Task {}
+            }
             isReadingReceivedNetwork = true
             return Task {
                 let made = await Task.detached(priority: .userInitiated) { () -> Result<GameWorld, SaveError> in

@@ -108,6 +108,8 @@ test_tools() {
   if ! /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$archive/Info.plist" >/dev/null 2>&1; then
     fail "the archive's Info.plist has no ApplicationProperties"
   fi
+  "$here/testflight-check-release-flags.sh" --project RailwayGameApp/RailwayGame.xcodeproj --archive "$archive" ||
+    fail "release-flag guard failed on the unsigned dry-run archive"
 
   local key options destination scope="${TESTFLIGHT_SCOPE:-internal}"
   for options in "$export_options" "$upload_options"; do
@@ -223,12 +225,17 @@ EOF
   make_identity development "Apple Development: Dry Run Fixture ($team)"
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_password" "$kc" >/dev/null
 
-  # make_ipa <name> <identity> <build> <profile get-task-allow> <extra profile XML> [no-profile]
+  # make_ipa <name> <identity> <build> <profile get-task-allow> <extra profile XML> [no-profile] [binary marker]
   make_ipa() {
-    local name="$1" identity="$2" build="$3" profile_debug="$4" profile_extra="$5" without_profile="${6:-}"
+    local name="$1" identity="$2" build="$3" profile_debug="$4" profile_extra="$5" without_profile="${6:-}" marker_text="${7:-}"
     local root="$tmp/$name" app="$tmp/$name/Payload/RailwayGame.app"
     mkdir -p "$app"
-    cp /usr/bin/true "$app/RailwayGame"
+    if [[ -n "$marker_text" ]]; then
+      printf '#!/bin/sh\n# %s\nexit 0\n' "$marker_text" >"$app/RailwayGame"
+      chmod +x "$app/RailwayGame"
+    else
+      cp /usr/bin/true "$app/RailwayGame"
+    fi
     printf 'fixture' >"$app/Assets.car"
     cat >"$app/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -282,6 +289,10 @@ EOF
   # A first attempt's plain build number (decision 616), and the old ".1"
   # form, which must not pass for it.
   make_ipa plain distribution 7 false ""
+  # Decision 1799: binaries carrying DEBUG / QA_HARNESS / TEST_SWITCHES markers must be refused.
+  make_ipa test-switches-marker distribution 7.2 false "" "" "RailwayGame TEST_SWITCHES build enabled"
+  make_ipa qa-harness-marker distribution 7.2 false "" "" "RailwayGame QA-harness command runner"
+  make_ipa debug-marker distribution 7.2 false "" "" "RailwayGame Debug-only launch argument"
 
   # check <fixture> <expected exit> [error text] [expected build, default 7.2]
   check() {
@@ -310,6 +321,9 @@ EOF
   check development-signing 1 "signed with a development certificate"
   check plain 0 "" 7
   check wrong-build 1 "The build number is 7.1, not 7." 7
+  check test-switches-marker 1 "(TEST_SWITCHES)"
+  check qa-harness-marker 1 "(QA_HARNESS)"
+  check debug-marker 1 "(DEBUG)"
   finish
 }
 

@@ -32,6 +32,11 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
     /// opened. Empty until a first is chosen; `nil` in preferences written
     /// before, whose players began in Taiwan.
     public var airRoutesOpened: [String]?
+    /// Decision 1791: the player's chosen free real-world region (``AirMap/id``
+    /// or ``OverseasMap/rawValue``), mirrored locally as layer 1 of the
+    /// five-layer starter fallback (``IAPStarterClaimFlowResult/claimed``).
+    /// `nil` until chosen, and in preferences written before.
+    public var freeMap: String?
     /// Decision 712, continued: the most passengers in a day so far
     /// towards opening each closed map, by its id; `nil` before.
     public var airRouteBest: [String: Int64]?
@@ -49,8 +54,44 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
     /// (``TrainPaint/id``). `nil` before any. Only how trains look: not in
     /// any save.
     public var trainPaints: [String: [String: [String: String]]]?
+    /// Decision 1785: whether the player turned on Taiwan's extra layers
+    /// (``ExtraMapPack/taiwanPlus``); `nil` until they choose, and in
+    /// preferences written before, which is off.
+    public var taiwanPlusEnabled: Bool?
+
+    /// Decision 1785: ``taiwanPlusEnabled``, off unless turned on.
+    public var isTaiwanPlusEnabled: Bool { taiwanPlusEnabled ?? false }
 
     public init() {}
+
+    /// Decision 1797: decode each preference field independently so an unknown
+    /// enum value or future type change in one field falls back to that field's
+    /// default without discarding `airRoutesOpened`, `freeMap`, `lessonStars`,
+    /// `trainPaints`, `christmasLiveries`, or any other intact preference.
+    /// Non-object or malformed JSON still throws at the top-level container.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Self()
+        func optional<T: Decodable>(_ type: T.Type, forKey key: CodingKeys) -> T? {
+            (try? container.decodeIfPresent(type, forKey: key)) ?? nil
+        }
+        hasLaunched = optional(Bool.self, forKey: .hasLaunched) ?? defaults.hasLaunched
+        tutorialCompleted = optional(Bool.self, forKey: .tutorialCompleted) ?? defaults.tutorialCompleted
+        firstGameCardDismissed = optional(Bool.self, forKey: .firstGameCardDismissed) ?? defaults.firstGameCardDismissed
+        newGameOptions = optional(NewGameOptions.self, forKey: .newGameOptions) ?? defaults.newGameOptions
+        tutorialStepToResume = optional(String.self, forKey: .tutorialStepToResume)
+        lessonStars = optional([String: Int].self, forKey: .lessonStars)
+        lessonPlays = optional([String: LessonPlay].self, forKey: .lessonPlays)
+        whatsNewSeen = optional(String.self, forKey: .whatsNewSeen)
+        firstLineGuide = optional(FirstLineGuide.Choice.self, forKey: .firstLineGuide)
+        airRoutesOpened = optional([String].self, forKey: .airRoutesOpened)
+        freeMap = optional(String.self, forKey: .freeMap)
+        airRouteBest = optional([String: Int64].self, forKey: .airRouteBest)
+        airMapsChosen = optional(Bool.self, forKey: .airMapsChosen)
+        christmasLiveries = optional([String: [Int]].self, forKey: .christmasLiveries)
+        trainPaints = optional([String: [String: [String: String]]].self, forKey: .trainPaints)
+        taiwanPlusEnabled = optional(Bool.self, forKey: .taiwanPlusEnabled)
+    }
 
     /// Reads `file`, or the defaults when it is missing or damaged.
     static func read(from file: URL) -> LauncherPreferences? {
@@ -81,4 +122,18 @@ public struct LessonPlay: Codable, Equatable, Sendable {
     public var starts: Int = 0
 
     public init() {}
+
+    /// Decision 1797: tolerate missing or incompatible individual fields so
+    /// one changed entry never invalidates the enclosing `lessonPlays` map.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Self()
+        func optional<T: Decodable>(_ type: T.Type, forKey key: CodingKeys) -> T? {
+            (try? container.decodeIfPresent(type, forKey: key)) ?? nil
+        }
+        seconds = optional(Int.self, forKey: .seconds) ?? defaults.seconds
+        passedAfter = optional(Int.self, forKey: .passedAfter)
+        step = optional(String.self, forKey: .step)
+        starts = optional(Int.self, forKey: .starts) ?? defaults.starts
+    }
 }

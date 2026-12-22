@@ -268,7 +268,8 @@ public struct CapitalDay: Hashable, Sendable {
     public internal(set) var capitalSpending: Money = .zero
     public internal(set) var borrowed: Money = .zero
     public internal(set) var repaid: Money = .zero
-    /// Cash received for the company's buildings sold (decision 130), and
+    /// Cash received for the company's buildings sold (decision 130) and for
+    /// what was built by mistake and demolished (decision 1800), and
     /// the book value they were taken off the books at: the gain realized
     /// is the one less the other.
     public internal(set) var saleProceeds: Money = .zero
@@ -514,14 +515,15 @@ extension GameWorld {
         let income = accounts.report(.year, day: day).current
         var assessed: Money?
         if annualTaxes {
-            let tax = Self.annualIncomeTax(on: income.profitBeforeTax)
+            let tax = ruleModifiers.otherCost(Self.annualIncomeTax(on: income.profitBeforeTax))
             accounts.incomeTaxPayable = min(accounts.incomeTaxPayable + tax, Money(Self.maximumAccrued))
             assessed = tax
             // Decision 736: and the house and land taxes on what the
             // company holds at the year's end.
             let limit = Money(Self.maximumAccrued)
-            accounts.houseTaxPayable = min(accounts.houseTaxPayable + Self.annualHouseTax(on: houseTaxBase()), limit)
-            accounts.landTaxPayable = min(accounts.landTaxPayable + Self.annualLandTax(on: landTaxBase()), limit)
+            let property = estimatedPropertyTaxes()
+            accounts.houseTaxPayable = min(accounts.houseTaxPayable + property.house, limit)
+            accounts.landTaxPayable = min(accounts.landTaxPayable + property.land, limit)
         }
         let statement = AnnualStatement(
             year: year, income: income, closing: balanceSheet(), incomeTaxAssessed: assessed

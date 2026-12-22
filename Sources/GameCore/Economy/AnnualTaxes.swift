@@ -134,14 +134,14 @@ extension GameWorld {
         let length = network.platforms.reduce(Int64(0)) { $0 + $1.length }
         let perMetre = CompanyAccounts.platformUpkeepPerMetre.amount / 100
         let units = WorldCoordinate.unitsPerMetre
-        return Money((length * perMetre + units - 1) / units * 100)
+        return ruleModifiers.maintenanceCost(Money((length * perMetre + units - 1) / units * 100))
     }
 
     /// The house and land taxes this year would be charged if it closed
     /// now (decision 736): zero without the annual taxes.
     public func estimatedPropertyTaxes() -> (house: Money, land: Money) {
         guard annualTaxes else { return (.zero, .zero) }
-        return (Self.annualHouseTax(on: houseTaxBase()), Self.annualLandTax(on: landTaxBase()))
+        return (ruleModifiers.otherCost(Self.annualHouseTax(on: houseTaxBase())), ruleModifiers.otherCost(Self.annualLandTax(on: landTaxBase())))
     }
 
     /// The income tax this year would be charged if it closed now, from
@@ -149,7 +149,7 @@ extension GameWorld {
     /// taxes.
     public func estimatedIncomeTax() -> Money {
         guard annualTaxes else { return .zero }
-        return Self.annualIncomeTax(on: accounts.report(.year, day: dayIndex(of: clock.now)).current.profitBeforeTax)
+        return ruleModifiers.otherCost(Self.annualIncomeTax(on: accounts.report(.year, day: dayIndex(of: clock.now)).current.profitBeforeTax))
     }
 
     // MARK: - Settlement

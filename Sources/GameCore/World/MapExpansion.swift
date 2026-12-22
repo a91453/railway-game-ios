@@ -281,7 +281,7 @@ extension GameWorld {
         if accounts.mode == .management, !passingMilestone, expansion.owned.count >= expansion.allowance {
             throw .mapExpansionLocked(ridersNeeded: expansion.ridersNeeded(toOwn: expansion.owned.count + 1))
         }
-        let price = expansion.nextPrice
+        let price = ruleModifiers.constructionCost(expansion.nextPrice)
         try economy.spend(price)
         expansion.owned = (expansion.owned + [tile]).sorted()
         mapExpansion = expansion
@@ -356,7 +356,7 @@ extension GameWorld {
         after.mapExpansion?.owned = (mapExpansion.owned + [tile]).sorted()
         let lost = stations.filter { isOutsideConnection($0.id) && !after.isOutsideConnection($0.id) }.map(\.id)
         return MapTileQuote(
-            tile: tile, price: mapExpansion.nextPrice, ridersNeeded: needed, bestDayRiders: mapExpansion.bestDayRiders, outsideConnectionsLost: lost
+            tile: tile, price: ruleModifiers.constructionCost(mapExpansion.nextPrice), ridersNeeded: needed, bestDayRiders: mapExpansion.bestDayRiders, outsideConnectionsLost: lost
         )
     }
 

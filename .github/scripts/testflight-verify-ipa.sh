@@ -57,6 +57,23 @@ for part in "$executable" Assets.car _CodeSignature/CodeResources embedded.mobil
   fi
 done
 
+# --- Release-only build flags (Decision 1799) -------------------------------
+test_code=no
+if [[ -f "$app/$executable" ]]; then
+  if LC_ALL=C grep -aFq -- "RailwayGame Debug-only launch argument" "$app/$executable"; then
+    fail "The exported IPA binary contains the Debug-only launch argument marker (DEBUG)."
+    test_code=yes
+  fi
+  if LC_ALL=C grep -aFq -- "RailwayGame QA-harness command runner" "$app/$executable"; then
+    fail "The exported IPA binary contains the QA-harness command runner marker (QA_HARNESS)."
+    test_code=yes
+  fi
+  if LC_ALL=C grep -aFq -- "RailwayGame TEST_SWITCHES build enabled" "$app/$executable"; then
+    fail "The exported IPA binary contains the TEST_SWITCHES test-build marker (TEST_SWITCHES)."
+    test_code=yes
+  fi
+fi
+
 # --- Identity and version ---------------------------------------------------
 actual_bundle_id="$(value CFBundleIdentifier "$info")"
 actual_version="$(value CFBundleShortVersionString "$info")"
@@ -151,6 +168,7 @@ fi
   echo "| Signed with a distribution certificate | $distribution |"
   echo "| App Store provisioning profile for this team and app | $profile_ok |"
   echo "| App structure complete | $(yes_no "$structure_ok") |"
+  echo "| Debug, QA-harness or tester-switch code compiled in | $test_code |"
   # Decision 776: without it the map packs are not downloaded in the
   # background; the app still asks for them itself, so it is reported, not
   # failed.

@@ -16,6 +16,8 @@ Daily revenue	1日の収入
 Daily riders	1日の予想利用者数
 Daily upkeep	1日の維持費
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
+Danhai LRT Blue Coast Line	淡海ライトレール藍海線
+Danhai LRT Green Mountain Line	淡海ライトレール緑山線
 Danhai Light Rail	淡海ライトレール
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
@@ -109,6 +111,7 @@ Depreciation and write-offs	減価償却と除却
 Deselect All	すべて選択解除
 Destination	目的地
 Detail	細部
+Developed independently; not affiliated with, authorized by, or endorsed by any railway company, airline, or government agency.	本作は個人開発のシミュレーションゲームであり、登場する鉄道会社・航空会社・行政機関とは一切関係がなく、公認や許諾を受けたものでもありません。
 Did not reach the stop in time	停止位置に間に合わず
 Did you know this station was taken down at the old Yangmei station on the main line and put back up here in 1930? With more people coming by train, the shops out front are getting busier too.	この駅舎、もとは本線の楊梅駅にあったのを解体して、1930年にここへ建て直したって知ってました？列車で来る人が増えて、駅前の店もにぎやかになってきましたよ。
 Diesel railcar recordings	気動車の録音
@@ -124,6 +127,7 @@ Direct passengers to the replacement buses.	代行バスに案内します。
 Direct some passengers to Taiwan Railway express trains.	一部の乗客を台鉄の自強号に案内します。
 Direct some passengers to parallel trunk express trains.	一部の乗客を代替の幹線特急列車に案内します。
 Direct train	直通
+Disclaimer	免責事項
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
@@ -303,6 +307,7 @@ Every lesson is open, and new games have unlimited funds and the whole map. Game
 Every lesson passed. Free play has every tool from the start.	すべてのレッスンをクリアしました。フリープレイでは最初からすべてのツールを使えます。
 Every line’s track and station positions follow OpenStreetMap’s track, and the platforms of the stations you can buy its platforms (© OpenStreetMap contributors, ODbL 1.0); the few stretches where OpenStreetMap is out of date or has no track follow MOTC TDX. Where each line’s station order, names, colours and times come from is under its operator below.	各路線の線路と駅の位置は OpenStreetMap の線路に、購入できる駅のホームは OpenStreetMap のホームに従います（© OpenStreetMap contributors, ODbL 1.0）。OpenStreetMap が古いか線路がない一部区間は交通部 TDX に従います。各路線の駅順、駅名、路線色、時刻の出典は下の各事業者の項にあります。
 Every platform on the list at {0} was taken: stopping at the platform on track {1}	{0}の指定ホームがすべて埋まっていたため、線路{1}のホームに停車
+Every region is open. Enjoy the trip!	すべての地域を開放しました。よい旅を！
 Every station	各駅に停車
 Every station with riders is joined.	利用者のある駅はすべて結ばれています。
 Every stop and time on it goes.	すべての停車駅と時刻が削除されます。
@@ -347,6 +352,7 @@ Faint	薄く
 Fair	普通
 Families ride your trains to it in the day, most at weekends and fewer in the rain; its tickets and lunches are its income.	家族連れが日中あなたの列車で訪れます。週末に最も多く、雨の日は少なめです。入場券と昼食が収入です。
 Family	系列
+Family Sharing for {0} has ended. Your saved games still open, play and save. New games in other regions need a purchase.	ファミリー共有の「{0}」が終了しました。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。ほかの地域で新しいゲームを始めるには購入が必要です。
 Fang	阿芳
 Fangliao Sidings	枋寮留置線
 Far	遠景
@@ -415,6 +421,7 @@ Fixed Japanese news log and credits phrasing.	日本語のニュース履歴と�
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
+Fixed iCloud conflict save races, hardened launcher preferences decoding, and verified multi-region legacy save compatibility.	iCloud競合セーブの同期競合を解消し、設定の項目別フォールバック読込と旧版多地域セーブの互換性を強化しました。
 Fixed overlapping text in Blueprint Planner and Map Layers forms on iPhone and iPad, and reduced 3D memory usage on lower-RAM devices.	iPhone・iPadのブループリントや地図レイヤー画面の文字重なりを修正し、低メモリ端末での3D表示の安定性を高めました。
 Fixed single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.	台湾の東部・南廻線における単線対向列車の行き詰まり、回送入庫の閉塞、台東駅の番線変更デッドロックを修正しました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
@@ -432,6 +439,7 @@ Flights	便数
 Flights between {0} and {1} are open. On the start screen, tap New Game, then Real-World Map: {2} is at the top of the list.	{0}〜{1}便が就航しました。スタート画面で「ニューゲーム」→「実在の地図」をタップすると、一覧の一番上に{2}があります。
 Flights come and go by themselves at the airports of a real-world map. Build a station that trains call at within 800 m of a terminal and its passengers ride your trains.	実在の地図の空港では、航空便が自動で発着します。ターミナルから800 m以内に列車が停まる駅を造ると、その旅客があなたの列車に乗ります。
 Flights come and go by themselves. A station of yours by a terminal brings its passengers onto your trains, and tourists set out from it to the sights.	航空便は自動で発着します。ターミナルのそばに自社の駅があると、その旅客があなたの列車に乗り、観光客もそこから観光地へ向かいます。
+Flights to {0} carry passengers and earn money as usual. To start a new game on the {1} map, you need {2}.	{0}行きの便はこれまでどおり乗客を運び、収入になります。{1}の地図で新しいゲームを始めるには「{2}」が必要です。
 Flow control	入場規制
 Fly to this viewpoint.	この視点へ移動します。
 Fly {0}	{0}にする
@@ -476,6 +484,7 @@ Free play cannot sign a term loan. The ones already signed can still be repaid e
 Free play has no fares or running costs, and you set each station's ridership. Building and buying cost nothing from then on, and achievements are no longer counted. It cannot become a managed company again.	フリープレイでは運賃も運行費用もなく、各駅の利用者を設定できます。以後の建設と購入は無料になり、実績も数えられなくなります。経営モードには戻せません。
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
+Free region: {0}. Other regions need {1}.	無料地域：{0}。ほかの地域には「{1}」が必要です。
 Freezes and exits recorded on this device:	この端末で記録されたフリーズと終了：
 Freezes that day by length: {0}.	その日のフリーズ（長さ別）：{0}。
 Freight	貨物
@@ -497,6 +506,7 @@ From a soy-sauce-factory town to home of a railway giant. It took you a while, b
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。
+From {0} to {1}	{0}から{1}まで
 From {0} to {1} planned trips a day within {2} days.	{2}日以内に、1日の予定旅客数を{0}から{1}にしてください。
 From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏の住民を{0}人から{1}人に増やしてください。
 From {0} · {1}	{0}から · {1}
@@ -564,6 +574,7 @@ Geographic Names (NLS)	地名データ（フィンランド国立土地測量局
 Getting off	降車
 Getting on	乗車
 Getting ready…	準備中…
+Getting the price…	価格を取得しています…
 Give It This Line	この路線に割り当て
 Give up	あきらめる
 Go	移動
@@ -574,6 +585,7 @@ Go back to the standard day?	標準ダイヤに戻しますか？
 Go to Build	「建設」へ
 Go to Station	駅を見る
 Go to Train	列車を見る
+Go to the {0}	{0}へ移動
 Go to {0}	{0}へ移動
 Go to…	移動…
 Goal met: {0}	目標達成：{0}
@@ -635,6 +647,7 @@ Hankyu 1300 series	阪急 1300系
 Hankyu 2300 series	阪急 2300系
 Hankyu 8000 series	阪急 8000系
 Hankyu 9000 series	阪急 9000系
+Hankyu Kyoto Main Line	阪急京都本線
 Hankyu Series 1000	阪急1000系
 Hankyu Series 1300	阪急1300系
 Hankyu Series 2300	阪急2300系
@@ -668,6 +681,7 @@ Helper locomotive required	補機の連結が必要
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
 Hide	非表示
 Hide Buttons	ボタンを隠す
+Hide Controls	操作を隠す
 Hide from map	地図から隠す
 Hide the layer buttons	レイヤーボタンを隠す
 Hide the overview map	ミニマップを隠す
@@ -867,6 +881,7 @@ In the early 1920s the Taiwan Electric Power Company laid a line from Ershui int
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
 In the list of real lines to buy, the Airport Express now says it shares the Tung Chung Line's tracks west of Tsing Yi under signalling rules.	買収できる実在路線の一覧に、信号ルールではエアポート・エクスプレスが青衣より西で東涌線と線路を共用することが表示されるようになりました。
 In the train	乗車
+In-app purchases are turned off on this device. You can change this in Screen Time.	この端末ではアプリ内課金が許可されていません（「スクリーンタイム」で変更できます）。
 Inbound	復路
 Inbound (To {0})	復路（{0}方面）
 Income	損益計算書
@@ -880,6 +895,7 @@ Income tax (daily): {0}% of each day's profit beyond {1}, paid at midnight	所�
 Income tax paid	所得税の支払
 Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
 Increase	増加
+Independent Simulation	独立制作のシミュレーション
 Indigo	藍
 Industrial	工業
 Industrial Building	工業施設
@@ -943,6 +959,9 @@ JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
+JR Hyugashi Station on Kyushu's map now has its elevated cedar-ribbed Nippo Line hall.	九州マップの日向市駅に、日向杉のアーチ梁とガラス張りの壁面を備えた日豊本線高架駅舎が加わりました。
+JR Kyoto and Kobe Lines	JR京都線・JR神戸線
+JR Kyushu 783 series	JR九州 783系
 JR Kyushu 787 series	JR九州 787系
 JR Kyushu 815 series	JR九州 815系
 JR Kyushu 883 series	JR九州 883系
@@ -954,10 +973,14 @@ JR Kyushu KiHa 185 series	JR九州 キハ185系
 JR Kyushu KiHa 200 series	JR九州 キハ200系
 JR Kyushu KiHa 220	JR九州 キハ220形
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
+JR Kyushu's four-car 783 series Hyper Saloon joins the garage and Nippo Line south runs, with opening centre doors.	列車展示と日豊本線南区間にJR九州783系ハイパーサルーン4両編成が加わり、中央ドアが開閉します。
 JR Kyushu's two-car Kawasemi Yamasemi sightseeing train joins the garage and afternoon Hohi Line runs, with opening doors.	列車展示と豊肥本線の午後の観光列車に、JR九州の2両編成「かわせみ やませみ」が加わり、ドアが開閉します。
 JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
 JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
+JR Miyazaki Airport Station on Kyushu's map now has its elevated terminal hall and sweeping east sail.	九州マップの宮崎空港駅に、東端の斜めアルミ翼壁・階段アプローチ・高架曲面ホーム屋根を備えた駅舎が加わりました。
+JR Shin-Shimonoseki Station on Kyushu's map now has its elevated twin-canopy Sanyo Shinkansen hall.	九州マップの新下関駅に、白い鉄骨とガラス張りの壁面、二連ホーム屋根を備えた山陽新幹線高架駅舎が加わりました。
+JR Shin-Suizenji Station on Kyushu's map now has its elevated Hohi Line hall and tram footbridge.	九州マップの新水前寺駅に、豊肥本線の高架ホームと二色のエレベーター塔、市電連絡歩道橋を備えた駅舎が加わりました。
 JR Shin-Tosu Station on Kyushu's map now has its elevated white wing-framed Shinkansen hall.	九州マップの新鳥栖駅に、流線形の白い弧枠とガラス張りの九州新幹線高架駅舎が加わりました。
 JR West 207 series refurbished	JR西日本 207系体質改善車
 JR West 223 series 2000	JR西日本 223系2000番台
@@ -988,6 +1011,7 @@ Japanese interface translations now reach 100% coverage across all screens, incl
 Japanese lines wire in real rolling stock including Kintetsu 5820, 9020, and 8A, Sanyo N700 and 500, and 7-car JR Kyushu 883.	日本の実在路線に近鉄5820・9020・8A系、山陽N700・500系、7両のJR九州883系を配備し、ゆふいんの森も刷新しました。
 Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.	日本マップの道路にトールワゴン軽自動車と軽トラックが走るようになりました。
 Japanese yen	日本円
+Jiji Line	集集線
 Jiji Line: Timber and Water	集集線：木材と水力
 Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
@@ -1016,6 +1040,7 @@ Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
 Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
+Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
@@ -1030,6 +1055,7 @@ Kansai’s station buildings	京阪神の駅舎
 Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kanto	関東
+Kaohsiung Circular Light Rail	高雄ライトレール環状線
 Kaohsiung International Airport	高雄国際空港
 Kaohsiung Light Rail Citadis 305	高雄ライトレール Citadis 305
 Kaohsiung Light Rail Urbos 3	高雄ライトレール Urbos 3
@@ -1060,6 +1086,7 @@ Keihan Series 8000	京阪8000系
 Keikyu 2100 series	京急 2100形
 Keikyu New 1000	京急新1000形
 Keio 5000 series	京王 5000系
+Kemijärvi Line	ケミヤルヴィ線
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
 Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
 KiHa 185 series	キハ185系
@@ -1084,6 +1111,7 @@ Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Airport	北九州空港
 Kitakyushu Monorail	北九州モノレール
+Kitakyushu Monorail 1000 series	北九州モノレール 1000形
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
@@ -1104,10 +1132,13 @@ Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
 Kyushu Saga International Airport	九州佐賀国際空港
 Kyushu Shinkansen	九州新幹線
+Kyushu Shinkansen (Shin-Minamata)	九州新幹線（新水俣）
 Kyushu Shinkansen 800 series	九州新幹線 800系
 Kyushu Shinkansen N700 series	九州新幹線 N700系
+Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, and Shin-Suizenji.	九州に新鳥栖・新下関・宮崎空港・日向市・新水前寺の5つの専用3D駅舎を追加しました。
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi place names	九州・山口の地名
+Kyushu's two-car Kawasemi Yamasemi and four-car 783 series trains join the garage and local runs, with opening doors.	九州に「かわせみ やませみ」2両編成と783系4両編成を追加し、客用ドア開閉にも対応しました。
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック
 demolish this building	この建物を解体

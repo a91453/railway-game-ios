@@ -296,13 +296,16 @@ struct Map3DRoadBridges: Sendable {
     /// roads read as slabs on the ground (the owner, 2026-11-18); at 9 m
     /// its piers show and a road under it has 7.4 m clear of the girder.
     /// The slop-taipei elevated decks' `deckTopForLayer` (`build-elevated.mjs`,
-    /// MIT, Copyright (c) 2026 Mr.doob;
-    /// `Railway/slop-taipei-reference-clean/`): 9 m, then 6 m a level.
+    /// MIT, Copyright (c) 2026 Mr.doob): 9 m, then 6 m a level up to L5.
     static let firstLevel: Float = 9
-    /// How far a bridge of the tiles' `layer` `level` (at least 1) stands
-    /// over the ground, metres: 9, 15, 21, 27, 33.
+    /// Decision 1790 (ROAD-BRIDGES-SLOP-SYNTHESIS): highest OSM `layer`
+    /// stepped up by ``rise(ofLevel:)`` (L4 = 27 m, L5 = 33 m), matching
+    /// ``Map3DBaseMap/bridgeLevel(_:)`` and slop-taipei's `deckTopForLayer`.
+    static let maxLevel = 5
+    /// How far a bridge of the tiles' `layer` `level` (clamped to
+    /// `1...maxLevel`) stands over the ground, metres: 9, 15, 21, 27, 33.
     static func rise(ofLevel level: Int) -> Float {
-        firstLevel + levelRise * Float(max(level, 1) - 1)
+        firstLevel + levelRise * Float(min(max(level, 1), maxLevel) - 1)
     }
     /// A bridge this short is a culvert over a ditch, flat in the road.
     static let culvert: Double = 20

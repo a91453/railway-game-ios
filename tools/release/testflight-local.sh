@@ -86,6 +86,7 @@ record="$HOME/RailwayTestFlight/last-release.json"
 local_release() { python3 -I tools/release/local_release.py "$@" --record "$record"; }
 
 step "Checks"
+python3 -I tools/asset-packs/verify_manifests.py
 git fetch -q origin main
 [[ -z "$(git status --porcelain)" ]] || die "the working copy has changes; release from a clean checkout."
 # A commit of main (origin/main or an older one), or a branch on one that
@@ -195,6 +196,8 @@ echo "Applied the brand from $(dirname "$(dirname "$brand")")."
 use_release_keychain
 
 if [[ ! -d "$archive" ]]; then
+  step "Release build settings guard (no DEBUG/QA_HARNESS/TEST_SWITCHES)"
+  .github/scripts/testflight-check-release-flags.sh --project RailwayGameApp/RailwayGame.xcodeproj
   step "Archive"
   # testflight-archive.sh's "automatic" mode: development signing with the
   # API key, the certificate in the release keychain. -quiet keeps identity
@@ -215,6 +218,9 @@ bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleId
 version="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$archived")"
 archived_build="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$archived")"
 [[ "$archived_build" == "$build" ]] || die "the archive is build $archived_build, not $build."
+
+step "Archive binary guard (no DEBUG/QA_HARNESS/TEST_SWITCHES)"
+.github/scripts/testflight-check-release-flags.sh --project RailwayGameApp/RailwayGame.xcodeproj --archive "$archive"
 
 write_options() {
   cat >"$2" <<PLIST
@@ -337,21 +343,31 @@ if not root.is_dir():
 
 def parse_build(name):
     parts = name.split(".")
-    if all(p.isdigit() for p in parts):
+    if parts and all(p.isdigit() for p in parts):
         return tuple(int(p) for p in parts)
     return None
 
-archived = []
+all_builds = []
 for entry in root.iterdir():
     if not entry.is_dir():
         continue
     key = parse_build(entry.name)
-    arc = entry / "RailwayGame.xcarchive"
-    if key is not None and arc.is_dir():
-        archived.append((key, entry, arc))
+    if key is not None:
+        all_builds.append((key, entry))
 
-archived.sort(key=lambda item: item[0], reverse=True)
-for _, entry, arc in archived[2:]:
+all_builds.sort(key=lambda item: item[0], reverse=True)
+keep_builds = all_builds[:3]
+evict_builds = all_builds[3:]
+kept_names = {entry.name for _, entry in keep_builds}
+evicted_names = {entry.name for _, entry in evict_builds}
+oldest_kept_key = keep_builds[-1][0] if len(keep_builds) >= 3 else None
+
+# Newest 2 builds keep full RailwayGame.xcarchive; the 3rd build keeps dSYMs/,
+# archive-Info.plist and text logs and prunes RailwayGame.xcarchive.
+for _, entry in keep_builds[2:]:
+    arc = entry / "RailwayGame.xcarchive"
+    if not arc.is_dir():
+        continue
     dsyms_src = arc / "dSYMs"
     dsyms_dst = entry / "dSYMs"
     info_src = arc / "Info.plist"
@@ -359,11 +375,44 @@ for _, entry, arc in archived[2:]:
         shutil.copy2(info_src, entry / "archive-Info.plist")
     if dsyms_src.is_dir() and not dsyms_dst.exists():
         shutil.move(str(dsyms_src), str(dsyms_dst))
-    if not dsyms_src.exists() and (dsyms_dst.is_dir() or not arc.joinpath("dSYMs").exists()):
+    if dsyms_dst.is_dir() or not dsyms_src.exists():
         shutil.rmtree(arc)
-        print(f"Pruned old archive {entry.name} (kept dSYMs and logs).")
+        print(f"Pruned archive in build {entry.name} (kept dSYMs and logs).")
+
+# 4th oldest build and beyond: delete the whole build directory.
+for _, entry in evict_builds:
+    shutil.rmtree(entry)
+    print(f"Removed old build directory {entry.name} (retaining newest 3 builds).")
+
+# Also remove top-level <build>-*.log, <build>-input, and whats-new-<build>.txt
+# belonging to evicted or older-than-3rd builds (never touching last-release.json
+# or any file for the newest 3 builds / newer pre-staged builds).
+def stale_build_of(name):
+    if name.endswith(".log") and "-" in name:
+        prefix = name.split("-", 1)[0]
+        return parse_build(prefix), prefix
+    if name.endswith("-input"):
+        prefix = name[: -len("-input")]
+        return parse_build(prefix), prefix
+    if name.startswith("whats-new-") and name.endswith(".txt"):
+        prefix = name[len("whats-new-") : -len(".txt")]
+        return parse_build(prefix), prefix
+    return None, None
+
+for entry in sorted(root.iterdir(), key=lambda p: p.name):
+    if entry.name == "last-release.json":
+        continue
+    key, label = stale_build_of(entry.name)
+    if key is not None and label not in kept_names and (
+        label in evicted_names or (oldest_kept_key is not None and key < oldest_kept_key)
+    ):
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+        print(f"Removed old release artifact {entry.name}.")
 PY
 
 echo
 echo "https://appstoreconnect.apple.com/apps/$app_id/testflight/ios"
-echo "Release metadata & kept dSYMs/archives (newest 2 full .xcarchive retained): $work"
+echo "Release metadata & kept dSYMs/archives (newest 3 builds retained: 2 full .xcarchive + 3rd dSYMs/logs): $work"

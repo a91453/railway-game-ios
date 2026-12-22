@@ -271,7 +271,7 @@ extension Map3DScene.Builder {
         for road in roads where Self.sidewalk(of: road.kind) > 0 && !road.isRamp {
             addStrip(road.points, bounds: road.bounds, width: road.kind.width(ramp: false) + 2 * Self.sidewalk(of: road.kind),
                      lift: Self.sidewalkLift, color: look.streets.sidewalk, paint: Self.paving, raised: true, onDeck: road.bridgeLevel > 0,
-                     taking: &taken)
+                     deckLevel: road.bridgeLevel, taking: &taken)
         }
         mark("sidewalks")
         for kind in Map3DBaseMap.RoadKind.allCases {
@@ -280,7 +280,7 @@ extension Map3DScene.Builder {
             for road in roads where road.kind == kind {
                 addStrip(road.points, bounds: road.bounds, width: kind.width(ramp: road.isRamp), lift: Self.lift(of: kind),
                          color: Map3DPalette.road(kind), paint: nil, raised: true, onDeck: road.bridgeLevel > 0,
-                         roadCuts: kind != .motorway, taking: &taken)
+                         deckLevel: road.bridgeLevel, roadCuts: kind != .motorway, taking: &taken)
             }
         }
         // Decision 355: the paint at the junctions, the centre lines
@@ -307,12 +307,12 @@ extension Map3DScene.Builder {
                 if road.oneway {
                     for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets) {
                         addStrip(dash, bounds: road.bounds, width: Float(Map3DRoadMarkings.laneLineWidth), lift: Self.centreLineLift, color: Self.paint,
-                                 paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, taking: &lines)
+                                 paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, taking: &lines)
                     }
                     continue
                 }
                 addStrip(piece, bounds: road.bounds, width: 0.3, lift: Self.centreLineLift, color: centreLine, paint: nil,
-                         roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, taking: &lines)
+                         roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, taking: &lines)
             }
         }
         mark("centre lines")
@@ -729,8 +729,8 @@ extension Map3DScene.Builder {
     /// slight to join, it runs on a half width so it meets the next way,
     /// past its own ends at their height.
     mutating func addStrip(_ points: [Map3DBaseMap.Point], bounds: Map3DBaseMap.Bounds, width: Float, lift: Float, color: UInt32,
-                           paint: Map3DPaint?, water: Bool = false, roadMarking: Bool = false, raised: Bool = false, onDeck: Bool = false, roadCuts: Bool = true,
-                           taking taken: inout Set<Map3DScene.ChunkKey>) {
+                           paint: Map3DPaint?, water: Bool = false, roadMarking: Bool = false, raised: Bool = false, onDeck: Bool = false,
+                           deckLevel: Int = 0, roadCuts: Bool = true, taking taken: inout Set<Map3DScene.ChunkKey>) {
         guard points.count >= 2 else { return }
         let half = Double(width) / 2
         // Each segment kept to `bounds`, and whether it reaches its own
@@ -775,7 +775,8 @@ extension Map3DScene.Builder {
             }
             // Decision 391: a road near a raised one at its height.
             let lifted = raised && nearRaisedRoad(from: first, to: last)
-            if raised { cuts = merged(cuts, raisedCuts(from: first, to: last, anchor: points[index - 1], along: along, onDeck: onDeck)) }
+            let queriedLevel: Int? = deckLevel > 0 ? deckLevel : nil
+            if raised { cuts = merged(cuts, raisedCuts(from: first, to: last, anchor: points[index - 1], along: along, onDeck: onDeck, deckLevel: deckLevel)) }
             // ROAD-STRIP-WEDGE: past the way's own first and last points
             // (where another way may go on, or nothing), at the end's
             // height, going on at the end's own grade only where the
@@ -795,12 +796,12 @@ extension Map3DScene.Builder {
             if capsFirst { cuts = merged(cuts, [back / whole]) }
             if capsLast { cuts = merged(cuts, [1 - forth / whole]) }
             func cap(at end: Map3DBaseMap.Point, outward: (x: Double, z: Double)) -> (out: Float, end: Float, onBridge: Bool) {
-                let atEnd = roadRise(at: end, along: along, onDeck: onDeck)
+                let atEnd = roadRise(at: end, along: along, onDeck: onDeck, level: queriedLevel)
                 let inward = min(half, length)
                 let behind = roadRise(at: Map3DBaseMap.Point(x: end.x - outward.x * inward, z: end.z - outward.z * inward),
-                                      along: along, onDeck: onDeck).rise
+                                      along: along, onDeck: onDeck, level: queriedLevel).rise
                 let past = roadRise(at: Map3DBaseMap.Point(x: end.x + outward.x * half, z: end.z + outward.z * half),
-                                    along: along, onDeck: onDeck).rise
+                                    along: along, onDeck: onDeck, level: queriedLevel).rise
                 let graded = atEnd.rise + (atEnd.rise - behind) * Float(half / inward)
                 return (min(graded, max(past, atEnd.rise)), atEnd.rise, atEnd.onBridge)
             }
@@ -816,7 +817,7 @@ extension Map3DScene.Builder {
                     let share = Float((1 - t) * whole / forth)
                     return (lastCap.out + (lastCap.end - lastCap.out) * share, lastCap.onBridge)
                 }
-                return lifted ? roadRise(at: p, along: along, onDeck: onDeck) : (0, false)
+                return lifted ? roadRise(at: p, along: along, onDeck: onDeck, level: queriedLevel) : (0, false)
             }
             // Decision 375: a road across a trench deep enough bridges it,
             // the whole of this stretch; otherwise it gives way to it.
@@ -869,7 +870,8 @@ extension Map3DScene.Builder {
             guard let before = laid[vertex - 1], let after = laid[vertex] else { continue }
             addStripJoin(at: points[vertex], before: before.along, after: after.along, half: half, lift: lift, color: color,
                          paint: paint, water: water, roadMarking: roadMarking, lifted: raised && nearRaisedRoad(from: points[vertex], to: points[vertex]),
-                         onDeck: onDeck, bridges: bridged[vertex - 1] || bridged[vertex], roadCuts: roadCuts, bedded: raised && !state.roadBed.isEmpty)
+                         onDeck: onDeck, deckLevel: deckLevel, bridges: bridged[vertex - 1] || bridged[vertex], roadCuts: roadCuts,
+                         bedded: raised && !state.roadBed.isEmpty)
         }
     }
 
@@ -913,7 +915,7 @@ extension Map3DScene.Builder {
     /// triangles, at each segment's height over it at the joint.
     mutating func addStripJoin(at joint: Map3DBaseMap.Point, before: (x: Double, z: Double), after: (x: Double, z: Double),
                                half: Double, lift: Float, color: UInt32, paint: Map3DPaint?, water: Bool, roadMarking: Bool = false, lifted: Bool,
-                               onDeck: Bool, bridges: Bool, roadCuts: Bool, bedded: Bool = false) {
+                               onDeck: Bool, deckLevel: Int = 0, bridges: Bool, roadCuts: Bool, bedded: Bool = false) {
         typealias Point = Map3DBaseMap.Point
         // The bend's outside: the side whose edge the next segment leaves.
         let left1 = (x: before.z, z: -before.x), left2 = (x: after.z, z: -after.x)
@@ -932,8 +934,9 @@ extension Map3DScene.Builder {
         // other's.
         var rise1: (rise: Float, onBridge: Bool) = (0, false), rise2 = rise1
         if lifted {
-            rise1 = roadRise(at: joint, along: before, onDeck: onDeck)
-            rise2 = roadRise(at: joint, along: after, onDeck: onDeck)
+            let queriedLevel: Int? = deckLevel > 0 ? deckLevel : nil
+            rise1 = roadRise(at: joint, along: before, onDeck: onDeck, level: queriedLevel)
+            rise2 = roadRise(at: joint, along: after, onDeck: onDeck, level: queriedLevel)
         }
         let dx = o2.x - o1.x, dz = o2.z - o1.z, span = dx * dx + dz * dz
         func rise(_ p: Point) -> Float {
@@ -1027,8 +1030,9 @@ extension Map3DScene.Builder {
     /// not the way, which a tile or a chunk cuts short, so a chunk built
     /// apart cuts it where the whole scene does.
     mutating func raisedCuts(from first: Map3DBaseMap.Point, to last: Map3DBaseMap.Point, anchor: Map3DBaseMap.Point,
-                             along: (x: Double, z: Double), onDeck: Bool) -> [Double] {
+                             along: (x: Double, z: Double), onDeck: Bool, deckLevel: Int = 0) -> [Double] {
         guard !state.roadBridges.isEmpty || !state.roadGrade.isEmpty else { return [] }
+        let queriedLevel: Int? = deckLevel > 0 ? deckLevel : nil
         let step = Self.raisedStep
         let start = (first.x - anchor.x) * along.x + (first.z - anchor.z) * along.z
         let end = (last.x - anchor.x) * along.x + (last.z - anchor.z) * along.z
@@ -1042,7 +1046,7 @@ extension Map3DScene.Builder {
         var rises: [Int: Float] = [:]
         func rise(_ number: Int) -> Float {
             if let known = rises[number] { return known }
-            let found = roadRise(at: at(Double(number) * step), along: along, onDeck: onDeck).rise
+            let found = roadRise(at: at(Double(number) * step), along: along, onDeck: onDeck, level: queriedLevel).rise
             rises[number] = found
             return found
         }
@@ -1069,7 +1073,7 @@ extension Map3DScene.Builder {
                 let below = rise(number - 1), above = rise(number)
                 while high - low > Self.leapFound {
                     let middle = (low + high) / 2
-                    let found = roadRise(at: at(middle), along: along, onDeck: onDeck).rise
+                    let found = roadRise(at: at(middle), along: along, onDeck: onDeck, level: queriedLevel).rise
                     if abs(found - below) <= abs(found - above) { low = middle } else { high = middle }
                 }
                 // The far cut a little past where it was found: a leap at

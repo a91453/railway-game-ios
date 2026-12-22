@@ -697,9 +697,10 @@ extension GameWorld {
         guard var state = freight else { throw .freightNotEnabled }
         guard station(id: id) != nil else { throw .unknownStation(id) }
         guard state.facilityIndex(of: id) == nil else { throw .freightFacilityExists(id) }
-        try economy.spend(Freight.facilityCost)
+        let price = ruleModifiers.constructionCost(Freight.facilityCost)
+        try economy.spend(price)
         if accounts.mode == .management {
-            accounts.bookCapital(day: dayIndex(of: clock.now)) { $0.capitalSpending = $0.capitalSpending + Freight.facilityCost }
+            accounts.bookCapital(day: dayIndex(of: clock.now)) { $0.capitalSpending = $0.capitalSpending + price }
         }
         let at = state.facilities.firstIndex { $0.station > id } ?? state.facilities.count
         state.facilities.insert(StationFreight(station: id), at: at)
@@ -759,7 +760,7 @@ extension GameWorld {
         // The fares of the hour that ended.
         if state.pendingRevenue > .zero {
             if accounts.mode == .management, let opened = accounts.openedAt, opened < now {
-                let amount = state.pendingRevenue
+                let amount = ruleModifiers.revenue(state.pendingRevenue)
                 state.pendingRevenue = .zero
                 let day = dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute))
                 write(LedgerEntry(
@@ -772,7 +773,7 @@ extension GameWorld {
         // Decision 1151: and what the hour's cargo sold for outside.
         if state.pendingExport > .zero {
             if accounts.mode == .management, let opened = accounts.openedAt, opened < now {
-                let amount = state.pendingExport
+                let amount = ruleModifiers.revenue(state.pendingExport)
                 state.pendingExport = .zero
                 let day = dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute))
                 write(LedgerEntry(
@@ -788,7 +789,7 @@ extension GameWorld {
             // The day's rent of what the trains brought beyond the free
             // part of each station's stock, in the day that ended.
             if accounts.mode == .management, let opened = accounts.openedAt, opened < now {
-                let rent = state.materials.reduce(Money.zero) { $0 + Freight.storageRent(byTrain: $1.byTrain) }
+                let rent = ruleModifiers.otherCost(state.materials.reduce(Money.zero) { $0 + Freight.storageRent(byTrain: $1.byTrain) })
                 if rent > .zero {
                     let day = dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute))
                     write(LedgerEntry(

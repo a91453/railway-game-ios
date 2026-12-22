@@ -124,7 +124,9 @@ extension GameWorld {
             let written = AssetRecord.share(of: building.buildingCost, numerator: record.days, denominator: record.kind.assetClass.lifeDays)
             return min(record.bookValue, building.buildingCost - written)
         } ?? .zero
-        let landRight = Money(building.kind.footprintArea * value)
+        // Decision 1800: at the modifiers buying it is, so that land bought
+        // cheap is not sold dear.
+        let landRight = ruleModifiers.constructionCost(Money(building.kind.footprintArea * value))
         // Decision 692: the business sells for no more than what it cost
         // (its buy-outs too), or what building it anew costs now when the
         // land has risen past that, so that selling one and building the
@@ -156,6 +158,7 @@ extension GameWorld {
     public mutating func sellPlacedBuilding(_ id: PlacedBuildingID) throws(GameError) -> PlacedBuildingSaleQuote {
         guard let building = placedBuilding(id: id), let quote = saleQuote(of: id) else { throw .unknownPlacedBuilding(id) }
         placedBuildings.removeAll { $0.id == id }
+        misbuildRefundLedger.forget(.building, owner: id.rawValue)
         sellAsset(.building, owner: id.rawValue, for: quote.price)
         handOverToCity(building)
         refreshLandDemand()

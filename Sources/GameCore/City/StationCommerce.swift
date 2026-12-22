@@ -111,7 +111,8 @@ extension GameWorld {
             return StationCommerceDay(people: 0, takings: .zero, upkeep: .zero)
         }
         let people = stationCommercePeople(of: id, onDay: day)
-        return StationCommerceDay(people: people, takings: level.takings(people: people), upkeep: level.upkeep)
+        return StationCommerceDay(people: people, takings: ruleModifiers.revenue(level.takings(people: people)),
+                                  upkeep: ruleModifiers.maintenanceCost(level.upkeep))
     }
 
     // MARK: - Commands
@@ -147,9 +148,10 @@ extension GameWorld {
     }
 
     private mutating func raiseStationCommerce(at index: Int, to level: StationCommerceLevel) throws(GameError) {
-        try economy.spend(level.price)
+        let price = ruleModifiers.constructionCost(level.price)
+        try economy.spend(price)
         setStationCommerce(level, at: index)
-        acquireAsset(.stationCommerce, owner: stations[index].id.rawValue, cost: level.price)
+        acquireAsset(.stationCommerce, owner: stations[index].id.rawValue, cost: price)
     }
 
     /// Demolishes station `id`'s shops (decision 222): nothing comes back,

@@ -154,6 +154,7 @@ enum Map3DTrainOwnGlassList {
         "set-tokyu2020", // Decision 1757: the Tokyu 2020 series, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
         "set-kyushuKawasemiYamasemi", // Decision 1773: JR Kyushu Kawasemi Yamasemi, near and far.
+        "set-kyushu783", // Decision 1793: JR Kyushu 783 series Hyper Saloon, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -259,6 +260,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DTokyu2020.Unit.allCases.map { Map3DTokyu2020.model($0, far: far) } }, // Decision 1757.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
         { far in Map3DKyushuKawasemiYamasemi.Unit.allCases.map { Map3DKyushuKawasemiYamasemi.model($0, far: far) } }, // Decision 1773.
+        { far in Map3DKyushu783.Unit.allCases.map { Map3DKyushu783.model($0, far: far) } }, // Decision 1793.
     ]
 
     /// Decision 1550: use exact names here because the 315's mid-panto
@@ -340,5 +342,6 @@ enum Map3DTrainOwnGlassList {
         "tokyu-2020-", // Decision 1757: no dark or charcoal face is guessed as glass on any car at either distance.
         "kyushu-kawasemi-", // Decision 1773: no dark or charcoal face is guessed as glass at either distance.
         "kyushu-yamasemi-", // Decision 1773: no dark or charcoal face is guessed as glass at either distance.
+        "jrkyushu-783-", // Decision 1793: no dark or charcoal face is guessed as glass on any car at either distance.
     ]
 }

@@ -302,9 +302,10 @@ struct ContentView: View {
                 }
             }
             #endif
-            // The map and controls share one screen, so text stops growing at the
-            // largest standard size instead of pushing the map off screen.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // Decision 1775: content cards and side panels scale up to AX3
+            // (200%+); the map and outer chrome clamp themselves to xxxLarge
+            // in their own views so the map stays readable.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
             // Presented from here, above the layout, so rebuilding it
             // neither closes the panel nor loses what is typed in it. The
             // panels shown beside the map are not presented (decision 106).
@@ -604,8 +605,10 @@ struct ContentView: View {
         session.applyCurrencyDisplayMode(currencyDisplayMode)
     }
 
-    /// Decision 1231: opens real-world maps directly into the playable 3D view
-    /// once per session when enabled, leaving tutorials and blank maps in 2D.
+    /// Decision 1231 / Decision 1782: opens real-world maps that already have
+    /// at least one line directly into the playable 3D view once per session
+    /// when enabled, leaving brand-new games with no lines yet, tutorials, and
+    /// blank maps in 2D.
     private func open3DOnStartIfEnabled() {
         guard !screen.didAutoOpen3D else { return }
         screen.didAutoOpen3D = true
@@ -622,7 +625,8 @@ struct ContentView: View {
             shows3D: map3DQuality.shows3D,
             hasTutorial: session.tutorial != nil,
             isRealWorldMap: Map3DPlayableSettings.isRealWorldMap(session.world),
-            isAutomatedTest: isAutomated
+            isAutomatedTest: isAutomated,
+            hasLines: !session.world.lines.isEmpty
         ), !screen.showsMap3D else { return }
         screen.map3DOpenedAt = Map3DPlayableSettings.openingPlan(
             for: session.world,
@@ -951,6 +955,7 @@ struct ContentView: View {
                                 MapQuickLayerStrip(language: session.language, layout: row.layers) {
                                     screen.panel = .mapLayers
                                 } setCollapsed: { layerStripCollapsed = $0 }
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 // A free game's next step.
                                 if row.showsNextStep, let steps = nextSteps {
                                     NextStepChip(steps: steps, language: session.language) {
@@ -1054,7 +1059,7 @@ struct ContentView: View {
                                     .environment(\.toolColumnStyle, ToolColumnStyle(compact: true))
                             }
                             if toggleBesideFoot {
-                                ControlDetailsToggle(isOpen: isOpen) { detailsChoice = !isOpen }
+                                ControlDetailsToggle(isOpen: isOpen, language: session.language) { detailsChoice = !isOpen }
                                     .disabled(sidePanel != nil)
                                     .controlTile()
                             }
@@ -1120,6 +1125,7 @@ struct ContentView: View {
                             firstLineGuide: launcher.preferences.firstLineGuide,
                             answerFirstLineGuide: { launcher.chooseFirstLineGuide($0) }
                         )
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .padding(.leading, beside + margin)
                         .padding(.bottom, strip + margin)
                         // Decision 568: out of sight while a new line is
@@ -1269,6 +1275,7 @@ struct ContentView: View {
                     attributionHeight: session.screenFacts.realWorldFrame == nil ? 0 : AppleMapBackground.attributionHeight
                 )
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             // The status banner is at the top of the map view, above its
             // construction HUD and traffic key.
     }
@@ -1366,10 +1373,14 @@ private enum ControlDetails {
 /// tutorial's steps that point into the card, which keep it open.
 private struct ControlDetailsToggle: View {
     let isOpen: Bool
+    let language: DisplayLanguage
     let action: () -> Void
     @Environment(\.toolColumnStyle) private var column
 
     var body: some View {
+        let label = isOpen
+            ? language.text("Hide Controls", "收起控制項")
+            : language.text("Show Controls", "展開控制項")
         Button(action: action) {
             // The card's own shape, open or not: the map's ⓘ is MapLibre's
             // attribution, a different thing (decision 123).
@@ -1396,8 +1407,12 @@ private struct ControlDetailsToggle: View {
         .buttonStyle(column == nil
             ? ThemeSelectableTouchTargetButtonStyle(isActive: isOpen, size: EditButtonSize.drawn)
             : ToolColumnStyle.touchStyle(isActive: isOpen))
-        .accessibilityLabel(isOpen ? "Hide Controls" : "Show Controls")
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityShowsLargeContentViewer {
+            Label(label, systemImage: "sidebar.trailing")
+        }
         .accessibilityIdentifier("controls.toggle")
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -1427,6 +1442,7 @@ private struct StatusPill: View {
                     }
             }
             .hudFrameMark("hud.bar")
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -1466,7 +1482,7 @@ private struct ControlDock: View {
             // card: on a phone on its side it covered a third of the map,
             // with no way to hide it (a player's report on 59.1).
             if session.tutorial?.step.usesDetailsCard != true {
-                ControlDetailsToggle(isOpen: isOpen, action: toggle)
+                ControlDetailsToggle(isOpen: isOpen, language: session.language, action: toggle)
                     .disabled(!canToggle)
             }
         }
@@ -1477,6 +1493,7 @@ private struct ControlDock: View {
         .overlay {
             HUDHairline(shape: ConcentricRectangle(corners: .concentric(minimum: .fixed(22)), isUniform: true))
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -1526,6 +1543,7 @@ private struct ToolsColumn: View {
         // would stand as tall as the room, and the column faded for a
         // finger drawing over the map above it (``GameScreenState/toolsFrame``).
         .modifier(HeightCap(maxHeight: maxHeight))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func groups(compact: Bool) -> some View {
@@ -1539,7 +1557,7 @@ private struct ToolsColumn: View {
     }
 
     private var cardToggle: some View {
-        ControlDetailsToggle(isOpen: isOpen, action: toggle)
+        ControlDetailsToggle(isOpen: isOpen, language: session.language, action: toggle)
             .disabled(!canToggle)
             .controlTile()
     }

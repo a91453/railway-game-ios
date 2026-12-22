@@ -83,6 +83,7 @@ Pick another station	別の駅を選ぶ
 Pick how often a train comes and tap once: missing trains are bought and wait at the first station, extra ones leave the line after their trip, and the rest keep evenly apart.	運転間隔を選んで1回タップ：足りない列車は購入して始発駅で待機、余った列車は便を終えて路線を離れ、残りは等間隔を保ちます。
 Pick how often a train comes. The trains are bought and set off in turn.	列車が何分おきに来るかを選びます。列車は自動で購入され、順に出発します。
 Pick on Map	地図で選ぶ
+Pick one of {0} to play free, with no time limit. The region of your first new real-world game becomes your free region and can't be changed later. Rovaniemi is always available.	{0}から1地域を選んで、時間制限なしで無料で遊べます。実在の地図で最初に新しいゲームを始めた地域があなたの無料地域になり、あとから変更はできません。ロヴァニエミはいつでも遊べます。
 Pick the line's first and last stations. The stations the track passes between them are found for you.	路線の始点と終点を選びます。間で線路が通る駅は自動で見つけます。
 Pick the minutes, then Every … min	間隔を選び、「…分間隔」をタップ
 Pick the station your new track starts at, then the sight's.	新しい線路の起点の駅を選び、次に名所の駅を選びます。
@@ -188,6 +189,9 @@ Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
 Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
 Punctuality	定時率
+Purchase for {0}	{0}で購入
+Purchase restored. Every region is open.	購入を復元しました。すべての地域が開放されています。
+Purchases	購入
 Purple	紫
 Push-pull Tze-Chiang	プッシュプル自強号
 Push-pull Tze-Chiang (E1000)	プッシュプル自強号（E1000）
@@ -264,6 +268,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second refund.	実在路線で実車の外観を自由に組み合わせ可能になり、任意の世界ルール調整と60秒以内の誤設75%返金を追加しました。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
@@ -275,6 +280,7 @@ Real-price registry	実価登録
 Real-world map	実在の地図
 Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).	実在マップは初期設定で直接3D視点から開くようになりました（チュートリアルと白紙マップは2Dのまま、設定で切り替え可能）。
 Real-world maps of Taiwan show the lines and stations of the railways below; Real Railways in the map style menu fades or hides them. With Real Trains on in Settings, their trains run on the map to their timetables.	台湾の実在の地図には以下の鉄道の路線と駅を表示します。地図スタイルメニューの「実在の鉄道」で薄くしたり隠したりできます。設定で「実在の列車」をオンにすると、時刻表どおりに列車が地図上を走ります。
+Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.	路線のある実在の地図は3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。
 Real: track rises and falls with the hills, with tunnels and viaducts where they are steep. Flat: track is always level, with no grades or tunnels to think about. Blank maps are always flat.	実在：線路は起伏に沿って上下し、急な所はトンネルや高架になります。平坦：線路は常に水平で、勾配もトンネルも気にしません。白紙の地図は常に平坦です。
 Real: {0} ({1})	実際：{0}（{1}）
 Realistic	リアル
@@ -303,6 +309,7 @@ Rejected for excess axle load	軸重制限を超えるため運転不可
 Rejected for excess tonnage	けん引定数を超えるため運転不可
 Relay Kamome	リレーかもめ
 Released	発生
+Reload Price	価格を再取得
 Remaining until {0} MiB · {1} B	上限 {0} MiB まで残り {1} B
 Remove	撤去
 Remove Freight Yard	貨物ヤードを撤去
@@ -371,6 +378,7 @@ Residents: 2021 Population Census, Census and Statistics Department. Jobs: Quart
 Resonant G Mixolydian mountain chime	奥行きのあるGミクソリディアンの山間の響き
 Resort	リゾートホテル
 Rest the trains at night	夜は列車を休ませる
+Restore Purchases	購入を復元
 Restore factory	工場出荷時に戻す
 Result	結果
 Resume	再開
@@ -455,6 +463,7 @@ Rovaniemi	ロヴァニエミ
 Rovaniemi Airport	ロヴァニエミ空港
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
+Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
 Rovaniemi’s buildings	ロヴァニエミの建物
 Rovaniemi’s map	ロヴァニエミの地図
@@ -510,6 +519,7 @@ Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa's sleigh	サンタのそり
+Sanying Line	三鶯線
 Sanying Line train	三鶯線の車両
 Sanyo	山陽
 Sanyo Shinkansen	山陽新幹線
@@ -571,13 +581,14 @@ Second train {0} min later	2本目は{0}分後
 Secretary	秘書
 Section	区間
 Section Chief	区長
+See Details	確認
 See the Legal link at the bottom left of the map for its notices.	ライセンス表示は地図左下の「法的情報」をご覧ください。
 See the exhibits	展示を見る
 See the game's trains up close: turn them round, change the time of day and take photos.	ゲームの列車を間近で：回転、時間帯の変更、撮影ができます。
 See the train types	車種一覧を見る
 See what your line earns and what it costs to run.	路線の収入と運行費を見てみましょう。
 See who rides from it.	この駅から誰が乗っているか見てみましょう。
-See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：実在の地図を開くとそのまま3Dで始まります。チュートリアルと白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
+See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps with lines directly in 3D; new games with no lines yet, tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：路線のある実在の地図を開くとそのまま3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
 See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
@@ -625,6 +636,7 @@ Series 400 / 20 / 30000A	400系／20系／30000A系
 Series 500	500系
 Series 66	66系
 Series 700	700系
+Series 783	783系
 Series 787	787系
 Series 800	800系
 Series 815	815系
@@ -653,6 +665,7 @@ Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya S
 Seven-section blue tram	7車体連接の青い路面電車
 Seven-section light rail	7車体連接のライトレール
 Several lines end near {0}: tap one to make this its depot.	{0}の近くで終わる路線が複数あります：タップしてこの車両基地を割り当てます。
+Shalun Line	沙崙線
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
 Shaping the ground	地形を作成中
@@ -694,6 +707,7 @@ Show	表示
 Show Buttons	ボタンを表示
 Show Cab	運転台を表示
 Show Cab / Clean View	運転台を表示／クリア視界
+Show Controls	操作を表示
 Show Me (5 min)	案内する（5分）
 Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}
@@ -824,7 +838,7 @@ Source: Freeway Bureau, Ministry of Transportation and Communications, the talle
 Source: Ministry of Transportation and Communications, Department of Statistics, National Travel Survey, 2024 (table 4, the private motor vehicles' share of trips by county and city). Used under the Open Government Data License, version 1.0.	出典：台湾交通部統計処「民衆日常使用運具状況調査」2024年（表4、県市別の移動回数に占める私的機動交通手段の割合）。Open Government Data License, version 1.0 に基づき利用。
 Source: Statistics Finland, Population grid data 1 km × 1 km 2025 and Paavo – Open data by postal code area 2025, under the Creative Commons Attribution 4.0 licence; spread over the map’s buildings.	出典：Statistics Finland, Population grid data 1 km × 1 km 2025 および Paavo – Open data by postal code area 2025、Creative Commons Attribution 4.0 ライセンスに基づき利用。地図上の建物に配分しています。
 Source: Tourism Administration, Ministry of Transportation and Communications, monthly visitors to the principal scenic spots in Taiwan, 2024. Used under the Open Government Data License, version 1.0. Which sight matches which official spot is this game's own work.	出典：台湾交通部観光署、国内主要観光地の月別来訪者数、2024年。Open Government Data License, version 1.0 に基づき利用。観光地と公式の地点の対応づけは本ゲームによるものです。
-Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m（CC BY 4.0）。各道路に沿って平滑化しています。
+Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m, 08/2023（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
 South-Link Line	南廻線
 Souvenir sales	土産物店売上
@@ -875,6 +889,7 @@ Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
 Start New Game	ゲームを始める
 Start Over	最初から
+Start Playing	遊びはじめる
 Start Real-World Maps in 3D	実在の地図を3Dで始める
 Start a New Game from This Network	この路線網で新しいゲームを始める
 Start a new line at a station another line already calls at, so passengers can change there.	他の路線がすでに停まる駅から新しい路線を始めると、乗客がそこで乗り換えられます。
@@ -884,8 +899,10 @@ Start at the station nearest the third town, so the track joins your line.	3つ�
 Start crossover	始点側渡り線
 Start from	元にするメロディ
 Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
+Start in {0} on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).	最初の実在の地図に{0}を選びますか？この地域の実在路線は初期資金より高額なため、最初は自前で路線を敷くか融資を受ける必要があります。台湾・香港や、いつでも遊べるロヴァニエミから始めることもできます。
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
+Starting with this version, new players pick one region to play free and open the rest with {0}. You've played since the early versions, so every region is already open for you. No purchase is needed.	このバージョンから、新しいプレイヤーは1地域を無料で選び、ほかの地域は「{0}」で開放するしくみになりました。早いバージョンから遊んでいただいているので、すべての地域が開放されています。購入は不要です。
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
 Starts once the map downloading now has finished.	いまダウンロード中の地図が終わると始まります。
 Starts with {0}. 	開始資金{0}。
@@ -953,6 +970,8 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Stations under signal control: {0}	信号制御下の駅：{0}駅
+Stations: {0}. Lines: {1}.	駅 {0}、路線 {1}。
+Stations: {0}. Lines: {1}. Showing the {2}.	駅 {0}、路線 {1}。{2}を表示中。
 Station…	駅…
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口

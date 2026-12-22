@@ -226,6 +226,7 @@ final class TractionPowerNeutralSectionAdvisorTests: XCTestCase {
             (Map3DKyushuTamatebako.key, .nonElectrified),
             (Map3DKyushuYufuinNoMori.key, .nonElectrified),
             (Map3DKyushuKawasemiYamasemi.key, .nonElectrified),
+            (Map3DKyushu783.key, .ac20k60Hz),
             ("dieselExpress", .nonElectrified),
             ("R100CK", .nonElectrified),
             ("R200CK", .nonElectrified),

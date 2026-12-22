@@ -142,6 +142,30 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         try Self.assertStandsOnItsRealTracks("sanxia")
     }
 
+    func testHinenoStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("hineno")
+    }
+
+    func testSaidaijiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("saidaiji")
+    }
+
+    func testQingpuStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("qingpu")
+    }
+
+    func testLuzhuStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("luzhu")
+    }
+
+    func testTomiaiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("tomiai")
+    }
+
+    func testSendaiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("sendai")
+    }
+
     /// Decision 1694's check of the depot `name`: each of its platforms'
     /// ends and middle within ``nearest`` metres of one real stabling
     /// track, a track to each platform; each as that track stands (on the
@@ -317,6 +341,12 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             { try RealLineAcquisitionTests.game(round: "北迴線", balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) }, [RealBranchLine.northLinkLine]
         ),
         "sanxia": (RealLineDepotSite.sanxiaOnRealTracks, { try RealLineAcquisitionTests.game(round: "sanying:LB", side: 1 << 21, heights: true) }, ["sanying:LB"]),
+        "hineno": (RealLineDepotSite.hinenoOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["jrwest:R"]),
+        "saidaiji": (RealLineDepotSite.saidaijiOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["hanshin:HS", "hanshin:HSN", "kintetsu:A"]),
+        "qingpu": (RealLineDepotSite.qingpuOnRealTracks, { try RealLineAcquisitionTests.game(round: "tymc:A", side: 1 << 22, heights: true) }, ["tymc:A"]),
+        "luzhu": (RealLineDepotSite.luzhuOnRealTracks, { try RealLineAcquisitionTests.game(round: "tymc:A", side: 1 << 22, heights: true) }, ["tymc:A"]),
+        "tomiai": (RealLineDepotSite.tomiaiOnRealTracks, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
+        "sendai": (RealLineDepotSite.sendaiOnRealTracks, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.

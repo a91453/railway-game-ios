@@ -79,6 +79,10 @@ public enum GarageTrainStories {
         if abs(gauge - 1.372) < 0.01 {
             return Trilingual("1,372 mm Scotch gauge", "1,372 mm 蘇格蘭軌距", "1,372 mm 馬車軌間").text(in: language)
         }
+        // Decision 1783: Hong Kong MTR's 1,432 mm gauge (urban, Airport Express, Tung Chung & Disneyland Resort lines).
+        if abs(gauge - 1.432) < 0.002 {
+            return Trilingual("1,432 mm MTR gauge", "1,432 mm 港鐵軌距", "1,432 mm MTR軌間").text(in: language)
+        }
         if abs(gauge - 1.524) < 0.02 {
             return Trilingual("1,524 mm broad gauge", "1,524 mm 芬蘭寬軌", "1,524 mm 広軌").text(in: language)
         }
@@ -389,6 +393,21 @@ public enum GarageTrainStories {
             highlights: [
                 Trilingual("Blue Ribbon Award winner known for its gallery-like cabin", "榮獲鐵道友之會藍絲帶獎，車內如藝廊般雅致", "鉄道友の会ブルーリボン賞受賞の洗練されたデザイン"),
                 Trilingual("Shares its tilting architecture with Taiwan's Taroko Express", "傾斜車體技術直接啟發台灣 TEMU1000 太魯閣號", "車体傾斜技術が台湾の太魯閣号へ受け継がれた")
+            ]
+        ),
+        Story(
+            key: Map3DKyushu783.key,
+            tagline: Trilingual("Hyper Saloon with Panoramic Cab & Four-Colour Blocks", "全景展望車頭與四色彩塊・九州交流特急", "前面展望と4色ブロックのハイパーサルーン"),
+            summary: Trilingual(
+                "JR Kyushu's first in-house AC limited express introduced wrap-around panoramic cab windows and a single centre passenger door dividing each car into A and B saloons, refreshed in brushed silver with crisp black, blue, red and green blocks.",
+                "JR 九州首代自社設計交流特急電車，首創大傾角三片曲面全景展望車頭與每節正中央單開客門分隔 A、B 兩室；不鏽鋼銀車身配俐落黑藍紅綠四色方塊，奔馳日豐本線等九州特急路線。",
+                "JR九州初の自社設計交流特急電車。大面積の前面展望窓と車両中央の1か所ドアによるA・B室分離が特徴で、ステンレス銀の車体に黒・青・赤・緑の4色ブロックを配した更新色で日豊本線などを走ります。"
+            ),
+            route: Trilingual("Oita – Miyazaki Airport (Nippo Main Line)", "大分 — 宮崎機場（日豐本線）", "大分〜宮崎空港（日豊本線）"),
+            era: Trilingual("1988–Present", "1988 年登場・九州首代自社特急", "1988年〜現役"),
+            highlights: [
+                Trilingual("Wrap-around three-pane panoramic cab with upper lamp clusters and lower round fog lights", "三片曲面環景展望前擋風玻璃，搭配上排矩形主燈與下排雙圓霧燈", "3枚構成の前面展望ガラスと角型ヘッドライト・丸型フォグランプ"),
+                Trilingual("Single centre door per side splits each coach into A and B saloons on the 4-car 20 kV AC set", "每節車正中央單開客門將車廂分切為 A、B 兩室，4 輛編成於 2 號車配置 20 kV 交流集電弓", "車両中央の片開きドアでA室・B室を分け、2号車に交流20 kVパンタグラフを搭載する4両編成")
             ]
         ),
         Story(

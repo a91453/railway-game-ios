@@ -433,11 +433,11 @@ extension GameWorld {
                 || (farAirport != nil && bought.airport == farAirport && bought.farAirport == airport)
         }) { throw .airRouteAlreadyBought }
         let daily = place.yearlyPassengers / 365
-        let value = Money(daily * AirRoute.valueDaysOfFare * AirRoute.fare(metres: length).amount)
+        let value = ruleModifiers.constructionCost(Money(daily * AirRoute.valueDaysOfFare * AirRoute.fare(metres: length).amount))
         let route = AirRoute(id: AirRouteID(rawValue: id), airport: airport, destination: destination, farAirport: farAirport,
                              metres: length, realDepartures: real, frequency: frequency, size: size, aircraft: Int(needed),
                              day: dayIndex(of: clock.now), value: value)
-        return AirRouteOffer(route: route, aircraftPrice: Money(size.price.amount * needed), value: value, dailyPassengers: daily)
+        return AirRouteOffer(route: route, aircraftPrice: ruleModifiers.constructionCost(Money(size.price.amount * needed)), value: value, dailyPassengers: daily)
     }
 
     /// Buys the route ``airRouteOffer(from:to:farAirport:metres:size:frequency:)``
@@ -470,7 +470,7 @@ extension GameWorld {
         var route = airRoutes[index]
         route.frequency = frequency
         let needed = try aircraftNeeded(by: route)
-        try spendOnAirRoutes(Money(route.size.price.amount * Int64(max(0, needed - route.aircraft))))
+        try spendOnAirRoutes(ruleModifiers.constructionCost(Money(route.size.price.amount * Int64(max(0, needed - route.aircraft)))))
         route.aircraft = needed
         airRoutes[index] = route
     }
@@ -492,7 +492,7 @@ extension GameWorld {
         var route = airRoutes[index]
         route.size = size
         let needed = try aircraftNeeded(by: route)
-        try spendOnAirRoutes(Money(size.price.amount * Int64(needed)))
+        try spendOnAirRoutes(ruleModifiers.constructionCost(Money(size.price.amount * Int64(needed))))
         route.aircraft = needed
         airRoutes[index] = route
     }
@@ -589,9 +589,9 @@ extension GameWorld {
             let wanted = closed ? 0 : (counted?.departures.first { $0.destination.name == route.destination }?.passengers ?? 0)
             let passengers = min(route.dailySeats, wanted * route.frequency.passengerShare / 1_000)
             let flights = closed ? 0 : 2 * route.departures
-            let dayFares = Money(passengers * route.fare.amount)
-            let dayRunning = Money(Int64(route.aircraft) * route.size.dailyUpkeep.amount + flights * route.flightCost.amount)
-            let dayLandings = Money(flights * route.size.landingFee.amount)
+            let dayFares = ruleModifiers.revenue(Money(passengers * route.fare.amount))
+            let dayRunning = ruleModifiers.otherCost(Money(Int64(route.aircraft) * route.size.dailyUpkeep.amount + flights * route.flightCost.amount))
+            let dayLandings = ruleModifiers.otherCost(Money(flights * route.size.landingFee.amount))
             fares = fares + dayFares
             running = running + dayRunning
             landings = landings + dayLandings

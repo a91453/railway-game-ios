@@ -681,7 +681,7 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
 
     // MARK: Ask to Buy
 
-    func testPendingApprovalIsNotAnErrorAndBlocksASecondRequest() async {
+    func testPendingApprovalIsNotAnErrorAndDoesNotBlockAnotherRequest() async {
         let harness = makeHarness()
         await harness.coordinator.start()
         harness.client.purchaseResult = .pending
@@ -693,15 +693,18 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
         let snapshot = harness.coordinator.snapshot()
         XCTAssertEqual(snapshot.phase, .awaitingApproval)
         XCTAssertTrue(snapshot.isAwaitingApproval)
-        XCTAssertEqual(snapshot.purchaseVerdict, .awaitingApprovalBlocked)
-        XCTAssertFalse(snapshot.canPurchase)
+        XCTAssertEqual(snapshot.purchaseVerdict, .allowedPurchase)
+        XCTAssertTrue(snapshot.canPurchase)
         XCTAssertTrue(snapshot.canRestore)
         XCTAssertEqual(snapshot.regions.map(\.origin), every(.locked))
         XCTAssertEqual(harness.client.finishedTransactionIDs, [])
 
+        // Decision 1791: StoreKit does not notify the app when a parent
+        // declines Ask to Buy, and lists repeated attempts without double
+        // charging, so a second request reaches the store cleanly.
         let second = await harness.coordinator.purchaseAllRegions()
-        XCTAssertEqual(second, .blocked(.awaitingApprovalBlocked))
-        XCTAssertEqual(harness.client.purchaseCalls.count, 1)
+        XCTAssertEqual(second, .awaitingApproval)
+        XCTAssertEqual(harness.client.purchaseCalls.count, 2)
 
         // Waiting for a parent does not take the free pick away.
         XCTAssertEqual(
@@ -738,9 +741,11 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
         await relaunched.coordinator.start()
         XCTAssertEqual(relaunched.coordinator.snapshot().phase, .idle)
         XCTAssertTrue(relaunched.coordinator.snapshot().isAwaitingApproval)
-        let blocked = await relaunched.coordinator.purchaseAllRegions()
-        XCTAssertEqual(blocked, .blocked(.awaitingApprovalBlocked))
-        XCTAssertEqual(relaunched.client.purchaseCalls, [])
+        XCTAssertTrue(relaunched.coordinator.snapshot().canPurchase)
+        relaunched.client.purchaseResult = .pending
+        let retry = await relaunched.coordinator.purchaseAllRegions()
+        XCTAssertEqual(retry, .awaitingApproval)
+        XCTAssertEqual(relaunched.client.purchaseCalls, [Self.productID])
 
         let window = AppStoreStoreKitFamilyRevocationSpec.askToBuyHoldWindowSec
         relaunched.clock.now = Self.startTime + window - 1
@@ -1089,15 +1094,69 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
         assertExistingSavesStayOpen(harness.coordinator)
     }
 
-    func testCacheFromAnotherSchemaIsNotTrusted() async {
+    func testCacheFromOlderSchemaIsNotTrustedAndRecoversCleanly() async {
         let keychain = InMemoryIAPKeychainStore()
-        keychain.seed(Data(#"{"schemaVersion":999}"#.utf8), forKey: AppStoreIAPCoordinator.stateKeychainKey)
+        keychain.seed(Data(#"{"schemaVersion":0}"#.utf8), forKey: AppStoreIAPCoordinator.stateKeychainKey)
         let harness = makeHarness(keychain: keychain)
 
         await harness.coordinator.start()
 
         XCTAssertTrue(auditKinds(harness.coordinator).contains(.persistedStateCorruptRecovered))
         XCTAssertEqual(origins(harness.coordinator), every(.locked))
+        XCTAssertEqual(harness.coordinator.snapshot().storageHealth, .healthy)
+    }
+
+    /// Decision 1801 (PATCH-5 / R-09): a Keychain ledger written by a newer
+    /// build (`schemaVersion > persistedSchemaVersion`) is treated as read-only
+    /// (`stateReadFailed = true`) rather than corrupt, so a downgraded build
+    /// never overwrites the newer build's persisted state while still allowing
+    /// online entitlements and free-starter claims to operate cleanly.
+    func testFutureSchemaCacheIsReadOnlyAndNeverOverwritten() async {
+        let payloads = [
+            Data(#"{"schemaVersion":999}"#.utf8),
+            Data(#"{"schemaVersion":2,"futureField":"v2-only","ledger":{"events":[]}}"#.utf8),
+        ]
+        for futurePayload in payloads {
+            let keychain = InMemoryIAPKeychainStore()
+            keychain.seed(futurePayload, forKey: AppStoreIAPCoordinator.stateKeychainKey)
+            let writesBefore = keychain.writeCount
+
+            let harness = makeHarness(keychain: keychain)
+            harness.client.entitlementsResult = .networkError
+            await harness.coordinator.start()
+
+            var snapshot = harness.coordinator.snapshot()
+            XCTAssertEqual(origins(harness.coordinator), every(.locked))
+            XCTAssertEqual(snapshot.storageHealth, .readFailed)
+            XCTAssertTrue(snapshot.auditTrail.contains { $0.kind == .storageReadFailed && $0.detail.contains("schema=") })
+            XCTAssertFalse(auditKinds(harness.coordinator).contains(.persistedStateCorruptRecovered))
+            XCTAssertEqual(keychain.writeCount, writesBefore, "must not overwrite newer schema payload on launch")
+            XCTAssertEqual(keychain.data(forKey: AppStoreIAPCoordinator.stateKeychainKey), futurePayload)
+
+            // Online refresh and purchase update in-memory access cleanly, yet
+            // still never overwrite the newer-schema Keychain payload.
+            harness.client.entitlementsResult = .entitlements([verified(1001)])
+            let refresh = await harness.coordinator.refreshEntitlements()
+            XCTAssertEqual(refresh, .refreshed)
+            XCTAssertEqual(origins(harness.coordinator), every(.purchasedBundle))
+            XCTAssertEqual(keychain.data(forKey: AppStoreIAPCoordinator.stateKeychainKey), futurePayload)
+            XCTAssertEqual(keychain.writeCount, writesBefore)
+
+            // Restore and starter-claim persistence on freeMap stay independent
+            // and never clobber `stateKeychainKey`.
+            harness.client.syncResult = .synced([])
+            _ = await harness.coordinator.restorePurchases()
+            XCTAssertEqual(keychain.data(forKey: AppStoreIAPCoordinator.stateKeychainKey), futurePayload)
+
+            // Separate freeMap key remains writable when unclaimed.
+            let starterClaim = harness.coordinator.claimStarterRegion(.taiwan)
+            XCTAssertEqual(starterClaim, .claimed(region: .taiwan, mapIDForLocalPreferences: "taiwan"))
+            XCTAssertEqual(keychain.string(forKey: AppStoreIAPCoordinator.freeMapKeychainKey), "taiwan")
+            XCTAssertEqual(keychain.data(forKey: AppStoreIAPCoordinator.stateKeychainKey), futurePayload)
+            snapshot = harness.coordinator.snapshot()
+            XCTAssertEqual(snapshot.storageHealth, .readFailed)
+            assertExistingSavesStayOpen(harness.coordinator)
+        }
     }
 
     func testUnreadableKeychainIsNeverOverwrittenAndRecovers() async {
@@ -1868,5 +1927,29 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
             [IAPProduct.bundle.key],
             "the one product the coordinator sells is the one a deep link may open"
         )
+    }
+
+    /// Decision 1801 (PATCH-7 / R-06): guards that `IAPStoreModel` tracks
+    /// `isSheetVisible` and suppresses stale `notice` writes when `buy()` or
+    /// sheet-initiated `restore()` finishes after `MapUnlockSheet` has closed,
+    /// while `MapUnlockSheet` updates visibility on appear/disappear.
+    func testMapUnlockSheetVisibilityPreventsStaleNoticesAfterDismissal() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let modelSource = try String(
+            contentsOf: repoRoot.appendingPathComponent("RailwayGameApp/App/IAPStoreModel.swift"),
+            encoding: .utf8
+        )
+        let sheetSource = try String(
+            contentsOf: repoRoot.appendingPathComponent("RailwayGameApp/Views/MapUnlockSheet.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(modelSource.contains("private(set) var isSheetVisible = false"))
+        XCTAssertTrue(modelSource.contains("func sheetDidAppear()"))
+        XCTAssertTrue(modelSource.contains("func sheetDidDisappear()"))
+        XCTAssertTrue(modelSource.contains("guard isSheetVisible, sheetSession == session else { return }"))
+        XCTAssertTrue(sheetSource.contains("store.sheetDidAppear()"))
+        XCTAssertTrue(sheetSource.contains("store.sheetDidDisappear()"))
+        XCTAssertTrue(sheetSource.contains("store.restore(requiresSheetVisible: true)"))
     }
 }

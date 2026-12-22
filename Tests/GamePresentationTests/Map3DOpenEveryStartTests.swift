@@ -70,6 +70,9 @@ final class Map3DOpenEveryStartTests: XCTestCase {
         // The Debug app's website screenshots (decision 165), on the demo's
         // and the other starts' maps.
         "openScreenshotScene": "a Debug scene on a map listed above",
+        // Decision 1791: gathers local free-starter inference evidence for the
+        // StoreKit 2 coordinator; starts no game.
+        "starterEvidence": "reads local starter-region inference evidence without starting a game",
     ]
 
     /// The public `start…` and `open…` calls of `GameLauncher.swift`.

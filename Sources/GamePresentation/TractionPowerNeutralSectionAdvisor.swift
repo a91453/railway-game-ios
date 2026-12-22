@@ -117,6 +117,8 @@ public enum TractionPowerNeutralSectionAdvisor {
              "E200CK", "E500CK", "MINGRI", "STAR", "HAIFENG", "SHANLAN",
              Map3DKyushu800.key, Map3DN700ST.key:
             return .ac25k60Hz
+        case Map3DKyushu783.key:
+            return .ac20k60Hz
         case Map3DMTREastRailLine.key, Map3DMTRTuenMaLine.key,
              Map3DFinlandSr2.key, Map3DFinlandSr3.key, Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key:
             return .ac25k50Hz

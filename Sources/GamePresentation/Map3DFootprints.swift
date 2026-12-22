@@ -105,10 +105,14 @@ struct Map3DFootprints: Sendable {
         let columns = tile(region.minX, middle: frame.middleX, anchor: anchorX)...tile(region.maxX, middle: frame.middleX, anchor: anchorX)
         let rows = tile(region.minY, middle: frame.middleY, anchor: anchorY)...tile(region.maxY, middle: frame.middleY, anchor: anchorY)
         var buildings: [Building] = []
+        // Decision 1785: the Taiwan extra pack's storeys (L1), while it is
+        // on; `nil` (and the tiles read as before) while off.
+        let activeHeights = TaiwanOverlayPackStore.activeHeights
         for row in rows {
             for column in columns {
                 guard let bytes = tiles.tile(x: column, y: row),
-                      let decoded = try? Self.decode(bytes) else { continue }
+                      var decoded = try? Self.decode(bytes) else { continue }
+                if let activeHeights { Self.applyPackHeights(activeHeights, to: &decoded, column: column, row: row) }
                 let scale = tilePoints / extent / pointsPerMetre * metre
                 let west = frame.middleX + (Double(column) * tilePoints - anchorX) / pointsPerMetre * metre
                 let north = frame.middleY + (Double(row) * tilePoints - anchorY) / pointsPerMetre * metre
@@ -119,6 +123,23 @@ struct Map3DFootprints: Sendable {
             }
         }
         self.buildings = buildings
+    }
+
+    /// Decision 1785: the Taiwan extra pack's storeys (L1) on a tile's
+    /// buildings as decoded, by the tile's `column` and `row` and each
+    /// building's index in it; only a guessed or tagged height gives way
+    /// (``TaiwanOverlayHeights/storeys(forKey:current:from:)``), and no
+    /// outline is touched. Before ``withoutDuplicates(_:)``, so the taller
+    /// of two outlines is chosen by the storeys drawn.
+    static func applyPackHeights(_ heights: TaiwanOverlayHeights,
+                                 to decoded: inout [(storeys: Int, storeysFrom: StoreysFrom, use: Int, rings: [[(x: Int, y: Int)]])],
+                                 column: Int, row: Int) {
+        guard (0...Int(UInt16.max)).contains(column), (0...Int(UInt16.max)).contains(row) else { return }
+        for index in decoded.indices {
+            let key = TaiwanOverlayHeights.key(tileX: UInt16(column), tileY: UInt16(row),
+                                               index: UInt32(truncatingIfNeeded: index))
+            decoded[index].storeys = heights.storeys(forKey: key, current: decoded[index].storeys, from: decoded[index].storeysFrom)
+        }
     }
 
     /// The owner's report on 133 (an iPad, a corner tower whose walls

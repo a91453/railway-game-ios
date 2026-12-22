@@ -1,18 +1,23 @@
-// Decision 1654 (docs/decisions/1654.md): deterministic presentation-layer
-// engine and lightweight preference persistence for the "Real Train Appearance
-// Picker" (D1).
+// Decision 1654 (docs/decisions/1654.md) & Decision 1796 (docs/decisions/1796.md):
+// deterministic presentation-layer engine and lightweight preference persistence
+// for the "Real Train Appearance Picker" (D1).
 //
 // Rules enforced:
 // - Free single region: allows applying acquired real-line appearances from
 //   the player's entitled region onto compatible custom lines in that region;
-//   unacquired real lines and cross-region appearances are locked.
-// - All-regions unlock (`allRegionsBundle` active): allows cross-region mix of
-//   any acquired real-line appearance onto any compatible custom line;
-//   unacquired real lines remain locked.
-// - Safe revocation / fallback: Family Sharing exit, bundle refund/downgrade,
-//   free-region switch, missing acquisition, incompatible line/type, or retired
-//   appearance IDs safely fall back to the system default appearance without
-//   crashing or deleting valid same-region preferences.
+//   unacquired real lines and cross-region/sandbox/Rovaniemi options are locked.
+// - All-regions unlock (`allRegionsBundleActive` via paid bundle, active Family
+//   Sharing, verified legacy free access, or inactive paywall): allows every
+//   compatible catalog appearance on any map (same-region, cross-region,
+//   blank sandbox, or Rovaniemi) without per-world real-line acquisition.
+// - Non-destructive revocation / fallback: refund, Family Sharing exit,
+//   free-region switch, missing acquisition, incompatible train class, or
+//   retired appearance IDs fall back to the system default at display time
+//   WITHOUT deleting stored preferences, so restoring entitlements recovers
+//   every override verbatim.
+// - Future schema protection: payloads with `schemaVersion > currentSchemaVersion`
+//   decode as read-only (`unsupportedFutureSchemaVersion`) and are never
+//   silently overwritten or cleared by older builds.
 // - Pure presentation layer: never mutates `GameCore` or save format v130.
 
 import Foundation
@@ -79,7 +84,8 @@ public struct TrainAppearanceApplyResult: Sendable, Equatable, Hashable, Codable
     }
 }
 
-/// Audit record for one stored override removed during sanitization.
+/// Audit record for one stored override that fell back to the system default
+/// (display-only) or was pruned because its line no longer exists in the world.
 public struct TrainAppearanceFallbackEvent: Sendable, Equatable, Hashable, Codable {
     public var lineKey: String
     public var lineID: LineID?
@@ -99,25 +105,41 @@ public struct TrainAppearanceFallbackEvent: Sendable, Equatable, Hashable, Codab
     }
 }
 
-/// Outcome of sanitizing a preference snapshot against current entitlements,
-/// acquisitions, and catalog integrity.
+/// Outcome of auditing/pruning a preference snapshot against current world
+/// lines, entitlements, acquisitions, and catalog integrity.
+///
+/// Decision 1796: entitlement revocation, missing acquisition, train-type
+/// incompatibility, unknown/retired appearance IDs, and non-integer keys never
+/// delete stored preference entries; only lines removed from `targets` are
+/// pruned so restoring entitlements recovers every override verbatim.
 public struct TrainAppearanceSanitizationResult: Sendable, Equatable, Hashable, Codable {
     public var preferences: TrainAppearancePreferenceSnapshot
+    /// Line IDs whose stored overrides remain preserved in `preferences`.
     public var preservedLineIDs: [LineID]
+    /// Diagnostic fallback/pruning events (display fallbacks keep stored
+    /// entries untouched).
     public var revertedEntries: [TrainAppearanceFallbackEvent]
+    /// Line keys actually removed from `preferences` (only `.lineNotFound` when
+    /// pruning against world line targets).
+    public var removedLineKeys: [String]
 
     public init(
         preferences: TrainAppearancePreferenceSnapshot,
         preservedLineIDs: [LineID],
-        revertedEntries: [TrainAppearanceFallbackEvent]
+        revertedEntries: [TrainAppearanceFallbackEvent],
+        removedLineKeys: [String] = []
     ) {
         self.preferences = preferences
         self.preservedLineIDs = preservedLineIDs
         self.revertedEntries = revertedEntries
+        self.removedLineKeys = removedLineKeys
     }
 
+    /// `true` only when stored entries were actually removed from `preferences`
+    /// (for example, deleted world lines). Display-only revocation fallbacks
+    /// preserve all entries and leave `didModifyPreferences == false`.
     public var didModifyPreferences: Bool {
-        !revertedEntries.isEmpty
+        !removedLineKeys.isEmpty
     }
 }
 
@@ -172,6 +194,12 @@ public struct TrainAppearanceMenuSnapshot: Sendable, Equatable, Hashable, Codabl
         lockedOptions.contains { $0.verdict == .lockedRequiresAllRegionsBundle }
     }
 
+    /// Options compatible with the target line (excludes structurally
+    /// incompatible train classes, freight lines, and acquired real lines).
+    public var compatibleOptions: [TrainAppearanceMenuEntry] {
+        allOptions.filter { $0.verdict != .lockedIncompatibleLineOrTrainType }
+    }
+
     public var storeUpsellProductTitle: TrainAppearanceLocalizedText {
         TrainAppearanceOverrideRegistry.storeProductTitle
     }
@@ -179,14 +207,39 @@ public struct TrainAppearanceMenuSnapshot: Sendable, Equatable, Hashable, Codabl
 
 // MARK: - Preference Codec & Storage Abstraction
 
+/// Errors thrown when attempting to serialize a read-only future-schema snapshot.
+public enum TrainAppearancePreferenceCodecError: Error, Sendable, Equatable, Hashable {
+    case unsupportedFutureSchemaVersion(Int)
+}
+
 /// Pure deterministic JSON codec for `TrainAppearancePreferenceSnapshot`.
 public enum TrainAppearancePreferenceCodec {
+    private struct SchemaVersionHeader: Decodable {
+        let schemaVersion: Int
+    }
+
+    /// Reads only `schemaVersion` from serialized JSON bytes, even if a newer
+    /// schema changed or added other fields.
+    public static func schemaVersion(in data: Data) -> Int? {
+        guard !data.isEmpty else { return nil }
+        return try? JSONDecoder().decode(SchemaVersionHeader.self, from: data).schemaVersion
+    }
+
+    /// `true` when `data` carries a `schemaVersion` newer than this build supports.
+    public static func isFutureSchemaPayload(_ data: Data) -> Bool {
+        guard let version = schemaVersion(in: data) else { return false }
+        return version > TrainAppearancePreferenceSnapshot.currentSchemaVersion
+    }
+
     public static func encode(_ snapshot: TrainAppearancePreferenceSnapshot) throws -> Data {
+        if snapshot.schemaVersion > TrainAppearancePreferenceSnapshot.currentSchemaVersion {
+            throw TrainAppearancePreferenceCodecError.unsupportedFutureSchemaVersion(snapshot.schemaVersion)
+        }
         var normalizedOverrides: [String: String] = [:]
         for (rawKey, rawValue) in snapshot.overridesByLineKey {
             let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
             let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard Int(key) != nil, !value.isEmpty else { continue }
+            guard !key.isEmpty, !value.isEmpty else { continue }
             normalizedOverrides[key] = value
         }
         let normalized = TrainAppearancePreferenceSnapshot(
@@ -198,26 +251,46 @@ public enum TrainAppearancePreferenceCodec {
         return try encoder.encode(normalized)
     }
 
-    /// Decodes serialized JSON bytes, safely recovering to `.empty` on corrupt
-    /// JSON or unsupported schema versions instead of throwing or crashing.
+    /// Decodes serialized JSON bytes:
+    /// - Empty bytes -> `.empty`.
+    /// - Newer schema (`schemaVersion > currentSchemaVersion`) -> read-only
+    ///   `.unsupportedFutureSchemaVersion(version)` preserving `rawPayloadData`
+    ///   and the future `schemaVersion` so callers render defaults without
+    ///   overwriting or clearing newer data.
+    /// - Older/invalid schema (`< currentSchemaVersion`) -> safe recovery to `.empty`.
+    /// - Corrupt JSON -> safe recovery to `.empty`.
+    /// - Valid current schema -> `.loaded`, preserving non-empty keys (non-integer
+    ///   keys are retained untouched and ignored by typed `LineID` lookups).
     public static func decode(_ data: Data) -> TrainAppearancePreferenceLoadResult {
         guard !data.isEmpty else {
             return TrainAppearancePreferenceLoadResult(snapshot: .empty, status: .empty)
         }
+        if let version = schemaVersion(in: data) {
+            if version > TrainAppearancePreferenceSnapshot.currentSchemaVersion {
+                return TrainAppearancePreferenceLoadResult(
+                    snapshot: TrainAppearancePreferenceSnapshot(
+                        schemaVersion: version,
+                        overridesByLineKey: [:]
+                    ),
+                    status: .unsupportedFutureSchemaVersion(version),
+                    rawPayloadData: data
+                )
+            }
+            if version < TrainAppearancePreferenceSnapshot.currentSchemaVersion {
+                return TrainAppearancePreferenceLoadResult(
+                    snapshot: .empty,
+                    status: .recoveredUnsupportedSchemaVersion(version)
+                )
+            }
+        }
         guard let decoded = try? JSONDecoder().decode(TrainAppearancePreferenceSnapshot.self, from: data) else {
             return TrainAppearancePreferenceLoadResult(snapshot: .empty, status: .recoveredCorruptPayload)
-        }
-        guard decoded.schemaVersion == TrainAppearancePreferenceSnapshot.currentSchemaVersion else {
-            return TrainAppearancePreferenceLoadResult(
-                snapshot: .empty,
-                status: .recoveredUnsupportedSchemaVersion(decoded.schemaVersion)
-            )
         }
         var validOverrides: [String: String] = [:]
         for (rawKey, rawValue) in decoded.overridesByLineKey {
             let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
             let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard Int(key) != nil, !value.isEmpty else { continue }
+            guard !key.isEmpty, !value.isEmpty else { continue }
             validOverrides[key] = value
         }
         let snapshot = TrainAppearancePreferenceSnapshot(
@@ -241,6 +314,19 @@ public protocol TrainAppearancePreferenceStore {
 }
 
 public extension TrainAppearancePreferenceStore {
+    /// Decision 1801: canonical save-row storage key (`row:<gameRow>`),
+    /// aligned with Decision 983 (`trainPaints`) and Decision 1095
+    /// (`row:<gameRow>`) so separate saves on the same map never share or
+    /// prune each other's per-`LineID` overrides. Returns `nil` for `nil` or
+    /// blank save rows.
+    static func saveRowStorageKey(for gameRow: String?) -> String? {
+        guard let trimmed = gameRow?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed.hasPrefix("row:") ? trimmed : "row:\(trimmed)"
+    }
+
     func load() -> TrainAppearancePreferenceLoadResult {
         load(for: TrainAppearanceOverrideRegistry.defaultStorageKey)
     }
@@ -253,14 +339,71 @@ public extension TrainAppearancePreferenceStore {
         clear(for: TrainAppearanceOverrideRegistry.defaultStorageKey)
     }
 
+    /// Loads appearance overrides scoped to a single save row
+    /// (`GameLauncher.gameRow`). Returns `.empty` when `gameRow` is `nil` or
+    /// blank so unsaved games never read another save's overrides.
+    func load(forSaveRow gameRow: String?) -> TrainAppearancePreferenceLoadResult {
+        guard let key = Self.saveRowStorageKey(for: gameRow) else {
+            return TrainAppearancePreferenceLoadResult(snapshot: .empty, status: .empty)
+        }
+        return load(for: key)
+    }
+
+    /// Persists appearance overrides scoped to a single save row
+    /// (`GameLauncher.gameRow`). No-op when `gameRow` is `nil` or blank.
+    func save(_ snapshot: TrainAppearancePreferenceSnapshot, forSaveRow gameRow: String?) {
+        guard let key = Self.saveRowStorageKey(for: gameRow) else { return }
+        save(snapshot, for: key)
+    }
+
+    /// Clears appearance overrides scoped to a single save row
+    /// (`GameLauncher.gameRow`). No-op when `gameRow` is `nil` or blank.
+    func clear(forSaveRow gameRow: String?) {
+        guard let key = Self.saveRowStorageKey(for: gameRow) else { return }
+        clear(for: key)
+    }
+
+    /// Loads appearance overrides for a ``SaveLibrary/Entry`` using its
+    /// save-row identifier (`entry.row`).
+    func load(forSaveEntry entry: SaveLibrary.Entry) -> TrainAppearancePreferenceLoadResult {
+        load(forSaveRow: entry.row)
+    }
+
+    /// Persists appearance overrides for a ``SaveLibrary/Entry`` using its
+    /// save-row identifier (`entry.row`).
+    func save(_ snapshot: TrainAppearancePreferenceSnapshot, forSaveEntry entry: SaveLibrary.Entry) {
+        save(snapshot, forSaveRow: entry.row)
+    }
+
+    /// Clears appearance overrides for a ``SaveLibrary/Entry`` using its
+    /// save-row identifier (`entry.row`).
+    func clear(forSaveEntry entry: SaveLibrary.Entry) {
+        clear(forSaveRow: entry.row)
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "Use save-row-scoped `load(forSaveRow:)` instead; map-keyed storage collides across saves on the same map (Decision 1801)."
+    )
     func load(for world: GameWorld) -> TrainAppearancePreferenceLoadResult {
         load(for: CameraSpotStore.mapKey(for: world))
     }
 
+    @available(
+        *,
+        deprecated,
+        message: "Use save-row-scoped `save(_:forSaveRow:)` instead; map-keyed storage collides across saves on the same map (Decision 1801)."
+    )
     func save(_ snapshot: TrainAppearancePreferenceSnapshot, for world: GameWorld) {
         save(snapshot, for: CameraSpotStore.mapKey(for: world))
     }
 
+    @available(
+        *,
+        deprecated,
+        message: "Use save-row-scoped `clear(forSaveRow:)` instead; map-keyed storage collides across saves on the same map (Decision 1801)."
+    )
     func clear(for world: GameWorld) {
         clear(for: CameraSpotStore.mapKey(for: world))
     }
@@ -284,13 +427,28 @@ public final class InMemoryTrainAppearancePreferenceStore: TrainAppearancePrefer
     }
 
     public func save(_ snapshot: TrainAppearancePreferenceSnapshot, for storageKey: String) {
-        let key = TrainAppearanceOverrideRegistry.userDefaultsKey(for: storageKey)
-        if snapshot.isEmpty {
-            lock.withLock { _ = payloads.removeValue(forKey: key) }
+        guard snapshot.schemaVersion <= TrainAppearancePreferenceSnapshot.currentSchemaVersion else {
             return
         }
-        guard let encoded = try? TrainAppearancePreferenceCodec.encode(snapshot) else { return }
-        lock.withLock { payloads[key] = encoded }
+        let key = TrainAppearanceOverrideRegistry.userDefaultsKey(for: storageKey)
+        let encoded: Data?
+        if snapshot.isEmpty {
+            encoded = nil
+        } else {
+            guard let data = try? TrainAppearancePreferenceCodec.encode(snapshot) else { return }
+            encoded = data
+        }
+        lock.withLock {
+            if let existing = payloads[key],
+               TrainAppearancePreferenceCodec.isFutureSchemaPayload(existing) {
+                return
+            }
+            if let encoded {
+                payloads[key] = encoded
+            } else {
+                _ = payloads.removeValue(forKey: key)
+            }
+        }
     }
 
     public func clear(for storageKey: String) {
@@ -348,7 +506,14 @@ public struct UserDefaultsTrainAppearancePreferenceStore: TrainAppearancePrefere
     }
 
     public func save(_ snapshot: TrainAppearancePreferenceSnapshot, for storageKey: String) {
+        guard snapshot.schemaVersion <= TrainAppearancePreferenceSnapshot.currentSchemaVersion else {
+            return
+        }
         let key = defaultsKey(for: storageKey)
+        if let existing = defaults.object(forKey: key) as? Data,
+           TrainAppearancePreferenceCodec.isFutureSchemaPayload(existing) {
+            return
+        }
         if snapshot.isEmpty {
             defaults.removeObject(forKey: key)
             return
@@ -372,34 +537,51 @@ public enum TrainAppearanceOverrideEngine {
     /// Evaluates whether `option` can be applied onto `target` under the given
     /// `entitlement` and `acquiredRealLineIDs`.
     ///
-    /// Precedence:
-    /// 1. Structural line/train compatibility (never surfaces an IAP upsell for
-    ///    incompatible train classes, freight lines, or non-custom real lines).
-    /// 2. Region / entitlement gate (free single-region requires same region AND
-    ///    region entitlement; `allRegionsBundleActive` permits cross-region mix).
-    /// 3. Source real-line acquisition gate.
+    /// Precedence (Decision 1796):
+    /// 0–1. Structural custom/freight/train-class compatibility (never surfaces
+    ///      an IAP upsell for incompatible train classes, freight lines, or
+    ///      acquired real lines).
+    /// 2. All-regions unlock (`allRegionsBundleActive`, including paid bundle,
+    ///    active Family Sharing, verified legacy access, or inactive paywall):
+    ///    skips per-world `acquiredRealLineIDs` checks; returns
+    ///    `.allowedSameRegion` when `target.region == option.region`, or
+    ///    `.allowedCrossRegionMix` across regions and on `region == nil` maps
+    ///    (blank sandbox / Rovaniemi).
+    /// 3–4. Without all-regions unlock, `target.region == nil`, cross-region
+    ///      options, or unentitled regions return `.lockedRequiresAllRegionsBundle`.
+    /// 5. Same entitled region without primary or alternate source real line
+    ///    acquired in this world returns `.lockedRequiresRealLineAcquisition`.
+    /// 6. Otherwise `.allowedSameRegion`.
     public static func evaluateOption(
         _ option: TrainAppearanceOption,
         for target: TrainAppearanceLineTarget,
         entitlement: TrainAppearanceEntitlementContext,
         acquiredRealLineIDs: Set<String>
     ) -> TrainAppearanceGateVerdict {
+        guard target.isCustomLine, !target.isFreightLine else {
+            return .lockedIncompatibleLineOrTrainType
+        }
         guard option.compatibility.isCompatible(with: target) else {
             return .lockedIncompatibleLineOrTrainType
         }
 
         let isSameRegion = target.region == option.region
-        if !entitlement.allRegionsBundleActive {
-            guard isSameRegion && entitlement.entitles(option.region) else {
-                return .lockedRequiresAllRegionsBundle
-            }
+        if entitlement.allRegionsBundleActive {
+            return isSameRegion ? .allowedSameRegion : .allowedCrossRegionMix
+        }
+
+        guard let targetRegion = target.region,
+              targetRegion == option.region,
+              entitlement.entitledRegions.contains(option.region)
+        else {
+            return .lockedRequiresAllRegionsBundle
         }
 
         guard option.isUnlocked(by: acquiredRealLineIDs) else {
             return .lockedRequiresRealLineAcquisition
         }
 
-        return isSameRegion ? .allowedSameRegion : .allowedCrossRegionMix
+        return .allowedSameRegion
     }
 
     // MARK: Apply & Clear
@@ -528,9 +710,50 @@ public enum TrainAppearanceOverrideEngine {
         )
     }
 
-    /// Sanitizes all stored overrides against full per-line `targets`,
-    /// preserving every valid override (such as same-region overrides after
-    /// bundle revocation) and removing any invalid/revoked/retired entries.
+    /// Non-destructive preference pruning: removes ONLY integer line keys whose
+    /// lines no longer exist in `existingLineKeys`.
+    ///
+    /// Entitlement revocation, missing real-line acquisition, train-type
+    /// incompatibility, unknown/retired appearance IDs, and non-integer keys
+    /// are all preserved untouched so restoring entitlements or switching train
+    /// types back recovers every override verbatim.
+    public static func prunedPreferences(
+        _ preferences: TrainAppearancePreferenceSnapshot,
+        existingLineKeys: Set<String>
+    ) -> TrainAppearancePreferenceSnapshot {
+        var kept: [String: String] = [:]
+        kept.reserveCapacity(preferences.overridesByLineKey.count)
+        for (lineKey, appearanceID) in preferences.overridesByLineKey {
+            if Int(lineKey) != nil {
+                guard existingLineKeys.contains(lineKey) else { continue }
+            }
+            kept[lineKey] = appearanceID
+        }
+        return TrainAppearancePreferenceSnapshot(
+            schemaVersion: preferences.schemaVersion,
+            overridesByLineKey: kept
+        )
+    }
+
+    /// Typed `LineID` convenience wrapper for `prunedPreferences(_:existingLineKeys:)`.
+    public static func prunedPreferences(
+        _ preferences: TrainAppearancePreferenceSnapshot,
+        existingLineIDs: Set<LineID>
+    ) -> TrainAppearancePreferenceSnapshot {
+        prunedPreferences(
+            preferences,
+            existingLineKeys: Set(existingLineIDs.map { String($0.rawValue) })
+        )
+    }
+
+    /// Audits stored overrides against full per-line `targets` without erasing
+    /// preferences on entitlement revocation, missing acquisition, train-type
+    /// incompatibility, unknown/retired appearance IDs, or non-integer keys.
+    ///
+    /// Only integer line keys whose lines no longer exist in `targets` are
+    /// pruned (`removedLineKeys`). Display-only fallbacks remain stored in
+    /// `preferences` and are reported in `revertedEntries` for diagnostics so
+    /// repurchasing or restoring entitlements automatically recovers them.
     public static func sanitizedPreferences(
         _ preferences: TrainAppearancePreferenceSnapshot,
         targets: [LineID: TrainAppearanceLineTarget],
@@ -541,10 +764,12 @@ public enum TrainAppearanceOverrideEngine {
         var kept: [String: String] = [:]
         var preservedLineIDs: [LineID] = []
         var reverted: [TrainAppearanceFallbackEvent] = []
+        var removedLineKeys: [String] = []
 
         for lineKey in preferences.overridesByLineKey.keys.sorted() {
             guard let appearanceID = preferences.overridesByLineKey[lineKey] else { continue }
             guard let rawLineID = Int(lineKey) else {
+                kept[lineKey] = appearanceID
                 reverted.append(TrainAppearanceFallbackEvent(
                     lineKey: lineKey,
                     lineID: nil,
@@ -555,6 +780,7 @@ public enum TrainAppearanceOverrideEngine {
             }
             let lineID = LineID(rawValue: rawLineID)
             guard let target = targets[lineID] else {
+                removedLineKeys.append(lineKey)
                 reverted.append(TrainAppearanceFallbackEvent(
                     lineKey: lineKey,
                     lineID: lineID,
@@ -563,6 +789,12 @@ public enum TrainAppearanceOverrideEngine {
                 ))
                 continue
             }
+
+            // Preserve the stored override regardless of transient entitlement,
+            // acquisition, train-type, or catalog state.
+            kept[lineKey] = appearanceID
+            preservedLineIDs.append(lineID)
+
             let resolution = resolvedAppearance(
                 for: target,
                 preferences: preferences,
@@ -570,10 +802,7 @@ public enum TrainAppearanceOverrideEngine {
                 acquiredRealLineIDs: acquiredRealLineIDs,
                 catalog: catalog
             )
-            if let option = resolution.effectiveOption {
-                kept[String(lineID.rawValue)] = option.id
-                preservedLineIDs.append(lineID)
-            } else {
+            if resolution.effectiveOption == nil {
                 reverted.append(TrainAppearanceFallbackEvent(
                     lineKey: lineKey,
                     lineID: lineID,
@@ -584,20 +813,21 @@ public enum TrainAppearanceOverrideEngine {
         }
 
         let sanitized = TrainAppearancePreferenceSnapshot(
-            schemaVersion: TrainAppearancePreferenceSnapshot.currentSchemaVersion,
+            schemaVersion: preferences.schemaVersion,
             overridesByLineKey: kept
         )
         return TrainAppearanceSanitizationResult(
             preferences: sanitized,
             preservedLineIDs: preservedLineIDs.sorted(),
-            revertedEntries: reverted
+            revertedEntries: reverted,
+            removedLineKeys: removedLineKeys
         )
     }
 
-    /// Region-level sanitization overload for entitlement updates when per-line
-    /// `TrainAppearanceLineTarget` metadata is not yet loaded. Checks catalog
-    /// validity, region/entitlement gating, and source real-line acquisition
-    /// without discarding train-type-specific same-region overrides.
+    /// Region-level non-destructive audit overload for entitlement updates when
+    /// per-line `TrainAppearanceLineTarget` metadata is not yet loaded.
+    /// Never deletes stored preference entries (`didModifyPreferences == false`);
+    /// reports display-only fallback diagnostics in `revertedEntries`.
     public static func sanitizedPreferences(
         _ preferences: TrainAppearancePreferenceSnapshot,
         currentRegion: IAPRegion?,
@@ -612,6 +842,8 @@ public enum TrainAppearanceOverrideEngine {
 
         for lineKey in preferences.overridesByLineKey.keys.sorted() {
             guard let appearanceID = preferences.overridesByLineKey[lineKey] else { continue }
+            kept[lineKey] = appearanceID
+
             guard let rawLineID = Int(lineKey) else {
                 reverted.append(TrainAppearanceFallbackEvent(
                     lineKey: lineKey,
@@ -622,6 +854,8 @@ public enum TrainAppearanceOverrideEngine {
                 continue
             }
             let lineID = LineID(rawValue: rawLineID)
+            preservedLineIDs.append(lineID)
+
             guard let option = byID[appearanceID] else {
                 reverted.append(TrainAppearanceFallbackEvent(
                     lineKey: lineKey,
@@ -633,8 +867,9 @@ public enum TrainAppearanceOverrideEngine {
             }
 
             if !entitlement.allRegionsBundleActive {
-                let isSameEntitledRegion = currentRegion == option.region && entitlement.entitles(option.region)
-                guard isSameEntitledRegion else {
+                let isSameEntitledRegion = currentRegion == option.region
+                    && entitlement.entitledRegions.contains(option.region)
+                if !isSameEntitledRegion {
                     reverted.append(TrainAppearanceFallbackEvent(
                         lineKey: lineKey,
                         lineID: lineID,
@@ -643,30 +878,27 @@ public enum TrainAppearanceOverrideEngine {
                     ))
                     continue
                 }
+                if !option.isUnlocked(by: acquiredRealLineIDs) {
+                    reverted.append(TrainAppearanceFallbackEvent(
+                        lineKey: lineKey,
+                        lineID: lineID,
+                        previousAppearanceID: appearanceID,
+                        reason: .sourceRealLineNotAcquired
+                    ))
+                    continue
+                }
             }
-
-            guard option.isUnlocked(by: acquiredRealLineIDs) else {
-                reverted.append(TrainAppearanceFallbackEvent(
-                    lineKey: lineKey,
-                    lineID: lineID,
-                    previousAppearanceID: appearanceID,
-                    reason: .sourceRealLineNotAcquired
-                ))
-                continue
-            }
-
-            kept[String(lineID.rawValue)] = option.id
-            preservedLineIDs.append(lineID)
         }
 
         let sanitized = TrainAppearancePreferenceSnapshot(
-            schemaVersion: TrainAppearancePreferenceSnapshot.currentSchemaVersion,
+            schemaVersion: preferences.schemaVersion,
             overridesByLineKey: kept
         )
         return TrainAppearanceSanitizationResult(
             preferences: sanitized,
             preservedLineIDs: preservedLineIDs.sorted(),
-            revertedEntries: reverted
+            revertedEntries: reverted,
+            removedLineKeys: []
         )
     }
 
@@ -813,6 +1045,36 @@ public enum TrainAppearanceOverrideEngine {
             acquiredRealLineIDs: acquiredRealLineIDs(in: world),
             catalog: catalog
         ).effectiveTrainSetKey
+    }
+
+    /// Computes effective `Map3DTrainSet.key` overrides for every custom line in
+    /// `world`. Intended to be recomputed on choice, entitlement, or acquisition
+    /// changes rather than per simulation tick.
+    public static func lineSetKeys(
+        in world: GameWorld,
+        region: IAPRegion?,
+        chosen: [LineID: String],
+        entitlement: TrainAppearanceEntitlementContext,
+        catalog: [TrainAppearanceOption] = TrainAppearanceOverrideRegistry.catalog
+    ) -> [LineID: String] {
+        guard !chosen.isEmpty else { return [:] }
+        let preferences = TrainAppearancePreferenceSnapshot(overrides: chosen)
+        let targets = lineTargets(in: world, region: region)
+        let acquired = acquiredRealLineIDs(in: world)
+        var resolved: [LineID: String] = [:]
+        for (lineID, target) in targets {
+            guard preferences.overrideID(for: lineID) != nil else { continue }
+            if let key = resolvedAppearance(
+                for: target,
+                preferences: preferences,
+                entitlement: entitlement,
+                acquiredRealLineIDs: acquired,
+                catalog: catalog
+            ).effectiveTrainSetKey {
+                resolved[lineID] = key
+            }
+        }
+        return resolved
     }
 
     // MARK: Trademark & Catalog Integrity Audits

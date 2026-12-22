@@ -255,6 +255,12 @@ final class TaiwanOverlayContainerTests: XCTestCase {
         }
     }
 
+    func testAllOverlayLayersAreEnumerated() {
+        XCTAssertEqual(TaiwanOverlayLayer.allCases.map(\.rawValue), [1, 2, 3, 4, 5])
+        XCTAssertEqual(TaiwanOverlayLayer(rawValue: 5), .roadLOD)
+        XCTAssertNil(TaiwanOverlayLayer(rawValue: 6))
+    }
+
     func testPlaceNamesRoundTripAndLookup() throws {
         let places = [
             TaiwanOverlayPlace(kind: .sight, latitudeE6: 25_000_000, longitudeE6: 121_500_000, name: "合成景點甲"),

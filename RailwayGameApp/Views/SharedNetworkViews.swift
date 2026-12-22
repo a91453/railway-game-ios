@@ -135,6 +135,8 @@ struct ReceivedNetworkSheet: View {
 /// start screen or the game, and a spinner while its file is read.
 struct ReceivesSharedNetworks: ViewModifier {
     let launcher: GameLauncher
+    @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
+    @State private var unlockPresentation: MapUnlockPresentation?
 
     func body(content: Content) -> some View {
         content
@@ -148,9 +150,20 @@ struct ReceivesSharedNetworks: ViewModifier {
             .sheet(isPresented: Binding(
                 get: { launcher.receivedNetwork != nil },
                 set: { if !$0 { launcher.dismissReceivedNetwork() } }
-            )) {
+            ), onDismiss: {
+                if let region = launcher.pendingUnlock {
+                    launcher.pendingUnlock = nil
+                    unlockPresentation = MapUnlockPresentation(region: region)
+                }
+            }) {
                 if let network = launcher.receivedNetwork {
                     ReceivedNetworkSheet(network: network, launcher: launcher)
+                        .coversTheMap(launcher.session)
+                }
+            }
+            .sheet(item: $unlockPresentation) { _ in
+                if let store {
+                    MapUnlockSheet(store: store, language: launcher.language)
                         .coversTheMap(launcher.session)
                 }
             }

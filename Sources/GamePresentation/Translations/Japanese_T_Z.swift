@@ -66,6 +66,7 @@ Taiwan's 3D maps show the latest buildings: ones put up or mapped since Septembe
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
+Taiwan's real-world map gains tiered 3D road networks with real tunnel openings, bridge pier clearance, and map-pack guards.	台湾の実景マップに実トンネル開口・橋脚回避付きの階層3D道路網と全地域マップパック検証を追加しました。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
 Taiwan’s real city and county bus routes: their stops in order, the roads they take and how often they run. Where a route has no timetable, its headway is an estimate and says so.	台湾の実在の市内・県内バス路線：停留所の順序、経路、運転間隔。時刻表のない路線の運転間隔は推定で、その旨を表示します。
@@ -277,6 +278,8 @@ Terminus chime	終点チャイム
 Terrain	地形
 Terrain (real-world maps)	地形（実在の地図）
 Testing	テスト
+Thank you for playing	これまでありがとうございます
+Thanks for playing since the early versions! Every region is open for you, no purchase needed.	早いバージョンから遊んでいただきありがとうございます。すべての地域が開放されていて、購入は不要です。
 Thanksgiving	感謝祭
 That acceleration, braking or top speed is out of range.	加速度、減速度、最高速度のいずれかが範囲外です。
 That air route no longer exists.	その航空路線はもうありません。
@@ -343,6 +346,7 @@ The 3D train garage now showcases trains inside six miniature dioramas with auto
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
 The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで急勾配の上限を超えずに上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The App Store is still working on it. Regions open automatically when it's done, so there's no need to buy again.	App Store で処理しています。完了すると自動で開放されるので、もう一度購入する必要はありません。
 The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
 The City's Requests	都市からの依頼
@@ -552,6 +556,7 @@ The price is on the button.	費用はボタンに表示されています。
 The price is on the button. On double track, the trains each way keep to their own.	費用はボタンに表示されています。複線では、上りと下りの列車がそれぞれ自分の線路を走ります。
 The price is on the button. Time stays paused while you build.	費用はボタンに表示されています。建設中は時間が止まったままです。
 The primary school you build has a new tiled-roof look with a gabled gym, and family restaurants now stand by suburban roads on the Japan map.	自分で建てる小学校が瓦屋根の校舎と切妻屋根の体育館に一新され、日本マップの郊外の道路沿いにファミリーレストランが加わりました。
+The purchase didn't finish and no region was opened. Try again later, or tap Restore Purchases.	購入は完了せず、地域は開放されていません。しばらくしてからお試しいただくか、「購入を復元」を押してください。
 The queue will not clear.	待ち列を解消できません。
 The railway's reached Twatutia! Our oolong has sold in New York as 'Formosa Tea' for years, and now people and goods have another way to travel.	鉄道が大稲埕まで来た！うちの烏龍茶は何年も前から「フォルモサ・ティー」としてニューヨークで売れているが、これで人と荷物の行き来にもう一つ道ができた。
 The rain, the typhoon’s wind and the thunder, which the game makes to sound like these recordings in Taipei and Tamsui.	雨、台風の風、雷の音で、ゲームが台北と淡水での次の録音に似せて作っています。
@@ -684,6 +689,7 @@ There is no room for the second track 5 m beside this track. Try the other side.
 There is no such attraction.	その観光地はありません。
 There is not enough track either side of the platform for the turnouts: the platform's track must run on past each end.	ホームの両側に分岐器を置ける線路が足りません：ホームの線路は両端の先まで延びている必要があります。
 There's a road here already.	ここにはすでに道路があります。
+There's no purchase to restore for this Apple Account.	この Apple アカウントには復元できる購入がありません。
 These lines share stations and are bought together: {0}.	これらの路線は駅を共有するため一括購入です：{0}。
 These stations have an island platform between their two tracks in real life, but yours has a platform on each side. Tick the ones to rebuild: one track swings out round each, lines keep their platforms, and a train in the way goes back to the start of its line.	これらの駅は実際には2線の間に島式ホームがありますが、あなたの駅は相対式です。改築する駅にチェックを入れてください：各駅で片方の線路を外側へ振り出し、路線のホーム指定は維持され、支障する列車は路線の始発に戻ります。
 These two points are too far apart in height for one stretch. Pick points at more similar heights.	2地点の高低差が大きすぎて1区間ではつなげません。高さの近い地点を選んでください。
@@ -707,6 +713,8 @@ This game has no roads to build on.	このゲームには建設できる道路�
 This game has no roads yet. Turn them on and the towns' roads grow toward your stations, and buses can run on them.	このゲームにはまだ道路がありません。オンにすると町の道路が駅へ向かって伸び、バスを運行できます。
 This game has no tourism.	このゲームには観光がありません。
 This game has roads already.	このゲームにはすでに道路があります。
+This game is an independently developed railway simulation using publicly available geographic, map, and transit datasets.	このゲームは公開されている地理・地図・公共交通データを用いて独立制作された鉄道シミュレーションです。
+This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, or government agency. All real-world place, line, and station names are used solely for geographic and simulation reference.	実在の鉄道会社・公共交通事業者・航空会社・行政機関とは一切関係がなく、提携・後援・許諾・推奨を受けたものではありません。実在の地名・路線名・駅名は地理およびシミュレーション上の参照のみを目的としています。
 This game needs a newer map of {0} than the one on this device. Tap Update for it in Settings. Your saves on it are kept and open once it is updated.	このゲームには、この端末にあるものより新しい{0}の地図が必要です。設定で「更新」をタップしてください。この地図のセーブは残り、更新後に開けます。
 This is the city's road: only roads you built can be taken up.	これは都市の道路です：撤去できるのは自分で敷いた道路だけです。
 This is the city's road; it can't be taken up.	これは都市の道路なので撤去できません。
@@ -742,6 +750,7 @@ This place has grown into a {0}.	ここは{0}に成長しました。
 This plan does not change the stop's time.	この案では停車時間は変わりません。
 This plan saves {0} s at each stop.	この案で停車ごとに {0} 秒短縮できます。
 This platform is gone	このホームはなくなりました
+This purchase couldn't be confirmed yet. Connect to the internet, then tap Restore Purchases.	この購入を確認できませんでした。インターネットに接続してから「購入を復元」を押してください。
 This route can't be flown from this airport.	この空港からはこの路線を運航できません。
 This run could not be counted.	この運転は記録できませんでした。
 This share code was made by a newer version.	この共有コードは新しいバージョンで作成されています。
@@ -789,7 +798,7 @@ Time runs again. Next, a second line.	時間がまた進みます。次は2本�
 Time runs again. Next, add the station to your line.	時間がまた進みます。次は新しい駅を路線に加えましょう。
 Timed out after {0} s	{0}秒でタイムアウト
 Timetable	時刻表
-Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
+Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, license CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
 Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
 Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。
@@ -1061,6 +1070,7 @@ Unlimited	無制限
 Unlimited funds	資金無制限
 Unlimited funds: building and buying cost nothing. Fares and costs are still counted. Games with unlimited funds do not count for achievements.	資金無制限：建設・購入は無料で、運賃と費用は通常どおり計算されます。資金無制限のゲームは実績の対象外です。
 Unlimited: building and buying cost nothing, and fares, costs, passengers and towns follow the usual rules. Games with unlimited funds do not count for achievements.	無制限：建設・購入は無料で、運賃・費用・乗客・町は通常のルールに従います。資金無制限のゲームは実績の対象外です。
+Unlock All Maps	全地図解放
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
@@ -1095,6 +1105,7 @@ Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
 Use sample funds instead	シナリオの資金で試算
+Use the actions to move the map.	アクションで地図を移動できます。
 Use the depot {0}	車両基地{0}を使う
 Use the longer siding at {0}	{0}の長い待避線で待避
 Use the riders waiting now	いまの待ち客数に戻す
@@ -1173,6 +1184,7 @@ Weekly Challenge · {0} · {1}	週間チャレンジ · {0} · {1}
 Welcome!	ようこそ！
 Welcome! Tap Build, the hammer, and lay some track to begin.	ようこそ！ハンマーの「建設」をタップして、線路を敷いてみましょう。
 Well-driven runs	好運転
+Wenhu Line	文湖線
 Wenhu Line Type 370	文湖線 370型
 Wenhu Line VAL256	文湖線 VAL256
 Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
@@ -1276,6 +1288,7 @@ With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata
 Within 800 m: {0} residents · {1} jobs	800 m以内：住民{0}人 · 就業{1}人
 Within a walk of the sight and the station.	名所と駅の両方に歩いて行ける場所です。
 Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.	渡り線がないと、列車はここで2線を行き来できず、運行本数が減ります。
+Without it, your saved games still open, play and save.	購入しなくても、保存済みのゲームは引き続き読み込み・プレイ・保存できます。
 Without that track, two tracks nearby would run less than 4 m apart with no junction near. Remove one of them first.	その線路がなくなると、近くの2本が4 m未満で並び、近くに分岐もありません。先にどちらかを撤去してください。
 Word is the line finally made money today! My father's generation used to say a railway only lives as long as people ride it.	今日、この線がついに黒字になったそうだ！父の世代はよく言っていた。鉄道は人が乗る限り生きている、とな。
 Word is the line made money today. In my day nobody asked if it paid, only whether it came. Both matter, I suppose.	今日、路線が黒字になったそうだ。わしらのころは儲かるかなんて誰も聞かなかった。来るかどうかだけだった。まあ、どっちも大事なんだろうな。
@@ -1290,9 +1303,11 @@ Write a melody…	メロディを作る…
 Write one in Compose	作曲タブで作ってみる
 Wrote a lot to storage at {0}	{0}にストレージへ大量に書き込み
 Wulai Cable Car	烏来ロープウェイ
+Xiaobitan Branch Line	小碧潭支線
 Xiaowei	小葳
 Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
+Xinbeitou Branch Line	新北投支線
 Xiulan	秀蘭
 Yamaguchi Ube Airport	山口宇部空港
 Yard entry speed too high	構内進入時の制限速度を超過
@@ -1326,14 +1341,18 @@ You can buy the {0} as it is ({1}, with its trains and real timetable).	{0}は�
 You can buy the {0} as it is, with its trains and real timetable.	{0}は列車と実際の時刻表ごとそのまま買収できます。
 You can keep up to {0} melodies: delete one first.	保存できるメロディは{0}曲までです：先に1曲削除してください。
 You can now run your railway from the 3D map: tap a train to follow it, and lay track, place stations, build the city and open Lines and Finances without going back to the flat map.	3D地図から直接経営できるようになりました。列車をタップすると追いかけ、線路の敷設、駅の設置、街づくり、路線と財務の画面も平面地図に戻らずに開けます。
+You can't change it later. New games in other regions need {0}. Your saved games aren't affected.	あとから変更はできません。ほかの地域で新しいゲームを始めるには「{0}」が必要です。保存済みのゲームには影響しません。
 You don't own this land yet: buy the tile with Expand Map first.	この土地はまだ所有していません：先に「地図を拡張」でこの区画を購入してください。
 You drive when it leaves the stop.	発車後はあなたが運転します。
 You fly it	運航中
 You get {0} now and pay {1} in one sum on {2}. Repaying before then costs an early fee.	今{0}を受け取り、{2}に{1}を一括で支払います。期日前の返済には繰上手数料がかかります。
+You haven't chosen a free region yet. Other regions need {0}.	無料地域はまだ選ばれていません。ほかの地域には「{0}」が必要です。
+You need {0} to start a new game here. Tap to see.	ここで新しいゲームを始めるには「{0}」が必要です。タップして確認できます。
 You own every real branch line on this map.	この地図の実在の支線はすべて所有済みです。
 You own that tile already.	その区画はすでに所有しています。
 You own the whole map.	地図全体を所有しています。
 You own this tile already.	このマスはすでに所有しています。
+You pay once. There are no further charges.	お支払いは1回だけで、その後の請求はありません。
 You reached your long-term goal. Thank you for running this railway — close this screen anytime to keep playing.	長期の経営目標を達成しました。鉄道の運営お疲れさまでした。この画面を閉じて引き続きプレイできます。
 You removed the map of {0}. Download it again in Settings to play here.	{0}の地図を削除しました。ここで遊ぶには「設定」から再ダウンロードしてください。
 You start with about 33 by 33 km round {0} and buy the rest of the map as your railway grows.	{0}周辺の約33 × 33 kmから始め、鉄道の成長に合わせて残りの地図を買い足します。
@@ -1346,6 +1365,8 @@ Your company has no railway museum now.	会社には現在、鉄道博物館が�
 Your company's putting up more and more around town. Back when I was mayor, the biggest business here was a soy sauce factory.	君の会社は町のあちこちにどんどん建物を建てているね。わしが町長だったころは、いちばん大きな商売は醤油工場だったよ。
 Your earning lines are the company's capital. Find the one that makes the most and run more trains on it.	稼げる路線こそ会社の資本だ。いちばん稼ぐ路線を見つけて、そこに列車を増やせ。
 Your first railway? I can show you how in five minutes, or you can find your own way.	初めての鉄道ですか？5分で作り方を案内します。自分で進めることもできます。
+Your free region couldn't be saved just now. Please try again shortly.	無料地域を記録できませんでした。しばらくしてからお試しください。
+Your free region: {0}. {1} opens every other region at once.	あなたの無料地域：{0}。ほかの地域は「{1}」でまとめて開放できます。
 Your goal: a line that earns its first fares. Track and stations are under Build.	目標は、初めての運賃収入を上げる路線をつくることです。線路と駅は「建設」からつくれます。
 Your goal: link the two towns by rail. Track and stations are under Build.	目標は、2つの町を鉄道で結ぶことです。線路と駅は「建設」からつくれます。
 Your hands are full. Finish or give up a request first.	依頼がいっぱいです。先に1件を達成するか、あきらめてください。
@@ -1363,6 +1384,7 @@ Your map is {0}. It stays this size.	地図は{0}で、この広さのままで�
 Your museum	あなたの博物館
 Your new stations are joined by track. Open Lines with this line ready, {0} stations.	新しい駅が線路でつながりました。この路線（{0}駅）を用意して「路線」を開きます。
 Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.	自分で建てた地下鉄の駅に、3D地図でホームドアを付けられます。駅ページでフルスクリーン型、可動式ホーム柵、なしから選べます。
+Your request was sent. Regions open automatically once it's approved. Until then, play as usual.	購入のリクエストを送りました。承認されると自動で開放されます。それまではこれまでどおり遊べます。
 Your route	自社路線
 Your saves are in your iCloud (synced {0}), so you can go on playing on your other iPhone or iPad.	セーブデータはiCloudにあります（{0}に同期）。他のiPhoneやiPadでも続きを遊べます。
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
@@ -1380,7 +1402,9 @@ Zoned: {0}	用途地域：{0}
 Zones near a station fill in once its trains carry passengers and the town grows.	駅の近くの用途地域は、列車が乗客を運び都市が成長すると埋まっていきます。
 Zoning	用途地域
 Zoning tool	用途地域ツール
+Zoom in	拡大
 Zoom in closer: the real lines are laid for a view up to 40 km across.	もっと拡大してください：実在の路線は表示範囲40km以内で敷きます。
+Zoom out	縮小
 Zoom out to see both towns	地図を縮小して2つの町を見渡す
 Zoom out to see the town	地図を縮小して町を見渡す
 Zoomed out in 3D, hillsides, riverbanks and street trees stay green to the horizon instead of going bare 1.6 km away.	3Dで引いて見ても、山の斜面や川岸、街路樹が1.6 km先で急に消えず、地平線まで緑が続きます。

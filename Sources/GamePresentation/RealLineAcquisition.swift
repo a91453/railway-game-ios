@@ -2095,9 +2095,24 @@ public struct RealLineOffer: Sendable {
     /// What the company still lacks to buy it with `balance`, or `nil`
     /// when it has enough (or there is nothing to buy).
     public func shortfallText(balance: Money, in language: DisplayLanguage) -> String? {
-        guard let total = price?.total, balance < total else { return nil }
-        let short = (total - balance).moneyText
-        return language.text("\(short) short of the price.", "還差 \(short)。")
+        guard let total = price?.total else { return nil }
+        return RealLineLoanPlan.shortfallText(total: total, balance: balance, availableLoan: nil, in: language)
+    }
+
+    /// What the company still lacks to buy it with `balance`, accounting for
+    /// `availableLoan` in management mode (decision 1782), or `nil` when it
+    /// already has enough (or there is nothing to buy).
+    public func shortfallText(balance: Money, availableLoan: Money, in language: DisplayLanguage) -> String? {
+        guard let total = price?.total else { return nil }
+        return RealLineLoanPlan.shortfallText(total: total, balance: balance, availableLoan: availableLoan, in: language)
+    }
+
+    /// Financing plan to borrow the shortfall and buy this line in `world`,
+    /// or `nil` when the offer has a problem, cash already covers it, or
+    /// borrowing cannot cover the shortfall (decision 1782).
+    public func loanPlan(in world: GameWorld) -> RealLineLoanPlan? {
+        guard acquisition != nil, problem == nil, let total = price?.total else { return nil }
+        return RealLineLoanPlan.plan(price: total, in: world)
     }
 
     /// What the card says when the game has real transfers off.

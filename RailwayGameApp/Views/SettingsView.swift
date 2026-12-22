@@ -27,7 +27,9 @@ struct SettingsView: View {
     /// (decision 154: holidays and other events); `nil` from the start
     /// screen.
     var session: GameSession? = nil
+    @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
+    @State private var showsMapUnlock = false
     @State private var cityViewArea: CityViewArea?
     /// Decision 229: whether the game's own 3D map is open.
     @State private var showsMap3D = false
@@ -146,6 +148,9 @@ struct SettingsView: View {
                 if TestBuild.isTest {
                     testSection
                 }
+                if let store, store.snapshot.isPaywallActive {
+                    purchasesSection(store)
+                }
                 aboutSection
             }
             .listStyle(.insetGrouped)
@@ -168,6 +173,11 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showsDataSources) {
                 DataSourcesView(launcher: launcher)
+            }
+            .sheet(isPresented: $showsMapUnlock) {
+                if let store {
+                    MapUnlockSheet(store: store, language: DisplayLanguage.app)
+                }
             }
             .alert(
                 Text(verbatim: DisplayLanguage.app.text("Language", "語言")),
@@ -977,8 +987,8 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: language.text("Start Real-World Maps in 3D", "實景地圖預設 3D 開局"))
                         Text(verbatim: language.text(
-                            "Tutorials and blank maps stay in 2D.",
-                            "教學與空白地圖維持 2D 開局。"
+                            "Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.",
+                            "已有路線的實景地圖會自動從 3D 開始；尚無路線的新局、教學與空白地圖維持 2D。"
                         ))
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
@@ -1017,8 +1027,8 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.map3DQuality")
         } footer: {
             Text(verbatim: ([language.text(
-                "See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.",
-                "用 3D 看你自己的鐵路、列車與城鎮。兩指拉近，地圖就會傾斜。角落的數字是這台裝置跑起來的流暢度。拉近自動變 3D：平面地圖拉到最近還繼續拉、放手就打開 3D 地圖；關掉時只有 3D 鈕會打開。實景地圖預設 3D 開局：進入實景地圖時直接開啟 3D 視角；教學與空白地圖維持 2D 開局。顯示地下：俯瞰地圖時，隔著地面看得到你的隧道、隧道裡的列車和地下月台。2D 地圖不受影響。"
+                "See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps with lines directly in 3D; new games with no lines yet, tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.",
+                "用 3D 看你自己的鐵路、列車與城鎮。兩指拉近，地圖就會傾斜。角落的數字是這台裝置跑起來的流暢度。拉近自動變 3D：平面地圖拉到最近還繼續拉、放手就打開 3D 地圖；關掉時只有 3D 鈕會打開。實景地圖預設 3D 開局：進入已有路線的實景地圖時直接開啟 3D 視角；尚無路線的新局、教學與空白地圖維持 2D 開局。顯示地下：俯瞰地圖時，隔著地面看得到你的隧道、隧道裡的列車和地下月台。2D 地圖不受影響。"
             )] + [Map3DQuality.automatic, .saving, .high, .off].map {
                 language.text("\($0.name(in: language)): ", "\($0.name(in: language))：") + $0.explanation(in: language)
             }).joined(separator: "\n"))
@@ -1289,6 +1299,55 @@ struct SettingsView: View {
                 "在 3D 地圖上把推拉式自強號畫成 E1000。只在測試版出現。"
             ))
         }
+        .onAppear {
+            #if TEST_SWITCHES
+            // Decision 1799: long searchable compile-time marker verified absent
+            // from Release archives and IPAs before TestFlight / App Store upload.
+            print("RailwayGame TEST_SWITCHES build enabled")
+            #endif
+        }
+    }
+
+    /// Decision 1791: "Unlock All Maps" status and Restore Purchases entry
+    /// (shown only when the 0.8.0 paywall is active).
+    private func purchasesSection(_ store: IAPStoreModel) -> some View {
+        let language = DisplayLanguage.app
+        return Section {
+            if let loss = store.snapshot.entitlementLossNotice {
+                MapUnlockRevocationBanner(cause: loss, language: language) {
+                    store.acknowledgeRevocationNotice()
+                }
+            }
+            MapUnlockRow(snapshot: store.snapshot, language: language, style: .settings) {
+                showsMapUnlock = true
+            }
+            Button {
+                Task { await store.restore() }
+            } label: {
+                HStack {
+                    Label {
+                        Text(verbatim: MapUnlockCopy.paywallRestore(in: language))
+                    } icon: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    if store.snapshot.isBusy {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(!store.snapshot.canRestore)
+            .accessibilityIdentifier("settings.purchases.restore")
+            if let notice = store.notice {
+                Text(verbatim: notice.text(in: language))
+                    .font(.footnote)
+                    .foregroundStyle(notice.isError ? Theme.error : notice.isPositive ? Theme.success : Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings.purchases.notice")
+            }
+        } header: {
+            Text(verbatim: MapUnlockCopy.settingsSection(in: language))
+        }
     }
 
     /// Decision 127: the version testers quote, and a note to send about a
@@ -1387,7 +1446,7 @@ struct SettingsView: View {
                     " Website, Privacy Policy and Support open \(site) in the game.",
                     "「官網」、「隱私權政策」和「支援與聯絡」都會在遊戲裡開啟 \(site)。"
                 )
-            } ?? ""))
+            } ?? "") + "\n\n" + MapUnlockCopy.aboutDisclaimer(in: language))
         }
     }
 

@@ -99,7 +99,13 @@ extension GameWorld {
         guard accounts.mode == .management, accounts.dayPass != nil, tourism != nil else { return DayPassDay() }
         let world = self
         let graph = passengerRoutingMode == .network ? Tourism.countingGraph(of: self, day: day) : nil
-        return world.touristFlows(onDay: day) { world.reaches(from: $0, to: $1, graph: graph) }.passes
+        var passes = world.touristFlows(onDay: day) { world.reaches(from: $0, to: $1, graph: graph) }.passes
+        // Decision 1800: the passes sell, and the rides they cover were
+        // charged, at the world's modifiers.
+        passes.sales = ruleModifiers.revenue(passes.sales)
+        passes.journeyFares = ruleModifiers.revenue(passes.journeyFares)
+        passes.rideFares = ruleModifiers.revenue(passes.rideFares)
+        return passes
     }
 
     /// Today's passes, on today's network (``dayPassDay(onDay:)``).

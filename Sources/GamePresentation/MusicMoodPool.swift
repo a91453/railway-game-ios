@@ -192,17 +192,22 @@ public struct MusicMoodPool: Hashable, Sendable, Codable, Identifiable {
         ("music-mood-\(zone.rawValue)", "caf")
     }
 
-    /// Ordered candidate bundle resources for future real-instrument recordings
+    /// Ordered candidate bundle tracks for future real-instrument recordings
     /// (e.g. rendered with `tools/audio/chamber_bank.py`), checking pool-specific
-    /// slots before zone-level fallbacks and supporting both `.caf` and `.m4a`
-    /// (matching `music-loop.caf`, `music-theme.m4a`, and `music-winter.m4a`).
-    public var bundledTrackResources: [(name: String, extension: String)] {
+    /// slots before zone-level fallbacks. Lossless `.caf` slots are reserved for
+    /// seamless loops; `.m4a` slots ring out once between turns.
+    public var bundledTracks: [MusicTrack] {
         [
-            ("music-mood-\(id)", "caf"),
-            ("music-mood-\(id)", "m4a"),
-            ("music-mood-\(zone.rawValue)", "caf"),
-            ("music-mood-\(zone.rawValue)", "m4a"),
+            MusicTrack(name: "music-mood-\(id)", fileExtension: "caf", loopsSeamlessly: true),
+            MusicTrack(name: "music-mood-\(id)", fileExtension: "m4a", loopsSeamlessly: false),
+            MusicTrack(name: "music-mood-\(zone.rawValue)", fileExtension: "caf", loopsSeamlessly: true),
+            MusicTrack(name: "music-mood-\(zone.rawValue)", fileExtension: "m4a", loopsSeamlessly: false),
         ]
+    }
+
+    /// Ordered candidate bundle resources derived from ``bundledTracks``.
+    public var bundledTrackResources: [(name: String, extension: String)] {
+        bundledTracks.map { ($0.name, $0.fileExtension) }
     }
 
     /// Candidate bundle filenames (with extension) in lookup priority order,

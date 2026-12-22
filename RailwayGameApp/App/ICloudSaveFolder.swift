@@ -78,19 +78,67 @@ struct ICloudSaveFolder: SaveSyncFolder {
         }
     }
 
-    func otherVersions(of name: String) -> [Data] {
+    func otherVersions(of name: String) -> [SaveSyncConflictVersion] {
         let url = directory.appendingPathComponent(name)
-        return (NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []).compactMap { version in
-            try? coordinated(name, writing: false) { _ in try Data(contentsOf: version.url) }
+        guard let initial = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !initial.isEmpty else {
+            return []
+        }
+        return (try? coordinated(name, writing: false) { coordinatedURL in
+            var seen: Set<String> = []
+            var versions: [SaveSyncConflictVersion] = []
+            for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? [] {
+                guard let data = try? Data(contentsOf: version.url) else { continue }
+                let id = Self.versionIdentifier(for: data)
+                guard seen.insert(id).inserted else { continue }
+                versions.append(SaveSyncConflictVersion(id: id, data: data))
+            }
+            return versions
+        }) ?? []
+    }
+
+    func discardOtherVersions(of name: String, ids: Set<String>?) {
+        let url = directory.appendingPathComponent(name)
+        if let ids {
+            guard !ids.isEmpty else { return }
+            guard let initial = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !initial.isEmpty else {
+                return
+            }
+            try? coordinated(name, writing: true) { coordinatedURL in
+                // Decision 1795 & Decision 1801: re-read each unresolved
+                // conflict version's bytes inside the coordinated write and
+                // match by content fingerprint (`SaveSync.fingerprint(_:)`)
+                // instead of serializing `NSFileVersion.persistentIdentifier`.
+                // Only versions whose content was actually saved as a copy are
+                // resolved and removed; any concurrently arrived version with
+                // different content stays unresolved for the next sync round.
+                // Never call `removeOtherVersionsOfItem(at:)` here.
+                for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? [] {
+                    guard let data = try? Data(contentsOf: version.url),
+                          ids.contains(Self.versionIdentifier(for: data)) else { continue }
+                    version.isResolved = true
+                    try? version.remove()
+                }
+            }
+            return
+        }
+        // Sidecar files (`.news.json`, `.name`) do not keep conflict copies:
+        // resolve and remove all other versions.
+        let hasUnresolved = !(NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []).isEmpty
+        let hasOther = !(NSFileVersion.otherVersionsOfItem(at: url) ?? []).isEmpty
+        guard hasUnresolved || hasOther else { return }
+        try? coordinated(name, writing: true) { coordinatedURL in
+            for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? [] {
+                version.isResolved = true
+            }
+            try NSFileVersion.removeOtherVersionsOfItem(at: coordinatedURL)
         }
     }
 
-    func discardOtherVersions(of name: String) {
-        let url = directory.appendingPathComponent(name)
-        for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
-            version.isResolved = true
-        }
-        try? coordinated(name, writing: true) { try NSFileVersion.removeOtherVersionsOfItem(at: $0) }
+    /// Decision 1801: deterministic content-fingerprint identifier for an
+    /// iCloud conflict version, guaranteed stable across separate
+    /// `NSFileVersion.unresolvedConflictVersionsOfItem(at:)` enumerations.
+    private static func versionIdentifier(for data: Data) -> String {
+        "fnv1a:\(String(SaveSync.fingerprint(data), radix: 16)):\(data.count)"
     }
 
     /// Runs `body` on file `name` while iCloud keeps off it.

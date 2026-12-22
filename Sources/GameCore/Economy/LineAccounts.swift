@@ -489,7 +489,7 @@ extension GameWorld {
         for (index, entry) in owned.enumerated() {
             var tally = LineTally()
             tally.energyCost = Money((routeShares[index] + trainShares[index]) * 100)
-            tally.staffCost = Money((1_860 * entry.stations + staffShares[index]) * 100)
+            tally.staffCost = ruleModifiers.otherCost(Money(1_860 * entry.stations * 100)) + Money(staffShares[index] * 100)
             book.lines[book.index(of: entry.id)].record(tally, day: day)
         }
         lineAccounts = book

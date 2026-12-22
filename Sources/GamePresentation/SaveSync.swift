@@ -25,9 +25,16 @@ public protocol SaveSyncFolder: Sendable {
     /// The other versions of `name` that the folder keeps beside the one it
     /// shows: what another device wrote at the same moment (iCloud's
     /// conflict versions). Empty for a folder on the device.
-    func otherVersions(of name: String) -> [Data]
-    /// Forgets the other versions of `name`, once they are kept as saves.
-    func discardOtherVersions(of name: String)
+    func otherVersions(of name: String) -> [SaveSyncConflictVersion]
+    /// Forgets the other versions of `name` once they are no longer needed.
+    ///
+    /// When `ids` is non-`nil`, only the versions matching those identifiers
+    /// (decision 1795: the ones already saved as copies) are resolved and
+    /// removed; any other version that arrived concurrently stays unresolved
+    /// for a later round. When `ids` is `nil` (sidecar files such as
+    /// `.news.json` or `.name` whose conflict versions are not kept as
+    /// copies), all other versions of `name` are resolved and removed.
+    func discardOtherVersions(of name: String, ids: Set<String>?)
     /// Whose folder it is (a fingerprint of the iCloud account), or `nil`
     /// when that cannot be told. A round finding another than the last
     /// one's compares every save as new: another account's saves are not
@@ -37,6 +44,28 @@ public protocol SaveSyncFolder: Sendable {
 
 extension SaveSyncFolder {
     public var owner: UInt64? { nil }
+}
+
+/// Another version of a file kept beside the current one (such as an iCloud
+/// conflict version written by another device at the same moment;
+/// decision 1795).
+///
+/// Carrying an opaque `id` alongside `data` lets ``SaveSync`` discard only the
+/// conflict versions it actually saved as copies, leaving any versions that
+/// arrived concurrently (or could not be saved yet) untouched for a later
+/// round.
+public struct SaveSyncConflictVersion: Hashable, Sendable {
+    /// An opaque identifier stable across calls to
+    /// ``SaveSyncFolder/otherVersions(of:)`` and
+    /// ``SaveSyncFolder/discardOtherVersions(of:ids:)``.
+    public var id: String
+    /// The version's raw bytes.
+    public var data: Data
+
+    public init(id: String, data: Data) {
+        self.id = id
+        self.data = data
+    }
 }
 
 /// A file in a ``SaveSyncFolder``.
@@ -92,9 +121,9 @@ public struct DirectorySaveFolder: SaveSyncFolder {
         try FileManager.default.removeItem(at: url)
     }
 
-    public func otherVersions(of name: String) -> [Data] { [] }
+    public func otherVersions(of name: String) -> [SaveSyncConflictVersion] { [] }
 
-    public func discardOtherVersions(of name: String) {}
+    public func discardOtherVersions(of name: String, ids: Set<String>?) {}
 }
 
 /// Keeps the device's saves and a second folder in step (decision 397).
@@ -286,26 +315,33 @@ public enum SaveSync {
 
         // First, what iCloud itself kept twice: another device wrote the
         // same file at the same moment.
+        // Decision 1795: keep each conflict version's opaque id and discard
+        // only the versions successfully saved as copies, so a conflict
+        // version arriving mid-round (or one whose copy failed to write) is
+        // never dropped.
         for stem in cloudSaves.keys.sorted() {
             // The news log's and name's other versions are not kept: the
             // save's own are, each with its own name.
-            cloud.discardOtherVersions(of: stem + SaveLibrary.newsSuffix)
-            cloud.discardOtherVersions(of: stem + SaveLibrary.nameSuffix)
+            cloud.discardOtherVersions(of: stem + SaveLibrary.newsSuffix, ids: nil)
+            cloud.discardOtherVersions(of: stem + SaveLibrary.nameSuffix, ids: nil)
             let file = stem + ".json"
             let versions = cloud.otherVersions(of: file)
             guard !versions.isEmpty else { continue }
+            var keptIDs: Set<String> = []
             var keptAll = true
-            for data in versions {
-                let group = SaveGroup(files: [file: data])
+            for version in versions {
+                let group = SaveGroup(files: [file: version.data])
                 if let name = keepAsCopy(group, local: local, cloud: cloud, taken: &taken, state: &state, language: language, now: now) {
                     outcome.keptBoth.append(name)
+                    keptIDs.insert(version.id)
                 } else {
                     keptAll = false
                 }
             }
-            if keptAll {
-                cloud.discardOtherVersions(of: file)
-            } else {
+            if !keptIDs.isEmpty {
+                cloud.discardOtherVersions(of: file, ids: keptIDs)
+            }
+            if !keptAll {
                 outcome.isIncomplete = true
             }
         }
