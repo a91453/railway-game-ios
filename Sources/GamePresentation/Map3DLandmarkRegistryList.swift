@@ -243,5 +243,6 @@ extension Map3DLandmarkRegistry {
         Map3DShinTosuStation.registration,
         Map3DShinSuizenjiStation.registration,
         Map3DHyugashiStation.registration,
+        Map3DAsoStation.registration,
     ]
 }
