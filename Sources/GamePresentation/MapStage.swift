@@ -175,6 +175,190 @@ public enum SessionCardKind: String, CaseIterable, Equatable, Hashable, Sendable
     }
 }
 
+/// Decision 1840 (UI-B): how the 3D map lays its controls out on a screen, so
+/// the company can be run there without going back to the 2D map. The same
+/// breakpoints as the Android app's `AdaptiveHudPolicy` (680 and 480 points,
+/// a side panel of at most 380 points and 45 % of the width), but a low
+/// window is looked at first: an iPhone on its side is a phone however wide.
+public struct MapStageHUD: Equatable, Hashable, Sendable {
+    public enum Mode: String, CaseIterable, Equatable, Hashable, Sendable {
+        /// A narrow, tall window (an iPhone upright, an unfolded Duo, an
+        /// iPad's narrow Split View): the tools in a row at the bottom, every
+        /// panel a sheet that rises to half the screen and pulls up.
+        case portraitPhone
+        /// A low window (an iPhone on its side): the tools in a column down
+        /// the trailing edge, the small map at the bottom leading corner.
+        case landscapePhone
+        /// An iPad or another wide window: the tools in a floating bar at the
+        /// bottom, the panels used with the map at its trailing side.
+        case wide
+    }
+
+    /// From this width a panel stands beside the map
+    /// (``SidePanelWidth/trailingMinimumWidth``).
+    public static let wideMinimumWidth = SidePanelWidth.trailingMinimumWidth
+    /// Under this height a window is a phone on its side.
+    public static let regularMinimumHeight: Double = 480
+
+    public let mode: Mode
+
+    public init(mode: Mode) {
+        self.mode = mode
+    }
+
+    /// The layout of a window `width` by `height` points, its safe area
+    /// included.
+    public init(width: Double, height: Double) {
+        mode = Self.mode(width: width, height: height)
+    }
+
+    public static func mode(width: Double, height: Double) -> Mode {
+        if height < regularMinimumHeight { return .landscapePhone }
+        return width < wideMinimumWidth ? .portraitPhone : .wide
+    }
+
+    // MARK: The five tools
+
+    /// The dock's five tools, in their order: the Android app's (decision
+    /// D7). Finance is the cash at the top.
+    public enum Tool: String, CaseIterable, Equatable, Hashable, Sendable, Identifiable {
+        case lines
+        case stations
+        case build
+        case trains
+        case camera
+
+        public var id: Self { self }
+
+        /// Stable for the UI tests.
+        public var accessibilityIdentifier: String { "map3D.manage.\(rawValue)" }
+
+        public var symbolName: String {
+            switch self {
+            case .lines: "point.topleft.down.to.point.bottomright.curvepath"
+            case .stations: "building.columns.fill"
+            case .build: "hammer.fill"
+            case .trains: "tram.fill"
+            case .camera: "camera.fill"
+            }
+        }
+
+        public func title(in language: DisplayLanguage) -> String {
+            switch self {
+            case .lines: language.text("Lines", "路線")
+            case .stations: language.text("Stations", "車站")
+            case .build: language.text("Build", "建造")
+            case .trains: language.text("Trains", "列車")
+            case .camera: language.text("View", "鏡頭")
+            }
+        }
+
+        /// Whether it unfolds a row of its own controls instead of opening a
+        /// panel.
+        public var unfolds: Bool { self == .build || self == .camera }
+    }
+
+    /// A finger's target, in points.
+    public static let minimumTouchTarget: Double = 44
+    /// From this much larger text the tools show their icons alone.
+    public static let iconOnlyTextScale: Double = 1.3
+
+    /// Whether the tools show icons alone, their names said by VoiceOver and
+    /// the Large Content Viewer: at the accessibility text sizes, or once the
+    /// text is ``iconOnlyTextScale`` times its usual size.
+    public static func showsIconsOnly(isAccessibilitySize: Bool, textScale: Double) -> Bool {
+        isAccessibilitySize || textScale >= iconOnlyTextScale
+    }
+
+    /// The tools stand in a column down the trailing edge, not in a row.
+    public var toolsInColumn: Bool { mode == .landscapePhone }
+
+    /// The small map stands at the leading side, clear of the tools' column.
+    public var miniMapLeads: Bool { mode == .landscapePhone }
+
+    /// The cash, the requests, the news and the menu get a row of their own
+    /// under the clock, which a narrow window has no room beside.
+    public var companyBarHasOwnRow: Bool { mode == .portraitPhone }
+
+    /// What the stations tool opens.
+    public enum StationsAction: Equatable, Sendable {
+        /// The station panel: the picked station's, or its list to choose
+        /// one from.
+        case panel
+        /// No station yet: the building tools, so no empty page opens.
+        case build
+    }
+
+    public static func stationsAction(stationCount: Int) -> StationsAction {
+        stationCount > 0 ? .panel : .build
+    }
+
+    // MARK: Panels
+
+    /// The panels as the layout sees them.
+    public enum PanelKind: CaseIterable, Equatable, Sendable {
+        /// The list of lines.
+        case linesList
+        /// One line's own page (decision 745: too much for a narrow panel).
+        case linePage
+        case station
+        /// Every other panel, which the map is not used with.
+        case other
+    }
+
+    /// Whether a panel stands at the trailing side, the map in sight beside
+    /// it, rather than over the map as a sheet.
+    public func standsBeside(_ panel: PanelKind) -> Bool {
+        switch (mode, panel) {
+        case (.portraitPhone, _), (_, .linePage), (_, .other): false
+        case (.wide, .linesList), (.wide, .station): true
+        case (.landscapePhone, .linesList): true
+        // Decision 746: a station's figures need more than a phone's panel.
+        case (.landscapePhone, .station): false
+        }
+    }
+
+    /// How wide a panel beside the map is, for a safe area `safeWidth`
+    /// points wide (``SidePanelWidth/panel(screenWidth:compactHeight:)``).
+    public func sidePanelWidth(safeWidth: Double) -> Double {
+        SidePanelWidth.panel(screenWidth: safeWidth, compactHeight: mode == .landscapePhone)
+    }
+}
+
+extension CameraRequest {
+    /// How much wider than ``region`` the 3D camera shows, so its ends are
+    /// not at the screen's edges.
+    static let regionRoom = 1.3
+
+    /// Decision 1840: how far a 3D camera with a view `viewport` points stands
+    /// to show ``region`` whole; `nil` for a place alone, which keeps the
+    /// distance.
+    public func distance3D(viewport: (width: Float, height: Float)) -> Float? {
+        guard let region else { return nil }
+        let units = Double(WorldCoordinate.unitsPerMetre)
+        let across = (region.maxX - region.minX) / units
+        let down = (region.maxY - region.minY) / units
+        let shape = Double(max(viewport.height, 1)) / Double(max(viewport.width, 1))
+        let shown = max(down, across * shape) * Self.regionRoom
+        let distance = Float(shown / (2 * tan(Double(Map3DCamera.fieldOfView) / 2)))
+        return min(max(distance, Map3DCamera.nearest), Map3DCamera.farthest)
+    }
+}
+
+extension GameSession {
+    /// Decision 1840: tells the panels open over the 3D map, which read
+    /// ``world``, that it changed since they were last told. The 2D map's
+    /// views are otherwise told only as the 3D map closes
+    /// (``setMap3DOpen(_:)``), and a panel would keep the figures it opened
+    /// with. Called while a panel is open: after a command, and about once a
+    /// second as the game runs.
+    public func refreshPanelsOverMap3D() {
+        guard isMap3DOpen, panelsOverMap3DRevision != worldRevision else { return }
+        panelsOverMap3DRevision = worldRevision
+        notifyWorldChanged()
+    }
+}
+
 #if DEBUG
 extension GameSession {
     /// Decision 1833 (UI-A): UI test helper that populates ``monthEndReport``

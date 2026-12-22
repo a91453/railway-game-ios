@@ -201,6 +201,9 @@ struct Map3DMiniMapOverlay: View {
     let state: Map3DMiniMapState
     let language: DisplayLanguage
     let longestSide: Double
+    /// Whether it stands at the bottom leading corner, not the trailing one
+    /// (``MapStageHUD/miniMapLeads``).
+    var leads = false
     let onTap: (MiniMap.WorldPoint) -> Void
     let onDrag: (MiniMap.WorldPoint) -> Void
 
@@ -222,7 +225,7 @@ struct Map3DMiniMapOverlay: View {
                     onTap: onTap,
                     onDrag: onDrag
                 )
-                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+                .transition(.pop(from: 0.6, anchor: leads ? .bottomLeading : .bottomTrailing, reduceMotion: reduceMotion))
             } else {
                 MiniMapCollapsedButton(
                     language: language,
@@ -231,7 +234,7 @@ struct Map3DMiniMapOverlay: View {
                     state.setActive(true)
                     isOpen = true
                 }
-                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+                .transition(.pop(from: 0.6, anchor: leads ? .bottomLeading : .bottomTrailing, reduceMotion: reduceMotion))
             }
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: isOpen)
@@ -934,6 +937,11 @@ final class Map3DAlertBubblesState {
 struct Map3DAlertBubblesView: View {
     let state: Map3DAlertBubblesState
     let language: DisplayLanguage
+    /// Decision 1840: extra room past a bottom-leading small map (on a phone
+    /// on its side) or above the bottom dock (on an upright phone), so the
+    /// overflow pill never collides with either.
+    var foldedLeadingClearance: CGFloat = 0
+    var foldedBottomClearance: CGFloat = 0
     let onSelect: (MapAlert) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -957,8 +965,8 @@ struct Map3DAlertBubblesView: View {
             // (never overlapping the Dynamic Island / notch or the top HUD).
             if !state.layout.folded.isEmpty {
                 foldedBadge(state.layout.folded)
-                    .padding(.leading, CGFloat(HUDMargins.edge))
-                    .padding(.bottom, CGFloat(HUDMargins.edge))
+                    .padding(.leading, CGFloat(HUDMargins.edge) + foldedLeadingClearance)
+                    .padding(.bottom, CGFloat(HUDMargins.edge) + foldedBottomClearance)
                     .transition(.pop(reduceMotion: reduceMotion))
             }
         }
@@ -969,6 +977,8 @@ struct Map3DAlertBubblesView: View {
             viewportHeight = height
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: state.layout.folded.isEmpty)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: foldedLeadingClearance)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: foldedBottomClearance)
         .onChange(of: state.layout.folded.isEmpty) { _, empty in
             if empty { listOpen = false }
         }
@@ -1155,69 +1165,191 @@ enum Map3DQuickBuildTool: Equatable {
     case city
 }
 
-/// Playable 3D (Steps 1–3): compact management and quick-build pills along the
-/// bottom edge so players can lay track, place stations, develop the city, and
-/// manage Lines or Finance directly over the 3D scene without bouncing back to 2D.
+/// The 3D map's tools and what the open one unfolds (decision 1840): lines,
+/// stations, build, trains and camera, in a row at the bottom or, on a phone
+/// on its side, in a column down the trailing edge (``MapStageHUD``). Build
+/// unfolds laying track, placing a station and the city; camera unfolds the
+/// camera's own controls (`cameraControls`).
+struct Map3DDock<CameraControls: View>: View {
+    let language: DisplayLanguage
+    let hud: MapStageHUD
+    /// The tool whose panel is open.
+    let openTool: MapStageHUD.Tool?
+    /// The tool whose row is unfolded.
+    let unfolded: MapStageHUD.Tool?
+    let select: (MapStageHUD.Tool) -> Void
+    let startBuild: (Map3DQuickBuildTool) -> Void
+    @ViewBuilder let cameraControls: () -> CameraControls
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How much larger than usual the player's text is, in hundredths.
+    @ScaledMetric(relativeTo: .caption2) private var textPercent = 100.0
+
+    var body: some View {
+        let iconsOnly = MapStageHUD.showsIconsOnly(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize, textScale: textPercent / 100)
+        let layout = hud.toolsInColumn
+            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 8))
+            : AnyLayout(VStackLayout(spacing: 8))
+        layout {
+            unfoldedRow
+            Map3DManageDock(language: language, hud: hud, lit: unfolded ?? openTool, iconsOnly: iconsOnly, select: select)
+        }
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: unfolded)
+    }
+
+    @ViewBuilder private var unfoldedRow: some View {
+        let edge: Edge = hud.toolsInColumn ? .trailing : .bottom
+        switch unfolded {
+        case .build:
+            Map3DBuildChoices(language: language, inColumn: hud.toolsInColumn, start: startBuild)
+                .transition(.card(from: edge, reduceMotion: reduceMotion))
+        case .camera:
+            let layout = hud.toolsInColumn ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+            layout { cameraControls() }
+                .transition(.card(from: edge, reduceMotion: reduceMotion))
+        case .lines, .stations, .trains, nil:
+            EmptyView()
+        }
+    }
+}
+
+/// The five tools of ``Map3DDock``, in one glass bar.
 /// Decision 1260: its icons in ``AlongTheme``'s `accentTeal` and its words
 /// in `textPrimary`, as the status bar's buttons are; no gold, which is kept
 /// for a build being confirmed.
 struct Map3DManageDock: View {
     let language: DisplayLanguage
-    let startTrack: () -> Void
-    let startStation: () -> Void
-    let startCity: () -> Void
-    let openLines: () -> Void
-    let openEconomy: () -> Void
+    let hud: MapStageHUD
+    /// The tool that is open, or unfolded.
+    let lit: MapStageHUD.Tool?
+    /// At the large text sizes the icons stand alone; VoiceOver and the
+    /// Large Content Viewer say their names.
+    let iconsOnly: Bool
+    let select: (MapStageHUD.Tool) -> Void
     @Environment(\.alongTheme) private var theme
 
     var body: some View {
-        HStack(spacing: 5) {
-            dockButton(
-                title: language.text("Lay track", "鋪軌"),
-                systemImage: "point.topleft.down.curvedto.point.bottomright.up",
-                id: "map3D.manage.track",
-                action: startTrack
-            )
-            dockButton(
-                title: language.text("Station", "設站"),
-                systemImage: "tram.fill",
-                id: "map3D.manage.station",
-                action: startStation
-            )
-            dockButton(
-                title: language.text("City", "造鎮"),
-                systemImage: "building.2.fill",
-                id: "map3D.manage.city",
-                action: startCity
-            )
-            dockButton(
-                title: language.text("Lines", "路線"),
-                systemImage: "point.topleft.down.to.point.bottomright.curvepath",
-                id: "map3D.manage.lines",
-                action: openLines
-            )
-            dockButton(
-                title: language.text("Finance", "財務"),
-                systemImage: "chart.line.uptrend.xyaxis",
-                id: "map3D.manage.economy",
-                action: openEconomy
-            )
+        Group {
+            if iconsOnly {
+                tools(named: false)
+            } else {
+                // A language with longer names, or a very narrow window.
+                ViewThatFits(in: hud.toolsInColumn ? .vertical : .horizontal) {
+                    tools(named: true)
+                    tools(named: false)
+                }
+            }
+        }
+        .padding(4)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+            Color.clear.glassBackground(in: shape)
+                .overlay { HUDHairline(shape: shape) }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func tools(named: Bool) -> some View {
+        let layout = hud.toolsInColumn ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        // One by one: a `ForEach`'s closure in a `ViewThatFits` may be called
+        // off the main thread (CRASH101).
+        return layout {
+            dockButton(.lines, named: named)
+            dockButton(.stations, named: named)
+            dockButton(.build, named: named)
+            dockButton(.trains, named: named)
+            dockButton(.camera, named: named)
         }
     }
 
-    private func dockButton(title: String, systemImage: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
+    private func dockButton(_ tool: MapStageHUD.Tool, named: Bool) -> some View {
+        let title = tool.title(in: language)
+        // Side by side where the screen is wide, the name under the icon on
+        // a phone.
+        let label = hud.mode == .wide ? AnyLayout(HStackLayout(spacing: 5)) : AnyLayout(VStackLayout(spacing: 2))
+        return Button {
+            select(tool)
+        } label: {
+            label {
+                Image(systemName: tool.symbolName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.colors.accentTeal)
+                if named {
+                    Text(verbatim: title)
+                        .font(hud.mode == .wide ? .footnote.weight(.semibold) : .caption2.weight(.semibold))
+                        .foregroundStyle(theme.colors.textPrimary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, hud.mode == .wide ? 12 : 4)
+            .frame(minWidth: named ? 52 : 44)
+            .frame(minHeight: 44)
+            .background {
+                if lit == tool {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(theme.colors.accentTeal.opacity(0.18))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityAddTraits(lit == tool ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: tool.symbolName)
+        }
+        .accessibilityIdentifier(tool.accessibilityIdentifier)
+    }
+}
+
+/// What the Build tool unfolds: laying track, placing a station and the
+/// city, each straight on the 3D map.
+struct Map3DBuildChoices: View {
+    let language: DisplayLanguage
+    let inColumn: Bool
+    let start: (Map3DQuickBuildTool) -> Void
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        let layout = inColumn ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
+            choice(
+                .track,
+                title: language.text("Lay track", "鋪軌"),
+                systemImage: "point.topleft.down.curvedto.point.bottomright.up",
+                id: "map3D.manage.track"
+            )
+            choice(
+                .station,
+                title: language.text("Station", "設站"),
+                systemImage: "tram.fill",
+                id: "map3D.manage.station"
+            )
+            choice(
+                .city,
+                title: language.text("City", "造鎮"),
+                systemImage: "building.2.fill",
+                id: "map3D.manage.city"
+            )
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func choice(_ tool: Map3DQuickBuildTool, title: String, systemImage: String, id: String) -> some View {
+        Button {
+            start(tool)
+        } label: {
+            HStack(spacing: 5) {
                 Image(systemName: systemImage)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(theme.colors.accentTeal)
                 Text(verbatim: title)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .glassBackground(in: Capsule(), interactive: true)
         }
