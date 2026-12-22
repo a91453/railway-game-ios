@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-hung-hom-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-hung-hom-station" : {
+      "hash" : "a549909722b67a63",
+      "triangles" : 5492
+    },
+    "hk-hung-hom-station-far" : {
+      "hash" : "465c465310a5f797",
+      "triangles" : 2416
+    }
+  }
+}
