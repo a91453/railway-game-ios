@@ -502,14 +502,30 @@ public enum BaseMapStyle {
 
     /// Computes the style JSON filename prefix, hashed filename (when a city
     /// pack is active), and in-memory cache key.
-    public static func styleFileDescriptor(taiwan: Bool, city: StyleCity?, dark: Bool) -> StyleFileDescriptor {
+    ///
+    /// Decision 1812 (H1): `generation` (typically ``MapPackDownloads/changes``)
+    /// is folded into the city style signature so redownloading a pack to the
+    /// same `MapPackCopies/` path yields a new style URL and forces MapLibre to
+    /// reopen the updated PMTiles file rather than holding a deleted inode.
+    public static func styleFileDescriptor(
+        taiwan: Bool,
+        city: StyleCity?,
+        dark: Bool,
+        generation: Int = 0
+    ) -> StyleFileDescriptor {
         let basePrefix = "BaseMapStyle-\(taiwan ? "taiwan" : city?.name ?? "world")-\(dark ? "dark" : "light")"
-        // Decision 858 & 1229: include a deterministic hash of the active
-        // tiles + prefecture parts in the filename itself so adding or removing
-        // a prefecture mid-session produces a new file URL and triggers
-        // MapLibre to reload its style immediately.
-        let signature = taiwan ? "" : ([city?.tiles.path ?? ""] + (city?.parts.map(\.path) ?? [])).joined(separator: "|")
+        // Decision 858, 1229 & 1812: include a deterministic hash of the active
+        // tiles, terrain, prefecture parts, and pack generation in the filename
+        // itself so updating a pack or adding/removing a prefecture mid-session
+        // produces a new file URL and triggers MapLibre to reload its style
+        // immediately.
         let isHashedCity = !taiwan && city != nil
+        let signature: String = if let city, isHashedCity {
+            ([city.tiles.path, city.terrain?.path ?? "", "gen=\(generation)"] + city.parts.map(\.path))
+                .joined(separator: "|")
+        } else {
+            ""
+        }
         let fileName = isHashedCity ? "\(basePrefix)-\(stableHashHex(signature)).json" : "\(basePrefix).json"
         return StyleFileDescriptor(
             basePrefix: basePrefix,
@@ -573,9 +589,10 @@ public enum BaseMapStyle {
         taiwanTerrain: URL? = nil,
         city: StyleCity? = nil,
         dark: Bool,
-        glyphs: String
+        glyphs: String,
+        generation: Int = 0
     ) -> String? {
-        let descriptor = styleFileDescriptor(taiwan: taiwan, city: city, dark: dark)
+        let descriptor = styleFileDescriptor(taiwan: taiwan, city: city, dark: dark, generation: generation)
         if let address = cachedStyleFileAddress(forKey: descriptor.key, in: &written) {
             return address
         }

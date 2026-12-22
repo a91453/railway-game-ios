@@ -257,8 +257,12 @@ public struct MapPack: Sendable {
     }
 
     /// The contents of the pack's file `name.ext`.
+    /// Decision 1812 (M3): binary grid and decoration `.dat` files
+    /// (`heights.dat`, `landcover.dat`, `footbridges.dat`, `slopes.dat`) are
+    /// memory-mapped via `.alwaysMapped` (matching Taiwan's grids in decision
+    /// 1690) so their pages remain clean and discardable under memory pressure.
     public func file(_ name: String, _ ext: String) throws -> Data {
-        try Data(contentsOf: url(of: "\(name).\(ext)"))
+        try Data(contentsOf: url(of: "\(name).\(ext)"), options: ext == "dat" ? .alwaysMapped : [])
     }
 
     /// Decision 712: the pack's base map (`basemap.pmtiles`: OpenStreetMap

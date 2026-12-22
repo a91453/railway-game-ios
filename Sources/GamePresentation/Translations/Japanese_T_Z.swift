@@ -743,6 +743,7 @@ This map is bought tile by tile already.	この地図はすでに区画ごとに
 This map is flat: only real-world maps have hills.	この地図は平地です：起伏があるのは実在の地図だけです。
 This map is not bought tile by tile.	この地図は区画ごとに購入する形式ではありません。
 This map only runs about {0} on this device.	この端末では、この地図は約{0}までしか動きません。
+This map's download doesn't match this version of the game, so downloading it again won't fix it. Try again after the next game update.	この地図のダウンロードデータが今のゲームのバージョンと合わないため、再ダウンロードしても直りません。ゲームの更新後にもう一度お試しください。
 This month	今月
 This open data is released to the public under the Open Government Data License, version 1.0; users may use it provided they comply with the terms of the licence.	このオープンデータは Open Government Data License, version 1.0 に基づき公開されており、利用者はライセンスの条項を守ることを条件に利用できます。
 This piece only	この区間のみ
@@ -830,6 +831,7 @@ Too few trains have run yet.	運行した列車がまだ少なすぎます。
 Too few trips have finished yet.	走り終えた便がまだ少なすぎます。
 Too high above the ground	地面から高すぎる
 Too long for the platforms at {0}: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームには長すぎます：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
+Too many map retries today. Copy paused until tomorrow.	本日の地図データの再試行上限に達したため、コピーを一時停止しています。明日もう一度お試しください。
 Too many trains	列車が多すぎる
 Too much empty running	回送が多すぎる
 Too near a platform: tap farther	ホームに近すぎます：離れてタップ
@@ -1096,6 +1098,7 @@ Update this line's timetable?	この路線のダイヤを更新しますか？
 Update to the latest timetable	最新のダイヤに更新
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
+Updated. Reopen the game if the map does not refresh.	更新しました。地図が反映されない場合はゲームを再起動してください。
 Updated: {0} runs the latest timetable from now on.	更新しました：{0}はこれから最新のダイヤで運行します。
 Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
 Upgrade to a {0}	{0}にアップグレード
