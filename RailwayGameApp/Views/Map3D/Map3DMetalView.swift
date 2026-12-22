@@ -3483,6 +3483,10 @@ final class Map3DMetalView: MTKView {
         let far = camera.depthRange.far
         // Decision 277: under rain the fog is greyer and nearer.
         let fog = shown.fogScale
+        // Decision 1852: the windows lit as the hour goes (a speed's tenths
+        // a tick are how many times real time it runs at).
+        let nightWindows: [Float] = Map3DLighting.nightWindowRows(hour: shown.hour, timeScale: Double(simulationSpeed.tenthsPerTick),
+                                                                  reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled)
         return relative.viewProjection.columns
             + [shown.sunDirection.x, shown.sunDirection.y, shown.sunDirection.z, 0]
             + padded(shown.sunLight)
@@ -3494,7 +3498,7 @@ final class Map3DMetalView: MTKView {
             + [surfaceWeather.shelter.blobStrength(alone: Map3DSunShadow.blobStrength(shown, drawn: false),
                                                    withSun: Map3DSunShadow.blobStrength(shown, drawn: sun != nil)),
                shown.lights, glowsNow ? Map3DGlow.windowGlow : 0, 0]
-            + Map3DLighting.nightWindowRows
+            + nightWindows
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)
             + surfaceWeather.shelter.sunRows(Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps))

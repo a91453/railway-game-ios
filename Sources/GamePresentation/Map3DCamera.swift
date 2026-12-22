@@ -949,12 +949,45 @@ public struct Map3DLighting: Hashable, Sendable {
         precondition(values.count <= nightWindowRowCount * 4, "the shader's nightWindows holds 32 layers")
         return values + Array(repeating: 0, count: nightWindowRowCount * 4 - values.count)
     }()
+
+    /// Decision 1852: ``nightWindowRows`` as the evening goes: each layer's
+    /// share of lit windows times what of it is lit at `hour`
+    /// (``Map3DNightWindows/litShare(_:hour:)``), how bright its glass may
+    /// be as it was. The shader lights a room whose own hash passes the
+    /// share, so a share that only climbs and then only falls lights each
+    /// room once and puts it out once, near and far alike.
+    ///
+    /// Above ``nightWindowsTopTimeScale`` times real time, and with Reduce
+    /// Motion, the rows are ``nightWindowRows`` whatever the hour: the full
+    /// evening, held, so whole blocks do not flash as the days race by.
+    public static func nightWindowRows(hour: Float, timeScale: Double, reduceMotion: Bool) -> [Float] {
+        guard !reduceMotion, timeScale <= nightWindowsTopTimeScale, hour.isFinite else { return nightWindowRows }
+        let home = Map3DNightWindows.litShare(.home, hour: hour)
+        let office = Map3DNightWindows.litShare(.office, hour: hour)
+        let shop = Map3DNightWindows.litShare(.shop, hour: hour)
+        var rows = nightWindowRows
+        for surface in Map3DSurface.allCases {
+            switch Map3DNightWindows.use(surface) {
+            case .home: rows[surface.rawValue * 2] *= home
+            case .office: rows[surface.rawValue * 2] *= office
+            case .shop: rows[surface.rawValue * 2] *= shop
+            case nil: break
+            }
+        }
+        return rows
+    }
+
+    /// The fastest game time, in times real time, the windows still follow
+    /// the hour at: a game minute a second, an hour and a half's fade over
+    /// a minute and a half.
+    public static let nightWindowsTopTimeScale: Double = 60
 }
 
 /// Decision 229 續 (2026-10-16): which windows light up at night. A window
 /// is the glass of a bay on one floor of a face (``Map3DPaint/bays``):
 /// lit or not by a hash of the bay, the floor and the face, so the same
-/// windows are lit every night and none flickers. Shops are lit more
+/// windows are lit every night and none flickers. How many are lit goes
+/// with the hour (decision 1852, ``litShare(_:hour:)``). Shops are lit more
 /// often than offices, offices than homes, after this repository's 3D
 /// city view (`Web/CityView/src/world/materials.js`, MIT: `onRate`
 /// shop 0.75, office 0.32, home 0.22, a building's own busyness, warm
@@ -973,6 +1006,50 @@ public enum Map3DNightWindows {
         case .grass, .paving, .ballast, .concrete, .roof, .plaster, .shutter, .metalSheet,
              .formConcrete, .brickTile, .mosaicTile, .terrazzo, .crosswalk, .laneArrows: (0, 0)
         }
+    }
+
+    /// Decision 1852: who is behind the windows, and so when they are lit.
+    public enum Use: CaseIterable, Sendable {
+        case home, office, shop
+    }
+
+    /// Whose windows `surface` has, `nil` where it has none.
+    public static func use(_ surface: Map3DSurface) -> Use? {
+        switch surface {
+        case .shopfront, .shopOptical, .shopPhone, .shopEatery, .shopTea: .shop
+        case .officeGlass, .officeRibbon, .curtainSpandrel, .officeFins: .office
+        case .homeWindows, .homeBalcony, .flatWindows, .flatBlinds, .flatBalconies, .hkWindows: .home
+        case .grass, .paving, .ballast, .concrete, .roof, .plaster, .shutter, .metalSheet,
+             .formConcrete, .brickTile, .mosaicTile, .terrazzo, .crosswalk, .laneArrows: nil
+        }
+    }
+
+    /// Decision 1852: how much of `use`'s evening is lit at `hour` (wrapped
+    /// into a day), 0 to 1 of ``rule(_:)``'s share. Homes light up from
+    /// 17:30 to 19:00 and go to bed from 22:30 to 01:30, down to a quarter,
+    /// the last of them out over the dawn; offices empty from 19:00 to
+    /// 22:00 and shops close from 21:00 to 23:00, both down to the few that
+    /// stay on all night.
+    ///
+    /// Each climbs once and falls once a day. Offices and shops climb back
+    /// from 10:00 to noon, when the sun has put the city's lights out
+    /// (``Map3DLighting/lights`` is 0 there the year round in Taiwan), so
+    /// nobody sees it.
+    public static func litShare(_ use: Use, hour: Float) -> Float {
+        // Counted from noon to noon (12 up to 36), so midnight is no edge.
+        var h = hour.truncatingRemainder(dividingBy: 24)
+        if h < 0 { h += 24 }
+        if h < 12 { h += 24 }
+        func turned(_ from: Float, _ to: Float) -> Float { Map3DGlow.smoothstep(from, to, h) }
+        func closing(_ from: Float, _ to: Float, allNight: Float) -> Float {
+            1 - (1 - allNight) * (turned(from, to) - turned(34, 36))
+        }
+        let share: Float = switch use {
+        case .home: turned(17.5, 19) * (1 - 0.75 * turned(22.5, 25.5)) * (1 - turned(29.5, 32))
+        case .office: closing(19, 22, allNight: 0.15)
+        case .shop: closing(21, 23, allNight: 0.1)
+        }
+        return min(max(share, 0), 1)
     }
 }
 
