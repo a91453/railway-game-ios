@@ -31,6 +31,8 @@
 //   an unverified one neither grants nor revokes and is never finished.
 // - Access is only taken away on evidence (a revocation, or a store sync that
 //   answered and no longer lists the purchase); a network failure never does.
+// - A transaction is finished only after what it changed was written, or its
+//   write was tried; every other verified one is released (decision 1825).
 // - Existing saves always open and save (4A), whatever the entitlement.
 // - Snapshots and the audit trail carry no transaction identifier, signed
 //   payload or free-form store text.
@@ -257,6 +259,15 @@ public protocol IAPStoreClientProtocol: Sendable {
     func transactionUpdatesStream() -> AsyncStream<IAPStoreTransactionEvent>
     /// `Transaction.finish()` for a transaction delivered earlier.
     func finish(transactionID: UInt64) async
+    /// Decision 1825: the coordinator will not finish this delivery (another
+    /// product, or numbers that make no sense). The client lets go of what it
+    /// keeps for it; the store still counts it as unfinished.
+    func release(transactionID: UInt64) async
+}
+
+extension IAPStoreClientProtocol {
+    /// Nothing to do for a client that keeps nothing.
+    public func release(transactionID: UInt64) async {}
 }
 
 /// The Keychain, reduced to what the coordinator stores: the free starter map
@@ -352,7 +363,8 @@ public enum IAPRefreshFlowResult: Sendable, Equatable {
 
 public enum IAPStarterClaimFlowResult: Sendable, Equatable {
     /// `mapIDForLocalPreferences` is what the app writes to its own launcher
-    /// preference (layer 1); the Keychain (layer 2) is already written.
+    /// preference (layer 1); the Keychain (layer 2) is already written, or
+    /// its write is queued off the main thread.
     case claimed(region: IAPRegion, mapIDForLocalPreferences: String)
     case blocked(IAPPurchaseVerdict)
     /// The Keychain could not be read, so whether a free region was already
@@ -546,8 +558,8 @@ extension AppStoreTransactionEnvironment {
 /// number of times.
 @MainActor
 public final class AppStoreIAPCoordinator {
-    public static let freeMapKeychainKey = "iap.freeMap.v1"
-    public static let stateKeychainKey = "iap.coordinatorState.v1"
+    public nonisolated static let freeMapKeychainKey = "iap.freeMap.v1"
+    public nonisolated static let stateKeychainKey = "iap.coordinatorState.v1"
     public static let auditTrailCapacity = 64
     static let persistedSchemaVersion = 1
     /// The ledger key of the one pending request (the store gives a pending
@@ -564,7 +576,7 @@ public final class AppStoreIAPCoordinator {
     private typealias StarterEngine = AppStoreStarterRegionInferenceEngine
 
     private let client: any IAPStoreClientProtocol
-    private let keychain: any IAPKeychainStoreProtocol
+    private let keychainIO: IAPKeychainIO
     private let clock: any IAPCoordinatorClockProtocol
 
     // Entitlement state (persisted).
@@ -597,8 +609,15 @@ public final class AppStoreIAPCoordinator {
     private var storageHealth: IAPStorageHealth = .healthy
     private var stateReadFailed = false
     private var freeMapReadFailed = false
-    private var lastPersistedFreeMapID: String?
-    private var lastPersistedStateData: Data?
+    /// What the Keychain holds of each key, or will once the queued writes are done.
+    private var lastPersisted: [StorageKey: Data] = [:]
+    /// Keys whose last write failed.
+    private var failedWrites: Set<StorageKey> = []
+    /// Background mode only: writes not done yet, oldest first, and the tasks
+    /// that work through them and read again what could not be read.
+    private var queuedWrites: [QueuedWrite] = []
+    private var writeTask: Task<Void, Never>?
+    private var recoveryTask: Task<Void, Never>?
 
     private var auditTrail: [IAPAuditEntry] = []
     private var auditSequence = 0
@@ -607,11 +626,12 @@ public final class AppStoreIAPCoordinator {
         configuration: IAPStoreConfiguration = .current,
         client: any IAPStoreClientProtocol,
         keychain: any IAPKeychainStoreProtocol,
-        clock: any IAPCoordinatorClockProtocol = IAPSystemClock()
+        clock: any IAPCoordinatorClockProtocol = IAPSystemClock(),
+        keychainIOMode: IAPKeychainIOMode = .platformDefault
     ) {
         self.configuration = configuration
         self.client = client
-        self.keychain = keychain
+        keychainIO = IAPKeychainIO(store: keychain, mode: keychainIOMode)
         self.clock = clock
     }
 
@@ -638,7 +658,7 @@ public final class AppStoreIAPCoordinator {
             resolveStarter()
             persist()
         } else {
-            prepareIfNeeded()
+            await prepare()
         }
         startListeningForTransactionUpdates()
         publish()
@@ -651,10 +671,29 @@ public final class AppStoreIAPCoordinator {
         updatesTask = nil
     }
 
-    private func prepareIfNeeded() {
+    /// Decision 1825: loads the cache without holding the main thread. A free
+    /// pick made during the wait has loaded it already; then this read, which
+    /// may be older, is dropped.
+    private func prepare() async {
         guard !isPrepared else { return }
+        guard keychainIO.mode == .background else { return prepareNow() }
+        let freeMap = await keychainIO.read(StorageKey.freeMap.item)
+        let state = await keychainIO.read(StorageKey.state.item)
+        guard !isPrepared else { return }
+        prepare(freeMap: freeMap, state: state)
+    }
+
+    /// The same for a caller that must answer at once (the free pick): in the
+    /// background mode it waits for the Keychain only if tapped before the
+    /// launch's own read is back.
+    private func prepareNow() {
+        guard !isPrepared else { return }
+        prepare(freeMap: keychainIO.readNow(StorageKey.freeMap.item), state: keychainIO.readNow(StorageKey.state.item))
+    }
+
+    private func prepare(freeMap: IAPKeychainRead, state: IAPKeychainRead) {
         isPrepared = true
-        loadPersistedState()
+        loadPersistedState(freeMap: freeMap, state: state)
         applyFamilySharingPolicyToCache()
         resyncPaidOwnership()
         resolveStarter()
@@ -834,7 +873,7 @@ public final class AppStoreIAPCoordinator {
             audit(.paywallDisabledNoOp, "op=purchase")
             return .paywallDisabled
         }
-        prepareIfNeeded()
+        await prepare()
         guard inFlight == nil, !purchaseStillProcessing else {
             audit(.duplicateRequestIgnored, "op=purchase running=\(inFlight?.kind.rawValue ?? "purchaseStillProcessing")")
             return .ignoredOperationInFlight
@@ -878,7 +917,7 @@ public final class AppStoreIAPCoordinator {
         switch event {
         case .verified, .unverified, .pending:
             let ingested = ingest(event, source: .purchase)
-            persist()
+            await persistAndSettle()
             await finish(ingested)
             switch ingested.disposition {
             case .granted: return .purchased
@@ -938,7 +977,7 @@ public final class AppStoreIAPCoordinator {
             audit(.paywallDisabledNoOp, "op=restore")
             return .paywallDisabled
         }
-        prepareIfNeeded()
+        await prepare()
         guard inFlight == nil else {
             audit(.duplicateRequestIgnored, "op=restore running=\(inFlight?.kind.rawValue ?? "none")")
             return .ignoredOperationInFlight
@@ -1014,7 +1053,7 @@ public final class AppStoreIAPCoordinator {
                !cachedUnlock.legacyFreeAccessVerified {
                 entitlementLossNotice = .notOwnedConfirmed
             }
-            persist()
+            await persistAndSettle()
             for result in ingested { await finish(result) }
             // "No purchases" is only said when the answer could prove it.
             let outcome: IAPRestoreOutcome = !provesAbsence && engineResult.outcome == .noPurchasesFound
@@ -1065,7 +1104,7 @@ public final class AppStoreIAPCoordinator {
     @discardableResult
     public func refreshEntitlements() async -> IAPRefreshFlowResult {
         guard isPaywallActive else { return .paywallDisabled }
-        prepareIfNeeded()
+        await prepare()
         guard !isRefreshing else { return .ignoredRefreshInFlight }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -1084,14 +1123,14 @@ public final class AppStoreIAPCoordinator {
             let access = Engine.evaluateAccess(ledger: ledger, network: .online, nowSec: now)
             ledger.lastVerifiedAtUnixSec = access.ledger.lastVerifiedAtUnixSec
             offlineAccess = access.access
-            persist()
+            await persistAndSettle()
             for item in ingested { await finish(item) }
             audit(.refreshCompleted, "events=\(events.count)")
             result = .refreshed
         case .networkError, .storeUnavailable:
             reconcile(.unavailableOffline)
             offlineAccess = Engine.evaluateAccess(ledger: ledger, network: .offline, nowSec: now).access
-            persist()
+            await persistAndSettle()
             audit(.refreshKeptCache, "access=\(offlineAccess?.rawValue ?? "none")")
             result = .keptCacheStoreUnreachable
         }
@@ -1140,11 +1179,11 @@ public final class AppStoreIAPCoordinator {
     /// A verified one is applied, saved and finished.
     public func handleTransactionUpdate(_ event: IAPStoreTransactionEvent) async {
         guard isPaywallActive else { return }
-        prepareIfNeeded()
+        await prepare()
         switch event {
         case .verified, .unverified:
             let ingested = ingest(event, source: .updates)
-            persist()
+            await persistAndSettle()
             await finish(ingested)
         case .pending, .userCancelled, .networkError, .storeUnavailable:
             // Only a purchase can be pending or cancelled; the stream carries
@@ -1165,7 +1204,7 @@ public final class AppStoreIAPCoordinator {
             audit(.paywallDisabledNoOp, "op=claimStarter")
             return .paywallDisabled
         }
-        prepareIfNeeded()
+        prepareNow()
         retryFailedReads()
         guard !freeMapReadFailed else {
             audit(.starterClaimBlocked, "region=\(region.rawValue) verdict=storageUnavailable")
@@ -1269,6 +1308,8 @@ public final class AppStoreIAPCoordinator {
         var disposition: IngestDisposition
         var ledgerEvent: IAPTransactionEvent?
         var transactionIDToFinish: UInt64?
+        /// Left unfinished: the client lets go of it (decision 1825).
+        var transactionIDToRelease: UInt64?
     }
 
     private func ingest(_ event: IAPStoreTransactionEvent, source: EventSource) -> IngestResult {
@@ -1296,13 +1337,13 @@ public final class AppStoreIAPCoordinator {
         guard transaction.productID == configuration.allRegionsProductID else {
             // Left unfinished: a build that knows this product may want it.
             audit(.foreignProductIgnored, "source=\(source.rawValue)")
-            return IngestResult(disposition: .ignored)
+            return IngestResult(disposition: .ignored, transactionIDToRelease: transaction.transactionID)
         }
         guard let originalID = Int64(exactly: transaction.originalID), originalID > 0,
               originalID != Self.pendingPlaceholderTransactionID,
               transaction.transactionID > 0, transaction.purchaseDate >= 0 else {
             audit(.malformedRejected, "source=\(source.rawValue)")
-            return IngestResult(disposition: .ignored)
+            return IngestResult(disposition: .ignored, transactionIDToRelease: transaction.transactionID)
         }
         if transaction.isUpgraded {
             audit(.upgradedIgnored, "source=\(source.rawValue)")
@@ -1371,7 +1412,9 @@ public final class AppStoreIAPCoordinator {
         return IAPTransactionKey(originalTransactionID: originalID, purchaseTimestampSec: purchaseDate)
     }
 
+    /// The last step of every verified delivery: finished, or let go of.
     private func finish(_ ingested: IngestResult) async {
+        if let released = ingested.transactionIDToRelease { await client.release(transactionID: released) }
         guard let transactionID = ingested.transactionIDToFinish else { return }
         await client.finish(transactionID: transactionID)
         audit(.transactionFinished, "count=1")
@@ -1524,6 +1567,19 @@ public final class AppStoreIAPCoordinator {
 
     // MARK: Persistence
 
+    private enum StorageKey: String {
+        case freeMap
+        case state
+
+        /// Its key in the Keychain.
+        var item: String { self == .freeMap ? freeMapKeychainKey : stateKeychainKey }
+    }
+
+    private struct QueuedWrite {
+        var key: StorageKey
+        var data: Data
+    }
+
     private struct OwnershipRecord: Codable, Equatable {
         var originalTransactionID: Int64
         var ownership: AppStorePaidOwnershipKind
@@ -1584,25 +1640,30 @@ public final class AppStoreIAPCoordinator {
         return .loaded(state)
     }
 
-    private func loadPersistedState() {
-        do {
-            if let data = try keychain.readData(forKey: Self.freeMapKeychainKey),
-               let mapID = String(data: data, encoding: .utf8),
-               StarterEngine.region(forMapID: mapID) != nil {
-                keychainFreeMapID = mapID
-                lastPersistedFreeMapID = mapID
-            }
-        } catch {
+    /// The free map a stored value names, if it is one of ours.
+    private func adoptFreeMap(_ data: Data?) {
+        guard let data, let mapID = String(data: data, encoding: .utf8), StarterEngine.region(forMapID: mapID) != nil else { return }
+        keychainFreeMapID = mapID
+        lastPersisted[.freeMap] = data
+    }
+
+    private func loadPersistedState(freeMap: IAPKeychainRead, state: IAPKeychainRead) {
+        switch freeMap {
+        case .read(let data):
+            adoptFreeMap(data)
+        case .failed:
             freeMapReadFailed = true
             storageHealth = .readFailed
             audit(.storageReadFailed, "key=freeMap")
         }
-        do {
-            guard let data = try keychain.readData(forKey: Self.stateKeychainKey) else { return }
+        switch state {
+        case .read(nil):
+            break
+        case .read(let data?):
             switch Self.decode(data) {
             case .loaded(let state):
                 adopt(state)
-                lastPersistedStateData = data
+                lastPersisted[.state] = data
                 audit(.persistedStateLoaded, "events=\(ledger.events.count)")
             case .futureSchema(let version):
                 // Decision 1801: keep newer-schema caches read-only so a
@@ -1614,7 +1675,7 @@ public final class AppStoreIAPCoordinator {
                 // Unreadable or older-schema cache: start clean, the store rebuilds it.
                 audit(.persistedStateCorruptRecovered, "bytes=\(data.count)")
             }
-        } catch {
+        case .failed:
             stateReadFailed = true
             storageHealth = .readFailed
             audit(.storageReadFailed, "key=state")
@@ -1678,74 +1739,142 @@ public final class AppStoreIAPCoordinator {
     /// A read that failed at launch is tried again before anything is written
     /// over what it would have returned.
     private func retryFailedReads() {
-        if freeMapReadFailed {
-            do {
-                let data = try keychain.readData(forKey: Self.freeMapKeychainKey)
+        guard freeMapReadFailed || stateReadFailed else { return }
+        applyRetriedReads(
+            freeMap: freeMapReadFailed ? keychainIO.readNow(StorageKey.freeMap.item) : nil,
+            state: stateReadFailed ? keychainIO.readNow(StorageKey.state.item) : nil
+        )
+    }
+
+    /// The same without holding the main thread; what could not be written
+    /// meanwhile is written once the answer is in.
+    private func retryFailedReadsInBackground() {
+        guard recoveryTask == nil else { return }
+        let retriesFreeMap = freeMapReadFailed, retriesState = stateReadFailed
+        recoveryTask = Task { @MainActor in
+            let freeMap = retriesFreeMap ? await keychainIO.read(StorageKey.freeMap.item) : nil
+            let state = retriesState ? await keychainIO.read(StorageKey.state.item) : nil
+            recoveryTask = nil
+            applyRetriedReads(freeMap: freeMap, state: state)
+            writeChanges()
+            publish()
+        }
+    }
+
+    /// `nil` for what was not read again. What another retry has recovered
+    /// since is left alone.
+    private func applyRetriedReads(freeMap: IAPKeychainRead?, state: IAPKeychainRead?) {
+        if freeMapReadFailed, let freeMap {
+            switch freeMap {
+            case .read(let data):
                 freeMapReadFailed = false
-                if let data, let mapID = String(data: data, encoding: .utf8), StarterEngine.region(forMapID: mapID) != nil {
-                    keychainFreeMapID = mapID
-                    lastPersistedFreeMapID = mapID
-                }
+                adoptFreeMap(data)
                 resolveStarter()
                 audit(.storageRecovered, "key=freeMap")
-            } catch {
+            case .failed:
                 storageHealth = .readFailed
             }
         }
-        if stateReadFailed {
-            do {
-                if let data = try keychain.readData(forKey: Self.stateKeychainKey) {
-                    switch Self.decode(data) {
-                    case .loaded(let recovered):
-                        stateReadFailed = false
-                        mergeRecovered(recovered)
-                    case .futureSchema:
-                        // Decision 1801: keep read-only while a newer-schema
-                        // payload remains in the Keychain.
-                        storageHealth = .readFailed
-                    case .corrupt:
-                        stateReadFailed = false
-                        audit(.persistedStateCorruptRecovered, "bytes=\(data.count)")
-                    }
-                } else {
+        if stateReadFailed, let state {
+            switch state {
+            case .read(nil):
+                stateReadFailed = false
+            case .read(let data?):
+                switch Self.decode(data) {
+                case .loaded(let recovered):
                     stateReadFailed = false
+                    mergeRecovered(recovered)
+                case .futureSchema:
+                    // Decision 1801: keep read-only while a newer-schema
+                    // payload remains in the Keychain.
+                    storageHealth = .readFailed
+                case .corrupt:
+                    stateReadFailed = false
+                    audit(.persistedStateCorruptRecovered, "bytes=\(data.count)")
                 }
-            } catch {
+            case .failed:
                 storageHealth = .readFailed
             }
         }
     }
 
     /// Writes what changed. A failure never loses the in-memory state and is
-    /// tried again at the next change.
+    /// tried again at the next change. In the background mode the writes are
+    /// queued, and `settleStorage` waits for them.
     private func persist() {
         guard isPaywallActive else { return }
-        retryFailedReads()
-        var failed = freeMapReadFailed || stateReadFailed
-        if !freeMapReadFailed, let mapID = keychainFreeMapID, mapID != lastPersistedFreeMapID {
-            do {
-                try keychain.writeData(Data(mapID.utf8), forKey: Self.freeMapKeychainKey)
-                lastPersistedFreeMapID = mapID
-            } catch {
-                failed = true
-                storageHealth = .writeFailed
-                audit(.storageWriteFailed, "key=freeMap")
-            }
+        if freeMapReadFailed || stateReadFailed {
+            if keychainIO.mode == .background { retryFailedReadsInBackground() } else { retryFailedReads() }
         }
+        writeChanges()
+    }
+
+    /// Decision 1825: a transaction is finished only after this, so the store
+    /// never drops one whose effect is still on its way to the Keychain.
+    private func persistAndSettle() async {
+        persist()
+        await settleStorage()
+    }
+
+    /// Waits for the background reads and writes under way; none in the inline mode.
+    private func settleStorage() async {
+        while let task = recoveryTask ?? writeTask { await task.value }
+    }
+
+    private func writeChanges() {
+        if !freeMapReadFailed, let mapID = keychainFreeMapID { write(Data(mapID.utf8), .freeMap) }
         // Still unreadable: do not overwrite a cache that was never seen.
-        guard !stateReadFailed else { return }
-        do {
-            let data = try Self.encode(persistedState)
-            if data != lastPersistedStateData {
-                try keychain.writeData(data, forKey: Self.stateKeychainKey)
-                lastPersistedStateData = data
+        if !stateReadFailed {
+            if let data = try? Self.encode(persistedState) {
+                write(data, .state)
+            } else {
+                writeEnded(.state, succeeded: false)
             }
-        } catch {
-            failed = true
-            storageHealth = .writeFailed
-            audit(.storageWriteFailed, "key=state")
         }
-        if !failed { storageHealth = .healthy }
+        updateStorageHealth()
+    }
+
+    private func write(_ data: Data, _ key: StorageKey) {
+        guard data != lastPersisted[key] else { return }
+        guard keychainIO.mode == .background else {
+            let succeeded = keychainIO.writeNow(data, key.item)
+            if succeeded { lastPersisted[key] = data }
+            writeEnded(key, succeeded: succeeded)
+            return
+        }
+        lastPersisted[key] = data
+        // One not begun is out of date; the one under way is `writeTask`'s.
+        queuedWrites.removeAll { $0.key == key }
+        queuedWrites.append(QueuedWrite(key: key, data: data))
+        guard writeTask == nil else { return }
+        writeTask = Task { @MainActor in
+            let healthBefore = storageHealth
+            while !queuedWrites.isEmpty {
+                let next = queuedWrites.removeFirst()
+                let succeeded = await keychainIO.write(next.data, next.key.item)
+                // Written again at the next change, unless a newer one is queued.
+                if !succeeded, lastPersisted[next.key] == next.data { lastPersisted[next.key] = nil }
+                writeEnded(next.key, succeeded: succeeded)
+            }
+            writeTask = nil
+            updateStorageHealth()
+            if storageHealth != healthBefore { publish() }
+        }
+    }
+
+    private func writeEnded(_ key: StorageKey, succeeded: Bool) {
+        if succeeded {
+            failedWrites.remove(key)
+        } else {
+            failedWrites.insert(key)
+            storageHealth = .writeFailed
+            audit(.storageWriteFailed, "key=\(key.rawValue)")
+        }
+    }
+
+    private func updateStorageHealth() {
+        guard writeTask == nil, !freeMapReadFailed, !stateReadFailed, failedWrites.isEmpty else { return }
+        storageHealth = .healthy
     }
 
     // MARK: Audit and publishing
@@ -1786,6 +1915,8 @@ public final class AppStoreIAPCoordinator {
 /// StoreKit configuration); the coordinator's tests use a mock of the same
 /// protocol.
 public actor LiveStoreKit2Client: IAPStoreClientProtocol {
+    /// Handed out and not yet finished or released. Every verified delivery
+    /// ends in one of the two (decision 1825), so nothing stays here.
     private var delivered: [UInt64: Transaction] = [:]
 
     public init() {}
@@ -1863,7 +1994,12 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
         AsyncStream { continuation in
             let listener = Task {
                 for await verification in Transaction.updates {
-                    continuation.yield(await self.record(verification))
+                    let event = await self.record(verification)
+                    // Nobody listens any more, so nobody will finish it: the
+                    // store delivers it again at the next launch.
+                    if case .terminated = continuation.yield(event), case .verified(let transaction) = event {
+                        await self.release(transactionID: transaction.transactionID)
+                    }
                 }
                 continuation.finish()
             }
@@ -1874,6 +2010,10 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
     public func finish(transactionID: UInt64) async {
         guard let transaction = delivered.removeValue(forKey: transactionID) else { return }
         await transaction.finish()
+    }
+
+    public func release(transactionID: UInt64) async {
+        delivered[transactionID] = nil
     }
 
     /// Current entitlements, then every revoked transaction on record
