@@ -954,6 +954,7 @@ Its stops reach up to {0} trips a day, about {1} min door to station	停留所�
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
 Iwakuni Kintaikyo Airport	岩国錦帯橋空港
+JR Aso Station on Kyushu's map now has its charcoal timber Hohi Line hall and twin platforms.	九州マップの阿蘇駅に、豊肥本線の黒い切妻瓦屋根の木造駅舎と長い庇、相対式ホームが加わりました。
 JR Central 313 series	JR東海 313系
 JR Central 315 series	JR東海 315系
 JR East E233-0 series	JR東日本 E233系0番台
