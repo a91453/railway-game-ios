@@ -11,12 +11,12 @@
   }
  },
  "extract": {
-  "file": "hk.pbf",
-  "sha256": "d174f8ec121caef0818864fdbf172c046ee95683465fca7e169df2c56e2d1460",
-  "from": "https://download.openstreetmap.fr/extracts/asia/china/hong_kong-latest.osm.pbf and guangdong-latest.osm.pbf of 2026-11-29 (osmium merge, cut with hong_kong.poly -s smart; osmtoday.com's files were empty)",
+  "file": "hong_kong.pbf",
+  "sha256": "a185126d86e73987721273eee00abdc06b167f69ce83942908bc3fab2629e95b",
+  "from": "https://osmtoday.com/asia/china/hong_kong.pbf",
   "licence": "ODbL 1.0, © OpenStreetMap contributors",
-  "newestBuildingEdit": "2026-11-28T13:52:32Z",
-  "buildingsRead": 117304
+  "newestBuildingEdit": "2026-12-20T14:23:48Z",
+  "buildingsRead": 117423
  },
  "buildings": 296872,
  "read": 297022,
@@ -34,7 +34,7 @@
  },
  "measuredShareOfTowersAndPodiums": 1.0,
  "onPodium": 15747,
- "withUse": 91508,
+ "withUse": 92297,
  "over100m": 3525,
  "over150m": 577,
  "over200m": 96,
@@ -60,6 +60,6 @@
  },
  "landmarks": [],
  "rawBytes": 5839646,
- "archiveBytes": 4443559,
- "sha256": "20d67a77216b9bd295dedc58d65915fc458f15878de6e6dd1efc09cfc52214bd"
+ "archiveBytes": 4443601,
+ "sha256": "f5a36b96d6d7cfb655cce09f7467d6b9e785d4a19a675ca3a0b0ec71bbff92f1"
 }

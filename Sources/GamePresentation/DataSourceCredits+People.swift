@@ -8,7 +8,7 @@ extension DataSourceCredits {
     /// (`taiwan_buildings.pmtiles`, its metadata's `overture`) are on;
     /// `tools/overture-footprint-tiles/refresh_release.py` moves both each
     /// month. The coverage file and the city tiles stay on 2026-09-23.1.
-    static let taiwanFootprintRelease = "2026-11-18.0"
+    static let taiwanFootprintRelease = "2026-12-16.0"
 
     /// People and riders: where the population, the ridership, the
     /// weather and the buildings' footprints come from.

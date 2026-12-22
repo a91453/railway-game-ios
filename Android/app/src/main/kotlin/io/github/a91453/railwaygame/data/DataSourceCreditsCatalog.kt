@@ -114,8 +114,11 @@ object DataSourceCreditsCatalog {
     /** Digitraffic's required source line, word for word. */
     const val DIGITRAFFIC_SOURCE_LINE = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
 
-    /** Decision 1799: Overture Maps buildings release, aligned with iOS `DataSourceCredits.taiwanFootprintRelease`. */
-    const val OVERTURE_BUILDINGS_RELEASE = "2026-11-18.0"
+    /** Decision 1799 & 1815: Overture Maps buildings release for Taiwan, aligned with iOS `DataSourceCredits.taiwanFootprintRelease`. */
+    const val TAIWAN_OVERTURE_BUILDINGS_RELEASE = "2026-12-16.0"
+
+    /** Decision 1815: Overture Maps buildings release for Kyushu (unchanged in Dec 2026; aligns in Jan 2027). */
+    const val KYUSHU_OVERTURE_BUILDINGS_RELEASE = "2026-11-18.0"
 
     /** The National Land Numerical Information railway data's required line (CC BY 4.0). */
     const val MLIT_RAILWAY_LINE = "「国土数値情報（鉄道データ）」（国土交通省）を加工して作成"
@@ -198,8 +201,8 @@ object DataSourceCreditsCatalog {
                     "3D 地図で OpenStreetMap にない建物の形。",
                 ),
                 CreditText(
-                    "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, release $OVERTURE_BUILDINGS_RELEASE, under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
-                    "© OpenStreetMap 貢獻者，Overture Maps Foundation（overturemaps.org）建物，$OVERTURE_BUILDINGS_RELEASE 版，依開放資料庫授權（ODbL）1.0 使用。外形來自 © OpenStreetMap 貢獻者（ODbL 1.0）、Microsoft ML Building Footprints（ODbL 1.0），OpenStreetMap 沒有的地方來自 Qian Shi 等人〈A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework〉，Zenodo，2023（CC BY 4.0）。",
+                    "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, release $TAIWAN_OVERTURE_BUILDINGS_RELEASE (Taiwan) and $KYUSHU_OVERTURE_BUILDINGS_RELEASE (Kyushu), under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
+                    "© OpenStreetMap 貢獻者，Overture Maps Foundation（overturemaps.org）建物，$TAIWAN_OVERTURE_BUILDINGS_RELEASE 版（台灣）與 $KYUSHU_OVERTURE_BUILDINGS_RELEASE 版（九州），依開放資料庫授權（ODbL）1.0 使用。外形來自 © OpenStreetMap 貢獻者（ODbL 1.0）、Microsoft ML Building Footprints（ODbL 1.0），OpenStreetMap 沒有的地方來自 Qian Shi 等人〈A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework〉，Zenodo，2023（CC BY 4.0）。",
                 ),
                 listOf(
                     CreditLink(CreditText("Overture Maps"), OVERTURE_URL),

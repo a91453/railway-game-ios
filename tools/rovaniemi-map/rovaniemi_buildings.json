@@ -19,62 +19,62 @@
  },
  "extract": {
   "file": "rovaniemi.pbf",
-  "sha256": "791c82a1b675da42969392128db769feab14cde0fd92c16197c5a57edbabb83b",
+  "sha256": "c8966042c361dd0eaf0a8276a372ba8a7d5e59bd434fa3786cfd435773408a6c",
   "from": "https://download.openstreetmap.fr/extracts/europe/finland/lapland-latest.osm.pbf, cut with osmium extract -b 25.15,66.27,27.65,66.83 -s smart",
   "licence": "ODbL 1.0, © OpenStreetMap contributors",
-  "newestBuildingEdit": "2026-11-22T18:23:28Z",
-  "buildingsRead": 59668,
-  "laidWhereNone": 3170,
-  "overlapping": 56498,
-  "usesGivenToMml": 20085
+  "newestBuildingEdit": "2026-12-19T00:37:24Z",
+  "buildingsRead": 59667,
+  "laidWhereNone": 3171,
+  "overlapping": 56496,
+  "usesGivenToMml": 22880
  },
- "buildings": 42915,
+ "buildings": 42920,
  "outlines": {
   "lod2": 81,
-  "mtk": 41572,
-  "osm": 1266
+  "mtk": 41576,
+  "osm": 1267
  },
  "leftOut": {
   "small": {
-   "mtk": 15930,
+   "mtk": 15926,
    "lod2": 31,
    "osm": 1904
   }
  },
  "tiles": 7598,
  "storeysFrom": {
-  "guess": 18492,
-  "mml": 24184,
-  "tags": 243
+  "guess": 18493,
+  "mml": 24187,
+  "tags": 244
  },
  "measuredAgainstClass": {
-  "agrees": 24082,
-  "raised": 14,
+  "agrees": 24085,
+  "raised": 15,
   "lowered": 239
  },
  "uses": {
-  "agricultural": 197,
+  "agricultural": 264,
   "civic": 126,
-  "commercial": 1579,
-  "education": 55,
+  "commercial": 1570,
+  "education": 56,
   "entertainment": 5,
   "industrial": 421,
-  "medical": 10,
-  "none": 921,
-  "outbuilding": 18165,
-  "residential": 21381,
-  "service": 46,
+  "medical": 6,
+  "none": 907,
+  "outbuilding": 18098,
+  "residential": 21409,
+  "service": 49,
   "transportation": 13
  },
  "storeys": {
   "median": 1,
   "tallest": 11,
-  "of1": 36399,
-  "of2": 5610,
-  "of3to5": 788,
+  "of1": 36089,
+  "of2": 5921,
+  "of3to5": 792,
   "of6andMore": 122
  },
- "rawBytes": 828396,
- "archiveBytes": 937780,
- "sha256": "638d4669281700a1e76dd0e6a778d444e23e310ed6855d68502109585cceeaf3"
+ "rawBytes": 828452,
+ "archiveBytes": 938117,
+ "sha256": "73f3b45122ad3d057342153457108de032bb2f718c1c470794ebf38cb2ca098b"
 }
