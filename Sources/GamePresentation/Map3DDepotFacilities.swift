@@ -393,6 +393,16 @@ extension Map3DScene.Builder {
             }
         }
         let facing = middle.along * Map3DDepotFacilities.baysFacing(beyondStart: beyond(-1), beyondEnd: beyond(1))
+        // Decision 1820: a real depot with the depot kit's sheds over its
+        // stabling tracks has those in place of this one, and the rest of
+        // its buildings where they stand beside this one.
+        if let stood = addRealDepotKit(id, system: system) {
+            return stood.union(addDepotParts(
+                path: path, middle: middle,
+                shedBack: back, shedOut: out, shedFacing: facing, shedWide: wide, shedDepth: depth,
+                track: track
+            ))
+        }
         let centre0 = back + out * (depth / 2)
         let ground = drawnGround(x: centre0.x, z: centre0.z)
         // The ground under its footprint, its corners and every 4 m inside.
