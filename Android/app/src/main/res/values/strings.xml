@@ -441,7 +441,7 @@
     <string name="holiday_ops_forecast_tag">Forecast</string>
     <string name="holiday_ops_assumed_note">Double track and two platforms at each end assumed.</string>
     <string name="settings_livery_heading">Train look on the 3D map</string>
-    <string name="settings_livery_sub">Choose how each line’s trains are drawn. Kept on this device only.</string>
+    <string name="settings_livery_sub">Each line’s trains have their own look: choose it on the line’s page.</string>
     <string name="settings_livery_empty">Your lines appear here once you own some.</string>
     <string name="livery_option_auto">Auto</string>
     <string name="livery_option_intercity">Intercity</string>
@@ -451,6 +451,8 @@
     <string name="livery_auto_by_length">Auto now: by train length</string>
     <string name="livery_option_a11y_fmt">%1$s trains: %2$s</string>
     <string name="livery_reset_action">Restore defaults</string>
+    <string name="settings_livery_open_lines">Go to Lines</string>
+    <string name="livery_line_sub">Choose how this line’s trains are drawn. Kept on this device only.</string>
     <string name="capacity_heading">Line capacity</string>
     <string name="capacity_badge_room">Room to add</string>
     <string name="capacity_badge_full">At the limit</string>
@@ -574,4 +576,17 @@
     <string name="setting_opengl_compat_sub">Use OpenGL ES 3.0 instead of Vulkan for 3D stability (reloads 3D view)</string>
     <string name="notice_3d_switched_to_opengl">The game closed unexpectedly while starting the 3D view last time, so 3D Compatibility Mode (OpenGL) was turned on automatically. You can change this anytime in Settings.</string>
     <string name="notice_3d_unavailable_fallback_2d">The 3D view could not be initialized on this device, so the game switched to the 2D map view so you can keep playing.</string>
+    <!-- Decision 1842: the network overview the corner small map opens. -->
+    <string name="network_overview_open">Open the network map</string>
+    <string name="network_overview_title">Network</string>
+    <string name="network_overview_to_full">Show full screen</string>
+    <string name="network_overview_to_half">Show half screen</string>
+    <string name="network_overview_tab_map">Map</string>
+    <string name="network_overview_zoom_in">Zoom in</string>
+    <string name="network_overview_zoom_out">Zoom out</string>
+    <string name="network_overview_show_all">Show the whole network</string>
+    <string name="network_overview_map_a11y_fmt">Network map with %1$d lines and %2$d stations. The Lines and Stations tabs list them.</string>
+    <string name="network_overview_open_line">Open the line’s page</string>
+    <string name="network_overview_fly_here">Fly there and select it</string>
+    <string name="network_overview_open_station">Open the station’s page</string>
 </resources>

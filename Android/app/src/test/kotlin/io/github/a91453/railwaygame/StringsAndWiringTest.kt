@@ -170,11 +170,12 @@ class StringsAndWiringTest {
         // decision 1769 the device memory tier, guard status and prior low-memory exit strings (8);
         // decision 1771 TalkBack action labels for follow card, headway stepper and source links (6);
         // decision 1814 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices (4);
-        // decision 1838 the 3D camera's places on each map, their lines and the plain wording (22).
-        assertEquals(547, english.size)
+        // decision 1838 the 3D camera's places on each map, their lines and the plain wording (22);
+        // decision 1842 the network overview's 12 and the train look on the line's page (2).
+        assertEquals(561, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 547, table.size)
+            assertEquals("$folder: how many strings", 561, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -881,6 +882,23 @@ class StringsAndWiringTest {
     }
 
     @Test
+    fun decision1842_networkOverview_isSaidInEveryLanguage_andShown() {
+        val en = strings("values")
+        val names = en.keys.filter { it.startsWith("network_overview_") }
+        assertEquals(12, names.size)
+        val shown = source("ui/panels/NetworkOverviewPanel.kt") + source("ui/components/MiniMap3DOverlay.kt")
+        for (name in names) {
+            assertTrue("$name is not shown", shown.contains("R.string.$name"))
+            for (folder in languages.drop(1)) {
+                val text = strings(folder)[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                assertEquals("$folder/$name takes other arguments", arguments(en.getValue(name)), arguments(text!!))
+                assertTrue("$folder/$name is the English", text != en.getValue(name))
+            }
+        }
+    }
+
+    @Test
     fun decision1734_liveryPickerAndLastSixCards_areSaidInEveryLanguage_andWired() {
         val prefixes = listOf(
             "settings_livery_", "livery_", "capacity_", "dwell_", "bus_ops_", "bus_vehicle_", "air_rotation_",
@@ -891,7 +909,8 @@ class StringsAndWiringTest {
         val zh = strings("values-zh-rTW")
         val ja = strings("values-ja")
         val added = en.keys.filter { name -> prefixes.any { name.startsWith(it) } }
-        assertEquals(86, added.size)
+        // Decision 1842 added the way from the settings to the lines, and the note on a line's page.
+        assertEquals(88, added.size)
         for (name in added) {
             for ((folder, table) in listOf("values-zh-rTW" to zh, "values-ja" to ja)) {
                 val text = table[name]
@@ -932,7 +951,15 @@ class StringsAndWiringTest {
         val settings = panel.substring(panel.indexOf("fun SettingsSavesPanelContent("), panel.indexOf("} else if (selectedTab == 1) {"))
         assertTrue(settings.contains("liveryLines: List<LineSummary> = emptyList(),"))
         assertTrue(settings.contains("liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),"))
-        assertTrue(settings.contains("onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },"))
+        // Decision 1842: the choice itself is on each line's page; the settings lead there.
+        assertTrue(settings.contains("onOpenLines = onOpenLines,"))
+        assertFalse(settings.contains("onChooseTrainLivery"))
+        val panels = source("ui/panels/OperationalPanels.kt")
+        val linesPanel = panels.substring(panels.indexOf("fun LinesPanelLeaf("), panels.indexOf("private fun LinesOverviewList("))
+        assertTrue(linesPanel.contains("onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },"))
+        val linePage = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        assertTrue(linePage.contains("LineLiverySection(row = livery, onChoose = { choice -> onChooseTrainLivery(livery.lineKey, choice) })"))
+        assertTrue(linePage.indexOf("LineDispatchControlCard(") < linePage.indexOf("LineLiverySection("))
         assertTrue(settings.contains("onResetTrainLiveries: () -> Unit = {},"))
         assertTrue(settings.indexOf("R.string.setting_legacy_2d_title") < settings.indexOf("TrainLiverySettingsSection("))
         val picker = source("ui/panels/TrainLiverySettings.kt")
@@ -964,7 +991,6 @@ class StringsAndWiringTest {
         for (card in listOf("LineCapacityCard(", "StationDwellCard(", "BusOperatingCard(", "AirRotationCard(")) {
             assertTrue(card, cards.contains("fun $card"))
         }
-        val panels = source("ui/panels/OperationalPanels.kt")
         val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
         assertTrue(detail.indexOf("TimetableTurnaroundLeaf(") < detail.indexOf("LineSpecialAdvisorsLeaf("))
         val leaf = panels.substring(panels.indexOf("private fun LineSpecialAdvisorsLeaf("), panels.indexOf("fun StationPanelLeaf("))

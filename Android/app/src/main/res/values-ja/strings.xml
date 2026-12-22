@@ -441,7 +441,7 @@
     <string name="holiday_ops_forecast_tag">予測</string>
     <string name="holiday_ops_assumed_note">複線・両端2番線ずつとして試算しています。</string>
     <string name="settings_livery_heading">3Dマップの車両の見た目</string>
-    <string name="settings_livery_sub">路線ごとに列車の見た目を選べます。この端末にだけ保存されます。</string>
+    <string name="settings_livery_sub">列車の見た目は、各路線の詳細ページで選べます。</string>
     <string name="settings_livery_empty">路線を持つと、ここに表示されます。</string>
     <string name="livery_option_auto">自動</string>
     <string name="livery_option_intercity">都市間</string>
@@ -451,6 +451,8 @@
     <string name="livery_auto_by_length">自動では：編成の長さで決定</string>
     <string name="livery_option_a11y_fmt">%1$sの列車：%2$s</string>
     <string name="livery_reset_action">初期設定に戻す</string>
+    <string name="settings_livery_open_lines">路線一覧へ</string>
+    <string name="livery_line_sub">この路線の列車の見た目を選べます。この端末にだけ保存されます。</string>
     <string name="capacity_heading">路線の輸送力</string>
     <string name="capacity_badge_room">増発の余地あり</string>
     <string name="capacity_badge_full">上限に到達</string>
@@ -574,4 +576,17 @@
     <string name="setting_opengl_compat_sub">3D の安定性向上のため OpenGL ES 3.0 を使用（切替後すぐ再読込）</string>
     <string name="notice_3d_switched_to_opengl">前回 3D 表示の起動中にゲームが予期せず終了したため、「3D 互換モード（OpenGL）」を自動でオンにしました。いつでも「設定」から変更できます。</string>
     <string name="notice_3d_unavailable_fallback_2d">この端末では 3D 表示を初期化できなかったため、そのままプレイを続けられるよう 2D マップ表示に切り替えました。</string>
+    <!-- Decision 1842: the network overview the corner small map opens. -->
+    <string name="network_overview_open">路線網マップを開く</string>
+    <string name="network_overview_title">路線網</string>
+    <string name="network_overview_to_full">全画面で表示</string>
+    <string name="network_overview_to_half">画面の半分で表示</string>
+    <string name="network_overview_tab_map">マップ</string>
+    <string name="network_overview_zoom_in">拡大</string>
+    <string name="network_overview_zoom_out">縮小</string>
+    <string name="network_overview_show_all">路線網全体を表示</string>
+    <string name="network_overview_map_a11y_fmt">路線網マップ。%1$d路線、%2$d駅。「路線」と「駅」のタブに一覧があります。</string>
+    <string name="network_overview_open_line">路線の詳細を開く</string>
+    <string name="network_overview_fly_here">移動して選択</string>
+    <string name="network_overview_open_station">駅の詳細を開く</string>
 </resources>

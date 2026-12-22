@@ -1,6 +1,11 @@
 package io.github.a91453.railwaygame
 
-enum class HudPanel { NONE, CAMERA, LINES, STATIONS, BUILD, TRAINS, FINANCE, SETTINGS }
+enum class HudPanel {
+    NONE, CAMERA, LINES, STATIONS, BUILD, TRAINS, FINANCE, SETTINGS,
+
+    /** Decision 1842: the network overview, the corner small map opened out. */
+    NETWORK,
+}
 
 /** Low-frequency UI state only. A dialog takes window focus away from the game. */
 internal data class BackNavigationState(
@@ -10,6 +15,8 @@ internal data class BackNavigationState(
     val hudHidden: Boolean = false,
     val followingTrain: Boolean = false,
     val activePanel: HudPanel = HudPanel.NONE,
+    /** Decision 1842: the network overview covers the whole screen, the followed train's card with it. */
+    val networkOverviewFull: Boolean = false,
     val selectedLineIndex: Int? = null,
     val selectedStationIndex: Int? = null,
 )
@@ -17,6 +24,7 @@ internal data class BackNavigationState(
 internal enum class BackAction {
     CANCEL_MAP_DRAFT,
     SHOW_HUD,
+    SHRINK_NETWORK_OVERVIEW,
     STOP_FOLLOW,
     CLOSE_LINE_DETAIL,
     CLOSE_STATION_DETAIL,
@@ -29,6 +37,7 @@ internal fun resolveBackAction(state: BackNavigationState): BackAction? = with(s
         !windowFocused || imeVisible -> null
         hasMapDraft -> BackAction.CANCEL_MAP_DRAFT
         hudHidden -> BackAction.SHOW_HUD
+        networkOverviewFull && activePanel == HudPanel.NETWORK -> BackAction.SHRINK_NETWORK_OVERVIEW
         followingTrain -> BackAction.STOP_FOLLOW
         // Selections survive panel switches. Only the current panel can show its detail.
         activePanel == HudPanel.LINES && selectedLineIndex != null -> BackAction.CLOSE_LINE_DETAIL

@@ -146,6 +146,24 @@ fun computePanelContentWidth(layoutMode: HudLayoutMode, maxWidth: Dp, sidePanelW
     HudLayoutMode.TABLET_FOLDABLE_DOCK -> (sidePanelWidth - 26.dp).coerceAtLeast(120.dp)
 }
 
+/** Decision 1842: the phone-landscape side card's max height (it scrolls inside). */
+fun computePhoneLandscapePanelMaxHeight(maxHeight: Dp): Dp =
+    minOf(360.dp, (maxHeight - 80.dp).coerceAtLeast(180.dp))
+
+/** Decision 1842: how far down the wide layout's side card starts: under the top HUD, and under a tabletop hinge. */
+fun computeTabletPanelTopPadding(maxWidth: Dp, foldPosture: FoldPostureInfo = FoldPostureInfo()): Dp {
+    val topReserve = if (maxWidth >= 900.dp) 66.dp else 108.dp
+    return if (foldPosture.isTabletop && foldPosture.hingeBoundsBottomDp > 0.dp) {
+        maxOf(topReserve, foldPosture.hingeBoundsBottomDp + 10.dp)
+    } else {
+        topReserve
+    }
+}
+
+/** Decision 1842: the wide layout's side card's max height, over the 82 dp dock (it scrolls inside). */
+fun computeTabletPanelMaxHeight(maxWidth: Dp, maxHeight: Dp, foldPosture: FoldPostureInfo = FoldPostureInfo()): Dp =
+    minOf(520.dp, (maxHeight - computeTabletPanelTopPadding(maxWidth, foldPosture) - 82.dp - 16.dp).coerceAtLeast(160.dp))
+
 /** Smallest bottom drawer the narrow layout draws; it scrolls below this. */
 val MIN_NARROW_DRAWER_HEIGHT_DP: Dp = 140.dp
 

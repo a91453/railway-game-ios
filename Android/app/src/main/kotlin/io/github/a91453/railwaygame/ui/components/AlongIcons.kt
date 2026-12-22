@@ -41,6 +41,11 @@ enum class AlongGlyph {
     Bus,
     Elevation,
     Spark,
+    Expand,
+    Shrink,
+    WholeView,
+    Plus,
+    Minus,
 }
 
 @Composable
@@ -298,6 +303,44 @@ fun AlongGlyphIcon(
                 }
                 drawPath(up, tint, style = stroke)
                 drawPath(dn, tint, style = stroke)
+            }
+            AlongGlyph.Expand -> {
+                // Two arrows out to opposite corners.
+                val p = Path().apply {
+                    moveTo(w * 0.56f, h * 0.20f); lineTo(w * 0.80f, h * 0.20f); lineTo(w * 0.80f, h * 0.44f)
+                    moveTo(w * 0.80f, h * 0.20f); lineTo(w * 0.57f, h * 0.43f)
+                    moveTo(w * 0.44f, h * 0.80f); lineTo(w * 0.20f, h * 0.80f); lineTo(w * 0.20f, h * 0.56f)
+                    moveTo(w * 0.20f, h * 0.80f); lineTo(w * 0.43f, h * 0.57f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            AlongGlyph.Shrink -> {
+                // The same two arrows, inward.
+                val p = Path().apply {
+                    moveTo(w * 0.58f, h * 0.20f); lineTo(w * 0.58f, h * 0.42f); lineTo(w * 0.80f, h * 0.42f)
+                    moveTo(w * 0.58f, h * 0.42f); lineTo(w * 0.82f, h * 0.18f)
+                    moveTo(w * 0.42f, h * 0.80f); lineTo(w * 0.42f, h * 0.58f); lineTo(w * 0.20f, h * 0.58f)
+                    moveTo(w * 0.42f, h * 0.58f); lineTo(w * 0.18f, h * 0.82f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            AlongGlyph.WholeView -> {
+                // A frame's four corners round a dot.
+                val p = Path().apply {
+                    moveTo(w * 0.20f, h * 0.38f); lineTo(w * 0.20f, h * 0.20f); lineTo(w * 0.38f, h * 0.20f)
+                    moveTo(w * 0.62f, h * 0.20f); lineTo(w * 0.80f, h * 0.20f); lineTo(w * 0.80f, h * 0.38f)
+                    moveTo(w * 0.80f, h * 0.62f); lineTo(w * 0.80f, h * 0.80f); lineTo(w * 0.62f, h * 0.80f)
+                    moveTo(w * 0.38f, h * 0.80f); lineTo(w * 0.20f, h * 0.80f); lineTo(w * 0.20f, h * 0.62f)
+                }
+                drawPath(p, tint, style = stroke)
+                drawCircle(tint, radius = w * 0.09f, center = Offset(w * 0.50f, h * 0.50f))
+            }
+            AlongGlyph.Plus -> {
+                drawLine(tint, Offset(w * 0.50f, h * 0.22f), Offset(w * 0.50f, h * 0.78f), strokeWidth, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), strokeWidth, StrokeCap.Round)
+            }
+            AlongGlyph.Minus -> {
+                drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), strokeWidth, StrokeCap.Round)
             }
             AlongGlyph.Spark -> {
                 drawLine(tint, Offset(w * 0.50f, h * 0.14f), Offset(w * 0.50f, h * 0.86f), strokeWidth, StrokeCap.Round)
