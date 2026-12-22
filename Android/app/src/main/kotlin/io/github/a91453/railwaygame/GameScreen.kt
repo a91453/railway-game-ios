@@ -266,6 +266,8 @@ fun GameScreen(
     onCloseGame: (() -> Unit)? = null,
     // Decision 1769: shared memory/thermal/4 GB device guard owned by MainActivity.
     runtimeGuard: RuntimeMemoryThermalController? = null,
+    // Decision 1811: Play Store paywall master switch (default fail-open for closed beta).
+    storeConfiguration: PlayStoreConfiguration = PlayStoreConfiguration.current,
 ) {
     // Only low-frequency structural state is collected at the outer scaffold.
     val state by session.state.collectAsStateWithLifecycle()
@@ -397,8 +399,33 @@ fun GameScreen(
             miniMapPrefs?.saveCoachStepsDone(next)
         }
     }
-    val regionEntitlement = RegionEntitlement(chosenFreeMap = starterFreeMap, unlockedAll = false)
-    val regionPicker = remember(launchRegions, regionEntitlement) { NewRegionPicker.state(launchRegions, regionEntitlement) }
+    // Decision 1811 (A3): keep New Game filtered to regions whose 2D base map
+    // and 3D scene pack are bundled in the APK or validly installed on disk.
+    val availableRegionIds by produceState(
+        initialValue = LaunchRegions.BUNDLED_IDS,
+        basemapPackRoot,
+        regionalPackRoot,
+        inspectionMode,
+    ) {
+        value = if (inspectionMode) {
+            LaunchRegions.BUNDLED_IDS
+        } else {
+            withContext(Dispatchers.IO) {
+                LaunchRegions.availableIds(
+                    basemapPackRoot = basemapPackRoot,
+                    m3daPackRoot = regionalPackRoot,
+                )
+            }
+        }
+    }
+    val regionEntitlement = RegionEntitlement(
+        chosenFreeMap = starterFreeMap,
+        unlockedAll = false,
+        paywallActive = storeConfiguration.isPaywallActive,
+    )
+    val regionPicker = remember(launchRegions, regionEntitlement, availableRegionIds) {
+        NewRegionPicker.state(launchRegions, regionEntitlement, availableRegionIds)
+    }
     val recordFreeMap: (IapRegion) -> Unit = { region ->
         if (starterFreeMap == null) {
             starterFreeMap = region
@@ -430,9 +457,9 @@ fun GameScreen(
             performWorldSwitch(request, null)
         }
     }
-    // Decision 1741: a locked map starts nothing (the picker shows it locked); an unknown one neither.
+    // Decision 1741 & 1811: a locked or unbundled map starts nothing; an unknown one neither.
     val startRegionNewGame: (String, String, Boolean) -> Unit = { label, regionId, managementMode ->
-        val decision = NewRegionPicker.decide(regionId, regionEntitlement)
+        val decision = NewRegionPicker.decide(regionId, regionEntitlement, availableRegionIds)
         if (decision is RegionLaunchDecision.Launch) {
             requestWorldSwitch(
                 PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap),

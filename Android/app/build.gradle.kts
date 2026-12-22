@@ -289,7 +289,7 @@ tasks.named("preBuild") {
 // wiring guards read as text.
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree("src/main/res") { include("values*/strings.xml") },
+        fileTree("src/main/res") { include("values*/strings.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),
@@ -300,6 +300,10 @@ tasks.withType<Test>().configureEach {
         "build.gradle.kts",
         repository.resolve("tools/android-probe/build-jnilibs.sh"),
         repository.resolve(".github/workflows/android-release-aab.yml"),
+        // Decision 1811: ClosedBetaPreflightTest checks brand patching and iOS product name parity.
+        repository.resolve("tools/brand/apply_brand.py"),
+        repository.resolve("Sources/GamePresentation/MapUnlockCopy.swift"),
+        repository.resolve("Sources/GamePresentation/Translations/Japanese_T_Z.swift"),
         // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),

@@ -166,7 +166,26 @@ jobs:
             gradle-${{ runner.os }}-
       - name: Self-test the tile tool the build runs
         run: python3 -I tools/basemap/sea_box.py --selftest
-      - name: Test and build the release bundle
+      - name: Run the app's JVM unit tests (neutral brand)
+        working-directory: Android
+        run: |
+          # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
+          if ! ./gradlew --no-daemon :app:testDebugUnitTest; then
+            echo "::warning::Gradle testDebugUnitTest failed; sleeping 30s and retrying with --refresh-dependencies"
+            sleep 30
+            ./gradlew --no-daemon --refresh-dependencies :app:testDebugUnitTest
+          fi
+      # Decision 1811: inject the released launcher app_name into the working
+      # copy before packaging the AAB (never committed to git; required when
+      # require_signing is enabled).
+      - name: Apply the game's brand
+        uses: ./.github/actions/apply-brand
+        with:
+          brand: ${{ secrets.GAME_BRAND_JSON }}
+          required: ${{ inputs.require_signing && 'true' || 'false' }}
+      - name: Build the release bundle
         working-directory: Android
         env:
           VERSION_CODE: ${{ inputs.version_code }}
@@ -178,7 +197,7 @@ jobs:
         run: |
           # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          tasks=(:app:testDebugUnitTest :app:verifyReleaseMergedManifestPermissions :app:bundleRelease
+          tasks=(:app:verifyReleaseMergedManifestPermissions :app:bundleRelease
             "-PandroidVersionCode=$VERSION_CODE" "-PandroidVersionName=$VERSION_NAME" "-PandroidNdkVersion=$NDK_VERSION")
           # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
           if ! ./gradlew --no-daemon "${tasks[@]}"; then

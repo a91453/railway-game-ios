@@ -39,13 +39,18 @@ shared, and changing it stops those files opening in the game.
 ## Where it is put in
 
 `apply_brand.py` writes it into the working copy, never into a commit:
-`RailwayGameApp/Resources/GameBrand.json` (what the app reads), the en and
-zh-Hant `InfoPlist.strings` (the Home Screen name, the save type's name) and
-`RailwayGameApp/Info.plist` (the save type's name and extension).
-`GameBrandTests` fails if any of them is committed with a brand in it.
+`RailwayGameApp/Resources/GameBrand.json` (what the app reads), the en,
+zh-Hant and ja `InfoPlist.strings` (the Home Screen name, the save type's
+name), `RailwayGameApp/Info.plist` (the save type's name and extension),
+and `Android/app/src/main/res/values*/strings.xml` (`app_name`, decision 1811).
+`GameBrandTests` and Android `ClosedBetaPreflightTest` fail if any of them
+is committed with a brand in it.
 
 - `testflight.yml`: the preflight job checks the secret, the release job
   applies it before the archive. A release with no secret fails.
+- `android-release-aab.yml`: runs unit tests on the neutral checkout, then
+  applies `GAME_BRAND_JSON` before `bundleRelease` (required when
+  `require_signing` is enabled; optional for unsigned checks).
 - `website-screenshots.yml`: applies it when the secret is set.
 - `ios-build.yml`, the full lane and `release-archive.yml` build the
   neutral game; `SettingsUITests`' city preview test skips there.
@@ -62,7 +67,10 @@ python3 -I tools/brand/apply_brand.py ../railway-assets-private/branding/game-br
 git checkout -- RailwayGameApp/Resources/GameBrand.json \
   RailwayGameApp/Resources/en.lproj/InfoPlist.strings \
   RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings \
-  RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist
+  RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist \
+  Android/app/src/main/res/values/strings.xml \
+  Android/app/src/main/res/values-zh-rTW/strings.xml \
+  Android/app/src/main/res/values-ja/strings.xml
 ```
 
 `japanese` is optional (decision 1034): without it the Japanese Home

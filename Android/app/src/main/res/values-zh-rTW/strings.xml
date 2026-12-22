@@ -516,8 +516,8 @@
     <string name="region_pick_always_free">永久免費</string>
     <string name="region_pick_owned">可以遊玩</string>
     <string name="region_pick_free_first">免費首張地圖：第一張開始的地圖永久免費</string>
-    <string name="region_pick_locked">解鎖全部地圖後開放</string>
-    <string name="region_pick_unlock_note_fmt">你的免費地圖是%1$s。解鎖全部地圖後可遊玩所有地圖，存檔都會保留。</string>
+    <string name="region_pick_locked">以「全地圖解鎖」開放</string>
+    <string name="region_pick_unlock_note_fmt">你的免費地圖是%1$s。「全地圖解鎖」可開放所有地圖，已存的遊戲都會保留。</string>
     <string name="region_pick_start_free">免費開始</string>
     <string name="region_pick_confirm_free">再點一次確定此地圖</string>
     <string name="region_pick_locked_action">未解鎖</string>
