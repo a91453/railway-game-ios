@@ -237,11 +237,17 @@ public struct GameWorld: Equatable, Sendable {
     /// new free games turn them on. Set by ``setCityRequests(seed:)``, the
     /// request commands, the counts and every managed midnight only.
     public internal(set) var cityRequests: CityRequests?
+    /// Heap box for ``economyDepthState`` so an inactive world adds only
+    /// one 8-byte pointer to ``GameWorld``'s stack footprint (decision 590).
+    var economyDepthBox: EconomyDepthBox?
     /// The deeper economy's contracts and bonuses (decision 1802), or `nil`
     /// while it is off: in a new world and in saves from before version 131.
     /// Set by ``setEconomyDepth(_:seed:regionMultiplier:)``, the contract
     /// commands, the counts and every managed midnight only.
-    public internal(set) var economyDepthState: EconomyDepth?
+    public internal(set) var economyDepthState: EconomyDepth? {
+        get { economyDepthBox?.value }
+        set { economyDepthBox = newValue.map(EconomyDepthBox.init) }
+    }
     /// Whether the stations by the map's edge are outside connections
     /// (decision 137). Off in a new world and in saves from before them; the
     /// app's new games but those of the whole of Taiwan turn them on. Set by

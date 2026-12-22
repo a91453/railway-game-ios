@@ -97,13 +97,34 @@ public struct EconomyDepth: Hashable, Sendable {
     }
 }
 
+/// Immutable reference box so optional deeper-economy state adds only one
+/// 8-byte pointer (and zero heap allocations while off) to value-copied
+/// ``GameWorld``, keeping stack frames within decision 590's limit. Every
+/// mutation of ``GameWorld/economyDepthState`` stores a new box, so world
+/// copies never share mutable state across threads.
+final class EconomyDepthBox: Hashable, Sendable {
+    let value: EconomyDepth
+
+    init(_ value: EconomyDepth) {
+        self.value = value
+    }
+
+    static func == (lhs: EconomyDepthBox, rhs: EconomyDepthBox) -> Bool {
+        lhs === rhs || lhs.value == rhs.value
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(value)
+    }
+}
+
 extension GameWorld {
     // MARK: - The switch
 
     /// Whether the deeper economy is on (decision 1802): off in a new world
     /// and in saves from before it. Set by
     /// ``setEconomyDepth(_:seed:regionMultiplier:)`` only.
-    public var economyDepth: Bool { economyDepthState != nil }
+    public var economyDepth: Bool { economyDepthBox != nil }
 
     /// Turns the deeper economy on or off (decision 1802). Free. Turned on,
     /// its contracts are drawn from `seed`, the first on the first of the
@@ -152,7 +173,7 @@ extension GameWorld {
     /// deeper economy or the line accounts are off, for a freight line, and
     /// without realistic operation, which alone counts trips.
     public func punctualityBonus(of id: LineID, onDay day: Int64) -> Money {
-        guard let depth = economyDepthState, let line = line(id: id), !line.isFreight,
+        guard let depth = economyDepthBox?.value, let line = line(id: id), !line.isFreight,
               let tally = lineDays(id).first(where: { $0.day == day })?.tally else { return .zero }
         return EconomyDepthRules.punctualityBonus(
             fares: tally.fareRevenue, trips: tally.trips, late: tally.lateTrips, regionMultiplier: depth.regionMultiplier
@@ -198,7 +219,7 @@ extension GameWorld {
 
     /// Why what the deeper economy keeps breaks a rule, or `nil`.
     func economyDepthProblem() -> String? {
-        guard let depth = economyDepthState else {
+        guard let depth = economyDepthBox?.value else {
             return freight?.hasExpress == true ? "Express cargo needs a world with the deeper economy." : nil
         }
         let today = dayIndex(of: clock.now)

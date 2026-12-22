@@ -705,6 +705,46 @@ final class EconomyDepthTests: XCTestCase {
         XCTAssertEqual(world.economyDepthState?.regionMultiplier, 1)
     }
 
+    /// ``EconomyDepthBox`` keeps ``GameWorld``'s stack footprint to a single
+    /// pointer (decision 590) while preserving strict copy-on-write value
+    /// semantics across world copies.
+    func testEconomyDepthIsHeapBoxedWithIndependentValueCopies() throws {
+        XCTAssertEqual(MemoryLayout<EconomyDepthBox?>.size, MemoryLayout<Int>.size)
+        XCTAssertEqual(MemoryLayout<EconomyDepthBox?>.stride, MemoryLayout<Int>.stride)
+        XCTAssertGreaterThan(MemoryLayout<EconomyDepth>.size, MemoryLayout<EconomyDepthBox?>.size)
+        print("[EconomyDepthTests] GameWorld size=\(MemoryLayout<GameWorld>.size) stride=\(MemoryLayout<GameWorld>.stride) EconomyDepth=\(MemoryLayout<EconomyDepth>.size) box=\(MemoryLayout<EconomyDepthBox?>.size)")
+
+        var original = try world(minute: 1_440, multiplier: 2)
+        original.economyDepthState!.offer = GovernmentContract(
+            id: 1, kind: .ruralBranch, line: main, reward: Money(1_800_000_000), offeredDay: 1
+        )
+        original.economyDepthState!.nextID = 2
+        let snapshot = original
+        XCTAssertEqual(snapshot, original)
+        XCTAssertTrue(snapshot.economyDepthBox === original.economyDepthBox, "copies share the immutable box until mutated")
+
+        var accepted = original
+        try accepted.acceptGovernmentContract(1)
+        XCTAssertFalse(accepted.economyDepthBox === original.economyDepthBox)
+        XCTAssertEqual(original, snapshot, "mutating a copy leaves the original untouched")
+        XCTAssertEqual(original.economyDepthState?.offer?.id, 1)
+        XCTAssertEqual(original.economyDepthState?.active, [])
+        XCTAssertNil(accepted.economyDepthState?.offer)
+        XCTAssertEqual(accepted.economyDepthState?.active.map(\.id), [1])
+
+        // Two copies that take the same step hold separate boxes with equal values.
+        var acceptedAgain = snapshot
+        try acceptedAgain.acceptGovernmentContract(1)
+        XCTAssertFalse(acceptedAgain.economyDepthBox === accepted.economyDepthBox)
+        XCTAssertEqual(acceptedAgain, accepted)
+
+        // Turning it off on one copy leaves the other copy active.
+        acceptedAgain.setEconomyDepth(false)
+        XCTAssertNil(acceptedAgain.economyDepthBox)
+        XCTAssertTrue(accepted.economyDepth)
+        XCTAssertEqual(accepted.economyDepthState?.active.map(\.id), [1])
+    }
+
     /// Free play keeps no books: nothing is paid, drawn or judged.
     func testFreePlayIsPaidNothing() throws {
         var world = try world(minute: 30 * 1_440 + 1_380, mode: .free)

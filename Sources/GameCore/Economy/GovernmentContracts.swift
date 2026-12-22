@@ -237,29 +237,34 @@ extension GameWorld {
     /// for its next: counted for the airport it leaves from and for the
     /// contracts in hand about its line.
     mutating func countContractDeparture(of train: Train, from stop: Int, on line: ServiceLine) {
-        guard economyDepth else { return }
+        guard let box = economyDepthBox else { return }
         let station = train.timetable[stop].station
-        if isInReachOfAnAirport(station) {
-            economyDepthState!.airportDepartures[station] = min(economyDepthState!.airportDepartures[station, default: 0] + 1, Self.maximumHourly)
+        let atAirport = isInReachOfAnAirport(station)
+        let matchesLine = box.value.active.contains { $0.line == line.id && $0.kind != .airportLink }
+        guard atAirport || matchesLine else { return }
+        var depth = box.value
+        if atAirport {
+            depth.airportDepartures[station] = min(depth.airportDepartures[station, default: 0] + 1, Self.maximumHourly)
         }
-        for index in economyDepthState!.active.indices where economyDepthState!.active[index].line == line.id {
-            switch economyDepthState!.active[index].kind {
+        for index in depth.active.indices where depth.active[index].line == line.id {
+            switch depth.active[index].kind {
             case .ruralBranch:
                 // A run is one way: a round trip begins another at its far end.
                 let turnsHere = !line.isRing && !line.hasRuns && train.timetable.count > 2 && stop == (train.timetable.count - 1) / 2
                 if stop == 0 || turnsHere {
-                    economyDepthState!.active[index].runsToday = min(economyDepthState!.active[index].runsToday + 1, Self.maximumHourly)
+                    depth.active[index].runsToday = min(depth.active[index].runsToday + 1, Self.maximumHourly)
                 }
             case .lowEmission:
                 if train.burnsFuel {
-                    economyDepthState!.active[index].dieselToday = true
+                    depth.active[index].dieselToday = true
                 } else {
-                    economyDepthState!.active[index].otherToday = true
+                    depth.active[index].otherToday = true
                 }
             case .airportLink:
                 break
             }
         }
+        economyDepthBox = EconomyDepthBox(depth)
     }
 
     private func isInReach(_ station: StationID, of airport: Airport) -> Bool {
@@ -274,6 +279,7 @@ extension GameWorld {
 
     /// Station `id` has been removed.
     mutating func forgetAirportDepartures(at id: StationID) {
+        guard economyDepthBox?.value.airportDepartures[id] != nil else { return }
         economyDepthState?.airportDepartures[id] = nil
     }
 
