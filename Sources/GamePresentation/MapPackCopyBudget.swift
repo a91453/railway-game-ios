@@ -149,8 +149,70 @@ public struct MapPackCopyBudget: Equatable, Codable, Sendable {
         return now.timeIntervalSince(modifiedAt) >= unusedCopyRetentionSeconds
     }
 
+    // MARK: - Decision 1828 (L3-01, L3-06): replacing copies safely
+
+    /// Decision 1828 (L3-06): what to do with a copy the app already holds.
+    public enum HeldCopy: Equatable, Sendable {
+        /// Read it as it is.
+        case reuse
+        /// Same size, but copied from another version of the pack (or it is
+        /// not known from which): a file laid out on a fixed grid keeps its
+        /// size when its contents change, so its bytes are compared once.
+        case compareContents
+        /// Copy the file afresh.
+        case replace
+    }
+
+    /// Decision 1828 (L3-06): whether a held copy of `heldBytes`, made from
+    /// version `heldVersion` of its pack, stands for the system's file of
+    /// `sourceBytes` in version `currentVersion`. Where the system does not
+    /// say its version, the size decides, as before.
+    public static func heldCopy(
+        heldBytes: Int64?, sourceBytes: Int64?, heldVersion: Int?, currentVersion: Int?
+    ) -> HeldCopy {
+        guard let heldBytes, let sourceBytes, sourceBytes > 0, heldBytes == sourceBytes else { return .replace }
+        guard let currentVersion, heldVersion != currentVersion else { return .reuse }
+        return .compareContents
+    }
+
+    /// Decision 1828 (L3-06): whether `writtenBytes` are the whole of a source
+    /// of `sourceBytes` (`nil`: the system did not say its size).
+    public static func isWholeCopy(writtenBytes: Int64, sourceBytes: Int64?) -> Bool {
+        guard let sourceBytes else { return true }
+        return writtenBytes == sourceBytes
+    }
+
+    /// Decision 1828 (L3-01): what replacing the held copy of `name` commits
+    /// to: its own `bytes`, and those of every other file of its pack folder
+    /// that is not held at its `listed` size, so an update that does not fit
+    /// into today's budget is not begun and left half old, half new.
+    public static func bytesToUpdate(
+        _ name: String, bytes: Int64, listed: [String: Int64], heldBytes: (String) -> Int64?
+    ) -> Int64 {
+        func folder(_ name: String) -> Substring { name.contains("/") ? name.prefix(while: { $0 != "/" }) : "" }
+        let own = folder(name)
+        return listed.reduce(bytes) { sum, file in
+            guard file.key != name, folder(file.key) == own, heldBytes(file.key) != file.value else { return sum }
+            return sum + file.value
+        }
+    }
+
+    /// Decision 1828 (L3-06): the name a file is copied under until it is
+    /// whole. `run` is this launch's own.
+    public static func stagingName(run: String) -> String {
+        "staging-\(run)-\(UUID().uuidString)"
+    }
+
+    /// Decision 1828 (L3-06): those of `names` that an earlier launch left
+    /// behind (stopped while it copied), to be removed; not `run`'s own,
+    /// which may still be written.
+    public static func leftoverStagings(among names: [String], run: String) -> [String] {
+        names.filter { $0.hasPrefix("staging-") && !$0.hasPrefix("staging-\(run)-") }
+    }
+
     /// Player-facing Settings note when the daily copy byte budget pauses
-    /// further local copies until tomorrow.
+    /// further local copies until tomorrow, or (decision 1828, L3-08) a pack
+    /// was fetched whole as often as a day allows.
     public static func exhaustedNote(in language: DisplayLanguage) -> String {
         language.text(
             "Too many map retries today. Copy paused until tomorrow.",

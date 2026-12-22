@@ -95,6 +95,70 @@ final class MapPackCopyBudgetTests: XCTestCase {
         XCTAssertTrue(MapPackCopyBudget.shouldPruneUnusedCopy(modifiedAt: nil, now: modified))
     }
 
+    // MARK: - Decision 1828 (L3-01): an update fits whole, or is not begun
+
+    func testUpdateThatDoesNotFitWholeIsRefusedBeforeAnyCopyGoes() throws {
+        var budget = MapPackCopyBudget()
+        let day1 = try utcDate(year: 2026, month: 12, day: 22)
+        let day2 = try utcDate(year: 2026, month: 12, day: 23)
+        let whole: Int64 = 104_000_000
+        budget.recordWrite(bytes: 380_000_000, pack: "kansai", now: day1)
+
+        // Its first file alone would fit, and the old copies would be gone
+        // for it; the whole pack does not.
+        XCTAssertTrue(budget.canWrite(bytes: 60_000, pack: "fukuoka", manifestBytes: whole, now: day1))
+        XCTAssertFalse(budget.canWrite(bytes: whole, pack: "fukuoka", manifestBytes: whole, now: day1))
+        XCTAssertTrue(budget.canWrite(bytes: whole, pack: "fukuoka", manifestBytes: whole, now: day2))
+    }
+
+    func testBytesToUpdateCountsWhatIsLeftOfTheSameFolder() {
+        let listed: [String: Int64] = [
+            "basemap.pmtiles": 1_000, "heights.dat": 500,
+            "fukuoka-saga/basemap.pmtiles": 90, "fukuoka-saga/buildings.pmtiles": 40, "fukuoka-saga/road_levels.dat": 7,
+            "fukuoka-oita/basemap.pmtiles": 10_000,
+        ]
+        let held: [String: Int64] = ["fukuoka-saga/basemap.pmtiles": 80, "fukuoka-saga/buildings.pmtiles": 40, "heights.dat": 500]
+        func bytes(_ name: String, _ own: Int64) -> Int64 {
+            MapPackCopyBudget.bytesToUpdate(name, bytes: own, listed: listed) { held[$0] }
+        }
+        XCTAssertEqual(bytes("fukuoka-saga/basemap.pmtiles", 90), 97, "with the road levels not held yet, not the buildings held")
+        XCTAssertEqual(bytes("heights.dat", 500), 1_500, "a file of the base pack counts the base pack alone")
+        XCTAssertEqual(MapPackCopyBudget.bytesToUpdate("heights.dat", bytes: 500, listed: [:]) { _ in nil }, 500)
+    }
+
+    // MARK: - Decision 1828 (L3-06): whole copies of the right version
+
+    func testCopyCutShortIsNotWhole() {
+        XCTAssertTrue(MapPackCopyBudget.isWholeCopy(writtenBytes: 514, sourceBytes: 514))
+        XCTAssertFalse(MapPackCopyBudget.isWholeCopy(writtenBytes: 513, sourceBytes: 514))
+        XCTAssertFalse(MapPackCopyBudget.isWholeCopy(writtenBytes: 515, sourceBytes: 514))
+        XCTAssertTrue(MapPackCopyBudget.isWholeCopy(writtenBytes: 514, sourceBytes: nil))
+    }
+
+    func testHeldCopyOfTheSameSizeFromAnotherVersionIsCompared() {
+        func held(_ heldBytes: Int64?, _ sourceBytes: Int64?, _ heldVersion: Int?, _ currentVersion: Int?) -> MapPackCopyBudget.HeldCopy {
+            MapPackCopyBudget.heldCopy(heldBytes: heldBytes, sourceBytes: sourceBytes, heldVersion: heldVersion, currentVersion: currentVersion)
+        }
+        XCTAssertEqual(held(100, 100, 9, 9), .reuse)
+        XCTAssertEqual(held(100, 100, 9, 10), .compareContents)
+        XCTAssertEqual(held(100, 100, nil, 10), .compareContents, "copied before the version was kept")
+        XCTAssertEqual(held(100, 100, 9, nil), .reuse, "the system does not say its version")
+        XCTAssertEqual(held(100, 100, nil, nil), .reuse)
+        XCTAssertEqual(held(100, 101, 9, 9), .replace)
+        XCTAssertEqual(held(nil, 100, nil, 9), .replace)
+        XCTAssertEqual(held(100, nil, 9, 9), .replace)
+        XCTAssertEqual(held(0, 0, 9, 9), .replace)
+    }
+
+    func testOnlyEarlierLaunchesStagingsAreLeftovers() {
+        let run = "RUN"
+        let own = MapPackCopyBudget.stagingName(run: run)
+        let earlier = MapPackCopyBudget.stagingName(run: "BEFORE")
+        let decision1812 = "staging-\(UUID().uuidString)"
+        XCTAssertNotEqual(own, MapPackCopyBudget.stagingName(run: run))
+        XCTAssertEqual(MapPackCopyBudget.leftoverStagings(among: ["MapPacks", own, earlier, decision1812], run: run), [earlier, decision1812])
+    }
+
     // MARK: - Manifest byte helpers & trilingual copy
 
     func testManifestBaseAndPartBytesMatchShippedFukuokaPack() throws {
@@ -123,11 +187,46 @@ final class MapPackCopyBudgetTests: XCTestCase {
     func testCopierChecksFstatAndCopyBudgetBeforeWriting() throws {
         let downloader = try Self.source("RailwayGameApp/App/MapPackDownloader.swift")
         XCTAssertTrue(downloader.contains("Darwin.fstat(descriptor.rawValue, &st)"), "F3: Copier must inspect source size via fstat")
-        XCTAssertTrue(downloader.contains("existingSize == sourceSize"), "F3: Copier must reuse matching-size local copies without rewriting")
+        XCTAssertTrue(downloader.contains("MapPackCopyBudget.heldCopy("), "F3: Copier must reuse matching-size local copies without rewriting")
         XCTAssertTrue(downloader.contains("MapPackDownloader.canCopyBytes("), "F4: Copier must check daily byte budget before writing")
         XCTAssertTrue(downloader.contains("MapPackDownloader.recordCopiedBytes("), "F4: Copier must record written bytes in daily budget")
         XCTAssertTrue(downloader.contains("copier.removeCopiesIfOlderThan()"), "F5: unused copies stay retained for 24h on non-Copier success")
         XCTAssertTrue(downloader.contains("evaluateRetryFuse("), "F1/F2: downloader must consult MapPackRetryFuse before refetches")
         XCTAssertTrue(downloader.contains("shouldSkipAutoFetchAtLaunch("), "F1/F2: launch must skip auto-fetching tripped targets")
+    }
+    /// Decision 1828: the order of the steps the iOS app takes, which no
+    /// Linux test can run.
+    func testDownloaderKeepsCopiesWhenTheBudgetIsUsedUp() throws {
+        let downloader = try Self.source("RailwayGameApp/App/MapPackDownloader.swift")
+        func position(_ text: String, after start: String.Index? = nil) throws -> String.Index {
+            try XCTUnwrap(downloader.range(of: text, range: (start ?? downloader.startIndex) ..< downloader.endIndex)?.lowerBound, text)
+        }
+        // L3-01: a new `pack.json` is let in for the whole pack, and written,
+        // before the copies it replaces go.
+        let manifest = try position("if name == \"pack.json\" {")
+        let precheck = try position("canCopyBytes(wholeBytes", after: manifest)
+        let written = try position("try incoming.write(to: staging)", after: precheck)
+        let removed = try position("removeCopies()", after: manifest)
+        XCTAssertLessThan(written, removed)
+        // L3-01: both ways of removing a refused pack and fetching it whole
+        // stop when a file was missing only for want of budget.
+        XCTAssertTrue(downloader.contains("if refetch, !refetched, !keptForBudget,"))
+        XCTAssertTrue(downloader.contains("if missingAfterEnsure, !refetched, !fuseBlocked, !keptForBudget,"))
+        XCTAssertEqual(downloader.components(separatedBy: "mayRemoveForRefetch(target)").count - 1, 4, "each of the four removals asks first")
+        XCTAssertEqual(downloader.components(separatedBy: "forgetForCleanRetry(target)\n").count - 1, 4)
+        // L3-02: the check of the server removes nothing.
+        let recheck = try position("claimMismatchRecheck(target)\n")
+        let next = try position("// DEBUG-138", after: recheck)
+        let body = downloader[recheck ..< next]
+        XCTAssertTrue(body.contains("ensure(ids, for: target, latest: true)"))
+        for removal in ["removePack", "removeCopies", "forgetForCleanRetry"] { XCTAssertFalse(body.contains(removal), removal) }
+        // L3-06: a copy cut short never takes the file's name; leftovers go at launch.
+        let copied = try position("let writtenBytes = try write(opened, to: staging)")
+        let checked = try position("isWholeCopy(writtenBytes: writtenBytes", after: copied)
+        XCTAssertLessThan(checked, try position("try putInPlace(staging", after: copied))
+        XCTAssertTrue(downloader.contains("            removeLeftoverStagings()\n"))
+        // L3-08: which of the two notes the settings show.
+        XCTAssertTrue(downloader.contains("noteFuseBlocked(target, notice == .versionMismatch)"))
+        XCTAssertTrue(downloader.contains("noteCopyBudgetExceeded(target, notice == .tryTomorrow)"))
     }
 }

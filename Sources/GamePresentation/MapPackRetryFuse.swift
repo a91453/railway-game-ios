@@ -61,9 +61,13 @@ public struct MapPackRefusalObservation: Equatable, Sendable {
 /// - Manual full refetches (player tapping Download Again / Update) are capped
 ///   at ``maxManualRefetches`` (2) per key per 24 hours; once reached, tapping
 ///   the button only re-runs `take()` without deleting copies or redownloading
-///   the asset pack, and Settings shows ``mismatchNote(in:)``.
+///   the asset pack, and Settings shows the note ``notice(target:now:)`` names.
 /// - F2 short-circuits immediately (0 refetches) whenever
-///   ``MapPackRefusalObservation/isManifestServerMismatch`` holds.
+///   ``MapPackRefusalObservation/isManifestServerMismatch`` holds. Decision
+///   1828 (L3-02): deleting stays blocked, but the server is asked for its
+///   newest version, deleting nothing, once per 24 hours or once per app
+///   version (``claimMismatchRecheck(target:appVersion:now:)``), so a pack
+///   mended on the server reaches the player.
 public struct MapPackRetryFuse: Equatable, Codable, Sendable {
     /// Duration before a fuse record expires and retries open again (24 hours).
     public static let windowSeconds: TimeInterval = 86_400
@@ -187,10 +191,63 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
         }
     }
 
-    public private(set) var records: [Record]
+    /// Decision 1828 (L3-02): when the server was last asked for a mended
+    /// version of a target whose manifest does not match its files (or, before
+    /// the first ask, when that was first seen), and by which app version.
+    /// Kept past ``windowSeconds``, unlike ``Record``: it is what tells that
+    /// the window has passed.
+    public struct MismatchCheck: Equatable, Codable, Sendable {
+        public let target: String
+        public var checkedAt: TimeInterval
+        public var appVersion: String
 
-    public init(records: [Record] = []) {
+        public init(target: String, checkedAt: TimeInterval, appVersion: String) {
+            self.target = target
+            self.checkedAt = checkedAt
+            self.appVersion = appVersion
+        }
+    }
+
+    /// Decision 1828 (L3-08): what Settings says of a tripped fuse.
+    public enum Notice: Equatable, Sendable {
+        /// The download's manifest does not match this version of the game:
+        /// only a new version of the pack or the game mends it
+        /// (``MapPackRetryFuse/mismatchNote(in:)``).
+        case versionMismatch
+        /// Fetched whole as often as a day allows and still not usable: try
+        /// again tomorrow (``MapPackCopyBudget/exhaustedNote(in:)``).
+        case tryTomorrow
+    }
+
+    public private(set) var records: [Record]
+    public private(set) var mismatchChecks: [MismatchCheck]
+
+    public init(records: [Record] = [], mismatchChecks: [MismatchCheck] = []) {
         self.records = records
+        self.mismatchChecks = mismatchChecks
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case records
+        case mismatchChecks
+    }
+
+    /// Reads what decision 1812's builds stored too: a mismatch they
+    /// recorded counts as seen by another app version, so it is checked
+    /// again at once.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let records = try container.decode([Record].self, forKey: .records)
+        self.records = records
+        if let checks = try container.decodeIfPresent([MismatchCheck].self, forKey: .mismatchChecks) {
+            mismatchChecks = checks
+        } else {
+            var checks: [MismatchCheck] = []
+            for record in records where record.manifestMismatch && !checks.contains(where: { $0.target == record.key.target }) {
+                checks.append(MismatchCheck(target: record.key.target, checkedAt: record.firstRecordedAt, appVersion: ""))
+            }
+            mismatchChecks = checks
+        }
     }
 
     /// Removes records older than ``windowSeconds`` relative to `now`.
@@ -230,7 +287,6 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
     public mutating func recordRefetch(
         key: Key,
         kind: Kind,
-        manifestMismatch: Bool = false,
         now: Date
     ) {
         prune(now: now)
@@ -240,7 +296,6 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
             case .automatic: records[index].automaticCount += 1
             case .manual: records[index].manualCount += 1
             }
-            if manifestMismatch { records[index].manifestMismatch = true }
             records[index].lastRecordedAt = nowRef
         } else {
             records.append(Record(
@@ -248,15 +303,17 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
                 automaticCount: kind == .automatic ? 1 : 0,
                 manualCount: kind == .manual ? 1 : 0,
                 firstRecordedAt: nowRef,
-                lastRecordedAt: nowRef,
-                manifestMismatch: manifestMismatch
+                lastRecordedAt: nowRef
             ))
         }
     }
 
     /// Records an F2 manifest-vs-server mismatch so subsequent launches and
-    /// manual taps stay short-circuited for ``windowSeconds``.
-    public mutating func recordManifestMismatch(key: Key, now: Date) {
+    /// manual taps stay short-circuited for ``windowSeconds``. The first one
+    /// of a target starts its wait for a check of the server; later ones do
+    /// not start it over.
+    public mutating func recordManifestMismatch(key: Key, appVersion: String, now: Date) {
+        startMismatchWait(target: key.target, appVersion: appVersion, now: now)
         prune(now: now)
         let nowRef = now.timeIntervalSinceReferenceDate
         if let index = records.firstIndex(where: { $0.key == key }) {
@@ -272,6 +329,37 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
                 manifestMismatch: true
             ))
         }
+    }
+
+    /// Decision 1828 (L3-02): whether the server may be asked again for a
+    /// mended version of `target`, deleting nothing: ``windowSeconds`` after
+    /// the last ask (or after the mismatch was first seen), or at once in
+    /// another version of the app. `false` for a target with no mismatch
+    /// recorded.
+    public func isMismatchRecheckDue(target: String, appVersion: String, now: Date) -> Bool {
+        guard let check = mismatchChecks.first(where: { $0.target == target }) else { return false }
+        if check.appVersion != appVersion { return true }
+        let age = now.timeIntervalSinceReferenceDate - check.checkedAt
+        return age < 0 || age >= Self.windowSeconds
+    }
+
+    /// Decision 1828 (L3-02): takes the one check of the server that
+    /// ``isMismatchRecheckDue(target:appVersion:now:)`` allows; `true` when it
+    /// was due, and the next one is ``windowSeconds`` away. A mismatch seen
+    /// for the first time starts that wait instead.
+    public mutating func claimMismatchRecheck(target: String, appVersion: String, now: Date) -> Bool {
+        guard isMismatchRecheckDue(target: target, appVersion: appVersion, now: now) else {
+            startMismatchWait(target: target, appVersion: appVersion, now: now)
+            return false
+        }
+        mismatchChecks.removeAll { $0.target == target }
+        startMismatchWait(target: target, appVersion: appVersion, now: now)
+        return true
+    }
+
+    private mutating func startMismatchWait(target: String, appVersion: String, now: Date) {
+        guard !mismatchChecks.contains(where: { $0.target == target }) else { return }
+        mismatchChecks.append(MismatchCheck(target: target, checkedAt: now.timeIntervalSinceReferenceDate, appVersion: appVersion))
     }
 
     /// Whether app launch (`MapPackDownloader.start()`) should skip automatic
@@ -303,25 +391,30 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
         }
     }
 
-    /// Whether Settings should display ``mismatchNote(in:)`` under `target`'s
-    /// row (either F2 manifest mismatch tripped or manual refetch limit was
-    /// reached within ``windowSeconds``).
-    public func isTrippedForDisplay(target: String, now: Date) -> Bool {
+    /// Decision 1828 (L3-08): what Settings says under `target`'s row while
+    /// the fuse holds, if anything: that it does not match this version of
+    /// the game only when a manifest really does not match (F2, or the
+    /// server's `pack.json` is still not the app's after
+    /// ``maxManualRefetches``); any other pack fetched that often says to try
+    /// tomorrow.
+    public func notice(target: String, now: Date) -> Notice? {
         let nowRef = now.timeIntervalSinceReferenceDate
-        return records.contains { record in
-            guard record.key.target == target, Self.isActive(record, at: nowRef) else { return false }
-            return record.manifestMismatch || record.manualCount >= Self.maxManualRefetches
-        }
+        let active = records.filter { $0.key.target == target && Self.isActive($0, at: nowRef) }
+        if active.contains(where: \.manifestMismatch) { return .versionMismatch }
+        let spent = active.filter { $0.manualCount >= Self.maxManualRefetches }
+        if spent.isEmpty { return nil }
+        let differs = Key.refusalTag(.differsFromBundled)
+        return spent.contains { $0.key.refusal == differs } ? .versionMismatch : .tryTomorrow
     }
 
     /// Clears all fuse records for `target` (called after a successful take or
     /// player-initiated pack removal).
     public mutating func reset(target: String) {
         records.removeAll { $0.key.target == target }
+        mismatchChecks.removeAll { $0.target == target }
     }
 
-    /// Player-facing Settings note when the retry fuse blocks further refetches
-    /// for a map pack whose downloaded data does not match the current game version.
+    /// Player-facing Settings note for ``Notice/versionMismatch``.
     public static func mismatchNote(in language: DisplayLanguage) -> String {
         language.text(
             "This map's download doesn't match this version of the game, so downloading it again won't fix it. Try again after the next game update.",
@@ -340,7 +433,7 @@ public struct MapPackRetryFuse: Equatable, Codable, Sendable {
 
     /// Persists the fuse state to `defaults`.
     public func save(to defaults: UserDefaults = .standard) {
-        if records.isEmpty {
+        if records.isEmpty, mismatchChecks.isEmpty {
             defaults.removeObject(forKey: Self.defaultsKey)
             return
         }
