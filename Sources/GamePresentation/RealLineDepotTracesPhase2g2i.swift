@@ -432,7 +432,7 @@ extension RealLineDepotSite {
         yard: RealLineDepotTrace.luzhu.yard,
         sidings: RealLineDepotTrace.luzhu.berths.count, beyond: nil, compact: false,
         crossoverRamp: 80 * RealLineAcquisition.metre,
-        traced: .luzhu, tandem: true
+        traced: .luzhu.with(secondLead: .luzhuEast), tandem: true
     )
 
     /// Decision 1794: JR Kyushu's Kumamoto General Rolling Stock Depot (熊本綜合車輛所,

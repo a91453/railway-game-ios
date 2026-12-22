@@ -146,6 +146,7 @@ final class RealLineDepotCensusTests: XCTestCase {
     private func census(_ map: Map, reverse: Bool, held: Bool = false) throws {
         if map != .hongKong { try requireFullCensus() }
         let session = try game(map, held: held)
+        let grades = Dictionary(session.buyableRealLines.map { ($0.id, $0.rulingGrade) }) { first, _ in first }
         let label = "\(map) held=\(held) reverse=\(reverse)"
         var cards = session.realLineBundles.map { $0.lines.map(\.id) }
         if reverse { cards.reverse() }
@@ -174,10 +175,23 @@ final class RealLineDepotCensusTests: XCTestCase {
         let world = session.world
         let railways = try XCTUnwrap(session.railways)
         var occupied: [StationID: Int] = [:]
+        var longest: [StationID: Int64] = [:]
         for train in world.trains {
             let at = world.stationsStoppedAt(by: train.id)
             XCTAssertEqual(at.count, 1, "\(label) \(train.name)")
-            for id in at { occupied[id, default: 0] += 1 }
+            for id in at {
+                occupied[id, default: 0] += 1
+                longest[id] = max(longest[id] ?? 0, train.length)
+            }
+        }
+        // How many trains a station holds. Decision 1824: a depot on its
+        // real tracks stands them one behind another (decisions 1725 and
+        // 1740; the Wenhu Line's two and Danhai's since decision 1754), so
+        // its trains are counted against that, not against its tracks.
+        func holds(_ id: StationID) -> Int {
+            let platforms = world.network.platforms(of: id).count
+            guard world.station(id: id)?.isDepot == true, let length = longest[id] else { return platforms }
+            return world.depotStablingCapacity(id, length: length)
         }
         var yards = Set<StationID>()
         var sets = 0
@@ -187,7 +201,7 @@ final class RealLineDepotCensusTests: XCTestCase {
             let runs = try timetable(id, in: railways)
             XCTAssertEqual(line.assignedTrains.count, runs.overnight.values.reduce(0, +), id)
             sets += line.assignedTrains.count
-            let sites = RealLineDepotSite.sites(of: id)
+            let sites = RealLineDepotSite.bought(with: id, onRealTracks: false)
             let names = line.depots.compactMap { world.station(id: $0)?.name }
             XCTAssertEqual(line.depots.count, sites.count, "\(label) \(id)")
             XCTAssertEqual(names.sorted(), sites.map(\.chinese).sorted(), "\(label) \(id)")
@@ -200,8 +214,8 @@ final class RealLineDepotCensusTests: XCTestCase {
                 let sidings = world.network.platforms(of: depot).count
                 let assigned = occupied[depot, default: 0]
                 XCTAssertEqual(sidings, site.sidings, station.name)
-                XCTAssertGreaterThanOrEqual(sidings - assigned, 0, station.name)
-                rows.append("\(station.name)=\(assigned)/\(sidings)")
+                XCTAssertGreaterThanOrEqual(holds(depot) - assigned, 0, station.name)
+                rows.append("\(station.name)=\(assigned)/\(holds(depot))" + (holds(depot) == sidings ? "" : "(\(sidings) tracks)"))
             }
             report("\(label) \(id) \(line.assignedTrains.count) \(rows.joined(separator: " "))")
         }
@@ -222,9 +236,32 @@ final class RealLineDepotCensusTests: XCTestCase {
         }
         XCTAssertEqual(yards, Set(world.stations.filter(\.isDepot).map(\.id)), label)
         for (station, count) in occupied {
-            XCTAssertLessThanOrEqual(count, world.network.platforms(of: station).count, "\(label) \(station)")
+            XCTAssertLessThanOrEqual(count, holds(station), "\(label) \(station)")
         }
         report("\(label) lines=\(bought.count) depots=\(yards.count) trains=\(world.trains.count)")
+        if !reverse { reportStanding(session, lines: bought, grades: grades, yards: yards, label: label) }
+    }
+
+    /// Decision 1824: how each depot bought stands, for the list of those
+    /// still of the game's own shape: on its real tracks (`real`), in
+    /// banks beside the line (`strip`) or on a ladder (`ladder`); its
+    /// shortest and longest platforms, whether they float over the ground
+    /// or are cut into by it, and the track on the map steeper than its
+    /// line allows. A report only: ``Map3DPlacementAuditTests`` and
+    /// ``RealDepotOSMAlignmentTests`` hold the limits.
+    private func reportStanding(_ session: GameSession, lines: [String], grades: [String: Double], yards: Set<StationID>, label: String) {
+        let world = session.world, snapshot = world.railwaySnapshot()
+        let sites = lines.flatMap { RealLineDepotSite.bought(with: $0, onRealTracks: false) }
+        for station in world.stations where yards.contains(station.id) {
+            guard let site = sites.first(where: { $0.chinese == station.name }) else { continue }
+            let kind = site.traced != nil ? "real" : site.strip != nil ? "strip" : "ladder"
+            let switched = RealLineDepotSite.onRealTracks.contains { $0.line == site.line && $0.chinese == site.chinese }
+            let lengths = world.network.platforms(of: station.id).map { Double($0.end - $0.start) / RealLineAcquisition.metre }
+            let faults = Map3DPlacementAuditTests.platforms(of: station.id, at: station.point, world: world, session: session, snapshot: snapshot)
+            report("\(label) STANDING \(site.line) \(station.name) \(kind) switched=\(switched) sidings=\(lengths.count) "
+                   + "m=\(Int(lengths.min() ?? 0))-\(Int(lengths.max() ?? 0)) floating=\(faults.floating) buried=\(faults.buried)")
+        }
+        for steep in Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: grades) { report("\(label) STEEP \(steep)") }
     }
 
     func testTaiwanForward() throws { try census(.taiwan, reverse: false) }

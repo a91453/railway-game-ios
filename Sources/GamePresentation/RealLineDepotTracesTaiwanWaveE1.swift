@@ -455,7 +455,7 @@ extension RealLineDepotSite {
         junction: (22.611679, 120.326868),
         yard: RealLineDepotTrace.klrt.yard,
         sidings: RealLineDepotTrace.klrt.berths.count, beyond: nil, compact: true,
-        traced: .klrt, tandem: true
+        traced: .klrt.with(secondLead: .klrtSouth), tandem: true
     )
 
     /// Decision 1798: Taipei Metro Circular Line's Shisizhang Depot (十四張機廠)
@@ -471,7 +471,7 @@ extension RealLineDepotSite {
         junction: (24.983528, 121.528793),
         yard: RealLineDepotTrace.shisizhang.yard,
         sidings: RealLineDepotTrace.shisizhang.berths.count, beyond: nil, compact: true, stablesFor: "大坪林",
-        traced: .shisizhang, tandem: true, throatTurnout: true
+        traced: .shisizhang.with(secondLead: .shisizhangSecond), tandem: true, throatTurnout: true
     )
 
     /// Decision 1798: Taiwan High Speed Rail's Wuri Depot (烏日基地, landuse way
