@@ -1183,6 +1183,20 @@ enum RealLineDepotLayout {
     /// Decision 549 (continued): how much further along its way a yard
     /// may move for its lead to climb clear over water.
     static let furthestYardShift = 240 * metre
+    /// How far a wye's arm's curve runs on along each of its ends' ways.
+    static let armHandle = 0.55 * armReach
+    /// Decision 1846: how long a wye's arm is along its track, from its
+    /// turnout at `point`, leaving it along `way`, to the wye's foot,
+    /// arriving along `lead`: its curve in sixteen straights, a touch
+    /// shorter than the track.
+    static func armLength(from point: WorldVector, leaving way: WorldVector, to foot: WorldVector, arriving lead: WorldVector) -> Double {
+        let out = point + way * armHandle, back = foot - lead * armHandle
+        let points = (0...16).map { step -> WorldVector in
+            let t = Double(step) / 16, u = 1 - t
+            return point * (u * u * u) + out * (3 * u * u * t) + back * (3 * u * t * t) + foot * (t * t * t)
+        }
+        return zip(points, points.dropFirst()).reduce(0) { $0 + ($1.1 - $1.0).length }
+    }
     /// Straight between a crossover and a turnout of the wye.
     static let gap = RealWorldDemo.shortestEdge
 
@@ -1310,18 +1324,31 @@ extension RealLineDepotLayout {
         // within it, the foot stands where it did.
         let (start, far) = extent(of: site, length: length)
         let platforms = points[1] + (points[2] - points[1]).unit * ((start + far) / 2)
-        let armGrade = site.line == "krtc:KR" || (foot - platforms).length > depotGradeReach ? min(grade, lineGrade) : grade
-        func within(_ ranges: [(from: Int64, over: Double)], _ point: WorldVector) -> Int64? {
-            let low = ranges.map { Double($0.from) - climb(over: $0.over, limit: armGrade) }.max()!
-            let high = ranges.map { Double($0.from) + climb(over: $0.over, limit: armGrade) }.min()!
+        func footHeight(_ armGrade: Double) -> Int64? {
+            let arms = [(from: up, over: (foot - up.point).length), (from: down, over: (foot - down.point).length)]
+            let low = arms.map { Double($0.from.height) - climb(over: $0.over, limit: armGrade) }.max()!
+            let high = arms.map { Double($0.from.height) + climb(over: $0.over, limit: armGrade) }.min()!
             guard low <= high else { return nil }
-            return Int64(max(low, min(high, ground(point))).rounded())
+            return Int64(max(low, min(high, ground(foot))).rounded())
         }
-        guard let footHeight = within([(up.height, (foot - up.point).length), (down.height, (foot - down.point).length)], foot) else { return nil }
+        // Decision 1846: and only where an arm laid at the depot's grade is
+        // over the line's along its track, which turns and so is longer
+        // than its chord: Tomiai's fell 2.9 m in 106 m, Siu Ho Wan's, 900 m
+        // from its platforms, in 122 m, 24 ‰ on the Tung Chung Line's 25,
+        // and its foot had been laid half a metre higher for nothing.
+        func isOverLineGrade(_ height: Int64) -> Bool {
+            [(up, up.direction), (down, down.direction.reversed)].contains { node, way in
+                abs(Double(height - node.height)) > lineGrade * armLength(from: node.point, leaving: way, to: foot, arriving: lead)
+            }
+        }
+        let isFar = (foot - platforms).length > depotGradeReach
+        var laidHeight = footHeight(site.line == "krtc:KR" ? min(grade, lineGrade) : grade)
+        if isFar, laidHeight.map(isOverLineGrade) ?? true { laidHeight = footHeight(min(grade, lineGrade)) }
+        guard let footHeight = laidHeight else { return nil }
 
         // The wye: an arm leaving the second track along the line from
         // each turnout, both reaching the foot along the lead.
-        let handle = 0.55 * armReach
+        let handle = armHandle
         let footNode = RealLineAcquisition.NodeAt(piece: first, node: 1)
         let pieces = [
             piece(
