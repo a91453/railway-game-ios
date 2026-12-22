@@ -521,7 +521,7 @@ NAGADEN = "長崎電気軌道 (the operator's route page and its tables of dista
 KAGOSHIMA_CITY = "鹿児島市交通局 (the operator's route map, 2026-08, and its timetable at each stop)"
 PLATEAU_CREDIT = ("「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成 (https://www.mlit.go.jp/plateau/site-policy/, "
                   "compatible with CC BY 4.0)")
-OVERTURE_CREDIT = ("Overture Maps Foundation (overturemaps.org), buildings, release 2026-11-18.0, ODbL 1.0; its outlines "
+OVERTURE_CREDIT = ("Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0, ODbL 1.0; its outlines "
                    "from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, "
                    "doi:10.5281/zenodo.8174931 (CC BY 4.0)")
 SOURCES = {
