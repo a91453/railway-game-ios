@@ -789,6 +789,7 @@ Through the concourse, {0} min	コンコース経由 {0}分
 Thunderstorms	雷雨
 Tick the depots this line's trains go back to at night; standing there they pay only upkeep. With none ticked they stay at the line's ends.	この路線の列車が夜に戻る車両基地を選びます。そこに停まる間は保守費のみかかります。何も選ばないと路線の両端に留まります。
 Tick your depot	自分の車両基地にチェックを入れる
+Ticket Office Supervisor	出札主任
 Timber and coal came down this same track once. Now the cars are full of people with cameras. I never thought I'd see the day, but a train that carries someone is a good train.	昔はこの同じ線路を木材や石炭が下っていった。今は車内がカメラを持った人でいっぱいだ。こんな日が来るとは思わなかったが、誰かを運ぶ列車はいい列車だよ。
 Time is paused. Tap ▶︎.	時間が止まっています。▶︎をタップしてください。
 Time of Day	時間帯

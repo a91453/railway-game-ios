@@ -122,7 +122,8 @@ final class JapaneseInterpolationTests: XCTestCase {
     func testCurrencyAndNextRankNames() throws {
         let note = try XCTUnwrap(Money.currencyNoteText(in: .japanese, currency: .jpy))
         XCTAssertTrue(note.contains("日本円（¥）に換算"))
-        XCTAssertEqual(CompanyRank(figures: CompanyFigures()).nextTitleText(in: .japanese), "あと100ポイントで駅員")
+        XCTAssertEqual(CompanyRank(figures: CompanyFigures()).nextTitleText(in: .japanese), "あと40ポイントで駅員")
+        XCTAssertEqual(CompanyRank(figures: CompanyFigures(stations: 40)).nextTitleText(in: .japanese), "あと40ポイントで出札主任")
     }
 
     func testKansaiCreditsIncludeKeihanAndNankai() throws {

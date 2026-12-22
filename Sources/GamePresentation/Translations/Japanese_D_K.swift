@@ -108,6 +108,7 @@ Depots on the 3D map now have four new facilities: a train wash, an inspection s
 Depots on the network: {0}	路線網の車両基地：{0}か所
 Depreciation	減価償却費
 Depreciation and write-offs	減価償却と除却
+Deputy General Manager	副社長
 Deselect All	すべて選択解除
 Destination	目的地
 Detail	細部

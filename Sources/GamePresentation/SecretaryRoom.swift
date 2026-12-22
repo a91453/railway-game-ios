@@ -416,7 +416,7 @@ extension GameSession {
     /// ``stationMasterAdvice`` keeps it; `nil` when the task is cancelled,
     /// as a newer change looks again.
     public func stationMasterLook() async -> StationMasterLook? {
-        let world = world, revision = commandRevision
+        let world = world, revision = commandRevision, highestTitle = news.highestCompanyTitle
         let hour = world.clock.now.seconds / GameTime.secondsPerHour
         let kept = hourAdvice.flatMap { $0.hour == hour && $0.revision == revision ? $0 : nil }
         // An hour of `nil` is never the world's: the probe always works it out.
@@ -424,7 +424,9 @@ extension GameSession {
             ? AdviceProbe(hour: nil, leader: lineLossLeaderMemo.kept(atRevision: revision), placeToPass: placeToPassMemo.kept(atRevision: revision))
             : nil
         let (worked, title) = await Task.detached(priority: .userInitiated) {
-            let title = StationMasterTitle.isShown(in: world) ? StationMasterTitle(rank: CompanyRank(world: world)) : nil
+            let title = StationMasterTitle.isShown(in: world)
+                ? StationMasterTitle(rank: CompanyRank(world: world, highestTitle: highestTitle))
+                : nil
             return (probe?.advice(of: world), title)
         }.value
         guard !Task.isCancelled else { return nil }

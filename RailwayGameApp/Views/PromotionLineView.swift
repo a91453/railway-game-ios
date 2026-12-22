@@ -27,7 +27,11 @@ struct PromotionLineView: View {
     }
 }
 
-/// ``PromotionLineView``'s line at the size its reader gives.
+/// ``PromotionLineView``'s line at the size its reader gives. On narrow
+/// screens where 15 stations need more width than the row provides (decision
+/// 1804), it scrolls horizontally and centers the current title; the current
+/// and next title labels are laid out via ``PromotionLine/Layout`` so they
+/// never overlap or clip.
 private struct PromotionLineTrack: View {
     let line: PromotionLine
     let language: DisplayLanguage
@@ -36,40 +40,84 @@ private struct PromotionLineTrack: View {
     @ScaledMetric(relativeTo: .caption2) private var titleHeight: CGFloat = 18
 
     var body: some View {
+        let layout = PromotionLine.Layout(
+            stationCount: line.titles.count,
+            availableWidth: Double(size.width),
+            preferredTitleWidth: Double(titleWidth)
+        )
+        let currentIndex = line.currentTitleIndex
+        let frames = layout.labelFrames(currentIndex: currentIndex)
+        if layout.scrollsHorizontally {
+            ScrollViewReader { scroll in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    track(layout: layout, currentIndex: currentIndex, frames: frames)
+                }
+                .onAppear {
+                    scroll.scrollTo(currentIndex, anchor: .center)
+                }
+                .onChange(of: currentIndex) { _, target in
+                    scroll.scrollTo(target, anchor: .center)
+                }
+            }
+        } else {
+            track(layout: layout, currentIndex: currentIndex, frames: frames)
+        }
+    }
+
+    private func track(
+        layout: PromotionLine.Layout,
+        currentIndex: Int,
+        frames: (current: PromotionLine.Layout.LabelFrame, next: PromotionLine.Layout.LabelFrame?)
+    ) -> some View {
         let count = line.titles.count
-        let inset: CGFloat = 14
-        let width = size.width - 2 * inset
-        let x = { (index: Double) in inset + width * index / Double(max(1, count - 1)) }
-        ZStack(alignment: .topLeading) {
+        let inset = CGFloat(layout.inset)
+        let trackWidth = CGFloat(layout.trackWidth)
+        let span = CGFloat(layout.span)
+        let slotWidth = trackWidth / CGFloat(max(1, count))
+        let labelY = max(26, size.height - titleHeight)
+        return ZStack(alignment: .topLeading) {
+            // Invisible equal-width anchors along the track so ScrollViewReader
+            // centers the held station's layout slot on narrow screens.
+            HStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { index in
+                    Color.clear
+                        .frame(width: slotWidth, height: 1)
+                        .id(index)
+                }
+            }
             Capsule()
                 .fill(Theme.chip)
                 .overlay(Capsule().strokeBorder(Palette.ink, lineWidth: 1.5))
-                .frame(width: width, height: 8)
+                .frame(width: span, height: 8)
                 .offset(x: inset, y: 10)
             Capsule()
                 .fill(Theme.primary)
                 .overlay(Capsule().strokeBorder(Palette.ink, lineWidth: 1.5))
-                .frame(width: max(8, x(line.position) - inset), height: 8)
+                .frame(width: max(8, CGFloat(layout.stationX(at: line.position)) - inset), height: 8)
                 .offset(x: inset, y: 10)
-            ForEach(Array(line.titles.enumerated()), id: \.offset) { index, title in
+            ForEach(Array(line.titles.enumerated()), id: \.offset) { index, _ in
                 let reached = line.isReached(index)
                 Circle()
                     .fill(reached ? Palette.ink : Palette.markerFill)
                     .overlay(Circle().strokeBorder(Palette.ink, lineWidth: 2))
                     .frame(width: 14, height: 14)
-                    .offset(x: x(Double(index)) - 7, y: 7)
-                if index == Int(line.position) || index == Int(line.position) + 1 {
-                    Text(verbatim: title.title(in: language))
-                        .font(.caption2.weight(index == Int(line.position) ? .heavy : .medium))
-                        .foregroundStyle(index == Int(line.position) ? Theme.textPrimary : Theme.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(width: titleWidth)
-                        .offset(
-                            x: min(max(0, x(Double(index)) - titleWidth / 2), max(0, size.width - titleWidth)),
-                            y: max(26, size.height - titleHeight)
-                        )
-                }
+                    .offset(x: CGFloat(layout.stationX(at: Double(index))) - 7, y: 7)
+            }
+            if line.titles.indices.contains(currentIndex) {
+                titleLabel(
+                    line.titles[currentIndex].title(in: language),
+                    isCurrent: true,
+                    frame: frames.current,
+                    y: labelY
+                )
+            }
+            if let nextFrame = frames.next, line.titles.indices.contains(currentIndex + 1) {
+                titleLabel(
+                    line.titles[currentIndex + 1].title(in: language),
+                    isCurrent: false,
+                    frame: nextFrame,
+                    y: labelY
+                )
             }
             MapGlyph.train.image
                 .resizable()
@@ -79,7 +127,31 @@ private struct PromotionLineTrack: View {
                 .frame(width: 28, height: 28)
                 .background(Palette.station, in: Circle())
                 .overlay(Circle().strokeBorder(Palette.ink, lineWidth: 2))
-                .offset(x: x(line.position) - 14, y: 0)
+                .offset(x: CGFloat(layout.stationX(at: line.position)) - 14, y: 0)
+        }
+        .frame(width: trackWidth, height: size.height, alignment: .topLeading)
+    }
+
+    private func titleLabel(
+        _ text: String,
+        isCurrent: Bool,
+        frame: PromotionLine.Layout.LabelFrame,
+        y: CGFloat
+    ) -> some View {
+        Text(verbatim: text)
+            .font(.caption2.weight(isCurrent ? .heavy : .medium))
+            .foregroundStyle(isCurrent ? Theme.textPrimary : Theme.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .frame(width: CGFloat(frame.width), alignment: alignment(for: frame.alignment))
+            .offset(x: CGFloat(frame.x), y: y)
+    }
+
+    private func alignment(for alignment: PromotionLine.Layout.LabelAlignment) -> Alignment {
+        switch alignment {
+        case .leading: .leading
+        case .center: .center
+        case .trailing: .trailing
         }
     }
 }
