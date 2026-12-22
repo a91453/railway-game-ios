@@ -704,6 +704,7 @@ High-speed and intercity express trains with time to spare in their timetable no
 High-speed crossovers and station tracks are drawn whole again.	高速線の渡り線と駅構内の線路が欠けずに描かれるようになりました。
 High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
+High-speed line: riders pay {0} a kilometre, never less than the network's fare. Its stations draw travellers from within {1} km to the other high-speed stations: none for trips under {2} km, the most from {3} km. Run high-speed trains on it.	高速鉄道路線：運賃は1 kmあたり{0}で、路線網の通常運賃を下回りません。駅の半径{1} km以内から、ほかの高速鉄道駅へ向かう旅客を集めます。{2} km未満の利用はなく、{3} km以上で最も多くなります。高速列車を走らせてください。
 High-speed rail	高速鉄道
 High-speed rail departures	高速鉄道の発車案内
 High-speed rail sample	高速鉄道の試算例
@@ -1162,6 +1163,7 @@ east side	東側
 embankment	盛土
 ends here	当駅止まり
 euros	ユーロ
+existing {0}	既存{0}棟
 expand the station	駅を拡張
 express high-speed rail	高速鉄道（速達タイプ）
 fares	運賃
@@ -1179,6 +1181,7 @@ gold by day {0}	{0}日目までに金
 ground	地面
 ground {0} m	地面 標高{0} m
 heat 	温度：
+high-rise {0}	高層{0}棟
 hot	高い
 iCloud is off, so your saves are on this device only. To play on another iPhone or iPad, turn on iCloud Drive and this game in Settings › your name › iCloud.	iCloudがオフのため、セーブデータはこの端末にのみあります。他のiPhoneやiPadで遊ぶには、「設定 › ユーザ名 › iCloud」でiCloud Driveとこのゲームをオンにしてください。
 in use {0}%	使用率 {0}%

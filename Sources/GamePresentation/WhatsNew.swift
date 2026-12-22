@@ -39,7 +39,7 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 178 (0.8.0 pre-review): 0.8.0 version bump (paywall disabled for pre-review); Kyushu Wave 3 stations (Shin-Tosu 1774, Shin-Shimonoseki 1778, Miyazaki Airport 1780, Hyugashi 1788, Shin-Suizenji 1789) + trains (Kawasemi Yamasemi 1773, 783 series 1793); one-tap real-line timetable refresh (1761); Taiwan tiered 3D road network LOD + map-pack guards (1775, 1784, 1787, 1792); Kansai/Kyushu 10-year starter construction loans (1786) + grade-separated real-track depots for Qingpu/Luzhu/Kumamoto/Sendai (1794); D1 real-train livery mixing (1796) + optional world-rule modifiers & 60s misbuild refund (1800); iCloud conflict TOCTOU fix (1795), launcher preferences hardening & legacy save compatibility (1797), Taiwan 13/13 true trackside stations (1771), independent credits disclaimers & offline licences (1797, 1799).
+        // 178 (0.8.0 pre-review): 0.8.0 version bump (paywall disabled for pre-review); Kyushu Wave 3 stations (Shin-Tosu 1774, Shin-Shimonoseki 1778, Miyazaki Airport 1780, Hyugashi 1788, Shin-Suizenji 1789) + trains (Kawasemi Yamasemi 1773, 783 series 1793); one-tap real-line timetable refresh (1761); Taiwan tiered 3D road network LOD + map-pack guards (1775, 1784, 1787, 1792); Kansai/Kyushu 10-year starter construction loans (1786) + grade-separated real-track depots for Qingpu/Luzhu/Kumamoto/Sendai (1794); iCloud conflict TOCTOU fix (1795), launcher preferences hardening & legacy save compatibility (1797), Taiwan 13/13 true trackside stations (1771), independent credits disclaimers & offline licences (1797, 1799).
         Entry(
             id: "2026-12-22-178",
             items: [
@@ -62,10 +62,6 @@ public enum WhatsNew {
                 Line(
                     english: "Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.",
                     chinese: "京阪神與九州開局新增 10 年期開局建設融資；青埔、蘆竹、熊本與川內機廠改採立體真實股道引線。"
-                ),
-                Line(
-                    english: "Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second refund.",
-                    chinese: "實景路線支援自選真車外觀混搭，並新增可選世界規則修飾器與 60 秒內誤建 75% 寬限退費。"
                 ),
             ],
             fixes: [

@@ -110,16 +110,14 @@ extension GameSession {
             var text: String
             if running == plan.trains {
                 text = language.text(
-                    "\(line.name) now runs \(plan.trains) \(plan.trains == 1 ? "train" : "trains"), "
-                        + "\(headwayText(minutes: plan.actualHeadway, in: language).lowercased()), from \(first), for \(plan.cost.moneyText).",
+                    "\(line.name) now runs \(plan.trains) \(plan.trains == 1 ? "train" : "trains"), \(headwayText(minutes: plan.actualHeadway, in: language).lowercased()), from \(first), for \(plan.cost.moneyText).",
                     "\(line.name) 現在有 \(plan.trains) 列車，\(headwayText(minutes: plan.actualHeadway, in: language))，從\(first)出發，花費 \(plan.cost.moneyText)。"
                 )
             } else {
                 // Decision 101, a later fix: the trains left off the track
                 // are bought but not assigned, so they cost nothing to run.
                 text = language.text(
-                    "Bought \(plan.trains) \(plan.trains == 1 ? "train" : "trains") for \(plan.cost.moneyText); "
-                        + "\(line.name) now runs \(running) \(running == 1 ? "train" : "trains") from \(first).",
+                    "Bought \(plan.trains) \(plan.trains == 1 ? "train" : "trains") for \(plan.cost.moneyText); \(line.name) now runs \(running) \(running == 1 ? "train" : "trains") from \(first).",
                     "買了 \(plan.trains) 列車，花費 \(plan.cost.moneyText)；\(line.name) 現在有 \(running) 列車從\(first)出發。"
                 )
                 if running == 0, unfit == 0, let blocked = world.lineStartBlockedText(line.id, in: language) {
@@ -136,17 +134,13 @@ extension GameSession {
                     ) + blocked.text
                 } else if held > 0 {
                     text += language.text(
-                        " \(held) more \(held == 1 ? "stays" : "stay") off the track, not assigned to the line: "
-                            + "traffic control lets only one train wait at \(first)'s platform. "
-                            + "Once it is free, place \(held == 1 ? "it" : "them") at \(first) and assign \(held == 1 ? "it" : "them") to \(line.name).",
-                        "另外 \(held) 列沒有放上軌道，也沒有配屬給路線：交通控制下\(first)的月台一次只能停一列。"
-                            + "月台空出後，請把它們放到\(first)，再配屬給\(line.name)。"
+                        " \(held) more \(held == 1 ? "stays" : "stay") off the track, not assigned to the line: traffic control lets only one train wait at \(first)'s platform. Once it is free, place \(held == 1 ? "it" : "them") at \(first) and assign \(held == 1 ? "it" : "them") to \(line.name).",
+                        "另外 \(held) 列沒有放上軌道，也沒有配屬給路線：交通控制下\(first)的月台一次只能停一列。月台空出後，請把它們放到\(first)，再配屬給\(line.name)。"
                     )
                 }
                 if unfit > 0 {
                     text += language.text(
-                        " \(unfit) more \(unfit == 1 ? "stays" : "stay") off the track, not assigned to the line: "
-                            + "\(unfit == 1 ? "it is" : "they are") too long to stand at \(first). Fewer cars would fit.",
+                        " \(unfit) more \(unfit == 1 ? "stays" : "stay") off the track, not assigned to the line: \(unfit == 1 ? "it is" : "they are") too long to stand at \(first). Fewer cars would fit.",
                         "另外 \(unfit) 列沒有放上軌道，也沒有配屬給路線：列車太長，\(first)停不下。減少節數就停得下。"
                     )
                 }

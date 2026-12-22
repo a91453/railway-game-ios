@@ -1,9 +1,12 @@
-"""Tests of extract.py's sentences kept in a value (decisions 1332, 1416, 1749).
+"""Tests of extract.py: sentences kept in a value (decisions 1332, 1416, 1749)
+and sentences joined with `+`, which it refuses (decision 1830).
 
     python3 -B -m unittest discover -s tools/translations
 """
 
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -114,6 +117,82 @@ class ShowcaseNamesTests(unittest.TestCase):
         source = 'static let catalog: [Entry] = [Entry("emu700", "EMU700 local", "EMU700 區間車", .taiwanRailway, cars: 8)]'
         self.assertEqual([r["key"] for r in self.rows(extract.SHOWCASE_FILE, source)], ["EMU700 local"])
         self.assertEqual(self.rows("Sources/GamePresentation/Other.swift", source), [])
+
+
+def joined(source, rel="Sources/GamePresentation/Any.swift"):
+    with tempfile.NamedTemporaryFile("w", suffix=".swift", encoding="utf-8") as f:
+        f.write(source)
+        f.flush()
+        return extract.joined_calls(f.name, rel)
+
+
+class JoinedSentencesTests(unittest.TestCase):
+    """Decision 1830: a sentence joined with `+` has no key, so its Japanese
+    would be missing without anyone being told."""
+
+    JOINED = [
+        r'language.text("Every \(n) min, " + "from \(first).", "每 \(n) 分，從\(first)出發。")',
+        r'language.text("Every \(n) h" + (rest == 0 ? "" : " \(rest) min"), "每 \(n) 小時")',
+        r'language.text(", " + names, "，" + names)',
+        r'language.text(names + ", all by one person.", "都是一個人錄的。")',
+        r'language.text(("Every " + n), "每")',
+        r'language.text(n == 1 ? "One " + name : "Many", "很多")',
+        r'language.text("Every day", "每" + "天")',
+        'language.text(\n    "Every "\n        // why\n        + "day",\n    "每天"\n)',
+    ]
+    WHOLE = [
+        r'language.text("Every \(n + 1) min", "每 \(n + 1) 分")',
+        r'language.text("Every \(a + "x") min", "每分")',
+        r'language.text("A + B", "甲 + 乙")',
+        r'language.text("One", "一") + language.text(" more", "個")',
+        r'language.text(body + " " + note.english, chineseBody + note.chinese)',
+        r'language.text(n == 1 ? "1 train" : "\(n) trains", "\(n) 列")',
+        r'language.text(names.map { $0 + "x" }.joined(separator: ", "), "名")',
+        r'report.text(in: language, note: "a" + "b")',
+        r'view.text("a" + "b")',
+    ]
+
+    def test_joined_sentences_are_refused(self):
+        for source in self.JOINED:
+            with self.subTest(source):
+                rows, refused = joined("\n\n" + source)
+                self.assertEqual(rows, [])
+                self.assertEqual([line for line, _ in refused], [3])
+
+    def test_whole_sentences_are_not(self):
+        for source in self.WHOLE:
+            with self.subTest(source):
+                self.assertEqual(joined(source), ([], []))
+
+    def test_the_command_fails_and_names_the_file_and_line(self):
+        """The tool itself, run on a source tree with one joined sentence."""
+        with tempfile.TemporaryDirectory() as root:
+            tools = os.path.join(root, "tools", "translations")
+            sources = os.path.join(root, "Sources", "GamePresentation")
+            os.makedirs(tools)
+            os.makedirs(sources)
+            for name in ("extract.py", "table.py"):
+                shutil.copy(os.path.join(HERE, name), tools)
+            with open(os.path.join(sources, "Bad.swift"), "w", encoding="utf-8") as f:
+                f.write("\n" + self.JOINED[0] + "\n")
+            out = os.path.join(root, "strings.json")
+            for arguments in (["--coverage", "ja"], [out]):
+                run = subprocess.run([sys.executable, "-I", os.path.join(tools, "extract.py"), *arguments],
+                                     capture_output=True, text=True)
+                self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+                self.assertIn("Sources/GamePresentation/Bad.swift:2: error:", run.stderr)
+            self.assertFalse(os.path.exists(out))
+
+    def test_a_joined_sentence_from_data_is_still_listed(self):
+        """Each of JOINED_FROM_DATA is in the sources, once, and only its
+        own file and words pass."""
+        self.assertTrue(extract.JOINED_FROM_DATA)
+        listed = [(r["file"], r["key"]) for r in extract.all_calls()]
+        for exempt in extract.JOINED_FROM_DATA:
+            self.assertEqual(listed.count(exempt), 1, exempt)
+        source = 'language.text(names + ", all by Wu.", "都是吳燦政錄音。")'
+        rows, refused = joined(source, next(iter(extract.JOINED_FROM_DATA))[0])
+        self.assertEqual((rows, len(refused)), ([], 1))
 
 
 class CoverageTests(unittest.TestCase):

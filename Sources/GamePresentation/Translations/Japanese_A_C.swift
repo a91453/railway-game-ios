@@ -196,6 +196,8 @@ About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
 About a 10-minute walk · about {0} trips a day	徒歩約10分 · 1日約{0}旅客
 About a day: fares {0} · running {1} · {2} {3}	1日の目安：運賃 {0} · 運行費 {1} · {2} {3}
+About every {0} h	約{0}時間間隔
+About every {0} h {1} min	約{0}時間{1}分間隔
 About every {0} min	約{0}分間隔
 About one train every {0} min each way, and the fullest leaves {1} full: riders are left on the platform. Run more trains.	各方向約{0}分に1本で、最も混む便の乗車率は{1}：ホームに積み残しが出ています。列車を増やしてください。
 About this map	この地図について
@@ -533,6 +535,7 @@ Bought {0} station with {1} m of track. Lay track on from either end.	{0}駅と�
 Bought {0} {1} for {2}, not on the track yet: 	列車{0}本を{2}で購入しました。まだ線路外です：
 Bought {0} {1} for {2}: 	列車{0}本を{2}で購入：
 Bought {0} {1} for {2}: {3} now runs a train every {4} min.	列車{0}本を{2}で購入しました：{3}は{4}分間隔になりました。
+Bought {0} {1} for {2}; {3} now runs {4} {5} from {6}.	列車{0}本を{2}で購入しました。{3}は{6}から列車{4}本の運行になりました。
 Bought {0}, {1}, for {2}. Assign it to a line in the fleet.	{0}（{1}）を{2}で購入しました。車両一覧で路線に割り当ててください。
 Bought {0}. Select a station to place it.	{0}を購入しました。置く駅を選んでください。
 Bought {0}: its track, {1} stations, {2} trains and its real timetable. {3}.	{0}を購入しました：線路、{1}駅、列車{2}本、実際のダイヤ。{3}。
@@ -596,6 +599,7 @@ Buildings (daily)	建物（日次）
 Buildings and side businesses	建物と付帯事業
 Buildings on a hillside stand on foundations down to the ground, no longer with their downhill side in the air.	斜面の建物に地面まで届く基礎が付き、下り側が宙に浮かなくなりました。
 Buildings sold	建物売却額
+Buildings within 800 m: {0}	800 m以内の建物：{0}
 Builds once trains carry passengers from the station nearby.	近くの駅から列車が乗客を運ぶようになると建ちます。
 Built an X crossover	X形渡り線を建設しました
 Built an X crossover for {0}.	{0}でX形渡り線を建設しました。
