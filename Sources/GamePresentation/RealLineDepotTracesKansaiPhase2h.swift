@@ -273,7 +273,7 @@ extension RealLineDepotSite {
         junction: (34.388790, 135.329775),
         yard: RealLineDepotTrace.hineno.yard,
         sidings: RealLineDepotTrace.hineno.berths.count, beyond: nil, compact: true,
-        traced: .hineno
+        traced: .hineno.with(secondLead: .hinenoStation)
     )
 
     /// Decision 1784: Kintetsu's Saidaiji Depot (西大寺檢車區, landuse way

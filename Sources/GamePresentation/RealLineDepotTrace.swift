@@ -44,7 +44,9 @@ struct RealLineDepotTrace: Sendable {
     /// the main line at an opposite or parallel turnout (`REAL-DEPOT-SECOND-LEAD`
     /// geometry descriptor). Used to model and validate real dual-lead geometry
     /// (e.g. Kaohsiung LRT south lead, Shisizhang second lead, THSR Wuri west
-    /// dive-under lead) independently of single-lead laying.
+    /// dive-under lead) independently of single-lead laying. Decision 1824:
+    /// a depot names its own (``with(secondLead:)``) and is laid only where
+    /// it stands clear of the line; no train runs over it yet.
     struct SecondaryLead: Sendable {
         let root: Int64
         let nodes: [Node]
@@ -55,6 +57,28 @@ struct RealLineDepotTrace: Sendable {
     let root: Int64
     let nodes: [Node]
     let berths: [Berth]
+    /// Decision 1824: the depot's second real lead, checked when the depot
+    /// is laid (``RealLineDepotLayout/Traced/validateSecondaryLead(_:along:real:lineHeight:ground:)``);
+    /// `nil` where the depot has one lead, or its second is not read yet.
+    private(set) var secondLead: SecondaryLead? = nil
+    /// Decision 1824: where the second lead's nodes stand in ``nodes``: past
+    /// every berth's, so that whoever puts the trace's nodes on the map puts
+    /// these there too, and no berth's way runs over them.
+    private(set) var secondLeadNodes: Range<Int> = 0..<0
+
+    /// Decision 1824: this depot with its second real lead.
+    func with(secondLead lead: SecondaryLead) -> RealLineDepotTrace {
+        var out = RealLineDepotTrace(root: root, nodes: nodes + lead.nodes, berths: berths)
+        out.secondLead = lead
+        out.secondLeadNodes = nodes.count..<(nodes.count + lead.nodes.count)
+        return out
+    }
+
+    init(root: Int64, nodes: [Node], berths: [Berth]) {
+        self.root = root
+        self.nodes = nodes
+        self.berths = berths
+    }
 
     /// The middle of the berths' near ends (`need` short of their far
     /// ends would be nearer; the switch each leaves the others at is
@@ -127,6 +151,17 @@ extension RealLineDepotLayout {
         /// Margin kept beyond ``crossingClearance`` at crossing boundary nodes
         /// so cubic curve interpolation and integer height rounding stay clear.
         static let crossingMargin = 0.5 * metre
+        /// Decision 1824: how far under ``crossingClearance`` a crossing still
+        /// counts as clear. A bridge stands ``overGround`` over the ground,
+        /// which over a line on the ground is the clearance itself, and a
+        /// height read off the terrain may come out a last digit apart on
+        /// another machine: the same depot would be laid on one and refused
+        /// on the other. The track is laid ``crossingMargin`` past the
+        /// clearance either way.
+        static let crossingTolerance = 0.01 * metre
+        /// Decision 1824: whether two tracks `apart` one over the other are
+        /// clear of one another (``crossingClearance``, ``crossingTolerance``).
+        static func isClear(_ apart: Double) -> Bool { apart >= crossingClearance - crossingTolerance }
         /// Decision 1798: how long a curved far-end turnout tail on a
         /// double-ended stabling track may be trimmed behind a straight
         /// interior tandem platform (keeping at least ``RealLineDepotLayout/gap``
@@ -209,11 +244,11 @@ extension RealLineDepotLayout {
             let main = lineHeight(path.nearest(point).along)
             switch level {
             case .surface:
-                return main - ground(point) >= crossingClearance ? -1 : 0
+                return isClear(main - ground(point)) ? -1 : 0
             case .tunnel:
-                return main - (ground(point) - underGround) >= crossingClearance ? -1 : 0
+                return isClear(main - (ground(point) - underGround)) ? -1 : 0
             case .elevated:
-                return (ground(point) + overGround) - main >= crossingClearance ? 1 : 0
+                return isClear((ground(point) + overGround) - main) ? 1 : 0
             }
         }
 
@@ -374,8 +409,8 @@ extension RealLineDepotLayout {
         /// to be read in before it is laid.
         static func groundSamples(of trace: RealLineDepotTrace, real: [WorldVector], step: Double) -> [PlanPoint] {
             var seen = Set<Int>(), out: [PlanPoint] = []
-            for berth in trace.berths {
-                for (a, b) in zip(berth.nodes, berth.nodes.dropFirst()) where seen.insert(a &* 1_000_003 &+ b).inserted {
+            for nodes in trace.berths.map(\.nodes) + [Array(trace.secondLeadNodes)] {
+                for (a, b) in zip(nodes, nodes.dropFirst()) where seen.insert(a &* 1_000_003 &+ b).inserted {
                     let length = (real[b] - real[a]).length
                     for k in 0...max(1, Int(length / step)) {
                         out.append((real[a] + (real[b] - real[a]) * (Double(k) / Double(max(1, Int(length / step))))).plan)
@@ -397,7 +432,8 @@ extension RealLineDepotLayout {
     /// the switch it leaves an earlier one at, to its track's far end,
     /// where a platform `length` long stands. `nil` where the real tracks
     /// cannot be laid: the lead cannot get to the yard's height at its
-    /// grade, a berth is shorter than a train, or a track crosses the line.
+    /// grade, a berth is shorter than a train, or a track crosses the line
+    /// (its second lead's too, decision 1824).
     static func lay(
         _ site: RealLineDepotSite, traced trace: RealLineDepotTrace, real: [WorldVector], along path: WorldPath, at j: Double,
         from: (at: RealLineAcquisition.NodeAt, point: WorldVector, height: Int64, way: WorldVector), lineHeight: (Double) -> Double,
@@ -432,6 +468,13 @@ extension RealLineDepotLayout {
                     lineHeight: lineHeight, ground: ground
                 ) else { return nil }
                 ways.append(way)
+            }
+            // Decision 1824: and its second real lead, where it has one,
+            // has to stand clear of the line as the first does.
+            if let second = trace.secondLead {
+                guard Traced.validateSecondaryLead(
+                    second, along: path, real: trace.secondLeadNodes.map { real[$0] }, lineHeight: lineHeight, ground: ground
+                ) != nil else { return nil }
             }
             leaving = from.way * bearing.way
             crossingBasis = (bearing.side, base)
@@ -683,7 +726,7 @@ extension RealLineDepotLayout {
                     // Decision 1794: an elevated bridge crossing a ground or
                     // tunnel main line keeps bridge height rather than dropping
                     // onto the main line.
-                    return bridge - main >= Traced.crossingClearance ? bridge : main
+                    return Traced.isClear(bridge - main) ? bridge : main
                 }
                 return ground(entry.point) + Traced.overGround
             }
