@@ -104,7 +104,7 @@ final class MapUnlockCopyTrademarkTests: XCTestCase {
                 ("paywallOneTime", MapUnlockCopy.paywallOneTime(in: language)),
                 ("paywallSaves", MapUnlockCopy.paywallSaves(in: language)),
                 ("paywallDownload", MapUnlockCopy.paywallDownload(in: language)),
-                ("paywallBuy", MapUnlockCopy.paywallBuy(price: "$4.99", in: language)),
+                ("paywallBuy", MapUnlockCopy.paywallBuy(price: "PRICE_TOKEN", in: language)),
                 ("paywallBuyLoading", MapUnlockCopy.paywallBuyLoading(in: language)),
                 ("paywallRetry", MapUnlockCopy.paywallRetry(in: language)),
                 ("paywallRestore", MapUnlockCopy.paywallRestore(in: language)),
