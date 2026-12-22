@@ -1333,6 +1333,23 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             compatibility: .highSpeedOnly
         ),
+        // Decision 1843: N700A 16-car set sharing Sanyo Shinkansen runs alongside N700S.
+        TrainAppearanceOption(
+            id: "kyushu.hsr.n700a_16",
+            region: .kyushuYamaguchi,
+            sourceRealLineID: "sanyoshinkansen:SY",
+            trainSetKey: Map3DN700A.key,
+            title: TrainAppearanceLocalizedText(
+                english: "N700A Series 16-Car Strait High-Speed Set",
+                traditionalChinese: "N700A 系 16 節海峽高速列車",
+                japanese: "N700A系 16両高速列車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 16, minCars: 8, maxCars: 16,
+                gaugeMillimeters: 1435, propulsion: .highSpeedEMU
+            ),
+            compatibility: .highSpeedOnly
+        ),
         TrainAppearanceOption(
             id: "kyushu.express.series885",
             region: .kyushuYamaguchi,
@@ -1399,6 +1416,23 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             compatibility: .metroAndLightRail
         ),
+        // Decision 1843: 305 series 6-car commuter set sharing Airport Line through runs.
+        TrainAppearanceOption(
+            id: "kyushu.commuter.series305",
+            region: .kyushuYamaguchi,
+            sourceRealLineID: "fksubway:K",
+            trainSetKey: Map3DKyushu305.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Series 305 6-Car Airport Through Commuter",
+                traditionalChinese: "305 系 6 節空港直通通勤車",
+                japanese: "305系 6両空港直通通勤電車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 6, minCars: 6, maxCars: 6,
+                gaugeMillimeters: 1067, propulsion: .electricMultipleUnit
+            ),
+            compatibility: .commuterRailOrMetro
+        ),
         TrainAppearanceOption(
             id: "kyushu.subway.linear4",
             region: .kyushuYamaguchi,
@@ -1432,6 +1466,24 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             compatibility: .metroAndLightRail
         ),
+        // Decision 1843: classic high-floor 1200 / 1350 street tram.
+        TrainAppearanceOption(
+            id: "kyushu.tram.classic1200",
+            region: .kyushuYamaguchi,
+            sourceRealLineID: "kumamotocity:A",
+            alternateSourceRealLineIDs: ["kumamotocity:B"],
+            trainSetKey: Map3DKumamotoTram1200.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Classic High-Floor Street Tram (1200)",
+                traditionalChinese: "經典高地板路面電車（1200／1350 形）",
+                japanese: "高床式路面電車（1200・1350形）"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 1, minCars: 1, maxCars: 2,
+                gaugeMillimeters: 1435, propulsion: .streetTram
+            ),
+            compatibility: .metroAndLightRail
+        ),
         TrainAppearanceOption(
             id: "kyushu.tram.port1",
             region: .kyushuYamaguchi,
@@ -1449,6 +1501,24 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             compatibility: .metroAndLightRail
         ),
+        // Decision 1843: classic high-floor 200 / 211 / 300 port city tram.
+        TrainAppearanceOption(
+            id: "kyushu.tram.classic300",
+            region: .kyushuYamaguchi,
+            sourceRealLineID: "nagasakitram:1",
+            alternateSourceRealLineIDs: ["nagasakitram:3"],
+            trainSetKey: Map3DNagasakiTram300.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Port City Classic Street Tram (300)",
+                traditionalChinese: "港都經典路面電車（200／211／300 形）",
+                japanese: "港町クラシック路面電車（200・211・300形）"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 1, minCars: 1, maxCars: 2,
+                gaugeMillimeters: 1435, propulsion: .streetTram
+            ),
+            compatibility: .metroAndLightRail
+        ),
         TrainAppearanceOption(
             id: "kyushu.tram.volcano1",
             region: .kyushuYamaguchi,
@@ -1459,6 +1529,24 @@ public enum TrainAppearanceOverrideRegistry {
                 english: "Bayfront Low-Floor Street Tram",
                 traditionalChinese: "海灣低地板路面電車",
                 japanese: "湾岸超低床路面電車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 1, minCars: 1, maxCars: 2,
+                gaugeMillimeters: 1435, propulsion: .streetTram
+            ),
+            compatibility: .metroAndLightRail
+        ),
+        // Decision 1843: classic high-floor 9500 bayfront street tram.
+        TrainAppearanceOption(
+            id: "kyushu.tram.classic9500",
+            region: .kyushuYamaguchi,
+            sourceRealLineID: "kagoshimatram:1",
+            alternateSourceRealLineIDs: ["kagoshimatram:2"],
+            trainSetKey: Map3DKagoshimaTram9500.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Bayfront Classic Street Tram (9500)",
+                traditionalChinese: "海灣經典路面電車（9500 形）",
+                japanese: "湾岸クラシック路面電車（9500形）"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 1, minCars: 1, maxCars: 2,
@@ -1494,6 +1582,24 @@ public enum TrainAppearanceOverrideRegistry {
                 english: "N700S Series 16-Car Trunk High-Speed Set",
                 traditionalChinese: "N700S 系 16 節幹線高速列車",
                 japanese: "N700S系 16両幹線高速列車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 16, minCars: 8, maxCars: 16,
+                gaugeMillimeters: 1435, propulsion: .highSpeedEMU
+            ),
+            compatibility: .highSpeedOnly
+        ),
+        // Decision 1843: N700A 16-car set sharing Tokaido and Sanyo Shinkansen runs alongside N700S.
+        TrainAppearanceOption(
+            id: "kansai.hsr.n700a_16",
+            region: .kansai,
+            sourceRealLineID: "sanyoshinkansen:SYK",
+            alternateSourceRealLineIDs: ["tokaidoshinkansen:TK"],
+            trainSetKey: Map3DN700A.key,
+            title: TrainAppearanceLocalizedText(
+                english: "N700A Series 16-Car Trunk High-Speed Set",
+                traditionalChinese: "N700A 系 16 節幹線高速列車",
+                japanese: "N700A系 16両幹線高速列車"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 16, minCars: 8, maxCars: 16,

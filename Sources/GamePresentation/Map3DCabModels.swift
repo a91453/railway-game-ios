@@ -535,7 +535,7 @@ public enum Map3DCabModels {
         switch normalized {
         case "steam", "summer", "midsummerformosa":
             return .steam
-        case "maglev", "hsr", "highspeed", "n700s", "n700sg", "n700st", "n700skamome",
+        case "maglev", "hsr", "highspeed", "n700s", "n700a", "n700sg", "n700st", "n700skamome",
              "series700", "kyushun700", "kyushu800", "kyushu885",
              "taroko", "puyuma", "emu3000", "haifeng", "shanlan":
             return .maglev
@@ -545,13 +545,14 @@ public enum Map3DCabModels {
              "wenhu", "wenhuval256", "wenhu370", "sanying":
             return .airport
         case "blue", "emu100", "alishan", "forestrailway", "hkpeaktram",
-             "kumamototram", "nagasakitram", "kagoshimatram",
+             "kumamototram", "kumamototram1200", "nagasakitram", "nagasakitram300",
+             "kagoshimatram", "kagoshimatram9500",
              "kyushuasoboy", "kyushuyufuinomori", "kyushutamatebako", "kyushukawasemiyamasemi":
             return .meiji
         case "a", "b", "l", "c381", "metroc341", "metroc371", "metroc381", "metro",
              "circular610", "taichunggreen", "danhailrt", "ankenglrt", "kaohsiung",
              "klrtcaf", "klrtcitadis", "redcommuter",
-             "emu500", "emu700", "emu800", "emu900", "keikyunew1000", "kyushu815",
+             "emu500", "emu700", "emu800", "emu900", "keikyunew1000", "kyushu815", "kyushu305",
              "jrcentral313", "jrcentral315", "jrwest223", "hankyu2300", "osakametro30000",
              "jrwest225", "keihan8000", "keihan3000", "keihan13000", "hanshin1000", "jrwest323", "jrwest321", "jrwest207", "hankyu1000",
              "hankyu8000", "hankyu9000", "hankyu1300",

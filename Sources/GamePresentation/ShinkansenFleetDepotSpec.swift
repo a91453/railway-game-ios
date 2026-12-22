@@ -437,7 +437,7 @@ struct ShinkansenFleetDepotSpec: Codable, Hashable, Sendable {
 
     /// Every 3D model key the contract may name as drawn today.
     static let knownModelKeys: Set<String> = [
-        Map3DN700S.key, Map3DKyushuN700.key, Map3DShinkansen500.key, Map3DN700SKamome.key,
+        Map3DN700S.key, Map3DN700A.key, Map3DKyushuN700.key, Map3DShinkansen500.key, Map3DN700SKamome.key,
         Map3DKyushu800.key, Map3DSeries700.key,
     ]
 
@@ -634,7 +634,7 @@ extension ShinkansenFleetDepotSpec {
                 id: "n700a-16", series: "N700A", cars: 16, lengthDecimetres: 4047, topKmh: 300,
                 speeds: [.init(.tokaido, 285), .init(.sanyo, 300)],
                 services: ["のぞみ", "ひかり", "こだま"], operatorsJA: ["JR東海", "JR西日本"],
-                model: .pendingNewModel(proposedKey: "n700a", standInKey: "n700s")
+                model: .inGame(key: "n700a")
             ),
             ShinkansenFormationSpec(
                 id: "n700-7000-8000", series: "N700 7000/8000", cars: 8, lengthDecimetres: 2047, topKmh: 300,
@@ -789,7 +789,6 @@ extension ShinkansenFleetDepotSpec {
             ShinkansenPendingItem(id: "depot-hiroshima-stabling-length", scope: "hiroshima-stabling"),
             ShinkansenPendingItem(id: "shin-osaka-jr-west-overnight", scope: "jp-kansai"),
             ShinkansenPendingItem(id: "nishi-kyushu-platform-length", scope: "nishiKyushu"),
-            ShinkansenPendingItem(id: "model-n700a", scope: "n700a-16"),
             ShinkansenPendingItem(id: "model-700-7000", scope: "700-7000"),
             ShinkansenPendingItem(id: "overnight-baseline", scope: "overnight"),
             ShinkansenPendingItem(id: "regions-not-open", scope: "jp-tokyo jp-nagoya jp-kansai jp-sanyo"),

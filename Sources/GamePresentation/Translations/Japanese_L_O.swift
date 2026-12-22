@@ -381,6 +381,7 @@ My melody {0}	マイメロディ {0}
 N	北
 N700	N700
 N700 / Series 800	N700／800系
+N700A	N700A
 N700S	N700S
 N700S / Series 700	N700S／700系
 N700S Kamome	N700S かもめ
@@ -392,6 +393,7 @@ NW	北西
 Nagasaki	長崎
 Nagasaki Airport	長崎空港
 Nagasaki Electric Tramway	長崎電気軌道
+Nagasaki tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
 Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形
 Nagasaki tram 5000 type	長崎電気軌道 5000形

@@ -41,7 +41,7 @@
   {"id": "n700a-16", "series": "N700A", "operatorsJA": ["JR東海", "JR西日本"], "cars": 16, "lengthM": 404.7, "topKmh": 300,
    "services": ["のぞみ", "ひかり", "こだま"],
    "speeds": [{"section": "tokaido", "kmh": 285}, {"section": "sanyo", "kmh": 300}],
-   "model": {"status": "pending-new-model", "proposedKey": "n700a", "standInKey": "n700s"}},
+   "model": {"status": "in-game", "key": "n700a"}},
   {"id": "n700-7000-8000", "series": "N700 7000/8000", "operatorsJA": ["JR西日本", "JR九州"], "cars": 8, "lengthM": 204.7, "topKmh": 300,
    "services": ["みずほ", "さくら", "つばめ"],
    "speeds": [{"section": "sanyo", "kmh": 300}, {"section": "kyushu", "kmh": 260}],
@@ -211,7 +211,6 @@
   {"id": "depot-hiroshima-stabling-length", "scope": "hiroshima-stabling", "detail": "広島支所留置線 8 本的有效長未記載，未知前不配車。"},
   {"id": "shin-osaka-jr-west-overnight", "scope": "jp-kansai", "detail": "JR 西日本在新大阪站內夜間停放的 8 輛編成沒有模型化；鳥飼屬東海道，不收 8 輛。"},
   {"id": "nishi-kyushu-platform-length", "scope": "nishiKyushu", "detail": "西九州新幹線月台實際建設長度待核對；本契約以 6 輛運用為準。"},
-  {"id": "model-n700a", "scope": "n700a-16", "detail": "N700A 沒有自己的 3D 模型，暫以 n700s 代畫；新模型鍵 n700a 待實裝。"},
   {"id": "model-700-7000", "scope": "700-7000", "detail": "700 系 7000 番台（ひかりレールスター）沒有自己的 3D 模型，暫以 16 輛 series700 代畫；新模型鍵 series700RailStar 待實裝。"},
   {"id": "overnight-baseline", "scope": "overnight", "detail": "各基地末班入庫與首班出庫編成數是遊戲基準，各區時刻表進遊戲時改由時刻表推算。"},
   {"id": "regions-not-open", "scope": "jp-tokyo jp-nagoya jp-kansai jp-sanyo", "detail": "這四區在 RegionID.isOpenForGameplay 仍為 false；本契約只供開區接線時讀用。"}

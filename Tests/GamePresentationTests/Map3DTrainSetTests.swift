@@ -199,8 +199,12 @@ final class Map3DTrainSetTests: XCTestCase {
                 // wide, its pantograph raised to 5.10 m.
                 let kumamoto = [Map3DKumamotoTram.key, Map3DKumamotoTram.key + "Far"].contains(set.key)
                 // Decision 1116: the Nagasaki trams 2.30 m wide, the Kagoshima trams 2.44 to 2.47 m.
+                // Decision 1843: Kagoshima 9500 (2.470 m), Kumamoto 1200 (2.306 m), Nagasaki 300 (2.260 m).
                 let nagasaki = Map3DNagasakiTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
+                let nagasaki300 = [Map3DNagasakiTram300.key, Map3DNagasakiTram300.key + "Far"].contains(set.key)
+                let kumamoto1200 = [Map3DKumamotoTram1200.key, Map3DKumamotoTram1200.key + "Far"].contains(set.key)
                 let kagoshima = Map3DKagoshimaTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
+                    || [Map3DKagoshimaTram9500.key, Map3DKagoshimaTram9500.key + "Far"].contains(set.key)
                 // Decision 1123: the Wenhu line's rubber-tyred cars, 2.54 and 2.56 m wide.
                 let wenhu = Self.wenhu.contains(set.key)
                 let muSky = registered?.id == Map3DMeitetsu2000.key
@@ -225,7 +229,8 @@ final class Map3DTrainSetTests: XCTestCase {
                                                        Map3DNagoya5050.key, Map3DNagoya5050.key + "Far"].contains(set.key)
                 let tokyoMetro1000 = [Map3DTokyoMetro1000.key, Map3DTokyoMetro1000.key + "Far"].contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
-                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
+                               : kumamoto ? 2.39...2.41 : kumamoto1200 ? 2.29...2.32 : nagasaki ? 2.29...2.31 : nagasaki300 ? 2.25...2.27
+                               : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
                                : nagoyaSubwaySmall ? 2.54...2.55 : tokyoMetro1000 ? 2.54...2.56 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
@@ -238,7 +243,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;
                     // decision 989: the 700 series', the 700T's own).
-                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
+                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700A.key, Map3DN700A.key + "Far", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
                     // Decision 432: and the EMU800's and EMU500's pantographs, 5.2 and 5.0 m;
                     // decision 435: and the EMU900's, 5.18 m.
                     // Decision 554: and #1539's EP's, 5.0 m.
@@ -273,8 +278,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DHanshin5700.key, Map3DHanshin5700.key + "Far", Map3DHanshin8000.key, Map3DHanshin8000.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1461: the Nankai 8300's cab cars, their pantographs raised to 4.65 m.
                     // Decision 1817: the Nankai 12000's cab cars (`cab` and `cab4`), their pantographs raised to 4.65 m.
+                    // Decision 1843: JR Kyushu 305 series motor cars (`panto`), twin pantographs raised to 4.65 m.
                     : [Map3DNankai8300.key, Map3DNankai8300.key + "Far",
-                       Map3DNankai12000.key, Map3DNankai12000.key + "Far"].contains(set.key) ? 3.6...4.7
+                       Map3DNankai12000.key, Map3DNankai12000.key + "Far",
+                       Map3DKyushu305.key, Map3DKyushu305.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1555: Mu-Sky's raised pantographs on cars 3 and 4.
                     : muSky ? 3.9...4.6
                     // Decision 1602: the 2200 series' raised pantographs on cars 1, 4 and 6.

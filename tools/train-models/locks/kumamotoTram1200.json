@@ -1,0 +1,39 @@
+{
+  "comment" : "Decision 782: the models of the registered train kumamotoTram1200: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 4,
+  "lamps" : "97557cbbefdea190",
+  "models" : {
+    "light-set-kumamotoTram1200-head" : {
+      "hash" : "54a8125f3437535d",
+      "triangles" : 144
+    },
+    "light-set-kumamotoTram1200-single" : {
+      "hash" : "54a8125f3437535d",
+      "triangles" : 144
+    },
+    "light-set-kumamotoTram1200Far-head" : {
+      "hash" : "66dc09053a4e85d1",
+      "triangles" : 84
+    },
+    "light-set-kumamotoTram1200Far-single" : {
+      "hash" : "66dc09053a4e85d1",
+      "triangles" : 84
+    },
+    "set-kumamotoTram1200-head" : {
+      "hash" : "3bb4ae3427b815ce",
+      "triangles" : 3600
+    },
+    "set-kumamotoTram1200-single" : {
+      "hash" : "3bb4ae3427b815ce",
+      "triangles" : 3600
+    },
+    "set-kumamotoTram1200Far-head" : {
+      "hash" : "29a30a000b954aa3",
+      "triangles" : 1796
+    },
+    "set-kumamotoTram1200Far-single" : {
+      "hash" : "29a30a000b954aa3",
+      "triangles" : 1796
+    }
+  }
+}

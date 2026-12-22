@@ -1,0 +1,39 @@
+{
+  "comment" : "Decision 782: the models of the registered train nagasakiTram300: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 4,
+  "lamps" : "bef3d2a58afa0c9c",
+  "models" : {
+    "light-set-nagasakiTram300-head" : {
+      "hash" : "b19273d9ce2be025",
+      "triangles" : 84
+    },
+    "light-set-nagasakiTram300-single" : {
+      "hash" : "b19273d9ce2be025",
+      "triangles" : 84
+    },
+    "light-set-nagasakiTram300Far-head" : {
+      "hash" : "b19273d9ce2be025",
+      "triangles" : 84
+    },
+    "light-set-nagasakiTram300Far-single" : {
+      "hash" : "b19273d9ce2be025",
+      "triangles" : 84
+    },
+    "set-nagasakiTram300-head" : {
+      "hash" : "e0fc27c6b460e6f6",
+      "triangles" : 3600
+    },
+    "set-nagasakiTram300-single" : {
+      "hash" : "e0fc27c6b460e6f6",
+      "triangles" : 3600
+    },
+    "set-nagasakiTram300Far-head" : {
+      "hash" : "f60553ab2520200d",
+      "triangles" : 1796
+    },
+    "set-nagasakiTram300Far-single" : {
+      "hash" : "f60553ab2520200d",
+      "triangles" : 1796
+    }
+  }
+}

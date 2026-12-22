@@ -307,8 +307,10 @@ final class ShinkansenFleetDepotTests: XCTestCase {
         XCTAssertEqual(spec.formation(id: "500-v")?.model, .inGame(key: Map3DShinkansen500.key))
         XCTAssertEqual(spec.formation(id: "n700s-8000-kamome")?.model, .inGame(key: Map3DN700SKamome.key))
         XCTAssertEqual(spec.formation(id: "800-6")?.model, .inGame(key: Map3DKyushu800.key))
-        XCTAssertEqual(spec.formation(id: "n700a-16")?.model.drawnKey, Map3DN700S.key)
+        XCTAssertEqual(spec.formation(id: "n700a-16")?.model, .inGame(key: Map3DN700A.key))
+        XCTAssertEqual(spec.formation(id: "n700a-16")?.model.drawnKey, Map3DN700A.key)
         XCTAssertEqual(spec.formation(id: "700-7000")?.model.drawnKey, Map3DSeries700.key)
+        XCTAssertEqual(Map3DN700A.cars, spec.formation(id: "n700a-16")?.cars)
         XCTAssertEqual(Map3DKyushuN700.cars, spec.formation(id: "n700-7000-8000")?.cars)
         XCTAssertEqual(Map3DShinkansen500.cars, spec.formation(id: "500-v")?.cars)
         XCTAssertEqual(Map3DN700SKamome.cars, spec.formation(id: "n700s-8000-kamome")?.cars)
@@ -497,12 +499,12 @@ final class ShinkansenFleetDepotTests: XCTestCase {
     func testModelAndNightOutOfShapeAreCaught() {
         let found = problems { spec in
             spec.formations[index(of: "500-v", in: spec)].model = .inGame(key: "shinkansen500x")
-            spec.formations[index(of: "n700a-16", in: spec)].model = .pendingNewModel(proposedKey: "n700s", standInKey: nil)
+            spec.formations[index(of: "700-7000", in: spec)].model = .pendingNewModel(proposedKey: "n700s", standInKey: nil)
             spec.overnight[3].firstOutbound[4].sets = 4
             spec.overnight[3].lastInbound[4].sets = 4
         }
         XCTAssertTrue(found.contains("500-v: no model shinkansen500x"), "\(found)")
-        XCTAssertTrue(found.contains("n700a-16: n700s already exists"), "\(found)")
+        XCTAssertTrue(found.contains("700-7000: n700s already exists"), "\(found)")
         XCTAssertTrue(found.contains { $0.hasPrefix("hiroshima is failed") }, "\(found)")
     }
 

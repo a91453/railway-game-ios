@@ -67,9 +67,9 @@ class FleetDepotContract(unittest.TestCase):
         self.assertIn("portal-hokuriku-south", portals)
 
     def test_model_keys_exist(self):
-        for key in ("n700s", "kyushuN700", "shinkansen500", "n700sKamome", "kyushu800", "series700"):
+        for key in ("n700s", "n700a", "kyushuN700", "shinkansen500", "n700sKamome", "kyushu800", "series700"):
             self.assertIn(key, self.game["modelKeys"])
-        self.assertNotIn("n700a", self.game["modelKeys"])
+        self.assertNotIn("series700RailStar", self.game["modelKeys"])
 
     def test_tokaido_only_sixteen(self):
         for formation in self.spec["formations"]:
@@ -187,8 +187,8 @@ class FleetDepotContract(unittest.TestCase):
     def test_missing_model(self):
         self.formation("500-v")["model"] = {"status": "in-game", "key": "shinkansen500x"}
         self.assertProblem("500-v: no model shinkansen500x in the game")
-        self.formation("n700a-16")["model"]["proposedKey"] = "n700s"
-        self.assertProblem("n700a-16: n700s already exists")
+        self.formation("700-7000")["model"]["proposedKey"] = "n700s"
+        self.assertProblem("700-7000: n700s already exists")
 
     def test_unknown_region(self):
         next(d for d in self.spec["depots"] if d["id"] == "torikai")["region"] = "jp-osaka"
@@ -233,7 +233,7 @@ class FleetDepotContract(unittest.TestCase):
         self.game["swift"]["depots"][4]["trackGroups"][0]["maxCars"] = 16
         self.assertProblem("Swift depots hiroshima differs from the contract")
         self.game["swift"]["pendingItems"].pop()
-        self.assertProblem("Swift pendingItems: 16 rows, the contract 17")
+        self.assertProblem("Swift pendingItems: 15 rows, the contract 16")
 
     # MARK: - The command line
 
