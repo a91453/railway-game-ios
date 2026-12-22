@@ -76,33 +76,37 @@ final class Map3DKyushuWave10TrainsTests: XCTestCase {
     /// The Nagasaki lines' trains are the three types, one in four the
     /// 3000, two the 5000, one the 6000, by their numbers, where the
     /// Kumamoto tram stood in for them; and they are named so.
-    func testTheNagasakiLinesRunTheThreeTypes() {
+    func testTheNagasakiLinesRunTheThreeTypes() throws {
         for id in ["1", "3"] {
-            XCTAssertEqual(Map3DRealTrains.japanFormation(system: "nagasakitram", id: id, name: ""),
-                           .init(key: Map3DNagasakiTram.lineKey, cars: 1), id)
+            let formation = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "nagasakitram", id: id, name: ""), id)
+            XCTAssertEqual(formation.key, Map3DNagasakiTram.lineKey, id)
+            XCTAssertEqual(formation.cars, 1, id)
+            XCTAssertTrue(formation.runsFollowTrainNumber, id)
+            XCTAssertEqual(formation.runs[2]?.key, Map3DNagasakiTram300.key, id)
         }
-        let line = Map3DRealTrains.Formation(key: Map3DNagasakiTram.lineKey, cars: 1)
+        let line = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "nagasakitram", id: "1", name: ""))
         let drawn = (0..<8).map { Map3DRealTrains.formation(of: line, system: "nagasakitram", number: $0).key }
-        XCTAssertEqual(drawn, ["nagasakiTram3000", "nagasakiTram5000", "nagasakiTram5000", "nagasakiTram6000",
-                               "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram5000", "nagasakiTram6000"])
+        XCTAssertEqual(drawn, ["nagasakiTram3000", "nagasakiTram5000", "nagasakiTram300", "nagasakiTram6000",
+                               "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram300", "nagasakiTram6000"])
         XCTAssertEqual(RealLineStock.name(ofSet: "nagasakiTram6000", in: .traditionalChinese), "長崎電氣軌道 6000 形")
         XCTAssertEqual(RealLineStock.name(ofSet: "nagasakiTram3000", in: .japanese), "長崎電気軌道 3000形")
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DNagasakiTram.lineKey, in: .english), "Nagasaki tram 3000 / 5000 / 6000 types")
     }
 
-    /// KAGOSHIMA-TRAM-MODEL (decision 1119's later note): the Kagoshima
-    /// lines' trains are the three types, two in four the 1000, one the
-    /// 7000, one the 7500, by their numbers, where the Kumamoto tram
-    /// stood in for them; and they are named so.
-    func testTheKagoshimaLinesRunTheThreeTypes() {
+    /// KAGOSHIMA-TRAM-MODEL (decision 1119's later note) & decision 1843:
+    /// the Kagoshima lines run all four types (1000, 7000, 9500 and 7500).
+    func testTheKagoshimaLinesRunTheThreeTypes() throws {
         for id in ["1", "2"] {
-            XCTAssertEqual(Map3DRealTrains.japanFormation(system: "kagoshimatram", id: id, name: ""),
-                           .init(key: Map3DKagoshimaTram.lineKey, cars: 1), id)
+            let formation = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "kagoshimatram", id: id, name: ""), id)
+            XCTAssertEqual(formation.key, Map3DKagoshimaTram.lineKey, id)
+            XCTAssertEqual(formation.cars, 1, id)
+            XCTAssertTrue(formation.runsFollowTrainNumber, id)
+            XCTAssertEqual(formation.runs[2]?.key, Map3DKagoshimaTram9500.key, id)
         }
-        let line = Map3DRealTrains.Formation(key: Map3DKagoshimaTram.lineKey, cars: 1)
+        let line = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "kagoshimatram", id: "1", name: ""))
         let drawn = (0..<8).map { Map3DRealTrains.formation(of: line, system: "kagoshimatram", number: $0).key }
-        XCTAssertEqual(drawn, ["kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram1000", "kagoshimaTram7500",
-                               "kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram1000", "kagoshimaTram7500"])
+        XCTAssertEqual(drawn, ["kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram9500", "kagoshimaTram7500",
+                               "kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram9500", "kagoshimaTram7500"])
         XCTAssertEqual(RealLineStock.name(ofSet: "kagoshimaTram7000", in: .traditionalChinese), "鹿兒島市電 7000 形")
         XCTAssertEqual(RealLineStock.name(ofSet: "kagoshimaTram7500", in: .japanese), "鹿児島市電 7500形")
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DKagoshimaTram.lineKey, in: .english),

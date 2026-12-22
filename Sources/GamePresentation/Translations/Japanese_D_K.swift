@@ -413,6 +413,7 @@ First-hour payment to the bus operator · {0} · No extra fare for ticket holder
 Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
+Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Five-section light rail	5車体連接のライトレール
 Fixed	修正
@@ -965,6 +966,7 @@ JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
 JR Hyugashi Station on Kyushu's map now has its elevated cedar-ribbed Nippo Line hall.	九州マップの日向市駅に、日向杉のアーチ梁とガラス張りの壁面を備えた日豊本線高架駅舎が加わりました。
 JR Kyoto and Kobe Lines	JR京都線・JR神戸線
+JR Kyushu 305 series	JR九州 305系
 JR Kyushu 783 series	JR九州 783系
 JR Kyushu 787 series	JR九州 787系
 JR Kyushu 815 series	JR九州 815系
@@ -1033,6 +1035,7 @@ Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500�
 Kagoshima City Tram 1000 type	鹿児島市電 1000形
 Kagoshima City Tram 7000 type	鹿児島市電 7000形
 Kagoshima City Tram 7500 type	鹿児島市電 7500形
+Kagoshima City Tram 9500 type	鹿児島市電 9500形
 Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedule during the evening peak.	リアルルールの鹿児島市電2系統で、夕方ラッシュの郡元発便が遅れていた不具合を修正し、時刻表どおりの間隔にしました。
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
@@ -1128,6 +1131,7 @@ Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with sur
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
 Kumamoto	熊本
 Kumamoto City Tram	熊本市電
+Kumamoto City Tram 1200 / 1350 type	熊本市電 1200・1350形
 Kumamoto City Tram GTFS data	熊本市電 GTFS データ
 Kumamoto City Tram low-floor tram	熊本市電 超低床電車
 Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.	熊本市電の電停が電車のドアと同じ高さになり、カーブの内側の電停は電車に当たらないよう後ろへ下がりました。

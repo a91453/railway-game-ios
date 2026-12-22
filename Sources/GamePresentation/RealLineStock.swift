@@ -116,7 +116,17 @@ public enum RealLineStock {
         case "kintetsu:A":
             return trilingual(language, "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系")
         case "sanyoshinkansen:SY", "sanyoshinkansen:SYK":
-            return trilingual(language, "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系")
+            return trilingual(language, "N700S / N700A / N700 / Series 500", "N700S／N700A／N700／500 系", "N700S・N700A・N700・500系")
+        case "tokaidoshinkansen:TK":
+            return trilingual(language, "N700S / N700A", "N700S／N700A", "N700S・N700A")
+        // Decision 1843: Fukuoka Subway Airport Line shares runs with JR Kyushu 305 series.
+        case "fksubway:K":
+            return trilingual(language, "Fukuoka subway Airport line / JR Kyushu 305 series", "福岡市地鐵空港線／JR 九州 305 系", "福岡市地下鉄空港線・JR九州305系")
+        // Decision 1843: Nagasaki and Kagoshima tram lines pair classic high-floor fleets with low-floor fleets.
+        case "nagasakitram:1", "nagasakitram:3":
+            return trilingual(language, "Nagasaki tram 200 / 300 / 3000 / 5000 / 6000 types", "長崎電氣軌道 200／300／3000／5000／6000 形", "長崎電気軌道 200・300・3000・5000・6000形")
+        case "kagoshimatram:1", "kagoshimatram:2":
+            return trilingual(language, "Kagoshima City Tram 1000 / 7000 / 7500 / 9500 types", "鹿兒島市電 1000／7000／7500／9500 形", "鹿児島市電 1000・7000・7500・9500形")
         // Decision 1793: Nippo Line south runs four-car 787 and 783 series expresses.
         case "jrkyushu:NS":
             return trilingual(language, "Series 787 / 783", "787／783 系", "787／783系")
@@ -224,6 +234,7 @@ public enum RealLineStock {
         // TAP-FREEZE-151: the Kyushu and Nishi-Kyushu Shinkansen's
         // (decisions 977, 978 and 998).
         case Map3DN700S.key: language.text("N700S", "N700S")
+        case Map3DN700A.key: language.text("N700A", "N700A")
         case Map3DN700ST.key: language.text("N700ST", "N700ST")
         case Map3DSeries700.key: language.text("Series 700", "700 系")
         case Map3DKyushuN700.key: language.text("N700", "N700")
@@ -234,6 +245,8 @@ public enum RealLineStock {
         case Map3DKyushu787.key: language.text("Series 787", "787 系")
         // Decision 1793: JR Kyushu's 783 series Hyper Saloon on Nippo Line south.
         case Map3DKyushu783.key: language.text("Series 783", "783 系")
+        // Decision 1843: JR Kyushu's 305 series on Chikuhi / Fukuoka Subway Airport Line through runs.
+        case Map3DKyushu305.key: language.text("JR Kyushu 305 series", "JR 九州 305 系")
         // Decision 1144 & decision 1773: the Hohi Line's sightseeing expresses.
         case Map3DKyushuAsoboy.key: language.text("ASO BOY!", "ASO BOY!")
         case Map3DKyushuKawasemiYamasemi.key: language.text("Kawasemi Yamasemi", "翡翠 山翡翠")
@@ -343,14 +356,18 @@ public enum RealLineStock {
         case Map3DJREastE2330.key: language.text("JR East E233-0 series", "JR 東日本 E233 系 0 番台")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
+        // Decision 1843: Kyushu classic high-floor streetcars.
+        case Map3DKumamotoTram1200.key: language.text("Kumamoto City Tram 1200 / 1350 type", "熊本市電 1200／1350 形")
         // Decision 1116: the Nagasaki trams' three types.
         case Map3DNagasakiTram.Unit.type3000.key: language.text("Nagasaki tram 3000 type", "長崎電氣軌道 3000 形")
         case Map3DNagasakiTram.Unit.type5000.key: language.text("Nagasaki tram 5000 type", "長崎電氣軌道 5000 形")
         case Map3DNagasakiTram.Unit.type6000.key: language.text("Nagasaki tram 6000 type", "長崎電氣軌道 6000 形")
+        case Map3DNagasakiTram300.key: language.text("Nagasaki tram 200 / 211 / 300 type", "長崎電氣軌道 200／211／300 形")
         // KAGOSHIMA-TRAM-MODEL: the Kagoshima trams' three types.
         case Map3DKagoshimaTram.Unit.type1000.key: language.text("Kagoshima City Tram 1000 type", "鹿兒島市電 1000 形")
         case Map3DKagoshimaTram.Unit.type7000.key: language.text("Kagoshima City Tram 7000 type", "鹿兒島市電 7000 形")
         case Map3DKagoshimaTram.Unit.type7500.key: language.text("Kagoshima City Tram 7500 type", "鹿兒島市電 7500 形")
+        case Map3DKagoshimaTram9500.key: language.text("Kagoshima City Tram 9500 type", "鹿兒島市電 9500 形")
         default: nil
         }
     }

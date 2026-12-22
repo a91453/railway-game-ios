@@ -142,7 +142,7 @@ public enum GarageDiorama {
             return .alishanForest
         case "dieselRailcar", "dieselExpress", "BLUE":
             return .shifenOldStreet
-        case Map3DN700S.key, Map3DSeries700.key, Map3DN700SKamome.key,
+        case Map3DN700S.key, Map3DN700A.key, Map3DSeries700.key, Map3DN700SKamome.key,
              Map3DKyushu800.key, Map3DKyushu885.key, Map3DKyushu787.key, Map3DKyushuN700.key,
              Map3DKeikyuNew1000.key, Map3DFukuokaAirportLine.key, Map3DKumamotoTram.key:
             return .japanShinkansen

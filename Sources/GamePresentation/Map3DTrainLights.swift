@@ -113,6 +113,9 @@ public enum Map3DTrainLights {
     /// on both 18.900 m cab cars (``Map3DKeihan13000/cabReach``).
     /// Decision 1817: and the Nankai 12000's, past the crew door's window
     /// on both 20.765 m cab cars (``Map3DNankai12000/cabReach``).
+    /// Decision 1843: and the Kagoshima 9500, Kumamoto 1200/1350 and
+    /// Nagasaki 200/211/300 streetcars' short cabs plus the JR Kyushu 305
+    /// series' cab cars.
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -164,6 +167,14 @@ public enum Map3DTrainLights {
         ("set-" + Map3DKeihan3000.key, Map3DKeihan3000.cabReach),
         ("set-" + Map3DKeihan13000.key, Map3DKeihan13000.cabReach),
         ("set-" + Map3DNankai12000.key, Map3DNankai12000.cabReach),
+        ("set-" + Map3DKagoshimaTram9500.key + "-", Map3DKagoshimaTram9500.cabReach),
+        ("set-" + Map3DKagoshimaTram9500.key + "Far-", Map3DKagoshimaTram9500.cabReach),
+        ("set-" + Map3DKumamotoTram1200.key + "-", Map3DKumamotoTram1200.cabReach),
+        ("set-" + Map3DKumamotoTram1200.key + "Far-", Map3DKumamotoTram1200.cabReach),
+        ("set-" + Map3DNagasakiTram300.key + "-", Map3DNagasakiTram300.cabReach),
+        ("set-" + Map3DNagasakiTram300.key + "Far-", Map3DNagasakiTram300.cabReach),
+        ("set-" + Map3DKyushu305.key + "-", Map3DKyushu305.cabReach),
+        ("set-" + Map3DKyushu305.key + "Far-", Map3DKyushu305.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {

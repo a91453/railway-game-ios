@@ -870,9 +870,11 @@ private struct NetworkOverviewMap: View {
                 projection = projection?.panned(byX: step.width, y: step.height)
             }
             .onEnded { drag in
+                // Decision 1848: while a new line's stations are picked, a
+                // tap by a train is not one to follow it.
                 guard !hasMoved, let projection,
                       let hit = NetworkOverviewHit.pick(point: ScreenPoint(x: drag.location.x, y: drag.location.y), projection: projection,
-                                                        stations: map.stationMarks, trains: trains.marks)
+                                                        stations: map.stationMarks, trains: session.isPickingLineStops ? [] : trains.marks)
                 else { return }
                 state.choose(hit)
             }
@@ -1033,12 +1035,14 @@ private struct NetworkOverviewCanvas: View, Equatable {
                 context.stroke(dot, with: .color(Palette.ink), lineWidth: radius > 3 ? 1.5 : 1)
             }
             for label in NetworkOverviewNames.labels(of: map.stationMarks, projection: projection) {
-                context.draw(
-                    Text(verbatim: label.name)
-                        .font(.system(size: NetworkOverviewNames.fontSize, weight: .semibold))
-                        .foregroundStyle(Palette.ink),
-                    at: CGPoint(x: label.point.x, y: label.point.y), anchor: .leading
-                )
+                let name = context.resolve(Text(verbatim: label.name)
+                    .font(.system(size: NetworkOverviewNames.fontSize, weight: .semibold))
+                    .foregroundStyle(Palette.ink))
+                let size = name.measure(in: CGSize(width: projection.size.width, height: projection.size.height))
+                // A plate under it, to be read over a layer's dark colours.
+                let plate = CGRect(x: label.point.x, y: label.point.y - size.height / 2, width: size.width, height: size.height)
+                context.fill(Path(roundedRect: plate.insetBy(dx: -2, dy: 0), cornerRadius: 3), with: .color(Palette.markerFill.opacity(0.75)))
+                context.draw(name, at: CGPoint(x: label.point.x, y: label.point.y), anchor: .leading)
             }
         }
     }

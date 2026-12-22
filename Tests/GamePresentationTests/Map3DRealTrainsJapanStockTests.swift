@@ -61,13 +61,14 @@ final class Map3DRealTrainsJapanStockTests: XCTestCase {
             let line = try XCTUnwrap(Map3DRealTrains.japanFormation(system: system, id: id, name: id))
             XCTAssertEqual(line.key, Map3DN700S.key, id)
             XCTAssertEqual(line.cars, 16, id)
-            XCTAssertNil(line.alternate, id)
+            XCTAssertEqual(line.alternate, Map3DN700A.key, id)
             for formation in drawn(line, system) {
                 XCTAssertNotEqual(formation.key, Map3DSeries700.key, id)
                 XCTAssertNotEqual(formation.key, Map3DN700ST.key, id)
-                if formation.key == Map3DN700S.key { XCTAssertEqual(formation.cars, 16, id) }
+                if formation.key == Map3DN700S.key || formation.key == Map3DN700A.key { XCTAssertEqual(formation.cars, 16, id) }
             }
-            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "\(system):\(id)", number: 1), Map3DN700S.key, id)
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "\(system):\(id)", number: 0), Map3DN700S.key, id)
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "\(system):\(id)", number: 1), Map3DN700A.key, id)
         }
         // Still in the garage and showcase.
         XCTAssertNotNil(Map3DTrainSet.byKey[Map3DSeries700.key])
@@ -92,12 +93,12 @@ final class Map3DRealTrainsJapanStockTests: XCTestCase {
             let stops = stride(from: 0, to: trip.count, by: 2).map { trip[$0] }
             let expected: Formation = stops.count == 7 ? .init(key: Map3DShinkansen500.key, cars: Map3DShinkansen500.cars)
                 : stops.contains(tokuyama) ? .init(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars)
-                : .init(key: Map3DN700S.key, cars: 16)
+                : .init(key: index % 2 != 0 ? Map3DN700A.key : Map3DN700S.key, cars: 16)
             XCTAssertEqual(Map3DRealTrains.formation(of: line, system: "sanyoshinkansen", place: "每日#\(index)"), expected, "run \(index)")
             XCTAssertEqual(Map3DRealTrains.formation(of: line, system: "sanyoshinkansen", place: "-每日#E\(index)"), expected, "run \(index)")
             seen.insert(expected.key)
         }
-        XCTAssertEqual(seen, [Map3DShinkansen500.key, Map3DKyushuN700.key, Map3DN700S.key])
+        XCTAssertEqual(seen, [Map3DShinkansen500.key, Map3DKyushuN700.key, Map3DN700S.key, Map3DN700A.key])
         XCTAssertFalse(line.runsFollowTrainNumber)
     }
 

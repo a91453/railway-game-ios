@@ -591,6 +591,82 @@ public enum GarageTrainStories {
                 Trilingual("Sr3 Vectron adds snowploughs and Arctic insulation packages", "Sr3 針對北歐冬季加裝除雪犁與極寒保溫套件", "スノープラウと耐寒パッケージを備えたSr3形機関車"),
                 Trilingual("Smooth overnight ride across forests, lakes and Arctic tundra", "平穩穿越森林、冰湖與北極圈雪地", "森と氷湖、北極圏の雪原を静かに一夜で走破")
             ]
+        ),
+        // MARK: Decision 1843 Five-Train Pack
+        Story(
+            key: Map3DN700A.key,
+            tagline: Trilingual("Tokaido & Sanyo 16-Car Flagship", "東海道・山陽 16 輛新幹線主力", "東海道・山陽新幹線の16両主力編成"),
+            summary: Trilingual(
+                "Evolving the N700 with enhanced braking, automatic cruise control and the Aero Double-Wing nose, the N700A carries high-frequency Nozomi, Hikari and Kodama services across the 1,435 mm Tokaido–Sanyo corridor at up to 300 km/h.",
+                "在 N700 基礎上導入強化煞車、定速巡航與雙翼流線車頭（Aero Double-Wing），以 16 輛編組高密度奔馳於東海道・山陽新幹線，最高時速達 300 公里。",
+                "N700系をベースにブレーキ性能と定速走行装置を強化した「Advance」仕様。エアロ・ダブルウィング形先頭車の16両編成で東海道・山陽新幹線を最高300 km/hで駆け抜けます。"
+            ),
+            route: Trilingual("Tokyo – Shin-Osaka – Hakata", "東京 — 新大阪 — 博多", "東京〜新大阪〜博多"),
+            era: Trilingual("2013–Present", "2013 年登場・現役主力", "2013年〜現役主力"),
+            highlights: [
+                Trilingual("404.7 m 16-car set with twin single-arm pantographs on cars 5 and 12", "全長 404.7 公尺 16 輛編組，第 5、12 車配置單臂集電弓與低噪音隔音罩", "全長404.7 mの16両編成、5号車と12号車にシングルアームパンタグラフを搭載"),
+                Trilingual("Pairs with N700S on the Tokaido and Sanyo Shinkansen corridor", "與 N700S 共同扛起東海道・山陽新幹線全線主力運能", "N700Sとともに東海道・山陽新幹線の高密度ダイヤを支える")
+            ]
+        ),
+        Story(
+            key: Map3DKagoshimaTram9500.key,
+            tagline: Trilingual("Sakurajima's Yellow-and-Green Streetcar", "櫻島腳下的黃綠經典市電", "桜島を望む黄と緑の定番路面電車"),
+            summary: Trilingual(
+                "Rebuilt onto proven classic bogies with bright air-conditioned bodies in warm yellow and deep green, the 9500 type is the everyday workhorse gliding down Kagoshima's grass-carpeted tramways beside the low-floor fleet.",
+                "沿用成熟轉向架並換裝明亮冷氣車體，以溫暖鵝黃配深綠腰帶穿梭於鹿兒島著名的草坪軌道，與低地板電車共同構成櫻島腳下最熟悉的街景。",
+                "実績ある足回りに冷房付きの新造車体を載せた鹿児島市電の主力。黄と緑のツートンカラーで芝生軌道を軽快に走り、超低床車と並んで街の顔となっています。"
+            ),
+            route: Trilingual("Kagoshima City Tram Routes 1 & 2", "鹿兒島市電 1 系統・2 系統", "鹿児島市電 1系統・2系統"),
+            era: Trilingual("1995–Present", "1995 年登場・現役主力", "1995年〜現役主力"),
+            highlights: [
+                Trilingual("12.5 m single-car double-ended streetcar on 1,435 mm standard gauge", "車長 12.5 公尺單節雙向駕駛電車，行駛於 1,435 mm 標準軌", "全長12.5 mの両運転台単車、1,435 mm標準軌仕様"),
+                Trilingual("Asymmetric front single door and wide centre folding door speed boarding", "前門單開、中門寬敞雙開配置，讓後上前下動線流暢俐落", "前扉と広い中央扉を備え、街中での乗降をスムーズにこなす")
+            ]
+        ),
+        Story(
+            key: Map3DKumamotoTram1200.key,
+            tagline: Trilingual("Classic Ivory-and-Green Castle Streetcar", "白綠相間的熊本城經典高地板市電", "熊本城下を走る白と緑のクラシック市電"),
+            summary: Trilingual(
+                "Serving Kumamoto's tram network since the late 1950s and refurbished with rooftop air-conditioning, the 1200 and 1350 types bring curved three-pane windshields and warm vintage charm alongside the city's articulated low-floor trams.",
+                "自 1950 年代末活躍至今並加裝車頂冷氣翻新，圓潤三面車窗搭配象牙白與青綠塗裝，在熊本城下與低地板鉸接電車並肩奔馳。",
+                "1950年代後半から活躍し冷房化改造を経て現役を続ける名車。丸みのある3枚窓とアイボリー・グリーンの塗装で、超低床車とともに熊本城下を結びます。"
+            ),
+            route: Trilingual("Kumamoto City Tram Lines A & B", "熊本市電 A 系統・B 系統", "熊本市電 A系統・B系統"),
+            era: Trilingual("1958–Present", "1958 年登場・翻新現役", "1958年〜現役"),
+            highlights: [
+                Trilingual("12.0 m classic streetcar with central round headlamp and Z-type pantograph", "12 公尺經典單節車體，車頭配備單顆圓形大燈與 Z 型集電弓", "全長12.0 mの単車に中央丸型前照灯とZパンタグラフを装備"),
+                Trilingual("Runs mixed-fleet service on Lines A and B alongside low-floor trams", "與低地板電車共同擔綱熊本市電 A、B 系統日常班次", "A・B系統で超低床電車と混在運用される熊本市電の定番")
+            ]
+        ),
+        Story(
+            key: Map3DNagasakiTram300.key,
+            tagline: Trilingual("Nagasaki's Timeless Green-and-Cream Tram", "長崎港都的復古綠白路面電車", "長崎の坂と港に映える懐かしの路面電車"),
+            summary: Trilingual(
+                "Representing the beloved 200, 211 and 300 series streetcars built in the early 1950s, this compact 11-metre tram navigates Nagasaki's tight harbourfront curves in traditional cream and deep green.",
+                "代表 1950 年代初期打造的 200、211 與 300 形經典單節市電，以精巧 11 公尺車身長年靈活穿梭於長崎港灣急彎與歷史街區。",
+                "1950年代初頭に製造された200・211・300形を代表する11 m級の小型路面電車。クリームと濃緑の伝統塗装で長崎の急カーブと石畳の街を駆け抜けます。"
+            ),
+            route: Trilingual("Nagasaki Electric Tramway Routes 1 & 3", "長崎電氣軌道 1 系統・3 系統", "長崎電気軌道 1系統・3系統"),
+            era: Trilingual("1950–Present", "1950 年代登場・現役名車", "1950年代〜現役"),
+            highlights: [
+                Trilingual("Compact 11.0 m body with single-leaf doors placed at both ends", "緊湊 11 公尺車身，車門設於兩端，轉彎半徑極小", "全長11.0 mの両端扉配置で狭い街角カーブも軽快に通過"),
+                Trilingual("Signature single round headlamp paired with a classic left-offset tail lamp", "車頭單顆圓燈搭配經典左側單尾燈，復古辨識度十足", "中央の丸型前照灯と左寄せの単灯尾灯が往年の表情を伝える")
+            ]
+        ),
+        Story(
+            key: Map3DKyushu305.key,
+            tagline: Trilingual("Smart White Through-Running Commuter", "白身黑面的筑肥・空港直通新銳", "白と黒のコントラストが際立つ空港直通電車"),
+            summary: Trilingual(
+                "Styled by Eiji Mitooka for JR Kyushu's Chikuhi Line and Fukuoka City Subway Airport Line through service, the six-car 305 series pairs a crisp white body and stark black emergency-door face with four wide double doors per side.",
+                "由水戶岡銳治操刀設計，專為 JR 筑肥線與福岡市地鐵空港線直通運轉打造的 6 輛直流電車。俐落純白車身配上漆黑貫通門車頭與每側四扇寬門，通勤效率與辨識度兼備。",
+                "水戸岡鋭治氏のデザインで筑肥線・福岡市地下鉄空港線直通向けに誕生した6両直流電車。白い車体に精悍な黒い前面、片側4扉の快適設計で都市と海沿いを結びます。"
+            ),
+            route: Trilingual("Chikuhi Line – Fukuoka Subway Airport Line", "JR 筑肥線 — 福岡市地鐵空港線直通", "筑肥線〜福岡市地下鉄空港線直通"),
+            era: Trilingual("2015–Present", "2015 年登場・直通主力", "2015年〜現役主力"),
+            highlights: [
+                Trilingual("DC 1,500 V six-car set with twin single-arm pantographs on cars 3 and 5", "直流 1,500 V 六輛固定編組，第 3、5 車各配雙單臂集電弓", "直流1,500 Vの6両固定編成、3・5号車に各2基のパンタグラフを搭載"),
+                Trilingual("Offset front emergency gangway door built for underground subway tunnels", "車頭採地下鐵規範貫通門配置，直通博多與福岡機場", "地下鉄トンネル直通仕様の前面非常貫通扉を装備")
+            ]
         )
     ]
 

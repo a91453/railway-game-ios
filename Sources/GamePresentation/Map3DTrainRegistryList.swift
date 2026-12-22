@@ -104,5 +104,10 @@ extension Map3DTrainRegistry {
         Map3DKeihan3000.registration,
         Map3DKeihan13000.registration,
         Map3DNankai12000.registration,
+        Map3DN700A.registration,
+        Map3DKagoshimaTram9500.registration,
+        Map3DKumamotoTram1200.registration,
+        Map3DNagasakiTram300.registration,
+        Map3DKyushu305.registration,
     ]
 }
