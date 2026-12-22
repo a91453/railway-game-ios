@@ -13,16 +13,21 @@ import XCTest
 final class DispatchTierRealLinesTests: XCTestCase {
     /// The tiers of the lines on sale in `sessions`, games on one map begun
     /// in different places: each game buys, in turn, every bundle on sale
-    /// that no game before it bought and that its land reaches. Printed
-    /// with what they were told by.
-    private func tiers(_ name: String, in sessions: [() throws -> GameSession]) throws -> [String: DispatchTier] {
+    /// that no game before it bought and that its land reaches, those of
+    /// `first` before the others. Printed with what they were told by.
+    private func tiers(_ name: String, first: [String] = [], in sessions: [() throws -> GameSession]) throws -> [String: DispatchTier] {
         var result: [String: DispatchTier] = [:]
         var onSale: Set<String> = []
         for open in sessions {
             let session = try open()
             var asked: Set<String> = Set(result.keys)
             var bought: [String] = []
-            while let bundle = session.realLineBundles.first(where: { bundle in !bundle.lines.contains { asked.contains($0.id) } }) {
+            let bundle = { (ids: [String]?) in
+                session.realLineBundles.first { bundle in
+                    !bundle.lines.contains { asked.contains($0.id) } && (ids.map { ids in bundle.lines.contains { ids.contains($0.id) } } ?? true)
+                }
+            }
+            while let bundle = first.lazy.compactMap({ bundle([$0]) }).first ?? bundle(nil) {
                 asked.formUnion(bundle.lines.map(\.id))
                 if session.acquireRealLines(session.realLineBundleOffer(for: bundle)) { bought += bundle.lines.map(\.id) }
             }
@@ -69,8 +74,11 @@ final class DispatchTierRealLinesTests: XCTestCase {
     func testKyushu() throws {
         check(
             // Round Fukuoka, Kumamoto, Nagasaki, Oita and Kagoshima, as the
-            // checkup buys them.
-            try tiers("fukuoka", in: [0, 2, 3, NippoLineTests.oita, KagoshimaTramTests.kagoshima].map { start in
+            // checkup buys them. The Sanyo Shinkansen only finds its way
+            // into Hakata right after the Kyushu Shinkansen, whose track it
+            // runs onto; what those two leave no room for, the second game
+            // round Fukuoka buys.
+            try tiers("fukuoka", first: ["kyushushinkansen:KS", "sanyoshinkansen:SY"], in: [0, 0, 2, 3, NippoLineTests.oita, KagoshimaTramTests.kagoshima].map { start in
                 { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic, start: start) }
             }),
             short: [

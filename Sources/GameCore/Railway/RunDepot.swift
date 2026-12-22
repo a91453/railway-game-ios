@@ -631,19 +631,21 @@ extension GameWorld {
                 // for it; without one it stays in the depot.
                 if isTrafficControlEnabled, !endHasRoom(station, for: trains[index], memo: &memo.directions.paths) { continue }
                 if isTrafficControlEnabled, let leaving = firstDeparture(of: trains[index], on: trip, calling: line.stops),
-                   case .held = reservingDeparture(leaving, memo: &memo.directions) {
+                   case .held(let holder) = reservingDeparture(leaving, memo: &memo.directions) {
                     // Decision 1821: on a short line without block sections,
                     // held on its way to the nearest berth of an end of the
-                    // line it would reach after its run is due to leave,
-                    // while no run of the line comes in there, the way out is
-                    // asked again to a free berth, as the empty run it is
-                    // sent as goes (``pullOutBerths(of:leaving:to:memo:)``).
+                    // line it would reach after its run is due to leave if it
+                    // waited (``clearing(_:at:of:)``), while no run of the
+                    // line comes in there, the way out is asked again to a
+                    // free berth, as the empty run it is sent as goes
+                    // (``pullOutBerths(of:leaving:to:memo:)``).
                     // Only the berth changes; see
                     // ``depotFeedsAlone(_:of:until:)``. On the mid and long
                     // lines it was tried on, the trains sent so at dawn left
                     // more of the day's runs without one (``DispatchTier``).
                     guard !blockSections, !trains[index].isDeadheading, station == line.stops.first || station == line.stops.last,
-                          let uncovered = Self.firstRunWithoutTrain(due, ready: covering), uncovered < now + lead,
+                          let uncovered = Self.firstRunWithoutTrain(due, ready: covering),
+                          uncovered - lead < clearing(holder, at: station, of: line),
                           dispatchTier(of: line, memo: &memo.directions.paths) == .short,
                           depotFeedsAlone(station, of: line, until: now + lead + LineRun.earliestDispatch)
                     else { continue }
@@ -657,6 +659,26 @@ extension GameWorld {
             }
         }
         return nil
+    }
+
+    /// Decision 1821: the soonest a train of `line` out of a depot, kept
+    /// from its way to `station` by `holder`, could be let go: when `holder`
+    /// arrives there, as late as it runs, if it is itself an empty train of
+    /// the line on its way to end there; now, for any other, of which
+    /// nothing is known.
+    ///
+    /// Asked only whether a train was too late already, a depot let each go
+    /// just as it became late: at Hineno's the trains out were spaced so all
+    /// morning, and on the platforms' real lengths (decision 1781) a hole
+    /// of 55 minutes opened at Tennoji at 09:25. A depot that sees the
+    /// train ahead will be 31 minutes on the way sends the next at once.
+    private func clearing(_ holder: TrainID, at station: StationID, of line: ServiceLine) -> Int64 {
+        let now = clock.now.seconds
+        guard line.trains.contains(holder), let ahead = train(id: holder), ahead.isDeadheading, ahead.execution != nil,
+              let last = ahead.timetable.last, last.station == station
+        else { return now }
+        let (arrival, overflow) = last.arrival.seconds.addingReportingOverflow(max(Int64(0), lateness(of: holder) ?? 0))
+        return overflow ? .max : max(now, arrival)
     }
 
     /// Decision 1821: whether `station`, a stop of `line`, is fed by its
@@ -675,7 +697,7 @@ extension GameWorld {
     /// depot so waited for the one before to arrive, 18 minutes to Wakayama
     /// and 31 to Tennoji, with 16 trains in the depot and runs from 05:00
     /// not sent, though no train came in to either end before 06:31. Without
-    /// block sections, where the train would come late for its run anyway,
+    /// block sections, where the train would come late for its run waiting,
     /// at an end only the depots feed, ``runTrainLeavingDepot(of:memo:)``
     /// asks it again to a free berth. Asked so at every stop and at any time,
     /// the trains out took the berths the trains coming in needed: Hong

@@ -21,7 +21,8 @@ import XCTest
 /// every run passes. The line runs from E to W at 06:00 and 06:01; nothing
 /// comes in to E before 07:10. T1 and T2 stand in the depot, some 14 km
 /// from E. T1 goes out first, for PE1, the nearest; T2, waiting for T1 to
-/// get there, would be late for its run.
+/// get there, would be late for its run, and leaves as soon as that is
+/// known, not once it is late already.
 final class DepotPullOutFreeBerthTests: XCTestCase {
     private struct Scene {
         var world: GameWorld
@@ -171,10 +172,23 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         XCTAssertEqual(scene.world.stationsStoppedAt(by: second.id), [scene.depot])
     }
 
-    /// With T2's run five minutes after T1's, T2 is there in time waiting
+    /// T2 leaves while it can still be in time for its run: that it would
+    /// be late waiting for T1 to get there is enough.
+    func testTheSecondTrainOutLeavesBeforeItIsLate() throws {
+        var scene = try makeScene(secondRun: 363)
+        let first = try firstOut(&scene)
+        let second = try XCTUnwrap(try secondOut(&scene, after: first.id), "a second train out while the first is on its way")
+        let line = try XCTUnwrap(scene.world.lines.first)
+        var memo = GameWorld.DispatchMemo()
+        let trip = try XCTUnwrap(scene.world.runTrainLeavingDepot(of: line, memo: &memo)?.trip.deadhead)
+        XCTAssertNotEqual(second.id, first.id)
+        XCTAssertLessThanOrEqual(scene.world.clock.now.seconds + GameWorld.lead(of: trip) * GameTime.secondsPerMinute, 363 * 60)
+    }
+
+    /// With T2's run long enough after T1's, T2 is there in time waiting
     /// for T1 to get there: it waits, as before decision 1821.
     func testASecondTrainInTimeStillWaits() throws {
-        var scene = try makeScene(secondRun: 365)
+        var scene = try makeScene(secondRun: 375)
         let first = try firstOut(&scene)
         XCTAssertNil(try secondOut(&scene, after: first.id))
     }

@@ -129,7 +129,13 @@ extension TimetableCheckupBudgets {
         // departures and stay; what the change mends is arrivals (30 of
         // 34 trains from 京都 came in 8 or 14 minutes late, now only the
         // last), held by `KansaiHanwaKankuDayTests`.
-        "kansai jrwest:R+jrwest:S simple": .init(notSent: 20, late: 88, lateOutOfDepot: 16, peakGapMinutes: 43),
+        // Decision 1821: on short lines a depot sends trains to an end one
+        // after another: simple 11 not sent (17 before, on the platforms'
+        // real lengths), 60 late (90), peak gap +15.5 min (+20.5; 23.0
+        // against 7.5 at 和歌山 08:21). Of 18 out of a depot 17 are late
+        // (14), one more than this row lets: not raised, the choice is the
+        // reviewer's (docs/decisions/1821.md).
+        "kansai jrwest:R+jrwest:S simple": .init(notSent: 11, late: 60, lateOutOfDepot: 16, peakGapMinutes: 16),
         "kansai jrwest:R+jrwest:S+jrwest:HRK realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 19),
         // 京阪本線・鴨東線 (366 runs) with 京阪中之島線 (222, none late):
         // the Main Line's runs leave five to eleven minutes late from
