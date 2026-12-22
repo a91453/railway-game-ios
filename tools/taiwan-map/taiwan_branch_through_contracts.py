@@ -304,7 +304,7 @@ def check_formulas(data, platforms):
            "let metres: Double? if let platform = data.platform(forStation: name) { metres = platform.lengthMetres } "
            "else if let grade = data.stationClass(forStation: name) { metres = data.estimatedPlatformLength(for: grade) } "
            "else { metres = nil } guard let metres else { return base } "
-           "let measured = Int64((metres * Double(WorldCoordinate.unitsPerMetre)).rounded()) return max(base, measured)")
+           "return Self.measuredPlatformLengthUnits(metres: metres, base: base)")
     # Only accept the current simple, system-specific exceptions and nil fallback.
     overrides = swift_body(acquisition, "static func realPlatformCars(")
     require(re.fullmatch(r'(?:if system == "\w+", [^{}]+ \{ return \d+ \} )*'
