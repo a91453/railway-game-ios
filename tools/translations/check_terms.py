@@ -60,6 +60,12 @@ RULES: tuple[TermRule, ...] = (
     TermRule("区間閉鎖", re.compile(r"区間閉鎖"), "運転見合わせ", "Use standard Japanese railway operations phrasing"),
     # Allow standard Chinese railway term 頭端站 (stub-end terminal station).
     TermRule("端站", re.compile(r"(?<!頭)端站"), "終點站", "Avoid abbreviated 端站 (頭端站 is allowed)"),
+    # Real-world map terminology guardrails across all three languages (decision 1818, L2-07 & L2-08).
+    TermRule("真實地圖", re.compile(r"真實地圖"), "實景地圖", "Use 實景地圖 instead of 真實地圖"),
+    TermRule("真实地图", re.compile(r"真实地图"), "實景地圖", "Use 實景地圖 instead of 真实地图"),
+    TermRule("real map", re.compile(r"\breal maps?\b", re.IGNORECASE), "real-world map", "Use real-world map(s) instead of real map(s)"),
+    TermRule("実景マップ", re.compile(r"実景マップ"), "実在の地図", "Unify Japanese term for real-world map"),
+    TermRule("実在マップ", re.compile(r"実在マップ"), "実在の地図", "Unify Japanese term for real-world map"),
 )
 
 
@@ -419,6 +425,24 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
     for ln, chunk in extract_swift_string_segments(terminal_src):
         hits.extend(scan_text_line("terminal.swift", ln, chunk))
     assert [(h.line, h.term) for h in hits] == [(2, "端站")], f"Bad 端站 hits: {hits}"
+
+    # 5b. Real-world map terminology rules catch variants and allow preferred forms.
+    map_src = (
+        'let ok1 = "實景地圖 / real-world map / real-world maps / 実在の地図"\n'
+        'let bad1 = "Open the Real Maps view"\n'
+        'let bad2 = "切換到真實地圖與真实地图"\n'
+        'let bad3 = "実景マップと実在マップ"\n'
+    )
+    hits = []
+    for ln, chunk in extract_swift_string_segments(map_src):
+        hits.extend(scan_text_line("map_terms.swift", ln, chunk))
+    assert [(h.line, h.term) for h in hits] == [
+        (2, "real map"),
+        (3, "真實地圖"),
+        (3, "真实地图"),
+        (4, "実景マップ"),
+        (4, "実在マップ"),
+    ], f"Bad real-world map hits: {hits}"
 
     # 6. Repo scan skips TrilingualRailGlossarySpec.swift and catches xcstrings violations.
     with tempfile.TemporaryDirectory() as tmp:

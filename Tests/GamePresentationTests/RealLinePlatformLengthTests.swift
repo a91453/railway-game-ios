@@ -247,4 +247,74 @@ final class RealLinePlatformLengthTests: XCTestCase {
             }
         }
     }
+
+    /// Decision 1818 (L2-05): non-finite, non-positive or > 2,000 m platform
+    /// lengths in `tra_platforms.json` (`estLenByTier` or station endpoint
+    /// pairs) safely fall back to the default without trapping on `Int64(...)`.
+    func testOutOfRangeAndNonFinitePlatformLengthsSafelyFallBackWithoutCrashing() throws {
+        let base = 160 * metre
+
+        // Direct Double -> Int64 conversion guard boundaries.
+        for bad in [Double.nan, .infinity, -.infinity, -50.0, 0.0, 2_000.01, 1e30, 1e300] {
+            XCTAssertFalse(RealStationData.isValidPlatformLengthMetres(bad), "\(bad)")
+            XCTAssertEqual(RealBranchLine.measuredPlatformLengthUnits(metres: bad, base: base), base, "\(bad)")
+        }
+        XCTAssertTrue(RealStationData.isValidPlatformLengthMetres(2_000.0))
+        XCTAssertEqual(RealBranchLine.measuredPlatformLengthUnits(metres: 2_000.0, base: base), 2_000 * metre)
+        XCTAssertEqual(RealBranchLine.measuredPlatformLengthUnits(metres: 350.0, base: base), 350 * metre)
+        XCTAssertEqual(RealBranchLine.measuredPlatformLengthUnits(metres: 80.0, base: base), base, "never shorter than base")
+
+        // End-to-end JSON decode + RealBranchLine.platformLength(at:real:stationData:) resilience.
+        let classesJSON = #"{"極大估算":"特等","負數估算":"一等","正常估算":"二等","超長月台":"三等","零長月台":"簡易","越界座標":"簡易","合法邊界":"特等"}"#
+        let platformsJSON = """
+        {
+          "estLenByTier": [1e300, -100, 307, 0, 2000.5],
+          "stations": {
+            "超長月台": [[25.0, 121.5], [25.05, 121.5]],
+            "零長月台": [[25.0, 121.5], [25.0, 121.5]],
+            "越界座標": [[95.0, 121.5], [95.001, 121.5]],
+            "合法邊界": [[25.0, 121.5], [25.003, 121.5]]
+          },
+          "derived": {
+            "超長推導": [[22.6, 120.3], [22.7, 120.3]]
+          }
+        }
+        """
+        let data = try RealStationData(
+            classes: Data(classesJSON.utf8),
+            infos: Data("{}".utf8),
+            codes: Data("{}".utf8),
+            platforms: Data(platformsJSON.utf8),
+            sections: Data(#"{"pairs":{}}"#.utf8)
+        )
+
+        // Invalid tiers return nil while valid tier indices remain aligned.
+        XCTAssertNil(data.estimatedPlatformLength(forTier: 0))
+        XCTAssertNil(data.estimatedPlatformLength(forTier: 1))
+        XCTAssertEqual(data.estimatedPlatformLength(forTier: 2), 307)
+        XCTAssertNil(data.estimatedPlatformLength(forTier: 3))
+        XCTAssertNil(data.estimatedPlatformLength(forTier: 4))
+
+        // Invalid station platforms are dropped on decode; valid one is kept.
+        XCTAssertNil(data.platform(forStation: "超長月台"))
+        XCTAssertNil(data.platform(forStation: "零長月台"))
+        XCTAssertNil(data.platform(forStation: "越界座標"))
+        XCTAssertNil(data.platform(forStation: "超長推導"))
+        let valid = try XCTUnwrap(data.platform(forStation: "合法邊界"))
+        XCTAssertGreaterThan(valid.lengthMetres, 300)
+        XCTAssertLessThan(valid.lengthMetres, 360)
+
+        let trunk = RealBranchLine(
+            network: RealBranchLine.pingtungNetwork, english: "Pingtung Line", chinese: "屏東線",
+            stops: ["極大估算", "負數估算", "正常估算", "超長月台", "零長月台", "越界座標", "合法邊界"]
+        )
+        let defaultLength = trunk.platformLength(real: true)
+        XCTAssertEqual(trunk.platformLength(at: "極大估算", real: true, stationData: data), defaultLength)
+        XCTAssertEqual(trunk.platformLength(at: "負數估算", real: true, stationData: data), defaultLength)
+        XCTAssertEqual(trunk.platformLength(at: "正常估算", real: true, stationData: data), 307 * metre)
+        XCTAssertEqual(trunk.platformLength(at: "超長月台", real: true, stationData: data), defaultLength)
+        XCTAssertEqual(trunk.platformLength(at: "零長月台", real: true, stationData: data), defaultLength)
+        XCTAssertEqual(trunk.platformLength(at: "越界座標", real: true, stationData: data), defaultLength)
+        XCTAssertGreaterThan(trunk.platformLength(at: "合法邊界", real: true, stationData: data), defaultLength)
+    }
 }

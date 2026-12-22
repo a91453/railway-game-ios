@@ -294,7 +294,7 @@ Real-World Demo	実地図デモ
 Real-World Map	実在の地図
 Real-price registry	実価登録
 Real-world map	実在の地図
-Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).	実在マップは初期設定で直接3D視点から開くようになりました（チュートリアルと白紙マップは2Dのまま、設定で切り替え可能）。
+Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).	実在の地図は初期設定で直接3D視点から開くようになりました（チュートリアルと白紙マップは2Dのまま、設定で切り替え可能）。
 Real-world maps of Taiwan show the lines and stations of the railways below; Real Railways in the map style menu fades or hides them. With Real Trains on in Settings, their trains run on the map to their timetables.	台湾の実在の地図には以下の鉄道の路線と駅を表示します。地図スタイルメニューの「実在の鉄道」で薄くしたり隠したりできます。設定で「実在の列車」をオンにすると、時刻表どおりに列車が地図上を走ります。
 Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.	路線のある実在の地図は3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。
 Real: track rises and falls with the hills, with tunnels and viaducts where they are steep. Flat: track is always level, with no grades or tunnels to think about. Blank maps are always flat.	実在：線路は起伏に沿って上下し、急な所はトンネルや高架になります。平坦：線路は常に水平で、勾配もトンネルも気にしません。白紙の地図は常に平坦です。

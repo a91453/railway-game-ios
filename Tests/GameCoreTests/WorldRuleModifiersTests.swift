@@ -23,7 +23,7 @@ final class WorldRuleModifiersTests: XCTestCase {
             clock: GameClock(speed: .x10)
         )
         if managed { world.setEconomyMode(.management) }
-        world.ruleModifiers = rules
+        world.setRuleModifiers(rules)
         return world
     }
 
@@ -237,9 +237,9 @@ final class WorldRuleModifiersTests: XCTestCase {
     func testTurningTheRefundOffForgetsThePayments() throws {
         var world = try world(.forgivingBuilder)
         let edge = try buildEdge(&world)
-        world.ruleModifiers = .standard
+        world.setRuleModifiers(.standard)
         XCTAssertTrue(world.misbuildRefundLedger.isEmpty)
-        world.ruleModifiers = .forgivingBuilder
+        world.setRuleModifiers(.forgivingBuilder)
         try world.removeTrackEdge(edge)
         XCTAssertEqual(world.economy.balance, Self.start - 72_000)
     }
@@ -288,7 +288,7 @@ final class WorldRuleModifiersTests: XCTestCase {
         world.growLand(reached: [:])
         world.townGrowth!.places[0].lastService = 800
         world.townGrowth!.places[0].lastReached = 2
-        world.ruleModifiers = rules
+        world.setRuleModifiers(rules)
         return world
     }
 
@@ -374,7 +374,7 @@ final class WorldRuleModifiersTests: XCTestCase {
         world.setPassengerRoutingMode(.network)
         world.setEconomyMode(.management)
         world.setLineAccounts(true)
-        world.ruleModifiers = rules
+        world.setRuleModifiers(rules)
         world.setSpeed(.normal)
         return world
     }

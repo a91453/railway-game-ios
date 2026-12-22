@@ -139,9 +139,22 @@ final class TrackClosureBusBridgeAdvisorTests: XCTestCase {
         try world.closeTrack(track.edge(7))
         let live = await Advisor.snapshot(world: world, language: .english)
         XCTAssertEqual(live, Advisor(world: world, language: .english))
-        let task = Task { await Advisor.snapshot(world: world, language: .english) }
-        task.cancel()
-        let cancelled = await task.value
+        // Pre-cancel the task group before adding the child task so the child
+        // deterministically enters `snapshot` with `Task.isCancelled == true`
+        // (decision 1818: eliminates scheduler race where an uncancelled Task
+        // finishes before `task.cancel()` runs).
+        let cancelled: Advisor? = await withTaskGroup(of: Advisor?.self) { group in
+            group.cancelAll()
+            group.addTask { [world] in
+                XCTAssertTrue(Task.isCancelled)
+                return await Advisor.snapshot(world: world, language: .english)
+            }
+            guard let result = await group.next() else {
+                XCTFail("cancelled snapshot task did not run")
+                return nil
+            }
+            return result
+        }
         XCTAssertNil(cancelled)
     }
 

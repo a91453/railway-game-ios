@@ -367,7 +367,7 @@ public struct ExplorationBountyProgress: Identifiable, Hashable, Sendable {
             case .english:
                 return "Carry passengers on real-world maps to collect \(remaining) more station stamp(s)."
             case .japanese:
-                return "実在マップで旅客を運び、あと \(remaining) 枚の駅スタンプを集めよう。"
+                return "実在の地図で旅客を運び、あと \(remaining) 枚の駅スタンプを集めよう。"
             }
         }
     }
@@ -738,7 +738,7 @@ public enum ExplorationBounty {
             titleJA: "駅スタンプ巡礼トラベラー",
             descriptionZH: "在各張實景地圖累積收集 8 枚車站紀念章，留下屬於你的鐵道足跡。",
             descriptionEN: "Collect 8 unique station stamps across real-world maps in your Station Stamp Passport.",
-            descriptionJA: "実在マップで駅スタンプを合計8枚集めて、旅の記録を残そう。",
+            descriptionJA: "実在の地図で駅スタンプを合計8枚集めて、旅の記録を残そう。",
             requirement: .collectedStamps(target: 8)
         ),
     ]

@@ -234,11 +234,19 @@ final class CompanyRankTests: XCTestCase {
         )
         XCTAssertEqual(fallbackRank.title, fallbackRank.earnedTitle)
 
-        // Future unknown title identifier does not corrupt the news log.
+        // Future unknown title identifier does not corrupt the news log and round-trips verbatim (decision 1818, L2-03).
         let futureJSON = #"{"highestCompanyTitle":"futureRank99","items":[{"category":"goal","chinese":"保留","day":1,"english":"Keep","id":1}],"nextID":2,"readThrough":0,"version":1}"#
         let future = try JSONDecoder().decode(NewsLog.self, from: Data(futureJSON.utf8))
         XCTAssertNil(future.highestCompanyTitle)
+        XCTAssertEqual(future.unrecognizedCompanyTitleIdentifier, "futureRank99")
         XCTAssertEqual(future.items.count, 1)
+        let futureReencoded = try JSONEncoder().encode(future)
+        let futureObject = try XCTUnwrap(JSONSerialization.jsonObject(with: futureReencoded) as? [String: Any])
+        XCTAssertEqual(futureObject["highestCompanyTitle"] as? String, "futureRank99")
+        let futureReloaded = try JSONDecoder().decode(NewsLog.self, from: futureReencoded)
+        XCTAssertEqual(futureReloaded, future)
+        XCTAssertNil(futureReloaded.highestCompanyTitle)
+        XCTAssertEqual(futureReloaded.unrecognizedCompanyTitleIdentifier, "futureRank99")
 
         // Integer rawValue compatibility fallback.
         let rawIntJSON = #"{"highestCompanyTitle":5,"items":[],"nextID":1,"readThrough":0,"version":1}"#
@@ -253,6 +261,64 @@ final class CompanyRankTests: XCTestCase {
         savedLog.highestCompanyTitle = .chiefDispatcher
         let entry = try library.save(.newGame(), news: savedLog, as: .manual, at: Date(timeIntervalSince1970: 1_000))
         XCTAssertEqual(library.news(for: entry).highestCompanyTitle, .chiefDispatcher)
+    }
+
+    /// Decision 1818 (L2-03): damaged `.news.json` sidecars still salvage
+    /// `highestCompanyTitle` (including future unknown identifiers) so
+    /// monotonic titles survive corrupted items or newer sidecar versions,
+    /// and older builds do not overwrite an unrecognized future title at midnight.
+    @MainActor
+    func testSaveLibrarySalvagesHighestTitleFromDamagedSidecarAndPreservesUnknownFutureTitle() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("rank-salvage-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SaveLibrary(directory: directory)
+        let entry = try library.save(.newGame(), as: .manual, at: Date(timeIntervalSince1970: 2_000))
+        let newsURL = directory.appendingPathComponent(SaveLibrary.newsFile(of: entry.id))
+
+        // 1. Corrupted `items` payload (wrong type) still rescues known `highestCompanyTitle`.
+        let corruptItems = #"{"version":1,"items":"broken","nextID":1,"readThrough":0,"highestCompanyTitle":"bureauDirector"}"#
+        try Data(corruptItems.utf8).write(to: newsURL)
+        let salvagedKnown = library.news(for: entry)
+        XCTAssertTrue(salvagedKnown.items.isEmpty)
+        XCTAssertEqual(salvagedKnown.highestCompanyTitle, .bureauDirector)
+
+        // 2. Out-of-order item IDs (rejected by full NewsLog decode) still rescue integer rawValue title.
+        let outOfOrder = #"{"version":1,"items":[{"id":1,"day":1,"category":"goal"},{"id":2,"day":2,"category":"goal"}],"nextID":3,"readThrough":0,"highestCompanyTitle":11}"#
+        try Data(outOfOrder.utf8).write(to: newsURL)
+        let salvagedInt = library.news(for: entry)
+        XCTAssertTrue(salvagedInt.items.isEmpty)
+        XCTAssertEqual(salvagedInt.highestCompanyTitle, .deputyGeneralManager)
+
+        // 3. Newer sidecar `version` with an unknown future title salvages and round-trips the raw string.
+        let newerVersion = #"{"version":9,"items":[],"nextID":1,"readThrough":0,"highestCompanyTitle":"futureRank99"}"#
+        try Data(newerVersion.utf8).write(to: newsURL)
+        let salvagedFuture = library.news(for: entry)
+        XCTAssertTrue(salvagedFuture.items.isEmpty)
+        XCTAssertNil(salvagedFuture.highestCompanyTitle)
+        XCTAssertEqual(salvagedFuture.unrecognizedCompanyTitleIdentifier, "futureRank99")
+        let resaved = try library.save(.newGame(), news: salvagedFuture, as: .manual, at: Date(timeIntervalSince1970: 3_000))
+        let resavedData = try Data(contentsOf: directory.appendingPathComponent(SaveLibrary.newsFile(of: resaved.id)))
+        let resavedJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: resavedData) as? [String: Any])
+        XCTAssertEqual(resavedJSON["highestCompanyTitle"] as? String, "futureRank99")
+
+        // 4. Midnight settlement must not overwrite an unrecognized future title with a lower known title.
+        let launcher = GameLauncher(library: library, language: .english)
+        var sounds: [SoundCue] = []
+        launcher.playSound = { sounds.append($0) }
+        let session = GameSession(world: .newGame(), language: .english)
+        session.playSound = launcher.playSound
+        session.restoreNews(salvagedFuture)
+        let midRank = CompanyRank(figures: CompanyFigures(stations: 50, punctuality: 1_000))
+        XCTAssertGreaterThan(midRank.earnedTitle, .traineeClerk)
+        XCTAssertNil(launcher.checkCompanyRankPromotion(of: session, rank: midRank))
+        XCTAssertNil(session.news.highestCompanyTitle)
+        XCTAssertEqual(session.news.unrecognizedCompanyTitleIdentifier, "futureRank99")
+        XCTAssertTrue(sounds.isEmpty)
+
+        // 5. Completely unparseable garbage falls back cleanly to an empty NewsLog.
+        try Data("not json at all".utf8).write(to: newsURL)
+        let garbage = library.news(for: entry)
+        XCTAssertEqual(garbage, NewsLog())
     }
 
     /// Crossing multiple tiers in a single day posts exactly one promotion notice

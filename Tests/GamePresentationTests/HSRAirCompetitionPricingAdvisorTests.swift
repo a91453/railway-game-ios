@@ -296,9 +296,22 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         try built.world.setLinePerformance(built.line, to: .highSpeed)
         let live = await CorridorPricingCompetitionInsight.snapshot(world: built.world, in: .english)
         XCTAssertEqual(live, built.world.corridorCompetitionInsight(in: .english))
-        let task = Task { await CorridorPricingCompetitionInsight.snapshot(world: built.world, in: .english) }
-        task.cancel()
-        let cancelled = await task.value
+        // Pre-cancel the task group before adding the child task so the child
+        // deterministically enters `snapshot` with `Task.isCancelled == true`
+        // (decision 1818).
+        let snapshotWorld = built.world
+        let cancelled: CorridorPricingCompetitionInsight? = await withTaskGroup(of: CorridorPricingCompetitionInsight?.self) { group in
+            group.cancelAll()
+            group.addTask {
+                XCTAssertTrue(Task.isCancelled)
+                return await CorridorPricingCompetitionInsight.snapshot(world: snapshotWorld, in: .english)
+            }
+            guard let result = await group.next() else {
+                XCTFail("cancelled snapshot task did not run")
+                return nil
+            }
+            return result
+        }
         XCTAssertNil(cancelled)
     }
 }

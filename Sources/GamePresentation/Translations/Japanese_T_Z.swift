@@ -64,9 +64,9 @@ Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus r
 Taiwan railway history	台湾の鉄道史
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
-Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
-Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
-Taiwan's real-world map gains tiered 3D road networks with real tunnel openings, bridge pier clearance, and map-pack guards.	台湾の実景マップに実トンネル開口・橋脚回避付きの階層3D道路網と全地域マップパック検証を追加しました。
+Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実在の地図に台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
+Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実在の地図に台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
+Taiwan's real-world map gains tiered 3D road networks with real tunnel openings, bridge pier clearance, and map-pack guards.	台湾の実在の地図に実トンネル開口・橋脚回避付きの階層3D道路網と全地域マップパック検証を追加しました。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
 Taiwan’s real city and county bus routes: their stops in order, the roads they take and how often they run. Where a route has no timetable, its headway is an estimate and says so.	台湾の実在の市内・県内バス路線：停留所の順序、経路、運転間隔。時刻表のない路線の運転間隔は推定で、その旨を表示します。
@@ -411,7 +411,7 @@ The Relay Kamome from Hakata to Takeo-Onsen is on sale on the Japan map, run by 
 The Sky Lantern Festival is next week, and Shifen and Pingxi will be packed. The railway always added trains for it and turned some back at Shifen, so let's get extra trains ready while there's still time.	来週は天灯祭りで、十分と平渓は人でいっぱいになります。鉄道は毎年このとき列車を増やし、一部を十分で折り返させていました。間に合ううちに、臨時列車の準備をしましょう。
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
 The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.	台鉄のEMU700・EMU800区間車とEMU900の中間車が、3Dマップでより精細な新モデルになりました。
-The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾実景マップで台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
+The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾の実在の地図で台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。

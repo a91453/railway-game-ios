@@ -137,6 +137,17 @@ public struct TRATrackSection: Hashable, Sendable, Codable {
 /// Real-world operational station data for Taiwan's railways: station classes,
 /// official IDs, addresses, platform geometries, TRTC codes, and track sections.
 public struct RealStationData: Sendable {
+    /// Upper sanity bound (metres) for a real-world platform length decoded
+    /// from `tra_platforms.json` before converting to fixed-point `Int64`
+    /// world units (decision 1818, L2-05).
+    public static let maximumValidPlatformLengthMetres: Double = 2_000
+
+    /// Whether `metres` is a finite, positive platform length within
+    /// ``maximumValidPlatformLengthMetres`` and safe to convert to `Int64`.
+    public static func isValidPlatformLengthMetres(_ metres: Double) -> Bool {
+        metres.isFinite && metres > 0 && metres <= maximumValidPlatformLengthMetres
+    }
+
     public let stationClasses: [String: TRAStationClass]
     public let stationInfos: [String: TRAStationInfo]
     public let stationInfosByID: [String: TRAStationInfo]
@@ -212,21 +223,21 @@ public struct RealStationData: Sendable {
             let derived: [String: [[Double]]]?
         }
         let rawPlatforms = try decoder.decode(RawPlatforms.self, from: platformsData)
-        self.estimatedPlatformLengthsByTier = rawPlatforms.estLenByTier
+        self.estimatedPlatformLengthsByTier = rawPlatforms.estLenByTier.map {
+            Self.isValidPlatformLengthMetres($0) ? $0 : 0
+        }
 
         var parsedPlatforms: [String: TRAPlatform] = [:]
         for (name, coords) in rawPlatforms.stations {
-            guard coords.count == 2, coords[0].count == 2, coords[1].count == 2 else { continue }
-            let p1 = RealRailways.Coordinate(latitude: coords[0][0], longitude: coords[0][1])
-            let p2 = RealRailways.Coordinate(latitude: coords[1][0], longitude: coords[1][1])
-            parsedPlatforms[name] = TRAPlatform(stationName: name, start: p1, end: p2, isDerived: false)
+            if let platform = Self.validPlatform(stationName: name, coords: coords, isDerived: false) {
+                parsedPlatforms[name] = platform
+            }
         }
         if let derived = rawPlatforms.derived {
             for (name, coords) in derived {
-                guard coords.count == 2, coords[0].count == 2, coords[1].count == 2 else { continue }
-                let p1 = RealRailways.Coordinate(latitude: coords[0][0], longitude: coords[0][1])
-                let p2 = RealRailways.Coordinate(latitude: coords[1][0], longitude: coords[1][1])
-                parsedPlatforms[name] = TRAPlatform(stationName: name, start: p1, end: p2, isDerived: true)
+                if let platform = Self.validPlatform(stationName: name, coords: coords, isDerived: true) {
+                    parsedPlatforms[name] = platform
+                }
             }
         }
         self.platforms = parsedPlatforms
@@ -269,6 +280,22 @@ public struct RealStationData: Sendable {
             if sections[endpoints] == nil { sections[endpoints] = key }
         }
         sectionAliases = sections
+    }
+
+    private static func validPlatform(
+        stationName: String, coords: [[Double]], isDerived: Bool
+    ) -> TRAPlatform? {
+        guard coords.count == 2, coords[0].count == 2, coords[1].count == 2 else { return nil }
+        let lat1 = coords[0][0], lon1 = coords[0][1]
+        let lat2 = coords[1][0], lon2 = coords[1][1]
+        guard lat1.isFinite, lon1.isFinite, lat2.isFinite, lon2.isFinite,
+              (-90...90).contains(lat1), (-180...180).contains(lon1),
+              (-90...90).contains(lat2), (-180...180).contains(lon2) else { return nil }
+        let start = RealRailways.Coordinate(latitude: lat1, longitude: lon1)
+        let end = RealRailways.Coordinate(latitude: lat2, longitude: lon2)
+        let platform = TRAPlatform(stationName: stationName, start: start, end: end, isDerived: isDerived)
+        guard isValidPlatformLengthMetres(platform.lengthMetres) else { return nil }
+        return platform
     }
 
     /// Each lookup key of `names`, to the first of its spellings in sorted
@@ -340,7 +367,9 @@ public struct RealStationData: Sendable {
     /// Estimated platform length for a class tier (0 to 4).
     public func estimatedPlatformLength(forTier tier: Int) -> Double? {
         guard tier >= 0, tier < estimatedPlatformLengthsByTier.count else { return nil }
-        return estimatedPlatformLengthsByTier[tier]
+        let metres = estimatedPlatformLengthsByTier[tier]
+        guard Self.isValidPlatformLengthMetres(metres) else { return nil }
+        return metres
     }
 
     /// Estimated platform length for a given station class.

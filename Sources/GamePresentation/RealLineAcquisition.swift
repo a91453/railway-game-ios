@@ -260,6 +260,15 @@ public struct RealBranchLine: Hashable, Sendable {
             metres = nil
         }
         guard let metres else { return base }
+        return Self.measuredPlatformLengthUnits(metres: metres, base: base)
+    }
+
+    /// Converts a measured/estimated platform length in metres to fixed-point
+    /// `Int64` world units, guarding `metres.isFinite && metres > 0 && metres <= 2_000`
+    /// so malformed external data safely falls back to `base` without trapping
+    /// on `Double` -> `Int64` conversion (decision 1818, L2-05).
+    static func measuredPlatformLengthUnits(metres: Double, base: Int64) -> Int64 {
+        guard RealStationData.isValidPlatformLengthMetres(metres) else { return base }
         let measured = Int64((metres * Double(WorldCoordinate.unitsPerMetre)).rounded())
         return max(base, measured)
     }

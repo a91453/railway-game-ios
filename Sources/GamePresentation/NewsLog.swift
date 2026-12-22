@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 // The secretary room's news log (ARCHITECTURE decision 175): what the
@@ -140,7 +141,17 @@ public struct NewsLog: Hashable, Codable, Sendable {
     /// punctuality) dip. Kept in `.news.json` so GameCore save format stays
     /// untouched; `nil` in older `.news.json` files falls back smoothly to the
     /// currently computed title.
-    public var highestCompanyTitle: CompanyTitle? = nil
+    public var highestCompanyTitle: CompanyTitle? = nil {
+        didSet {
+            if highestCompanyTitle != nil {
+                unrecognizedCompanyTitleIdentifier = nil
+            }
+        }
+    }
+    /// Unrecognized future `highestCompanyTitle` string decoded from a newer
+    /// build's `.news.json` (decision 1818, L2-03): kept verbatim across
+    /// re-encoding so an older build never strips or overwrites a newer rank.
+    var unrecognizedCompanyTitleIdentifier: String? = nil
 
     public init() {
         items = []
@@ -225,13 +236,9 @@ public struct NewsLog: Hashable, Codable, Sendable {
         baseline = try container.decodeIfPresent(MonthlyBaseline.self, forKey: .baseline)
         isDemo = try container.decodeIfPresent(Bool.self, forKey: .isDemo) ?? false
         demoLines = try Set(container.decodeIfPresent([LineID].self, forKey: .demoLines) ?? [])
-        if let titleID = try? container.decodeIfPresent(String.self, forKey: .highestCompanyTitle) {
-            highestCompanyTitle = CompanyTitle(identifier: titleID)
-        } else if let titleRaw = try? container.decodeIfPresent(Int.self, forKey: .highestCompanyTitle) {
-            highestCompanyTitle = CompanyTitle(rawValue: titleRaw)
-        } else {
-            highestCompanyTitle = nil
-        }
+        (highestCompanyTitle, unrecognizedCompanyTitleIdentifier) = Self.decodeHighestCompanyTitle(
+            from: container, forKey: .highestCompanyTitle
+        )
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -243,7 +250,58 @@ public struct NewsLog: Hashable, Codable, Sendable {
         try container.encodeIfPresent(baseline, forKey: .baseline)
         if isDemo { try container.encode(isDemo, forKey: .isDemo) }
         if !demoLines.isEmpty { try container.encode(demoLines.sorted(), forKey: .demoLines) }
-        if let highestCompanyTitle { try container.encode(highestCompanyTitle.identifier, forKey: .highestCompanyTitle) }
+        if let highestCompanyTitle {
+            try container.encode(highestCompanyTitle.identifier, forKey: .highestCompanyTitle)
+        } else if let unrecognizedCompanyTitleIdentifier {
+            try container.encode(unrecognizedCompanyTitleIdentifier, forKey: .highestCompanyTitle)
+        }
+    }
+
+    /// Lightweight decoder used when full `.news.json` decoding fails
+    /// (decision 1818, L2-03): extracts only `highestCompanyTitle` (known ID,
+    /// legacy raw integer, or unrecognized future string) so monotonic titles
+    /// survive damaged `items` or a newer sidecar `version`.
+    private struct HighestTitleSalvage: Decodable {
+        let title: CompanyTitle?
+        let unrecognizedIdentifier: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case highestCompanyTitle
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            (title, unrecognizedIdentifier) = NewsLog.decodeHighestCompanyTitle(
+                from: container, forKey: .highestCompanyTitle
+            )
+        }
+    }
+
+    private static func decodeHighestCompanyTitle<Key: CodingKey>(
+        from container: KeyedDecodingContainer<Key>,
+        forKey key: Key
+    ) -> (title: CompanyTitle?, unrecognizedIdentifier: String?) {
+        if let titleID = try? container.decodeIfPresent(String.self, forKey: key) {
+            if let known = CompanyTitle(identifier: titleID) {
+                return (known, nil)
+            }
+            return (nil, titleID.isEmpty ? nil : titleID)
+        }
+        if let titleRaw = try? container.decodeIfPresent(Int.self, forKey: key) {
+            return (CompanyTitle(rawValue: titleRaw), nil)
+        }
+        return (nil, nil)
+    }
+
+    /// Returns a fresh empty log preserving only any recoverable
+    /// `highestCompanyTitle` (or future title identifier) from `data`.
+    static func salvagingHighestCompanyTitle(from data: Data) -> NewsLog {
+        var log = NewsLog()
+        if let salvaged = try? JSONDecoder().decode(HighestTitleSalvage.self, from: data) {
+            log.highestCompanyTitle = salvaged.title
+            log.unrecognizedCompanyTitleIdentifier = salvaged.unrecognizedIdentifier
+        }
+        return log
     }
 }
 

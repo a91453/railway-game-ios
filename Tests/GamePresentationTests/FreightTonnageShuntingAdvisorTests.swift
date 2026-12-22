@@ -187,9 +187,21 @@ final class FreightTonnageShuntingAdvisorTests: XCTestCase {
         let live = await Advisor.snapshot(world: world, selection: selection)
         let sync = try XCTUnwrap(Advisor(world: world, selection: selection))
         XCTAssertEqual(live?.result, sync.result)
-        let task = Task { await Advisor.snapshot(world: world, selection: selection) }
-        task.cancel()
-        let cancelled = await task.value
+        // Pre-cancel the task group before adding the child task so the child
+        // deterministically enters `snapshot` with `Task.isCancelled == true`
+        // (decision 1818).
+        let cancelled: Advisor? = await withTaskGroup(of: Advisor?.self) { group in
+            group.cancelAll()
+            group.addTask {
+                XCTAssertTrue(Task.isCancelled)
+                return await Advisor.snapshot(world: world, selection: selection)
+            }
+            guard let result = await group.next() else {
+                XCTFail("cancelled snapshot task did not run")
+                return nil
+            }
+            return result
+        }
         XCTAssertNil(cancelled)
     }
 }
