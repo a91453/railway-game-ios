@@ -547,4 +547,9 @@
     <string name="a11y_expand">Expand</string>
     <string name="a11y_collapse">Collapse</string>
     <string name="a11y_open_in_browser">Open in browser</string>
+    <!-- Decision 1814 (A2): 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices. -->
+    <string name="setting_opengl_compat_title">3D Compatibility Mode (OpenGL)</string>
+    <string name="setting_opengl_compat_sub">Use OpenGL ES 3.0 instead of Vulkan for 3D stability (reloads 3D view)</string>
+    <string name="notice_3d_switched_to_opengl">The game closed unexpectedly while starting the 3D view last time, so 3D Compatibility Mode (OpenGL) was turned on automatically. You can change this anytime in Settings.</string>
+    <string name="notice_3d_unavailable_fallback_2d">The 3D view could not be initialized on this device, so the game switched to the 2D map view so you can keep playing.</string>
 </resources>

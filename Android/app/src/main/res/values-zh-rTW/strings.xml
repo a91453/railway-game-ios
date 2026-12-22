@@ -547,4 +547,9 @@
     <string name="a11y_expand">展開</string>
     <string name="a11y_collapse">收合</string>
     <string name="a11y_open_in_browser">在瀏覽器開啟</string>
+    <!-- Decision 1814 (A2): 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices. -->
+    <string name="setting_opengl_compat_title">3D 相容模式（OpenGL）</string>
+    <string name="setting_opengl_compat_sub">改用 OpenGL ES 3.0 提升 3D 穩定度（切換後立即重新載入 3D）</string>
+    <string name="notice_3d_switched_to_opengl">上次啟動 3D 畫面時遊戲意外關閉，已自動開啟「3D 相容模式（OpenGL）」以維持穩定。你隨時可在「設定」中調整。</string>
+    <string name="notice_3d_unavailable_fallback_2d">這台裝置目前無法初始化 3D 畫面，已自動切換為 2D 平面地圖，讓你繼續遊玩。</string>
 </resources>

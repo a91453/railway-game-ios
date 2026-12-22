@@ -70,7 +70,11 @@ class MainActivity : ComponentActivity() {
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }
-        val preferOpenGL3D = intent?.getBooleanExtra("opengl3d", false) == true
+        val intentOpenGL3DOverride: Boolean? = if (intent?.hasExtra("opengl3d") == true) {
+            intent.getBooleanExtra("opengl3d", false)
+        } else {
+            null
+        }
         val intentTierOverride = intent?.hasExtra("lowPower3d") == true || intent?.hasExtra("renderTier") == true
         val initialRenderTier3D = when {
             intent?.hasExtra("lowPower3d") == true ->
@@ -85,6 +89,34 @@ class MainActivity : ComponentActivity() {
             initialTier = initialRenderTier3D,
             intentTierOverride = intentTierOverride,
         )
+        // Decision 1814 (A2): auto-persist OpenGL ES 3.0 fallback only if the prior launch left
+        // the Vulkan startup probe armed AND exited with ApplicationExitInfo.REASON_CRASH_NATIVE.
+        val graphicsStartup = VulkanFallbackPolicy.resolveStartup(
+            store = prefsStore,
+            exitSummary = runtimeGuard.currentSnapshot().exitSummary,
+            intentPreferOpenGL = intentOpenGL3DOverride,
+        )
+        when (graphicsStartup.probeOutcome) {
+            VulkanStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_OPENGL -> Log.w(
+                TAG,
+                "Previous launch exited with CRASH_NATIVE during Vulkan 3D startup; " +
+                    "enabled persistent OpenGL ES 3.0 compatibility mode " +
+                    "(effectivePreferOpenGL=${graphicsStartup.effectivePreferOpenGL})",
+            )
+            VulkanStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED -> Log.i(
+                TAG,
+                "Cleared prior Vulkan startup probe after non-native exit " +
+                    "(latest=${runtimeGuard.currentSnapshot().exitSummary.latestReasonLabel}); " +
+                    "keeping preferOpenGL3D=${graphicsStartup.persistedPreferOpenGL}",
+            )
+            VulkanStartupProbeOutcome.NO_PENDING_PROBE -> Unit
+        }
+        val preferOpenGL3D = graphicsStartup.effectivePreferOpenGL
+        val initialGraphicsNotice = if (graphicsStartup.autoFallbackToOpenGL) {
+            GraphicsFallbackNotice.AUTO_SWITCHED_TO_OPENGL
+        } else {
+            null
+        }
         val initialShowDevTelemetry = if (intent?.hasExtra("devTelemetry") == true) {
             intent.getBooleanExtra("devTelemetry", false)
         } else {
@@ -159,6 +191,9 @@ class MainActivity : ComponentActivity() {
                         initialShowDevTelemetry = initialShowDevTelemetry,
                         onShowDevTelemetryChange = { enabled -> prefsStore.saveShowDevTelemetry(enabled) },
                         preferOpenGL3D = preferOpenGL3D,
+                        onPreferOpenGL3DChange = { enabled -> prefsStore.savePreferOpenGL3D(enabled) },
+                        initialGraphicsNotice = initialGraphicsNotice,
+                        onVulkanProbePendingChange = { pending -> prefsStore.saveVulkanStartupProbePending(pending) },
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,

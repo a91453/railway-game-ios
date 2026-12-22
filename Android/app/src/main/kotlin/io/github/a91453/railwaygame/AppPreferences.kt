@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -45,10 +46,11 @@ const val CLAY_OVERVIEW_DEFAULT = false
 
 /**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
+ * 3D graphics backend compatibility mode & Vulkan startup probe marker (decision 1814),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview, and the first five minutes' coach steps already done.
  */
-class AppPreferencesStore(context: Context) {
+class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -109,6 +111,32 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)).apply()
     }
 
+    /** Decision 1814 (A2): whether 3D Compatibility Mode (OpenGL ES 3.0) is enabled. */
+    override fun loadPreferOpenGL3D(defaultValue: Boolean): Boolean =
+        prefs.getBoolean(KEY_PREFER_OPENGL_3D, defaultValue)
+
+    override fun savePreferOpenGL3D(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PREFER_OPENGL_3D, enabled).apply()
+    }
+
+    /**
+     * Decision 1814 (A2): marker written synchronously before Vulkan engine creation
+     * and cleared after stable rendering. Must flush via `commit()` when arming (`true`)
+     * so a native `SIGSEGV` inside `vkCreateDevice` still leaves the marker on disk.
+     */
+    override fun loadVulkanStartupProbePending(defaultValue: Boolean): Boolean =
+        prefs.getBoolean(KEY_VULKAN_STARTUP_PROBE_PENDING, defaultValue)
+
+    @SuppressLint("ApplySharedPref")
+    override fun saveVulkanStartupProbePending(pending: Boolean) {
+        val editor = prefs.edit().putBoolean(KEY_VULKAN_STARTUP_PROBE_PENDING, pending)
+        if (pending) {
+            editor.commit()
+        } else {
+            editor.apply()
+        }
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -118,5 +146,7 @@ class AppPreferencesStore(context: Context) {
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
+        const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
+        const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }
 }
