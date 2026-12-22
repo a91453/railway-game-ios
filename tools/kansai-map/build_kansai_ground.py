@@ -6,6 +6,7 @@ base pack and the five prefectures' parts (`kansai_packs.json`).
 
     python3 -I tools/kansai-map/build_kansai_ground.py plan
     python3 -I tools/kansai-map/build_kansai_ground.py all WORK
+    python3 -I tools/kansai-map/build_kansai_ground.py refresh WORK [PACK] [--osm-from TEXT]
     python3 -I tools/kansai-map/build_kansai_ground.py <step> WORK [PACK]
 
 It makes nothing new: every step is a tool Japan's first map already uses,
@@ -28,6 +29,19 @@ way and a fix to a tool mends both:
 not there; a step named alone is made again. `plan` prints what `all`
 would read, fetch and write and which of its needs this machine has, and
 touches nothing.
+
+`refresh` is the month's newer OpenStreetMap on the pack as it ships: it
+makes `REFRESH`'s steps again whether their files are there or not (`all`
+would find every one made and do nothing), and leaves the people, the
+heights and the water as they are (their sources do not move by the
+month; the water's shore moves by under 0.1 %). Give it a new WORK each
+month, or it reads last month's extracts. It stops at the first step that
+fails, with the base pack's files already the whole map's: then
+`git checkout -- 'RailwayGameApp/Resources/MapPacks/kansai*'` before trying again.
+
+`--osm-from` is where WORK's `kansai.pbf` and `chubu.pbf` came from when
+they were put there by hand (osmtoday.com has had days of empty files):
+it goes in the records in place of osmtoday.com's addresses.
 
 WORK holds what is downloaded and worked on: `kansai.pbf` and `chubu.pbf`
 (OpenStreetMap, https://osmtoday.com/asia/japan/, the two
@@ -79,7 +93,11 @@ CHECKS = (("Mount Ikoma", (34.6785, 135.6790, 642)), ("Mount Rokko", (34.7780, 1
 AIRPORTS = {"KIX": "關西國際機場", "ITM": "大阪國際（伊丹）機場", "UKB": "神戶機場", "RJOY": "八尾機場"}
 DEM_WORKERS = 40
 STEPS = ("extract", "people", "basemap", "buildings", "land", "dem", "grids", "split", "check")
+# What a month's newer OpenStreetMap makes again (`refresh`).
+REFRESH = ("extract", "basemap", "buildings", "land", "split", "check")
 RECORD = os.path.join(HERE, "kansai_ground_sources.json")
+# Where the extracts came from, when not from `EXTRACT_URL` (`--osm-from`).
+OSM_FROM = None
 
 
 def extent():
@@ -156,7 +174,7 @@ def run(*command):
 
 
 def cut_from():
-    return ("https://osmtoday.com/asia/japan/kansai.pbf and chubu.pbf (osmium merge), cut with osmium extract -b "
+    return ((OSM_FROM or "https://osmtoday.com/asia/japan/kansai.pbf and chubu.pbf") + " (osmium merge), cut with osmium extract -b "
             + ",".join(f"{v:g}" for v in box()) + " -s smart")
 
 
@@ -175,7 +193,7 @@ def step_extract(work, pack):
     # The prefectures' borders whole: `extract` cuts a box's relations.
     run("osmium", "tags-filter", "-o", os.path.join(work, "admin4.pbf"), merged, "r/admin_level=4", "--overwrite")
     for name in EXTRACTS:
-        record(name + " (the ground)", {"sha256": sha256(os.path.join(work, name)), "from": EXTRACT_URL.format(name=name),
+        record(name + " (the ground)", {"sha256": sha256(os.path.join(work, name)), "from": OSM_FROM or EXTRACT_URL.format(name=name),
                                          "licence": "ODbL 1.0, © OpenStreetMap contributors"})
 
 
@@ -245,7 +263,14 @@ def step_grids(work, pack):
 
 def step_split(work, pack):
     _, _, split = retarget()
-    report = split.main(os.path.join(work, "admin4.pbf"), os.path.dirname(os.path.abspath(pack)))
+    with open(os.path.join(pack, "pack.json"), encoding="utf-8") as f:
+        cut = any("/" in name for name in json.load(f)["files"])
+    report = {}
+    # The first cut takes both files at once; parts cut already
+    # (`refresh`) are cut again a file at a time, `split.main` stopping
+    # otherwise.
+    for name in split.FILES if cut else (None,):
+        report.update(split.main(os.path.join(work, "admin4.pbf"), os.path.dirname(os.path.abspath(pack)), name))
     record("the parts", report)
 
 
@@ -305,7 +330,15 @@ def plan(work, pack):
 
 
 def main(argv):
-    if not argv or argv[0] not in STEPS + ("all", "plan") or len(argv) > 3:
+    global OSM_FROM
+    argv = list(argv)
+    if "--osm-from" in argv:
+        at = argv.index("--osm-from")
+        if not argv[at + 1:at + 2]:
+            sys.exit(__doc__)
+        OSM_FROM = argv[at + 1]
+        del argv[at:at + 2]
+    if not argv or argv[0] not in STEPS + ("all", "refresh", "plan") or len(argv) > 3 or argv == ["refresh"]:
         sys.exit(__doc__)
     work = os.path.abspath(argv[1]) if len(argv) > 1 else os.path.join(REPO, ".kansai-work")
     pack = os.path.abspath(argv[2]) if len(argv) > 2 else PACK
@@ -314,6 +347,11 @@ def main(argv):
         return
     os.makedirs(work, exist_ok=True)
     steps = {name: globals()["step_" + name] for name in STEPS}
+    if argv[0] == "refresh":
+        for name in REFRESH:
+            print(f"== {name}", flush=True)
+            steps[name](work, pack)
+        return
     if argv[0] != "all":
         steps[argv[0]](work, pack)
         return

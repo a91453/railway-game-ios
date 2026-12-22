@@ -1,6 +1,6 @@
 # 京阪神的地圖資料（決策 1257、1262）
 
-日本的第二張地圖 `jp-kansai`（決策 1245 的 `RegionID.jpKansai`）的資料管線，照 `tools/fukuoka-map/` 與 `tools/jp-gsi/` 的做法。決策 1257 做**首波五條線**的站線資料、門戶端點、府縣分包清單與它們的檢查（`docs/decisions/1257.md`）；決策 1262 把它們併成遊戲讀得懂的地圖包 `RailwayGameApp/Resources/MapPacks/kansai/`（鐵道的檔；地面的檔由 `build_kansai_ground.py` 產生），並在遊戲裡加上 `OverseasMap.kansai`。地圖**還沒開放**（`OverseasMaps.open` 沒有它），玩家看不到（`docs/decisions/1262.md`，下面「可載入的地圖包」一節）。
+日本的第二張地圖 `jp-kansai`（決策 1245 的 `RegionID.jpKansai`）的資料管線，照 `tools/fukuoka-map/` 與 `tools/jp-gsi/` 的做法。決策 1257 做**首波五條線**的站線資料、門戶端點、府縣分包清單與它們的檢查（`docs/decisions/1257.md`）；決策 1262 把它們併成遊戲讀得懂的地圖包 `RailwayGameApp/Resources/MapPacks/kansai/`（鐵道的檔；地面的檔由 `build_kansai_ground.py` 產生），並在遊戲裡加上 `OverseasMap.kansai`。地圖在決策 1278 開放（`docs/decisions/1262.md`、`1278.md`，下面「可載入的地圖包」一節）。
 
 首波五條線：
 
@@ -116,7 +116,24 @@ python3 -I tools/kansai-map/kansai_contracts.py                                 
 | 工具 | 做什麼 | 需要 |
 |---|---|---|
 | `extract_kansai_runs.py` | 把 `staged/` 五個系統併成一個地圖包：各系統的 `<系統>.json` 原樣，`track_lines.geojson`、`track_stations.geojson`、`station_names.json`、`rail_structures.json` 照 `kansai_lines.json` 的順序接起來；每條線一天的班次 `<系統>_times.json`；收購用的 `metro_runs.json`（共用 `tools/real-timetables/extract_metro_runs.py`）；`pack.json` | 只用標準庫 |
-| `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶；八尾無 IATA 碼僅入不可建地），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與道路層級（`road_levels.dat`）之後另做。**決策 1271 已首次完整實跑九步並交付 6 個府縣包** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`shapely`、`osmium-tool`（`osmium` 指令） |
+| `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶；八尾無 IATA 碼僅入不可建地），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與街道高度（`road_levels.dat`，`build_kansai_road_levels.py`，決策 1280）是另外的工具。**決策 1271 已首次完整實跑九步並交付 6 個府縣包** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`shapely`、`osmium-tool`（`osmium` 指令） |
+
+### 每月換新的 OSM（每月 28 日）
+
+```sh
+W=/tmp/kansai-$(date +%Y%m)     # 每月一個新資料夾；沿用舊的會讀到上個月的檔
+pip install osmium numpy pillow imagecodecs shapely    # 另要 osmium-tool
+python3 -I tools/kansai-map/build_kansai_ground.py refresh "$W"
+python3 -I tools/asset-packs/verify_manifests.py       # 決策 1792：pack.json 要和磁碟一致
+python3 -B -m unittest discover -s tools/kansai-map
+```
+
+- `refresh` 依序重做 `extract`、`basemap`、`buildings`、`land`、`split`、`check`。`all` 不能用在已經交付的包：它看到檔案都在，就全部略過。
+- 不重做人口、高度、水域與街道高度：來源沒有每月更新，水岸的變動不到 0.1%。街道高度等道路大改時再做。
+- osmtoday.com 給空檔時，把 `kansai.pbf`、`chubu.pbf` 自己放進 `$W`，加 `--osm-from "<來源網址>"`，出處才會記對。
+- 中途失敗時，底包已經是整張地圖的檔：先 `git checkout -- 'RailwayGameApp/Resources/MapPacks/kansai*'` 再重跑。
+- 一包長超過 10%，或檔案多超過 50 MB，先問作者。
+- 建物只有 OSM，沒有 Overture 與 PLATEAU，所以 Overture 換版和這張地圖無關。
 
 兩件和決策 1257 不同的事：
 
