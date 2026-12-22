@@ -268,6 +268,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second refund.	実在路線で実車の外観を自由に組み合わせ可能になり、任意の世界ルール調整と60秒以内の誤設75%返金を追加しました。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}

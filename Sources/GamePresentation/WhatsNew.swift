@@ -39,6 +39,46 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 178 (0.8.0 pre-review): 0.8.0 version bump (paywall disabled for pre-review); Kyushu Wave 3 stations (Shin-Tosu 1774, Shin-Shimonoseki 1778, Miyazaki Airport 1780, Hyugashi 1788, Shin-Suizenji 1789) + trains (Kawasemi Yamasemi 1773, 783 series 1793); one-tap real-line timetable refresh (1761); Taiwan tiered 3D road network LOD + map-pack guards (1775, 1784, 1787, 1792); Kansai/Kyushu 10-year starter construction loans (1786) + grade-separated real-track depots for Qingpu/Luzhu/Kumamoto/Sendai (1794); D1 real-train livery mixing (1796) + optional world-rule modifiers & 60s misbuild refund (1800); iCloud conflict TOCTOU fix (1795), launcher preferences hardening & legacy save compatibility (1797), Taiwan 13/13 true trackside stations (1771), independent credits disclaimers & offline licences (1797, 1799).
+        Entry(
+            id: "2026-12-22-178",
+            items: [
+                Line(
+                    english: "Already-bought real lines can now tap \"Update to the latest timetable\" on the line page to apply updated schedules.",
+                    chinese: "舊存檔已收購的真實路線，現可在路線頁按「更新至最新時刻表」一鍵套用最新版時刻表。"
+                ),
+                Line(
+                    english: "Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, and Shin-Suizenji.",
+                    chinese: "九州新增新鳥栖、新下關、宮崎機場、日向市與新水前寺五座專屬 3D 站房。"
+                ),
+                Line(
+                    english: "Kyushu's two-car Kawasemi Yamasemi and four-car 783 series trains join the garage and local runs, with opening doors.",
+                    chinese: "九州新增「翡翠 山翡翠」2 輛編成與 783 系 4 輛編成列車，均附車門開關動畫。"
+                ),
+                Line(
+                    english: "Taiwan's real-world map gains tiered 3D road networks with real tunnel openings, bridge pier clearance, and map-pack guards.",
+                    chinese: "台灣實景地圖新增分級 3D 道路網（含隧道真實開口與橋墩避讓）及全區地圖包驗證。"
+                ),
+                Line(
+                    english: "Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.",
+                    chinese: "京阪神與九州開局新增 10 年期開局建設融資；青埔、蘆竹、熊本與川內機廠改採立體真實股道引線。"
+                ),
+                Line(
+                    english: "Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second refund.",
+                    chinese: "實景路線支援自選真車外觀混搭，並新增可選世界規則修飾器與 60 秒內誤建 75% 寬限退費。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Fixed iCloud conflict save races, hardened launcher preferences decoding, and verified multi-region legacy save compatibility.",
+                    chinese: "根治 iCloud 衝突存檔同步競態，強化啟動偏好逐欄容錯解碼並確保舊版多區存檔完整相容。"
+                ),
+                Line(
+                    english: "Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline licences.",
+                    chinese: "台灣 13 座實景站房全數對齊真實站側；資料來源頁補齊獨立開發免責聲明與完整離線開源授權。"
+                ),
+            ]
+        ),
         // 177: Taiwan custom 3D stations Changhua/Yuanlin/Douliu/Xinying (1768) + 33-station placement audit (1756); real-track OSM depots with multi-train stabling for Ankeng, Hakata (1730), Daliao/Beitun, Wenhu & Danhai (1754); Japanese real rolling stock wiring (1755) + Yufuin no Mori R3 (1689); Tokyo Wave 1-2 showcase 10 trains (1691, 1695-1697, 1710, 1718, 1726, 1733, 1742, 1757); 6 m stacked tunnels (1722, 1753), Rovaniemi 1.0 polish (1743), real POIs (1683, 1685, 1705); Kansai W1-W4 timetable convergence (1693, 1711, 1723, 1746) & single-side depot turn-back; first-launch batched 3D model pack (1766, 1555 -> 397 MiB), GPU buffer LRU (1759), 4 GB memory budget & MetricKit reports (1690, 1699); Okabe-Ito colorblind palette (1706, 1751), 44 pt 3D build bar & Dynamic Type (1760), cab announcer language match (1698, 1750), 57 Japanese train names (1749), offline licences + PDL 1.0 (1763); Fangliao Pingtung-after-South-Link fix (1688) & form overlap fix (1687).
         Entry(
             id: "2026-12-21-177",

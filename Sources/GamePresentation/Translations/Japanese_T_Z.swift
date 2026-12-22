@@ -66,6 +66,7 @@ Taiwan's 3D maps show the latest buildings: ones put up or mapped since Septembe
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
+Taiwan's real-world map gains tiered 3D road networks with real tunnel openings, bridge pier clearance, and map-pack guards.	台湾の実景マップに実トンネル開口・橋脚回避付きの階層3D道路網と全地域マップパック検証を追加しました。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
 Taiwan’s real city and county bus routes: their stops in order, the roads they take and how often they run. Where a route has no timetable, its headway is an estimate and says so.	台湾の実在の市内・県内バス路線：停留所の順序、経路、運転間隔。時刻表のない路線の運転間隔は推定で、その旨を表示します。
