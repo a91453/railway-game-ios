@@ -323,3 +323,34 @@ python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/hineno.
 - 西大寺檢車區（`kintetsu:A`，用地 way `161661566`）：引線 way `617981332` 自 node `4452228786`（大和西大寺東側 296 m）離開，進入 9 股滿足 ≥ 4.08 m 股距之真實駐車線（第 10 股 way `296426164` 離 way `296426162` 僅 3.98 m 被 GameCore 拒鋪）；9 個月台離真實軌道最大 0.80 m、離地 −1.66 至 +1.06 m、0 段新增超坡，保留 `stablesFor: "大阪難波"`。因實車長 8 節編組僅容 9 列（過夜需求 10 列）加單向引線致雙規則退步，留在開關後面（`onRealTracks`）。
 - 森之宮支所（`jrwest:O`，用地 way `360576803`）：`RealLineRing.swift` 之 `ringOffer` 未支援 `traced`／`tandem`，且狹軌場內滿足 4.0 m 股距與實車長 8 節僅容 13–14 列（過夜需求 18 列），未納入。
 - 浦上車庫（`nagasakitram:1`）：南引線 node `2597607619`（way `253888925`）距 `浦上車庫` 電停保護區僅 7.3 m（小於 `throatAt` 30 m 淨空），且單走南引線 `tandem` 僅容 13 列、北引線 node `2597607626`（way `253888939`）僅容 4 列（過夜需求 14 列），須待短淨空咽喉道岔與雙引線機廠支援，未納入。
+
+## 檢修庫套件蓋在真實股道上（決策 1820）
+
+`depot_kit_sites.py` 離線算出 2 股／4 股檢修庫（`Map3DRealDepotKit`）在真實機廠的位置，寫成 `Sources/GamePresentation/RealDepotKitPlacements.swift`。股道讀遊戲自己的表（`RealLineDepotTraces.swift`），機廠範圍與沒鋪進遊戲的真實股道讀 `extract_real_depot_tracks.py` 的 JSON。真實座標不動，只移庫。
+
+臺灣整包檔 2026-12-22 下載，360,747,780 bytes，sha256 `5b7de8ba980cc4ad6b30c69cea8b44738ceff0c812f70ff4ffee7fd11561421c`：
+
+```sh
+python3 -I tools/rail-depots/extract_real_depot_tracks.py taiwan.pbf --out traces/ \
+    --site daliao=22.6100,120.3880,22.6230,120.4030 --site beitun=24.1840,120.7060,24.1930,120.7160 \
+    --site kaohsiungSouth=22.5740,120.3240,22.5900,120.3400
+# 這兩座沒有 landuse=railway 的外框，改用圍籬與圍牆的 way（要 pyosmium，約 15 秒）。
+python3 -I tools/rail-depots/depot_kit_sites.py --add-ring taiwan.pbf traces/beitun.json 343357875
+python3 -I tools/rail-depots/depot_kit_sites.py --add-ring taiwan.pbf traces/kaohsiungSouth.json 90424340
+# 試擺、印每一組放不下的原因、寫 Swift 表（約 3 秒）。
+python3 -I tools/rail-depots/depot_kit_sites.py traces/daliao.json traces/beitun.json traces/kaohsiungSouth.json \
+    --swift Sources/GamePresentation/RealDepotKitPlacements.swift
+```
+
+- 規則：同一束股道方位差 2.5° 以內；先試 4 股再試 2 股；庫的全長每 1 m 量一次，每股離槽位（股距 5.2 m）0.40 m 以內（遊戲容許 0.41 m，留 1 cm 給座標取整）；遊戲鋪的其他股道離庫外框 1.84 m 以上；四角在機廠範圍內；庫不重疊；遊戲鋪成隧道的股道不放。
+- 庫的一端離最近的股尾 1 m；股道在那裡偏太多時，沿股道往回滑，最多 35 m（真實股道不完全平行，大寮往回滑 31 m 才放得下）。
+- 高雄南機廠的圍牆（way 90424340）在大門那一側沒有接起來，285 m 的缺口用直線連。
+- 遊戲沒鋪的真實股道（離隔壁不到 4 m，軌道表本來就不用）不擋，但會列出離牆幾公尺；`--every-track` 讓它們也擋，三座就只剩高雄南的 2 座。
+
+`depot_kit_check.py` 檢查庫本身：每個三角形對每股 4.4 m × 6.2 m 的淨空方框做分離軸測試，再量庫內最低的樑，印出哪些系統的機廠能用。不給參數就檢查遊戲裡的網格，也可以給 GLB：
+
+```sh
+python3 -I tools/rail-depots/depot_kit_check.py
+python3 -I tools/rail-depots/depot_kit_check.py DIR/depot-shed-2track.glb DIR/depot-shed-4track.glb
+python3 -B -m unittest discover -s tools/rail-depots   # 兩支工具的測試，含故意做錯的
+```
