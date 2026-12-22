@@ -226,10 +226,10 @@ fun FilamentMap3D(
      */
     runtimeGuard: RuntimeMemoryThermalController? = null,
     /**
-     * Decision 1814 (A2): persists the Vulkan startup probe marker before native
-     * Vulkan engine creation and clears it once rendering has stabilized.
+     * Decisions 1814 & 1829: persists which backend is being tried before its
+     * native engine creation, and `null` once rendering has stabilized.
      */
-    onVulkanProbePendingChange: (Boolean) -> Unit = {},
+    onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
     /**
      * Decision 1814 (A2): invoked when neither Vulkan nor OpenGL ES 3.0 can
      * initialize a 3D engine, so the host safely falls back to 2D map mode.
@@ -241,22 +241,29 @@ fun FilamentMap3D(
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
-    val latestOnVulkanProbePendingChange by rememberUpdatedState(onVulkanProbePendingChange)
+    val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val controller = remember(preferOpenGL, runtimeGuard) {
         try {
-            FilamentTaipeiController(
-                context = context,
+            VulkanFallbackPolicy.createSceneWithFallback(
                 preferOpenGL = preferOpenGL,
-                onRequestCorridor = onRequestCorridor,
-                onStats = onStats,
-                onResolvedTrackedTrain = onResolvedTrackedTrain,
-                onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
-                onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
-                onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
-                runtimeGuard = runtimeGuard,
-                onVulkanProbePendingChange = { pending -> latestOnVulkanProbePendingChange(pending) },
-            )
+                onVulkanSceneError = { t ->
+                    Log.w("FilamentMap3D", "3D scene failed on Vulkan; trying once on OpenGL ES 3.0", t)
+                },
+            ) { useOpenGL ->
+                FilamentTaipeiController(
+                    context = context,
+                    preferOpenGL = useOpenGL,
+                    onRequestCorridor = onRequestCorridor,
+                    onStats = onStats,
+                    onResolvedTrackedTrain = onResolvedTrackedTrain,
+                    onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
+                    onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
+                    onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
+                    runtimeGuard = runtimeGuard,
+                    onGraphicsProbeChange = { backend -> latestOnGraphicsProbeChange(backend) },
+                )
+            }
         } catch (t: Throwable) {
             Log.e("FilamentMap3D", "3D engine unavailable on both Vulkan and OpenGL ES 3.0; requesting 2D fallback", t)
             null
@@ -448,7 +455,7 @@ private class FilamentTaipeiController(
     private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
     private val onCarPoseTrains: (IntArray) -> Unit = {},
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
-    private val onVulkanProbePendingChange: (Boolean) -> Unit = {},
+    private val onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
 ) {
     private val appContext: Context = context.applicationContext
     private class GpuMesh(
@@ -474,7 +481,7 @@ private class FilamentTaipeiController(
 
     private val engine: Engine
     private val backendLabel: String
-    private val probeTracker = VulkanStartupProbeTracker()
+    private val probeTracker = GraphicsStartupProbeTracker()
     private val renderer: Renderer
     private val scene: Scene
     private val view: View
@@ -612,15 +619,11 @@ private class FilamentTaipeiController(
         ensureFilamentInitialized()
         val created = createEngine(
             preferOpenGL = preferOpenGL,
-            onVulkanProbeStart = {
-                probeTracker.beginVulkanProbe()
-                onVulkanProbePendingChange(true)
+            onProbeStart = { backend ->
+                probeTracker.beginProbe()
+                onGraphicsProbeChange(backend)
             },
-            onVulkanProbeAborted = {
-                if (probeTracker.cancelActiveProbe()) {
-                    onVulkanProbePendingChange(false)
-                }
-            },
+            onProbeAborted = ::clearActiveProbe,
         )
         engine = created.engine
         backendLabel = created.backend.statsLabel
@@ -708,16 +711,16 @@ private class FilamentTaipeiController(
             setupInputGestures()
             setupSurface()
         } catch (t: Throwable) {
-            if (probeTracker.cancelActiveProbe()) {
-                onVulkanProbePendingChange(false)
-            }
-            try {
-                engine.destroy()
-            } catch (_: Throwable) {
-                // Best-effort cleanup of partially initialized Filament engine before reporting 3D unavailable.
-            }
-            throw t
+            VulkanFallbackPolicy.abandonFailedScene(
+                destroyEngine = { engine.destroy() },
+                clearProbe = ::clearActiveProbe,
+            )
+            throw Scene3DInitException(created.backend, t)
         }
+    }
+
+    private fun clearActiveProbe() {
+        if (probeTracker.cancelActiveProbe()) onGraphicsProbeChange(null)
     }
 
     private fun loadTaipeiAssetPack(context: Context) {
@@ -1595,8 +1598,8 @@ private class FilamentTaipeiController(
             renderer.endFrame()
             renderedFrames++
             if (probeTracker.onFrameRendered(SystemClock.elapsedRealtime())) {
-                onVulkanProbePendingChange(false)
-                Log.i(TAG, "Vulkan 3D startup probe confirmed stable; cleared probe marker")
+                onGraphicsProbeChange(null)
+                Log.i(TAG, "$backendLabel 3D startup probe confirmed stable; cleared probe marker")
             }
         }
         val cpuMs = (System.nanoTime() - cpuStart) / 1_000_000f
@@ -2127,21 +2130,19 @@ private class FilamentTaipeiController(
         EntityManager.get().destroy(cameraEntity)
         swapChain?.let { engine.destroySwapChain(it) }
         engine.destroy()
-        if (probeTracker.cancelActiveProbe()) {
-            onVulkanProbePendingChange(false)
-        }
+        clearActiveProbe()
     }
 
     private fun createEngine(
         preferOpenGL: Boolean,
-        onVulkanProbeStart: () -> Unit,
-        onVulkanProbeAborted: () -> Unit,
+        onProbeStart: (GraphicsBackend3D) -> Unit,
+        onProbeAborted: () -> Unit,
     ): Engine3DCreationResult.Created<Engine> {
         return when (
             val result = VulkanFallbackPolicy.createEngineWithFallback(
                 preferOpenGL = preferOpenGL,
-                onVulkanProbeStart = onVulkanProbeStart,
-                onVulkanProbeAborted = onVulkanProbeAborted,
+                onProbeStart = onProbeStart,
+                onProbeAborted = onProbeAborted,
                 onVulkanError = { t ->
                     Log.w(TAG, "Filament Vulkan unavailable, falling back to GLES 3.0", t)
                 },

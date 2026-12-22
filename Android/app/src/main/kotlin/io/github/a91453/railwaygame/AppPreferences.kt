@@ -46,7 +46,7 @@ const val CLAY_OVERVIEW_DEFAULT = false
 
 /**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
- * 3D graphics backend compatibility mode & Vulkan startup probe marker (decision 1814),
+ * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview, and the first five minutes' coach steps already done.
  */
@@ -119,18 +119,31 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit().putBoolean(KEY_PREFER_OPENGL_3D, enabled).apply()
     }
 
+    /** Decision 1829: open on the 2D map, until the player switches back to 3D. */
+    override fun loadStartIn2D(): Boolean = prefs.getBoolean(KEY_START_IN_2D_AFTER_CRASH, false)
+
+    override fun saveStartIn2D(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled).apply()
+    }
+
     /**
-     * Decision 1814 (A2): marker written synchronously before Vulkan engine creation
-     * and cleared after stable rendering. Must flush via `commit()` when arming (`true`)
+     * Decision 1814 (A2): marker written synchronously before 3D engine creation
+     * and cleared after stable rendering. Must flush via `commit()` when arming
      * so a native `SIGSEGV` inside `vkCreateDevice` still leaves the marker on disk.
+     * Decision 1829: it names the backend; the older marker (a boolean) meant Vulkan.
      */
-    override fun loadVulkanStartupProbePending(defaultValue: Boolean): Boolean =
-        prefs.getBoolean(KEY_VULKAN_STARTUP_PROBE_PENDING, defaultValue)
+    override fun loadStartupProbe(): GraphicsStartupProbe? =
+        GraphicsStartupProbe.parse(prefs.getString(KEY_3D_STARTUP_PROBE, null))
+            ?: GraphicsStartupProbe(GraphicsBackend3D.VULKAN)
+                .takeIf { prefs.getBoolean(KEY_VULKAN_STARTUP_PROBE_PENDING, false) }
 
     @SuppressLint("ApplySharedPref")
-    override fun saveVulkanStartupProbePending(pending: Boolean) {
-        val editor = prefs.edit().putBoolean(KEY_VULKAN_STARTUP_PROBE_PENDING, pending)
-        if (pending) {
+    override fun saveStartupProbe(probe: GraphicsStartupProbe?, durable: Boolean) {
+        // A `null` value removes the key.
+        val editor = prefs.edit()
+            .putString(KEY_3D_STARTUP_PROBE, probe?.toStorageValue())
+            .remove(KEY_VULKAN_STARTUP_PROBE_PENDING)
+        if (durable) {
             editor.commit()
         } else {
             editor.apply()
@@ -147,6 +160,9 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
         const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
+        const val KEY_START_IN_2D_AFTER_CRASH = "start_in_2d_after_3d_crash"
+        const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"
+        /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }
 }

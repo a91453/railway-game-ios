@@ -139,6 +139,17 @@ internal class ColdStart(
 }
 
 /**
+ * Decision 1829: before a cold start reads any save. When the 3D backend ended
+ * the start before ([GraphicsStartupResolution.previousLaunchDiedIn3D]), the
+ * save it had open is not to blame, so the newest save opens again rather than
+ * an older one. The 3D view starts only once a save is open, so a save the app
+ * died reading never comes with a 3D probe and is still passed by.
+ */
+internal fun clearSaveSuspicionAfter3DCrash(repo: SaveSlotRepository, graphics: GraphicsStartupResolution) {
+    if (graphics.previousLaunchDiedIn3D) repo.clearInterruptedLoading()
+}
+
+/**
  * Opens the game where the player left it: the first of [repo]'s
  * [SaveSlotRepository.coldStartCandidates] that opens, and the bundled game
  * ([demo]) when there is no save or none opens. Throws what [SaveBridge.load]

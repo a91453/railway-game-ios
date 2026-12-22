@@ -11,8 +11,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Decision 1814 (Duet 188 A2): pure JVM unit tests for [VulkanFallbackPolicy],
- * [VulkanStartupProbeTracker], GLES failure 2D fallback, QA intent precedence,
- * and trilingual/wiring invariants.
+ * [GraphicsStartupProbeTracker], GLES failure 2D fallback, QA intent precedence,
+ * and trilingual/wiring invariants. Decision 1829: the backend the probe names,
+ * the 2D map after an OpenGL ES 3.0 crash, and a scene that fails on Vulkan.
  */
 class VulkanFallbackPolicyTest {
 
@@ -44,7 +45,7 @@ class VulkanFallbackPolicyTest {
     fun pendingProbeWithLatestCrashNative_autoEnablesAndPersistsOpenGL_andClearsProbe() {
         val store = InMemoryGraphicsBackendPreferenceStore(
             preferOpenGL3D = false,
-            vulkanStartupProbePending = true,
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.VULKAN),
         )
         val exits = exitSummaryOf(
             RuntimeMemoryThermalGuard.EXIT_REASON_CRASH_NATIVE,
@@ -60,12 +61,12 @@ class VulkanFallbackPolicyTest {
         assertTrue(resolution.effectivePreferOpenGL)
         assertTrue(resolution.persistedPreferOpenGL)
         assertTrue(resolution.autoFallbackToOpenGL)
-        assertEquals(VulkanStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_OPENGL, resolution.probeOutcome)
+        assertEquals(GraphicsStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_OPENGL, resolution.probeOutcome)
         assertFalse(resolution.intentOverrideApplied)
 
         // Persisted state: OpenGL enabled permanently and probe cleared.
         assertTrue(store.loadPreferOpenGL3D())
-        assertFalse(store.loadVulkanStartupProbePending())
+        assertNull(store.loadStartupProbe())
 
         // Subsequent launch continues on OpenGL without re-triggering the one-time notice.
         val nextLaunch = VulkanFallbackPolicy.resolveStartup(
@@ -76,7 +77,7 @@ class VulkanFallbackPolicyTest {
         assertTrue(nextLaunch.effectivePreferOpenGL)
         assertTrue(nextLaunch.persistedPreferOpenGL)
         assertFalse(nextLaunch.autoFallbackToOpenGL)
-        assertEquals(VulkanStartupProbeOutcome.NO_PENDING_PROBE, nextLaunch.probeOutcome)
+        assertEquals(GraphicsStartupProbeOutcome.NO_PENDING_PROBE, nextLaunch.probeOutcome)
     }
 
     @Test
@@ -96,7 +97,7 @@ class VulkanFallbackPolicyTest {
         for ((label, summary) in nonNativeExits) {
             val store = InMemoryGraphicsBackendPreferenceStore(
                 preferOpenGL3D = false,
-                vulkanStartupProbePending = true,
+                startupProbe = GraphicsStartupProbe(GraphicsBackend3D.VULKAN),
             )
             val resolution = VulkanFallbackPolicy.resolveStartup(
                 store = store,
@@ -106,9 +107,9 @@ class VulkanFallbackPolicyTest {
             assertFalse("$label must not switch to OpenGL", resolution.effectivePreferOpenGL)
             assertFalse("$label must not persist OpenGL", resolution.persistedPreferOpenGL)
             assertFalse("$label must not set autoFallbackToOpenGL", resolution.autoFallbackToOpenGL)
-            assertEquals("$label outcome", VulkanStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED, resolution.probeOutcome)
+            assertEquals("$label outcome", GraphicsStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED, resolution.probeOutcome)
             assertFalse("$label store preferOpenGL3D", store.loadPreferOpenGL3D())
-            assertFalse("$label store probe must be cleared", store.loadVulkanStartupProbePending())
+            assertNull("$label store probe must be cleared", store.loadStartupProbe())
         }
     }
 
@@ -116,7 +117,7 @@ class VulkanFallbackPolicyTest {
     fun pendingProbeWithOlderCrashNativeBehindNewerLmkOrUserExit_doesNotMisclassifyAsVulkanCrash() {
         val store = InMemoryGraphicsBackendPreferenceStore(
             preferOpenGL3D = false,
-            vulkanStartupProbePending = true,
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.VULKAN),
         )
         // Latest exit is LOW_MEMORY; CRASH_NATIVE is an older historical record.
         val summary = exitSummaryOf(
@@ -129,9 +130,9 @@ class VulkanFallbackPolicyTest {
         val resolution = VulkanFallbackPolicy.resolveStartup(store, summary)
         assertFalse(resolution.effectivePreferOpenGL)
         assertFalse(resolution.autoFallbackToOpenGL)
-        assertEquals(VulkanStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED, resolution.probeOutcome)
+        assertEquals(GraphicsStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED, resolution.probeOutcome)
         assertFalse(store.loadPreferOpenGL3D())
-        assertFalse(store.loadVulkanStartupProbePending())
+        assertNull(store.loadStartupProbe())
     }
 
     // MARK: - Stability Tracker & Post-Stability Immunity
@@ -140,23 +141,22 @@ class VulkanFallbackPolicyTest {
     fun probeTracker_clearsOnlyAfterStableFramesAndDuration_andPreventsLaterFalseFallback() {
         val store = InMemoryGraphicsBackendPreferenceStore(
             preferOpenGL3D = false,
-            vulkanStartupProbePending = false,
         )
-        val tracker = VulkanStartupProbeTracker(
+        val tracker = GraphicsStartupProbeTracker(
             minStableDurationMs = VulkanFallbackPolicy.STABLE_DURATION_MS,
             minStableFrames = VulkanFallbackPolicy.MIN_STABLE_FRAMES,
         )
 
         // Arm before Vulkan engine init.
-        tracker.beginVulkanProbe()
-        store.saveVulkanStartupProbePending(true)
+        tracker.beginProbe()
+        store.saveStartupProbe(GraphicsStartupProbe(GraphicsBackend3D.VULKAN))
         assertTrue(tracker.isActive)
         assertFalse(tracker.isStabilized)
 
         // Frame 1 at t = 10,000 ms: anchors window, does not clear.
         assertFalse(tracker.onFrameRendered(10_000L))
         assertTrue(tracker.isActive)
-        assertTrue(store.loadVulkanStartupProbePending())
+        assertEquals(GraphicsBackend3D.VULKAN, store.loadStartupProbe()?.backend)
 
         // Frame 2 at t = 14,999 ms (1 ms short of 5 s): still armed.
         assertFalse(tracker.onFrameRendered(14_999L))
@@ -169,10 +169,10 @@ class VulkanFallbackPolicyTest {
 
         // Crossing 5,000 ms after re-anchored timestamp clears probe exactly once.
         assertTrue(tracker.onFrameRendered(13_000L))
-        store.saveVulkanStartupProbePending(false)
+        store.saveStartupProbe(null)
         assertFalse(tracker.isActive)
         assertTrue(tracker.isStabilized)
-        assertFalse(store.loadVulkanStartupProbePending())
+        assertNull(store.loadStartupProbe())
 
         // Subsequent frames never re-fire.
         assertFalse(tracker.onFrameRendered(20_000L))
@@ -185,16 +185,16 @@ class VulkanFallbackPolicyTest {
         )
         assertFalse(nextLaunch.effectivePreferOpenGL)
         assertFalse(nextLaunch.autoFallbackToOpenGL)
-        assertEquals(VulkanStartupProbeOutcome.NO_PENDING_PROBE, nextLaunch.probeOutcome)
+        assertEquals(GraphicsStartupProbeOutcome.NO_PENDING_PROBE, nextLaunch.probeOutcome)
         assertFalse(store.loadPreferOpenGL3D())
     }
 
     @Test
     fun probeTracker_cancelActiveProbeClearsOnlyWhenArmed() {
-        val tracker = VulkanStartupProbeTracker()
+        val tracker = GraphicsStartupProbeTracker()
         assertFalse(tracker.cancelActiveProbe())
 
-        tracker.beginVulkanProbe()
+        tracker.beginProbe()
         assertTrue(tracker.isActive)
         assertTrue(tracker.cancelActiveProbe())
         assertFalse(tracker.isActive)
@@ -253,7 +253,7 @@ class VulkanFallbackPolicyTest {
         // Even when auto-fallback persists true on CRASH_NATIVE, an explicit QA `--ez opengl3d false` still wins for this run.
         val crashStore = InMemoryGraphicsBackendPreferenceStore(
             preferOpenGL3D = false,
-            vulkanStartupProbePending = true,
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.VULKAN),
         )
         val crashWithOverride = VulkanFallbackPolicy.resolveStartup(
             store = crashStore,
@@ -265,7 +265,7 @@ class VulkanFallbackPolicyTest {
         assertTrue(crashWithOverride.autoFallbackToOpenGL)
         assertTrue(crashWithOverride.intentOverrideApplied)
         assertTrue(crashStore.loadPreferOpenGL3D())
-        assertFalse(crashStore.loadVulkanStartupProbePending())
+        assertNull(crashStore.loadStartupProbe())
     }
 
     // MARK: - Engine Creation Protection (Vulkan -> GLES -> Safe 2D Fallback)
@@ -275,8 +275,8 @@ class VulkanFallbackPolicyTest {
         val events = mutableListOf<String>()
         val result = VulkanFallbackPolicy.createEngineWithFallback(
             preferOpenGL = false,
-            onVulkanProbeStart = { events += "probe-start" },
-            onVulkanProbeAborted = { events += "probe-abort" },
+            onProbeStart = { events += "probe-start-${it.storageKey}" },
+            onProbeAborted = { events += "probe-abort" },
             onVulkanError = { events += "vk-error" },
             createVulkan = {
                 events += "create-vk"
@@ -292,7 +292,7 @@ class VulkanFallbackPolicyTest {
             Engine3DCreationResult.Created("vk-engine", GraphicsBackend3D.VULKAN, fellBackFromVulkanError = false),
             result,
         )
-        assertEquals(listOf("probe-start", "create-vk"), events)
+        assertEquals(listOf("probe-start-vulkan", "create-vk"), events)
     }
 
     @Test
@@ -303,8 +303,8 @@ class VulkanFallbackPolicyTest {
 
         val result = VulkanFallbackPolicy.createEngineWithFallback(
             preferOpenGL = false,
-            onVulkanProbeStart = { events += "probe-start" },
-            onVulkanProbeAborted = { events += "probe-abort" },
+            onProbeStart = { events += "probe-start-${it.storageKey}" },
+            onProbeAborted = { events += "probe-abort" },
             onVulkanError = {
                 reportedError = it
                 events += "vk-error"
@@ -324,16 +324,19 @@ class VulkanFallbackPolicyTest {
             result,
         )
         assertSame(vkBoom, reportedError)
-        assertEquals(listOf("probe-start", "create-vk", "probe-abort", "vk-error", "create-gl"), events)
+        assertEquals(
+            listOf("probe-start-vulkan", "create-vk", "probe-abort", "vk-error", "probe-start-opengl", "create-gl"),
+            events,
+        )
     }
 
     @Test
-    fun createEngineWithFallback_preferOpenGL_skipsVulkanAndNeverArmsProbe() {
+    fun createEngineWithFallback_preferOpenGL_skipsVulkanAndArmsTheOpenGLProbe() {
         val events = mutableListOf<String>()
         val result = VulkanFallbackPolicy.createEngineWithFallback(
             preferOpenGL = true,
-            onVulkanProbeStart = { events += "probe-start" },
-            onVulkanProbeAborted = { events += "probe-abort" },
+            onProbeStart = { events += "probe-start-${it.storageKey}" },
+            onProbeAborted = { events += "probe-abort" },
             createVulkan = {
                 events += "create-vk"
                 "vk-engine"
@@ -348,7 +351,7 @@ class VulkanFallbackPolicyTest {
             Engine3DCreationResult.Created("gl-engine", GraphicsBackend3D.OPENGL, fellBackFromVulkanError = false),
             result,
         )
-        assertEquals(listOf("create-gl"), events)
+        assertEquals(listOf("probe-start-opengl", "create-gl"), events)
     }
 
     @Test
@@ -359,8 +362,8 @@ class VulkanFallbackPolicyTest {
 
         val result = VulkanFallbackPolicy.createEngineWithFallback<String>(
             preferOpenGL = false,
-            onVulkanProbeStart = { events += "probe-start" },
-            onVulkanProbeAborted = { events += "probe-abort" },
+            onProbeStart = { events += "probe-start-${it.storageKey}" },
+            onProbeAborted = { events += "probe-abort" },
             onVulkanError = { events += "vk-error" },
             createVulkan = { throw vkBoom },
             createOpenGL = { throw glBoom },
@@ -370,7 +373,10 @@ class VulkanFallbackPolicyTest {
         val unavailable = result as Engine3DCreationResult.Unavailable
         assertSame(vkBoom, unavailable.vulkanError)
         assertSame(glBoom, unavailable.openGLError)
-        assertEquals(listOf("probe-start", "probe-abort", "vk-error"), events)
+        assertEquals(
+            listOf("probe-start-vulkan", "probe-abort", "vk-error", "probe-start-opengl", "probe-abort"),
+            events,
+        )
     }
 
     @Test
@@ -388,6 +394,211 @@ class VulkanFallbackPolicyTest {
         assertSame(glBoom, unavailable.openGLError)
     }
 
+    // MARK: - Decision 1829 (L3-03): which backend died
+
+    private val nativeCrash = RuntimeMemoryThermalGuard.EXIT_REASON_CRASH_NATIVE
+
+    /** The latest exit is [reason] of process [pid], over an older native crash. */
+    private fun exitOf(pid: Int, reason: Int = nativeCrash): ProcessExitSummary = ProcessExitSummary.analyze(
+        listOf(
+            ProcessExitRecord(reasonCode = reason, pid = pid),
+            ProcessExitRecord(reasonCode = nativeCrash, pid = 1),
+        ),
+    )
+
+    @Test
+    fun openGLNativeCrash_opensIn2D_andStaysThereUntilThePlayerReturnsTo3D() {
+        val store = InMemoryGraphicsBackendPreferenceStore(
+            preferOpenGL3D = true,
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.OPENGL, pid = 40),
+        )
+        val afterCrash = VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40))
+        assertEquals(GraphicsStartupProbeOutcome.NATIVE_CRASH_FALLBACK_TO_2D, afterCrash.probeOutcome)
+        assertTrue(afterCrash.autoFallbackTo2D)
+        assertFalse(afterCrash.autoFallbackToOpenGL)
+        assertTrue(afterCrash.startIn2D)
+        assertEquals(GraphicsFallbackNotice.FALLBACK_TO_2D, afterCrash.notice(opensIn3D = false))
+        assertNull(store.loadStartupProbe())
+
+        // The next launches open in 2D too, and say nothing more: no crash every other start.
+        repeat(2) {
+            val later = VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40))
+            assertTrue(later.startIn2D)
+            assertFalse(later.previousLaunchDiedIn3D)
+            assertNull(later.notice(opensIn3D = false))
+        }
+
+        // The player goes back to 3D: tried again, and once it runs stably it opens in 3D.
+        store.saveStartIn2D(false)
+        assertFalse(VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40)).startIn2D)
+
+        // It dies again: 2D again, with the notice.
+        store.saveStartupProbe(GraphicsStartupProbe(GraphicsBackend3D.OPENGL, pid = 50))
+        val again = VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 50))
+        assertTrue(again.startIn2D)
+        assertEquals(GraphicsFallbackNotice.FALLBACK_TO_2D, again.notice(opensIn3D = false))
+    }
+
+    @Test
+    fun aDeviceWhereBothBackendsDie_reachesThe2DMapAfterTwoCrashes() {
+        val store = InMemoryGraphicsBackendPreferenceStore()
+        var exits = ProcessExitSummary.EMPTY
+        var crashes = 0
+        for (pid in 100..109) {
+            val startup = VulkanFallbackPolicy.resolveStartup(store, exits)
+            if (startup.startIn2D) break
+            val backend = if (startup.effectivePreferOpenGL) GraphicsBackend3D.OPENGL else GraphicsBackend3D.VULKAN
+            store.saveStartupProbe(GraphicsStartupProbe(backend, pid))
+            exits = exitOf(pid)
+            crashes += 1
+        }
+        assertEquals(2, crashes)
+        assertTrue(store.loadPreferOpenGL3D())
+        assertTrue(store.loadStartIn2D())
+    }
+
+    @Test
+    fun openGLProbeWithNonNativeExit_staysIn3D() {
+        for (reason in listOf(
+            RuntimeMemoryThermalGuard.EXIT_REASON_LOW_MEMORY,
+            RuntimeMemoryThermalGuard.EXIT_REASON_USER_REQUESTED,
+            RuntimeMemoryThermalGuard.EXIT_REASON_CRASH,
+        )) {
+            val store = InMemoryGraphicsBackendPreferenceStore(
+                preferOpenGL3D = true,
+                startupProbe = GraphicsStartupProbe(GraphicsBackend3D.OPENGL, pid = 40),
+            )
+            val startup = VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40, reason = reason))
+            assertEquals(GraphicsStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED, startup.probeOutcome)
+            assertFalse(startup.startIn2D)
+            assertNull(startup.notice(opensIn3D = true))
+            assertNull(store.loadStartupProbe())
+        }
+    }
+
+    @Test
+    fun anOlderCrashOnRecord_isNotThisProbesCrash() {
+        // Vulkan died in process 40; OpenGL was being tried in process 41 when the
+        // battery went, which Android keeps no record of.
+        val store = InMemoryGraphicsBackendPreferenceStore(
+            preferOpenGL3D = true,
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.OPENGL, pid = 41),
+        )
+        val startup = VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40))
+        assertEquals(GraphicsStartupProbeOutcome.NON_NATIVE_EXIT_CLEARED, startup.probeOutcome)
+        assertFalse(startup.startIn2D)
+    }
+
+    @Test
+    fun aVulkanCrashWhereOpenGLIsKnownToDie_keepsThe2DMap() {
+        val store = InMemoryGraphicsBackendPreferenceStore(
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.VULKAN, pid = 40),
+            startIn2D = true,
+        )
+        val startup = VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40))
+        assertTrue(startup.autoFallbackToOpenGL)
+        assertTrue(startup.startIn2D)
+        assertEquals(GraphicsFallbackNotice.FALLBACK_TO_2D, startup.notice(opensIn3D = false))
+        // A launch intent that asks for 3D is not told it is on the 2D map.
+        assertNull(startup.notice(opensIn3D = true))
+    }
+
+    @Test
+    fun resolveStartup_putsTheFallbackOnTheDiskBeforeTheProbeGoes() {
+        val events = mutableListOf<String>()
+        val memory = InMemoryGraphicsBackendPreferenceStore(
+            startupProbe = GraphicsStartupProbe(GraphicsBackend3D.OPENGL, pid = 40),
+        )
+        val store = object : GraphicsBackendPreferenceStore by memory {
+            override fun saveStartIn2D(enabled: Boolean) {
+                events += "2d=$enabled"
+            }
+
+            override fun saveStartupProbe(probe: GraphicsStartupProbe?, durable: Boolean) {
+                events += "probe=$probe durable=$durable"
+            }
+        }
+        VulkanFallbackPolicy.resolveStartup(store, exitOf(pid = 40))
+        assertEquals(listOf("2d=true", "probe=null durable=true"), events)
+    }
+
+    @Test
+    fun theProbeMarker_readsBackWhatWasWritten_andNothingElse() {
+        for (backend in GraphicsBackend3D.entries) {
+            for (pid in listOf(null, 12_345)) {
+                val probe = GraphicsStartupProbe(backend, pid)
+                assertEquals(probe, GraphicsStartupProbe.parse(probe.toStorageValue()))
+            }
+        }
+        assertEquals("opengl:7", GraphicsStartupProbe(GraphicsBackend3D.OPENGL, 7).toStorageValue())
+        for (raw in listOf(null, "", "metal:7", ":7")) assertNull(GraphicsStartupProbe.parse(raw))
+    }
+
+    // MARK: - Decision 1829 (L3-09): the scene fails after the engine was made
+
+    @Test
+    fun aSceneThatFailsOnVulkan_isTriedOnceMoreOnOpenGL() {
+        val tries = mutableListOf<Boolean>()
+        val cause = IllegalStateException("material refused")
+        var reported: Throwable? = null
+        val scene = VulkanFallbackPolicy.createSceneWithFallback(
+            preferOpenGL = false,
+            onVulkanSceneError = { reported = it },
+        ) { useOpenGL ->
+            tries += useOpenGL
+            if (!useOpenGL) throw Scene3DInitException(GraphicsBackend3D.VULKAN, cause)
+            "gl-scene"
+        }
+        assertEquals("gl-scene", scene)
+        assertEquals(listOf(false, true), tries)
+        assertSame(cause, reported?.cause)
+    }
+
+    @Test
+    fun aSceneThatFailsOnOpenGL_orWithNoEngineAtAll_isNotTriedAgain() {
+        // Vulkan had no engine, so the scene already ran on OpenGL; and no engine at all.
+        for (failure in listOf(
+            Scene3DInitException(GraphicsBackend3D.OPENGL, IllegalStateException("material refused")),
+            IllegalStateException("no engine"),
+        )) {
+            var tries = 0
+            val thrown = runCatching {
+                VulkanFallbackPolicy.createSceneWithFallback<String>(preferOpenGL = false) {
+                    tries += 1
+                    throw failure
+                }
+            }.exceptionOrNull()
+            assertSame(failure, thrown)
+            assertEquals(1, tries)
+        }
+
+        // Both fail: two tries, and the last failure reaches the host, which opens 2D.
+        var tries = 0
+        val thrown = runCatching {
+            VulkanFallbackPolicy.createSceneWithFallback<String>(preferOpenGL = false) { useOpenGL ->
+                tries += 1
+                throw Scene3DInitException(
+                    if (useOpenGL) GraphicsBackend3D.OPENGL else GraphicsBackend3D.VULKAN,
+                    IllegalStateException("material refused"),
+                )
+            }
+        }.exceptionOrNull()
+        assertEquals(GraphicsBackend3D.OPENGL, (thrown as Scene3DInitException).backend)
+        assertEquals(2, tries)
+    }
+
+    @Test
+    fun aFailedScene_destroysTheEngineBeforeTheProbeGoes() {
+        val events = mutableListOf<String>()
+        VulkanFallbackPolicy.abandonFailedScene({ events += "destroy" }, { events += "clear" })
+        assertEquals(listOf("destroy", "clear"), events)
+
+        // An engine that throws on the way out still lets the probe go: the app lives.
+        events.clear()
+        VulkanFallbackPolicy.abandonFailedScene({ throw IllegalStateException("half made") }, { events += "clear" })
+        assertEquals(listOf("clear"), events)
+    }
+
     // MARK: - Source Wiring, Purity & Trilingual Copy Guards
 
     @Test
@@ -402,6 +613,8 @@ class VulkanFallbackPolicyTest {
         assertTrue(prefs.contains("class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore"))
         assertTrue(prefs.contains("""const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d""""))
         assertTrue(prefs.contains("""const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending""""))
+        assertTrue(prefs.contains("""const val KEY_3D_STARTUP_PROBE = "startup_probe_3d""""))
+        assertTrue(prefs.contains("""const val KEY_START_IN_2D_AFTER_CRASH = "start_in_2d_after_3d_crash""""))
         assertTrue(prefs.contains("editor.commit()"))
 
         // MainActivity resolves startup after initializeFromDevice, keeps --ez opengl3d, and wires callbacks.
@@ -411,27 +624,35 @@ class VulkanFallbackPolicyTest {
         assertTrue("resolveStartup must run after initializeFromDevice", initIdx in 0 until resolveIdx)
         assertTrue(activity.contains("""intent?.hasExtra("opengl3d")"""))
         assertTrue(activity.contains("onPreferOpenGL3DChange = { enabled -> prefsStore.savePreferOpenGL3D(enabled) }"))
-        assertTrue(activity.contains("onVulkanProbePendingChange = { pending -> prefsStore.saveVulkanStartupProbePending(pending) }"))
+        assertTrue(activity.contains("prefsStore.saveStartupProbe(backend?.let { GraphicsStartupProbe(it, Process.myPid()) })"))
+        assertTrue(activity.contains("onReturnTo3D = { prefsStore.saveStartIn2D(false) }"))
+        // Decision 1829: the save is cleared of the 3D crash before the session reads one.
+        val clearIdx = activity.indexOf("clearSaveSuspicionAfter3DCrash(saveRepository, graphicsStartup)")
+        assertTrue(clearIdx in resolveIdx until activity.indexOf("session = GameSession("))
         assertTrue(activity.contains("initialGraphicsNotice = initialGraphicsNotice"))
 
         // FilamentMap3D uses createEngineWithFallback, safely reports 3D unavailability, keys AndroidView, and clears probe.
         val map3d = StringsAndWiringTestSources.source("FilamentMap3D.kt")
-        assertTrue(map3d.contains("onVulkanProbePendingChange: (Boolean) -> Unit = {}"))
+        assertTrue(map3d.contains("onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {}"))
         assertTrue(map3d.contains("on3DUnavailable: () -> Unit = {}"))
         assertTrue(map3d.contains("VulkanFallbackPolicy.createEngineWithFallback("))
+        assertTrue(map3d.contains("VulkanFallbackPolicy.createSceneWithFallback("))
+        assertTrue(map3d.contains("VulkanFallbackPolicy.abandonFailedScene("))
+        assertTrue(map3d.contains("throw Scene3DInitException(created.backend, t)"))
         assertTrue(map3d.contains("key(controller) {"))
         assertTrue(map3d.contains("probeTracker.onFrameRendered(SystemClock.elapsedRealtime())"))
         val destroySection = map3d.substring(map3d.indexOf("fun destroy()"), map3d.indexOf("private fun createEngine("))
         assertTrue(
             "probe must clear only after engine.destroy() finishes cleanly",
-            destroySection.indexOf("engine.destroy()") in 0 until destroySection.indexOf("probeTracker.cancelActiveProbe()"),
+            destroySection.indexOf("engine.destroy()") in 0 until destroySection.indexOf("clearActiveProbe()"),
         )
 
         // GameScreen cleanly remounts 3D engine on toggle and falls back to MAP_2D on unavailability.
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         assertTrue(screen.contains("onPreferOpenGL3DChange: (Boolean) -> Unit = {}"))
         assertTrue(screen.contains("initialGraphicsNotice: GraphicsFallbackNotice? = null"))
-        assertTrue(screen.contains("onVulkanProbePendingChange: (Boolean) -> Unit = {}"))
+        assertTrue(screen.contains("onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {}"))
+        assertTrue(screen.contains("if (mode == ViewMode.MAP_3D && initialMode == ViewMode.MAP_2D) onReturnTo3D()"))
         assertTrue(screen.contains("mode = ViewMode.MAP_2D"))
         assertTrue(screen.contains("GraphicsFallbackNotice.FALLBACK_TO_2D"))
         assertTrue(screen.contains("GraphicsFallbackNotice.AUTO_SWITCHED_TO_OPENGL"))
