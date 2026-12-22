@@ -41,10 +41,8 @@ extension GameWorld {
         let near = HighSpeed.nearDistance / WorldCoordinate.unitsPerMetre / 1_000
         let full = HighSpeed.fullDistance / WorldCoordinate.unitsPerMetre / 1_000
         return language.text(
-            "High-speed line: riders pay \(perKilometre) a kilometre, never less than the network's fare. Its stations draw travellers from within \(radius) km "
-                + "to the other high-speed stations: none for trips under \(near) km, the most from \(full) km. Run high-speed trains on it.",
-            "高鐵路線：每公里 \(perKilometre)，不低於一般路網的票價。車站吸引 \(radius) 公里內的旅客前往其他高鐵站："
-                + "\(near) 公里內沒人搭，\(full) 公里以上搭的人最多。請用高鐵列車。"
+            "High-speed line: riders pay \(perKilometre) a kilometre, never less than the network's fare. Its stations draw travellers from within \(radius) km to the other high-speed stations: none for trips under \(near) km, the most from \(full) km. Run high-speed trains on it.",
+            "高鐵路線：每公里 \(perKilometre)，不低於一般路網的票價。車站吸引 \(radius) 公里內的旅客前往其他高鐵站：\(near) 公里內沒人搭，\(full) 公里以上搭的人最多。請用高鐵列車。"
         )
     }
 

@@ -1018,6 +1018,7 @@ lines	路線
 longest frame {0} · other {1}	最長フレーム {0} · その他 {1}
 look {0}	画質 {0}
 loss {0}	損失 {0}
+low-rise {0}	低層{0}棟
 make it an island platform	島式ホームにする
 make this track double	この線路を複線にする
 managed	経営モード
@@ -1028,6 +1029,7 @@ map glide	地図の滑らか移動
 map pulses	地図の通知
 map traffic	地図の交通
 memory up to {0} MB	メモリ最大 {0} MB
+mid-rise {0}	中層{0}棟
 middle (spread): median {0} ({1}), p95 {2} ({3}), severe {4} ({5}), longest {6} ({7})	中間値（ばらつき）：中央値 {0}（{1}）、p95 {2}（{3}）、深刻 {4}（{5}）、最長 {6}（{7}）
 midnight	深夜0時
 most {0} triangles, {1} draw calls, {2} chunks	最大 三角形{0}、描画呼び出し{1}、チャンク{2}

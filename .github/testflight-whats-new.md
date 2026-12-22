@@ -5,7 +5,6 @@
 - 九州新增五座專屬 3D 站房（新鳥栖、新下關、宮崎機場、日向市、新水前寺），並加入「翡翠 山翡翠」2 輛編成與 783 系 4 輛編成列車（均附車門開關動畫）。
 - 台灣實景地圖新增分級 3D 道路網（含真實隧道開口、橋墩防撞與遠距平滑）並完成全區地圖包清單驗證。
 - 京阪神與九州開局新增 10 年期開局建設融資，讓玩家可直接收購首條真實路線；青埔、蘆竹、熊本與川內四座機廠改採立體下穿／上跨真實股道引線。
-- 實景路線支援自選真車外觀混搭；核心規則新增可選世界規則修飾器與 60 秒內誤建拆除 75% 寬限退費。
 
 修好了：
 - 根治 iCloud 衝突存檔同步競態，強化啟動偏好逐欄容錯解碼，並驗證舊版多區存檔於新版架構下完整可讀可存。
@@ -19,7 +18,6 @@ What's new in 0.8.0 (178)
 - Kyushu adds five custom 3D stations (Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, Shin-Suizenji) plus the two-car Kawasemi Yamasemi and four-car 783 series trains with animated doors.
 - Taiwan's real-world map gains a tiered 3D road network with true tunnel openings, bridge pier clearance, and full map-pack integrity guards.
 - Kansai and Kyushu new games offer 10-year starter construction loans, and four depots (Qingpu, Luzhu, Kumamoto, Sendai) upgrade to grade-separated real-track leads.
-- Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second 75% misbuild refund.
 Fixed:
 - Fixed iCloud conflict save races, hardened per-field launcher preferences decoding, and verified multi-region legacy save compatibility.
 - Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline open-source licences.

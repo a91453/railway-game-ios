@@ -284,7 +284,6 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
-Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second refund.	実在路線で実車の外観を自由に組み合わせ可能になり、任意の世界ルール調整と60秒以内の誤設75%返金を追加しました。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
@@ -379,6 +378,7 @@ Repeated station	駅の重複
 Replacement buses and train turnbacks during a closure	運転見合わせ区間のバス代行輸送と両端での折り返し運転の試算
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
+Report a Problem writes a note with the version, your device, how long each lesson took and, from a game, what is in it, for Mail, Messages or any app you choose. If the game lately froze or closed unexpectedly, the note also says when and where, and how smoothly the map moved lately; that is kept only on this device. From a game you may also attach its save and what you did since, so the problem can be played again; you see what it holds before you send it. Nothing is sent until you send it. {0}	「問題を報告」は、バージョン、端末、各レッスンにかかった時間（ゲーム中に開いた場合はゲームの状況も）を書いたメモを作ります。メール、メッセージ、好きなアプリで送れます。最近ゲームが固まったり予期せず終了したりした場合は、その日時と場所、最近の地図の動きのなめらかさも書かれます。この記録はこの端末にだけ保存されます。ゲーム中は、セーブデータとその後の操作を添付して問題を再現できるようにすることもでき、送信前に内容を確認できます。あなたが送信するまで何も送られません。{0}
 Reports	レポート
 Request given up: {0}. The city trusts you a star less.	依頼を断念しました：{0}。都市の信頼が星1つ下がりました。
 Request taken on: {0}.	依頼を引き受けました：{0}。

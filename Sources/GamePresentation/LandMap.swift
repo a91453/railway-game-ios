@@ -47,26 +47,25 @@ extension GameWorld {
     /// `nil` when no building stands there or the station does not exist.
     public func catchmentBuildingsText(of id: StationID, in language: DisplayLanguage) -> String? {
         guard let buildings = catchmentBuildings(of: id), !buildings.isEmpty else { return nil }
-        let names: [(BuildingDensity, String, String)] = [
-            (.d1, "low-rise", "低層"), (.d2, "mid-rise", "中層"), (.d3, "high-rise", "高層"), (.d4, "towers", "超高層"),
-        ]
-        var parts: [(String, String)] = []
-        for (density, english, chinese) in names {
+        var parts: [String] = []
+        for density in BuildingDensity.allCases {
             let count = buildings.count { $0.kind == .city && $0.density == density }
-            if count > 0 {
-                let number = (Int64(count)).groupedText
-                parts.append(("\(english) \(number)", "\(chinese) \(number) 棟"))
+            guard count > 0 else { continue }
+            let number = (Int64(count)).groupedText
+            switch density {
+            case .d1: parts.append(language.text("low-rise \(number)", "低層 \(number) 棟"))
+            case .d2: parts.append(language.text("mid-rise \(number)", "中層 \(number) 棟"))
+            case .d3: parts.append(language.text("high-rise \(number)", "高層 \(number) 棟"))
+            case .d4: parts.append(language.text("towers \(number)", "超高層 \(number) 棟"))
             }
         }
         let stock = buildings.count { $0.kind == .existingStock }
         if stock > 0 {
             let number = (Int64(stock)).groupedText
-            parts.append(("existing \(number)", "原有建物 \(number) 棟"))
+            parts.append(language.text("existing \(number)", "原有建物 \(number) 棟"))
         }
-        return language.text(
-            "Buildings within 800 m: " + parts.map(\.0).joined(separator: " · "),
-            "800 公尺內的建物：" + parts.map(\.1).joined(separator: " · ")
-        )
+        let list = parts.joined(separator: " · ")
+        return language.text("Buildings within 800 m: \(list)", "800 公尺內的建物：\(list)")
     }
 
     /// What station `id`'s town growth measured at the last midnight and
@@ -80,12 +79,16 @@ extension GameWorld {
         let percent = "\(place.lastService / 10)%"
         let reached = place.lastReached
         let rises = place.lastService >= LandDemand.upgradeService && place.lastReached >= LandDemand.upgradeReached
+        guard !rises else {
+            return language.text(
+                "Yesterday: \(percent) of trips served · \(reached) \(reached == 1 ? "station" : "stations") reached · full buildings grow taller",
+                "昨日：旅次服務 \(percent) · 可達 \(reached) 站 · 客滿的建物會長高"
+            )
+        }
         let need = "\(LandDemand.upgradeService / 10)%"
         return language.text(
-            "Yesterday: \(percent) of trips served · \(reached) \(reached == 1 ? "station" : "stations") reached · "
-                + (rises ? "full buildings grow taller" : "full buildings grow taller at \(need) served and \(LandDemand.upgradeReached) station reached"),
-            "昨日：旅次服務 \(percent) · 可達 \(reached) 站 · "
-                + (rises ? "客滿的建物會長高" : "服務達 \(need) 且可達至少 \(LandDemand.upgradeReached) 站時，客滿的建物才會長高")
+            "Yesterday: \(percent) of trips served · \(reached) \(reached == 1 ? "station" : "stations") reached · full buildings grow taller at \(need) served and \(LandDemand.upgradeReached) station reached",
+            "昨日：旅次服務 \(percent) · 可達 \(reached) 站 · 服務達 \(need) 且可達至少 \(LandDemand.upgradeReached) 站時，客滿的建物才會長高"
         )
     }
 }

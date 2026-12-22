@@ -1336,6 +1336,8 @@ Yesterday: no sailings · cost {0}	昨日：欠航 · 費用 {0}
 Yesterday: stood still · cost {0}	昨日：運休 · 費用 {0}
 Yesterday: {0} coach passengers, {1} of them on your trains.	昨日：高速バス旅客{0}人、うち列車利用{1}人。
 Yesterday: {0} flights, {1} air passengers, {2} on your trains.	昨日：{0}便、旅客{1}人、うち列車利用{2}人。
+Yesterday: {0} of trips served · {1} {2} reached · full buildings grow taller	昨日：移動需要の{0}に対応 · {1}駅へ到達可 · 満室の建物は高層化します
+Yesterday: {0} of trips served · {1} {2} reached · full buildings grow taller at {3} served and {4} station reached	昨日：移動需要の{0}に対応 · {1}駅へ到達可 · 満室の建物の高層化には、対応率{3}以上と{4}駅以上への到達が必要です
 Yesterday: {0} passengers · fares {1} · cost {2}	昨日：旅客 {0}人 · 運賃 {1} · 費用 {2}
 Yesterday: {0} riders · fares {1} · cost {2}	昨日：利用者{0}人 · 運賃 {1} · 費用 {2}
 Yilan Line	宜蘭線
@@ -1427,6 +1429,7 @@ tick	ティック
 to {0}	{0}行き
 to {0} {1}	{0}方面 {1}
 today {0}, yesterday {1}	今日{0}人、昨日{1}人
+towers {0}	超高層{0}棟
 towns grow without building materials	建設資材なしで町が成長
 track and lines	線路と路線
 track changed	線路変更
