@@ -76,6 +76,9 @@ public enum MapPackDownloads {
         var damaged: [String: [URL]] = [:]
         var changes = 0
         var changesRead = 0
+        // Decision 1831: ``changes`` of each city's own pack (its parts'
+        // with it), moved together with it by ``countChange(of:)``.
+        var cityChanges: [OverseasMap: Int] = [:]
         // Decision 1451: the `pack.json` of each city's pack as taken, so a
         // pack taken again unchanged does not move ``changes``.
         var takenManifests: [OverseasMap: Data] = [:]
@@ -90,6 +93,13 @@ public enum MapPackDownloads {
         var fuseBlockedParts: Set<MapPackPart> = []
         var copyBudgetExceededCities: Set<OverseasMap> = []
         var copyBudgetExceededParts: Set<MapPackPart> = []
+
+        /// Decision 1831: counts a change of `city`'s pack, in ``changes``
+        /// and in the city's own count; called with `lock` held.
+        func countChange(of city: OverseasMap) {
+            changes += 1
+            cityChanges[city, default: 0] += 1
+        }
     }
 
     private static let store = Store()
@@ -214,7 +224,7 @@ public enum MapPackDownloads {
             store.takenManifests[city] = takenManifest
             store.clues[city] = nil
             store.refusalObservations[city] = nil
-            if changed { store.changes += 1 }
+            if changed { store.countChange(of: city) }
             return nil
         case let .failure(refused):
             store.clues[city] = refused.clue
@@ -398,7 +408,7 @@ public enum MapPackDownloads {
             // not move ``changes``.
             if merged != existing.locatedFiles || active != existing.activeParts {
                 store.packs[part.city] = MapPack(root: existing.root, files: merged, activeParts: active)
-                store.changes += 1
+                store.countChange(of: part.city)
             }
             updatedPack = true
         }
@@ -421,7 +431,7 @@ public enum MapPackDownloads {
     public static func forget(_ city: OverseasMap) {
         store.lock.lock()
         defer { store.lock.unlock() }
-        if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        if store.packs.removeValue(forKey: city) != nil { store.countChange(of: city) }
         store.takenManifests[city] = nil
         store.statuses[city] = nil
         store.clues[city] = nil
@@ -455,7 +465,7 @@ public enum MapPackDownloads {
     public static func forgetBase(_ city: OverseasMap) {
         store.lock.lock()
         defer { store.lock.unlock() }
-        if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        if store.packs.removeValue(forKey: city) != nil { store.countChange(of: city) }
         store.takenManifests[city] = nil
         store.damaged[city.packFolder] = nil
         store.refusalObservations[city] = nil
@@ -482,7 +492,7 @@ public enum MapPackDownloads {
             let located = existing.locatedFiles.filter { !$0.key.hasPrefix(prefix) }
             if removedPart || located.count != existing.locatedFiles.count || existing.activeParts == nil {
                 store.packs[part.city] = MapPack(root: existing.root, files: located, activeParts: active)
-                store.changes += 1
+                store.countChange(of: part.city)
                 changed = true
             }
         }
@@ -526,6 +536,16 @@ public enum MapPackDownloads {
         store.lock.lock()
         defer { store.lock.unlock() }
         return store.changes
+    }
+
+    /// Decision 1831: ``changes`` of `city`'s pack alone (the parts of its
+    /// map with it): what shows only that city's map, such as the 2D base
+    /// map's style (``BaseMapStyle/generation(of:)``), is loaded again when
+    /// this moves, and not when another map's download is taken.
+    public static func changeCount(of city: OverseasMap) -> Int {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.cityChanges[city] ?? 0
     }
 
     /// Decision 858: says the packs are being read now (the real-world
@@ -773,7 +793,7 @@ public enum MapPackDownloads {
         switch current {
         case .downloaded, .earlier, .bundled:
             store.takenManifests[city] = nil
-            store.changes += 1
+            store.countChange(of: city)
             store.lock.unlock()
             note(city, .refused(.noManifest))
         case .downloading, .refused, .failed, .removed, .notAsked:

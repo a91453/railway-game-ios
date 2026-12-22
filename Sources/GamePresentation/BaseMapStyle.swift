@@ -500,13 +500,22 @@ public enum BaseMapStyle {
         return String(hash, radix: 16)
     }
 
+    /// Decision 1831: the `generation` of the style of the map being shown:
+    /// how many times the pack of `city` (`nil` on Taiwan's map and the
+    /// rest of the world, which read no downloaded pack) was taken or
+    /// forgotten, so another map's download leaves this one's style as it is.
+    public static func generation(of city: OverseasMap?) -> Int {
+        city.map(MapPackDownloads.changeCount(of:)) ?? 0
+    }
+
     /// Computes the style JSON filename prefix, hashed filename (when a city
     /// pack is active), and in-memory cache key.
     ///
-    /// Decision 1812 (H1): `generation` (typically ``MapPackDownloads/changes``)
-    /// is folded into the city style signature so redownloading a pack to the
-    /// same `MapPackCopies/` path yields a new style URL and forces MapLibre to
-    /// reopen the updated PMTiles file rather than holding a deleted inode.
+    /// Decision 1812 (H1): `generation` (since decision 1831 the shown
+    /// city's own, ``generation(of:)``) is folded into the city style
+    /// signature so redownloading a pack to the same `MapPackCopies/` path
+    /// yields a new style URL and forces MapLibre to reopen the updated
+    /// PMTiles file rather than holding a deleted inode.
     public static func styleFileDescriptor(
         taiwan: Bool,
         city: StyleCity?,
