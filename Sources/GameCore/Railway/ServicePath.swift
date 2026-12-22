@@ -160,6 +160,11 @@ extension GameWorld {
         /// Decision 1674: the network's single track (see
         /// ``GameWorld/singleTrack(memo:)``); `nil` until asked.
         var singleTrack: Set<TrackEdgeID>?
+        /// Decision 1821: by line, how it is dispatched (see
+        /// ``GameWorld/dispatchTier(of:memo:)``), which reads the network
+        /// and the line's stops, routes, runs and targets; the lines do not
+        /// change within one advance or question.
+        var dispatchTiers: [LineID: DispatchTier] = [:]
         struct LineAgainst: Hashable {
             let line: LineID
             let length: Int64
