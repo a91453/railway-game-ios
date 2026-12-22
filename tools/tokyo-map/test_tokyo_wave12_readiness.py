@@ -146,7 +146,9 @@ class Current(Readiness):
         self.assertEqual(tr.systems_needing_line_codes(), {"metro": {1435: ["G", "M"], 1067: ["F"]}})
 
     def test_game_gauges(self):
-        self.assertEqual(tr.unregistered_systems(self.game), ["jreast", "keikyu", "keisei", "metro", "mm", "toei", "tokyu"])
+        # Decision 1855 registered JR East's, at 1,067 mm.
+        self.assertEqual(self.game["gauges"]["jreast"], "cape")
+        self.assertEqual(tr.unregistered_systems(self.game), ["keikyu", "keisei", "metro", "mm", "toei", "tokyu"])
         self.assertEqual(tr.game_gauge(self.game["gauges"], "kintetsu:E"), "standard")
 
     def test_matrix_report(self):

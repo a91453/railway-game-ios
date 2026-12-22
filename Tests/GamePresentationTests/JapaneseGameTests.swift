@@ -19,7 +19,7 @@ final class JapaneseGameTests: XCTestCase {
     }
 
     func testFirstMapGuidanceInJapanese() throws {
-        let hint = try XCTUnwrap(AirRoutes(cities: Set(OverseasMap.allCases)).firstMapHint(in: .japanese))
+        let hint = try XCTUnwrap(AirRoutes(cities: OverseasMaps.open).firstMapHint(in: .japanese))
         XCTAssertTrue(hint.contains("台湾、香港、九州・山口、日本・京阪神"), hint)
         XCTAssertTrue(hint.contains("ロヴァニエミはいつでも遊べます"), hint)
         let table = TranslationTable.japanese

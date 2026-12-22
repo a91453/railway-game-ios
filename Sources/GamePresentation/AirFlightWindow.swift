@@ -73,7 +73,7 @@ extension AirFlightWindow {
         let toOnMap = leg.outbound ? far != nil : true
         // A city with a map of its own (Hong Kong), not one of a place
         // abroad no map has, nor of an airport of Taiwan off a city's map.
-        let isCity = leg.outbound && OverseasMap.allCases.contains { $0.destinationName == route.destination }
+        let isCity = leg.outbound && OverseasMaps.open.contains { $0.destinationName == route.destination }
         let hour = (world.clock.now.seconds % GameTime.secondsPerDay + GameTime.secondsPerDay) % GameTime.secondsPerDay / GameTime.secondsPerHour
         return AirFlightWindow(leg: leg, title: language.text("\(home.englishName) → \(english)", "\(home.name) → \(route.destination)"),
                                fromText: from, toText: to, progress: progress,

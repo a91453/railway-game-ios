@@ -22,7 +22,7 @@ extension OverseasMap {
     /// Rovaniemi's, which is whole.
     public var buysLand: Bool {
         switch self {
-        case .hongKong, .fukuoka, .kansai: true
+        case .hongKong, .fukuoka, .kansai, .tokyo: true
         case .rovaniemi: false
         }
     }
@@ -42,6 +42,7 @@ extension OverseasMap {
         switch self {
         case .fukuoka: language.text("Japan · Kyushu", "日本・九州")
         case .kansai: language.text("Japan · Kansai", "日本・京阪神")
+        case .tokyo: language.text("Japan · Tokyo", "日本・東京圈")
         case .hongKong, .rovaniemi: name(in: language)
         }
     }
@@ -82,6 +83,8 @@ extension OverseasMap {
             return language == .english ? "\(pick(region)) (\(prefectures))" : "\(pick(region))（\(prefectures)）"
         }
         let all = list(groups)
+        // Decision 1855: the places alone until the map opens.
+        if self == .tokyo { return all }
         // Decision 1262: Kansai's base is Osaka's.
         if self == .kansai {
             return language.text(
@@ -122,6 +125,9 @@ extension OverseasMap {
             let folders = ["kansai-kyoto", "kansai-hyogo", "kansai-nara", "kansai-shiga", "kansai-wakayama"]
             return folders.indices.contains(index - 1) ? folders[index - 1] : nil
         }
+        // Decision 1855: `tokyo_packs.json`'s `start`: 0 Tokyo (base),
+        // 1 Yokohama (Kanagawa), 2 Saitama, 3 Chiba.
+        if self == .tokyo { return partFolders.indices.contains(index - 1) ? partFolders[index - 1] : nil }
         guard self == .fukuoka else { return nil }
         switch index {
         case 1: return "fukuoka-saga"
@@ -284,6 +290,7 @@ extension OverseasMap {
     private static let kyushu: PackPlaceNames = ("Kyushu", "九州", "九州")
     private static let honshu: PackPlaceNames = ("Honshu", "本州", "本州")
     private static let kansaiRegion: PackPlaceNames = ("Kansai", "關西", "関西")
+    private static let kantoRegion: PackPlaceNames = ("Kanto", "關東", "関東")
 
     /// JAPAN-MAP-NAME: the region and prefecture each map pack folder
     /// holds, in the order ``mapPackPlaces(in:)`` lists them. Yamaguchi's
@@ -307,6 +314,11 @@ extension OverseasMap {
         ("kansai-nara", kansaiRegion, ("Nara", "奈良", "奈良")),
         ("kansai-shiga", kansaiRegion, ("Shiga", "滋賀", "滋賀")),
         ("kansai-wakayama", kansaiRegion, ("Wakayama", "和歌山", "和歌山")),
+        // Decision 1855: Tokyo's map, Tokyo's own the base.
+        ("tokyo", kantoRegion, ("Tokyo", "東京", "東京")),
+        ("tokyo-kanagawa", kantoRegion, ("Kanagawa", "神奈川", "神奈川")),
+        ("tokyo-saitama", kantoRegion, ("Saitama", "埼玉", "埼玉")),
+        ("tokyo-chiba", kantoRegion, ("Chiba", "千葉", "千葉")),
     ]
 
     /// What the row of its whole map says (``buysLand``); `nil` for a map
@@ -325,7 +337,8 @@ extension OverseasMap {
             "The whole of the Kansai map, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
             "京阪神整張地圖，大阪與京都、神戶、奈良、大津、和歌山一帶，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
         )
-        case .rovaniemi: nil
+        // Decision 1855: Tokyo's waits until its map opens.
+        case .rovaniemi, .tokyo: nil
         }
     }
 }

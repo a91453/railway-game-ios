@@ -20,7 +20,7 @@ final class TrainLineFitTests: XCTestCase {
             "HAIFENG": .sightseeing, "BLUE": .sightseeing, "SHANLAN": .sightseeing, "MINGRI": .sightseeing,
             "STAR": .sightseeing, "SUMMER": .sightseeing, "ALISHAN": .mountain,
             "TAROKO": .longDistance, "PUYUMA": .longDistance, "EMU800": .busyMain, "PUSHPULL": .longDistance,
-            "DR3100": .longDistance, "DR1000": .quietBranch, "C381": .busyMain, "KEIKYU1000": .busyMain,
+            "DR3100": .longDistance, "DR1000": .quietBranch, "C381": .busyMain, "KEIKYU1000": .busyMain, "JREAST20": .busyMain,
         ]
         for type in TrainType.allCases {
             XCTAssertEqual(TrainLineFit(type), expected[type.rawValue], "\(type.rawValue)")

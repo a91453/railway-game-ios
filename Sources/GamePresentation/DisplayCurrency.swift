@@ -180,7 +180,7 @@ public enum DisplayCurrency: String, CaseIterable, Hashable, Sendable {
         switch map {
         case .hongKong: .hkd
         case .rovaniemi: .eur
-        case .fukuoka, .kansai: .jpy
+        case .fukuoka, .kansai, .tokyo: .jpy
         }
     }
 
@@ -197,7 +197,7 @@ public enum DisplayCurrency: String, CaseIterable, Hashable, Sendable {
         case "japan", "jp", "fukuoka", "kyushu", "kumamoto", "tokyo", "osaka",
              "fksubway", "jrkyushu", "kyushushinkansen", "sanyoshinkansen", "kumamotocity",
              "nagasaki", "nagasakitram", "kagoshima", "kagoshimatram", "kitakyushu", "kitakyushumonorail",
-             "kansai", "kyoto", "kobe", "osakametro", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu", "keihan", "nankai":
+             "kansai", "kyoto", "kobe", "osakametro", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu", "keihan", "nankai", "jreast":
             return .jpy
         case "finland", "fi", "helsinki", "rovaniemi", "vr":
             return .eur

@@ -1054,6 +1054,8 @@ extension TrainType {
         "C381": ("Taipei Metro C381", "台北捷運 C381"),
         // Decision 986.
         "KEIKYU1000": ("Keikyu New 1000", "京急新1000形"),
+        // Decision 1855.
+        "JREAST20": ("JR East commuter train", "JR 東日本通勤電車"),
     ]
 }
 

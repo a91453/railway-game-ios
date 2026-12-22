@@ -29,6 +29,7 @@ public enum MapPackStorageAdvisor {
         case .rovaniemi: .finland
         case .fukuoka: .fukuoka
         case .kansai: .jpKansai
+        case .tokyo: .jpTokyo
         }
     }
 

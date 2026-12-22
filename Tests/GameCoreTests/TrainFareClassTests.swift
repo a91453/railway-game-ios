@@ -22,7 +22,7 @@ final class TrainFareClassTests: XCTestCase {
             "APM": (1_000, 1_100), "MAGLEV": (1_000, 1_100), "SKYRAIL": (1_000, 1_100), "MONORAIL": (1_000, 1_100),
             "STEAM": (1_000, 1_100), "C381": (1_000, 1_100), "HSR": (1_000, 1_000),
             // The railway's commuter trains crowd.
-            "EMU800": (1_000, 1_500), "KEIKYU1000": (1_000, 1_500), "DR1000": (1_000, 1_500),
+            "EMU800": (1_000, 1_500), "KEIKYU1000": (1_000, 1_500), "DR1000": (1_000, 1_500), "JREAST20": (1_000, 1_500),
             // The Chu-Kuang's fare, with standing tickets.
             "E200CK": (1_200, 1_100), "E500CK": (1_200, 1_100), "R100CK": (1_200, 1_100), "R200CK": (1_200, 1_100),
             // The Tze-Chiang's fare: with standing tickets, and all reserved.
