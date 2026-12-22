@@ -508,12 +508,15 @@ extension RealLineDepotSite {
     /// its north lead leaves the main line 465 m north of Yilan station at node
     /// 6537332642 and fans south into four non-overlapping surface tracks at least
     /// 4.35 m apart (ways 593001242, 519526791, 593001269 and 593001245).
+    /// Decision 1809: `throatTurnout: true` so the single real turnout 194.8 m
+    /// north of Yilan's 307.8 m real-length station loop (`71546.9 m`, Decision
+    /// 1781) is not rejected by synthetic wye-crossover `marks` (`+270 m`).
     static let yilanDepotOnRealTracks = RealLineDepotSite(
         line: RealBranchLine.yilanLine, english: "Yilan Yard", chinese: "宜蘭機務分段",
         junction: (24.758501, 121.759841),
         yard: RealLineDepotTrace.yilanDepot.yard,
         sidings: RealLineDepotTrace.yilanDepot.berths.count, beyond: nil, compact: true,
-        traced: .yilanDepot, tandem: true
+        traced: .yilanDepot, tandem: true, throatTurnout: true
     )
 
     /// Decision 1798: TRA Yilan Line's Su'aoxin Marshalling Yard (蘇澳新調車場) on
