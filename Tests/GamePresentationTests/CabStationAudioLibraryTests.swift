@@ -183,7 +183,7 @@ final class CabStationAudioLibraryTests: XCTestCase {
             XCTAssertEqual(spoken.count, item.city == .kansai ? 55 + 44 + 39 : 0)
         }
 
-        // Verify cache reuse and automatic re-extraction if cached file size mismatches.
+        // Verify cache reuse and automatic re-extraction if the cached file's size or content mismatches.
         let hakataContext = CabStationAudioContext(region: .kyushu, systemID: "fksubway")
         let hakataURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
         let originalData = try Data(contentsOf: hakataURL)
@@ -195,13 +195,109 @@ final class CabStationAudioLibraryTests: XCTestCase {
             (reusedAttrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0,
             1_700_000_000,
             accuracy: 1.0,
-            "valid size-matching cached clip must be reused without rewriting"
+            "a cached clip whose hash matches must be reused without rewriting"
         )
 
         // Corrupt cached size -> automatically re-extracted to exact original bytes.
         try Data([0x00, 0x01]).write(to: hakataURL)
         let repairedURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
         XCTAssertEqual(try Data(contentsOf: repairedURL), originalData)
+
+        // Decision 1827: one byte changed, the size the same -> extracted again.
+        var sameSize = originalData
+        sameSize[sameSize.count / 2] ^= 0xFF
+        try sameSize.write(to: hakataURL)
+        let restoredURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
+        XCTAssertEqual(try Data(contentsOf: restoredURL), originalData)
+    }
+
+    // MARK: - Decision 1827: the cache is compared by content
+
+    /// Two recordings of the same length, their hashes worked out outside
+    /// the game (`sha256sum`).
+    private static let firstClip = (data: Data("first recording of Hakata".utf8), sha256: "c54929dbbd5771aa70fd75d67295843e4d20dda7317e15aa70711c709900401f")
+    private static let laterClip = (data: Data("later recording of Hakata".utf8), sha256: "ce275add3fb4d0124b8770bfd208a90fcb2d1fe2553109afecda5d70074a9ac7")
+    private static let clipFile = "ja-JP/ja_hakata.m4a"
+
+    /// A Kyushu pack of two clips: Hakata's as `binary` holds it and the
+    /// index names it by `sha256`, and one never asked for.
+    private func makeSmallPack(binary: Data, sha256: String) throws -> MapPack {
+        let root = try makeTempDirectory(prefix: "CabStationSmallPack")
+        func entry(_ key: String, file: String, offset: Int) -> String {
+            #"{"stationKey":"\#(key)","language":"ja-JP","file":"\#(file)","writtenText":"\#(key)","aliases":[],"#
+                + #""sizeBytes":\#(binary.count),"durationSec":1,"sha256":"\#(sha256)","offset":\#(offset),"length":\#(binary.count)}"#
+        }
+        let entries = [entry("博多", file: Self.clipFile, offset: 0), entry("天神", file: "ja-JP/ja_tenjin.m4a", offset: binary.count)]
+        let index = #"{"version":1,"region":"fukuoka","storage":"packedBinary","entries":[\#(entries.joined(separator: ","))]}"#
+        try Data(index.utf8).write(to: root.appendingPathComponent(CabStationAudioLibrary.overseasIndexFileName))
+        try (binary + binary).write(to: root.appendingPathComponent(CabStationAudioLibrary.overseasBinaryFileName))
+        return MapPack(root: root)
+    }
+
+    private func hakata(in pack: MapPack, cache: URL) -> URL? {
+        CabStationAudioLibrary(mapPackProvider: { $0 == .fukuoka ? pack : nil }, cacheDirectory: cache)
+            .audioURL(for: "博多", language: .jaJP, context: CabStationAudioContext(region: .kyushu))
+    }
+
+    private func keepClip(_ data: Data, in cache: URL) throws -> URL {
+        let url = cache.appendingPathComponent(OverseasMap.fukuoka.packFolder).appendingPathComponent(Self.clipFile)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url)
+        return url
+    }
+
+    private func files(under folder: URL) -> [String] {
+        (FileManager.default.enumerator(atPath: folder.path)?.compactMap { $0 as? String } ?? [])
+            .filter { name in
+                var isFolder: ObjCBool = false
+                return FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path, isDirectory: &isFolder) && !isFolder.boolValue
+            }
+            .sorted()
+    }
+
+    /// The counterexample a comparison of sizes lets through: the pack's clip
+    /// is recorded again, exactly as long as the one the device keeps.
+    func testKeptClipOfTheSameSizeButOtherContentIsExtractedAgain() throws {
+        XCTAssertEqual(Self.firstClip.data.count, Self.laterClip.data.count)
+        let cache = try makeTempDirectory(prefix: "CabStationSameSize")
+
+        let first = try XCTUnwrap(hakata(in: makeSmallPack(binary: Self.firstClip.data, sha256: Self.firstClip.sha256), cache: cache))
+        XCTAssertEqual(try Data(contentsOf: first), Self.firstClip.data)
+
+        let later = try XCTUnwrap(hakata(in: makeSmallPack(binary: Self.laterClip.data, sha256: Self.laterClip.sha256), cache: cache))
+        XCTAssertEqual(later.standardizedFileURL, first.standardizedFileURL)
+        XCTAssertEqual(try Data(contentsOf: later), Self.laterClip.data, "the clip of the pack before is out of date")
+        XCTAssertEqual(files(under: cache).count, 1, "nothing half written is left")
+    }
+
+    /// A clip an earlier build kept (it wrote the same file and nothing
+    /// beside it) is reused as it is, and no other clip is read ahead. The
+    /// pack's binary is zeros here, so a clip taken from it would show.
+    func testKeptClipWhoseHashMatchesIsReusedWithoutReadingThePack() throws {
+        let cache = try makeTempDirectory(prefix: "CabStationEarlierBuild")
+        let kept = try keepClip(Self.firstClip.data, in: cache)
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: kept.path)
+        let before = files(under: cache)
+
+        let pack = try makeSmallPack(binary: Data(count: Self.firstClip.data.count), sha256: Self.firstClip.sha256)
+        for _ in 0..<2 {
+            let url = try XCTUnwrap(hakata(in: pack, cache: cache))
+            XCTAssertEqual(url.standardizedFileURL, kept.standardizedFileURL)
+        }
+        XCTAssertEqual(try Data(contentsOf: kept), Self.firstClip.data)
+        let written = try FileManager.default.attributesOfItem(atPath: kept.path)[.modificationDate] as? Date
+        XCTAssertEqual(try XCTUnwrap(written).timeIntervalSince1970, date.timeIntervalSince1970, accuracy: 1)
+        XCTAssertEqual(files(under: cache), before)
+    }
+
+    /// An index and a binary that do not belong together: the clip is not
+    /// played and not kept, so the system voice says the name.
+    func testClipThatIsNotTheOneTheIndexNamesIsNeitherPlayedNorKept() throws {
+        let cache = try makeTempDirectory(prefix: "CabStationMixedPack")
+        let mixed = try makeSmallPack(binary: Self.firstClip.data, sha256: Self.laterClip.sha256)
+        XCTAssertNil(hakata(in: mixed, cache: cache))
+        XCTAssertEqual(files(under: cache), [])
     }
 
     func testHomographDisambiguationAcrossSystemsAndCoordinates() throws {
