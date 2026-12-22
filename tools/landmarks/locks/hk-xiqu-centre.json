@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-xiqu-centre: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-xiqu-centre" : {
+      "hash" : "eb2a1e994962177f",
+      "triangles" : 2990
+    },
+    "hk-xiqu-centre-far" : {
+      "hash" : "4ad9e33dbe5bb487",
+      "triangles" : 1376
+    }
+  }
+}
