@@ -401,8 +401,8 @@ extension RealLineLaying {
     ///
     /// Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): `inbound`, where
     /// both of that line's tracks run on past the station
-    /// (``RealBranchLine/bothTracksRunOnPast``), the end of the other one,
-    /// beside it on the left of the way (where a line's second track is
+    /// (``RealLineTerminalThroat/Form/bothTracksRunOnPast``), the end of
+    /// the other one, beside it on the left of the way (where a line's second track is
     /// laid), for the joining line's second track; `node` is then the end
     /// of the one on the right, for its first. `nil` with one track
     /// running on, as every end laid before.

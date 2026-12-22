@@ -16,6 +16,7 @@
 /// - `Map3DPlacementAuditBaselineTaiwan.swift`
 /// - `Map3DPlacementAuditBaselineHongKong.swift`
 /// - `Map3DPlacementAuditBaselineJapan.swift`
+/// - `Map3DPlacementAuditBaselineKansai.swift`
 /// - `Map3DPlacementAuditBaselineFinland.swift`
 ///
 /// Measured on `main` `f5a806e` (2026-11-29: after phase 1, #2882, the

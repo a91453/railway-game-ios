@@ -41,6 +41,12 @@ import Map3DTrackLayout
 // leaving and rejoining the first past its own cuts, each its own piece
 // of the purchase.
 //
+// Decision 1835 (TERMINAL-DOUBLE-THROAT): a double stretch may end between
+// two stations, at the place the real one does (``TrackSegmentSpec/End``):
+// past the station it is named to, or short of it. The regions' files
+// (``RealLineTerminalThroatsTaiwan`` and its fellows) give their lines'
+// profiles beside their throats.
+//
 // Neither reference lays a line whose track count changes on the way:
 // native.
 
@@ -56,12 +62,42 @@ struct TrackSegmentSpec: Hashable, Sendable {
     /// Decision 1334: the physical order for this stretch only. A count
     /// of four alone still requires the line's Phase 2A specification.
     let order: QuadTrackOrder?
+    /// Decision 1835: where its second track begins and ends.
+    var starts = End.atTheStation
+    var ends = End.atTheStation
 
-    init(from: String, to: String, tracks: Int) {
+    /// Decision 1835: an end of a double stretch's second track.
+    enum End: Hashable, Sendable {
+        /// Past its station's platforms, as every stretch's before: both
+        /// tracks have a platform there.
+        case atTheStation
+        /// On past its station to this place, short of the next.
+        case past(RealRailways.Coordinate)
+        /// At this place, short of its station, which has the first track
+        /// alone.
+        case short(RealRailways.Coordinate)
+
+        /// The place, where it is not its station.
+        var place: RealRailways.Coordinate? {
+            switch self {
+            case .atTheStation: nil
+            case .past(let place), .short(let place): place
+            }
+        }
+
+        var isShort: Bool {
+            if case .short = self { return true }
+            return false
+        }
+    }
+
+    init(from: String, to: String, tracks: Int, starts: End = .atTheStation, ends: End = .atTheStation) {
         self.from = from
         self.to = to
         self.tracks = tracks
         order = nil
+        self.starts = starts
+        self.ends = ends
     }
 
     init(from: String, to: String, order: QuadTrackOrder) {
@@ -114,6 +150,11 @@ struct RealLineTrackProfile: Hashable, Sendable {
         case notToTheLastStop(String)
         /// A stretch does not begin where the one before it ends.
         case notContiguous(after: String, next: String)
+        /// Decision 1835: a place of its own (``TrackSegmentSpec/End``) at
+        /// the end of a stretch at `station` where none can be: of one
+        /// that is not double, between two that both are, or past the
+        /// line's own end.
+        case strayPlace(at: String)
     }
 
     /// What is wrong with it for a line whose stations are `stops`; empty
@@ -150,6 +191,13 @@ struct RealLineTrackProfile: Hashable, Sendable {
         for (before, next) in zip(segments, segments.dropFirst()) {
             if before.to != next.from { issues.append(.notContiguous(after: before.to, next: next.from)) }
             if Set([before.tracks, next.tracks]) == [1, 4] { issues.append(.quadMeetsSingle(at: before.to)) }
+            if before.tracks >= 2, next.tracks >= 2, before.ends != .atTheStation || next.starts != .atTheStation { issues.append(.strayPlace(at: before.to)) }
+        }
+        for (index, segment) in segments.enumerated() {
+            for (end, station, isLineEnd) in [(segment.starts, segment.from, index == 0), (segment.ends, segment.to, index == segments.count - 1)]
+            where end != .atTheStation && (segment.tracks != 2 || (isLineEnd && !end.isShort)) {
+                issues.append(.strayPlace(at: station))
+            }
         }
         return issues
     }
@@ -469,20 +517,24 @@ extension RealLineTrackProfile {
         TrackSegmentSpec(from: "林邊", to: "枋寮", tracks: 1),
     ])
 
-    /// The real lines whose track count changes on the way.
-    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine, southLinkLine, pingtungLine]
+    /// The real lines whose track count changes on the way; decision 1835:
+    /// and the regions' own.
+    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine, southLinkLine, pingtungLine] + RealLineTerminalThroat.profiles
 
     /// The declared profile of the lines `lines`, sold apart or as one,
     /// in their order; `nil` where none is declared for exactly those.
-    static func declared(for lines: [String]) -> RealLineTrackProfile? {
-        declared.first { $0.lines == lines }
+    static func declared(for lines: [String], among profiles: [RealLineTrackProfile] = declared) -> RealLineTrackProfile? {
+        profiles.first { $0.lines == lines }
     }
 
     /// The profile `line` is laid by: its declared one, or two tracks or
     /// one all its way as ``RealBranchLine/isDoubleTrack`` says (every
     /// line sold before decision 1264).
-    static func of(_ line: RealBranchLine) -> RealLineTrackProfile? {
-        if let declared = declared(for: [line.id]) { return declared }
+    static func of(_ line: RealBranchLine) -> RealLineTrackProfile? { of(line, among: declared) }
+
+    /// Decision 1835: ``of(_:)``, its declared one looked for in `profiles`.
+    static func of(_ line: RealBranchLine, among profiles: [RealLineTrackProfile]) -> RealLineTrackProfile? {
+        if let declared = declared(for: [line.id], among: profiles) { return declared }
         guard let first = line.stops.first, let last = line.stops.last, line.stops.count >= 2 else { return nil }
         return uniform(line: line.id, from: first, to: last, tracks: line.isDoubleTrack ? 2 : 1)
     }
@@ -517,6 +569,21 @@ extension RealLineTrackProfile {
         return runs
     }
 
+    /// Decision 1835: where the second track of each of ``doubleRuns(of:)``
+    /// begins and ends for a line whose stations are `stops`, in either
+    /// order; empty where every one does at its stations.
+    func doubleEnds(alongEitherWay stops: [String]) -> [(starts: TrackSegmentSpec.End, ends: TrackSegmentSpec.End)] {
+        guard segments.contains(where: { $0.starts != .atTheStation || $0.ends != .atTheStation }) else { return [] }
+        let forward = legs(stops: stops) != nil
+        guard let legs = legs(alongEitherWay: stops) else { return [] }
+        return Self.doubleRuns(of: legs).map { run in
+            let from = stops[run.lowerBound], to = stops[run.upperBound]
+            return forward
+                ? (segments.first { $0.from == from }?.starts ?? .atTheStation, segments.first { $0.to == to }?.ends ?? .atTheStation)
+                : (segments.first { $0.to == from }?.ends ?? .atTheStation, segments.first { $0.from == to }?.starts ?? .atTheStation)
+        }
+    }
+
     /// Where the second track of a line whose legs are `legs` runs along
     /// its way, one stretch for each of its runs of double legs
     /// (``doubleRuns(of:)``), in the line's order, by its stations'
@@ -538,12 +605,19 @@ extension RealLineTrackProfile {
     /// Decision 1363 (TAITUNG-LINE-AND-MULTI-DOUBLE-RUNS): every run, each
     /// stretch laid on its own (the Taitung Line's four); decision 1360
     /// laid only one.
+    ///
+    /// Decision 1835: `places`, one a run, where along the way a run begins
+    /// and ends at a place of its own (``doubleEnds(alongEitherWay:)``):
+    /// past its station the stretch runs on there, never nearer than
+    /// without it; short of it the turnout stands there. `nil` where the
+    /// place is not on its side of its station, or too near another's.
     static func secondTracks(
-        legs: [Int], spans: [ClosedRange<Double>], laid: (a: Double, b: Double, out: Double), gap: Double, ramp: Double
+        legs: [Int], spans: [ClosedRange<Double>], laid: (a: Double, b: Double, out: Double), gap: Double, ramp: Double,
+        places: [(starts: Place?, ends: Place?)] = []
     ) -> [(a: Double, b: Double, out: Double)]? {
         // A line of two tracks all its way (every line sold before
         // decision 1360 that has a second track): as it was laid.
-        guard !legs.allSatisfy({ $0 >= 2 }) else { return [laid] }
+        guard !legs.allSatisfy({ $0 >= 2 }) || !places.isEmpty else { return [laid] }
         let runs = doubleRuns(of: legs)
         guard !runs.isEmpty, spans.count == legs.count + 1 else { return nil }
         var stretches: [(a: Double, b: Double, out: Double)] = []
@@ -558,6 +632,29 @@ extension RealLineTrackProfile {
                 second.b = spans[run.upperBound].upperBound + gap + ramp
                 guard second.b < spans[run.upperBound + 1].lowerBound - gap else { return nil }
             }
+            if places.indices.contains(stretches.count) {
+                let place = places[stretches.count]
+                if let starts = place.starts {
+                    second.out = ramp
+                    if starts.isShort {
+                        second.a = starts.at
+                        guard second.a > spans[run.lowerBound].upperBound + gap else { return nil }
+                    } else {
+                        second.a = min(second.a, starts.at)
+                        guard run.lowerBound > 0, second.a > spans[run.lowerBound - 1].upperBound + gap else { return nil }
+                    }
+                }
+                if let ends = place.ends {
+                    if ends.isShort {
+                        second.b = ends.at
+                        guard second.b < spans[run.upperBound].lowerBound - gap else { return nil }
+                    } else {
+                        second.b = max(second.b, ends.at)
+                        guard run.upperBound < spans.count - 1, second.b < spans[run.upperBound + 1].lowerBound - gap else { return nil }
+                    }
+                }
+                guard second.b - second.a > second.out + ramp + gap else { return nil }
+            }
             // A single edge of the first track alone between the turnout
             // the stretch before rejoins it at and the one this leaves at.
             if let before = stretches.last {
@@ -566,6 +663,13 @@ extension RealLineTrackProfile {
             stretches.append(second)
         }
         return stretches
+    }
+
+    /// Decision 1835: a place a double stretch's second track begins or
+    /// ends at (``TrackSegmentSpec/End``), so far along the line's way.
+    struct Place: Hashable, Sendable {
+        let at: Double
+        let isShort: Bool
     }
 }
 
@@ -576,20 +680,39 @@ extension RealBranchLine {
     /// changes on the way and fits `stops`, either way round; otherwise two
     /// or one all its way, as ``isDoubleTrack`` says, as every line was
     /// laid before.
-    func trackLegs(stops: [String]) -> [Int] {
+    func trackLegs(stops: [String], among profiles: [RealLineTrackProfile] = RealLineTrackProfile.declared) -> [Int] {
         let uniform = [Int](repeating: isDoubleTrack ? 2 : 1, count: max(0, stops.count - 1))
-        guard let profile = RealLineTrackProfile.of(self), profile.uniformTracks == nil,
+        guard let profile = RealLineTrackProfile.of(self, among: profiles), profile.uniformTracks == nil,
               let legs = profile.legs(alongEitherWay: stops), legs.allSatisfy({ $0 == 1 || $0 == 2 }) else { return uniform }
         return legs
     }
 
     /// Decision 1360: whether its second track runs past its station
     /// `name`: one of its legs either side of it is double. A line of two
-    /// tracks, or one, all its way: ``isDoubleTrack``, as before.
+    /// tracks, or one, all its way: ``isDoubleTrack``, as before. Decision
+    /// 1835: not at one its second track ends short of.
     func hasSecondTrack(at name: String) -> Bool {
-        guard let profile = RealLineTrackProfile.of(self), profile.uniformTracks == nil,
-              let index = stops.firstIndex(of: name) else { return isDoubleTrack }
+        guard let profile = RealLineTrackProfile.of(self), let index = stops.firstIndex(of: name) else { return isDoubleTrack }
+        if stopsShortOf(stops: stops).contains(index) { return false }
+        guard profile.uniformTracks == nil else { return isDoubleTrack }
         let legs = trackLegs(stops: stops)
         return (index > 0 && legs[index - 1] >= 2) || (index < legs.count && legs[index] >= 2)
+    }
+    /// Decision 1835: the stops of `stops`, by index, a double leg runs to
+    /// but the second track ends short of (``TrackSegmentSpec/End/short(_:)``).
+    func stopsShortOf(stops: [String], among profiles: [RealLineTrackProfile] = RealLineTrackProfile.declared) -> Set<Int> {
+        guard let profile = RealLineTrackProfile.of(self, among: profiles) else { return [] }
+        let ends = profile.doubleEnds(alongEitherWay: stops)
+        guard !ends.isEmpty else { return [] }
+        return Set(zip(RealLineTrackProfile.doubleRuns(of: trackLegs(stops: stops, among: profiles)), ends).flatMap { run, ends in
+            (ends.starts.isShort ? [run.lowerBound] : []) + (ends.ends.isShort ? [run.upperBound] : [])
+        })
+    }
+
+    /// Decision 1835: the main tracks it comes to its first and last of
+    /// `stops` on (``RealLineTerminalThroat/issues(approach:)``).
+    func tracksAtEnds(stops: [String], among profiles: [RealLineTrackProfile] = RealLineTrackProfile.declared) -> (first: Int, last: Int) {
+        let legs = trackLegs(stops: stops, among: profiles), short = stopsShortOf(stops: stops, among: profiles)
+        return (short.contains(0) ? 1 : legs.first ?? 1, short.contains(stops.count - 1) ? 1 : legs.last ?? 1)
     }
 }
