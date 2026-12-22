@@ -14,8 +14,8 @@ import GameCore
 ///   `cab_stations_index.json`) so on-demand Background Assets delivery keeps
 ///   the main iOS binary small and avoids subfolder path rules. On first
 ///   playback of an overseas clip, the requested byte slice is extracted to
-///   `Caches/CabStations/<region>/` and reused on subsequent lookups when its
-///   size matches.
+///   `Caches/CabStations/<region>/` and reused on subsequent lookups while its
+///   SHA-256 is the one the pack's index gives (decision 1827).
 public final class CabStationAudioLibrary: @unchecked Sendable {
     /// Shared app-wide station audio library backed by `Bundle.module` (Taiwan)
     /// and ``MapPack/current(_:)`` (overseas regions).
@@ -560,7 +560,7 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         let regionCacheDir = cacheDirectory.appendingPathComponent(city.packFolder, isDirectory: true)
         let targetURL = Self.appendRelativePath(entry.file, to: regionCacheDir)
 
-        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize) {
+        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize, sha256: entry.sha256) {
             return targetURL
         }
 
@@ -568,7 +568,7 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         defer { lock.unlock() }
 
         // Re-check inside lock in case a concurrent task already extracted it.
-        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize) {
+        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize, sha256: entry.sha256) {
             return targetURL
         }
 
@@ -588,6 +588,9 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
             guard let slice = try handle.read(upToCount: byteCount), slice.count == byteCount else {
                 return nil
             }
+            // Decision 1827: a pack whose audio is not what its index says
+            // is not cached; the caller falls back to the system voice.
+            guard CabStationAudioSHA256.matches(slice, hexDigest: entry.sha256) else { return nil }
             let stagingURL = parentDir.appendingPathComponent(".\(UUID().uuidString).tmp", isDirectory: false)
             do {
                 try slice.write(to: stagingURL, options: .atomic)
@@ -634,8 +637,115 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         return nil
     }
 
-    private static func cachedFileMatches(at url: URL, expectedBytes: Int64) -> Bool {
-        guard FileManager.default.fileExists(atPath: url.path) else { return false }
-        return fileSize(at: url) == expectedBytes
+    /// Decision 1827: whether the extracted clip at `url` is the one the
+    /// index names. The size answers most changes without reading the file;
+    /// the content decides, as a re-recorded clip can have the same size. The
+    /// digest comes from the pack's index, so a clip an earlier build cached
+    /// is checked the same way and kept when it is still right.
+    private static func cachedFileMatches(at url: URL, expectedBytes: Int64, sha256: String) -> Bool {
+        guard fileSize(at: url) == expectedBytes, let data = try? Data(contentsOf: url) else { return false }
+        return CabStationAudioSHA256.matches(data, hexDigest: sha256)
     }
+}
+
+/// Decision 1827: SHA-256 (FIPS 180-4) of a station clip, at most some 30 KB.
+/// Written here because CryptoKit is not on Linux, where this package is
+/// tested, and the package has no dependencies.
+enum CabStationAudioSHA256 {
+    /// Whether `data`'s digest is `hexDigest`, in either letter case.
+    static func matches(_ data: Data, hexDigest: String) -> Bool {
+        self.hexDigest(of: data) == hexDigest.lowercased()
+    }
+
+    /// The digest as 64 lowercase hexadecimal digits.
+    static func hexDigest(of data: Data) -> String {
+        // The message, a 1 bit, zeros, and its length in bits, in whole blocks.
+        var message = [UInt8](data)
+        let bitCount = UInt64(message.count) * 8
+        message.append(0x80)
+        message.append(contentsOf: repeatElement(0, count: (120 - message.count % 64) % 64))
+        for shift in stride(from: 56, through: 0, by: -8) {
+            message.append(UInt8(truncatingIfNeeded: bitCount >> UInt64(shift)))
+        }
+
+        var state = initialState
+        message.withUnsafeBufferPointer { bytes in
+            roundConstants.withUnsafeBufferPointer { constants in
+                withUnsafeTemporaryAllocation(of: UInt32.self, capacity: 64) { schedule in
+                    schedule.initialize(repeating: 0)
+                    for block in stride(from: 0, to: bytes.count, by: 64) {
+                        compress(bytes, at: block, schedule: schedule, constants: constants, into: &state)
+                    }
+                }
+            }
+        }
+
+        let digits = Array("0123456789abcdef".utf8)
+        var hex: [UInt8] = []
+        hex.reserveCapacity(64)
+        for word in state {
+            for shift in stride(from: 28, through: 0, by: -4) {
+                hex.append(digits[Int((word >> UInt32(shift)) & 0xf)])
+            }
+        }
+        return String(decoding: hex, as: UTF8.self)
+    }
+
+    private static func compress(
+        _ bytes: UnsafeBufferPointer<UInt8>,
+        at block: Int,
+        schedule w: UnsafeMutableBufferPointer<UInt32>,
+        constants k: UnsafeBufferPointer<UInt32>,
+        into state: inout [UInt32]
+    ) {
+        for i in 0..<16 {
+            let at = block + i * 4
+            w[i] = UInt32(bytes[at]) << 24 | UInt32(bytes[at + 1]) << 16 | UInt32(bytes[at + 2]) << 8 | UInt32(bytes[at + 3])
+        }
+        for i in 16..<64 {
+            let x = w[i - 15], y = w[i - 2]
+            let s0 = (x >> 7 | x << 25) ^ (x >> 18 | x << 14) ^ (x >> 3)
+            let s1 = (y >> 17 | y << 15) ^ (y >> 19 | y << 13) ^ (y >> 10)
+            w[i] = w[i - 16] &+ s0 &+ w[i - 7] &+ s1
+        }
+        var (a, b, c, d) = (state[0], state[1], state[2], state[3])
+        var (e, f, g, h) = (state[4], state[5], state[6], state[7])
+        for i in 0..<64 {
+            let s1 = (e >> 6 | e << 26) ^ (e >> 11 | e << 21) ^ (e >> 25 | e << 7)
+            let t1 = h &+ s1 &+ ((e & f) ^ (~e & g)) &+ k[i] &+ w[i]
+            let s0 = (a >> 2 | a << 30) ^ (a >> 13 | a << 19) ^ (a >> 22 | a << 10)
+            let t2 = s0 &+ ((a & b) ^ (a & c) ^ (b & c))
+            h = g
+            g = f
+            f = e
+            e = d &+ t1
+            d = c
+            c = b
+            b = a
+            a = t1 &+ t2
+        }
+        state[0] &+= a
+        state[1] &+= b
+        state[2] &+= c
+        state[3] &+= d
+        state[4] &+= e
+        state[5] &+= f
+        state[6] &+= g
+        state[7] &+= h
+    }
+
+    private static let initialState: [UInt32] = [
+        0x6a09_e667, 0xbb67_ae85, 0x3c6e_f372, 0xa54f_f53a, 0x510e_527f, 0x9b05_688c, 0x1f83_d9ab, 0x5be0_cd19,
+    ]
+
+    private static let roundConstants: [UInt32] = [
+        0x428a_2f98, 0x7137_4491, 0xb5c0_fbcf, 0xe9b5_dba5, 0x3956_c25b, 0x59f1_11f1, 0x923f_82a4, 0xab1c_5ed5,
+        0xd807_aa98, 0x1283_5b01, 0x2431_85be, 0x550c_7dc3, 0x72be_5d74, 0x80de_b1fe, 0x9bdc_06a7, 0xc19b_f174,
+        0xe49b_69c1, 0xefbe_4786, 0x0fc1_9dc6, 0x240c_a1cc, 0x2de9_2c6f, 0x4a74_84aa, 0x5cb0_a9dc, 0x76f9_88da,
+        0x983e_5152, 0xa831_c66d, 0xb003_27c8, 0xbf59_7fc7, 0xc6e0_0bf3, 0xd5a7_9147, 0x06ca_6351, 0x1429_2967,
+        0x27b7_0a85, 0x2e1b_2138, 0x4d2c_6dfc, 0x5338_0d13, 0x650a_7354, 0x766a_0abb, 0x81c2_c92e, 0x9272_2c85,
+        0xa2bf_e8a1, 0xa81a_664b, 0xc24b_8b70, 0xc76c_51a3, 0xd192_e819, 0xd699_0624, 0xf40e_3585, 0x106a_a070,
+        0x19a4_c116, 0x1e37_6c08, 0x2748_774c, 0x34b0_bcb5, 0x391c_0cb3, 0x4ed8_aa4a, 0x5b9c_ca4f, 0x682e_6ff3,
+        0x748f_82ee, 0x78a5_636f, 0x84c8_7814, 0x8cc7_0208, 0x90be_fffa, 0xa450_6ceb, 0xbef9_a3f7, 0xc671_78f2,
+    ]
 }

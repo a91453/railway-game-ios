@@ -195,13 +195,172 @@ final class CabStationAudioLibraryTests: XCTestCase {
             (reusedAttrs[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0,
             1_700_000_000,
             accuracy: 1.0,
-            "valid size-matching cached clip must be reused without rewriting"
+            "a cached clip that is still the pack's must be reused without rewriting"
         )
 
         // Corrupt cached size -> automatically re-extracted to exact original bytes.
         try Data([0x00, 0x01]).write(to: hakataURL)
         let repairedURL = try XCTUnwrap(library.audioURL(for: "博多", language: .jaJP, context: hakataContext))
         XCTAssertEqual(try Data(contentsOf: repairedURL), originalData)
+    }
+
+    // MARK: - Decision 1827: the cache is checked by content
+
+    /// The counterexample a size check lets through: as many bytes, not the
+    /// same ones.
+    func testACachedClipOfTheSameSizeButOtherBytesIsExtractedAgain() throws {
+        let library = try makeLibrary()
+        let context = CabStationAudioContext(region: .hongKong)
+        let url = try XCTUnwrap(library.audioURL(for: "金鐘", language: .zhHK, context: context))
+        let original = try Data(contentsOf: url)
+
+        var stale = original
+        stale[stale.count / 2] ^= 0xff
+        XCTAssertEqual(stale.count, original.count)
+        XCTAssertNotEqual(stale, original)
+        try stale.write(to: url)
+
+        let again = try XCTUnwrap(library.audioURL(for: "金鐘", language: .zhHK, context: context))
+        XCTAssertEqual(again, url)
+        XCTAssertEqual(try Data(contentsOf: again), original)
+    }
+
+    /// A clip re-recorded to the same length arrives in a new pack: it
+    /// replaces the cached one, and the clip that did not change is kept.
+    func testANewPackReplacesOnlyTheClipsWhoseContentChanged() throws {
+        let cacheDir = try makeTempDirectory(prefix: "CabStationUpdatedPack")
+        let (oldA, newA, sameB) = (Data("first take".utf8), Data("other take".utf8), Data("unchanged".utf8))
+        XCTAssertEqual(oldA.count, newA.count)
+        let context = CabStationAudioContext(region: .hongKong)
+
+        let before = try makePack(clips: ["甲": oldA, "乙": sameB])
+        let first = CabStationAudioLibrary(mapPackProvider: { _ in before }, cacheDirectory: cacheDir)
+        let urlA = try XCTUnwrap(first.audioURL(for: "甲", language: .zhHK, context: context))
+        let urlB = try XCTUnwrap(first.audioURL(for: "乙", language: .zhHK, context: context))
+        XCTAssertEqual(try Data(contentsOf: urlA), oldA)
+        try backdate(urlA)
+        try backdate(urlB)
+
+        // The app opened again with the new pack and the cache of the old.
+        let after = try makePack(clips: ["甲": newA, "乙": sameB])
+        let second = CabStationAudioLibrary(mapPackProvider: { _ in after }, cacheDirectory: cacheDir)
+        XCTAssertEqual(second.audioURL(for: "甲", language: .zhHK, context: context), urlA)
+        XCTAssertEqual(second.audioURL(for: "乙", language: .zhHK, context: context), urlB)
+        XCTAssertEqual(try Data(contentsOf: urlA), newA)
+        XCTAssertFalse(try isBackdated(urlA), "the changed clip is written again")
+        XCTAssertEqual(try Data(contentsOf: urlB), sameB)
+        XCTAssertTrue(try isBackdated(urlB), "the unchanged clip is not")
+    }
+
+    /// Clips an earlier build cached have nothing beside them that says what
+    /// they are: they are checked against the pack's index where they lie,
+    /// so an update extracts none of them again and adds no file.
+    func testClipsCachedByAnEarlierBuildAreKept() throws {
+        let cacheDir = try makeTempDirectory(prefix: "CabStationEarlierCache")
+        let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong))
+        let binary = try Data(contentsOf: pack.url(of: CabStationAudioLibrary.overseasBinaryFileName))
+        struct Index: Decodable {
+            struct Entry: Decodable {
+                let writtenText: String
+                let language: CabSpeechLanguage
+                let file: String
+                let offset: Int
+                let length: Int
+            }
+            let entries: [Entry]
+        }
+        let index = try JSONDecoder().decode(
+            Index.self, from: Data(contentsOf: pack.url(of: CabStationAudioLibrary.overseasIndexFileName))
+        )
+        let earlier = index.entries.filter { $0.language == .zhHK }.prefix(20)
+        XCTAssertEqual(earlier.count, 20)
+        let regionDir = cacheDir.appendingPathComponent(OverseasMap.hongKong.packFolder)
+        for entry in earlier {
+            let url = regionDir.appendingPathComponent(entry.file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try binary.subdata(in: entry.offset..<entry.offset + entry.length).write(to: url)
+            try backdate(url)
+        }
+        let filesBefore = try FileManager.default.subpathsOfDirectory(atPath: cacheDir.path).sorted()
+
+        let library = try makeLibrary(cacheDir: cacheDir)
+        for entry in earlier {
+            let url = try XCTUnwrap(library.audioURL(
+                for: entry.writtenText, language: .zhHK, context: CabStationAudioContext(region: .hongKong)
+            ), entry.writtenText)
+            XCTAssertTrue(try isBackdated(url), "\(entry.file) was written again")
+        }
+        XCTAssertEqual(try FileManager.default.subpathsOfDirectory(atPath: cacheDir.path).sorted(), filesBefore)
+    }
+
+    /// A pack whose audio is not what its index says gives no clip (the
+    /// station is spoken by the system voice) and leaves the cache alone.
+    func testAPackWhoseAudioDoesNotMatchItsIndexIsNotCached() throws {
+        let cacheDir = try makeTempDirectory(prefix: "CabStationDamagedPack")
+        let pack = try makePack(clips: ["甲": Data("as indexed".utf8)], binary: Data("not at all".utf8))
+        let library = CabStationAudioLibrary(mapPackProvider: { _ in pack }, cacheDirectory: cacheDir)
+        let context = CabStationAudioContext(region: .hongKong)
+        XCTAssertTrue(library.hasEntry(for: "甲", language: .zhHK, context: context))
+        XCTAssertNil(library.audioURL(for: "甲", language: .zhHK, context: context))
+        let files = try FileManager.default.subpathsOfDirectory(atPath: cacheDir.path)
+        XCTAssertEqual(files.filter { $0.hasSuffix(".m4a") || $0.hasSuffix(".tmp") }, [])
+    }
+
+    /// FIPS 180-4's examples, and the lengths where the padding takes another
+    /// block (digests from Python's `hashlib`).
+    func testSHA256MatchesKnownDigests() {
+        let known: [(message: Data, digest: String)] = [
+            (Data(), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            (Data("abc".utf8), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+            (
+                Data("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".utf8),
+                "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+            ),
+            (Data(repeating: 0x61, count: 55), "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"),
+            (Data(repeating: 0x61, count: 56), "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"),
+            (Data(repeating: 0x61, count: 63), "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"),
+            (Data(repeating: 0x61, count: 64), "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"),
+            (Data(repeating: 0x61, count: 119), "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb"),
+            (Data(repeating: 0x61, count: 120), "2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c"),
+        ]
+        for (message, digest) in known {
+            XCTAssertEqual(CabStationAudioSHA256.hexDigest(of: message), digest, "\(message.count) bytes")
+            XCTAssertTrue(CabStationAudioSHA256.matches(message, hexDigest: digest.uppercased()))
+        }
+        // A slice's indices do not start at 0.
+        XCTAssertEqual(CabStationAudioSHA256.hexDigest(of: Data("xxabc".utf8).dropFirst(2)), known[1].digest)
+    }
+
+    /// A Hong Kong pack of made-up clips, `binary` in place of their bytes
+    /// when given.
+    private func makePack(clips: [String: Data], binary: Data? = nil) throws -> MapPack {
+        let root = try makeTempDirectory(prefix: "CabStationPack")
+        var packed = Data()
+        var entries: [[String: Any]] = []
+        for (name, clip) in clips.sorted(by: { $0.key < $1.key }) {
+            entries.append([
+                "stationKey": name, "language": CabSpeechLanguage.zhHK.rawValue, "file": "zh-HK/\(name).m4a",
+                "writtenText": name, "aliases": [String](), "sizeBytes": clip.count, "durationSec": 1.0,
+                "sha256": CabStationAudioSHA256.hexDigest(of: clip), "offset": packed.count, "length": clip.count,
+            ])
+            packed.append(clip)
+        }
+        let index: [String: Any] = ["version": 1, "region": "hongkong", "storage": "packed", "entries": entries]
+        try JSONSerialization.data(withJSONObject: index)
+            .write(to: root.appendingPathComponent(CabStationAudioLibrary.overseasIndexFileName))
+        try (binary ?? packed).write(to: root.appendingPathComponent(CabStationAudioLibrary.overseasBinaryFileName))
+        return MapPack(root: root)
+    }
+
+    private static let longAgo = Date(timeIntervalSince1970: 1_700_000_000)
+
+    private func backdate(_ url: URL) throws {
+        try FileManager.default.setAttributes([.modificationDate: Self.longAgo], ofItemAtPath: url.path)
+    }
+
+    private func isBackdated(_ url: URL) throws -> Bool {
+        let date = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        return abs(try XCTUnwrap(date).timeIntervalSince(Self.longAgo)) < 1
     }
 
     func testHomographDisambiguationAcrossSystemsAndCoordinates() throws {
