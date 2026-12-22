@@ -647,18 +647,21 @@ struct RailwayGameApp: App {
         defer { isReadingMapPacks = false }
         repeat {
             readsMapPacksAgain = false
-            await launcher.loadRealWorldData { RailwayGameApp.bundledRealWorldData() }.value
+            await launcher.loadRealWorldData { RailwayGameApp.bundledRealWorldData(waitForDownloads: true) }.value
             if MapPackDownloads.hasUnread {
                 // Decision 1229: drop cached 3D scenes before installing
                 // reloaded packs so newly arrived/removed prefecture parts
                 // rebuild cleanly with updated tiles, footprints, and road levels.
                 Map3DSceneCache.shared.clear()
-                await launcher.reloadRealWorldData { RailwayGameApp.bundledRealWorldData() }.value
+                // Decision 1812 (H9): skip the 5-second `waitForAnswers` stall
+                // on reload passes so one finished pack refreshes immediately
+                // even while another city is still downloading.
+                await launcher.reloadRealWorldData { RailwayGameApp.bundledRealWorldData(waitForDownloads: false) }.value
             }
         } while readsMapPacksAgain
     }
 
-    private nonisolated static func bundledRealWorldData() -> RealWorldData {
+    private nonisolated static func bundledRealWorldData(waitForDownloads: Bool = true) -> RealWorldData {
         // Decision 712: a Debug build launched with -open-overseas reads the
         // cities outside Taiwan whatever ``OverseasMaps/open`` holds, for
         // the screenshots of their maps before they are opened.
@@ -666,12 +669,11 @@ struct RailwayGameApp: App {
         #if DEBUG
         if DebugLaunch.isSet("-open-overseas") { overseas = Set(OverseasMap.allCases) }
         #endif
-        // Decision 858: a city whose map pack the app does not carry is
-        // read only from its download. One already on the device answers
-        // within moments of the launch, so the read waits for it a
-        // little; one that comes later is read in then
-        // (``readMapPacksThatArrive(into:)``).
-        if MapPackDownloader.isAvailable {
+        // Decision 858 & 1812 (H9): a city whose map pack the app does not
+        // carry is read only from its download. On initial launch, wait briefly
+        // for already-local packs to answer; on reload passes, skip waiting so
+        // ready packs appear without a 5-second stall.
+        if waitForDownloads, MapPackDownloader.isAvailable {
             MapPackDownloads.waitForAnswers(overseas.filter { !$0.isCarried }, timeout: 5)
         }
         // What is taken from here on is read by the next read.

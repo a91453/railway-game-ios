@@ -63,7 +63,15 @@ public final class GameLauncher {
     public internal(set) var message: StatusMessage?
     /// MAP-PACK-99: the city and the text of ``message`` while it says
     /// that city's map pack is not here yet (``refreshMapPackMessage()``).
-    @ObservationIgnored private var mapPackMessage: (city: OverseasMap, text: String)?
+    /// Decision 1812 (H4): tracks whether ``mapPackMessage`` started from an
+    /// unreadable-pack notice (which stays intact until the player starts
+    /// redownloading or the city reloads cleanly) or a missing-pack notice.
+    private enum MapPackMessageOrigin {
+        case notDownloaded
+        case unreadable
+    }
+
+    @ObservationIgnored private var mapPackMessage: (city: OverseasMap, text: String, origin: MapPackMessageOrigin)?
     public let language: DisplayLanguage
 
     /// The reference's `AUTOSAVE_INTERVAL_MS`: 15 minutes.
@@ -2721,9 +2729,21 @@ public final class GameLauncher {
                 holdUnplayable(found!, of: session)
                 sayOutdated(found!.city)
             case .notRead?, nil:
-                if unplayableGame?.reason == .notRead { unplayableGame = nil }
+                if unplayableGame?.reason == .notRead {
+                    unplayableGame = nil
+                } else if let held = unplayableGame, overseasGrounds.contains(where: { $0.city == held.city }) {
+                    // Decision 1812 (H3): keep the held game stopped (preserving
+                    // save safety) and surface `downloadedReopenText` on both
+                    // the launcher and the open session so the player knows to
+                    // go back to the start screen and tap Continue.
+                    let text = held.city.downloadedReopenText(in: language)
+                    message = StatusMessage(kind: .success, text: text)
+                    session.message = StatusMessage(kind: .success, text: text)
+                    mapPackMessage = nil
+                }
                 if let ground = overseasGround, ground.city.supportsPartDownloads,
-                   askForMapPackParts(ground.city.partFolders(neededBy: session.world, ground: ground).sorted(), of: ground.city)
+                   askForMapPackParts(ground.city.partFolders(neededBy: session.world, ground: ground).sorted(), of: ground.city),
+                   unplayableGame == nil
                 {
                     session.message = StatusMessage(kind: .success, text: ground.city.partsStillComingText(in: language))
                 }
@@ -2758,11 +2778,14 @@ public final class GameLauncher {
         session.stopGameLoop()
     }
 
-    /// Decision 1331: the message that `city`'s map pack on the device
-    /// cannot be read.
+    /// Decision 1331 & 1812 (H4): the message that `city`'s map pack on the
+    /// device cannot be read, kept in ``mapPackMessage`` so redownloading it
+    /// updates live and transitions to ``OverseasMap/downloadedText(in:)`` or
+    /// ``OverseasMap/downloadedReopenText(in:)`` once installed.
     private func sayUnreadable(_ city: OverseasMap) {
-        message = StatusMessage(kind: .failure, text: city.unreadableText(in: language))
-        mapPackMessage = nil
+        let text = city.unreadableText(in: language)
+        message = StatusMessage(kind: .failure, text: text)
+        mapPackMessage = (city, text, .unreadable)
     }
 
     /// Decision 1341: the message that `city`'s map pack on the device is
@@ -2778,7 +2801,7 @@ public final class GameLauncher {
     private func sayNotDownloaded(_ city: OverseasMap) {
         let text = city.notDownloadedText(in: language)
         message = StatusMessage(kind: .failure, text: text)
-        mapPackMessage = (city, text)
+        mapPackMessage = (city, text, .notDownloaded)
     }
 
     /// MAP-PACK-99: brings the message that a city's map pack is
@@ -2801,12 +2824,21 @@ public final class GameLauncher {
             let text = unplayableGame?.city == held.city
                 ? held.city.downloadedReopenText(in: language) : held.city.downloadedText(in: language)
             message = StatusMessage(kind: .success, text: text)
+            if unplayableGame?.city == held.city {
+                session?.message = StatusMessage(kind: .success, text: text)
+            }
+            return
+        }
+        // Decision 1812 (H4): keep the unreadable notice intact while the pack
+        // is still refused/unreadable, and switch to live download progress as
+        // soon as the player starts downloading it again.
+        if held.origin == .unreadable, MapPackDownloads.status(held.city) != .downloading {
             return
         }
         let text = held.city.notDownloadedText(in: language)
         guard text != held.text else { return }
         message = StatusMessage(kind: .failure, text: text)
-        mapPackMessage = (held.city, text)
+        mapPackMessage = (held.city, text, .notDownloaded)
     }
 
     // MARK: - Saving

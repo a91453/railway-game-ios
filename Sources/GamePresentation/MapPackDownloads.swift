@@ -79,6 +79,17 @@ public enum MapPackDownloads {
         // Decision 1451: the `pack.json` of each city's pack as taken, so a
         // pack taken again unchanged does not move ``changes``.
         var takenManifests: [OverseasMap: Data] = [:]
+        // Decision 1812: structured refusal metadata (F1/F2), retry-fuse &
+        // daily copy-budget banners (F1/F2/F4), and in-session update/redownload
+        // refresh markers (H1-H5 gentle Settings hint).
+        var refusalObservations: [OverseasMap: MapPackRefusalObservation] = [:]
+        var partRefusalObservations: [MapPackPart: MapPackRefusalObservation] = [:]
+        var refreshedCities: Set<OverseasMap> = []
+        var refreshedParts: Set<MapPackPart> = []
+        var fuseBlockedCities: Set<OverseasMap> = []
+        var fuseBlockedParts: Set<MapPackPart> = []
+        var copyBudgetExceededCities: Set<OverseasMap> = []
+        var copyBudgetExceededParts: Set<MapPackPart> = []
     }
 
     private static let store = Store()
@@ -202,11 +213,13 @@ public enum MapPackDownloads {
             store.packs[city] = pack
             store.takenManifests[city] = takenManifest
             store.clues[city] = nil
+            store.refusalObservations[city] = nil
             if changed { store.changes += 1 }
             return nil
         case let .failure(refused):
             store.clues[city] = refused.clue
             store.damaged[city.packFolder] = refused.damaged.isEmpty ? nil : refused.damaged
+            store.refusalObservations[city] = refused.observation
             return refused.refusal
         }
     }
@@ -254,12 +267,14 @@ public enum MapPackDownloads {
         else {
             store.lock.lock()
             store.partClues[part] = "no pack.json available for part \(part.folder)"
+            store.partRefusalObservations[part] = MapPackRefusalObservation(refusal: .noManifest, manifestMatchedBundled: false)
             store.lock.unlock()
             return .noManifest
         }
         guard manifest.id == part.city.packFolder else {
             store.lock.lock()
             store.partClues[part] = "pack.json is of \(manifest.id)"
+            store.partRefusalObservations[part] = MapPackRefusalObservation(refusal: .otherCity(manifest.id), manifestMatchedBundled: false)
             store.lock.unlock()
             return .otherCity(manifest.id)
         }
@@ -268,11 +283,13 @@ public enum MapPackDownloads {
         guard !entries.isEmpty else {
             store.lock.lock()
             store.partClues[part] = "pack.json lists no files for \(part.folder)"
+            store.partRefusalObservations[part] = MapPackRefusalObservation(refusal: .noManifest, manifestMatchedBundled: false)
             store.lock.unlock()
             return .noManifest
         }
         var found: [String: URL] = [:]
         var missing: String?
+        var missingActualBytes: Int64?
         var sizeMismatch = false
         var mismatchDetails: [String] = []
         // Decision 1413: files at a usable size whose contents are not
@@ -312,6 +329,7 @@ public enum MapPackDownloads {
                     found[name] = nonEmptyHit.url
                 } else if missing == nil {
                     missing = name
+                    missingActualBytes = nonEmptyHit.bytes
                 }
             } else if let nonEmptyHit {
                 sizeMismatch = true
@@ -327,6 +345,13 @@ public enum MapPackDownloads {
             store.lock.lock()
             store.partClues[part] = "found \(found.count) of \(entries.count) files for \(part.folder); \(missing) listed \(manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
             store.damaged[part.folder] = damaged.isEmpty ? nil : damaged.map(\.url)
+            store.partRefusalObservations[part] = MapPackRefusalObservation(
+                refusal: .incomplete(missing),
+                manifestMatchedBundled: false,
+                fileName: missing,
+                listedBytes: manifest.files[missing]?.bytes,
+                actualBytes: missingActualBytes
+            )
             store.lock.unlock()
             return .incomplete(missing)
         }
@@ -334,6 +359,13 @@ public enum MapPackDownloads {
             store.lock.lock()
             store.partClues[part] = Self.damageClue(damaged, of: entries.count, in: part.folder)
             store.damaged[part.folder] = damaged.map(\.url)
+            store.partRefusalObservations[part] = MapPackRefusalObservation(
+                refusal: .damaged(damagedName),
+                manifestMatchedBundled: false,
+                fileName: damagedName,
+                listedBytes: manifest.files[damagedName]?.bytes,
+                actualBytes: manifest.files[damagedName]?.bytes
+            )
             store.lock.unlock()
             return .damaged(damagedName)
         }
@@ -341,12 +373,17 @@ public enum MapPackDownloads {
             store.lock.lock()
             store.partClues[part] = mismatchDetails.joined(separator: "; ")
             store.damaged[part.folder] = damaged.isEmpty ? nil : damaged.map(\.url)
+            store.partRefusalObservations[part] = MapPackRefusalObservation(
+                refusal: .differsFromBundled,
+                manifestMatchedBundled: false
+            )
             store.lock.unlock()
             return .differsFromBundled
         }
         store.lock.lock()
         store.partFiles[part] = found
         store.partClues[part] = nil
+        store.partRefusalObservations[part] = nil
         // Decision 1413: a damaged copy passed over for a sound one is
         // still kept for a clean retry to remove.
         store.damaged[part.folder] = damaged.isEmpty ? nil : damaged.map(\.url)
@@ -402,6 +439,14 @@ public enum MapPackDownloads {
         store.partFiles = store.partFiles.filter { $0.key.city != city }
         store.damaged[city.packFolder] = nil
         for folder in city.partFolders { store.damaged[folder] = nil }
+        store.refusalObservations[city] = nil
+        store.partRefusalObservations = store.partRefusalObservations.filter { $0.key.city != city }
+        store.refreshedCities.remove(city)
+        store.refreshedParts = store.refreshedParts.filter { $0.city != city }
+        store.fuseBlockedCities.remove(city)
+        store.fuseBlockedParts = store.fuseBlockedParts.filter { $0.city != city }
+        store.copyBudgetExceededCities.remove(city)
+        store.copyBudgetExceededParts = store.copyBudgetExceededParts.filter { $0.city != city }
     }
 
     /// Decision 1229: forgets only the base pack record of `city` during a
@@ -413,6 +458,8 @@ public enum MapPackDownloads {
         if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
         store.takenManifests[city] = nil
         store.damaged[city.packFolder] = nil
+        store.refusalObservations[city] = nil
+        store.refreshedCities.remove(city)
         store.clues[city] = nil
         store.ways[city] = nil
         store.percents[city] = nil
@@ -446,6 +493,10 @@ public enum MapPackDownloads {
         store.partUpdateStillEarlier.remove(part)
         store.partQueued.remove(part)
         store.damaged[part.folder] = nil
+        store.partRefusalObservations[part] = nil
+        store.refreshedParts.remove(part)
+        store.fuseBlockedParts.remove(part)
+        store.copyBudgetExceededParts.remove(part)
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -569,6 +620,12 @@ public enum MapPackDownloads {
         if status != .downloading { store.percents[city] = nil }
         if status != .downloading { store.queued.remove(city) }
         if status != .downloading && status != .earlier { store.updateStillEarlier.remove(city) }
+        if status != .downloaded { store.refreshedCities.remove(city) }
+        if status == .downloaded || status == .removed {
+            store.fuseBlockedCities.remove(city)
+            store.copyBudgetExceededCities.remove(city)
+            store.refusalObservations[city] = nil
+        }
         store.lock.broadcast()
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
@@ -705,16 +762,148 @@ public enum MapPackDownloads {
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
 
-    /// Decision 1331: `city`'s pack on the device could not be read (the
-    /// real-world data found it so): the settings say the download cannot
-    /// be used and offer Download Again, which fetches it whole.
+    /// Decision 1331 & 1812 (H5): `city`'s pack on the device could not be read
+    /// (the real-world data found it so): clears the remembered manifest and
+    /// increments ``changes`` so re-downloading an identical manifest still
+    /// triggers ``hasUnread`` reload, and sets status to `.refused(.noManifest)`
+    /// so Settings offers Download Again.
     public static func noteUnreadable(_ city: OverseasMap) {
-        switch status(city) {
+        store.lock.lock()
+        let current = store.statuses[city] ?? .bundled
+        switch current {
         case .downloaded, .earlier, .bundled:
+            store.takenManifests[city] = nil
+            store.changes += 1
+            store.lock.unlock()
             note(city, .refused(.noManifest))
         case .downloading, .refused, .failed, .removed, .notAsked:
-            break
+            store.lock.unlock()
         }
+    }
+
+    // MARK: - Decision 1812: hot-reload refresh hint, retry fuse & copy budget state
+
+    /// Decision 1812 (F1/F2): structured details of the last refused `use` call
+    /// for `city`, if any.
+    public static func refusalObservation(_ city: OverseasMap) -> MapPackRefusalObservation? {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.refusalObservations[city]
+    }
+
+    /// Decision 1812 (F1/F2): structured details of the last refused `usePart`
+    /// call for `part`, if any.
+    public static func refusalObservation(_ part: MapPackPart) -> MapPackRefusalObservation? {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partRefusalObservations[part]
+    }
+
+    /// Decision 1812 (P1-D): whether `city`'s pack was updated or redownloaded
+    /// during this launch (false on clean first-time downloads or already-present packs).
+    public static func wasRefreshed(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.refreshedCities.contains(city)
+    }
+
+    /// Decision 1812 (P1-D): records whether `city`'s pack was updated or
+    /// redownloaded in this launch so Settings can show a gentle reopen hint.
+    public static func noteRefreshed(_ city: OverseasMap, _ refreshed: Bool) {
+        store.lock.lock()
+        let changed = refreshed
+            ? store.refreshedCities.insert(city).inserted
+            : store.refreshedCities.remove(city) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1812 (P1-D): whether `part` was updated or redownloaded in this launch.
+    public static func wasRefreshed(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.refreshedParts.contains(part)
+    }
+
+    /// Decision 1812 (P1-D): records whether `part` was updated or redownloaded
+    /// in this launch.
+    public static func noteRefreshed(_ part: MapPackPart, _ refreshed: Bool) {
+        store.lock.lock()
+        let changed = refreshed
+            ? store.refreshedParts.insert(part).inserted
+            : store.refreshedParts.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1812 (F1/F2): whether the retry fuse currently blocks further
+    /// refetches of `city` (displaying ``MapPackRetryFuse/mismatchNote(in:)`` in Settings).
+    public static func isFuseBlocked(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.fuseBlockedCities.contains(city)
+    }
+
+    /// Decision 1812 (F1/F2): records whether the retry fuse blocks `city`.
+    public static func noteFuseBlocked(_ city: OverseasMap, _ blocked: Bool) {
+        store.lock.lock()
+        let changed = blocked
+            ? store.fuseBlockedCities.insert(city).inserted
+            : store.fuseBlockedCities.remove(city) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1812 (F1/F2): whether the retry fuse currently blocks `part`.
+    public static func isFuseBlocked(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.fuseBlockedParts.contains(part)
+    }
+
+    /// Decision 1812 (F1/F2): records whether the retry fuse blocks `part`.
+    public static func noteFuseBlocked(_ part: MapPackPart, _ blocked: Bool) {
+        store.lock.lock()
+        let changed = blocked
+            ? store.fuseBlockedParts.insert(part).inserted
+            : store.fuseBlockedParts.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1812 (F4): whether the daily copy byte budget paused local copies
+    /// for `city` today.
+    public static func isCopyBudgetExceeded(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.copyBudgetExceededCities.contains(city)
+    }
+
+    /// Decision 1812 (F4): records whether the daily copy byte budget paused `city`.
+    public static func noteCopyBudgetExceeded(_ city: OverseasMap, _ exceeded: Bool) {
+        store.lock.lock()
+        let changed = exceeded
+            ? store.copyBudgetExceededCities.insert(city).inserted
+            : store.copyBudgetExceededCities.remove(city) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1812 (F4): whether the daily copy byte budget paused `part` today.
+    public static func isCopyBudgetExceeded(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.copyBudgetExceededParts.contains(part)
+    }
+
+    /// Decision 1812 (F4): records whether the daily copy byte budget paused `part`.
+    public static func noteCopyBudgetExceeded(_ part: MapPackPart, _ exceeded: Bool) {
+        store.lock.lock()
+        let changed = exceeded
+            ? store.copyBudgetExceededParts.insert(part).inserted
+            : store.copyBudgetExceededParts.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
 
     // MARK: - Decision 1331: what removing a pack came to
@@ -893,6 +1082,12 @@ public enum MapPackDownloads {
         if status != .downloading { store.partPercents[part] = nil }
         if status != .downloading { store.partQueued.remove(part) }
         if status != .downloading && status != .earlier { store.partUpdateStillEarlier.remove(part) }
+        if status != .downloaded { store.refreshedParts.remove(part) }
+        if status == .downloaded || status == .removed {
+            store.fuseBlockedParts.remove(part)
+            store.copyBudgetExceededParts.remove(part)
+            store.partRefusalObservations[part] = nil
+        }
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -1110,6 +1305,8 @@ public enum MapPackDownloads {
         let clue: String
         /// Decision 1413: the base files found damaged.
         var damaged: [URL] = []
+        /// Decision 1812 (F1/F2): structured observation for retry fuse evaluation.
+        let observation: MapPackRefusalObservation
     }
 
     private struct Inspected {
@@ -1179,19 +1376,28 @@ public enum MapPackDownloads {
         }
         guard let chosen = matched ?? candidates.first(where: { $0.manifest.id == city.packFolder }) ?? candidates.first else {
             let tried = triedManifestURLs.map(shortened)
-            return .failure(Refused(refusal: .noManifest, clue: "pack.json looked for at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"))
+            return .failure(Refused(
+                refusal: .noManifest,
+                clue: "pack.json looked for at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))",
+                observation: MapPackRefusalObservation(refusal: .noManifest, manifestMatchedBundled: false)
+            ))
         }
         // The folder as a folder is named when handed over ("…/hongkong", no
         // closing slash), so a pack read from it is the one it was given.
         let root = URL(fileURLWithPath: chosen.url.deletingLastPathComponent().path, isDirectory: false)
         guard chosen.manifest.id == city.packFolder else {
-            return .failure(Refused(refusal: .otherCity(chosen.manifest.id), clue: "pack.json in \(describe(root))"))
+            return .failure(Refused(
+                refusal: .otherCity(chosen.manifest.id),
+                clue: "pack.json in \(describe(root))",
+                observation: MapPackRefusalObservation(refusal: .otherCity(chosen.manifest.id), manifestMatchedBundled: false)
+            ))
         }
+        let manifestMatchedBundled = matched != nil && expected != nil
         // Prefer the locator that supplied the chosen `pack.json` (and those
         // after it); when `expected` matched, exclude earlier locators known
         // to hold a mismatched `pack.json` so stale files cannot mix in.
         let rotated = Array(chosen.index ..< locators.count) + Array(0 ..< chosen.index)
-        let searchOrder = (matched != nil && expected != nil) ? rotated.filter { !staleLocators.contains($0) } : rotated
+        let searchOrder = manifestMatchedBundled ? rotated.filter { !staleLocators.contains($0) } : rotated
         // Decision 1229: split base files (required for city readiness) from
         // optional prefecture part files (`<partFolder>/*`, verified per part).
         let sortedEntries = chosen.manifest.files.sorted(by: { $0.key < $1.key })
@@ -1208,13 +1414,22 @@ public enum MapPackDownloads {
         var files: [String: URL] = [:]
         var byLocator = Array(repeating: 0, count: locators.count)
         var missing: String?
+        var missingActualBytes: Int64?
         var damaged: [(name: String, url: URL, problem: String)] = []
         var damagedName: String?
         for (name, entry) in baseEntries {
             var hit: (index: Int, url: URL)?
             var sawDamaged = false
+            var firstWrongSize: Int64?
             for index in searchOrder {
-                guard let url = locators[index](name), size(url) == entry.bytes else { continue }
+                guard let url = locators[index](name) else { continue }
+                let fileSize = size(url)
+                guard fileSize == entry.bytes else {
+                    if let fileSize, fileSize > 0, firstWrongSize == nil {
+                        firstWrongSize = fileSize
+                    }
+                    continue
+                }
                 if let problem = MapPackFileCheck.problem(name: name, at: url) {
                     damaged.append((name, url, problem))
                     sawDamaged = true
@@ -1228,6 +1443,7 @@ public enum MapPackDownloads {
                     if damagedName == nil { damagedName = name }
                 } else if missing == nil {
                     missing = name
+                    missingActualBytes = firstWrongSize
                 }
                 continue
             }
@@ -1238,20 +1454,36 @@ public enum MapPackDownloads {
             let found = byLocator.reduce(0, +)
             let split = locators.count > 1 ? " (\(byLocator.map(String.init).joined(separator: ", ")) by locator)" : ""
             let tried = searchOrder.compactMap { locators[$0](missing) }.map { url in "\(shortened(url)) \(size(url).map { "\($0) B" } ?? "absent")" }
+            let listedBytes = chosen.manifest.files[missing]?.bytes
             return .failure(Refused(
                 refusal: .incomplete(missing),
-                clue: "found \(found) of \(baseEntries.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(chosen.manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))",
-                damaged: damaged.map(\.url)
+                clue: "found \(found) of \(baseEntries.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(listedBytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))",
+                damaged: damaged.map(\.url),
+                observation: MapPackRefusalObservation(
+                    refusal: .incomplete(missing),
+                    manifestMatchedBundled: manifestMatchedBundled,
+                    fileName: missing,
+                    listedBytes: listedBytes,
+                    actualBytes: missingActualBytes
+                )
             ))
         }
         // Decision 1413: at its size everywhere it was found, and damaged
         // everywhere: not read (a ground cut short would be played on and
         // saved over), and fetched whole at the player's Download Again.
         if let damagedName {
+            let listedBytes = chosen.manifest.files[damagedName]?.bytes
             return .failure(Refused(
                 refusal: .damaged(damagedName),
                 clue: "\(damageClue(damaged, of: baseEntries.count, in: city.packFolder)); pack.json in \(describe(root))",
-                damaged: damaged.map(\.url)
+                damaged: damaged.map(\.url),
+                observation: MapPackRefusalObservation(
+                    refusal: .damaged(damagedName),
+                    manifestMatchedBundled: manifestMatchedBundled,
+                    fileName: damagedName,
+                    listedBytes: listedBytes,
+                    actualBytes: listedBytes
+                )
             ))
         }
         if let carried = expected, carried != chosen.data {
@@ -1259,7 +1491,11 @@ public enum MapPackDownloads {
             let byLoc = locators.count > 1 ? "; by locator: \(seen)" : ""
             return .failure(Refused(
                 refusal: .differsFromBundled,
-                clue: "pack.json in \(describe(root)), \(chosen.data.count) B\(byLoc); the app's \(carried.count) B"
+                clue: "pack.json in \(describe(root)), \(chosen.data.count) B\(byLoc); the app's \(carried.count) B",
+                observation: MapPackRefusalObservation(
+                    refusal: .differsFromBundled,
+                    manifestMatchedBundled: false
+                )
             ))
         }
         let activeParts: Set<String>?
@@ -1361,6 +1597,25 @@ public enum MapPackDownloads {
     public static func listedFileSizes(in manifest: Data) -> [String: Int64] {
         guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return [:] }
         return manifest.files.mapValues(\.bytes)
+    }
+
+    /// Decision 1812 (F4): total listed bytes of the base pack (files without a
+    /// part-folder prefix) in `manifest`; `0` if unreadable.
+    public static func baseBytes(listedIn manifest: Data) -> Int64 {
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return 0 }
+        return manifest.files.reduce(Int64(0)) { sum, entry in
+            entry.key.contains("/") ? sum : sum + entry.value.bytes
+        }
+    }
+
+    /// Decision 1812 (F4): total listed bytes of optional part `folder` in
+    /// `manifest`; `0` if unreadable or absent.
+    public static func partBytes(_ folder: String, listedIn manifest: Data) -> Int64 {
+        guard let manifest = try? JSONDecoder().decode(Manifest.self, from: manifest) else { return 0 }
+        let prefix = "\(folder)/"
+        return manifest.files.reduce(Int64(0)) { sum, entry in
+            entry.key.hasPrefix(prefix) ? sum + entry.value.bytes : sum
+        }
     }
 
     private struct Manifest: Decodable {
@@ -2211,6 +2466,16 @@ public enum MapPackChoices {
         }
     }
 
+    /// Decision 1812 (P1-D): subtle, non-blocking Settings hint shown only
+    /// after a pack was updated or redownloaded in this launch (never on clean
+    /// first-time downloads).
+    public static func updatedReopenNote(in language: DisplayLanguage) -> String {
+        language.text(
+            "Updated. Reopen the game if the map does not refresh.",
+            "已更新；若未立即生效，重新開啟遊戲即可完整套用。"
+        )
+    }
+
     /// What the row says under the city's name for `offer`, if anything.
     ///
     /// Decision 1118: of a pack that waits for the player's word, how
@@ -2220,12 +2485,16 @@ public enum MapPackChoices {
     /// version (e.g. still processing or in review).
     /// Decision 1331: `queued`, whether a download the player can cancel
     /// waits for its turn (one downloading now has no note).
+    /// Decision 1812: `refreshed`, whether this pack was updated or
+    /// redownloaded in this launch.
     public static func note(
         _ offer: Offer, _ city: OverseasMap, in language: DisplayLanguage,
-        megabytes: Int? = nil, updateStillEarlier: Bool = false, queued: Bool = true
+        megabytes: Int? = nil, updateStillEarlier: Bool = false, queued: Bool = true,
+        refreshed: Bool = false
     ) -> String? {
         switch offer {
         case .inUse: return language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。")
+        case .remove: return refreshed ? updatedReopenNote(in: language) : nil
         case .get:
             guard let megabytes else {
                 return language.text(
@@ -2249,7 +2518,7 @@ public enum MapPackChoices {
                 "這張地圖有新版，按「更新」下載。"
             )
         case .cancel: return queued ? queuedNote(in: language) : nil
-        case .none, .remove, .download, .retry: return nil
+        case .none, .download, .retry: return nil
         }
     }
 
@@ -2322,15 +2591,18 @@ public enum MapPackChoices {
         return offer(part.city, status: status, carried: carried, playing: playing)
     }
 
-    /// Decision 1229: what the row of `part` says under its name for `offer`,
-    /// if anything.
+    /// Decision 1229 & 1812: what the row of `part` says under its name for
+    /// `offer`, if anything.
     public static func note(
         _ offer: Offer, _ part: MapPackPart, in language: DisplayLanguage,
-        megabytes: Int? = nil, updateStillEarlier: Bool = false, queued: Bool = true
+        megabytes: Int? = nil, updateStillEarlier: Bool = false, queued: Bool = true,
+        refreshed: Bool = false
     ) -> String? {
         switch offer {
         case .inUse:
             return language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。")
+        case .remove:
+            return refreshed ? updatedReopenNote(in: language) : nil
         case .get:
             guard let megabytes else {
                 return language.text(
@@ -2355,7 +2627,7 @@ public enum MapPackChoices {
             )
         case .cancel:
             return queued ? queuedNote(in: language) : nil
-        case .none, .remove, .download, .retry:
+        case .none, .download, .retry:
             return nil
         }
     }

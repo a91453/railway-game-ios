@@ -626,11 +626,30 @@ struct SettingsView: View {
             }
         }
         let stillEarlier = mapPackUpdateStillEarlier[city] ?? MapPackDownloads.updateStillEarlier(city)
+        let refreshed = MapPackDownloads.wasRefreshed(city)
         if let note = MapPackChoices.note(
             offer, city, in: language, megabytes: city.downloadMegabytes, updateStillEarlier: stillEarlier,
-            queued: MapPackDownloads.isQueued(city)
+            queued: MapPackDownloads.isQueued(city), refreshed: refreshed
         ) {
             Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1812 (P1-D): subtle reopen hint when updated/redownloaded while in use.
+        if offer == .inUse, refreshed {
+            Text(verbatim: MapPackChoices.updatedReopenNote(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1812 (F1/F2): retry fuse tripped on a version/manifest mismatch.
+        if MapPackDownloads.isFuseBlocked(city) {
+            Text(verbatim: MapPackRetryFuse.mismatchNote(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1812 (F4): daily copy byte budget reached.
+        if MapPackDownloads.isCopyBudgetExceeded(city) {
+            Text(verbatim: MapPackCopyBudget.exhaustedNote(in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -782,10 +801,30 @@ struct SettingsView: View {
             }
         }
         let stillEarlier = mapPackPartUpdateStillEarlier[part] ?? MapPackDownloads.updateStillEarlier(part)
+        let refreshed = MapPackDownloads.wasRefreshed(part)
         if let note = MapPackChoices.note(
-            offer, part, in: language, megabytes: nil, updateStillEarlier: stillEarlier, queued: MapPackDownloads.isQueued(part)
+            offer, part, in: language, megabytes: nil, updateStillEarlier: stillEarlier,
+            queued: MapPackDownloads.isQueued(part), refreshed: refreshed
         ) {
             Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1812 (P1-D): subtle reopen hint when updated/redownloaded while in use.
+        if offer == .inUse, refreshed {
+            Text(verbatim: MapPackChoices.updatedReopenNote(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1812 (F1/F2): retry fuse tripped on a version/manifest mismatch.
+        if MapPackDownloads.isFuseBlocked(part) {
+            Text(verbatim: MapPackRetryFuse.mismatchNote(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1812 (F4): daily copy byte budget reached.
+        if MapPackDownloads.isCopyBudgetExceeded(part) {
+            Text(verbatim: MapPackCopyBudget.exhaustedNote(in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

@@ -1,3 +1,4 @@
+import Combine
 import GameCore
 import GamePresentation
 import MapLibre
@@ -20,7 +21,7 @@ import SwiftUI
 /// Its place labels are in the player's language
 /// (``OpenStreetMapBase/labelText(in:)``), and Taiwan's real railways are
 /// drawn on it as on Apple's: over the roads, under the labels.
-struct OSMMapBackground: UIViewRepresentable {
+struct OSMMapBackground: View {
     let realWorld: RealWorldFrame
     /// The game's camera, whose view is this one.
     let camera: PlanCamera
@@ -52,6 +53,99 @@ struct OSMMapBackground: UIViewRepresentable {
     /// (``AppleMapBackground/allowsTilt``): not while the game is played.
     var allowsTilt = false
 
+    /// Decision 1812 (H2): observes `MapPackDownloads.statusChanged` directly
+    /// so redownloading or updating a map pack refreshes `updateUIView`
+    /// immediately without waiting for camera movement.
+    @State private var mapPackChanges = MapPackDownloads.changes
+
+    init(
+        realWorld: RealWorldFrame,
+        camera: PlanCamera,
+        railways: RealRailways?,
+        water: WaterGrid?,
+        trackStyle: RealRailways.TrackStyle,
+        yield: RealRailwayYield = .none,
+        language: DisplayLanguage,
+        stations: [StationMark],
+        safeArea: EdgeInsets,
+        covered: EdgeInsets = EdgeInsets(),
+        onAttributionFrames: @escaping @MainActor ([CGRect]) -> Void,
+        onCredit: @escaping @MainActor () -> Void,
+        allowsTilt: Bool = false
+    ) {
+        self.realWorld = realWorld
+        self.camera = camera
+        self.railways = railways
+        self.water = water
+        self.trackStyle = trackStyle
+        self.yield = yield
+        self.language = language
+        self.stations = stations
+        self.safeArea = safeArea
+        self.covered = covered
+        self.onAttributionFrames = onAttributionFrames
+        self.onCredit = onCredit
+        self.allowsTilt = allowsTilt
+    }
+
+    var body: some View {
+        OSMMapBackgroundRepresentable(
+            realWorld: realWorld,
+            camera: camera,
+            railways: railways,
+            water: water,
+            trackStyle: trackStyle,
+            yield: yield,
+            language: language,
+            stations: stations,
+            safeArea: safeArea,
+            covered: covered,
+            onAttributionFrames: onAttributionFrames,
+            onCredit: onCredit,
+            allowsTilt: allowsTilt,
+            mapPackChanges: mapPackChanges
+        )
+        .onAppear {
+            mapPackChanges = MapPackDownloads.changes
+        }
+        .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
+            mapPackChanges = MapPackDownloads.changes
+        }
+    }
+
+    /// A station of the game, where the map has it, and the name the game
+    /// draws there.
+    struct StationMark: Equatable {
+        let name: String
+        let latitude: Double
+        let longitude: Double
+    }
+
+    /// The marks of `world`'s stations in `frame`.
+    static func stationMarks(of world: GameWorld, in frame: RealWorldFrame) -> [StationMark] {
+        world.stations.map { station in
+            let place = frame.coordinate(worldX: Double(station.location.x), worldY: Double(station.location.y))
+            return StationMark(name: station.name, latitude: place.latitude, longitude: place.longitude)
+        }
+    }
+}
+
+private struct OSMMapBackgroundRepresentable: UIViewRepresentable {
+    let realWorld: RealWorldFrame
+    let camera: PlanCamera
+    let railways: RealRailways?
+    let water: WaterGrid?
+    let trackStyle: RealRailways.TrackStyle
+    var yield = RealRailwayYield.none
+    let language: DisplayLanguage
+    let stations: [OSMMapBackground.StationMark]
+    let safeArea: EdgeInsets
+    var covered = EdgeInsets()
+    let onAttributionFrames: @MainActor ([CGRect]) -> Void
+    let onCredit: @MainActor () -> Void
+    var allowsTilt = false
+    let mapPackChanges: Int
+
     func makeUIView(context: Context) -> FollowingMapLibreView {
         FollowingMapLibreView(frame: .zero)
     }
@@ -70,12 +164,18 @@ struct OSMMapBackground: UIViewRepresentable {
         // Decision 712: a city's map draws its pack's tiles. Decision 726:
         // the city is found first, as its map's water is now its own,
         // whose land would read as Taiwan's.
+        let generation = max(mapPackChanges, MapPackDownloads.changes)
         let city = BaseMapFiles.cityTiles.first {
             $0.extent.holds(latitude: realWorld.anchor.latitudeDegrees, longitude: realWorld.anchor.longitudeDegrees)
         }
         let taiwan = city == nil && BaseMapStyle.drawsTaiwan(anchor: realWorld.anchor, water: water) && BaseMapFiles.tiles != nil
         map.show(
-            style: BaseMapFiles.styleAddress(taiwan: taiwan, city: city.map { ($0.city.rawValue, $0.tiles, $0.terrain, $0.parts) }, dark: dark)
+            style: BaseMapFiles.styleAddress(
+                taiwan: taiwan,
+                city: city.map { ($0.city.rawValue, $0.tiles, $0.terrain, $0.parts) },
+                dark: dark,
+                generation: generation
+            )
                 ?? OpenStreetMapBase.styleURL(dark: dark),
             language: language,
             railways: railways,
@@ -92,22 +192,6 @@ struct OSMMapBackground: UIViewRepresentable {
         map.onAttributionFrames = onAttributionFrames
         map.allowsTilt = allowsTilt
         map.follow(realWorld, camera: camera)
-    }
-
-    /// A station of the game, where the map has it, and the name the game
-    /// draws there.
-    struct StationMark: Equatable {
-        let name: String
-        let latitude: Double
-        let longitude: Double
-    }
-
-    /// The marks of `world`'s stations in `frame`.
-    static func stationMarks(of world: GameWorld, in frame: RealWorldFrame) -> [StationMark] {
-        world.stations.map { station in
-            let place = frame.coordinate(worldX: Double(station.location.x), worldY: Double(station.location.y))
-            return StationMark(name: station.name, latitude: place.latitude, longitude: place.longitude)
-        }
     }
 }
 
@@ -763,8 +847,13 @@ enum BaseMapFiles {
 
     /// The address of the style file for Taiwan's tiles or OpenFreeMap's,
     /// light or dark, writing it the first time; `nil` if it cannot be
-    /// written (decisions 858, 1229, 1242).
-    static func styleAddress(taiwan: Bool, city: (name: String, tiles: URL, terrain: URL?, parts: [URL])? = nil, dark: Bool) -> String? {
+    /// written (decisions 858, 1229, 1242, 1812).
+    static func styleAddress(
+        taiwan: Bool,
+        city: (name: String, tiles: URL, terrain: URL?, parts: [URL])? = nil,
+        dark: Bool,
+        generation: Int = MapPackDownloads.changes
+    ) -> String? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return nil
         }
@@ -776,7 +865,8 @@ enum BaseMapFiles {
             taiwanTerrain: terrain,
             city: city.map { BaseMapStyle.StyleCity(name: $0.name, tiles: $0.tiles, terrain: $0.terrain, parts: $0.parts) },
             dark: dark,
-            glyphs: glyphs
+            glyphs: glyphs,
+            generation: generation
         )
     }
 }
