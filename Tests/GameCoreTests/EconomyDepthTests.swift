@@ -740,7 +740,7 @@ final class EconomyDepthTests: XCTestCase {
         XCTAssertEqual(acceptedAgain, accepted)
 
         // Mutating ruleModifiers on one copy preserves economyDepthState and leaves the other copy untouched.
-        acceptedAgain.ruleModifiers = .forgivingBuilder
+        acceptedAgain.setRuleModifiers(.forgivingBuilder)
         XCTAssertEqual(acceptedAgain.ruleModifiers, .forgivingBuilder)
         XCTAssertEqual(acceptedAgain.economyDepthState?.active.map(\.id), [1])
         XCTAssertEqual(accepted.ruleModifiers, .standard)
@@ -758,13 +758,13 @@ final class EconomyDepthTests: XCTestCase {
         let plain = try world(depth: false, minute: 1_440)
         XCTAssertNil(plain.worldExtrasBox)
         var toggled = plain
-        toggled.ruleModifiers = .sandbox
+        toggled.setRuleModifiers(.sandbox)
         XCTAssertNotNil(toggled.worldExtrasBox)
-        toggled.ruleModifiers = .standard
+        toggled.setRuleModifiers(.standard)
         XCTAssertNil(toggled.worldExtrasBox)
         XCTAssertEqual(toggled, plain)
 
-        acceptedAgain.ruleModifiers = .standard
+        acceptedAgain.setRuleModifiers(.standard)
         XCTAssertNil(acceptedAgain.worldExtrasBox)
     }
 

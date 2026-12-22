@@ -143,6 +143,13 @@ extension WorldRuleModifiers: Codable {
 }
 
 extension GameWorld {
+    /// Sets the world's money rule modifiers (decisions 1800 & 1818), updating
+    /// the shared immutable ``WorldExtrasBox`` copy-on-write and pruning any
+    /// refund-ledger entries outside the new refund window.
+    public mutating func setRuleModifiers(_ modifiers: WorldRuleModifiers) {
+        ruleModifiers = modifiers
+    }
+
     /// The world's prices as its modifiers have them: what it charges.
     /// What carries an automatic edge is still chosen by the plain prices
     /// (``ConstructionCosts/track``), so the modifiers change no track.

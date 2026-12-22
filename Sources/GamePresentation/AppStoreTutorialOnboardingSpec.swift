@@ -342,7 +342,7 @@ public enum AppStoreTutorialOnboardingRegistry {
         Spec.Card(owner: .step07WatchFirstFareIncome, language: .en, text: "When the train picks up passengers at a station, your first fares come in."),
         Spec.Card(owner: .step08OpenTimetableAndRealMap, language: .zhHant, text: "打開時刻表看班次，再切到實景地圖看真實路線。"),
         Spec.Card(owner: .step08OpenTimetableAndRealMap, language: .ja, text: "時刻表で便を確かめ、実景地図に切り替えて本物の路線を見よう。"),
-        Spec.Card(owner: .step08OpenTimetableAndRealMap, language: .en, text: "Open the timetable to see your runs, then switch to the real map to see real lines."),
+        Spec.Card(owner: .step08OpenTimetableAndRealMap, language: .en, text: "Open the timetable to see your runs, then switch to the real-world map to see real lines."),
         Spec.Card(owner: .rescueGrant, language: .zhHant, text: "教學補助已入帳，不必歸還，繼續下一步吧。"),
         Spec.Card(owner: .rescueGrant, language: .ja, text: "チュートリアル用の資金を追加しました。返済は不要です。"),
         Spec.Card(owner: .rescueGrant, language: .en, text: "Tutorial funds added. You do not need to pay them back."),
