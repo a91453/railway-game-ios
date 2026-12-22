@@ -2,12 +2,14 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-// Decision 1836. Two guards around testing purchases without real money:
+// Decisions 1836 and 1844. Guards around testing purchases without real money:
 //
 // 1. The local store file Xcode's Run uses (`.storekit`) is named by the
 //    scheme's Debug Run alone, and is in no target of the project.
 // 2. A purchase cached under one store environment unlocks nothing in another,
 //    and no save is closed over it.
+// 3. Xcode's local store numbers its transactions from 0, and buying there
+//    works; the same 0 from the sandbox or the App Store is still refused.
 //
 // Each guard also judges a deliberate violation, which it must report.
 
@@ -513,5 +515,117 @@ final class AppStoreSandboxGuardTests: XCTestCase {
         let (coordinator, client) = await launch(await keychain(boughtIn: .production), app: app(.production))
         await coordinator.refreshEntitlements()
         XCTAssertEqual(client.appTransactionCallCount, 1)
+    }
+
+    // MARK: Guard 3: transaction numbers of Xcode's local store
+
+    /// A transaction with the store's own numbers, as `LiveStoreKit2Client`
+    /// hands it to the coordinator in `environment`.
+    private func delivered(_ id: UInt64, original: UInt64? = nil, in environment: Environment, revoked: Int64? = nil) -> IAPStoreTransactionEvent {
+        .verified(IAPVerifiedTransaction(
+            productID: AppStoreIAPCoordinatorTests.productID,
+            transactionID: environment.transactionNumber(id), originalID: environment.transactionNumber(original ?? id),
+            purchaseDate: 5000, revocationDate: revoked
+        ))
+    }
+
+    /// Buys once, with the store answering `event`.
+    private func buy(
+        _ event: IAPStoreTransactionEvent, in environment: Environment, _ keychain: InMemoryIAPKeychainStore = InMemoryIAPKeychainStore()
+    ) async -> (IAPPurchaseFlowResult, AppStoreIAPCoordinator, MockIAPStoreClient) {
+        let (coordinator, client) = await launch(keychain, app: app(environment))
+        client.purchaseResult = event
+        return (await coordinator.purchaseAllRegions(), coordinator, client)
+    }
+
+    func testTheFirstXcodePurchaseIsGrantedSavedFinishedAndRestored() async {
+        XCTAssertEqual(Environment.xcode.transactionNumber(0), 1)
+        let keychain = InMemoryIAPKeychainStore()
+        let (result, coordinator, client) = await buy(delivered(0, in: .xcode), in: .xcode, keychain)
+        XCTAssertEqual(result, .purchased)
+        XCTAssertEqual(coordinator.snapshot().unlockOrigin, .purchased)
+        XCTAssertEqual(client.finishedTransactionIDs, [1])
+        XCTAssertEqual(client.releasedTransactionIDs, [])
+
+        // In the ledger: the next launch has it without the store.
+        let (offline, _) = await launch(keychain, app: app(.xcode), store: .networkError)
+        XCTAssertEqual(offline.snapshot().unlockOrigin, .purchased)
+
+        // Restored here, and on a device that never had it.
+        for restoring in [keychain, InMemoryIAPKeychainStore()] {
+            let (restored, store) = await launch(restoring, app: app(.xcode))
+            store.syncResult = .synced([delivered(0, in: .xcode)])
+            guard case .completed = await restored.restorePurchases() else { return XCTFail("the restore did not complete") }
+            XCTAssertEqual(restored.snapshot().unlockOrigin, .purchased)
+            XCTAssertEqual(store.finishedTransactionIDs, [1])
+        }
+
+        // Its refund lands on the same purchase.
+        await coordinator.handleTransactionUpdate(delivered(0, in: .xcode, revoked: 9000))
+        XCTAssertEqual(coordinator.snapshot().unlockOrigin, .locked)
+    }
+
+    func testXcodePurchasesZeroAndOneStayApart() async {
+        let (_, coordinator, client) = await buy(delivered(0, in: .xcode), in: .xcode)
+        await coordinator.handleTransactionUpdate(delivered(1, in: .xcode))
+        XCTAssertEqual(client.finishedTransactionIDs, [1, 2])
+        await coordinator.handleTransactionUpdate(delivered(0, in: .xcode, revoked: 9000))
+        XCTAssertEqual(coordinator.snapshot().unlockOrigin, .purchased, "the refund of 0 took 1 away")
+        await coordinator.handleTransactionUpdate(delivered(1, in: .xcode, revoked: 9000))
+        XCTAssertEqual(coordinator.snapshot().unlockOrigin, .locked)
+    }
+
+    /// Never the same number twice, and never the pending placeholder, up to
+    /// the ends of both integer types.
+    func testXcodeNumbersNeverMeet() {
+        let placeholder = UInt64(AppStoreIAPCoordinator.pendingPlaceholderTransactionID)
+        let stored = Array(0...1000) + Array(placeholder - 1000...placeholder + 1000) + Array(UInt64.max - 1000...UInt64.max)
+        XCTAssertEqual(Set(stored.map(Environment.xcode.transactionNumber)).count, stored.count)
+        XCTAssertEqual(stored.filter { Environment.xcode.transactionNumber($0) == placeholder }, [placeholder])
+        XCTAssertEqual(stored.filter { Environment.xcode.transactionNumber($0) == 0 }, [placeholder - 1])
+    }
+
+    /// The deliberate violation: 0 from a real store is a malformed number,
+    /// and so is Xcode's own 0 when nothing moves it.
+    func testZeroFromARealStoreIsStillRefused() async {
+        for environment in Environment.allCases where environment != .xcode {
+            for id in [0, 1, 2_000_000_000_000_000, UInt64(Int64.max) - 1, UInt64(Int64.max), .max] {
+                XCTAssertEqual(environment.transactionNumber(id), id, "\(environment)")
+            }
+        }
+        let refused = [
+            (Environment.sandbox, delivered(0, in: .sandbox)), (.production, delivered(0, in: .production)),
+            (.sandbox, delivered(7, original: 0, in: .sandbox)), (.production, delivered(7, original: 0, in: .production)),
+            (.xcode, transaction(0)),
+        ]
+        for (environment, event) in refused {
+            let (result, coordinator, client) = await buy(event, in: environment)
+            XCTAssertEqual(result, .failed(.purchaseNotGranted), "\(environment)")
+            XCTAssertEqual(coordinator.snapshot().unlockOrigin, .locked, "\(environment)")
+            XCTAssertTrue(coordinator.snapshot().auditTrail.contains { $0.kind == .malformedRejected }, "\(environment)")
+            XCTAssertEqual(client.finishedTransactionIDs, [], "\(environment)")
+            XCTAssertEqual(client.releasedTransactionIDs.count, 1, "\(environment)")
+        }
+    }
+
+    /// Linux does not compile `LiveStoreKit2Client`, so its text is read: a
+    /// store number leaves StoreKit in two places, both through
+    /// `transactionNumber`, or `finish` would not find what `record` kept.
+    private func rawNumberLines(_ source: String) throws -> [String] {
+        let start = try XCTUnwrap(source.range(of: "public actor LiveStoreKit2Client"))
+        return source[start.lowerBound...].components(separatedBy: "\n")
+            .filter { $0.range(of: #"\btransaction\.(id|originalID)\b"#, options: .regularExpression) != nil }
+            .filter { !$0.contains("environment(transaction.environment).transactionNumber(transaction.") }
+    }
+
+    func testTheLiveClientHandsOutNoRawNumber() throws {
+        let source = try read("Sources/GamePresentation/AppStoreIAPCoordinator.swift")
+        XCTAssertEqual(try rawNumberLines(source), [])
+        XCTAssertEqual(source.components(separatedBy: ".transactionNumber(transaction.").count, 3)
+
+        let kept = "delivered[transactionID] = transaction"
+        XCTAssertTrue(source.contains(kept))
+        let broken = source.replacingOccurrences(of: kept, with: "delivered[transaction.id] = transaction")
+        XCTAssertEqual(try rawNumberLines(broken).count, 1)
     }
 }

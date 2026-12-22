@@ -243,6 +243,22 @@ public enum IAPStoreAppTransactionResult: Sendable, Equatable {
     case unavailable
 }
 
+extension AppStoreTransactionEnvironment {
+    /// Decision 1844: the number the game knows a store transaction by, for
+    /// its `id` and its `originalID` alike. Xcode's local store counts from 0,
+    /// which the coordinator refuses as malformed, so there every number moves
+    /// up by one. Everywhere else it is the store's own, 0 included.
+    ///
+    /// Two numbers never become the same one, and none becomes the ledger's
+    /// pending placeholder: the last number below it, with nowhere left to
+    /// go, takes the 0 and is refused.
+    func transactionNumber(_ storeID: UInt64) -> UInt64 {
+        let placeholder = UInt64(AppStoreIAPCoordinator.pendingPlaceholderTransactionID)
+        guard self == .xcode, storeID < placeholder else { return storeID }
+        return storeID + 1 < placeholder ? storeID + 1 : 0
+    }
+}
+
 // MARK: - Injectable protocols
 
 /// Everything the coordinator asks of StoreKit 2. No method throws: a failure
@@ -567,7 +583,7 @@ public final class AppStoreIAPCoordinator {
     static let persistedSchemaVersion = 1
     /// The ledger key of the one pending request (the store gives a pending
     /// purchase no identifier). No real transaction uses this number.
-    static let pendingPlaceholderTransactionID = Int64.max
+    nonisolated static let pendingPlaceholderTransactionID = Int64.max
 
     public let configuration: IAPStoreConfiguration
     /// Called after every change, with the new snapshot.
@@ -1969,8 +1985,9 @@ public final class AppStoreIAPCoordinator {
 /// StoreKit configuration); the coordinator's tests use a mock of the same
 /// protocol.
 public actor LiveStoreKit2Client: IAPStoreClientProtocol {
-    /// Handed out and not yet finished or released. Every verified delivery
-    /// ends in one of the two (decision 1825), so nothing stays here.
+    /// Handed out and not yet finished or released, by the number the
+    /// coordinator was given (`number(of:)`). Every verified delivery ends in
+    /// one of the two (decision 1825), so nothing stays here.
     private var delivered: [UInt64: Transaction] = [:]
 
     public init() {}
@@ -2077,14 +2094,13 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
         var events: [IAPStoreTransactionEvent] = []
         var seen: Set<UInt64> = []
         for await verification in Transaction.currentEntitlements {
-            if case .verified(let transaction) = verification { seen.insert(transaction.id) }
+            if case .verified(let transaction) = verification { seen.insert(Self.number(of: transaction)) }
             events.append(record(verification))
         }
         for await verification in Transaction.all {
             guard case .verified(let transaction) = verification,
                   transaction.revocationDate != nil,
-                  !seen.contains(transaction.id) else { continue }
-            seen.insert(transaction.id)
+                  seen.insert(Self.number(of: transaction)).inserted else { continue }
             events.append(record(verification))
         }
         return events
@@ -2093,12 +2109,13 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
     private func record(_ verification: VerificationResult<Transaction>) -> IAPStoreTransactionEvent {
         switch verification {
         case .verified(let transaction):
-            delivered[transaction.id] = transaction
+            let transactionID = Self.number(of: transaction)
+            delivered[transactionID] = transaction
             return .verified(
                 IAPVerifiedTransaction(
                     productID: transaction.productID,
-                    transactionID: transaction.id,
-                    originalID: transaction.originalID,
+                    transactionID: transactionID,
+                    originalID: Self.environment(transaction.environment).transactionNumber(transaction.originalID),
                     purchaseDate: Self.unixSeconds(transaction.originalPurchaseDate),
                     revocationDate: transaction.revocationDate.map(Self.unixSeconds),
                     isUpgraded: transaction.isUpgraded,
@@ -2108,6 +2125,11 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
         case .unverified(let transaction, let error):
             return .unverified(productID: transaction.productID, reason: String(describing: error))
         }
+    }
+
+    /// The one number a transaction goes by outside this actor (decision 1844).
+    private static func number(of transaction: Transaction) -> UInt64 {
+        environment(transaction.environment).transactionNumber(transaction.id)
     }
 
     private static func unixSeconds(_ date: Date) -> Int64 {
