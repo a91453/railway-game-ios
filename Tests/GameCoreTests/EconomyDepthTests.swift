@@ -705,14 +705,15 @@ final class EconomyDepthTests: XCTestCase {
         XCTAssertEqual(world.economyDepthState?.regionMultiplier, 1)
     }
 
-    /// ``EconomyDepthBox`` keeps ``GameWorld``'s stack footprint to a single
-    /// pointer (decision 590) while preserving strict copy-on-write value
-    /// semantics across world copies.
+    /// ``WorldExtrasBox`` keeps ``GameWorld``'s stack footprint for both
+    /// ``GameWorld/economyDepthState`` and ``GameWorld/ruleModifiers`` to a
+    /// single pointer (decision 590) while preserving strict copy-on-write
+    /// value semantics and canonical `nil` normalization across world copies.
     func testEconomyDepthIsHeapBoxedWithIndependentValueCopies() throws {
-        XCTAssertEqual(MemoryLayout<EconomyDepthBox?>.size, MemoryLayout<Int>.size)
-        XCTAssertEqual(MemoryLayout<EconomyDepthBox?>.stride, MemoryLayout<Int>.stride)
-        XCTAssertGreaterThan(MemoryLayout<EconomyDepth>.size, MemoryLayout<EconomyDepthBox?>.size)
-        print("[EconomyDepthTests] GameWorld size=\(MemoryLayout<GameWorld>.size) stride=\(MemoryLayout<GameWorld>.stride) EconomyDepth=\(MemoryLayout<EconomyDepth>.size) box=\(MemoryLayout<EconomyDepthBox?>.size)")
+        XCTAssertEqual(MemoryLayout<WorldExtrasBox?>.size, MemoryLayout<Int>.size)
+        XCTAssertEqual(MemoryLayout<WorldExtrasBox?>.stride, MemoryLayout<Int>.stride)
+        XCTAssertGreaterThan(MemoryLayout<EconomyDepth>.size + MemoryLayout<WorldRuleModifiers>.size, MemoryLayout<WorldExtrasBox?>.size)
+        print("[EconomyDepthTests] GameWorld size=\(MemoryLayout<GameWorld>.size) stride=\(MemoryLayout<GameWorld>.stride) EconomyDepth=\(MemoryLayout<EconomyDepth>.size) WorldRuleModifiers=\(MemoryLayout<WorldRuleModifiers>.size) box=\(MemoryLayout<WorldExtrasBox?>.size)")
 
         var original = try world(minute: 1_440, multiplier: 2)
         original.economyDepthState!.offer = GovernmentContract(
@@ -721,11 +722,11 @@ final class EconomyDepthTests: XCTestCase {
         original.economyDepthState!.nextID = 2
         let snapshot = original
         XCTAssertEqual(snapshot, original)
-        XCTAssertTrue(snapshot.economyDepthBox === original.economyDepthBox, "copies share the immutable box until mutated")
+        XCTAssertTrue(snapshot.worldExtrasBox === original.worldExtrasBox, "copies share the immutable box until mutated")
 
         var accepted = original
         try accepted.acceptGovernmentContract(1)
-        XCTAssertFalse(accepted.economyDepthBox === original.economyDepthBox)
+        XCTAssertFalse(accepted.worldExtrasBox === original.worldExtrasBox)
         XCTAssertEqual(original, snapshot, "mutating a copy leaves the original untouched")
         XCTAssertEqual(original.economyDepthState?.offer?.id, 1)
         XCTAssertEqual(original.economyDepthState?.active, [])
@@ -735,14 +736,36 @@ final class EconomyDepthTests: XCTestCase {
         // Two copies that take the same step hold separate boxes with equal values.
         var acceptedAgain = snapshot
         try acceptedAgain.acceptGovernmentContract(1)
-        XCTAssertFalse(acceptedAgain.economyDepthBox === accepted.economyDepthBox)
+        XCTAssertFalse(acceptedAgain.worldExtrasBox === accepted.worldExtrasBox)
         XCTAssertEqual(acceptedAgain, accepted)
 
-        // Turning it off on one copy leaves the other copy active.
+        // Mutating ruleModifiers on one copy preserves economyDepthState and leaves the other copy untouched.
+        acceptedAgain.ruleModifiers = .forgivingBuilder
+        XCTAssertEqual(acceptedAgain.ruleModifiers, .forgivingBuilder)
+        XCTAssertEqual(acceptedAgain.economyDepthState?.active.map(\.id), [1])
+        XCTAssertEqual(accepted.ruleModifiers, .standard)
+        XCTAssertNotNil(acceptedAgain.worldExtrasBox)
+
+        // Turning economyDepth off while ruleModifiers is non-standard keeps the box for ruleModifiers.
         acceptedAgain.setEconomyDepth(false)
-        XCTAssertNil(acceptedAgain.economyDepthBox)
+        XCTAssertFalse(acceptedAgain.economyDepth)
+        XCTAssertEqual(acceptedAgain.ruleModifiers, .forgivingBuilder)
+        XCTAssertNotNil(acceptedAgain.worldExtrasBox)
         XCTAssertTrue(accepted.economyDepth)
         XCTAssertEqual(accepted.economyDepthState?.active.map(\.id), [1])
+
+        // Resetting ruleModifiers back to .standard normalizes the box to nil and matches a fresh world.
+        let plain = try world(depth: false, minute: 1_440)
+        XCTAssertNil(plain.worldExtrasBox)
+        var toggled = plain
+        toggled.ruleModifiers = .sandbox
+        XCTAssertNotNil(toggled.worldExtrasBox)
+        toggled.ruleModifiers = .standard
+        XCTAssertNil(toggled.worldExtrasBox)
+        XCTAssertEqual(toggled, plain)
+
+        acceptedAgain.ruleModifiers = .standard
+        XCTAssertNil(acceptedAgain.worldExtrasBox)
     }
 
     /// Free play keeps no books: nothing is paid, drawn or judged.

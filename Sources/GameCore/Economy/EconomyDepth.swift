@@ -97,24 +97,36 @@ public struct EconomyDepth: Hashable, Sendable {
     }
 }
 
-/// Immutable reference box so optional deeper-economy state adds only one
-/// 8-byte pointer (and zero heap allocations while off) to value-copied
-/// ``GameWorld``, keeping stack frames within decision 590's limit. Every
-/// mutation of ``GameWorld/economyDepthState`` stores a new box, so world
-/// copies never share mutable state across threads.
-final class EconomyDepthBox: Hashable, Sendable {
-    let value: EconomyDepth
+/// Immutable reference box combining optional deeper-economy state (decision
+/// 1802) and non-standard world rule modifiers (decision 1800) into a single
+/// 8-byte pointer on ``GameWorld``, keeping stack frames within decision 590's
+/// limit while preserving zero heap allocations for default worlds.
+///
+/// Always normalized to `nil` when `economyDepth == nil && ruleModifiers == .standard`
+/// so synthesized ``GameWorld`` equality stays canonical even after setting and
+/// resetting either property. Every mutation stores a fresh immutable box, so
+/// world copies never share mutable state across threads.
+final class WorldExtrasBox: Hashable, Sendable {
+    let economyDepth: EconomyDepth?
+    let ruleModifiers: WorldRuleModifiers
 
-    init(_ value: EconomyDepth) {
-        self.value = value
+    private init(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers) {
+        self.economyDepth = economyDepth
+        self.ruleModifiers = ruleModifiers
     }
 
-    static func == (lhs: EconomyDepthBox, rhs: EconomyDepthBox) -> Bool {
-        lhs === rhs || lhs.value == rhs.value
+    static func make(economyDepth: EconomyDepth?, ruleModifiers: WorldRuleModifiers) -> WorldExtrasBox? {
+        guard economyDepth != nil || ruleModifiers != .standard else { return nil }
+        return WorldExtrasBox(economyDepth: economyDepth, ruleModifiers: ruleModifiers)
+    }
+
+    static func == (lhs: WorldExtrasBox, rhs: WorldExtrasBox) -> Bool {
+        lhs === rhs || (lhs.economyDepth == rhs.economyDepth && lhs.ruleModifiers == rhs.ruleModifiers)
     }
 
     func hash(into hasher: inout Hasher) {
-        hasher.combine(value)
+        hasher.combine(economyDepth)
+        hasher.combine(ruleModifiers)
     }
 }
 
@@ -124,7 +136,7 @@ extension GameWorld {
     /// Whether the deeper economy is on (decision 1802): off in a new world
     /// and in saves from before it. Set by
     /// ``setEconomyDepth(_:seed:regionMultiplier:)`` only.
-    public var economyDepth: Bool { economyDepthBox != nil }
+    public var economyDepth: Bool { worldExtrasBox?.economyDepth != nil }
 
     /// Turns the deeper economy on or off (decision 1802). Free. Turned on,
     /// its contracts are drawn from `seed`, the first on the first of the
@@ -173,7 +185,7 @@ extension GameWorld {
     /// deeper economy or the line accounts are off, for a freight line, and
     /// without realistic operation, which alone counts trips.
     public func punctualityBonus(of id: LineID, onDay day: Int64) -> Money {
-        guard let depth = economyDepthBox?.value, let line = line(id: id), !line.isFreight,
+        guard let depth = worldExtrasBox?.economyDepth, let line = line(id: id), !line.isFreight,
               let tally = lineDays(id).first(where: { $0.day == day })?.tally else { return .zero }
         return EconomyDepthRules.punctualityBonus(
             fares: tally.fareRevenue, trips: tally.trips, late: tally.lateTrips, regionMultiplier: depth.regionMultiplier
@@ -219,7 +231,7 @@ extension GameWorld {
 
     /// Why what the deeper economy keeps breaks a rule, or `nil`.
     func economyDepthProblem() -> String? {
-        guard let depth = economyDepthBox?.value else {
+        guard let depth = worldExtrasBox?.economyDepth else {
             return freight?.hasExpress == true ? "Express cargo needs a world with the deeper economy." : nil
         }
         let today = dayIndex(of: clock.now)

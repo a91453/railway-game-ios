@@ -237,12 +237,12 @@ extension GameWorld {
     /// for its next: counted for the airport it leaves from and for the
     /// contracts in hand about its line.
     mutating func countContractDeparture(of train: Train, from stop: Int, on line: ServiceLine) {
-        guard let box = economyDepthBox else { return }
+        guard let box = worldExtrasBox, let current = box.economyDepth else { return }
         let station = train.timetable[stop].station
         let atAirport = isInReachOfAnAirport(station)
-        let matchesLine = box.value.active.contains { $0.line == line.id && $0.kind != .airportLink }
+        let matchesLine = current.active.contains { $0.line == line.id && $0.kind != .airportLink }
         guard atAirport || matchesLine else { return }
-        var depth = box.value
+        var depth = current
         if atAirport {
             depth.airportDepartures[station] = min(depth.airportDepartures[station, default: 0] + 1, Self.maximumHourly)
         }
@@ -264,7 +264,7 @@ extension GameWorld {
                 break
             }
         }
-        economyDepthBox = EconomyDepthBox(depth)
+        worldExtrasBox = WorldExtrasBox.make(economyDepth: depth, ruleModifiers: box.ruleModifiers)
     }
 
     private func isInReach(_ station: StationID, of airport: Airport) -> Bool {
@@ -279,7 +279,7 @@ extension GameWorld {
 
     /// Station `id` has been removed.
     mutating func forgetAirportDepartures(at id: StationID) {
-        guard economyDepthBox?.value.airportDepartures[id] != nil else { return }
+        guard worldExtrasBox?.economyDepth?.airportDepartures[id] != nil else { return }
         economyDepthState?.airportDepartures[id] = nil
     }
 
