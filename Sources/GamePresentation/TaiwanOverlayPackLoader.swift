@@ -73,8 +73,12 @@ public struct PrivateMapPack: Equatable, Sendable {
     public static let signatureFile = "pack.sig"
     /// A `pack.json` larger than this is refused unread.
     public static let maximumManifestBytes = 1024 * 1024
-    /// A `pack.sig` larger than this is refused unread (Ed25519 is 64 B).
+    /// A `pack.sig` larger than this is refused unread (Ed25519 is 64 B),
+    /// and so is a layer's own `<name>.sig`.
     public static let maximumSignatureBytes = 1024
+    /// Decision 1851: the most bytes a `pack.json` may list in all: every
+    /// layer at ``TaiwanOverlaySpec/maximumBytes`` and room to spare.
+    public static let maximumPackBytes = 64 * 1024 * 1024
 
     /// The checked `pack.json`, `nil` when refused.
     public let manifest: PrivateMapPackManifest?
@@ -98,27 +102,42 @@ public struct PrivateMapPack: Equatable, Sendable {
     public static func load(from root: URL, signature: Data? = nil,
                             trustedKeys: [[UInt8]] = TaiwanOverlayReader.trustedKeys,
                             expectedFormatVersion: Int = 1) -> PrivateMapPack {
-        let manifestURL = root.appendingPathComponent(manifestFile)
-        guard let manifestSize = size(of: manifestURL) else { return refused("pack.json: missing") }
-        guard manifestSize <= Int64(maximumManifestBytes) else { return refused("pack.json: too large") }
-        guard let manifestData = try? Data(contentsOf: manifestURL) else { return refused("pack.json: unreadable") }
-        let signatureData: Data
+        let manifestBytes: [UInt8]
+        switch bytes(of: root.appendingPathComponent(manifestFile), limit: maximumManifestBytes) {
+        case .success(let bytes): manifestBytes = bytes
+        case .failure(let problem): return refused("pack.json: \(problem.clue)")
+        }
+        let signatureBytes: [UInt8]
         if let signature {
-            signatureData = signature
+            guard signature.count <= maximumSignatureBytes else { return refused("pack.json: bad signature") }
+            signatureBytes = [UInt8](signature)
         } else {
-            let signatureURL = root.appendingPathComponent(signatureFile)
-            guard let signatureSize = size(of: signatureURL) else { return refused("pack.sig: missing") }
-            guard signatureSize <= Int64(maximumSignatureBytes) else { return refused("pack.json: bad signature") }
-            guard let data = try? Data(contentsOf: signatureURL) else { return refused("pack.sig: unreadable") }
-            signatureData = data
+            switch bytes(of: root.appendingPathComponent(signatureFile), limit: maximumSignatureBytes) {
+            case .success(let bytes): signatureBytes = bytes
+            case .failure(.tooLarge): return refused("pack.json: bad signature")
+            case .failure(let problem): return refused("pack.sig: \(problem.clue)")
+            }
         }
         guard !trustedKeys.isEmpty else { return refused("pack.json: no trusted key") }
-        let signatureBytes = [UInt8](signatureData), manifestBytes = [UInt8](manifestData)
         guard trustedKeys.contains(where: { key in
             TaiwanOverlayCrypto.ed25519Verify(signature: signatureBytes, message: manifestBytes, publicKey: key)
         }) else { return refused("pack.json: bad signature") }
+        return load(signedManifest: manifestBytes, from: root, trustedKeys: trustedKeys,
+                    expectedFormatVersion: expectedFormatVersion)
+    }
 
-        guard let manifest = try? JSONDecoder().decode(PrivateMapPackManifest.self, from: manifestData) else {
+    /// The rest of ``load(from:signature:trustedKeys:expectedFormatVersion:)``,
+    /// once the signature of `signedManifest` holds. Internal for the same
+    /// reason as the reader's unsigned entry (decision 1596): the app
+    /// reaches it only through the signed one, tests with `@testable import`.
+    ///
+    /// Decision 1851: one file's bytes are in memory at a time. A layer is
+    /// read as soon as its file is checked and its bytes let go; what the
+    /// reading found wrong is told only after every listed file has passed,
+    /// so the clue is the one a whole check first would give.
+    static func load(signedManifest manifestBytes: [UInt8], from root: URL, trustedKeys: [[UInt8]],
+                     expectedFormatVersion: Int = 1) -> PrivateMapPack {
+        guard let manifest = try? JSONDecoder().decode(PrivateMapPackManifest.self, from: Data(manifestBytes)) else {
             return refused("pack.json: not a pack manifest")
         }
         guard manifest.id == ExtraMapPack.taiwanPlus.rawValue else { return refused("pack.json: id \(manifest.id)") }
@@ -128,66 +147,124 @@ public struct PrivateMapPack: Equatable, Sendable {
         guard Set(manifest.bytes.keys) == Set(manifest.sha256.keys) else {
             return refused("pack.json: sizes and hashes list different files")
         }
+        // A size out of range is refused by name below.
+        let sizes = manifest.bytes.values.filter { size in (0...Int64(TaiwanOverlaySpec.maximumBytes)).contains(size) }
+        guard sizes.reduce(0, +) <= Int64(maximumPackBytes) else { return refused("pack.json: files too large in all") }
 
-        var verified: [String: [UInt8]] = [:]
+        var listedSignatures: [String: Result<[UInt8], Refusal>] = [:]
+        /// A layer's own signature: the listed one once checked, else the
+        /// one beside its file; `nil` when it has none. One too large or
+        /// unreadable is empty, which no key signs, not a missing one.
+        func ownSignature(of name: String) throws(Refusal) -> [UInt8]? {
+            let signatureName = name + ".sig"
+            if manifest.bytes[signatureName] != nil {
+                let found = listedSignatures[signatureName] ?? listed(signatureName, in: manifest, root: root)
+                    .map { bytes in bytes.count <= maximumSignatureBytes ? bytes : [] }
+                listedSignatures[signatureName] = found
+                return try found.get()
+            }
+            switch bytes(of: root.appendingPathComponent(signatureName), limit: maximumSignatureBytes) {
+            case .success(let bytes): return bytes
+            case .failure(.missing): return nil
+            case .failure: return []
+            }
+        }
+
+        let layers = Dictionary(uniqueKeysWithValues: layerFiles.map { file in (file.name, file.layer) })
+        var read: [String: Result<TaiwanOverlayPack, Refusal>] = [:]
         for name in manifest.bytes.keys.sorted() {
-            guard isPlainName(name), name != manifestFile, name != signatureFile else { return refused("\(name): not a pack file name") }
-            let listed = manifest.bytes[name] ?? -1
-            guard let hash = manifest.sha256[name], isHash(hash) else { return refused("\(name): bad hash in pack.json") }
-            guard (0...Int64(TaiwanOverlaySpec.maximumBytes)).contains(listed) else { return refused("\(name): too large") }
-            let url = root.appendingPathComponent(name)
-            guard let found = size(of: url) else { return refused("\(name): missing") }
-            guard found == listed else { return refused("\(name): \(found) bytes, not \(listed)") }
-            guard let data = try? Data(contentsOf: url), Int64(data.count) == listed else { return refused("\(name): unreadable") }
-            let bytes = [UInt8](data)
-            guard hex(TaiwanOverlayCrypto.sha256(bytes)) == hash else { return refused("\(name): bad sha256") }
-            verified[name] = bytes
-        }
-
-        if let declaredRoadLOD = manifest.roadLOD {
-            guard isPlainName(declaredRoadLOD), declaredRoadLOD == Self.roadLODFile else {
-                return refused("\(declaredRoadLOD): not a pack file name")
+            // A signature is read with its layer, whose name sorts first.
+            if let signature = listedSignatures[name] {
+                if case .failure(let refusal) = signature { return refused(refusal.clue) }
+                continue
             }
-            let ownSignatureURL = root.appendingPathComponent(declaredRoadLOD + ".sig")
-            let hasSignature = verified[declaredRoadLOD + ".sig"] != nil || contents(of: ownSignatureURL) != nil
-            guard verified[declaredRoadLOD] != nil || hasSignature else {
-                return refused("\(declaredRoadLOD): missing")
+            do throws(Refusal) {
+                let bytes = try listed(name, in: manifest, root: root).get()
+                guard let layer = layers[name] else { continue }
+                read[name] = Result { () throws(Refusal) in
+                    try container(bytes, name: name, layer: layer, signature: try ownSignature(of: name), trustedKeys: trustedKeys)
+                }
+            } catch {
+                return refused(error.clue)
             }
         }
 
-        var overlay = TaiwanOverlayPackStore.LoadedOverlay()
-        for (name, layer) in layerFiles {
-            let url = root.appendingPathComponent(name)
-            let signatureURL = root.appendingPathComponent(name + ".sig")
-            let read: TaiwanOverlayPack
-            do {
-                if let ownSignature = verified[name + ".sig"] ?? contents(of: signatureURL) {
+        do throws(Refusal) {
+            if let declaredRoadLOD = manifest.roadLOD {
+                guard isPlainName(declaredRoadLOD), declaredRoadLOD == Self.roadLODFile else {
+                    throw Refusal(clue: "\(declaredRoadLOD): not a pack file name")
+                }
+                let hasSignature = try ownSignature(of: declaredRoadLOD) != nil
+                guard read[declaredRoadLOD] != nil || hasSignature else { throw Refusal(clue: "\(declaredRoadLOD): missing") }
+            }
+
+            var overlay = TaiwanOverlayPackStore.LoadedOverlay()
+            for (name, layer) in layerFiles {
+                let pack: TaiwanOverlayPack
+                if let listed = read.removeValue(forKey: name) {
+                    pack = try listed.get()
+                } else if let signature = try ownSignature(of: name) {
                     // Signed on its own: its signature decides.
-                    guard let bytes = verified[name] ?? contents(of: url) else { return refused("\(name): missing") }
-                    read = try TaiwanOverlayReader.read(bytes, signature: ownSignature, trustedKeys: trustedKeys, expecting: layer)
-                } else if let bytes = verified[name] {
-                    // Vouched for by the signed pack.json's hash, checked above
-                    // (internal reader per decision 1596, reached only post-verify).
-                    read = try TaiwanOverlayReader.read(bytes, expecting: layer)
+                    switch bytes(of: root.appendingPathComponent(name), limit: TaiwanOverlaySpec.maximumBytes) {
+                    case .success(let bytes):
+                        pack = try container(bytes, name: name, layer: layer, signature: signature, trustedKeys: trustedKeys)
+                    case .failure(let problem):
+                        throw Refusal(clue: "\(name): \(problem.clue)")
+                    }
                 } else {
                     // Not in the pack: the layer is empty. A file pack.json
                     // does not list and no signature covers is not read.
                     continue
                 }
-            } catch let error as TaiwanOverlayError {
-                return refused("\(name): \(error)")
-            } catch {
-                return refused("\(name): unreadable")
+                switch pack {
+                case .heights(let heights): overlay.heights = heights
+                case .railCorridor(let meshes): overlay.railCorridor = meshes
+                case .cityLandmarks(let meshes): overlay.cityLandmarks = meshes
+                case .placeNames(let places): overlay.placeNames = places
+                case .roadLOD(let segments): overlay.roadLOD = segments
+                }
             }
-            switch read {
-            case .heights(let heights): overlay.heights = heights
-            case .railCorridor(let meshes): overlay.railCorridor = meshes
-            case .cityLandmarks(let meshes): overlay.cityLandmarks = meshes
-            case .placeNames(let places): overlay.placeNames = places
-            case .roadLOD(let segments): overlay.roadLOD = segments
-            }
+            return PrivateMapPack(manifest: manifest, overlay: overlay)
+        } catch {
+            return refused(error.clue)
         }
-        return PrivateMapPack(manifest: manifest, overlay: overlay)
+    }
+
+    /// Why a pack is refused.
+    private struct Refusal: Error {
+        let clue: String
+    }
+
+    /// The bytes of a file `manifest` lists, at exactly its size and hash.
+    private static func listed(_ name: String, in manifest: PrivateMapPackManifest, root: URL) -> Result<[UInt8], Refusal> {
+        func refusal(_ why: String) -> Result<[UInt8], Refusal> { .failure(Refusal(clue: "\(name): \(why)")) }
+        guard isPlainName(name), name != manifestFile, name != signatureFile else { return refusal("not a pack file name") }
+        let size = manifest.bytes[name] ?? -1
+        guard let hash = manifest.sha256[name], isHash(hash) else { return refusal("bad hash in pack.json") }
+        guard (0...Int64(TaiwanOverlaySpec.maximumBytes)).contains(size) else { return refusal("too large") }
+        let url = root.appendingPathComponent(name)
+        guard let found = Self.size(of: url) else { return refusal("missing") }
+        guard found == size else { return refusal("\(found) bytes, not \(size)") }
+        guard case .success(let bytes) = bytes(of: url, limit: Int(size)), bytes.count == Int(size) else { return refusal("unreadable") }
+        guard hex(TaiwanOverlayCrypto.sha256(bytes)) == hash else { return refusal("bad sha256") }
+        return .success(bytes)
+    }
+
+    /// One layer's container: by its own signature when it has one, else
+    /// vouched for by the signed `pack.json`'s hash, checked before this
+    /// (internal reader per decision 1596, reached only post-verify).
+    private static func container(_ bytes: [UInt8], name: String, layer: TaiwanOverlayLayer, signature: [UInt8]?,
+                                  trustedKeys: [[UInt8]]) throws(Refusal) -> TaiwanOverlayPack {
+        do {
+            if let signature {
+                return try TaiwanOverlayReader.read(bytes, signature: signature, trustedKeys: trustedKeys, expecting: layer)
+            }
+            return try TaiwanOverlayReader.read(bytes, expecting: layer)
+        } catch let error as TaiwanOverlayError {
+            throw Refusal(clue: "\(name): \(error)")
+        } catch {
+            throw Refusal(clue: "\(name): unreadable")
+        }
     }
 
     private static func size(of url: URL) -> Int64? {
@@ -197,10 +274,39 @@ public struct PrivateMapPack: Equatable, Sendable {
         return (attributes[.size] as? NSNumber)?.int64Value
     }
 
-    private static func contents(of url: URL) -> [UInt8]? {
-        guard let found = size(of: url), found <= Int64(TaiwanOverlaySpec.maximumBytes),
-              let data = try? Data(contentsOf: url) else { return nil }
-        return [UInt8](data)
+    /// Why a file's bytes were not read.
+    enum FileProblem: Error, Equatable {
+        case missing, tooLarge, unreadable
+
+        var clue: String {
+            switch self {
+            case .missing: "missing"
+            case .tooLarge: "too large"
+            case .unreadable: "unreadable"
+            }
+        }
+    }
+
+    /// Decision 1851: a file's bytes, at most `limit`. A larger one is
+    /// refused unread; one that grows while it is read is let go at
+    /// `limit`. Read piece by piece into one buffer rather than mapped, so
+    /// there is no second copy and a file cut short meanwhile cannot trap.
+    static func bytes(of url: URL, limit: Int) -> Result<[UInt8], FileProblem> {
+        guard let found = size(of: url) else { return .failure(.missing) }
+        guard found <= Int64(limit) else { return .failure(.tooLarge) }
+        guard let stream = InputStream(url: url) else { return .failure(.unreadable) }
+        stream.open()
+        defer { stream.close() }
+        var out: [UInt8] = []
+        out.reserveCapacity(Int(found))
+        var piece = [UInt8](repeating: 0, count: 64 * 1024)
+        while true {
+            let count = stream.read(&piece, maxLength: piece.count)
+            guard count >= 0 else { return .failure(.unreadable) }
+            guard count > 0 else { return .success(out) }
+            guard count <= limit - out.count else { return .failure(.tooLarge) }
+            out.append(contentsOf: piece[0..<count])
+        }
     }
 
     /// A name in the pack's own folder: no folder, no parent, nothing hidden.
@@ -268,7 +374,7 @@ public enum TaiwanOverlayPackStore {
     public static let maximumRoadLODTrianglesPerScene = 60_000
 
     /// Decision 1787: lightweight per-tier spatial index prebuilt outside the lock.
-    private struct RoadLODIndex: Sendable {
+    struct RoadLODIndex: Sendable {
         struct Entry: Sendable {
             let segment: TaiwanOverlayRoadSegment
             let minLatE6: Int32
@@ -294,9 +400,18 @@ public enum TaiwanOverlayPackStore {
         private static let cellStepE6: Int32 = 50_000
         /// Segments spanning more cells than this are placed in `overflow` to cap index build time.
         private static let maximumCellsPerSegment = 256
+        /// Decision 1851: the most cell entries of a whole index (8 B each).
+        /// A 12 MiB file of long segments could ask for 128 million; past
+        /// this the rest go to `overflow`, where a query finds the same.
+        static let maximumCellReferences = 2_000_000
 
         let buckets: [TaiwanOverlayRoadLODTier: TierBucket]
         let isEmpty: Bool
+
+        /// How many cell entries it holds.
+        var cellReferences: Int {
+            buckets.values.reduce(0) { sum, bucket in sum + bucket.cells.values.reduce(0) { $0 + $1.count } }
+        }
 
         static let empty = RoadLODIndex(buckets: [:], isEmpty: true)
 
@@ -319,7 +434,7 @@ public enum TaiwanOverlayPackStore {
             self.isEmpty = isEmpty
         }
 
-        init(_ segments: [TaiwanOverlayRoadSegment]) {
+        init(_ segments: [TaiwanOverlayRoadSegment], maximumCellReferences: Int = Self.maximumCellReferences) {
             guard !segments.isEmpty else {
                 self = .empty
                 return
@@ -337,7 +452,9 @@ public enum TaiwanOverlayPackStore {
                 grouped[segment.lodTier, default: []].append(entry)
             }
             var built: [TaiwanOverlayRoadLODTier: TierBucket] = [:]
-            for (tier, unsorted) in grouped where !unsorted.isEmpty {
+            var references = 0
+            // The coarsest first, so what is indexed does not vary by run.
+            for (tier, unsorted) in grouped.sorted(by: { $0.key > $1.key }) where !unsorted.isEmpty {
                 let entries = unsorted.sorted { lhs, rhs in
                     if lhs.segment.roadClass != rhs.segment.roadClass {
                         return lhs.segment.roadClass < rhs.segment.roadClass
@@ -356,9 +473,10 @@ public enum TaiwanOverlayPackStore {
                     if c0 < globalMinCol { globalMinCol = c0 }
                     if c1 > globalMaxCol { globalMaxCol = c1 }
                     let span = (r1 - r0 + 1) * (c1 - c0 + 1)
-                    if span > Self.maximumCellsPerSegment {
+                    if span > Self.maximumCellsPerSegment || references + span > maximumCellReferences {
                         overflow.append(index)
                     } else {
+                        references += span
                         for row in r0...r1 {
                             for col in c0...c1 {
                                 cells[Self.cellKey(row: row, col: col), default: []].append(index)
