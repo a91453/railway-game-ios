@@ -67,7 +67,13 @@ extension TimetableCheckupBudgets {
     /// 58, worst 21.6 min) and +7 min (27.0 against 20.2 at 八堵 at
     /// 19:35). The 9 left are three other places (the decision's §5).
     static let taiwanFull: [String: TimetableCheckup.Budget] = [
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 1806: Zuoying Depot moved off the legacy SW `beyond`
+        // crossing onto its real NE site (`landuse=railway` way 118104839,
+        // `beyond: nil, stablesFor: "左營"`, 1.85 km NE). Sharing Zuoying's
+        // north throat keeps 0 of 202 runs not sent while shifting late/peak
+        // from 14/0/+2 to measured 33/2/+11 (worst 20.7 min, 2 of 46 late out
+        // of a depot worst 5.7 min, peak gap +10.7 min at 南港 07:55).
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 33, lateOutOfDepot: 2, peakGapMinutes: 11),
         // Decision 1149: the Alishan Forest Railway, its trains turning
         // back at its three zigzags; one run late under a new game's rules
         // until its later note (laid within its 66 in 1000, 屏遮那 out of
@@ -159,8 +165,15 @@ extension TimetableCheckupBudgets {
         // With block sections only the 12:16 transfer out of Fangliao
         // (run 103) is not sent. Without them the longest peak gap is
         // 57 minutes instead of 34 at Chaozhou.
-        "tra:屏東線 simple": .init(notSent: 27, late: 123, lateOutOfDepot: 21, peakGapMinutes: 23),
-        "tra:屏東線 realistic": .init(notSent: 1, late: 39, lateOutOfDepot: 14, peakGapMinutes: 0),
+        // Decision 1806: Xinzuoying returned to surface (`over = 0`) on its
+        // real 5 tracks (with Xinzuoying -> Chaozhou transfers 509 -> 495 and
+        // 825 -> 815). Measured on macOS arm64 release:
+        // - simple: 26 not sent (was 27), 93 late (was 123), 15 late out of
+        //   a depot (was 21), peak gap +33.7 min (57.7 vs 24.0 at 新左營 08:02).
+        // - realistic: 1 not sent (was 1), 35 late (was 39), 13 late out of
+        //   a depot (was 14), peak gap +30.7 min (121.7 vs 91.0 at 屏東 19:49).
+        "tra:屏東線 simple": .init(notSent: 26, late: 93, lateOutOfDepot: 15, peakGapMinutes: 34),
+        "tra:屏東線 realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 31),
         // Decision 1646: first budgets for the four Taiwan metro lines opened
         // in decisions 1607 (`tmrt:TG`), 1617 (`krtc:KO`) and 1640 (`krtc:KR`,
         // `trtc:Y`), measured on nightlies 49932453291–50390229847 and `main`

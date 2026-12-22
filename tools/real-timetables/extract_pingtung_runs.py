@@ -21,14 +21,17 @@ from extract_south_link_runs import entry_text, with_entry
 NETWORK = "屏東線"
 # The main tracks either side of an island, or a pair of passing loops
 # (tra_overtake_tracks and OpenStreetMap, ODbL). Jiadong can host a meet.
-TRACKS = {"新左營": 6, "美術館": 4, "高雄": 4, "鳳山": 4, "九曲堂": 4,
+TRACKS = {"新左營": 5, "美術館": 4, "高雄": 4, "鳳山": 4, "九曲堂": 4,
           "屏東": 4, "西勢": 4, "潮州": 6, "崁頂": 1, "南州": 4, "東海": 1, "枋寮": 3}
 OVERNIGHT = {"新左營": 4, "高雄": 2, "屏東": 2, "潮州": 14, "枋寮": 1}
 
 # Minutes of the service day. Only empty movements are timed here.
+# Decision 1806: shift two Xinzuoying -> Chaozhou transfers earlier (509 -> 495
+# and 825 -> 815) so real 5-track surface Xinzuoying clears its 08:14 and 13:38
+# arrival pulses cleanly without single-track deadlocks south of Chaozhou.
 TRANSFERS = [
     ("枋寮", "潮州", [365, 438, 559, 649, 736]),
-    ("新左營", "潮州", [450, 509, 590, 735, 825, 958, 1002]),
+    ("新左營", "潮州", [450, 495, 590, 735, 815, 958, 1002]),
     ("新左營", "枋寮", [970]),
     ("潮州", "新左營", [1260, 1300, 1422, 1437, 1453]),
     ("潮州", "高雄", [1330, 1395]),

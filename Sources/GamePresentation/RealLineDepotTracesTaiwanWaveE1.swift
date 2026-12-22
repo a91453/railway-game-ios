@@ -499,7 +499,7 @@ extension RealLineDepotSite {
         line: "thsr_sched:THSR", english: "Yanchao Main Workshop", chinese: "燕巢總機廠",
         junction: (22.755060, 120.352433),
         yard: RealLineDepotTrace.thsrYanchao.yard,
-        sidings: RealLineDepotTrace.thsrYanchao.berths.count, beyond: nil, compact: false,
+        sidings: RealLineDepotTrace.thsrYanchao.berths.count, beyond: nil, compact: false, stablesFor: "左營",
         traced: .thsrYanchao
     )
 

@@ -184,6 +184,10 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         try Self.assertStandsOnItsRealTracks("thsrWuri")
     }
 
+    func testThsrZuoyingStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("thsrZuoying")
+    }
+
     func testThsrYanchaoStandsOnItsRealTracks() throws {
         try Self.assertStandsOnItsRealTracks("thsrYanchao")
     }
@@ -381,6 +385,11 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         "shisizhang": (RealLineDepotSite.shisizhangOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:Y", side: 1 << 21, heights: true) }, ["trtc:Y"]),
         "thsrWuri": (
             RealLineDepotSite.thsrWuriOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: ThsrSaleTests.id, balance: Money(1_000_000_000_000), side: 1 << 25, heights: true, rules: .realistic) },
+            [ThsrSaleTests.id]
+        ),
+        "thsrZuoying": (
+            RealLineDepotSite.thsrZuoyingOnRealTracks,
             { try RealLineAcquisitionTests.game(round: ThsrSaleTests.id, balance: Money(1_000_000_000_000), side: 1 << 25, heights: true, rules: .realistic) },
             [ThsrSaleTests.id]
         ),

@@ -74,8 +74,7 @@ final class RealLineDepotCensusTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(demand, 0, "\(id) \(stop)")
             let platforms = runs.tracks[stop] ?? 1
             if ends.contains(stop) {
-                let yard = sites.first { $0.beyond == stop || $0.stablesFor == stop }
-                let rooms = yard?.sidings ?? 0
+                let rooms = sites.filter { $0.beyond == stop || $0.stablesFor == stop }.reduce(0) { $0 + $1.sidings }
                 XCTAssertGreaterThanOrEqual(platforms + rooms - demand, 0, "\(id) \(stop)")
             } else if middle > 0 {
                 let atStation = id == RealBranchLine.pingtungLine ? max(0, pooled + demand - middle) : 0
@@ -121,10 +120,10 @@ final class RealLineDepotCensusTests: XCTestCase {
         sites += RealLineDepotSite.sites(of: KyushuShinkansenOldMapTests.south)
         let beside = sites.filter { $0.stablesFor != nil }
         XCTAssertEqual(Set(beside.map(\.chinese)), [
-            "高雄捷運南機廠", "高雄捷運北機廠", "十四張機廠",
+            "高雄捷運南機廠", "高雄捷運北機廠", "十四張機廠", "左營機廠",
             "花蓮機務段", "臺東機務分段", "新大阪引上線", "鳥飼車輛基地", "西大寺檢車區", "博多綜合車輛所", "川內留置線", "熊本綜合車輛所",
         ])
-        XCTAssertEqual(Set(beside.filter(\.standsClearOfItsCrossover).map(\.chinese)), ["花蓮機務段", "臺東機務分段", "高雄捷運南機廠", "高雄捷運北機廠", "十四張機廠"])
+        XCTAssertEqual(Set(beside.filter(\.standsClearOfItsCrossover).map(\.chinese)), ["花蓮機務段", "臺東機務分段", "高雄捷運南機廠", "高雄捷運北機廠", "十四張機廠", "左營機廠"])
         for site in beside {
             let marks = RealLineDepotLayout.marks(at: 0, ramp: site.rampLength)
             XCTAssertEqual(marks.map { $0 / RealLineAcquisition.metre }, [-130, -30, 0, 140, 170, 270], site.english)

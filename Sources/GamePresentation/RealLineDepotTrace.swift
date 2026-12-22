@@ -247,7 +247,14 @@ extension RealLineDepotLayout {
             if run < firstAfter { return .some(nil) }
             if gradeSeparated && run >= ramp && off <= base + clear { return point }
             guard off > base - clear / 2 else { return nil }
-            let wanted = max(off, base + clear * smooth(run / ramp))
+            // Decision 1806: once a traced yard has already cleared the
+            // main-line corridor (`clearedBeside`) past `ramp`, hold a real
+            // yard siding to `trackSpacing + 0.1 m` from the adjacent running
+            // track rather than pushing it outward by the full 6 m lead
+            // `clear` into its neighbouring yard track (e.g. THSR Zuoying
+            // way 1493067932 beside way 501102071).
+            let clearance = clearedBeside && run >= ramp ? apart + 0.1 * metre : clear
+            let wanted = max(off, base + clearance * smooth(run / ramp))
             return on + tangent.normal * (side * wanted)
         }
 
