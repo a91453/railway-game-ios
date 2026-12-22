@@ -547,4 +547,9 @@
     <string name="a11y_expand">展開</string>
     <string name="a11y_collapse">折りたたむ</string>
     <string name="a11y_open_in_browser">ブラウザで開く</string>
+    <!-- Decision 1814 (A2): 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices. -->
+    <string name="setting_opengl_compat_title">3D 互換モード（OpenGL）</string>
+    <string name="setting_opengl_compat_sub">3D の安定性向上のため OpenGL ES 3.0 を使用（切替後すぐ再読込）</string>
+    <string name="notice_3d_switched_to_opengl">前回 3D 表示の起動中にゲームが予期せず終了したため、「3D 互換モード（OpenGL）」を自動でオンにしました。いつでも「設定」から変更できます。</string>
+    <string name="notice_3d_unavailable_fallback_2d">この端末では 3D 表示を初期化できなかったため、そのままプレイを続けられるよう 2D マップ表示に切り替えました。</string>
 </resources>

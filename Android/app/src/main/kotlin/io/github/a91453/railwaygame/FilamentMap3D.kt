@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -224,24 +225,48 @@ fun FilamentMap3D(
      * render tier, shadow cascades, cache trim, and telemetry sampling.
      */
     runtimeGuard: RuntimeMemoryThermalController? = null,
+    /**
+     * Decision 1814 (A2): persists the Vulkan startup probe marker before native
+     * Vulkan engine creation and clears it once rendering has stabilized.
+     */
+    onVulkanProbePendingChange: (Boolean) -> Unit = {},
+    /**
+     * Decision 1814 (A2): invoked when neither Vulkan nor OpenGL ES 3.0 can
+     * initialize a 3D engine, so the host safely falls back to 2D map mode.
+     */
+    on3DUnavailable: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
+    val latestOnVulkanProbePendingChange by rememberUpdatedState(onVulkanProbePendingChange)
+    val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val controller = remember(preferOpenGL, runtimeGuard) {
-        FilamentTaipeiController(
-            context = context,
-            preferOpenGL = preferOpenGL,
-            onRequestCorridor = onRequestCorridor,
-            onStats = onStats,
-            onResolvedTrackedTrain = onResolvedTrackedTrain,
-            onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
-            onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
-            onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
-            runtimeGuard = runtimeGuard,
-        )
+        try {
+            FilamentTaipeiController(
+                context = context,
+                preferOpenGL = preferOpenGL,
+                onRequestCorridor = onRequestCorridor,
+                onStats = onStats,
+                onResolvedTrackedTrain = onResolvedTrackedTrain,
+                onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
+                onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
+                onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
+                runtimeGuard = runtimeGuard,
+                onVulkanProbePendingChange = { pending -> latestOnVulkanProbePendingChange(pending) },
+            )
+        } catch (t: Throwable) {
+            Log.e("FilamentMap3D", "3D engine unavailable on both Vulkan and OpenGL ES 3.0; requesting 2D fallback", t)
+            null
+        }
+    }
+    if (controller == null) {
+        LaunchedEffect(preferOpenGL) {
+            latestOn3DUnavailable()
+        }
+        return
     }
     // Decision 1769: bumped when returning to foreground (or exiting memory pressure)
     // after a trim released rebuildable regional train GPU buffers.
@@ -403,8 +428,15 @@ fun FilamentMap3D(
         }
     }
 
-    AndroidView(factory = { controller.surfaceView }, modifier = modifier)
+    key(controller) {
+        AndroidView(factory = { controller.surfaceView }, modifier = modifier)
+    }
 }
+
+private class FilamentEngineUnavailableException(
+    val vulkanError: Throwable?,
+    openGLError: Throwable,
+) : IllegalStateException("Filament 3D engine unavailable on Vulkan and OpenGL ES 3.0", openGLError)
 
 private class FilamentTaipeiController(
     context: Context,
@@ -416,6 +448,7 @@ private class FilamentTaipeiController(
     private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
     private val onCarPoseTrains: (IntArray) -> Unit = {},
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
+    private val onVulkanProbePendingChange: (Boolean) -> Unit = {},
 ) {
     private val appContext: Context = context.applicationContext
     private class GpuMesh(
@@ -441,6 +474,7 @@ private class FilamentTaipeiController(
 
     private val engine: Engine
     private val backendLabel: String
+    private val probeTracker = VulkanStartupProbeTracker()
     private val renderer: Renderer
     private val scene: Scene
     private val view: View
@@ -576,91 +610,114 @@ private class FilamentTaipeiController(
 
     init {
         ensureFilamentInitialized()
-        val created = createEngine(preferOpenGL)
-        engine = created.first
-        backendLabel = created.second
-
-        renderer = engine.createRenderer()
-        scene = engine.createScene()
-        view = engine.createView()
-        cameraEntity = EntityManager.get().create()
-        camera = engine.createCamera(cameraEntity)
-        camera.setExposure(16.0f, 1.0f / 125.0f, 100.0f)
-
-        view.scene = scene
-        view.camera = camera
-        view.isShadowingEnabled = true
-        view.antiAliasing = View.AntiAliasing.FXAA
-        view.dithering = View.Dithering.TEMPORAL
-
-        colorGrading = ColorGrading.Builder()
-            .toneMapper(ToneMapper.Filmic())
-            .build(engine)
-        view.colorGrading = colorGrading
-        renderer.clearOptions = renderer.clearOptions.apply {
-            clear = true
-            setClearColor(0.75, 0.86, 0.94, 1.0)
-        }
-
-        view.fogOptions = View.FogOptions().apply {
-            enabled = true
-            distance = 2400f
-            cutOffDistance = 18_000f
-            // Decision 1702: with horizonFade the far land fades into the fog colour.
-            maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY
-            height = 140f
-            heightFalloff = 0.008f
-            density = 0.00009f
-            color = floatArrayOf(0.80f, 0.88f, 0.94f)
-        }
-
-        // Decision 1719: a sky cubemap from horizon to zenith with the sun's glow,
-        // driven by GameCore's time of day (Map3DLighting); one flat colour if the
-        // device cannot make it.
-        skyExposure = SkyboxGradientBuilder.filamentExposure(camera.aperture, camera.shutterSpeed, camera.sensitivity)
-        skyboxTexture = createSkyboxTexture()
-        skybox = skyboxTexture?.let { Skybox.Builder().environment(it).build(engine) }
-            ?: Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
-        scene.skybox = skybox
-
-        // Sky-to-ground 2-band Spherical Harmonics ambient light (updated dynamically)
-        indirectLight = buildHemisphereIbl(
-            upLin = floatArrayOf(0.55f, 0.72f, 0.88f),
-            downLin = floatArrayOf(0.42f, 0.39f, 0.34f),
-            intensity = 22_000f,
-            daylight = 1f,
+        val created = createEngine(
+            preferOpenGL = preferOpenGL,
+            onVulkanProbeStart = {
+                probeTracker.beginVulkanProbe()
+                onVulkanProbePendingChange(true)
+            },
+            onVulkanProbeAborted = {
+                if (probeTracker.cancelActiveProbe()) {
+                    onVulkanProbePendingChange(false)
+                }
+            },
         )
-        scene.indirectLight = indirectLight
-        uploadSky(INITIAL_SKY.copy(linearScale = SkyboxGradientBuilder.fitLinearScale(
-            INITIAL_SKY.zenith, INITIAL_SKY.horizon, INITIAL_SKY.ground, INITIAL_SKY.sunGlow,
-            skyLuminance = 22_000f * skyExposure,
-        )))
+        engine = created.engine
+        backendLabel = created.backend.statsLabel
 
-        // Warm Taipei sunlight with cascaded soft shadows (updated every frame from GameCore clock)
-        sunEntity = EntityManager.get().create()
-        val shadowOpts = buildSunShadowOptions(appliedShadowCascades)
-        LightManager.Builder(LightManager.Type.SUN)
-            .color(1.0f, 0.93f, 0.82f)
-            .intensity(78_000f)
-            .direction(0.46f, -0.74f, -0.49f)
-            .castShadows(true)
-            .shadowOptions(shadowOpts)
-            .build(engine, sunEntity)
-        scene.addEntity(sunEntity)
+        try {
+            renderer = engine.createRenderer()
+            scene = engine.createScene()
+            view = engine.createView()
+            cameraEntity = EntityManager.get().create()
+            camera = engine.createCamera(cameraEntity)
+            camera.setExposure(16.0f, 1.0f / 125.0f, 100.0f)
 
-        // Procedural surface-detail material (Map3DVertex) matching Map3DShaders.metal
-        val matBuf = Scene3DAsset.loadMaterial(context.assets)
-        material = Material.Builder().payload(matBuf, matBuf.remaining()).build(engine)
-        matCity = initMaterialInstance(rough = 0.88f, metal = 0.0f, refl = 0.30f)
-        matTrain = initMaterialInstance(rough = 0.42f, metal = 0.12f, refl = 0.55f)
+            view.scene = scene
+            view.camera = camera
+            view.isShadowingEnabled = true
+            view.antiAliasing = View.AntiAliasing.FXAA
+            view.dithering = View.Dithering.TEMPORAL
 
-        // Load real GamePresentation Taipei landmarks & studio train car models
-        loadTaipeiAssetPack(context)
-        surfaceView.isFocusable = false
-        surfaceView.isFocusableInTouchMode = false
-        surfaceView.addOnLayoutChangeListener(layoutListener)
-        setupInputGestures()
-        setupSurface()
+            colorGrading = ColorGrading.Builder()
+                .toneMapper(ToneMapper.Filmic())
+                .build(engine)
+            view.colorGrading = colorGrading
+            renderer.clearOptions = renderer.clearOptions.apply {
+                clear = true
+                setClearColor(0.75, 0.86, 0.94, 1.0)
+            }
+
+            view.fogOptions = View.FogOptions().apply {
+                enabled = true
+                distance = 2400f
+                cutOffDistance = 18_000f
+                // Decision 1702: with horizonFade the far land fades into the fog colour.
+                maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY
+                height = 140f
+                heightFalloff = 0.008f
+                density = 0.00009f
+                color = floatArrayOf(0.80f, 0.88f, 0.94f)
+            }
+
+            // Decision 1719: a sky cubemap from horizon to zenith with the sun's glow,
+            // driven by GameCore's time of day (Map3DLighting); one flat colour if the
+            // device cannot make it.
+            skyExposure = SkyboxGradientBuilder.filamentExposure(camera.aperture, camera.shutterSpeed, camera.sensitivity)
+            skyboxTexture = createSkyboxTexture()
+            skybox = skyboxTexture?.let { Skybox.Builder().environment(it).build(engine) }
+                ?: Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
+            scene.skybox = skybox
+
+            // Sky-to-ground 2-band Spherical Harmonics ambient light (updated dynamically)
+            indirectLight = buildHemisphereIbl(
+                upLin = floatArrayOf(0.55f, 0.72f, 0.88f),
+                downLin = floatArrayOf(0.42f, 0.39f, 0.34f),
+                intensity = 22_000f,
+                daylight = 1f,
+            )
+            scene.indirectLight = indirectLight
+            uploadSky(INITIAL_SKY.copy(linearScale = SkyboxGradientBuilder.fitLinearScale(
+                INITIAL_SKY.zenith, INITIAL_SKY.horizon, INITIAL_SKY.ground, INITIAL_SKY.sunGlow,
+                skyLuminance = 22_000f * skyExposure,
+            )))
+
+            // Warm Taipei sunlight with cascaded soft shadows (updated every frame from GameCore clock)
+            sunEntity = EntityManager.get().create()
+            val shadowOpts = buildSunShadowOptions(appliedShadowCascades)
+            LightManager.Builder(LightManager.Type.SUN)
+                .color(1.0f, 0.93f, 0.82f)
+                .intensity(78_000f)
+                .direction(0.46f, -0.74f, -0.49f)
+                .castShadows(true)
+                .shadowOptions(shadowOpts)
+                .build(engine, sunEntity)
+            scene.addEntity(sunEntity)
+
+            // Procedural surface-detail material (Map3DVertex) matching Map3DShaders.metal
+            val matBuf = Scene3DAsset.loadMaterial(context.assets)
+            material = Material.Builder().payload(matBuf, matBuf.remaining()).build(engine)
+            matCity = initMaterialInstance(rough = 0.88f, metal = 0.0f, refl = 0.30f)
+            matTrain = initMaterialInstance(rough = 0.42f, metal = 0.12f, refl = 0.55f)
+
+            // Load real GamePresentation Taipei landmarks & studio train car models
+            loadTaipeiAssetPack(context)
+            surfaceView.isFocusable = false
+            surfaceView.isFocusableInTouchMode = false
+            surfaceView.addOnLayoutChangeListener(layoutListener)
+            setupInputGestures()
+            setupSurface()
+        } catch (t: Throwable) {
+            if (probeTracker.cancelActiveProbe()) {
+                onVulkanProbePendingChange(false)
+            }
+            try {
+                engine.destroy()
+            } catch (_: Throwable) {
+                // Best-effort cleanup of partially initialized Filament engine before reporting 3D unavailable.
+            }
+            throw t
+        }
     }
 
     private fun loadTaipeiAssetPack(context: Context) {
@@ -1537,6 +1594,10 @@ private class FilamentTaipeiController(
             renderer.render(view)
             renderer.endFrame()
             renderedFrames++
+            if (probeTracker.onFrameRendered(SystemClock.elapsedRealtime())) {
+                onVulkanProbePendingChange(false)
+                Log.i(TAG, "Vulkan 3D startup probe confirmed stable; cleared probe marker")
+            }
         }
         val cpuMs = (System.nanoTime() - cpuStart) / 1_000_000f
         lastRenderDurationMs = if (lastRenderDurationMs == 0f) cpuMs else lastRenderDurationMs * 0.85f + cpuMs * 0.15f
@@ -2066,21 +2127,42 @@ private class FilamentTaipeiController(
         EntityManager.get().destroy(cameraEntity)
         swapChain?.let { engine.destroySwapChain(it) }
         engine.destroy()
+        if (probeTracker.cancelActiveProbe()) {
+            onVulkanProbePendingChange(false)
+        }
     }
 
-    private fun createEngine(preferOpenGL: Boolean): Pair<Engine, String> {
-        if (!preferOpenGL) {
-            try {
-                val vk = Engine.Builder().backend(Engine.Backend.VULKAN).build()
-                Log.i(TAG, "Filament initialized with Vulkan backend")
-                return vk to "Vulkan"
-            } catch (t: Throwable) {
-                Log.w(TAG, "Filament Vulkan unavailable, falling back to GLES 3.0", t)
+    private fun createEngine(
+        preferOpenGL: Boolean,
+        onVulkanProbeStart: () -> Unit,
+        onVulkanProbeAborted: () -> Unit,
+    ): Engine3DCreationResult.Created<Engine> {
+        return when (
+            val result = VulkanFallbackPolicy.createEngineWithFallback(
+                preferOpenGL = preferOpenGL,
+                onVulkanProbeStart = onVulkanProbeStart,
+                onVulkanProbeAborted = onVulkanProbeAborted,
+                onVulkanError = { t ->
+                    Log.w(TAG, "Filament Vulkan unavailable, falling back to GLES 3.0", t)
+                },
+                createVulkan = {
+                    val vk = Engine.Builder().backend(Engine.Backend.VULKAN).build()
+                    Log.i(TAG, "Filament initialized with Vulkan backend")
+                    vk
+                },
+                createOpenGL = {
+                    val gl = Engine.Builder().backend(Engine.Backend.OPENGL).build()
+                    Log.i(TAG, "Filament initialized with OpenGL ES 3.0 backend")
+                    gl
+                },
+            )
+        ) {
+            is Engine3DCreationResult.Created -> result
+            is Engine3DCreationResult.Unavailable -> {
+                Log.e(TAG, "Filament OpenGL ES 3.0 unavailable; falling back to 2D", result.openGLError)
+                throw FilamentEngineUnavailableException(result.vulkanError, result.openGLError)
             }
         }
-        val gl = Engine.Builder().backend(Engine.Backend.OPENGL).build()
-        Log.i(TAG, "Filament initialized with OpenGL ES 3.0 backend")
-        return gl to "GLES 3.0"
     }
 
     private fun dist(x0: Float, y0: Float, x1: Float, y1: Float): Float {

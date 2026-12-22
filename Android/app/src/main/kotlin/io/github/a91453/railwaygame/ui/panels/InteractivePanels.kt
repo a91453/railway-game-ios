@@ -830,6 +830,9 @@ fun SettingsSavesPanelContent(
     activeRegionId: String? = null,
     /** Decision 1769: device memory tier and previous low-memory exit count for Settings diagnostics. */
     runtimeDiagnostics: GuardSnapshot? = null,
+    /** Decision 1814 (A2): 3D Compatibility Mode (OpenGL ES 3.0) toggle. */
+    preferOpenGL3D: Boolean = false,
+    onPreferOpenGL3DChange: (Boolean) -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
@@ -950,6 +953,14 @@ fun SettingsSavesPanelContent(
                     pillText = if (showDevTelemetry) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = showDevTelemetry,
                     onToggle = { onShowDevTelemetryChange(!showDevTelemetry) },
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                InteractiveSwitchRow(
+                    title = stringResource(R.string.setting_opengl_compat_title),
+                    subtitle = stringResource(R.string.setting_opengl_compat_sub),
+                    pillText = if (preferOpenGL3D) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    isOn = preferOpenGL3D,
+                    onToggle = { onPreferOpenGL3DChange(!preferOpenGL3D) },
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                 InteractiveSwitchRow(

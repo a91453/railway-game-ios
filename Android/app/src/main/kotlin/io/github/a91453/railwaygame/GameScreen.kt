@@ -57,6 +57,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -227,6 +228,9 @@ private class OperationalHudProps(
     val activeRegionId: String? = null,
     /** Decision 1769: runtime memory/thermal/4 GB guard shared with Settings diagnostics. */
     val runtimeGuard: RuntimeMemoryThermalController? = null,
+    /** Decision 1814 (A2): 3D Compatibility Mode (OpenGL ES 3.0) toggle in Settings. */
+    val preferOpenGL3D: Boolean = false,
+    val onPreferOpenGL3DChange: (Boolean) -> Unit = {},
 )
 
 /**
@@ -257,6 +261,9 @@ fun GameScreen(
     initialShowDevTelemetry: Boolean = false,
     onShowDevTelemetryChange: (Boolean) -> Unit = {},
     preferOpenGL3D: Boolean = false,
+    onPreferOpenGL3DChange: (Boolean) -> Unit = {},
+    initialGraphicsNotice: GraphicsFallbackNotice? = null,
+    onVulkanProbePendingChange: (Boolean) -> Unit = {},
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
     initialFocusDistance: Float? = null,
@@ -283,6 +290,10 @@ fun GameScreen(
     var renderTier by remember { mutableStateOf(initialRenderTier3D) }
     val lowPower3D = renderTier == RenderTier3D.LOW_POWER
     var showDevTelemetry by remember { mutableStateOf(initialShowDevTelemetry) }
+    var activePreferOpenGL3D by remember { mutableStateOf(preferOpenGL3D) }
+    var graphicsNotice by remember { mutableStateOf(initialGraphicsNotice) }
+    var engineRecreateNonce by remember { mutableIntStateOf(0) }
+    var recreating3DEngine by remember { mutableStateOf(false) }
     var hudHidden by remember { mutableStateOf(false) }
     // Decision 1419: the followed train by its own number, which stays when trains are
     // bought, sold or reordered; `null` while the 3D map still picks one to follow.
@@ -309,6 +320,28 @@ fun GameScreen(
     val updateRenderTier: (RenderTier3D) -> Unit = { nextTier ->
         renderTier = nextTier
         onRenderTier3DChange(nextTier)
+    }
+    LaunchedEffect(engineRecreateNonce) {
+        if (engineRecreateNonce > 0) {
+            withFrameNanos { }
+            recreating3DEngine = false
+        }
+    }
+    val updatePreferOpenGL3D: (Boolean) -> Unit = { enabled ->
+        if (enabled != activePreferOpenGL3D) {
+            activePreferOpenGL3D = enabled
+            onPreferOpenGL3DChange(enabled)
+            if (mode == ViewMode.MAP_3D) {
+                stats3dFlow.value = null
+                recreating3DEngine = true
+                engineRecreateNonce += 1
+            }
+        }
+    }
+    val handle3DUnavailable: () -> Unit = {
+        stats3dFlow.value = null
+        mode = ViewMode.MAP_2D
+        graphicsNotice = GraphicsFallbackNotice.FALLBACK_TO_2D
     }
     val setFollowedTrain: (Long?) -> Unit = { id ->
         followedTrainId = id
@@ -675,7 +708,7 @@ fun GameScreen(
                         basemapPackRoot = basemapPackRoot,
                         runtimeGuard = runtimeGuard,
                     )
-                } else {
+                } else if (!recreating3DEngine) {
                     FilamentMap3D(
                         regionFlow = session.region,
                         frameFlow = session.frame,
@@ -686,7 +719,7 @@ fun GameScreen(
                         trackedTrainId = followedTrainId,
                         followedTrainFlow = session.followedTrain,
                         dark = dark,
-                        preferOpenGL = preferOpenGL3D,
+                        preferOpenGL = activePreferOpenGL3D,
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,
@@ -709,6 +742,8 @@ fun GameScreen(
                         trainLinesFlow = session.trainLines,
                         regionalPackRoot = regionalPackRoot,
                         runtimeGuard = runtimeGuard,
+                        onVulkanProbePendingChange = onVulkanProbePendingChange,
+                        on3DUnavailable = handle3DUnavailable,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     LeaderPins3DHudSlot(
@@ -765,6 +800,8 @@ fun GameScreen(
                         onStartRegionNewGame = startRegionNewGame,
                         activeRegionId = liveRegion?.regionId,
                         runtimeGuard = runtimeGuard,
+                        preferOpenGL3D = activePreferOpenGL3D,
+                        onPreferOpenGL3DChange = updatePreferOpenGL3D,
                         hudHidden = hudHidden,
                         isFollowingTrain = isFollowingTrain,
                         followedTrainId = followedTrainId,
@@ -839,7 +876,7 @@ fun GameScreen(
                     lineOpened = selectedLineIndex != null,
                     followingTrain = isFollowingTrain,
                     financeOpen = activePanel == HudPanel.FINANCE,
-                    visible = !hudHidden && activePanel == HudPanel.NONE && notice == null && pendingWorldSwitch == null,
+                    visible = !hudHidden && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
@@ -849,6 +886,16 @@ fun GameScreen(
                         onDismiss = { session.dismissNotice() },
                         modifier = Modifier.align(Alignment.Center),
                     )
+                }
+
+                if (notice == null) {
+                    graphicsNotice?.let { shown ->
+                        GraphicsNoticeCard(
+                            notice = shown,
+                            onDismiss = { graphicsNotice = null },
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
                 }
 
                 pendingWorldSwitch?.let { request ->
@@ -956,6 +1003,46 @@ private fun SessionNoticeCard(
                         SessionNotice.AUTOSAVE_FAILED -> R.string.notice_autosave_failed
                         SessionNotice.CRASHED_SAVE_SKIPPED -> R.string.notice_crashed_save_skipped
                         SessionNotice.CRASHED_SAVES_SKIPPED_BUNDLED_OPENED -> R.string.notice_crashed_saves_skipped_demo
+                    },
+                ),
+                color = c.textPrimary,
+                style = AlongTheme.typography.bodyCompact,
+            )
+            AlongActionButton(
+                text = stringResource(R.string.action_dismiss),
+                style = CtaStyle.SECONDARY,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onDismiss,
+            )
+        }
+    }
+}
+
+/**
+ * Decision 1814 (A2): gentle notice shown when a prior Vulkan native crash
+ * triggered automatic OpenGL ES 3.0 compatibility mode, or when both 3D
+ * backends failed to initialize and the view safely degraded to 2D.
+ */
+@Composable
+private fun GraphicsNoticeCard(
+    notice: GraphicsFallbackNotice,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    AlongFloatingCard(
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(24.dp)
+            .widthIn(max = 420.dp),
+        borderColor = c.statusOrange,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = stringResource(
+                    when (notice) {
+                        GraphicsFallbackNotice.AUTO_SWITCHED_TO_OPENGL -> R.string.notice_3d_switched_to_opengl
+                        GraphicsFallbackNotice.FALLBACK_TO_2D -> R.string.notice_3d_unavailable_fallback_2d
                     },
                 ),
                 color = c.textPrimary,
@@ -1424,6 +1511,8 @@ fun GameHudOverlay(
     onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
     activeRegionId: String? = null,
     runtimeGuard: RuntimeMemoryThermalController? = null,
+    preferOpenGL3D: Boolean = false,
+    onPreferOpenGL3DChange: (Boolean) -> Unit = {},
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
@@ -1500,6 +1589,8 @@ fun GameHudOverlay(
         onStartRegionNewGame = onStartRegionNewGame,
         activeRegionId = activeRegionId,
         runtimeGuard = runtimeGuard,
+        preferOpenGL3D = preferOpenGL3D,
+        onPreferOpenGL3DChange = onPreferOpenGL3DChange,
     )
 
     AlongSafeHudBox(
@@ -3316,6 +3407,8 @@ private fun PanelBody(
                 onStartRegionNewGame = ops.onStartRegionNewGame,
                 activeRegionId = ops.activeRegionId,
                 runtimeDiagnostics = storage.runtimeDiagnostics,
+                preferOpenGL3D = ops.preferOpenGL3D,
+                onPreferOpenGL3DChange = ops.onPreferOpenGL3DChange,
             )
         }
         HudPanel.NONE -> Unit
