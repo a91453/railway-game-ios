@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 // Decision 869: a real suspension bridge's towers, main cables and hangers.
@@ -26,13 +27,25 @@ struct Map3DSuspensionBridge: Sendable {
     /// Decision 873: a cable-stayed bridge's mast and stays: its mast at
     /// the first of ``towers``, the second the far end of its main span.
     var stays: Map3DCableStays?
+    /// Decision 1807: a cable-stayed bridge's masts past its first.
+    var moreMasts: [Mast] = []
+
+    /// Decision 1807: one of a cable-stayed bridge's masts past the first:
+    /// where it stands, its stays, and whether its main fan runs back
+    /// towards the first mast (`turned`) rather than away from it.
+    struct Mast: Sendable {
+        let latitude: Double
+        let longitude: Double
+        let stays: Map3DCableStays
+        let turned: Bool
+    }
 
     /// 青馬大橋: 馬灣's tower and 青衣's, 1,377 m apart; 馬灣's side span
     /// (355 m) hangs, 青衣's (300 m) stands on piers.
     static let tsingMa = Map3DSuspensionBridge(towers: [(22.349_340, 114.067_644), (22.352_902, 114.080_452)],
                                                sideSpans: [355, 300], hungSides: [true, false])
 
-    static let all = [tsingMa, danjiang, gaoping, newTaipei, dazhi]
+    static let all = [tsingMa, danjiang, gaoping, newTaipei, dazhi, stonecutters, tingKau]
 
     // The towers as surveyed, metres; heights over the road at the tower
     // (73.5 m over Principal Datum).
@@ -92,11 +105,21 @@ struct Map3DSuspensionBridge: Sendable {
         let right: Float
         let soffit: Float
         let rails: Float?
+        /// Decision 1807: the open gap between twin carriageways (when any)
+        /// and each edge's road height, so the median slab, cross girders and
+        /// stays match each carriageway without burying a lower one.
+        let median: (left: Float, right: Float, leftRoad: Float, rightRoad: Float)?
 
         /// The road's middle from the surveyed one, across the bridge: the
         /// towers stand astride the road as it is drawn, the cables over
         /// its edges.
         var middle: Float { min(max((left + right) / 2, -Map3DSuspensionBridge.mostOff), Map3DSuspensionBridge.mostOff) }
+
+        /// Decision 1807: the carriageway's height on `side` (`< 0` left, `> 0` right).
+        func road(side: Float) -> Float {
+            guard let median else { return road }
+            return side < 0 ? median.leftRoad : median.rightRoad
+        }
     }
 
     /// Decision 869: a bridge in a scene.
@@ -110,6 +133,19 @@ struct Map3DSuspensionBridge: Sendable {
         let across: Map3DPoint
         /// The towers apart, metres.
         let span: Float
+        /// Decision 1807: the middles of ``Map3DSuspensionBridge/moreMasts``.
+        var masts: [Map3DPoint] = []
+
+        /// Decision 1807: each mast of a cable-stayed bridge with the
+        /// bridge as seen from it: its stations from that mast, towards
+        /// the main fan's end.
+        var stayed: [(bridge: Placed, stays: Map3DCableStays)] {
+            guard let stays = bridge.stays else { return [] }
+            return [(self, stays)] + zip(bridge.moreMasts, masts).map { mast, at in
+                let way: Float = mast.turned ? -1 : 1
+                return (Placed(bridge: bridge, first: at, along: along * way, across: across * way, span: span), mast.stays)
+            }
+        }
 
         /// The point `along` metres from the first tower towards the
         /// second and `across` metres to the right, at `height`.
@@ -195,12 +231,14 @@ struct Map3DSuspensionBridge: Sendable {
     /// world (`originX`, `originY`).
     func placed(frame: RealWorldFrame, origin: (x: Double, y: Double)) -> Placed? {
         let metre = Double(WorldCoordinate.unitsPerMetre)
-        let points = towers.map { tower -> Map3DPoint in
-            let place = frame.worldPosition(latitude: tower.latitude, longitude: tower.longitude)
+        func scene(_ latitude: Double, _ longitude: Double) -> Map3DPoint {
+            let place = frame.worldPosition(latitude: latitude, longitude: longitude)
             return Map3DPoint(Float((place.x - origin.x) / metre), 0, Float((place.y - origin.y) / metre))
         }
+        let points = towers.map { scene($0.latitude, $0.longitude) }
         guard points.count == 2, let along = (points[1] - points[0]).normalized else { return nil }
-        return Placed(bridge: self, first: points[0], along: along, across: Map3DPoint(-along.z, 0, along.x), span: (points[1] - points[0]).length)
+        return Placed(bridge: self, first: points[0], along: along, across: Map3DPoint(-along.z, 0, along.x), span: (points[1] - points[0]).length,
+                      masts: moreMasts.map { scene($0.latitude, $0.longitude) })
     }
 }
 
@@ -226,6 +264,28 @@ extension Map3DMesh {
         for index in 0..<4 {
             let next = (index + 1) % 4
             addFace([bottom[index], bottom[next], top[next], top[index]], awayFrom: inside, color: Map3DColor.shaded(color, shades[index]))
+        }
+        if capped { addFace(top, awayFrom: inside, color: color) }
+    }
+
+    /// Decision 1807: an eight-sided shaft from the oval round `low`
+    /// (`lowHalf` each way along `along` and `across`) up to the one round
+    /// `high`; its top closed when `capped`.
+    mutating func addColumn(low: Map3DPoint, lowHalf: (along: Float, across: Float), high: Map3DPoint, highHalf: (along: Float, across: Float),
+                            along: Map3DPoint, across: Map3DPoint, color: UInt32, capped: Bool = false) {
+        let turns = (0..<8).map { (Float($0) + 0.5) * .pi / 4 }
+        // The corners out so that the flats stand at the shaft's halves.
+        let out = 1 / cosf(.pi / 8)
+        func ring(_ centre: Map3DPoint, _ half: (along: Float, across: Float)) -> [Map3DPoint] {
+            turns.map { centre + along * (cosf($0) * half.along * out) + across * (sinf($0) * half.across * out) }
+        }
+        let bottom = ring(low, lowHalf), top = ring(high, highHalf), inside = (low + high) * 0.5
+        for index in 0..<8 {
+            let next = (index + 1) % 8
+            // Lit from the south-west, as a cylinder is (``addCylinder``).
+            let facing = ((bottom[index] + bottom[next]) * 0.5 - low).normalized ?? along
+            addFace([bottom[index], bottom[next], top[next], top[index]], awayFrom: inside,
+                    color: Map3DColor.shaded(color, 0.82 + 0.13 * (facing.z - facing.x) / 1.42))
         }
         if capped { addFace(top, awayFrom: inside, color: color) }
     }
@@ -296,17 +356,26 @@ extension Map3DScene.Builder {
     mutating func suspendedDeck(_ bridge: Map3DSuspensionBridge.Placed, at station: Float) -> Map3DSuspensionBridge.Deck? {
         let reach = Map3DSuspensionBridge.corridor
         var road: Float = -.infinity, left: Float = .infinity, right: Float = -.infinity
+        var samples: [(offset: Float, top: Float)] = []
         var offset = -reach
         while offset <= reach {
             defer { offset += 0.5 }
             let p = bridge.point(along: station, across: offset)
-            let raised = roadRise(at: Map3DBaseMap.Point(x: Double(p.x), z: Double(p.z)), along: (Double(bridge.along.x), Double(bridge.along.z)), onDeck: true)
+            let at = Map3DBaseMap.Point(x: Double(p.x), z: Double(p.z))
+            let along = (Double(bridge.along.x), Double(bridge.along.z))
+            let raised = roadRise(at: at, along: along, onDeck: true)
             guard raised.onBridge, raised.rise > 0.05 else { continue }
-            road = max(road, drawnGround(x: p.x, z: p.z) + Self.lift(of: .motorway) + raised.rise)
+            let top = roadGround(at: at, along: along, onDeck: true) + Self.lift(of: .motorway) + raised.rise
+            road = max(road, top)
             left = min(left, offset)
             right = max(right, offset)
+            samples.append((offset, top))
         }
         guard road.isFinite else { return nil }
+        let median = zip(samples, samples.dropFirst())
+            .filter { $1.offset - $0.offset >= 1.5 && abs(($0.offset + $1.offset) / 2) <= 15 }
+            .min { abs(($0.0.offset + $0.1.offset) / 2) < abs(($1.0.offset + $1.1.offset) / 2) }
+            .map { (left: $0.0.offset, right: $0.1.offset, leftRoad: $0.0.top, rightRoad: $0.1.top) }
         var soffit = road - Map3DElevatedLook.roadBridge.girderDepth, rails: Float?
         let middle = bridge.point(along: station, across: 0)
         let low = Map3DTrackCover.key(x: middle.x - reach, z: middle.z - reach), high = Map3DTrackCover.key(x: middle.x + reach, z: middle.z + reach)
@@ -329,7 +398,7 @@ extension Map3DScene.Builder {
                 }
             }
         }
-        return Map3DSuspensionBridge.Deck(road: road, left: left, right: right, soffit: soffit, rails: rails)
+        return Map3DSuspensionBridge.Deck(road: road, left: left, right: right, soffit: soffit, rails: rails, median: median)
     }
 
     /// Whether scene point `p` is in what the scene covers.
@@ -350,8 +419,8 @@ extension Map3DScene.Builder {
         defer { target = saved }
         for bridge in suspensionBridges() {
             // Decision 873: a cable-stayed bridge's mast and stays.
-            if let stays = bridge.bridge.stays {
-                addCableStayedBridge(bridge, stays: stays)
+            if bridge.bridge.stays != nil {
+                addCableStayedBridge(bridge)
                 continue
             }
             target = .base

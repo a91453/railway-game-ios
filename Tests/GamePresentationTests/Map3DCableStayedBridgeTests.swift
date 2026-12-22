@@ -266,7 +266,7 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
                 // Peak leans backward along -along.
                 let peak = all.filter { abs($0.y - deck.road - look.top) < 0.5 }.map(\.at.along)
                 XCTAssertLessThan(try XCTUnwrap(peak.max()), -lean + 3, "\(entry.name) fishing-rod leans backward")
-            case .twinAlong:
+            case .twinAlong, .monopole:
                 break
             }
 
@@ -308,7 +308,8 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
     }
 
     /// Without the base map's road there is no deck, so no bridge; and
-    /// none on Hong Kong's map, as 青馬大橋 is not on Taiwan's.
+    /// none of Taiwan's on Hong Kong's map, which has its own (decision
+    /// 1807), as 青馬大橋 is not on Taiwan's.
     func testNoBridgeWithoutItsRoadOrOffItsMap() throws {
         var (builder, _) = try scene(for: .danjiang, station: 137, road: false)
         builder.addSuspensionBridges()
@@ -316,6 +317,7 @@ final class Map3DCableStayedBridgeTests: XCTestCase {
         XCTAssertEqual(builder.suspensionBridges().map(\.bridge.towers.first?.latitude), [Bridge.danjiang.towers[0].latitude])
         let world = GameWorld.newOverseasGame(try HongKongBaseMapTests.ground())
         var hongKong = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
-        XCTAssertFalse(hongKong.suspensionBridges().contains { $0.bridge.stays != nil })
+        XCTAssertEqual(hongKong.suspensionBridges().filter { $0.bridge.stays != nil }.map(\.bridge.towers[0].latitude),
+                       [Bridge.stonecutters, .tingKau].map(\.towers[0].latitude))
     }
 }
