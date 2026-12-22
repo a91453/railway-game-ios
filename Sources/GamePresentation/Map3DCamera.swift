@@ -978,9 +978,10 @@ public struct Map3DLighting: Hashable, Sendable {
     }
 
     /// The fastest game time, in times real time, the windows still follow
-    /// the hour at: a game minute a second, an hour and a half's fade over
-    /// a minute and a half.
-    public static let nightWindowsTopTimeScale: Double = 60
+    /// the hour at: ``GameSpeed/normal``, an hour and a half's fade over nine
+    /// seconds. ``GameSpeed/double`` and ``GameSpeed/fast`` hold the full
+    /// evening.
+    public static let nightWindowsTopTimeScale: Double = 600
 }
 
 /// Decision 229 續 (2026-10-16): which windows light up at night. A window

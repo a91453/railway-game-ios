@@ -129,14 +129,14 @@ final class Map3DLightingNightWindowsTests: XCTestCase {
         for hour in Self.evening + [0, 8, 12] {
             for speed in GameSpeed.allCases {
                 let scale = Double(speed.tenthsPerTick)
-                let held = rows(hour, timeScale: scale) == Map3DLighting.nightWindowRows
-                if scale > 60 { XCTAssertTrue(held, "\(speed) at \(hour)") }
+                let expected = [.double, .fast].contains(speed) ? Map3DLighting.nightWindowRows : rows(hour)
+                XCTAssertEqual(rows(hour, timeScale: scale), expected, "\(speed) at \(hour)")
                 XCTAssertEqual(rows(hour, timeScale: scale, reduceMotion: true), Map3DLighting.nightWindowRows, "\(speed) at \(hour)")
             }
-            XCTAssertEqual(rows(hour, timeScale: 60.1), Map3DLighting.nightWindowRows, "just over 60 times")
+            XCTAssertEqual(rows(hour, timeScale: 600.1), Map3DLighting.nightWindowRows, "just over 600 times")
         }
-        XCTAssertNotEqual(rows(2, timeScale: 60), Map3DLighting.nightWindowRows, "at 60 times they still follow the hour")
-        XCTAssertEqual(rows(2, timeScale: 60), rows(2, timeScale: 0), "and while paused")
+        XCTAssertNotEqual(rows(2, timeScale: 600), Map3DLighting.nightWindowRows, "at 600 times they still follow the hour")
+        XCTAssertEqual(rows(2, timeScale: 600), rows(2, timeScale: 0), "and while paused")
     }
 
     // MARK: - What the shader is handed
@@ -144,7 +144,7 @@ final class Map3DLightingNightWindowsTests: XCTestCase {
     func testEveryValueIsAShareTheShaderCanUse() {
         let hours = (0..<288).map { Float($0) / 12 } + [-1, -25, 24, 49.5, .nan, .infinity, -.infinity]
         for hour in hours {
-            for scale in [0, 1, 60, 6_000, .nan, .infinity] {
+            for scale in [0, 1, 60, 600, 1_200, 6_000, .nan, .infinity] {
                 let rows = rows(hour, timeScale: scale)
                 XCTAssertEqual(rows.count, Map3DLighting.nightWindowRowCount * 4, "\(hour)")
                 XCTAssertTrue(rows.allSatisfy { $0.isFinite && (0...1).contains($0) }, "\(hour) at \(scale)")
