@@ -243,6 +243,14 @@ public struct RealBranchLine: Hashable, Sendable {
             base = platformLength(real: real)
         }
         guard real, isTRATrunkLine, let data = stationData else { return base }
+        // Decision 1781: on the alternating single/double-track Taitung Line,
+        // apply measured `tra_platforms.json` lengths at major hubs (特等/一等/二等:
+        // Hualien 332 m, Yuli 308 m, Taitung 315 m) while keeping minor stops at
+        // the true 8-car real length (160 m) so 8-car trains never overhang and
+        // single-track meet windows along Hualien–Yuli remain deadlock-free.
+        if isTaitungLine {
+            guard let grade = data.stationClass(forStation: name), grade.tier <= 2 else { return base }
+        }
         let metres: Double?
         if let platform = data.platform(forStation: name) {
             metres = platform.lengthMetres
@@ -1365,6 +1373,11 @@ struct RealLineLayout {
     let loopRamp: Double
     let loopOffset: Double
     let endLevels: Int
+    /// Decision 1781: extra S-curve ramp length used inside a TRA trunk loop's
+    /// 100 m lead (`loopRamp + 2 * tangentReach`) so 6 m loops shift over 75 m
+    /// (~60 km/h) instead of 50 m (~35–40 km/h) while still ending
+    /// `WorldPath.tangentReach` (25 m) clear of the platform margin.
+    var rampExtra: Double = 0
 
     /// A branch line's: the ground demo's loops, one either side.
     static let branch = RealLineLayout(
@@ -1419,13 +1432,8 @@ struct RealLineLayout {
     /// laid as a single edge on the line's own track. Every other line's
     /// platform fits as it was, so its loops are laid as before.
     func holding(half: Double) -> RealLineLayout {
-        // Decision 1781: keep a metro loop's straight lead past its S-curve
-        // ramp (`loopRamp + tangentReach`, matching `.metro`'s 150 m baseline
-        // at 150 m platforms) so TrackPlan bisects at the ramp end (~50 m)
-        // instead of mid-ramp (~38 m), preserving loop entry speed.
-        let lead = max(loopRamp, min(loopReach - loopRamp, loopRamp + WorldPath.tangentReach))
-        let reach = max(loopReach, half + lead)
-        return RealLineLayout(loopReach: reach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels)
+        let reach = max(loopReach, half + loopRamp)
+        return RealLineLayout(loopReach: reach, loopRamp: loopRamp, loopOffset: loopOffset, endLevels: endLevels, rampExtra: rampExtra)
     }
 
     /// THSR-SALE (decision 993): the High Speed Rail's ends lie at least
@@ -1488,13 +1496,17 @@ struct RealLineLayout {
         guard line.isTaiwanHighSpeedRail || line.isTRATrunkLine else { return self }
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset,
-            endLevels: max(endLevels, line.isNorthLinkLine ? 4 : 3)
+            endLevels: max(endLevels, line.isNorthLinkLine ? 4 : 3),
+            rampExtra: line.isTRATrunkLine ? WorldPath.tangentReach : rampExtra
         )
     }
 
     /// The `level`th loop out (from 1): its reach and its ramp.
+    /// Decision 1781: `rampExtra` widens level-1 (50 → 75 m) and level-2
+    /// (100 → 125 m) loop ramps while keeping level-3 at 150 m so every
+    /// adjacent loop pair keeps ≥ 4.22 m lateral clearance at switches.
     func reach(level: Int) -> Double { loopReach + Double(level - 1) * loopRamp }
-    func ramp(level: Int) -> Double { Double(level) * loopRamp }
+    func ramp(level: Int) -> Double { Double(level) * loopRamp + (level <= 2 ? rampExtra : 0) }
 }
 
 /// A real line bought, as the session laid it out: every node, edge,
@@ -3263,7 +3275,14 @@ extension RealLineLaying {
         func stationLayout(at index: Int, half: Double) -> RealLineLayout {
             let needsMargin = longer[index]
                 || (!endsAddMargin && half + RealWorldDemo.platformMargin > line.stationLayout.loopReach - line.stationLayout.loopRamp)
-            return line.stationLayout.holding(half: half + (needsMargin ? RealWorldDemo.platformMargin : 0)).ends(of: line, at: runs.stops[index])
+            // Decision 1781: TRA trunk stations (160–431 m) preserve at least
+            // `loopRamp + 2 * tangentReach` (100 m) of loop lead beyond
+            // `half + platformMargin`, so the 75 m S-curve ramp ends 25 m clear
+            // of the platform margin at every station while leaving legacy 144 m
+            // (`half = 72 m`) layouts unchanged at 191 m.
+            let extra = (needsMargin ? RealWorldDemo.platformMargin : 0)
+                + (line.isTRATrunkLine ? WorldPath.tangentReach : 0)
+            return line.stationLayout.holding(half: half + extra).ends(of: line, at: runs.stops[index])
         }
         var layouts = runs.stops.indices.map { stationLayout(at: $0, half: halves[$0]) }
         // Decision 1385: an end whose bay track ends at a buffer stop the
@@ -3300,9 +3319,9 @@ extension RealLineLaying {
             // Kansai's 16-car Shinkansen ends (`SYK`/`TK`, 400 m platforms
             // with 4-level Shin-Osaka loops) use `layouts[stop]` so the run-on
             // fits both the deepest loop and any throat crossover.
-            let layout = layouts[stop].loopReach > line.stationLayout.loopReach
+            let layout = stopLengths[stop] > baseLengths[stop]
                 || longer[stop] || throatStop == stop || line.id == "hanshin:HSN" || line.id == "sanyoshinkansen:SYK" || line.id == "tokaidoshinkansen:TK"
-                || line.isNorthLinkLine || line.isTaitungLine || line.isSouthLinkLine || line.isPingtungLine
+                || line.isTRATrunkLine
                 ? layouts[stop] : line.stationLayout
             // Decision 1279: and on past the crossover there, which takes
             // the trains out from the second track's platforms over to the

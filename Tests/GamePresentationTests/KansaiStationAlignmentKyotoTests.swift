@@ -92,19 +92,20 @@ final class KansaiStationAlignmentKyotoTests: XCTestCase {
                 .filter { $0.contains { abs($0.east) < 600 && abs($0.north) < 300 } }
             XCTAssertEqual(tracks, 2, "the bay and one track beside it")
             XCTAssertEqual(platforms.count, tracks, "flat=\(flat): a platform for each track its timetable stands a train on")
-            let length = Double(Int64(6 + 1) * Train.carLength) / Self.metre
+            let length = Double(RealBranchLine.platformLength(cars: 6, of: .b, real: world.realCarLengths)) / Self.metre
             for platform in platforms {
                 let east = try XCTUnwrap(platform.map(\.east).max()), west = try XCTUnwrap(platform.map(\.east).min())
                 let across = try XCTUnwrap(platform.map(\.north).max())
                 print("KANSAI-ALIGN kyoto flat=\(flat): platform \(west)...\(east) m east, \(across) m north, middle \((west + east) / 2), "
                       + "\(max(0, Kyoto.modelWest - west)) m of it past the model's west end")
                 XCTAssertEqual(end.east - east, Double(RealWorldDemo.platformMargin) / Self.metre, accuracy: 1.5, "flat=\(flat)")
-                XCTAssertEqual(east - west, length, accuracy: 1.5, "flat=\(flat): six cars and one more")
+                XCTAssertEqual(east - west, length, accuracy: 1.5, "flat=\(flat): six real cars")
                 XCTAssertGreaterThan(east, Kyoto.recess.upperBound, "flat=\(flat): to the recess's east end")
                 XCTAssertLessThan(west, Kyoto.recess.lowerBound, "flat=\(flat): and its west end")
                 // Before, its middle 254.6 m west, half of it past the
-                // model's west end; now a tenth.
-                XCTAssertEqual((west + east) / 2, -210, accuracy: 3, "flat=\(flat)")
+                // model's west end; now a tenth (Decision 1781: 117 m real
+                // length shifts the west end 5 m west, middle ~-212.5 m).
+                XCTAssertEqual((west + east) / 2, -212.5, accuracy: 3, "flat=\(flat)")
                 XCTAssertLessThan(Kyoto.modelWest - west, length / 5, "flat=\(flat)")
                 XCTAssertLessThanOrEqual(across, end.north + 0.5, "flat=\(flat): the other track on the south side")
             }

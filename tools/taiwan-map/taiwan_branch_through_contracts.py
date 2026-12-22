@@ -300,6 +300,7 @@ def check_formulas(data, platforms):
            "held > cars { base = Self.platformLength(cars: held, of: trainType, real: real) } "
            "else { base = platformLength(real: real) } "
            "guard real, isTRATrunkLine, let data = stationData else { return base } "
+           "if isTaitungLine { guard let grade = data.stationClass(forStation: name), grade.tier <= 2 else { return base } } "
            "let metres: Double? if let platform = data.platform(forStation: name) { metres = platform.lengthMetres } "
            "else if let grade = data.stationClass(forStation: name) { metres = data.estimatedPlatformLength(for: grade) } "
            "else { metres = nil } guard let metres else { return base } "
