@@ -1986,5 +1986,20 @@ enum Map3DTrainDoorTable {
             Door(x: -0.65...0.65, z: 1.1...3.08, side: -1, wall: 1.301, right: 3436..<3550),
             Door(x: 4.7...6.0, z: 1.1...3.08, side: -1, wall: 1.301, right: 3550..<3664),
         ],
+        // Decision 1817: Nankai's 12000 series (four cars), 1 cm inside the
+        // door faces: one 0.95 m single-leaf passenger door a side on every
+        // car (car 1 `cab` and car 4 `cab4` place their doors differently).
+        "nankai-12000-cab": [
+            Door(x: -6.305 ... -5.355, z: 1.08...3.05, side: 1, wall: 1.253, left: 1014..<1084),
+            Door(x: -6.305 ... -5.355, z: 1.08...3.05, side: -1, wall: 1.253, right: 1113..<1183),
+        ],
+        "nankai-12000-cab4": [
+            Door(x: -8.165 ... -7.215, z: 1.08...3.05, side: 1, wall: 1.253, left: 1094..<1164),
+            Door(x: -8.165 ... -7.215, z: 1.08...3.05, side: -1, wall: 1.253, right: 1193..<1263),
+        ],
+        "nankai-12000-mid": [
+            Door(x: 8.895...9.845, z: 1.08...3.05, side: 1, wall: 1.253, left: 948..<1018),
+            Door(x: 8.895...9.845, z: 1.08...3.05, side: -1, wall: 1.253, right: 1048..<1118),
+        ],
     ]
 }

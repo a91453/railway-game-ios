@@ -192,9 +192,11 @@ extension Map3DRealTrains {
             // Decision 1349: the 50000 series (the rapi:t), six cars, on
             // the Airport Line. Decision 1461: the Main Line's own
             // commuter trains, the 8300 series' four cars, where the
-            // rapi:t stood in for them.
+            // rapi:t stood in for them. Decision 1817: the Main Line's
+            // four-car 12000 series express fleet shares odd-numbered
+            // runs alongside the 8300 series.
             switch id {
-            case "NK": return Formation(key: Map3DNankai8300.key, cars: Map3DNankai8300.cars)
+            case "NK": return Formation(key: Map3DNankai8300.key, cars: Map3DNankai8300.cars, alternate: Map3DNankai12000.key)
             case "NKA": return Formation(key: Map3DNankai50000.key, cars: Map3DNankai50000.cars)
             default: return nil
             }

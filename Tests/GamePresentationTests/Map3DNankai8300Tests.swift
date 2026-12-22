@@ -224,18 +224,20 @@ final class Map3DNankai8300Tests: XCTestCase {
         XCTAssertEqual(Map3DTrainSet.set(forKey: key, count: 6)?.fixedCars, 4)
     }
 
-    /// The Main Line (NK) runs it, four cars, every train; the Airport
-    /// Line (NKA) keeps the rapi:t's six.
+    /// The Main Line (NK) runs it (even-numbered trains) alongside the
+    /// 12000 series express (odd-numbered trains, decision 1817), both four
+    /// cars; the Airport Line (NKA) keeps the rapi:t's six.
     func testTheMainLineRunsIt() throws {
         let main = Map3DRealTrains.formation(system: "nankai", id: "NK", name: "")
         XCTAssertEqual(main.key, Map3DNankai8300.key)
         XCTAssertEqual(main.cars, 4)
-        XCTAssertNil(main.alternate)
+        XCTAssertEqual(main.alternate, Map3DNankai12000.key)
         for number in 1...6 {
+            let expected = number % 2 == 0 ? Map3DNankai8300.key : Map3DNankai12000.key
             let train = Map3DRealTrains.formation(of: main, system: "nankai", number: number)
-            XCTAssertEqual(train.key, Map3DNankai8300.key, "train \(number)")
+            XCTAssertEqual(train.key, expected, "train \(number)")
             XCTAssertEqual(train.cars, 4, "train \(number)")
-            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "nankai:NK", number: number), Map3DNankai8300.key, "train \(number)")
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "nankai:NK", number: number), expected, "train \(number)")
         }
         let airport = Map3DRealTrains.formation(system: "nankai", id: "NKA", name: "")
         XCTAssertEqual(airport.key, Map3DNankai50000.key)

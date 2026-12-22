@@ -126,6 +126,9 @@ public enum RealLineStock {
             return trilingual(language, "Keihan Series 8000 / 3000 / 13000", "京阪 8000 系／3000 系／13000 系", "京阪8000系・3000系・13000系")
         case "keihan:KHN":
             return trilingual(language, "Keihan Series 3000 / 13000", "京阪 3000 系／13000 系", "京阪3000系・13000系")
+        // Decision 1817: Nankai Main Line runs four-car 8300 commuter and 12000 express sets.
+        case "nankai:NK":
+            return trilingual(language, "Nankai Series 8300 / 12000", "南海 8300 系／12000 系", "南海8300系・12000系")
         default:
             break
         }
@@ -280,6 +283,8 @@ public enum RealLineStock {
         case Map3DNankai50000.key: language.text("Nankai Series 50000 Rapi:t", "南海 50000 系 Rapi:t")
         // Decision 1461: the Nankai Main Line's commuter trains.
         case Map3DNankai8300.key: language.text("Nankai Series 8300", "南海 8300 系")
+        // Decision 1817: the Nankai Main Line's four-car 12000 series express fleet.
+        case Map3DNankai12000.key: language.text("Nankai Series 12000", "南海 12000 系")
         // Decision 1441: Kintetsu commuter sets.
         case Map3DKintetsu5200.key: language.text("Kintetsu Series 5200", "近鐵 5200 系")
         case Map3DKintetsu2610.key: language.text("Kintetsu Series 2610", "近鐵 2610 系")
