@@ -45,7 +45,10 @@ final class StationExpansionTests: XCTestCase {
     func testEachStepDoublesTheRoom() {
         XCTAssertEqual(StationPassengers.capacity, 4_000)
         XCTAssertEqual(StationExpansion.allCases.map(\.capacity), [8_000, 16_000])
-        XCTAssertEqual(StationPassengers.maximumCapacity, 16_000)
+        // The last expansion's 16,000 and what the links between storeys may
+        // add (decision 1854).
+        XCTAssertEqual(StationPassengers.maximumCapacity, 16_000 + UndergroundRules.maximumLinkCapacity)
+        XCTAssertEqual(UndergroundRules.maximumLinkCapacity, 4_000)
         XCTAssertEqual(StationExpansion.first, .concourse)
         XCTAssertEqual(StationExpansion.concourse.next, .hall)
         XCTAssertNil(StationExpansion.hall.next)

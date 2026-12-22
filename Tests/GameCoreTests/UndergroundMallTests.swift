@@ -73,7 +73,7 @@ final class UndergroundMallTests: XCTestCase {
     // MARK: - The stack
 
     /// Nothing is added to ``GameWorld`` itself (decision 590): 2,784 bytes
-    /// before decision 1854 and after it.
+    /// before decision 1854 and after it, on Linux and macOS alike.
     func testTheWorldIsNoLargerOnTheStack() throws {
         print("[UndergroundMallTests] GameWorld size=\(MemoryLayout<GameWorld>.size) UndergroundLedger=\(MemoryLayout<UndergroundLedger>.size)")
         XCTAssertLessThanOrEqual(MemoryLayout<GameWorld>.size, 2_784)
@@ -215,8 +215,11 @@ final class UndergroundMallTests: XCTestCase {
             return there.climbSeconds
         }
         XCTAssertEqual(try climb(world), 120)
-        let key = world.passengerPlanKey()
+        world.setPassengerRoutingMode(.network)
+        try world.advance(ticks: 1)
+        XCTAssertFalse(world.passengerPlan.plan == nil)
         try world.addVerticalLink(at: a, from: .ground, to: .b3, kind: .accessibleLift)
+        XCTAssertTrue(world.passengerPlan.plan == nil, "the riders' ways are worked out again")
         try world.addVerticalLink(at: a, from: .ground, to: .b3, kind: .stairs)
         XCTAssertEqual(try climb(world), 120)
         for (upper, lower) in [(StationLevelKind.ground, StationLevelKind.b1), (.b1, .b2), (.b2, .b3)] {
@@ -225,7 +228,6 @@ final class UndergroundMallTests: XCTestCase {
         XCTAssertEqual(try climb(world), 80)
         try world.addVerticalLink(at: a, from: .ground, to: .b3, kind: .directEscalator)
         XCTAssertEqual(try climb(world), 48)
-        XCTAssertNotEqual(world.passengerPlanKey(), key, "the riders' ways are worked out again")
     }
 
     /// More wait at a station with escalators, and such a save loads.
@@ -384,7 +386,8 @@ final class UndergroundMallTests: XCTestCase {
     func testDemolishingWritesTheMallOffAndGivesNothingBack() throws {
         var world = try world()
         try world.buildUndergroundMall(from: a, to: b, path: street(0, 1), style: .shops)
-        try world.advance(ticks: 1_440)
+        // The day is settled as the next one's first minute begins.
+        try world.advance(ticks: 1_441)
         let asset = try XCTUnwrap(world.accounts.assets.first { $0.kind == .undergroundMall })
         XCTAssertEqual(asset.depreciation, Money(2_400_000_000 / 10_800))
         let balance = world.economy.balance
@@ -468,7 +471,7 @@ final class UndergroundMallTests: XCTestCase {
         let expected = world.undergroundMallDay(of: first, onDay: 0)
         XCTAssertGreaterThan(expected.takings, .zero)
         XCTAssertEqual(expected.upkeep, Money(240_000))
-        try world.advance(ticks: 1_440)
+        try world.advance(ticks: 1_441)
         let rows = world.accounts.entries.filter { $0.kind == .dailyUnderground }
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(rows.first?.breakdown, [
@@ -491,7 +494,7 @@ final class UndergroundMallTests: XCTestCase {
         world.setEconomyMode(.free)
         try world.buildUndergroundMall(from: a, to: b, path: street(0, 1), style: .shops)
         let assets = world.accounts.assets.count
-        try world.advance(ticks: 1_440)
+        try world.advance(ticks: 1_441)
         XCTAssertFalse(world.accounts.entries.contains { $0.kind == .dailyUnderground })
         XCTAssertFalse(world.accounts.assets.contains { $0.kind == .undergroundMall })
         XCTAssertEqual(world.accounts.assets.count, assets)
@@ -515,8 +518,8 @@ final class UndergroundMallTests: XCTestCase {
         var steps = try play()
         XCTAssertEqual(try bytes(whole), try bytes(steps))
         XCTAssertTrue(String(decoding: try bytes(whole), as: UTF8.self).contains("\"levels\":[1,2,3]"), "the storeys from the top down")
-        try whole.advance(ticks: 2_880)
-        for _ in 0..<8 {
+        try whole.advance(ticks: 3_240)
+        for _ in 0..<9 {
             for _ in 0..<360 { try steps.advance(ticks: 1) }
             steps = try roundTrip(steps)
         }

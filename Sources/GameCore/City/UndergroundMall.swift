@@ -620,6 +620,9 @@ extension GameWorld {
         let price = ruleModifiers.constructionCost(kind.price)
         try economy.spend(price)
         underground.update(id) { $0.append(link) }
+        // An escalator makes changes of trains quicker: the riders' ways are
+        // worked out again.
+        passengerPlan = PassengerPlanCache()
         acquireAsset(.verticalLink, owner: id.rawValue, cost: price)
     }
 

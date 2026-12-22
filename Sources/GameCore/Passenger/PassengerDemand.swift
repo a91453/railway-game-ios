@@ -979,7 +979,9 @@ extension GameWorld {
     /// and each line's service level at the current minute), the stations'
     /// records and demands, the fare rules that scale demand, the demand
     /// day, weekly demand and demand events, and demand by distance and the
-    /// outside connections (decision 137). A plan
+    /// outside connections (decision 137). A station's links between storeys
+    /// (decision 1854) are not in it, as it lies in ``GameWorld`` itself:
+    /// building one forgets the plan. A plan
     /// kept while its key is unchanged is exactly the plan worked out
     /// afresh (`PassengerPlanKeyTests`).
     struct PassengerPlanKey: Equatable, Sendable {
@@ -1030,9 +1032,6 @@ extension GameWorld {
         /// Decision 400, 10i-2: each bus route's station, trips and
         /// door-to-door minutes, which the mode shift reads.
         let busFeeders: [Int64]
-        /// Decision 1854: the stations' links, which make a change between
-        /// storeys quicker.
-        let underground: [StationUnderground]
     }
 
     /// Each sight's rating now, with its hotels and sightseeing trains
@@ -1065,8 +1064,7 @@ extension GameWorld {
             curveSpeedLimits: curveSpeedLimits,
             busFeeders: busRoutes.flatMap { [Int64($0.feeds?.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] }
                 + cableways.flatMap { [Int64($0.transfer?.station.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] }
-                + ferryRoutes.flatMap { [Int64($0.transfer?.station.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] },
-            underground: underground.stations
+                + ferryRoutes.flatMap { [Int64($0.transfer?.station.rawValue ?? 0), $0.feederTrips, $0.feederMinutes] }
         )
     }
 
