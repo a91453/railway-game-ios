@@ -1,9 +1,9 @@
 package io.github.a91453.railwaygame
 
 /**
- * Decision 1734: the settings panel's train look picker over the choices of
- * decision 1732 ([TrainLiveryPreferenceStore]). Pure Kotlin: which lines are
- * listed, what each shows as its automatic model, and the map a choice gives.
+ * Decision 1734: the train look picker over the choices of
+ * decision 1732 ([TrainLiveryPreferenceStore]), since decision 1842 on each
+ * line's own page. Pure Kotlin: which lines have one, what each shows as its automatic model, and the map a choice gives.
  * The screens pass [TrainLiveryChoice] (public); the store and the 3D map keep
  * [TrainModelVariant] (internal), turned one into the other here.
  */
@@ -60,18 +60,23 @@ object TrainLiveryPicker {
         for (line in lines) {
             val key = TrainLiveryOverride.lineKey(line)
             if (key.isEmpty() || !seen.add(key)) continue
-            out.add(
-                TrainLiveryPickerRow(
-                    lineKey = key,
-                    name = line.name.trim().ifEmpty { line.code.trim() },
-                    code = line.code.trim(),
-                    colorRgb = line.colorRgb,
-                    automatic = TrainLiveryChoice.of(TrainVariantResolver.fromLine(line)),
-                    chosen = choices[key] ?: TrainLiveryChoice.AUTO,
-                ),
-            )
+            row(line, choices)?.let(out::add)
         }
         return out
+    }
+
+    /** Decision 1842: [line]'s own row, for its page; `null` for a line with neither code nor name to keep a choice under. */
+    fun row(line: LineSummary, choices: Map<String, TrainLiveryChoice>): TrainLiveryPickerRow? {
+        val key = TrainLiveryOverride.lineKey(line)
+        if (key.isEmpty()) return null
+        return TrainLiveryPickerRow(
+            lineKey = key,
+            name = line.name.trim().ifEmpty { line.code.trim() },
+            code = line.code.trim(),
+            colorRgb = line.colorRgb,
+            automatic = TrainLiveryChoice.of(TrainVariantResolver.fromLine(line)),
+            chosen = choices[key] ?: TrainLiveryChoice.AUTO,
+        )
     }
 
     /** The store's map as the screens' choices. */

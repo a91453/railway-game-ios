@@ -441,7 +441,7 @@
     <string name="holiday_ops_forecast_tag">預測</string>
     <string name="holiday_ops_assumed_note">以雙線、兩端各兩股月台估算。</string>
     <string name="settings_livery_heading">3D 地圖的列車外觀</string>
-    <string name="settings_livery_sub">替每條路線選擇列車的樣子，只存在這台裝置上。</string>
+    <string name="settings_livery_sub">每條路線的列車外觀，在該路線的詳情頁選擇。</string>
     <string name="settings_livery_empty">擁有路線後，會列在這裡。</string>
     <string name="livery_option_auto">自動</string>
     <string name="livery_option_intercity">城際</string>
@@ -451,6 +451,8 @@
     <string name="livery_auto_by_length">自動時：依列車長度</string>
     <string name="livery_option_a11y_fmt">%1$s 的列車：%2$s</string>
     <string name="livery_reset_action">恢復預設</string>
+    <string name="settings_livery_open_lines">前往路線</string>
+    <string name="livery_line_sub">選擇這條路線列車的樣子，只存在這台裝置上。</string>
     <string name="capacity_heading">路線容量</string>
     <string name="capacity_badge_room">還能加車</string>
     <string name="capacity_badge_full">已達上限</string>
@@ -574,4 +576,17 @@
     <string name="setting_opengl_compat_sub">改用 OpenGL ES 3.0 提升 3D 穩定度（切換後立即重新載入 3D）</string>
     <string name="notice_3d_switched_to_opengl">上次啟動 3D 畫面時遊戲意外關閉，已自動開啟「3D 相容模式（OpenGL）」以維持穩定。你隨時可在「設定」中調整。</string>
     <string name="notice_3d_unavailable_fallback_2d">這台裝置目前無法初始化 3D 畫面，已自動切換為 2D 平面地圖，讓你繼續遊玩。</string>
+    <!-- Decision 1842: the network overview the corner small map opens. -->
+    <string name="network_overview_open">展開路網地圖</string>
+    <string name="network_overview_title">路網全覽</string>
+    <string name="network_overview_to_full">放大到全螢幕</string>
+    <string name="network_overview_to_half">縮回半個螢幕</string>
+    <string name="network_overview_tab_map">地圖</string>
+    <string name="network_overview_zoom_in">放大</string>
+    <string name="network_overview_zoom_out">縮小</string>
+    <string name="network_overview_show_all">顯示整個路網</string>
+    <string name="network_overview_map_a11y_fmt">路網地圖，共 %1$d 條路線、%2$d 座車站。「路線」與「車站」頁籤有完整清單。</string>
+    <string name="network_overview_open_line">開啟路線詳情</string>
+    <string name="network_overview_fly_here">飛過去並選取</string>
+    <string name="network_overview_open_station">開啟車站詳情</string>
 </resources>

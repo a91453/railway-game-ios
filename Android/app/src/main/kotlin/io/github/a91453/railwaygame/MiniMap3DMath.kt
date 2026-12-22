@@ -576,6 +576,9 @@ val MINI_MAP_3D_MIN_LONGEST_SIDE_DP: Dp = 96.dp
  * where both are at the same edge (the narrow layout; the tablet with a side
  * card open), beside it in the phone-landscape layout (above it when an open
  * panel leaves no room beside).
+ *
+ * Decision 1842: hidden while the network overview, the same map opened
+ * out, is open.
  */
 fun resolveMiniMap3DPlacement(
     layoutMode: HudLayoutMode,
@@ -589,7 +592,7 @@ fun resolveMiniMap3DPlacement(
     isRtl: Boolean = false,
     map2D: Boolean = false,
 ): MiniMap3DPlacement {
-    if (hudHidden) return MiniMap3DPlacement(visible = false)
+    if (hudHidden || activePanel == HudPanel.NETWORK) return MiniMap3DPlacement(visible = false)
     val panelOpen = activePanel != HudPanel.NONE
     val large = isLargeFontScale(fontScale)
     val followCard = if (isFollowingTrain) followCardReserve(fontScale) + 8.dp else 0.dp

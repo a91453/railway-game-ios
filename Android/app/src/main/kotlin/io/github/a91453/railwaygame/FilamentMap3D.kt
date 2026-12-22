@@ -121,21 +121,25 @@ class Camera3DControlBridge {
     private var panHandler: ((Float, Float) -> Unit)? = null
     private var zoomHandler: ((Double) -> Unit)? = null
     private var focusHandler: ((Float, Float) -> Unit)? = null
+    private var viewHandler: ((Float, Float, Float, Float) -> Unit)? = null
 
     internal fun bind(
         onPan: (Float, Float) -> Unit,
         onZoom: (Double) -> Unit,
         onFocus: ((Float, Float) -> Unit)? = null,
+        onView: ((Float, Float, Float, Float) -> Unit)? = null,
     ) {
         panHandler = onPan
         zoomHandler = onZoom
         focusHandler = onFocus
+        viewHandler = onView
     }
 
     internal fun unbind() {
         panHandler = null
         zoomHandler = null
         focusHandler = null
+        viewHandler = null
     }
 
     fun panScreenDp(dxDp: Float, dyDp: Float) {
@@ -153,6 +157,15 @@ class Camera3DControlBridge {
     fun focusWorld(x: Float, z: Float) {
         if (!x.isFinite() || !z.isFinite()) return
         focusHandler?.invoke(x, z)
+    }
+
+    /**
+     * Decision 1842: moves the camera's target to scene ([x], [y], [z]) seen
+     * from [distance], keeping heading and pitch (a flight to a station).
+     */
+    fun focusView(x: Float, y: Float, z: Float, distance: Float) {
+        if (!x.isFinite() || !y.isFinite() || !z.isFinite() || !distance.isFinite()) return
+        viewHandler?.invoke(x, y, z, distance)
     }
 }
 
@@ -411,7 +424,9 @@ fun FilamentMap3D(
     }
 
     DisposableEffect(controller, cameraBridge) {
-        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor, controller::focusKeepingOrbit)
+        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor, controller::focusKeepingOrbit) { x, y, z, distance ->
+            controller.focusAt(x, z, distance, y, exitFollow = true)
+        }
         onDispose {
             cameraBridge?.unbind()
         }

@@ -41,6 +41,30 @@ class TrainLiveryPickerTest {
     }
 
     @Test
+    fun aLinesOwnPage_showsItsRow_andAChoiceThereIsKeptOnTheDevice() {
+        // Decision 1842: the page's row is the one the settings listed, for the same line key.
+        assertEquals(TrainLiveryPicker.rows(lines, emptyMap()).first(), TrainLiveryPicker.row(lines[0], emptyMap()))
+        assertNull("no code and no name: nothing to keep a choice under", TrainLiveryPicker.row(lines[3], emptyMap()))
+
+        val store = InMemoryTrainLiveryPreferenceStore()
+        val row = TrainLiveryPicker.row(lines[0], TrainLiveryPicker.choicesOf(store.load()))!!
+        assertEquals(TrainLiveryChoice.AUTO, row.chosen)
+        val after = TrainLiveryPicker.choose(store, row.lineKey, TrainLiveryChoice.INTERCITY)
+        // At once on the page, and for the 3D map.
+        assertEquals(TrainLiveryChoice.INTERCITY, TrainLiveryPicker.row(lines[0], TrainLiveryPicker.choicesOf(after))!!.chosen)
+        assertEquals(TrainModelVariant.INTERCITY, TrainLiveryPicker.overridesOf(TrainLiveryPicker.choicesOf(after))[row.lineKey])
+        // The app opened again reads the same, and no other line's.
+        val reopened = InMemoryTrainLiveryPreferenceStore(TrainLiveryOverride.encode(store.load()))
+        val kept = TrainLiveryPicker.choicesOf(reopened.load())
+        assertEquals(TrainLiveryChoice.INTERCITY, TrainLiveryPicker.row(lines[0], kept)!!.chosen)
+        assertEquals(TrainLiveryChoice.AUTO, TrainLiveryPicker.row(lines[4], kept)!!.chosen)
+        // Automatic again takes it out; the settings' "Restore defaults" takes every one.
+        assertTrue(TrainLiveryPicker.choose(reopened, row.lineKey, TrainLiveryChoice.AUTO).isEmpty())
+        assertTrue(TrainLiveryPicker.reset(store).isEmpty())
+        assertTrue(store.load().isEmpty())
+    }
+
+    @Test
     fun options_areAutoThenTheThreeModels() {
         assertEquals(
             listOf(TrainLiveryChoice.AUTO, TrainLiveryChoice.INTERCITY, TrainLiveryChoice.EXPRESS, TrainLiveryChoice.COMMUTER),

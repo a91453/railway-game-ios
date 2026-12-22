@@ -3,6 +3,9 @@ package io.github.a91453.railwaygame
 import android.content.res.AssetManager
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,10 +50,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
@@ -109,6 +115,7 @@ import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
+import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
 import io.github.a91453.railwaygame.ui.components.MiniMap2DBinding
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
@@ -122,6 +129,8 @@ import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
+import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
@@ -129,6 +138,7 @@ import io.github.a91453.railwaygame.ui.panels.rememberCreditLanguage
 import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -217,7 +227,7 @@ private class OperationalHudProps(
     /** Decision 1712 (YEO-4): the 3D map's clay overview and its switch (Camera and Settings panels). */
     val clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     val onClayOverviewChange: (Boolean) -> Unit = {},
-    /** Decision 1734: the train look picker of the settings panel (decision 1732's choices). */
+    /** Decision 1734: the train look picker (decision 1732's choices), on each line's page since decision 1842. */
     val trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     val onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
     val onResetTrainLiveries: () -> Unit = {},
@@ -231,7 +241,14 @@ private class OperationalHudProps(
     /** Decision 1814 (A2): 3D Compatibility Mode (OpenGL ES 3.0) toggle in Settings. */
     val preferOpenGL3D: Boolean = false,
     val onPreferOpenGL3DChange: (Boolean) -> Unit = {},
+    /** Decision 1842: the network overview, drawn by the drawer, the side card or the whole-screen card. */
+    val networkPanel: @Composable (NetworkOverviewLayout) -> Unit = {},
 )
+
+/** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
+private val LocalNetworkOverviewLayout = compositionLocalOf {
+    NetworkOverviewLayout(NetworkOverviewStage.CORNER, canResize = false, bodyHeight = NETWORK_OVERVIEW_MIN_BODY_DP)
+}
 
 /**
  * Decision 1191 & 1193 (ANDROID-UI-PHASE2-3D-FIRST & ANDROID-UI-PHASE3-TABLET-FOLDABLE):
@@ -358,6 +375,12 @@ fun GameScreen(
             if (detail != null) miniMapLineStopsFlow.value = withMiniMapLineStops(miniMapLineStopsFlow.value, detail)
         }
     }
+    // Decision 1842: and every line's at once, when the network overview opens.
+    LaunchedEffect(session) {
+        session.networkLineStops.collect { known ->
+            if (known.isNotEmpty()) miniMapLineStopsFlow.value = miniMapLineStopsFlow.value + known
+        }
+    }
     val resetSelectionForWorldSwap: () -> Unit = {
         miniMapLineStopsFlow.value = emptyMap()
         selectedLineIndex = null
@@ -391,6 +414,11 @@ fun GameScreen(
     }
     // Decision 1838: closed at the start of every ride, and apart from the kept choice.
     var miniMapOpenedWhileFollowing by remember { mutableStateOf(false) }
+    // Decision 1842: the network overview opens over half the screen; the player makes it the whole of a
+    // narrow window. The HUD, which knows the window, reports the size it is drawn at.
+    var networkOverviewFullRequested by remember { mutableStateOf(false) }
+    var networkOverviewStage by remember { mutableStateOf(NetworkOverviewStage.CORNER) }
+    val networkOverviewFull = networkOverviewStage == NetworkOverviewStage.FULL
     // Decision 1712 (YEO-4): the 3D map's clay overview, kept across launches, off at first.
     var clayOverview by remember { mutableStateOf(miniMapPrefs?.loadClayOverview() ?: CLAY_OVERVIEW_DEFAULT) }
     val setClayOverview: (Boolean) -> Unit = { enabled ->
@@ -588,6 +616,49 @@ fun GameScreen(
         preset = CameraPreset3D.TAIPEI
         setFollowedTrain(null)
     }
+    val openNetworkOverview: () -> Unit = {
+        hudHidden = false
+        networkOverviewFullRequested = false
+        activePanel = HudPanel.NETWORK
+    }
+    // Decision 1842: what a tap on the network overview does ([networkOverviewStep]); the flight is the small map's.
+    val networkFlightScope = rememberCoroutineScope()
+    val networkFlight = remember { arrayOfNulls<Job>(1) }
+    val performNetworkStep: (List<StationPlace>, NetworkOverviewStep) -> Unit = { stations, step ->
+        networkFlight[0]?.cancel()
+        step.followTrainId?.let { followTrainById(it) }
+        if (step.stage == NetworkOverviewStage.CORNER) activePanel = HudPanel.NONE
+        step.selectStationIndex?.let { selectStation(it) }
+        step.flyTo?.let { to ->
+            val station = stations.firstOrNull { it.index == step.selectStationIndex }
+            val from = cameraOrbitFlow.value
+            val height = station?.let { it.sceneY + 12f } ?: from?.targetY?.toFloat() ?: 12f
+            val distance = if (station != null) 360f else from?.distance?.toFloat() ?: 1200f
+            when {
+                mode == ViewMode.MAP_2D -> SceneGeoFrame.of(liveRegion, stations)?.let { geo ->
+                    map2DCameraRequests.tryEmit(
+                        MiniMap2DCameraRequest(MiniMapLatLon(geo.latitude(to.y), geo.longitude(to.x)), animated = true),
+                    )
+                }
+                isFollowingTrain || from == null || !from.targetX.isFinite() || !from.targetZ.isFinite() -> {
+                    // The camera leaves the train, so there is no orbit of its own to fly from.
+                    if (isFollowingTrain) stopFollow()
+                    focusNonce += 1L
+                    focusTarget = SceneFocusTarget(to.x.toFloat(), height, to.y.toFloat(), distance, focusNonce)
+                }
+                else -> networkFlight[0] = networkFlightScope.launch {
+                    animate(0f, 1f, animationSpec = tween(MINI_MAP_FLY_MILLIS, easing = FastOutSlowInEasing)) { t, _ ->
+                        cameraBridge.focusView(
+                            x = (from.targetX + (to.x - from.targetX) * t).toFloat(),
+                            y = (from.targetY + (height - from.targetY) * t).toFloat(),
+                            z = (from.targetZ + (to.y - from.targetZ) * t).toFloat(),
+                            distance = (from.distance + (distance - from.distance) * t).toFloat(),
+                        )
+                    }
+                }
+            }
+        }
+    }
     val toggleFollow: () -> Unit = {
         if (isFollowingTrain) {
             stopFollow()
@@ -606,6 +677,7 @@ fun GameScreen(
                 hudHidden = hudHidden,
                 followingTrain = isFollowingTrain,
                 activePanel = activePanel,
+                networkOverviewFull = networkOverviewFull,
                 selectedLineIndex = selectedLineIndex,
                 selectedStationIndex = selectedStationIndex,
             ),
@@ -615,6 +687,7 @@ fun GameScreen(
         when (action) {
             BackAction.CANCEL_MAP_DRAFT -> onCancelMapDraft?.invoke()
             BackAction.SHOW_HUD -> hudHidden = false
+            BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
             BackAction.CLOSE_LINE_DETAIL -> selectLine(null)
             BackAction.CLOSE_STATION_DETAIL -> selectStation(null)
@@ -761,12 +834,14 @@ fun GameScreen(
                         orbitFlow = cameraOrbitFlow,
                         framingShift = cameraFramingShift,
                         activePanel = activePanel,
-                        hudHidden = hudHidden,
+                        // Under the whole-screen network overview there is nothing to see or tap.
+                        hudHidden = hudHidden || networkOverviewFull,
                         isFollowingTrain = isFollowingTrain,
                         selectedStationIndex = selectedStationIndex,
                         onSelectStation = openStationFromMapOrLine,
                     )
-                    OsmAttribution3DHudSlot(
+                    // The whole-screen overview says the same credit on its own map.
+                    if (!networkOverviewFull) OsmAttribution3DHudSlot(
                         hudHidden = hudHidden,
                         regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
@@ -789,8 +864,21 @@ fun GameScreen(
                     lineStopsFlow = miniMapLineStopsFlow,
                     viewport2DFlow = if (mode == ViewMode.MAP_2D) map2DViewportFlow else null,
                     camera2DRequests = map2DCameraRequests,
+                    onOpenOverview = openNetworkOverview,
                 )
 
+                val networkOverview = remember(current.map, session, networkOverviewFullRequested, mode) {
+                    NetworkOverviewProps(
+                        map = current.map,
+                        regionFlow = session.region,
+                        lineStopsFlow = miniMapLineStopsFlow,
+                        orbitFlow = cameraOrbitFlow,
+                        viewport2DFlow = if (mode == ViewMode.MAP_2D) map2DViewportFlow else null,
+                        fullRequested = networkOverviewFullRequested,
+                        onFullChange = { full -> networkOverviewFullRequested = full },
+                        onRequestLineStops = { session.requestNetworkLineStops() },
+                    )
+                }
                 CompositionLocalProvider(LocalLiveAdvisorTelemetry provides advisorTelemetryState) {
                     GameHudOverlay(
                         frameFlow = session.frame,
@@ -874,6 +962,9 @@ fun GameScreen(
                         },
                         onShowHud = { hudHidden = false },
                         onCameraFramingShiftChange = { cameraFramingShift = it },
+                        networkOverview = networkOverview,
+                        onNetworkStep = { step -> performNetworkStep(current.map.stations, step) },
+                        onNetworkOverviewStageChange = { networkOverviewStage = it },
                     )
                 }
 
@@ -1272,6 +1363,7 @@ private fun MiniMap3DHudSlot(
     lineStopsFlow: StateFlow<Map<Long, MiniMapLineStops>>,
     viewport2DFlow: StateFlow<MiniMap2DViewport?>?,
     camera2DRequests: MutableSharedFlow<MiniMap2DCameraRequest>,
+    onOpenOverview: () -> Unit,
 ) {
     val content by produceState<MiniMap3DContent?>(initialValue = null, map) {
         value = withContext(Dispatchers.Default) { MiniMap3DContent.from(map.tracks, map.stations) }
@@ -1334,6 +1426,7 @@ private fun MiniMap3DHudSlot(
                     linePaths = linePaths,
                     map2D = map2D,
                     lookOnly = isFollowingTrain,
+                    onOpenOverview = onOpenOverview,
                 )
             }
         }
@@ -1516,7 +1609,7 @@ fun GameHudOverlay(
     renderTier: RenderTier3D = if (lowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
-    // Decision 1734: the settings panel's train look picker.
+    // Decision 1734: the train look picker, on each line's page since decision 1842.
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
     onResetTrainLiveries: () -> Unit = {},
@@ -1559,9 +1652,32 @@ fun GameHudOverlay(
     foldPostureOverride: FoldPostureInfo? = null,
     simulatedSafePadding: PaddingValues = PaddingValues(0.dp),
     onCameraFramingShiftChange: (CameraFramingShift) -> Unit = {},
+    // Decision 1842: the network overview; without it its panel is empty.
+    networkOverview: NetworkOverviewProps? = null,
+    onNetworkStep: (NetworkOverviewStep) -> Unit = {},
+    onNetworkOverviewStageChange: (NetworkOverviewStage) -> Unit = {},
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val latestNetworkPanel by rememberUpdatedState<@Composable (NetworkOverviewLayout) -> Unit> { layout ->
+        if (networkOverview != null) {
+            NetworkOverviewPanelLeaf(
+                props = networkOverview,
+                onStep = onNetworkStep,
+                layout = layout,
+                frameFlow = frameFlow,
+                linesFlow = linesFlow,
+                trainLinesFlow = trainLinesFlow,
+                followedTrainId = if (isFollowingTrain) followedTrainId else null,
+                selectedStationIndex = selectedStationIndex,
+                onOpenLine = onOpenLineFromStation,
+                onOpenStation = onOpenStationFromLine,
+                onClose = onClosePanel,
+            )
+        }
+    }
+    // One overview, moved between the drawer and the whole screen with its tab, its zoom and its place.
+    val networkPanel = remember { movableContentOf<NetworkOverviewLayout> { layout -> latestNetworkPanel(layout) } }
     val opsProps = OperationalHudProps(
         stations = stations,
         economyFlow = economyFlow,
@@ -1604,6 +1720,7 @@ fun GameHudOverlay(
         runtimeGuard = runtimeGuard,
         preferOpenGL3D = preferOpenGL3D,
         onPreferOpenGL3DChange = onPreferOpenGL3DChange,
+        networkPanel = networkPanel,
     )
 
     AlongSafeHudBox(
@@ -1634,6 +1751,18 @@ fun GameHudOverlay(
             LaunchedEffect(framingShift) {
                 onCameraFramingShiftChange(framingShift)
             }
+            val networkLayout = resolveNetworkOverviewLayout(
+                layoutMode = layoutMode,
+                activePanel = if (hudHidden) HudPanel.NONE else activePanel,
+                fullRequested = networkOverview?.fullRequested == true,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                fontScale = fontScale,
+                foldPosture = liveFoldPosture,
+            )
+            LaunchedEffect(networkLayout.stage) {
+                onNetworkOverviewStageChange(networkLayout.stage)
+            }
 
             if (hudHidden) {
                 AlongHudIconTile(
@@ -1650,7 +1779,10 @@ fun GameHudOverlay(
                         )
                         .padding(12.dp),
                 )
-            } else CompositionLocalProvider(LocalPanelContentWidth provides panelContentWidth) {
+            } else CompositionLocalProvider(
+                LocalPanelContentWidth provides panelContentWidth,
+                LocalNetworkOverviewLayout provides networkLayout,
+            ) {
                 when (layoutMode) {
                     HudLayoutMode.NARROW_BOTTOM_SHEET -> NarrowBottomSheetHudLayout(
                         maxWidth = maxWidth,
@@ -1795,14 +1927,9 @@ private fun TabletFoldableHudLayout(
     onHideHud: () -> Unit,
 ) {
     val singleRowTop = maxWidth >= 900.dp
-    val topReserve = if (singleRowTop) 66.dp else 108.dp
     val bottomReserve = 82.dp
-    val panelTopPadding = if (foldPosture.isTabletop && foldPosture.hingeBoundsBottomDp > 0.dp) {
-        maxOf(topReserve, foldPosture.hingeBoundsBottomDp + 10.dp)
-    } else {
-        topReserve
-    }
-    val panelMaxHeight = minOf(520.dp, (maxHeight - panelTopPadding - bottomReserve - 16.dp).coerceAtLeast(160.dp))
+    val panelTopPadding = computeTabletPanelTopPadding(maxWidth, foldPosture)
+    val panelMaxHeight = computeTabletPanelMaxHeight(maxWidth, maxHeight, foldPosture)
 
     Box(Modifier.fillMaxSize()) {
         // Top Perimeter
@@ -2139,7 +2266,7 @@ private fun PhoneLandscapeRailHudLayout(
                     modifier = Modifier
                         .width(sidePanelWidth)
                         .wrapContentHeight()
-                        .heightIn(max = minOf(360.dp, (maxHeight - 80.dp).coerceAtLeast(180.dp))),
+                        .heightIn(max = computePhoneLandscapePanelMaxHeight(maxHeight)),
                     contentPadding = PaddingValues(12.dp),
                 ) {
                     Column(
@@ -2242,6 +2369,19 @@ private fun NarrowBottomSheetHudLayout(
     onHideHud: () -> Unit,
 ) {
     val c = AlongTheme.colors
+    val networkLayout = LocalNetworkOverviewLayout.current
+    if (networkLayout.stage == NetworkOverviewStage.FULL) {
+        // Decision 1842: the network overview made the whole screen covers the rest of the HUD.
+        AlongFloatingCard(
+            modifier = Modifier.fillMaxSize().padding(10.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                ops.networkPanel(networkLayout)
+            }
+        }
+        return
+    }
     // Decision 1406: same rule as before on ordinary phones; taller for large text,
     // and never under the top HUD or the dock on short windows (it scrolls instead).
     val drawerMaxHeight = computeNarrowDrawerMaxHeight(maxWidth, maxHeight, fontScale, foldPosture)
@@ -3341,6 +3481,8 @@ private fun PanelBody(
             onRemoveTrain = ops.onRemoveTrainFromLine,
             onSetLineHeadway = ops.onSetLineHeadway,
             onDismissFeedback = ops.onDismissFeedback,
+            liveryChoices = ops.trainLiveryChoices,
+            onChooseTrainLivery = ops.onChooseTrainLivery,
             frameFlow = frameFlow,
             trainLinesFlow = ops.trainLinesFlow,
             followedTrainFlow = ops.followedTrainFlow,
@@ -3414,7 +3556,7 @@ private fun PanelBody(
                 onCleanupStorageRemnants = storage.onCleanup,
                 liveryLines = ops.linesFlow.collectAsStateWithLifecycle().value,
                 liveryChoices = ops.trainLiveryChoices,
-                onChooseTrainLivery = ops.onChooseTrainLivery,
+                onOpenLines = { onTogglePanel(HudPanel.LINES) },
                 onResetTrainLiveries = ops.onResetTrainLiveries,
                 regionPicker = ops.regionPicker,
                 onStartRegionNewGame = ops.onStartRegionNewGame,
@@ -3424,6 +3566,7 @@ private fun PanelBody(
                 onPreferOpenGL3DChange = ops.onPreferOpenGL3DChange,
             )
         }
+        HudPanel.NETWORK -> ops.networkPanel(LocalNetworkOverviewLayout.current)
         HudPanel.NONE -> Unit
     }
 }

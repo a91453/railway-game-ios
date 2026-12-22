@@ -314,6 +314,10 @@ class GameSession(
     val advisorTelemetry: StateFlow<LiveAdvisorTelemetry?> = _advisorTelemetry
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
+
+    /** Decision 1842: every line's stops, by line id, as [requestNetworkLineStops] last read them; empty until it is asked. */
+    private val _networkLineStops = MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap())
+    val networkLineStops: StateFlow<Map<Long, MiniMapLineStops>> = _networkLineStops
     private val trainLineDirectory = TrainLineDirectory()
     @Volatile private var trainLinesDue = true
     /** Decision 1421: the saves a cold start marks while it reads them; none for a look at the bundled game. */
@@ -431,6 +435,13 @@ class GameSession(
         }
         operationalDirty = true
         wakeLoop()
+    }
+
+    /** Decision 1842: reads each line's stops once, for the network overview to draw as it opens. */
+    fun requestNetworkLineStops() = enqueueCommand { ctx ->
+        _networkLineStops.value = _lines.value.fold(emptyMap()) { known, line ->
+            withMiniMapLineStops(known, readLineDetail(ctx.world, line))
+        }
     }
 
     /** Selects a station index to stream flow, facility, serving-line and PIDS arrival details for. */
@@ -846,6 +857,7 @@ class GameSession(
         unsaved.worldOpened(fresh)
         if (trainLineDirectory.clear()) _trainLines.value = emptyMap()
         trainLinesDue = true
+        _networkLineStops.value = emptyMap()
         _selectedLineDetail.value = null
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null

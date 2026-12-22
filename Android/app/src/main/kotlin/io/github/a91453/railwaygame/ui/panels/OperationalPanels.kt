@@ -95,6 +95,8 @@ import io.github.a91453.railwaygame.TractionPowerNeutralSectionAdvisor
 import io.github.a91453.railwaygame.TractionPowerPresenter
 import io.github.a91453.railwaygame.TrainLineBadgeResolver
 import io.github.a91453.railwaygame.TimetableTurnaroundPresenter
+import io.github.a91453.railwaygame.TrainLiveryChoice
+import io.github.a91453.railwaygame.TrainLiveryPicker
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.WorldFrame
 import io.github.a91453.railwaygame.classifyLineHealth
@@ -530,6 +532,9 @@ fun LinesPanelLeaf(
     followedTrainFlow: StateFlow<TrainFollowState?> = EmptyDispatchFlows.followed,
     // Decision 1724: the map's region for the diagram's refund rules; none follows Taiwan's.
     region: AdvisorRailRegion? = null,
+    // Decision 1842: the trains' look on the 3D map, chosen on the line's own page (decision 1734's choices).
+    liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
+    onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
 ) {
     val lines by linesFlow.collectAsStateWithLifecycle()
     val detail by lineDetailFlow.collectAsStateWithLifecycle()
@@ -554,6 +559,8 @@ fun LinesPanelLeaf(
             followedTrainFlow = followedTrainFlow,
             region = region,
             lines = lines,
+            liveryChoices = liveryChoices,
+            onChooseTrainLivery = onChooseTrainLivery,
         )
     } else {
         LinesOverviewList(
@@ -702,6 +709,8 @@ private fun LineDetailContent(
     followedTrainFlow: StateFlow<TrainFollowState?>,
     region: AdvisorRailRegion?,
     lines: List<LineSummary> = emptyList(),
+    liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
+    onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -846,6 +855,12 @@ private fun LineDetailContent(
                 onSetHeadway = { minutes -> onSetLineHeadway(line.index, minutes, line.name) },
                 onDismissFeedback = onDismissFeedback,
             )
+
+            // Decision 1842: this line's trains on the 3D map, drawn as chosen on the next frame and kept on the device.
+            val livery = remember(line, liveryChoices) { TrainLiveryPicker.row(line, liveryChoices) }
+            if (livery != null) {
+                LineLiverySection(row = livery, onChoose = { choice -> onChooseTrainLivery(livery.lineKey, choice) })
+            }
 
             // Decision 1724: replacement coaches and turnbacks while the line is out of service (decision 1631).
             val dispatch by lineDispatchFlow.collectAsStateWithLifecycle()

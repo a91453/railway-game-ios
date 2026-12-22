@@ -83,6 +83,12 @@ class SceneGeoFrame private constructor(
 
     fun sceneZ(latitude: Double): Double = (originMercator - mercator(latitude)) * metresPerRadian
 
+    /** The longitude at scene [x], degrees: [sceneX] turned back (decision 1842). */
+    fun longitude(x: Double): Double = (originLongitude + x / metresPerRadian) * 180 / PI
+
+    /** The latitude at scene [z], degrees: [sceneZ] turned back (decision 1842). */
+    fun latitude(z: Double): Double = atan(sinh(originMercator - z / metresPerRadian)) * 180 / PI
+
     /** The scene origin's latitude and longitude, to about a metre: another world, or station 0 gone or built, changes it. */
     val originKey: Pair<Long, Long>
         get() = Pair(

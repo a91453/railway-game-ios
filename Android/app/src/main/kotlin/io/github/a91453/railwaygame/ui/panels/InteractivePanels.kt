@@ -821,10 +821,10 @@ fun SettingsSavesPanelContent(
     /** The bytes the last cleanup freed, `null` before any. */
     lastCleanupFreedBytes: Long? = null,
     onCleanupStorageRemnants: () -> Unit = {},
-    /** Decision 1734: the train look picker (decision 1732), kept on the device; none listed without lines. */
+    /** Decision 1734: the train looks chosen (decision 1732); since decision 1842 chosen on each line's page, which [onOpenLines] leads to. */
     liveryLines: List<LineSummary> = emptyList(),
     liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
-    onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
+    onOpenLines: () -> Unit = {},
     onResetTrainLiveries: () -> Unit = {},
     /** Decision 1762: the open map's region, whose sources the sources tab lists first. */
     activeRegionId: String? = null,
@@ -972,11 +972,11 @@ fun SettingsSavesPanelContent(
                 )
             }
 
-            // Decision 1734: how each line's trains are drawn on the 3D map, under the display choices.
+            // Decision 1842: where each line's train look is chosen, and all of them back to automatic.
             TrainLiverySettingsSection(
-                lines = liveryLines,
+                hasLines = liveryLines.isNotEmpty(),
                 choices = liveryChoices,
-                onChoose = onChooseTrainLivery,
+                onOpenLines = onOpenLines,
                 onReset = onResetTrainLiveries,
             )
 
