@@ -28,6 +28,9 @@ public enum Map3DTrains {
         /// Each train's type code (``TrainTypeSpec/code``), `""` for none
         /// (decision 230: which model it is drawn with).
         let types: [TrainID: String]
+        /// Decision 1834: the set (``Map3DTrainSet/key``) each train on a
+        /// line given another appearance is drawn as, in place of its own.
+        private(set) var worn: [TrainID: String] = [:]
         /// Decision 1355: horizontal plan chainage from `bodies[id].first`
         /// (tip of front reach) to the train's head at the tick, in world units.
         private var headOffsets: [TrainID: Double]
@@ -80,6 +83,14 @@ public enum Map3DTrains {
 
         func type(of id: TrainID) -> String {
             types[id] ?? ""
+        }
+
+        /// Decision 1834: these with the trains in `worn` drawn as those
+        /// sets, in place of any worn before; the rest as their own.
+        public func wearing(_ worn: [TrainID: String]) -> Heights {
+            var heights = self
+            heights.worn = worn
+            return heights
         }
 
         /// The height of train `id`'s body nearest world point (`x`, `y`),
@@ -566,9 +577,29 @@ public enum Map3DTrains {
     }
 
     /// Resolves the model set key for `run` so car layouts and 3D cab variants agree.
-    private static func modelKey(of run: TrainMotion.Run, heights: Heights, locked: Set<String>) -> String {
-        run.look == .freight ? run.freightLoad.setKey
-            : Map3DTrainSet.variant(of: heights.type(of: run.train), number: run.train.rawValue, locked: locked)
+    /// Decision 1834: an appearance the player chose is that very set, not
+    /// shared out among its fleets by the train's number
+    /// (``Map3DTrainSet/variant(of:number:locked:)``).
+    static func modelKey(of run: TrainMotion.Run, heights: Heights, locked: Set<String>) -> String {
+        if run.look == .freight { return run.freightLoad.setKey }
+        return heights.worn[run.train]
+            ?? Map3DTrainSet.variant(of: heights.type(of: run.train), number: run.train.rawValue, locked: locked)
+    }
+
+    /// The cars `models` lays for `run`, `count` cars of `trainType`, last
+    /// car first when it is pushed (decision 1159). Decision 1834: a chosen
+    /// appearance no longer than the train it is drawn on.
+    private static func layout(
+        of run: TrainMotion.Run, type trainType: String, count: Int, heights: Heights, models: Map3DModelPack
+    ) -> [Map3DModelPack.LaidCar]? {
+        let laid: [Map3DModelPack.LaidCar]?
+        if heights.worn[run.train] != nil {
+            let metres = Double(count) * TrainCars.carLength(pitch: run.carPitch) / Double(WorldCoordinate.unitsPerMetre)
+            laid = models.wornLayout(forType: trainType, count: count, trainLength: Float(metres))
+        } else {
+            laid = models.layout(forType: trainType, count: count)
+        }
+        return laid.map { run.pushed ? backToFront($0) : $0 }
     }
 
     /// The cars of `run` at `progress` as ``frame(_:progress:heights:in:models:eye:palette:ringed:reach:)``
@@ -592,7 +623,7 @@ public enum Map3DTrains {
         let hasModels = models?.models(forType: trainType) != nil
         // Decision 399: or each car at its model's own length.
         // Decision 1159: last car first, its locomotive behind.
-        let layout = (hasModels ? models?.layout(forType: trainType, count: count) : nil).map { run.pushed ? Self.backToFront($0) : $0 }
+        let layout = hasModels ? models.flatMap { Self.layout(of: run, type: trainType, count: count, heights: heights, models: $0) } : nil
         // CAR-GAP: no gap but the models' own where they reach their
         // couplers.
         let touching = hasModels && models?.touches(forType: trainType, count: count) == true
@@ -630,7 +661,7 @@ public enum Map3DTrains {
         let count = TrainCars.count(length: run.length, carPitch: run.carPitch)
         let trainType = modelKey(of: run, heights: heights, locked: models?.locked ?? [])
         let hasModels = models?.models(forType: trainType) != nil
-        let layout = (hasModels ? models?.layout(forType: trainType, count: count) : nil).map { run.pushed ? Self.backToFront($0) : $0 }
+        let layout = hasModels ? models.flatMap { Self.layout(of: run, type: trainType, count: count, heights: heights, models: $0) } : nil
         let touching = hasModels && models?.touches(forType: trainType, count: count) == true
         let units = Double(WorldCoordinate.unitsPerMetre)
         let gap = touching ? 0 : Double(carGap) * units

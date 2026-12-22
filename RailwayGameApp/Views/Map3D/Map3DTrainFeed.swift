@@ -90,6 +90,9 @@ final class Map3DTrainFeed {
     private var christmas: Set<LineID> = []
     /// Decision 983: the paint each line's trains wear, by family.
     private var paints: [LineID: [String: String]] = [:]
+    /// Decision 1834: the ``GameSession/trainAppearanceRevision`` whose
+    /// appearances ``heights`` wears.
+    private var appearanceRevision: Int?
     /// Decision 583 (CABLEFOLLOW): the cabin the camera follows, always
     /// drawn whole, its way the cable cars' ahead.
     var followedCabin: CabinID?
@@ -164,6 +167,7 @@ final class Map3DTrainFeed {
         let world = session.map3DWorld
         motion = session.trainMotion(after: motion, at: Date().timeIntervalSinceReferenceDate)
         heights = session.map3DTrainHeights()
+        wearAppearances(of: session)
         self.palette = palette
         christmas = session.christmasLiveryLines
         paints = session.trainPaints
@@ -175,6 +179,13 @@ final class Map3DTrainFeed {
         if cutawaySession !== session { cutawayReading = nil }
         cutawaySession = session
         cutawayMinute = world.clock.now.minute
+    }
+
+    /// Decision 1834: the trains of the lines given another appearance
+    /// drawn as it, the rest as their own.
+    private func wearAppearances(of session: GameSession) {
+        appearanceRevision = session.trainAppearanceRevision
+        heights = heights.wearing(session.trainAppearanceSetKeys)
     }
 
     /// Decision 339: the game clock the real trains are drawn at, or none
@@ -278,6 +289,9 @@ final class Map3DTrainFeed {
                streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init()) -> Map3DTrains.Frame {
         let now = Date().timeIntervalSinceReferenceDate
         let progress = motion.isMoving ? motion.progress(at: now) : 1
+        // Decision 1834: an appearance chosen, restored, bought or lost
+        // since the last tick, at once, paused too.
+        if let session = cutawaySession, session.trainAppearanceRevision != appearanceRevision { wearAppearances(of: session) }
         // Decision 686: the train driven by hand where the player has
         // driven it, at its track's heights there.
         var motion = motion, heights = heights

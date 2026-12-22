@@ -1525,6 +1525,25 @@ public final class GameSession {
     /// Decision 983: told of the paints chosen each time the player
     /// changes them, for the launcher to keep.
     @ObservationIgnored var trainPaintChanged: (([LineID: [String: String]]) -> Void)?
+    /// Decision 1834: the appearance the player chose for each line's
+    /// trains, from the launcher, which keeps them on the device by the
+    /// game's row (``TrainAppearancePreferenceStore``), never in the save.
+    /// What is drawn is ``trainAppearanceSetKeys``.
+    public internal(set) var trainAppearancePreferences = TrainAppearancePreferenceSnapshot.empty
+    /// Decision 1834: which appearances may be used, from the launcher's
+    /// purchases; none until it says.
+    public internal(set) var trainAppearanceEntitlement = TrainAppearanceEntitlementContext.unselectedFirstLaunch
+    /// Decision 1834: the region of the game's map, from the launcher;
+    /// `nil` on a blank map and outside the regions.
+    public internal(set) var trainAppearanceRegion: IAPRegion?
+    /// Decision 1834: one more each time any of the three above changes,
+    /// for the 3D map to see between ticks, a paused game's too.
+    @ObservationIgnored public internal(set) var trainAppearanceRevision = 0
+    /// Decision 1834: told of the appearances chosen each time the player
+    /// changes them, for the launcher to keep.
+    @ObservationIgnored var trainAppearanceChanged: ((TrainAppearancePreferenceSnapshot) -> Void)?
+    /// Decision 1834: ``trainAppearanceSetKeys`` as last worked out.
+    @ObservationIgnored var trainAppearanceTable: TrainAppearanceTable?
     /// Decision 1095 (FUSE-LINE-ERA): per-line 3D trackside era style
     /// (modern vs vintage). Presentation-only on this device, never saved in
     /// ``GameCore`` saves.

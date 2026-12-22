@@ -756,6 +756,7 @@ Change the line's trains to {0}	路線の列車を{0}に変更
 Change train type	車種を変更
 Change when your line runs	路線の運行時間を変える
 Changed: {0}.	変更：{0}。
+Changes how this line's trains look in 3D. Their speed and capacity stay the same.	この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
 Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
