@@ -312,6 +312,7 @@ public struct Map3DRealTrains: Sendable {
         Map3DHanshin5700.key: Map3DHanshin5700.cars,
         Map3DKyushu883.key: Map3DKyushu883.cars,
         Map3DKyushu783.key: Map3DKyushu783.cars,
+        Map3DKeihan3000.key: Map3DKeihan3000.cars,
         Map3DKintetsu9020.key: Map3DKintetsu9020.cars,
     ]
 

@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train keihan3000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "d0223ef66299a6ad",
+  "models" : {
+    "light-set-keihan3000-car" : {
+      "hash" : "3e5b8123b7d736ed",
+      "triangles" : 72
+    },
+    "light-set-keihan3000-centre" : {
+      "hash" : "71161f77e03f73a9",
+      "triangles" : 94
+    },
+    "light-set-keihan3000-fourth" : {
+      "hash" : "f8d0e7b2ff0068a9",
+      "triangles" : 94
+    },
+    "light-set-keihan3000-head" : {
+      "hash" : "19e295dc370ce551",
+      "triangles" : 68
+    },
+    "light-set-keihan3000-panto" : {
+      "hash" : "3e5b8123b7d736ed",
+      "triangles" : 72
+    },
+    "light-set-keihan3000-tail" : {
+      "hash" : "12c7203f91614d51",
+      "triangles" : 68
+    },
+    "light-set-keihan3000Far-car" : {
+      "hash" : "3e5b8123b7d736ed",
+      "triangles" : 72
+    },
+    "light-set-keihan3000Far-centre" : {
+      "hash" : "e50ce4af31879a9",
+      "triangles" : 82
+    },
+    "light-set-keihan3000Far-fourth" : {
+      "hash" : "79dcbc861ceb5fa9",
+      "triangles" : 82
+    },
+    "light-set-keihan3000Far-head" : {
+      "hash" : "19e295dc370ce551",
+      "triangles" : 68
+    },
+    "light-set-keihan3000Far-panto" : {
+      "hash" : "3e5b8123b7d736ed",
+      "triangles" : 72
+    },
+    "light-set-keihan3000Far-tail" : {
+      "hash" : "12c7203f91614d51",
+      "triangles" : 68
+    },
+    "set-keihan3000-car" : {
+      "hash" : "28a80568b8669eee",
+      "triangles" : 2880
+    },
+    "set-keihan3000-centre" : {
+      "hash" : "eda44d8ab21765bf",
+      "triangles" : 3112
+    },
+    "set-keihan3000-fourth" : {
+      "hash" : "d6f53917644c2365",
+      "triangles" : 3112
+    },
+    "set-keihan3000-head" : {
+      "hash" : "5f19625ba4a854f9",
+      "triangles" : 5074
+    },
+    "set-keihan3000-panto" : {
+      "hash" : "b94320816dd00a3c",
+      "triangles" : 3192
+    },
+    "set-keihan3000-tail" : {
+      "hash" : "509fd85b0c738106",
+      "triangles" : 5074
+    },
+    "set-keihan3000Far-car" : {
+      "hash" : "b3b4b3d243913f69",
+      "triangles" : 1328
+    },
+    "set-keihan3000Far-centre" : {
+      "hash" : "812b9a7f5f12309d",
+      "triangles" : 1352
+    },
+    "set-keihan3000Far-fourth" : {
+      "hash" : "540b5fe9bdd1064c",
+      "triangles" : 1352
+    },
+    "set-keihan3000Far-head" : {
+      "hash" : "b0944d3fc5452bf0",
+      "triangles" : 2536
+    },
+    "set-keihan3000Far-panto" : {
+      "hash" : "31b7f780dafa33ce",
+      "triangles" : 1508
+    },
+    "set-keihan3000Far-tail" : {
+      "hash" : "748ddb5b0befca66",
+      "triangles" : 2536
+    }
+  }
+}

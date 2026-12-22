@@ -440,6 +440,21 @@ public enum GarageTrainStories {
                 Trilingual("Signature red-and-white livery evolved across aluminium and steel batches", "歷經鋁合金與不鏽鋼多世代演化，紅白魅力不減", "アルミ車からステンレス車まで進化を続ける名シリーズ")
             ]
         ),
+        Story(
+            key: Map3DKeihan3000.key,
+            tagline: Trilingual("Blue-and-White Comfort Saloon with Twin Premium Cars", "藍白流線車頭與雙特等車・京阪城際特急", "紺と白のコンフォート・サルーンと2両のプレミアムカー"),
+            summary: Trilingual(
+                "Introduced for the Nakanoshima Line and Kyoto–Osaka limited expresses, Keihan's second-generation 3000 series pairs an arched blue crown and slanted amber crescent lamps with a post-2025 8-car consist featuring twin full-blue, gold-door Premium Cars in cars 5 and 6.",
+                "為中之島線通車與京阪間特急打造的 2 代 3000 系「Comfort Saloon」，以深藍弧頂帽簷、三連橫列圓頭燈與半月琥珀燈條為招牌；2025 年改組後於 5、6 號車連結兩輛全藍金門 Premium Car，奔馳中之島線與京阪本線。",
+                "中之島線開業と京阪間特急向けに誕生した2代目3000系「コンフォート・サルーン」。紺の曲線ルーフと三連前照灯・半月状の標識灯を備え、2025年秋以降は5・6号車に全紺・金色扉のプレミアムカー2両を連結した8両編成で走ります。"
+            ),
+            route: Trilingual("Nakanoshima / Yodoyabashi – Demachiyanagi (Keihan Lines)", "中之島／淀屋橋 — 出町柳（京阪中之島線・本線）", "中之島・淀屋橋〜出町柳（京阪中之島線・本線・鴨東線）"),
+            era: Trilingual("2008–Present (2025 Twin Premium Car)", "2008 年登場・2025 年雙特等車編成", "2008年〜現役（2025年プレミアムカー2両化）"),
+            highlights: [
+                Trilingual("Dynamic Slash Moon front with three horizontal headlamps and twin slanted amber strips", "經典半月弧形琥珀燈槽搭配三顆橫排圓頭燈與大曲面轉角前擋風玻璃", "3連丸型ヘッドライトと斜め半月状のアンバー標識灯が際立つ先頭デザイン"),
+                Trilingual("Cars 5 and 6 couple door-to-door as full-blue Premium Cars framed in gold on the 150 m standard-gauge set", "150 公尺標準軌 8 輛編成於 5、6 號車門對門對稱配置全藍金框特等車，1、4、8 號車配單臂集電弓", "全長150 mの標準軌8両編成で5・6号車に金色扉のプレミアムカーを向かい合わせ連結、1・4・8号車にシングルアームパンタを搭載")
+            ]
+        ),
         // MARK: Hong Kong
         Story(
             key: Map3DMTRAirportLine.expressKey,

@@ -109,6 +109,9 @@ public enum RealLineStock {
         // Decision 1793: Nippo Line south runs four-car 787 and 783 series expresses.
         case "jrkyushu:NS":
             return trilingual(language, "Series 787 / 783", "787／783 系", "787／783系")
+        // Decision 1810: Keihan Main & Oto Lines run eight-car 8000 and 3000 series expresses.
+        case "keihan:KH":
+            return trilingual(language, "Keihan Series 8000 / 3000", "京阪 8000 系／3000 系", "京阪8000系・3000系")
         default:
             break
         }
@@ -249,6 +252,8 @@ public enum RealLineStock {
         // Kansai's trains for the lines not yet on sale.
         case Map3DJRWest225.key: language.text("Series 225-100", "225 系 100 番台")
         case Map3DKeihan8000.key: language.text("Keihan Series 8000", "京阪 8000 系")
+        // Decision 1810: Keihan's 3000 series (2nd-gen) on Nakanoshima & Main Lines.
+        case Map3DKeihan3000.key: language.text("Keihan Series 3000", "京阪 3000 系")
         case Map3DHanshin1000.key: language.text("Hanshin Series 1000", "阪神 1000 系")
         case Map3DShinkansen500.key: language.text("Series 500", "500 系")
         case Map3DJRWest271.key: language.text("Series 271 Haruka", "271 系 HARUKA")

@@ -1929,5 +1929,36 @@ enum Map3DTrainDoorTable {
             Door(x: -0.77...0.17, z: 1.14...3.04, side: 1, wall: 1.363, left: 3710..<3818),
             Door(x: -0.77...0.17, z: 1.14...3.04, side: -1, wall: 1.363, right: 3818..<3926),
         ],
+        // Decision 1810: Keihan's 3000 series (2nd-gen, eight cars), 1 cm
+        // inside the door faces: three 1.30 m double doors a side on ordinary
+        // cars and one 1.24 m gold-framed double door a side on Premium Cars.
+        "keihan-3000-cab": [
+            Door(x: -6.3 ... -5.0, z: 1.13...3.03, side: -1, wall: 1.301, right: 1362..<1432),
+            Door(x: -1.1...0.2, z: 1.13...3.03, side: -1, wall: 1.301, right: 1432..<1502),
+            Door(x: 4.1...5.4, z: 1.13...3.03, side: -1, wall: 1.301, right: 1502..<1572),
+            Door(x: -6.3 ... -5.0, z: 1.13...3.03, side: 1, wall: 1.301, left: 1572..<1642),
+            Door(x: -1.1...0.2, z: 1.13...3.03, side: 1, wall: 1.301, left: 1642..<1712),
+            Door(x: 4.1...5.4, z: 1.13...3.03, side: 1, wall: 1.301, left: 1712..<1782),
+        ],
+        "keihan-3000-mid": [
+            Door(x: -5.85 ... -4.55, z: 1.13...3.03, side: -1, wall: 1.301, right: 564..<634),
+            Door(x: -0.65...0.65, z: 1.13...3.03, side: -1, wall: 1.301, right: 634..<704),
+            Door(x: 4.55...5.85, z: 1.13...3.03, side: -1, wall: 1.301, right: 704..<774),
+            Door(x: -5.85 ... -4.55, z: 1.13...3.03, side: 1, wall: 1.301, left: 774..<844),
+            Door(x: -0.65...0.65, z: 1.13...3.03, side: 1, wall: 1.301, left: 844..<914),
+            Door(x: 4.55...5.85, z: 1.13...3.03, side: 1, wall: 1.301, left: 914..<984),
+        ],
+        "keihan-3000-mid-panto": [
+            Door(x: -5.85 ... -4.55, z: 1.13...3.03, side: -1, wall: 1.301, right: 564..<634),
+            Door(x: -0.65...0.65, z: 1.13...3.03, side: -1, wall: 1.301, right: 634..<704),
+            Door(x: 4.55...5.85, z: 1.13...3.03, side: -1, wall: 1.301, right: 704..<774),
+            Door(x: -5.85 ... -4.55, z: 1.13...3.03, side: 1, wall: 1.301, left: 774..<844),
+            Door(x: -0.65...0.65, z: 1.13...3.03, side: 1, wall: 1.301, left: 844..<914),
+            Door(x: 4.55...5.85, z: 1.13...3.03, side: 1, wall: 1.301, left: 914..<984),
+        ],
+        "keihan-3000-prem": [
+            Door(x: -5.67 ... -4.43, z: 1.13...3.03, side: -1, wall: 1.301, right: 1042..<1104),
+            Door(x: -5.67 ... -4.43, z: 1.13...3.03, side: 1, wall: 1.301, left: 1104..<1166),
+        ],
     ]
 }

@@ -172,11 +172,15 @@ extension Map3DRealTrains {
             return Formation(key: Map3DKintetsu5820.key, cars: Map3DKintetsu5820.cars, alternate: Map3DKintetsu9020.key,
                              runs: runs, runsFollowTrainNumber: true)
         case "keihan":
-            // Decision 1349: the 8000 series, eight cars with its double
-            // decker and Premium Car, on the Main and Oto Lines; it stands
-            // in on the Nakanoshima Line too, whose own trains have no
-            // model yet.
-            return id == "KH" || id == "KHN" ? Formation(key: Map3DKeihan8000.key, cars: Map3DKeihan8000.cars) : nil
+            // Decision 1349 & decision 1810: the Main and Oto Lines run the
+            // eight-car 8000 series with the eight-car 3000 series (2nd-gen,
+            // double Premium Car) on odd-numbered runs; the Nakanoshima Line
+            // runs its own eight-car 3000 series where the 8000 stood in.
+            switch id {
+            case "KH": return Formation(key: Map3DKeihan8000.key, cars: Map3DKeihan8000.cars, alternate: Map3DKeihan3000.key)
+            case "KHN": return Formation(key: Map3DKeihan3000.key, cars: Map3DKeihan3000.cars)
+            default: return nil
+            }
         case "nankai":
             // Decision 1349: the 50000 series (the rapi:t), six cars, on
             // the Airport Line. Decision 1461: the Main Line's own
