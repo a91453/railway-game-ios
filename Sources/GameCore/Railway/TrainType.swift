@@ -216,7 +216,60 @@ public struct TrainType: RawRepresentable, Hashable, Codable, CaseIterable, Send
     }
 }
 
+/// What moves a train and so how loud it is (decision 1805), in the order of
+/// ``TrainType/traction``'s table. How loud each is, is
+/// ``TrainTraction/l25`` (`City/RailNoise.swift`). Derived from the type,
+/// never saved.
+public enum TrainTraction: Int, CaseIterable, Hashable, Sendable {
+    /// Electric trains on rubber tyres: monorails, sky rail, people movers.
+    case rubberTyre
+    /// Electric trains with motors along the train, and the maglev.
+    case electricMultiple
+    /// Coaches moved by electric locomotives or power cars.
+    case electricLocoHauled
+    /// Diesel railcars.
+    case dieselMultiple
+    /// Coaches behind a diesel locomotive.
+    case dieselLocoHauled
+    /// Coaches behind a steam locomotive.
+    case steam
+    /// High-speed sets.
+    case highSpeed
+
+    /// Whether it burns fuel on the train, so counts in a town's share of
+    /// diesel trains (``GameWorld/townDieselSharePermille(of:)``).
+    public var isDieselOrSteam: Bool {
+        switch self {
+        case .dieselMultiple, .dieselLocoHauled, .steam: true
+        case .rubberTyre, .electricMultiple, .electricLocoHauled, .highSpeed: false
+        }
+    }
+}
+
+extension TrainType {
+    /// What moves a train of this type (decision 1805). A type not named
+    /// here is an electric multiple unit: `RailNoiseTests` counts them, so
+    /// a type added to the catalog is red there until it is looked at.
+    public var traction: TrainTraction {
+        switch self {
+        case .apm, .monorail, .skyRail: .rubberTyre
+        case .e200ChuKuang, .e500ChuKuang, .mingRi, .formosaStar, .pushPull: .electricLocoHauled
+        case .dr1000, .dr3100: .dieselMultiple
+        case .r100ChuKuang, .r200ChuKuang, .blueTrain, .alishan: .dieselLocoHauled
+        case .steam, .midsummerFormosa: .steam
+        case .highSpeed: .highSpeed
+        default: .electricMultiple
+        }
+    }
+}
+
 extension Train {
+    /// What moves the train (decision 1805): its type's, or an electric
+    /// multiple unit's for the standard car.
+    public var traction: TrainTraction {
+        type?.traction ?? .electricMultiple
+    }
+
     /// Passengers each car is rated for: its type's, or the standard 320.
     public var ratedCapacityPerCar: Int64 {
         type?.ratedCapacityPerCar ?? Self.ratedCapacityPerCar
