@@ -26,6 +26,17 @@ public enum RealLineStock {
         formation(ofRealLine: id)?.key
     }
 
+    /// Decision 1813: every set key drawn on the real line `id` (primary,
+    /// alternate, and per-run formations), empty for a line the game has no
+    /// set of its own for.
+    static func allSetKeys(ofRealLine id: String) -> Set<String> {
+        guard let formation = formation(ofRealLine: id) else { return [] }
+        var keys: Set<String> = [formation.key]
+        if let alternate = formation.alternate { keys.insert(alternate) }
+        keys.formUnion(formation.runs.values.map(\.key))
+        return keys
+    }
+
     /// The set key train number `number` of the real line `id` is drawn as:
     /// its ``Map3DRealTrains/Formation/alternate`` for odd-numbered trains
     /// (matching ``Map3DRealTrains/formation(of:system:number:locked:)``),
@@ -109,9 +120,12 @@ public enum RealLineStock {
         // Decision 1793: Nippo Line south runs four-car 787 and 783 series expresses.
         case "jrkyushu:NS":
             return trilingual(language, "Series 787 / 783", "787／783 系", "787／783系")
-        // Decision 1810: Keihan Main & Oto Lines run eight-car 8000 and 3000 series expresses.
+        // Decision 1810 & decision 1813: Keihan Main & Oto Lines run 8000,
+        // 3000 and 13000 series; Nakanoshima Line runs 3000 and 13000 series.
         case "keihan:KH":
-            return trilingual(language, "Keihan Series 8000 / 3000", "京阪 8000 系／3000 系", "京阪8000系・3000系")
+            return trilingual(language, "Keihan Series 8000 / 3000 / 13000", "京阪 8000 系／3000 系／13000 系", "京阪8000系・3000系・13000系")
+        case "keihan:KHN":
+            return trilingual(language, "Keihan Series 3000 / 13000", "京阪 3000 系／13000 系", "京阪3000系・13000系")
         default:
             break
         }
@@ -254,6 +268,8 @@ public enum RealLineStock {
         case Map3DKeihan8000.key: language.text("Keihan Series 8000", "京阪 8000 系")
         // Decision 1810: Keihan's 3000 series (2nd-gen) on Nakanoshima & Main Lines.
         case Map3DKeihan3000.key: language.text("Keihan Series 3000", "京阪 3000 系")
+        // Decision 1813: Keihan's 13000 series (20-bandai) commuter fleet on Main & Nakanoshima Lines.
+        case Map3DKeihan13000.key: language.text("Keihan Series 13000", "京阪 13000 系")
         case Map3DHanshin1000.key: language.text("Hanshin Series 1000", "阪神 1000 系")
         case Map3DShinkansen500.key: language.text("Series 500", "500 系")
         case Map3DJRWest271.key: language.text("Series 271 Haruka", "271 系 HARUKA")

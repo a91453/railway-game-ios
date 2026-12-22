@@ -107,10 +107,10 @@ final class RealLineStockTests: XCTestCase {
                  evenKey: Map3DKyushu787.key, oddKey: Map3DKyushu783.key,
                  evenNameZh: "787 系", oddNameZh: "783 系",
                  lineNameZh: "787／783 系", lineNameEn: "Series 787 / 783", lineNameJa: "787／783系"),
-            Case(realLine: "keihan:KH",
-                 evenKey: Map3DKeihan8000.key, oddKey: Map3DKeihan3000.key,
-                 evenNameZh: "京阪 8000 系", oddNameZh: "京阪 3000 系",
-                 lineNameZh: "京阪 8000 系／3000 系", lineNameEn: "Keihan Series 8000 / 3000", lineNameJa: "京阪8000系・3000系"),
+            Case(realLine: "keihan:KHN",
+                 evenKey: Map3DKeihan3000.key, oddKey: Map3DKeihan13000.key,
+                 evenNameZh: "京阪 3000 系", oddNameZh: "京阪 13000 系",
+                 lineNameZh: "京阪 3000 系／13000 系", lineNameEn: "Keihan Series 3000 / 13000", lineNameJa: "京阪3000系・13000系"),
         ]
 
         let track = TestLine(tiles: 7, row: 1)
@@ -183,6 +183,9 @@ final class RealLineStockTests: XCTestCase {
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "osakametro:C", number: 5), Map3DOsakaMetro20.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "kitaosaka:NB", number: 2), Map3DKitaOsaka8000.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "kitaosaka:NB", number: 4), Map3DKitaOsaka9000.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "keihan:KH", number: 2), Map3DKeihan3000.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "keihan:KH", number: 4), Map3DKeihan8000.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "keihan:KH", number: 1), Map3DKeihan13000.key)
 
         // The same through ``RealLineStock/setKeys(in:)``, each line bought
         // with trains numbered past 6.
@@ -192,6 +195,7 @@ final class RealLineStockTests: XCTestCase {
             "hanshin:HS": { $0 % 4 == 2 ? Map3DHanshin8000.key : $0 % 2 != 0 ? Map3DHanshin5700.key : Map3DHanshin1000.key },
             "osakametro:C": { $0 % 4 == 2 ? Map3DOsakaMetro30000A.key : $0 % 2 != 0 ? Map3DOsakaMetro20.key : Map3DOsakaMetro400.key },
             "kitaosaka:NB": { $0 % 4 == 2 ? Map3DKitaOsaka8000.key : $0 % 2 != 0 ? Map3DOsakaMetro30000.key : Map3DKitaOsaka9000.key },
+            "keihan:KH": { $0 % 4 == 2 ? Map3DKeihan3000.key : $0 % 2 != 0 ? Map3DKeihan13000.key : Map3DKeihan8000.key },
         ]
         let track = TestLine(tiles: 7, row: 1)
         for (realLine, key) in expected {
@@ -233,6 +237,8 @@ final class RealLineStockTests: XCTestCase {
             ("sanyoshinkansen:SY", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
             ("sanyoshinkansen:SYK", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
             ("tokaidoshinkansen:TK", "N700S", "N700S", "N700S"),
+            ("keihan:KH", "Keihan Series 8000 / 3000 / 13000", "京阪 8000 系／3000 系／13000 系", "京阪8000系・3000系・13000系"),
+            ("keihan:KHN", "Keihan Series 3000 / 13000", "京阪 3000 系／13000 系", "京阪3000系・13000系"),
         ]
         for (line, english, chinese, japanese) in names {
             XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .english), english, line)

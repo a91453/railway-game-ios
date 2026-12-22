@@ -139,6 +139,7 @@ enum KansaiWave3RollingStockSpec {
         Map3DKintetsu9020.key: .standardOverhead,
         Map3DKeihan8000.key: .standardOverhead,
         Map3DKeihan3000.key: .standardOverhead,
+        Map3DKeihan13000.key: .standardOverhead,
         Map3DKyotoSubway20.key: .standardOverhead,
         Map3DJRWest207.key: .capeOverhead,
         Map3DJRWest223.key: .capeOverhead,

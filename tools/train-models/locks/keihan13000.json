@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train keihan13000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "71f19c3266bc3d06",
+  "models" : {
+    "light-set-keihan13000-car" : {
+      "hash" : "a1ff8ba0e6f570dd",
+      "triangles" : 200
+    },
+    "light-set-keihan13000-head" : {
+      "hash" : "262e8cc6a32cec1",
+      "triangles" : 184
+    },
+    "light-set-keihan13000-panto" : {
+      "hash" : "a1ff8ba0e6f570dd",
+      "triangles" : 200
+    },
+    "light-set-keihan13000-tail" : {
+      "hash" : "6e23e9dc571ef7c1",
+      "triangles" : 184
+    },
+    "light-set-keihan13000Far-car" : {
+      "hash" : "45e96f873a13b3bd",
+      "triangles" : 88
+    },
+    "light-set-keihan13000Far-head" : {
+      "hash" : "66f0d28522c7d649",
+      "triangles" : 80
+    },
+    "light-set-keihan13000Far-panto" : {
+      "hash" : "45e96f873a13b3bd",
+      "triangles" : 88
+    },
+    "light-set-keihan13000Far-tail" : {
+      "hash" : "17b288d842dbf249",
+      "triangles" : 80
+    },
+    "set-keihan13000-car" : {
+      "hash" : "68cbaf92ba8c072a",
+      "triangles" : 3256
+    },
+    "set-keihan13000-head" : {
+      "hash" : "f12e4e462a239fdd",
+      "triangles" : 4772
+    },
+    "set-keihan13000-panto" : {
+      "hash" : "faae7b6c0cdf5683",
+      "triangles" : 3688
+    },
+    "set-keihan13000-tail" : {
+      "hash" : "5cbcfa01117eec47",
+      "triangles" : 4772
+    },
+    "set-keihan13000Far-car" : {
+      "hash" : "5bbba3720ff50a2b",
+      "triangles" : 1488
+    },
+    "set-keihan13000Far-head" : {
+      "hash" : "cf35c1891a15887",
+      "triangles" : 2342
+    },
+    "set-keihan13000Far-panto" : {
+      "hash" : "d9cd824af1101827",
+      "triangles" : 1840
+    },
+    "set-keihan13000Far-tail" : {
+      "hash" : "7362005d4305009",
+      "triangles" : 2342
+    }
+  }
+}

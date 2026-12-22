@@ -172,13 +172,20 @@ extension Map3DRealTrains {
             return Formation(key: Map3DKintetsu5820.key, cars: Map3DKintetsu5820.cars, alternate: Map3DKintetsu9020.key,
                              runs: runs, runsFollowTrainNumber: true)
         case "keihan":
-            // Decision 1349 & decision 1810: the Main and Oto Lines run the
-            // eight-car 8000 series with the eight-car 3000 series (2nd-gen,
-            // double Premium Car) on odd-numbered runs; the Nakanoshima Line
-            // runs its own eight-car 3000 series where the 8000 stood in.
+            // Decision 1349, decision 1810 & decision 1813: the Main and Oto
+            // Lines run the eight-car 8000 series, the seven-car 13000 series
+            // commuter fleet on odd-numbered runs, and the eight-car 3000
+            // series (2nd-gen, double Premium Car) on every fourth run (2, 6,
+            // 10, ...); the Nakanoshima Line runs its eight-car 3000 series
+            // with the seven-car 13000 series on odd-numbered runs.
             switch id {
-            case "KH": return Formation(key: Map3DKeihan8000.key, cars: Map3DKeihan8000.cars, alternate: Map3DKeihan3000.key)
-            case "KHN": return Formation(key: Map3DKeihan3000.key, cars: Map3DKeihan3000.cars)
+            case "KH":
+                let series3000 = Formation(key: Map3DKeihan3000.key, cars: Map3DKeihan3000.cars)
+                let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 500, by: 4).map { ($0, series3000) })
+                return Formation(key: Map3DKeihan8000.key, cars: Map3DKeihan8000.cars,
+                                 alternate: Map3DKeihan13000.key, runs: runs, runsFollowTrainNumber: true)
+            case "KHN":
+                return Formation(key: Map3DKeihan3000.key, cars: Map3DKeihan3000.cars, alternate: Map3DKeihan13000.key)
             default: return nil
             }
         case "nankai":

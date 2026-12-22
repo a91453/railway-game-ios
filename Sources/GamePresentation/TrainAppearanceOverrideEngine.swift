@@ -1145,8 +1145,9 @@ public enum TrainAppearanceOverrideEngine {
             }
 
             for realLineID in option.allSourceRealLineIDs {
-                let expectedKey = RealLineStock.setKey(ofRealLine: realLineID)
-                if expectedKey != option.trainSetKey {
+                let validKeys = RealLineStock.allSetKeys(ofRealLine: realLineID)
+                if !validKeys.contains(option.trainSetKey) {
+                    let expectedKey = RealLineStock.setKey(ofRealLine: realLineID)
                     issues.append(
                         "RealLineStock mismatch for \(option.id) / \(realLineID): expected '\(option.trainSetKey)', got '\(expectedKey ?? "nil")'"
                     )

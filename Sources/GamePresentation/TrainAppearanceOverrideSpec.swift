@@ -1651,6 +1651,25 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             compatibility: .commuterRailOrMetro
         ),
+        // Decision 1813: the seven-car 13000 series green-and-white commuter
+        // fleet shared across the Main and Nakanoshima Lines.
+        TrainAppearanceOption(
+            id: "kansai.commuter.series13000",
+            region: .kansai,
+            sourceRealLineID: "keihan:KH",
+            alternateSourceRealLineIDs: ["keihan:KHN"],
+            trainSetKey: Map3DKeihan13000.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Series 13000 Green Commuter",
+                traditionalChinese: "13000 系綠白通勤列車",
+                japanese: "13000系 緑白通勤電車"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 7, minCars: 4, maxCars: 7,
+                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+            ),
+            compatibility: .commuterRailOrMetro
+        ),
         TrainAppearanceOption(
             id: "kansai.airport.series50000",
             region: .kansai,

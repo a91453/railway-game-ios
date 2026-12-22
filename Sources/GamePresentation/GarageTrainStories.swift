@@ -455,6 +455,21 @@ public enum GarageTrainStories {
                 Trilingual("Cars 5 and 6 couple door-to-door as full-blue Premium Cars framed in gold on the 150 m standard-gauge set", "150 公尺標準軌 8 輛編成於 5、6 號車門對門對稱配置全藍金框特等車，1、4、8 號車配單臂集電弓", "全長150 mの標準軌8両編成で5・6号車に金色扉のプレミアムカーを向かい合わせ連結、1・4・8号車にシングルアームパンタを搭載")
             ]
         ),
+        Story(
+            key: Map3DKeihan13000.key,
+            tagline: Trilingual("Green-and-White Standard-Gauge Commuter Workhorse", "濃綠黃綠腰帶微笑車頭・京阪主力通勤電車", "濃緑と白に若草帯が映える京阪の主力通勤車"),
+            summary: Trilingual(
+                "Wearing Keihan's signature deep-green upper body, lime waist stripe and ivory lower flank, the 13000 series (20-bandai) anchors everyday local, semi-express and express services across the Keihan Main, Oto and Nakanoshima Lines in crisp 7-car sets.",
+                "身披濃綠、黃綠細腰帶與象牙白三段標準塗裝，13000 系（20 番台）以圓潤 U 形黑色微笑面罩、上燈箱雙 LED 頭燈與每側三扉雙開門成為京阪本線、鴨東線與中之島線日行百餘班的現役主力通勤車。",
+                "濃緑と白のツートンに鮮やかな若草色の帯を巻いた京阪13000系（20番台）。U字形の黒マスクと上部2灯ヘッドライト、片側3扉の7両編成で京阪本線・鴨東線・中之島線の普通から急行まで幅広く活躍します。"
+            ),
+            route: Trilingual("Yodoyabashi / Nakanoshima – Demachiyanagi (Keihan Lines)", "淀屋橋／中之島 — 出町柳（京阪本線・中之島線）", "淀屋橋・中之島〜出町柳（京阪本線・鴨東線・中之島線）"),
+            era: Trilingual("2012–Present (20-Bandai 7-Car Set)", "2012 年登場・20 番台 7 輛編成", "2012年〜現役（20番台7両編成）"),
+            highlights: [
+                Trilingual("Smiling U-shaped black nose mask with twin upper LED headlamps and amber-red half-moon marker strips", "圓弧 U 形微笑黑面罩、上燈箱雙圓頭燈與斜弧半月標識燈，與 3000／8000 系同場一眼分明", "U字形の黒マスクと上部2連LED前照灯・半月状の標識灯が際立つ先頭デザイン"),
+                Trilingual("131.3 m 7-car 3M4T standard-gauge consist with crossed-arm PT-4805-A pantographs on cars 1, 4 and 7", "131.3 公尺標準軌 7 輛 3M4T 編成，1、4、7 號車配備下枠交差式集電弓與流線車頂空調罩", "全長131.3 mの標準軌7両3M4T編成、1・4・7号車に下枠交差式パンタグラフを搭載")
+            ]
+        ),
         // MARK: Hong Kong
         Story(
             key: Map3DMTRAirportLine.expressKey,
