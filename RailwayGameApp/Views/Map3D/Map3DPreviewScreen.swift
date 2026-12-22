@@ -59,6 +59,8 @@ struct Map3DPreviewScreen: View {
     /// open in-3D panel) without disturbing the 3D view. `nil` for Settings'
     /// read-only 3D preview.
     var launcher: GameLauncher? = nil
+    /// Decision 1840: the game's sound, for the settings opened over 3D.
+    var panelAudio: GameAudio? = nil
     var sheetHost: GameSessionSheetCoordinator? = nil
     @State private var built: Map3DBuiltScene?
     private var scene: Map3DScene? { built?.scene }
@@ -174,6 +176,23 @@ struct Map3DPreviewScreen: View {
     @State private var isIn3DPanelPresented = false
     @State private var isCameraSpotsPresented = false
     @State private var isSnapshotPresented = false
+    /// Decision 1840 (UI-B): the train gallery or the 3D city, opened from
+    /// the game menu here, until it has gone.
+    @State private var isMenuCoverPresented = false
+    /// What the game menu asks here (``GameMenuPrompts``).
+    @State private var menuPrompts = GameMenuPrompts()
+    /// The dock's tool whose row is unfolded: Build or the camera.
+    @State private var unfoldedTool: MapStageHUD.Tool?
+    /// The whole window, under the safe area and the keyboard too, which the
+    /// layout goes by (``MapStageHUD``).
+    @State private var stageSize: CGSize = .zero
+    /// How far down the clock and what stands with it reach: a panel beside
+    /// the map starts under them.
+    @State private var clockDepth: CGFloat = 0
+    /// Decision 1840: the corner small map's current width (expanded or
+    /// collapsed), so the bottom-leading overflow alert pill clears it on a
+    /// phone held sideways.
+    @State private var miniMapWidth: CGFloat = 0
     #if DEBUG
     /// Decision 1833 (UI-A): ensures `-ui-test-3d-month-end` triggers once per
     /// 3D session after the scene builds.
@@ -246,6 +265,10 @@ struct Map3DPreviewScreen: View {
                 driving: driving != nil,
                 canManageIn3D: openStation != nil,
                 isQuickBuilding: quickBuildTool != nil,
+                dockDepth: hud.toolsInColumn ? 16 : unfoldedTool == nil ? 74 : 126,
+                foldedAlertLeading: hud.miniMapLeads && showsMiniMap && !showsIn3DGestureHint ? (miniMapWidth > 0 ? miniMapWidth : 96) + 8 : 0,
+                foldedAlertBottom: hud.mode == .portraitPhone && showsDock ? (unfoldedTool == nil ? 64 : 116) : 0,
+                coverTrailing: coverTrailing,
                 canOpenAirports: openAirports != nil,
                 builtReady: built != nil,
                 modelsReady: modelsReady,
@@ -279,7 +302,12 @@ struct Map3DPreviewScreen: View {
                     verticalSizeClass: verticalSizeClass,
                     driving: driving != nil,
                     driver: driver,
-                    showsLookButtons: showsLookButtons,
+                    hud: hud,
+                    // Decision 1840: in the dock's camera row while it shows.
+                    showsLookButtons: showsLookButtons && !showsDock,
+                    showsCompass: !session.isFollowingVehicle && !showsDock,
+                    foldsClock: hud.mode == .landscapePhone && besidePanel != nil,
+                    coverTrailing: coverTrailing,
                     showsAircraftCard: showsAircraftCard,
                     screenshotClean: Self.screenshotClean,
                     compass: compass,
@@ -290,12 +318,15 @@ struct Map3DPreviewScreen: View {
                     placeButtons: { placeButtons(language: language) },
                     lookButtons: { lookButtons(language: language) },
                     aircraftCard: { aircraftCard(language: language) },
-                    takePhoto: takePhoto
+                    companyBar: { companyBar },
+                    takePhoto: takePhoto,
+                    onClockDepth: { clockDepth = $0 }
                 )
                 Spacer()
                 Map3DBottomBarStack(
                     session: session,
                     language: language,
+                    hud: hud,
                     verticalSizeClass: verticalSizeClass,
                     driving: driving != nil,
                     driver: driver,
@@ -313,6 +344,7 @@ struct Map3DPreviewScreen: View {
                     followView: $followView,
                     reduceMotion: reduceMotion,
                     aircraftCard: { aircraftCard(language: language) },
+                    dock: { dock(language: language) },
                     takePhoto: takePhoto,
                     stopSpotterTV: { stopSpotterTV(stopFollow: false) },
                     stepDiscoveryTour: { stepDiscoveryTour(forward: $0, language: language) },
@@ -325,14 +357,11 @@ struct Map3DPreviewScreen: View {
                     dismissGestureHint: { hasSeenGestureHint = true },
                     startQuickBuild: enterQuickBuild,
                     closeQuickBuild: exitQuickBuild,
-                    openLines: { map3DScreen.panel = .lines },
-                    openEconomy: {
-                        map3DScreen.economyFocus = nil
-                        map3DScreen.panel = .economy
-                    },
                     onMiniMapTap: { jumpMiniMap(to: $0, animated: true) },
-                    onMiniMapDrag: { jumpMiniMap(to: $0, animated: false) }
+                    onMiniMapDrag: { jumpMiniMap(to: $0, animated: false) },
+                    onMiniMapWidth: { miniMapWidth = $0 }
                 )
+                .padding(.trailing, coverTrailing)
             }
             // Decision 388: on the 2D map's lines (``HUDMargins``), not the
             // 16 points of a plain padding, so nothing jumps between them.
@@ -353,6 +382,21 @@ struct Map3DPreviewScreen: View {
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: tappedAircraftCard != nil)
             .ambientHidden(ambient != nil)
             // Decision 987: not there at all while the photo mode is open.
+            .putAway(photoMode.isOpen)
+            // Decision 1840 (UI-B): what stands down the trailing edge: a
+            // panel beside the map, and a phone's column of tools.
+            Map3DTrailingStack(
+                panel: besidePanel,
+                panelWidth: sidePanelWidth,
+                topDepth: clockDepth,
+                showsColumn: showsDock && hud.toolsInColumn,
+                reduceMotion: reduceMotion,
+                panelContent: { panelContent($0) },
+                column: { dock(language: language) }
+            )
+            .padding(CGFloat(HUDMargins.edge))
+            .padding(reservedInsets)
+            .ambientHidden(ambient != nil)
             .putAway(photoMode.isOpen)
             if photoMode.isOpen, ambient == nil {
                 Map3DPhotoBar(state: photoMode, session: session, isReady: scene != nil,
@@ -404,6 +448,14 @@ struct Map3DPreviewScreen: View {
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.cutawayCard)
         .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
+        // Decision 1840: apart from the safe area and the keyboard, so that
+        // typing in a panel beside the map does not turn an iPad's layout
+        // into a phone's.
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { stageSize = $0 }
+                .ignoresSafeArea()
+        }
         .task(id: MiniMapWorldKey(world: session.map3DWorld, commandRevision: session.commandRevision)) {
             let world = session.map3DWorld
             guard let builtMiniMap = await MiniMap.build(world: world), !Task.isCancelled else { return }
@@ -695,13 +747,14 @@ struct Map3DPreviewScreen: View {
         // Decision 1833 (UI-A): when an in-3D panel is open it becomes the sole
         // `SheetHost.in3DPanel` for session cards (offers, confirmations,
         // reports), handing back to `.scene3D` only after `onDismiss`.
-        .sheet(item: $map3DScreen.panel, onDismiss: {
-            let stillHasPanel = map3DScreen.panel != nil
+        // Decision 1840: the panels used with the map stand beside it where
+        // there is room (``MapStageHUD/standsBeside(_:)``), not in the sheet.
+        .sheet(item: sheetPanel, onDismiss: {
+            let stillHasPanel = sheetPanel.wrappedValue != nil
             isIn3DPanelPresented = stillHasPanel
             sheetHost?.hostContainerDidDismiss(.in3DPanel, is3DOpen: true, hasIn3DPanel: stillHasPanel)
         }) { panel in
             in3DPanelSheet(panel)
-                .environment(map3DScreen)
                 .onAppear {
                     isIn3DPanelPresented = true
                     sheetHost?.noteIn3DPanelOpened()
@@ -711,8 +764,8 @@ struct Map3DPreviewScreen: View {
                     launcher: launcher,
                     coordinator: sheetHost,
                     host: .in3DPanel,
-                    blocksAutoReports: map3DScreen.panel == nil,
-                    blocksAllSheets: map3DScreen.panel == nil,
+                    blocksAutoReports: sheetPanel.wrappedValue == nil,
+                    blocksAllSheets: sheetPanel.wrappedValue == nil,
                     allowsRouteHint: map3DScreen.panel == .lines,
                     openLines: { map3DScreen.panel = .lines },
                     endAmbient: { endAmbient?() }
@@ -738,11 +791,25 @@ struct Map3DPreviewScreen: View {
             launcher: launcher,
             coordinator: sheetHost,
             host: .scene3D,
-            blocksAutoReports: hasLocal3DSheet,
+            // A panel beside the map holds the reports back, as on the 2D
+            // map; what the player asked for there still comes up.
+            blocksAutoReports: hasLocal3DSheet || map3DScreen.panel != nil,
             blocksAllSheets: hasLocal3DSheet,
-            allowsRouteHint: !hasLocal3DSheet,
+            allowsRouteHint: !hasLocal3DSheet && (map3DScreen.panel == nil || map3DScreen.panel == .lines),
             openLines: { map3DScreen.panel = .lines },
             endAmbient: { endAmbient?() }
+        ))
+        // Decision 1840 (UI-B): what running the company from here needs
+        // besides the controls.
+        .modifier(Map3DManagement(
+            session: session,
+            launcher: launcher,
+            screen: map3DScreen,
+            prompts: menuPrompts,
+            showsWorldFigures: map3DScreen.panel != nil || sheetHost?.coversScene3D == true,
+            isCoverPresented: $isMenuCoverPresented,
+            fly: fly(to:),
+            leaveForTutorial: { if let toMap2D { leave(to: toMap2D) } }
         ))
     }
 
@@ -952,10 +1019,8 @@ struct Map3DPreviewScreen: View {
     /// on the corner minimap, flying smoothly on tap and tracking live on drag.
     private func jumpMiniMap(to point: MiniMap.WorldPoint, animated: Bool) {
         guard let scene, let view = cameraLink.view else { return }
-        let world = session.map3DWorld
         let ground = view.ground
-        var target = scene.point(worldX: point.x, worldY: point.y, height: 0)
-        target.y = scene.drawnGround.height(x: target.x, z: target.z, world: world)
+        let target = cameraTarget(worldX: point.x, worldY: point.y, in: scene)
         view.noteCameraInteraction()
         if animated {
             view.fly(reduceMotion: reduceMotion) { current in
@@ -1521,6 +1586,9 @@ struct Map3DPreviewScreen: View {
     private func enterQuickBuild(_ tool: Map3DQuickBuildTool) {
         buildingCard = nil
         tappedAircraftCard = nil
+        // Decision 1840: the whole map to build on.
+        unfoldedTool = nil
+        if besidePanel != nil { map3DScreen.panel = nil }
         stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
         quickBuildTool = tool
         switch tool {
@@ -1668,13 +1736,18 @@ struct Map3DPreviewScreen: View {
     }
 
     private var hasLocal3DSheet: Bool {
-        map3DScreen.panel != nil || isIn3DPanelPresented
+        sheetPanel.wrappedValue != nil || isIn3DPanelPresented
+            || showsMenuCover || isMenuCoverPresented || menuPrompts.isAsking
             || showsCameraSpots || isCameraSpotsPresented
             || photo.snapshot != nil || isSnapshotPresented
     }
 
+    private var showsMenuCover: Bool {
+        map3DScreen.showsTrainGarage || map3DScreen.cityPreview != nil
+    }
+
     private var isCoveredBySheet: Bool {
-        map3DScreen.panel != nil || showsCameraSpots || photo.snapshot != nil || (sheetHost?.coversScene3D == true)
+        sheetPanel.wrappedValue != nil || showsMenuCover || showsCameraSpots || photo.snapshot != nil || (sheetHost?.coversScene3D == true)
     }
 
     private func followTappedTrain(_ id: TrainID) {
@@ -1835,27 +1908,171 @@ struct Map3DPreviewScreen: View {
         }
     }
 
+    /// Any of the game's panels as a sheet over the 3D map. The ones that
+    /// are not a sheet on the 2D map have no height of their own there.
     @ViewBuilder
     private func in3DPanelSheet(_ panel: GameScreenState.Panel) -> some View {
-        switch panel {
-        case .station:
-            StationPanel(session: session)
+        if panel.isSheet, panel != .networkFlow {
+            panelContent(panel)
+        } else {
+            panelContent(panel)
                 .gameSheetDetents()
-        case .lines:
-            LinesPanel(session: session)
-                .gameSheetDetents()
-        case .economy:
-            EconomyPanel(session: session, opening: EconomyLayout(world: session.world).opening(at: map3DScreen.economyFocus))
-                .gameSheetDetents()
-        case .tourism:
-            TourismPanel(session: session, focus: map3DScreen.sightFocus)
-                .gameSheetDetents()
-        case .networkFlow:
-            NetworkFlowSheet(session: session)
-                .gameSheetDetents()
-        default:
-            EmptyView()
         }
+    }
+
+    /// What `panel` shows (``GamePanelContent``), over this map. The
+    /// settings' own 3D preview, with no launcher, opens none.
+    @ViewBuilder
+    private func panelContent(_ panel: GameScreenState.Panel) -> some View {
+        if let launcher, let audio = panelAudio ?? audio {
+            GamePanelContent(panel: panel, session: session, launcher: launcher, audio: audio, screen: map3DScreen)
+                .environment(\.onMap3D, true)
+        }
+    }
+
+    // MARK: - Decision 1840 (UI-B): the layout and the dock
+
+    private var hud: MapStageHUD {
+        stageSize == .zero
+            ? MapStageHUD(mode: verticalSizeClass == .compact ? .landscapePhone : .portraitPhone)
+            : MapStageHUD(width: Double(stageSize.width), height: Double(stageSize.height))
+    }
+
+    private func standsBeside(_ panel: GameScreenState.Panel) -> Bool {
+        hud.standsBeside(panel.stageKind(in: session))
+    }
+
+    /// The open panel when it stands beside the map.
+    private var besidePanel: GameScreenState.Panel? {
+        map3DScreen.panel.flatMap { standsBeside($0) ? $0 : nil }
+    }
+
+    /// The open panel when it is a sheet. A line's page put away over a
+    /// screen with room beside the map leaves the list there.
+    private var sheetPanel: Binding<GameScreenState.Panel?> {
+        Binding {
+            map3DScreen.panel.flatMap { standsBeside($0) ? nil : $0 }
+        } set: { panel in
+            if let panel {
+                map3DScreen.panel = panel
+            } else if let open = map3DScreen.panel, !standsBeside(open) {
+                if open == .lines, hud.standsBeside(.linesList) {
+                    session.closeLineDetails()
+                } else {
+                    map3DScreen.panel = nil
+                }
+            }
+        }
+    }
+
+    private var sidePanelWidth: CGFloat {
+        CGFloat(hud.sidePanelWidth(safeWidth: Double(screenWidth)))
+    }
+
+    /// The room a phone's column of tools takes at the trailing edge.
+    private static let columnRoom: CGFloat = 70
+
+    /// What covers the map's trailing side, besides the margin.
+    private var coverTrailing: CGFloat {
+        (showsDock && hud.toolsInColumn ? Self.columnRoom : 0)
+            + (besidePanel == nil ? 0 : sidePanelWidth + CGFloat(HUDMargins.edge))
+    }
+
+    /// Whether the five tools show: not while something else has the bottom
+    /// of the screen (a vehicle followed, a tour, a build), nor where there
+    /// is nothing to manage (the settings' preview).
+    private var showsDock: Bool {
+        !Self.screenshotClean && openStation != nil && session.tutorial == nil
+            && session.manualDrivePhase == nil && !session.isFollowingVehicle
+            && discoveryTour == nil && quickBuildTool == nil
+    }
+
+    @ViewBuilder private var companyBar: some View {
+        if let launcher, openStation != nil, !Self.screenshotClean, session.tutorial == nil {
+            Map3DCompanyBar(session: session, launcher: launcher, screen: map3DScreen, prompts: menuPrompts) {
+                // The idle mode is the game screen's, which directs it.
+                guard let ambientScreen else { return }
+                map3DScreen.panel = nil
+                AmbientMode.start(session: session, screen: ambientScreen)
+            }
+        }
+    }
+
+    private func dock(language: DisplayLanguage) -> some View {
+        Map3DDock(
+            language: language,
+            hud: hud,
+            openTool: openTool,
+            unfolded: unfoldedTool,
+            select: selectTool,
+            startBuild: enterQuickBuild,
+            cameraControls: {
+                lookButtons(language: language)
+                Map3DCompassButton(state: compass, language: language)
+            }
+        )
+    }
+
+    private var openTool: MapStageHUD.Tool? {
+        switch map3DScreen.panel {
+        case .lines: .lines
+        case .station: .stations
+        case .fleet: .trains
+        default: nil
+        }
+    }
+
+    private func selectTool(_ tool: MapStageHUD.Tool) {
+        if tool.unfolds {
+            unfoldedTool = unfoldedTool == tool ? nil : tool
+            // On a phone the row unfolds where the panel stands.
+            if unfoldedTool != nil, hud.toolsInColumn { map3DScreen.panel = nil }
+            return
+        }
+        unfoldedTool = nil
+        // The lit tool puts its panel away.
+        guard openTool != tool else {
+            map3DScreen.panel = nil
+            return
+        }
+        switch tool {
+        case .lines:
+            map3DScreen.panel = .lines
+        case .stations:
+            switch MapStageHUD.stationsAction(stationCount: session.map3DWorld.stations.count) {
+            case .panel: openStationIn3D(rename: false)
+            case .build: unfoldedTool = .build
+            }
+        case .trains:
+            map3DScreen.panel = .fleet
+        case .build, .camera:
+            break
+        }
+    }
+
+    /// Decision 1840 (H4): a place the game asks to be shown ("show me", the
+    /// next town, a crowded section) is flown to here, as a tap on the small
+    /// map is. The idle mode's shots of the 2D map are not this one's.
+    private func fly(to request: CameraRequest) {
+        guard ambientScreen?.ambient == nil, let scene, let view = cameraLink.view else { return }
+        leavePhotoFollow()
+        let ground = view.ground
+        let target = cameraTarget(worldX: Double(request.location.x), worldY: Double(request.location.y), in: scene)
+        view.noteCameraInteraction()
+        view.fly(reduceMotion: reduceMotion) { current in
+            var goal = current
+            goal.target = target
+            goal.pitch = nil
+            if let distance = request.distance3D(viewport: current.viewport) { goal.distance = distance }
+            return ground.map { goal.held(over: $0) } ?? goal
+        }
+    }
+
+    /// The scene's point on the drawn ground at a place of the world.
+    private func cameraTarget(worldX: Double, worldY: Double, in scene: Map3DScene) -> Map3DPoint {
+        var target = scene.point(worldX: worldX, worldY: worldY, height: 0)
+        target.y = scene.drawnGround.height(x: target.x, z: target.z, world: session.map3DWorld)
+        return target
     }
 
     // MARK: - Airport TV Spotter (AIRPORT-TV-SPOTTER)
@@ -2028,6 +2245,14 @@ private struct Map3DOverlaysStack: View {
     let driving: Bool
     let canManageIn3D: Bool
     let isQuickBuilding: Bool
+    /// The room the dock takes at the bottom, and what stands down the
+    /// trailing edge: a building's card keeps clear of both.
+    let dockDepth: CGFloat
+    /// Extra room for the bottom-leading overflow alert pill past a leading
+    /// small map or above an upright phone's bottom dock.
+    let foldedAlertLeading: CGFloat
+    let foldedAlertBottom: CGFloat
+    let coverTrailing: CGFloat
     let canOpenAirports: Bool
     let builtReady: Bool
     let modelsReady: Bool
@@ -2080,7 +2305,13 @@ private struct Map3DOverlaysStack: View {
             }
             if !ambientActive, !screenshotClean, !photoModeOpen,
                canManageIn3D, !isQuickBuilding, !session.isFollowingVehicle, !driving, session.tutorial == nil {
-                Map3DAlertBubblesView(state: alertBubbles, language: language, onSelect: onSelectAlert)
+                Map3DAlertBubblesView(
+                    state: alertBubbles,
+                    language: language,
+                    foldedLeadingClearance: foldedAlertLeading,
+                    foldedBottomClearance: foldedAlertBottom,
+                    onSelect: onSelectAlert
+                )
             }
             if canManageIn3D, !isQuickBuilding, !ambientActive, !photoModeOpen {
                 Map3DStationTagView(state: stationTag, session: session, open: onOpenStation)
@@ -2092,11 +2323,12 @@ private struct Map3DOverlaysStack: View {
                 Map3DBuildingCardOverlay(
                     card: activeBuilding,
                     language: language,
-                    bottomClearance: isQuickBuilding ? 116 : (showsBottomDock ? 64 : 16),
+                    bottomClearance: isQuickBuilding ? 116 : (showsBottomDock ? dockDepth : 16),
                     onEditBusRoute: canManageIn3D ? onEditBusRoute : nil,
                     onOpenStation: canManageIn3D ? onOpenLinkedStation : nil,
                     dismiss: onDismissBuilding
                 )
+                .padding(.trailing, coverTrailing)
             }
             if !builtReady {
                 ProgressView()
@@ -2115,13 +2347,19 @@ private struct Map3DOverlaysStack: View {
 }
 
 /// Extracted top HUD strip of ``Map3DPreviewScreen`` (keeps stack frame tiny).
-private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftCard: View>: View {
+private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftCard: View, CompanyBar: View>: View {
     let session: GameSession
     let language: DisplayLanguage
     let verticalSizeClass: UserInterfaceSizeClass?
     let driving: Bool
     let driver: Map3DDriverHUD?
+    let hud: MapStageHUD
     let showsLookButtons: Bool
+    let showsCompass: Bool
+    /// The speed alone, not the clock and the place under it: beside a panel
+    /// on a phone, which needs their height.
+    let foldsClock: Bool
+    let coverTrailing: CGFloat
     let showsAircraftCard: Bool
     let screenshotClean: Bool
     let compass: Map3DCompassState
@@ -2132,7 +2370,15 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     @ViewBuilder let placeButtons: () -> PlaceButtons
     @ViewBuilder let lookButtons: () -> LookButtons
     @ViewBuilder let aircraftCard: () -> AircraftCard
+    @ViewBuilder let companyBar: () -> CompanyBar
     let takePhoto: () -> Void
+    let onClockDepth: (CGFloat) -> Void
+
+    /// The row's middle on a phone on its side is the driving strip's, or a
+    /// flight's card's, while there is one.
+    private var middleIsTaken: Bool {
+        verticalSizeClass == .compact && (driving || driver != nil || showsAircraftCard)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2141,7 +2387,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 8) {
                             placeButtons()
-                            if !session.isFollowingVehicle {
+                            if showsCompass {
                                 Map3DCompassButton(state: compass, language: language)
                             }
                         }
@@ -2153,7 +2399,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     VStack(alignment: .leading, spacing: 8) {
                         placeButtons()
                         if showsLookButtons { lookButtons() }
-                        if !session.isFollowingVehicle {
+                        if showsCompass {
                             Map3DCompassButton(state: compass, language: language)
                         }
                     }
@@ -2172,6 +2418,10 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                         .transition(.card(from: .top, reduceMotion: reduceMotion))
                     Spacer(minLength: 8)
                 }
+                if !hud.companyBarHasOwnRow, !middleIsTaken {
+                    companyBar()
+                    Spacer(minLength: 8)
+                }
                 VStack(alignment: .trailing, spacing: 6) {
                     SpeedControl(session: session, tutorialTarget: nil)
                         .environment(\.onMap3D, true)
@@ -2180,23 +2430,39 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                             Color.clear.glassBackground(in: Capsule())
                         }
                         .accessibilityIdentifier("map3D.speed")
-                    Map3DClock(session: session)
-                    if !screenshotClean {
-                        Map3DCurrentPlaceBadge(state: currentPlace, language: language)
+                    if !foldsClock {
+                        Map3DClock(session: session)
+                        if !screenshotClean {
+                            Map3DCurrentPlaceBadge(state: currentPlace, language: language)
+                        }
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onClockDepth($0) }
                 if !screenshotClean {
                     Map3DStatsButton(state: stats)
                 }
             }
+            if hud.companyBarHasOwnRow, !middleIsTaken {
+                companyBar()
+                    .padding(.top, 8)
+            }
+            if !screenshotClean {
+                // Decision 1840: what a command here did, or why not. The 2D
+                // map's banner under it tells VoiceOver.
+                StatusBanner(session: session, announces: false)
+                    .padding(.top, 8)
+                    .padding(.trailing, coverTrailing)
+            }
             if verticalSizeClass != .compact, !driving, let driver {
                 Map3DDriverStrip(hud: driver, world: session.map3DWorld)
                     .padding(.top, 8)
+                    .padding(.trailing, coverTrailing)
                     .transition(.card(from: .top, reduceMotion: reduceMotion))
             }
             if verticalSizeClass != .compact, driving {
                 Map3DDriveHeading(session: session, view: $followView, takePhoto: takePhoto)
                     .padding(.top, 8)
+                    .padding(.trailing, coverTrailing)
                     .transition(.card(from: .top, reduceMotion: reduceMotion))
             }
             if !driving, let prompt = driver?.promptText(in: language) {
@@ -2209,9 +2475,10 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
 }
 
 /// Extracted bottom HUD strip of ``Map3DPreviewScreen`` (keeps stack frame tiny).
-private struct Map3DBottomBarStack<AircraftCard: View>: View {
+private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     let session: GameSession
     let language: DisplayLanguage
+    let hud: MapStageHUD
     let verticalSizeClass: UserInterfaceSizeClass?
     let driving: Bool
     let driver: Map3DDriverHUD?
@@ -2229,6 +2496,7 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
     @Binding var followView: Map3DFollow.View
     let reduceMotion: Bool
     @ViewBuilder let aircraftCard: () -> AircraftCard
+    @ViewBuilder let dock: () -> Dock
     let takePhoto: () -> Void
     let stopSpotterTV: () -> Void
     let stepDiscoveryTour: (_ forward: Bool) -> Void
@@ -2237,10 +2505,9 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
     let dismissGestureHint: () -> Void
     let startQuickBuild: (Map3DQuickBuildTool) -> Void
     let closeQuickBuild: () -> Void
-    let openLines: () -> Void
-    let openEconomy: () -> Void
     let onMiniMapTap: (MiniMap.WorldPoint) -> Void
     let onMiniMapDrag: (MiniMap.WorldPoint) -> Void
+    let onMiniMapWidth: (CGFloat) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2266,15 +2533,20 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
             }
             if let miniMap {
                 HStack {
-                    Spacer(minLength: 0)
+                    // Decision 1840: on a phone on its side the tools have
+                    // the trailing edge.
+                    if !hud.miniMapLeads { Spacer(minLength: 0) }
                     Map3DMiniMapOverlay(
                         map: miniMap,
                         state: miniMapCamera,
                         language: language,
                         longestSide: verticalSizeClass == .compact ? 96 : MiniMapView.longestSide,
+                        leads: hud.miniMapLeads,
                         onTap: onMiniMapTap,
                         onDrag: onMiniMapDrag
                     )
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { onMiniMapWidth($0) }
+                    if hud.miniMapLeads { Spacer(minLength: 0) }
                 }
                 .padding(.bottom, 8)
             }
@@ -2346,15 +2618,12 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                         .accessibilityIdentifier("map3D.gestureHint")
                         .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                     }
-                    Map3DManageDock(
-                        language: language,
-                        startTrack: { startQuickBuild(.track) },
-                        startStation: { startQuickBuild(.station) },
-                        startCity: { startQuickBuild(.city) },
-                        openLines: openLines,
-                        openEconomy: openEconomy
-                    )
-                    .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    // On a phone on its side it stands down the trailing
+                    // edge instead (``Map3DTrailingStack``).
+                    if !hud.toolsInColumn {
+                        dock()
+                            .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    }
                 }
             } else if !screenshotClean {
                 Text(verbatim: gestureHintText())
@@ -2372,6 +2641,130 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                             "兩指拉近，地圖就會傾斜；兩指往上推，斜得更多。拖曳移動，兩指旋轉。")
             : language.text("Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.",
                             "兩指拉近地圖就傾斜，兩指往上推斜得更多，拉遠放手就回到平面地圖。拖曳移動，兩指旋轉。")
+    }
+}
+
+/// Decision 1840 (UI-B): what stands down the 3D map's trailing edge: a panel
+/// beside the map, under the clock, and a phone's column of tools, at the
+/// bottom.
+private struct Map3DTrailingStack<PanelContent: View, Column: View>: View {
+    let panel: GameScreenState.Panel?
+    let panelWidth: CGFloat
+    let topDepth: CGFloat
+    let showsColumn: Bool
+    let reduceMotion: Bool
+    @ViewBuilder let panelContent: (GameScreenState.Panel) -> PanelContent
+    @ViewBuilder let column: () -> Column
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: CGFloat(HUDMargins.edge)) {
+            Spacer(minLength: 0)
+            if let panel {
+                panelContent(panel)
+                    .frame(width: panelWidth)
+                    .frame(maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay {
+                        HUDHairline(shape: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    }
+                    .padding(.top, topDepth + CGFloat(HUDMargins.edge))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("map3D.panel")
+                    .transition(.card(from: .trailing, fades: false, reduceMotion: reduceMotion))
+            }
+            if showsColumn {
+                column()
+                    .transition(.card(from: .trailing, reduceMotion: reduceMotion))
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: panel)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: showsColumn)
+    }
+}
+
+/// Decision 1840 (UI-B): what running the company from the 3D map needs
+/// besides its controls: what the game menu opens and asks, a place to be
+/// shown flown to, and the figures of an open panel kept up to date.
+private struct Map3DManagement: ViewModifier {
+    let session: GameSession
+    let launcher: GameLauncher?
+    @Bindable var screen: GameScreenState
+    let prompts: GameMenuPrompts
+    /// Whether a panel or a card with the world's figures is open.
+    let showsWorldFigures: Bool
+    @Binding var isCoverPresented: Bool
+    let fly: (CameraRequest) -> Void
+    let leaveForTutorial: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: screen.panel) { old, _ in
+                screen.panelDidClose(old, in: session)
+            }
+            .onChange(of: session.cameraRequest) { _, request in
+                if let request { fly(request) }
+            }
+            // The tutorial points at the 2D map's controls.
+            .onChange(of: session.tutorial == nil) { _, none in
+                if !none { leaveForTutorial() }
+            }
+            .background {
+                if showsWorldFigures { Map3DPanelFreshness(session: session) }
+            }
+            .fullScreenCover(isPresented: $screen.showsTrainGarage, onDismiss: {
+                isCoverPresented = false
+            }) {
+                TrainShowcaseScreen(close: { screen.showsTrainGarage = false })
+                    .onAppear { isCoverPresented = true }
+            }
+            .fullScreenCover(item: $screen.cityPreview, onDismiss: {
+                isCoverPresented = false
+            }) { area in
+                CityView3D(area: area, close: { screen.cityPreview = nil })
+                    .onAppear { isCoverPresented = true }
+            }
+            .modifier(Map3DMenuPrompts(session: session, launcher: launcher, prompts: prompts))
+    }
+}
+
+/// ``GameMenuPromptsHost`` where there is a launcher, which the settings'
+/// own 3D preview has not.
+private struct Map3DMenuPrompts: ViewModifier {
+    let session: GameSession
+    let launcher: GameLauncher?
+    let prompts: GameMenuPrompts
+
+    func body(content: Content) -> some View {
+        if let launcher {
+            content.modifier(GameMenuPromptsHost(session: session, launcher: launcher, prompts: prompts, isActive: true))
+        } else {
+            content
+        }
+    }
+}
+
+/// While a panel is open over the 3D map: tells it of the world's changes
+/// (``GameSession/refreshPanelsOverMap3D()``), at once after a command and
+/// once a second as the game runs. A view of its own, so a tick works out
+/// nothing else.
+private struct Map3DPanelFreshness: View {
+    let session: GameSession
+
+    var body: some View {
+        let _ = session.map3DWorld.clock
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onChange(of: session.commandRevision) { _, _ in
+                session.refreshPanelsOverMap3D()
+            }
+            .task {
+                while !Task.isCancelled {
+                    session.refreshPanelsOverMap3D()
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
     }
 }
 

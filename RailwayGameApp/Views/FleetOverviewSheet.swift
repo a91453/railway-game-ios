@@ -9,6 +9,8 @@ import SwiftUI
 struct FleetOverviewSheet: View {
     @Bindable var session: GameSession
     @Environment(\.dismiss) private var dismiss
+    /// Decision 1840: over the 3D map a row follows its train there.
+    @Environment(\.onMap3D) private var onMap3D
     /// The train a sale is being confirmed for (decision 180).
     @State private var sellingTrain: Train?
     /// Decision 179: how the roster is ordered.
@@ -320,6 +322,14 @@ struct FleetOverviewSheet: View {
     /// button at its end of the row.
     private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21))
 
+    /// A row tapped: its train picked, and over the 3D map followed there
+    /// when it is on the track (decision 1840).
+    private func open(_ train: Train) {
+        session.selectTrain(train.id)
+        if onMap3D, train.position != nil { session.followTrain(train.id) }
+        dismiss()
+    }
+
     private func trainRow(_ train: Train) -> some View {
         let isSelected = session.selectedTrainID == train.id
         let isFollowing = session.isFollowing(train.id)
@@ -426,19 +436,13 @@ struct FleetOverviewSheet: View {
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .onTapGesture {
-            session.selectTrain(train.id)
-            dismiss()
-        }
+        .onTapGesture { open(train) }
         // The row holds its own buttons (follow, sell), so it cannot be
         // a Button itself; VoiceOver gets the row as a button that
         // contains them.
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction {
-            session.selectTrain(train.id)
-            dismiss()
-        }
+        .accessibilityAction { open(train) }
     }
 }
 

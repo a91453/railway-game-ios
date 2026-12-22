@@ -17,16 +17,8 @@ struct HUDView: View {
     let session: GameSession
     let launcher: GameLauncher
     @Environment(GameScreenState.self) private var screen
-    /// Decision 184: whether Save As's name is being asked, and the name.
-    @State private var namingSave = false
-    @State private var saveName = ""
-    /// Decision 192: the autosaves to go back to, read and labelled when
-    /// the player asks, so the ticks leave the question as it was asked.
-    @State private var goBackChoices: [GoBackChoice] = []
-    @State private var choosingGoBack = false
-    /// Whether the problem report is open from the game menu (decisions
-    /// 127 and 193; TestFlight 54.1).
-    @State private var reportingProblem = false
+    /// What the game menu asks (``GameMenuPrompts``).
+    @State private var prompts = GameMenuPrompts()
 
     // Decision 379: timed for the frame readout.
     var body: some View { timed(.hudBody) { timedBody } }
@@ -86,12 +78,100 @@ struct HUDView: View {
         .font(.subheadline.weight(.semibold))
         .monospacedDigit()
         .lineLimit(1)
-        .sheet(isPresented: $reportingProblem) {
+        // Decision 1840: the 3D map over this bar asks for itself.
+        .modifier(GameMenuPromptsHost(session: session, launcher: launcher, prompts: prompts, isActive: !screen.showsMap3D))
+    }
+
+    /// Pause, the speed and, beside it, the dot or the followed train's speed.
+    private var speed: some View {
+        HStack(spacing: 6) {
+            SpeedControl(session: session)
+            ViewingReadout(session: session)
+        }
+    }
+
+    /// The game menu, built from what it shows rather than from the world,
+    /// so the ticks of a running game leave it alone while it is open.
+    private var gameMenu: some View {
+        GameMenu(
+            session: session,
+            launcher: launcher,
+            screen: screen,
+            // Decision 377: as the session keeps them, not read from the
+            // world, so a tick leaves the bar as it was.
+            showsGoals: session.screenFacts.showsGoals,
+            showsTourism: session.screenFacts.showsTourism,
+            language: session.language,
+            askSaveName: { prompts.askSaveName() },
+            askGoBack: { prompts.askGoBack(in: session, launcher: launcher) },
+            reportProblem: { prompts.reportingProblem = true },
+            startIdleMode: { AmbientMode.start(session: session, screen: screen) }
+        )
+        .equatable()
+    }
+}
+
+/// What the game menu asks before it acts: a save's name, which autosave to
+/// go back to, a problem report. Kept outside the menu, which closes as it
+/// asks; the 2D map's status bar and the 3D map (decision 1840) each have
+/// their own.
+@MainActor
+@Observable
+final class GameMenuPrompts {
+    /// Decision 184: whether Save As's name is being asked, and the name.
+    var namingSave = false
+    var saveName = ""
+    /// Decision 192: the autosaves to go back to, read and labelled when
+    /// the player asks, so the ticks leave the question as it was asked.
+    fileprivate var goBackChoices: [GoBackChoice] = []
+    var choosingGoBack = false
+    /// Whether the problem report is open from the game menu (decisions
+    /// 127 and 193; TestFlight 54.1).
+    var reportingProblem = false
+
+    /// Whether one of them is on screen.
+    var isAsking: Bool { namingSave || choosingGoBack || reportingProblem }
+
+    func askSaveName() {
+        saveName = ""
+        namingSave = true
+    }
+
+    /// Reads the autosaves to go back to (decision 192) and asks which.
+    func askGoBack(in session: GameSession, launcher: GameLauncher) {
+        let language = session.language
+        Task {
+            let autosaves = await launcher.autosavesToGoBackTo()
+            let now = Date()
+            goBackChoices = autosaves.map { entry in
+                let ago = entry.savedAgoText(at: now, in: language) ?? ""
+                let date = entry.summary?.dateAndFundsText(in: language) ?? ""
+                return GoBackChoice(entry: entry, label: date.isEmpty ? ago : "\(ago) · \(date)")
+            }
+            // With none, the launcher says so on the status line.
+            choosingGoBack = !goBackChoices.isEmpty
+        }
+    }
+}
+
+/// Puts up what ``GameMenuPrompts`` asks, and the question when Back to Start
+/// could not write the autosave.
+struct GameMenuPromptsHost: ViewModifier {
+    let session: GameSession
+    let launcher: GameLauncher
+    @Bindable var prompts: GameMenuPrompts
+    /// Whether this map is the one in sight: the autosave's question is the
+    /// launcher's, and only one map asks it.
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content
+        .sheet(isPresented: $prompts.reportingProblem) {
             ProblemReportSheet(game: session.problemReportGame, session: session, lessons: launcher.lessonReport(in: .app))
                 .coversTheMap(session)
         }
-        .alert(Text(verbatim: session.language.text("Save As", "另存新檔")), isPresented: $namingSave) {
-            TextField(text: $saveName) {
+        .alert(Text(verbatim: session.language.text("Save As", "另存新檔")), isPresented: $prompts.namingSave) {
+            TextField(text: $prompts.saveName) {
                 Text(verbatim: session.language.text("Name", "名稱"))
             }
             .accessibilityIdentifier("menu.saveGameAs.name")
@@ -99,7 +179,7 @@ struct HUDView: View {
                 Text(verbatim: session.language.text("Cancel", "取消"))
             }
             Button {
-                launcher.saveCurrentGame(named: saveName)
+                launcher.saveCurrentGame(named: prompts.saveName)
             } label: {
                 Text(verbatim: session.language.text("Save", "儲存"))
             }
@@ -114,9 +194,9 @@ struct HUDView: View {
         .alert(
             Text(verbatim: UnsavedLeaving.title(in: session.language)),
             isPresented: Binding {
-                launcher.unsavedLeaving != nil
+                isActive && launcher.unsavedLeaving != nil
             } set: { shown in
-                if !shown { launcher.keepPlayingUnsaved() }
+                if !shown, isActive { launcher.keepPlayingUnsaved() }
             },
             presenting: launcher.unsavedLeaving
         ) { _ in
@@ -142,10 +222,10 @@ struct HUDView: View {
         }
         .confirmationDialog(
             Text(verbatim: session.language.text("Go Back to an Autosave?", "回到之前的自動存檔？")),
-            isPresented: $choosingGoBack,
+            isPresented: $prompts.choosingGoBack,
             titleVisibility: .visible
         ) {
-            ForEach(goBackChoices) { choice in
+            ForEach(prompts.goBackChoices) { choice in
                 Button {
                     launcher.load(choice.entry)
                 } label: {
@@ -163,52 +243,55 @@ struct HUDView: View {
             ))
         }
     }
+}
 
-    /// Pause, the speed and, beside it, the dot or the followed train's speed.
-    private var speed: some View {
-        HStack(spacing: 6) {
-            SpeedControl(session: session)
-            ViewingReadout(session: session)
+/// Decision 1840: the company on the 3D map, as the status bar has it on the
+/// 2D one: the cash, the city's requests, the news and the game menu. The
+/// time and the speed stand beside it (``Map3DClock``, ``SpeedControl``).
+struct Map3DCompanyBar: View {
+    let session: GameSession
+    let launcher: GameLauncher
+    /// The 3D map's own screen, whose panels open over it.
+    let screen: GameScreenState
+    let prompts: GameMenuPrompts
+    let startIdleMode: @MainActor () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HUDCash(session: session)
+            HUDRequestsButton(session: session)
+            HUDNewsBell(session: session)
+            GameMenu(
+                session: session,
+                launcher: launcher,
+                screen: screen,
+                showsGoals: session.screenFacts.showsGoals,
+                showsTourism: session.screenFacts.showsTourism,
+                language: session.language,
+                askSaveName: { prompts.askSaveName() },
+                askGoBack: { prompts.askGoBack(in: session, launcher: launcher) },
+                reportProblem: { prompts.reportingProblem = true },
+                startIdleMode: startIdleMode
+            )
+            .equatable()
         }
-    }
-
-
-    /// Reads the autosaves to go back to (decision 192) and asks which.
-    private func askGoBack() {
-        let language = session.language
-        Task {
-            let autosaves = await launcher.autosavesToGoBackTo()
-            let now = Date()
-            goBackChoices = autosaves.map { entry in
-                let ago = entry.savedAgoText(at: now, in: language) ?? ""
-                let date = entry.summary?.dateAndFundsText(in: language) ?? ""
-                return GoBackChoice(entry: entry, label: date.isEmpty ? ago : "\(ago) · \(date)")
-            }
-            // With none, the launcher says so on the status line.
-            choosingGoBack = !goBackChoices.isEmpty
+        .environment(screen)
+        .environment(\.onMap3D, true)
+        .font(.subheadline.weight(.semibold))
+        .monospacedDigit()
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        // Behind the bar, not round it, as the status bar's glass is: round
+        // it, the menu would grow out of the whole bar.
+        .background {
+            Color.clear.glassBackground(in: Capsule())
+                .overlay { HUDHairline(shape: Capsule()) }
         }
-    }
-
-    /// The game menu, built from what it shows rather than from the world,
-    /// so the ticks of a running game leave it alone while it is open.
-    private var gameMenu: some View {
-        GameMenu(
-            session: session,
-            launcher: launcher,
-            screen: screen,
-            // Decision 377: as the session keeps them, not read from the
-            // world, so a tick leaves the bar as it was.
-            showsGoals: session.screenFacts.showsGoals,
-            showsTourism: session.screenFacts.showsTourism,
-            language: session.language,
-            askSaveName: {
-                saveName = ""
-                namingSave = true
-            },
-            askGoBack: askGoBack,
-            reportProblem: { reportingProblem = true }
-        )
-        .equatable()
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("map3D.company")
     }
 }
 
@@ -216,10 +299,13 @@ struct HUDView: View {
 // its own, which reads the world in its own body, so a tick rebuilds that
 // part, not the bar's four layouts round it.
 
-private struct HUDCash: View {
+struct HUDCash: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
     @Environment(\.alongTheme) private var theme
+    /// Decision 1840: on the 3D map, told of the world's changes through
+    /// ``GameSession/map3DWorld``, or the cash would stand still there.
+    @Environment(\.onMap3D) private var onMap3D
 
     /// The balance in dollars; it opens the economy panel. Decision 200:
     /// with unlimited funds an "∞" capsule instead, in the text colour (not
@@ -229,6 +315,7 @@ private struct HUDCash: View {
     var body: some View { timed(.hudBody) { timedBody } }
 
     @ViewBuilder private var timedBody: some View {
+        let _ = onMap3D ? session.map3DWorld.clock : nil
         if session.world.economy.unlimitedFunds {
             Button {
                 screen.panel = .economy
@@ -405,16 +492,19 @@ private struct HUDTime: View {
     }
 }
 
-private struct HUDRequestsButton: View {
+struct HUDRequestsButton: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
     @Environment(\.alongTheme) private var theme
+    /// Decision 1840: as the cash's.
+    @Environment(\.onMap3D) private var onMap3D
 
     /// Decision 246: the city's requests, one tap from the status bar,
     /// with the number in hand; tinted while offers wait that the company
     /// has room for. Only in a game with them.
     @ViewBuilder
     var body: some View {
+        let _ = onMap3D ? session.map3DWorld.clock : nil
         if let held = session.cityRequestsInHand {
             let offers = session.hasCityRequestOffers
             let label = session.language.text("City requests", "委託案")
@@ -482,7 +572,7 @@ private struct HUDSightsButton: View {
     }
 }
 
-private struct HUDNewsBell: View {
+struct HUDNewsBell: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
     @Environment(\.alongTheme) private var theme
@@ -534,7 +624,7 @@ private struct HUDNewsBell: View {
 /// to its top and can drop the tap (TestFlight 54.1: Back to Start could
 /// not be reached). So it is an equatable view of what it shows, and never
 /// reads the world: the export takes the game when it is shared.
-private struct GameMenu: View, Equatable {
+struct GameMenu: View, Equatable {
     let session: GameSession
     let launcher: GameLauncher
     let screen: GameScreenState
@@ -552,6 +642,8 @@ private struct GameMenu: View, Equatable {
     /// Opens the problem report (TestFlight 54.1: a player found it only in
     /// the settings), in the HUD's sheet.
     let reportProblem: @MainActor () -> Void
+    /// Starts the idle mode (decision 414) on the map in sight.
+    let startIdleMode: @MainActor () -> Void
     /// Compact height: a phone, held on its side, where the rows side by
     /// side show icons alone (decision 498).
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -701,7 +793,7 @@ private struct GameMenu: View, Equatable {
         switch item {
         case .ambient:
             Button {
-                AmbientMode.start(session: session, screen: screen)
+                startIdleMode()
             } label: {
                 Label {
                     Text(verbatim: language.text("Idle Mode", "放空模式"))

@@ -91,6 +91,10 @@ public final class GameSession {
     /// open, so the 2D map is told as it closes.
     @ObservationIgnored var worldChangedUnderMap3D = false
 
+    /// Decision 1840: the ``worldRevision`` the panels open over the 3D map
+    /// were last told of (``refreshPanelsOverMap3D()``).
+    @ObservationIgnored var panelsOverMap3DRevision = -1
+
     @ObservationIgnored private var storedWorld: GameWorld {
         didSet {
             worldRevision &+= 1

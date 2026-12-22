@@ -270,7 +270,7 @@ struct ContentView: View {
             .sheet(item: presentedPanel, onDismiss: {
                 isPresentedPanelSheetOpen = screen.panel?.isSheet == true
             }) { panel in
-                panelSheet(panel)
+                panelContent(panel)
                     .coversTheMap(session)
                     .onAppear { isPresentedPanelSheetOpen = true }
             }
@@ -278,8 +278,7 @@ struct ContentView: View {
             .fullScreenCover(item: coveringPanel, onDismiss: {
                 isCoveringPanelOpen = screen.panel?.coversWholeScreen == true
             }) { _ in
-                EconomyPanel(session: session, opening: EconomyLayout(world: session.world).opening(at: screen.economyFocus))
-                    .environment(screen)
+                panelContent(.economy)
                     .coversTheMap(session)
                     .onAppear { isCoveringPanelOpen = true }
             }
@@ -287,15 +286,13 @@ struct ContentView: View {
             // the company's figures; its list, picked beside the map,
             // stays there.
             .fullScreenCover(isPresented: linePageCovers) {
-                LinesPanel(session: session)
-                    .environment(screen)
+                panelContent(.lines)
                     .coversTheMap(session)
             }
             // Decision 746: the station panel too; the details card,
             // where a station is chosen on the map, stays beside it.
             .fullScreenCover(isPresented: stationPanelCovers) {
-                StationPanel(session: session)
-                    .environment(screen)
+                panelContent(.station)
                     .coversTheMap(session)
             }
             .fullScreenCover(isPresented: $screen.showsTrainGarage, onDismiss: {
@@ -347,7 +344,7 @@ struct ContentView: View {
                                        back(to: plan)
                                    },
                                    ambientScreen: screen, endAmbient: { AmbientMode.end(session: session, screen: screen) },
-                                   launcher: launcher, sheetHost: screen.sheetHost)
+                                   launcher: launcher, panelAudio: audio, sheetHost: screen.sheetHost)
             }
             // Decision 334: a station board's train is shown once.
             // Decision 517: and building from the 3D map goes back there.
@@ -383,11 +380,7 @@ struct ContentView: View {
             ))
             .onChange(of: screen.panel) { old, new in
                 if old != new { drawerExpanded = false }
-                // The report or the goals that were shown have been seen.
-                if old == .yearEnd { session.dismissYearEnd() }
-                if old == .goals { session.dismissScenarioEnd() }
-                if old == .monthEnd { session.dismissMonthEnd() }
-                if old == .economy { screen.economyFocus = nil }
+                screen.panelDidClose(old, in: session)
             }
             // Decision 188: the panel a tutorial step needs opens for it (the
             // reference's `openUI`), and one beside the map closes for a step
@@ -561,78 +554,15 @@ struct ContentView: View {
         }
     }
 
-    /// The panels beside the map (decision 106): the lines and a station.
-    /// A phone on its side shows every sheet over the whole screen, so
-    /// these, which the map is used with (picking a line's stations,
-    /// choosing another station), slide in at the trailing side instead,
-    /// and the map stays in sight and in reach. Decision 717: the
-    /// company's figures, which the map is not used with, cover it.
-    @ViewBuilder
-    private func sidePanel(_ panel: GameScreenState.Panel) -> some View {
-        switch panel {
-        case .lines: LinesPanel(session: session)
-        case .station: StationPanel(session: session)
-        default: EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private func panelSheet(_ panel: GameScreenState.Panel) -> some View {
-        switch panel {
-        case .lines, .station, .economy:
-            // Shown beside the map instead (``sidePanel(_:)``), or over the
-            // whole screen (decision 717).
-            EmptyView()
-        case .timetable:
-            // Its line button opens the lines panel through the screen.
-            TimetableEditor(session: session)
-                .environment(screen)
-                .gameSheetDetents()
-        case .fleet:
-            FleetOverviewSheet(session: session)
-        case .networkFlow:
-            NetworkFlowSheet(session: session)
-                .environment(screen)
-        case .mapLayers:
-            StoredMapLayerSheet(session: session) {
-                screen.panel = .dataSources
-            }
-        case .dataSources:
-            DataSourcesView(launcher: launcher)
-        case .settings:
-            // Decision 127: a problem report from a game says what is in it.
-            SettingsView(audio: audio, launcher: launcher, game: session.problemReportGame, lessons: launcher.lessonReport(in: .app), session: session)
-        case .yearEnd:
-            YearEndSheet(session: session)
-                .gameSheetDetents()
-        case .goals:
-            GoalsPanel(
-                session: session, achievements: launcher.achievements, stamps: launcher.stationStamps,
-                winterEvent: launcher.winterEvent
-            )
-                .gameSheetDetents()
-        case .tourism:
-            TourismPanel(session: session, focus: screen.sightFocus)
-                .gameSheetDetents()
-        case .museum:
-            NavigationStack {
-                RailwayMuseumPage(session: session, closes: true)
-            }
-            .gameSheetDetents()
-        case .news:
-            NewsLogView(session: session)
-                .gameSheetDetents()
-        case .monthEnd:
-            MonthlyReportSheet(session: session)
-                .gameSheetDetents()
-        case .help:
-            HelpView(language: session.language, launcher: launcher)
-        case .postcard:
-            PostcardSheet(session: session, launcher: launcher)
-        case .achievements:
-            AchievementsSheet(session: session, records: launcher.achievements, stamps: launcher.stationStamps)
-                .gameSheetDetents()
-        }
+    /// What `panel` shows (``GamePanelContent``). The panels beside the map
+    /// (decision 106) are the lines and a station: a phone on its side shows
+    /// every sheet over the whole screen, so these, which the map is used
+    /// with (picking a line's stations, choosing another station), slide in
+    /// at the trailing side instead, and the map stays in sight and in
+    /// reach. Decision 717: the company's figures, which the map is not used
+    /// with, cover it.
+    private func panelContent(_ panel: GameScreenState.Panel) -> GamePanelContent {
+        GamePanelContent(panel: panel, session: session, launcher: launcher, audio: audio, screen: screen)
     }
 
     /// The map with the controls floating over its edges (decision 106),
@@ -1051,7 +981,7 @@ struct ContentView: View {
                 }
                 .overlay(alignment: isBottomDrawer ? .bottom : .trailing) {
                     if let sidePanel {
-                        self.sidePanel(sidePanel)
+                        panelContent(sidePanel)
                             .safeAreaPadding(.top, isBottomDrawer ? 14 : 0)
                             .frame(width: sideWidth, height: isBottomDrawer ? sideDrawerHeight : nil)
                             .overlay(alignment: .top) {
@@ -1316,7 +1246,7 @@ private struct StatusPill: View {
 /// `borderSubtle`, so the three read as one set on any map under their
 /// glass. Twice the hairline's width clipped to the shape, which draws it
 /// inside any shape (``AlongFloatingCard`` draws its border the same way).
-private struct HUDHairline<S: Shape>: View {
+struct HUDHairline<S: Shape>: View {
     let shape: S
     @Environment(\.alongTheme) private var theme
 
@@ -1830,9 +1760,29 @@ final class GameScreenState {
 
         /// Presented as a sheet: every other panel.
         var isSheet: Bool { !isBesideMap && !coversWholeScreen }
+
+        /// Decision 1840: how the 3D map's layout sees this panel in
+        /// `session` (``MapStageHUD/standsBeside(_:)``).
+        @MainActor
+        func stageKind(in session: GameSession) -> MapStageHUD.PanelKind {
+            switch self {
+            case .lines: session.linePageCoversScreen ? .linePage : .linesList
+            case .station: .station
+            case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow: .other
+            }
+        }
     }
 
     var panel: Panel?
+
+    /// What `old`, a panel just closed, showed has been seen: the report,
+    /// the goals, the page the company's figures opened at.
+    func panelDidClose(_ old: Panel?, in session: GameSession) {
+        if old == .yearEnd { session.dismissYearEnd() }
+        if old == .goals { session.dismissScenarioEnd() }
+        if old == .monthEnd { session.dismissMonthEnd() }
+        if old == .economy { economyFocus = nil }
+    }
     /// Decision 717: the page the company's figures open at (the
     /// insolvency bubble's, decision 336); `nil` opens the overview.
     /// Cleared as they close.
@@ -2069,6 +2019,82 @@ private struct HighSpeedGuardrailBanner: View {
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hud.highSpeedGuardrail.banner")
+    }
+}
+
+/// What each of the game's panels shows, on the 2D map and over the 3D one
+/// (decision 1840): one list of all of them, with no `default`, so a panel
+/// added to ``GameScreenState/Panel`` does not build until it shows
+/// somewhere. How it is presented (beside the map, as a sheet, over the whole
+/// screen) is the screen's that opens it.
+struct GamePanelContent: View {
+    let panel: GameScreenState.Panel
+    let session: GameSession
+    let launcher: GameLauncher
+    let audio: GameAudio
+    /// The screen it is open on: the 2D map's, or the 3D map's own.
+    let screen: GameScreenState
+
+    var body: some View {
+        content.environment(screen)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch panel {
+        case .lines:
+            LinesPanel(session: session)
+        case .station:
+            StationPanel(session: session)
+        case .economy:
+            EconomyPanel(session: session, opening: EconomyLayout(world: session.world).opening(at: screen.economyFocus))
+        case .timetable:
+            // Its line button opens the lines panel through the screen.
+            TimetableEditor(session: session)
+                .gameSheetDetents()
+        case .fleet:
+            FleetOverviewSheet(session: session)
+        case .networkFlow:
+            NetworkFlowSheet(session: session)
+        case .mapLayers:
+            StoredMapLayerSheet(session: session) {
+                screen.panel = .dataSources
+            }
+        case .dataSources:
+            DataSourcesView(launcher: launcher)
+        case .settings:
+            // Decision 127: a problem report from a game says what is in it.
+            SettingsView(audio: audio, launcher: launcher, game: session.problemReportGame, lessons: launcher.lessonReport(in: .app), session: session)
+        case .yearEnd:
+            YearEndSheet(session: session)
+                .gameSheetDetents()
+        case .goals:
+            GoalsPanel(
+                session: session, achievements: launcher.achievements, stamps: launcher.stationStamps,
+                winterEvent: launcher.winterEvent
+            )
+                .gameSheetDetents()
+        case .tourism:
+            TourismPanel(session: session, focus: screen.sightFocus)
+                .gameSheetDetents()
+        case .museum:
+            NavigationStack {
+                RailwayMuseumPage(session: session, closes: true)
+            }
+            .gameSheetDetents()
+        case .news:
+            NewsLogView(session: session)
+                .gameSheetDetents()
+        case .monthEnd:
+            MonthlyReportSheet(session: session)
+                .gameSheetDetents()
+        case .help:
+            HelpView(language: session.language, launcher: launcher)
+        case .postcard:
+            PostcardSheet(session: session, launcher: launcher)
+        case .achievements:
+            AchievementsSheet(session: session, records: launcher.achievements, stamps: launcher.stationStamps)
+                .gameSheetDetents()
+        }
     }
 }
 

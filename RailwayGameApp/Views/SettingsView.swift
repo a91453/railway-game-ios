@@ -27,6 +27,7 @@ struct SettingsView: View {
     /// (decision 154: holidays and other events); `nil` from the start
     /// screen.
     var session: GameSession? = nil
+    @Environment(\.onMap3D) private var onMap3D
     @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
     @State private var showsMapUnlock = false
@@ -1002,16 +1003,21 @@ struct SettingsView: View {
     private func map3DSection(_ session: GameSession) -> some View {
         let language = DisplayLanguage.app
         return Section {
-            Button {
-                showsMap3D = true
-            } label: {
-                Label {
-                    Text(verbatim: language.text("3D Map of This Game", "這一局的 3D 地圖"))
-                } icon: {
-                    Image(systemName: "view.3d")
+            // Decision 1840: not from the 3D map, which is this one: a
+            // second one over it would end the first one's upkeep as it
+            // closes (``GameSession/setMap3DOpen(_:)``).
+            if !onMap3D {
+                Button {
+                    showsMap3D = true
+                } label: {
+                    Label {
+                        Text(verbatim: language.text("3D Map of This Game", "這一局的 3D 地圖"))
+                    } icon: {
+                        Image(systemName: "view.3d")
+                    }
                 }
+                .accessibilityIdentifier("settings.map3D")
             }
-            .accessibilityIdentifier("settings.map3D")
             Toggle(isOn: $pinchOpens3D) {
                 Label {
                     Text(verbatim: language.text("Pinch Closer for 3D", "拉近自動變 3D"))
