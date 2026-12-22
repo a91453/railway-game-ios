@@ -1055,6 +1055,43 @@ else
   echo "FAIL prefix default weight parts: $prefix_parts"
   failures=$((failures + 1))
 fi
+# Decision 1832 (CIOPT-40): the classes added since decision 1686 are
+# weighted, so a slow one fills a part of its own, and a RealDepot* class that
+# is quick or skips counts what it takes, not the prefix default of 200.
+printf 'M.HighSpeedDemoTests/t\nM.LineLossFixesTests/t\nM.Map3DStudioStationPlacementTests/t\nM.RealDepotKitPlacementTests/t\nM.RealDepotPhase2gAlignmentTests/t\nM.RealDepotTrackDumpTests/t\n' >"$work/new-weights.txt"
+new_parts="$(for k in 1 2 3; do SELECTED_TESTS='M.*' SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/new-weights.txt" "$script" select selected | tr '\n' ' '; echo; done)"
+if [[ "$new_parts" == $'M.Map3DStudioStationPlacementTests/t \nM.HighSpeedDemoTests/t \nM.LineLossFixesTests/t M.RealDepotKitPlacementTests/t M.RealDepotPhase2gAlignmentTests/t M.RealDepotTrackDumpTests/t ' ]]; then
+  echo "ok   pass  the classes added since decision 1686 are dealt by their weights"
+else
+  echo "FAIL new classes' parts: $new_parts"
+  failures=$((failures + 1))
+fi
+# Every CLASS_WEIGHTS entry is Class:seconds and names its class once (of two
+# entries deal_part takes the last, and time_warnings reads both).
+weight_entries="$(sed -n '/^CLASS_WEIGHTS="/,/"$/p' "$script" | sed -e 's/^CLASS_WEIGHTS="//' -e 's/"$//' | tr -s ' ' '\n' | sed '/^$/d')"
+weight_bad="$(grep -v -x -E '[A-Za-z0-9_]+:[1-9][0-9]*' <<<"$weight_entries" || true)"
+weight_twice="$(cut -d: -f1 <<<"$weight_entries" | sort | uniq -d)"
+if [[ "$(wc -l <<<"$weight_entries")" -gt 500 && -z "$weight_bad" && -z "$weight_twice" ]]; then
+  echo "ok   pass  CLASS_WEIGHTS names each class once, with its seconds"
+else
+  echo "FAIL CLASS_WEIGHTS: malformed [$(tr '\n' ' ' <<<"$weight_bad")] twice [$(tr '\n' ' ' <<<"$weight_twice")]"
+  failures=$((failures + 1))
+fi
+# The campaigns are named by hand, so nothing evens them out: by their weights
+# none may go past the campaigns' average by more than a quarter (campaigns-3
+# was 1.38 times it before decision 1832, and 10 s from its time limit).
+campaign_loads="$(sed -n -E 's/^ *(campaigns-[0-9]+)\) echo "([^"]*)".*/\1 \2/p' "$script" |
+  awk -v weights="$(tr '\n' ' ' <<<"$weight_entries")" '
+    BEGIN { n = split(weights, pairs, " "); for (i = 1; i <= n; i++) { split(pairs[i], pair, ":"); weight[pair[1]] = pair[2] } }
+    { load = 0; for (i = 2; i <= NF; i++) load += ($i in weight) ? weight[$i] : 1
+      total += load; if (load > most) { most = load; name = $1 } }
+    END { printf "%d %s %d %d %s\n", NR, name, most, total / NR, (most * 4 <= total / NR * 5) ? "even" : "uneven" }')"
+if [[ "$campaign_loads" == "$("$script" shards | grep -c '^campaigns-') "*" even" ]]; then
+  echo "ok   pass  no campaign weighs a quarter more than the average ($campaign_loads)"
+else
+  echo "FAIL campaigns' weights (campaigns, heaviest, its weight, average): $campaign_loads. Move a class to a lighter campaign in classes_of."
+  failures=$((failures + 1))
+fi
 SELECTED_TESTS='GoneTests' WHY='GoneTests has no tests' expect fail "a selected class that does not exist fails" "$script" run selected
 SELECTED_TESTS='UnitTests GamePresentationTests.*' expect pass "a selection runs exactly its tests" "$script" run selected
 SELECTED_TESTS='GamePresentationTests.*' SELECTED_PART=1/2 expect pass "a part of a selection runs exactly its tests" "$script" run selected
