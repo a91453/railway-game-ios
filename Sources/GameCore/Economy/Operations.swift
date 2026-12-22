@@ -261,6 +261,9 @@ extension GameWorld {
     /// Decision 1138: at `fareClass` thousandths of the fare, the class of
     /// the train they boarded (``Train/fareClass``), the group's fares
     /// rounded to whole dollars together as before.
+    ///
+    /// Decision 1802: and with what the climb adds
+    /// (``climbPermille(from:to:)``), which moves no demand either.
     @discardableResult
     mutating func chargeFares(_ count: Int64, from origin: StationID, to destination: StationID, highSpeed: Bool = false,
                               stateTrack: Bool = false, fareClass: Int64 = Train.standardFareClass) -> Money {
@@ -269,7 +272,9 @@ extension GameWorld {
         let before = accounts.pending.fareRevenue
         // Decision 1800: at the world's revenue modifier, which moves what
         // is paid and not the demand; capped as the hour is.
-        let charged = min(ruleModifiers.revenue(Money(Self.classed(count * fare.amount, fareClass: fareClass))), Money(Self.maximumHourly))
+        let classed = Self.classed(count * fare.amount, fareClass: fareClass)
+        let climbed = Self.classed(classed, fareClass: 1_000 + climbPermille(from: origin, to: destination))
+        let charged = min(ruleModifiers.revenue(Money(climbed)), Money(Self.maximumHourly))
         let fares = before.amount + Self.wholeDollars(charged.amount).amount
         accounts.pending.fareRevenue = Money(min(fares, Self.maximumHourly / 100 * 100))
         accounts.pending.fareTrips = min(accounts.pending.fareTrips + count, Self.maximumHourly)
@@ -521,6 +526,9 @@ extension GameWorld {
         // begins its subsidies paid and its new requests drawn, before the
         // day's tax: a subsidy is taxable profit.
         judgeCityRequests(endingWith: day, time: time)
+        // Decision 1802: the lines' punctuality and the government's
+        // contracts, taxable likewise.
+        settleEconomyDepth(day: day, time: time)
         // Phase 7a: the assets are written down for the day, then the day's
         // profit is taxed (decision 131) or, with the annual taxes, the
         // year before's tax paid when due (decision 734), then a year's

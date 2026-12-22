@@ -237,6 +237,18 @@ public struct GameWorld: Equatable, Sendable {
     /// new free games turn them on. Set by ``setCityRequests(seed:)``, the
     /// request commands, the counts and every managed midnight only.
     public internal(set) var cityRequests: CityRequests?
+    /// Immutable heap box combining ``economyDepthState`` (decision 1802) and
+    /// non-standard ``ruleModifiers`` (decision 1800) into one 8-byte pointer on
+    /// ``GameWorld``, keeping stack frames within decision 590's limit.
+    var worldExtrasBox: WorldExtrasBox?
+    /// The deeper economy's contracts and bonuses (decision 1802), or `nil`
+    /// while it is off: in a new world and in saves from before version 131.
+    /// Set by ``setEconomyDepth(_:seed:regionMultiplier:)``, the contract
+    /// commands, the counts and every managed midnight only.
+    public internal(set) var economyDepthState: EconomyDepth? {
+        get { worldExtrasBox?.economyDepth }
+        set { worldExtrasBox = WorldExtrasBox.make(economyDepth: newValue, ruleModifiers: ruleModifiers) }
+    }
     /// Whether the stations by the map's edge are outside connections
     /// (decision 137). Off in a new world and in saves from before them; the
     /// app's new games but those of the whole of Taiwan turn them on. Set by
@@ -388,8 +400,12 @@ public struct GameWorld: Equatable, Sendable {
     /// 1800). ``WorldRuleModifiers/standard`` in a new world and in saves
     /// from before it. May be changed at any time, for what is charged and
     /// earned from then on.
-    public var ruleModifiers: WorldRuleModifiers = .standard {
-        didSet { misbuildRefundLedger.prune(at: clock.now, window: ruleModifiers.misbuildRefundWindowSeconds) }
+    public var ruleModifiers: WorldRuleModifiers {
+        get { worldExtrasBox?.ruleModifiers ?? .standard }
+        set {
+            worldExtrasBox = WorldExtrasBox.make(economyDepth: worldExtrasBox?.economyDepth, ruleModifiers: newValue)
+            misbuildRefundLedger.prune(at: clock.now, window: newValue.misbuildRefundWindowSeconds)
+        }
     }
     /// What was paid lately for what may still be demolished for a part of
     /// its price (decision 1800): empty while the modifiers give nothing
@@ -2126,6 +2142,7 @@ public struct GameWorld: Equatable, Sendable {
         }
         passengers.removeAll { $0.station == id }
         forgetFreight(of: id)
+        forgetAirportDepartures(at: id)
         passengerRouteBalances.removeAll { balance in
             balance.origin == id || balance.destination == id
                 || balance.journeys.contains { $0.legs.contains { $0.from == id || $0.to == id } }
@@ -3770,7 +3787,7 @@ extension GameWorld: Codable {
     private enum CodingKeys: String, CodingKey {
         case bounds, map, stations, trains, lines, serviceDay, clock, economy, nextStationID, nextTrainID, nextLineID, network, trafficControl
         case passengers, riders, passengerRoutingMode, passengerRouteBalances, weeklyDemand, busSubsidies, busSatisfactionFeedback, transitDisruptions, tidalDemand, passengerPatience, annualTaxes, modeShift, demandEvents, disruptions, townGrowth, accounts, geoAnchor, geoAnchorBounds
-        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
+        case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, economyDepth, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
         case quadTrackBindings
@@ -3937,6 +3954,7 @@ extension GameWorld: Codable {
         tourism = try container.decodeIfPresent(Tourism.self, forKey: .tourism)
         driving = try container.decodeIfPresent(DrivingRecord.self, forKey: .driving)
         cityRequests = try container.decodeIfPresent(CityRequests.self, forKey: .cityRequests)
+        let decodedEconomyDepth = try container.decodeIfPresent(EconomyDepth.self, forKey: .economyDepth)
         outsideConnections = try container.decodeIfPresent(Bool.self, forKey: .outsideConnections) ?? false
         // Decision 298: written only when on (every save before version 64
         // has it off), and only then may a station have transfer points.
@@ -3966,7 +3984,8 @@ extension GameWorld: Codable {
         mapExpansion = try container.decodeIfPresent(MapExpansion.self, forKey: .mapExpansion)
         wholeMapOpen = try container.decodeIfPresent(Bool.self, forKey: .wholeMapOpen) ?? false
         // Decision 1800: a world without either has the standard rules.
-        ruleModifiers = try container.decodeIfPresent(WorldRuleModifiers.self, forKey: .ruleModifiers) ?? .standard
+        let decodedRuleModifiers = try container.decodeIfPresent(WorldRuleModifiers.self, forKey: .ruleModifiers) ?? .standard
+        worldExtrasBox = WorldExtrasBox.make(economyDepth: decodedEconomyDepth, ruleModifiers: decodedRuleModifiers)
         misbuildRefundLedger = try container.decodeIfPresent(MisbuildRefundLedger.self, forKey: .misbuildRefundLedger) ?? MisbuildRefundLedger()
         // Decision 400's later point 2: no more road cells than the world
         // has, refused before they are spread out.
@@ -4181,6 +4200,7 @@ extension GameWorld: Codable {
         try container.encodeIfPresent(tourism, forKey: .tourism)
         try container.encodeIfPresent(driving, forKey: .driving)
         try container.encodeIfPresent(cityRequests, forKey: .cityRequests)
+        try container.encodeIfPresent(economyDepthState, forKey: .economyDepth)
         if outsideConnections {
             try container.encode(true, forKey: .outsideConnections)
         }
@@ -4414,6 +4434,7 @@ extension GameWorld: Codable {
         if let problem = tourismProblem() { return problem }
         if let problem = drivingProblem() { return problem }
         if let problem = cityRequestsProblem() { return problem }
+        if let problem = economyDepthProblem() { return problem }
         var assigned: Set<TrainID> = []
         for line in lines {
             guard Self.isValidName(line.name) else { return "Line \(line.id.rawValue) has an invalid name." }

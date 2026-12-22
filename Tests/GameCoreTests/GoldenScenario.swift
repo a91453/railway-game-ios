@@ -51,7 +51,7 @@ extension Train {
 /// outcome each one must have, and read-only observations with the answer
 /// each one must give), and the state the world must end in.
 struct GoldenScenario: Decodable {
-    static let schemaVersion = 78
+    static let schemaVersion = 79
 
     var description: String
     var initialState: InitialState
@@ -206,6 +206,8 @@ struct GoldenScenario: Decodable {
                  .command(.enableFreight, _), .command(.buildFreightFacility, _), .command(.setLineFreight, _),
                  .command(.enableBuildingMaterials, _), .command(.setFreightProduct, _), .command(.setDoorCrowding, _), .command(.setPassengerPatience, _), .command(.setTourism, _), .command(.investInSouvenirShop, _), .command(.buildStationCommerce, _), .command(.upgradeStationCommerce, _), .command(.demolishStationCommerce, _), .command(.reverseLineStops, _), .command(.setFlexDispatch, _), .command(.setLineAccounts, _), .command(.setRollingStockEconomics, _), .command(.sellTrain, _),
                  .command(.setCityRequests, _), .command(.acceptRequest, _), .command(.declineRequest, _), .observe(.cityRequests, _),
+                 .command(.setEconomyDepth, _), .command(.acceptGovernmentContract, _), .command(.declineGovernmentContract, _),
+                 .command(.setFreightExpress, _), .observe(.economyDepth, _),
                  .command(.enableMapExpansion, _), .command(.buyMapTile, _),
                  .command(.setCityBuildings, _), .command(.setTownGrowth, _),
                  .observe(.landCatchment, _), .observe(.landCell, _), .observe(.building, _), .observe(.townGrowth, _), .observe(.landValue, _),
@@ -283,7 +285,7 @@ extension GoldenScenario.Step: Decodable {
         case buildingSale, cityDemand
         case holiday, lineDays
         case weather, typhoons, fuel
-        case cityRequests
+        case cityRequests, economyDepth
     }
 
     /// Reads `{"command", "expect"}` or `{"observe", "expect"}`. The shape of
@@ -339,6 +341,9 @@ extension GoldenScenario.Step: Decodable {
             case .cityRequests:
                 try requireOnly([.found, .cityRequests], answering: "cityRequests")
                 self = try .observe(observation, expect: .cityRequests(Self.found(expect, .cityRequests, CityRequestsSummary.self)))
+            case .economyDepth:
+                try requireOnly([.found, .economyDepth], answering: "economyDepth")
+                self = try .observe(observation, expect: .economyDepth(Self.found(expect, .economyDepth, EconomyDepthSummary.self)))
             case .holiday:
                 try requireOnly([.found, .holiday], answering: "holiday")
                 self = try .observe(observation, expect: .holiday(Self.found(expect, .holiday, HolidaySummary.self)))
@@ -597,6 +602,12 @@ enum ScenarioCommand: Equatable {
     case setCityRequests(UInt32?)
     case acceptRequest(Int)
     case declineRequest(Int)
+    /// Schema 79 (decision 1802): the deeper economy, on with a seed and
+    /// the region's multiplier or off, its contracts, and express cargo.
+    case setEconomyDepth(Bool, seed: UInt32, regionMultiplier: Int64)
+    case acceptGovernmentContract(Int)
+    case declineGovernmentContract(Int)
+    case setFreightExpress(StationID, Bool)
     /// Schema 69 (decision 174): tourism.
     case setTourism([WorldSummary.AttractionSeed])
     case investInSouvenirShop(Int)
@@ -767,6 +778,14 @@ enum ScenarioCommand: Equatable {
                 try world.acceptRequest(id)
             case .declineRequest(let id):
                 try world.declineRequest(id)
+            case .setEconomyDepth(let enabled, let seed, let regionMultiplier):
+                world.setEconomyDepth(enabled, seed: seed, regionMultiplier: regionMultiplier)
+            case .acceptGovernmentContract(let id):
+                try world.acceptGovernmentContract(id)
+            case .declineGovernmentContract(let id):
+                try world.declineGovernmentContract(id)
+            case .setFreightExpress(let id, let enabled):
+                try world.setFreightExpress(at: id, to: enabled)
             case .setTourism(let seeds):
                 world.setTourism(seeds.isEmpty ? nil : seeds.enumerated().map { $1.attraction(id: $0 + 1) })
             case .investInSouvenirShop(let id):
@@ -838,6 +857,7 @@ extension ScenarioCommand: Decodable {
         case blocks
         case trainType
         case row, column
+        case contract, regionMultiplier
     }
 
     init(from decoder: any Decoder) throws {
@@ -1043,6 +1063,20 @@ extension ScenarioCommand: Decodable {
             self = try .acceptRequest(container.decode(Int.self, forKey: .request))
         case "declineRequest":
             self = try .declineRequest(container.decode(Int.self, forKey: .request))
+        // Schema 79: the deeper economy (decision 1802). `"seed"` and
+        // `"regionMultiplier"` go with `"enabled": true`.
+        case "setEconomyDepth":
+            let enabled = try container.decode(Bool.self, forKey: .enabled)
+            self = try .setEconomyDepth(
+                enabled, seed: enabled ? container.decode(UInt32.self, forKey: .seed) : 0,
+                regionMultiplier: enabled ? container.decode(Int64.self, forKey: .regionMultiplier) : 1
+            )
+        case "acceptGovernmentContract":
+            self = try .acceptGovernmentContract(container.decode(Int.self, forKey: .contract))
+        case "declineGovernmentContract":
+            self = try .declineGovernmentContract(container.decode(Int.self, forKey: .contract))
+        case "setFreightExpress":
+            self = try .setFreightExpress(container.decodeStation(forKey: .station), container.decode(Bool.self, forKey: .enabled))
         // Schema 67: reverse a line's stops (decision 172).
         case "reverseLineStops":
             self = try .reverseLineStops(container.decodeLine(forKey: .line))
@@ -1912,6 +1946,8 @@ enum ScenarioObservation: Equatable {
     case fuel(day: Int64)
     /// Schema 72 (decision 183): the city's requests.
     case cityRequests
+    /// Schema 79 (decision 1802): the deeper economy.
+    case economyDepth
     /// Schema 46 (decision 115): whether a cell is steep.
     case steep(row: Int, column: Int)
     /// Schema 47 (decision 124): the ground's height at a point, in world
@@ -1948,6 +1984,8 @@ enum ScenarioObservation: Equatable {
             .fuel(world.fuelSpell(onDay: day).map(FuelSummary.init))
         case .cityRequests:
             .cityRequests(world.cityRequests.map(CityRequestsSummary.init))
+        case .economyDepth:
+            .economyDepth(world.economyDepthState.map(EconomyDepthSummary.init))
         case .steep(let row, let column):
             .steep(world.isSteep(row: row, column: column))
         case .groundHeight(let point):
@@ -2105,6 +2143,8 @@ extension ScenarioObservation: Decodable {
             self = try .fuel(day: container.decode(Int64.self, forKey: .day))
         case "cityRequests":
             self = .cityRequests
+        case "economyDepth":
+            self = .economyDepth
         // Schema 46: steep slopes (decision 115).
         case "steep":
             self = try .steep(row: container.decode(Int.self, forKey: .row), column: container.decode(Int.self, forKey: .column))
@@ -2301,6 +2341,74 @@ enum ObservationAnswer: Equatable {
     case typhoons([TyphoonSummary])
     case fuel(FuelSummary?)
     case cityRequests(CityRequestsSummary?)
+    case economyDepth(EconomyDepthSummary?)
+}
+
+/// Schema 79 (decision 1802): the deeper economy, `{"regionMultiplier",
+/// "startedDay", "owed", "paid", "punctualityPaid", "offer"?, "active",
+/// "results"}`, money in cents.
+struct EconomyDepthSummary: Codable, Equatable {
+    /// A contract: `{"id", "kind", "line"?, "airport"?, "reward",
+    /// "offeredDay", "acceptedDay"?, "progress", "shortDays", "earned",
+    /// "runsToday"}`.
+    struct Contract: Codable, Equatable {
+        var id: Int
+        var kind: String
+        var line: Int?
+        var airport: Int?
+        var reward: Int64
+        var offeredDay: Int64
+        var acceptedDay: Int64?
+        var progress: Int64
+        var shortDays: Int64
+        var earned: Int64
+        var runsToday: Int64
+
+        init(_ contract: GovernmentContract) {
+            id = contract.id
+            kind = contract.kind.rawValue
+            line = contract.line?.rawValue
+            airport = contract.airport
+            reward = contract.reward.amount
+            offeredDay = contract.offeredDay
+            acceptedDay = contract.acceptedDay
+            progress = contract.progress
+            shortDays = contract.shortDays
+            earned = contract.earned.amount
+            runsToday = contract.runsToday
+        }
+    }
+
+    /// A result: `{"id", "kind", "succeeded", "day", "earned"}`.
+    struct Result: Codable, Equatable {
+        var id: Int
+        var kind: String
+        var succeeded: Bool
+        var day: Int64
+        var earned: Int64
+    }
+
+    var regionMultiplier: Int64
+    var startedDay: Int64
+    var owed: Int64
+    var paid: Int64
+    var punctualityPaid: Int64
+    var offer: Contract?
+    var active: [Contract]
+    var results: [Result]
+
+    init(_ depth: EconomyDepth) {
+        regionMultiplier = depth.regionMultiplier
+        startedDay = depth.startedDay
+        owed = depth.owed.amount
+        paid = depth.paid.amount
+        punctualityPaid = depth.punctualityPaid.amount
+        offer = depth.offer.map(Contract.init)
+        active = depth.active.map(Contract.init)
+        results = depth.results.map {
+            Result(id: $0.contract.id, kind: $0.contract.kind.rawValue, succeeded: $0.succeeded, day: $0.day, earned: $0.contract.earned.amount)
+        }
+    }
 }
 
 /// Schema 72 (decision 183): the city's requests, `{"trust", "owed",
@@ -2449,7 +2557,7 @@ extension ObservationAnswer: Encodable {
         case buildingSale, cityDemand
         case holiday, lineDays
         case weather, typhoons, fuel
-        case cityRequests
+        case cityRequests, economyDepth
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -2587,6 +2695,11 @@ extension ObservationAnswer: Encodable {
             try container.encode(requests, forKey: .cityRequests)
         case .cityRequests(nil):
             try container.encode(false, forKey: .found)
+        case .economyDepth(let depth?):
+            try container.encode(true, forKey: .found)
+            try container.encode(depth, forKey: .economyDepth)
+        case .economyDepth(nil):
+            try container.encode(false, forKey: .found)
         case .journey(nil), .trains(nil), .minutes(nil), .loads(nil), .edge(nil), .location(nil), .path(nil), .pose(nil), .alignment(nil), .trainPath(nil),
              .holder(nil), .trip(nil):
             try container.encode(false, forKey: .found)
@@ -2693,6 +2806,8 @@ struct WorldSummary: Codable, Equatable {
     var rollingStockEconomics: Bool?
     /// The city's requests (schema 72, decision 183); left out while off.
     var cityRequests: CityRequestsSummary?
+    /// The deeper economy (schema 79, decision 1802); left out while off.
+    var economyDepth: EconomyDepthSummary?
     /// The mix the city keeps while its demand is on (schema 53, decision
     /// 139): `{}` before it has one, `{"baseline": {"shopJobs",
     /// "workJobs"}}` after; left out while it is off.
@@ -3012,6 +3127,7 @@ struct WorldSummary: Codable, Equatable {
         tourism = world.tourism.map { $0.attractions.map(AttractionSummary.init) }
         rollingStockEconomics = world.rollingStockEconomics ? true : nil
         cityRequests = world.cityRequests.map(CityRequestsSummary.init)
+        economyDepth = world.economyDepthState.map(EconomyDepthSummary.init)
         outsideConnections = world.outsideConnections ? true : nil
         cityDemand = world.cityDemand
         cityFootprints = world.cityFootprints ? true : nil
@@ -5030,12 +5146,18 @@ struct FreightSummary: Codable, Equatable {
         var stock: Int64
         /// Schema 59: `"materials"`, left out for goods.
         var product: String?
+        /// Schema 79 (decision 1802): `true` while it sends express, left
+        /// out otherwise.
+        var express: Bool?
     }
 
     struct Group: Codable, Equatable {
         var origin: Int
         /// Schema 59: `"materials"`, left out for goods.
         var kind: String?
+        /// Schema 79 (decision 1802): the hour express was loaded in, left
+        /// out for other cargo.
+        var loadedHour: Int64?
         var tons: Int64
     }
 
@@ -5077,11 +5199,12 @@ struct FreightSummary: Codable, Equatable {
 
     init(_ state: FreightState) {
         facilities = state.facilities.map {
-            Facility(station: $0.station.rawValue, stock: $0.stock, product: $0.product == .goods ? nil : $0.product.rawValue)
+            Facility(station: $0.station.rawValue, stock: $0.stock, product: $0.product == .goods ? nil : $0.product.rawValue,
+                     express: $0.isExpress ? true : nil)
         }
         loads = state.loads.map { load in
             Load(train: load.train.rawValue, groups: load.groups.map {
-                Group(origin: $0.origin.rawValue, kind: $0.kind == .goods ? nil : $0.kind.rawValue, tons: $0.tons)
+                Group(origin: $0.origin.rawValue, kind: $0.kind == .goods ? nil : $0.kind.rawValue, loadedHour: $0.loadedHour, tons: $0.tons)
             })
         }
         func nonzero(_ value: Int64) -> Int64? { value == 0 ? nil : value }

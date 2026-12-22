@@ -544,8 +544,8 @@ def mutations(t: dict[str, str]) -> list[tuple[str, str, str, str]]:
         out.append((f"epoch {eid} to", "spec", f'id: "{eid}", fromVersion: {a}, toVersion: {b},', f'id: "{eid}", fromVersion: {a}, toVersion: {b - 1},'))
     out += [
         ("minimum version", "spec", "static let minimumSupportedSchemaVersion = 1\n", "static let minimumSupportedSchemaVersion = 2\n"),
-        ("current version", "spec", "static let currentSchemaVersion = 130\n", "static let currentSchemaVersion = 131\n"),
-        ("hop count", "spec", "static let maxDirectHopCount = 129\n", "static let maxDirectHopCount = 128\n"),
+        ("current version", "spec", "static let currentSchemaVersion = 131\n", "static let currentSchemaVersion = 132\n"),
+        ("hop count", "spec", "static let maxDirectHopCount = 130\n", "static let maxDirectHopCount = 129\n"),
         ("size cap", "spec", "static let maxSavePayloadBytes = 33_554_432\n", "static let maxSavePayloadBytes = 33_554_433\n"),
         ("header", "spec", "static let requiredHeaderBytes = 24\n", "static let requiredHeaderBytes = 16\n"),
         ("fnv basis", "spec", "0xCBF29CE484222325", "0xCBF29CE484222324"),
@@ -564,7 +564,7 @@ def mutations(t: dict[str, str]) -> list[tuple[str, str, str, str]]:
         ("decision gameDefault", "decision!", "gameDefault", "game default"),
         ("decision exactMath", "decision!", "exactMath", "exact math"),
         ("decision line", "decision", "K16 conflict", "K16 conflicts"),
-        ("saved game version", "saved_game", "static let currentVersion = 130", "static let currentVersion = 131"),
+        ("saved game version", "saved_game", "static let currentVersion = 131", "static let currentVersion = 132"),
         ("forbidden word", "tests", "import XCTest\n", "import XCTest\n// " + _words()[3] + "\n"),
         ("forbidden word 2", "decision", "\n", "\n" + _words()[1] + "\n"),
     ]
@@ -610,7 +610,7 @@ def selftest(t: dict[str, str], fixtures: list[tuple[int, int]]) -> list[str]:
             caught += 1
         else:
             problems.append(f"damage {name!r} not caught")
-    for big in (130, 131):
+    for big in (131, 132):
         oversize = fixtures + [(big, 32 * 1024 * 1024 + 1)]
         if not run_checks(t, oversize):
             problems.append(f"an oversized fixture v{big} is not caught")

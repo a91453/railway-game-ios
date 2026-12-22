@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 130
+    public static let currentVersion = 131
 
     public let world: GameWorld
 
@@ -370,6 +370,11 @@ extension SavedGame: Codable {
         // earlier save has none, and reads as before: nothing to turn. A
         // build before version 130 would drop them when it saves, so it
         // refuses a version 130 save.
+        // Version 130 to 131: a world can hold `"economyDepth"` (decision
+        // 1802), a freight yard `"express"` and cargo on board
+        // `"loadedHour"`. An earlier save has none of them: the deeper
+        // economy is off, and it charges and pays as before: nothing to
+        // turn.
         self.world = world
     }
 
