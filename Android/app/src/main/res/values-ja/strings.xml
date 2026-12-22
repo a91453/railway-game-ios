@@ -516,8 +516,8 @@
     <string name="region_pick_always_free">いつでも無料</string>
     <string name="region_pick_owned">プレイできます</string>
     <string name="region_pick_free_first">最初の無料マップ：最初に始めたマップがずっと無料になります</string>
-    <string name="region_pick_locked">全マップ解放で遊べます</string>
-    <string name="region_pick_unlock_note_fmt">無料マップは%1$sです。全マップ解放ですべてのマップが遊べ、セーブデータはそのまま残ります。</string>
+    <string name="region_pick_locked">「全地図解放」で遊べます</string>
+    <string name="region_pick_unlock_note_fmt">無料マップは%1$sです。「全地図解放」ですべてのマップが遊べ、セーブデータはそのまま残ります。</string>
     <string name="region_pick_start_free">無料で始める</string>
     <string name="region_pick_confirm_free">もう一度タップで確定</string>
     <string name="region_pick_locked_action">ロック中</string>

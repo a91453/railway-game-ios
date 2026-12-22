@@ -1998,7 +1998,7 @@ private fun RegionPickerSection(
         )
     }
     val chosen = picker.chosenFreeMap
-    if (chosen != null && !picker.unlockedAll) {
+    if (picker.paywallActive && chosen != null && !picker.unlockedAll) {
         Text(
             text = stringResource(
                 R.string.region_pick_unlock_note_fmt,

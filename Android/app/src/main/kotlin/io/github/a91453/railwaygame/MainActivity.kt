@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
@@ -106,6 +107,13 @@ class MainActivity : ComponentActivity() {
         } else null
         // `--ez demo true` opens the bundled game instead of continuing a save.
         val continueSavedGame = intent?.getBooleanExtra("demo", false) != true
+        // Decision 1811: Debug-only intent switch (`--ez iapPaywall true`), ignored in release builds.
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val storeConfiguration = if (isDebuggable && intent?.getBooleanExtra("iapPaywall", false) == true) {
+            PlayStoreConfiguration.current.copy(isPaywallEnabled = true)
+        } else {
+            PlayStoreConfiguration.current
+        }
 
         session = GameSession(
             save = { assets.open(SAVE).use { it.readBytes() } },
@@ -155,6 +163,7 @@ class MainActivity : ComponentActivity() {
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,
                         runtimeGuard = runtimeGuard,
+                        storeConfiguration = storeConfiguration,
                         onCloseGame = { finish() },
                     )
                 }
