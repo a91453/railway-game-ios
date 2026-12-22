@@ -12,7 +12,7 @@ final class PingtungLineSaleTests: XCTestCase {
         "鳳山", "後庄", "九曲堂", "六塊厝", "屏東", "歸來", "麟洛", "西勢", "竹田", "潮州", "崁頂",
         "南州", "鎮安", "林邊", "佳冬", "東海", "枋寮",
     ]
-    static let tracks = [6, 2, 2, 4, 2, 2, 4, 2, 2, 2, 4, 2, 4, 2, 4, 2, 2, 4, 2, 6, 1, 4, 2, 2, 2, 1, 3]
+    static let tracks = [5, 2, 2, 4, 2, 2, 4, 2, 2, 2, 4, 2, 4, 2, 4, 2, 2, 4, 2, 6, 1, 4, 2, 2, 2, 1, 3]
 
     func testTimetableAndTrackProfile() throws {
         let data = try BundledRealData.railways()
@@ -111,7 +111,10 @@ final class PingtungLineSaleTests: XCTestCase {
             let i = try XCTUnwrap(Self.stops.firstIndex(of: name), name)
             XCTAssertEqual(world.network.platforms(of: station).count, Self.tracks[i], name)
             let kinds = Set(try RealUndergroundTests.platformKinds(of: name, in: world))
-            if (0...10).contains(i) { XCTAssertEqual(kinds, [.tunnel], name) }
+            if i == 0 {
+                XCTAssertTrue(kinds.isDisjoint(with: [.tunnel, .viaduct]), "\(name) returns to surface: \(kinds)")
+            }
+            if (1...10).contains(i) { XCTAssertEqual(kinds, [.tunnel], name) }
             if (14...19).contains(i) { XCTAssertEqual(kinds, [.viaduct], name) }
         }
     }
@@ -230,7 +233,30 @@ final class PingtungLineSaleTests: XCTestCase {
                 since[train] = start
                 worst = max(worst, now - start)
                 if worst >= 600 {
-                    XCTFail("Deadlock at \(now) since \(start): \(stuck)")
+                    let details = stuck.sorted().map { tid -> String in
+                        let t = world.train(id: tid)
+                        let at = world.stationsStoppedAt(by: tid).compactMap { world.station(id: $0)?.name }
+                        let nearest: String
+                        if let pos = t?.position, case .onEdge(let traversal, let offset) = pos,
+                           let coord = world.network.geometry(of: traversal.edge)?.location(at: offset).position {
+                            let s = world.stations.min {
+                                hypot(Double($0.location.x - coord.x), Double($0.location.y - coord.y))
+                                    < hypot(Double($1.location.x - coord.x), Double($1.location.y - coord.y))
+                            }
+                            nearest = s?.name ?? "?"
+                        } else {
+                            nearest = "\(String(describing: t?.position))"
+                        }
+                        let tt = t?.timetable.compactMap { world.station(id: $0.station)?.name } ?? []
+                        return "\(tid.rawValue)(\(t?.name ?? "?") at=\(at) near=\(nearest) tt=\(tt.first ?? "-")->\(tt.last ?? "-"))"
+                    }.joined(separator: "; ")
+                    var occ: [String: Int] = [:]
+                    for tr in world.trains {
+                        for st in world.stationsStoppedAt(by: tr.id) {
+                            occ[world.station(id: st)?.name ?? "?", default: 0] += 1
+                        }
+                    }
+                    XCTFail("Deadlock at \(now) since \(start): \(details) | occ=\(occ)")
                     return
                 }
             }

@@ -155,13 +155,17 @@ extension RealLineLaying {
             let depth = TrackRise.carriedDepth + (line.isPingtungLine ? 0 : gap)
             return Storey(level: .underground, over: -depth, stations: [crossing], crossings: [crossing])
         }
-        // The game's thirty-track HSR yard runs southwest over the TRA
-        // approach. Extend the Zuoying tunnel to Xinzuoying underneath it.
-        if line.isPingtungLine, name == "新左營" {
-            let station = WorldVector(frame.worldPosition(latitude: 22.687568, longitude: 120.307352))
-            let yard = WorldVector(frame.worldPosition(latitude: 22.680900, longitude: 120.300100))
-            let depth = TrackRise.carriedDepth + Double(TrackStructure.clearance) + Self.crossingMargin
-            return Storey(level: .underground, over: -depth, stations: [station], crossings: [yard])
+        // Decision 1806: THSR Zuoying stands on the surface over KRT Red
+        // Line's underground Zuoying station crossing north of the platforms
+        // (22.6885, 120.3085). Keep each on its own level regardless of buy
+        // order so KRT Red never pulls surface THSR Zuoying underground.
+        if name == "左營", line.isTaiwanHighSpeedRail || line.id == "krtc:KR" {
+            let station = WorldVector(frame.worldPosition(latitude: 22.687391, longitude: 120.307487))
+            let crossing = WorldVector(frame.worldPosition(latitude: 22.688500, longitude: 120.308500))
+            if line.isTaiwanHighSpeedRail {
+                return Storey(level: .ground, over: 0, stations: [station], crossings: [crossing])
+            }
+            return Storey(level: .underground, over: -TrackRise.carriedDepth, stations: [station], crossings: [crossing])
         }
         // Decision 1640: the Red Line's station point is nearer the Orange
         // track than its own. Snapping both by system would give them

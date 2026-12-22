@@ -754,17 +754,19 @@ struct RealLineDepotSite: Sendable {
         sidings: 10, beyond: nil, compact: false
     )
 
-    /// THSR-SALE (decision 993): the High Speed Rail's depot past
-    /// Zuoying, its south end, on from its track there along the real
-    /// line's way south-west. The real Zuoying depot (左營機廠) lies beside
-    /// the line north of the station; the game's leads go on past the end,
-    /// so its trains run in and out without crossing the line's. Its sidings
-    /// hold the thirty sets that stand at the south end overnight, one each.
+    /// Decision 1806: the High Speed Rail's Zuoying Depot (左營機廠,
+    /// OpenStreetMap landuse=railway way 118104839), moved off the legacy
+    /// south-west crossing onto its real north-east site strictly east of
+    /// the THSR mainline (zero TRA crossing, unlocking TRA Xinzuoying's
+    /// return to surface). Leaves the east (northbound) track 1.85 km NE of
+    /// Zuoying Station — leaving clear train-length separation past its
+    /// crossover north of Zuoying's 4-level throat — and stables the thirty
+    /// southern overnight sets inside way 118104839.
     static let thsrZuoying = RealLineDepotSite(
         line: "thsr_sched:THSR", english: "Zuoying Depot", chinese: "左營機廠",
-        junction: (22.685040, 120.305020),
-        yard: ((22.683800, 120.303600), (22.680900, 120.300100)),
-        sidings: 30, beyond: "左營", compact: true
+        junction: (22.699400, 120.319900),
+        yard: ((22.697182, 120.320082), (22.691809, 120.315361)),
+        sidings: 30, beyond: nil, compact: true, stablesFor: "左營", standsClearOfItsCrossover: true
     )
 
     /// Decision 1093: the Yilan Line's north-end depot past Badu, running
@@ -1055,7 +1057,7 @@ struct RealLineDepotSite: Sendable {
         sanxiaOnRealTracks,
         hinenoOnRealTracks, saidaijiOnRealTracks,
         qingpuOnRealTracks, luzhuOnRealTracks, tomiaiOnRealTracks, sendaiOnRealTracks,
-        klrtOnRealTracks, shisizhangOnRealTracks, thsrWuriOnRealTracks, thsrYanchaoOnRealTracks,
+        klrtOnRealTracks, shisizhangOnRealTracks, thsrWuriOnRealTracks, thsrZuoyingOnRealTracks, thsrYanchaoOnRealTracks,
         yilanDepotOnRealTracks, yilanSuaoxinOnRealTracks,
     ]
 
@@ -1112,7 +1114,7 @@ struct RealLineDepotSite: Sendable {
     /// yards (`torikai` and `shinOsakaSidings`) also run parallel north-west
     /// of their main lines and fan away from the main line (keeping clear of
     /// the main line and of 1,067 mm Miyahara Depot to the south).
-    var fansAwayFromLine: Bool { line == RealBranchLine.pingtungLine || line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" || line == "hanshin:HS" || line == "kintetsu:A" }
+    var fansAwayFromLine: Bool { line == RealBranchLine.pingtungLine || line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" || line == "hanshin:HS" || line == "kintetsu:A" || chinese == "左營機廠" }
 
     /// Decision 829: whether its wye may leave the line's first track,
     /// where its yard lies on that side of the line; the depots of before

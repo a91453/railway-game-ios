@@ -96,7 +96,11 @@ final class ThsrSaleTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["THSR_WHERE"] != nil else { throw XCTSkip("THSR_WHERE=1") }
         let session = try Self.game(at: 25.047882, 121.517219)
         let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })
-        let laying = session.realLineLaying
+        var laying = session.realLineLaying
+        if ProcessInfo.processInfo.environment["THSR_REAL_DEPOTS"] != nil {
+            laying.depotsOnRealTracks = true
+            laying.laysRealDepots = true
+        }
         let m = Double(WorldCoordinate.unitsPerMetre)
         func show(_ c: WorldCoordinate, in world: GameWorld) -> String {
             let ground = Double(world.groundHeight(at: c.plan) ?? 0)

@@ -573,9 +573,13 @@ public struct RealBranchLine: Hashable, Sendable {
             if !end, overtakeStations(system: system, network: network).contains(name) {
                 return [(island, 1, false), (-island, 1, true)]
             }
+            // Decision 1806: TRA Xinzuoying on the surface with its real five
+            // tracks (two island platforms / 4 platform tracks at +16/+5 m and
+            // -5/-16 m flanking the centre through track at 0 m), keeping
+            // >= 12 m horizontal clearance west of THSR Zuoying.
             if name == "新左營", end {
-                return [(island, 1, false), (-between, 1, false), (island + between, 2, false),
-                        (-between - island, 2, false), (2 * island + between, 3, false)]
+                return [(between, 1, false), (-between, 1, false), (between + island, 2, false),
+                        (-between - island, 2, false)]
             }
         }
         // Give the Namba Line turnbacks their own platforms. A set
@@ -1494,9 +1498,13 @@ struct RealLineLayout {
         // Decision 1363: the Taitung Line's three deep: Hualien, the end it
         // shares with the North-Link Line, stands seven at once.
         guard line.isTaiwanHighSpeedRail || line.isTRATrunkLine else { return self }
+        // Decision 1806: THSR Zuoying's 4-level loop fan needs `endLevels = 4`
+        // once Zuoying Depot moves off the legacy SW `beyond` tail onto its real
+        // NE location, so the south run-on extends clear past the outermost loop.
+        let endDepth = (line.isNorthLinkLine || (line.isTaiwanHighSpeedRail && (name == nil || name == "左營"))) ? 4 : 3
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset,
-            endLevels: max(endLevels, line.isNorthLinkLine ? 4 : 3),
+            endLevels: max(endLevels, endDepth),
             rampExtra: line.isTRATrunkLine ? WorldPath.tangentReach : rampExtra
         )
     }
@@ -3336,7 +3344,7 @@ extension RealLineLaying {
             // fits both the deepest loop and any throat crossover.
             let layout = stopLengths[stop] > baseLengths[stop]
                 || longer[stop] || throatStop == stop || line.id == "hanshin:HSN" || line.id == "sanyoshinkansen:SYK" || line.id == "tokaidoshinkansen:TK"
-                || line.isTRATrunkLine
+                || line.isTaiwanHighSpeedRail || line.isTRATrunkLine
                 ? layouts[stop] : line.stationLayout
             // Decision 1279: and on past the crossover there, which takes
             // the trains out from the second track's platforms over to the
@@ -5561,7 +5569,13 @@ extension RealLineLaying {
                 }
                 let atEnd = depotsLaid.indices.filter { depotsLaid[$0].stop == stop }
                 if !atEnd.isEmpty { return atEnd }
-                return depotEnds.isEmpty ? depotsLaid.indices.filter { depotStablesFor[$0] == name } : []
+                // Decision 1806: an endpoint with no `beyond` depot of its own
+                // uses any beside-the-line depots that stable for it (nearest
+                // first, overflowing onto station platforms if needed) even
+                // when the opposite endpoint has a `beyond` depot (e.g. THSR
+                // Nangang `beyond` + Zuoying/Yanchao `stablesFor`).
+                return depotsLaid.indices.filter { depotStablesFor[$0] == name }
+                    .sorted { abs((depotAlong[$0] ?? 0) - along[stop].along) < abs((depotAlong[$1] ?? 0) - along[stop].along) }
             }()
             for room in rooms {
                 if depotStablesFor[room] == name { reserved[room] = 0 }
