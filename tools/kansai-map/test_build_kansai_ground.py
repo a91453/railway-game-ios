@@ -95,6 +95,53 @@ class StepTests(unittest.TestCase):
         self.assertEqual(ran, list(bg.STEPS[1:]))
         self.assertTrue(os.path.exists(os.path.join(self.work, "gsi", ".done")), "the tiles are marked fetched")
 
+    def test_a_refresh_makes_its_steps_again_though_their_files_are_there(self):
+        ran = []
+        steps = {"step_" + name: (lambda name: lambda work, p: ran.append(name))(name) for name in bg.STEPS}
+        made = {name: (lambda work, p: [work]) for name in bg.STEPS}
+        with mock.patch.dict(bg.MAKES, made), contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(bg.__dict__, steps):
+            bg.main(["all", self.work, os.path.join(self.work, "pack")])
+            self.assertEqual(ran, [], "all finds every file made")
+            bg.main(["refresh", self.work, os.path.join(self.work, "pack")])
+        self.assertEqual(ran, ["extract", "basemap", "buildings", "land", "split", "check"])
+        self.assertLessEqual(set(bg.REFRESH), set(bg.STEPS))
+        self.assertEqual(sorted(bg.REFRESH, key=bg.STEPS.index), list(bg.REFRESH))
+
+    def test_a_refresh_names_its_work_folder(self):
+        with self.assertRaises(SystemExit):
+            bg.main(["refresh"])
+
+    def test_where_the_extracts_came_from_is_recorded(self):
+        self.assertIn("osmtoday.com", bg.cut_from())
+        ran = []
+        with mock.patch.object(bg, "OSM_FROM", None), \
+                mock.patch.dict(bg.__dict__, {"step_check": lambda work, pack: ran.append((work, bg.cut_from()))}):
+            bg.main(["check", self.work, "--osm-from", "https://example.org/kansai-latest.osm.pbf"])
+        self.assertEqual(ran[0][0], self.work)
+        self.assertTrue(ran[0][1].startswith("https://example.org/kansai-latest.osm.pbf (osmium merge)"))
+        self.assertNotIn("osmtoday.com", ran[0][1])
+
+    def test_parts_cut_already_are_cut_again_a_file_at_a_time(self):
+        """`split_prefectures.main` stops on a `pack.json` that lists parts
+        unless it is told which file to cut: the first cut names none, a
+        refresh names each."""
+        pack = os.path.join(self.work, "MapPacks", "kansai")
+        os.makedirs(pack)
+        for files, expected in (({"basemap.pmtiles": {}}, [None]),
+                                ({"basemap.pmtiles": {}, "kansai-nara/basemap.pmtiles": {}},
+                                 ["basemap.pmtiles", "buildings.pmtiles"])):
+            with open(os.path.join(pack, "pack.json"), "w", encoding="utf-8") as f:
+                json.dump({"files": files}, f)
+            split = mock.Mock(FILES=("basemap.pmtiles", "buildings.pmtiles"))
+            split.main.side_effect = lambda extract, packs, only=None: {only or "both": {"bytes": 1}}
+            recorded = {}
+            with mock.patch.object(bg, "retarget", return_value=(None, None, split)), \
+                    mock.patch.object(bg, "record", side_effect=recorded.__setitem__):
+                bg.step_split(self.work, pack)
+            self.assertEqual([call.args for call in split.main.call_args_list],
+                             [(os.path.join(self.work, "admin4.pbf"), os.path.dirname(pack), name) for name in expected])
+            self.assertEqual(set(recorded["the parts"]), {name or "both" for name in expected})
+
     def test_a_step_named_alone_is_made_again(self):
         ran = []
         with mock.patch.dict(bg.__dict__, {"step_check": lambda work, pack: ran.append((work, pack))}):
