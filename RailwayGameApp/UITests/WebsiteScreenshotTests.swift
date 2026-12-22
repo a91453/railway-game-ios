@@ -2348,6 +2348,23 @@ final class WebsiteScreenshotTests: XCTestCase {
             settle()
             tap("map3D.manage.stations")
         }
+        // Decision 1847: with no station picked the tool lists them on the
+        // network overview; one picked there has its tag on the map.
+        if !app.buttons["station.done"].appears(within: 3) {
+            let station = app.buttons["networkOverview.station"].firstMatch
+            XCTAssertTrue(station.becomesHittable(within: 10), "The stations are listed")
+            keep("map3d-company-stations", app)
+            station.tap()
+            settle(seconds: 2)
+            app.segmentedControls.buttons.element(boundBy: 0).tap()
+            settle(seconds: 2)
+            keep("map3d-network-overview", app)
+            for layer in ["population", "sectionFlow", "coverage"] {
+                tap("networkOverview.layer.\(layer)")
+                keep("map3d-network-overview-\(layer)", app)
+            }
+            tap("map3D.stationTag")
+        }
         XCTAssertTrue(app.buttons["station.done"].appears(within: 10), "A station's panel opens")
         keep("map3d-company-station", app)
         tap("station.done")

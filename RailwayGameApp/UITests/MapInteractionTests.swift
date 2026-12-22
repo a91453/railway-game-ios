@@ -1946,6 +1946,44 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(close.appears(within: 10), "Closing the monthly report keeps the 3D map open")
         XCTAssertTrue(close.becomesHittable(within: 10), "The 3D close button stays reachable after dismissing the report")
     }
+
+    /// Decision 1847: the network overview opened from the 3D map's corner
+    /// takes the player to a station of its list, which gets its tag there,
+    /// without leaving the 3D map.
+    func testNetworkOverviewTakesThe3DMapToAStationOfItsList() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-map3D.quality", "saving", "-ui-test-3d-models-first"]
+        app.launch()
+        defer { app.terminate() }
+        app.openDemo("demo.simple")
+        app.waitForThreeDModels()
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.appears(within: 10))
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        let close = app.buttons["map3D.close"]
+        if !close.appears(within: 10), open3D.isHittable { open3D.tap() }
+        XCTAssertTrue(close.appears(within: 20), "The 3D map opens")
+
+        let expand = app.buttons["networkOverview.open"]
+        XCTAssertTrue(expand.appears(within: 30), "The corner map has the overview's button")
+        XCTAssertTrue(expand.becomesHittable(within: 10))
+        XCTAssertGreaterThanOrEqual(expand.frame.width, 43.5)
+        XCTAssertGreaterThanOrEqual(expand.frame.height, 43.5)
+        expand.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["networkOverview.map"].firstMatch.appears(within: 10), "It opens on its map")
+
+        let stations = app.segmentedControls.buttons["Stations"]
+        XCTAssertTrue(stations.becomesHittable(within: 10))
+        stations.tap()
+        let first = app.buttons["networkOverview.station"].firstMatch
+        XCTAssertTrue(first.becomesHittable(within: 10), "The stations are listed")
+        first.tap()
+        XCTAssertTrue(app.buttons["map3D.stationTag"].appears(within: 20), "The station picked gets its tag on the 3D map")
+        XCTAssertTrue(close.exists, "The 3D map is still open")
+    }
 }
 
 private extension XCUIApplication {

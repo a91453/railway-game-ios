@@ -49,13 +49,34 @@ public struct MiniMap: Equatable, Sendable {
         }
     }
 
+    /// Decision 1847: a station with what a tap on it, or a list of the
+    /// stations, needs to name it.
+    public struct StationMark: Identifiable, Equatable, Sendable {
+        public let id: StationID
+        public let name: String
+        public let point: WorldPoint
+        /// Whether it is a depot, which is drawn but is no place to pick.
+        public let isDepot: Bool
+
+        public init(id: StationID, name: String, point: WorldPoint, isDepot: Bool = false) {
+            self.id = id
+            self.name = name
+            self.point = point
+            self.isDepot = isDepot
+        }
+    }
+
     /// The part of the world the small map shows: the whole map.
     public let region: WorldRegion
     /// Every stretch of track, by edge ID.
     public let track: [Segment]
     /// The lines with two stops or more, by ID.
     public let lines: [Line]
-    /// The stations, by ID.
+    /// Decision 1847: the stations with their IDs and names, by ID. No
+    /// train is ever here: this map is worked out again only when the
+    /// network changes, and what moves is ``NetworkOverviewTrains``.
+    public let stationMarks: [StationMark]
+    /// Where the stations stand, by ID.
     public let stations: [WorldPoint]
     /// Decision 1751: every line's own colour (the player's, or the app's
     /// pick from its ID), those with fewer than two stops too, so the
@@ -67,12 +88,13 @@ public struct MiniMap: Equatable, Sendable {
     public let lineNames: [LineID: String]
 
     public init(
-        region: WorldRegion, track: [Segment] = [], lines: [Line] = [], stations: [WorldPoint] = [], ownColours: [LineID: Int]? = nil, lineNames: [LineID: String] = [:]
+        region: WorldRegion, track: [Segment] = [], lines: [Line] = [], stationMarks: [StationMark] = [], ownColours: [LineID: Int]? = nil, lineNames: [LineID: String] = [:]
     ) {
         self.region = region
         self.track = track
         self.lines = lines
-        self.stations = stations
+        self.stationMarks = stationMarks
+        stations = stationMarks.map(\.point)
         self.ownColours = ownColours ?? Dictionary(
             lines.map { ($0.id, $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id)) }, uniquingKeysWith: { first, _ in first }
         )
@@ -117,7 +139,7 @@ public struct MiniMap: Equatable, Sendable {
             region: WorldRegion.owned(in: world) ?? WorldRegion(bounds: world.bounds),
             track: track,
             lines: lines,
-            stations: world.stations.map(Self.point),
+            stationMarks: world.stations.map(Self.mark),
             ownColours: Self.ownColours(of: world),
             lineNames: lineNames
         )
@@ -156,16 +178,20 @@ public struct MiniMap: Equatable, Sendable {
             lines.append(Line(id: line.id, color: line.color, stops: stops))
         }
         guard !Task.isCancelled else { return nil }
-        let stations = world.stations.map(Self.point)
+        let stationMarks = world.stations.map(Self.mark)
         guard !Task.isCancelled else { return nil }
         return MiniMap(
             region: WorldRegion.owned(in: world) ?? WorldRegion(bounds: world.bounds),
             track: track,
             lines: lines,
-            stations: stations,
+            stationMarks: stationMarks,
             ownColours: ownColours(of: world),
             lineNames: lineNames
         )
+    }
+
+    private static func mark(_ station: Station) -> StationMark {
+        StationMark(id: station.id, name: station.name, point: point(station), isDepot: station.isDepot)
     }
 
     private static func point(_ station: Station) -> WorldPoint {
@@ -489,7 +515,8 @@ public struct MiniMapCameraPose: Equatable, Sendable {
 
 /// Decision 1662: O(1), allocation-free key capturing world changes that affect
 /// ``MiniMap`` without copying or deep-comparing ``RailwayNetwork`` on every
-/// simulation tick.
+/// simulation tick. Decision 1847: it never reads the clock or a train, or
+/// the map would be built again every tick.
 public struct MiniMapWorldKey: Equatable, Hashable, Sendable {
     public let commandRevision: Int
     public let bounds: WorldBounds
