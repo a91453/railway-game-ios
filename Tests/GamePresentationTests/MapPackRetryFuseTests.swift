@@ -46,7 +46,7 @@ final class MapPackRetryFuseTests: XCTestCase {
         // Second automatic attempt within 24h is blocked, while manual retries still remain open.
         XCTAssertEqual(fuse.evaluate(key: key, kind: .automatic, now: date(60)), .blockAutomaticLimitReached)
         XCTAssertEqual(fuse.evaluate(key: key, kind: .manual, now: date(60)), .allow)
-        XCTAssertFalse(fuse.isTrippedForDisplay(target: "fukuoka", now: date(60)), "Settings mismatch banner stays off until manual cap or F2 trips")
+        XCTAssertNil(fuse.notice(target: "fukuoka", now: date(60)), "Settings says nothing until the manual cap or F2 trips")
 
         // Launch auto-fetch skips the same broken version within 24h.
         XCTAssertTrue(fuse.shouldSkipAutoFetchAtLaunch(
@@ -70,7 +70,7 @@ final class MapPackRetryFuseTests: XCTestCase {
         ))
     }
 
-    func testManualFullRefetchIsCappedAtTwoPerKeyPer24HoursAndTripsDisplayBanner() {
+    func testManualFullRefetchIsCappedAtTwoPerKeyPer24HoursAndSaysTryTomorrow() {
         var fuse = MapPackRetryFuse()
         let key = MapPackRetryFuse.Key(
             target: "rovaniemi",
@@ -82,15 +82,15 @@ final class MapPackRetryFuseTests: XCTestCase {
 
         XCTAssertEqual(fuse.evaluate(key: key, kind: .manual, now: date(0)), .allow)
         fuse.recordRefetch(key: key, kind: .manual, now: date(0))
-        XCTAssertFalse(fuse.isTrippedForDisplay(target: "rovaniemi", now: date(10)))
+        XCTAssertNil(fuse.notice(target: "rovaniemi", now: date(10)))
 
         XCTAssertEqual(fuse.evaluate(key: key, kind: .manual, now: date(10)), .allow)
         fuse.recordRefetch(key: key, kind: .manual, now: date(10))
-        XCTAssertTrue(fuse.isTrippedForDisplay(target: "rovaniemi", now: date(20)))
+        XCTAssertEqual(fuse.notice(target: "rovaniemi", now: date(20)), .tryTomorrow, "a damaged download is no version mismatch")
         XCTAssertEqual(fuse.evaluate(key: key, kind: .manual, now: date(20)), .blockManualLimitReached)
 
         // Expires cleanly after 24 hours.
-        XCTAssertFalse(fuse.isTrippedForDisplay(target: "rovaniemi", now: date(86_401)))
+        XCTAssertNil(fuse.notice(target: "rovaniemi", now: date(86_401)))
         XCTAssertEqual(fuse.evaluate(key: key, kind: .manual, now: date(86_401)), .allow)
     }
 
@@ -144,18 +144,19 @@ final class MapPackRetryFuseTests: XCTestCase {
         var fuse = MapPackRetryFuse()
         let fukuokaKey = MapPackRetryFuse.Key(target: "fukuoka", version: 18, refusal: .noManifest)
         let hkKey = MapPackRetryFuse.Key(target: "hongkong", version: 5, refusal: .noManifest)
-        fuse.recordManifestMismatch(key: fukuokaKey, now: date(0))
+        fuse.recordManifestMismatch(key: fukuokaKey, appVersion: "0.8.0 (178)", now: date(0))
         fuse.recordRefetch(key: hkKey, kind: .automatic, now: date(0))
         fuse.save(to: defaults)
 
         var loaded = MapPackRetryFuse.load(from: defaults)
         XCTAssertEqual(loaded, fuse)
-        XCTAssertTrue(loaded.isTrippedForDisplay(target: "fukuoka", now: date(10)))
+        XCTAssertEqual(loaded.notice(target: "fukuoka", now: date(10)), .versionMismatch)
 
         loaded.reset(target: "fukuoka")
         loaded.save(to: defaults)
         let afterReset = MapPackRetryFuse.load(from: defaults)
-        XCTAssertFalse(afterReset.isTrippedForDisplay(target: "fukuoka", now: date(10)))
+        XCTAssertNil(afterReset.notice(target: "fukuoka", now: date(10)))
+        XCTAssertTrue(afterReset.mismatchChecks.isEmpty)
         XCTAssertEqual(afterReset.evaluate(key: hkKey, kind: .automatic, now: date(10)), .blockAutomaticLimitReached)
     }
 
@@ -215,6 +216,126 @@ final class MapPackRetryFuseTests: XCTestCase {
             refusal: .differsFromBundled,
             manifestMatchedBundled: false
         ).isManifestServerMismatch)
+    }
+
+    // MARK: - Decision 1828 (L3-02): one check of the server a day, nothing removed
+
+    /// A real mismatch: `pack.json` is the app's own, `station_names.json`
+    /// is there at another size (decision 1792).
+    private static let observedMismatch = MapPackRefusalObservation(
+        refusal: .incomplete("station_names.json"),
+        manifestMatchedBundled: true,
+        fileName: "station_names.json",
+        listedBytes: 514,
+        actualBytes: 670
+    )
+
+    private static let observedKey = MapPackRetryFuse.Key(target: "rovaniemi", version: 9, observation: observedMismatch)
+
+    /// Deleting stays blocked for the observed mismatch, whatever the time.
+    private func assertNeverRemoved(_ fuse: MapPackRetryFuse, now: Date, line: UInt = #line) {
+        for kind in [MapPackRetryFuse.Kind.automatic, .manual] {
+            XCTAssertEqual(
+                fuse.evaluate(key: Self.observedKey, observation: Self.observedMismatch, kind: kind, now: now),
+                .blockManifestMismatch, line: line
+            )
+        }
+    }
+
+    func testObservedMismatchIsCheckedAgainOnlyOnceAfter24Hours() {
+        XCTAssertTrue(Self.observedMismatch.isManifestServerMismatch)
+        let app = "0.8.0 (179)"
+        var fuse = MapPackRetryFuse()
+        XCTAssertFalse(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: app, now: date(0)), "just seen: not asked again at once")
+        fuse.recordManifestMismatch(key: Self.observedKey, appVersion: app, now: date(0))
+        assertNeverRemoved(fuse, now: date(0))
+
+        // Less than a day: blocked, and seeing it again at each launch does
+        // not put the check off.
+        for hours in [1.0, 12, 23] {
+            let now = date(hours * 3_600)
+            XCTAssertFalse(fuse.isMismatchRecheckDue(target: "rovaniemi", appVersion: app, now: now), "\(hours) h")
+            XCTAssertFalse(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: app, now: now), "\(hours) h")
+            fuse.recordManifestMismatch(key: Self.observedKey, appVersion: app, now: now)
+        }
+        XCTAssertFalse(fuse.isMismatchRecheckDue(target: "rovaniemi", appVersion: app, now: date(86_399)))
+
+        // A day: one check, taken once; removing it is still blocked.
+        XCTAssertTrue(fuse.isMismatchRecheckDue(target: "rovaniemi", appVersion: app, now: date(86_400)))
+        XCTAssertTrue(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: app, now: date(86_400)))
+        assertNeverRemoved(fuse, now: date(86_400))
+        fuse.recordManifestMismatch(key: Self.observedKey, appVersion: app, now: date(86_401))
+        XCTAssertFalse(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: app, now: date(86_402)))
+        XCTAssertEqual(fuse.notice(target: "rovaniemi", now: date(86_402)), .versionMismatch)
+        XCTAssertFalse(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: app, now: date(2 * 86_400 - 1)))
+        XCTAssertTrue(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: app, now: date(2 * 86_400)))
+
+        // Another map waits for its own.
+        XCTAssertFalse(fuse.isMismatchRecheckDue(target: "hongkong", appVersion: app, now: date(9 * 86_400)))
+    }
+
+    func testObservedMismatchIsCheckedAgainOnceInANewAppVersion() {
+        var fuse = MapPackRetryFuse()
+        fuse.recordManifestMismatch(key: Self.observedKey, appVersion: "0.8.0 (179)", now: date(0))
+        XCTAssertFalse(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: "0.8.0 (179)", now: date(60)))
+        XCTAssertTrue(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: "0.8.0 (180)", now: date(120)))
+        assertNeverRemoved(fuse, now: date(120))
+        XCTAssertFalse(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: "0.8.0 (180)", now: date(180)), "once a version")
+        XCTAssertTrue(fuse.claimMismatchRecheck(target: "rovaniemi", appVersion: "0.8.0 (180)", now: date(120 + 86_400)))
+    }
+
+    func testMismatchCheckSurvivesARestartAndAClockSetBack() throws {
+        let defaults = try defaults()
+        var fuse = MapPackRetryFuse()
+        fuse.recordManifestMismatch(key: Self.observedKey, appVersion: "1.0 (1)", now: date(0))
+        fuse.prune(now: date(2 * 86_400))
+        XCTAssertTrue(fuse.records.isEmpty)
+        fuse.save(to: defaults)
+        let loaded = MapPackRetryFuse.load(from: defaults)
+        XCTAssertEqual(loaded, fuse, "the wait is kept when no record is left")
+        XCTAssertTrue(loaded.isMismatchRecheckDue(target: "rovaniemi", appVersion: "1.0 (1)", now: date(2 * 86_400)))
+        XCTAssertTrue(loaded.isMismatchRecheckDue(target: "rovaniemi", appVersion: "1.0 (1)", now: date(-60)))
+    }
+
+    /// What 0.8.0 (178) stored holds no checks: its mismatch is checked at
+    /// once, and its other records still count.
+    func testReadsTheFuseDecision1812Stored() throws {
+        let stored = """
+        {"records":[
+          {"key":{"target":"rovaniemi","version":9,"refusal":"incomplete:station_names.json","listedBytes":514,"actualBytes":670},
+           "automaticCount":0,"manualCount":0,"firstRecordedAt":800000000,"lastRecordedAt":800000000,"manifestMismatch":true},
+          {"key":{"target":"hongkong","version":5,"refusal":"noManifest"},
+           "automaticCount":1,"manualCount":0,"firstRecordedAt":800000000,"lastRecordedAt":800000000,"manifestMismatch":false}
+        ]}
+        """
+        let fuse = try JSONDecoder().decode(MapPackRetryFuse.self, from: Data(stored.utf8))
+        XCTAssertEqual(fuse.records.count, 2)
+        XCTAssertTrue(fuse.isMismatchRecheckDue(target: "rovaniemi", appVersion: "0.8.0 (179)", now: date(60)))
+        XCTAssertFalse(fuse.isMismatchRecheckDue(target: "hongkong", appVersion: "0.8.0 (179)", now: date(60)))
+        let hongKong = MapPackRetryFuse.Key(target: "hongkong", version: 5, refusal: .noManifest)
+        XCTAssertEqual(fuse.evaluate(key: hongKong, kind: .automatic, now: date(60)), .blockAutomaticLimitReached)
+    }
+
+    // MARK: - Decision 1828 (L3-08): which note Settings shows
+
+    func testOnlyAManifestMismatchSaysToWaitForTheNextGameUpdate() {
+        func spent(_ refusal: MapPackDownloads.Refusal) -> MapPackRetryFuse {
+            var fuse = MapPackRetryFuse()
+            let key = MapPackRetryFuse.Key(target: "kansai", version: 3, refusal: refusal)
+            for _ in 0 ..< MapPackRetryFuse.maxManualRefetches { fuse.recordRefetch(key: key, kind: .manual, now: date(0)) }
+            return fuse
+        }
+        for refusal in [MapPackDownloads.Refusal.noManifest, .incomplete("basemap.pmtiles"), .damaged("heights.dat")] {
+            XCTAssertEqual(spent(refusal).notice(target: "kansai", now: date(1)), .tryTomorrow, "\(refusal)")
+        }
+        XCTAssertEqual(spent(.differsFromBundled).notice(target: "kansai", now: date(1)), .versionMismatch)
+
+        var both = spent(.noManifest)
+        both.recordManifestMismatch(
+            key: MapPackRetryFuse.Key(target: "kansai", version: 3, observation: Self.observedMismatch), appVersion: "1.0 (1)", now: date(1)
+        )
+        XCTAssertEqual(both.notice(target: "kansai", now: date(2)), .versionMismatch)
+        XCTAssertNil(both.notice(target: "fukuoka", now: date(2)))
     }
 
     func testMapPackDownloadsCapturesObservationForManifestServerMismatchAndMissingFile() throws {

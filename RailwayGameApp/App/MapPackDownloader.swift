@@ -113,6 +113,8 @@ enum MapPackDownloader {
         MapPackDownloads.setAsker { download($0) }
         MapPackDownloads.setPartAsker { download($0) }
         Task.detached(priority: .userInitiated) {
+            // Decision 1828 (L3-06): copies cut short when the app was stopped.
+            removeLeftoverStagings()
             // Decision 1343: the snapshot above is the player's word at
             // launch; one asked for again since (Download in the
             // settings) is no longer removed: each removal asks again
@@ -142,17 +144,20 @@ enum MapPackDownloader {
             var waiting: [Target] = []
             for city in cities {
                 let target = Target.city(city)
-                let refusal = take(target, from: AssetPackManager.shared)
+                let taken = look(target, from: AssetPackManager.shared)
+                let refusal = taken.refusal
                 if refusal == nil {
                     resetRetryFuse(for: target)
                     noteFuseBlocked(target, false)
                     noteCopyBudgetExceeded(target, false)
                     MapPackDownloads.note(city, .downloaded)
                     log.notice("map pack \(city.assetPackID, privacy: .public) used (on the device)")
-                } else if let refusal, shouldSkipAutoFetchAtLaunch(target, refusal: refusal) {
+                } else if let refusal, !taken.outOfCopyBudget, shouldSkipAutoFetchAtLaunch(target, refusal: refusal) {
                     // Decision 1812 (F1/F2): skip auto-fetching a pack version
                     // that already tripped the retry fuse or hit a manifest
-                    // mismatch within the last 24 hours.
+                    // mismatch within the last 24 hours. Decision 1828
+                    // (L3-01): a file not copied for want of today's copy
+                    // budget says nothing of the pack.
                     MapPackDownloads.note(city, .refused(refusal))
                     log.notice("map pack \(city.assetPackID, privacy: .public) auto-fetch skipped at launch by retry fuse")
                 } else if !city.downloadsOnDemand {
@@ -187,7 +192,8 @@ enum MapPackDownloader {
                 let wantedParts = MapPackChoices.wantedParts()
                 for part in city.parts where !removedParts.contains(part.folder) {
                     let partTarget = Target.part(part)
-                    let partRefusal = take(partTarget, from: AssetPackManager.shared)
+                    let partTaken = look(partTarget, from: AssetPackManager.shared)
+                    let partRefusal = partTaken.refusal
                     if partRefusal == nil {
                         resetRetryFuse(for: partTarget)
                         noteFuseBlocked(partTarget, false)
@@ -197,7 +203,7 @@ enum MapPackDownloader {
                         log.notice("map pack \(part.assetPackID, privacy: .public) used (on the device)")
                         continue
                     }
-                    if let partRefusal, shouldSkipAutoFetchAtLaunch(partTarget, refusal: partRefusal) {
+                    if let partRefusal, !partTaken.outOfCopyBudget, shouldSkipAutoFetchAtLaunch(partTarget, refusal: partRefusal) {
                         MapPackDownloads.note(part, .refused(partRefusal))
                         log.notice("map pack \(part.assetPackID, privacy: .public) auto-fetch skipped at launch by retry fuse")
                         continue
@@ -385,7 +391,9 @@ enum MapPackDownloader {
         guard let manifest = MapPack.carriedManifest(target.city) else { return 0 }
         switch target {
         case .city:
-            return MapPackDownloads.baseBytes(listedIn: manifest)
+            // Decision 1828 (L3-01): `pack.json` is copied too; without it
+            // the second whole copy of a day stopped at its last file.
+            return MapPackDownloads.baseBytes(listedIn: manifest) + Int64(manifest.count)
         case let .part(part):
             return MapPackDownloads.partBytes(part.folder, listedIn: manifest)
         }
@@ -432,25 +440,51 @@ enum MapPackDownloader {
         return (key, decision)
     }
 
-    private static func recordRetryFuse(
-        key: MapPackRetryFuse.Key,
-        kind: MapPackRetryFuse.Kind,
-        manifestMismatch: Bool,
-        now: Date = Date()
-    ) -> Bool {
-        retryFuseLock.withLock { _ -> Bool in
+    private static func recordRetryFuse(key: MapPackRetryFuse.Key, kind: MapPackRetryFuse.Kind, now: Date = Date()) {
+        retryFuseLock.withLock { _ in
             var fuse = MapPackRetryFuse.load()
-            fuse.recordRefetch(key: key, kind: kind, manifestMismatch: manifestMismatch, now: now)
+            fuse.recordRefetch(key: key, kind: kind, now: now)
             fuse.save()
-            return fuse.isTrippedForDisplay(target: key.target, now: now)
         }
+    }
+
+    /// Keeps that `target`, removed and fetched whole, was still refused, and
+    /// has the settings say what the fuse makes of it. Decision 1828 (L3-01):
+    /// one only short of today's copy budget is not counted against the pack.
+    private static func recordRefusedRefetch(_ target: Target, key: MapPackRetryFuse.Key, kind: MapPackRetryFuse.Kind, taken: Taken) {
+        guard let refusal = taken.refusal, !taken.outOfCopyBudget else { return }
+        recordRetryFuse(key: key, kind: kind)
+        let observation = refusalObservation(of: target)
+        if observation?.isManifestServerMismatch == true {
+            recordManifestMismatch(key: retryFuseKey(for: target, refusal: refusal, observation: observation))
+        }
+        showFuseNotice(for: target)
     }
 
     private static func recordManifestMismatch(key: MapPackRetryFuse.Key, now: Date = Date()) {
         retryFuseLock.withLock { _ in
             var fuse = MapPackRetryFuse.load()
-            fuse.recordManifestMismatch(key: key, now: now)
+            fuse.recordManifestMismatch(key: key, appVersion: appVersion, now: now)
             fuse.save()
+        }
+    }
+
+    /// Decision 1828 (L3-02): this version of the app, for the fuse.
+    private static let appVersion: String = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }()
+
+    /// Decision 1828 (L3-02): takes the one check of the server a day (or an
+    /// app version) allows a pack whose manifest does not match its files.
+    private static func claimMismatchRecheck(_ target: Target, now: Date = Date()) -> Bool {
+        retryFuseLock.withLock { _ -> Bool in
+            var fuse = MapPackRetryFuse.load()
+            let due = fuse.claimMismatchRecheck(target: target.folderName, appVersion: appVersion, now: now)
+            fuse.save()
+            return due
         }
     }
 
@@ -462,23 +496,33 @@ enum MapPackDownloader {
         }
     }
 
-    private static func isFuseTrippedForDisplay(target: Target, now: Date = Date()) -> Bool {
-        retryFuseLock.withLock { _ in
-            MapPackRetryFuse.load().isTrippedForDisplay(target: target.folderName, now: now)
+    /// Decision 1828 (L3-08): has the settings say what the retry fuse now
+    /// makes of `target`: that it does not match this version of the game,
+    /// to try again tomorrow, or nothing.
+    private static func showFuseNotice(for target: Target, now: Date = Date()) {
+        let notice = retryFuseLock.withLock { _ in
+            MapPackRetryFuse.load().notice(target: target.folderName, now: now)
         }
+        noteFuseBlocked(target, notice == .versionMismatch)
+        noteCopyBudgetExceeded(target, notice == .tryTomorrow)
     }
 
     private static func shouldSkipAutoFetchAtLaunch(_ target: Target, refusal: MapPackDownloads.Refusal, now: Date = Date()) -> Bool {
         let observation = refusalObservation(of: target)
         if let observation, observation.isManifestServerMismatch {
+            // Decision 1828 (L3-02): once a day, or once in a new version of
+            // the app, `fetch` asks the server for a mended version.
+            let recheckDue = retryFuseLock.withLock { _ in
+                MapPackRetryFuse.load().isMismatchRecheckDue(target: target.folderName, appVersion: appVersion, now: now)
+            }
+            if recheckDue { return false }
             let key = retryFuseKey(for: target, refusal: refusal, observation: observation)
             recordManifestMismatch(key: key, now: now)
-            noteFuseBlocked(target, true)
+            showFuseNotice(for: target, now: now)
             return true
         }
-        let skip = retryFuseLock.withLock { _ -> (skip: Bool, display: Bool) in
-            let fuse = MapPackRetryFuse.load()
-            let skip = fuse.shouldSkipAutoFetchAtLaunch(
+        let skip = retryFuseLock.withLock { _ -> Bool in
+            MapPackRetryFuse.load().shouldSkipAutoFetchAtLaunch(
                 target: target.folderName,
                 version: localVersionIfKnown(of: target),
                 refusal: refusal,
@@ -486,12 +530,9 @@ enum MapPackDownloader {
                 actualBytes: observation?.actualBytes,
                 now: now
             )
-            return (skip, fuse.isTrippedForDisplay(target: target.folderName, now: now))
         }
-        if skip.display {
-            noteFuseBlocked(target, true)
-        }
-        return skip.skip
+        showFuseNotice(for: target, now: now)
+        return skip
     }
 
     private static func canCopyBytes(_ bytes: Int64, pack: String, manifestBytes: Int64, now: Date = Date()) -> Bool {
@@ -508,6 +549,49 @@ enum MapPackDownloader {
             var budget = MapPackCopyBudget.load()
             budget.recordWrite(bytes: bytes, pack: pack, now: now)
             budget.save()
+        }
+    }
+
+    /// Decision 1828 (L3-01): whether `target` may be removed and fetched
+    /// whole. Not while the app keeps copies of it that today's copy budget
+    /// could not make again: the map would stay unreadable until tomorrow.
+    /// The settings then say so.
+    private static func mayRemoveForRefetch(_ target: Target) -> Bool {
+        guard let folder = copiesFolder?.appendingPathComponent(target.folderName, isDirectory: true),
+              FileManager.default.fileExists(atPath: folder.path)
+        else { return true }
+        let bytes = manifestBytes(for: target)
+        if canCopyBytes(bytes, pack: target.folderName, manifestBytes: bytes) { return true }
+        noteCopyBudgetExceeded(target, true)
+        addToClue(target, "daily copy budget too low to copy it again; kept")
+        log.notice("map pack \(target.assetPackID, privacy: .public) not removed: today's copy budget could not copy it again")
+        return false
+    }
+
+    /// Decision 1828 (L3-01): reads `target` from the copies the app kept,
+    /// whatever version they are of; why not otherwise.
+    private static func takeKeptCopies(_ target: Target) -> MapPackDownloads.Refusal? {
+        guard let copies = copiesFolder else { return .noManifest }
+        let own = copies.appendingPathComponent(target.city.packFolder, isDirectory: true)
+        let locators: [MapPackDownloads.Locator] = [{ MapPack.place(of: $0, root: own) }]
+        return switch target {
+        case let .city(city):
+            MapPackDownloads.use(city, locators: locators, expected: nil, removedParts: MapPackChoices.removedParts())
+        case let .part(part):
+            MapPackDownloads.usePart(part, locators: locators, expected: nil)
+        }
+    }
+
+    /// Decision 1828 (L3-06): this launch's name in the files it copies to.
+    private static let stagingRun = UUID().uuidString
+
+    /// Decision 1828 (L3-06): removes the half copies an earlier launch left.
+    private static func removeLeftoverStagings() {
+        guard let folder = copiesFolder?.deletingLastPathComponent(),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
+        else { return }
+        for name in MapPackCopyBudget.leftoverStagings(among: names, run: stagingRun) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
         }
     }
 
@@ -1374,11 +1458,16 @@ enum MapPackDownloader {
     private static func fetch(_ target: Target, refetch: Bool = false, manualUpdate: Bool = false, isRefresh: Bool = false) async -> Outcome {
         var refetched = false
         var fuseBlocked = false
+        // Decision 1828 (L3-01): today's copy budget stops this fetch:
+        // nothing is removed, and it is not asked again until tomorrow.
+        var keptForBudget = false
         var updateError: String?
         var refetchError: String?
         // Decision 1288: what asking the system for new versions said.
         var updateProblems: [String] = []
         let ids = target.fetchPackIDs
+        // Decision 1828 (L3-08): what the fuse says now, not on an earlier day.
+        showFuseNotice(for: target)
         do {
             let manager = AssetPackManager.shared
             // 0.6.0 (164) on iOS 27.3: on-demand packs returned Commerce -88404
@@ -1400,7 +1489,7 @@ enum MapPackDownloader {
                 // player's word (Try Again, Update), it is removed and
                 // fetched whole once, at once.
                 if (initialError as? FetchError)?.stalled == true {
-                    guard refetch, !target.isCarried else {
+                    guard refetch, !target.isCarried, mayRemoveForRefetch(target) else {
                         throw FetchError(text: ([initialText] + updateProblems).joined(separator: "; "), stalled: true)
                     }
                     log.notice("map pack \(target.assetPackID, privacy: .public) stood still; removing it and fetching it whole at the player's word")
@@ -1435,7 +1524,7 @@ enum MapPackDownloader {
                         // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
                         let shouldCleanRetry = !target.isCarried
                             && (refetch || !(hasUsablePack(target) || take(target, from: manager, expected: nil) == nil))
-                        guard shouldCleanRetry else {
+                        guard shouldCleanRetry, mayRemoveForRefetch(target) else {
                             throw FetchError(
                                 text: (["initial: \(initialText) | retry-latest: \(latestText)"] + updateProblems).joined(separator: "; "),
                                 stalled: (latestError as? FetchError)?.stalled == true
@@ -1470,11 +1559,33 @@ enum MapPackDownloader {
             }
             // Decision 1343: nothing is taken once the player cancelled.
             try checkCancelled(target)
-            var refusal = take(target, from: manager)
+            var taken = look(target, from: manager)
+            // Decision 1828 (L3-02): a pack whose manifest does not match its
+            // files is not removed and fetched again, but the server is asked
+            // once a day (or once in a new version of the app) for a mended
+            // version of it; nothing is removed for that.
+            if !refetched, taken.refusal != nil, !taken.outOfCopyBudget,
+               refusalObservation(of: target)?.isManifestServerMismatch == true, claimMismatchRecheck(target)
+            {
+                log.notice("map pack \(target.assetPackID, privacy: .public) manifest does not match its files; asking the server for a mended version")
+                note(target, .downloading)
+                restartProgress(target)
+                if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                try checkCancelled(target)
+                do {
+                    try await ensure(ids, for: target, latest: true)
+                } catch {
+                    try rethrowIfCancelled(error)
+                    updateError = "recheck latest: \(MapPackErrorText.codesFirst(describeError(error)).prefix(200))"
+                    log.notice("map pack \(target.assetPackID, privacy: .public) recheck failed: \(describeError(error), privacy: .public)")
+                }
+                try checkCancelled(target)
+                taken = look(target, from: manager)
+            }
             // DEBUG-138: a pack whose `pack.json` (or part file sizes) differ
             // from the app's own is the version an earlier build was given.
             // REVIEW-L47: skip redundant latest retry if clean retry already ran.
-            if !refetched, refusal == .differsFromBundled {
+            if !refetched, taken.refusal == .differsFromBundled {
                 restartProgress(target)
                 var named: [String] = []
                 let updateIDs: [String]
@@ -1508,7 +1619,7 @@ enum MapPackDownloader {
                         log.notice("map pack \(target.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
                     }
                     try checkCancelled(target)
-                    refusal = take(target, from: manager)
+                    taken = look(target, from: manager)
                 }
             }
             // Decision 1413 / 1792: when an automatic fetch (`!refetch`) finds
@@ -1517,25 +1628,32 @@ enum MapPackDownloader {
             // from the system download. Only escalate to a whole-pack refetch
             // below when cleanup is incomplete, any damaged file lies in the
             // system's download (`notOwned`), or the retry still fails.
-            if case .damaged = refusal, !refetch, !refetched {
+            if case .damaged = taken.refusal, !refetch, !refetched {
                 let ownedCopies = copiesFolder.map { [$0.appendingPathComponent(target.folderName, isDirectory: true)] } ?? []
                 let cleanup = removeDamagedFiles(target, within: ownedCopies)
                 if cleanup.isComplete, cleanup.notOwned.isEmpty, !cleanup.removed.isEmpty {
                     try checkCancelled(target)
-                    refusal = take(target, from: manager)
-                    if refusal == nil {
+                    taken = look(target, from: manager)
+                    if taken.refusal == nil {
                         noteWay(target, ["re-copied damaged file(s)", way(of: target)].compactMap { $0 }.joined(separator: "; "))
                     }
                 } else if !cleanup.isComplete {
                     log.notice("map pack \(target.assetPackID, privacy: .public) could not remove \(cleanup.failed.count) damaged copy file(s); escalating to whole refetch")
                 }
             }
+            // Decision 1828 (L3-01): files not copied for want of today's
+            // copy budget are not missing from the pack: removing it and
+            // fetching it again would only lose the copies there are.
+            if taken.refusal != nil, taken.outOfCopyBudget {
+                keptForBudget = true
+                log.notice("map pack \(target.assetPackID, privacy: .public) not copied: today's copy budget is used up; stopping until tomorrow")
+            }
             // MAP-PACK-UPDATE & Decision 1812 (F1/F2): at the player's word, a
             // pack the newest version of which did not come by asking, or that
             // was not taken, is removed and fetched whole — unless the retry
             // fuse blocks further refetches (F2 manifest mismatch or 2 manual
             // refetches already spent for this exact version/refusal in 24 h).
-            if refetch, !refetched, let currentRefusal = refusal, !target.isCarried {
+            if refetch, !refetched, !keptForBudget, let currentRefusal = taken.refusal, !target.isCarried {
                 let observation = refusalObservation(of: target)
                 let (fuseKey, fuseDecision) = evaluateRetryFuse(for: target, refusal: currentRefusal, observation: observation, kind: .manual)
                 if !fuseDecision.allowsRefetch {
@@ -1543,9 +1661,11 @@ enum MapPackDownloader {
                     if fuseDecision == .blockManifestMismatch {
                         recordManifestMismatch(key: fuseKey)
                     }
-                    noteFuseBlocked(target, true)
+                    showFuseNotice(for: target)
                     addToClue(target, "retry fuse blocked manual refetch (\(fuseDecision.logTag))")
                     log.notice("map pack \(target.assetPackID, privacy: .public) manual refetch blocked by retry fuse: \(fuseDecision.logTag, privacy: .public)")
+                } else if !mayRemoveForRefetch(target) {
+                    keptForBudget = true
                 } else {
                     log.notice("map pack \(target.assetPackID, privacy: .public) not the app's after updating (\(String(describing: currentRefusal), privacy: .public)); removing it and fetching it whole")
                     refetched = true
@@ -1572,8 +1692,8 @@ enum MapPackDownloader {
                         try await ensure(ids, for: target, latest: false)
                     }
                     try checkCancelled(target)
-                    refusal = take(target, from: manager)
-                    if refusal == nil {
+                    taken = look(target, from: manager)
+                    if taken.refusal == nil {
                         resetRetryFuse(for: target)
                         noteFuseBlocked(target, false)
                         let parts = [
@@ -1584,13 +1704,8 @@ enum MapPackDownloader {
                         ].compactMap { $0 }
                         noteWay(target, parts.joined(separator: "; "))
                     } else {
-                        let postObservation = refusalObservation(of: target)
-                        let tripped = recordRetryFuse(
-                            key: fuseKey,
-                            kind: .manual,
-                            manifestMismatch: postObservation?.isManifestServerMismatch == true
-                        )
-                        noteFuseBlocked(target, tripped)
+                        keptForBudget = taken.outOfCopyBudget
+                        recordRefusedRefetch(target, key: fuseKey, kind: .manual, taken: taken)
                         if !copyRemovalErrors.isEmpty {
                             addToClue(target, "remove copies: \(copyRemovalErrors.joined(separator: "; "))")
                         }
@@ -1601,13 +1716,13 @@ enum MapPackDownloader {
             // be on the device whose files are missing, wrong-sized, or damaged
             // is cleared and fetched again once — subject to the 24-hour retry
             // fuse (at most 1 automatic clean-retry per key; 0 on F2 mismatch).
-            let missingAfterEnsure: Bool = switch (target, refusal) {
+            let missingAfterEnsure: Bool = switch (target, taken.refusal) {
             case (.city, .some(.noManifest)), (.city, .some(.incomplete)): true
             case (.part, .some(.noManifest)), (.part, .some(.incomplete)): true
             case (_, .some(.damaged)): true
             default: false
             }
-            if missingAfterEnsure, !refetched, !fuseBlocked, let currentRefusal = refusal,
+            if missingAfterEnsure, !refetched, !fuseBlocked, !keptForBudget, let currentRefusal = taken.refusal,
                !target.isCarried || refetchOnceThisBuild(target)
             {
                 let observation = refusalObservation(of: target)
@@ -1616,12 +1731,12 @@ enum MapPackDownloader {
                     fuseBlocked = true
                     if fuseDecision == .blockManifestMismatch {
                         recordManifestMismatch(key: fuseKey)
-                        noteFuseBlocked(target, true)
-                    } else {
-                        noteFuseBlocked(target, isFuseTrippedForDisplay(target: target))
                     }
+                    showFuseNotice(for: target)
                     addToClue(target, "retry fuse blocked automatic clean-retry (\(fuseDecision.logTag))")
                     log.notice("map pack \(target.assetPackID, privacy: .public) automatic clean-retry blocked by retry fuse: \(fuseDecision.logTag, privacy: .public)")
+                } else if !mayRemoveForRefetch(target) {
+                    keptForBudget = true
                 } else {
                     try checkCancelled(target)
                     log.notice("map pack \(target.assetPackID, privacy: .public) not usable after ensure (\(String(describing: currentRefusal), privacy: .public)); clearing copies and fetching it again")
@@ -1640,15 +1755,10 @@ enum MapPackDownloader {
                     try checkCancelled(target)
                     try await ensure(ids, for: target, latest: true)
                     try checkCancelled(target)
-                    refusal = take(target, from: manager)
-                    if refusal != nil {
-                        let postObservation = refusalObservation(of: target)
-                        let tripped = recordRetryFuse(
-                            key: fuseKey,
-                            kind: .automatic,
-                            manifestMismatch: postObservation?.isManifestServerMismatch == true
-                        )
-                        noteFuseBlocked(target, tripped)
+                    taken = look(target, from: manager)
+                    if taken.refusal != nil {
+                        keptForBudget = taken.outOfCopyBudget
+                        recordRefusedRefetch(target, key: fuseKey, kind: .automatic, taken: taken)
                         if !copyRemovalErrors.isEmpty {
                             addToClue(target, "remove copies: \(copyRemovalErrors.joined(separator: "; "))")
                         }
@@ -1663,15 +1773,22 @@ enum MapPackDownloader {
             // Decision 858: the app carries no pack of the city, and the
             // one it lists has not come (a new version of the pack still
             // waits for its review, say): the one on the device is read
-            // rather than none.
-            if refusal == .differsFromBundled, !target.isCarried {
+            // rather than none. Decision 1828 (L3-01): so is one whose new
+            // version today's copy budget does not hold, from the copies kept.
+            if let currentRefusal = taken.refusal, currentRefusal == .differsFromBundled || keptForBudget, !target.isCarried {
                 let refusalClue = clue(of: target)
                 let previousWay = way(of: target)
-                let stillEarlier = refetched || manualUpdate || updateStillEarlier(of: target)
                 try checkCancelled(target)
-                if take(target, from: manager, expected: nil) == nil {
+                let earlier = look(target, from: manager, expected: nil)
+                if earlier.refusal == nil || (keptForBudget && takeKeptCopies(target) == nil) {
+                    // One read without the copies it had no budget for goes
+                    // on being asked for, as any earlier version is.
+                    let stopped = keptForBudget && (earlier.refusal != nil || earlier.outOfCopyBudget || !taken.outOfCopyBudget)
+                    let stillEarlier = !stopped && (refetched || manualUpdate || updateStillEarlier(of: target))
                     var parts: [String] = []
-                    if refetched {
+                    if stopped {
+                        parts.append("daily copy budget reached; earlier copies kept")
+                    } else if refetched {
                         parts.append("fetched whole at the player's word; server still gave an earlier version")
                     } else if manualUpdate {
                         parts.append("update asked at the player's word; server still gave an earlier version")
@@ -1692,16 +1809,21 @@ enum MapPackDownloader {
                     }
                     if stillEarlier {
                         noteUpdateStillEarlier(target, true)
+                    } else if stopped {
+                        // It is today's budget, not the server.
+                        noteUpdateStillEarlier(target, false)
                     }
+                    if keptForBudget { noteCopyBudgetExceeded(target, stopped) }
                     // Decision 1343: a cancel that came while it was taken.
                     try checkCancelled(target)
                     note(target, .earlier)
                     log.notice("map pack \(target.assetPackID, privacy: .public) used: not the version the app lists\(stillEarlier ? " (server still gave an earlier version after update)" : "", privacy: .public)")
+                    if stopped { return .done }
                     // MAP-PACK-UPDATE: and the listed one asked for again.
                     return .earlier
                 }
             }
-            if let refusal {
+            if let refusal = taken.refusal {
                 if refetched { addToClue(target, "fetched whole at the player's word") }
                 if let updateError { addToClue(target, updateError) }
                 if let refetchError { addToClue(target, refetchError) }
@@ -1776,14 +1898,29 @@ enum MapPackDownloader {
 
     /// Takes `target`'s pack as it lies on the device now (``MapPackDownloads``),
     /// or says why not.
-    private static func take(_ target: Target, from manager: AssetPackManager) -> MapPackDownloads.Refusal? {
-        take(target, from: manager, expected: MapPack.carriedManifest(target.city))
+    private static func look(_ target: Target, from manager: AssetPackManager) -> Taken {
+        look(target, from: manager, expected: MapPack.carriedManifest(target.city))
     }
 
-    /// ``take(_:from:)`` against `expected`, the `pack.json` the download's
+    /// Decision 1828 (L3-01): what looking for a target's pack came to.
+    private struct Taken {
+        /// Why it was not taken; `nil` when it was.
+        let refusal: MapPackDownloads.Refusal?
+        /// Whether a file was not copied because today's copy budget
+        /// (``MapPackCopyBudget``) did not hold it: a file missing then is
+        /// not missing from the pack.
+        let outOfCopyBudget: Bool
+    }
+
+    /// ``look(_:from:expected:)``, for a caller that asks only why not.
+    private static func take(_ target: Target, from manager: AssetPackManager, expected: Data?) -> MapPackDownloads.Refusal? {
+        look(target, from: manager, expected: expected).refusal
+    }
+
+    /// ``look(_:from:)`` against `expected`, the `pack.json` the download's
     /// must be (decision 858: the app's own copy of it); `nil` takes any
     /// whole pack of `target`.
-    private static func take(_ target: Target, from manager: AssetPackManager, expected: Data?) -> MapPackDownloads.Refusal? {
+    private static func look(_ target: Target, from manager: AssetPackManager, expected: Data?) -> Taken {
         // Decision 819: each file is asked for by its own path. The URL
         // `url(for:)` gives for one file is of that file only: on the
         // owner's iPhone (0.6.0 (136)) the folder of `pack.json`'s held
@@ -1816,13 +1953,14 @@ enum MapPackDownloader {
         // MAP-PACK-COPY & Decision 1229: fourth, each file copied out of the
         // system's into the app's own folder through a file descriptor, scoped
         // to `target.folderName` so one prefecture never wipes another.
-        let expectedSizes = expected.map(MapPackDownloads.listedFileSizes(in:)) ?? [:]
+        let expectedSizes = (expected ?? MapPack.carriedManifest(city)).map(MapPackDownloads.listedFileSizes(in:)) ?? [:]
         let copier = Copier(
             city: city,
             manager: manager,
             onlyFolder: target.folderName,
             expectedSizes: expectedSizes,
-            manifestBytes: manifestBytes(for: target)
+            manifestBytes: manifestBytes(for: target),
+            packVersion: localVersionIfKnown(of: target)
         )
         let locators: [MapPackDownloads.Locator] = [
             { ask(city.assetPackPath(of: $0)) },
@@ -1848,9 +1986,6 @@ enum MapPackDownloader {
             addToClue(target, "daily copy budget reached")
         }
         if refusal == nil {
-            if !copier.budgetExceeded {
-                noteCopyBudgetExceeded(target, false)
-            }
             if copier.used > 0 {
                 noteWay(target, "copied out: \(copier.used) files, \(copier.copied) new")
             } else {
@@ -1871,7 +2006,7 @@ enum MapPackDownloader {
             let copied = copier.errors.isEmpty ? "copy gave no error" : "copy said \(copier.errors.joined(separator: " | "))"
             addToClue(target, MapPackErrorText.codesFirst("\(said); \(copied); \(MapPackDownloads.describeMapPackFiles(sharedFiles()))"))
         }
-        return refusal
+        return Taken(refusal: refusal, outOfCopyBudget: copier.budgetExceeded)
     }
 
     /// MAP-PACK-COPY: where the files copied out of the system's lie, a
@@ -1906,12 +2041,18 @@ enum MapPackDownloader {
         /// Decision 1812 (F4): total listed bytes of the target pack for the
         /// `2 × manifestBytes` daily copy ceiling.
         let manifestBytes: Int64
+        /// Decision 1828 (L3-06): the version of the pack on the device,
+        /// where the system says (iOS 27.2 on).
+        let packVersion: Int?
         private var found: [String: URL?] = [:]
         /// Files handed over, and of them copied in this pass.
         private(set) var used = 0
         private(set) var copied = 0
         /// Decision 1812 (F4): whether any copy was skipped due to daily budget.
         private(set) var budgetExceeded = false
+        /// Decision 1828 (L3-01): today's budget does not hold the new version
+        /// whole: the copies there are stay, and are handed over as they are.
+        private var keepsHeld = false
         /// What the system said when a file could not be copied (two at most).
         private(set) var errors: [String] = []
 
@@ -1925,13 +2066,15 @@ enum MapPackDownloader {
             manager: AssetPackManager,
             onlyFolder: String? = nil,
             expectedSizes: [String: Int64] = [:],
-            manifestBytes: Int64 = 0
+            manifestBytes: Int64 = 0,
+            packVersion: Int? = nil
         ) {
             self.city = city
             self.manager = manager
             self.onlyFolder = onlyFolder
             self.expectedSizes = expectedSizes
             self.manifestBytes = manifestBytes
+            self.packVersion = packVersion
         }
 
         func locate(_ name: String) -> URL? {
@@ -2029,10 +2172,12 @@ enum MapPackDownloader {
             }
             let path = city.assetPackPath(of: name)
             let pack = name.contains("/") ? "mappack-\(name.split(separator: "/")[0])" : city.assetPackID
-            let existingSize: Int64? = fileManager.fileExists(atPath: destination.path)
-                ? (try? fileManager.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.int64Value
-                : nil
-            let staging = root.deletingLastPathComponent().appendingPathComponent("staging-\(UUID().uuidString)")
+            let existingSize = size(of: destination)
+            if keepsHeld { return existingSize == nil ? nil : destination }
+            let folder = root.appendingPathComponent(fileFolder, isDirectory: true)
+            let staging = root.deletingLastPathComponent()
+                .appendingPathComponent(MapPackCopyBudget.stagingName(run: MapPackDownloader.stagingRun))
+            var counted = false
             do {
                 // Decision 1812 (F3): open source descriptor and inspect its
                 // actual size via `fstat` BEFORE writing. Reuse any existing
@@ -2046,52 +2191,135 @@ enum MapPackDownloader {
                 case let .descriptor(_, size): size
                 case let .data(data): Int64(data.count)
                 }
-                if name != "pack.json",
-                   let sourceSize, sourceSize > 0,
-                   let existingSize, existingSize == sourceSize
-                {
-                    return destination
-                }
                 if name == "pack.json" {
                     let incoming = try readAll(opened)
+                    guard MapPackCopyBudget.isWholeCopy(writtenBytes: Int64(incoming.count), sourceBytes: sourceSize) else {
+                        throw CopyFailure(text: "read \(incoming.count) of \(sourceSize ?? 0) B")
+                    }
                     if let held = try? Data(contentsOf: destination), held == incoming {
                         return destination
                     }
-                    guard MapPackDownloader.canCopyBytes(Int64(incoming.count), pack: fileFolder, manifestBytes: manifestBytes) else {
-                        budgetExceeded = true
-                        if errors.count < 2 { errors.append("\(path): daily copy budget reached") }
-                        return nil
+                    // Decision 1828 (L3-01): a new version replaces every copy,
+                    // so the budget must hold all of it before any goes.
+                    let wholeBytes = Int64(incoming.count) + MapPackDownloads.baseBytes(listedIn: incoming)
+                    guard MapPackDownloader.canCopyBytes(wholeBytes, pack: fileFolder, manifestBytes: manifestBytes) else {
+                        return outOfBudget(path, held: existingSize == nil ? nil : destination)
                     }
                     try prepareCopiesRoot(root, fileManager: fileManager)
-                    removeCopies()
-                    try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try incoming.write(to: staging)
-                    if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
-                    try fileManager.moveItem(at: staging, to: destination)
                     MapPackDownloader.recordCopiedBytes(Int64(incoming.count), pack: fileFolder)
+                    counted = true
+                    removeCopies()
+                    try putInPlace(staging, at: destination, fileManager: fileManager)
                     copied += 1
                     return destination
                 }
+                // Decision 1828 (L3-06): one of the same size copied from
+                // another version of the pack is compared before it is read.
+                switch MapPackCopyBudget.heldCopy(
+                    heldBytes: existingSize, sourceBytes: sourceSize,
+                    heldVersion: copiedVersions(in: folder)[name], currentVersion: packVersion
+                ) {
+                case .reuse:
+                    return destination
+                case .compareContents:
+                    if try holdsSameBytes(opened, as: destination) {
+                        noteCopiedVersion(of: name, in: folder)
+                        return destination
+                    }
+                case .replace:
+                    break
+                }
                 // Decision 1812 (F4): enforce daily per-pack (2× manifest) and
                 // app-wide (450 MB) copy byte budgets before writing to disk.
-                let plannedBytes = sourceSize ?? expectedSizes[name] ?? 0
+                // Decision 1828 (L3-01): replacing a copy begins an update of
+                // its folder, which the budget must hold whole.
+                let fileBytes = sourceSize ?? expectedSizes[name] ?? 0
+                let plannedBytes = existingSize == nil ? fileBytes : MapPackCopyBudget.bytesToUpdate(
+                    name, bytes: fileBytes, listed: expectedSizes, heldBytes: { size(of: MapPack.place(of: $0, root: own)) }
+                )
                 guard MapPackDownloader.canCopyBytes(plannedBytes, pack: fileFolder, manifestBytes: manifestBytes) else {
-                    budgetExceeded = true
-                    if errors.count < 2 { errors.append("\(path): daily copy budget reached") }
-                    return nil
+                    return outOfBudget(path, held: existingSize == nil ? nil : destination)
                 }
                 try prepareCopiesRoot(root, fileManager: fileManager)
                 let writtenBytes = try write(opened, to: staging)
-                try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-                if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
-                try fileManager.moveItem(at: staging, to: destination)
                 MapPackDownloader.recordCopiedBytes(writtenBytes, pack: fileFolder)
+                counted = true
+                // Decision 1828 (L3-06): one cut short is not put in place.
+                guard MapPackCopyBudget.isWholeCopy(writtenBytes: writtenBytes, sourceBytes: sourceSize) else {
+                    throw CopyFailure(text: "copied \(writtenBytes) of \(sourceSize ?? 0) B")
+                }
+                try putInPlace(staging, at: destination, fileManager: fileManager)
+                noteCopiedVersion(of: name, in: folder)
                 copied += 1
                 return destination
             } catch {
+                // What was written before it failed was written all the same.
+                if !counted, let written = size(of: staging) {
+                    MapPackDownloader.recordCopiedBytes(written, pack: fileFolder)
+                }
                 try? fileManager.removeItem(at: staging)
                 if errors.count < 2 { errors.append("\(path): \(MapPackErrorText.codesFirst(String(describing: error)).prefix(160))") }
                 return nil
+            }
+        }
+
+        private func size(of url: URL) -> Int64? {
+            (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+        }
+
+        private func putInPlace(_ staging: URL, at destination: URL, fileManager: FileManager) throws {
+            try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
+            try fileManager.moveItem(at: staging, to: destination)
+        }
+
+        /// Decision 1828 (L3-01): today's budget does not hold the file at
+        /// `path`: the copy `held` before, if any, is read on, and so are the
+        /// others of its version.
+        private func outOfBudget(_ path: String, held: URL?) -> URL? {
+            budgetExceeded = true
+            if held != nil { keepsHeld = true }
+            if errors.count < 2 { errors.append("\(path): daily copy budget reached") }
+            return held
+        }
+
+        /// Decision 1828 (L3-06): the version of the pack each file of a copy
+        /// folder was copied from, kept in that folder and removed with it.
+        private func copiedVersions(in folder: URL) -> [String: Int] {
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent(Self.versionsFile)) else { return [:] }
+            return (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
+        }
+
+        private static let versionsFile = ".copied-versions.json"
+
+        private func noteCopiedVersion(of name: String, in folder: URL) {
+            guard let packVersion else { return }
+            var versions = copiedVersions(in: folder)
+            versions[name] = packVersion
+            try? JSONEncoder().encode(versions).write(to: folder.appendingPathComponent(Self.versionsFile), options: .atomic)
+        }
+
+        /// Whether the copy at `held` holds byte for byte what `source` does;
+        /// `source` is still read from its start afterwards.
+        private func holdsSameBytes(_ source: OpenedSource, as held: URL) throws -> Bool {
+            let copy = try Data(contentsOf: held, options: .alwaysMapped)
+            switch source {
+            case let .data(data):
+                return data == copy
+            case let .descriptor(descriptor, _):
+                var buffer = [UInt8](repeating: 0, count: 1 << 20)
+                var offset = 0
+                while true {
+                    let count = try buffer.withUnsafeMutableBytes { try descriptor.read(fromAbsoluteOffset: Int64(offset), into: $0) }
+                    if count == 0 { return offset == copy.count }
+                    guard offset + count <= copy.count else { return false }
+                    let same = copy.withUnsafeBytes { heldBytes in
+                        buffer.withUnsafeBytes { memcmp($0.baseAddress!, heldBytes.baseAddress! + offset, count) == 0 }
+                    }
+                    guard same else { return false }
+                    offset += count
+                }
             }
         }
 
