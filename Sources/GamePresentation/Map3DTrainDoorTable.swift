@@ -2001,5 +2001,83 @@ enum Map3DTrainDoorTable {
             Door(x: 8.895...9.845, z: 1.08...3.05, side: 1, wall: 1.253, left: 948..<1018),
             Door(x: 8.895...9.845, z: 1.08...3.05, side: -1, wall: 1.253, right: 1048..<1118),
         ],
+        // Decision 1843: Shinkansen N700A (16 cars), 1 cm inside the door
+        // faces: one 0.90 m pocket door a side on the cab car and two on each
+        // middle and pantograph car.
+        "n700a-cab": [
+            Door(x: -12.55 ... -11.65, z: 1.14...3.04, side: 1, wall: 1.585, left: 3668..<3768),
+            Door(x: -12.55 ... -11.65, z: 1.14...3.04, side: -1, wall: 1.585, right: 3768..<3868),
+        ],
+        "n700a-mid": [
+            Door(x: -11.65 ... -10.75, z: 1.14...3.04, side: 1, wall: 1.585, left: 2844..<2944),
+            Door(x: 10.75...11.65, z: 1.14...3.04, side: 1, wall: 1.585, left: 2944..<3044),
+            Door(x: -11.65 ... -10.75, z: 1.14...3.04, side: -1, wall: 1.585, right: 3044..<3144),
+            Door(x: 10.75...11.65, z: 1.14...3.04, side: -1, wall: 1.585, right: 3144..<3244),
+        ],
+        "n700a-mid-panto": [
+            Door(x: -11.65 ... -10.75, z: 1.14...3.04, side: 1, wall: 1.585, left: 2844..<2944),
+            Door(x: 10.75...11.65, z: 1.14...3.04, side: 1, wall: 1.585, left: 2944..<3044),
+            Door(x: -11.65 ... -10.75, z: 1.14...3.04, side: -1, wall: 1.585, right: 3472..<3572),
+            Door(x: 10.75...11.65, z: 1.14...3.04, side: -1, wall: 1.585, right: 3572..<3672),
+        ],
+        // Decision 1843: Kagoshima City Tram 9500 type (single car), 1 cm
+        // inside the door faces: point-symmetric front single door and centre
+        // double door on each flank.
+        "kagoshima-9500": [
+            Door(x: 4.565...5.375, z: 0.32...2.61, side: 1, wall: 1.012, left: 736..<832),
+            Door(x: -5.375 ... -4.565, z: 0.32...2.61, side: -1, wall: 1.012, right: 832..<928),
+            Door(x: -1.596 ... -0.357, z: 0.32...2.61, side: 1, wall: 1.14, left: 928..<1040),
+            Door(x: 0.357...1.596, z: 0.32...2.61, side: -1, wall: 1.14, right: 1040..<1152),
+        ],
+        // Decision 1843: Kumamoto City Tram 1200 / 1350 type (single car),
+        // 1 cm inside the door faces: point-symmetric front and centre single
+        // doors on each flank.
+        "kumamoto-1200": [
+            Door(x: 4.527...5.36, z: 0.497...2.807, side: 1, wall: 1.058, left: 844..<906),
+            Door(x: -5.36 ... -4.527, z: 0.497...2.807, side: -1, wall: 1.058, right: 906..<968),
+            Door(x: -1.447 ... -0.417, z: 0.497...2.807, side: 1, wall: 1.058, left: 968..<1038),
+            Door(x: 0.417...1.447, z: 0.497...2.807, side: -1, wall: 1.058, right: 1038..<1108),
+        ],
+        // Decision 1843: Nagasaki Electric Tramway 200 / 211 / 300 type
+        // (single car), 1 cm inside the door faces: two end single doors on
+        // each flank.
+        "nagasaki-300": [
+            Door(x: 3.964...4.778, z: 0.455...2.643, side: 1, wall: 1.035, left: 480..<530),
+            Door(x: -4.778 ... -3.964, z: 0.455...2.643, side: -1, wall: 1.035, right: 530..<580),
+            Door(x: -4.778 ... -3.964, z: 0.455...2.643, side: 1, wall: 1.035, left: 580..<630),
+            Door(x: 3.964...4.778, z: 0.455...2.643, side: -1, wall: 1.035, right: 630..<680),
+        ],
+        // Decision 1843: JR Kyushu 305 series (six cars), 1 cm inside the
+        // door faces: four 1.30 m double doors a side on every car.
+        "jrkyushu-305-cab": [
+            Door(x: -7.88 ... -6.58, z: 1.12...2.99, side: 1, wall: 1.305, left: 2944..<3110),
+            Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: 1, wall: 1.305, left: 3110..<3276),
+            Door(x: 1.76...3.06, z: 1.12...2.99, side: 1, wall: 1.305, left: 3276..<3442),
+            Door(x: 6.58...7.88, z: 1.12...2.99, side: 1, wall: 1.305, left: 3442..<3608),
+            Door(x: -7.88 ... -6.58, z: 1.12...2.99, side: -1, wall: 1.305, right: 3608..<3774),
+            Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: -1, wall: 1.305, right: 3774..<3940),
+            Door(x: 1.76...3.06, z: 1.12...2.99, side: -1, wall: 1.305, right: 3940..<4106),
+            Door(x: 6.58...7.88, z: 1.12...2.99, side: -1, wall: 1.305, right: 4106..<4272),
+        ],
+        "jrkyushu-305-mid": [
+            Door(x: -7.88 ... -6.58, z: 1.12...2.99, side: 1, wall: 1.305, left: 2042..<2208),
+            Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: 1, wall: 1.305, left: 2208..<2374),
+            Door(x: 1.76...3.06, z: 1.12...2.99, side: 1, wall: 1.305, left: 2374..<2540),
+            Door(x: 6.58...7.88, z: 1.12...2.99, side: 1, wall: 1.305, left: 2540..<2706),
+            Door(x: -7.88 ... -6.58, z: 1.12...2.99, side: -1, wall: 1.305, right: 2706..<2872),
+            Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: -1, wall: 1.305, right: 2872..<3038),
+            Door(x: 1.76...3.06, z: 1.12...2.99, side: -1, wall: 1.305, right: 3038..<3204),
+            Door(x: 6.58...7.88, z: 1.12...2.99, side: -1, wall: 1.305, right: 3204..<3370),
+        ],
+        "jrkyushu-305-panto": [
+            Door(x: -7.88 ... -6.58, z: 1.12...2.99, side: 1, wall: 1.305, left: 2042..<2208),
+            Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: 1, wall: 1.305, left: 2208..<2374),
+            Door(x: 1.76...3.06, z: 1.12...2.99, side: 1, wall: 1.305, left: 2374..<2540),
+            Door(x: 6.58...7.88, z: 1.12...2.99, side: 1, wall: 1.305, left: 2540..<2706),
+            Door(x: -7.88 ... -6.58, z: 1.12...2.99, side: -1, wall: 1.305, right: 3370..<3536),
+            Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: -1, wall: 1.305, right: 3536..<3702),
+            Door(x: 1.76...3.06, z: 1.12...2.99, side: -1, wall: 1.305, right: 3702..<3868),
+            Door(x: 6.58...7.88, z: 1.12...2.99, side: -1, wall: 1.305, right: 3868..<4034),
+        ],
     ]
 }

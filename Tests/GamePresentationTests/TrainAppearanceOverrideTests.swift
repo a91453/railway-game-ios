@@ -86,12 +86,12 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(Registry.storeProductKind, .allRegionsBundle)
         XCTAssertTrue(Registry.userDefaultsKey().hasPrefix(Registry.userDefaultsKeyPrefix))
 
-        // Exact 49-entry wave-1 catalog counts across the four launch regions: 16 / 7 / 12 / 14.
-        XCTAssertEqual(Registry.catalog.count, 49)
+        // Exact 55-entry catalog counts across the four launch regions: 16 / 7 / 17 / 15.
+        XCTAssertEqual(Registry.catalog.count, 55)
         XCTAssertEqual(Registry.options(in: .taiwan).count, 16)
         XCTAssertEqual(Registry.options(in: .hongKong).count, 7)
-        XCTAssertEqual(Registry.options(in: .kyushuYamaguchi).count, 12)
-        XCTAssertEqual(Registry.options(in: .kansai).count, 14)
+        XCTAssertEqual(Registry.options(in: .kyushuYamaguchi).count, 17)
+        XCTAssertEqual(Registry.options(in: .kansai).count, 15)
 
         // Product name aligns with MapUnlockCopy in all three languages (Japanese: 全地図解放).
         XCTAssertEqual(Registry.storeProductTitle.english, "Unlock All Maps")
@@ -1201,7 +1201,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
         // Street trams / light rail MUST omit car counts and show Single Set / 單組 / 1編成 + grouped gauge.
         let tramOptions = Registry.catalog.filter { $0.formation.propulsion == .streetTram }
-        XCTAssertEqual(tramOptions.count, 6)
+        XCTAssertEqual(tramOptions.count, 9)
         for option in tramOptions {
             let en = option.formationSummary(in: .english)
             let zh = option.formationSummary(in: .traditionalChinese)
@@ -1538,7 +1538,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             XCTAssertEqual(option.cabVariant, Map3DCabModels.variant(forModelKey: key))
             mapped += 1
         }
-        XCTAssertEqual(mapped, 49)
+        XCTAssertEqual(mapped, 55)
     }
 
     /// The frame draws a chosen train as that very set, its cab too, and

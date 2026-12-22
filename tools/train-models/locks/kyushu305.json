@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kyushu305: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "865bb275a66a676c",
+  "models" : {
+    "light-set-kyushu305-car" : {
+      "hash" : "79a6ca58d64a5a79",
+      "triangles" : 244
+    },
+    "light-set-kyushu305-head" : {
+      "hash" : "ea659ae6cf293401",
+      "triangles" : 232
+    },
+    "light-set-kyushu305-panto" : {
+      "hash" : "79a6ca58d64a5a79",
+      "triangles" : 244
+    },
+    "light-set-kyushu305-tail" : {
+      "hash" : "726d4f0d9d755b01",
+      "triangles" : 232
+    },
+    "light-set-kyushu305Far-car" : {
+      "hash" : "876e1747f45fed19",
+      "triangles" : 76
+    },
+    "light-set-kyushu305Far-head" : {
+      "hash" : "169e92b1d0275a79",
+      "triangles" : 72
+    },
+    "light-set-kyushu305Far-panto" : {
+      "hash" : "876e1747f45fed19",
+      "triangles" : 76
+    },
+    "light-set-kyushu305Far-tail" : {
+      "hash" : "d8eae7802385a079",
+      "triangles" : 72
+    },
+    "set-kyushu305-car" : {
+      "hash" : "6db279dcc28a9e08",
+      "triangles" : 3370
+    },
+    "set-kyushu305-head" : {
+      "hash" : "59b0f3a32d7e98f8",
+      "triangles" : 4572
+    },
+    "set-kyushu305-panto" : {
+      "hash" : "cfadb627685bff16",
+      "triangles" : 4034
+    },
+    "set-kyushu305-tail" : {
+      "hash" : "fc591e92ced7405c",
+      "triangles" : 4572
+    },
+    "set-kyushu305Far-car" : {
+      "hash" : "bdcae8ecee02b785",
+      "triangles" : 1334
+    },
+    "set-kyushu305Far-head" : {
+      "hash" : "fe23bad85e7bd91f",
+      "triangles" : 1774
+    },
+    "set-kyushu305Far-panto" : {
+      "hash" : "f7411723744bf93",
+      "triangles" : 1798
+    },
+    "set-kyushu305Far-tail" : {
+      "hash" : "b57670a207f8db66",
+      "triangles" : 1774
+    }
+  }
+}

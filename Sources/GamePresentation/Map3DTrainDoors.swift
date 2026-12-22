@@ -565,6 +565,29 @@ public enum Map3DTrainDoors {
             meshes: ["head": "nankai-12000-cab", "car": "nankai-12000-mid",
                      "carBack": "nankai-12000-mid", "tail": "nankai-12000-cab4"],
             turning: back)
+        // Decision 1843: Shinkansen N700A (16 cars), pocket doors on every
+        // car, cars 9–16 (carBack, pantoBack, tail) turned round 180 degrees.
+        add(Map3DN700A.key,
+            meshes: ["head": "n700a-cab", "car": "n700a-mid", "panto": "n700a-mid-panto",
+                     "carBack": "n700a-mid", "pantoBack": "n700a-mid-panto", "tail": "n700a-cab"],
+            turning: back)
+        // Decision 1843: Kyushu classic single-car double-ended trams
+        // (Kagoshima 9500, Kumamoto 1200/1350, Nagasaki 200/211/300).
+        add(Map3DKagoshimaTram9500.key,
+            meshes: ["head": Map3DKagoshimaTram9500.name, "single": Map3DKagoshimaTram9500.name],
+            turning: [])
+        add(Map3DKumamotoTram1200.key,
+            meshes: ["head": Map3DKumamotoTram1200.name, "single": Map3DKumamotoTram1200.name],
+            turning: [])
+        add(Map3DNagasakiTram300.key,
+            meshes: ["head": Map3DNagasakiTram300.name, "single": Map3DNagasakiTram300.name],
+            turning: [])
+        // Decision 1843: four 1.30 m double doors a side on every JR Kyushu
+        // 305 series car; car 6 (tail) turns round 180 degrees.
+        add(Map3DKyushu305.key,
+            meshes: ["head": "jrkyushu-305-cab", "car": "jrkyushu-305-mid",
+                     "panto": "jrkyushu-305-panto", "tail": "jrkyushu-305-cab"],
+            turning: back)
         return table
     }()
 
@@ -775,7 +798,7 @@ public enum Map3DTrainDoors {
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
         // All supported high-speed families use the pocket-door animation.
         // Decision 1342: and the N700S Kamome; decision 1353: and the 500.
-        let highSpeed = [Map3DN700S.key, Map3DN700ST.key, Map3DKyushuN700.key, Map3DSeries700.key,
+        let highSpeed = [Map3DN700S.key, Map3DN700A.key, Map3DN700ST.key, Map3DKyushuN700.key, Map3DSeries700.key,
                          Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key]
         let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")

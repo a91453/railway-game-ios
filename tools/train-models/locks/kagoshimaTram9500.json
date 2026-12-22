@@ -1,0 +1,39 @@
+{
+  "comment" : "Decision 782: the models of the registered train kagoshimaTram9500: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 4,
+  "lamps" : "f3f06a22df09c79b",
+  "models" : {
+    "light-set-kagoshimaTram9500-head" : {
+      "hash" : "f2d316c87a9053cd",
+      "triangles" : 184
+    },
+    "light-set-kagoshimaTram9500-single" : {
+      "hash" : "f2d316c87a9053cd",
+      "triangles" : 184
+    },
+    "light-set-kagoshimaTram9500Far-head" : {
+      "hash" : "31321ed04384ec9d",
+      "triangles" : 112
+    },
+    "light-set-kagoshimaTram9500Far-single" : {
+      "hash" : "31321ed04384ec9d",
+      "triangles" : 112
+    },
+    "set-kagoshimaTram9500-head" : {
+      "hash" : "1e8328cb5223ceb",
+      "triangles" : 3592
+    },
+    "set-kagoshimaTram9500-single" : {
+      "hash" : "1e8328cb5223ceb",
+      "triangles" : 3592
+    },
+    "set-kagoshimaTram9500Far-head" : {
+      "hash" : "75d6c2ed770108f7",
+      "triangles" : 1792
+    },
+    "set-kagoshimaTram9500Far-single" : {
+      "hash" : "75d6c2ed770108f7",
+      "triangles" : 1792
+    }
+  }
+}

@@ -403,7 +403,7 @@ final class ShinkansenCorridorTests: XCTestCase {
         XCTAssertEqual(Map3DKyushuN700.cars, 8)
         XCTAssertEqual(Map3DShinkansen500.cars, 8)
         XCTAssertEqual(
-            ShinkansenFormation.knownModelKeys, [Map3DN700S.key, Map3DKyushuN700.key, Map3DShinkansen500.key, Map3DSeries700.key]
+            ShinkansenFormation.knownModelKeys, [Map3DN700S.key, Map3DN700A.key, Map3DKyushuN700.key, Map3DShinkansen500.key, Map3DSeries700.key]
         )
         for rule in ShinkansenServiceRule.corridor {
             for formation in rule.segments.flatMap(\.formations) {

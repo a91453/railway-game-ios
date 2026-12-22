@@ -12,10 +12,13 @@ extension Map3DRealTrains {
         switch system {
         case "fksubway":
             // Decision 893: the Airport line's newest six-car train on
-            // the Airport and Hakozaki lines, which run the same trains,
-            // and the Nanakuma line's own four cars.
+            // the Airport and Hakozaki lines, and the Nanakuma line's own
+            // four cars. Decision 1843: JR Kyushu's 305 series shares
+            // odd-numbered Airport Line runs (through service from the
+            // Chikuhi Line; it does not run onto the Hakozaki Line).
             switch id {
-            case "K", "H": return Formation(key: Map3DFukuokaAirportLine.key, cars: Map3DFukuokaAirportLine.cars)
+            case "K": return Formation(key: Map3DFukuokaAirportLine.key, cars: Map3DFukuokaAirportLine.cars, alternate: Map3DKyushu305.key)
+            case "H": return Formation(key: Map3DFukuokaAirportLine.key, cars: Map3DFukuokaAirportLine.cars)
             case "N": return Formation(key: Map3DFukuokaNanakumaLine.key, cars: Map3DFukuokaNanakumaLine.cars)
             default: return Formation(key: "", cars: 3)
             }
@@ -95,31 +98,35 @@ extension Map3DRealTrains {
             default:
                 break
             }
-            return Formation(key: Map3DN700S.key, cars: 16, runs: runs)
+            return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DN700A.key, runs: runs)
         case "tokaidoshinkansen":
             // Decision 1301: the Tokaido Shinkansen runs strictly 16-car
-            // sets; decision 1755: all of them N700S, the 700 series
-            // retired from it; through Nozomi/Hikari sets (`THROUGH`) too.
-            return Formation(key: Map3DN700S.key, cars: 16)
+            // sets; decision 1755 retired the 700 series; decision 1843
+            // pairs the 16-car N700S with its real-world N700A partner on
+            // odd-numbered runs (`TK` and `THROUGH`).
+            return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DN700A.key)
         case "kumamotocity":
             // Decision 1041: the Kumamoto City Tram's low-floor trams,
-            // one model a train (decision 1041, continued: the studio's
-            // `kumamoto-tram-lowfloor`, until then Kaohsiung's Citadis).
-            return Formation(key: Map3DKumamotoTram.key, cars: 1)
+            // one model a train. Decision 1843: odd-numbered runs wear the
+            // classic high-floor 1200 / 1350 type alongside the low-floor
+            // fleet.
+            return Formation(key: Map3DKumamotoTram.key, cars: 1, alternate: Map3DKumamotoTram1200.key)
         case "nagasakitram":
-            // Decision 1102: the Nagasaki Electric Tramway's trams, one
-            // model a train. Decision 1116: the studio's 3000, 5000 and
-            // 6000 types, each train one of them by its number
-            // (``Map3DNagasakiTram/unit(number:)``), where Kumamoto's
-            // low-floor tram stood in for them.
-            return Formation(key: Map3DNagasakiTram.lineKey, cars: 1)
+            // Decision 1102 & decision 1116: the Nagasaki Electric Tramway's
+            // low-floor 3000, 5000 and 6000 types. Decision 1843: every
+            // fourth run (2, 6, 10, ...) draws the classic high-floor
+            // 200 / 211 / 300 type alongside them.
+            let type300 = Formation(key: Map3DNagasakiTram300.key, cars: 1)
+            let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map { ($0, type300) })
+            return Formation(key: Map3DNagasakiTram.lineKey, cars: 1, runs: runs, runsFollowTrainNumber: true)
         case "kagoshimatram":
-            // Decision 1119: the Kagoshima City Tram's trams, one model a
-            // train. Decision 1116's studio 1000, 7000 and 7500 types, each
-            // train one of them by its number
-            // (``Map3DKagoshimaTram/unit(number:)``), where Kumamoto's
-            // low-floor tram stood in for them (KAGOSHIMA-TRAM-MODEL).
-            return Formation(key: Map3DKagoshimaTram.lineKey, cars: 1)
+            // Decision 1119 & decision 1116: the Kagoshima City Tram's
+            // low-floor 1000, 7000 and 7500 types. Decision 1843: every
+            // fourth run (2, 6, 10, ...) draws the classic high-floor 9500
+            // type alongside them.
+            let type9500 = Formation(key: Map3DKagoshimaTram9500.key, cars: 1)
+            let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map { ($0, type9500) })
+            return Formation(key: Map3DKagoshimaTram.lineKey, cars: 1, runs: runs, runsFollowTrainNumber: true)
         case "kitakyushumonorail":
             // Decision 1272: the game's straddle monorail (decision 930),
             // four cars as the real 1000 type's; no livery of its own yet.
