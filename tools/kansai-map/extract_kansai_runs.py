@@ -43,7 +43,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import kansai_contracts as kc  # noqa: E402
+import kansai_contracts as kc  # noqa: E402  (puts tools/map_pack_common on the path)
+import pack_manifest  # noqa: E402
 
 STAGED = os.path.join(HERE, "staged")
 DECISION = 1262
@@ -635,18 +636,6 @@ LICENCES = {
     MLIT: "「国土数値情報（鉄道データ）」（国土交通省）https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html を加工して作成, CC BY 4.0",
     GSI_RAIL: "出典：国土地理院最適化ベクトルタイル (国土地理院コンテンツ利用規約, compatible with CC BY 4.0)",
 }
-# The ground's licences, listed once its files are in the pack
-# (`build_kansai_ground.py`); the words are Kyushu's `pack.json`'s.
-GROUND_LICENCES = {
-    "e-Stat (Statistics Bureau of Japan)": "「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成 "
-                                           "(e-Stat terms of use, Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
-    "GSI elevation tiles": "国土地理院の標高タイルを加工して作成 (国土地理院コンテンツ利用規約, compatible with CC BY 4.0)",
-}
-PLACE_NAME_LICENCES = {
-    "Ministry of Internal Affairs and Communications": "National Local Government Codes (000925835.xlsx), Ministry of Internal Affairs and Communications, PDL 1.0",
-    "Japan Post": "Postal code romanizations and kana readings (utf_ken_all.zip, KEN_ALL_ROME.zip), Japan Post (copyright waived)",
-    "Wikidata": "Wikidata municipality labels (P429), CC0 1.0",
-}
 RAIL_SOURCES = {
     "track_lines.geojson": {"geometry": OSM, "centre lines (calibrated lines only)": GSI_RAIL, "id, name, color": OURS},
     "track_stations.geojson": {"geometry (N02's station, on the line's track)": MLIT,
@@ -663,33 +652,8 @@ SYSTEM_SOURCES = {
     "segs.run, dwellSec (estimated from distance and the line's top speed)": OURS,
 }
 TIMES_SOURCES = {"sets (laid out from estimated headways)": OURS}
-# The ground's files (`kansai_packs.json`'s `sharedFiles` and `partFiles`
-# that are not the railways'), as Kyushu's `pack.json` words them.
-GROUND_SOURCES = {
-    "heights.dat": {"heights (the mean of the model's pixels in each 1.875 arc-second cell)": "GSI elevation tiles"},
-    "terrain.pmtiles": {"heights (heights.dat, Terrarium-encoded)": "GSI elevation tiles"},
-    "water.json": {"water (the sea, rivers and ponds)": OSM, "steep (slopes over 30 %)": "GSI elevation tiles"},
-    "population.json": {"runs (residents, 2020 Population Census, 500 m grid, spread over 7.5 arc-second cells)": "e-Stat (Statistics Bureau of Japan)",
-                        "jobs (workers, 2021 Economic Census for Business Activity, 500 m grid, by industry)": "e-Stat (Statistics Bureau of Japan)"},
-    "place_names.json": {
-        "municipality and ward boundaries and locality centroids (2020 Population Census small-area boundaries, dissolved by code)": "e-Stat (Statistics Bureau of Japan)",
-        "municipal codes and official kana readings": "Ministry of Internal Affairs and Communications",
-        "locality romanizations and kana readings": "Japan Post",
-        "multilingual municipality labels (P429)": "Wikidata",
-        "dissolve, Hepburn conversion, Traditional Chinese conversion and simplification": OURS,
-    },
-    "cab_stations.bin": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
-    "cab_stations_index.json": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
-    "no_build.json": {"the airports, military land, cemeteries, golf courses, railway land and the airports' buildings "
-                      "(tools/no-build-land/build_no_build.py)": OSM},
-    "airfields.json": {"runways, taxiways, aprons, stands, control tower (tools/airfields/build_airfields.py)": OSM},
-    "basemap.pmtiles": {"roads, water, land cover, parks, boundaries, place names (build_kansai_ground.py basemap)": OSM,
-                        "the coast closed along the extract's edge": OURS},
-    "buildings.pmtiles": {"outlines, uses, tagged storeys and heights (build_kansai_ground.py buildings)": OSM,
-                          "storeys not tagged (from the tagged buildings and population.json)": OURS},
-    "road_levels.dat": {"elevations along each street (GSI 1 m / 5 m / 10 m elevation tiles)": "GSI elevation tiles",
-                        "which roads are drawn": OSM, "the smoothing, the 0.00008 degree cells and the fade": OURS},
-}
+# The ground's files, as Kyushu's `pack.json` words them.
+GROUND_SOURCES = pack_manifest.ground_sources("build_kansai_ground.py")
 
 
 def sources_of(name, prefecture=None):
@@ -699,10 +663,7 @@ def sources_of(name, prefecture=None):
     if base in RAIL_SOURCES:
         return RAIL_SOURCES[base]
     if base in GROUND_SOURCES:
-        found = dict(GROUND_SOURCES[base])
-        if prefecture and base != "road_levels.dat":
-            found[f"the tiles whose middle {prefecture} holds, or is nearest (tools/fukuoka-map/split_prefectures.py)"] = OSM
-        return found
+        return pack_manifest.with_prefecture(base, GROUND_SOURCES[base], prefecture)
     if base.endswith("_times.json"):
         return TIMES_SOURCES
     if base.endswith(".json") and base[:-5] in systems():
@@ -716,45 +677,10 @@ def sources_of(name, prefecture=None):
 def write_manifest(pack):
     """`pack.json`: `staged/pack_header.json`'s fields, then what the
     folder and its parts' folders hold."""
-    packs = kc.load("kansai_packs.json")
     header = dict(read(STAGED, "pack_header.json"), decision=DECISION)
-    files = {}
-    for name in sorted(os.listdir(pack)):
-        if name != "pack.json" and not name.startswith("."):
-            files[name] = {"bytes": os.path.getsize(os.path.join(pack, name)), "sources": sources_of(name)}
-    # The base pack's share of the files cut by prefecture.
-    for name in packs["partFiles"]:
-        if name in files:
-            files[name]["sources"] = sources_of(name, packs["base"]["prefecture"])
-    for part in packs["parts"]:
-        folder = os.path.join(os.path.dirname(os.path.abspath(pack)), part["folder"])
-        if not os.path.isdir(folder):
-            continue
-        for name in sorted(os.listdir(folder)):
-            if not name.startswith("."):
-                files[f"{part['folder']}/{name}"] = {"bytes": os.path.getsize(os.path.join(folder, name)),
-                                                    "sources": sources_of(name, part["prefecture"])}
-    ground = any(os.path.basename(name) in GROUND_SOURCES for name in files)
-    licences = dict(LICENCES)
-    if ground:
-        licences.update(GROUND_LICENCES)
-    if "place_names.json" in files:
-        licences.update(PLACE_NAME_LICENCES)
-    manifest = {
-        "id": header["id"], "system": header["system"], "decision": header["decision"],
-        "english": header["english"], "chinese": header["chinese"],
-        "_readme": "Kansai railway and ground data, including estimated timetables. Made by tools/kansai-map.",
-        "bytes": sum(entry["bytes"] for entry in files.values()),
-        "extent": header["extent"], "starts": header["starts"],
-        "licences": licences,
-        "files": files,
-        "parts": header["parts"],
-        "borderPortals": header["borderPortals"], "connectedRegionIDs": header["connectedRegionIDs"],
-    }
-    with open(os.path.join(pack, "pack.json"), "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
-    return manifest
+    return pack_manifest.write_manifest(
+        pack, kc.load("kansai_packs.json"), header, sources_of, LICENCES,
+        "Kansai railway and ground data, including estimated timetables. Made by tools/kansai-map.")
 
 
 def main(pack, *flags):

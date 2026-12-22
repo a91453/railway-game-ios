@@ -20,11 +20,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import kansai_geometry as kg  # noqa: E402
+import kansai_geometry as kg  # noqa: E402  (puts tools/map_pack_common on the path)
+import pack_config  # noqa: E402
+from game_portals import (  # noqa: E402,F401
+    CONTRACTS_SWIFT, heading_leaving, neighbours, portal_catalog, portal_point, portals_touching, region_ids,
+    swift_contracts)
 
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 STAGED = os.path.join(HERE, "staged")
-CONTRACTS_SWIFT = os.path.join(REPO, "Sources", "GameCore", "World", "MultiRegionContracts.swift")
 RECIPES = os.path.join(REPO, "Sources", "GamePresentation")
 FUKUOKA_PACK = os.path.join(REPO, "RailwayGameApp", "Resources", "MapPacks", "fukuoka", "pack.json")
 
@@ -58,69 +61,6 @@ PORTAL_FIELDS = ("id", "fromRegion", "toRegion", "latitude", "longitude", "headi
 def load(name, folder=HERE):
     with open(os.path.join(folder, name), encoding="utf-8") as f:
         return json.load(f)
-
-
-def swift_contracts(path=CONTRACTS_SWIFT):
-    with open(path, encoding="utf-8") as f:
-        return f.read()
-
-
-def region_ids(swift=None):
-    """`RegionID`'s cases as GameCore declares them: {case: raw value},
-    in order."""
-    swift = swift_contracts() if swift is None else swift
-    body = re.search(r"public enum RegionID\b[^{]*\{(.*?)\n\s*///[^\n]*\n\s*public var ", swift, re.S)
-    if not body:
-        raise ValueError("RegionID is not declared as it was")
-    out = {}
-    for name, raw in re.findall(r"^\s*case (\w+)(?:\s*=\s*\"([^\"]+)\")?\s*$", body.group(1), re.M):
-        out[name] = raw or name
-    return out
-
-
-def portal_catalog(swift=None):
-    """`BorderPortalCatalog.japan` as GameCore declares it, each portal as
-    its JSON (`BorderPortalSpec`'s coding keys): places in ten-millionths
-    of a degree."""
-    swift = swift_contracts() if swift is None else swift
-    names = region_ids(swift)
-    pattern = re.compile(
-        r'portal\(\s*"([^"]+)"\s*,\s*\.(\w+)\s*,\s*\.(\w+)\s*,\s*(-?[\d_]+)\s*,\s*(-?[\d_]+)\s*,\s*heading:\s*(\d+)\s*,'
-        r'\s*\[([^\]]*)\]\s*,\s*tunnel:\s*(nil|"[^"]*")\s*,\s*kmh:\s*(\d+)\s*\)', re.S)
-    out = []
-    for name, a, b, lat, lon, heading, systems, tunnel, kmh in pattern.findall(swift):
-        portal = {
-            "id": name, "fromRegion": names[a], "toRegion": names[b],
-            "latitude": int(lat.replace("_", "")), "longitude": int(lon.replace("_", "")),
-            "headingDegrees": int(heading), "systemIDs": re.findall(r'"([^"]+)"', systems),
-        }
-        if tunnel != "nil":
-            portal["tunnelSectionID"] = tunnel.strip('"')
-        portal["handoverSpeedLimitKmh"] = int(kmh)
-        out.append(portal)
-    if not out:
-        raise ValueError("BorderPortalCatalog is not declared as it was")
-    return out
-
-
-def portals_touching(region, catalog):
-    return [p for p in catalog if region in (p["fromRegion"], p["toRegion"])]
-
-
-def neighbours(region, catalog, names):
-    """As `BorderPortalCatalog.neighbours(of:)`: each region across one of
-    the region's portals, once, in `RegionID`'s order."""
-    across = {p["toRegion"] if p["fromRegion"] == region else p["fromRegion"] for p in portals_touching(region, catalog)}
-    return [raw for raw in names.values() if raw in across]
-
-
-def heading_leaving(portal, region):
-    """As `BorderPortalSpec.heading(leaving:)`."""
-    return portal["headingDegrees"] if portal["fromRegion"] == region else (portal["headingDegrees"] + 180) % 360
-
-
-def portal_point(portal):
-    return (kg.degrees(portal["longitude"]), kg.degrees(portal["latitude"]))
 
 
 def check_portal_json(portal, names):
@@ -302,123 +242,31 @@ def check_lines(lines, catalog=None, recipes=RECIPES):
 # MARK: - The region and its packs
 
 def check_region(region, catalog, names, lines=None):
-    problems = []
-    if region.get("regionID") != REGION or REGION not in names.values():
-        problems.append("the region is jp-kansai, one of the game's")
-    extent = region["extent"]
-    if not (extent["south"] < extent["north"] and extent["west"] < extent["east"]):
-        problems.append("the box is not the right way up")
-    touching = portals_touching(REGION, catalog)
-    listed = [p["id"] for p in region["portals"]]
-    if listed != [p["id"] for p in touching]:
-        problems.append("the region's portals are the game's, in the game's order")
-    margin = region["portalMarginDegrees"]
-    by_id = {p["id"]: p for p in catalog}
-    for entry in region["portals"]:
-        portal = by_id.get(entry["id"])
-        if portal is None:
-            continue
-        across = portal["toRegion"] if portal["fromRegion"] == REGION else portal["fromRegion"]
-        if entry["neighbour"] != across:
-            problems.append(f"{entry['id']}: it leads to {across}")
-        if not kg.inside(extent, portal_point(portal), margin):
-            problems.append(f"{entry['id']}: it is not {margin}° or more inside the box")
-        if entry["wave"] not in ("first", "later"):
-            problems.append(f"{entry['id']}: a wave is first or later")
-        line = entry.get("line")
-        if entry["wave"] == "first" and not line:
-            problems.append(f"{entry['id']}: a portal of the first wave has its line")
-        if line:
-            if line["system"] not in portal["systemIDs"]:
-                problems.append(f"{entry['id']}: {line['system']} does not run through it")
-            if lines is not None:
-                found = [s for _, s in sections(lines) if (s["system"], s["lineID"]) == (line["system"], line["lineID"])]
-                ends = [(s.get("start") or {}).get("portal") for s in found] + [(s.get("end") or {}).get("portal") for s in found]
-                if entry["id"] not in ends:
-                    problems.append(f"{entry['id']}: no line of the first wave ends at it")
-                elif entry.get("station") not in station_names(found[0]):
-                    problems.append(f"{entry['id']}: {entry.get('station')} is not a station of its line")
-    starts = region["starts"]
-    if not starts:
-        problems.append("the region has nowhere to begin")
-    for start in starts:
-        if not kg.inside(extent, (start["longitude"], start["latitude"])):
-            problems.append(f"{start['english']}: it begins outside the box")
-    ruled = {ruling["id"] for ruling in region["boundaryRulings"]}
-    if ruled != {"mishima", "tsuruga"}:
-        problems.append("decision 1245's two questions, Mishima and Tsuruga, are each answered once")
-    return problems
+    """`pack_config.check_region`, and each first-wave portal's line."""
+    def line_problems(entry, line):
+        if lines is None:
+            return []
+        found = [s for _, s in sections(lines) if (s["system"], s["lineID"]) == (line["system"], line["lineID"])]
+        ends = [(s.get("start") or {}).get("portal") for s in found] + [(s.get("end") or {}).get("portal") for s in found]
+        if entry["id"] not in ends:
+            return [f"{entry['id']}: no line of the first wave ends at it"]
+        if entry.get("station") not in station_names(found[0]):
+            return [f"{entry['id']}: {entry.get('station')} is not a station of its line"]
+        return []
+    return pack_config.check_region(region, catalog, names, REGION, line_problems)
 
 
 def pack_header(region, packs, catalog, names):
-    """The first fields of the `pack.json` the map's pack will have: the
-    fields the game's packs have (`MapPack.Manifest`, decision 991's
-    `parts`) and decision 1245's two."""
-    return {
-        "id": packs["base"]["folder"],
-        "system": packs["system"],
-        "decision": 1257,
-        "english": packs["english"],
-        "chinese": packs["chinese"],
-        "extent": dict(region["extent"]),
-        "starts": [dict(start) for start in region["starts"]],
-        "parts": {part["folder"]: part["prefecture"] for part in packs["parts"]},
-        "borderPortals": portals_touching(REGION, catalog),
-        "connectedRegionIDs": neighbours(REGION, catalog, names),
-    }
+    """The first fields of the `pack.json` the map's pack will have
+    (`pack_config.pack_header`)."""
+    return pack_config.pack_header(region, packs, catalog, names, 1257)
 
 
 def check_packs(packs, region, lines=None, fukuoka_pack=FUKUOKA_PACK):
-    problems = []
-    base = packs["base"]
-    folder = base["folder"]
-    if not re.fullmatch(r"[a-z]+", folder):
-        problems.append("the base pack's folder is lower-case letters")
-    if base["assetPackID"] != f"mappack-{folder}":
-        problems.append("an asset pack is mappack-<folder> (decision 1229)")
-    folders = [part["folder"] for part in packs["parts"]]
-    prefectures = [base["prefecture"]] + [part["prefecture"] for part in packs["parts"]]
-    if len(set(folders)) != len(folders) or len(set(prefectures)) != len(prefectures):
-        problems.append("a part or a prefecture is listed twice")
-    extent = region["extent"]
-    starts = region["starts"]
-    if base.get("start") != 0:
-        problems.append("the base pack's start is the first")
-    for part in packs["parts"]:
-        name = part["folder"]
-        if not name.startswith(folder + "-") or not re.fullmatch(r"[a-z]+-[a-z]+", name):
-            problems.append(f"{name}: a part is <base>-<prefecture>")
-        if part["assetPackID"] != f"mappack-{name}":
-            problems.append(f"{name}: an asset pack is mappack-<folder>")
-        if not isinstance(part.get("start"), int) or not 0 < part["start"] < len(starts):
-            problems.append(f"{name}: it has no start of its own")
-        box = part.get("box")
-        if not box or not (extent["south"] <= box["south"] < box["north"] <= extent["north"]
-                           and extent["west"] <= box["west"] < box["east"] <= extent["east"]):
-            problems.append(f"{name}: its box is not inside the map's")
-        elif isinstance(part.get("start"), int) and 0 <= part["start"] < len(starts):
-            start = starts[part["start"]]
-            if not kg.inside(box, (start["longitude"], start["latitude"])):
-                problems.append(f"{name}: {start['english']} is not in its prefecture's box")
-    used = [base.get("start")] + [part.get("start") for part in packs["parts"]]
-    if sorted(used, key=str) != sorted(range(len(starts)), key=str):
-        problems.append("each start is one pack's")
-    if set(packs["partFiles"]) & set(packs["sharedFiles"]):
-        problems.append("a file is either cut along the prefectures or whole in the base pack")
+    """`pack_config.check_packs`, and a file for each of the lines' systems."""
+    problems = pack_config.check_packs(packs, region, fukuoka_pack)
     if lines is not None:
-        systems = sorted({section["system"] for _, section in sections(lines)})
-        if packs["system"] not in systems:
-            problems.append("the pack's own system is one of its lines'")
-        missing = [f"{s}.json" for s in systems if f"{s}.json" not in packs["sharedFiles"]]
-        if missing:
-            problems.append(f"the base pack does not hold {', '.join(missing)}")
-    if os.path.isfile(fukuoka_pack):
-        with open(fukuoka_pack, encoding="utf-8") as f:
-            fukuoka = json.load(f)
-        # Decision 1229: what a part of Japan's map holds, as Kyushu's do.
-        cut = sorted({name.split("/", 1)[1] for name in fukuoka["files"] if "/" in name})
-        if sorted(packs["partFiles"]) != cut:
-            problems.append(f"a part holds {cut}, as Kyushu's parts do")
+        problems += pack_config.check_systems(packs, sorted({section["system"] for _, section in sections(lines)}))
     return problems
 
 

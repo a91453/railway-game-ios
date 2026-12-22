@@ -1,0 +1,50 @@
+{
+  "_readme": "The Tokyo map (decision 1839): the box its packs are laid in, the portal its railways leave it by (decision 1245's, in GameCore's BorderPortalCatalog, which holds its place), where a new game may begin, decision 1245's two questions about the regions' edges, and the places that must be on the map and in the pack named (checkPoints: station places are OpenStreetMap's nodes, © OpenStreetMap contributors, ODbL 1.0). The same shape as tools/kansai-map/kansai_region.json: degrees of latitude and longitude, the north-west corner on the 30 arc-second lattice the heights and the census lie on. tools/tokyo-map/validate_tokyo_packs.py checks it.",
+  "decision": 1839,
+  "regionID": "jp-tokyo",
+  "extent": {"north": 36.10, "south": 35.05, "west": 138.95, "east": 140.45},
+  "portalMarginDegrees": 0.04,
+  "portals": [
+    {"id": "portal-tokaido-east", "neighbour": "jp-nagoya", "wave": "later", "line": null,
+     "note": "Inside the box, so the map need not grow when the Tokaido Shinkansen is laid; no line of tokyo_wave12_spec.json reaches it."}
+  ],
+  "boundaryRulings": [
+    {"id": "mishima", "portal": "portal-tokaido-east",
+     "ruling": "Atami is Tokyo's and Mishima Nagoya's: the portal stays in the Shin-Tanna Tunnel.",
+     "touchesTokyo": true},
+    {"id": "tsuruga", "portal": "portal-hokuriku-south",
+     "ruling": "Tsuruga is Kansai's for now: the portal stays in the Shin-Hokuriku Tunnel north of it.",
+     "touchesTokyo": false}
+  ],
+  "starts": [
+    {"name": "東京", "english": "Tokyo", "latitude": 35.681, "longitude": 139.766},
+    {"name": "橫濱", "english": "Yokohama", "latitude": 35.450, "longitude": 139.634},
+    {"name": "埼玉", "english": "Saitama", "latitude": 35.862, "longitude": 139.646},
+    {"name": "千葉", "english": "Chiba", "latitude": 35.607, "longitude": 140.106}
+  ],
+  "checkPoints": [
+    {"name": "東京", "latitude": 35.6812588, "longitude": 139.7662166, "pack": "tokyo"},
+    {"name": "新宿", "latitude": 35.6909, "longitude": 139.7003, "pack": "tokyo"},
+    {"name": "品川", "latitude": 35.6286021, "longitude": 139.7392268, "pack": "tokyo"},
+    {"name": "羽田空港第1・第2ターミナル", "latitude": 35.5498281, "longitude": 139.7861304, "pack": "tokyo"},
+    {"name": "八王子", "latitude": 35.655389, "longitude": 139.3394669, "pack": "tokyo"},
+    {"name": "高尾", "latitude": 35.64166, "longitude": 139.2816337, "pack": "tokyo"},
+    {"name": "奥多摩", "latitude": 35.8092044, "longitude": 139.0966838, "pack": "tokyo"},
+    {"name": "横浜", "latitude": 35.4659, "longitude": 139.622, "pack": "tokyo-kanagawa"},
+    {"name": "大船", "latitude": 35.3543127, "longitude": 139.5314119, "pack": "tokyo-kanagawa"},
+    {"name": "久里浜", "latitude": 35.2326573, "longitude": 139.7011399, "pack": "tokyo-kanagawa"},
+    {"name": "小田原", "latitude": 35.2561819, "longitude": 139.1552509, "pack": "tokyo-kanagawa"},
+    {"name": "熱海（靜岡縣）", "latitude": 35.1038519, "longitude": 139.0781167, "pack": "tokyo-kanagawa"},
+    {"name": "新丹那隧道的門戶（靜岡縣）", "latitude": 35.1039112, "longitude": 139.0197404, "pack": "tokyo-kanagawa"},
+    {"name": "上野原（山梨縣）", "latitude": 35.6188935, "longitude": 139.1160455, "pack": "tokyo-kanagawa"},
+    {"name": "大宮", "latitude": 35.9063773, "longitude": 139.6243335, "pack": "tokyo-saitama"},
+    {"name": "川越", "latitude": 35.9069901, "longitude": 139.482954, "pack": "tokyo-saitama"},
+    {"name": "飯能", "latitude": 35.8510047, "longitude": 139.3190593, "pack": "tokyo-saitama"},
+    {"name": "千葉", "latitude": 35.6137344, "longitude": 140.1125333, "pack": "tokyo-chiba"},
+    {"name": "木更津", "latitude": 35.3816066, "longitude": 139.9262431, "pack": "tokyo-chiba"},
+    {"name": "成田", "latitude": 35.7779163, "longitude": 140.3140452, "pack": "tokyo-chiba"},
+    {"name": "成田空港", "latitude": 35.7653969, "longitude": 140.3859899, "pack": "tokyo-chiba"},
+    {"name": "取手（茨城縣）", "latitude": 35.8955303, "longitude": 140.0629582, "pack": "tokyo-chiba"},
+    {"name": "土浦（茨城縣）", "latitude": 36.0779952, "longitude": 140.2060155, "pack": "tokyo-chiba"}
+  ]
+}

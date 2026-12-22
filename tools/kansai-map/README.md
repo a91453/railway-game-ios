@@ -113,6 +113,8 @@ python3 -I tools/kansai-map/build_kansai_ground.py all /tmp/kansai-data         
 python3 -I tools/kansai-map/kansai_contracts.py                                                # 規格、暫存線、地圖包一起檢查
 ```
 
+`build_kansai_ground.py`、`build_kansai_road_levels.py`、`measure_kansai_prefectures.py` 與分包檢查的共用邏輯在 [tools/map_pack_common/](../map_pack_common/README.md)（決策 1839），東京圈用同一套。
+
 | 工具 | 做什麼 | 需要 |
 |---|---|---|
 | `extract_kansai_runs.py` | 把 `staged/` 五個系統併成一個地圖包：各系統的 `<系統>.json` 原樣，`track_lines.geojson`、`track_stations.geojson`、`station_names.json`、`rail_structures.json` 照 `kansai_lines.json` 的順序接起來；每條線一天的班次 `<系統>_times.json`；收購用的 `metro_runs.json`（共用 `tools/real-timetables/extract_metro_runs.py`）；`pack.json` | 只用標準庫 |

@@ -1,0 +1,31 @@
+{
+  "_readme": "The Tokyo map's four packs (decision 1839), cut as Kansai's are (decision 1257): the base pack holds Tokyo's mainland (its 23 wards and Tama; the islands are outside the box) and everything the whole map shares, and each other prefecture is a part of its own, downloaded when the player's land, stations or lines reach it. The box reaches into four more prefectures, and `prefectures` says whose pack each one's land is, a pack's own first, so no tile on land is nobody's: Shizuoka (Atami, the slopes of Hakone and Gotemba) and Yamanashi (Uenohara, Doshi) are Kanagawa's, Gunma (a corner some 100 m wide) Saitama's, Ibaraki (Toride, Tsuchiura, south of 36.10°N) Chiba's. A tile at sea goes to the nearest pack. A pack's box is its prefectures' inside the map's (tools/tokyo-map/measure_tokyo_prefectures.py).",
+  "decision": 1839,
+  "_maxPackBytes": "Bytes on disk of every file in one pack's folder. 110 MB = 110,000,000 bytes, decimal: the stricter reading of the limit (110 MiB would be 115,343,360).",
+  "maxPackBytes": 110000000,
+  "system": "jreast",
+  "english": "Tokyo",
+  "chinese": "東京圈",
+  "base": {"folder": "tokyo", "assetPackID": "mappack-tokyo", "prefecture": "東京都", "prefectures": ["東京都"],
+           "chinese": "東京都", "english": "Tokyo", "start": 0,
+           "box": {"north": 35.90, "south": 35.48, "west": 138.95, "east": 139.92}},
+  "parts": [
+    {"folder": "tokyo-kanagawa", "assetPackID": "mappack-tokyo-kanagawa", "prefecture": "神奈川県",
+     "prefectures": ["神奈川県", "静岡県", "山梨県"], "chinese": "神奈川縣", "english": "Kanagawa", "start": 1,
+     "box": {"north": 35.84, "south": 35.05, "west": 138.95, "east": 139.86}},
+    {"folder": "tokyo-saitama", "assetPackID": "mappack-tokyo-saitama", "prefecture": "埼玉県",
+     "prefectures": ["埼玉県", "群馬県"], "chinese": "埼玉縣", "english": "Saitama", "start": 2,
+     "box": {"north": 36.10, "south": 35.75, "west": 138.95, "east": 139.91}},
+    {"folder": "tokyo-chiba", "assetPackID": "mappack-tokyo-chiba", "prefecture": "千葉県",
+     "prefectures": ["千葉県", "茨城県"], "chinese": "千葉縣", "english": "Chiba", "start": 3,
+     "box": {"north": 36.10, "south": 35.05, "west": 139.69, "east": 140.45}}
+  ],
+  "partFiles": ["basemap.pmtiles", "buildings.pmtiles", "road_levels.dat"],
+  "sharedFiles": [
+    "pack.json", "heights.dat", "terrain.pmtiles", "water.json", "population.json", "place_names.json", "no_build.json", "airfields.json",
+    "cab_stations.bin", "cab_stations_index.json",
+    "track_lines.geojson", "track_stations.geojson", "rail_structures.json", "station_names.json", "metro_runs.json",
+    "jreast.json", "jreast_times.json", "metro.json", "metro_times.json", "toei.json", "toei_times.json",
+    "keikyu.json", "keikyu_times.json", "tokyu.json", "tokyu_times.json"
+  ]
+}
