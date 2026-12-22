@@ -29,6 +29,7 @@ final class MockIAPStoreClient: IAPStoreClientProtocol {
     private(set) var entitlementsCallCount = 0
     private(set) var appTransactionCallCount = 0
     private(set) var finishedTransactionIDs: [UInt64] = []
+    private(set) var releasedTransactionIDs: [UInt64] = []
     private(set) var updatesStreamCount = 0
 
     private var purchaseWaiters: [CheckedContinuation<IAPStoreTransactionEvent, Never>] = []
@@ -83,6 +84,10 @@ final class MockIAPStoreClient: IAPStoreClientProtocol {
 
     func finish(transactionID: UInt64) async {
         finishedTransactionIDs.append(transactionID)
+    }
+
+    func release(transactionID: UInt64) async {
+        releasedTransactionIDs.append(transactionID)
     }
 
     func resolvePurchase(_ event: IAPStoreTransactionEvent) {
@@ -636,6 +641,51 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
         XCTAssertEqual(origins(harness.coordinator), every(.locked))
         XCTAssertEqual(harness.client.finishedTransactionIDs, [])
         XCTAssertEqual(auditKinds(harness.coordinator).filter { $0 == .malformedRejected }.count, 5)
+    }
+
+    /// Decision 1825 (R-05): the live client keeps every verified transaction
+    /// it hands out until it is finished or released, so each delivery ends in
+    /// exactly one of the two, whichever way it came and whatever it was.
+    func testEveryVerifiedDeliveryIsFinishedOrReleasedExactlyOnce() async {
+        let odd: [(event: IAPStoreTransactionEvent, id: UInt64, finished: Bool)] = [
+            (verified(1), 1, true),
+            (verified(2, revoked: 6000), 2, true),
+            (verified(3, upgraded: true), 3, true),
+            (verified(4, ownership: .familyShared), 4, true),
+            (verified(5, product: "some_other_product"), 5, false),
+            (verified(6, original: 0), 6, false),
+            (verified(7, at: -5), 7, false),
+        ]
+        let finished = odd.filter(\.finished).map(\.id), released = odd.filter { !$0.finished }.map(\.id)
+
+        let updates = makeHarness()
+        await updates.coordinator.start()
+        for delivery in odd { await updates.coordinator.handleTransactionUpdate(delivery.event) }
+        await updates.coordinator.handleTransactionUpdate(unverified)
+        XCTAssertEqual(updates.client.finishedTransactionIDs, finished)
+        XCTAssertEqual(updates.client.releasedTransactionIDs, released)
+
+        let refresh = makeHarness()
+        refresh.client.entitlementsResult = .entitlements(odd.map(\.event) + [unverified])
+        await refresh.coordinator.start()
+        XCTAssertEqual(refresh.client.finishedTransactionIDs, finished)
+        XCTAssertEqual(refresh.client.releasedTransactionIDs, released)
+
+        let restore = makeHarness()
+        await restore.coordinator.start()
+        restore.client.syncResult = .synced(odd.map(\.event))
+        _ = await restore.coordinator.restorePurchases()
+        XCTAssertEqual(restore.client.finishedTransactionIDs, finished)
+        XCTAssertEqual(restore.client.releasedTransactionIDs, released)
+
+        for delivery in odd {
+            let purchase = makeHarness()
+            await purchase.coordinator.start()
+            purchase.client.purchaseResult = delivery.event
+            _ = await purchase.coordinator.purchaseAllRegions()
+            XCTAssertEqual(purchase.client.finishedTransactionIDs, delivery.finished ? [delivery.id] : [])
+            XCTAssertEqual(purchase.client.releasedTransactionIDs, delivery.finished ? [] : [delivery.id])
+        }
     }
 
     func testUpgradedTransactionGrantsNothing() async {

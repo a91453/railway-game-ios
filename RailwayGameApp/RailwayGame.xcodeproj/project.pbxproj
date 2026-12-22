@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		003FC1222C7AFCC2429AC8C2 /* chime-metro.wav in Resources */ = {isa = PBXBuildFile; fileRef = C32DC68DE89FFF96A515EA04 /* chime-metro.wav */; };
-		005A7BB87980E15AE99E32BD /* IAPKeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538398493E6DD4704F29BC00 /* IAPKeychainStore.swift */; };
 		010E12EE6CB22C3D103E9907 /* chime-local-motif.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1D8FCC5E34CD27136469F2A8 /* chime-local-motif.wav */; };
 		019E2D54B59E036C415F6B18 /* real_buses_Kaohsiung.json in Resources */ = {isa = PBXBuildFile; fileRef = F8349E5027292645A7F577B8 /* real_buses_Kaohsiung.json */; };
 		02612154E68649C32252E2AF /* FinanceTrendCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 787EB9DDCEED2E78C0E0E237 /* FinanceTrendCharts.swift */; };
@@ -564,7 +563,6 @@
 		52815B08C6FE03A12ABC22D5 /* afr.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = afr.json; sourceTree = "<group>"; };
 		535E4B77240016D98921A482 /* kenney-ui-tap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "kenney-ui-tap.wav"; sourceTree = "<group>"; };
 		536AA1661B8D1E023E8B015C /* horn-diesel.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-diesel.wav"; sourceTree = "<group>"; };
-		538398493E6DD4704F29BC00 /* IAPKeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAPKeychainStore.swift; sourceTree = "<group>"; };
 		5417A59A2D7B4DC4A5CEEF0C /* horn-highSpeed.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-highSpeed.wav"; sourceTree = "<group>"; };
 		545BF3B8583FFA46FF41A442 /* rail_dispatch.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rail_dispatch.json; sourceTree = "<group>"; };
 		56ABC6AFF31D91F9079F6044 /* trtc.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = trtc.json; sourceTree = "<group>"; };
@@ -916,7 +914,6 @@
 				57581E664B4829622BF2AB95 /* FrameTimeRecorder.swift */,
 				E6EEB9DC1C736BE4F98AD2BC /* GameAudio.swift */,
 				81D9DBA602A1D4B5ECC848F8 /* GameCenterLink.swift */,
-				538398493E6DD4704F29BC00 /* IAPKeychainStore.swift */,
 				B0C28E4D266D119FAF8A30E8 /* IAPStoreModel.swift */,
 				1F535381372C4F02DE0EF39B /* ICloudSaveFolder.swift */,
 				CCAFE6C4740826EF37F0FA0C /* MapPackDownloader.swift */,
@@ -1795,7 +1792,6 @@
 				E0751BAC4F08ABCE62170267 /* GoalsPanel.swift in Sources */,
 				4E6FB096EF541BCE135C2911 /* HUDView.swift in Sources */,
 				CA2D393EB1EEDB99A27C093F /* HelpView.swift in Sources */,
-				005A7BB87980E15AE99E32BD /* IAPKeychainStore.swift in Sources */,
 				2250B0EFBAFD1F4B9CC2AE34 /* IAPStoreModel.swift in Sources */,
 				C067788F4EEC569365740088 /* ICloudSaveFolder.swift in Sources */,
 				9C344F54682319D6B608F56A /* InspectorView.swift in Sources */,
