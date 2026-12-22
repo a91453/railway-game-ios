@@ -430,12 +430,255 @@ final class AppStoreIAPWiringTests: XCTestCase {
         XCTAssertFalse(launcher.airRoutes.canStart("hongKong"))
     }
 
+    // MARK: - Decision 1797: 0.7.x -> 0.8.0 legacy multi-region saves under paywall
+
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// Copies a committed raw `SavedGame` fixture from `SaveFixtures/` into a
+    /// temporary `SaveLibrary` folder wrapped in the library's file envelope,
+    /// preserving the fixture's original legacy `saveVersion` bytes verbatim.
+    private func installLegacyFixture(
+        named fixtureFile: String,
+        as saveFileName: String,
+        in directory: URL,
+        savedAt: Date
+    ) throws -> GameWorld {
+        let fixtureURL = Self.repoRoot
+            .appendingPathComponent("SaveFixtures")
+            .appendingPathComponent(fixtureFile)
+        let rawFixtureData = try Data(contentsOf: fixtureURL)
+        let decodedWorld = try JSONDecoder().decode(SavedGame.self, from: rawFixtureData).world
+        let summaryData = try JSONEncoder().encode(SaveSummary(world: decodedWorld))
+        let summaryJSON = String(decoding: summaryData, as: UTF8.self)
+        let fixtureJSON = String(decoding: rawFixtureData, as: UTF8.self)
+        let isoDate = ISO8601DateFormatter().string(from: savedAt)
+        let envelope = """
+        {"app":"\(SaveLibrary.appName)","savedAt":"\(isoDate)","summary":\(summaryJSON),"game":\(fixtureJSON)}
+        """
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(envelope.utf8).write(to: directory.appendingPathComponent(saveFileName), options: .atomic)
+        return decodedWorld
+    }
+
+    /// Decision 1797: with the 0.8.0 paywall enabled, unpurchased, and Taiwan
+    /// claimed as the free starter region, new games in Hong Kong and Fukuoka
+    /// are locked, while existing 0.7.x saves in both non-starter regions open,
+    /// play, save, and reload cleanly with zero refusal, corruption, or deletion.
+    func testLegacyHongKongAndFukuokaSavesOpenPlaySaveAndReloadUnderPaywall() async throws {
+        let directory = tempFolder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let baseDate = Date(timeIntervalSince1970: 1_760_000_000)
+
+        // 1. Place a real committed 0.7.x Hong Kong legacy save (v107 South Island Line)
+        //    and a real 0.7.x Fukuoka pack save (written before paywall activation) into
+        //    the save library directory.
+        let hkFixtureWorld = try installLegacyFixture(
+            named: "v107-full-end-south-island.json",
+            as: "save-legacy-hk-v107.json",
+            in: directory,
+            savedAt: baseDate
+        )
+        let fukuokaGround = try OverseasGround(city: .fukuoka, pack: try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka)))
+        let fukuokaOriginalWorld = GameWorld.newOverseasGame(fukuokaGround, start: 0)
+        let preUpgradeLibrary = SaveLibrary(directory: directory)
+        let fukuokaInitialEntry = try preUpgradeLibrary.save(
+            fukuokaOriginalWorld,
+            as: .manual,
+            at: baseDate.addingTimeInterval(60),
+            named: "Legacy Fukuoka"
+        )
+
+        // 2. Launch 0.8.0 with paywall enabled, unpurchased, free starter = .taiwan.
+        let coordinator = makeCoordinator(paywallEnabled: true)
+        let launcher = await makeLauncher(in: directory, overseas: [.hongKong, .fukuoka], coordinator: coordinator)
+        XCTAssertTrue(launcher.takeMap("taiwan"))
+        XCTAssertEqual(launcher.newGameAccess(forMapID: "taiwan"), .open)
+        XCTAssertEqual(launcher.newGameAccess(forMapID: "hongKong"), .locked(.hongKong))
+        XCTAssertEqual(launcher.newGameAccess(forMapID: "fukuoka"), .locked(.kyushuYamaguchi))
+
+        // Starting a new game in locked regions is blocked.
+        launcher.pendingUnlock = nil
+        XCTAssertFalse(launcher.startOverseasMap(.hongKong))
+        XCTAssertNil(launcher.session)
+        XCTAssertEqual(launcher.pendingUnlock, .hongKong)
+
+        launcher.pendingUnlock = nil
+        XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
+        XCTAssertNil(launcher.session)
+        XCTAssertEqual(launcher.pendingUnlock, .kyushuYamaguchi)
+        launcher.pendingUnlock = nil
+
+        launcher.refresh()
+        let hkEntry = try XCTUnwrap(launcher.entries.first { $0.id == "save-legacy-hk-v107.json" })
+        let fukuokaEntry = try XCTUnwrap(launcher.entries.first { $0.id == fukuokaInitialEntry.id })
+        XCTAssertNil(hkEntry.problem)
+        XCTAssertEqual(hkEntry.listedVersion, 107)
+        XCTAssertNil(fukuokaEntry.problem)
+
+        // 3. Hong Kong legacy save: open -> play -> save -> reload cleanly.
+        let hkLoadTask = try XCTUnwrap(launcher.load(hkEntry, at: baseDate.addingTimeInterval(120)))
+        await hkLoadTask.value
+        let hkSession = try XCTUnwrap(launcher.session)
+        XCTAssertNil(launcher.pendingUnlock)
+        XCTAssertFalse(launcher.holdsUnplayableGame)
+        XCTAssertEqual(hkSession.overseasCity, .hongKong)
+        XCTAssertEqual(launcher.paywallMapID(of: hkSession.world), "hongKong")
+        XCTAssertEqual(hkSession.world.stations.count, hkFixtureWorld.stations.count)
+        XCTAssertEqual(hkSession.world.lines.count, hkFixtureWorld.lines.count)
+
+        let hkClockBefore = hkSession.world.clock.now
+        hkSession.setSpeed(.normal)
+        hkSession.advance(ticks: 3)
+        let hkClockAfterPlay = hkSession.world.clock.now
+        XCTAssertGreaterThan(hkClockAfterPlay.seconds, hkClockBefore.seconds)
+
+        await launcher.saveCurrentGame(at: baseDate.addingTimeInterval(180), named: "HK Resaved").value
+        XCTAssertEqual(hkSession.message?.kind, .success)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(hkEntry.id).path))
+
+        let hkResavedEntry = try XCTUnwrap(launcher.entries.first { $0.name == "HK Resaved" })
+        XCTAssertNil(hkResavedEntry.problem)
+        XCTAssertEqual(hkResavedEntry.listedVersion, SavedGame.currentVersion)
+
+        launcher.returnToStart()
+        XCTAssertNil(launcher.session)
+        let hkReloadTask = try XCTUnwrap(launcher.load(hkResavedEntry, at: baseDate.addingTimeInterval(240)))
+        await hkReloadTask.value
+        let hkReloaded = try XCTUnwrap(launcher.session)
+        XCTAssertEqual(hkReloaded.overseasCity, .hongKong)
+        XCTAssertEqual(hkReloaded.world.clock.now, hkClockAfterPlay)
+        XCTAssertEqual(hkReloaded.world.stations.count, hkFixtureWorld.stations.count)
+        XCTAssertEqual(hkReloaded.world.lines.count, hkFixtureWorld.lines.count)
+
+        // 4. Fukuoka legacy save: open -> play -> save -> reload cleanly.
+        launcher.returnToStart()
+        XCTAssertNil(launcher.session)
+        let fkLoadTask = try XCTUnwrap(launcher.load(fukuokaEntry, at: baseDate.addingTimeInterval(300)))
+        await fkLoadTask.value
+        let fkSession = try XCTUnwrap(launcher.session)
+        XCTAssertNil(launcher.pendingUnlock)
+        XCTAssertFalse(launcher.holdsUnplayableGame)
+        XCTAssertEqual(fkSession.overseasCity, .fukuoka)
+        XCTAssertEqual(launcher.paywallMapID(of: fkSession.world), "fukuoka")
+        XCTAssertEqual(fkSession.world.geoAnchor, fukuokaOriginalWorld.geoAnchor)
+
+        let fkClockBefore = fkSession.world.clock.now
+        fkSession.setSpeed(.normal)
+        fkSession.advance(ticks: 3)
+        let fkClockAfterPlay = fkSession.world.clock.now
+        XCTAssertGreaterThan(fkClockAfterPlay.seconds, fkClockBefore.seconds)
+
+        await launcher.saveCurrentGame(at: baseDate.addingTimeInterval(360), named: "Fukuoka Resaved").value
+        XCTAssertEqual(fkSession.message?.kind, .success)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(fukuokaEntry.id).path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(hkEntry.id).path))
+
+        let fkResavedEntry = try XCTUnwrap(launcher.entries.first { $0.name == "Fukuoka Resaved" })
+        XCTAssertNil(fkResavedEntry.problem)
+        XCTAssertEqual(fkResavedEntry.listedVersion, SavedGame.currentVersion)
+
+        launcher.returnToStart()
+        XCTAssertNil(launcher.session)
+        let fkReloadTask = try XCTUnwrap(launcher.load(fkResavedEntry, at: baseDate.addingTimeInterval(420)))
+        await fkReloadTask.value
+        let fkReloaded = try XCTUnwrap(launcher.session)
+        XCTAssertEqual(fkReloaded.overseasCity, .fukuoka)
+        XCTAssertEqual(fkReloaded.world.clock.now, fkClockAfterPlay)
+        XCTAssertEqual(fkReloaded.world.geoAnchor, fukuokaOriginalWorld.geoAnchor)
+    }
+
+    /// Decision 1797: committed Fukuoka (`v113-grown-map.json`) and Hong Kong
+    /// (`v115-whole-map-open.json`) legacy fixtures copied verbatim into a
+    /// temporary `SaveLibrary` both load, advance, save, and reload under an
+    /// active paywall with Taiwan as the free starter region.
+    func testCommittedLegacyFukuokaV113AndHongKongV115FixturesOpenSaveAndReloadUnderPaywall() async throws {
+        let directory = tempFolder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let baseDate = Date(timeIntervalSince1970: 1_760_100_000)
+        let fukuokaV113 = try installLegacyFixture(
+            named: "v113-grown-map.json",
+            as: "save-legacy-fukuoka-v113.json",
+            in: directory,
+            savedAt: baseDate
+        )
+        let hongKongV115 = try installLegacyFixture(
+            named: "v115-whole-map-open.json",
+            as: "save-legacy-hk-v115.json",
+            in: directory,
+            savedAt: baseDate.addingTimeInterval(60)
+        )
+
+        let coordinator = makeCoordinator(paywallEnabled: true)
+        let launcher = await makeLauncher(in: directory, overseas: [], coordinator: coordinator)
+        XCTAssertTrue(launcher.takeMap("taiwan"))
+        XCTAssertEqual(launcher.newGameAccess(forMapID: "fukuoka"), .locked(.kyushuYamaguchi))
+        XCTAssertEqual(launcher.newGameAccess(forMapID: "hongKong"), .locked(.hongKong))
+
+        launcher.refresh()
+        let fixtures: [(file: String, expectedVersion: Int, expectedWorld: GameWorld, resavedName: String)] = [
+            ("save-legacy-fukuoka-v113.json", 113, fukuokaV113, "Fukuoka v113 Saved"),
+            ("save-legacy-hk-v115.json", 115, hongKongV115, "HK v115 Saved"),
+        ]
+
+        for (index, item) in fixtures.enumerated() {
+            let entry = try XCTUnwrap(launcher.entries.first { $0.id == item.file })
+            XCTAssertNil(entry.problem, item.file)
+            XCTAssertEqual(entry.listedVersion, item.expectedVersion, item.file)
+
+            let loadTask = try XCTUnwrap(launcher.load(entry, at: baseDate.addingTimeInterval(Double(120 + index * 200))))
+            await loadTask.value
+            let session = try XCTUnwrap(launcher.session, item.file)
+            XCTAssertNil(launcher.pendingUnlock)
+            XCTAssertFalse(launcher.holdsUnplayableGame)
+            XCTAssertEqual(session.world.geoAnchor, item.expectedWorld.geoAnchor, item.file)
+            XCTAssertEqual(session.world.stations.count, item.expectedWorld.stations.count, item.file)
+            XCTAssertEqual(session.world.lines.count, item.expectedWorld.lines.count, item.file)
+
+            let clockBefore = session.world.clock.now
+            session.setSpeed(.normal)
+            session.advance(ticks: 3)
+            let clockAfter = session.world.clock.now
+            XCTAssertGreaterThan(clockAfter.seconds, clockBefore.seconds, item.file)
+
+            await launcher.saveCurrentGame(
+                at: baseDate.addingTimeInterval(Double(180 + index * 200)),
+                named: item.resavedName
+            ).value
+            XCTAssertEqual(session.message?.kind, .success, item.file)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(item.file).path))
+
+            let savedEntry = try XCTUnwrap(launcher.entries.first { $0.name == item.resavedName })
+            XCTAssertNil(savedEntry.problem, item.resavedName)
+            XCTAssertEqual(savedEntry.listedVersion, SavedGame.currentVersion, item.resavedName)
+
+            launcher.returnToStart()
+            XCTAssertNil(launcher.session)
+            let reloadTask = try XCTUnwrap(launcher.load(savedEntry, at: baseDate.addingTimeInterval(Double(240 + index * 200))))
+            await reloadTask.value
+            let reloaded = try XCTUnwrap(launcher.session, item.resavedName)
+            XCTAssertEqual(reloaded.world.clock.now, clockAfter, item.resavedName)
+            XCTAssertEqual(reloaded.world.geoAnchor, item.expectedWorld.geoAnchor, item.resavedName)
+            XCTAssertEqual(reloaded.world.stations.count, item.expectedWorld.stations.count, item.resavedName)
+            XCTAssertEqual(reloaded.world.lines.count, item.expectedWorld.lines.count, item.resavedName)
+            launcher.returnToStart()
+            XCTAssertNil(launcher.session)
+        }
+    }
+
     // MARK: - U16: Decision file header
 
     func testDecision1791HasNumberAndTitle() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let decision = try String(contentsOf: root.appendingPathComponent("docs/decisions/1791.md"), encoding: .utf8)
+        let decision = try String(contentsOf: Self.repoRoot.appendingPathComponent("docs/decisions/1791.md"), encoding: .utf8)
         XCTAssertNotNil(decision.range(of: #"^### 1791\. [^\s]"#, options: .regularExpression))
+    }
+
+    func testDecision1797HasNumberAndTitle() throws {
+        let decision = try String(contentsOf: Self.repoRoot.appendingPathComponent("docs/decisions/1797.md"), encoding: .utf8)
+        XCTAssertNotNil(decision.range(of: #"^### 1797\. [^\s]"#, options: .regularExpression))
     }
 }

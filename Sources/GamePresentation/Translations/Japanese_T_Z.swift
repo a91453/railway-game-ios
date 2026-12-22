@@ -712,6 +712,8 @@ This game has no roads to build on.	このゲームには建設できる道路�
 This game has no roads yet. Turn them on and the towns' roads grow toward your stations, and buses can run on them.	このゲームにはまだ道路がありません。オンにすると町の道路が駅へ向かって伸び、バスを運行できます。
 This game has no tourism.	このゲームには観光がありません。
 This game has roads already.	このゲームにはすでに道路があります。
+This game is an independently developed railway simulation using publicly available geographic, map, and transit datasets.	このゲームは公開されている地理・地図・公共交通データを用いて独立制作された鉄道シミュレーションです。
+This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, or government agency. All real-world place, line, and station names are used solely for geographic and simulation reference.	実在の鉄道会社・公共交通事業者・航空会社・行政機関とは一切関係がなく、提携・後援・許諾・推奨を受けたものではありません。実在の地名・路線名・駅名は地理およびシミュレーション上の参照のみを目的としています。
 This game needs a newer map of {0} than the one on this device. Tap Update for it in Settings. Your saves on it are kept and open once it is updated.	このゲームには、この端末にあるものより新しい{0}の地図が必要です。設定で「更新」をタップしてください。この地図のセーブは残り、更新後に開けます。
 This is the city's road: only roads you built can be taken up.	これは都市の道路です：撤去できるのは自分で敷いた道路だけです。
 This is the city's road; it can't be taken up.	これは都市の道路なので撤去できません。

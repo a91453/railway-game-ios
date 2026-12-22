@@ -64,6 +64,35 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Decision 1797: decode each preference field independently so an unknown
+    /// enum value or future type change in one field falls back to that field's
+    /// default without discarding `airRoutesOpened`, `freeMap`, `lessonStars`,
+    /// `trainPaints`, `christmasLiveries`, or any other intact preference.
+    /// Non-object or malformed JSON still throws at the top-level container.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Self()
+        func optional<T: Decodable>(_ type: T.Type, forKey key: CodingKeys) -> T? {
+            (try? container.decodeIfPresent(type, forKey: key)) ?? nil
+        }
+        hasLaunched = optional(Bool.self, forKey: .hasLaunched) ?? defaults.hasLaunched
+        tutorialCompleted = optional(Bool.self, forKey: .tutorialCompleted) ?? defaults.tutorialCompleted
+        firstGameCardDismissed = optional(Bool.self, forKey: .firstGameCardDismissed) ?? defaults.firstGameCardDismissed
+        newGameOptions = optional(NewGameOptions.self, forKey: .newGameOptions) ?? defaults.newGameOptions
+        tutorialStepToResume = optional(String.self, forKey: .tutorialStepToResume)
+        lessonStars = optional([String: Int].self, forKey: .lessonStars)
+        lessonPlays = optional([String: LessonPlay].self, forKey: .lessonPlays)
+        whatsNewSeen = optional(String.self, forKey: .whatsNewSeen)
+        firstLineGuide = optional(FirstLineGuide.Choice.self, forKey: .firstLineGuide)
+        airRoutesOpened = optional([String].self, forKey: .airRoutesOpened)
+        freeMap = optional(String.self, forKey: .freeMap)
+        airRouteBest = optional([String: Int64].self, forKey: .airRouteBest)
+        airMapsChosen = optional(Bool.self, forKey: .airMapsChosen)
+        christmasLiveries = optional([String: [Int]].self, forKey: .christmasLiveries)
+        trainPaints = optional([String: [String: [String: String]]].self, forKey: .trainPaints)
+        taiwanPlusEnabled = optional(Bool.self, forKey: .taiwanPlusEnabled)
+    }
+
     /// Reads `file`, or the defaults when it is missing or damaged.
     static func read(from file: URL) -> LauncherPreferences? {
         (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(LauncherPreferences.self, from: $0) }
@@ -93,4 +122,18 @@ public struct LessonPlay: Codable, Equatable, Sendable {
     public var starts: Int = 0
 
     public init() {}
+
+    /// Decision 1797: tolerate missing or incompatible individual fields so
+    /// one changed entry never invalidates the enclosing `lessonPlays` map.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Self()
+        func optional<T: Decodable>(_ type: T.Type, forKey key: CodingKeys) -> T? {
+            (try? container.decodeIfPresent(type, forKey: key)) ?? nil
+        }
+        seconds = optional(Int.self, forKey: .seconds) ?? defaults.seconds
+        passedAfter = optional(Int.self, forKey: .passedAfter)
+        step = optional(String.self, forKey: .step)
+        starts = optional(Int.self, forKey: .starts) ?? defaults.starts
+    }
 }

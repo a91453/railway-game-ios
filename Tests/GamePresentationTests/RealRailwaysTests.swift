@@ -368,9 +368,10 @@ final class RealRailwaysTests: XCTestCase {
         XCTAssertTrue(japanese.allSatisfy { !$0.title.isEmpty && ($0.id == "slopNewYork" ? $0.detail.isEmpty : !$0.detail.isEmpty) && !$0.notice.isEmpty })
         for language in [DisplayLanguage.english, .traditionalChinese] {
             let sections = DataSourceCredits.sections(in: language)
-            XCTAssertEqual(sections.map(\.id), ["railways", "railwayData", "population", "map", "map3D", "cityView", "sounds", "hongKongRailways", "rovaniemiRailways", "fukuokaRailways", "kansaiRailways"])
+            XCTAssertEqual(sections.map(\.id), ["independent", "railways", "railwayData", "population", "map", "map3D", "cityView", "sounds", "hongKongRailways", "rovaniemiRailways", "fukuokaRailways", "kansaiRailways"])
             let credits = sections.flatMap(\.credits)
             XCTAssertEqual(credits.map(\.id), [
+                "independent",
                 "realRailways", "tra", "thsr", "afr", "taipeiMetro", "newTaipeiMetro", "taoyuanMetro", "taichungMetro", "kaohsiungMetro", "operators",
                 "tdx", "realBuses", "realCoaches", "traOpenData", "nlsc", "openStreetMap",
                 "taiwanCensus", "landPrice", "ridership", "travelSurvey", "sightVisitors", "airports", "taiwanWeather", "overtureBuildings",
@@ -437,11 +438,12 @@ final class RealRailwaysTests: XCTestCase {
             for system in RealRailways.System.all {
                 XCTAssertTrue(credits.contains { $0.title.contains(system.name(in: language)) || $0.detail.contains(system.name(in: language)) }, system.id)
             }
-            for credit in credits[1 ... 8] {
+            let railwaysCredits = try XCTUnwrap(sections.first { $0.id == "railways" }?.credits)
+            for credit in railwaysCredits[1 ... 8] {
                 XCTAssertTrue(credit.notice.contains(language.text("Colour", "路線色")), credit.id)
                 XCTAssertTrue(credit.notice.contains(language.text("Station order", "站序")), credit.id)
             }
-            XCTAssertTrue(credits[0].notice.contains("© OpenStreetMap"), credits[0].notice)
+            XCTAssertTrue(railwaysCredits[0].notice.contains("© OpenStreetMap"), railwaysCredits[0].notice)
             // Decision 331: the temples' three sources and their licences.
             let temples = try XCTUnwrap(credits.first { $0.id == "temples" })
             for part in [language.text("Ministry of the Interior", "內政部"), language.text("Bureau of Cultural Heritage", "文化資產局"), "© OpenStreetMap",
