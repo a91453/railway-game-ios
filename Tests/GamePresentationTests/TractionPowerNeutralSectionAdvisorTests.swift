@@ -214,6 +214,7 @@ final class TractionPowerNeutralSectionAdvisorTests: XCTestCase {
             (Map3DOdakyu5000.key, .dc1500Overhead),
             (Map3DTokyu2020.key, .dc1500Overhead),
             (Map3DKeikyuNew1000.key, .dc1500Overhead),
+            (Map3DKeihan3000.key, .dc1500Overhead),
             (Map3DFukuokaKaizukaLine.key, .dc1500Overhead),
             (Map3DN700ST.key, .ac25k60Hz),
             ("emu700", .ac25k60Hz),

@@ -107,6 +107,10 @@ final class RealLineStockTests: XCTestCase {
                  evenKey: Map3DKyushu787.key, oddKey: Map3DKyushu783.key,
                  evenNameZh: "787 系", oddNameZh: "783 系",
                  lineNameZh: "787／783 系", lineNameEn: "Series 787 / 783", lineNameJa: "787／783系"),
+            Case(realLine: "keihan:KH",
+                 evenKey: Map3DKeihan8000.key, oddKey: Map3DKeihan3000.key,
+                 evenNameZh: "京阪 8000 系", oddNameZh: "京阪 3000 系",
+                 lineNameZh: "京阪 8000 系／3000 系", lineNameEn: "Keihan Series 8000 / 3000", lineNameJa: "京阪8000系・3000系"),
         ]
 
         let track = TestLine(tiles: 7, row: 1)

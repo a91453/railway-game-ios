@@ -1621,7 +1621,6 @@ public enum TrainAppearanceOverrideRegistry {
             id: "kansai.express.series8000",
             region: .kansai,
             sourceRealLineID: "keihan:KH",
-            alternateSourceRealLineIDs: ["keihan:KHN"],
             trainSetKey: Map3DKeihan8000.key,
             title: TrainAppearanceLocalizedText(
                 english: "Series 8000 Double-Deck Interurban",
@@ -1630,6 +1629,24 @@ public enum TrainAppearanceOverrideRegistry {
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 8, minCars: 6, maxCars: 8,
+                gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
+            ),
+            compatibility: .commuterRailOrMetro
+        ),
+        // Decision 1810: the Nakanoshima Line's own 3000 series (2nd-gen), no
+        // longer drawn as the 8000 series above.
+        TrainAppearanceOption(
+            id: "kansai.express.series3000",
+            region: .kansai,
+            sourceRealLineID: "keihan:KHN",
+            trainSetKey: Map3DKeihan3000.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Series 3000 Interurban Express",
+                traditionalChinese: "3000 系城際特急列車",
+                japanese: "3000系 都市間特急"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 8, minCars: 8, maxCars: 8,
                 gaugeMillimeters: 1435, propulsion: .electricMultipleUnit
             ),
             compatibility: .commuterRailOrMetro

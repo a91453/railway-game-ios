@@ -90,7 +90,8 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     func testFormationsGaugesAndNames() throws {
         // Decision 1461: the Main Line draws the 8300 series' four cars;
         // its trains still have the six cars they were bought with.
-        for (id, key, cars, bought) in [("keihan:KH", "keihan8000", 8, 8), ("keihan:KHN", "keihan8000", 8, 8),
+        // Decision 1810: the Nakanoshima Line draws its own eight-car 3000 series.
+        for (id, key, cars, bought) in [("keihan:KH", "keihan8000", 8, 8), ("keihan:KHN", "keihan3000", 8, 8),
                                         ("nankai:NK", "nankai8300", 4, 6), ("nankai:NKA", "nankai50000", 6, 6)] {
             let formation = try XCTUnwrap(RealLineStock.formation(ofRealLine: id), id)
             XCTAssertEqual(formation.key, key, id)

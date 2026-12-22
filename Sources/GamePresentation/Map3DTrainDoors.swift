@@ -544,6 +544,14 @@ public enum Map3DTrainDoors {
             meshes: ["head": "jrkyushu-783-cab-a", "panto": "jrkyushu-783-mid-panto",
                      "car": "jrkyushu-783-mid", "tail": "jrkyushu-783-cab-b"],
             turning: back)
+        // Decision 1810: three 1.30 m double doors a side on ordinary Keihan
+        // 3000 series cars and one 1.24 m gold-framed double door a side on
+        // each Premium Car; car 6 (fourth) and car 8 (tail) turn round 180 degrees.
+        add(Map3DKeihan3000.key,
+            meshes: ["head": "keihan-3000-cab", "car": "keihan-3000-mid",
+                     "panto": "keihan-3000-mid-panto", "centre": "keihan-3000-prem",
+                     "fourth": "keihan-3000-prem", "tail": "keihan-3000-cab"],
+            turning: back.union(["fourth"]))
         return table
     }()
 

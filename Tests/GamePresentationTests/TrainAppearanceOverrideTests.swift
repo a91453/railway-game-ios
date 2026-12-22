@@ -86,12 +86,12 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(Registry.storeProductKind, .allRegionsBundle)
         XCTAssertTrue(Registry.userDefaultsKey().hasPrefix(Registry.userDefaultsKeyPrefix))
 
-        // Exact 46-entry wave-1 catalog counts across the four launch regions: 16 / 7 / 12 / 11.
-        XCTAssertEqual(Registry.catalog.count, 46)
+        // Exact 47-entry wave-1 catalog counts across the four launch regions: 16 / 7 / 12 / 12.
+        XCTAssertEqual(Registry.catalog.count, 47)
         XCTAssertEqual(Registry.options(in: .taiwan).count, 16)
         XCTAssertEqual(Registry.options(in: .hongKong).count, 7)
         XCTAssertEqual(Registry.options(in: .kyushuYamaguchi).count, 12)
-        XCTAssertEqual(Registry.options(in: .kansai).count, 11)
+        XCTAssertEqual(Registry.options(in: .kansai).count, 12)
 
         // Product name aligns with MapUnlockCopy in all three languages (Japanese: 全地図解放).
         XCTAssertEqual(Registry.storeProductTitle.english, "Unlock All Maps")
