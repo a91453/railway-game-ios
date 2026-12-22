@@ -1094,6 +1094,95 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(udStore.load(for: "save-alpha").status, .empty)
     }
 
+    /// Decision 1801 (PATCH-3 / R-03): appearance overrides are keyed by save
+    /// row (`GameLauncher.gameRow` / `SaveLibrary.Entry.row`), never by map
+    /// key (`CameraSpotStore.mapKey(for:)`). Two separate saves on the exact
+    /// same map keep independent per-`LineID` overrides, and opening/pruning
+    /// Save B (which lacks Save A's line numbers) never modifies or deletes
+    /// Save A's preferences.
+    func testSaveRowScopedPreferencesIsolateTwoSavesOnSameMapAndPreserveLineIDsDuringPruning() throws {
+        // Two independent saves on the exact same real-world map share an
+        // identical `CameraSpotStore.mapKey(for:)`.
+        let worldA = GameWorld.newWholeTaiwanGame(balance: Money(12_000_000), eventSeed: 1)
+        let worldB = GameWorld.newWholeTaiwanGame(balance: Money(15_000_000), eventSeed: 2)
+        XCTAssertEqual(
+            CameraSpotStore.mapKey(for: worldA),
+            CameraSpotStore.mapKey(for: worldB),
+            "precondition: both saves live on the same map"
+        )
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TrainAppearanceSaveRowTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let library = SaveLibrary(directory: tempDir)
+        let entryA = try library.save(worldA, as: .manual, at: Date(timeIntervalSince1970: 1_790_000_000), named: "Taiwan A")
+        let entryB = try library.save(worldB, as: .manual, at: Date(timeIntervalSince1970: 1_790_000_120), named: "Taiwan B")
+        let rowA = try XCTUnwrap(entryA.row)
+        let rowB = try XCTUnwrap(entryB.row)
+        XCTAssertNotEqual(rowA, rowB)
+
+        // Canonical row-key normalization matches Decision 1095 `row:<gameRow>`.
+        XCTAssertEqual(InMemoryTrainAppearancePreferenceStore.saveRowStorageKey(for: rowA), "row:\(rowA)")
+        XCTAssertEqual(InMemoryTrainAppearancePreferenceStore.saveRowStorageKey(for: "row:\(rowA)"), "row:\(rowA)")
+        XCTAssertNil(InMemoryTrainAppearancePreferenceStore.saveRowStorageKey(for: nil))
+        XCTAssertNil(InMemoryTrainAppearancePreferenceStore.saveRowStorageKey(for: "   "))
+
+        let prefsA = TrainAppearancePreferenceSnapshot(overrides: [
+            LineID(rawValue: 1): "tw.metro.c341",
+            LineID(rawValue: 3): "tw.commuter.emu800",
+        ])
+        let prefsB = TrainAppearancePreferenceSnapshot(overrides: [
+            LineID(rawValue: 1): "tw.metro.c381",
+            LineID(rawValue: 9): "kansai.subway.series30000",
+        ])
+
+        func verifyIsolation(using store: any TrainAppearancePreferenceStore) {
+            // Save A and Save B persist independent preferences on the same map.
+            store.save(prefsA, forSaveEntry: entryA)
+            store.save(prefsB, forSaveEntry: entryB)
+
+            // Nil / blank save rows are safe no-ops and never leak into either save or default storage.
+            store.save(prefsB, forSaveRow: nil)
+            store.save(prefsB, forSaveRow: "   ")
+            XCTAssertEqual(store.load(forSaveRow: nil).status, .empty)
+            XCTAssertEqual(store.load(forSaveRow: "   ").status, .empty)
+            XCTAssertEqual(store.load().status, .empty)
+
+            // Open Save B, where only Line 1 exists (Line 3 from Save A and deleted Line 9 do not exist).
+            let loadedB = store.load(forSaveRow: rowB)
+            XCTAssertEqual(loadedB.status, .loaded)
+            XCTAssertEqual(loadedB.snapshot, prefsB)
+            let prunedB = Engine.prunedPreferences(loadedB.snapshot, existingLineIDs: [LineID(rawValue: 1)])
+            XCTAssertEqual(prunedB.overridesByLineID, [LineID(rawValue: 1): "tw.metro.c381"])
+            store.save(prunedB, forSaveRow: rowB)
+
+            // Save A MUST remain completely untouched: Line 1 still has C341 and Line 3 is NOT deleted!
+            let loadedA = store.load(forSaveRow: rowA)
+            XCTAssertEqual(loadedA.status, .loaded)
+            XCTAssertEqual(loadedA.snapshot, prefsA)
+            XCTAssertEqual(loadedA.snapshot[LineID(rawValue: 1)], "tw.metro.c341")
+            XCTAssertEqual(loadedA.snapshot[LineID(rawValue: 3)], "tw.commuter.emu800")
+
+            // Reloading via `row:<gameRow>` prefix hits the exact same bucket.
+            XCTAssertEqual(store.load(forSaveRow: "row:\(rowA)").snapshot, prefsA)
+
+            // Clearing Save B leaves Save A intact.
+            store.clear(forSaveEntry: entryB)
+            XCTAssertEqual(store.load(forSaveRow: rowB).status, .empty)
+            XCTAssertEqual(store.load(forSaveRow: rowA).snapshot, prefsA)
+        }
+
+        verifyIsolation(using: InMemoryTrainAppearancePreferenceStore())
+
+        let suiteName = "TrainAppearanceSaveRowTests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        verifyIsolation(using: UserDefaultsTrainAppearancePreferenceStore(defaults: defaults))
+    }
+
     // MARK: - 9. Formation Summary & Neutral Naming Rules
 
     func testFormationSummariesFollowGaugeCommasMonorailGuidewayAndStreetTramRules() throws {

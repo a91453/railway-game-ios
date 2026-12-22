@@ -1263,7 +1263,10 @@ extension RealBranchLine {
         "jrwest:HRK": [
             ("jrwest:A", -20),
             ("jrwest:O", 25),
-            ("jrwest:R", 30),
+            // Decision 1781: 35 m (was 30 m) keeps Haruka's 117 m platform
+            // clear of the Kansai Airport Line's diverging 156 m platform at
+            // Hineno (> 4 m horizontal separation instead of 3.24 m).
+            ("jrwest:R", 35),
             ("jrwest:S", 30),
         ],
         // Decision 1349: Nankai's Airport Line, drawn on JR's Kansai

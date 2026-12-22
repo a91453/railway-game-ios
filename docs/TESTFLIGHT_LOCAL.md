@@ -78,5 +78,5 @@ tools/release/testflight-local.sh --build 153 --external --whats-new ~/RailwayTe
 - 發版鑰匙圈當唯一鑰匙圈的那幾分鐘，其他 App 讀不到登入鑰匙圈；跑完會自動改回。腳本被強制結束（`kill -9`、當機）而沒改回時，在終端機跑 `security list-keychains -d user -s ~/Library/Keychains/login.keychain-db && security default-keychain -d user -s ~/Library/Keychains/login.keychain-db`。
 - 不要的時候：developer.apple.com → Certificates 撤銷那張開發憑證，App Store Connect 撤銷 API 金鑰，刪掉 `~/.appstoreconnect/`。
 - 本機發版不會變成「成功的 `testflight.yml` run」：本機腳本會讀 `last-release.json`，但下一次 **CI** 發版只認 CI 上一次的 commit，會把本機已經傳過的地圖包再傳一次（多一個要審的版本，內部測試不受影響）。
-- 封存、IPA、log 在 `~/RailwayTestFlight/<build>/`；上傳並經 App Store Connect 確認收到後，腳本會自動清除該版的 `DerivedData`、`export`、`upload`、`asset-packs`，且 `~/RailwayTestFlight/` 僅自動保留最新 2 版完整 `.xcarchive`，更早版本自動抽存 `dSYMs`、`archive-Info.plist` 與文字紀錄後清理剩餘封存檔。
+- 封存、IPA、log 在 `~/RailwayTestFlight/<build>/`；匯出與上傳前，腳本會自動檢查 Release 建置設定與封存二進位絕不含 `DEBUG`、`QA_HARNESS`、`TEST_SWITCHES` 旗標／標記（決策 1799）。上傳並經 App Store Connect 確認收到後，腳本會自動清除該版的 `DerivedData`、`export`、`upload`、`asset-packs`，且 `~/RailwayTestFlight/` **僅保留最近 3 個 Build 目錄**：最新 2 版留完整 `RailwayGame.xcarchive`，第 3 版抽存 `dSYMs/`、`archive-Info.plist` 與文字紀錄並刪除 `.xcarchive`，**第 4 版起連同整個舊 Build 目錄與對應舊版號的 `<build>-*.log`、`<build>-input`、`whats-new-<build>.txt` 一併自動清除**（不動 `last-release.json` 與最新 3 版的檔案）。
 - 不要把 `~/RailwayTestFlight/` 或 `.p8` 複製進任何 repo。

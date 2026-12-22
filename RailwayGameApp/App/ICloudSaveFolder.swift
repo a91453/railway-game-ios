@@ -84,10 +84,15 @@ struct ICloudSaveFolder: SaveSyncFolder {
             return []
         }
         return (try? coordinated(name, writing: false) { coordinatedURL in
-            (NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? []).compactMap { version in
-                guard let data = try? Data(contentsOf: version.url) else { return nil }
-                return SaveSyncConflictVersion(id: Self.versionIdentifier(for: version), data: data)
+            var seen: Set<String> = []
+            var versions: [SaveSyncConflictVersion] = []
+            for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? [] {
+                guard let data = try? Data(contentsOf: version.url) else { continue }
+                let id = Self.versionIdentifier(for: data)
+                guard seen.insert(id).inserted else { continue }
+                versions.append(SaveSyncConflictVersion(id: id, data: data))
             }
+            return versions
         }) ?? []
     }
 
@@ -99,12 +104,17 @@ struct ICloudSaveFolder: SaveSyncFolder {
                 return
             }
             try? coordinated(name, writing: true) { coordinatedURL in
-                // Decision 1795: only mark and remove conflict versions that
-                // were actually saved as copies; never call
-                // `removeOtherVersionsOfItem(at:)`, which would silently wipe
-                // a conflict version that arrived after `otherVersions(of:)`.
-                for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? []
-                    where ids.contains(Self.versionIdentifier(for: version)) {
+                // Decision 1795 & Decision 1801: re-read each unresolved
+                // conflict version's bytes inside the coordinated write and
+                // match by content fingerprint (`SaveSync.fingerprint(_:)`)
+                // instead of serializing `NSFileVersion.persistentIdentifier`.
+                // Only versions whose content was actually saved as a copy are
+                // resolved and removed; any concurrently arrived version with
+                // different content stays unresolved for the next sync round.
+                // Never call `removeOtherVersionsOfItem(at:)` here.
+                for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? [] {
+                    guard let data = try? Data(contentsOf: version.url),
+                          ids.contains(Self.versionIdentifier(for: data)) else { continue }
                     version.isResolved = true
                     try? version.remove()
                 }
@@ -124,21 +134,11 @@ struct ICloudSaveFolder: SaveSyncFolder {
         }
     }
 
-    /// A stable identifier for `version` across separate
-    /// `unresolvedConflictVersionsOfItem(at:)` calls (which may return fresh
-    /// `NSFileVersion` instances for the same underlying version).
-    private static func versionIdentifier(for version: NSFileVersion) -> String {
-        let persistentID = version.persistentIdentifier
-        // XML property lists sort dictionary keys deterministically (unlike
-        // binary property lists or raw `NSKeyedArchiver` archives).
-        if PropertyListSerialization.propertyList(persistentID, isValidFor: .xml),
-           let xml = try? PropertyListSerialization.data(fromPropertyList: persistentID, format: .xml, options: 0) {
-            return "plist:" + xml.base64EncodedString()
-        }
-        if let archived = try? NSKeyedArchiver.archivedData(withRootObject: persistentID, requiringSecureCoding: false) {
-            return "archive:" + archived.base64EncodedString()
-        }
-        return "url:" + version.url.standardizedFileURL.path
+    /// Decision 1801: deterministic content-fingerprint identifier for an
+    /// iCloud conflict version, guaranteed stable across separate
+    /// `NSFileVersion.unresolvedConflictVersionsOfItem(at:)` enumerations.
+    private static func versionIdentifier(for data: Data) -> String {
+        "fnv1a:\(String(SaveSync.fingerprint(data), radix: 16)):\(data.count)"
     }
 
     /// Runs `body` on file `name` while iCloud keeps off it.

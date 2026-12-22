@@ -421,9 +421,14 @@ struct CompanyRankSection: View {
             ))
         }
         .task(id: today) {
-            rank = CompanyRank(world: session.world)
+            rank = CompanyRank(world: session.world, highestTitle: session.news.highestCompanyTitle)
             town = UnservedCluster.largest(in: session.world)
             if achievements != nil { facts = AchievementFacts(world: session.world) }
+        }
+        .onChange(of: session.news.highestCompanyTitle) { _, highest in
+            if let existing = rank {
+                rank = CompanyRank(figures: existing.figures, highestTitle: highest)
+            }
         }
         // Decision 224 (1C): today's trips under the rank.
         TodaySettlementsSection(session: session)

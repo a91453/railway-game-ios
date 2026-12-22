@@ -182,6 +182,22 @@ Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
+Promoted to Assistant Stationmaster.	助役に昇格しました。
+Promoted to Bureau Director.	局長に昇格しました。
+Promoted to Chairman.	会長に昇格しました。
+Promoted to Chief Dispatcher.	輸送指令長に昇格しました。
+Promoted to Deputy General Manager.	副社長に昇格しました。
+Promoted to Division Director.	部長に昇格しました。
+Promoted to General Manager.	社長に昇格しました。
+Promoted to Operations Section Chief.	運輸区長に昇格しました。
+Promoted to Railway Tycoon.	鉄道王に昇格しました。
+Promoted to Section Chief.	区長に昇格しました。
+Promoted to Senior Stationmaster.	首席駅長に昇格しました。
+Promoted to Station Clerk.	駅員に昇格しました。
+Promoted to Stationmaster.	駅長に昇格しました。
+Promoted to Ticket Office Supervisor.	出札主任に昇格しました。
+Promoted to Trainee Station Clerk.	見習い駅員に昇格しました。
+Promoted to {0}.	{0}に昇格しました。
 Propelling speed too high	推進運転の制限速度を超過
 Propelling {0} / {1} km/h · Yard entry {2} / {3} km/h	推進 {0} / {1} km/h · 構内進入 {2} / {3} km/h
 Public	公共
@@ -268,6 +284,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real lines support mixing owned real-train liveries, and core rules add optional sandbox modifiers with a 60-second refund.	実在路線で実車の外観を自由に組み合わせ可能になり、任意の世界ルール調整と60秒以内の誤設75%返金を追加しました。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
@@ -615,6 +632,7 @@ Sell {0}?	{0}を売却しますか？
 Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
+Senior Stationmaster	首席駅長
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
 Series 20	20系
 Series 207 refurbished	207系体質改善車
@@ -837,7 +855,7 @@ Source: Freeway Bureau, Ministry of Transportation and Communications, the talle
 Source: Ministry of Transportation and Communications, Department of Statistics, National Travel Survey, 2024 (table 4, the private motor vehicles' share of trips by county and city). Used under the Open Government Data License, version 1.0.	出典：台湾交通部統計処「民衆日常使用運具状況調査」2024年（表4、県市別の移動回数に占める私的機動交通手段の割合）。Open Government Data License, version 1.0 に基づき利用。
 Source: Statistics Finland, Population grid data 1 km × 1 km 2025 and Paavo – Open data by postal code area 2025, under the Creative Commons Attribution 4.0 licence; spread over the map’s buildings.	出典：Statistics Finland, Population grid data 1 km × 1 km 2025 および Paavo – Open data by postal code area 2025、Creative Commons Attribution 4.0 ライセンスに基づき利用。地図上の建物に配分しています。
 Source: Tourism Administration, Ministry of Transportation and Communications, monthly visitors to the principal scenic spots in Taiwan, 2024. Used under the Open Government Data License, version 1.0. Which sight matches which official spot is this game's own work.	出典：台湾交通部観光署、国内主要観光地の月別来訪者数、2024年。Open Government Data License, version 1.0 に基づき利用。観光地と公式の地点の対応づけは本ゲームによるものです。
-Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m（CC BY 4.0）。各道路に沿って平滑化しています。
+Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m, 08/2023（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
 South-Link Line	南廻線
 Souvenir sales	土産物店売上

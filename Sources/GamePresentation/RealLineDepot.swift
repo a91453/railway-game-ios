@@ -1055,6 +1055,8 @@ struct RealLineDepotSite: Sendable {
         sanxiaOnRealTracks,
         hinenoOnRealTracks, saidaijiOnRealTracks,
         qingpuOnRealTracks, luzhuOnRealTracks, tomiaiOnRealTracks, sendaiOnRealTracks,
+        klrtOnRealTracks, shisizhangOnRealTracks, thsrWuriOnRealTracks, thsrYanchaoOnRealTracks,
+        yilanDepotOnRealTracks, yilanSuaoxinOnRealTracks,
     ]
 
     /// Decision 1700: those of ``onRealTracks`` every purchase lays, with
@@ -1076,22 +1078,31 @@ struct RealLineDepotSite: Sendable {
 
     /// The depots a purchase of the line whose runs are `line` lays: those
     /// of ``boughtOnRealTracks`` (`onRealTracks`, of ``onRealTracks``) in
-    /// place of their own in ``all``. A depot added to a line bought
-    /// before it had one (``RealLineDepotAddition``) is still ``sites(of:onRealTracks:)``'s:
+    /// place of their own in ``all``, plus any real-only depots declared in
+    /// ``onRealTracks`` when `onRealTracks` is enabled (decision 1798: THSR
+    /// Yanchao Main Workshop). A depot added to a line bought before it had
+    /// one (``RealLineDepotAddition``) is still ``sites(of:onRealTracks:)``'s:
     /// that line's track past its end is not the real one's.
     static func bought(with line: String, onRealTracks: Bool) -> [RealLineDepotSite] {
-        all.filter { $0.line == line }.map { site in
+        let base = all.filter { $0.line == line }.map { site in
             (onRealTracks ? Self.onRealTracks : boughtOnRealTracks).first { $0.line == site.line && $0.chinese == site.chinese } ?? site
         }
+        guard onRealTracks else { return base }
+        let existing = Set(base.map(\.chinese))
+        return base + Self.onRealTracks.filter { $0.line == line && !existing.contains($0.chinese) }
     }
 
     /// The depots the line whose runs are `line` is bought with;
-    /// `onRealTracks`, those of ``onRealTracks`` in place of their own.
+    /// `onRealTracks`, those of ``onRealTracks`` in place of their own, plus
+    /// any real-only depots declared in ``onRealTracks``.
     static func sites(of line: String, onRealTracks: Bool = false) -> [RealLineDepotSite] {
-        all.filter { $0.line == line }.map { site in
+        let base = all.filter { $0.line == line }.map { site in
             guard onRealTracks else { return site }
             return Self.onRealTracks.first { $0.line == site.line && $0.chinese == site.chinese } ?? site
         }
+        guard onRealTracks else { return base }
+        let existing = Set(base.map(\.chinese))
+        return base + Self.onRealTracks.filter { $0.line == line && !existing.contains($0.chinese) }
     }
 
     /// Decision 556: whether its sidings fan out away from the line, not

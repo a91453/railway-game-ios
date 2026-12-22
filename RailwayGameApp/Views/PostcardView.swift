@@ -286,7 +286,7 @@ struct PostcardSheet: View {
 
     var body: some View {
         NavigationStack {
-            let postcard = NetworkPostcard(world: world, companyName: companyName, in: language)
+            let postcard = NetworkPostcard(world: world, companyName: companyName, in: language, highestTitle: session.news.highestCompanyTitle)
             let key = PostcardPictureKey(companyName: companyName, appearance: chosen, mapReady: map != nil)
             // Copies for the reader's sendable closure.
             let cardWorld = world
@@ -419,7 +419,7 @@ struct PostcardSheet: View {
     /// The picture to share, at ``PostcardLayout/scale``, as the card
     /// shows with `key`'s name and look.
     private func render(_ key: PostcardPictureKey) {
-        let postcard = NetworkPostcard(world: world, companyName: key.companyName, in: language)
+        let postcard = NetworkPostcard(world: world, companyName: key.companyName, in: language, highestTitle: session.news.highestCompanyTitle)
         let renderer = ImageRenderer(content: card(postcard, appearance: key.appearance))
         renderer.scale = PostcardLayout.scale
         picture = renderer.uiImage.map { PostcardPicture(key: key, title: postcard.title, image: Image(uiImage: $0)) }

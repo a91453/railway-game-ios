@@ -289,15 +289,22 @@ def check_formulas(data, platforms):
            "((metres * 10 + tenths) * WorldCoordinate.unitsPerMetre + 5) / 10")
     require("carLength = Self.worldUnits(metres: carMetres.0, tenths: carMetres.1)" in data["catalog"],
             "review catalogue carLength")
+    # Decision 1781: all train families delegate to DemoRealLines.platformLength
+    # when real == true, and TRA trunk lines floor against measured tra_platforms.json.
     expect("acquisition platformLength", swift_body(acquisition, "static func platformLength(cars:"),
-           "let standard = Int64(cars + 1) * Train.carLength return type == .highSpeed ? "
-           "max(standard, DemoRealLines.platformLength(cars: cars, of: type, carLength: Train.carLength, real: real)) : standard")
+           "DemoRealLines.platformLength(cars: cars, of: type, carLength: Train.carLength, real: real)")
     expect("demo platformLength", swift_body(data["demo"], "static func platformLength(cars:"),
            "max(Int64(cars + 1) * carLength, Int64(cars) * Train.carPitch(of: type, real: real))")
     expect("station platformLength", swift_body(acquisition, "func platformLength(at name:"),
-           "guard let held = Self.realPlatformCars(system: system, network: network, name: name), "
-           "held > cars else { return platformLength(real: real) } "
-           "return Self.platformLength(cars: held, of: trainType, real: real)")
+           "let base: Int64 if let held = Self.realPlatformCars(system: system, network: network, name: name), "
+           "held > cars { base = Self.platformLength(cars: held, of: trainType, real: real) } "
+           "else { base = platformLength(real: real) } "
+           "guard real, isTRATrunkLine, let data = stationData else { return base } "
+           "if isTaitungLine { guard let grade = data.stationClass(forStation: name), grade.tier <= 2 else { return base } } "
+           "let metres: Double? if let platform = data.platform(forStation: name) { metres = platform.lengthMetres } "
+           "else if let grade = data.stationClass(forStation: name) { metres = data.estimatedPlatformLength(for: grade) } "
+           "else { metres = nil } guard let metres else { return base } "
+           "let measured = Int64((metres * Double(WorldCoordinate.unitsPerMetre)).rounded()) return max(base, measured)")
     # Only accept the current simple, system-specific exceptions and nil fallback.
     overrides = swift_body(acquisition, "static func realPlatformCars(")
     require(re.fullmatch(r'(?:if system == "\w+", [^{}]+ \{ return \d+ \} )*'

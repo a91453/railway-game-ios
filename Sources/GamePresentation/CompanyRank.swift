@@ -1,12 +1,13 @@
 import GameCore
 
-// The company's rank (ARCHITECTURE decision 181): a free game's long-term
-// goal once there is no challenge to play for. A score of 0 to 1,000 made of
-// seven measures, each counting linearly up to its full marks (the two of
-// how well it is run scaled down for a railway of few stations), and a title
-// for every 100 points, from trainee station clerk to chairman, with
-// railway tycoon from 960. OpenTTD has a performance rating and titles. Derived from the world when asked: nothing here is
-// saved, and GameCore is untouched.
+// The company's rank (ARCHITECTURE decisions 181 & 1804): a free game's
+// long-term goal once there is no challenge to play for. A score of 0 to 1,000
+// made of seven measures, each counting linearly up to its full marks (the two
+// of how well it is run scaled down for a railway of few stations), mapped to
+// 15 titles from trainee station clerk to railway tycoon (960+). The displayed
+// title is monotonic (never demotes once reached): the highest title reached in
+// a save is kept in the `.news.json` sidecar, while GameCore and save versions
+// remain untouched.
 
 /// What the rank is measured on, each with its full marks and the value
 /// that earns them (decision 181).
@@ -108,22 +109,94 @@ public enum RankMeasure: String, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// The titles a company's rank earns, one for every 100 points
-/// (decision 181).
-public enum CompanyTitle: Int, CaseIterable, Comparable, Hashable, Sendable {
-    case traineeClerk, stationClerk, assistantStationmaster, stationmaster, sectionChief, operationsChief
-    case divisionDirector, bureauDirector, generalManager, chairman, tycoon
+/// The 15 titles a company's rank earns (decisions 181 & 1804). Every title
+/// carried over from the original 11-tier table has a new threshold at or below
+/// its old one, so existing saves never demote after updating.
+public enum CompanyTitle: Int, CaseIterable, Comparable, Hashable, Codable, Sendable {
+    case traineeClerk
+    case stationClerk
+    case ticketOfficeSupervisor
+    case assistantStationmaster
+    case stationmaster
+    case seniorStationmaster
+    case sectionChief
+    case operationsChief
+    case chiefDispatcher
+    case divisionDirector
+    case bureauDirector
+    case deputyGeneralManager
+    case generalManager
+    case chairman
+    case tycoon
 
     /// The score a tycoon needs.
     public static let tycoonScore = 960
 
     public init(score: Int) {
-        self = score >= Self.tycoonScore ? .tycoon : CompanyTitle(rawValue: min(max(score / 100, 0), 9)) ?? .traineeClerk
+        self = Self.allCases.last(where: { score >= $0.minimumScore }) ?? .traineeClerk
     }
 
     /// The least score with this title.
     public var minimumScore: Int {
-        self == .tycoon ? Self.tycoonScore : rawValue * 100
+        switch self {
+        case .traineeClerk: 0
+        case .stationClerk: 40
+        case .ticketOfficeSupervisor: 80
+        case .assistantStationmaster: 130
+        case .stationmaster: 190
+        case .seniorStationmaster: 250
+        case .sectionChief: 320
+        case .operationsChief: 390
+        case .chiefDispatcher: 460
+        case .divisionDirector: 540
+        case .bureauDirector: 620
+        case .deputyGeneralManager: 700
+        case .generalManager: 790
+        case .chairman: 880
+        case .tycoon: Self.tycoonScore
+        }
+    }
+
+    /// Stable identifier stored in the `.news.json` sidecar (decision 1804).
+    public var identifier: String {
+        switch self {
+        case .traineeClerk: "traineeClerk"
+        case .stationClerk: "stationClerk"
+        case .ticketOfficeSupervisor: "ticketOfficeSupervisor"
+        case .assistantStationmaster: "assistantStationmaster"
+        case .stationmaster: "stationmaster"
+        case .seniorStationmaster: "seniorStationmaster"
+        case .sectionChief: "sectionChief"
+        case .operationsChief: "operationsChief"
+        case .chiefDispatcher: "chiefDispatcher"
+        case .divisionDirector: "divisionDirector"
+        case .bureauDirector: "bureauDirector"
+        case .deputyGeneralManager: "deputyGeneralManager"
+        case .generalManager: "generalManager"
+        case .chairman: "chairman"
+        case .tycoon: "tycoon"
+        }
+    }
+
+    public init?(identifier: String) {
+        guard let match = Self.allCases.first(where: { $0.identifier == identifier }) else { return nil }
+        self = match
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let id = try? container.decode(String.self), let match = Self(identifier: id) {
+            self = match
+        } else if let raw = try? container.decode(Int.self), let match = Self(rawValue: raw) {
+            self = match
+        } else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown CompanyTitle.")
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(identifier)
     }
 
     public var next: CompanyTitle? {
@@ -138,12 +211,16 @@ public enum CompanyTitle: Int, CaseIterable, Comparable, Hashable, Sendable {
         switch self {
         case .traineeClerk: language.text("Trainee Station Clerk", "見習站務員")
         case .stationClerk: language.text("Station Clerk", "站務員")
+        case .ticketOfficeSupervisor: language.text("Ticket Office Supervisor", "售票組長")
         case .assistantStationmaster: language.text("Assistant Stationmaster", "副站長")
         case .stationmaster: language.text("Stationmaster", "站長")
+        case .seniorStationmaster: language.text("Senior Stationmaster", "首席站長")
         case .sectionChief: language.text("Section Chief", "段長")
         case .operationsChief: language.text("Operations Section Chief", "運務段長")
+        case .chiefDispatcher: language.text("Chief Dispatcher", "行車調度主任")
         case .divisionDirector: language.text("Division Director", "處長")
         case .bureauDirector: language.text("Bureau Director", "局長")
+        case .deputyGeneralManager: language.text("Deputy General Manager", "副總經理")
         case .generalManager: language.text("General Manager", "總經理")
         case .chairman: language.text("Chairman", "董事長")
         case .tycoon: language.text("Railway Tycoon", "鐵道大亨")
@@ -276,9 +353,13 @@ public struct CompanyRank: Hashable, Sendable {
 
     public let figures: CompanyFigures
     public let parts: [Part]
+    /// Highest title reached so far in this save (decision 1804, persisted in
+    /// the `.news.json` sidecar); `nil` falls back smoothly to ``earnedTitle``.
+    public let highestTitle: CompanyTitle?
 
-    public init(figures: CompanyFigures) {
+    public init(figures: CompanyFigures, highestTitle: CompanyTitle? = nil) {
         self.figures = figures
+        self.highestTitle = highestTitle
         parts = RankMeasure.allCases.map { measure in
             let value: Int64? = switch measure {
             case .operatingRatio: figures.operatingRatio
@@ -298,8 +379,8 @@ public struct CompanyRank: Hashable, Sendable {
     /// points are scaled by stations ÷ 20.
     public static let fullQualityStations = 20
 
-    public init(world: GameWorld) {
-        self.init(figures: CompanyFigures(world: world))
+    public init(world: GameWorld, highestTitle: CompanyTitle? = nil) {
+        self.init(figures: CompanyFigures(world: world), highestTitle: highestTitle)
     }
 
     /// 0 to 1,000.
@@ -307,13 +388,30 @@ public struct CompanyRank: Hashable, Sendable {
         parts.reduce(0) { $0 + $1.points }
     }
 
-    public var title: CompanyTitle {
+    /// The title matching ``score`` alone, before applying ``highestTitle``.
+    public var earnedTitle: CompanyTitle {
         CompanyTitle(score: score)
+    }
+
+    /// The company's displayed title: never demotes below ``highestTitle``
+    /// (decision 1804).
+    public var title: CompanyTitle {
+        if let highestTitle { return max(earnedTitle, highestTitle) }
+        return earnedTitle
     }
 
     /// The points to the next title; `nil` for a tycoon.
     public var pointsToNextTitle: Int? {
-        title.next.map { $0.minimumScore - score }
+        title.next.map { max(0, $0.minimumScore - score) }
+    }
+
+    /// The news and status-line notice when the company climbs to a new highest
+    /// title (decision 1804).
+    public static func promotionText(to title: CompanyTitle, in language: DisplayLanguage) -> String {
+        language.text(
+            "Promoted to \(title.title(in: language)).",
+            "升為\(title.title(in: language))。"
+        )
     }
 
     /// "Station Clerk · 142 / 1,000".
@@ -416,5 +514,20 @@ extension UnservedCluster {
             "About \(people) people \(km) km \(compass.title(in: language)) of \(nearest.name), with no station",
             "\(nearest.name)\(compass.title(in: language))方 \(km) 公里，約 \(people) 人還沒有車站"
         )
+    }
+}
+
+extension GameSession {
+    /// Announces a monotonic company rank promotion (decision 1804): one item
+    /// in the news log, one line on the status bar, and the goal-met chime,
+    /// without opening any modal sheet.
+    public func noteCompanyPromotion(to title: CompanyTitle) {
+        news.add(day: world.clock.now.seconds / GameTime.secondsPerDay, .achievement) { language in
+            CompanyRank.promotionText(to: title, in: language)
+        }
+        isMessageKeptOutOfNews = true
+        message = StatusMessage(kind: .success, text: CompanyRank.promotionText(to: title, in: language))
+        isMessageKeptOutOfNews = false
+        playSound?(.goalMet)
     }
 }

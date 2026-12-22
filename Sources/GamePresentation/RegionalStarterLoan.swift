@@ -90,17 +90,25 @@ public enum RegionalStarterLoan {
     /// `wholeMap`, or `nil` for regions whose real lines are already reachable
     /// with standard opening funds (Taiwan, Hong Kong, Rovaniemi).
     ///
-    /// Measured benchmarks (decision 1786, 2026-12-21):
-    /// - Kansai (`jrwest:O`, Osaka Loop Line at Osaka `start == 0` / whole map):
-    ///   NT$78,974,335 (`7_897_433_523` cents).
+    /// Measured benchmarks (decision 1786 & decision 1801, 2026-12-22):
+    /// - Kansai (`OverseasMap.kansai`):
+    ///   - `wholeMap == true` / `start == 0` Osaka (`jrwest:O`, Osaka Loop Line):
+    ///     NT$78,974,335 (`7_897_433_523` cents).
+    ///   - `start == 1` Kyoto (`hankyu:HK`): NT$186,748,399 (`18_674_839_933` cents).
+    ///   - `start == 2` Kobe (`jrwest:O`, incl. land): NT$91,909,454 (`9_190_945_369` cents).
+    ///   - `start == 3` Nara (`jrwest:O`, incl. land): NT$94,459,454 (`9_445_945_369` cents).
+    ///   - `start == 4` Otsu (`hankyu:HK`, incl. land): NT$239,248,399 (`23_924_839_933` cents).
+    ///   - `start == 5` Wakayama (`jrwest:R+jrwest:S`): NT$227,642,775 (`22_764_277_530` cents).
     /// - Kyushu (`OverseasMap.fukuoka`):
     ///   - `wholeMap == true` (`kitakyushumonorail:KM`): NT$38,986,035 (`3_898_603_523` cents).
+    ///   - `start == 0` Fukuoka (`fksubway:N`, Nanakuma Line): NT$76,047,365 (`7_604_736_504` cents).
+    ///   - `start == 1` Saga (`jrkyushu:RK`): NT$177,288,597 (`17_728_859_664` cents).
     ///   - `start == 2` Kumamoto (`kumamotocity:A+B`): NT$48,540,275 (`4_854_027_517` cents).
     ///   - `start == 3` Nagasaki (`nagasakitram:1+3`): NT$41,397,147 (`4_139_714_724` cents).
     ///   - `start == 4` Kagoshima (`kagoshimatram:1+2`): NT$55,090,652 (`5_509_065_204` cents).
-    ///   - `start == 5` Yamaguchi (`kitakyushumonorail:KM`, incl. land): NT$47,824,275 (`4_782_427_523` cents).
-    ///   - Default `start == 0` Fukuoka and other starts (`fksubway:N`,
-    ///     Nanakuma Line): NT$76,047,365 (`7_604_736_504` cents).
+    ///   - `start == 5` Shimonoseki (`kitakyushumonorail:KM`, incl. land): NT$47,824,275 (`4_782_427_523` cents).
+    ///   - `start == 6` Oita (`jrkyushu:HH`): NT$454,628,326 (`45_462_832_633` cents).
+    ///   - `start == 7` Miyazaki (`jrkyushu:NP+jrkyushu:NS`): NT$1,779,797,397 (`177_979_739_663` cents).
     public static func referenceCheapestLinePrice(
         for city: OverseasMap,
         start: Int = 0,
@@ -108,14 +116,25 @@ public enum RegionalStarterLoan {
     ) -> Money? {
         switch city {
         case .kansai:
-            return Money(7_897_433_523)
+            if wholeMap { return Money(7_897_433_523) }
+            switch start {
+            case 1: return Money(18_674_839_933)
+            case 2: return Money(9_190_945_369)
+            case 3: return Money(9_445_945_369)
+            case 4: return Money(23_924_839_933)
+            case 5: return Money(22_764_277_530)
+            default: return Money(7_897_433_523)
+            }
         case .fukuoka:
             if wholeMap { return Money(3_898_603_523) }
             switch start {
+            case 1: return Money(17_728_859_664)
             case 2: return Money(4_854_027_517)
             case 3: return Money(4_139_714_724)
             case 4: return Money(5_509_065_204)
             case 5: return Money(4_782_427_523)
+            case 6: return Money(45_462_832_633)
+            case 7: return Money(177_979_739_663)
             default: return Money(7_604_736_504)
             }
         case .hongKong, .rovaniemi:

@@ -20,8 +20,9 @@ final class QuadFleetDepotTests: XCTestCase {
     private let express = Track(lane: .express, up: true)
 
     func testTwelveCarPitchEndsAndToleranceInBothModes() throws {
-        let old = RealBranchLine.platformLength(cars: 12, of: .b, real: true)
+        let old = RealBranchLine.platformLength(cars: 12, of: .b, real: false)
         XCTAssertEqual(old, 208 * metre)
+        XCTAssertEqual(RealBranchLine.platformLength(cars: 12, of: .b, real: true), 234 * metre)
         let face = Face(usableLength: old, maxCars: 12)
         let standard = try XCTUnwrap(face.lengths(for: twelve, realCarLengths: false))
         XCTAssertEqual(standard.centreSpan, 176 * metre)

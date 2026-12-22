@@ -314,6 +314,7 @@ Airports on the 3D map have flat ground: each runway lies on one level.	3D地図
 Airports on this map	この地図の空港
 Alert	警告
 Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.	福岡市地下鉄七隈線の橋本車両基地を実測の西端線路に合わせ、基地付き購入時の接続を改善しました。
+Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline licences.	台湾13駅の実景駅舎を実在側へ統一し、データ出典に独立開発免責と完全なオフラインライセンス表記を追加しました。
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
@@ -349,6 +350,7 @@ Along {0} of road already there, free	既存の道路沿い{0}、無料
 Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
+Already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.	購入済みの実在路線は、路線画面の「最新ダイヤに更新」から最新版ダイヤを一括適用できるようになりました。
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
@@ -768,6 +770,7 @@ Checked every midnight in your own games; the demos do not count. Kept on this d
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
 Chiayi Airport	嘉義空港
+Chief Dispatcher	輸送指令長
 Chime name	チャイム名
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択

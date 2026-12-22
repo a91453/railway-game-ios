@@ -73,15 +73,20 @@ final class KansaiStationAlignmentOsakaTests: XCTestCase {
             XCTAssertEqual((south.v.lowerBound + south.v.upperBound) / 2, Osaka.trackOne, accuracy: 1.5, "\(order): on track 1")
             XCTAssertEqual((north.v.lowerBound + north.v.upperBound) / 2, Osaka.trackTwo, accuracy: 1.5, "\(order): on track 2")
             XCTAssertLessThan(south.v.upperBound, Osaka.island.lowerBound, "\(order): track 1 south of the island")
-            XCTAssertGreaterThan(north.v.lowerBound, Osaka.island.upperBound - 0.5, "\(order): track 2 north of it")
+            // Decision 1781: 156 m real-scale platforms add 12 m along the 1°
+            // skew and leave the Loop-Line-only intrusion minimum at 1.5 m
+            // (vs 2.0 m with JR Kyoto/Kobe), so Track 2's west end reaches
+            // -67.26 m while its middle stays 0.6 m north of the island edge
+            // and both multi-line orders remain > -67.0 m.
+            XCTAssertGreaterThan(north.v.lowerBound, Osaka.island.upperBound - 0.8, "\(order): track 2 north of it")
             XCTAssertEqual(north.v.lowerBound - south.v.lowerBound, 16.8, accuracy: 0.5, "\(order): the island's width and a track's room each side")
             XCTAssertLessThan(north.v.upperBound + half, Osaka.nextIsland, "\(order): track 2 short of the next island")
             XCTAssertGreaterThan(south.v.lowerBound - half, Osaka.southBuilding + 5, "\(order): track 1 clear of the building to the south")
-            let length = Double(Int64(8 + 1) * Train.carLength) / Self.metre
+            let length = Double(RealBranchLine.platformLength(cars: 8, of: .b, real: session.world.realCarLengths)) / Self.metre
             for track in tracks {
                 XCTAssertGreaterThan(track.u.lowerBound, Osaka.islandAlong.lowerBound, "\(order): along the island")
                 XCTAssertLessThan(track.u.upperBound, Osaka.islandAlong.upperBound, "\(order): along the island")
-                XCTAssertEqual(track.u.upperBound - track.u.lowerBound, length, accuracy: 2, "\(order): eight cars and one more")
+                XCTAssertEqual(track.u.upperBound - track.u.lowerBound, length, accuracy: 2, "\(order): eight real cars")
                 XCTAssertLessThan(track.v.upperBound - track.v.lowerBound, 3, "\(order): along the platforms, within a degree or so")
             }
             XCTAssertTrue(m.built, "\(order)")

@@ -19,10 +19,15 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     /// depot the game has, of the same line and name.
     func testEveryDepotOnRealTracksIsChecked() throws {
         XCTAssertEqual(RealLineDepotSite.onRealTracks.map(\.english).sorted(), Self.sites.values.map(\.site.english).sorted())
+        let addedOnRealTracks: Set<String> = ["燕巢總機廠"]
         for site in RealLineDepotSite.onRealTracks {
             XCTAssertNotNil(site.traced, site.english)
             XCTAssertEqual(site.sidings, site.traced?.berths.count, site.english)
-            XCTAssertEqual(RealLineDepotSite.all.filter { $0.line == site.line && $0.chinese == site.chinese }.count, 1, site.english)
+            XCTAssertEqual(
+                RealLineDepotSite.all.filter { $0.line == site.line && $0.chinese == site.chinese }.count,
+                addedOnRealTracks.contains(site.chinese) ? 0 : 1,
+                site.english
+            )
             XCTAssertEqual(RealLineDepotSite.sites(of: site.line, onRealTracks: true).filter { $0.traced != nil && $0.chinese == site.chinese }.count, 1, site.english)
             XCTAssertTrue(RealLineDepotSite.sites(of: site.line).allSatisfy { $0.traced == nil }, site.english)
         }
@@ -79,7 +84,8 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
                     )
                     own.subtract(second.nodes)
                 }
-                let alone = first.nodes.filter(own.contains).map { (trace.nodes[$0].latitude, trace.nodes[$0].longitude) }
+                let firstOwn = first.nodes.firstIndex(where: own.contains) ?? first.nodes.count
+                let alone = first.nodes[max(0, firstOwn - 1)...].map { (trace.nodes[$0].latitude, trace.nodes[$0].longitude) }
                 let metres = zip(alone, alone.dropFirst()).reduce(0) { $0 + TaitungLineSaleTests.metres($1.0, $1.1) }
                 XCTAssertGreaterThanOrEqual(metres, need, "\(site.english) way \(first.way) has \(metres) m of its own")
             }
@@ -164,6 +170,30 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
 
     func testSendaiStandsOnItsRealTracks() throws {
         try Self.assertStandsOnItsRealTracks("sendai")
+    }
+
+    func testKlrtStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("klrt")
+    }
+
+    func testShisizhangStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("shisizhang")
+    }
+
+    func testThsrWuriStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("thsrWuri")
+    }
+
+    func testThsrYanchaoStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("thsrYanchao")
+    }
+
+    func testYilanDepotStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("yilanDepot")
+    }
+
+    func testYilanSuaoxinStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("yilanSuaoxin")
     }
 
     /// Decision 1694's check of the depot `name`: each of its platforms'
@@ -347,6 +377,28 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         "luzhu": (RealLineDepotSite.luzhuOnRealTracks, { try RealLineAcquisitionTests.game(round: "tymc:A", side: 1 << 22, heights: true) }, ["tymc:A"]),
         "tomiai": (RealLineDepotSite.tomiaiOnRealTracks, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
         "sendai": (RealLineDepotSite.sendaiOnRealTracks, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
+        "klrt": (RealLineDepotSite.klrtOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:C", side: 1 << 21, heights: true) }, ["krtc:C"]),
+        "shisizhang": (RealLineDepotSite.shisizhangOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:Y", side: 1 << 21, heights: true) }, ["trtc:Y"]),
+        "thsrWuri": (
+            RealLineDepotSite.thsrWuriOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: ThsrSaleTests.id, balance: Money(1_000_000_000_000), side: 1 << 25, heights: true, rules: .realistic) },
+            [ThsrSaleTests.id]
+        ),
+        "thsrYanchao": (
+            RealLineDepotSite.thsrYanchaoOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: ThsrSaleTests.id, balance: Money(1_000_000_000_000), side: 1 << 25, heights: true, rules: .realistic) },
+            [ThsrSaleTests.id]
+        ),
+        "yilanDepot": (
+            RealLineDepotSite.yilanDepotOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: RealBranchLine.yilanNetwork, balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) },
+            [RealBranchLine.yilanLine]
+        ),
+        "yilanSuaoxin": (
+            RealLineDepotSite.yilanSuaoxinOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: RealBranchLine.yilanNetwork, balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) },
+            [RealBranchLine.yilanLine]
+        ),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.

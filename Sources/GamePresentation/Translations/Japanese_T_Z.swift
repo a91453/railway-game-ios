@@ -66,6 +66,7 @@ Taiwan's 3D maps show the latest buildings: ones put up or mapped since Septembe
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
+Taiwan's real-world map gains tiered 3D road networks with real tunnel openings, bridge pier clearance, and map-pack guards.	台湾の実景マップに実トンネル開口・橋脚回避付きの階層3D道路網と全地域マップパック検証を追加しました。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
 Taiwan’s real city and county bus routes: their stops in order, the roads they take and how often they run. Where a route has no timetable, its headway is an estimate and says so.	台湾の実在の市内・県内バス路線：停留所の順序、経路、運転間隔。時刻表のない路線の運転間隔は推定で、その旨を表示します。
@@ -788,6 +789,7 @@ Through the concourse, {0} min	コンコース経由 {0}分
 Thunderstorms	雷雨
 Tick the depots this line's trains go back to at night; standing there they pay only upkeep. With none ticked they stay at the line's ends.	この路線の列車が夜に戻る車両基地を選びます。そこに停まる間は保守費のみかかります。何も選ばないと路線の両端に留まります。
 Tick your depot	自分の車両基地にチェックを入れる
+Ticket Office Supervisor	出札主任
 Timber and coal came down this same track once. Now the cars are full of people with cameras. I never thought I'd see the day, but a train that carries someone is a good train.	昔はこの同じ線路を木材や石炭が下っていった。今は車内がカメラを持った人でいっぱいだ。こんな日が来るとは思わなかったが、誰かを運ぶ列車はいい列車だよ。
 Time is paused. Tap ▶︎.	時間が止まっています。▶︎をタップしてください。
 Time of Day	時間帯
@@ -797,7 +799,7 @@ Time runs again. Next, a second line.	時間がまた進みます。次は2本�
 Time runs again. Next, add the station to your line.	時間がまた進みます。次は新しい駅を路線に加えましょう。
 Timed out after {0} s	{0}秒でタイムアウト
 Timetable	時刻表
-Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
+Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, license CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
 Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
 Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。

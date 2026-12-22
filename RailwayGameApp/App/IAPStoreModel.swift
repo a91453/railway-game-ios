@@ -74,9 +74,14 @@ final class IAPStoreModel {
     private(set) var snapshot: IAPCoordinatorSnapshot
     /// One-time feedback for the last buy/restore attempt; cleared on dismiss.
     var notice: MapUnlockNotice?
+    /// Decision 1801: tracks whether ``MapUnlockSheet`` is currently visible
+    /// so async purchase/restore/timeout completions arriving after dismissal
+    /// (or across a dismiss-and-reopen cycle) never leave a stale notice.
+    private(set) var isSheetVisible = false
     /// `false` when Screen Time restricts in-app purchases.
     private(set) var canMakePayments: Bool
     private var legacyWelcomeSeen: Bool
+    private var sheetSession = 0
 
     init(
         coordinator: AppStoreIAPCoordinator,
@@ -105,6 +110,18 @@ final class IAPStoreModel {
         UserDefaults.standard.set(true, forKey: Self.legacyWelcomeSeenKey)
     }
 
+    func sheetDidAppear() {
+        isSheetVisible = true
+        sheetSession &+= 1
+        notice = nil
+    }
+
+    func sheetDidDisappear() {
+        isSheetVisible = false
+        sheetSession &+= 1
+        clearTransientNotice()
+    }
+
     func prepareSheet() async {
         canMakePayments = AppStore.canMakePayments
         guard snapshot.isPaywallActive else { return }
@@ -123,8 +140,18 @@ final class IAPStoreModel {
     func buy() async {
         canMakePayments = AppStore.canMakePayments
         guard canMakePayments else { return }
+        let session = sheetSession
         notice = nil
         let result = await coordinator.purchaseAllRegions()
+        switch result {
+        case .awaitingApproval, .blocked(.awaitingApprovalBlocked):
+            // Always return coordinator phase to idle so Ask to Buy never
+            // leaves a persistent waiting state even if the sheet closed.
+            coordinator.acknowledgePhase()
+        default:
+            break
+        }
+        guard isSheetVisible, sheetSession == session else { return }
         switch result {
         case .purchased:
             notice = .bought
@@ -132,14 +159,12 @@ final class IAPStoreModel {
             // Show one-time guidance and return immediately to idle; never
             // render a persistent waiting badge or disable future attempts.
             notice = .askToBuySent
-            coordinator.acknowledgePhase()
         case .userCancelled:
             notice = nil
         case .blocked(.alreadyOwnedBlocked):
             notice = .bought
         case .blocked(.awaitingApprovalBlocked):
             notice = .askToBuySent
-            coordinator.acknowledgePhase()
         case .blocked, .paywallDisabled, .ignoredOperationInFlight:
             break
         case .failed(.networkUnavailable), .failed(.storeUnavailable):
@@ -153,9 +178,16 @@ final class IAPStoreModel {
         }
     }
 
-    func restore() async {
+    func restore(requiresSheetVisible: Bool? = nil) async {
+        let requireSheet = requiresSheetVisible ?? isSheetVisible
+        let session = sheetSession
         notice = nil
         let result = await coordinator.restorePurchases()
+        if requireSheet {
+            guard isSheetVisible, sheetSession == session else { return }
+        } else {
+            guard !isSheetVisible, sheetSession == session else { return }
+        }
         switch result {
         case .completed(.restoredCount(let count)) where count >= 1:
             notice = .restored

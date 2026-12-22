@@ -1,2 +1,0 @@
-en: Already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.
-zh: 舊存檔已收購的真實路線，現可在路線頁按「更新至最新時刻表」一鍵套用最新版時刻表。

@@ -108,6 +108,7 @@ Depots on the 3D map now have four new facilities: a train wash, an inspection s
 Depots on the network: {0}	路線網の車両基地：{0}か所
 Depreciation	減価償却費
 Depreciation and write-offs	減価償却と除却
+Deputy General Manager	副社長
 Deselect All	すべて選択解除
 Destination	目的地
 Detail	細部
@@ -421,6 +422,7 @@ Fixed Japanese news log and credits phrasing.	日本語のニュース履歴と�
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
+Fixed iCloud conflict save races, hardened launcher preferences decoding, and verified multi-region legacy save compatibility.	iCloud競合セーブの同期競合を解消し、設定の項目別フォールバック読込と旧版多地域セーブの互換性を強化しました。
 Fixed overlapping text in Blueprint Planner and Map Layers forms on iPhone and iPad, and reduced 3D memory usage on lower-RAM devices.	iPhone・iPadのブループリントや地図レイヤー画面の文字重なりを修正し、低メモリ端末での3D表示の安定性を高めました。
 Fixed single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.	台湾の東部・南廻線における単線対向列車の行き詰まり、回送入庫の閉塞、台東駅の番線変更デッドロックを修正しました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
@@ -1039,6 +1041,7 @@ Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
 Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
+Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
@@ -1133,8 +1136,10 @@ Kyushu Shinkansen	九州新幹線
 Kyushu Shinkansen (Shin-Minamata)	九州新幹線（新水俣）
 Kyushu Shinkansen 800 series	九州新幹線 800系
 Kyushu Shinkansen N700 series	九州新幹線 N700系
+Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, and Shin-Suizenji.	九州に新鳥栖・新下関・宮崎空港・日向市・新水前寺の5つの専用3D駅舎を追加しました。
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi place names	九州・山口の地名
+Kyushu's two-car Kawasemi Yamasemi and four-car 783 series trains join the garage and local runs, with opening doors.	九州に「かわせみ やませみ」2両編成と783系4両編成を追加し、客用ドア開閉にも対応しました。
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック
 demolish this building	この建物を解体
