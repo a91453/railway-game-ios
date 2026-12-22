@@ -1008,11 +1008,119 @@ final class AppStoreIAPCoordinatorTests: XCTestCase {
 
         await harness.coordinator.handleTransactionUpdate(verified(3001, revoked: 8000, ownership: .familyShared))
 
+        // Decision 1856: as never bought, not as refunded.
         let snapshot = harness.coordinator.snapshot()
-        XCTAssertEqual(snapshot.regions.map(\.origin), every(.revokedExistingSavesOnly))
+        XCTAssertEqual(snapshot.regions.map(\.origin), every(.locked))
+        XCTAssertEqual(snapshot.newGameRegions, [])
+        XCTAssertEqual(snapshot.revokedRegions, [])
+        XCTAssertEqual(snapshot.unlockOrigin, .locked)
         XCTAssertEqual(snapshot.entitlementLossNotice, .familySharingExited)
         XCTAssertTrue(snapshot.canPurchase)
         assertExistingSavesStayOpen(harness.coordinator)
+    }
+
+    /// Decision 1856: a family member who never bought and never picked keeps
+    /// the one free pick after the share ends, and is not told of a refund.
+    func testLeavingTheFamilyKeepsTheOneFreePick() async {
+        let harness = makeHarness(configuration(familySharing: true))
+        await harness.coordinator.start()
+        await harness.coordinator.handleTransactionUpdate(verified(3001, ownership: .familyShared))
+        XCTAssertEqual(harness.coordinator.claimStarterRegion(.kansai), .blocked(.alreadyOwnedBlocked))
+
+        await harness.coordinator.handleTransactionUpdate(verified(3001, revoked: 8000, ownership: .familyShared))
+
+        let left = harness.coordinator.snapshot()
+        XCTAssertEqual(left.claimableStarterRegions, allRegions)
+        XCTAssertTrue(left.needsStarterSelection)
+        XCTAssertNil(left.starterRegion)
+        for language in DisplayLanguage.allCases {
+            let refunded = MapUnlockCopy.freeNoneRefunded(in: language)
+            XCTAssertEqual(MapUnlockCopy.pickerHint(for: left, in: language), MapUnlockCopy.freeHintPicker(in: language))
+            XCTAssertNotEqual(MapUnlockCopy.settingsStatus(for: left, in: language), refunded)
+            XCTAssertNotEqual(MapUnlockCopy.pickerRowStatus(for: left, in: language), refunded)
+        }
+
+        XCTAssertEqual(
+            harness.coordinator.claimStarterRegion(.kansai),
+            .claimed(region: .kansai, mapIDForLocalPreferences: "kansai")
+        )
+        XCTAssertEqual(harness.coordinator.snapshot().newGameRegions, [.kansai])
+        XCTAssertEqual(harness.coordinator.claimStarterRegion(.taiwan), .blocked(.starterAlreadyLockedBlocked), "one pick only")
+        // The end of the share delivered again changes nothing.
+        await harness.coordinator.handleTransactionUpdate(verified(3001, revoked: 8000, ownership: .familyShared))
+        XCTAssertEqual(harness.coordinator.snapshot().newGameRegions, [.kansai])
+        assertExistingSavesStayOpen(harness.coordinator)
+    }
+
+    /// Decision 1856: a pick made before joining stands, and is the only one.
+    func testAPickMadeBeforeTheFamilyShareIsTheOnlyOneAfterIt() async {
+        let harness = makeHarness(configuration(familySharing: true))
+        await harness.coordinator.start()
+        _ = harness.coordinator.claimStarterRegion(.taiwan)
+        await harness.coordinator.handleTransactionUpdate(verified(3001, ownership: .familyShared))
+        await harness.coordinator.handleTransactionUpdate(verified(3001, revoked: 8000, ownership: .familyShared))
+
+        XCTAssertEqual(origins(harness.coordinator), [.freeStarter, .locked, .locked, .locked])
+        XCTAssertEqual(harness.coordinator.claimStarterRegion(.kansai), .blocked(.starterAlreadyLockedBlocked))
+    }
+
+    /// Decision 1856: whoever bought and was refunded gets no free pick from
+    /// joining and leaving a family, in whichever order the store tells it.
+    func testLeavingTheFamilyNeverForgivesARefund() async {
+        let refund = verified(1001, revoked: 6000)
+        let shared = verified(3001, at: 7000, ownership: .familyShared)
+        let ended = verified(3001, at: 7000, revoked: 8000, ownership: .familyShared)
+        for order in [[refund, shared, ended], [shared, refund, ended], [shared, ended, refund], [ended, refund]] {
+            let harness = makeHarness(configuration(familySharing: true))
+            await harness.coordinator.start()
+            for event in order { await harness.coordinator.handleTransactionUpdate(event) }
+
+            XCTAssertEqual(origins(harness.coordinator), every(.revokedExistingSavesOnly))
+            XCTAssertEqual(harness.coordinator.snapshot().claimableStarterRegions, [])
+            for region in allRegions {
+                XCTAssertEqual(harness.coordinator.claimStarterRegion(region), .blocked(.refundedRegionNotEligible))
+            }
+            assertExistingSavesStayOpen(harness.coordinator)
+        }
+
+        // One and the same purchase, its refund delivered as a family share's.
+        let harness = makeHarness(configuration(familySharing: true))
+        await harness.coordinator.start()
+        await harness.coordinator.handleTransactionUpdate(verified(1001))
+        await harness.coordinator.handleTransactionUpdate(verified(1001, revoked: 6000, ownership: .familyShared))
+        XCTAssertEqual(harness.coordinator.snapshot().entitlementLossNotice, .refunded)
+        XCTAssertEqual(harness.coordinator.claimStarterRegion(.taiwan), .blocked(.refundedRegionNotEligible))
+    }
+
+    /// Decision 1856: told apart after a relaunch too, from the cache alone,
+    /// whose format is the one before: a build before 1856 wrote the same.
+    /// What was played under the share never becomes the pick by itself.
+    func testAnEndedFamilyShareIsToldFromARefundInTheCache() async throws {
+        let keychain = InMemoryIAPKeychainStore()
+        let first = makeHarness(configuration(familySharing: true), keychain: keychain)
+        await first.coordinator.start()
+        await first.coordinator.handleTransactionUpdate(verified(3001, ownership: .familyShared))
+        await first.coordinator.handleTransactionUpdate(verified(3001, revoked: 8000, ownership: .familyShared))
+        let data = try XCTUnwrap(keychain.data(forKey: AppStoreIAPCoordinator.stateKeychainKey))
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("familySharedOriginalIDs"))
+
+        let relaunched = makeHarness(configuration(familySharing: true), keychain: keychain)
+        relaunched.client.entitlementsResult = .networkError
+        await relaunched.coordinator.start(
+            localEvidence: AppStoreStarterInferenceInput(airRoutesOpenedMapIDs: ["hongKong"], saveCandidates: [save("kansai")])
+        )
+        XCTAssertNil(relaunched.coordinator.snapshot().starterRegion)
+        XCTAssertEqual(relaunched.coordinator.snapshot().claimableStarterRegions, allRegions)
+
+        // A record whose ownership is not on file counts as a refund.
+        var state = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        state["ownership"] = [Any]()
+        let unknown = InMemoryIAPKeychainStore()
+        unknown.seed(try JSONSerialization.data(withJSONObject: state), forKey: AppStoreIAPCoordinator.stateKeychainKey)
+        let strict = makeHarness(configuration(familySharing: true), keychain: unknown)
+        strict.client.entitlementsResult = .networkError
+        await strict.coordinator.start()
+        XCTAssertEqual(strict.coordinator.claimStarterRegion(.taiwan), .blocked(.refundedRegionNotEligible))
     }
 
     func testOwnPurchaseOutlivesTheFamilyShareEnding() async {

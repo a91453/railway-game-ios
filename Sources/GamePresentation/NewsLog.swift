@@ -212,7 +212,8 @@ public struct NewsLog: Hashable, Codable, Sendable {
     private static let version = 1
 
     /// Reads a log; one of a later version, or with items out of order, is
-    /// refused rather than trusted (the caller starts an empty one).
+    /// refused rather than trusted (``recovering(from:)`` then takes what it
+    /// can).
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         guard try container.decode(Int.self, forKey: .version) <= Self.version else {
@@ -257,26 +258,6 @@ public struct NewsLog: Hashable, Codable, Sendable {
         }
     }
 
-    /// Lightweight decoder used when full `.news.json` decoding fails
-    /// (decision 1818, L2-03): extracts only `highestCompanyTitle` (known ID,
-    /// legacy raw integer, or unrecognized future string) so monotonic titles
-    /// survive damaged `items` or a newer sidecar `version`.
-    private struct HighestTitleSalvage: Decodable {
-        let title: CompanyTitle?
-        let unrecognizedIdentifier: String?
-
-        private enum CodingKeys: String, CodingKey {
-            case highestCompanyTitle
-        }
-
-        init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            (title, unrecognizedIdentifier) = NewsLog.decodeHighestCompanyTitle(
-                from: container, forKey: .highestCompanyTitle
-            )
-        }
-    }
-
     private static func decodeHighestCompanyTitle<Key: CodingKey>(
         from container: KeyedDecodingContainer<Key>,
         forKey key: Key
@@ -293,15 +274,118 @@ public struct NewsLog: Hashable, Codable, Sendable {
         return (nil, nil)
     }
 
-    /// Returns a fresh empty log preserving only any recoverable
-    /// `highestCompanyTitle` (or future title identifier) from `data`.
-    static func salvagingHighestCompanyTitle(from data: Data) -> NewsLog {
-        var log = NewsLog()
-        if let salvaged = try? JSONDecoder().decode(HighestTitleSalvage.self, from: data) {
-            log.highestCompanyTitle = salvaged.title
-            log.unrecognizedCompanyTitleIdentifier = salvaged.unrecognizedIdentifier
+    /// The log in `data` as far as it can be read (decisions 1818 and 1856),
+    /// an empty one when nothing can.
+    static func recovering(from data: Data) -> NewsLog {
+        (try? JSONDecoder().decode(Recovered.self, from: data))?.log ?? NewsLog()
+    }
+
+    /// A log read whole when it can be, else field by field (decision 1856):
+    /// one damaged field or item costs only itself, never the highest title.
+    /// Items that are out of order are still not trusted, and of a later
+    /// version of the log only the title and whether it is a demo are taken.
+    /// One of which nothing can be read is refused, as before.
+    struct Recovered: Decodable {
+        let log: NewsLog
+
+        private struct Lenient<Value: Decodable>: Decodable {
+            let value: Value?
+
+            init(from decoder: any Decoder) throws {
+                value = try? Value(from: decoder)
+            }
         }
-        return log
+
+        init(from decoder: any Decoder) throws {
+            if let whole = try? NewsLog(from: decoder) {
+                log = whole
+                return
+            }
+            log = try Self.fields(of: decoder.container(keyedBy: CodingKeys.self))
+            guard log != NewsLog() else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Nothing of the news log can be read."))
+            }
+        }
+
+        private static func fields(of container: KeyedDecodingContainer<CodingKeys>) -> NewsLog {
+            var log = NewsLog()
+            (log.highestCompanyTitle, log.unrecognizedCompanyTitleIdentifier) = NewsLog.decodeHighestCompanyTitle(
+                from: container, forKey: .highestCompanyTitle
+            )
+            log.isDemo = (try? container.decodeIfPresent(Bool.self, forKey: .isDemo)) ?? false
+            if let version = try? container.decode(Int.self, forKey: .version), version > NewsLog.version { return log }
+
+            let items = ((try? container.decode([Lenient<NewsItem>].self, forKey: .items)) ?? []).compactMap(\.value)
+            let limit = Int.max / 2
+            if items.count <= NewsLog.capacity, items.allSatisfy({ (1 ..< limit - 1).contains($0.id) }),
+               zip(items, items.dropFirst()).allSatisfy({ $0.id > $1.id }) {
+                log.items = items
+            }
+            let newest = log.items.first?.id ?? 0
+            let nextID = (try? container.decode(Int.self, forKey: .nextID)) ?? 0
+            log.nextID = nextID > newest && nextID < limit ? nextID : newest + 1
+            // Unknown: all read, rather than old news marked new.
+            let readThrough = (try? container.decode(Int.self, forKey: .readThrough)) ?? -1
+            log.readThrough = (0 ..< log.nextID).contains(readThrough) ? readThrough : log.nextID - 1
+            log.baseline = try? container.decodeIfPresent(MonthlyBaseline.self, forKey: .baseline)
+            log.demoLines = Set((try? container.decodeIfPresent([LineID].self, forKey: .demoLines)) ?? [])
+            return log
+        }
+    }
+
+    // MARK: - The highest title, of two copies of one save
+
+    /// The highest title a log keeps, one of a later build's included.
+    enum RecordedTitle: Hashable, Sendable {
+        case known(CompanyTitle)
+        /// A later build's, by its identifier.
+        case later(String)
+
+        var identifier: String {
+            switch self {
+            case .known(let title): title.identifier
+            case .later(let identifier): identifier
+            }
+        }
+
+        /// The higher of two (decision 1856): a later build's title counts
+        /// above every one known here, and of two later ones, which cannot
+        /// be told apart, `first` stands.
+        static func higher(_ first: RecordedTitle?, _ second: RecordedTitle?) -> RecordedTitle? {
+            switch (first, second) {
+            case (_, nil): first
+            case (nil, _), (.known, .later): second
+            case (.known(let one), .known(let other)): .known(max(one, other))
+            case (.later, _): first
+            }
+        }
+    }
+
+    var recordedTitle: RecordedTitle? {
+        highestCompanyTitle.map(RecordedTitle.known) ?? unrecognizedCompanyTitleIdentifier.map(RecordedTitle.later)
+    }
+
+    /// The highest title of the log file `data`, `nil` when it has none.
+    static func recordedTitle(in data: Data) -> RecordedTitle? {
+        recovering(from: data).recordedTitle
+    }
+
+    /// The log file `data` (or a new one, when there is none) with `title`,
+    /// or `nil` when it has that or a higher one already. Only the title is
+    /// changed: what this build cannot read in the file stays in it.
+    static func raisingTitle(of data: Data?, to title: RecordedTitle) -> Data? {
+        let current = data.flatMap(recordedTitle(in:))
+        guard RecordedTitle.higher(current, title) != current else { return nil }
+        if let data, var fields = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            fields[CodingKeys.highestCompanyTitle.rawValue] = title.identifier
+            return try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
+        }
+        var log = NewsLog()
+        switch title {
+        case .known(let known): log.highestCompanyTitle = known
+        case .later(let identifier): log.unrecognizedCompanyTitleIdentifier = identifier
+        }
+        return try? JSONEncoder().encode(log)
     }
 }
 

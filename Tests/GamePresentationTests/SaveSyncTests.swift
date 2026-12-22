@@ -294,6 +294,130 @@ final class SaveSyncTests: XCTestCase {
         XCTAssertTrue(cloudFiles().contains("save-2026-10-02 120030-other.json"))
     }
 
+    // MARK: The highest company title of two copies (decision 1856)
+
+    /// A news log with one item and `title` reached.
+    private func log(_ title: CompanyTitle) -> NewsLog {
+        var log = NewsLog()
+        log.add(day: 1, .goal, english: title.identifier, chinese: nil)
+        log.highestCompanyTitle = title
+        return log
+    }
+
+    private func titles(on device: Device) -> [String: CompanyTitle?] {
+        Dictionary(uniqueKeysWithValues: device.library.entries().map { ($0.id, device.library.news(for: $0).highestCompanyTitle) })
+    }
+
+    /// iCloud kept the lower one: the row takes the higher title of the
+    /// other version, keeps its own news, and both sides end the same.
+    func testANewsLogConflictKeepsTheHigherTitle() throws {
+        let phone = device("phone")
+        let row = try phone.library.save(world(cash: 60), news: log(.stationClerk), as: .manual, at: date(0), named: "Mine").id
+        let news = String(row.dropLast(".json".count)) + ".news.json"
+        sync(phone)
+        let cloud = TestFolder(directory: cloudDirectory)
+        cloud.versions[news] = [
+            SaveSyncConflictVersion(id: "low", data: try JSONEncoder().encode(log(.traineeClerk))),
+            SaveSyncConflictVersion(id: "high", data: try JSONEncoder().encode(log(.chairman))),
+            SaveSyncConflictVersion(id: "broken", data: Data("no log".utf8)),
+        ]
+
+        // In a game nothing is written under it: the versions wait.
+        let playing = sync(phone, with: cloud, mode: .keepingDevice)
+        XCTAssertFalse(playing.isIncomplete)
+        XCTAssertEqual(titles(on: phone), [row: .stationClerk])
+        XCTAssertEqual(cloud.versions[news]?.count, 3)
+
+        // iCloud full: kept on the device, the versions still wait.
+        cloud.failsWritesOf = [news]
+        XCTAssertTrue(sync(phone, with: cloud).isIncomplete)
+        XCTAssertEqual(cloud.versions[news]?.count, 3)
+        cloud.failsWritesOf = []
+
+        let outcome = sync(phone, with: cloud)
+        XCTAssertTrue(outcome.keptBoth.isEmpty)
+        XCTAssertFalse(outcome.isIncomplete)
+        XCTAssertTrue(cloud.versions.isEmpty)
+        XCTAssertEqual(titles(on: phone), [row: .chairman])
+        let entry = try XCTUnwrap(phone.library.entries().first)
+        XCTAssertEqual(phone.library.news(for: entry).items.map(\.english), ["stationClerk"], "its own news")
+        XCTAssertEqual(copies(sync(phone, with: cloud)), SaveSync.Outcome(), "the same on both sides")
+
+        // A lower one changes nothing and is let go.
+        cloud.versions[news] = [SaveSyncConflictVersion(id: "low", data: try JSONEncoder().encode(log(.traineeClerk)))]
+        XCTAssertEqual(copies(sync(phone, with: cloud, mode: .keepingDevice)), SaveSync.Outcome())
+        XCTAssertTrue(cloud.versions.isEmpty)
+        XCTAssertEqual(titles(on: phone), [row: .chairman])
+
+        let pad = device("pad")
+        sync(pad)
+        XCTAssertEqual(titles(on: pad), [row: .chairman])
+    }
+
+    /// A row changed on two devices becomes two rows of one game, both with
+    /// the higher title, a later build's unknown one included.
+    func testARowKeptTwiceHasTheHigherTitleInBoth() throws {
+        for (mine, theirs) in [(CompanyTitle.chairman, CompanyTitle.stationClerk), (.stationClerk, .chairman)] {
+            try? FileManager.default.removeItem(at: root)
+            let phone = device("phone"), pad = device("pad")
+            let row = try phone.library.save(world(cash: 60), news: log(.traineeClerk), as: .manual, at: date(0), named: "Mine").id
+            sync(phone)
+            sync(pad)
+            try phone.library.save(world(cash: 70), news: log(mine), as: .manual, at: date(10), row: row)
+            try pad.library.save(world(cash: 80), news: log(theirs), as: .manual, at: date(20), row: row)
+            sync(pad)
+            let outcome = sync(phone)
+            XCTAssertEqual(outcome.keptBoth.count, 1)
+            XCTAssertEqual(titles(on: phone).count, 2)
+            XCTAssertTrue(titles(on: phone).values.allSatisfy { $0 == .chairman }, "\(titles(on: phone))")
+            XCTAssertEqual(copies(sync(phone)), SaveSync.Outcome())
+            sync(pad)
+            XCTAssertEqual(titles(on: pad), titles(on: phone))
+        }
+
+        let phone = device("phone")
+        let row = try XCTUnwrap(phone.library.entries().first).id
+        let news = String(row.dropLast(".json".count)) + ".news.json"
+        let cloud = TestFolder(directory: cloudDirectory)
+        cloud.versions[news] = [
+            SaveSyncConflictVersion(id: "later", data: Data(#"{"version":2,"highestCompanyTitle":"laterTitle"}"#.utf8)),
+        ]
+        sync(phone, with: cloud)
+        let written = try Data(contentsOf: phone.library.directory.appendingPathComponent(news))
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: written) as? [String: Any])
+        XCTAssertEqual(fields["highestCompanyTitle"] as? String, "laterTitle")
+        XCTAssertEqual((fields["items"] as? [Any])?.count, 1)
+    }
+
+    /// Two devices' autosaves share a file name but not always a game: only
+    /// those of one row share a title.
+    func testAnAutosaveTakesATitleOnlyFromItsOwnGame() throws {
+        for (other, expected) in [("save-a.json", CompanyTitle.chairman), ("save-b.json", .stationClerk)] {
+            try? FileManager.default.removeItem(at: root)
+            let phone = device("phone"), pad = device("pad")
+            try pad.library.save(world(cash: 80), news: log(.chairman), as: .autosave, at: date(20), row: other)
+            sync(pad)
+            try phone.library.save(world(cash: 70), news: log(.stationClerk), as: .autosave, at: date(10), row: "save-a.json")
+            let outcome = sync(phone)
+            let copy = try XCTUnwrap(outcome.keptBoth.first)
+            XCTAssertEqual(titles(on: phone), ["autosave.json": expected, copy: .chairman], other)
+
+            // The same of what iCloud kept twice.
+            let cloud = TestFolder(directory: cloudDirectory)
+            let source = pad.library.directory
+            cloud.versions["autosave.json"] = [
+                SaveSyncConflictVersion(id: "save", data: try Data(contentsOf: source.appendingPathComponent("autosave.json"))),
+            ]
+            cloud.versions["autosave.news.json"] = [SaveSyncConflictVersion(id: "news", data: try JSONEncoder().encode(log(.tycoon)))]
+            let second = sync(phone, with: cloud)
+            XCTAssertTrue(cloud.versions.isEmpty)
+            let kept = try XCTUnwrap(second.keptBoth.first)
+            let after = titles(on: phone)
+            XCTAssertEqual(after["autosave.json"], other == "save-a.json" ? .tycoon : .stationClerk)
+            XCTAssertEqual(after[kept], other == "save-a.json" ? .some(.tycoon) : .some(nil))
+        }
+    }
+
     /// Decision 1795: a third conflict version arriving from iCloud between
     /// enumerating `otherVersions(of:)` and finishing `keepAsCopy` must stay
     /// unresolved so the next round saves it instead of silently deleting it.

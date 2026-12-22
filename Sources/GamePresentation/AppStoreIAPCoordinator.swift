@@ -399,7 +399,9 @@ public enum IAPRegionAccessOrigin: String, Sendable, Equatable, Hashable, Codabl
     case purchasedBundle
     case familySharedBundle
     case freeStarter
-    /// A paid grant was taken back: existing saves go on, new games are locked.
+    /// This account's purchase was refunded: existing saves go on, new games
+    /// are locked, and the region is no free pick. After a family share ends
+    /// a region is `.locked`, as never bought (decision 1856).
     case revokedExistingSavesOnly
     case locked
 }
@@ -1291,8 +1293,9 @@ public final class AppStoreIAPCoordinator {
     /// play history, which only means "played for free" while no paid
     /// purchase is on record: once one is (active or refunded), history is
     /// not read, so a region played under a purchase that is later refunded
-    /// never turns into the free pick. A pick inferred from history is
-    /// latched into the Keychain so it cannot drift afterwards.
+    /// never turns into the free pick (nor one played under a family share
+    /// that ended: the player picks, decision 1856). A pick inferred from
+    /// history is latched into the Keychain so it cannot drift afterwards.
     private func resolveStarter() {
         var input = localEvidence
         if input.keychainFreeMapID == nil { input.keychainFreeMapID = keychainFreeMapID }
@@ -1416,15 +1419,18 @@ public final class AppStoreIAPCoordinator {
         let revoked = transaction.revocationDate != nil
         let ledgerEvent = IAPTransactionEvent(key: key, product: .bundle, state: revoked ? .revokedRefunded : .verifiedActive)
         if !ledger.events.contains(ledgerEvent) { ledger.events.append(ledgerEvent) }
-        ownershipByOriginalID[originalID] = transaction.ownershipType
+        // Decision 1856: once this account's own purchase, always so: its
+        // refund never passes for a family share that ended.
+        let ownership = ownershipByOriginalID[originalID] == .purchased ? .purchased : transaction.ownershipType
+        ownershipByOriginalID[originalID] = ownership
         cacheOnlyOriginalIDs.remove(originalID)
 
         let reconciliation: AppStoreEntitlementReconciliation
-        let cause: AppStoreRevocationCause = transaction.ownershipType == .familyShared ? .familySharingExited : .refunded
+        let cause: AppStoreRevocationCause = ownership == .familyShared ? .familySharingExited : .refunded
         if revoked {
             reconciliation = reconcile(.revoked(cause: cause))
         } else {
-            reconciliation = reconcile(.verifiedActive(ownership: transaction.ownershipType))
+            reconciliation = reconcile(.verifiedActive(ownership: ownership))
         }
         resyncPaidOwnership()
         let hasPaidAccess = Engine.snapshot(of: ledger).bundleActive
@@ -1518,10 +1524,13 @@ public final class AppStoreIAPCoordinator {
         return elapsed < AppStoreStoreKitFamilyRevocationSpec.askToBuyHoldWindowSec
     }
 
-    /// The ledger the engine judges: the stored one plus, while an approval
-    /// is awaited, the one pending request.
+    /// The ledger the engine judges: the stored one, which of its purchases
+    /// a family member shared (decision 1856: from the ownership kept beside
+    /// it, so a cache written before knows too) and, while an approval is
+    /// awaited, the one pending request.
     private func evaluationLedger(nowSec: Int64) -> IAPLedger {
         var copy = ledger
+        copy.familySharedOriginalIDs = Set(ownershipByOriginalID.filter { $0.value == .familyShared }.keys)
         if isPendingActive(nowSec: nowSec), let since = pendingSinceUnixSec {
             copy.events.append(
                 IAPTransactionEvent(id: Self.pendingPlaceholderTransactionID, at: max(0, since), .bundle, .pendingAskToBuy)
@@ -1799,7 +1808,8 @@ public final class AppStoreIAPCoordinator {
         }
         cacheOnlyOriginalIDs = Set(ledger.events.map(\.key.originalTransactionID)).subtracting(delivered)
         ledger.lastVerifiedAtUnixSec = max(ledger.lastVerifiedAtUnixSec, state.ledger.lastVerifiedAtUnixSec)
-        for record in state.ownership where ownershipByOriginalID[record.originalTransactionID] == nil {
+        for record in state.ownership
+        where ownershipByOriginalID[record.originalTransactionID] == nil || record.ownership == .purchased {
             ownershipByOriginalID[record.originalTransactionID] = record.ownership
         }
         if pendingSinceUnixSec == nil { pendingSinceUnixSec = state.pendingSinceUnixSec.map { max(0, $0) } }
