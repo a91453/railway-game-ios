@@ -292,6 +292,7 @@ private fun Phase4BPreviewHost(
         Box(modifier = Modifier.fillMaxSize()) {
             Taipei3DSceneBackdrop()
             GameHudOverlay(
+                activeRegionId = "taiwan",
                 frameFlow = frameFlow,
                 stats3dFlow = statsFlow,
                 speed = Speed.X10,

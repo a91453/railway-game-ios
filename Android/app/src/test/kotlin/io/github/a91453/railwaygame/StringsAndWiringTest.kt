@@ -169,11 +169,12 @@ class StringsAndWiringTest {
         // sources tab's 7 by-map and licence-viewer strings, and took the corner's own label away;
         // decision 1769 the device memory tier, guard status and prior low-memory exit strings (8);
         // decision 1771 TalkBack action labels for follow card, headway stepper and source links (6);
-        // decision 1814 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices (4).
-        assertEquals(525, english.size)
+        // decision 1814 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices (4);
+        // decision 1838 the 3D camera's places on each map, their lines and the plain wording (22).
+        assertEquals(547, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 525, table.size)
+            assertEquals("$folder: how many strings", 547, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)

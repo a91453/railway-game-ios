@@ -27,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -70,7 +71,10 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Camera presets for the Taipei 3D Filament view. */
+/**
+ * The 3D map's camera presets. The names are Taiwan's; on another map TAIPEI is
+ * its core station and TAIPEI_101 its landmark ([CameraPresets3D], decision 1838).
+ */
 enum class CameraPreset3D {
     OVERVIEW,
     TAIPEI,
@@ -382,8 +386,13 @@ fun FilamentMap3D(
         controller.setFramingShift(framingShiftX, framingShiftY)
     }
     val appliedInitialFocus = remember(controller) { booleanArrayOf(false) }
-    LaunchedEffect(controller, preset, trackedTrainId) {
-        controller.applyPreset(preset, trackedTrainId)
+    // Decision 1838: the preset's place on the live world's own map (Taipei's without a
+    // session), looked at again when another map or another scene origin takes the screen.
+    val liveRegion = regionFlow?.collectAsStateWithLifecycle()
+    val presetRegion = if (liveRegion == null) BUNDLED_TAIPEI_REGION else liveRegion.value
+    val sceneKey = remember(presetRegion, stations) { CameraPresets3D.sceneKey(presetRegion, stations) }
+    LaunchedEffect(controller, preset, trackedTrainId, sceneKey) {
+        controller.applyPreset(preset, CameraPresets3D.shot(preset, presetRegion, stations), trackedTrainId)
         if (!appliedInitialFocus[0] && initialFocusX != null && initialFocusZ != null) {
             appliedInitialFocus[0] = true
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
@@ -517,8 +526,7 @@ private class FilamentTaipeiController(
     private var corridorTriangles: Int = 0
     private var lastCorridorCenterX: Float = 0f
     private var lastCorridorCenterZ: Float = 0f
-    private var requestedCorridorCenterX: Float = 0f
-    private var requestedCorridorCenterZ: Float = 0f
+    private val corridorRequest = CorridorRequest3D()
 
     // Train model meshes shared across all live & showcase consists
     private val trainMeshes = HashMap<String, GpuMesh>()
@@ -1071,6 +1079,10 @@ private class FilamentTaipeiController(
             .build(engine, corridorEntity)
         scene.addEntity(corridorEntity)
         Log.i(TAG, "Uploaded GameCoreC 3D mesh: ${data.vertexCount} verts, ${gpu.triangles} tris (built in ${data.buildNanos / 1_000_000} ms)")
+        // Decision 1838: another world took the screen; the camera may look far from its origin.
+        if (corridorRequest.arrived(data.centerX, data.centerZ)) {
+            maybeRequestCorridor(targetX.toFloat(), targetZ.toFloat())
+        }
     }
 
     fun updateFrame(frame: WorldFrame?) {
@@ -1202,53 +1214,32 @@ private class FilamentTaipeiController(
         Log.i(TAG, "3D render tier=$tier (shadows=${!eco}, cascades=$appliedShadowCascades, aa=${view.antiAliasing}, scale=$scale, interval=${if (eco) 2 else 1})")
     }
 
-    fun applyPreset(preset: CameraPreset3D, requestedTrainId: Long? = null) {
+    /** [shot]: where [preset] looks on the live map ([CameraPresets3D.shot]); `null` for [CameraPreset3D.LIVE_TRAIN]. */
+    fun applyPreset(preset: CameraPreset3D, shot: CameraShot3D?, requestedTrainId: Long? = null) {
         currentPreset = preset
-        when (preset) {
-            CameraPreset3D.OVERVIEW -> {
-                trackedTrainId = null
-                targetX = 480.0
-                targetY = 18.0
-                targetZ = 180.0
-                yawDeg = -22.0
-                pitchDeg = 64.0
-                distance = 2200.0
-                maybeRequestCorridor(0f, 0f)
-            }
-            CameraPreset3D.TAIPEI -> {
-                trackedTrainId = null
-                targetX = 195.0
-                targetY = 24.0
-                targetZ = 125.0
-                yawDeg = -32.0
-                pitchDeg = 27.0
-                distance = 580.0
-                maybeRequestCorridor(0f, 0f)
-            }
-            CameraPreset3D.TAIPEI_101 -> {
-                trackedTrainId = null
-                targetX = 5075.0
-                targetY = 145.0
-                targetZ = 1640.0
-                yawDeg = -46.0
-                pitchDeg = 25.0
-                distance = 860.0
-                maybeRequestCorridor(2500f, 1000f)
-            }
-            CameraPreset3D.LIVE_TRAIN -> {
-                yawDeg = -35.0
-                pitchDeg = 24.0
-                distance = 220.0
-                // The asked train and no other: when it is not on the track now the
-                // camera waits where it is, and the frame loop picks one only when
-                // none was asked for.
-                trackedTrainId = requestedTrainId
-                val frame = latestFrame
-                if (frame != null && requestedTrainId != null) {
-                    val index = trainIndexOf(frame.trains3d, frame.train3dCount, requestedTrainId)
-                    if (index >= 0) focusOnTrain(frame, index)
-                }
-            }
+        if (preset != CameraPreset3D.LIVE_TRAIN) {
+            trackedTrainId = null
+            if (shot == null) return
+            targetX = shot.targetX
+            targetY = shot.targetY
+            targetZ = shot.targetZ
+            yawDeg = shot.yawDeg
+            pitchDeg = shot.pitchDeg
+            distance = shot.distance
+            maybeRequestCorridor(shot.corridorX, shot.corridorZ)
+            return
+        }
+        yawDeg = -35.0
+        pitchDeg = 24.0
+        distance = 220.0
+        // The asked train and no other: when it is not on the track now the
+        // camera waits where it is, and the frame loop picks one only when
+        // none was asked for.
+        trackedTrainId = requestedTrainId
+        val frame = latestFrame
+        if (frame != null && requestedTrainId != null) {
+            val index = trainIndexOf(frame.trains3d, frame.train3dCount, requestedTrainId)
+            if (index >= 0) focusOnTrain(frame, index)
         }
     }
 
@@ -1280,13 +1271,7 @@ private class FilamentTaipeiController(
     }
 
     private fun maybeRequestCorridor(cx: Float, cz: Float) {
-        val dx = cx - requestedCorridorCenterX
-        val dz = cz - requestedCorridorCenterZ
-        if (dx * dx + dz * dz > 2500f * 2500f) {
-            requestedCorridorCenterX = cx
-            requestedCorridorCenterZ = cz
-            onRequestCorridor(cx, cz)
-        }
+        if (corridorRequest.shouldRequest(cx, cz)) onRequestCorridor(cx, cz)
     }
 
     private fun buildHemisphereIbl(
@@ -2236,6 +2221,19 @@ internal object Map3DShaderContract {
         "skyHorizon", "skyZenith", "sunDir", "sunTint", "colourGrade", "horizonFade", "clayMode",
     )
 }
+
+/** The world the map draws when no session gives one: the bundled Taipei pack's. */
+private val BUNDLED_TAIPEI_REGION = WorldRegionInfo(
+    regionId = "taiwan",
+    isJapan = false,
+    isOpenForGameplay = true,
+    boundsWidth = 4_194_304,
+    boundsHeight = 4_194_304,
+    anchorLatitudeE7 = 250_414_751,
+    anchorLongitudeE7 = 1_213_111_694,
+    portalCount = 0,
+    neighbourCount = 0,
+)
 
 // Inclusive E7 bounds mirror Scene3DBuilder.isTaipeiWorld.
 internal fun isTaipeiBasinRegion(region: WorldRegionInfo?): Boolean =
