@@ -29,8 +29,11 @@
 // - A cancelled purchase is never an error.
 // - Only a verified, unrevoked transaction of the configured product unlocks;
 //   an unverified one neither grants nor revokes and is never finished.
-// - Access is only taken away on evidence (a revocation, or a store sync that
-//   answered and no longer lists the purchase); a network failure never does.
+// - Access is only taken away on evidence (a revocation, a store sync that
+//   answered and no longer lists the purchase, or a verified app transaction
+//   from another store environment); a network failure never does.
+// - A purchase cached under one store environment (sandbox, Xcode, production)
+//   unlocks nothing in another (decision 1836).
 // - A transaction is finished only after what it changed was written, or its
 //   write was tried; every other verified one is released (decision 1825).
 // - Existing saves always open and save (4A), whatever the entitlement.
@@ -587,6 +590,13 @@ public final class AppStoreIAPCoordinator {
     private var entitlementLossNotice: IAPEntitlementLossCause?
     private var storeEnvironment: AppStoreTransactionEnvironment?
 
+    // Decision 1836: which environment the cache is from (never persisted).
+    /// This launch's app transaction has named `storeEnvironment`.
+    private var isStoreEnvironmentConfirmed = false
+    /// Purchases known only from the cache: this launch's store has not
+    /// delivered them.
+    private var cacheOnlyOriginalIDs: Set<Int64> = []
+
     // Starter inputs.
     private var localEvidence = AppStoreStarterInferenceInput()
     private var keychainFreeMapID: String?
@@ -1109,8 +1119,12 @@ public final class AppStoreIAPCoordinator {
         isRefreshing = true
         defer { isRefreshing = false }
 
-        if storeEnvironment == nil || (configuration.firstLockedBuild != nil && !cachedUnlock.legacyFreeAccessVerified) {
-            applyAppTransaction(await client.fetchOriginalAppTransaction())
+        // Asked once per launch, since the cache may be from another
+        // environment; not of a legacy player, who has everything anyway.
+        var droppedForeignCache = false
+        if storeEnvironment == nil
+            || (!cachedUnlock.legacyFreeAccessVerified && (configuration.firstLockedBuild != nil || !isStoreEnvironmentConfirmed)) {
+            droppedForeignCache = applyAppTransaction(await client.fetchOriginalAppTransaction())
         }
 
         let entitlements = await client.currentVerifiedEntitlements()
@@ -1120,6 +1134,8 @@ public final class AppStoreIAPCoordinator {
         case .entitlements(let events):
             var ingested: [IngestResult] = []
             for event in events { ingested.append(ingest(event, source: .refresh)) }
+            // Only now is it known whether this environment has a purchase.
+            if droppedForeignCache { resolveStarter() }
             let access = Engine.evaluateAccess(ledger: ledger, network: .online, nowSec: now)
             ledger.lastVerifiedAtUnixSec = access.ledger.lastVerifiedAtUnixSec
             offlineAccess = access.access
@@ -1153,10 +1169,17 @@ public final class AppStoreIAPCoordinator {
         return nowSec - last >= configuration.entitlementCacheTTLSeconds
     }
 
-    private func applyAppTransaction(_ result: IAPStoreAppTransactionResult) {
+    /// Whether the cache was from another environment and was dropped.
+    private func applyAppTransaction(_ result: IAPStoreAppTransactionResult) -> Bool {
+        var droppedForeignCache = false
         switch result {
         case .verified(let originalAppVersion, let environment):
+            if let cached = storeEnvironment, cached != environment {
+                dropCachedEntitlements(from: cached, to: environment)
+                droppedForeignCache = true
+            }
             storeEnvironment = environment
+            isStoreEnvironmentConfirmed = true
             let reconciliation = reconcile(.appTransaction(originalAppVersion: originalAppVersion, environment: environment))
             if case .grantedLegacyFreeAccess = reconciliation.transition {
                 audit(.legacyFreeAccessGranted, reconciliation.diagnosticReason)
@@ -1170,6 +1193,22 @@ public final class AppStoreIAPCoordinator {
             let reconciliation = reconcile(.unavailableOffline)
             audit(.legacyFreeAccessNotGranted, reconciliation.diagnosticReason)
         }
+        return droppedForeignCache
+    }
+
+    /// Decision 1836: a TestFlight (sandbox) purchase stays in the Keychain
+    /// when the App Store build replaces it, and the production store never
+    /// sends its revocation. What only the cache knows goes; what this launch's
+    /// store delivered, the free starter and every save stay.
+    private func dropCachedEntitlements(from cached: AppStoreTransactionEnvironment, to environment: AppStoreTransactionEnvironment) {
+        ledger.events.removeAll { $0.product == .bundle && cacheOnlyOriginalIDs.contains($0.key.originalTransactionID) }
+        for originalID in cacheOnlyOriginalIDs { ownershipByOriginalID[originalID] = nil }
+        ledger.lastVerifiedAtUnixSec = 0
+        pendingSinceUnixSec = nil
+        entitlementLossNotice = nil
+        resyncPaidOwnership()
+        audit(.staleEntitlementDropped, "count=\(cacheOnlyOriginalIDs.count) cached=\(cached.rawValue) current=\(environment.rawValue)")
+        cacheOnlyOriginalIDs = []
     }
 
     // MARK: Background transactions
@@ -1362,6 +1401,7 @@ public final class AppStoreIAPCoordinator {
         let ledgerEvent = IAPTransactionEvent(key: key, product: .bundle, state: revoked ? .revokedRefunded : .verifiedActive)
         if !ledger.events.contains(ledgerEvent) { ledger.events.append(ledgerEvent) }
         ownershipByOriginalID[originalID] = transaction.ownershipType
+        cacheOnlyOriginalIDs.remove(originalID)
 
         let reconciliation: AppStoreEntitlementReconciliation
         let cause: AppStoreRevocationCause = transaction.ownershipType == .familyShared ? .familySharingExited : .refunded
@@ -1708,16 +1748,21 @@ public final class AppStoreIAPCoordinator {
         pendingSinceUnixSec = state.pendingSinceUnixSec.map { max(0, $0) }
         entitlementLossNotice = state.entitlementLossNotice
         storeEnvironment = state.storeEnvironment
+        cacheOnlyOriginalIDs = Set(ledger.events.map(\.key.originalTransactionID))
     }
 
     /// The cache on disk became readable again after a failed read: join it
     /// with what was learned meanwhile. Joining ledgers is safe, since merging
     /// is idempotent and a revocation always outranks a grant.
     private func mergeRecovered(_ state: PersistedState) {
-        for event in Self.sanitized(state.ledger.events) where !ledger.events.contains(event) {
-            ledger.events.append(event)
+        // Decision 1836: of another environment's cache only the free starter
+        // and the legacy exemption (production evidence only) are taken over.
+        let isForeign = isStoreEnvironmentConfirmed && state.storeEnvironment != nil && state.storeEnvironment != storeEnvironment
+        if isForeign {
+            audit(.staleEntitlementDropped, "count=\(state.ledger.events.count) cached=\(state.storeEnvironment?.rawValue ?? "none") current=\(storeEnvironment?.rawValue ?? "none")")
+        } else {
+            mergeRecoveredEntitlements(state)
         }
-        ledger.lastVerifiedAtUnixSec = max(ledger.lastVerifiedAtUnixSec, state.ledger.lastVerifiedAtUnixSec)
         if ledger.starterFallback.launcherPreferencesFreeMap == nil {
             ledger.starterFallback.launcherPreferencesFreeMap = state.ledger.starterFallback.launcherPreferencesFreeMap
         }
@@ -1725,15 +1770,24 @@ public final class AppStoreIAPCoordinator {
             ledger.starterFallback.keychainFreeMap = state.ledger.starterFallback.keychainFreeMap
         }
         if state.legacyFreeAccessVerified { cachedUnlock.legacyFreeAccessVerified = true }
+        if storeEnvironment == nil { storeEnvironment = state.storeEnvironment }
+        applyFamilySharingPolicyToCache()
+        resyncPaidOwnership()
+        audit(.storageRecovered, "key=state events=\(ledger.events.count)")
+    }
+
+    private func mergeRecoveredEntitlements(_ state: PersistedState) {
+        let delivered = Set(ledger.events.map(\.key.originalTransactionID))
+        for event in Self.sanitized(state.ledger.events) where !ledger.events.contains(event) {
+            ledger.events.append(event)
+        }
+        cacheOnlyOriginalIDs = Set(ledger.events.map(\.key.originalTransactionID)).subtracting(delivered)
+        ledger.lastVerifiedAtUnixSec = max(ledger.lastVerifiedAtUnixSec, state.ledger.lastVerifiedAtUnixSec)
         for record in state.ownership where ownershipByOriginalID[record.originalTransactionID] == nil {
             ownershipByOriginalID[record.originalTransactionID] = record.ownership
         }
         if pendingSinceUnixSec == nil { pendingSinceUnixSec = state.pendingSinceUnixSec.map { max(0, $0) } }
         if entitlementLossNotice == nil { entitlementLossNotice = state.entitlementLossNotice }
-        if storeEnvironment == nil { storeEnvironment = state.storeEnvironment }
-        applyFamilySharingPolicyToCache()
-        resyncPaidOwnership()
-        audit(.storageRecovered, "key=state events=\(ledger.events.count)")
     }
 
     /// A read that failed at launch is tried again before anything is written

@@ -223,6 +223,12 @@ schemes:
         RailwayGame: all
         # Keep the UI runner out of Release archives and ordinary app builds.
         RailwayGameUITests: [test]
+    # Decision 1836: Xcode's own Run buys from this local store file instead
+    # of App Store Connect. The scheme alone names it: it must never be in a
+    # target's sources or resources (AppStoreSandboxGuardTests).
+    run:
+      config: Debug
+      storeKitConfiguration: StoreKit/RailwayGame.storekit
     test:
       config: Debug
       targets:
