@@ -2,45 +2,45 @@
  "decision": 1262,
  "extract": {
   "file": "kansai-map.pbf",
-  "sha256": "740bf5f5fe57e6a13be3ecc51e2aa5cd3a63e75809b9fb3d13882e03a3ff53a4",
+  "sha256": "9d9d7a17aa2f3dac683b8b2fefb3a7f8356baac6417366bb7a2df55f96620630",
   "from": "https://osmtoday.com/asia/japan/kansai.pbf and chubu.pbf (osmium merge), cut with osmium extract -b 134.96,34.11,136.5,35.84 -s smart",
   "licence": "ODbL 1.0, © OpenStreetMap contributors",
-  "newestBuildingEdit": "2026-12-08T23:58:10Z",
-  "buildingsRead": 4439268
+  "newestBuildingEdit": "2026-12-21T23:57:12Z",
+  "buildingsRead": 4454447
  },
- "buildings": 3875333,
+ "buildings": 3887684,
  "leftOut": {
-  "small": 563800
+  "small": 566628
  },
- "tiles": 22415,
+ "tiles": 22452,
  "storeysFrom": {
-  "guess": 3317033,
-  "tags": 558435
+  "guess": 3324783,
+  "tags": 563036
  },
  "uses": {
-  "agricultural": 4514,
-  "civic": 7558,
-  "commercial": 37699,
-  "education": 8706,
+  "agricultural": 4539,
+  "civic": 7560,
+  "commercial": 37753,
+  "education": 8725,
   "entertainment": 305,
-  "industrial": 20316,
-  "medical": 991,
-  "none": 3300472,
-  "outbuilding": 3110,
-  "religious": 3933,
-  "residential": 485848,
+  "industrial": 20319,
+  "medical": 998,
+  "none": 3312374,
+  "outbuilding": 3111,
+  "religious": 3938,
+  "residential": 486181,
   "service": 197,
   "transportation": 1819
  },
  "storeys": {
   "median": 2,
   "tallest": 93,
-  "of1": 243379,
-  "of2": 1810841,
-  "of3to5": 1750313,
-  "of6andMore": 70935
+  "of1": 245274,
+  "of2": 1855463,
+  "of3to5": 1716090,
+  "of6andMore": 70992
  },
- "rawBytes": 61048628,
- "archiveBytes": 45809519,
- "sha256": "0999e8836aba22ecfa24c493b81a228e5c63e49b2bc286d3f875604b172e6a26"
+ "rawBytes": 61274979,
+ "archiveBytes": 45983718,
+ "sha256": "123ceb81543317ee48a8270d3d9b347e6e4a40914e2a012a1a68dc29be76bbfc"
 }
