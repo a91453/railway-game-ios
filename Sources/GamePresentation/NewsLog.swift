@@ -135,6 +135,12 @@ public struct NewsLog: Hashable, Codable, Sendable {
     /// (decision 656, the L15 review's L15-8.2), so a demo saved before
     /// the card came up does not raise it for them once read back.
     public var demoLines: Set<LineID> = []
+    /// The highest company title reached in this save (decision 1804): titles
+    /// are monotonic and never demote when snapshot measures (such as
+    /// punctuality) dip. Kept in `.news.json` so GameCore save format stays
+    /// untouched; `nil` in older `.news.json` files falls back smoothly to the
+    /// currently computed title.
+    public var highestCompanyTitle: CompanyTitle? = nil
 
     public init() {
         items = []
@@ -189,7 +195,7 @@ public struct NewsLog: Hashable, Codable, Sendable {
     // MARK: - Codable
 
     private enum CodingKeys: String, CodingKey {
-        case version, items, nextID, readThrough, baseline, isDemo, demoLines
+        case version, items, nextID, readThrough, baseline, isDemo, demoLines, highestCompanyTitle
     }
 
     private static let version = 1
@@ -219,6 +225,13 @@ public struct NewsLog: Hashable, Codable, Sendable {
         baseline = try container.decodeIfPresent(MonthlyBaseline.self, forKey: .baseline)
         isDemo = try container.decodeIfPresent(Bool.self, forKey: .isDemo) ?? false
         demoLines = try Set(container.decodeIfPresent([LineID].self, forKey: .demoLines) ?? [])
+        if let titleID = try? container.decodeIfPresent(String.self, forKey: .highestCompanyTitle) {
+            highestCompanyTitle = CompanyTitle(identifier: titleID)
+        } else if let titleRaw = try? container.decodeIfPresent(Int.self, forKey: .highestCompanyTitle) {
+            highestCompanyTitle = CompanyTitle(rawValue: titleRaw)
+        } else {
+            highestCompanyTitle = nil
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -230,6 +243,7 @@ public struct NewsLog: Hashable, Codable, Sendable {
         try container.encodeIfPresent(baseline, forKey: .baseline)
         if isDemo { try container.encode(isDemo, forKey: .isDemo) }
         if !demoLines.isEmpty { try container.encode(demoLines.sorted(), forKey: .demoLines) }
+        if let highestCompanyTitle { try container.encode(highestCompanyTitle.identifier, forKey: .highestCompanyTitle) }
     }
 }
 

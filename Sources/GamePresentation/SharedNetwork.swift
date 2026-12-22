@@ -85,7 +85,12 @@ public struct SharedNetwork: Sendable {
     /// "Friend's Network" (within the postcard's 16 characters) when the
     /// file names none.
     public func postcard(in language: DisplayLanguage) -> NetworkPostcard {
-        NetworkPostcard(world: world, companyName: company ?? language.text("Friend's Network", "朋友的路網"), in: language)
+        NetworkPostcard(
+            world: world,
+            companyName: company ?? language.text("Friend's Network", "朋友的路網"),
+            in: language,
+            highestTitle: news?.highestCompanyTitle
+        )
     }
 
     /// The world a new game from this network starts with: the sender's

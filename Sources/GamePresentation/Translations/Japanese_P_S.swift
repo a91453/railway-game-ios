@@ -182,6 +182,22 @@ Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
+Promoted to Assistant Stationmaster.	助役に昇格しました。
+Promoted to Bureau Director.	局長に昇格しました。
+Promoted to Chairman.	会長に昇格しました。
+Promoted to Chief Dispatcher.	輸送指令長に昇格しました。
+Promoted to Deputy General Manager.	副社長に昇格しました。
+Promoted to Division Director.	部長に昇格しました。
+Promoted to General Manager.	社長に昇格しました。
+Promoted to Operations Section Chief.	運輸区長に昇格しました。
+Promoted to Railway Tycoon.	鉄道王に昇格しました。
+Promoted to Section Chief.	区長に昇格しました。
+Promoted to Senior Stationmaster.	首席駅長に昇格しました。
+Promoted to Station Clerk.	駅員に昇格しました。
+Promoted to Stationmaster.	駅長に昇格しました。
+Promoted to Ticket Office Supervisor.	出札主任に昇格しました。
+Promoted to Trainee Station Clerk.	見習い駅員に昇格しました。
+Promoted to {0}.	{0}に昇格しました。
 Propelling speed too high	推進運転の制限速度を超過
 Propelling {0} / {1} km/h · Yard entry {2} / {3} km/h	推進 {0} / {1} km/h · 構内進入 {2} / {3} km/h
 Public	公共
@@ -616,6 +632,7 @@ Sell {0}?	{0}を売却しますか？
 Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
+Senior Stationmaster	首席駅長
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
 Series 20	20系
 Series 207 refurbished	207系体質改善車

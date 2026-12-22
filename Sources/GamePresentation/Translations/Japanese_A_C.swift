@@ -770,6 +770,7 @@ Checked every midnight in your own games; the demos do not count. Kept on this d
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
 Chiayi Airport	嘉義空港
+Chief Dispatcher	輸送指令長
 Chime name	チャイム名
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択
