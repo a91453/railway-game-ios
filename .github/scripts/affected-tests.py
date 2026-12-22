@@ -5,7 +5,7 @@ Reads the changed files on stdin (one path per line), run in the repository
 root, and prints
 
     tests=<class> <class> ...
-    weight=<seconds of tests, by CLASS_WEIGHTS>
+    weight=<seconds of tests, by CLASS_WEIGHTS and CLASS_WEIGHT_PREFIXES>
     broad=<seconds of tests the broad tier would run>
 
 or exits 3 with the reason on stderr when the change cannot be narrowed (the
@@ -378,6 +378,29 @@ def weights_from(text):
     return weights
 
 
+def prefix_weights_from(text):
+    prefixes = []
+    for pair in text.split():
+        if ":" in pair:
+            prefix, value = pair.split(":", 1)
+            if not prefix:
+                continue
+            try:
+                prefixes.append((prefix, int(value)))
+            except ValueError:
+                pass
+    return prefixes
+
+
+def class_weight(name, weights, prefixes, default):
+    if name in weights:
+        return weights[name]
+    for prefix, value in prefixes:
+        if name.startswith(prefix):
+            return value
+    return default
+
+
 def plan(paths, repo, log):
     names = set()
     classes = set()
@@ -515,6 +538,7 @@ def main():
     if sys.argv[1:] == ["--app-plans"]:
         return app_plans(paths, Repository())
     weights = weights_from(os.environ.get("CLASS_WEIGHTS", ""))
+    prefixes = prefix_weights_from(os.environ.get("CLASS_WEIGHT_PREFIXES", ""))
     default = int(os.environ.get("CLASS_WEIGHT_DEFAULT", "1"))
     broad_tier = os.environ.get("BROAD_TIER", "full")
     broad_tests = os.environ.get("BROAD_TESTS", "").split()
@@ -523,7 +547,7 @@ def main():
         print(message, file=sys.stderr)
 
     def weight(names):
-        return sum(weights.get(c, default) for c in names)
+        return sum(class_weight(c, weights, prefixes, default) for c in names)
 
     repo = Repository()
     try:

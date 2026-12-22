@@ -1124,7 +1124,15 @@ CAMPAIGN_SHARDS=(campaigns-1 campaigns-2 campaigns-3 campaigns-4 campaigns-5 cam
 # Decision 1452 (CIOPT-35, 2026-12-14): three rest parts so rest-1..rest-3 stay under 45 minutes on slow runners.
 # Decision 1570 (CIOPT-36): still three; the parts were uneven (20, 25 and
 # 32 minutes on run 49468910886) because of two stale weights, not too few parts.
-REST_PARTS=3
+# Decision 1803 (CIOPT-41, 2026-12-22): five rest parts (B5). On #3842
+# (run 50950478795), rest-3 timed out at 45 minutes on a slow runner (1.32x
+# slower; 38.6 min / 2,044 s on retry) because five post-CIOPT-39 heavy
+# classes had no CLASS_WEIGHTS entry (counting 1 s each, ~748 s of unweighted
+# classes landed in rest-3). Even with refreshed weights, three parts take
+# ~41 min on a slow runner (~4,951 s total across rest); five parts bring
+# each part to ~944-1,034 s (~20-21 min fast, ~25-27 min slow), giving 18
+# Swift shards (20 full-tier jobs, two GameCore PRs = 40 <= account limit).
+REST_PARTS=5
 REST_SHARDS=()
 for ((part = 1; part <= REST_PARTS; part++)); do REST_SHARDS+=("rest-$part"); done
 SHARDS=("${CAMPAIGN_SHARDS[@]}" "${REST_SHARDS[@]}")
@@ -1321,8 +1329,15 @@ selected_pattern() {
 # the last line). SingleTrackCapacityPropertyTests, ServicePropertyTests,
 # HighSpeedDemoTests and LineLossFixesTests, which the self-test reads, keep
 # theirs. The table: docs/decisions/1593.md.
+# Decision 1803 (CIOPT-41, 2026-12-22): refreshed 10 existing weights and
+# added 15 previously unweighted classes (>= 20 s and >= 25% off in #3842
+# run 50950478795, taking max(fast, slow / 1.32) for rest-3), moving newly
+# added heavy rest classes (RealLineTimetableRefreshTests 271,
+# RealDepotOSMAlignmentTests 234, RealDepotPhase2g2iAlignmentTests 143,
+# Map3DShinTosuStationTests 129, etc.) out of the 1 s default.
+# The table: docs/decisions/1803.md.
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
-  Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:51 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:38
+  Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:40 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:38
   DepotLadderSpacingTests:8 Map3DGroundTintTests:7 RoadLookRealTests:6 StationSecondNameTests:3
   Map3DLevelCrossingDeckTests:7 Map3DXRayRealTests:11 Map3DNightTests:7 Map3DRegionLookTests:15
   HongKongLandCoverTests:7 TrainRosterTests:8 ScreenDoorAlignmentTests:5 Map3DRoundaboutTests:8
@@ -1337,14 +1352,14 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126
   Map3DHSRStudioStationTests:25 Map3DStreamingPaceTests:33 TrainPortraitTests:32 Map3DHKWestKowloonTests:11
   Map3DSuspensionBridgeTests:22 FukuokaRailwaysTests:89 RealUndergroundTests:84 TimetableCheckupTests:47
   TimetableCheckupTaiwanTests:44 HongKongDepotTests:102 RovaniemiRailwaysTests:23 HongKongBuildingsTests:64
-  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DWinterLightsTests:35 RovaniemiBuildingsTests:22
+  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DWinterLightsTests:20 RovaniemiBuildingsTests:22
   TerminalPlatformWaitTests:12 HolderUpdateTests:13 Map3DCityPaletteTests:20 SpacingRingTests:8
   FerryFollowTests:15 HongKongAirportTests:19 TrafficMeetIndexTests:18 RoadJoinDrawRealMapTests:2
   HongKongTungChungDayTests:26 Map3DFarViewTests:1009 HongKongEveryLineTests:59 HongKongMapTests:39
   DemoRealLinesEverySystemTests:75 WenhuUndergroundTests:40 AirportLineWholeIslandTests:26
   HongKongRailwaysTests:17 Map3DCablewaysTests:20 Map3DNearestTrackTests:25 SingleLineThreeTrainsTests:14
   AirCollectionTests:11 DemoRealLinesTrainTypeTests:3 Map3DCoachesTests:60 AirRoutesTests:89
-  TrafficPlanKeptTests:9 Map3DStationExteriorBatch2MapTests:6 Map3DAircraftLayerTests:5 Map3DAirfieldsTests:50
+  TrafficPlanKeptTests:9 Map3DStationExteriorBatch2MapTests:6 Map3DAircraftLayerTests:5 Map3DAirfieldsTests:37
   Map3DRoadTunnelTests:19 Map3DFarSightTests:4 NewTrainArrivalTests:5 Map3DStationExteriorsTests:112
   Map3DSceneMemoryTests:172 KaohsiungLightRailDayTests:69 WenhuLineTests:83 SaveMutationSecondHalfTests:107
   RealLineRebuildTests:39 RealLineListingTests:116 TaoyuanAirportLineTests:61 Map3DSceneRebuildTests:278
@@ -1405,8 +1420,8 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126
   Map3DPlacementAuditLandmarksTests:46 Map3DRoadStackRampTests:25 Map3DPlacementAuditOverheadLineTests:35
   CatalogLineStockTests:20 Map3DOmuraDepotTests:17 ThsrTaichungPlatformsTests:111 YilanLineSaleTests:68
   NorthLinkLineSaleTests:116 TaitungLineSaleTests:175 Map3DSunMoonLandmarksTests:8 CurrentPlaceNameTests:3 ThsrDemoPlatformsAndViaductDeckTests:22
-  HohiLineTests:30 AlishanSaleTests:26 YilanLineExpressRunsTests:22 NagasakiTramTests:29 MapGrowthLayoutTests:24
-  Map3DLandmarkRegistryTests:38 Map3DPushPullTests:11 Map3DLandmarkPlinthTests:49 OverseasStartLandJapanTests:15
+  HohiLineTests:30 AlishanSaleTests:26 YilanLineExpressRunsTests:22 NagasakiTramTests:23 MapGrowthLayoutTests:24
+  Map3DLandmarkRegistryTests:22 Map3DPushPullTests:11 Map3DLandmarkPlinthTests:35 OverseasStartLandJapanTests:15
   FukuokaGroundTests:24 GameCoreCTests:12 Map3DLandmarkGroundTests:13 JapanBusRoadsTests:10
   Map3DRoadBedTests:24 TrafficCoreKeptTests:10 MapPackDownloadsTests:8 TickPerf1235Tests:3
   KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:195 Map3DPaintLUTTests:7 KansaiShinOsakaTests:596
@@ -1438,18 +1453,24 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126
   OverseasSightsTests:4 OverseasStartLandHongKongTests:4 PerFrameMemoTests:4 PhotoSpotsTests:6
   PlaceNamingTests:2 PlatformNameBoardLongNamesTests:2 PopTravelTests:3 PopulationGridTests:2
   RealCoachesTests:3 RealLineQuadMainTracksTests:6 RealLineQuadTrackTests:4 RealLineTrackProfileTests:3
-  RealRailwayGameplayTests:2 RovaniemiEveryLineFlatTests:5 RovaniemiEveryLineTests:4 RunAttributionTests:93
+  RealRailwayGameplayTests:2 RovaniemiEveryLineFlatTests:5 RovaniemiEveryLineTests:4 RunAttributionTests:63
   SightVisitorsTests:6 TaiwanStreetLevelsTests:2 TamsuiShellsBoughtTests:2 ThsrSaleTests:13
   TimetableCheckupAllBoughtTests:8 TracePreviewDrawnOnceTests:2 TrackGeometryProblemTests:2
   TrainPaintTests:7 TrainPurchaseEstimateTests:2 TrainTypePickTests:3 WorldPathNearTests:2
   KansaiWave2BKeihanNankaiTests:145 KansaiWave2BInterchangeTests:119 KansaiWave2BDayTests:134
-  KansaiStationAlignmentKyotoTests:498 KansaiStationAlignmentOsakaTests:86 KansaiStationAlignmentShinOsakaTests:56 SharedStationLayoutKansaiTests:482 KansaiRailwaysDayTests:958
+  KansaiStationAlignmentKyotoTests:498 KansaiStationAlignmentOsakaTests:86 KansaiStationAlignmentShinOsakaTests:56 SharedStationLayoutKansaiTests:482 KansaiRailwaysDayTests:665
   KansaiStationTrackAlignmentTests:114 Map3DOsakaAbenoHarukasTests:67 Map3DCableNightLightsTests:16 AnswerAuditTests:15 LanguageChoiceTests:1 Map3DCityBusTests:1
   Map3DBusRegistryTests:1 CollectionShowcaseTests:11 Map3DEMU800Tests:20 Map3DRoadMarkingTests:1 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:43
-  HKFootbridgesAndSlopesTests:47 KumamotoTramCrossingTests:90 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
+  HKFootbridgesAndSlopesTests:47 KumamotoTramCrossingTests:61 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
   Map3DAonami1000Tests:14 Map3DFerriesTests:12 Map3DYellowTitTests:12
-  CircularLineTests:92 KaohsiungOrangeLineTests:64 KaohsiungRedLineTests:182 SouthLinkLineSaleTests:119 PingtungLineSaleTests:720"
+  CircularLineTests:92 KaohsiungOrangeLineTests:46 KaohsiungRedLineTests:182 SouthLinkLineSaleTests:119 PingtungLineSaleTests:720
+  RealLineTimetableRefreshTests:271 RealDepotOSMAlignmentTests:234 RealDepotPhase2g2iAlignmentTests:143 Map3DShinTosuStationTests:129 Map3DShinShimonosekiStationTests:64
+  Map3DHyugashiStationTests:61 Map3DMiyazakiAirportStationTests:59 RealDepotPhase2hAlignmentTests:44 RegionalStarterLoanTests:38 TaiwanTrunkExpressRunsTests:38
+  AppStoreIAPWiringTests:34 Map3DShinSuizenjiStationTests:34 TaichungGreenLineTests:32 Map3DRoadBridgeSlopSynthesisTests:26 AndroidScene3DRegionalPacksTests:22"
 CLASS_WEIGHT_DEFAULT=1
+# Decision 1803 (CIOPT-41): a class no weight names yet takes its family's
+# default: the real-depot alignment classes take 40-300 s each.
+CLASS_WEIGHT_PREFIXES="RealDepot:200"
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each
 # class stays in one part; the classes, heaviest first (CLASS_WEIGHTS; ties
@@ -1469,10 +1490,13 @@ deal_part() {
   [[ "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ && "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ]] ||
     die "$2 '$part' is not k/n."
   sort | awk -v k="${BASH_REMATCH[1]}" -v n="${BASH_REMATCH[2]}" \
-    -v weights="$CLASS_WEIGHTS" -v fallback="$CLASS_WEIGHT_DEFAULT" '
+    -v weights="$CLASS_WEIGHTS" -v prefixes="$CLASS_WEIGHT_PREFIXES" -v fallback="$CLASS_WEIGHT_DEFAULT" '
     BEGIN {
       count = split(weights, pairs, /[ \n]+/)
       for (i = 1; i <= count; i++) if (split(pairs[i], pair, ":") == 2) weight[pair[1]] = pair[2] + 0
+      pn = 0
+      pcount = split(prefixes, ppairs, /[ \n]+/)
+      for (i = 1; i <= pcount; i++) if (split(ppairs[i], pp, ":") == 2 && pp[1] != "") { pfx[++pn] = pp[1]; pw[pn] = pp[2] + 0 }
     }
     {
       ids[NR] = $0
@@ -1481,7 +1505,12 @@ deal_part() {
       if (!(id[1] in seen)) {
         seen[id[1]] = 1
         classes[++class_count] = id[1]
-        w[id[1]] = (name[2] in weight) ? weight[name[2]] : fallback
+        if (name[2] in weight) {
+          w[id[1]] = weight[name[2]]
+        } else {
+          w[id[1]] = fallback
+          for (i = 1; i <= pn; i++) if (index(name[2], pfx[i]) == 1) { w[id[1]] = pw[i]; break }
+        }
       }
     }
     END {
@@ -2595,7 +2624,7 @@ pr_plan() {
 AFFECTED_PART_SECONDS=600
 affected_plan() {
   local out weight parts
-  out="$(BROAD_TIER="$1" BROAD_TESTS="$2" CLASS_WEIGHTS="$CLASS_WEIGHTS" CLASS_WEIGHT_DEFAULT="$CLASS_WEIGHT_DEFAULT" \
+  out="$(BROAD_TIER="$1" BROAD_TESTS="$2" CLASS_WEIGHTS="$CLASS_WEIGHTS" CLASS_WEIGHT_PREFIXES="$CLASS_WEIGHT_PREFIXES" CLASS_WEIGHT_DEFAULT="$CLASS_WEIGHT_DEFAULT" \
     python3 -I "$(dirname "${BASH_SOURCE[0]}")/affected-tests.py")" || return 1
   weight="$(sed -n 's/^weight=//p' <<<"$out")"
   [[ "$weight" =~ ^[0-9]+$ ]] || return 1
