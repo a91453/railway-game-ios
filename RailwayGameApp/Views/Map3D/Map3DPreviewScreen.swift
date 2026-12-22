@@ -237,7 +237,23 @@ struct Map3DPreviewScreen: View {
             isDrivingOrFollowing: driving != nil || session.isFollowingVehicle,
             hasDiscoveryTour: discoveryTour != nil
         )
-        ZStack {
+        Color.clear
+            // Decision 1857: measure container geometry on a child-free probe
+            // quantized to whole points so the HUD's padding and sub-pixel
+            // floating-point drift (466.0 vs 466.0000000000001) cannot bounce
+            // `reservedInsets` or `stageSize` back and forth.
+            .onGeometryChange(for: EdgeInsets.self) { Self.quantized($0.reservedRegionInsets) } action: { reservedInsets = $0 }
+            .onGeometryChange(for: CGFloat.self) { Self.quantized($0.size.width) } action: { screenWidth = $0 }
+            // Decision 1840: apart from the safe area and the keyboard, so that
+            // typing in a panel beside the map does not turn an iPad's layout
+            // into a phone's.
+            .background {
+                Color.clear
+                    .onGeometryChange(for: CGSize.self) { Self.quantized($0.size) } action: { stageSize = $0 }
+                    .ignoresSafeArea()
+            }
+            .overlay {
+                ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
                       feed: feed, trainLabels: trainLabels,
@@ -468,16 +484,7 @@ struct Map3DPreviewScreen: View {
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
         // Decision 1615: and a cutaway spot's card comes and goes.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.cutawayCard)
-        .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
-        // Decision 1840: apart from the safe area and the keyboard, so that
-        // typing in a panel beside the map does not turn an iPad's layout
-        // into a phone's.
-        .background {
-            Color.clear
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { stageSize = $0 }
-                .ignoresSafeArea()
-        }
+            }
         .task(id: MiniMapWorldKey(world: session.map3DWorld, commandRevision: session.commandRevision)) {
             let world = session.map3DWorld
             guard let builtMiniMap = await MiniMap.build(world: world), !Task.isCancelled else { return }
@@ -2108,6 +2115,26 @@ struct Map3DPreviewScreen: View {
 
     // MARK: - Decision 1840 (UI-B): the layout and the dock
 
+    /// Decision 1857: whole-point quantization for stage geometry probes.
+    private nonisolated static func quantized(_ value: CGFloat) -> CGFloat {
+        CGFloat(MapStageHUD.quantizedLength(Double(value)))
+    }
+
+    private nonisolated static func quantized(_ size: CGSize) -> CGSize {
+        let q = MapStageHUD.quantizedSize(width: Double(size.width), height: Double(size.height))
+        return CGSize(width: q.width, height: q.height)
+    }
+
+    private nonisolated static func quantized(_ insets: EdgeInsets) -> EdgeInsets {
+        let q = MapStageHUD.quantizedInsets(
+            top: Double(insets.top),
+            leading: Double(insets.leading),
+            bottom: Double(insets.bottom),
+            trailing: Double(insets.trailing)
+        )
+        return EdgeInsets(top: q.top, leading: q.leading, bottom: q.bottom, trailing: q.trailing)
+    }
+
     private var hud: MapStageHUD {
         stageSize == .zero
             ? MapStageHUD(mode: verticalSizeClass == .compact ? .landscapePhone : .portraitPhone)
@@ -2645,7 +2672,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                         }
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onClockDepth($0) }
+                .onGeometryChange(for: CGFloat.self) {
+                    CGFloat(MapStageHUD.quantizedLength(Double($0.size.height)))
+                } action: { onClockDepth($0) }
                 if !screenshotClean {
                     Map3DStatsButton(state: stats)
                 }
@@ -2778,7 +2807,9 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                             NetworkOverviewOpenButton(language: language, isAlone: miniMap == nil, open: openOverview)
                         }
                     }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { onMiniMapWidth($0) }
+                    .onGeometryChange(for: CGFloat.self) {
+                        CGFloat(MapStageHUD.quantizedLength(Double($0.size.width)))
+                    } action: { onMiniMapWidth($0) }
                     if hud.miniMapLeads { Spacer(minLength: 0) }
                 }
                 .padding(.bottom, 8)
