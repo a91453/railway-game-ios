@@ -97,8 +97,13 @@ final class Map3DSuspensionBridgeTests: XCTestCase {
         builder.addSuspensionBridges()
         let all = builder.meshes.values.flatMap(\.vertices)
         XCTAssertGreaterThan(builder.meshes.values.reduce(0) { $0 + $1.indices.count }, before)
-        // The housing over each saddle, 135.9 m over the road.
-        let top = try XCTUnwrap(all.map(\.y).max())
+        // The housing over each saddle, 135.9 m over the road (scoped to
+        // 青馬大橋's corridor, as 汀九橋 stands 1.1 km NE within the scene).
+        let onBridge = all.filter { vertex in
+            let at = bridge.station(x: vertex.x, z: vertex.z)
+            return abs(at.across) <= Bridge.corridor && bridge.ends.contains(at.along)
+        }
+        let top = try XCTUnwrap(onBridge.map(\.y).max())
         XCTAssertEqual(top, deck.road + 135.9, accuracy: 1)
         for station in [Float(0), bridge.span] {
             // Astride the road as it is drawn: a leg each side of its

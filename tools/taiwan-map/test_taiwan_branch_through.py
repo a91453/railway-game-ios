@@ -153,7 +153,8 @@ class BranchThrough(unittest.TestCase):
         self.rejects("TRA realPlatformCars")
 
     def test_swift_formula_drift(self):
-        self.data["acquisition"] = self.data["acquisition"].replace("Int64(cars + 1)", "Int64(cars + 2)")
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            "carLength: Train.carLength, real: real", "carLength: Train.carLength, real: false")
         self.rejects("acquisition platformLength")
 
     def test_demo_formula_drift(self):

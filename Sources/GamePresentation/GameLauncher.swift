@@ -1233,6 +1233,26 @@ public final class GameLauncher {
         reportToGameCenter?(GameCenterReport(achievements: achievements, facts: facts, scope: scope, challenges: records, at: date))
     }
 
+    /// Settles the company's monotonic 15-tier rank at midnight (decision 1804).
+    /// Records the highest title reached in `session.news` (`.news.json`) and,
+    /// when at least one new tier was reached, posts a single promotion notice
+    /// (news item, status line and chime; never a modal sheet), naming the
+    /// highest title even if several tiers were crossed in one day. Demos,
+    /// tutorials, lessons, unlimited-funds games and scenarios are skipped.
+    @discardableResult
+    func checkCompanyRankPromotion(of session: GameSession, rank: CompanyRank? = nil) -> CompanyTitle? {
+        guard !session.news.isDemo, session.tutorial == nil, session.lesson == nil,
+              !session.world.economy.unlimitedFunds, session.world.scenario == nil
+        else { return nil }
+        let evaluated = rank ?? CompanyRank(world: session.world, highestTitle: session.news.highestCompanyTitle)
+        let earned = evaluated.earnedTitle
+        let previous = session.news.highestCompanyTitle ?? .traineeClerk
+        guard earned > previous else { return nil }
+        session.news.highestCompanyTitle = earned
+        session.noteCompanyPromotion(to: earned)
+        return earned
+    }
+
     /// Earns the winter event's badge of this week (decision 788) when
     /// `session`'s network meets its mission, by the device's date. As the
     /// achievements, the demos, the tutorial and the lessons earn none:
@@ -2539,6 +2559,8 @@ public final class GameLauncher {
             self.checkStationStamps(of: started)
             // Decision 788: the winter event's badge of the week.
             self.checkWinterEvent(of: started)
+            // Decision 1804: monotonic 15-tier company rank promotion.
+            self.checkCompanyRankPromotion(of: started)
             self.checkAchievements(of: started)
             // Decision 712: the flights yesterday's riders opened.
             self.checkAirRoutes(of: started)

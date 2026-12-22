@@ -16,6 +16,14 @@ import GameCore
 // - 大直橋 (基隆河): 60 m white inclined fishing-rod mast in the median
 //   leaning south away from the 172 m main span north, with red stays.
 //
+// Decision 1807 (HK-PROCEDURAL-CABLE-STAYED-BRIDGES) adds Hong Kong's two:
+// - 昂船洲大橋 (八號幹線): two round single-column masts in the gap between
+//   twin decks, 1,018 m apart, their upper third clad in stainless steel.
+// - 汀九橋 (三號幹線): three single-column masts, the middle one tallest,
+//   spans of 448 m and 475 m, four planes of stays, and the long cables
+//   that steady the middle mast from its top to the outer masts' feet.
+// A bridge's masts past the first are ``Map3DSuspensionBridge/moreMasts``.
+//
 // As 青馬大橋's towers (decision 869), heights are kept over the road as the
 // game draws it, each piece is measured from the deck under it (so a chunk
 // built apart draws what the whole scene does), and the spans the stays
@@ -40,6 +48,10 @@ struct Map3DCableStays: Sendable {
         /// `-along` by `lean` metres at `top` (curved by `curve`), like a
         /// fishing rod.
         case fishingRod(lean: Float, curve: Float)
+        /// 昂船洲大橋、汀九橋: a single upright column in the median,
+        /// tapering from its foot to its top, eight-sided when `round`; its
+        /// upper ``Map3DCableStays/crown`` in `clad`.
+        case monopole(round: Bool, clad: UInt32)
     }
 
     /// One stay: where it is anchored on the deck, metres from the mast
@@ -70,7 +82,7 @@ struct Map3DCableStays: Sendable {
     /// (`roadClearance`: the carriageways pass either side).
     let waist: (across: Float, to: Float, free: Float)
     /// Where the legs are one: its height down from the top, its width
-    /// across the bridge.
+    /// across the bridge (a monopole's head: at least so wide).
     let crown: (height: Float, across: Float)
     /// The pairs of stays to the main span and to the back span.
     let count: (main: Int, back: Int)
@@ -88,6 +100,15 @@ struct Map3DCableStays: Sendable {
     let style: MastStyle
     let mastColor: UInt32
     let stayColor: UInt32
+    /// Decision 1807: a second pair of planes, along the decks' outer
+    /// edges, as ``plane``.
+    var outerPlane: (deck: Float, mast: Float)?
+    /// Decision 1807: the long cables from near the mast's top down to the
+    /// deck at the next masts: how far each way, and their hold.
+    var steadied: (main: Float, back: Float, hold: Float)?
+    /// Decision 1807: the decks stand apart, joined by cross girders,
+    /// rather than by one deck between them.
+    var twinDecks = false
 
     /// 淡江大橋: a 200 m mast, the road 20 m over the river at it; 450 m
     /// and 175 m its spans.
@@ -125,12 +146,43 @@ struct Map3DCableStays: Sendable {
         style: .fishingRod(lean: 18, curve: 1.15),
         mastColor: Map3DPalette.sidewalk, stayColor: Map3DPalette.mtrRed)
 
+    /// Decision 1807: 昂船洲大橋: each mast 295 m tall with the road 78 m
+    /// over the sea (where the approaches the map pack's ground keeps meet
+    /// it), round, narrower where the carriageways pass, its upper third
+    /// clad; the stays held along the cladding and anchored at the twin
+    /// decks' outer edges.
+    static let stonecutters = Map3DCableStays(
+        road: 78, top: 217, legApart: 0, legCurve: 1, legAlong: (18, 7.2), legAcross: (18, 7.2),
+        waist: (11, 8, 50), crown: (98, 0), count: (18, 18), holds: 125...209, reach: (496, 280), plane: (19.5, 2.2), cable: 0.8,
+        style: .monopole(round: true, clad: Map3DPalette.tankSteel), mastColor: Map3DPalette.concrete, stayColor: Map3DPalette.sidewalk,
+        twinDecks: true)
+
+    /// Decision 1807: one of 汀九橋's masts, `top` over the road (68 m over
+    /// the sea), its stays reaching `reach` metres each way, `count` of
+    /// them in each of four planes, held in the head at its top.
+    private static func tingKau(top: Float, count: (main: Int, back: Int), reach: (main: Float, back: Float),
+                                steadied: (main: Float, back: Float, hold: Float)? = nil) -> Map3DCableStays {
+        Map3DCableStays(
+            road: 68, top: top, legApart: 0, legCurve: 1, legAlong: (10, 5), legAcross: (7, 3.6),
+            waist: (4.4, 6, 30), crown: (30, 5.2), count: count, holds: (top - 27)...(top - 4), reach: reach, plane: (2, 1.6), cable: 0.7,
+            style: .monopole(round: false, clad: Map3DPalette.tankSteel), mastColor: Map3DPalette.concrete, stayColor: Map3DPalette.sidewalk,
+            outerPlane: (17, 2.6), steadied: steadied)
+    }
+    /// 汀九's mast (173 m tall), the middle one (198 m) and 青衣's (163 m).
+    static let tingKauNorth = tingKau(top: 105, count: (10, 6), reach: (214, 112))
+    static let tingKauMiddle = tingKau(top: 130, count: (10, 10), reach: (228, 214), steadied: (470, 443, 127))
+    static let tingKauSouth = tingKau(top: 95, count: (10, 6), reach: (228, 118))
+
     /// The deck between the carriageways is drawn in pieces this long.
     static let piece: Float = 25
     /// A stay is drawn in pieces this long, each from the deck under it.
     static let stayPiece: Float = 50
     /// A stay's anchorage over the road.
     static let anchorRise: Float = 1
+    /// Decision 1807: half a cross girder's length along the bridge, and
+    /// how far from a mast's middle none is drawn.
+    static let girderHalf: Float = 1.5
+    static let girderClear: Float = 12
     /// How far round the mast's middle no surveyed building is drawn.
     static let plot: Float = 25
     /// The deck between the carriageways, this far under the road's top.
@@ -182,6 +234,9 @@ struct Map3DCableStays: Sendable {
             alongOffset = 0
         case .fishingRod:
             alongOffset = mastAlongOffset(at: height)
+        case .monopole:
+            alongOffset = 0
+            if height > top - crown.height { across = max(across, crown.across) }
         }
         return (alongOffset, (legAlong.foot + (legAlong.top - legAlong.foot) * t) / 2, across / 2)
     }
@@ -198,7 +253,7 @@ struct Map3DCableStays: Sendable {
                 let leg = leg(at: hold)
                 let start: Float
                 switch style {
-                case .twinAlong, .invertedY:
+                case .twinAlong, .invertedY, .monopole:
                     start = leg.offset + leg.along
                 case .fishingRod:
                     // `leg.offset` is signed along `+along` (negative for a
@@ -210,6 +265,16 @@ struct Map3DCableStays: Sendable {
             }
         }
     }
+
+    /// Decision 1807: the long cables that steady the mast (``steadied``).
+    var steadying: [Stay] {
+        guard let steadied else { return [] }
+        let start = leg(at: steadied.hold).along
+        return [steadied.main, -steadied.back].map { Stay(anchor: $0, hold: steadied.hold, start: start) }
+    }
+
+    /// Decision 1807: every pair of planes the stays run in.
+    var planes: [(deck: Float, mast: Float)] { [plane] + (outerPlane.map { [$0] } ?? []) }
 
     /// How far along `stay` `distance` metres from the mast's middle is.
     private func along(_ stay: Stay, _ distance: Float) -> Float {
@@ -224,7 +289,9 @@ struct Map3DCableStays: Sendable {
 
     /// How far from the bridge's middle `stay` runs, `distance` metres
     /// from the mast.
-    func across(of stay: Stay, at distance: Float) -> Float {
+    func across(of stay: Stay, at distance: Float) -> Float { across(of: stay, at: distance, in: plane) }
+
+    func across(of stay: Stay, at distance: Float, in plane: (deck: Float, mast: Float)) -> Float {
         plane.mast + (plane.deck - plane.mast) * along(stay, distance)
     }
 
@@ -268,6 +335,24 @@ extension Map3DSuspensionBridge {
     /// with a 60 m back span south; both hang from the stays.
     static let dazhi = Map3DSuspensionBridge(towers: [(25.075_85, 121.544_365), (25.077_40, 121.544_392)],
                                              sideSpans: [60, 0], hungSides: [true, false], stays: .dazhi)
+
+    // Decision 1807: Hong Kong's, each mast on its own outline in the map
+    // pack's buildings, between the pack's two carriageways (汀九橋's, in
+    // a gap of 7–11 m, in its middle: within 3 m of the outline's).
+
+    /// 昂船洲大橋 (八號幹線): 青衣's mast and 昂船洲's, 1,018 m apart, the
+    /// stays carrying 289 m behind each.
+    static let stonecutters = Map3DSuspensionBridge(towers: [(22.328_687, 114.114_733), (22.322_829, 114.122_348)],
+                                                    sideSpans: [289, 289], hungSides: [true, true], stays: .stonecutters,
+                                                    moreMasts: [Mast(latitude: 22.322_829, longitude: 114.122_348, stays: .stonecutters, turned: true)])
+
+    /// 汀九橋 (三號幹線): 汀九's mast, the middle one in 藍巴勒海峽 and
+    /// 青衣's, 448 m and 475 m apart, the stays carrying 127 m behind each
+    /// outer one.
+    static let tingKau = Map3DSuspensionBridge(towers: [(22.367_620, 114.077_876), (22.360_154, 114.081_865)],
+                                               sideSpans: [127, 127], hungSides: [true, true], stays: .tingKauNorth,
+                                               moreMasts: [Mast(latitude: 22.364_003, longitude: 114.079_828, stays: .tingKauMiddle, turned: false),
+                                                           Mast(latitude: 22.360_154, longitude: 114.081_865, stays: .tingKauSouth, turned: true)])
 }
 
 extension Map3DScene.Builder {
@@ -286,13 +371,24 @@ extension Map3DScene.Builder {
     /// and measured from the deck under it. All of it from any distance:
     /// the stays are what the bridge is known by. Where no road bridge
     /// crosses (the base map not read), nothing.
-    mutating func addCableStayedBridge(_ bridge: Map3DSuspensionBridge.Placed, stays: Map3DCableStays) {
-        let concrete = Map3DPalette.concrete, mastColor = stays.mastColor, stayColor = stays.stayColor
+    /// Decision 1807: every mast's, the deck once.
+    mutating func addCableStayedBridge(_ bridge: Map3DSuspensionBridge.Placed) {
         let saved = target
         defer { target = saved }
         target = .base
-        var known: [Int: Map3DSuspensionBridge.Deck?] = [:]
+        // The decks read, by the mast they are measured from.
+        let masts = bridge.stayed
+        var known = [[Int: Map3DSuspensionBridge.Deck?]](repeating: [:], count: masts.count)
+        guard let first = masts.first else { return }
+        for (index, mast) in masts.enumerated() { addStayedMast(mast.bridge, stays: mast.stays, known: &known[index]) }
+        addStayedDeck(bridge, twin: first.stays.twinDecks, known: &known[0])
+        for (index, mast) in masts.enumerated() { addStays(mast.bridge, stays: mast.stays, known: &known[index]) }
+    }
 
+    /// Decision 873: a cable-stayed bridge's mast, at `bridge`'s station 0.
+    private mutating func addStayedMast(_ bridge: Map3DSuspensionBridge.Placed, stays: Map3DCableStays,
+                                        known: inout [Int: Map3DSuspensionBridge.Deck?]) {
+        let concrete = Map3DPalette.concrete, mastColor = stays.mastColor
         // The mast, from its footing up through or astride the deck.
         let foot = bridge.point(along: 0, across: 0)
         // The base map's own building of the mast (a surveyed outline, drawn
@@ -417,10 +513,43 @@ extension Map3DScene.Builder {
                                    high: at(road + upper) + bridge.along * high.offset, highHalf: (high.along, high.across),
                                    along: bridge.along, across: bridge.across, color: mastColor, capped: isTop)
                 }
+
+            case let .monopole(round, clad):
+                // Decision 1807: a pile cap, then one upright column, the
+                // cladding (or the head the stays are held in) at its top.
+                func section(from low: Float, to high: Float, lowHalf: (along: Float, across: Float), highHalf: (along: Float, across: Float),
+                             color: UInt32, capped: Bool) {
+                    if round {
+                        built.addColumn(low: at(low), lowHalf: lowHalf, high: at(high), highHalf: highHalf,
+                                        along: bridge.along, across: bridge.across, color: color, capped: capped)
+                    } else {
+                        built.addShaft(low: at(low), lowHalf: lowHalf, high: at(high), highHalf: highHalf,
+                                       along: bridge.along, across: bridge.across, color: color, capped: capped)
+                    }
+                }
+                let base = stays.leg(at: cap - road), footing = (along: base.along + 2.5, across: base.across + 2.5)
+                section(from: ground - 1, to: cap, lowHalf: footing, highHalf: footing, color: mastColor, capped: true)
+                let crown = stays.top - stays.crown.height
+                var heights: [Float] = [cap - road, 0, stays.waist.to]
+                for height in [min(stays.waist.free, crown), crown] where height > heights[heights.count - 1] + 1 { heights.append(height) }
+                for (lower, upper) in zip(heights, heights.dropFirst()) where upper > lower {
+                    let low = stays.leg(at: lower), high = stays.leg(at: upper)
+                    section(from: road + lower, to: road + upper, lowHalf: (low.along, low.across), highHalf: (high.along, high.across),
+                            color: mastColor, capped: false)
+                }
+                let neck = stays.leg(at: crown + 0.01), peak = stays.leg(at: stays.top)
+                section(from: road + crown, to: road + stays.top, lowHalf: (neck.along, neck.across), highHalf: (peak.along, peak.across),
+                        color: clad, capped: true)
             }
             mesh(at: foot) { $0.append(built) }
         }
+    }
 
+    /// Decision 873: the deck a cable-stayed bridge's stays carry between
+    /// its carriageways; decision 1807: on `twin` decks, the girders
+    /// across the gap instead.
+    private mutating func addStayedDeck(_ bridge: Map3DSuspensionBridge.Placed, twin: Bool, known: inout [Int: Map3DSuspensionBridge.Deck?]) {
+        let concrete = Map3DPalette.concrete
         // The deck between the carriageways, where the stays carry it:
         // one deck from edge to edge, the stays anchored along its middle.
         let hung = bridge.hung, step = Map3DCableStays.piece
@@ -432,10 +561,40 @@ extension Map3DScene.Builder {
             guard b - a > 0.5, covers(middle), let deckA = stayedDeck(bridge, at: a, known: &known),
                   let deckB = stayedDeck(bridge, at: b, known: &known) else { continue }
             let drop = Map3DCableStays.medianDrop, depth = Map3DElevatedLook.roadBridge.girderDepth - drop
-            // Within the carriageways' outer edges, under their girders.
+            if twin {
+                // Clear of the masts, which stand in the gap.
+                guard bridge.stayed.allSatisfy({ mast in
+                    abs(bridge.station(x: mast.bridge.first.x, z: mast.bridge.first.z).along - a) > Map3DCableStays.girderClear
+                }) else { continue }
+                let span: (left: Float, right: Float, top: Float)
+                if let gap = deckA.median {
+                    // Only join twin decks that stand at one level.
+                    guard abs(gap.leftRoad - gap.rightRoad) <= 1.5 else { continue }
+                    span = (max(gap.left - 1.5, deckA.left + 0.3), min(gap.right + 1.5, deckA.right - 0.3), min(gap.leftRoad, gap.rightRoad))
+                } else {
+                    span = (deckA.left + 0.3, deckA.right - 0.3, deckA.road)
+                }
+                guard span.right - span.left > 0.5 else { continue }
+                let low = bridge.point(along: a, across: (span.left + span.right) / 2, height: span.top - drop - depth)
+                let half = (along: Map3DCableStays.girderHalf, across: (span.right - span.left) / 2)
+                var girder = Map3DMesh()
+                girder.addShaft(low: low, lowHalf: half, high: low + Map3DPoint(0, depth, 0), highHalf: half,
+                                along: bridge.along, across: bridge.across, color: concrete, capped: true)
+                mesh(at: middle) { $0.append(girder) }
+                continue
+            }
+            // Between the carriageways (or within their outer edges when they
+            // meet), under their road surfaces.
             let inset: Float = 0.3
-            let corners = [(a, deckA.left + inset, deckA.road), (a, deckA.right - inset, deckA.road),
-                           (b, deckB.right - inset, deckB.road), (b, deckB.left + inset, deckB.road)]
+            func edge(_ deck: Map3DSuspensionBridge.Deck) -> (left: Float, right: Float, top: Float) {
+                if let gap = deck.median {
+                    return (max(gap.left - 1.5, deck.left + inset), min(gap.right + 1.5, deck.right - inset), min(gap.leftRoad, gap.rightRoad))
+                }
+                return (deck.left + inset, deck.right - inset, deck.road)
+            }
+            let edgeA = edge(deckA), edgeB = edge(deckB)
+            let corners = [(a, edgeA.left, edgeA.top), (a, edgeA.right, edgeA.top),
+                           (b, edgeB.right, edgeB.top), (b, edgeB.left, edgeB.top)]
             let top = corners.map { bridge.point(along: $0.0, across: $0.1, height: $0.2 - drop) }
             let under = top.map { $0 - Map3DPoint(0, depth, 0) }
             let inside = (top[0] + under[2]) * 0.5
@@ -445,20 +604,30 @@ extension Map3DScene.Builder {
             mesh(at: middle) { $0.append(slab) }
         }
 
-        // The stays, both planes, in pieces.
-        for stay in stays.stays {
+    }
+
+    /// Decision 873: the stays of `bridge`'s mast at station 0, every
+    /// plane, in pieces; decision 1807: then the long cables that steady
+    /// it, along the bridge's middle.
+    private mutating func addStays(_ bridge: Map3DSuspensionBridge.Placed, stays: Map3DCableStays,
+                                   known: inout [Int: Map3DSuspensionBridge.Deck?]) {
+        let stayColor = stays.stayColor
+        let all = stays.stays.map { (stay: $0, planes: stays.planes) } + stays.steadying.map { (stay: $0, planes: [stays.plane]) }
+        for (stay, planes) in all {
             let way: Float = stay.anchor < 0 ? -1 : 1
             for piece in stays.pieces(of: stay) {
                 let middle = bridge.point(along: way * (piece.from + piece.to) / 2, across: 0)
                 guard covers(middle), let deckFrom = stayedDeck(bridge, at: way * piece.from, known: &known),
                       let deckTo = stayedDeck(bridge, at: way * piece.to, known: &known) else { continue }
                 var cables = Map3DMesh()
-                for side in [Float(-1), 1] {
-                    let a = bridge.point(along: way * piece.from, across: side * stays.across(of: stay, at: piece.from),
-                                         height: deckFrom.road + stays.height(of: stay, at: piece.from))
-                    let b = bridge.point(along: way * piece.to, across: side * stays.across(of: stay, at: piece.to),
-                                         height: deckTo.road + stays.height(of: stay, at: piece.to))
-                    cables.addBar(from: a, to: b, thick: stays.cable, color: stayColor)
+                for plane in planes {
+                    for side in [Float(-1), 1] {
+                        let a = bridge.point(along: way * piece.from, across: side * stays.across(of: stay, at: piece.from, in: plane),
+                                             height: deckFrom.road(side: side) + stays.height(of: stay, at: piece.from))
+                        let b = bridge.point(along: way * piece.to, across: side * stays.across(of: stay, at: piece.to, in: plane),
+                                             height: deckTo.road(side: side) + stays.height(of: stay, at: piece.to))
+                        cables.addBar(from: a, to: b, thick: stays.cable, color: stayColor)
+                    }
                 }
                 mesh(at: middle) { $0.append(cables) }
             }

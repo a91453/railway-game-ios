@@ -227,8 +227,10 @@ extension Map3DScene.Builder {
         // Decision 1272: across onto the game's guideway where it runs
         // along the model's beam, and that guideway's height there.
         let guidewayLines = beam != nil ? snapshot.map { guidewayLines($0, within: box) } ?? [] : []
+        var snappedGuideway = false
         if let beam, let found = Self.guideway(beam, at: real, lines: guidewayLines) {
             real = real + Map3DPoint(-beam.way.z, 0, beam.way.x) * found.across
+            snappedGuideway = true
         }
         func placed(at centre: Map3DPoint) -> StationLandmarkPlace {
             let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
@@ -283,10 +285,19 @@ extension Map3DScene.Builder {
         }
         var made = placed(at: real)
         if made.intrusion > 0, reach >= Self.stationShiftStep, let across = room.across(near: real, within: max(half.x, half.y)) {
+            // Decision 1781: once snapped onto a landmark's guideway portal
+            // (Kokura Station's monorail beams), slide strictly along the beam
+            // axis so intrusion adjustments across the railway tracks never
+            // drift the station sideways off the monorail beams.
+            let shiftAxis: Map3DPoint = if snappedGuideway, let beam {
+                Map3DPoint(beam.way.x, 0, beam.way.z)
+            } else {
+                across
+            }
             let steps = Int((reach / Self.stationShiftStep).rounded())
             for step in 1...steps {
                 for sign: Float in [1, -1] {
-                    let moved = placed(at: real + across * (sign * Float(step) * Self.stationShiftStep))
+                    let moved = placed(at: real + shiftAxis * (sign * Float(step) * Self.stationShiftStep))
                     if moved.intrusion < made.intrusion { made = moved }
                 }
                 if made.intrusion == 0 { break }

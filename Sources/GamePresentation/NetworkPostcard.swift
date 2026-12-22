@@ -66,9 +66,9 @@ public struct NetworkPostcard: Hashable, Sendable {
     /// The most figures on the card.
     public static let figureLimit = 3
 
-    public init(world: GameWorld, companyName: String, in language: DisplayLanguage) {
+    public init(world: GameWorld, companyName: String, in language: DisplayLanguage, highestTitle: CompanyTitle? = nil) {
         title = Self.companyName(companyName, in: language)
-        let rank = CompanyRank(world: world)
+        let rank = CompanyRank(world: world, highestTitle: highestTitle)
         subtitle = "\(world.clock.now.date.text(in: language)) ・ \(rank.title.title(in: language))"
         wordmark = GameBrand.current.name(in: language)
         figures = Self.figures(lines: world.lines.count, figures: rank.figures, in: language)
