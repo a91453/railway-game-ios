@@ -109,7 +109,11 @@ final class Map3DHKWestKowloonColiseumTests: XCTestCase {
             for other in Map3DLandmarkRegistry.landmarks where other.map == "hongkong" && other.id != landmark.id {
                 let otherAt = frame.worldPosition(latitude: other.latitude, longitude: other.longitude)
                 let dist = hypot(at.x - otherAt.x, at.y - otherAt.y) / metre
-                XCTAssertGreaterThan(dist, 200, "\(landmark.id) should stand clear of \(other.id)")
+                // Decision 1826: Hung Hom Station's north half stands directly north of
+                // Hong Kong Coliseum on the same Cheong Wan Road podium (171.3 m centre-to-centre,
+                // 26.3 m edge-to-edge clearance along the 5.2° podium axis, verified in Map3DHKHungHomStationTests).
+                let minClearance: Double = (landmark.id == Map3DHKColiseum.registration.id && other.id == Map3DHKHungHomStation.registration.id) ? 165 : 200
+                XCTAssertGreaterThan(dist, minClearance, "\(landmark.id) should stand clear of \(other.id)")
             }
 
             // Verify no ground-level road centreline in the HK base map enters the landmark core.
