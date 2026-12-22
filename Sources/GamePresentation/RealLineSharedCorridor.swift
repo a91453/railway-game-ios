@@ -61,6 +61,14 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
     /// lines on the ground, and Umeda, where the Midosuji Line is under
     /// the ground and Hankyu's and JR's stations beside it are up on
     /// viaducts.
+    ///
+    /// Decision 1849: two lines up on viaducts that run along each other
+    /// at a station stand side by side where their `tier` is the same,
+    /// and one over the other where it is not, the larger above
+    /// (``VerticalInterchangeRule/Relation/decked``): a Tokyo Station whose
+    /// Chuo Line is (.elevated, 1) and whose Yamanote Line is (.elevated,
+    /// 0) stands on two decks. No station here asks for it yet: the Tokyo
+    /// lines are declared when their map goes on sale.
     static let declared: [String: (level: RealTrackLevel, tier: Int)] = [
         "jrwest:A|新大阪": (.ground, 0),
         "osakametro:M|新大阪": (.elevated, 0),
@@ -713,7 +721,9 @@ enum LinkCurve {
 /// How lines that meet at one station stand (decision 1264): those that
 /// run along each other side by side at one height (decision 848), those
 /// that cross it at more than ``crossingAngle`` on levels of their own,
-/// the track's crossing clearance apart.
+/// the track's crossing clearance apart; and, since decision 1849, those
+/// that run along each other on viaducts of different tiers one over the
+/// other, as far apart.
 struct VerticalInterchangeRule: Hashable, Sendable {
     /// A line at the station.
     struct Line: Hashable, Sendable {
@@ -744,6 +754,10 @@ struct VerticalInterchangeRule: Hashable, Sendable {
         /// They run along each other within reach: side by side at one
         /// height, an island between them (decision 848).
         case sideBySide
+        /// Decision 1849: they run along each other within reach, both up
+        /// on viaducts and their tiers not the same: one deck over the
+        /// other, the larger tier above.
+        case decked
         /// One crosses the other within their stations: on levels of
         /// their own.
         case stacked
@@ -823,7 +837,8 @@ struct VerticalInterchangeRule: Hashable, Sendable {
         let between = b.at - a.at
         if angle <= alongAngle {
             let aside = max(abs(between.dot(a.way.unit.normal)), abs(between.dot(b.way.unit.normal)))
-            return aside <= besideReach && abs(between.dot(a.way.unit)) <= max(a.extent, b.extent) ? .sideBySide : .apart
+            guard aside <= besideReach, abs(between.dot(a.way.unit)) <= max(a.extent, b.extent) else { return .apart }
+            return a.level == .elevated && b.level == .elevated && a.tier != b.tier ? .decked : .sideBySide
         }
         guard angle > crossingAngle else { return .apart }
         // Where their ways cross, within both stations.
@@ -836,10 +851,10 @@ struct VerticalInterchangeRule: Hashable, Sendable {
     /// The height of each of `lines` at the station, the ground there at
     /// `ground`: a line on the ground at it, one on a viaduct at least
     /// ``elevated`` over it and ``clearance`` over every line it crosses
-    /// below it, one in a tunnel at least ``underground`` under it and
-    /// ``clearance`` under every line it crosses above it
-    /// (``tunnelClearance`` under one in a tunnel, decision 1722); lines
-    /// side by side at one height.
+    /// or decks over (decision 1849) below it, one in a tunnel at least
+    /// ``underground`` under it and ``clearance`` under every line it
+    /// crosses above it (``tunnelClearance`` under one in a tunnel,
+    /// decision 1722); lines side by side at one height.
     func heights(of lines: [Line], ground: Double = 0) -> Arrangement {
         var issues: [Issue] = []
         // Lines side by side on one level are one group.
@@ -857,7 +872,12 @@ struct VerticalInterchangeRule: Hashable, Sendable {
         let roots = Set(lines.indices.map(root))
         func members(_ r: Int) -> [Int] { lines.indices.filter { root($0) == r } }
         func crosses(_ r: Int, _ s: Int) -> Bool {
-            members(r).contains { i in members(s).contains { j in relation(lines[i], lines[j]) == .stacked } }
+            members(r).contains { i in
+                members(s).contains { j in
+                    let relation = relation(lines[i], lines[j])
+                    return relation == .stacked || relation == .decked
+                }
+            }
         }
         func tier(_ r: Int) -> Int { members(r).map { lines[$0].tier }.max() ?? 0 }
         func name(_ r: Int) -> String { members(r).map { lines[$0].id }.min() ?? "" }
@@ -870,7 +890,8 @@ struct VerticalInterchangeRule: Hashable, Sendable {
         for (index, r) in grounded.enumerated() {
             for s in grounded.dropFirst(index + 1) where crosses(r, s) { issues.append(.sameLevelCrossing(name(r), name(s))) }
         }
-        // Viaducts from the lowest up, each over what it crosses.
+        // Viaducts from the lowest up, each over what it crosses and the
+        // decks under it.
         for r in ordered(.elevated) {
             let below = roots.filter { height[$0] != nil && crosses(r, $0) }.compactMap { height[$0] }.max()
             height[r] = max(ground + elevated, below.map { $0 + clearance } ?? -.infinity)
