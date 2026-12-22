@@ -1901,6 +1901,38 @@ final class MapInteractionTests: XCTestCase {
         let after = first.exists ? first.frame.minY : -.infinity
         XCTAssertLessThan(after, before.minY - 60, "A drag up on a card moves the list up (from \(before.minY) to \(after))")
     }
+
+    /// Decision 1833 (UI-A): a monthly report triggered while the 3D map is
+    /// open presents directly over 3D and, once closed, leaves the player on
+    /// the 3D map (`map3D.close` still present) instead of dropping back to 2D.
+    func testMonthlyReportOverThreeDMapKeepsThreeDOpenAfterDismiss() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-map3D.quality", "saving", "-ui-test-3d-models-first",
+                               "-ui-test-3d-month-end"]
+        app.launch()
+        defer { app.terminate() }
+        app.openDemo("demo.simple")
+        app.waitForThreeDModels()
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.appears(within: 10))
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        let close = app.buttons["map3D.close"]
+        if !close.appears(within: 10), open3D.isHittable { open3D.tap() }
+        XCTAssertTrue(close.appears(within: 20), "The 3D map opens")
+
+        let monthDone = app.buttons["monthEnd.done"]
+        XCTAssertTrue(monthDone.appears(within: 30), "The monthly report presents over the 3D map")
+        XCTAssertTrue(app.staticTexts["monthEnd.headline"].appears(within: 5), "The monthly report shows its headline")
+        XCTAssertTrue(monthDone.becomesHittable(within: 10), "Done on the monthly report is reachable")
+        monthDone.tap()
+        XCTAssertTrue(monthDone.disappears(within: 10), "The monthly report closes")
+
+        XCTAssertTrue(close.appears(within: 10), "Closing the monthly report keeps the 3D map open")
+        XCTAssertTrue(close.becomesHittable(within: 10), "The 3D close button stays reachable after dismissing the report")
+    }
 }
 
 private extension XCUIApplication {
