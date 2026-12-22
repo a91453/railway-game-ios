@@ -9,8 +9,9 @@ import XCTest
 /// ``Map3DPlacementAuditTests/count(_:start:scope:owned:counted:last:part:)``
 /// takes them: R3 and R4 over every line bought, R1 and R2 at every
 /// station with a platform on the ground, D1 to D13 in the squares of
-/// ``regions``. It only counts and prints; nothing is held against a
-/// baseline, since no night runs it.
+/// ``regions``. It only counts and prints until
+/// ``Map3DPlacementAuditBaseline/wholeKansai`` has numbers to hold it to,
+/// since no night runs it.
 ///
 ///     PLACEMENT_AUDIT_KANSAI=1 swift test --skip-build --filter Map3DPlacementAuditKansaiTests
 ///
@@ -119,6 +120,7 @@ final class Map3DPlacementAuditKansaiTests: XCTestCase {
         }
         for category in Map3DPlacementAuditBaseline.counted {
             Audit.say("PLACEMENT-AUDIT kansai \(category): \(totals[category] ?? 0)\n")
+            if let baseline = Map3DPlacementAuditBaseline.wholeKansai?.byCategory[category] { XCTAssertEqual(totals[category] ?? 0, baseline, category) }
         }
     }
 }

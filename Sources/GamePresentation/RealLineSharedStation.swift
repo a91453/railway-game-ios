@@ -47,7 +47,11 @@ extension RealLineLaying {
     /// right the island's width out and the others beyond
     /// ``RealLineAcquisition/besideIslandOffset`` on the left; another
     /// end's one either side, level by level.
-    static func endStationSides(of line: RealBranchLine, name: String, loops: Int, layout: RealLineLayout) -> [(Double, Int, Bool)] {
+    /// Decision 1835: an end listed in `throats`, its entry's tracks.
+    static func endStationSides(
+        of line: RealBranchLine, name: String, loops: Int, layout: RealLineLayout, throats: [RealLineTerminalThroat] = RealLineTerminalThroat.declared
+    ) -> [(Double, Int, Bool)] {
+        if let throat = throats.first(where: { $0.line == line.id && $0.stop == name }) { return throat.sides }
         // Decision 995: the real station's.
         if let real = RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: true) { return real }
         let offset = layout.loopOffset
