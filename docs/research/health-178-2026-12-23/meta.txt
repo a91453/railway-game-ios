@@ -1,0 +1,6 @@
+HEAD=c74b4bc041337ac8f443e95f82dcb2a5b1038ccb
+BUILD_SECS=1424
+UNAME=Linux atl-health-178 7.0.0-1022-gcp #24~24.04.1-Ubuntu SMP PREEMPT Fri Dec 11 00:48:40 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Swift version 6.4.4 (swift-6.4.4-RELEASE)
+Target: x86_64-unknown-linux-gnu
+GP_RUNNER=.build/debug/GamePresentationTests-test-runner GC_RUNNER=.build/debug/GameCoreTests-test-runner
