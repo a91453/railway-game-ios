@@ -5,8 +5,9 @@
     python3 -I tools/fukuoka-map/plateau_buildings.py fetch /tmp/fk/plateau
 
 PLATEAU, MLIT's 3D city models (国土交通省 Project PLATEAU), has the
-buildings of 24 towns and cities of the map's four prefectures
-(Kitakyushu, Fukuoka, Kumamoto, Kurume, Omuta, Iizuka, Munakata, Koga,
+buildings of towns and cities across all eight prefectures of the map
+(Fukuoka, Saga, Nagasaki, Kumamoto, Oita, Miyazaki, Kagoshima, Yamaguchi —
+Kitakyushu, Fukuoka, Kumamoto, Kurume, Omuta, Iizuka, Munakata, Koga,
 Tosu, Sasebo, ...): each one's outline (`bldg:lod0FootPrint`, else
 `lod0RoofEdge`, else the bottom of its `lod1Solid`), its height measured
 from airborne laser points (`bldg:measuredHeight`), its storeys above
@@ -38,8 +39,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 CATALOGUE = 'https://api.plateau.reearth.io/datacatalog/plateau-datasets'
 CITYGML = 'https://api.plateau.reearth.io/datacatalog/citygml/'
-# 福岡県, 佐賀県, 長崎県, 熊本県, 鹿児島県, 山口県 (decision 1115).
-PREFECTURES = ('40', '41', '42', '43', '46', '35')
+# 福岡県, 佐賀県, 長崎県, 熊本県, 大分県, 宮崎県, 鹿児島県, 山口県.
+PREFECTURES = ('40', '41', '42', '43', '44', '45', '46', '35')
 # PLATEAU's Building_usage codes, as Overture's uses (`USES` of
 # tools/overture-footprint-tiles/build_footprint_tiles.py).
 USES = {'401': 'commercial', '402': 'commercial', '403': 'commercial', '404': 'commercial',
