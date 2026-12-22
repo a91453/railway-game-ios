@@ -1,0 +1,58 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "18360001",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "18360002",
+      "localizations" : [
+        {
+          "description" : "Every region, including ones added later",
+          "displayName" : "Unlock All Maps",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "一次購買，開放所有地區，之後新增的也包含在內",
+          "displayName" : "全地圖解鎖",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "全地域の地図を解放。今後追加される地域も含みます",
+          "displayName" : "全地図解放",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "unlock_all_maps",
+      "referenceName" : "Unlock All Maps",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
