@@ -538,6 +538,7 @@ public enum TaiwanOverlayReader {
         }
 
         var chunks: [Range<Int>] = []
+        chunks.reserveCapacity(chunkCount)
         var cursor = TaiwanOverlaySpec.headerBytes + chunkCount * TaiwanOverlaySpec.indexEntryBytes
         var previousID: UInt32?
         for chunk in 0..<chunkCount {
@@ -563,7 +564,15 @@ public enum TaiwanOverlayReader {
             throw TaiwanOverlayError.checksumMismatch
         }
 
-        var records = RecordReader(layer: found)
+        // Decision 1851: room for every record at once, so the lists never
+        // double as they grow. A count past what its chunk can hold is
+        // refused below; here it asks for no more than the chunk's bytes.
+        var capacity = 0
+        for range in chunks where range.count >= 4 {
+            var payload = TaiwanOverlayCursor(bytes: bytes, at: range.lowerBound, end: range.upperBound)
+            capacity += min(Int(try payload.u32()), payload.remaining / found.minimumRecordBytes)
+        }
+        var records = RecordReader(layer: found, capacity: capacity)
         for (chunk, range) in chunks.enumerated() {
             var payload = TaiwanOverlayCursor(bytes: bytes, at: range.lowerBound, end: range.upperBound)
             let count = Int(try payload.u32())
@@ -588,6 +597,23 @@ public enum TaiwanOverlayReader {
         var roadSegments: [TaiwanOverlayRoadSegment] = []
         var recordIDs: Set<UInt32> = []
         var stations: Set<UInt32> = []
+
+        init(layer: TaiwanOverlayLayer, capacity: Int) {
+            self.layer = layer
+            switch layer {
+            case .heights:
+                keys.reserveCapacity(capacity)
+                storeys.reserveCapacity(capacity)
+            case .placeNames:
+                places.reserveCapacity(capacity)
+            case .railCorridor, .cityLandmarks:
+                meshes.reserveCapacity(capacity)
+                recordIDs.reserveCapacity(capacity)
+            case .roadLOD:
+                roadSegments.reserveCapacity(capacity)
+                recordIDs.reserveCapacity(capacity)
+            }
+        }
 
         var pack: TaiwanOverlayPack {
             switch layer {
