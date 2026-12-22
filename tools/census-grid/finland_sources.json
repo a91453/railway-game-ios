@@ -14,15 +14,15 @@
   "east": 27.6
  },
  "files": {
-  "pno_tilasto_2025.json": "d122cc6ba89efcbdeca8b96cda367ccd02697fe945827123f70639d9e9d75069",
-  "vaki2025_1km.json": "a5c1aa77ba4d405a43dc482ff9beb43a3d070564b39fd02e64728c0c1dfef68a"
+  "pno_tilasto_2025.json": "ba7f4460f6a524cfa0d2c559a3cfa70dd391603ae892bc6737c249e7cf514f92",
+  "vaki2025_1km.json": "03249f7c5e6fb1fdfbf7d24bec61fc8dfd51b7b9e8eb64be563365415696dd92"
  },
- "buildings.pmtiles": "638d4669281700a1e76dd0e6a778d444e23e310ed6855d68502109585cceeaf3",
+ "buildings.pmtiles": "73f3b45122ad3d057342153457108de032bb2f718c1c470794ebf38cb2ca098b",
  "residents": 69768,
  "jobs": {
-  "office": 10223,
+  "office": 10222,
   "shop": 4368,
-  "civic": 12563,
+  "civic": 12564,
   "leisure": 1380
  },
  "cells": [
@@ -103,7 +103,7 @@
   "96910": {
    "name": "Syväsenvaara",
    "workplaces": 627,
-   "kept": 0.969
+   "kept": 0.97
   },
   "96930": {
    "name": "Napapiiri Rovaniemi",
@@ -118,7 +118,7 @@
   "97110": {
    "name": "Rautionsaari",
    "workplaces": 53,
-   "kept": 0.966
+   "kept": 0.962
   },
   "97130": {
    "name": "Hirvas",
@@ -128,7 +128,7 @@
   "97140": {
    "name": "Muurola",
    "workplaces": 258,
-   "kept": 0.866
+   "kept": 0.862
   },
   "97170": {
    "name": "Jaatila",
@@ -143,7 +143,7 @@
   "97240": {
    "name": "Sonka",
    "workplaces": 33,
-   "kept": 0.727
+   "kept": 0.73
   },
   "97280": {
    "name": "Tapio",
@@ -228,7 +228,7 @@
   "97675": {
    "name": "Narkaus-Kämät",
    "workplaces": 10,
-   "kept": 0.384
+   "kept": 0.377
   },
   "97690": {
    "name": "Sulaoja",
@@ -248,7 +248,7 @@
   "98100": {
    "name": "Kemijärvi Keskus",
    "workplaces": 1255,
-   "kept": 0.967
+   "kept": 0.968
   },
   "98120": {
    "name": "Särkikangas",
@@ -268,7 +268,7 @@
   "98400": {
    "name": "Isokylä-Ryti-Lehtola",
    "workplaces": 45,
-   "kept": 0.52
+   "kept": 0.523
   },
   "98420": {
    "name": "Ryti-Lehtola",

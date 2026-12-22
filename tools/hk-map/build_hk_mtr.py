@@ -316,6 +316,9 @@ PLAND_UNITS = "Planning Department planning units"
 # Decisions 1459 and 1463: the Geotechnical Engineering Office's man-made
 # slopes, simplified for the game (build_hk_slopes.py).
 CEDD = "Civil Engineering and Development Department"
+# Decision 1248: Hong Kong's 18 districts and place names (build_overseas_place_names.py).
+HAD = "Home Affairs Department"
+LANDSD_PLACES = "Lands Department"
 # Decision 712: how far Hong Kong's map reaches, in degrees: the box of
 # WorldPop's grid of Hong Kong (`build_hk_ground.py`), which holds all its
 # land and every line here, some 62 km by 45 km. The game lays the city's
@@ -358,6 +361,11 @@ SOURCES = {
                         "(build_hk_footbridges.py)": OURS},
     "slopes.dat": {"the registered man-made slopes' outlines, classes, heights and angles": CEDD,
                    "the simplified faces, their surfaces and the retaining walls' lines (build_hk_slopes.py)": OURS},
+    "place_names.json": {"district boundaries and names (had_rcd_1634523272907_75218 via the CSDI Portal, build_overseas_place_names.py)": HAD,
+                         "place names (landsd_rcd_1648571595120_89752 via the CSDI Portal, build_overseas_place_names.py)": LANDSD_PLACES,
+                         "topology-preserving simplification and settlement/village split": OURS},
+    "cab_stations.bin": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
+    "cab_stations_index.json": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
     "track_lines.geojson": {"geometry": OSM, "color": OSM, "id (MTR's line code)": MTR, "name": OURS},
     "track_stations.geojson": {"geometry": OSM, "name (checked against MTR's list)": OSM, "name of 茘景 and 茘枝角 (MTR's form of 荔)": MTR, "color": OSM,
                                "code (MTR's station code)": MTR},
@@ -402,6 +410,11 @@ def write_manifest(folder):
     if "landcover.dat" in files:
         licences[PLAND] = ("2025 Raster Grids on Land Utilization, Planning Department, Government of the Hong Kong SAR, "
                            "via DATA.GOV.HK and the CSDI Portal; DATA.GOV.HK Terms and Conditions of Use")
+    if "place_names.json" in files:
+        licences[HAD] = ("18 District Boundaries, Home Affairs Department, Government of the Hong Kong SAR, via the CSDI "
+                         "Portal; DATA.GOV.HK and CSDI Portal Terms and Conditions of Use")
+        licences[LANDSD_PLACES] = ("GeoInfo Place Name, Survey and Mapping Office, Lands Department, Government of the Hong "
+                                   "Kong SAR, via the CSDI Portal; DATA.GOV.HK and CSDI Portal Terms and Conditions of Use")
     if "slopes.dat" in files:
         licences[CEDD] = ("Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development "
                           "Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, simplified for "

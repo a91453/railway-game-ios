@@ -38,14 +38,14 @@ final class Map3DRealGroundTests: XCTestCase {
 
     func testTheBaseMapReadsAsTheBuilderWroteIt() throws {
         let tiles = try Self.tiles.get()
-        // Taipei Main Station's tile, its features counted by Python from
-        // the same file (the 2026-11-29 build of OSM of that day,
-        // tools/basemap/README.md; decision 474's was the 2026-10-29 one).
+        // Taipei Main Station's tile, its features counted from the same file
+        // (the 2026-12-21 build of OSM of that day, decision 1815; previously
+        // 2026-11-29 and decision 474's 2026-10-29).
         let bytes = try XCTUnwrap(try tiles.archive.tile(zoom: 14, x: 13722, y: 7013))
-        XCTAssertEqual(bytes.count, 87_397)
+        XCTAssertEqual(bytes.count, 87_286)
         let tile = try VectorTile(bytes)
         XCTAssertEqual(tile.layers.mapValues(\.features.count),
-                       ["water": 15, "landcover": 247, "park": 55, "boundary": 5, "transportation": 974, "transportation_name": 820, "place": 17])
+                       ["water": 14, "landcover": 247, "park": 55, "boundary": 5, "transportation": 973, "transportation_name": 819, "place": 17])
         XCTAssertEqual(tile.layers["transportation"]?.extent, 4096)
         let classes = Set(tile.layers["transportation"]?.features.compactMap { $0.string("class") } ?? [])
         XCTAssertEqual(classes, ["trunk", "primary", "secondary", "tertiary", "minor", "service"])
