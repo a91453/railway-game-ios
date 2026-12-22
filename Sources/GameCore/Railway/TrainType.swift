@@ -253,7 +253,7 @@ extension TrainType {
     public var traction: TrainTraction {
         switch self {
         case .apm, .monorail, .skyRail: .rubberTyre
-        case .e200ChuKuang, .e500ChuKuang, .mingRi, .formosaStar, .pushPull, .emu100: .electricLocoHauled
+        case .e200ChuKuang, .e500ChuKuang, .mingRi, .formosaStar, .pushPull: .electricLocoHauled
         case .dr1000, .dr3100: .dieselMultiple
         case .r100ChuKuang, .r200ChuKuang, .blueTrain, .alishan: .dieselLocoHauled
         case .steam, .midsummerFormosa: .steam
