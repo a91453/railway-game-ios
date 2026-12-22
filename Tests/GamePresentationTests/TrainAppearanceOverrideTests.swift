@@ -3,9 +3,11 @@ import Foundation
 import GamePresentation
 import XCTest
 
-/// Decision 1654 (`D1`): presentation-layer "Real Train Appearance Picker"
-/// pure-value engine, entitlement gating, revocation fallback, preference
-/// persistence, and trademark compliance tests.
+/// Decision 1654 & Decision 1796 (`D1`): presentation-layer "Real Train
+/// Appearance Picker" pure-value engine, StoreKit 2 coordinator bridge,
+/// all-regions cross-region mixing, non-destructive revocation fallback,
+/// read-only future schema protection, formation summaries, and trademark
+/// compliance tests.
 final class TrainAppearanceOverrideTests: XCTestCase {
     typealias Engine = TrainAppearanceOverrideEngine
     typealias Registry = TrainAppearanceOverrideRegistry
@@ -28,19 +30,79 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         )
     }
 
+    @MainActor
+    private func makeCoordinator(
+        paywallEnabled: Bool = true,
+        familySharing: Bool = false,
+        firstLockedBuild: Int? = nil
+    ) -> (coordinator: AppStoreIAPCoordinator, client: MockIAPStoreClient, keychain: InMemoryIAPKeychainStore, clock: ManualIAPClock) {
+        let config = IAPStoreConfiguration(
+            allRegionsProductID: "unlock_all_maps",
+            familySharingEnabled: familySharing,
+            firstLockedBuild: firstLockedBuild,
+            entitlementCacheTTLSeconds: 3600,
+            purchaseTimeoutSeconds: 60,
+            isPaywallEnabled: paywallEnabled
+        )
+        let client = MockIAPStoreClient()
+        let keychain = InMemoryIAPKeychainStore()
+        let clock = ManualIAPClock(now: 100_000)
+        let coordinator = AppStoreIAPCoordinator(
+            configuration: config,
+            client: client,
+            keychain: keychain,
+            clock: clock
+        )
+        return (coordinator, client, keychain, clock)
+    }
+
+    private func verifiedBundleTransaction(
+        id: UInt64 = 5001,
+        originalID: UInt64? = nil,
+        purchaseDate: Int64 = 5000,
+        revocationDate: Int64? = nil,
+        ownership: AppStorePaidOwnershipKind = .purchased
+    ) -> IAPStoreTransactionEvent {
+        .verified(
+            IAPVerifiedTransaction(
+                productID: "unlock_all_maps",
+                transactionID: id,
+                originalID: originalID ?? id,
+                purchaseDate: purchaseDate,
+                revocationDate: revocationDate,
+                isUpgraded: false,
+                ownershipType: ownership
+            )
+        )
+    }
+
     // MARK: - 1. Registry & Catalog Integrity
 
-    func testRegistryBoundariesAndCatalogIntegrity() {
+    func testRegistryBoundariesCatalogBreakdownAndProductNameAlignment() {
         XCTAssertEqual(Registry.decisionNumber, 1654)
         XCTAssertFalse(Registry.touchesGameCore)
         XCTAssertNil(Registry.saveFormatVersionImpacted)
         XCTAssertEqual(Registry.preferencesSchemaVersion, 1)
         XCTAssertEqual(Registry.storeProductKind, .allRegionsBundle)
         XCTAssertTrue(Registry.userDefaultsKey().hasPrefix(Registry.userDefaultsKeyPrefix))
-        XCTAssertEqual(Registry.catalog.count, 46)
 
-        for region in IAPRegion.allCases {
-            XCTAssertFalse(Registry.options(in: region).isEmpty, "Missing options for \(region.rawValue)")
+        // Exact 46-entry wave-1 catalog counts across the four launch regions: 16 / 7 / 12 / 11.
+        XCTAssertEqual(Registry.catalog.count, 46)
+        XCTAssertEqual(Registry.options(in: .taiwan).count, 16)
+        XCTAssertEqual(Registry.options(in: .hongKong).count, 7)
+        XCTAssertEqual(Registry.options(in: .kyushuYamaguchi).count, 12)
+        XCTAssertEqual(Registry.options(in: .kansai).count, 11)
+
+        // Product name aligns with MapUnlockCopy in all three languages (Japanese: 全地図解放).
+        XCTAssertEqual(Registry.storeProductTitle.english, "Unlock All Maps")
+        XCTAssertEqual(Registry.storeProductTitle.traditionalChinese, "全地圖解鎖")
+        XCTAssertEqual(Registry.storeProductTitle.japanese, "全地図解放")
+        for language in DisplayLanguage.allCases {
+            XCTAssertEqual(
+                Registry.storeProductTitle.text(in: language),
+                MapUnlockCopy.productName(in: language),
+                "Product title drift for \(language)"
+            )
         }
 
         let issues = Engine.catalogIntegrityIssues()
@@ -49,12 +111,12 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
     // MARK: - 2. Free Single-Region Gating
 
-    func testFreeRegionAllowsSameRegionAcquiredRealLineOnCustomLine() {
+    func testFreeRegionAllowsSameRegionAcquiredRealLineOnCustomLine() throws {
         let entitlement = TrainAppearanceEntitlementContext.freeStarter(.taiwan)
         let customLine = target(line: 10, region: .taiwan, trainType: .c381)
         let acquired: Set<String> = ["trtc:BL"]
 
-        let option = try! XCTUnwrap(Registry.option(id: "tw.metro.c341"))
+        let option = try XCTUnwrap(Registry.option(id: "tw.metro.c341"))
         let verdict = Engine.evaluateOption(
             option,
             for: customLine,
@@ -127,14 +189,15 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(applied.preferences, .empty)
     }
 
-    func testFreeRegionRejectsCrossRegionAppearanceEvenIfRealLineAcquired() {
+    func testFreeRegionRejectsCrossRegionAndSandboxOrRovaniemiOptions() {
         let entitlement = TrainAppearanceEntitlementContext.freeStarter(.taiwan)
-        let customLine = target(line: 13, region: .taiwan, trainType: .a)
+        let taiwanLine = target(line: 13, region: .taiwan, trainType: .a)
+        let sandboxOrRovaniemiLine = target(line: 14, region: nil, trainType: .a)
         let acquired: Set<String> = ["trtc:BL", "osakametro:M", "hkmtr:AEL"]
 
         let kansaiResult = Engine.applyOverride(
             appearanceID: "kansai.subway.series30000",
-            to: customLine,
+            to: taiwanLine,
             in: .empty,
             entitlement: entitlement,
             acquiredRealLineIDs: acquired
@@ -146,7 +209,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
         let hkResult = Engine.applyOverride(
             appearanceID: "hk.airport.express8",
-            to: customLine,
+            to: taiwanLine,
             in: .empty,
             entitlement: entitlement,
             acquiredRealLineIDs: acquired
@@ -154,11 +217,23 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertFalse(hkResult.didApply)
         XCTAssertEqual(hkResult.verdict, .lockedRequiresAllRegionsBundle)
         XCTAssertEqual(hkResult.preferences, .empty)
+
+        // Free tier on sandbox or Rovaniemi (`region == nil`) requires Unlock All Maps.
+        let sandboxResult = Engine.applyOverride(
+            appearanceID: "tw.metro.c341",
+            to: sandboxOrRovaniemiLine,
+            in: .empty,
+            entitlement: entitlement,
+            acquiredRealLineIDs: acquired
+        )
+        XCTAssertFalse(sandboxResult.didApply)
+        XCTAssertEqual(sandboxResult.verdict, .lockedRequiresAllRegionsBundle)
+        XCTAssertEqual(sandboxResult.verdict.upsellProductKind, .allRegionsBundle)
     }
 
     func testUnselectedFirstLaunchCannotApplyRegionalOverrides() {
         let entitlement = TrainAppearanceEntitlementContext.unselectedFirstLaunch
-        let customLine = target(line: 14, region: .taiwan, trainType: .c381)
+        let customLine = target(line: 15, region: .taiwan, trainType: .c381)
         let applied = Engine.applyOverride(
             appearanceID: "tw.metro.c341",
             to: customLine,
@@ -170,15 +245,18 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(applied.verdict, .lockedRequiresAllRegionsBundle)
     }
 
-    // MARK: - 3. All-Regions Bundle Cross-Region Mixing
+    // MARK: - 3. All-Regions Bundle Cross-Region Mixing (No Acquisition Required)
 
-    func testAllRegionsBundleAllowsCrossRegionMixOfAcquiredLines() {
+    func testAllRegionsBundleAllowsSameRegionCrossRegionSandboxAndRovaniemiWithoutAcquisition() {
         let entitlement = TrainAppearanceEntitlementContext.allRegionsUnlocked(starterRegion: .taiwan)
         let taiwanMetroLine = target(line: 20, region: .taiwan, trainType: .a)
         let taiwanHSRLine = target(line: 21, region: .taiwan, trainType: .highSpeed)
-        let rovaniemiLine = target(line: 22, region: nil, trainType: .a)
-        let acquired: Set<String> = ["osakametro:M", "kyushushinkansen:KS", "hkmtr:AEL"]
+        let sandboxOrRovaniemiLine = target(line: 22, region: nil, trainType: .a)
+        let taiwanSameRegionLine = target(line: 23, region: .taiwan, trainType: .a)
+        // Zero acquired real lines in this world.
+        let acquired: Set<String> = []
 
+        // Cross-region Kansai subway on Taiwan map without acquiring any real line.
         let mix1 = Engine.applyOverride(
             appearanceID: "kansai.subway.series30000",
             to: taiwanMetroLine,
@@ -190,6 +268,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(mix1.verdict, .allowedCrossRegionMix)
         XCTAssertEqual(mix1.appliedOption?.trainSetKey, "osakaMetro30000")
 
+        // Cross-region Kyushu HSR on Taiwan HSR line without acquiring any real line.
         let mix2 = Engine.applyOverride(
             appearanceID: "kyushu.hsr.n700_8",
             to: taiwanHSRLine,
@@ -201,46 +280,251 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(mix2.verdict, .allowedCrossRegionMix)
         XCTAssertEqual(mix2.appliedOption?.trainSetKey, "kyushuN700")
 
-        // Rovaniemi / sandbox (region == nil) also allows cross-region mix when bundle active.
+        // Blank sandbox / Rovaniemi (`region == nil`) allows any compatible appearance.
         let mix3 = Engine.applyOverride(
             appearanceID: "hk.airport.express8",
-            to: rovaniemiLine,
+            to: sandboxOrRovaniemiLine,
             in: mix2.preferences,
             entitlement: entitlement,
             acquiredRealLineIDs: acquired
         )
         XCTAssertTrue(mix3.didApply)
         XCTAssertEqual(mix3.verdict, .allowedCrossRegionMix)
-        XCTAssertEqual(mix3.preferences.count, 3)
-    }
 
-    func testAllRegionsBundleStillRejectsUnacquiredRealLines() {
-        let entitlement = TrainAppearanceEntitlementContext.allRegionsUnlocked(starterRegion: .taiwan)
-        let customLine = target(line: 23, region: .taiwan, trainType: .a)
-        let acquired: Set<String> = ["trtc:BL"] // Does NOT include hankyu:HK.
-
-        let result = Engine.applyOverride(
-            appearanceID: "kansai.interurban.series2300",
-            to: customLine,
-            in: .empty,
+        // Same-region option also unlocks without acquisition and reports `.allowedSameRegion`.
+        let sameRegion = Engine.applyOverride(
+            appearanceID: "tw.metro.c381",
+            to: taiwanSameRegionLine,
+            in: mix3.preferences,
             entitlement: entitlement,
             acquiredRealLineIDs: acquired
         )
-        XCTAssertFalse(result.didApply)
-        XCTAssertEqual(result.verdict, .lockedRequiresRealLineAcquisition)
-        XCTAssertNil(result.verdict.upsellProductKind)
+        XCTAssertTrue(sameRegion.didApply)
+        XCTAssertEqual(sameRegion.verdict, .allowedSameRegion)
+        XCTAssertEqual(sameRegion.preferences.count, 4)
+
+        // Unacquired Hankyu 2300 is also allowed on Taiwan map when all-regions is active.
+        let hankyu = Engine.applyOverride(
+            appearanceID: "kansai.interurban.series2300",
+            to: taiwanMetroLine,
+            in: .empty,
+            entitlement: entitlement,
+            acquiredRealLineIDs: ["trtc:BL"]
+        )
+        XCTAssertTrue(hankyu.didApply)
+        XCTAssertEqual(hankyu.verdict, .allowedCrossRegionMix)
+        XCTAssertNil(hankyu.verdict.upsellProductKind)
     }
 
-    // MARK: - 4. Train-Class, Freight & Non-Custom Line Compatibility
+    // MARK: - 4. StoreKit 2 Coordinator Bridge (`IAPCoordinatorSnapshot`)
+
+    @MainActor
+    func testCoordinatorBridgePaywallDisabledLegacyFreeAccessAndLockedStarter() async {
+        // 1. Paywall OFF (`isPaywallActive == false`) -> treated as all-regions unlocked.
+        let off = makeCoordinator(paywallEnabled: false)
+        await off.coordinator.start()
+        let offSnap = off.coordinator.snapshot()
+        XCTAssertFalse(offSnap.isPaywallActive)
+        let offContext = TrainAppearanceEntitlementContext(coordinator: offSnap)
+        XCTAssertTrue(offContext.allRegionsBundleActive)
+        XCTAssertEqual(offContext.entitledRegions, IAPRegion.allCases)
+        XCTAssertFalse(offContext.hasRevocation)
+
+        let sandboxLine = target(line: 101, region: nil, trainType: .a)
+        let offApply = Engine.applyOverride(
+            appearanceID: "kansai.subway.series30000",
+            to: sandboxLine,
+            in: .empty,
+            entitlement: offContext,
+            acquiredRealLineIDs: []
+        )
+        XCTAssertTrue(offApply.didApply)
+        XCTAssertEqual(offApply.verdict, .allowedCrossRegionMix)
+        off.coordinator.stop()
+
+        // 2. Legacy free access (`unlockOrigin == .legacyFreeAccess`) -> all-regions unlocked.
+        let legacy = makeCoordinator(paywallEnabled: true, firstLockedBuild: 200)
+        legacy.client.appTransactionResult = .verified(originalAppVersion: "150", environment: .production)
+        await legacy.coordinator.start()
+        let legacySnap = legacy.coordinator.snapshot()
+        XCTAssertTrue(legacySnap.isPaywallActive)
+        XCTAssertEqual(legacySnap.unlockOrigin, .legacyFreeAccess)
+        let legacyContext = TrainAppearanceEntitlementContext(coordinator: legacySnap)
+        XCTAssertTrue(legacyContext.allRegionsBundleActive)
+        XCTAssertEqual(legacyContext.entitledRegions, IAPRegion.allCases)
+        XCTAssertFalse(legacyContext.hasRevocation)
+        legacy.coordinator.stop()
+
+        // 3. Locked with Taiwan free starter -> only Taiwan entitled, bundle inactive.
+        let locked = makeCoordinator(paywallEnabled: true)
+        await locked.coordinator.start()
+        let claimed = locked.coordinator.claimStarterRegion(.taiwan)
+        if case .claimed(let region, _) = claimed {
+            XCTAssertEqual(region, .taiwan)
+        } else {
+            XCTFail("Expected Taiwan starter claim to succeed, got \(claimed)")
+        }
+        let lockedSnap = locked.coordinator.snapshot()
+        XCTAssertEqual(lockedSnap.unlockOrigin, .locked)
+        let lockedContext = TrainAppearanceEntitlementContext(coordinator: lockedSnap)
+        XCTAssertFalse(lockedContext.allRegionsBundleActive)
+        XCTAssertEqual(lockedContext.entitledRegions, [.taiwan])
+        XCTAssertEqual(lockedContext.starterRegion, .taiwan)
+        XCTAssertFalse(lockedContext.hasRevocation)
+        locked.coordinator.stop()
+
+        // 4. Family-shared bundle (`unlockOrigin == .familyShared`) -> all-regions unlocked.
+        let family = makeCoordinator(paywallEnabled: true, familySharing: true)
+        family.client.entitlementsResult = .entitlements([
+            verifiedBundleTransaction(id: 7001, ownership: .familyShared),
+        ])
+        await family.coordinator.start()
+        let familySnap = family.coordinator.snapshot()
+        XCTAssertEqual(familySnap.unlockOrigin, .familyShared)
+        let familyContext = TrainAppearanceEntitlementContext(coordinator: familySnap)
+        XCTAssertTrue(familyContext.allRegionsBundleActive)
+        XCTAssertEqual(familyContext.entitledRegions, IAPRegion.allCases)
+        XCTAssertFalse(familyContext.hasRevocation)
+        family.coordinator.stop()
+    }
+
+    @MainActor
+    func testCoordinatorNetworkFailureKeepsCachedEntitlementAndResolvedAppearance() async {
+        let harness = makeCoordinator(paywallEnabled: true)
+        harness.client.entitlementsResult = .entitlements([
+            verifiedBundleTransaction(id: 8001, purchaseDate: 5000),
+        ])
+        await harness.coordinator.start()
+
+        let activeContext = TrainAppearanceEntitlementContext(coordinator: harness.coordinator.snapshot())
+        XCTAssertTrue(activeContext.allRegionsBundleActive)
+
+        let taiwanLine = target(line: 110, region: .taiwan, trainType: .a)
+        let applied = Engine.applyOverride(
+            appearanceID: "kansai.subway.series30000",
+            to: taiwanLine,
+            in: .empty,
+            entitlement: activeContext,
+            acquiredRealLineIDs: []
+        )
+        XCTAssertTrue(applied.didApply)
+        let before = Engine.resolvedAppearance(
+            for: taiwanLine,
+            preferences: applied.preferences,
+            entitlement: activeContext,
+            acquiredRealLineIDs: []
+        )
+        XCTAssertEqual(before.effectiveOption?.id, "kansai.subway.series30000")
+
+        // Store becomes unreachable (network error): cached access stands untouched.
+        harness.client.entitlementsResult = .networkError
+        harness.clock.now += 7200
+        let refreshResult = await harness.coordinator.refreshEntitlements()
+        XCTAssertEqual(refreshResult, .keptCacheStoreUnreachable)
+
+        let offlineContext = TrainAppearanceEntitlementContext(coordinator: harness.coordinator.snapshot())
+        XCTAssertTrue(offlineContext.allRegionsBundleActive)
+        let after = Engine.resolvedAppearance(
+            for: taiwanLine,
+            preferences: applied.preferences,
+            entitlement: offlineContext,
+            acquiredRealLineIDs: []
+        )
+        XCTAssertEqual(after, before)
+        harness.coordinator.stop()
+    }
+
+    @MainActor
+    func testCoordinatorRefundOnNonFreeExistingSaveRevertsDisplayWithoutMutatingBytesAndRestoresOnRepurchase() async throws {
+        let harness = makeCoordinator(paywallEnabled: true)
+        await harness.coordinator.start()
+        _ = harness.coordinator.claimStarterRegion(.taiwan)
+
+        // Purchase Unlock All Maps.
+        harness.client.purchaseResult = verifiedBundleTransaction(id: 9101, purchaseDate: 10_000)
+        let bought = await harness.coordinator.purchaseAllRegions()
+        XCTAssertEqual(bought, .purchased)
+
+        let boughtSnap = harness.coordinator.snapshot()
+        let boughtContext = TrainAppearanceEntitlementContext(coordinator: boughtSnap)
+        XCTAssertTrue(boughtContext.allRegionsBundleActive)
+
+        // Configure a Kansai custom line override inside a Kansai save.
+        let kansaiLine = target(line: 120, region: .kansai, trainType: .a)
+        let applied = Engine.applyOverride(
+            appearanceID: "kansai.subway.series30000",
+            to: kansaiLine,
+            in: .empty,
+            entitlement: boughtContext,
+            acquiredRealLineIDs: ["osakametro:M"]
+        )
+        XCTAssertTrue(applied.didApply)
+        let originalBytes = try TrainAppearancePreferenceCodec.encode(applied.preferences)
+
+        // Refund the bundle: Kansai existing save stays openable (4A) but `canStartNewGame == false`.
+        await harness.coordinator.handleTransactionUpdate(
+            verifiedBundleTransaction(id: 9101, purchaseDate: 10_000, revocationDate: 20_000)
+        )
+        let revokedSnap = harness.coordinator.snapshot()
+        let kansaiAccess = try XCTUnwrap(revokedSnap.access(for: .kansai))
+        XCTAssertFalse(kansaiAccess.canStartNewGame)
+        XCTAssertTrue(kansaiAccess.canOpenExistingSave)
+        XCTAssertEqual(kansaiAccess.origin, .revokedExistingSavesOnly)
+
+        // Coordinator bridge excludes `.kansai` because `canStartNewGame == false`.
+        let revokedContext = TrainAppearanceEntitlementContext(coordinator: revokedSnap)
+        XCTAssertFalse(revokedContext.allRegionsBundleActive)
+        XCTAssertEqual(revokedContext.entitledRegions, [.taiwan])
+        XCTAssertTrue(revokedContext.hasRevocation)
+
+        // Display falls back to system default even though `osakametro:M` is acquired in the save.
+        let revokedResolution = Engine.resolvedAppearance(
+            for: kansaiLine,
+            preferences: applied.preferences,
+            entitlement: revokedContext,
+            acquiredRealLineIDs: ["osakametro:M"]
+        )
+        XCTAssertNil(revokedResolution.effectiveOption)
+        XCTAssertNil(revokedResolution.effectiveTrainSetKey)
+        XCTAssertTrue(revokedResolution.usesSystemDefault)
+        XCTAssertEqual(revokedResolution.verdict, .fallbackToSystemDefaultAfterRevocation)
+        XCTAssertEqual(revokedResolution.fallbackReason, .entitlementRevokedOrDowngraded)
+
+        // Preferences and encoded bytes remain completely untouched after revocation.
+        let audited = Engine.sanitizedPreferences(
+            applied.preferences,
+            targets: [kansaiLine.lineID: kansaiLine],
+            entitlement: revokedContext,
+            acquiredRealLineIDs: ["osakametro:M"]
+        )
+        XCTAssertFalse(audited.didModifyPreferences)
+        XCTAssertEqual(try TrainAppearancePreferenceCodec.encode(audited.preferences), originalBytes)
+
+        // Repurchase Unlock All Maps -> original override recovers verbatim from untouched preferences.
+        harness.client.purchaseResult = verifiedBundleTransaction(id: 9102, purchaseDate: 30_000)
+        let repurchased = await harness.coordinator.purchaseAllRegions()
+        XCTAssertEqual(repurchased, .purchased)
+        let restoredContext = TrainAppearanceEntitlementContext(coordinator: harness.coordinator.snapshot())
+        XCTAssertTrue(restoredContext.allRegionsBundleActive)
+
+        let restoredResolution = Engine.resolvedAppearance(
+            for: kansaiLine,
+            preferences: audited.preferences,
+            entitlement: restoredContext,
+            acquiredRealLineIDs: ["osakametro:M"]
+        )
+        XCTAssertEqual(restoredResolution.effectiveOption?.id, "kansai.subway.series30000")
+        XCTAssertEqual(restoredResolution.effectiveTrainSetKey, "osakaMetro30000")
+        XCTAssertEqual(restoredResolution.verdict, .allowedSameRegion)
+        XCTAssertNil(restoredResolution.fallbackReason)
+        harness.coordinator.stop()
+    }
+
+    // MARK: - 5. Train-Class, Freight & Non-Custom Line Compatibility
 
     func testCompatibilityRulesBlockMismatchedClassesFreightAndAcquiredRealLines() {
         let entitlement = TrainAppearanceEntitlementContext.allRegionsUnlocked(starterRegion: .taiwan)
-        let acquired: Set<String> = [
-            "thsr_sched:THSR",
-            "trtc:BL",
-            "kitakyushumonorail:KM",
-            "afr:AFR_ALISHAN",
-        ]
+        let acquired: Set<String> = []
 
         // HSR appearance rejected on metro line (never prompts for IAP).
         let hsrOnMetro = Engine.applyOverride(
@@ -312,9 +596,9 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(onAcquiredRealLine.verdict, .lockedIncompatibleLineOrTrainType)
     }
 
-    // MARK: - 5. Revocation, Family Sharing Exit & Safe Fallback
+    // MARK: - 6. Non-Destructive Revocation, Family Sharing Exit & Pruning
 
-    func testIAPBundleRevocationRevertsCrossRegionOverridesAndPreservesSameRegion() {
+    func testIAPBundleRevocationFallsBackWithoutDeletingPreferencesAndRestoresOnRepurchase() throws {
         // Step 1: Claim Taiwan starter + buy allRegionsBundle via Decision 1522/1649 engine.
         let claimed = AppStoreIAPEntitlementEngine.claimStarter(.taiwan, ledger: IAPLedger())
         var activeLedger = claimed.ledger
@@ -326,7 +610,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         )
         XCTAssertTrue(activeContext.allRegionsBundleActive)
 
-        let acquired: Set<String> = ["trtc:BL", "osakametro:M", "hkmtr:AEL"]
+        let acquired: Set<String> = ["trtc:BL"]
         let line1 = target(line: 1, region: .taiwan, trainType: .c381)
         let line2 = target(line: 2, region: .taiwan, trainType: .a)
         let line3 = target(line: 3, region: .taiwan, trainType: .a)
@@ -350,6 +634,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             to: line3, in: prefs, entitlement: activeContext, acquiredRealLineIDs: acquired
         ).preferences
         XCTAssertEqual(prefs.count, 3)
+        let bytesBeforeRevocation = try TrainAppearancePreferenceCodec.encode(prefs)
 
         // Step 2: Refund allRegionsBundle -> downgraded back to Taiwan starter only.
         var revokedLedger = activeLedger
@@ -363,7 +648,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(revokedContext.entitledRegions, [.taiwan])
         XCTAssertTrue(revokedContext.hasRevocation)
 
-        // Resolution checks: Line 1 stays active; Lines 2 & 3 safely fall back to system default.
+        // Display checks: Line 1 stays active; Lines 2 & 3 fall back to system default.
         let r1 = Engine.resolvedAppearance(
             for: line1, preferences: prefs, entitlement: revokedContext, acquiredRealLineIDs: acquired
         )
@@ -381,31 +666,46 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(r2.verdict, .fallbackToSystemDefaultAfterRevocation)
         XCTAssertEqual(r2.fallbackReason, .entitlementRevokedOrDowngraded)
 
-        // Sanitization (per-line targets overload): preserves Line 1, strips Lines 2 & 3.
+        // Non-destructive sanitization preserves ALL three entries and reports display fallbacks.
         let sanitized = Engine.sanitizedPreferences(
             prefs,
             targets: targets,
             entitlement: revokedContext,
             acquiredRealLineIDs: acquired
         )
-        XCTAssertTrue(sanitized.didModifyPreferences)
-        XCTAssertEqual(sanitized.preservedLineIDs, [LineID(rawValue: 1)])
-        XCTAssertEqual(sanitized.preferences.overridesByLineID, [LineID(rawValue: 1): "tw.metro.c341"])
+        XCTAssertFalse(sanitized.didModifyPreferences)
+        XCTAssertEqual(sanitized.removedLineKeys, [])
+        XCTAssertEqual(sanitized.preferences, prefs)
+        XCTAssertEqual(try TrainAppearancePreferenceCodec.encode(sanitized.preferences), bytesBeforeRevocation)
+        XCTAssertEqual(sanitized.preservedLineIDs, [LineID(rawValue: 1), LineID(rawValue: 2), LineID(rawValue: 3)])
         XCTAssertEqual(sanitized.revertedEntries.count, 2)
         XCTAssertTrue(sanitized.revertedEntries.allSatisfy { $0.reason == .entitlementRevokedOrDowngraded })
 
-        // Region-only sanitization overload also preserves Line 1 and reverts Lines 2 & 3.
+        // Region-only sanitization overload also keeps all stored entries untouched.
         let regionSanitized = Engine.sanitizedPreferences(
             prefs,
             currentRegion: .taiwan,
             entitlement: revokedContext,
             acquiredRealLineIDs: acquired
         )
-        XCTAssertEqual(regionSanitized.preferences, sanitized.preferences)
-        XCTAssertEqual(regionSanitized.preservedLineIDs, [LineID(rawValue: 1)])
+        XCTAssertFalse(regionSanitized.didModifyPreferences)
+        XCTAssertEqual(regionSanitized.preferences, prefs)
+        XCTAssertEqual(regionSanitized.revertedEntries.count, 2)
+
+        // Step 3: Repurchase restores all three overrides verbatim without re-selecting anything.
+        let r2Restored = Engine.resolvedAppearance(
+            for: line2, preferences: sanitized.preferences, entitlement: activeContext, acquiredRealLineIDs: acquired
+        )
+        let r3Restored = Engine.resolvedAppearance(
+            for: line3, preferences: sanitized.preferences, entitlement: activeContext, acquiredRealLineIDs: acquired
+        )
+        XCTAssertEqual(r2Restored.effectiveOption?.id, "kansai.subway.series30000")
+        XCTAssertEqual(r2Restored.verdict, .allowedCrossRegionMix)
+        XCTAssertEqual(r3Restored.effectiveOption?.id, "hk.airport.express8")
+        XCTAssertEqual(r3Restored.verdict, .allowedCrossRegionMix)
     }
 
-    func testFamilySharingExitRevertsCrossRegionOverridesWhileKeepingStarter() {
+    func testFamilySharingExitFallsBackWithoutDeletingPreferencesAndRestoresWhenRegained() {
         // Bridge directly from Decision 1569/1649 Family Revocation Engine.
         let starterGrant = StoreKitFamilyRevocationGrant(
             transactionID: "pick-tw",
@@ -434,7 +734,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         let activeEntitlement = TrainAppearanceEntitlementContext(familyRevocationSnapshot: activeSnap)
         XCTAssertTrue(activeEntitlement.allRegionsBundleActive)
 
-        let acquired: Set<String> = ["trtc:BL", "hankyu:HK"]
+        let acquired: Set<String> = ["trtc:BL"]
         let twLine = target(line: 40, region: .taiwan, trainType: .a)
         let mixLine = target(line: 41, region: .taiwan, trainType: .a)
 
@@ -449,7 +749,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         ).preferences
         XCTAssertEqual(prefs.count, 2)
 
-        // Member exits Family Sharing -> reverts cross-region Hankyu override, keeps Taiwan C341.
+        // Member exits Family Sharing -> mixLine falls back to default, preference stays intact.
         let exitRevocation = StoreKitFamilyRevocationRevocation(
             transactionID: "fam-all",
             revokedAtSec: 2000,
@@ -473,12 +773,24 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             entitlement: exitedEntitlement,
             acquiredRealLineIDs: acquired
         )
-        XCTAssertEqual(sanitized.preservedLineIDs, [LineID(rawValue: 40)])
+        XCTAssertFalse(sanitized.didModifyPreferences)
+        XCTAssertEqual(sanitized.preferences, prefs)
+        XCTAssertEqual(sanitized.preservedLineIDs, [LineID(rawValue: 40), LineID(rawValue: 41)])
         XCTAssertEqual(sanitized.revertedEntries.map(\.lineID), [LineID(rawValue: 41)])
         XCTAssertEqual(sanitized.revertedEntries.first?.reason, .entitlementRevokedOrDowngraded)
+
+        // When entitlement returns, line 41 automatically renders the stored override again.
+        let recovered = Engine.resolvedAppearance(
+            for: mixLine,
+            preferences: sanitized.preferences,
+            entitlement: activeEntitlement,
+            acquiredRealLineIDs: acquired
+        )
+        XCTAssertEqual(recovered.effectiveOption?.id, "kansai.interurban.series2300")
+        XCTAssertEqual(recovered.verdict, .allowedCrossRegionMix)
     }
 
-    func testFreeRegionSwitchRetiredIDUnacquiredAndIncompatibleSafeFallback() {
+    func testPrunedPreferencesAndNonDestructiveFallbackForRetiredUnknownIncompatibleAndDeletedLines() {
         let acquired: Set<String> = ["hkmtr:AEL", "trtc:BL"]
         let hkLine = target(line: 50, region: .hongKong, trainType: .a)
         let twOverrideOnHKLine = target(line: 51, region: .hongKong, trainType: .a)
@@ -486,16 +798,15 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         let unacquiredLine = target(line: 53, region: .hongKong, trainType: .a)
         let changedTypeLine = target(line: 54, region: .hongKong, trainType: .highSpeed)
 
-        // Switched free starter from Taiwan -> Hong Kong.
         let hkStarter = TrainAppearanceEntitlementContext.freeStarter(.hongKong)
         let rawPrefs = TrainAppearancePreferenceSnapshot(overridesByLineKey: [
-            "50": "hk.airport.express8",        // valid same-region acquired -> keep
-            "51": "tw.metro.c341",              // Taiwan override now cross-region -> fallback
-            "52": "retired.legacy.train.v0",    // removed/retired ID -> fallback
-            "53": "hk.metro.urban8",            // not acquired (hkmtr:TWL missing) -> fallback
-            "54": "hk.airport.express8",        // line switched to HSR -> incompatible fallback
-            "99": "hk.airport.express8",        // deleted line -> lineNotFound
-            "bad-key": "hk.airport.express8",   // malformed line key -> invalidLineKey
+            "50": "hk.airport.express8",        // valid same-region acquired -> active
+            "51": "tw.metro.c341",              // Taiwan override now cross-region -> display fallback, kept
+            "52": "retired.legacy.train.v0",    // unknown/retired ID -> display fallback, kept
+            "53": "hk.metro.urban8",            // not acquired (hkmtr:TWL missing) -> display fallback, kept
+            "54": "hk.airport.express8",        // line switched to HSR -> display fallback, kept
+            "99": "hk.airport.express8",        // deleted line -> pruned!
+            "bad-key": "hk.airport.express8",   // non-integer key -> kept untouched, unused
         ])
 
         let targets: [LineID: TrainAppearanceLineTarget] = [
@@ -506,14 +817,30 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             changedTypeLine.lineID: changedTypeLine,
         ]
 
+        // `prunedPreferences` strips ONLY deleted line "99", keeping every other entry intact.
+        let pruned = Engine.prunedPreferences(rawPrefs, existingLineIDs: Set(targets.keys))
+        XCTAssertNil(pruned.overridesByLineKey["99"])
+        XCTAssertEqual(pruned.overridesByLineKey["50"], "hk.airport.express8")
+        XCTAssertEqual(pruned.overridesByLineKey["51"], "tw.metro.c341")
+        XCTAssertEqual(pruned.overridesByLineKey["52"], "retired.legacy.train.v0")
+        XCTAssertEqual(pruned.overridesByLineKey["53"], "hk.metro.urban8")
+        XCTAssertEqual(pruned.overridesByLineKey["54"], "hk.airport.express8")
+        XCTAssertEqual(pruned.overridesByLineKey["bad-key"], "hk.airport.express8")
+
+        // `sanitizedPreferences` also removes ONLY deleted line "99" while reporting all fallback reasons.
         let sanitized = Engine.sanitizedPreferences(
             rawPrefs,
             targets: targets,
             entitlement: hkStarter,
             acquiredRealLineIDs: acquired
         )
-        XCTAssertEqual(sanitized.preservedLineIDs, [LineID(rawValue: 50)])
-        XCTAssertEqual(sanitized.preferences.overridesByLineID, [LineID(rawValue: 50): "hk.airport.express8"])
+        XCTAssertTrue(sanitized.didModifyPreferences)
+        XCTAssertEqual(sanitized.removedLineKeys, ["99"])
+        XCTAssertEqual(sanitized.preferences, pruned)
+        XCTAssertEqual(
+            sanitized.preservedLineIDs,
+            [50, 51, 52, 53, 54].map { LineID(rawValue: $0) }
+        )
 
         let reasonsByKey = Dictionary(
             uniqueKeysWithValues: sanitized.revertedEntries.map { ($0.lineKey, $0.reason) }
@@ -525,26 +852,37 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(reasonsByKey["99"], .lineNotFound)
         XCTAssertEqual(reasonsByKey["bad-key"], .invalidLineKey)
 
+        // Switching line 54 back from HSR to a compatible metro train restores its override immediately.
+        let restoredTypeLine = target(line: 54, region: .hongKong, trainType: .a)
+        let restoredAfterTypeSwitch = Engine.resolvedAppearance(
+            for: restoredTypeLine,
+            preferences: pruned,
+            entitlement: hkStarter,
+            acquiredRealLineIDs: acquired
+        )
+        XCTAssertEqual(restoredAfterTypeSwitch.effectiveOption?.id, "hk.airport.express8")
+        XCTAssertEqual(restoredAfterTypeSwitch.verdict, .allowedSameRegion)
+
         // Applying an unknown/retired ID directly never mutates preferences.
         let unknownApply = Engine.applyOverride(
             appearanceID: "does.not.exist",
             to: hkLine,
-            in: sanitized.preferences,
+            in: pruned,
             entitlement: hkStarter,
             acquiredRealLineIDs: acquired
         )
         XCTAssertFalse(unknownApply.didApply)
         XCTAssertEqual(unknownApply.verdict, .fallbackToSystemDefaultAfterRevocation)
-        XCTAssertEqual(unknownApply.preferences, sanitized.preferences)
+        XCTAssertEqual(unknownApply.preferences, pruned)
     }
 
-    // MARK: - 6. Menu Snapshot Query API
+    // MARK: - 7. Menu Snapshot Query API
 
     func testMenuSnapshotOrderingAvailabilityAndUpsellSignal() {
         let customLine = target(line: 60, region: .taiwan, trainType: .a)
-        let acquired: Set<String> = ["trtc:BL", "osakametro:M"]
+        let acquired: Set<String> = ["trtc:BL"]
 
-        // Free tier: Taiwan C341 available, other Taiwan metro locked for acquisition,
+        // Free tier: Taiwan C341 available, other compatible Taiwan options locked for acquisition,
         // cross-region compatible options locked for allRegionsBundle -> shows upsell.
         let freeEntitlement = TrainAppearanceEntitlementContext.freeStarter(.taiwan)
         var prefs = TrainAppearancePreferenceSnapshot.empty
@@ -565,39 +903,49 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         let firstTaiwanCount = Registry.options(in: .taiwan).count
         XCTAssertTrue(freeMenu.allOptions.prefix(firstTaiwanCount).allSatisfy { $0.option.region == .taiwan })
 
-        // Bundle active: both Taiwan C341 (same-region) and Kansai 30000 (cross-region) available;
-        // upsell banner no longer shown.
+        // Bundle active: every metro-compatible option across all 4 regions is available without acquisition;
+        // upsell banner is no longer shown; only structurally incompatible options stay locked.
         let bundleEntitlement = TrainAppearanceEntitlementContext.allRegionsUnlocked(starterRegion: .taiwan)
         let bundleMenu = Engine.menuSnapshot(
             for: customLine,
             preferences: prefs,
             entitlement: bundleEntitlement,
-            acquiredRealLineIDs: acquired
+            acquiredRealLineIDs: []
         )
-        XCTAssertEqual(bundleMenu.availableOptions.map(\.id), ["tw.metro.c341", "kansai.subway.series30000"])
-        XCTAssertEqual(bundleMenu.availableOptions.map(\.verdict), [.allowedSameRegion, .allowedCrossRegionMix])
+        let expectedCompatibleCount = Registry.catalog.filter { $0.compatibility.isCompatible(with: customLine) }.count
+        XCTAssertEqual(bundleMenu.availableOptions.count, expectedCompatibleCount)
+        XCTAssertEqual(bundleMenu.compatibleOptions.count, expectedCompatibleCount)
         XCTAssertFalse(bundleMenu.showsAllRegionsUpsell)
+        XCTAssertTrue(bundleMenu.lockedOptions.allSatisfy { $0.verdict == .lockedIncompatibleLineOrTrainType })
+        XCTAssertEqual(
+            bundleMenu.availableOptions.first { $0.option.region == .taiwan }?.verdict,
+            .allowedSameRegion
+        )
+        XCTAssertEqual(
+            bundleMenu.availableOptions.first { $0.option.region == .kansai }?.verdict,
+            .allowedCrossRegionMix
+        )
         XCTAssertEqual(
             Engine.availableOptions(
                 for: customLine,
                 entitlement: bundleEntitlement,
-                acquiredRealLineIDs: acquired
-            ).map(\.id),
-            ["tw.metro.c341", "kansai.subway.series30000"]
+                acquiredRealLineIDs: []
+            ).count,
+            expectedCompatibleCount
         )
         XCTAssertEqual(
             Engine.lockedOptions(
                 for: customLine,
                 entitlement: bundleEntitlement,
-                acquiredRealLineIDs: acquired
+                acquiredRealLineIDs: []
             ).count,
-            Registry.catalog.count - 2
+            Registry.catalog.count - expectedCompatibleCount
         )
     }
 
-    // MARK: - 7. Preference Codec, Corrupt JSON Recovery & Store Implementations
+    // MARK: - 8. Preference Codec, Corrupt Recovery & Future Schema Read-Only Guard
 
-    func testPreferenceCodecRoundTripCorruptJSONAndUnsupportedSchemaFallback() throws {
+    func testPreferenceCodecRoundTripCorruptJSONAndReadOnlyFutureSchemaGuard() throws {
         var snapshot = TrainAppearancePreferenceSnapshot.empty
         snapshot.setOverride("tw.metro.c341", for: LineID(rawValue: 7))
         snapshot.setOverride("kansai.subway.series30000", for: LineID(rawValue: 12))
@@ -606,6 +954,8 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         let decoded = TrainAppearancePreferenceCodec.decode(encoded)
         XCTAssertEqual(decoded.status, .loaded)
         XCTAssertFalse(decoded.didRecoverWithFallback)
+        XCTAssertFalse(decoded.isReadOnly)
+        XCTAssertTrue(decoded.allowsWriteBack)
         XCTAssertEqual(decoded.snapshot, snapshot)
 
         // Clear one override & verify round-trip.
@@ -618,55 +968,97 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(emptyResult.status, .empty)
         XCTAssertEqual(emptyResult.snapshot, .empty)
         XCTAssertFalse(emptyResult.didRecoverWithFallback)
+        XCTAssertFalse(emptyResult.isReadOnly)
 
-        // Corrupt JSON bytes -> safe fallback to .empty.
+        // Corrupt JSON bytes -> safe recovery to .empty (writable).
         let corrupt = TrainAppearancePreferenceCodec.decode(Data("{not valid json!!!".utf8))
         XCTAssertEqual(corrupt.status, .recoveredCorruptPayload)
         XCTAssertTrue(corrupt.didRecoverWithFallback)
+        XCTAssertFalse(corrupt.isReadOnly)
         XCTAssertEqual(corrupt.snapshot, .empty)
 
-        // Unsupported future schema version -> safe fallback to .empty.
-        let futureJSON = Data(#"{"schemaVersion":99,"overridesByLineKey":{"1":"tw.metro.c341"}}"#.utf8)
-        let futureResult = TrainAppearancePreferenceCodec.decode(futureJSON)
-        XCTAssertEqual(futureResult.status, .recoveredUnsupportedSchemaVersion(99))
-        XCTAssertTrue(futureResult.didRecoverWithFallback)
-        XCTAssertEqual(futureResult.snapshot, .empty)
+        // Invalid older schema version (< 1) -> safe recovery to .empty.
+        let oldJSON = Data(#"{"schemaVersion":0,"overridesByLineKey":{"1":"tw.metro.c341"}}"#.utf8)
+        let oldResult = TrainAppearancePreferenceCodec.decode(oldJSON)
+        XCTAssertEqual(oldResult.status, .recoveredUnsupportedSchemaVersion(0))
+        XCTAssertTrue(oldResult.didRecoverWithFallback)
+        XCTAssertFalse(oldResult.isReadOnly)
+        XCTAssertEqual(oldResult.snapshot, .empty)
 
-        // Valid v1 JSON containing non-integer key or blank value drops malformed entries cleanly.
+        // Future schema version (> 1) -> READ-ONLY, never returns writable `.empty`, retains raw bytes!
+        let futureJSON = Data(#"{"schemaVersion":99,"overridesByLineKey":{"1":"tw.metro.c341"},"extraField":true}"#.utf8)
+        let futureResult = TrainAppearancePreferenceCodec.decode(futureJSON)
+        XCTAssertEqual(futureResult.status, .unsupportedFutureSchemaVersion(99))
+        XCTAssertTrue(futureResult.isReadOnly)
+        XCTAssertFalse(futureResult.allowsWriteBack)
+        XCTAssertFalse(futureResult.didRecoverWithFallback)
+        XCTAssertEqual(futureResult.snapshot.schemaVersion, 99)
+        XCTAssertNotEqual(futureResult.snapshot, .empty)
+        XCTAssertTrue(futureResult.snapshot.isEmpty)
+        XCTAssertEqual(futureResult.rawPayloadData, futureJSON)
+
+        // Future schema with completely different fields still decodes as read-only future schema.
+        let futureRedesignJSON = Data(#"{"schemaVersion":2,"entries":[{"line":1,"look":"tw.metro.c341"}]}"#.utf8)
+        let futureRedesignResult = TrainAppearancePreferenceCodec.decode(futureRedesignJSON)
+        XCTAssertEqual(futureRedesignResult.status, .unsupportedFutureSchemaVersion(2))
+        XCTAssertTrue(futureRedesignResult.isReadOnly)
+        XCTAssertEqual(futureRedesignResult.rawPayloadData, futureRedesignJSON)
+
+        // Encoding a future-schema snapshot throws instead of silently downgrading/wiping it.
+        XCTAssertThrowsError(try TrainAppearancePreferenceCodec.encode(futureResult.snapshot)) { error in
+            XCTAssertEqual(
+                error as? TrainAppearancePreferenceCodecError,
+                .unsupportedFutureSchemaVersion(99)
+            )
+        }
+
+        // Valid v1 JSON keeps non-integer keys untouched while dropping blank values and ignoring non-integer keys in typed views.
         let mixedJSON = Data(
             #"{"schemaVersion":1,"overridesByLineKey":{"4":"tw.metro.c341","abc":"tw.metro.c381","5":"   "}}"#.utf8
         )
         let mixedResult = TrainAppearancePreferenceCodec.decode(mixedJSON)
         XCTAssertEqual(mixedResult.status, .loaded)
         XCTAssertEqual(mixedResult.snapshot.overridesByLineID, [LineID(rawValue: 4): "tw.metro.c341"])
+        XCTAssertEqual(mixedResult.snapshot.overridesByLineKey["abc"], "tw.metro.c381")
+        XCTAssertNil(mixedResult.snapshot.overridesByLineKey["5"])
     }
 
-    func testInMemoryAndUserDefaultsPreferenceStoresRoundTripClearAndCorruptRecovery() {
-        // In-memory store (side-effect-free).
-        let memoryStore = InMemoryTrainAppearancePreferenceStore()
-        XCTAssertEqual(memoryStore.load().status, .empty)
-
-        let snapshot = TrainAppearancePreferenceSnapshot(overrides: [
+    func testInMemoryAndUserDefaultsPreferenceStoresProtectFutureSchemaPayloadsFromOverwrite() {
+        let futureJSON = Data(#"{"schemaVersion":2,"overridesByLineKey":{"1":"tw.metro.c341"}}"#.utf8)
+        let v1Snapshot = TrainAppearancePreferenceSnapshot(overrides: [
             LineID(rawValue: 3): "tw.metro.c341",
             LineID(rawValue: 8): "hk.airport.express8",
         ])
-        memoryStore.save(snapshot)
+
+        // In-memory store round-trip + future-schema write protection.
+        let memoryStore = InMemoryTrainAppearancePreferenceStore()
+        XCTAssertEqual(memoryStore.load().status, .empty)
+
+        memoryStore.save(v1Snapshot)
         let loadedMemory = memoryStore.load()
         XCTAssertEqual(loadedMemory.status, .loaded)
-        XCTAssertEqual(loadedMemory.snapshot, snapshot)
+        XCTAssertEqual(loadedMemory.snapshot, v1Snapshot)
 
-        // Inject corrupt bytes directly into in-memory store.
+        // Inject future-schema bytes: load is read-only, and save(.empty / future / v1) MUST NOT wipe or overwrite!
+        memoryStore.setRawPayload(futureJSON)
+        let futureMemory = memoryStore.load()
+        XCTAssertEqual(futureMemory.status, .unsupportedFutureSchemaVersion(2))
+        XCTAssertTrue(futureMemory.isReadOnly)
+        memoryStore.save(.empty)
+        memoryStore.save(futureMemory.snapshot)
+        memoryStore.save(v1Snapshot)
+        XCTAssertEqual(memoryStore.rawPayload(), futureJSON)
+
+        // Inject corrupt bytes -> recovers and allows saving empty to clear.
         memoryStore.setRawPayload(Data("<<<corrupt>>>".utf8))
         let corruptMemory = memoryStore.load()
         XCTAssertEqual(corruptMemory.status, .recoveredCorruptPayload)
         XCTAssertEqual(corruptMemory.snapshot, .empty)
-
-        // Saving empty snapshot clears payload.
         memoryStore.save(.empty)
         XCTAssertNil(memoryStore.rawPayload())
         XCTAssertEqual(memoryStore.load().status, .empty)
 
-        // Isolated UserDefaults suite store.
+        // Isolated UserDefaults store round-trip + future-schema write protection.
         let suiteName = "TrainAppearanceOverrideTests.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             XCTFail("Failed to create isolated UserDefaults suite")
@@ -677,10 +1069,20 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         let udStore = UserDefaultsTrainAppearancePreferenceStore(defaults: defaults)
         XCTAssertEqual(udStore.load(for: "save-alpha").status, .empty)
 
-        udStore.save(snapshot, for: "save-alpha")
+        udStore.save(v1Snapshot, for: "save-alpha")
         let loadedUD = udStore.load(for: "save-alpha")
         XCTAssertEqual(loadedUD.status, .loaded)
-        XCTAssertEqual(loadedUD.snapshot, snapshot)
+        XCTAssertEqual(loadedUD.snapshot, v1Snapshot)
+
+        // Write future-schema bytes -> save attempts MUST leave the newer bytes untouched.
+        defaults.set(futureJSON, forKey: udStore.defaultsKey(for: "save-alpha"))
+        let futureUD = udStore.load(for: "save-alpha")
+        XCTAssertEqual(futureUD.status, .unsupportedFutureSchemaVersion(2))
+        XCTAssertTrue(futureUD.isReadOnly)
+        udStore.save(.empty, for: "save-alpha")
+        udStore.save(futureUD.snapshot, for: "save-alpha")
+        udStore.save(v1Snapshot, for: "save-alpha")
+        XCTAssertEqual(defaults.data(forKey: udStore.defaultsKey(for: "save-alpha")), futureJSON)
 
         // Non-Data value written at the versioned key safely recovers without crash.
         defaults.set("wrong-type-string", forKey: udStore.defaultsKey(for: "save-alpha"))
@@ -692,14 +1094,95 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(udStore.load(for: "save-alpha").status, .empty)
     }
 
-    // MARK: - 8. Trademark Compliance Guardrails (3A + 5A, Decision 1110 §7)
+    // MARK: - 9. Formation Summary & Neutral Naming Rules
 
-    func testAllProductNamesPromptsDisplayKeysAndCatalogLabelsContainNoForbiddenTrademarks() {
+    func testFormationSummariesFollowGaugeCommasMonorailGuidewayAndStreetTramRules() throws {
+        // Monorail & automated guideway MUST omit gauge ("mm") in all three languages.
+        let monorail = try XCTUnwrap(Registry.option(id: "kyushu.monorail.straddle4"))
+        let guideway = try XCTUnwrap(Registry.option(id: "tw.metro.type370"))
+        for option in [monorail, guideway] {
+            for language in DisplayLanguage.allCases {
+                let text = option.formationSummary(in: language)
+                XCTAssertFalse(text.contains("mm"), "\(option.id) (\(language)) must omit gauge mm: \(text)")
+            }
+        }
+        XCTAssertEqual(monorail.formationSummary(in: .english), "4-car · Straddle Monorail")
+        XCTAssertEqual(monorail.formationSummary(in: .traditionalChinese), "4 節編組・跨座式單軌電車")
+        XCTAssertEqual(monorail.formationSummary(in: .japanese), "4両編成・跨座式モノレール")
+
+        // Street trams / light rail MUST omit car counts and show Single Set / 單組 / 1編成 + grouped gauge.
+        let tramOptions = Registry.catalog.filter { $0.formation.propulsion == .streetTram }
+        XCTAssertEqual(tramOptions.count, 6)
+        for option in tramOptions {
+            let en = option.formationSummary(in: .english)
+            let zh = option.formationSummary(in: .traditionalChinese)
+            let ja = option.formationSummary(in: .japanese)
+            XCTAssertTrue(en.hasPrefix("Single Set · 1,435 mm"), "\(option.id) en: \(en)")
+            XCTAssertFalse(en.contains("-car"), "\(option.id) en must omit car count: \(en)")
+            XCTAssertTrue(zh.hasPrefix("單組・1,435 mm"), "\(option.id) zh: \(zh)")
+            XCTAssertFalse(zh.contains("節"), "\(option.id) zh must omit 節: \(zh)")
+            XCTAssertTrue(ja.hasPrefix("1編成・1,435 mm"), "\(option.id) ja: \(ja)")
+            XCTAssertFalse(ja.contains("両"), "\(option.id) ja must omit 両: \(ja)")
+        }
+
+        // Standard / narrow / HK gauges >= 1,000 mm use thousands commas; 762 mm has no comma.
+        let hsr = try XCTUnwrap(Registry.option(id: "tw.hsr.700t"))
+        let emu800 = try XCTUnwrap(Registry.option(id: "tw.commuter.emu800"))
+        let hkAirport = try XCTUnwrap(Registry.option(id: "hk.airport.express8"))
+        let mountain = try XCTUnwrap(Registry.option(id: "tw.mountain.narrow762"))
+        for language in DisplayLanguage.allCases {
+            XCTAssertTrue(hsr.formationSummary(in: language).contains("1,435 mm"))
+            XCTAssertTrue(emu800.formationSummary(in: language).contains("1,067 mm"))
+            XCTAssertTrue(hkAirport.formationSummary(in: language).contains("1,432 mm"))
+            XCTAssertTrue(mountain.formationSummary(in: language).contains("762 mm"))
+            XCTAssertFalse(mountain.formationSummary(in: language).contains(",762"))
+        }
+
+        // Nagasaki & Kagoshima low-floor trams do not claim inaccurate single-car wording.
+        let nagasakiTram = try XCTUnwrap(Registry.option(id: "kyushu.tram.port1"))
+        let kagoshimaTram = try XCTUnwrap(Registry.option(id: "kyushu.tram.volcano1"))
+        for tram in [nagasakiTram, kagoshimaTram] {
+            for variant in tram.title.allVariants {
+                XCTAssertFalse(variant.contains("Single-Car"), "\(tram.id): \(variant)")
+                XCTAssertFalse(variant.contains("單節"), "\(tram.id): \(variant)")
+                XCTAssertFalse(variant.contains("単車"), "\(tram.id): \(variant)")
+            }
+        }
+
+        // Neutralized names for HK airport link and Kansai 2300 series.
+        XCTAssertEqual(hkAirport.title.english, "Airport Rail Link 8-Car Set")
+        XCTAssertEqual(hkAirport.title.traditionalChinese, "機場聯絡 8 節編組列車")
+        XCTAssertEqual(hkAirport.title.japanese, "空港連絡 8両編成")
+
+        let series2300 = try XCTUnwrap(Registry.option(id: "kansai.interurban.series2300"))
+        XCTAssertEqual(series2300.title.english, "Series 2300 Interurban Express")
+        XCTAssertEqual(series2300.title.traditionalChinese, "2300 系城際特急列車")
+        XCTAssertEqual(series2300.title.japanese, "2300系 都市間特急")
+    }
+
+    // MARK: - 10. Trademark Compliance, Player Copy Hygiene & Showcase Report
+
+    func testAllProductNamesPromptsDisplayKeysAndCatalogLabelsAreTrademarkAndJargonFree() {
         let languages = DisplayLanguage.allCases
+        let forbiddenInternalJargon = [
+            "實線", "実路線", "權限", "権限", "安全回退", "全マップ解放",
+        ]
+        let forbiddenSubscriptionOrPricingWords = [
+            "subscribe", "subscription", "monthly", "yearly", "trial",
+            "訂閱", "試用", "サブスクリプション", "トライアル",
+            "NT$", "US$", "HK$", "¥", "€",
+        ]
 
         func assertClean(_ text: String, context: String) {
             let hits = Engine.trademarkViolations(in: text)
             XCTAssertTrue(hits.isEmpty, "Forbidden trademark(s) [\(hits.joined(separator: ", "))] in \(context): '\(text)'")
+            for jargon in forbiddenInternalJargon {
+                XCTAssertFalse(text.contains(jargon), "Internal jargon '\(jargon)' in \(context): '\(text)'")
+            }
+            let lowered = text.lowercased()
+            for banned in forbiddenSubscriptionOrPricingWords {
+                XCTAssertFalse(lowered.contains(banned.lowercased()), "Banned pricing/subscription word '\(banned)' in \(context): '\(text)'")
+            }
         }
 
         for language in languages {
@@ -708,7 +1191,9 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             assertClean(Registry.pickerSectionTitle.text(in: language), context: "pickerSectionTitle.\(language)")
 
             for verdict in TrainAppearanceGateVerdict.allCases {
-                assertClean(verdict.message(in: language), context: "verdict.\(verdict.rawValue).\(language)")
+                let message = verdict.message(in: language)
+                XCTAssertFalse(message.isEmpty)
+                assertClean(message, context: "verdict.\(verdict.rawValue).\(language)")
             }
             for propulsion in TrainAppearancePropulsion.allCases {
                 assertClean(propulsion.label(in: language), context: "propulsion.\(propulsion.rawValue).\(language)")
@@ -725,8 +1210,9 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         }
     }
 
-    func testTrademarkGuardrailCatchesCommercialOperatorPackNamesWithoutFalsePositives() {
+    func testExpandedTrademarkGuardrailCatchesOperatorsTouristTrainsAndManufacturersWithoutFalsePositives() {
         let forbiddenSamples: [String] = [
+            // Existing core operators
             "JR西日本列車包",
             "JR East Shinkansen Pack",
             "TRA Commuter Train Pack",
@@ -742,22 +1228,74 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             "近鐵火之鳥特典",
             "Osaka Metro 30000 Pack",
             "北捷 C381 專屬外觀",
+            // Expanded Tokyo & Nagoya operators
+            "Keio 5000 series",
+            "小田急 5000 形",
+            "東急 2020系",
+            "Tokyo Metro 1000 series",
+            "都営地下鉄パック",
+            "名古屋市営 2000形",
+            "あおなみ線 1000形",
+            "Seibu Commuter Pack",
+            "相鉄パック",
+            // Expanded Kyushu & Kansai tourist trains / operators
+            "N700S Kamome",
+            "JR Kyushu ASO BOY!",
+            "ゆふいんの森",
+            "指宿のたまて箱",
+            "ななつ星 in 九州",
+            "Meitetsu Series 2000 Mu-Sky",
+            "名鉄2000系 ミュースカイ",
+            "JR West 281 series Haruka",
+            "近鉄 80000系 ひのとり",
+            "南海 50000系 ラピート",
+            "京都市営地下鉄 20系",
+            "鹿児島市電 1000形",
+            "熊本市電低地板電車",
+            "長崎電気軌道 5000形",
+            // Expanded Taiwan train brands
+            "EMU3000 Tze-Chiang",
+            "EMU3000 新自強號",
+            "TEMU2000 普悠瑪號",
+            "TEMU1000 太魯閣號",
+            "莒光號（E500 電力機車）",
+            "環島之星觀光列車",
+            "鳴日號",
+            "藍皮解憂號",
+            "海風號",
+            "山嵐號",
+            "仲夏寶島號",
+            "桃園機場捷運 1000 型",
+            "阿里山林鐵登山列車",
+            // Expanded Hong Kong & rolling-stock manufacturers
+            "Peak Tram car (2022)",
+            "山頂纜車",
+            "香港機場快綫列車",
+            "機場快線 8 節編組列車",
+            "香港エアポート・エクスプレス",
+            "Kaohsiung Light Rail Citadis 305",
+            "Kaohsiung Light Rail Urbos 3",
         ]
         for sample in forbiddenSamples {
             XCTAssertFalse(
                 Engine.trademarkViolations(in: sample).isEmpty,
-                "Expected trademark guardrail to reject '\(sample)'"
+                "Expected expanded trademark guardrail to reject '\(sample)'"
             )
         }
 
         let safeSamples: [String] = [
             "Unlock All Maps",
             "全地圖解鎖",
+            "全地図解放",
             "Train Appearance",
             "Low-Floor Articulated Street Tram",
+            "Port City Low-Floor Street Tram",
+            "Bayfront Low-Floor Street Tram",
             "700T High-Speed Set",
-            "Series 2300 Maroon Interurban Express",
+            "Airport Rail Link 8-Car Set",
+            "Series 2300 Interurban Express",
             "Bay Resort Shuttle 4-Car Set",
+            "762 mm Forest Mountain Train",
         ]
         for sample in safeSamples {
             XCTAssertEqual(
@@ -768,9 +1306,28 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         }
     }
 
-    // MARK: - 9. Read-Only GameWorld Bridge
+    func testGarageShowcaseScanIsReportOnlyWhileD1CatalogIsStrictlyZeroHits() {
+        // Garage showcase entries intentionally use descriptive real-world railway names;
+        // scanning them with the expanded guardrail must report hits without failing,
+        // while D1 catalog entries stay strictly at 0 hits.
+        var showcaseHitCount = 0
+        for entry in Map3DShowcase.catalog {
+            let names = DisplayLanguage.allCases.map { entry.name(in: $0) }
+            if names.contains(where: { !Engine.trademarkViolations(in: $0).isEmpty }) {
+                showcaseHitCount += 1
+            }
+        }
+        XCTAssertGreaterThan(showcaseHitCount, 0, "Expanded guardrail should detect descriptive operator names in garage showcase")
 
-    func testGameWorldReadOnlyBridgeResolvesCustomLineAndProtectsAcquiredLine() throws {
+        let d1Hits = Registry.catalog.filter { option in
+            DisplayLanguage.allCases.contains { !Engine.trademarkViolations(in: option.displayName(in: $0)).isEmpty }
+        }
+        XCTAssertTrue(d1Hits.isEmpty, "D1 catalog must remain 100% free of forbidden trademarks")
+    }
+
+    // MARK: - 11. Read-Only GameWorld Bridge & Save Invariance
+
+    func testGameWorldReadOnlyBridgeResolvesCustomLineProtectsAcquiredLineAndKeepsSaveUntouched() throws {
         var world = try makeWorld(width: 8_192, height: 4_096, balance: 10_000_000, speed: .normal)
         let track = TestLine(tiles: 7, row: 1)
         try track.build(in: &world)
@@ -819,6 +1376,16 @@ final class TrainAppearanceOverrideTests: XCTestCase {
                 entitlement: freeTaiwan
             )
         )
+
+        // D3 batch resolver (`lineSetKeys`) resolves only valid custom lines and ignores acquired real lines.
+        let batchKeys = Engine.lineSetKeys(
+            in: world,
+            region: .taiwan,
+            chosen: prefs.overridesByLineID,
+            entitlement: freeTaiwan
+        )
+        XCTAssertEqual(batchKeys, [customLine.id: "dieselRailcar"])
+
         // Confirm zero mutation to GameCore world or save version.
         XCTAssertEqual(world, worldBefore)
         XCTAssertEqual(SavedGame.currentVersion, 130)

@@ -1,17 +1,23 @@
-// Decision 1654 (docs/decisions/1654.md): presentation-layer "Real Train
-// Appearance Picker" pure-value specification and preference snapshot schema
-// (D1). Aligns with Decision 1649 (IAP-0 options 1A/3A/4A/5A):
+// Decision 1654 (docs/decisions/1654.md) & Decision 1796 (docs/decisions/1796.md):
+// presentation-layer "Real Train Appearance Picker" pure-value specification
+// and preference snapshot schema (D1). Aligns with Decision 1649 (IAP-0 options
+// 1A/3A/4A/5A) and Decision 1673 (`AppStoreIAPCoordinator`):
 // - Zero modifications to `GameCore` or save format v130.
 // - Per-line appearance overrides (`lineID -> appearanceID`) live strictly in
-//   the versioned presentation preference layer (`UserDefaults` / JSON codec).
+//   the versioned presentation preference layer, never in `GameCore` saves.
 // - Free single-region players may apply acquired real-line train appearances
 //   from their entitled region onto custom lines in that same region.
-// - `allRegionsBundle` ("Unlock All Maps") enables cross-region appearance
-//   mixing from any acquired real line onto any compatible custom line.
+// - All-regions unlock (`allRegionsBundle`, active Family Sharing, verified
+//   legacy free access, or inactive paywall) enables every compatible real-train
+//   appearance on any map (including cross-region, blank sandbox, and Rovaniemi)
+//   without requiring per-world real-line acquisition.
+// - Revocation or entitlement loss falls back to the system default at display
+//   time without deleting stored preferences, so restoring access recovers every
+//   override verbatim.
 // - Trademark compliance (3A + 5A, Decision 1110 §7): all product titles, lock
 //   prompts, appearance IDs, display keys, neutral titles and formation labels
-//   avoid real railway operator or entertainment brand trademarks as commercial
-//   selling points.
+//   avoid real railway operator, rolling-stock manufacturer, or entertainment
+//   brand trademarks as commercial selling points.
 
 import Foundation
 import GameCore
@@ -125,16 +131,58 @@ public struct TrainAppearanceFormation: Sendable, Equatable, Hashable, Codable {
         self.propulsion = propulsion
     }
 
+    /// Formats an integer track gauge in millimetres with ASCII thousands commas
+    /// (e.g. `1435` -> `"1,435 mm"`, `762` -> `"762 mm"`), independent of locale.
+    public static func formattedGauge(_ millimeters: Int) -> String {
+        let digits = String(max(0, millimeters))
+        var grouped = ""
+        grouped.reserveCapacity(digits.count + digits.count / 3)
+        for (index, ch) in digits.enumerated() {
+            let remaining = digits.count - index
+            if index > 0 && remaining % 3 == 0 {
+                grouped.append(",")
+            }
+            grouped.append(ch)
+        }
+        return "\(grouped) mm"
+    }
+
     /// Concise, trademark-neutral formation badge text.
+    /// - Straddle monorails and rubber-tyre automated guideways omit rail gauge.
+    /// - Articulated street trams / light rail omit raw car count and show a
+    ///   single-set label alongside the thousands-grouped gauge.
     public func summary(in language: DisplayLanguage) -> String {
         let unit = propulsion.label(in: language)
-        switch language {
-        case .english:
-            return "\(standardCarCount)-car · \(gaugeMillimeters) mm · \(unit)"
-        case .traditionalChinese:
-            return "\(standardCarCount) 節編組・\(gaugeMillimeters) mm・\(unit)"
-        case .japanese:
-            return "\(standardCarCount)両編成・\(gaugeMillimeters) mm・\(unit)"
+        switch propulsion {
+        case .straddleMonorail, .automatedGuideway:
+            switch language {
+            case .english:
+                return "\(standardCarCount)-car · \(unit)"
+            case .traditionalChinese:
+                return "\(standardCarCount) 節編組・\(unit)"
+            case .japanese:
+                return "\(standardCarCount)両編成・\(unit)"
+            }
+        case .streetTram:
+            let gaugeText = Self.formattedGauge(gaugeMillimeters)
+            switch language {
+            case .english:
+                return "Single Set · \(gaugeText) · \(unit)"
+            case .traditionalChinese:
+                return "單組・\(gaugeText)・\(unit)"
+            case .japanese:
+                return "1編成・\(gaugeText)・\(unit)"
+            }
+        case .highSpeedEMU, .electricMultipleUnit, .dieselRailcar, .mountainNarrowGauge:
+            let gaugeText = Self.formattedGauge(gaugeMillimeters)
+            switch language {
+            case .english:
+                return "\(standardCarCount)-car · \(gaugeText) · \(unit)"
+            case .traditionalChinese:
+                return "\(standardCarCount) 節編組・\(gaugeText)・\(unit)"
+            case .japanese:
+                return "\(standardCarCount)両編成・\(gaugeText)・\(unit)"
+            }
         }
     }
 }
@@ -371,11 +419,13 @@ public struct TrainAppearanceOption: Sendable, Equatable, Hashable, Codable, Ide
 }
 
 /// Pure-value entitlement view consumed by `TrainAppearanceOverrideEngine`,
-/// bridging both Decision 1522/1649 (`IAPEntitlementSnapshot`) and Decision
-/// 1569/1649 (`StoreKitFamilyRevocationSnapshot`).
+/// bridging Decision 1673 (`IAPCoordinatorSnapshot`), Decision 1522/1649
+/// (`IAPEntitlementSnapshot`), and Decision 1569/1649
+/// (`StoreKitFamilyRevocationSnapshot`).
 public struct TrainAppearanceEntitlementContext: Sendable, Equatable, Hashable, Codable {
-    /// `true` when `allRegionsBundle` (or active all-regions family/promo grant)
-    /// unlocks cross-region appearance mixing.
+    /// `true` when `allRegionsBundle` (paid, active Family Sharing, verified
+    /// legacy free access, or inactive paywall) unlocks all compatible
+    /// appearances across maps without per-world acquisition gating.
     public var allRegionsBundleActive: Bool
     /// Currently entitled launch regions, ordered by `IAPRegion.order`.
     public var entitledRegions: [IAPRegion]
@@ -395,6 +445,40 @@ public struct TrainAppearanceEntitlementContext: Sendable, Equatable, Hashable, 
         self.entitledRegions = IAPRegion.allCases.filter { unique.contains($0) }
         self.starterRegion = starterRegion
         self.hasRevocation = hasRevocation
+    }
+
+    /// Bridges Decision 1673 `IAPCoordinatorSnapshot` (StoreKit 2 coordinator).
+    ///
+    /// - When the paywall is inactive (`!snapshot.isPaywallActive`) or
+    ///   `unlockOrigin` is `.purchased`, `.familyShared`, or `.legacyFreeAccess`,
+    ///   all regions are open and cross-region appearance mixing is active.
+    /// - Otherwise (`.locked`), only regions where `canStartNewGame == true`
+    ///   count as entitled. Non-free existing saves (`canStartNewGame == false`
+    ///   and `canOpenExistingSave == true`) are excluded so overrides fall back
+    ///   to the default appearance without erasing saved preferences.
+    public init(coordinator snapshot: IAPCoordinatorSnapshot) {
+        let grantsAllRegions: Bool
+        if !snapshot.isPaywallActive {
+            grantsAllRegions = true
+        } else {
+            switch snapshot.unlockOrigin {
+            case .purchased, .familyShared, .legacyFreeAccess:
+                grantsAllRegions = true
+            case .locked:
+                grantsAllRegions = false
+            }
+        }
+
+        let entitled: [IAPRegion] = grantsAllRegions
+            ? IAPRegion.allCases
+            : snapshot.regions.filter(\.canStartNewGame).map(\.region)
+
+        self.init(
+            allRegionsBundleActive: grantsAllRegions,
+            entitledRegions: entitled,
+            starterRegion: snapshot.starterRegion,
+            hasRevocation: !snapshot.revokedRegions.isEmpty
+        )
     }
 
     /// Bridges Decision 1522 / 1649 `IAPEntitlementSnapshot`.
@@ -509,44 +593,44 @@ public enum TrainAppearanceGateVerdict: String, Sendable, Equatable, Hashable, C
         self == .lockedRequiresAllRegionsBundle ? .allRegionsBundle : nil
     }
 
-    /// Trademark-neutral localized explanation for UI badges and sheets.
+    /// Trademark-neutral, player-facing localized explanation for UI badges and sheets.
     public func message(in language: DisplayLanguage) -> String {
         switch self {
         case .allowedSameRegion:
             return TrainAppearanceLocalizedText(
-                english: "Available from an acquired line in this region.",
-                traditionalChinese: "可套用本區已收購實線的列車外觀。",
-                japanese: "この地域で取得済みの実路線外観を適用できます。"
+                english: "Available for your custom lines in this region.",
+                traditionalChinese: "可套用於這個地區的自建路線。",
+                japanese: "この地域の自前路線で使えます。"
             ).text(in: language)
         case .allowedCrossRegionMix:
             return TrainAppearanceLocalizedText(
-                english: "Cross-region mix unlocked with Unlock All Maps.",
-                traditionalChinese: "已啟用「全地圖解鎖」，可跨區混搭此列車外觀。",
-                japanese: "「全マップ解放」により地域を越えて外観を適用できます。"
+                english: "Available on any map with Unlock All Maps.",
+                traditionalChinese: "已啟用「全地圖解鎖」，可用於任何地圖。",
+                japanese: "「全地図解放」により、どのマップでも使えます。"
             ).text(in: language)
         case .lockedRequiresAllRegionsBundle:
             return TrainAppearanceLocalizedText(
-                english: "Unlock All Maps to mix acquired train appearances across regions.",
-                traditionalChinese: "購買「全地圖解鎖」即可將跨區已收購實線的列車外觀混搭套用於自建線。",
-                japanese: "「全マップ解放」で他地域の取得済み路線外観を自前路線に適用できます。"
+                english: "With Unlock All Maps, you can use this appearance on any map.",
+                traditionalChinese: "購買「全地圖解鎖」後，即可在任何地圖使用這個列車外觀。",
+                japanese: "「全地図解放」を購入すると、どのマップでもこの車両外観を使えます。"
             ).text(in: language)
         case .lockedRequiresRealLineAcquisition:
             return TrainAppearanceLocalizedText(
-                english: "Acquire the corresponding real line in this world to unlock this appearance.",
-                traditionalChinese: "請先於地圖中收購對應實線，即可解鎖此列車外觀。",
-                japanese: "マップ上で対応する実路線を取得すると、この外観が解放されます。"
+                english: "Buy the matching real line on this map to use this appearance.",
+                traditionalChinese: "在這張地圖買下對應的真實路線後就能使用這個外觀。",
+                japanese: "このマップで対応する実在路線を買収すると使えます。"
             ).text(in: language)
         case .lockedIncompatibleLineOrTrainType:
             return TrainAppearanceLocalizedText(
-                english: "Not compatible with this line's train class or line type.",
-                traditionalChinese: "此列車外觀與目前路線的車種或路線類型不相容。",
-                japanese: "この路線の車両種別または路線タイプには対応していません。"
+                english: "This line's trains cannot use this appearance.",
+                traditionalChinese: "這條路線的車種無法使用這個列車外觀。",
+                japanese: "この路線の車種ではこの車両外観を使えません。"
             ).text(in: language)
         case .fallbackToSystemDefaultAfterRevocation:
             return TrainAppearanceLocalizedText(
-                english: "Reverted to the system default appearance.",
-                traditionalChinese: "權限或路線狀態變更，已安全回退至系統預設外觀。",
-                japanese: "権限または路線状態の変更により、システム標準外観へ戻しました。"
+                english: "Showing the default appearance for this line.",
+                traditionalChinese: "目前顯示這條路線的預設外觀。",
+                japanese: "現在は、この路線の標準外観を表示しています。"
             ).text(in: language)
         }
     }
@@ -658,24 +742,50 @@ public enum TrainAppearancePreferenceLoadStatus: Sendable, Equatable, Hashable, 
     case loaded
     case empty
     case recoveredCorruptPayload
+    /// Older or invalid schema version (`< currentSchemaVersion`) recovered to empty.
     case recoveredUnsupportedSchemaVersion(Int)
+    /// Newer schema version (`> currentSchemaVersion`) kept read-only so this
+    /// build renders defaults without overwriting or clearing newer user data.
+    case unsupportedFutureSchemaVersion(Int)
 }
 
-/// Decoded snapshot paired with recovery metadata.
+/// Decoded snapshot paired with recovery and write-protection metadata.
 public struct TrainAppearancePreferenceLoadResult: Sendable, Equatable, Hashable, Codable {
     public var snapshot: TrainAppearancePreferenceSnapshot
     public var status: TrainAppearancePreferenceLoadStatus
+    /// Original raw bytes retained when `isReadOnly == true` (future schema) so
+    /// callers never silently lose or overwrite newer payloads.
+    public var rawPayloadData: Data?
 
-    public init(snapshot: TrainAppearancePreferenceSnapshot, status: TrainAppearancePreferenceLoadStatus) {
+    public init(
+        snapshot: TrainAppearancePreferenceSnapshot,
+        status: TrainAppearancePreferenceLoadStatus,
+        rawPayloadData: Data? = nil
+    ) {
         self.snapshot = snapshot
         self.status = status
+        self.rawPayloadData = rawPayloadData
+    }
+
+    /// `true` when the payload comes from an unsupported future schema version
+    /// and MUST NOT be overwritten or cleared by this build.
+    public var isReadOnly: Bool {
+        if case .unsupportedFutureSchemaVersion = status {
+            return true
+        }
+        return false
+    }
+
+    /// Convenience inverse of `isReadOnly`.
+    public var allowsWriteBack: Bool {
+        !isReadOnly
     }
 
     public var didRecoverWithFallback: Bool {
         switch status {
         case .recoveredCorruptPayload, .recoveredUnsupportedSchemaVersion:
             return true
-        case .loaded, .empty:
+        case .loaded, .empty, .unsupportedFutureSchemaVersion:
             return false
         }
     }
@@ -707,7 +817,7 @@ public enum TrainAppearanceOverrideRegistry {
     public static let storeProductTitle = TrainAppearanceLocalizedText(
         english: "Unlock All Maps",
         traditionalChinese: "全地圖解鎖",
-        japanese: "全マップ解放"
+        japanese: "全地図解放"
     )
 
     public static let defaultAppearanceTitle = TrainAppearanceLocalizedText(
@@ -722,28 +832,54 @@ public enum TrainAppearanceOverrideRegistry {
         japanese: "車両外観"
     )
 
-    /// Multi-character railway operator and entertainment brand trademarks
-    /// forbidden in product titles, lock prompts, display keys, appearance IDs,
-    /// and player-facing appearance catalog labels (3A + 5A, Decision 1110 §7).
+    /// Multi-character railway operator, train service brand, rolling-stock
+    /// manufacturer product, and entertainment brand trademarks forbidden in
+    /// product titles, lock prompts, display keys, appearance IDs, and
+    /// player-facing appearance catalog labels (3A + 5A, Decision 1110 §7).
     public static let forbiddenTrademarkSubstrings: [String] = [
-        // Taiwan operators
+        // Taiwan operators & branded train services
         "taiwan railway", "taiwan railways", "taiwan high speed rail", "thsr",
-        "taipei metro", "trtc", "kaohsiung metro", "krtc", "taichung metro", "tmrt",
-        "taoyuan metro", "tymc",
-        "台鐵", "臺鐵", "台灣鐵路", "臺灣鐵路", "台灣高鐵", "臺灣高鐵", "台高鐵",
+        "taipei metro", "new taipei metro", "trtc", "kaohsiung metro", "krtc",
+        "taichung metro", "tmrt", "taoyuan metro", "taoyuan airport mrt", "tymc",
+        "alishan forest railway",
+        "tze-chiang", "chu-kuang", "puyuma", "taroko", "formosa star", "ming-ri",
+        "blue train", "hai-feng", "shan-lan", "midsummer formosa",
+        "台鐵", "臺鐵", "台灣鐵路", "臺灣鐵路", "台灣高鐵", "臺灣高鐵", "台高鐵", "台湾高鉄",
         "北捷", "台北捷運", "臺北捷運", "高捷", "高雄捷運", "中捷", "台中捷運", "臺中捷運",
-        "桃捷", "桃園捷運", "新北捷運",
-        // Hong Kong operators & entertainment brands
-        "mtr corporation", "hong kong mtr", "disney", "disneyland", "sanrio",
-        "港鐵", "香港鐵路", "迪士尼",
-        // Japan operators & trademarked train service brands
+        "桃捷", "桃園捷運", "新北捷運", "機場捷運", "阿里山林鐵", "阿里山森林鉄道", "林鐵處",
+        "台北mrt", "新北mrt", "台中mrt", "高雄mrt", "桃園空港mrt",
+        "自強", "莒光", "普悠瑪", "太魯閣", "環島之星", "鳴日", "藍皮解憂",
+        "海風號", "海風号", "山嵐號", "山嵐号", "仲夏寶島", "仲夏宝島",
+        // Hong Kong operators, branded services & entertainment brands
+        "mtr corporation", "hong kong mtr", "peak tram",
+        "disney", "disneyland", "sanrio",
+        "港鐵", "香港鐵路", "機場快綫", "機場快線", "山頂纜車", "迪士尼",
+        "エアポート・エクスプレス", "ピークトラム", "ディズニー",
+        // Japan operators (JR, Kansai, Kyushu, Tokyo, Nagoya) & trademarked train service brands
         "jr east", "jr west", "jr central", "jr kyushu", "jr shikoku", "jr hokkaido", "jr group",
         "hankyu", "hanshin", "kintetsu", "keihan", "nankai", "meitetsu",
-        "osaka metro", "kita-osaka", "keikyu", "nishitetsu",
-        "rapi:t", "hinotori", "haruka",
+        "osaka metro", "kita-osaka", "kyoto municipal subway", "fukuoka subway",
+        "kagoshima city tram", "kumamoto city tram", "nagasaki electric tramway",
+        "nishi-nippon railroad", "nishitetsu",
+        "keio", "odakyu", "tokyu", "tokyo metro", "toei", "seibu", "tobu", "keisei", "sotetsu",
+        "keikyu", "tokyo monorail", "yurikamome", "rinkai", "aonami",
+        "nagoya municipal", "nagoya city transportation",
+        "rapi:t", "hinotori", "haruka", "kamome", "sonic", "aso boy",
+        "yufuin no mori", "ibusuki no tamatebako", "36 plus 3", "seven stars",
+        "mu-sky", "μsky", "urban network",
         "jr九州", "jr西日本", "jr東海", "jr東日本", "jr四国", "jr四國", "jr北海道",
         "阪急", "阪神", "近鐵", "近鉄", "京阪", "南海", "名鐵", "名鉄",
-        "大阪地鐵", "大阪メトロ", "北大阪急行", "京急", "西鐵", "西鉄", "火之鳥",
+        "大阪地鐵", "大阪メトロ", "北大阪急行", "京都市營", "京都市営",
+        "福岡市地鐵", "福岡市地下鉄", "鹿兒島市電", "鹿児島市電", "熊本市電",
+        "長崎電氣軌道", "長崎電気軌道", "西日本鐵道", "西日本鉄道", "西鐵", "西鉄",
+        "京王", "小田急", "東急", "東京地下鐵", "東京メトロ", "都營", "都営",
+        "西武", "東武", "京成", "相鐵", "相鉄", "京急",
+        "名古屋市營", "名古屋市営", "あおなみ", "青波",
+        "火之鳥", "指宿之玉手箱", "由布院之森",
+        "かもめ", "ソニック", "あそぼーい", "ゆふいんの森", "たまて箱", "ななつ星",
+        "ミュースカイ", "はるか", "ひのとり", "ラピート",
+        // Rolling-stock manufacturer product trademarks
+        "citadis", "urbos",
     ]
 
     /// Short ASCII operator acronyms checked with ASCII letter boundaries so
@@ -1038,9 +1174,9 @@ public enum TrainAppearanceOverrideRegistry {
             sourceRealLineID: "hkmtr:AEL",
             trainSetKey: Map3DMTRAirportLine.expressKey,
             title: TrainAppearanceLocalizedText(
-                english: "Airport Express 8-Car Set",
-                traditionalChinese: "機場快線 8 節編組列車",
-                japanese: "空港特急 8両編成"
+                english: "Airport Rail Link 8-Car Set",
+                traditionalChinese: "機場聯絡 8 節編組列車",
+                japanese: "空港連絡 8両編成"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 8, minCars: 4, maxCars: 8,
@@ -1303,9 +1439,9 @@ public enum TrainAppearanceOverrideRegistry {
             alternateSourceRealLineIDs: ["nagasakitram:3"],
             trainSetKey: Map3DNagasakiTram.lineKey,
             title: TrainAppearanceLocalizedText(
-                english: "Port City Single-Car Street Tram",
-                traditionalChinese: "港都單節路面電車",
-                japanese: "港町単車路面電車"
+                english: "Port City Low-Floor Street Tram",
+                traditionalChinese: "港都低地板路面電車",
+                japanese: "港町超低床路面電車"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 1, minCars: 1, maxCars: 2,
@@ -1320,9 +1456,9 @@ public enum TrainAppearanceOverrideRegistry {
             alternateSourceRealLineIDs: ["kagoshimatram:2"],
             trainSetKey: Map3DKagoshimaTram.lineKey,
             title: TrainAppearanceLocalizedText(
-                english: "Bayfront Single-Car Street Tram",
-                traditionalChinese: "海灣單節路面電車",
-                japanese: "湾岸路面電車"
+                english: "Bayfront Low-Floor Street Tram",
+                traditionalChinese: "海灣低地板路面電車",
+                japanese: "湾岸超低床路面電車"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 1, minCars: 1, maxCars: 2,
@@ -1436,9 +1572,9 @@ public enum TrainAppearanceOverrideRegistry {
             sourceRealLineID: "hankyu:HK",
             trainSetKey: Map3DHankyu2300.key,
             title: TrainAppearanceLocalizedText(
-                english: "Series 2300 Maroon Interurban Express",
-                traditionalChinese: "2300 系栗紅城際特急列車",
-                japanese: "2300系 マルーン都市間特急"
+                english: "Series 2300 Interurban Express",
+                traditionalChinese: "2300 系城際特急列車",
+                japanese: "2300系 都市間特急"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 8, minCars: 6, maxCars: 8,
