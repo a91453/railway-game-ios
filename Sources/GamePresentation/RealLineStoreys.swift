@@ -136,6 +136,24 @@ extension RealLineLaying {
         max(Double(line.platformLength(real: real)) / 2, RealWorldDemo.loopReach) + 60 * RealLineAcquisition.metre
     }
 
+    /// Decision 1823: how far the Orange Line's rails are under the Red
+    /// Line's at Minquan West Road: a crossing's clearance and margin
+    /// (10 m) and 2 m more, for the transfer hall between the two.
+    static let minquanWestRise = Double(TrackStructure.clearance) + crossingMargin + 2 * RealLineAcquisition.metre
+
+    /// Decision 1823: the storey Minquan West Road is of the Red Line
+    /// (`trtc:R`, B1) or of either branch of the Orange Line (B3); `nil`
+    /// for any other line or station. Both are measured from the ground
+    /// where the two cross, so they are ``minquanWestRise`` apart whichever
+    /// is laid first. The lines are not for sale: the demo's real lines ask
+    /// it (``DemoRealLines/islandSpacings``).
+    static func minquanWestStorey(line: String, at name: String, frame: RealWorldFrame) -> Storey? {
+        guard name == "民權西路", let real = RealTrackLevel.declared(line: line, station: name) else { return nil }
+        let crossing = WorldVector(frame.worldPosition(latitude: 25.062977, longitude: 121.519401))
+        let depth = TrackRise.carriedDepth + (real.tier > 0 ? 0 : minquanWestRise)
+        return Storey(level: real.level, over: -depth, stations: [crossing], crossings: [crossing])
+    }
+
     /// The storey `line`'s stop `name` is of its station; `nil` where
     /// ``RealTrackLevel/declared`` does not name it, or names no line that
     /// crosses another there.
@@ -184,6 +202,7 @@ extension RealLineLaying {
             let deck = TrackRise.carriedHeight + (line.id == "trtc:Y" ? gap : 0)
             return Storey(level: .elevated, over: deck, stations: [crossing], crossings: [crossing])
         }
+        if let storey = Self.minquanWestStorey(line: line.id, at: name, frame: frame) { return storey }
         guard RealTrackLevel.declared(line: line.id, station: name) != nil else { return nil }
         // Decision 1333: Hanshin crosses below Midosuji at both ends,
         // under different station names. Do not merge the stations or
