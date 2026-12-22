@@ -384,6 +384,18 @@ public struct GameWorld: Equatable, Sendable {
     /// does not for the whole of Taiwan. Off in a new world and in saves
     /// from before it. Set by ``openWholeMap()`` only.
     public internal(set) var wholeMapOpen: Bool = false
+    /// How the world's money rules differ from the standard ones (decision
+    /// 1800). ``WorldRuleModifiers/standard`` in a new world and in saves
+    /// from before it. May be changed at any time, for what is charged and
+    /// earned from then on.
+    public var ruleModifiers: WorldRuleModifiers = .standard {
+        didSet { misbuildRefundLedger.prune(at: clock.now, window: ruleModifiers.misbuildRefundWindowSeconds) }
+    }
+    /// What was paid lately for what may still be demolished for a part of
+    /// its price (decision 1800): empty while the modifiers give nothing
+    /// back. Set by the building and demolishing commands and pruned as
+    /// time passes.
+    public internal(set) var misbuildRefundLedger = MisbuildRefundLedger()
     /// The trips that release passengers, derived from the demands and the
     /// lines' stops and kept between calls of ``advance(ticks:)``; not game
     /// state (see ``PassengerPlanCache``).
@@ -657,6 +669,7 @@ public struct GameWorld: Equatable, Sendable {
         network.dropSpacedExemptions()
         // Phase 7a: the edge is on the books at what it cost.
         acquireAsset(.track, owner: id.networkNumber ?? 0, cost: price)
+        recordMisbuildPayment(.track, owner: id.networkNumber ?? 0, paid: price)
         clear(cleared)
         return id
     }
@@ -691,8 +704,10 @@ public struct GameWorld: Equatable, Sendable {
     }
 
     /// Removes edge `id` of the track network (Stage S3). Removal is free and
-    /// not refunded. Its nodes stay; the edges it joined there no longer join
-    /// it. A train whose path names it stops at the node before it and waits
+    /// not refunded, but soon after it was built in a world that gives part
+    /// of the price back (decision 1800,
+    /// ``WorldRuleModifiers/misbuildRefundWindowSeconds``). Its nodes stay;
+    /// the edges it joined there no longer join it. A train whose path names it stops at the node before it and waits
     /// there: IDs are never reused, so give that train a new path. A train
     /// running a service cannot be given one, so track still ahead of it on
     /// its way to its next stop cannot be removed.
@@ -733,7 +748,7 @@ public struct GameWorld: Equatable, Sendable {
 
         network.removeEdge(id)
         if let number = id.networkNumber {
-            disposeAsset(.track, owner: number)
+            demolishAsset(.track, owner: number)
         }
         // Decision 1368: no four-track binding keeps the edge.
         pruneQuadTrackBindings()
@@ -903,6 +918,7 @@ public struct GameWorld: Equatable, Sendable {
         network = after
         if let edge = id.networkNumber, let firstNumber = first.networkNumber, let secondNumber = second.networkNumber {
             splitTrackAsset(edge, into: (firstNumber, firstGeometry.length), (secondNumber, secondGeometry.length))
+            misbuildRefundLedger.splitTrack(edge, into: (firstNumber, firstGeometry.length), (secondNumber, secondGeometry.length))
         }
         // Decision 528: what a purchase laid or a line removed left keeps
         // both parts in its place.
@@ -1751,7 +1767,10 @@ public struct GameWorld: Equatable, Sendable {
             }
         }
         for (index, end) in ends { trains[index].movement.end = end }
-        for (edge, cost) in plan.prices { extendTrackAsset(edge, cost: cost) }
+        for (edge, cost) in plan.prices {
+            extendTrackAsset(edge, cost: cost)
+            recordMisbuildPayment(.track, owner: edge, paid: cost)
+        }
         clear(plan.cleared)
         abandonUnservedPassengers()
     }
@@ -1852,14 +1871,16 @@ public struct GameWorld: Equatable, Sendable {
         if ground.isMapped, terrain.isWater(row: row, column: column) { throw .onWater(row: row, column: column) }
         let (id, nextID) = try Self.allocateID(from: nextStationID)
         let cleared = placedBuildings(inTheWayOf: [point])
-        try checkFunds(economy.costs.station, clearing: cleared)
-        try economy.spend(economy.costs.station)
+        let price = chargedCosts.station
+        try checkFunds(price, clearing: cleared)
+        try economy.spend(price)
         clear(cleared)
 
         let station = Station(id: StationID(rawValue: id), name: name, point: point)
         nextStationID = nextID
         stations.append(station)
-        acquireAsset(.station, owner: id, cost: economy.costs.station)
+        acquireAsset(.station, owner: id, cost: price)
+        recordMisbuildPayment(.station, owner: id, paid: price)
         // Phase 6b: a managed company's new station draws its ridership
         // from the land, and takes its share from its neighbours.
         refreshLandDemand()
@@ -2170,7 +2191,8 @@ public struct GameWorld: Equatable, Sendable {
         // Decision 1368: no four-track binding keeps a face of it.
         pruneQuadTrackBindings()
         removeStationFlows(of: id)
-        disposeAsset(.station, owner: id.rawValue)
+        // Decision 1800: soon after it was built, for part of its price.
+        demolishAsset(.station, owner: id.rawValue)
         // Decision 222: its shops go with it.
         disposeAsset(.stationCommerce, owner: id.rawValue)
         // Decision 506: and its expansions.
@@ -2218,7 +2240,7 @@ public struct GameWorld: Equatable, Sendable {
         let (id, nextID) = try Self.allocateID(from: nextTrainID)
         // Decision 180: with rolling-stock economics on, the price is the
         // type's (the era's, or the standard car's).
-        let price = rollingStockEconomics ? RollingStock.price(of: type, cars: 1) : economy.costs.train
+        let price = purchaseCost(of: type, cars: 1)
         try economy.spend(price)
 
         var train = Train(id: TrainID(rawValue: id), name: name)
@@ -2322,8 +2344,9 @@ public struct GameWorld: Equatable, Sendable {
         let added = Int64(cars - trains[index].cars)
         if added > 0 {
             let carPrice = rollingStockEconomics ? RollingStock.pricing(of: trains[index].type).eachCar : economy.costs.car
-            let (price, overflow) = carPrice.amount.multipliedReportingOverflow(by: added)
+            let (plain, overflow) = carPrice.amount.multipliedReportingOverflow(by: added)
             guard !overflow else { throw .insufficientFunds(required: Money(.max), available: economy.balance) }
+            let price = ruleModifiers.constructionCost(Money(plain)).amount
             // Free cars are added even in the red: `spend` would refuse a
             // price of 0 against a negative balance.
             if price > 0 {
@@ -2487,7 +2510,7 @@ public struct GameWorld: Equatable, Sendable {
         // rule and the new one bought: the new type's price for the cars it
         // has, less what the old would bring, at least nothing.
         if rollingStockEconomics, trains[index].type != type {
-            let price = RollingStock.price(of: type, cars: trains[index].cars)
+            let price = purchaseCost(of: type, cars: trains[index].cars)
             let tradeIn = trainSaleQuote(id)
             let fee = RollingStock.refitFee(price: price, tradeIn: tradeIn)
             guard economy.canAfford(fee) else { throw .insufficientFunds(required: fee, available: economy.balance) }
@@ -2507,11 +2530,11 @@ public struct GameWorld: Equatable, Sendable {
             // As bought: the first car the train's record, the others a
             // record of cars, so that cars taken off later write off their
             // share (a later fix).
-            let pricing = RollingStock.pricing(of: type)
+            let firstCar = purchaseCost(of: type, cars: 1)
             let cars = trains[index].cars
-            acquireAsset(.train, owner: owner, cost: pricing.firstCar)
+            acquireAsset(.train, owner: owner, cost: firstCar)
             if cars > 1 {
-                acquireAsset(.cars, owner: owner, cars: cars - 1, cost: price - pricing.firstCar)
+                acquireAsset(.cars, owner: owner, cars: cars - 1, cost: price - firstCar)
             }
         }
         // Decision 1138: with the type, its fare class and load limit
@@ -3751,6 +3774,7 @@ extension GameWorld: Codable {
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
         case quadTrackBindings
+        case ruleModifiers, misbuildRefundLedger
     }
 
     /// Decodes a world, rejecting data that breaks cross-object invariants
@@ -3941,6 +3965,9 @@ extension GameWorld: Codable {
         freight = try container.decodeIfPresent(FreightState.self, forKey: .freight)
         mapExpansion = try container.decodeIfPresent(MapExpansion.self, forKey: .mapExpansion)
         wholeMapOpen = try container.decodeIfPresent(Bool.self, forKey: .wholeMapOpen) ?? false
+        // Decision 1800: a world without either has the standard rules.
+        ruleModifiers = try container.decodeIfPresent(WorldRuleModifiers.self, forKey: .ruleModifiers) ?? .standard
+        misbuildRefundLedger = try container.decodeIfPresent(MisbuildRefundLedger.self, forKey: .misbuildRefundLedger) ?? MisbuildRefundLedger()
         // Decision 400's later point 2: no more road cells than the world
         // has, refused before they are spread out.
         if container.contains(.roads), try !container.decodeNil(forKey: .roads) {
@@ -4170,6 +4197,12 @@ extension GameWorld: Codable {
         if wholeMapOpen {
             try container.encode(true, forKey: .wholeMapOpen)
         }
+        if ruleModifiers != .standard {
+            try container.encode(ruleModifiers, forKey: .ruleModifiers)
+        }
+        if !misbuildRefundLedger.isEmpty {
+            try container.encode(misbuildRefundLedger, forKey: .misbuildRefundLedger)
+        }
         try container.encodeIfPresent(roads, forKey: .roads)
         if !busRoutes.isEmpty {
             try container.encode(busRoutes, forKey: .busRoutes)
@@ -4376,6 +4409,7 @@ extension GameWorld: Codable {
         }
         if let problem = transferGroupProblem() { return problem }
         if let problem = placedBuildingProblem() { return problem }
+        if let problem = misbuildRefundProblem() { return problem }
         if let problem = freightProblem() { return problem }
         if let problem = tourismProblem() { return problem }
         if let problem = drivingProblem() { return problem }

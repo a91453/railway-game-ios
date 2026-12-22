@@ -267,7 +267,10 @@ extension GameWorld {
         guard accounts.mode == .management, count > 0,
               let fare = tripFare(from: origin, to: destination, highSpeed: highSpeed, stateTrack: stateTrack) else { return .zero }
         let before = accounts.pending.fareRevenue
-        let fares = before.amount + Self.wholeDollars(Self.classed(count * fare.amount, fareClass: fareClass)).amount
+        // Decision 1800: at the world's revenue modifier, which moves what
+        // is paid and not the demand; capped as the hour is.
+        let charged = min(ruleModifiers.revenue(Money(Self.classed(count * fare.amount, fareClass: fareClass))), Money(Self.maximumHourly))
+        let fares = before.amount + Self.wholeDollars(charged.amount).amount
         accounts.pending.fareRevenue = Money(min(fares, Self.maximumHourly / 100 * 100))
         accounts.pending.fareTrips = min(accounts.pending.fareTrips + count, Self.maximumHourly)
         return accounts.pending.fareRevenue - before
@@ -407,13 +410,17 @@ extension GameWorld {
         let pending = accounts.pending
         let km = Self.unitsPerKilometre
         // 75·departures + 42·train-km + 18·stations, over 64000.
-        let operating = Self.roundedDollars(
+        let operating = ruleModifiers.otherCost(Self.roundedDollars(
             (225 * pending.departures + 54 * assets.stations) * km + 126 * pending.trainDistance, over: km
-        )
+        ))
         // The trains' weight is in thousandths, so the sum is over a
         // thousand kilometres' worth of units; a world without rolling-stock
         // economics weighs 1,000 a train and rounds as it always did.
-        let maintenance = Self.roundedDollars((36 * assets.routeLength + 27 * pending.trainDistance) * 1_000 + 24 * assets.trainWeight * km, over: km * 1_000)
+        // Decision 1800: at the world's modifier, still whole dollars, which
+        // the lines share.
+        let maintenance = Self.wholeDollars(ruleModifiers.maintenanceCost(
+            Self.roundedDollars((36 * assets.routeLength + 27 * pending.trainDistance) * 1_000 + 24 * assets.trainWeight * km, over: km * 1_000)
+        ).amount)
         accounts.pending = .empty
         countDepotHour(assets: assets)
         // Decision 179: the lines' shares of the hour.
@@ -444,15 +451,17 @@ extension GameWorld {
         // in the reference, so they may differ by a dollar.
         var routeEnergy = Self.roundedDollars(660 * assets.routeLength, over: km)
         var trainEnergy = Self.roundedDollars(1_080 * assets.trainWeight, over: 1_000)
-        var energy = routeEnergy + trainEnergy
         // Decision 162: a fuel spell makes the day's energy dearer or
         // cheaper, each part rounded to whole dollars and the row their sum
         // (a ledger row is its breakdown's sum).
         if let index = fuelSpell(onDay: day)?.index {
             routeEnergy = Self.roundedDollars(660 * assets.routeLength * index, over: km * 1_000)
             trainEnergy = Self.roundedDollars(1_080 * assets.trainWeight * index, over: 1_000_000)
-            energy = routeEnergy + trainEnergy
         }
+        // Decision 1800: nothing in a world without costs.
+        routeEnergy = ruleModifiers.otherCost(routeEnergy)
+        trainEnergy = ruleModifiers.otherCost(trainEnergy)
+        let energy = routeEnergy + trainEnergy
         if energy > .zero {
             write(LedgerEntry(
                 kind: .dailyEnergy, time: time, amount: .zero - energy,
@@ -470,23 +479,24 @@ extension GameWorld {
         }
         // Decision 715: the term loans that fall due as the next day begins.
         settleTermLoans(day: day, time: time)
-        let trainStaff = Self.roundedDollars(1_440 * assets.trainWeight, over: 1_000)
+        let trainStaff = ruleModifiers.otherCost(Self.roundedDollars(1_440 * assets.trainWeight, over: 1_000))
         settleLineDay(day: day, assets: assets, routeEnergy: routeEnergy, trainEnergy: trainEnergy, trainStaff: trainStaff)
         // Decision 223: the trip log keeps the day that ended and the new
         // one.
         dropTrips(before: day)
-        let staff = Money(1_860 * assets.stations * 100) + trainStaff
+        let stationStaff = ruleModifiers.otherCost(Money(1_860 * assets.stations * 100))
+        let staff = stationStaff + trainStaff
         if staff > .zero {
             write(LedgerEntry(
                 kind: .dailyStaff, time: time, amount: .zero - staff,
                 breakdown: [
-                    LedgerLine(item: .stationStaff, amount: Money(-1_860 * assets.stations * 100)),
+                    LedgerLine(item: .stationStaff, amount: .zero - stationStaff),
                     LedgerLine(item: .trainStaff, amount: .zero - trainStaff),
                 ]
             ), day: day)
         }
         // Decision 209: the depots' sidings.
-        let depotFee = Money(Self.depotSidingDailyFee.amount * depotSidingCount())
+        let depotFee = ruleModifiers.maintenanceCost(Money(Self.depotSidingDailyFee.amount * depotSidingCount()))
         if depotFee > .zero {
             write(LedgerEntry(
                 kind: .dailyDepot, time: time, amount: .zero - depotFee,
@@ -517,7 +527,7 @@ extension GameWorld {
         // last day closes the year.
         depreciateAssets(day: day)
         if !annualTaxes {
-            let tax = Self.dailyTax(on: accounts.report(.day, day: day).current.profitBeforeTax)
+            let tax = ruleModifiers.otherCost(Self.dailyTax(on: accounts.report(.day, day: day).current.profitBeforeTax))
             if tax > .zero {
                 write(LedgerEntry(
                     kind: .dailyTax, time: time, amount: .zero - tax,

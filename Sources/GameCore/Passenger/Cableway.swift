@@ -502,7 +502,8 @@ extension GameWorld {
         }
     }
 
-    private mutating func spendOnCableways(_ price: Money) throws(GameError) {
+    private mutating func spendOnCableways(_ plain: Money) throws(GameError) {
+        let price = ruleModifiers.constructionCost(plain)
         guard price > .zero else { return }
         try economy.spend(price)
         if accounts.mode == .management {
@@ -813,8 +814,8 @@ extension GameWorld {
             let cableway = cableways[index]
             let open = cablewayIsOpen(cableway.id, onDay: day)
             let riders = open ? min(cableway.dailyCapacity(onDay: day), cableway.ridersToday + cableway.localTrips) : 0
-            let dayFares = Money(riders * Cableway.fare.amount)
-            let dayCost = cableway.dailyCost
+            let dayFares = ruleModifiers.revenue(Money(riders * Cableway.fare.amount))
+            let dayCost = ruleModifiers.otherCost(cableway.dailyCost)
             fares = fares + dayFares
             cost = cost + dayCost
             cableways[index].days.append(CablewayDay(day: day, riders: riders, fares: dayFares, cost: dayCost, closed: !open))

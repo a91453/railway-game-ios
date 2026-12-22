@@ -546,6 +546,9 @@ extension GameWorld {
         if let serviceKey, RouteMemo.ServiceKey(self) == serviceKey {
             routeMemo.keep(memo, for: serviceKey)
         }
+        // Decision 1800: the refunds the window has closed on; by the clock
+        // alone, so a batch and its steps leave the same.
+        misbuildRefundLedger.prune(at: clock.now, window: ruleModifiers.misbuildRefundWindowSeconds)
         // Decision 716, continued: and as the call ends, so that a batch
         // and its steps leave the same track closed.
         if steps.seconds > 0, !network.closingEdges.isEmpty {

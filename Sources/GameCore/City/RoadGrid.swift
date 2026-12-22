@@ -379,7 +379,7 @@ extension GameWorld {
             laid.append(cell)
             metres += index == 0 ? RoadGrid.straightMetres : RoadGrid.metres(from: cells[index - 1], to: cell)
         }
-        return RoadQuote(cells: laid, metres: metres, price: Money(metres * RoadGrid.pricePerMetre.amount), taken: taken)
+        return RoadQuote(cells: laid, metres: metres, price: ruleModifiers.constructionCost(Money(metres * RoadGrid.pricePerMetre.amount)), taken: taken)
     }
 
     /// The road from station `id` to the nearest road cell (the least
@@ -414,7 +414,8 @@ extension GameWorld {
         if !terrain.isEmpty, let wet = path.first(where: { terrain.isWater(row: $0.row, column: $0.column) }) {
             throw .onWater(row: wet.row, column: wet.column)
         }
-        return StationRoadQuote(cells: path, joins: best.cell, metres: best.metres, price: Money(best.metres * RoadGrid.pricePerMetre.amount))
+        return StationRoadQuote(cells: path, joins: best.cell, metres: best.metres,
+                                price: ruleModifiers.constructionCost(Money(best.metres * RoadGrid.pricePerMetre.amount)))
     }
 
     /// The cell of the road grid `point` lies in.

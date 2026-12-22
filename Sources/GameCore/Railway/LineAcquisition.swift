@@ -324,7 +324,7 @@ extension GameWorld {
               track.map({ !$0.isEmpty && Set($0).count == $0.count && $0.allSatisfy { network.edge($0) != nil } }) ?? true else {
             throw .invalidAcquisition
         }
-        let value = LineAcquisition.value(ofDailyRiders: dailyRiders, tier: tier)
+        let value = ruleModifiers.constructionCost(LineAcquisition.value(ofDailyRiders: dailyRiders, tier: tier))
         try economy.spend(value)
         let firstDay = LineAcquisition.firstServiceDay(at: clock.now)
         let lastDayDone = firstDay - 1
@@ -356,7 +356,12 @@ extension GameWorld {
         // Edge numbers are never handed out again: the edges `body` lays
         // are numbered from here on.
         let firstEdge = network.nextEdgeNumber
-        let standing = placedBuildings
+        // What the cash gains or pays when each building there now is
+        // cleared: its fee, or its refund soon after it was built
+        // (decision 1800).
+        let clearing = placedBuildings.map {
+            (id: $0.id, net: (misbuildRefund(for: .building, owner: $0.id.rawValue) ?? .zero) - demolitionCost(of: $0))
+        }
         economy.unlimitedFunds = true
         defer {
             economy.unlimitedFunds = unlimited
@@ -378,10 +383,7 @@ extension GameWorld {
             // fees, and the cash pays them (``clear(_:)`` settled nothing
             // while the funds were unlimited).
             let left = Set(placedBuildings.map(\.id))
-            let fees = standing.filter { !left.contains($0.id) }.reduce(Money.zero) { $0 + demolitionCost(of: $1) }
-            if fees > .zero {
-                economy.settle(.zero - fees)
-            }
+            economy.settle(clearing.reduce(.zero) { left.contains($1.id) ? $0 : $0 + $1.net })
         }
         try body(&self)
     }
@@ -393,7 +395,7 @@ extension GameWorld {
         var total = Money.zero
         for bought in acquisitions where bought.monthlyFee > .zero {
             guard let id = bought.line, lines.contains(where: { $0.id == id }) else { continue }
-            let fee = bought.dailyFee
+            let fee = ruleModifiers.otherCost(bought.dailyFee)
             guard fee > .zero else { continue }
             total = total + fee
             recordLineFee(fee, of: id, day: day)

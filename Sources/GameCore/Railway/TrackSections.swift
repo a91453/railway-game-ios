@@ -408,7 +408,7 @@ extension GameWorld {
     ) throws(GameError) -> Money {
         let pieces = try pricedPieces(of: geometry, structure: structure, sections: sections)
         let extras = structure == .automatic || ground.isMapped
-        let (ordinary, overflow) = Self.price(of: pieces, track: economy.costs.track.amount, extras: extras)
+        let (ordinary, overflow) = Self.price(of: pieces, track: chargedCosts.track.amount, extras: extras)
         guard !overflow, ordinary >= 0 else { throw .insufficientFunds(required: Money(.max), available: economy.balance) }
         // Decision 951: a guideway costs more than ordinary track there.
         let (price, overflowSystem) = TrackSystem.price(of: ordinary, on: system)
@@ -625,7 +625,7 @@ extension GameWorld {
     /// says when it takes the `extras`); `nil` when they do not fit in a
     /// whole number.
     func costParts(of pieces: [(TrackPricedLength, TrackSectionKind)], extras: Bool, system: TrackSystem = .conventional) -> TrackCostParts? {
-        let track = economy.costs.track.amount
+        let track = chargedCosts.track.amount
         var lengths: Int64 = 0, structures: Int64 = 0, tunnels: Int64 = 0, earth: Int64 = 0, piers: Int64 = 0
         var overflow = false
         func add(_ value: Int64, to total: inout Int64) {

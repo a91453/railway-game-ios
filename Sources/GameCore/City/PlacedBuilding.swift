@@ -336,6 +336,7 @@ extension GameWorld {
         nextPlacedBuildingID = plan.next
         placedBuildings.append(building)
         acquireAsset(.building, owner: building.id.rawValue, cost: plan.quote.total)
+        recordMisbuildPayment(.building, owner: building.id.rawValue, paid: plan.quote.total)
         if !plan.cleared.isEmpty {
             removeLand(at: Set(plan.cleared.map(\.position)))
             refreshLandDemand()

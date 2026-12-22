@@ -397,7 +397,8 @@ extension GameWorld {
         }
     }
 
-    private mutating func spendOnFerries(_ price: Money) throws(GameError) {
+    private mutating func spendOnFerries(_ plain: Money) throws(GameError) {
+        let price = ruleModifiers.constructionCost(plain)
         guard price > .zero else { return }
         try economy.spend(price)
         if accounts.mode == .management {
@@ -595,8 +596,8 @@ extension GameWorld {
             let route = ferryRoutes[index]
             let open = ferryRouteIsOpen(route.id, onDay: day)
             let riders = open ? min(route.dailyCapacity(onDay: day), route.ridersToday + route.localTrips) : 0
-            let dayFares = Money(riders * FerryRoute.fare.amount)
-            let dayCost = route.dailyCost(onDay: day)
+            let dayFares = ruleModifiers.revenue(Money(riders * FerryRoute.fare.amount))
+            let dayCost = ruleModifiers.otherCost(route.dailyCost(onDay: day))
             fares = fares + dayFares
             cost = cost + dayCost
             ferryRoutes[index].days.append(FerryDay(day: day, riders: riders, fares: dayFares, cost: dayCost, closed: !open))
