@@ -1681,8 +1681,9 @@ final class MapInteractionTests: XCTestCase {
     /// Decision 269, later fix (71.1, the owner: "3D 一放大就跳回 2D"): a
     /// 3D map the button opened stays 3D as it is pinched closer; only one
     /// a pinch handed over goes back to the 2D map, and only pinched out.
-    /// Decision 517: Build there builds on the 2D map and Done goes back
-    /// to the 3D map; Build started on the 2D map stays there.
+    /// Decision 1848: Build there builds on the 3D map; decision 517: what
+    /// is still built on the 2D map (its transit tools) goes there and Done
+    /// comes back to the 3D map; Build started on the 2D map stays there.
     func testTheButtonsThreeDMapStaysThreeDWhenPinchedCloser() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -1715,18 +1716,30 @@ final class MapInteractionTests: XCTestCase {
         if close.disappears(within: 3) {
             XCTAssertTrue(close.appears(within: 10), "Pinching closer must not go back to the 2D map")
         }
-        // Decision 313: Build goes back to the 2D map with the tools out.
+        // Decision 1848: Build builds here, on the 3D map.
         let build = app.buttons["map3D.build"]
         XCTAssertTrue(build.becomesHittable(within: 10))
         build.tap()
-        XCTAssertTrue(close.disappears(within: 10), "Build goes back to the 2D map")
+        let buildDone = app.buttons["map3D.buildBar.done"]
+        XCTAssertTrue(buildDone.appears(within: 10), "Build opens the building bar on the 3D map")
+        XCTAssertTrue(close.exists, "Build stays on the 3D map")
+        // The transit tools are still the 2D map's: the bar's More goes
+        // there with them out.
+        let more = app.buttons["map3D.buildBar.more"]
+        XCTAssertTrue(more.becomesHittable(within: 10))
+        more.tap()
+        let transit = app.buttons["map3D.buildBar.flat.bus"]
+        XCTAssertTrue(transit.becomesHittable(within: 10), "More lists the tools of the 2D map")
+        transit.tap()
+        XCTAssertTrue(close.disappears(within: 10), "The transit tools are on the 2D map")
         let done = app.buttons["tool.select"]
-        XCTAssertTrue(done.appears(within: 10), "Build takes the building tools out")
-        // Decision 517: Done there goes back to the 3D map Build left.
+        XCTAssertTrue(done.appears(within: 10), "The building tools are out there")
+        // Decision 517: Done there goes back to the 3D map that was left.
         XCTAssertTrue(done.becomesHittable(within: 10))
         done.tap()
         XCTAssertTrue(close.appears(within: 20), "Done goes back to the 3D map")
         XCTAssertTrue(build.becomesHittable(within: 20))
+        XCTAssertFalse(buildDone.exists, "Building is over there too")
         // Back to the 2D map with its button: building started there ends there.
         close.tap()
         XCTAssertTrue(close.disappears(within: 10))
