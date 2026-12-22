@@ -157,8 +157,9 @@ extension GameWorld {
             throw .stationTooQuietToExpand(needed: next.threshold)
         }
         guard stationWasFullLately(id) else { throw .stationNotFullToExpand }
-        try economy.spend(next.price)
+        let price = ruleModifiers.constructionCost(next.price)
+        try economy.spend(price)
         setStationExpansion(next, at: index)
-        acquireAsset(.stationExpansion, owner: id.rawValue, cost: next.price)
+        acquireAsset(.stationExpansion, owner: id.rawValue, cost: price)
     }
 }

@@ -114,9 +114,9 @@ extension GameWorld {
             ? cityShares(coveredBy: candidate).reduce(.zero) { $0 + buyOutPrice(of: $1.cell, covered: $1.area) }
             : cleared.reduce(.zero) { $0 + buyOutPrice(of: $1) }
         return PlacedBuildingQuote(
-            building: Money(kind.floorArea * PlacedBuildingRules.floorCost.amount),
-            land: Money(kind.footprintArea * value),
-            buyOut: buyOut,
+            building: ruleModifiers.constructionCost(Money(kind.floorArea * PlacedBuildingRules.floorCost.amount)),
+            land: ruleModifiers.constructionCost(Money(kind.footprintArea * value)),
+            buyOut: ruleModifiers.constructionCost(buyOut),
             cleared: cleared.map(\.position)
         )
     }
@@ -343,7 +343,7 @@ extension GameWorld {
         guard !building.kind.isSubsidiary else { return .zero }
         let (value, service) = landTerms(of: building)
         let base = building.residents * 1_000 + building.jobs * 1_500
-        return Money(base * (1_000 + service / 2) * value / 10_000_000)
+        return ruleModifiers.revenue(Money(base * (1_000 + service / 2) * value / 10_000_000))
     }
 
     /// The day's upkeep of `building`, ``PlacedBuildingRules/upkeepBasisPoints``
@@ -354,14 +354,15 @@ extension GameWorld {
     public func dailyUpkeep(of building: PlacedBuilding) -> (upkeep: Money, tax: Money) {
         let upkeep = (building.buildingCost.amount * PlacedBuildingRules.upkeepBasisPoints + 9_999) / 10_000
         let tax = annualTaxes ? 0 : (building.landCost.amount * PlacedBuildingRules.taxBasisPoints + 5_000) / 10_000
-        return (Money(upkeep), Money(tax))
+        return (ruleModifiers.maintenanceCost(Money(upkeep)), ruleModifiers.otherCost(Money(tax)))
     }
 
     /// What demolishing `building` costs a managed company:
-    /// ``PlacedBuildingRules/demolitionPercent`` of what it cost, rounded up.
+    /// ``PlacedBuildingRules/demolitionPercent`` of what it cost, rounded up;
+    /// nothing while part of its price would come back (decision 1800).
     public func demolitionCost(of building: PlacedBuilding) -> Money {
-        guard accounts.mode == .management else { return .zero }
-        return Money((building.cost.amount * PlacedBuildingRules.demolitionPercent + 99) / 100)
+        guard accounts.mode == .management, misbuildRefund(for: .building, owner: building.id.rawValue) == nil else { return .zero }
+        return ruleModifiers.otherCost(Money((building.cost.amount * PlacedBuildingRules.demolitionPercent + 99) / 100))
     }
 
     // MARK: - Commands
@@ -369,7 +370,8 @@ extension GameWorld {
     /// Demolishes the company's building `id` (decision 94): a managed
     /// company pays ``demolitionCost(of:)``, a ledger row of its own that
     /// counts with the buildings' costs, and writes off what is left of it
-    /// on the books; nothing is refunded. Its people go, and the stations
+    /// on the books; nothing is refunded, but soon after it was placed in a
+    /// world that gives part of the price back (decision 1800). Its people go, and the stations
     /// near it lose their riders at once. Its ID is not handed out again.
     ///
     /// - Throws, checked in this order: ``GameError/unknownPlacedBuilding(_:)``
@@ -396,7 +398,7 @@ extension GameWorld {
                 ), day: dayIndex(of: clock.now))
             }
             placedBuildings.removeAll { $0.id == building.id }
-            disposeAsset(.building, owner: building.id.rawValue)
+            demolishAsset(.building, owner: building.id.rawValue)
         }
         refreshLandDemand()
     }

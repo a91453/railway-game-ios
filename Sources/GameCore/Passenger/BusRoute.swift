@@ -748,7 +748,8 @@ extension GameWorld {
         }
         let value = LineAcquisition.value(ofDailyRiders: dailyRiders)
         try spendOnBuses(value)
-        acquisitions.append(LineAcquisition(realLine: realRoute, busRoute: id, day: dayIndex(of: clock.now), value: value))
+        acquisitions.append(LineAcquisition(realLine: realRoute, busRoute: id, day: dayIndex(of: clock.now),
+                                            value: ruleModifiers.constructionCost(value)))
     }
 
     // MARK: - Queries
@@ -826,7 +827,8 @@ extension GameWorld {
         return legs
     }
 
-    private mutating func spendOnBuses(_ price: Money) throws(GameError) {
+    private mutating func spendOnBuses(_ plain: Money) throws(GameError) {
+        let price = ruleModifiers.constructionCost(plain)
         guard price > .zero else { return }
         try economy.spend(price)
         if accounts.mode == .management {
@@ -1098,8 +1100,10 @@ extension GameWorld {
                 riders = min(route.dailyCapacity, rawDemand)
                 daySatisfaction = nil
             }
-            let routeFares = Money(riders * BusRoute.fare.amount)
-            let routeCost = transitDisruptions ? route.adjustedDailyCost(fuelIndex: fuelIndex, roadCongestionBump: congestionBump) : route.dailyCost
+            let routeFares = ruleModifiers.revenue(Money(riders * BusRoute.fare.amount))
+            let routeCost = ruleModifiers.otherCost(
+                transitDisruptions ? route.adjustedDailyCost(fuelIndex: fuelIndex, roadCongestionBump: congestionBump) : route.dailyCost
+            )
             let routeSubsidy = busSubsidies ? route.dailySubsidy(fares: routeFares, cost: routeCost, extraCoveragePercent: carFreeBonus) : .zero
             fares = fares + routeFares
             cost = cost + routeCost

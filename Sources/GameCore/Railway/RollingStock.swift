@@ -85,7 +85,9 @@ extension RollingStock {
     /// 1,440, energy 1,080 and the maintenance 24 an hour that
     /// ``Operations`` settles (the part of its running cost that does not
     /// depend on the kilometres it runs; decision 499).
-    public static let standardDailyDollars: Int64 = 1_440 + 1_080 + 24 * 24
+    public static let standardDailyDollars: Int64 = 1_440 + 1_080 + standardDailyMaintenance
+    /// The maintenance in it.
+    static let standardDailyMaintenance: Int64 = 24 * 24
 }
 
 extension GameWorld {
@@ -95,15 +97,19 @@ extension GameWorld {
     /// train, without ``rollingStockEconomics``.
     public func dailyRunningCost(of type: TrainType?, cars: Int) -> Money {
         let weight = rollingStockEconomics ? RollingStock.weight(of: type, cars: cars) : 1_000
-        return Money((RollingStock.standardDailyDollars * weight + 500) / 1_000 * 100)
+        func dollars(_ standard: Int64) -> Money { Money((standard * weight + 500) / 1_000 * 100) }
+        // Decision 1800: the maintenance in it at the world's modifiers.
+        let whole = dollars(RollingStock.standardDailyDollars), upkeep = dollars(RollingStock.standardDailyMaintenance)
+        return ruleModifiers.otherCost(whole - upkeep) + ruleModifiers.maintenanceCost(upkeep)
     }
 
     /// What buying a train of `type` with `cars` cars costs now (decision
     /// 180): the type's prices, or without ``rollingStockEconomics`` the one
-    /// price and each car's.
+    /// price and each car's; at the world's modifiers (decision 1800).
     public func purchaseCost(of type: TrainType?, cars: Int) -> Money {
-        guard !rollingStockEconomics else { return RollingStock.price(of: type, cars: cars) }
-        return Money(economy.costs.train.amount + economy.costs.car.amount * Int64(max(0, cars - 1)))
+        ruleModifiers.constructionCost(rollingStockEconomics
+            ? RollingStock.price(of: type, cars: cars)
+            : Money(economy.costs.train.amount + economy.costs.car.amount * Int64(max(0, cars - 1))))
     }
 
     /// Turns rolling-stock economics on or off (decision 180): trains priced
@@ -148,6 +154,6 @@ extension GameWorld {
     /// for a train that does not exist.
     public func refitCost(of id: TrainID, to type: TrainType?) -> Money {
         guard rollingStockEconomics, let train = train(id: id), train.type != type else { return .zero }
-        return RollingStock.refitFee(price: RollingStock.price(of: type, cars: train.cars), tradeIn: trainSaleQuote(id))
+        return RollingStock.refitFee(price: purchaseCost(of: type, cars: train.cars), tradeIn: trainSaleQuote(id))
     }
 }

@@ -314,7 +314,8 @@ extension GameWorld {
         let staff = (building.cost.amount * SubsidiaryRules.staffBasisPoints + 9_999) / 10_000
         // Decision 684: a museum keeps its exhibits whether anyone comes.
         let keeping = Int64(min(building.exhibits.count, Tourism.exhibitsCounted)) * SubsidiaryRules.museumExhibitUpkeep
-        return SubsidiaryDay(customers: customers, sales: Money(sales), cost: Money(variable + staff + keeping))
+        return SubsidiaryDay(customers: customers, sales: ruleModifiers.revenue(Money(sales)),
+                             cost: ruleModifiers.otherCost(Money(variable + staff + keeping)))
     }
 
     /// Settles day `day` of every subsidiary (decision 173): its books, and

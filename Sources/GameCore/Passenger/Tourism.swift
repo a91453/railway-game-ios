@@ -751,7 +751,7 @@ extension GameWorld {
         guard let tourism else { throw .tourismNotEnabled }
         guard let index = tourism.attractions.firstIndex(where: { $0.id == id }) else { throw .unknownAttraction(id) }
         guard tourism.attractions[index].souvenir < Tourism.maximumSouvenirLevel else { throw .attractionMaxedOut }
-        let price = Money(Tourism.souvenirCost)
+        let price = ruleModifiers.constructionCost(Money(Tourism.souvenirCost))
         try economy.spend(price)
         self.tourism!.attractions[index].souvenir += 1
         recordSouvenirAsset(of: id, cost: price)
@@ -1542,9 +1542,9 @@ extension GameWorld {
         guard let tourism else { return }
         var revenue = Money.zero, upkeep = Money.zero
         for attraction in tourism.attractions where attraction.souvenir > 0 {
-            revenue = revenue + Tourism.shopRevenue(tourists: attraction.yesterday, level: attraction.souvenir)
+            revenue = revenue + ruleModifiers.revenue(Tourism.shopRevenue(tourists: attraction.yesterday, level: attraction.souvenir))
             let cost = Tourism.souvenirCost * Int64(attraction.souvenir)
-            upkeep = upkeep + Money((cost * Tourism.upkeepPerDay + 50_000) / 100_000)
+            upkeep = upkeep + ruleModifiers.maintenanceCost(Money((cost * Tourism.upkeepPerDay + 50_000) / 100_000))
         }
         guard revenue > .zero || upkeep > .zero else { return }
         write(LedgerEntry(
