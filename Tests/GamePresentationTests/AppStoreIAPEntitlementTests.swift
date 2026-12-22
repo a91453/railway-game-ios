@@ -412,6 +412,44 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         XCTAssertEqual(Engine.claimStarter(.kansai, ledger: prePurchase).verdict, .refundedRegionNotEligible)
     }
 
+    /// Decision 1856: a family share that ended is no refund: the regions
+    /// lock and their saves go on, but the free pick is still there.
+    func testAnEndedFamilyShareCostsNoFreePick() throws {
+        var shared = ledger([
+            IAPTransactionEvent(id: 3001, at: 100, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3001, at: 100, .bundle, .revokedRefunded),
+        ])
+        XCTAssertEqual(Engine.claimStarter(.kansai, ledger: shared).verdict, .refundedRegionNotEligible, "not marked: a refund")
+
+        shared.familySharedOriginalIDs = [3001]
+        let snap = Engine.snapshot(of: shared)
+        XCTAssertEqual(snap.ownedRegions, [])
+        XCTAssertEqual(snap.revokedProducts, [])
+        XCTAssertFalse(snap.starterRegionLocked)
+        XCTAssertEqual(Set(snap.saves.map(\.status)), [.existingSavePlayableNewGameLocked])
+        XCTAssertEqual(Engine.evaluatePurchase(.bundle, ledger: shared).verdict, .allowedPurchase)
+        let claim = Engine.claimStarter(.kansai, ledger: shared)
+        XCTAssertEqual(claim.verdict, .allowedFreeClaim)
+        XCTAssertEqual(Engine.snapshot(of: claim.ledger).ownedRegions, [.kansai])
+
+        // With a refund of the account's own beside it, still refused.
+        shared.events.append(IAPTransactionEvent(id: 1001, at: 50, .bundle, .revokedRefunded))
+        XCTAssertEqual(Engine.claimStarter(.kansai, ledger: shared).verdict, .refundedRegionNotEligible)
+    }
+
+    /// Decision 1856: a ledger written before reads as one with no family
+    /// share, and one without a family share is written as before.
+    func testLedgersWithoutFamilySharesKeepTheirFormat() throws {
+        let old = #"{"events":[],"lastVerifiedAtUnixSec":7,"starterFallback":{"keychainFreeMap":"taiwan"}}"#
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var ledger = try JSONDecoder().decode(IAPLedger.self, from: Data(old.utf8))
+        XCTAssertEqual(ledger.familySharedOriginalIDs, [])
+        XCTAssertEqual(String(decoding: try encoder.encode(ledger), as: UTF8.self), old)
+        ledger.familySharedOriginalIDs = [9, 3]
+        XCTAssertEqual(try JSONDecoder().decode(IAPLedger.self, from: encoder.encode(ledger)), ledger)
+    }
+
     // MARK: Offline
 
     func testOfflineNeverLocksBoughtRegions() {

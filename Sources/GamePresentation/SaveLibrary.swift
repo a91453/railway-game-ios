@@ -599,18 +599,14 @@ public struct SaveLibrary: Sendable {
     }
 
     /// The news log kept beside `entry` (decision 175), or an empty one
-    /// when there is none or it cannot be read. When full decoding fails
-    /// (for example, damaged `items` or a newer sidecar `version`), still
-    /// salvages `highestCompanyTitle` into a fresh log so monotonic company
-    /// titles do not demote (decision 1818, L2-03).
+    /// when there is none or it cannot be read. One damaged in part is read
+    /// as far as it can be, its `highestCompanyTitle` first, so company
+    /// titles never demote (decisions 1818 and 1856).
     public func news(for entry: Entry) -> NewsLog {
         guard let data = try? Data(contentsOf: url(of: Self.newsFile(of: entry.id))) else {
             return NewsLog()
         }
-        if let log = try? JSONDecoder().decode(NewsLog.self, from: data) {
-            return log
-        }
-        return NewsLog.salvagingHighestCompanyTitle(from: data)
+        return NewsLog.recovering(from: data)
     }
 
     /// The file name of the news log of save file `name`.
@@ -1531,8 +1527,9 @@ struct SaveFile: Codable {
         savedAt = try container.decode(Date.self, forKey: .savedAt)
         summary = try container.decode(SaveSummary.self, forKey: .summary)
         game = try container.decode(SavedGame.self, forKey: .game)
-        // The news log is a convenience: one that cannot be read is left out.
-        news = try? container.decodeIfPresent(NewsLog.self, forKey: .news)
+        // The news log is a convenience: one that cannot be read is left out,
+        // one damaged in part is read as far as it can be (decision 1856).
+        news = (try? container.decodeIfPresent(NewsLog.Recovered.self, forKey: .news))?.log
         // So is the company name; ``SharedNetwork`` cleans and cuts it.
         company = try? container.decodeIfPresent(String.self, forKey: .company)
         // So is the row (decision 502): without it the game gets a new one.

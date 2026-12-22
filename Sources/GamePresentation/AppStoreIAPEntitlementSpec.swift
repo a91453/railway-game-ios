@@ -301,15 +301,46 @@ public struct IAPLedger: Sendable, Equatable, Codable {
     public var starterFallback: IAPStarterFallbackInput
     /// When the store last confirmed the cache (0: never).
     public var lastVerifiedAtUnixSec: Int64
+    /// The original transactions a family member shared rather than this
+    /// Apple Account bought (decision 1856): a revoked one of these is a
+    /// family share that ended, not a refund. A transaction not named here
+    /// counts as this account's own purchase.
+    public var familySharedOriginalIDs: Set<Int64>
 
     public init(
         events: [IAPTransactionEvent] = [],
         starterFallback: IAPStarterFallbackInput = IAPStarterFallbackInput(),
-        lastVerifiedAtUnixSec: Int64 = 0
+        lastVerifiedAtUnixSec: Int64 = 0,
+        familySharedOriginalIDs: Set<Int64> = []
     ) {
         self.events = events
         self.starterFallback = starterFallback
         self.lastVerifiedAtUnixSec = lastVerifiedAtUnixSec
+        self.familySharedOriginalIDs = familySharedOriginalIDs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case events, starterFallback, lastVerifiedAtUnixSec, familySharedOriginalIDs
+    }
+
+    /// Ledgers written before decision 1856 have no `familySharedOriginalIDs`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        events = try container.decode([IAPTransactionEvent].self, forKey: .events)
+        starterFallback = try container.decode(IAPStarterFallbackInput.self, forKey: .starterFallback)
+        lastVerifiedAtUnixSec = try container.decode(Int64.self, forKey: .lastVerifiedAtUnixSec)
+        familySharedOriginalIDs = try container.decodeIfPresent(Set<Int64>.self, forKey: .familySharedOriginalIDs) ?? []
+    }
+
+    /// Written only when there is one, so other ledgers' bytes stay as before.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(events, forKey: .events)
+        try container.encode(starterFallback, forKey: .starterFallback)
+        try container.encode(lastVerifiedAtUnixSec, forKey: .lastVerifiedAtUnixSec)
+        if !familySharedOriginalIDs.isEmpty {
+            try container.encode(familySharedOriginalIDs.sorted(), forKey: .familySharedOriginalIDs)
+        }
     }
 }
 

@@ -121,8 +121,8 @@ struct ICloudSaveFolder: SaveSyncFolder {
             }
             return
         }
-        // Sidecar files (`.news.json`, `.name`) do not keep conflict copies:
-        // resolve and remove all other versions.
+        // A name file (`.name`) keeps no conflict copies: resolve and remove
+        // all other versions.
         let hasUnresolved = !(NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []).isEmpty
         let hasOther = !(NSFileVersion.otherVersionsOfItem(at: url) ?? []).isEmpty
         guard hasUnresolved || hasOther else { return }
