@@ -102,6 +102,7 @@ import io.github.a91453.railwaygame.WorldFrame
 import io.github.a91453.railwaygame.classifyLineHealth
 import io.github.a91453.railwaygame.formatCompactMoney
 import io.github.a91453.railwaygame.formatIntegerCount
+import io.github.a91453.railwaygame.hasStationCutaway
 import io.github.a91453.railwaygame.lineCodeLabel
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
 import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
@@ -1514,6 +1515,16 @@ private fun StationDetailContent(
             modifier = Modifier.fillMaxWidth(),
             onClick = onFocus3D,
         )
+        // Decision 1853: the station that has a cutaway of its own.
+        LocalOpenStationCutaway.current?.takeIf { hasStationCutaway(detail.name) }?.let { open ->
+            AlongActionButton(
+                text = stringResource(R.string.station_cutaway_open),
+                style = CtaStyle.SECONDARY,
+                leadingGlyph = AlongGlyph.Layers,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = open,
+            )
+        }
 
         // 2x2 Metrics strip
         val cap = detail.capacity.coerceAtLeast(1L)
