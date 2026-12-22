@@ -740,6 +740,7 @@ Hong Kong International Airport's terminals and control tower now stand on Hong 
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
 Hong Kong South Island line train	香港南港島線の車両
+Hong Kong Space Museum's white geodesic dome and curved exhibition wing now stand along Tsim Sha Tsui's waterfront.	香港マップの尖沙咀ウォーターフロントに、白い半卵形ドームと弧を描く展示棟が特徴の香港太空館が加わりました。
 Hong Kong Tuen Ma line train	香港屯馬線の車両
 Hong Kong Tung Chung line train	香港東涌線の車両
 Hong Kong dollars	香港ドル
