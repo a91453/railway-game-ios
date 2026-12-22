@@ -3341,6 +3341,18 @@
       "nankai:NK|新今宮": [
         "elevated",
         1
+      ],
+      "trtc:R|民權西路": [
+        "underground",
+        1
+      ],
+      "trtc:O_LUZHOU|民權西路": [
+        "underground",
+        0
+      ],
+      "trtc:O_XINZHUANG|民權西路": [
+        "underground",
+        0
       ]
     },
     "audioKeys": [
