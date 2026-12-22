@@ -1218,7 +1218,7 @@ struct Map3DManageDock: View {
                     .minimumScaleFactor(0.85)
             }
             .padding(.horizontal, 9)
-            .frame(minHeight: 38)
+            .frame(minHeight: 44)
             .glassBackground(in: Capsule(), interactive: true)
         }
         .buttonStyle(.plain)

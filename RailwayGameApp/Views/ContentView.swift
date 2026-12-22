@@ -63,12 +63,18 @@ struct ContentView: View {
     /// The player's choice for the details card: open or folded, `nil` to
     /// follow what there is to show (``ControlDetails``).
     @State private var detailsChoice: Bool?
-    /// Decision 266: how the lesson just played ended, on its card.
-    @State private var lessonResult: LessonResult?
-    /// Compact height: a phone, held on its side.
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Decision 1194: whether a degraded bottom drawer is expanded tall.
     @State private var drawerExpanded = false
+    /// Decision 1833 (UI-A): tracks whether any 2D-owned modal sheet or cover
+    /// is currently presented (including while dismissing) so `GameSessionSheets`
+    /// never collides with a closing 2D modal.
+    @State private var isPresentedPanelSheetOpen = false
+    @State private var isCoveringPanelOpen = false
+    @State private var isTrainGarageOpen = false
+    @State private var isCityPreviewOpen = false
+
+    /// Compact height: a phone, held on its side.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// Decision 421 (V2): what the fixed test of the screen's pace asks of
     /// the game screen: the 2D map's camera, and the 3D map opened over it
@@ -170,71 +176,20 @@ struct ContentView: View {
             // screen with the controls it must not cover.
             .tutorialOverlay(session: session, panelTargets: screen.tutorialPanelTargets, mapSites: screen.tutorialMapSites,
                              firstLineGuide: launcher.preferences.firstLineGuide)
-            // Decision 566: a model new to the fleet, its card; under any
-            // sheet, so it shows once the sheet it was bought in closes.
-            .overlay {
-                ZStack {
-                    if let arrival = session.trainArrivals.first {
-                        // The icon's navy in both appearances, so the
-                        // game dims behind the card in dark mode too.
-                        Theme.onAccent.opacity(0.45)
-                            .ignoresSafeArea()
-                            .contentShape(Rectangle())
-                            .onTapGesture { session.dismissTrainArrival(all: true) }
-                            .accessibilityHidden(true)
-                            .transition(.opacity)
-                        NewTrainArrivalCard(
-                            arrival: arrival, waiting: session.trainArrivals.count - 1, language: session.language,
-                            next: { session.dismissTrainArrival() },
-                            skip: { session.dismissTrainArrival(all: true) },
-                            playSound: { session.playSound?(.newTrain) }
-                        )
-                        .id(arrival.id)
-                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
-                    }
+            // Decision 1833 (UI-A): new train arrival card, bought-line opening
+            // banner and high-speed guardrail banner render on the active map
+            // stage (2D when 3D is closed, 3D when 3D is open).
+            .modifier(GameSessionBanners(
+                session: session,
+                coordinator: screen.sheetHost,
+                host: .flat2D,
+                guardrailTopPadding: max(8, pillDepth + 8),
+                openLines: { screen.panel = .lines },
+                openEconomyLoans: {
+                    screen.economyFocus = .loans
+                    screen.panel = .economy
                 }
-                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: session.trainArrivals.first?.id)
-            }
-            // Decision 1044: a bought line's first train out, its opening
-            // banner over the top of the map; the game goes on under it.
-            .overlay(alignment: .top) {
-                ZStack {
-                    if let opening = session.lineOpening {
-                        LineOpeningBanner(
-                            opening: opening, language: session.language,
-                            go: {
-                                session.goToLineOpening()
-                                screen.panel = .lines
-                            },
-                            close: { session.dismissLineOpening() }
-                        )
-                        .padding(.top, 8)
-                        .id(opening.id)
-                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
-                    } else if let guardrail = session.highSpeedGuardrailNotice {
-                        HighSpeedGuardrailBanner(
-                            notice: guardrail,
-                            language: session.language,
-                            go: {
-                                let openLines = session.goToHighSpeedGuardrailNotice()
-                                if openLines {
-                                    screen.panel = .lines
-                                } else if case .insolvency = guardrail.alert.kind {
-                                    screen.economyFocus = .loans
-                                    screen.panel = .economy
-                                }
-                            },
-                            resumeSpeed: { session.resumeSpeedAfterGuardrail() },
-                            dismiss: { session.dismissHighSpeedGuardrailNotice() }
-                        )
-                        .padding(.top, max(8, pillDepth + 8))
-                        .id(guardrail.id)
-                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
-                    }
-                }
-                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: session.lineOpening?.id)
-                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: session.highSpeedGuardrailNotice?.id)
-            }
+            ))
             // L1-3 (#1549's review): while Back to Start writes the
             // autosave, nothing takes a touch, so nothing done then is left
             // out of it.
@@ -312,15 +267,21 @@ struct ContentView: View {
             // Decision 656: each sheet and cover over the 2D map holds the
             // speed hint's popover back while it is there
             // (``View/coversTheMap(_:)``); the 3D map's does as it opens.
-            .sheet(item: presentedPanel) { panel in
+            .sheet(item: presentedPanel, onDismiss: {
+                isPresentedPanelSheetOpen = screen.panel?.isSheet == true
+            }) { panel in
                 panelSheet(panel)
                     .coversTheMap(session)
+                    .onAppear { isPresentedPanelSheetOpen = true }
             }
             // Decision 717: the company's figures over the whole screen.
-            .fullScreenCover(item: coveringPanel) { _ in
+            .fullScreenCover(item: coveringPanel, onDismiss: {
+                isCoveringPanelOpen = screen.panel?.coversWholeScreen == true
+            }) { _ in
                 EconomyPanel(session: session, opening: EconomyLayout(world: session.world).opening(at: screen.economyFocus))
                     .environment(screen)
                     .coversTheMap(session)
+                    .onAppear { isCoveringPanelOpen = true }
             }
             // Decision 745: a line's own page over the whole screen, as
             // the company's figures; its list, picked beside the map,
@@ -337,17 +298,25 @@ struct ContentView: View {
                     .environment(screen)
                     .coversTheMap(session)
             }
-            .fullScreenCover(isPresented: $screen.showsTrainGarage) {
+            .fullScreenCover(isPresented: $screen.showsTrainGarage, onDismiss: {
+                isTrainGarageOpen = screen.showsTrainGarage
+            }) {
                 TrainShowcaseScreen(close: { screen.showsTrainGarage = false })
                     .coversTheMap(session)
+                    .onAppear { isTrainGarageOpen = true }
             }
-            .fullScreenCover(item: $screen.cityPreview) { area in
+            .fullScreenCover(item: $screen.cityPreview, onDismiss: {
+                isCityPreviewOpen = screen.cityPreview != nil
+            }) { area in
                 CityView3D(area: area, close: { screen.cityPreview = nil })
                     .coversTheMap(session)
+                    .onAppear { isCityPreviewOpen = true }
             }
             // Decision 229, later: this game's 3D map, from the map's own
             // button (``Map3DShortcut``).
-            .fullScreenCover(isPresented: $screen.showsMap3D) {
+            .fullScreenCover(isPresented: $screen.showsMap3D, onDismiss: {
+                screen.sheetHost.hostContainerDidDismiss(.scene3D, is3DOpen: screen.showsMap3D, hasIn3DPanel: false)
+            }) {
                 // Decision 269: a 3D map a pinch handed over hands the 2D
                 // map back as it is pinched out, at once (the 2D map takes
                 // up `plan`); one the button opened never does (later fix,
@@ -377,7 +346,8 @@ struct ContentView: View {
                                        screen.panel = .tourism
                                        back(to: plan)
                                    },
-                                   ambientScreen: screen, endAmbient: { AmbientMode.end(session: session, screen: screen) })
+                                   ambientScreen: screen, endAmbient: { AmbientMode.end(session: session, screen: screen) },
+                                   launcher: launcher, sheetHost: screen.sheetHost)
             }
             // Decision 334: a station board's train is shown once.
             // Decision 517: and building from the 3D map goes back there.
@@ -396,117 +366,21 @@ struct ContentView: View {
             .onChange(of: highSpeedGuardrailCashCrisis) { _, _ in syncSecretarySettings() }
             .onChange(of: monthlyReportMode) { _, _ in syncSecretarySettings() }
             .onChange(of: currencyDisplayMode) { _, _ in syncCurrencySettings() }
-            // Decision 175: a month that closes opens its report.
-            .onChange(of: session.monthEndReport) { _, report in
-                if report != nil, screen.panel == nil {
-                    screen.panel = .monthEnd
-                }
-            }
-            // Phase 7a: a year that closes while playing opens its year-end
-            // report, at once if no panel is open, else once the panel closes.
-            .onChange(of: session.yearEndYear) { _, year in
-                if year != nil, screen.panel == nil {
-                    screen.panel = .yearEnd
-                }
-            }
-            // Decision 86: a scenario that ends while playing opens its goals,
-            // as a closed year opens its report.
-            .onChange(of: session.scenarioJustEnded) { _, ended in
-                // Decision 87: a best result is kept as soon as it is made.
-                if ended {
-                    launcher.recordChallengeResult()
-                }
-                // Decision 266: a lesson ends on its result card.
-                if ended, let result = LessonResult(world: session.world) {
-                    session.dismissScenarioEnd()
-                    lessonResult = result
-                    return
-                }
-                if ended, screen.panel == nil {
-                    screen.panel = .goals
-                }
-            }
-            .sheet(item: $lessonResult) { result in
-                LessonResultCard(
-                    result: result, language: session.language,
-                    next: {
-                        lessonResult = nil
-                        if let next = result.next { launcher.startLesson(next) }
-                    },
-                    again: {
-                        lessonResult = nil
-                        launcher.startLesson(Lesson.all[result.lesson - 1])
-                    },
-                    keepPlaying: {
-                        lessonResult = nil
-                        session.keepPlaying()
-                    }
-                )
-                .gameSheetDetents()
-                .coversTheMap(session)
-            }
-            // Decision 315: a real branch line offered, and in the same
-            // sheet the card its purchase ends on. Decision 497: open while
-            // the offer is still being prepared.
-            .sheet(isPresented: Binding(
-                get: { session.shownRealLineOffer != nil || session.preparingRealLine != nil || session.lastLineAcquired != nil },
-                set: { if !$0 { session.closeRealLineOffer(); session.lastLineAcquired = nil } }
-            )) {
-                Group {
-                if let acquired = session.lastLineAcquired {
-                    AcquisitionCompleteCard(acquired: acquired, language: session.language) {
-                        session.lastLineAcquired = nil
-                        screen.panel = .lines
-                    }
-                    .gameSheetDetents()
-                } else if let offer = session.shownRealLineOffer {
-                    RealLineOfferCard(session: session, bundle: offer.bundle, offer: offer)
-                        .gameSheetDetents()
-                } else if let bundle = session.preparingRealLine {
-                    RealLineOfferCard(session: session, bundle: bundle, offer: nil)
-                        .gameSheetDetents()
-                }
-                }
-                .coversTheMap(session)
-            }
-            // Decision 400 A.8: a real station offered from its pin.
-            .sheet(isPresented: Binding(
-                get: { session.shownRealStationOffer != nil },
-                set: { if !$0 { session.shownRealStationOffer = nil } }
-            )) {
-                if let offer = session.shownRealStationOffer {
-                    RealStationOfferCard(session: session, offer: offer)
-                        .gameSheetDetents()
-                        .coversTheMap(session)
-                }
-            }
-            // Decision 303: a new line's hours and trains, before they are
-            // bought; the lines panel shows the line once it is open.
-            .sheet(isPresented: Binding(
-                get: { session.lineConfirmation != nil },
-                set: { if !$0 { session.cancelLineConfirmation() } }
-            )) {
-                LineConfirmationCard(session: session) {
-                    screen.panel = .lines
-                }
-                .gameSheetDetents()
-                .coversTheMap(session)
-            }
-            // Decision 1072: one-time celebration and credits when the player's
-            // optional long-term career goal is reached; closing lets them keep
-            // playing and never shows it again.
-            .sheet(isPresented: Binding(
-                get: {
-                    session.careerGoalCelebrationPending
-                        && session.lastLineAcquired == nil
-                        && session.shownRealLineOffer == nil
-                        && session.preparingRealLine == nil
-                },
-                set: { if !$0 { session.dismissCareerGoalCelebration() } }
-            )) {
-                CareerGoalCelebrationSheet(session: session)
-                    .coversTheMap(session)
-            }
+            // Decision 1833 (UI-A): single-owner session modal cards (reports,
+            // challenge/lesson results, real-line and station offers, new-line
+            // confirmation, career celebration, island rebuild prompt, and
+            // route hint) arbitrated by ``SheetHost``.
+            .modifier(GameSessionSheets(
+                session: session,
+                launcher: launcher,
+                coordinator: screen.sheetHost,
+                host: .flat2D,
+                blocksAutoReports: screen.panel != nil || hasBlocking2DModal,
+                blocksAllSheets: hasBlocking2DModal,
+                allowsRouteHint: screen.panel == nil || screen.panel == .lines,
+                openLines: { screen.panel = .lines },
+                endAmbient: { AmbientMode.end(session: session, screen: screen) }
+            ))
             .onChange(of: screen.panel) { old, new in
                 if old != new { drawerExpanded = false }
                 // The report or the goals that were shown have been seen.
@@ -514,14 +388,6 @@ struct ContentView: View {
                 if old == .goals { session.dismissScenarioEnd() }
                 if old == .monthEnd { session.dismissMonthEnd() }
                 if old == .economy { screen.economyFocus = nil }
-                guard new == nil, pendingReport != nil else { return }
-                // After the closing sheet has gone.
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(500))
-                    if screen.panel == nil, let report = pendingReport {
-                        screen.panel = report
-                    }
-                }
             }
             // Decision 188: the panel a tutorial step needs opens for it (the
             // reference's `openUI`), and one beside the map closes for a step
@@ -556,6 +422,10 @@ struct ContentView: View {
                 syncCurrencySettings()
                 mapCamera = nil
                 detailsChoice = nil
+                isPresentedPanelSheetOpen = false
+                isCoveringPanelOpen = false
+                isTrainGarageOpen = false
+                isCityPreviewOpen = false
                 screen.stopPopTravelPlay()
                 screen = GameScreenState()
                 open3DOnStartIfEnabled()
@@ -564,21 +434,16 @@ struct ContentView: View {
                 screen.stopPopTravelPlay()
                 DisplayCurrency.resetToDefault()
             }
-            // Decision 201, later: the one-time card about track numbers
-            // and routes.
-            .modifier(RouteHintCard(session: session, screen: screen))
             .modifier(PassingLoopCards(session: session, screen: screen))
-            // Decision 770: the real island stations, once.
-            .modifier(IslandRebuildListPrompt(session: session, screen: screen))
     }
 
-    /// What a closing left to show: how the scenario ended first, then the
-    /// year's report (decision 86, Phase 7a).
-    private var pendingReport: GameScreenState.Panel? {
-        if session.scenarioJustEnded { return .goals }
-        if session.yearEndYear != nil { return .yearEnd }
-        if session.monthEndReport != nil { return .monthEnd }
-        return nil
+    /// Decision 1833 (UI-A): whether the 2D root already has a modal sheet or
+    /// full-screen cover presented (or finishing dismissal).
+    private var hasBlocking2DModal: Bool {
+        (screen.panel?.isSheet == true) || (screen.panel?.coversWholeScreen == true)
+            || isPresentedPanelSheetOpen || isCoveringPanelOpen
+            || screen.showsTrainGarage || isTrainGarageOpen
+            || screen.cityPreview != nil || isCityPreviewOpen
     }
 
     /// Hands the device's secretary settings to the session.
@@ -1982,7 +1847,16 @@ final class GameScreenState {
     var stationFocus: StationPanelGroup?
     /// Decision 229, later: whether this game's 3D map is open, from the
     /// map's 3D button.
-    var showsMap3D = false
+    var showsMap3D = false {
+        didSet {
+            if showsMap3D != oldValue {
+                sheetHost.note3DOpenChanged(showsMap3D)
+            }
+        }
+    }
+    /// Decision 1833 (UI-A): single-owner ``SheetHost`` coordinator shared
+    /// across the 2D root, the 3D full-screen cover, and any in-3D panel sheet.
+    let sheetHost = GameSessionSheetCoordinator()
     /// Decision 1231: ensures automatic 3D entry runs at most once per session
     /// so returning to 2D is never overridden by a later `onAppear`.
     var didAutoOpen3D = false
@@ -2198,42 +2072,492 @@ private struct HighSpeedGuardrailBanner: View {
     }
 }
 
-/// Decision 770: the card listing the real island stations still on two
-/// side platforms (``IslandRebuildListCard``), opened by itself the first
-/// time a game has one it can rebuild now (REVIEW-L22), once the real
-/// railways are in, over the map only and not in a lesson; seen once, kept
-/// on the device. The station panel opens it again.
-private struct IslandRebuildListPrompt: ViewModifier {
+/// Decision 1833 (UI-A): shared runtime coordinator for ``SheetHost`` across
+/// the 2D root (`ContentView`), the 3D full-screen map (`Map3DPreviewScreen`),
+/// and any panel sheet presented over 3D (`in3DPanelSheet`).
+@MainActor
+@Observable
+final class GameSessionSheetCoordinator {
+    private(set) var hostState = SheetHostState()
+    private(set) var is3DOpen = false
+    private(set) var hasIn3DPanel = false
+    private(set) var presentingHost: SheetHost?
+    /// Decision 266: how the lesson just played ended, on its card.
+    var lessonResult: LessonResult?
+    /// Guards ``GameLauncher/recordChallengeResult(at:)`` so it runs once per
+    /// scenario ending even when multiple hosts observe the session.
+    var recordedScenarioEnd = false
+
+    var activeHost: SheetHost { hostState.activeHost }
+
+    func ownsSheets(_ host: SheetHost) -> Bool {
+        hostState.ownsSheets(host)
+    }
+
+    func ownsOverlays(_ host: SheetHost) -> Bool {
+        SheetHost.overlayHost(is3DOpen: is3DOpen) == host
+    }
+
+    /// True while a session sheet is presented directly over the 3D scene so
+    /// ``Map3DView`` lowers its frame rate just as for other 3D sheets.
+    var coversScene3D: Bool {
+        presentingHost == .scene3D
+    }
+
+    func note3DOpenChanged(_ open: Bool) {
+        is3DOpen = open
+        if !open {
+            hasIn3DPanel = false
+        }
+        hostState.update(
+            is3DOpen: is3DOpen,
+            hasIn3DPanel: hasIn3DPanel,
+            hasActiveCard: presentingHost != nil
+        )
+    }
+
+    func noteIn3DPanelOpened() {
+        is3DOpen = true
+        hasIn3DPanel = true
+        hostState.update(
+            is3DOpen: is3DOpen,
+            hasIn3DPanel: hasIn3DPanel,
+            hasActiveCard: presentingHost != nil
+        )
+    }
+
+    func noteSheetPresented(on host: SheetHost) {
+        presentingHost = host
+        hostState.update(
+            is3DOpen: is3DOpen,
+            hasIn3DPanel: hasIn3DPanel,
+            hasActiveCard: true
+        )
+    }
+
+    func noteSheetDismissed(from host: SheetHost) {
+        if presentingHost == host {
+            presentingHost = nil
+        }
+        hostState.update(
+            is3DOpen: is3DOpen,
+            hasIn3DPanel: hasIn3DPanel,
+            hasActiveCard: presentingHost != nil
+        )
+    }
+
+    func hostContainerDidDismiss(_ host: SheetHost, is3DOpen: Bool, hasIn3DPanel: Bool) {
+        self.is3DOpen = is3DOpen
+        self.hasIn3DPanel = is3DOpen ? hasIn3DPanel : false
+        if presentingHost == host {
+            presentingHost = nil
+        }
+        hostState.hostDidDismiss(
+            host,
+            is3DOpen: self.is3DOpen,
+            hasIn3DPanel: self.hasIn3DPanel,
+            hasActiveCard: presentingHost != nil
+        )
+    }
+}
+
+/// Decision 1833 (UI-A): non-blocking session overlays (new train arrival
+/// card, bought-line opening banner, and high-speed guardrail banner) mounted
+/// exclusively on the active map stage (`SheetHost.overlayHost(is3DOpen:)`).
+struct GameSessionBanners: ViewModifier {
     let session: GameSession
-    let screen: GameScreenState
-    @AppStorage(GameSession.islandRebuildListSeenKey) private var seen = false
+    let coordinator: GameSessionSheetCoordinator?
+    let host: SheetHost
+    let guardrailTopPadding: CGFloat
+    let openLines: () -> Void
+    let openEconomyLoans: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var ownsOverlays: Bool {
+        coordinator?.ownsOverlays(host) ?? false
+    }
 
     func body(content: Content) -> some View {
         content
-            .task(id: seen ? nil : session.canTraceRealRailway) {
-                guard !seen, session.canTraceRealRailway, session.tutorial == nil, screen.panel == nil,
-                      session.opensIslandRebuildListByItself else { return }
-                seen = true
+            // Decision 566: a model new to the fleet, its card; under any
+            // sheet, so it shows once the sheet it was bought in closes.
+            .overlay {
+                ZStack {
+                    if ownsOverlays, let arrival = session.trainArrivals.first {
+                        // The icon's navy in both appearances, so the
+                        // game dims behind the card in dark mode too.
+                        Theme.onAccent.opacity(0.45)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { session.dismissTrainArrival(all: true) }
+                            .accessibilityHidden(true)
+                            .transition(.opacity)
+                        NewTrainArrivalCard(
+                            arrival: arrival, waiting: session.trainArrivals.count - 1, language: session.language,
+                            next: { session.dismissTrainArrival() },
+                            skip: { session.dismissTrainArrival(all: true) },
+                            playSound: { session.playSound?(.newTrain) }
+                        )
+                        .id(arrival.id)
+                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
+                    }
+                }
+                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: ownsOverlays ? session.trainArrivals.first?.id : nil)
+            }
+            // Decision 1044: a bought line's first train out, its opening
+            // banner over the top of the map; the game goes on under it.
+            .overlay(alignment: .top) {
+                ZStack {
+                    if ownsOverlays, let opening = session.lineOpening {
+                        LineOpeningBanner(
+                            opening: opening, language: session.language,
+                            go: {
+                                session.goToLineOpening()
+                                openLines()
+                            },
+                            close: { session.dismissLineOpening() }
+                        )
+                        .padding(.top, 8)
+                        .id(opening.id)
+                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
+                    } else if ownsOverlays, let guardrail = session.highSpeedGuardrailNotice {
+                        HighSpeedGuardrailBanner(
+                            notice: guardrail,
+                            language: session.language,
+                            go: {
+                                let showsLines = session.goToHighSpeedGuardrailNotice()
+                                if showsLines {
+                                    openLines()
+                                } else if case .insolvency = guardrail.alert.kind {
+                                    openEconomyLoans()
+                                }
+                            },
+                            resumeSpeed: { session.resumeSpeedAfterGuardrail() },
+                            dismiss: { session.dismissHighSpeedGuardrailNotice() }
+                        )
+                        .padding(.top, guardrailTopPadding)
+                        .id(guardrail.id)
+                        .transition(.pop(from: 0.9, reduceMotion: reduceMotion))
+                    }
+                }
+                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: ownsOverlays ? session.lineOpening?.id : nil)
+                .animation(MotionRule.cardIn.running(reduceMotion: reduceMotion)?.animation, value: ownsOverlays ? session.highSpeedGuardrailNotice?.id : nil)
+            }
+    }
+}
+
+/// Decision 1833 (UI-A): single shared host modifier for all session-driven
+/// modal cards (monthly/year-end reports, challenge and lesson results,
+/// real-line and real-station offers, new-line confirmation, career goal
+/// celebration, island rebuild list prompt, and route hint).
+///
+/// Mounted on `ContentView` (`.flat2D`), `Map3DPreviewScreen` (`.scene3D`),
+/// and `in3DPanelSheet` (`.in3DPanel`), with ``SheetHost`` ensuring at most
+/// one host presents a card at any instant and locking ownership until the
+/// active card closes.
+struct GameSessionSheets: ViewModifier {
+    private struct SyncKey: Equatable {
+        let ownsSheets: Bool
+        let desiredCard: SessionCardKind?
+        let currentStillActive: Bool
+    }
+
+    let session: GameSession
+    let launcher: GameLauncher?
+    let coordinator: GameSessionSheetCoordinator?
+    let host: SheetHost
+    let blocksAutoReports: Bool
+    let blocksAllSheets: Bool
+    let allowsRouteHint: Bool
+    let openLines: () -> Void
+    let endAmbient: () -> Void
+
+    @AppStorage(GameSession.islandRebuildListSeenKey) private var islandRebuildSeen = false
+    @State private var presentedCard: SessionCardKind?
+    @State private var activePresentedCard: SessionCardKind?
+    @State private var pendingOpenLinesAfterDismiss = false
+
+    private var ownsSheets: Bool {
+        coordinator?.ownsSheets(host) ?? false
+    }
+
+    private var desiredCard: SessionCardKind? {
+        guard ownsSheets, let coordinator else { return nil }
+        return SessionCardKind.active(
+            hasRealLineCard: session.shownRealLineOffer != nil || session.preparingRealLine != nil || session.lastLineAcquired != nil,
+            hasRealStationOffer: session.shownRealStationOffer != nil,
+            hasLineConfirmation: session.lineConfirmation != nil,
+            hasLessonResult: coordinator.lessonResult != nil,
+            hasScenarioEnd: session.scenarioJustEnded,
+            hasYearEnd: session.yearEndYear != nil,
+            hasMonthEnd: session.monthEndReport != nil,
+            hasCareerGoalCelebration: session.careerGoalCelebrationPending,
+            hasIslandRebuildList: session.showsIslandRebuildList,
+            blocksAutoReports: blocksAutoReports,
+            blocksAllSheets: blocksAllSheets
+        )
+    }
+
+    private var syncKey: SyncKey {
+        SyncKey(
+            ownsSheets: ownsSheets,
+            desiredCard: desiredCard,
+            currentStillActive: presentedCard.map(isCardStillActive) ?? false
+        )
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // Decision 86 / 87 / 266: record challenge results once when a
+            // scenario ends and convert lesson endings into `LessonResult`.
+            .onChange(of: session.scenarioJustEnded, initial: true) { _, ended in
+                guard let coordinator else { return }
+                if !ended {
+                    coordinator.recordedScenarioEnd = false
+                    return
+                }
+                guard ownsSheets else { return }
+                handleScenarioEnded(coordinator: coordinator)
+            }
+            .onChange(of: syncKey, initial: true) { _, _ in
+                if let coordinator, ownsSheets, session.scenarioJustEnded {
+                    handleScenarioEnded(coordinator: coordinator)
+                }
+                syncPresentedCard()
+            }
+            // Decision 770: auto-open the real island stations rebuild list
+            // once when real railways finish loading on whichever host owns
+            // session sheets.
+            .task(id: (!islandRebuildSeen && ownsSheets && !blocksAutoReports) ? session.canTraceRealRailway : false) {
+                guard !islandRebuildSeen, ownsSheets, !blocksAutoReports,
+                      session.canTraceRealRailway, session.tutorial == nil,
+                      session.opensIslandRebuildListByItself
+                else { return }
+                islandRebuildSeen = true
                 session.openIslandRebuildList()
             }
-            .sheet(isPresented: Binding(
-                get: { session.showsIslandRebuildList },
-                set: { if !$0 { session.showsIslandRebuildList = false } }
-            )) {
-                IslandRebuildListCard(session: session)
-                    .gameSheetDetents()
+            .sheet(item: $presentedCard, onDismiss: handleSheetDismissed) { card in
+                sheetContent(for: card)
                     .coversTheMap(session)
             }
+            // Decision 201, later: the one-time card about track numbers and
+            // routes, owned by the active `SheetHost`.
+            .modifier(RouteHintCard(
+                session: session,
+                host: host,
+                ownsSheets: ownsSheets,
+                allowsRouteHint: allowsRouteHint && presentedCard == nil && activePresentedCard == nil,
+                openLines: openLines
+            ))
+    }
+
+    private func handleScenarioEnded(coordinator: GameSessionSheetCoordinator) {
+        guard session.scenarioJustEnded else { return }
+        if !coordinator.recordedScenarioEnd {
+            coordinator.recordedScenarioEnd = true
+            launcher?.recordChallengeResult()
+        }
+        if let result = LessonResult(world: session.world) {
+            session.dismissScenarioEnd()
+            coordinator.lessonResult = result
+        }
+    }
+
+    private func isCardStillActive(_ card: SessionCardKind) -> Bool {
+        switch card {
+        case .realLineAcquisition:
+            session.shownRealLineOffer != nil || session.preparingRealLine != nil || session.lastLineAcquired != nil
+        case .realStationOffer:
+            session.shownRealStationOffer != nil
+        case .lineConfirmation:
+            session.lineConfirmation != nil
+        case .lessonResult:
+            coordinator?.lessonResult != nil
+        case .scenarioEnd:
+            session.scenarioJustEnded
+        case .yearEnd:
+            session.yearEndYear != nil
+        case .monthEnd:
+            session.monthEndReport != nil
+        case .careerGoal:
+            session.careerGoalCelebrationPending
+        case .islandRebuild:
+            session.showsIslandRebuildList
+        }
+    }
+
+    private func syncPresentedCard() {
+        guard let coordinator else { return }
+        if let current = presentedCard {
+            if !isCardStillActive(current) {
+                presentedCard = nil
+            }
+            return
+        }
+        guard activePresentedCard == nil, ownsSheets, let next = desiredCard else { return }
+        activePresentedCard = next
+        presentedCard = next
+        coordinator.noteSheetPresented(on: host)
+        endAmbient()
+    }
+
+    private func handleSheetDismissed() {
+        let closed = activePresentedCard
+        activePresentedCard = nil
+        if let closed {
+            cleanupAfterDismiss(closed)
+        }
+        let openLinesNow = pendingOpenLinesAfterDismiss
+        pendingOpenLinesAfterDismiss = false
+        coordinator?.noteSheetDismissed(from: host)
+        if openLinesNow {
+            openLines()
+        }
+        syncPresentedCard()
+    }
+
+    private func cleanupAfterDismiss(_ card: SessionCardKind) {
+        switch card {
+        case .realLineAcquisition:
+            if session.shownRealLineOffer != nil || session.preparingRealLine != nil {
+                session.closeRealLineOffer()
+            }
+            if session.lastLineAcquired != nil {
+                session.lastLineAcquired = nil
+            }
+        case .realStationOffer:
+            if session.shownRealStationOffer != nil {
+                session.shownRealStationOffer = nil
+            }
+        case .lineConfirmation:
+            if session.lineConfirmation != nil {
+                session.cancelLineConfirmation()
+            }
+        case .lessonResult:
+            coordinator?.lessonResult = nil
+        case .scenarioEnd:
+            if session.scenarioJustEnded {
+                session.dismissScenarioEnd()
+            }
+        case .yearEnd:
+            if session.yearEndYear != nil {
+                session.dismissYearEnd()
+            }
+        case .monthEnd:
+            if session.monthEndReport != nil {
+                session.dismissMonthEnd()
+            }
+        case .careerGoal:
+            if session.careerGoalCelebrationPending {
+                session.dismissCareerGoalCelebration()
+            }
+        case .islandRebuild:
+            if session.showsIslandRebuildList {
+                session.showsIslandRebuildList = false
+            }
+        }
+    }
+
+    private func requestOpenLines() {
+        if host == .flat2D {
+            openLines()
+        } else {
+            pendingOpenLinesAfterDismiss = true
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(for card: SessionCardKind) -> some View {
+        switch card {
+        case .realLineAcquisition:
+            // Decision 315: a real branch line offered, and in the same
+            // sheet the card its purchase ends on. Decision 497: open while
+            // the offer is still being prepared.
+            Group {
+                if let acquired = session.lastLineAcquired {
+                    AcquisitionCompleteCard(acquired: acquired, language: session.language) {
+                        session.lastLineAcquired = nil
+                        requestOpenLines()
+                    }
+                    .gameSheetDetents()
+                } else if let offer = session.shownRealLineOffer {
+                    RealLineOfferCard(session: session, bundle: offer.bundle, offer: offer)
+                        .gameSheetDetents()
+                } else if let bundle = session.preparingRealLine {
+                    RealLineOfferCard(session: session, bundle: bundle, offer: nil)
+                        .gameSheetDetents()
+                }
+            }
+        case .realStationOffer:
+            // Decision 400 A.8: a real station offered from its pin.
+            if let offer = session.shownRealStationOffer {
+                RealStationOfferCard(session: session, offer: offer)
+                    .gameSheetDetents()
+            }
+        case .lineConfirmation:
+            // Decision 303: a new line's hours and trains, before they are
+            // bought; the lines panel shows the line once it is open.
+            LineConfirmationCard(session: session) {
+                requestOpenLines()
+            }
+            .gameSheetDetents()
+        case .lessonResult:
+            if let result = coordinator?.lessonResult {
+                LessonResultCard(
+                    result: result, language: session.language,
+                    next: {
+                        coordinator?.lessonResult = nil
+                        if let next = result.next { launcher?.startLesson(next) }
+                    },
+                    again: {
+                        coordinator?.lessonResult = nil
+                        launcher?.startLesson(Lesson.all[result.lesson - 1])
+                    },
+                    keepPlaying: {
+                        coordinator?.lessonResult = nil
+                        session.keepPlaying()
+                    }
+                )
+                .gameSheetDetents()
+            }
+        case .scenarioEnd:
+            GoalsPanel(
+                session: session,
+                achievements: launcher?.achievements,
+                stamps: launcher?.stationStamps,
+                winterEvent: launcher?.winterEvent
+            )
+            .gameSheetDetents()
+        case .yearEnd:
+            YearEndSheet(session: session)
+                .gameSheetDetents()
+        case .monthEnd:
+            MonthlyReportSheet(session: session)
+                .gameSheetDetents()
+        case .careerGoal:
+            // Decision 1072: one-time celebration and credits when the player's
+            // optional long-term career goal is reached; closing lets them keep
+            // playing and never shows it again.
+            CareerGoalCelebrationSheet(session: session)
+        case .islandRebuild:
+            // Decision 770: real island stations still on two side platforms.
+            IslandRebuildListCard(session: session)
+                .gameSheetDetents()
+        }
     }
 }
 
 /// The one-time card about track numbers and routes (decision 201, later;
 /// ``RouteHint``): when a line first gets double track, or the line panel's
-/// route menus first come into view. Shown over the map or the lines
-/// panel only, never over another sheet; seen once, kept on the device.
+/// route menus first come into view. Shown on the active ``SheetHost`` over
+/// the map or the lines panel only, never over another sheet; seen once, kept
+/// on the device.
 private struct RouteHintCard: ViewModifier {
     let session: GameSession
-    let screen: GameScreenState
+    let host: SheetHost
+    let ownsSheets: Bool
+    let allowsRouteHint: Bool
+    let openLines: () -> Void
     @AppStorage(RouteHint.seenKey) private var seen = false
     /// The lines panel's Advanced switch (decision 196, later), opened by
     /// the card's button.
@@ -2247,8 +2571,8 @@ private struct RouteHintCard: ViewModifier {
     @ViewBuilder private func timedBody(content: Content) -> some View {
         content
             // Decision 465: looked for off the main actor.
-            .task(id: seen ? nil : RouteHintWatch(world: session.world)) {
-                if !seen { await session.watchRouteHintOffTheMainActor() }
+            .task(id: watchKey) {
+                if watchKey != nil { await session.watchRouteHintOffTheMainActor() }
             }
             .alert(
                 Text(verbatim: RouteHint.title(in: session.language)),
@@ -2268,13 +2592,18 @@ private struct RouteHintCard: ViewModifier {
                     Text(verbatim: RouteHint.dismissButton(in: session.language))
                 }
             } message: { trigger in
-                Text(verbatim: RouteHint.message(trigger, in: session.world, language: session.language, advancedShown: advancedShown))
+                Text(verbatim: RouteHint.message(trigger, in: host == .flat2D ? session.world : session.map3DWorld, language: session.language, advancedShown: advancedShown))
             }
+    }
+
+    private var watchKey: RouteHintWatch? {
+        guard !seen, ownsSheets else { return nil }
+        return RouteHintWatch(world: host == .flat2D ? session.world : session.map3DWorld)
     }
 
     private var shown: Binding<Bool> {
         Binding {
-            !seen && session.routeHint != nil && (screen.panel == nil || screen.panel == .lines)
+            !seen && ownsSheets && allowsRouteHint && session.routeHint != nil
         } set: { shown in
             if !shown { finish() }
         }
@@ -2293,7 +2622,7 @@ private struct RouteHintCard: ViewModifier {
         if case .parallelTrack(let line) = trigger {
             storedShowsAdvanced = true
             session.openLine(line)
-            screen.panel = .lines
+            openLines()
         }
         finish()
     }

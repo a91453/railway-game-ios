@@ -54,6 +54,12 @@ struct Map3DPreviewScreen: View {
     /// are put away and a tap ends the mode (`endAmbient`).
     var ambientScreen: GameScreenState? = nil
     var endAmbient: (() -> Void)? = nil
+    /// Decision 1833 (UI-A): shared launcher and `SheetHost` coordinator from
+    /// `ContentView` so session cards and banners present over 3D (or over an
+    /// open in-3D panel) without disturbing the 3D view. `nil` for Settings'
+    /// read-only 3D preview.
+    var launcher: GameLauncher? = nil
+    var sheetHost: GameSessionSheetCoordinator? = nil
     @State private var built: Map3DBuiltScene?
     private var scene: Map3DScene? { built?.scene }
     @State private var sceneVersion = 0
@@ -162,6 +168,17 @@ struct Map3DPreviewScreen: View {
     /// Decision 1263: the screen's width, for how far the picture moves
     /// aside while a panel is open over the map.
     @State private var screenWidth: CGFloat = 0
+    /// Decision 1833 (UI-A): tracks whether 3D's own sheets are currently
+    /// presented (including during dismissal) so `GameSessionSheets` on
+    /// `.scene3D` waits until `onDismiss` completes before taking over.
+    @State private var isIn3DPanelPresented = false
+    @State private var isCameraSpotsPresented = false
+    @State private var isSnapshotPresented = false
+    #if DEBUG
+    /// Decision 1833 (UI-A): ensures `-ui-test-3d-month-end` triggers once per
+    /// 3D session after the scene builds.
+    @State private var triggeredMonthEndForUITest = false
+    #endif
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
@@ -543,6 +560,15 @@ struct Map3DPreviewScreen: View {
         }
         #if DEBUG
         .task { await followAircraftForScreenshot() }
+        .task(id: built != nil) {
+            guard built != nil,
+                  !triggeredMonthEndForUITest,
+                  sheetHost != nil,
+                  ProcessInfo.processInfo.arguments.contains("-ui-test-3d-month-end")
+            else { return }
+            triggeredMonthEndForUITest = true
+            session.triggerMonthEndReportForUITest()
+        }
         #endif
         .onChange(of: showsRealTrains) { _, shown in
             feed.updateRealClock(world: session.map3DWorld, shown: shown, glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
@@ -569,6 +595,7 @@ struct Map3DPreviewScreen: View {
         // Decision 360: following a train here runs at 10× at most, and
         // closing gives the 2D map its speed back.
         .onAppear {
+            sheetHost?.note3DOpenChanged(true)
             session.setMap3DOpen(true)
             FrameTimeRecorder.shared.show3D(true)
             let audio = audio
@@ -636,10 +663,15 @@ struct Map3DPreviewScreen: View {
             session.isCabView = false
             session.cabFollowView = nil
         }
-        .sheet(item: $photo.snapshot) { snapshot in
+        .sheet(item: $photo.snapshot, onDismiss: {
+            isSnapshotPresented = photo.snapshot != nil
+        }) { snapshot in
             Map3DSnapshotSheet(snapshot: snapshot, language: language)
+                .onAppear { isSnapshotPresented = true }
         }
-        .sheet(isPresented: $showsCameraSpots) {
+        .sheet(isPresented: $showsCameraSpots, onDismiss: {
+            isCameraSpotsPresented = showsCameraSpots
+        }) {
             CameraSpotsSheet(
                 spots: cameraSpots,
                 suggestedName: suggestedCameraSpotName(language: language),
@@ -656,13 +688,62 @@ struct Map3DPreviewScreen: View {
                     discoveryTour = tour
                 }
             )
+            .onAppear { isCameraSpotsPresented = true }
         }
         // Playable 3D (Step 1): present management sheets directly over 3D so
         // dismissing drops the player right back at their exact 3D viewpoint.
-        .sheet(item: $map3DScreen.panel) { panel in
+        // Decision 1833 (UI-A): when an in-3D panel is open it becomes the sole
+        // `SheetHost.in3DPanel` for session cards (offers, confirmations,
+        // reports), handing back to `.scene3D` only after `onDismiss`.
+        .sheet(item: $map3DScreen.panel, onDismiss: {
+            let stillHasPanel = map3DScreen.panel != nil
+            isIn3DPanelPresented = stillHasPanel
+            sheetHost?.hostContainerDidDismiss(.in3DPanel, is3DOpen: true, hasIn3DPanel: stillHasPanel)
+        }) { panel in
             in3DPanelSheet(panel)
                 .environment(map3DScreen)
+                .onAppear {
+                    isIn3DPanelPresented = true
+                    sheetHost?.noteIn3DPanelOpened()
+                }
+                .modifier(GameSessionSheets(
+                    session: session,
+                    launcher: launcher,
+                    coordinator: sheetHost,
+                    host: .in3DPanel,
+                    blocksAutoReports: map3DScreen.panel == nil,
+                    blocksAllSheets: map3DScreen.panel == nil,
+                    allowsRouteHint: map3DScreen.panel == .lines,
+                    openLines: { map3DScreen.panel = .lines },
+                    endAmbient: { endAmbient?() }
+                ))
         }
+        // Decision 1833 (UI-A): non-blocking train arrival card and top banners
+        // over 3D while 3D is open.
+        .modifier(GameSessionBanners(
+            session: session,
+            coordinator: sheetHost,
+            host: .scene3D,
+            guardrailTopPadding: CGFloat(HUDMargins.edge) + 52,
+            openLines: { map3DScreen.panel = .lines },
+            openEconomyLoans: {
+                map3DScreen.economyFocus = .loans
+                map3DScreen.panel = .economy
+            }
+        ))
+        // Decision 1833 (UI-A): single-owner session modal cards over 3D when
+        // no in-3D panel or utility sheet is open.
+        .modifier(GameSessionSheets(
+            session: session,
+            launcher: launcher,
+            coordinator: sheetHost,
+            host: .scene3D,
+            blocksAutoReports: hasLocal3DSheet,
+            blocksAllSheets: hasLocal3DSheet,
+            allowsRouteHint: !hasLocal3DSheet,
+            openLines: { map3DScreen.panel = .lines },
+            endAmbient: { endAmbient?() }
+        ))
     }
 
     // MARK: - The map's buttons
@@ -1586,8 +1667,14 @@ struct Map3DPreviewScreen: View {
                                         compactHeight: verticalSizeClass == .compact, rightToLeft: layoutDirection == .rightToLeft)
     }
 
+    private var hasLocal3DSheet: Bool {
+        map3DScreen.panel != nil || isIn3DPanelPresented
+            || showsCameraSpots || isCameraSpotsPresented
+            || photo.snapshot != nil || isSnapshotPresented
+    }
+
     private var isCoveredBySheet: Bool {
-        map3DScreen.panel != nil || showsCameraSpots || photo.snapshot != nil
+        map3DScreen.panel != nil || showsCameraSpots || photo.snapshot != nil || (sheetHost?.coversScene3D == true)
     }
 
     private func followTappedTrain(_ id: TrainID) {

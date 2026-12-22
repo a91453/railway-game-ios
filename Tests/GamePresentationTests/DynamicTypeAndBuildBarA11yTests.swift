@@ -110,4 +110,19 @@ final class DynamicTypeAndBuildBarA11yTests: XCTestCase {
         XCTAssertFalse(bar.contains(".frame(width: 24, height: 34)"))
         XCTAssertEqual(bar.filter { $0 == ".frame(width: 32, height: 44)" }.count, 2)
     }
+
+    // MARK: - 3D manage dock (decision 1833)
+
+    private func manageDock() throws -> [String] {
+        let text = try source("RailwayGameApp/Views/Map3D/Map3DOverlayViews.swift")
+        let start = try XCTUnwrap(text.range(of: "struct Map3DManageDock: View {"))
+        let end = try XCTUnwrap(text.range(of: "struct Map3DBuildBar: View {", range: start.upperBound..<text.endIndex))
+        return trimmedLines(String(text[start.lowerBound..<end.lowerBound]))
+    }
+
+    func testTheManageDockButtonsHaveA44PointHitArea() throws {
+        let dock = try manageDock()
+        XCTAssertFalse(dock.contains(".frame(minHeight: 38)"), "Map3DManageDock buttons must not stay below 44 pt")
+        XCTAssertTrue(dock.contains(".frame(minHeight: 44)"), "Map3DManageDock buttons must meet the 44 pt touch target")
+    }
 }
