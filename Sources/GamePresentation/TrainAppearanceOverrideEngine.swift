@@ -200,6 +200,26 @@ public struct TrainAppearanceMenuSnapshot: Sendable, Equatable, Hashable, Codabl
         allOptions.filter { $0.verdict != .lockedIncompatibleLineOrTrainType }
     }
 
+    /// Decision 1834: one region's rows of the picker.
+    public struct RegionGroup: Sendable, Equatable, Identifiable {
+        public let region: IAPRegion
+        public let entries: [TrainAppearanceMenuEntry]
+
+        public var id: IAPRegion { region }
+    }
+
+    /// Decision 1834: ``compatibleOptions`` by region, in the menu's order
+    /// (this map's first); a region with none is left out.
+    public var regionGroups: [RegionGroup] {
+        var order: [IAPRegion] = []
+        var entries: [IAPRegion: [TrainAppearanceMenuEntry]] = [:]
+        for entry in compatibleOptions {
+            if entries[entry.option.region] == nil { order.append(entry.option.region) }
+            entries[entry.option.region, default: []].append(entry)
+        }
+        return order.map { RegionGroup(region: $0, entries: entries[$0] ?? []) }
+    }
+
     public var storeUpsellProductTitle: TrainAppearanceLocalizedText {
         TrainAppearanceOverrideRegistry.storeProductTitle
     }
@@ -1013,18 +1033,36 @@ public enum TrainAppearanceOverrideEngine {
         var targets: [LineID: TrainAppearanceLineTarget] = [:]
         targets.reserveCapacity(world.lines.count)
         for line in world.lines {
-            let dominantType = line.assignedTrains
-                .compactMap { world.train(id: $0)?.type }
-                .first
-            targets[line.id] = TrainAppearanceLineTarget(
-                lineID: line.id,
-                region: region,
-                isCustomLine: !acquiredLineIDs.contains(line.id),
-                isFreightLine: line.isFreight,
-                trainType: dominantType
-            )
+            targets[line.id] = lineTarget(of: line, in: world, region: region, isCustomLine: !acquiredLineIDs.contains(line.id))
         }
         return targets
+    }
+
+    /// Decision 1834: the descriptor of the one line `lineID`, without those
+    /// of every other line in `world`; `nil` when there is no such line.
+    public static func lineTarget(
+        for lineID: LineID,
+        in world: GameWorld,
+        region: IAPRegion?
+    ) -> TrainAppearanceLineTarget? {
+        guard let line = world.line(id: lineID) else { return nil }
+        let isAcquired = world.acquisitions.contains { $0.kind == .railway && $0.line == lineID }
+        return lineTarget(of: line, in: world, region: region, isCustomLine: !isAcquired)
+    }
+
+    private static func lineTarget(
+        of line: ServiceLine,
+        in world: GameWorld,
+        region: IAPRegion?,
+        isCustomLine: Bool
+    ) -> TrainAppearanceLineTarget {
+        TrainAppearanceLineTarget(
+            lineID: line.id,
+            region: region,
+            isCustomLine: isCustomLine,
+            isFreightLine: line.isFreight,
+            trainType: line.assignedTrains.compactMap { world.train(id: $0)?.type }.first
+        )
     }
 
     /// Resolves the `Map3DTrainSet.key` override for `lineID` in `world`, or
@@ -1182,4 +1220,43 @@ public enum TrainAppearanceOverrideEngine {
     private static func isASCIILetter(_ scalar: UnicodeScalar) -> Bool {
         (scalar.value >= 65 && scalar.value <= 90) || (scalar.value >= 97 && scalar.value <= 122)
     }
+}
+
+// MARK: - 3D models of a chosen appearance (Decision 1834)
+
+public extension TrainAppearanceOption {
+    /// The 3D map's set this appearance is drawn as, near the camera.
+    internal var trainSet: Map3DTrainSet? { Map3DTrainSet.byKey[trainSetKey] }
+
+    /// The cab the driver's view shows for this appearance, the one of the
+    /// cars drawn (`Map3DTrains.Head.cabVariant`).
+    var cabVariant: Map3DCabVariant { Map3DCabModels.variant(forModelKey: trainSetKey) }
+}
+
+extension Map3DModelPack {
+    /// Decision 1834: ``layout(forType:count:)`` of an appearance chosen for
+    /// a train `trainLength` metres long. A set of fixed length (a 16-car
+    /// high-speed set) longer than that loses cars from its middle, its two
+    /// ends kept, until it is at most half a car over, rather than every car
+    /// being squeezed to fit; a shorter one is drawn as it is.
+    func wornLayout(forType code: String, count: Int, trainLength: Float) -> [LaidCar]? {
+        guard let laid = layout(forType: code, count: count) else { return nil }
+        guard let set = drawnSet(forKey: code, count: count), set.fixedCars != nil, index(of: set.tenderName) == nil else { return laid }
+        let room = trainLength + Self.wornSlack
+        var units = laid.count
+        var whole = laid.reduce(0) { $0 + $1.length }
+        while units > 1, whole > room {
+            units -= 1
+            // The car before the tail goes; the last one left is the head.
+            whole -= laid[max(units - 1, 1)].length
+        }
+        guard units < laid.count else { return laid }
+        return (0..<units).map { at in
+            let model = modelIndex(of: set, carIndex: at, count: units) ?? laid[at].model
+            return LaidCar(model: model, length: models[model].length, gap: 0)
+        }
+    }
+
+    /// Half a drawn car (``TrainCars/drawnCarLength``), in metres.
+    private static let wornSlack: Float = 10
 }

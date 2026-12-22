@@ -119,6 +119,8 @@ struct LinesPanel: View {
     @State private var showsProfile = false
     /// Decision 1195: Melody Workshop & Sound Hub modal sheet.
     @State private var soundHub: MelodyWorkshopSheet?
+    /// Decision 1834: the line whose trains' appearance is being chosen.
+    @State private var appearanceChoosing: TrainAppearanceChoosing?
     /// Decision 779: the page of a line's page shown, kept while the arrows
     /// go to the line before or after; the overview again once the list
     /// is back.
@@ -2137,8 +2139,11 @@ struct LinesPanel: View {
             // Decision 983: the paints this line's models of train can wear,
             // on this device only. No row for most lines.
             if !line.isFreight {
-                TrainPaintRows(session: session, line: line.id,
-                               offersEveryLine: session.world.lines.filter({ !$0.isFreight }).count > 1)
+                // Decision 1834: none while they are drawn as another train.
+                if session.trainAppearance(of: line.id)?.usesSystemDefault ?? true {
+                    TrainPaintRows(session: session, line: line.id,
+                                   offersEveryLine: session.world.lines.filter({ !$0.isFreight }).count > 1)
+                }
                 lineDepartureMelodyControls(line)
             }
             // Decision 1095 (FUSE-LINE-ERA): 3D trackside line-era style
@@ -2201,6 +2206,11 @@ struct LinesPanel: View {
                         .accessibilityIdentifier("line.christmasLivery.all")
                     }
                 }
+            }
+            // Decision 1834: another appearance for the line's trains, on
+            // this device only.
+            if session.offersTrainAppearance(on: line.id) {
+                trainAppearanceRow(line.id)
             }
             // Decision 49: a ring's trains go on from its last stop to the
             // first, half each way round.
@@ -2679,6 +2689,53 @@ struct LinesPanel: View {
     private func routeIdentifier(pattern: Int?, from: Int, to: Int, lane: RunLane?) -> String {
         let base = "\(pattern ?? -1).\(from).\(to)"
         return lane.map { "\(base).\($0.rawValue)" } ?? base
+    }
+
+    /// Decision 1834: the appearance `line`'s trains have now, which opens
+    /// the picker, and what the choice does.
+    private func trainAppearanceRow(_ line: LineID) -> some View {
+        let language = session.language, now = session.trainAppearance(of: line)
+        let title = TrainAppearanceOverrideRegistry.pickerSectionTitle.text(in: language)
+        let name = now?.effectiveOption?.displayName(in: language)
+            ?? TrainAppearanceOverrideRegistry.defaultAppearanceTitle.text(in: language)
+        return VStack(alignment: .leading, spacing: 4) {
+            Button {
+                appearanceChoosing = TrainAppearanceChoosing(id: line)
+            } label: {
+                HStack(spacing: 8) {
+                    Label {
+                        Text(verbatim: title)
+                    } icon: {
+                        Image(systemName: "tram.fill")
+                    }
+                    Spacer(minLength: 8)
+                    Text(verbatim: name)
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.trailing)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(Text(verbatim: title))
+            .accessibilityValue(Text(verbatim: name))
+            .accessibilityIdentifier("line.trainAppearance")
+            // A choice kept but not usable now says so.
+            Text(verbatim: now?.didFallbackToSystemDefault == true
+                ? TrainAppearanceGateVerdict.fallbackToSystemDefaultAfterRevocation.message(in: language)
+                : language.text(
+                    "Changes how this line's trains look in 3D. Their speed and capacity stay the same.",
+                    "換這條路線列車在 3D 裡的樣子，速度與載客量不變。"
+                ))
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+        }
     }
 
     /// The route list of the leg being chosen (``routeChoosing``), worked
@@ -3835,6 +3892,11 @@ extension LinesPanel {
             .sheet(item: active ? $routeChoosing : .constant(nil)) { choosing in
                 routeChoiceList(choosing)
             }
+            // Decision 1834: the appearances of a line's trains.
+            .sheet(item: active ? $appearanceChoosing : .constant(nil)) { choosing in
+                TrainAppearanceSheet(session: session, line: choosing.id)
+                    .coversTheMap(session)
+            }
             // Decision 206: the train diagram over the whole screen.
             .fullScreenCover(isPresented: active ? $showsDiagram : .constant(false)) {
                 if let id = session.selectedLineID {
@@ -4662,6 +4724,172 @@ private struct TrainPaintRows: View {
             }
             .buttonStyle(.borderless)
         }
+    }
+}
+
+/// Decision 1834: the line whose trains' appearance is being chosen.
+private struct TrainAppearanceChoosing: Identifiable {
+    let id: LineID
+}
+
+/// Decision 1834: the appearances a line's trains can be given, this map's
+/// region first. One the player has not unlocked wears a lock and says how
+/// to: Unlock All Maps opens from it, a real line to buy is only said.
+private struct TrainAppearanceSheet: View {
+    let session: GameSession
+    let line: LineID
+    @Environment(\.dismiss) private var dismiss
+    @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
+    @State private var unlocking: MapUnlockPresentation?
+
+    var body: some View {
+        let language = session.language
+        NavigationStack {
+            Group {
+                if let menu = session.trainAppearanceMenu(for: line) {
+                    TrainAppearanceList(
+                        menu: menu, defaultKey: session.trainAppearancePortraitKey(for: line, asDefault: true),
+                        stripe: Palette.lineColor(line, custom: session.world.line(id: line)?.color, among: session.world.lines),
+                        language: language
+                    ) { entry in
+                        choose(entry)
+                    }
+                    .equatable()
+                }
+            }
+            .navigationTitle(Text(verbatim: TrainAppearanceOverrideRegistry.pickerSectionTitle.text(in: language)))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(verbatim: language.text("Done", "完成"))
+                    }
+                    .accessibilityIdentifier("trainAppearance.done")
+                }
+            }
+        }
+        .sheet(item: $unlocking) { _ in
+            if let store {
+                MapUnlockSheet(store: store, language: language)
+            }
+        }
+    }
+
+    /// `nil` for the line's own trains.
+    private func choose(_ entry: TrainAppearanceMenuEntry?) {
+        guard let entry else {
+            session.restoreDefaultTrainAppearance(on: line)
+            return
+        }
+        // Judged again as it is chosen: an unlock may have come or gone.
+        let verdict = session.chooseTrainAppearance(entry.id, on: line)
+        if verdict?.upsellProductKind != nil, store != nil {
+            unlocking = MapUnlockPresentation(region: entry.option.region)
+        }
+    }
+}
+
+/// The rows of ``TrainAppearanceSheet``: drawn again only when the menu
+/// changes, not at every tick.
+private struct TrainAppearanceList: View, Equatable {
+    let menu: TrainAppearanceMenuSnapshot
+    /// The picture of the line's own trains, `nil` with none on it.
+    let defaultKey: String?
+    let stripe: Color
+    let language: DisplayLanguage
+    let choose: (TrainAppearanceMenuEntry?) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    nonisolated static func == (lhs: TrainAppearanceList, rhs: TrainAppearanceList) -> Bool {
+        lhs.menu == rhs.menu && lhs.defaultKey == rhs.defaultKey && lhs.stripe == rhs.stripe && lhs.language == rhs.language
+    }
+
+    var body: some View {
+        let groups = menu.regionGroups
+        List {
+            Section {
+                row(
+                    key: defaultKey, name: TrainAppearanceOverrideRegistry.defaultAppearanceTitle.text(in: language), detail: nil,
+                    note: nil, isChosen: menu.activeResolution.usesSystemDefault, isLocked: false, id: "default"
+                ) {
+                    choose(nil)
+                }
+            } footer: {
+                Text(verbatim: groups.isEmpty
+                    ? language.text("No other appearance suits this line's trains.", "沒有其他外觀適合這條路線的車種。")
+                    : language.text(
+                        "Only appearances that suit this line's trains are listed. Your choice is kept on this device.",
+                        "只列出適合這條路線車種的外觀，選擇記在這台裝置。"
+                    ))
+            }
+            ForEach(groups) { group in
+                Section {
+                    ForEach(group.entries) { entry in
+                        row(
+                            key: entry.option.trainSetKey, name: entry.option.displayName(in: language),
+                            detail: entry.option.formationSummary(in: language), note: entry.isSelectable ? nil : entry.statusText(in: language),
+                            isChosen: entry.isSelected, isLocked: !entry.isSelectable, id: entry.id
+                        ) {
+                            choose(entry)
+                        }
+                        // A real line to buy first: nothing to open here.
+                        .disabled(!entry.isSelectable && entry.upsellProductKind == nil)
+                    }
+                } header: {
+                    Text(verbatim: MapUnlockCopy.regionName(group.region, in: language))
+                }
+            }
+        }
+        .accessibilityIdentifier("trainAppearance.list")
+    }
+
+    private func row(
+        key: String?, name: String, detail: String?, note: String?, isChosen: Bool, isLocked: Bool, id: String, action: @escaping () -> Void
+    ) -> some View {
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        return Button(action: action) {
+            HStack(spacing: 12) {
+                layout {
+                    TrainPortraitView(key: key, cars: 2, stripe: stripe, dimmed: isLocked)
+                        .frame(width: 96, height: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: name)
+                            .foregroundStyle(isLocked ? Theme.textSecondary : Theme.textPrimary)
+                        if let detail {
+                            Text(verbatim: detail)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if let note {
+                            Text(verbatim: note)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityLabel(Text(verbatim: language.text("Locked", "未解鎖")))
+                } else if isChosen {
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Theme.primary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("trainAppearance.\(id)")
     }
 }
 
