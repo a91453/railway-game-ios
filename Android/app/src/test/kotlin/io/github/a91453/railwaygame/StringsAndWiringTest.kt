@@ -171,11 +171,12 @@ class StringsAndWiringTest {
         // decision 1771 TalkBack action labels for follow card, headway stepper and source links (6);
         // decision 1814 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices (4);
         // decision 1838 the 3D camera's places on each map, their lines and the plain wording (22);
-        // decision 1842 the network overview's 12 and the train look on the line's page (2).
-        assertEquals(561, english.size)
+        // decision 1842 the network overview's 12 and the train look on the line's page (2);
+        // decision 1853 the station cutaway's 32.
+        assertEquals(593, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 561, table.size)
+            assertEquals("$folder: how many strings", 593, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)

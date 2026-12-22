@@ -252,6 +252,8 @@ fun FilamentMap3D(
      * initialize a 3D engine, so the host safely falls back to 2D map mode.
      */
     on3DUnavailable: () -> Unit = {},
+    /** Decision 1853: something covers the whole map (the station cutaway): it keeps its scene and draws nothing. */
+    suspended: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -260,6 +262,7 @@ fun FilamentMap3D(
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
     val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
+    val latestSuspended by rememberUpdatedState(suspended)
     val controller = remember(preferOpenGL, runtimeGuard) {
         try {
             VulkanFallbackPolicy.createSceneWithFallback(
@@ -437,7 +440,7 @@ fun FilamentMap3D(
             when (event) {
                 // Multi-Resume (Play Tier 3): keep rendering while visible in split-screen/DeX
                 Lifecycle.Event.ON_START -> {
-                    controller.resume()
+                    if (!latestSuspended) controller.resume()
                     if (controller.hasPendingRegionalReload() && runtimeGuard?.state?.value?.memoryDegraded != true) {
                         controller.clearPendingRegionalReload()
                         regionalReloadEpoch += 1
@@ -448,7 +451,7 @@ fun FilamentMap3D(
             }
         }
         lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+        if (!latestSuspended && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             controller.resume()
         }
         onDispose {
@@ -456,6 +459,14 @@ fun FilamentMap3D(
             controller.destroy()
             // Decision 1712: no 3D map, no per-car poses to read.
             latestOnCarPoseTrains?.invoke(IntArray(0))
+        }
+    }
+
+    LaunchedEffect(controller, suspended) {
+        if (suspended) {
+            controller.pause()
+        } else if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            controller.resume()
         }
     }
 

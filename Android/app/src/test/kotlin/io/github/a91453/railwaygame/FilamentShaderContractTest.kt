@@ -82,4 +82,40 @@ class FilamentShaderContractTest {
         }
         assertFalse("compiled material is stale (nightFactor); rebuild it with matc", text.contains("nightFactor"))
     }
+
+    // Decision 1853: the station cutaway's material, its compiled asset and its renderer agree.
+    private val cutawaySource: String by lazy {
+        StringsAndWiringTestSources.repositoryFile("Android/materials/map3d_cutaway.mat").readText()
+    }
+
+    @Test fun theCutawayMaterialIsUnlitGlassWithAClipPlane() {
+        for (line in listOf(
+            "shadingModel : unlit,", "blending : transparent,", "depthWrite : false,", "culling : none,",
+            "{ type : float4, name : ${CutawayShaderContract.CLIP_PLANE}, precision : high }",
+        )) assertTrue(line, cutawaySource.contains(line))
+        // What lies before the plane is dropped (ClipPlane.vector), and the colour is premultiplied by its alpha.
+        assertTrue(cutawaySource.contains("dot(materialParams.clipPlane, vec4(at, 1.0)) < 0.0"))
+        assertTrue(cutawaySource.contains("discard;"))
+        assertTrue(cutawaySource.contains("srgbToLinear(colour.rgb) * colour.a, colour.a"))
+        assertEquals(listOf(0f, 0f, 0f, 1f), CutawayShaderContract.NO_CUT.toList())
+    }
+
+    @Test fun theCutawayAssetIsBuiltFromItsSource() {
+        val compiled = java.io.File(StringsAndWiringTestSources.mainDir(), "assets/${CutawayShaderContract.MATERIAL_PATH}")
+            .readBytes().toString(Charsets.ISO_8859_1)
+        assertTrue(compiled.contains("Map3DCutaway"))
+        assertTrue(compiled.contains(CutawayShaderContract.CLIP_PLANE))
+    }
+
+    @Test fun theCutawayRendererOrdersAndClipsItself_andTheMapStandsStill() {
+        val renderer = StringsAndWiringTestSources.source("StationCutawayRenderer.kt")
+        for (line in listOf(
+            ".globalBlendOrderEnabled(0, true)", "setBlendOrderAt(instance, 0, command.blendOrder)",
+            "setPriority(instance, command.priority)", "setDepthWrite(writesDepth)",
+            "setDepthCulling(false)", "ValueAnimator.areAnimatorsEnabled()",
+        )) assertTrue(line, renderer.contains(line))
+        val set = Regex("""setParameter\((\S+?),""").findAll(renderer).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("CutawayShaderContract.CLIP_PLANE"), set)
+        assertTrue(StringsAndWiringTestSources.source("GameScreen.kt").contains("suspended = stationCutawayOpen,"))
+    }
 }
