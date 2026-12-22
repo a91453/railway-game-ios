@@ -795,7 +795,7 @@ Time runs again. Next, a second line.	時間がまた進みます。次は2本�
 Time runs again. Next, add the station to your line.	時間がまた進みます。次は新しい駅を路線に加えましょう。
 Timed out after {0} s	{0}秒でタイムアウト
 Timetable	時刻表
-Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
+Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, license CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
 Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
 Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。

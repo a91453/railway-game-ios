@@ -19,7 +19,7 @@ extension DataSourceCredits {
                         "從羅瓦涅米經米西到凱米耶爾維的路線，以及往南到穆羅拉的主線，十二月一週裡每一班客車都照真實時刻行駛。"
                     ),
                     notice: language.text(
-                        "Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.",
+                        "Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.",
                         "時刻、車站代號與站名：來源 Fintraffic／digitraffic.fi，授權 CC 4.0 BY。軌道、車站位置、月台、橋梁與隧道：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與 Fintraffic、芬蘭國鐵（VR Group）沒有任何關係。"
                     ),
                     links: [
@@ -87,8 +87,8 @@ extension DataSourceCredits {
                         "羅瓦涅米的 3D 地圖上，道路沿拉普蘭坡地與河谷的起伏。"
                     ),
                     notice: language.text(
-                        "Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m (CC BY 4.0). Smoothed along each street.",
-                        "資料來源：芬蘭交通基礎設施局（Väylävirasto）／Digiroad（CC BY 4.0）與芬蘭國土測量局（Maanmittauslaitos）2 公尺高程模型（CC BY 4.0）。沿道路中心線平滑過。"
+                        "Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.",
+                        "資料來源：芬蘭交通基礎設施局（Väylävirasto）／Digiroad（CC BY 4.0）與芬蘭國土測量局（Maanmittauslaitos）2 公尺高程模型 2023 年 8 月（CC BY 4.0）。沿道路中心線平滑過。"
                     ),
                     links: [
                         DataSourceCredit.Link(

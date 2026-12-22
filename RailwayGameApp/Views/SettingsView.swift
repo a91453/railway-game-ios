@@ -1299,6 +1299,13 @@ struct SettingsView: View {
                 "在 3D 地圖上把推拉式自強號畫成 E1000。只在測試版出現。"
             ))
         }
+        .onAppear {
+            #if TEST_SWITCHES
+            // Decision 1799: long searchable compile-time marker verified absent
+            // from Release archives and IPAs before TestFlight / App Store upload.
+            print("RailwayGame TEST_SWITCHES build enabled")
+            #endif
+        }
     }
 
     /// Decision 1791: "Unlock All Maps" status and Restore Purchases entry

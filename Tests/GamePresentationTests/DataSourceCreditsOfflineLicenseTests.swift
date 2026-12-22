@@ -15,7 +15,7 @@ final class DataSourceCreditsOfflineLicenseTests: XCTestCase {
     }
 
     func testEveryBundledLicenceIsInTheAppsResourcesAndNotEmpty() throws {
-        XCTAssertEqual(DataSourceCredits.bundledLicences.map(\.title), ["MapLibre Native", "Noto Sans"])
+        XCTAssertEqual(DataSourceCredits.bundledLicences.map(\.title), ["MapLibre Native", "Noto Sans", "earcut"])
         let folder = Self.root.appendingPathComponent("RailwayGameApp/Resources/Licenses")
         for licence in DataSourceCredits.bundledLicences {
             let url = folder.appendingPathComponent("\(licence.resource).\(licence.fileExtension)")
@@ -27,6 +27,12 @@ final class DataSourceCreditsOfflineLicenseTests: XCTestCase {
         XCTAssertTrue(mapLibre.contains("MapLibre contributors"))
         let noto = try String(contentsOf: folder.appendingPathComponent("NotoSans-OFL.txt"), encoding: .utf8)
         XCTAssertTrue(noto.contains("SIL OPEN FONT LICENSE"))
+        let earcut = try String(contentsOf: folder.appendingPathComponent("earcut-ISC.txt"), encoding: .utf8)
+        XCTAssertTrue(earcut.hasPrefix("ISC License\n\nCopyright (c) 2016, Mapbox\n"))
+        XCTAssertTrue(earcut.contains("provided that the above copyright notice\nand this permission notice appear in all copies."))
+        XCTAssertTrue(earcut.contains("THE SOFTWARE IS PROVIDED \"AS IS\""))
+        let earcutPort = try String(contentsOf: Self.root.appendingPathComponent("Sources/GamePresentation/Earcut.swift"), encoding: .utf8)
+        XCTAssertTrue(earcutPort.contains("//   Copyright (c) 2016, Mapbox"))
     }
 
     func testTheProjectCopiesTheLicencesIntoTheApp() throws {
@@ -110,6 +116,29 @@ final class DataSourceCreditsOfflineLicenseTests: XCTestCase {
         let japanese = everySection(in: .english).flatMap(\.credits).map(\.notice).joined(separator: "\n")
         for phrase in ["国土数値情報", "国土地理院", "3D都市モデル（Project PLATEAU）", "政府統計の総合窓口（e-Stat）"] {
             XCTAssertTrue(japanese.contains(phrase), phrase)
+        }
+    }
+
+    /// Decision 1799: Digitraffic uses its official "license CC 4.0 BY"
+    /// spelling, MML's 2 m elevation model states its release month (`08/2023`
+    /// / `2023 年 8 月`, same Kapsi mirror batch as the 10 m model), and the
+    /// Japanese translation table matches the updated keys.
+    func testRovaniemiDigitrafficSpellingAndMML2mDeliveryDate() throws {
+        for language in DisplayLanguage.allCases {
+            let section = try XCTUnwrap(everySection(in: language).first { $0.id == "rovaniemiRailways" }, "\(language)")
+            let vr = try XCTUnwrap(section.credits.first { $0.id == "rovaniemiVR" })
+            let streets = try XCTUnwrap(section.credits.first { $0.id == "rovaniemiStreetLevels" })
+            if language == .traditionalChinese {
+                XCTAssertTrue(streets.notice.contains("2 公尺高程模型 2023 年 8 月"), streets.notice)
+            } else {
+                XCTAssertTrue(vr.notice.contains("Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"), "\(language): \(vr.notice)")
+                XCTAssertFalse(vr.notice.contains("licence CC 4.0 BY"), "\(language): \(vr.notice)")
+                XCTAssertTrue(streets.notice.contains("Elevation model 2 m, 08/2023"), "\(language): \(streets.notice)")
+            }
+            if language == .japanese {
+                XCTAssertTrue(vr.notice.contains("駅コード、駅名：Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"), vr.notice)
+                XCTAssertTrue(streets.notice.contains("各道路に沿って平滑化しています"), streets.notice)
+            }
         }
     }
 }
