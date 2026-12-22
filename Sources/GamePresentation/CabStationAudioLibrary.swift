@@ -15,7 +15,7 @@ import GameCore
 ///   the main iOS binary small and avoids subfolder path rules. On first
 ///   playback of an overseas clip, the requested byte slice is extracted to
 ///   `Caches/CabStations/<region>/` and reused on subsequent lookups when its
-///   size matches.
+///   size and SHA-256 match the index (decision 1827).
 public final class CabStationAudioLibrary: @unchecked Sendable {
     /// Shared app-wide station audio library backed by `Bundle.module` (Taiwan)
     /// and ``MapPack/current(_:)`` (overseas regions).
@@ -560,7 +560,7 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         let regionCacheDir = cacheDirectory.appendingPathComponent(city.packFolder, isDirectory: true)
         let targetURL = Self.appendRelativePath(entry.file, to: regionCacheDir)
 
-        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize) {
+        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize, sha256: entry.sha256) {
             return targetURL
         }
 
@@ -568,7 +568,7 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         defer { lock.unlock() }
 
         // Re-check inside lock in case a concurrent task already extracted it.
-        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize) {
+        if Self.cachedFileMatches(at: targetURL, expectedBytes: expectedSize, sha256: entry.sha256) {
             return targetURL
         }
 
@@ -588,6 +588,10 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
             guard let slice = try handle.read(upToCount: byteCount), slice.count == byteCount else {
                 return nil
             }
+            // Decision 1827: an index and a binary of different packs would
+            // name one station and play another; the system voice says it
+            // instead, and nothing wrong is kept in the cache.
+            guard Self.contentMatches(slice, sha256: entry.sha256) else { return nil }
             let stagingURL = parentDir.appendingPathComponent(".\(UUID().uuidString).tmp", isDirectory: false)
             do {
                 try slice.write(to: stagingURL, options: .atomic)
@@ -634,8 +638,19 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         return nil
     }
 
-    private static func cachedFileMatches(at url: URL, expectedBytes: Int64) -> Bool {
-        guard FileManager.default.fileExists(atPath: url.path) else { return false }
-        return fileSize(at: url) == expectedBytes
+    /// Whether the clip kept at `url` is the one the index names.
+    ///
+    /// Decision 1827: by its content, not its size alone, since a clip
+    /// recorded again can be as long as the one before. The hash is taken of
+    /// the file itself, when its station is asked for: clips an earlier build
+    /// kept are reused as they are, and nothing is read or extracted ahead.
+    private static func cachedFileMatches(at url: URL, expectedBytes: Int64, sha256: String) -> Bool {
+        guard fileSize(at: url) == expectedBytes, let data = try? Data(contentsOf: url) else { return false }
+        return contentMatches(data, sha256: sha256)
+    }
+
+    /// Whether `data`'s SHA-256 is `sha256`, the index's hexadecimal digits.
+    private static func contentMatches(_ data: Data, sha256: String) -> Bool {
+        PrivateMapPack.hex(TaiwanOverlayCrypto.sha256([UInt8](data))) == sha256.lowercased()
     }
 }
