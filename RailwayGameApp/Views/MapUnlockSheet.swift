@@ -64,11 +64,14 @@ struct MapUnlockSheet: View {
                     .accessibilityIdentifier("mapUnlock.close")
                 }
             }
+            .onAppear {
+                store.sheetDidAppear()
+            }
             .task {
                 await store.prepareSheet()
             }
             .onDisappear {
-                store.clearTransientNotice()
+                store.sheetDidDisappear()
             }
         }
     }
@@ -276,7 +279,7 @@ struct MapUnlockSheet: View {
 
     private var restoreButton: some View {
         Button {
-            Task { await store.restore() }
+            Task { await store.restore(requiresSheetVisible: true) }
         } label: {
             Text(verbatim: MapUnlockCopy.paywallRestore(in: language))
                 .font(.body.weight(.medium))

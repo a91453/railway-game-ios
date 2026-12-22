@@ -1559,11 +1559,29 @@ public final class AppStoreIAPCoordinator {
         return try encoder.encode(state)
     }
 
-    /// `nil` for anything that is not a cache this build wrote.
-    private static func decode(_ data: Data) -> PersistedState? {
+    private struct SchemaVersionHeader: Decodable {
+        var schemaVersion: Int
+    }
+
+    private enum PersistedStateDecodeResult {
+        case loaded(PersistedState)
+        case futureSchema(Int)
+        case corrupt
+    }
+
+    /// Decision 1801: inspects `schemaVersion` before full decoding so a cache
+    /// written by a newer build (`schemaVersion > persistedSchemaVersion`) is
+    /// kept read-only rather than treated as corrupt and overwritten.
+    private static func decode(_ data: Data) -> PersistedStateDecodeResult {
+        if let header = try? JSONDecoder().decode(SchemaVersionHeader.self, from: data),
+           header.schemaVersion > persistedSchemaVersion {
+            return .futureSchema(header.schemaVersion)
+        }
         guard let state = try? JSONDecoder().decode(PersistedState.self, from: data),
-              state.schemaVersion == persistedSchemaVersion else { return nil }
-        return state
+              state.schemaVersion == persistedSchemaVersion else {
+            return .corrupt
+        }
+        return .loaded(state)
     }
 
     private func loadPersistedState() {
@@ -1581,12 +1599,19 @@ public final class AppStoreIAPCoordinator {
         }
         do {
             guard let data = try keychain.readData(forKey: Self.stateKeychainKey) else { return }
-            if let state = Self.decode(data) {
+            switch Self.decode(data) {
+            case .loaded(let state):
                 adopt(state)
                 lastPersistedStateData = data
                 audit(.persistedStateLoaded, "events=\(ledger.events.count)")
-            } else {
-                // Unreadable cache: start clean, the store rebuilds it.
+            case .futureSchema(let version):
+                // Decision 1801: keep newer-schema caches read-only so a
+                // downgraded build never overwrites a newer build's ledger.
+                stateReadFailed = true
+                storageHealth = .readFailed
+                audit(.storageReadFailed, "key=state schema=\(version)")
+            case .corrupt:
+                // Unreadable or older-schema cache: start clean, the store rebuilds it.
                 audit(.persistedStateCorruptRecovered, "bytes=\(data.count)")
             }
         } catch {
@@ -1669,9 +1694,22 @@ public final class AppStoreIAPCoordinator {
         }
         if stateReadFailed {
             do {
-                let data = try keychain.readData(forKey: Self.stateKeychainKey)
-                stateReadFailed = false
-                if let data, let recovered = Self.decode(data) { mergeRecovered(recovered) }
+                if let data = try keychain.readData(forKey: Self.stateKeychainKey) {
+                    switch Self.decode(data) {
+                    case .loaded(let recovered):
+                        stateReadFailed = false
+                        mergeRecovered(recovered)
+                    case .futureSchema:
+                        // Decision 1801: keep read-only while a newer-schema
+                        // payload remains in the Keychain.
+                        storageHealth = .readFailed
+                    case .corrupt:
+                        stateReadFailed = false
+                        audit(.persistedStateCorruptRecovered, "bytes=\(data.count)")
+                    }
+                } else {
+                    stateReadFailed = false
+                }
             } catch {
                 storageHealth = .readFailed
             }

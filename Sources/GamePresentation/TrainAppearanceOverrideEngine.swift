@@ -314,6 +314,19 @@ public protocol TrainAppearancePreferenceStore {
 }
 
 public extension TrainAppearancePreferenceStore {
+    /// Decision 1801: canonical save-row storage key (`row:<gameRow>`),
+    /// aligned with Decision 983 (`trainPaints`) and Decision 1095
+    /// (`row:<gameRow>`) so separate saves on the same map never share or
+    /// prune each other's per-`LineID` overrides. Returns `nil` for `nil` or
+    /// blank save rows.
+    static func saveRowStorageKey(for gameRow: String?) -> String? {
+        guard let trimmed = gameRow?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed.hasPrefix("row:") ? trimmed : "row:\(trimmed)"
+    }
+
     func load() -> TrainAppearancePreferenceLoadResult {
         load(for: TrainAppearanceOverrideRegistry.defaultStorageKey)
     }
@@ -326,14 +339,71 @@ public extension TrainAppearancePreferenceStore {
         clear(for: TrainAppearanceOverrideRegistry.defaultStorageKey)
     }
 
+    /// Loads appearance overrides scoped to a single save row
+    /// (`GameLauncher.gameRow`). Returns `.empty` when `gameRow` is `nil` or
+    /// blank so unsaved games never read another save's overrides.
+    func load(forSaveRow gameRow: String?) -> TrainAppearancePreferenceLoadResult {
+        guard let key = Self.saveRowStorageKey(for: gameRow) else {
+            return TrainAppearancePreferenceLoadResult(snapshot: .empty, status: .empty)
+        }
+        return load(for: key)
+    }
+
+    /// Persists appearance overrides scoped to a single save row
+    /// (`GameLauncher.gameRow`). No-op when `gameRow` is `nil` or blank.
+    func save(_ snapshot: TrainAppearancePreferenceSnapshot, forSaveRow gameRow: String?) {
+        guard let key = Self.saveRowStorageKey(for: gameRow) else { return }
+        save(snapshot, for: key)
+    }
+
+    /// Clears appearance overrides scoped to a single save row
+    /// (`GameLauncher.gameRow`). No-op when `gameRow` is `nil` or blank.
+    func clear(forSaveRow gameRow: String?) {
+        guard let key = Self.saveRowStorageKey(for: gameRow) else { return }
+        clear(for: key)
+    }
+
+    /// Loads appearance overrides for a ``SaveLibrary/Entry`` using its
+    /// save-row identifier (`entry.row`).
+    func load(forSaveEntry entry: SaveLibrary.Entry) -> TrainAppearancePreferenceLoadResult {
+        load(forSaveRow: entry.row)
+    }
+
+    /// Persists appearance overrides for a ``SaveLibrary/Entry`` using its
+    /// save-row identifier (`entry.row`).
+    func save(_ snapshot: TrainAppearancePreferenceSnapshot, forSaveEntry entry: SaveLibrary.Entry) {
+        save(snapshot, forSaveRow: entry.row)
+    }
+
+    /// Clears appearance overrides for a ``SaveLibrary/Entry`` using its
+    /// save-row identifier (`entry.row`).
+    func clear(forSaveEntry entry: SaveLibrary.Entry) {
+        clear(forSaveRow: entry.row)
+    }
+
+    @available(
+        *,
+        deprecated,
+        message: "Use save-row-scoped `load(forSaveRow:)` instead; map-keyed storage collides across saves on the same map (Decision 1801)."
+    )
     func load(for world: GameWorld) -> TrainAppearancePreferenceLoadResult {
         load(for: CameraSpotStore.mapKey(for: world))
     }
 
+    @available(
+        *,
+        deprecated,
+        message: "Use save-row-scoped `save(_:forSaveRow:)` instead; map-keyed storage collides across saves on the same map (Decision 1801)."
+    )
     func save(_ snapshot: TrainAppearancePreferenceSnapshot, for world: GameWorld) {
         save(snapshot, for: CameraSpotStore.mapKey(for: world))
     }
 
+    @available(
+        *,
+        deprecated,
+        message: "Use save-row-scoped `clear(forSaveRow:)` instead; map-keyed storage collides across saves on the same map (Decision 1801)."
+    )
     func clear(for world: GameWorld) {
         clear(for: CameraSpotStore.mapKey(for: world))
     }
