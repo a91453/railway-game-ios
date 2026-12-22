@@ -12,14 +12,19 @@ This script writes them into the files the app is built from:
   RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings
   RailwayGameApp/Resources/ja.lproj/InfoPlist.strings  (decision 1034)
   RailwayGameApp/Info.plist                       the save type's name and extension
+  Android/app/src/main/res/values*/strings.xml    Android launcher app_name (decision 1811)
 
 It changes the working copy only: never commit what it writes
-(GameBrandTests fails when the committed files are not neutral). Undo it with
+(GameBrandTests and Android ClosedBetaPreflightTest fail when the committed
+files are not neutral). Undo it with
 
   git checkout -- RailwayGameApp/Resources/GameBrand.json \\
     RailwayGameApp/Resources/en.lproj/InfoPlist.strings \\
     RailwayGameApp/Resources/zh-Hant.lproj/InfoPlist.strings \\
-    RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist
+    RailwayGameApp/Resources/ja.lproj/InfoPlist.strings RailwayGameApp/Info.plist \\
+    Android/app/src/main/res/values/strings.xml \\
+    Android/app/src/main/res/values-zh-rTW/strings.xml \\
+    Android/app/src/main/res/values-ja/strings.xml
 
 Usage:
   python3 -I tools/brand/apply_brand.py <brand.json> [--github-mask]
@@ -35,6 +40,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / "RailwayGameApp"
+ANDROID_RES = ROOT / "Android/app/src/main/res"
 NEUTRAL = {"english": "Railway Game", "chinese": "鐵道遊戲", "japanese": "鉄道ゲーム", "saveExtension": "railwaygame"}
 # "japanese" is optional (decision 1034): without it a Japanese game shows the English name.
 FIELDS = {"english", "chinese", "japanese", "saveExtension", "website", "contactEmail"}
@@ -67,6 +73,10 @@ def read_brand(path):
     if email is not None and "@" not in email:
         fail("contactEmail must be a mail address")
     return brand
+
+
+def android_xml_escape(value):
+    return value.replace("'", "\\'")
 
 
 def replace(path, pairs):
@@ -112,6 +122,16 @@ def main(argv):
     out = {key: brand[key] for key in ("english", "chinese", "japanese", "saveExtension", "website", "contactEmail") if brand.get(key)}
     (APP / "Resources/GameBrand.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=2, separators=(",", " : ")) + "\n", encoding="utf-8")
+    if ANDROID_RES.is_dir():
+        replace(ANDROID_RES / "values/strings.xml", [
+            ('<string name="app_name">Railway Game</string>', f'<string name="app_name">{android_xml_escape(english)}</string>', 1),
+        ])
+        replace(ANDROID_RES / "values-zh-rTW/strings.xml", [
+            ('<string name="app_name">鐵道遊戲</string>', f'<string name="app_name">{android_xml_escape(chinese)}</string>', 1),
+        ])
+        replace(ANDROID_RES / "values-ja/strings.xml", [
+            ('<string name="app_name">鉄道ゲーム</string>', f'<string name="app_name">{android_xml_escape(japanese)}</string>', 1),
+        ])
     print("apply_brand: the brand is in the working copy (do not commit it).")
 
 

@@ -67,9 +67,10 @@ class MultiRegionNewGameTest {
     @Test
     fun rovaniemi_isAlwaysOpen() {
         for (entitlement in listOf(
-            RegionEntitlement(),
-            RegionEntitlement(chosenFreeMap = IapRegion.KANSAI),
-            RegionEntitlement(unlockedAll = true),
+            RegionEntitlement(paywallActive = true),
+            RegionEntitlement(chosenFreeMap = IapRegion.KANSAI, paywallActive = true),
+            RegionEntitlement(unlockedAll = true, paywallActive = true),
+            RegionEntitlement(paywallActive = false),
         )) {
             assertEquals(RegionLaunchDecision.Launch("rovaniemi", null), NewRegionPicker.decide("rovaniemi", entitlement))
             val row = NewRegionPicker.state(LaunchRegions.FALLBACK, entitlement).rows.last()
@@ -80,11 +81,12 @@ class MultiRegionNewGameTest {
 
     @Test
     fun withNoFreeMapChosen_anyPaidMapBecomesIt() {
-        val state = NewRegionPicker.state(LaunchRegions.FALLBACK, RegionEntitlement())
+        val entitlement = RegionEntitlement(paywallActive = true)
+        val state = NewRegionPicker.state(LaunchRegions.FALLBACK, entitlement)
         assertTrue(state.freePickOpen)
         assertEquals(List(4) { RegionPickStatus.FREE_PICK_AVAILABLE } + RegionPickStatus.ALWAYS_FREE, state.rows.map { it.status })
         for (id in paid) {
-            val decision = NewRegionPicker.decide(id, RegionEntitlement())
+            val decision = NewRegionPicker.decide(id, entitlement)
             assertEquals(RegionLaunchDecision.Launch(id, LaunchRegions.paidRegionOf(id)), decision)
         }
     }
@@ -92,7 +94,7 @@ class MultiRegionNewGameTest {
     @Test
     fun onceChosen_theFreeMapAndRovaniemiOpen_andTheOtherThreeAreLocked() {
         for (chosen in IapRegion.entries) {
-            val entitlement = RegionEntitlement(chosenFreeMap = chosen)
+            val entitlement = RegionEntitlement(chosenFreeMap = chosen, paywallActive = true)
             val state = NewRegionPicker.state(LaunchRegions.FALLBACK, entitlement)
             assertFalse(state.freePickOpen)
             for (row in state.rows) {
@@ -113,7 +115,7 @@ class MultiRegionNewGameTest {
 
     @Test
     fun unlockAll_opensEveryMap_withoutSpendingTheFreePick() {
-        val entitlement = RegionEntitlement(chosenFreeMap = null, unlockedAll = true)
+        val entitlement = RegionEntitlement(chosenFreeMap = null, unlockedAll = true, paywallActive = true)
         val state = NewRegionPicker.state(LaunchRegions.FALLBACK, entitlement)
         assertFalse(state.freePickOpen)
         assertTrue(state.rows.all { it.canStart })
@@ -153,8 +155,9 @@ class MultiRegionNewGameTest {
 
         val screen = source("GameScreen.kt")
         assertTrue(screen.contains("LaunchRegions.load { GameCoreNative.supportedRegionsJson() }"))
-        assertTrue(screen.contains("RegionEntitlement(chosenFreeMap = starterFreeMap, unlockedAll = false)"))
-        assertTrue(screen.contains("val decision = NewRegionPicker.decide(regionId, regionEntitlement)"))
+        assertTrue(screen.contains("paywallActive = storeConfiguration.isPaywallActive,"))
+        assertTrue(screen.contains("NewRegionPicker.state(launchRegions, regionEntitlement, availableRegionIds)"))
+        assertTrue(screen.contains("val decision = NewRegionPicker.decide(regionId, regionEntitlement, availableRegionIds)"))
         assertTrue(screen.contains("if (decision is RegionLaunchDecision.Launch)"))
         // The free map is recorded only once its world opened.
         assertTrue(screen.contains(") { request.claimedFreeMap?.let(recordFreeMap) }"))
