@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train nankai12000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "10c7a33477079b6",
+  "models" : {
+    "light-set-nankai12000-car" : {
+      "hash" : "8edba13a7e4df659",
+      "triangles" : 160
+    },
+    "light-set-nankai12000-carBack" : {
+      "hash" : "f17945a03a6c7b59",
+      "triangles" : 160
+    },
+    "light-set-nankai12000-head" : {
+      "hash" : "f1df3a04e734d400",
+      "triangles" : 128
+    },
+    "light-set-nankai12000-tail" : {
+      "hash" : "8b26fa6ed33a86f9",
+      "triangles" : 144
+    },
+    "light-set-nankai12000Far-car" : {
+      "hash" : "e9caecbbaea274d",
+      "triangles" : 72
+    },
+    "light-set-nankai12000Far-carBack" : {
+      "hash" : "f3f655d3f1addc4d",
+      "triangles" : 72
+    },
+    "light-set-nankai12000Far-head" : {
+      "hash" : "382c6195846eb685",
+      "triangles" : 56
+    },
+    "light-set-nankai12000Far-tail" : {
+      "hash" : "f9aeabe9022fee35",
+      "triangles" : 64
+    },
+    "set-nankai12000-car" : {
+      "hash" : "c1c81f0fe04b2745",
+      "triangles" : 3120
+    },
+    "set-nankai12000-carBack" : {
+      "hash" : "5eb830848a0c7914",
+      "triangles" : 3120
+    },
+    "set-nankai12000-head" : {
+      "hash" : "64fad716fd3eeba3",
+      "triangles" : 4126
+    },
+    "set-nankai12000-tail" : {
+      "hash" : "6c35f6a3169a8335",
+      "triangles" : 4206
+    },
+    "set-nankai12000Far-car" : {
+      "hash" : "ef15b136397f57c",
+      "triangles" : 1292
+    },
+    "set-nankai12000Far-carBack" : {
+      "hash" : "ec96613d686a8ae2",
+      "triangles" : 1292
+    },
+    "set-nankai12000Far-head" : {
+      "hash" : "e8fb8bd700e1b4ea",
+      "triangles" : 2014
+    },
+    "set-nankai12000Far-tail" : {
+      "hash" : "a48e2e627bf9b033",
+      "triangles" : 2062
+    }
+  }
+}

@@ -558,6 +558,13 @@ public enum Map3DTrainDoors {
             meshes: ["head": "keihan-13000-cab", "car": "keihan-13000-mid",
                      "panto": "keihan-13000-mid-panto", "tail": "keihan-13000-cab"],
             turning: back)
+        // Decision 1817: one 0.95 m single-leaf passenger door a side on every
+        // Nankai 12000 series car; car 3 (carBack) and car 4 (tail, cab4) turn
+        // round 180 degrees.
+        add(Map3DNankai12000.key,
+            meshes: ["head": "nankai-12000-cab", "car": "nankai-12000-mid",
+                     "carBack": "nankai-12000-mid", "tail": "nankai-12000-cab4"],
+            turning: back)
         return table
     }()
 
