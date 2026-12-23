@@ -263,6 +263,30 @@ public struct RealBranchLine: Hashable, Sendable {
         return Self.measuredPlatformLengthUnits(metres: metres, base: base)
     }
 
+    /// Decision 1861 (LONG-PLATFORM-THROATS): the metros and private
+    /// railways whose platforms, a real train long since decision 1781, set
+    /// a train standing at an end further in than before: under the simple
+    /// rules, where a train holds its whole way to its next call, it then
+    /// held the end's turnouts for longer. Their first end's loops reach no
+    /// further than its platforms need
+    /// (``RealLineLayout/shortened(toHold:)``), and at their last end the
+    /// trains stop where they did
+    /// (``RealLineLayout/lastEndShift(half:before:)``). Only the lines a
+    /// day's timetable was measured on, together where they are bought
+    /// together (docs/decisions/1861.md): the rest are laid as they were.
+    static let endsKeptShort: Set<String> = ["krtc:KR", "hanshin:HS", "hanshin:HSN", "kintetsu:A"]
+
+    /// Decision 1861: the lines whose ends are kept so only where a train
+    /// holds a block at a time. Under the simple rules the Hanwa and Kansai
+    /// Airport lines' day is within its budget as they are, and later so.
+    static let endsKeptShortWithBlockSections: Set<String> = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
+
+    /// Decision 1861: whether the line's ends are kept so in a world with
+    /// block sections or without.
+    func keepsEndsShort(blockSections: Bool) -> Bool {
+        Self.endsKeptShort.contains(id) || (blockSections && Self.endsKeptShortWithBlockSections.contains(id))
+    }
+
     /// Converts a measured/estimated platform length in metres to fixed-point
     /// `Int64` world units, guarding `metres.isFinite && metres > 0 && metres <= 2_000`
     /// so malformed external data safely falls back to `base` without trapping
@@ -355,6 +379,19 @@ public struct RealBranchLine: Hashable, Sendable {
     /// and station layouts as the eastern trunk, including the western tail.
     var isPingtungLine: Bool { id == Self.pingtungLine }
     var isTRATrunkLine: Bool { isEasternTrunkLine || isPingtungLine }
+    /// Decision 1861 (LONG-PLATFORM-THROATS): how much longer than the
+    /// others' the ramps of a trunk line's first two loops out are:
+    /// decision 1781's 25 m, less where its stations' turnouts then stood
+    /// so far out that a day's trains met later. The Taitung Line's keep
+    /// some of it: with none, a train of its second day stood deadlocked.
+    var trunkLoopRampExtra: Double {
+        if isNorthLinkLine { return 0 }
+        if isTaitungLine { return 10 * RealLineAcquisition.metre }
+        return isSouthLinkLine ? 14 * RealLineAcquisition.metre : WorldPath.tangentReach
+    }
+    /// Decision 1861: how far a trunk line's loops run on straight past a
+    /// platform's margin before their ramp.
+    var trunkLoopLead: Double { isSouthLinkLine ? 15 * RealLineAcquisition.metre : WorldPath.tangentReach }
     /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
     /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
@@ -1480,8 +1517,29 @@ struct RealLineLayout {
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset,
             endLevels: max(endLevels, endDepth),
-            rampExtra: line.isTRATrunkLine ? WorldPath.tangentReach : rampExtra
+            rampExtra: line.isTRATrunkLine ? line.trunkLoopRampExtra : rampExtra
         )
+    }
+
+    /// Decision 1861 (LONG-PLATFORM-THROATS): the loops of an end reaching
+    /// only as far as a platform `half` long either side of the station,
+    /// its margin and their ramp, so the turnouts stand nearer the
+    /// platforms and are free sooner; as they were where that is further.
+    func shortened(toHold half: Double) -> RealLineLayout {
+        RealLineLayout(
+            loopReach: min(loopReach, half + RealWorldDemo.platformMargin + loopRamp), loopRamp: loopRamp, loopOffset: loopOffset,
+            endLevels: endLevels, rampExtra: rampExtra
+        )
+    }
+
+    /// Decision 1861 (LONG-PLATFORM-THROATS): how far along the line the
+    /// platforms of its last end lie from the station, now `half` either
+    /// side and `before` until decision 1781: back towards the line, so
+    /// their far end, where a train coming in stops, is where it was. None
+    /// where the loops' straight would not hold them and their margin.
+    func lastEndShift(half: Double, before: Double) -> Double {
+        guard half > before, 2 * half - before + RealWorldDemo.platformMargin <= loopReach - loopRamp else { return 0 }
+        return before - half
     }
 
     /// The `level`th loop out (from 1): its reach and its ramp.
@@ -3327,6 +3385,7 @@ extension RealLineLaying {
         var halves = stopLengths.map { Double($0) / 2 }
         let longer = runs.stops.map { RealBranchLine.realPlatformCars(system: line.system, network: line.network, name: $0) != nil }
         let endsAddMargin = line.straightensItsLoops || line.isTaiwanHighSpeedRail || line.isTRATrunkLine
+        let keepsEndsShort = world.realCarLengths && line.keepsEndsShort(blockSections: world.blockSections)
         func stationLayout(at index: Int, half: Double) -> RealLineLayout {
             let needsMargin = longer[index]
                 || (!endsAddMargin && half + RealWorldDemo.platformMargin > line.stationLayout.loopReach - line.stationLayout.loopRamp)
@@ -3341,10 +3400,19 @@ extension RealLineLaying {
             // on past, laid as before.
             let straight = throats[index].map { $0.form != .bothTracksRunOnPast } ?? false
             let extra = (needsMargin || straight ? RealWorldDemo.platformMargin : 0)
-                + (line.isTRATrunkLine || straight ? WorldPath.tangentReach : 0)
-            return line.stationLayout.holding(half: half + extra).ends(of: line, at: runs.stops[index])
+                + (straight ? WorldPath.tangentReach : line.isTRATrunkLine ? line.trunkLoopLead : 0)
+            let layout = line.stationLayout.holding(half: half + extra).ends(of: line, at: runs.stops[index])
+            // Decision 1861: a listed line's first end no longer than its
+            // platforms need.
+            return keepsEndsShort && index == 0 ? layout.shortened(toHold: half) : layout
         }
         var layouts = runs.stops.indices.map { stationLayout(at: $0, half: halves[$0]) }
+        // Decision 1861: and its last end's platforms set back along the
+        // line, so its trains stop where they did.
+        func platformShift(at index: Int) -> Double {
+            guard keepsEndsShort, index == runs.stops.count - 1 else { return 0 }
+            return layouts[index].lastEndShift(half: halves[index], before: Double(line.platformLength(at: runs.stops[index], real: false)) / 2)
+        }
         // Decision 1385: an end whose bay track ends at a buffer stop the
         // drawn line stops short of (``RealBranchLine/bufferStop(system:network:name:)``):
         // the track runs on straight to the buffer, and its station stands
@@ -4076,7 +4144,8 @@ extension RealLineLaying {
             // before the second track leaves the first.
             let leaving = joined != nil && index == 0
             let half = halves[index], layout = layouts[index]
-            let zone = leaving ? at...at : (at - half)...(at + half)
+            let shift = platformShift(at: index)
+            let zone = leaving ? at...at : (at + shift - half)...(at + shift + half)
             zones.append(zone)
             let between = hasSecond(index)
             // Decision 605: a station where the expresses overtake has a
@@ -5029,7 +5098,8 @@ extension RealLineLaying {
                 let middle = loop.open == 0 ? loopPath.length / 2
                     : loop.open > 0 ? along[loop.stop].along - loop.a : loopPath.length - (loop.b - along[loop.stop].along)
                 let loopHalf = shortest ? halves[loop.stop] : max(halves[loop.stop], Double(RealWorldDemo.platformLength) / 2)
-                let zone = (middle - loopHalf)...(middle + loopHalf)
+                let shift = platformShift(at: loop.stop)
+                let zone = (middle + shift - loopHalf)...(middle + shift + loopHalf)
                 // The track it leaves: the first one, or a second beside it.
                 let itsPiece = onThroat ? throatPiece ?? 0 : loop.onSecond ? loopSecond?.piece ?? 1 : 0
                 offPath.insert(plans.count)
