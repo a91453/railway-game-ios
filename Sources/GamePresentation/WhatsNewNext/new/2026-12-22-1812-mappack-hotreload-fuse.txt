@@ -1,2 +1,0 @@
-en: Updated map packs now refresh the 2D map immediately, with retry limits to protect device storage.
-zh: 重新下載或更新地圖包後 2D 地圖會立即重新載入，並加上重試與寫入上限保護儲存空間。
