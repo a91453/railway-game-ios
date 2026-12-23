@@ -287,7 +287,7 @@ final class RealLineDepotCensusTests: XCTestCase {
             let offer = session.realLineOffer(for: line)
             let plan = try XCTUnwrap(offer.acquisition, offer.problem ?? id)
             XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? id)
-            try measure(plan)
+            try measure(plan, in: session)
         }
         var world = session.world
         let local = world.stations.filter { ["新大阪", "新大阪引上線", "鳥飼車輛基地"].contains($0.name) }
@@ -350,7 +350,13 @@ final class RealLineDepotCensusTests: XCTestCase {
     /// *outside* the wye. Measure from there to the turnout at the end
     /// of the second track, including its ramp. Through leads can start
     /// on the host's track instead of merging with the first track.
-    private func measure(_ plan: RealLineAcquisition) throws {
+    /// Decision 1882: a depot bought on its real tracks (Hakata's since
+    /// decision 1730) has no wye: its lead is one turnout off a main track,
+    /// where the real one is, between the same two crossovers. Measure
+    /// from the same crossover there.
+    private func measure(_ plan: RealLineAcquisition, in session: GameSession) throws {
+        let world = session.world
+        let bought = RealLineDepotSite.bought(with: plan.realLine, onRealTracks: session.depotsOnRealTracks, blockSections: world.blockSections)
         let pieces = plan.pieces
         let yards = [plan.depot].compactMap { $0 } + (plan.moreDepots ?? [])
         for site in RealLineDepotSite.sites(of: plan.realLine) {
@@ -358,8 +364,9 @@ final class RealLineDepotCensusTests: XCTestCase {
             let yard = try XCTUnwrap(yards.first { $0.name == site.chinese }, site.english)
             let lead = try XCTUnwrap(yard.platforms.first).piece
             let foot = try XCTUnwrap(pieces[lead].start)
-            let arm = try XCTUnwrap(pieces[foot.piece].start)
-            let other = try XCTUnwrap(pieces.first { $0.end == foot }?.start)
+            let onRealTracks = bought.contains { $0.chinese == site.chinese && $0.traced != nil }
+            let arm = onRealTracks ? foot : try XCTUnwrap(pieces[foot.piece].start, site.english)
+            let other = onRealTracks ? foot : try XCTUnwrap(pieces.first { $0.end == foot }?.start, site.english)
             XCTAssertEqual(arm.piece, other.piece)
             let first = plan.stops.first?.name == end
             XCTAssertTrue(first || plan.stops.last?.name == end, end)
@@ -378,25 +385,48 @@ final class RealLineDepotCensusTests: XCTestCase {
             let to = main == 0 ? (join?.node ?? limit) : limit
             let step = first ? -1 : 1
             XCTAssertGreaterThan((to - from) * step, 0, site.english)
-            var lengths: [Int] = []
+            var lengths: [Int] = [], places: [Double] = []
             var total: Int64 = 0
             for node in stride(from: from, to: to, by: step) {
                 let edge = min(node, node + step)
                 let geometry = try XCTUnwrap(TrackGeometry(from: track.nodes[edge], to: track.nodes[edge + 1], curve: track.curves[edge]))
                 total += geometry.length
+                places.append(Double(total))
                 lengths.append(Int((Double(geometry.length) / RealLineAcquisition.metre).rounded()))
             }
             let metres = Int((Double(total) / RealLineAcquisition.metre).rounded())
             report("\(plan.realLine) \(site.english) to \(end) main=\(main) edges=\(lengths.count) m=\(metres) "
-                   + "first=\(lengths.prefix(5)) last=\(lengths.suffix(3))")
+                   + "first=\(lengths.prefix(5)) last=\(lengths.suffix(3)) \(onRealTracks ? "real" : "wye")")
+            // Decision 1360: a train of the line waiting past the crossover
+            // stands clear of it. Decision 1882: as long as the line's own
+            // trains, which every platform was until decision 1781 gave a
+            // Taiwan Railway station its real one's length (Su'aoxin's
+            // 301 m, for trains of 160 m); and at every such depot, not
+            // only Hualien's.
+            let train = Double(RealBranchLine.platformLength(cars: plan.cars, of: plan.trainType, real: world.realCarLengths))
+            let clear = train + RealWorldDemo.platformMargin + RealWorldDemo.shortestEdge
+            if site.standsClearOfItsCrossover {
+                XCTAssertTrue(places.contains { $0 >= train + RealWorldDemo.platformMargin && $0 <= clear + 2 * RealLineAcquisition.metre },
+                              "\(site.english): no place for a waiting train clear of its crossover, \(lengths)")
+            }
             if site.line == RealBranchLine.northLinkLine {
                 XCTAssertTrue(site.standsClearOfItsCrossover)
                 XCTAssertGreaterThanOrEqual(lengths.count, 3, "clearance node before the ramp")
-                let platform = try XCTUnwrap(plan.platforms.first).length
-                let clear = Double(platform) + RealWorldDemo.platformMargin + RealWorldDemo.shortestEdge
                 let at = track.distances[from] + clear
                 XCTAssertTrue(track.distances.contains { abs($0 - at) < 1 }, "missing clearance node at Hualien")
             }
+        }
+    }
+
+    /// Decision 1882: a wye and a real turnout measured in CI too. The
+    /// test below runs only with `DEPOT_CENSUS=1`, and stood red for days
+    /// after decisions 1730 and 1781 with nobody told.
+    func testCrossoverSpacingAtHualienAndHakata() throws {
+        for (map, id) in [(Map.taiwan, RealBranchLine.northLinkLine), (.fukuoka, "kyushushinkansen:KS")] {
+            let session = try game(map)
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, id)
+            let offer = session.realLineOffer(for: line)
+            try measure(XCTUnwrap(offer.acquisition, offer.problem ?? id), in: session)
         }
     }
 
@@ -406,13 +436,13 @@ final class RealLineDepotCensusTests: XCTestCase {
             let session = try game(map)
             for line in session.buyableRealLines where RealLineDepotSite.sites(of: line.id).contains(where: { $0.stablesFor != nil }) {
                 let offer = session.realLineOffer(for: line)
-                try measure(XCTUnwrap(offer.acquisition, offer.problem ?? line.id))
+                try measure(XCTUnwrap(offer.acquisition, offer.problem ?? line.id), in: session)
             }
         }
         let old = try KyushuShinkansenOldMapTests.oldFukuoka()
         let card = try XCTUnwrap(old.realLineBundles.first { $0.lines.contains { $0.id == KyushuShinkansenOldMapTests.south } })
         let offer = old.realLineBundleOffer(for: card)
         let plans = try XCTUnwrap(offer.acquisitions, offer.problem ?? card.id)
-        try measure(XCTUnwrap(plans.first { $0.realLine == KyushuShinkansenOldMapTests.south }))
+        try measure(XCTUnwrap(plans.first { $0.realLine == KyushuShinkansenOldMapTests.south }), in: old)
     }
 }
