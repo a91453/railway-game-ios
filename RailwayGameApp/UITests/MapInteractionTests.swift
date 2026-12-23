@@ -1748,6 +1748,67 @@ final class MapInteractionTests: XCTestCase {
         return row.value as? String == "0"
     }
 
+
+    // TEMPORARY (decision 1920): how often each kind of press turns a
+    // settings switch, over a running 3D map, a paused one and the 2D map.
+    func testProbeSwitchOver3DRunning() { probe(["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"], paused: false) }
+    func testProbeSwitchOver3DPaused() { probe(["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"], paused: true) }
+    func testProbeSwitchOver2D() { probe([], paused: false) }
+
+    private func probe(_ more: [String], paused: Bool) {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + more
+        app.launch()
+        defer { app.terminate() }
+        let newGame = app.buttons["start.newGame"]
+        XCTAssertTrue(newGame.appears(within: 15))
+        app.bringStartButtonIntoView(newGame)
+        newGame.tap()
+        app.chooseBlankMap()
+        let on3D = more.contains("-stage-3d")
+        if on3D {
+            XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60))
+            XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 120))
+        }
+        let menu = on3D ? app.descendants(matching: .any)["map3D.company"].firstMatch.buttons["hud.menu"].firstMatch : app.buttons["hud.menu"].firstMatch
+        if paused {
+            let pause = app.buttons.matching(NSPredicate(format: "label == 'Pause'")).allElementsBoundByIndex.first { $0.isHittable }
+            print("PROBE pause button \(pause != nil)")
+            pause?.tap()
+        }
+        XCTAssertTrue(menu.becomesHittable(within: 20))
+        menu.tap()
+        let settings = app.menuItems("menu.settings", label: "Settings").firstMatch
+        XCTAssertTrue(settings.appears(within: 30))
+        settings.tap()
+        XCTAssertTrue(app.scrollSettings(to: app.switches["settings.startIn3D"].firstMatch))
+        let row = app.switches["settings.pinchOpens3D"].firstMatch
+        let inner = row.switches.firstMatch
+        print("PROBE frames row \(row.frame) inner exists \(inner.exists) \(inner.exists ? inner.frame : .zero)")
+        let kinds = ["rowCenter", "innerTap", "farSide", "press100"]
+        for round in 0..<6 {
+            for kind in kinds {
+                let before = row.value as? String ?? "?"
+                switch kind {
+                case "rowCenter": row.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+                case "innerTap": inner.tap()
+                case "farSide": inner.coordinate(withNormalizedOffset: CGVector(dx: before == "1" ? 0.2 : 0.8, dy: 0.5)).tap()
+                default: inner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1)
+                }
+                let begun = Date()
+                var after = before
+                while Date().timeIntervalSince(begun) < 4 {
+                    after = row.value as? String ?? "?"
+                    if after != before { break }
+                    Thread.sleep(forTimeInterval: 0.2)
+                }
+                print("PROBE \(on3D ? "3D" : "2D") \(paused ? "paused" : "running") \(kind) #\(round) \(before) -> \(after) \(after != before ? "turned" : "LOST") in \(Int(Date().timeIntervalSince(begun) * 1000)) ms")
+            }
+        }
+    }
+
     private func attach(_ app: XCUIApplication, named name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
