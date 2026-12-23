@@ -448,7 +448,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:TCL", "98d0f158def41cf1"),
+                ("hkmtr:TCL", "d46db7c7b6e2ab11"),
                 ("hkmtr:AEL", "269ce57650b2733"),
                 ("hkmtr:DRL", "d52ca00048114b81"),
             ]

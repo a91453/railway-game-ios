@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 1868: the sound settings (AudioSettingsSection.kt). -->
+<resources>
+    <string name="audio_heading">サウンド</string>
+    <string name="audio_music_title">音楽</string>
+    <string name="audio_music_sub">ゲームを開いている間、流れます。</string>
+    <string name="audio_music_volume">音楽の音量</string>
+    <string name="audio_volume_percent_fmt">%1$d%%</string>
+    <string name="audio_music_credit">テーマ曲はゲームのためのオリジナル曲です。楽器サンプル：Alexander HolmのSalamander Grand Piano V3（github.com/sfzinstruments/SalamanderGrandPiano）、CC BY 3.0（creativecommons.org/licenses/by/3.0）、改変あり（マイク1本、音量と音色）。Versilian StudiosのVS Chamber Orchestra: Community Edition、CC0 1.0。</string>
+</resources>

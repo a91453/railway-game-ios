@@ -13,6 +13,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +38,13 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
  * the game has run a while ([GameSession.markLaunchStable]: a few seconds
  * after the first frame, or when the player leaves the screen); a save the
  * app died reading is passed by at the next start.
+ *
+ * Decision 1868: the background music ([AudioEngine]) plays between
+ * [onResume] and [onPause] and ends in [onDestroy].
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
+    private lateinit var audio: AudioEngine
     private val runtimeGuard = RuntimeMemoryThermalController()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +52,7 @@ class MainActivity : ComponentActivity() {
         applyEdgeToEdgeCutoutWindow()
 
         val prefsStore = AppPreferencesStore(applicationContext)
+        audio = AudioEngine.create(applicationContext, prefsStore)
         val saveRepository = SaveSlotRepository(applicationContext.filesDir)
         val assets = applicationContext.assets
         val requestedMode: ViewMode? = when {
@@ -181,37 +187,39 @@ class MainActivity : ComponentActivity() {
 
             AlongTheme(darkTheme = darkTheme) {
                 MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
-                    GameScreen(
-                        session = session,
-                        themePreference = themePreference,
-                        onThemePreferenceChange = { chosen ->
-                            themePreference = chosen
-                            prefsStore.saveThemePreference(chosen)
-                        },
-                        initialMode = initialMode,
-                        initialPreset = initialPreset,
-                        initialPanel = initialPanel,
-                        initialRenderTier3D = initialRenderTier3D,
-                        onRenderTier3DChange = { tier ->
-                            prefsStore.saveRenderTier3D(tier)
-                            runtimeGuard.setRequestedRenderTier(tier, fromIntentOverride = false)
-                        },
-                        initialShowDevTelemetry = initialShowDevTelemetry,
-                        onShowDevTelemetryChange = { enabled -> prefsStore.saveShowDevTelemetry(enabled) },
-                        preferOpenGL3D = preferOpenGL3D,
-                        onPreferOpenGL3DChange = { enabled -> prefsStore.savePreferOpenGL3D(enabled) },
-                        initialGraphicsNotice = initialGraphicsNotice,
-                        onGraphicsProbeChange = { backend ->
-                            prefsStore.saveStartupProbe(backend?.let { GraphicsStartupProbe(it, Process.myPid()) })
-                        },
-                        onReturnTo3D = { prefsStore.saveStartIn2D(false) },
-                        initialFocusX = initialFocusX,
-                        initialFocusZ = initialFocusZ,
-                        initialFocusDistance = initialFocusDistance,
-                        runtimeGuard = runtimeGuard,
-                        storeConfiguration = storeConfiguration,
-                        onCloseGame = { finish() },
-                    )
+                    CompositionLocalProvider(LocalAudioEngine provides audio) {
+                        GameScreen(
+                            session = session,
+                            themePreference = themePreference,
+                            onThemePreferenceChange = { chosen ->
+                                themePreference = chosen
+                                prefsStore.saveThemePreference(chosen)
+                            },
+                            initialMode = initialMode,
+                            initialPreset = initialPreset,
+                            initialPanel = initialPanel,
+                            initialRenderTier3D = initialRenderTier3D,
+                            onRenderTier3DChange = { tier ->
+                                prefsStore.saveRenderTier3D(tier)
+                                runtimeGuard.setRequestedRenderTier(tier, fromIntentOverride = false)
+                            },
+                            initialShowDevTelemetry = initialShowDevTelemetry,
+                            onShowDevTelemetryChange = { enabled -> prefsStore.saveShowDevTelemetry(enabled) },
+                            preferOpenGL3D = preferOpenGL3D,
+                            onPreferOpenGL3DChange = { enabled -> prefsStore.savePreferOpenGL3D(enabled) },
+                            initialGraphicsNotice = initialGraphicsNotice,
+                            onGraphicsProbeChange = { backend ->
+                                prefsStore.saveStartupProbe(backend?.let { GraphicsStartupProbe(it, Process.myPid()) })
+                            },
+                            onReturnTo3D = { prefsStore.saveStartIn2D(false) },
+                            initialFocusX = initialFocusX,
+                            initialFocusZ = initialFocusZ,
+                            initialFocusDistance = initialFocusDistance,
+                            runtimeGuard = runtimeGuard,
+                            storeConfiguration = storeConfiguration,
+                            onCloseGame = { finish() },
+                        )
+                    }
                 }
             }
         }
@@ -237,6 +245,16 @@ class MainActivity : ComponentActivity() {
         session.setForeground(true)
     }
 
+    override fun onResume() {
+        super.onResume()
+        audio.setInFront(true)
+    }
+
+    override fun onPause() {
+        audio.setInFront(false)
+        super.onPause()
+    }
+
     override fun onStop() {
         runtimeGuard.stopThermalMonitoring(applicationContext)
         session.setForeground(false)
@@ -249,6 +267,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        audio.release()
         runtimeGuard.stopThermalMonitoring(applicationContext)
         // The GameCore thread saves what changed since onStop before it ends.
         session.close(waitMillis = CLOSE_WAIT_MILLIS)
