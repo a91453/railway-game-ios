@@ -518,19 +518,50 @@ extension GameSession {
     }
 
     /// Pauses a running game for building (decision 99), so each edit can
-    /// be undone until time moves on: `true` when it paused it now.
+    /// be undone until time moves on: `true` when it paused it now. A tool
+    /// chosen over the purchase card takes on the card's pause.
     func pauseForBuilding() -> Bool {
+        if buildingPause == .realLineCard { buildingPause = .tool }
         guard !world.clock.isPaused else { return false }
         logging(.pause) { $0.pause() }
-        isPausedForBuilding = true
+        buildingPause = .tool
         return true
     }
 
     /// Resumes the game ``pauseForBuilding()`` paused, unless the player
-    /// has touched the speed since.
+    /// has touched the speed since. A purchase card still open keeps the
+    /// pause until it closes (decision 1932).
     func endPauseForBuilding() {
-        guard isPausedForBuilding, !isLayingDemoRealLines else { return }
-        isPausedForBuilding = false
+        guard buildingPause == .tool, !isLayingDemoRealLines else { return }
+        if shownRealLineOffer != nil || preparingRealLine != nil {
+            buildingPause = .realLineCard
+        } else {
+            resumeFromBuildingPause()
+        }
+    }
+
+    /// Pauses a running game for a real line's purchase card (decision
+    /// 1932), so the world stays as the offer finds it and Buy takes over
+    /// what the offer built (decision 1919). A game already paused, by the
+    /// player or for a tool or an event, stays theirs. Called before the
+    /// card's offer reads ``commandRevision``, which the pause moves on.
+    func pauseForRealLineCard() {
+        guard !world.clock.isPaused else { return }
+        logging(.pause) { $0.pause() }
+        buildingPause = .realLineCard
+    }
+
+    /// Resumes the game ``pauseForRealLineCard()`` paused once the card has
+    /// closed, whichever way it did: no offer on it, none being prepared,
+    /// and the line bought no longer shown in its place.
+    func endPauseForClosedRealLineCard() {
+        guard buildingPause == .realLineCard, !isLayingDemoRealLines,
+              shownRealLineOffer == nil, preparingRealLine == nil, lastLineAcquired == nil else { return }
+        resumeFromBuildingPause()
+    }
+
+    private func resumeFromBuildingPause() {
+        buildingPause = nil
         if world.clock.isPaused { logging(.resume) { $0.resume() } }
     }
 
@@ -724,7 +755,7 @@ extension GameSession {
 
     /// ``setSpeed(_:)`` whatever is under way.
     func changeSpeed(_ speed: GameSpeed) {
-        isPausedForBuilding = false
+        buildingPause = nil
         isPausedForEvent = false
         clearHighSpeedGuardrailOnManualSpeedChange(speed)
         dropNightSkip()
@@ -777,8 +808,8 @@ extension GameSession {
 
     /// The world as a save keeps it (decision 99, 175 and 184, later): the
     /// world, but running at the player's speed when the session paused it
-    /// by itself, for a building tool or an event. A game saved, or
-    /// autosaved on leaving the app, while a tool or the monthly report
+    /// by itself, for a building tool, a purchase card or an event. A game
+    /// saved, or autosaved on leaving the app, while one of them
     /// held it then goes on when continued, as the player left it running.
     public var worldToSave: GameWorld {
         var saved = world
@@ -816,7 +847,7 @@ extension GameSession {
     /// at (see `GameClock.runningSpeed`).
     public func togglePause() {
         guard !isLayingDemoRealLines else { return }
-        isPausedForBuilding = false
+        buildingPause = nil
         isPausedForEvent = false
         dropNightSkip()
         applyHeldSpeed()

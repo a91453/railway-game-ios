@@ -41,12 +41,17 @@ extension GameWorld {
         if route.moves, blockSections, let follower = followerCutOff(by: candidate, routeStretches: route.stretches, memo: &memo) {
             return .held(by: follower)
         }
+        // Decision 1911: nor onto the single track to an end of its line
+        // whose platforms are all taken.
+        if route.moves, blockSections, let filling = trainFillingTheEnd(of: candidate, along: route.stretches, memo: &memo) {
+            return .held(by: filling)
+        }
         // Decision 294: a long leg of a line with runs, only part of the way.
         var precomputedEnvelopes: AuthorityEnvelopes?
         if route.moves, blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
             let envelopes = authorityEnvelopes(of: candidate, along: route.stretches)
             precomputedEnvelopes = envelopes
-            if let end = approachEnd(of: candidate, envelopes), let limit = approachLimit(of: candidate, envelopes) {
+            if let end = approachEnd(of: candidate, envelopes), let limit = approachLimit(of: candidate, envelopes, memo: &memo.paths) {
                 if let opposing = opposingApproachCutOff(by: candidate, routeStretches: route.stretches, memo: &memo) {
                     return .held(by: opposing)
                 }
@@ -57,7 +62,12 @@ extension GameWorld {
         let foulingEnds = foulingEndsTable(memo: &memo.paths)
         let envelope = cover(of: bodyStretches(of: candidate) + route.stretches, foulingEnds: foulingEnds)
         if let holder = holder(of: envelope, except: candidate.id, holders: trackHolders(memo: &memo)) {
-            if following, route.moves {
+            // Decision 1911: without block sections, not behind another on a
+            // leg longer than ``approachReach`` over a single line's track
+            // (see ``runsOnSingleTrack(_:along:memo:)``): it crosses at a
+            // loop instead, as with them (decision 1674).
+            if following, route.moves, blockSections || routeLength(of: candidate) <= Self.approachReach
+                || !runsOnSingleTrack(candidate, along: route.stretches, memo: &memo) {
                 // Decision 849 / 1064: with block sections, a train following
                 // another toward a station's home signal still stops at that
                 // home signal instead of taking the throat far off.
@@ -65,7 +75,7 @@ extension GameWorld {
                 if blockSections, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
                     let envelopes = precomputedEnvelopes ?? authorityEnvelopes(of: candidate, along: route.stretches)
                     precomputedEnvelopes = envelopes
-                    limit = approachLimit(of: candidate, envelopes) ?? .max
+                    limit = approachLimit(of: candidate, envelopes, memo: &memo.paths) ?? .max
                 } else {
                     limit = .max
                 }
@@ -82,12 +92,12 @@ extension GameWorld {
         // free takes it only to its home signal while that is far (see
         // ``homeLimit(of:_:)``): without block sections, and with them on
         // a leg decision 294 leaves whole. Decision 1822: on a high-speed
-        // line's long leg only as far as ``longLegLimit(of:_:)``, but over
+        // line's long leg only as far as ``longLegLimit(of:_:memo:)``, but over
         // single track, where it takes it as before.
         if route.moves, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
             let envelopes = precomputedEnvelopes ?? authorityEnvelopes(of: candidate, along: route.stretches)
-            let isWhole = longLegLimit(of: candidate, envelopes) != nil && singleTrackAhead(envelopes, memo: &memo.paths)
-            if let limit = isWhole ? homeLimit(of: candidate, envelopes) : approachLimit(of: candidate, envelopes) {
+            let isWhole = longLegLimit(of: candidate, envelopes, memo: &memo.paths) != nil && singleTrackAhead(envelopes, memo: &memo.paths)
+            if let limit = isWhole ? homeLimit(of: candidate, envelopes) : approachLimit(of: candidate, envelopes, memo: &memo.paths) {
                 train.reservation = authorityEnvelope(envelopes, to: limit).sorted()
             }
         }
@@ -123,7 +133,7 @@ extension GameWorld {
     ///   track the follower stands on, and one whose service ends stands
     ///   (Taoyuan Airport MRT 18 and 29 at Airport Terminal 2, decision
     ///   556); the follower never follows either (see
-    ///   ``isLeading(_:onto:for:)``);
+    ///   ``isLeading(_:onto:for:memo:)``);
     /// - one that comes along the follower's route the other way and goes
     ///   on along it, back past where the follower will wait short of it
     ///   (see ``followerWaitsInTheWay(_:of:going:memo:)``): each waits for
@@ -580,6 +590,11 @@ extension GameWorld {
         // it may never follow) keep it from its route, the shortest route to
         // a berth of the station that only they block, followed behind the
         // trains ahead on it.
+        // Decision 1911: first behind the train ahead that stops on its
+        // berth, to another berth of the station.
+        if let granted = followingToAnotherBerth(candidate, stop: stop, cycle: cycle, memo: &memo) {
+            return .granted(granted)
+        }
         guard blockSections else {
             keepHeld(candidate, to: station, memo: &memo)
             return planned
@@ -619,7 +634,7 @@ extension GameWorld {
     /// train holds it (``holder(of:except:holders:)``, asked here as
     /// ``reserving(_:following:memo:)`` asks it, so the train named is the
     /// same); while that train cannot be followed still
-    /// (``isLeading(_:onto:for:)``, asked of this world),
+    /// (``isLeading(_:onto:for:memo:)``, asked of this world),
     /// ``followingAuthority(of:route:limit:memo:)`` gives no train, since
     /// it gives none as soon as one train in the way cannot be followed;
     /// so the planned way is kept from it. While there is no way round
@@ -635,8 +650,9 @@ extension GameWorld {
         let holders = trackHolders(memo: &memo)
         guard let holder = holder(of: known.envelope, except: candidate.id, holders: holders),
               holders.firstHolding(known.envelope, except: candidate.id, among: [known.witnessID], fouling: true, in: network) != nil,
-              !isLeading(witness, onto: known.envelope, followerWays: known.ways),
-              stillHasNoDetour(candidate, to: known.station, memo: &memo)
+              !isLeading(witness, onto: known.envelope, followerWays: known.ways, memo: &memo.paths),
+              stillHasNoDetour(candidate, to: known.station, memo: &memo),
+              !isKeptByATrainBound(for: known.station, candidate, along: known.envelope, memo: &memo)
         else { return nil }
         return holder
     }
@@ -647,7 +663,9 @@ extension GameWorld {
     /// ``stillHolder(of:memo:)``), when there is one: one standing first,
     /// which is asked the quickest. A departure kept only by trains that
     /// wait for its track, or that it could follow but for the room, is
-    /// asked again each time.
+    /// asked again each time. So is one a train bound for its berth keeps
+    /// (decision 1911, ``isKeptByATrainBound(for:_:along:memo:)``): another
+    /// berth may come free.
     func keepHeld(_ candidate: Train, to station: StationID, memo: inout DirectionMemo) {
         memo.heldDepartures[candidate.id] = nil
         guard let known = memo.noDetours[candidate.id], known.start == candidate.position,
@@ -657,6 +675,7 @@ extension GameWorld {
         guard route.moves else { return }
         let stretches = bodyStretches(of: candidate) + route.stretches
         let envelope = cover(of: stretches)
+        guard !isKeptByATrainBound(for: station, candidate, along: envelope, memo: &memo) else { return }
         let ways = Set(stretches.map(\.traversal))
         let holding = trackHolders(memo: &memo).holding(envelope, except: candidate.id, fouling: true, in: network)
         func isStanding(_ train: Train) -> Bool {
@@ -665,7 +684,7 @@ extension GameWorld {
         }
         let inTheWay = trains.indices.filter { holding[$0] && trains[$0].id != candidate.id && trains[$0].position != nil }
         guard let witness = inTheWay.first(where: { isStanding(trains[$0]) })
-            ?? inTheWay.first(where: { !isLeading(trains[$0], onto: envelope, followerWays: ways) })
+            ?? inTheWay.first(where: { !isLeading(trains[$0], onto: envelope, followerWays: ways, memo: &memo.paths) })
         else { return }
         memo.heldDepartures[candidate.id] = DirectionMemo.HeldDeparture(
             candidate: candidate, station: station, envelope: envelope, ways: ways, witness: witness, witnessID: trains[witness].id)
@@ -1132,7 +1151,7 @@ extension GameWorld {
         return cover
     }
 
-    /// What `train` claims of the track (see ``claimCover(of:_:whole:)``),
+    /// What `train` claims of the track (see ``claimCover(of:_:memo:)``),
     /// from its authority (see ``authority(of:memo:)``), as the track
     /// holders keep it, by place (see ``workedOutHolders(memo:)``): `nil`
     /// for a train that follows none, and with block sections, where a
@@ -1148,7 +1167,7 @@ extension GameWorld {
             if let limit = claimLimit(of: train, authority, memo: &memo.paths) {
                 return cover(of: approachStretches(of: train, authority.envelopes, to: limit), foulingEnds: foulingEndsTable(memo: &memo.paths))
             }
-            return claimCover(of: train, authority) { followingCover(of: train, authority.envelopes, memo: &memo) }
+            return claimCover(of: train, authority, memo: &memo.paths) ?? followingCover(of: train, authority.envelopes, memo: &memo)
         }
         var known = memo.claimCovers[train.id] ?? []
         known.insert((train, cover), at: 0)
@@ -1786,7 +1805,7 @@ extension GameWorld {
     /// what those held is taken out and what they hold now put in, and the
     /// claims, which depend on every train, worked out again. Decision 1036
     /// (TICK-HOLDERS-BY-CLAIM): a train whose track held (what it stands on
-    /// and its reservation) and claim (see ``claimCover(of:_:whole:)``) are
+    /// and its reservation) and claim (see ``claimCover(of:_:memo:)``) are
     /// what the last holders have is left in them as it is: standing at a
     /// call, or moving on within the spans it stood on, it holds the same.
     /// When few trains are not the same (not `many`), the last holders are
@@ -1840,7 +1859,7 @@ extension GameWorld {
     }
 
     /// Decision 1036: whether two claims of one train (see
-    /// ``claimCover(of:_:whole:)``) are the same.
+    /// ``claimCover(of:_:memo:)``) are the same.
     static func sameCover(_ a: TrackCover?, _ b: TrackCover?) -> Bool {
         guard let a, let b else { return a == nil && b == nil }
         return a.matches(b)
@@ -1892,7 +1911,7 @@ extension GameWorld {
                              if let limit = claimLimit(of: train, authority, memo: &memo.paths) {
                                  return cover(of: approachStretches(of: train, authority.envelopes, to: limit))
                              }
-                             return claimCover(of: train, authority) { cover(of: bodyStretches(of: train) + authority.envelopes.stretches) }
+                             return claimCover(of: train, authority, memo: &memo.paths) ?? cover(of: bodyStretches(of: train) + authority.envelopes.stretches)
                          }
                      },
                      foulingByEdge: network.foulingSpans.isEmpty ? [:] : foulingSpansByEdge(), memo: &memo)

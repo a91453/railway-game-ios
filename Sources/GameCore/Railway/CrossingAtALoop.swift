@@ -38,10 +38,13 @@
 // leave for Fangliao's sidings, 98 km of single line away.
 //
 // Nothing is saved: a passing place is where the train stands with its
-// path spent, as decision 58 has it. Without block sections nothing
-// changes: there a train put on its run and held stands in the way of the
-// trains decision 609 sends in, and the Pingtung Line's day ended in a
-// deadlock of fifteen trains.
+// path spent, as decision 58 has it.
+//
+// Decision 1911: without block sections as well. Decision 1674 left them out
+// because the Pingtung Line's day ended in a deadlock of fifteen trains with
+// it; that was before only single lines crossed so, and the Pingtung Line is
+// none. The South-Link Line's trains out of its depot waited for the whole
+// line to be free without it, and four of a day's left late.
 
 extension GameWorld {
     /// Decision 1674: how much of its way a service must share with trains
@@ -226,7 +229,7 @@ extension GameWorld {
     }
 
     /// Decision 1674: the dispatcher's phase, once a minute, with traffic
-    /// control and block sections on, after the ways out of a deadlock
+    /// control on (decision 1911: with block sections or without), after the ways out of a deadlock
     /// (``resolveDeadlock(memo:)``). Of the trains of lines with runs, in
     /// the order they are kept, the first that stands at a stop of its
     /// line, cannot take its route (``takingDeparture(_:memo:)``) and has a
@@ -244,7 +247,7 @@ extension GameWorld {
     ///
     /// One train at most each minute. Returns its ID, or `nil`.
     mutating func settingOffToCross(memo: inout DispatchMemo) -> TrainID? {
-        guard isTrafficControlEnabled, blockSections else { return nil }
+        guard isTrafficControlEnabled else { return nil }
         for index in trains.indices {
             let train = trains[index]
             guard train.position != nil, train.movement.rate > 0, crossesAtLoops(train),
