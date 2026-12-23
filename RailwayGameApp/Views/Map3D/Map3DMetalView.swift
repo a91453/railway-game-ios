@@ -3584,6 +3584,8 @@ final class Map3DMetalView: MTKView {
         let far = camera.depthRange.far
         // Decision 277: under rain the fog is greyer and nearer.
         let fog = shown.fogScale
+        // Decision 1909: where the ground built round the target ends.
+        let edge = Map3DGrade.edgeUniforms(of: camera)
         // Decision 1852: the windows lit as the hour goes (a speed's tenths
         // a tick are how many times real time it runs at).
         let nightWindows: [Float] = Map3DLighting.nightWindowRows(hour: shown.hour, timeScale: Double(simulationSpeed.tenthsPerTick),
@@ -3605,8 +3607,8 @@ final class Map3DMetalView: MTKView {
             + surfaceWeather.shelter.sunRows(Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps))
             + surfaceWeather.rows(mapDrawn: sun != nil)
             + Map3DNightGlow.grade(for: shown).floats
-            + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
-            + [relative.wrapped.x, relative.wrapped.z, 0, 0]
+            + [relative.origin.x, relative.origin.y, relative.origin.z, edge.reach]
+            + [relative.wrapped.x, relative.wrapped.z, edge.toTarget.x, edge.toTarget.y]
             + inkUniformValues()
             + clayUniformValues()
             + Map3DCamera.nearTreeRow(height: nil)
