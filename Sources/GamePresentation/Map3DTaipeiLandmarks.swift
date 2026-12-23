@@ -1,16 +1,18 @@
 import Foundation
 import GameCore
 
-// Decision 370 (step 2): Taipei 101 and Taipei Main Station in the model
-// look, where they stand. Their plans and heights are OpenStreetMap's
+// Decision 370 (step 2): Taipei 101 (since decision 1899 the studio's
+// model, `Map3DTaipei101`) and Taipei Main Station in the model look,
+// where they stand. Their plans and heights are OpenStreetMap's
 // (ODbL; read from osmtoday's Taiwan extract of 2026-10-23, the same data
 // Overture's release 2026-10-21.0 carries for them): 101's building
 // relation 11551064 and its parts, the station's way 23641610. The
-// details the map does not hold (the eight flared modules, the coins, the
-// station's eaves and pilasters) and the colours and line patterns come
+// details the map does not hold and the colours and line patterns come
 // from the preview's `landmarks.py` and `compose_palettes.py`
 // (`PALETTES[1.0]`), in the reference repository's
 // `Railway/game-art-previews/docs/art/map3d-mapbox-look-2026-10-23/scripts/`.
+// The station is the local studio's model since decision 1900
+// (``Map3DTaipeiLandmark/studio``).
 
 /// Decision 370, 431, 457, 548, 550, 581, 592: the landmarks, each built in its own metres (x right,
 /// y back, z up, its middle at the origin), then stood where it is.
@@ -79,7 +81,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     }
     var rotation: Float {
         switch self {
-        case .taipei101: 89
+        case .taipei101: 0
         case .taipeiMainStation: 169.5
         case .kaohsiungMainStation: 0
         case .kaohsiung85SkyTower: 108.5
@@ -116,9 +118,11 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     var yard: UInt32? {
         switch self {
         case .changhuaRoundhouse: Map3DPalette.ballast
-        case .taipei101: Self.palette["frame"]
-        case .taipeiMainStation, .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
-        case .chiangKaiShekMemorialHall, .grandHotel: Self.palette["stone"]
+        case .taipei101: Map3DPalette.arcade
+        case .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
+        // Decision 1900: the studio's plinth stone and terrace stone.
+        case .taipeiMainStation, .grandHotel: Map3DPalette.limestoneWarm
+        case .chiangKaiShekMemorialHall: Map3DPalette.tankWhite
         case .kaohsiungMusicCenter, .cijinFerryTerminal: Self.palette["gateStone"]
         default: nil
         }
@@ -142,7 +146,8 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// the ground, its uphill side in the hill, and its ``yard`` the
     /// terrace wall under its downhill side, which shows at most
     /// ``LandmarkMesh/plinthMost``. The Grand Hotel on Yuanshan's slope,
-    /// the ground falling 13.1 m under it: the front of its porte-cochère.
+    /// the ground falling 13.1 m under it: the front of its porte-cochère
+    /// (13.90 m west and 34.40 m south of its middle on the map).
     var hillsideEntrance: LandmarkMesh.P2? { self == .grandHotel ? (x: 0, y: -37.1) : nil }
 
     /// Decision 1162: how far under its model's foot a ``yard``'s top is,
@@ -170,7 +175,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .libertySquareGate: (39.5, 10.5)
         case .nationalTheater: (55, 52.5)
         case .nationalConcertHall: (52.5, 52.5)
-        case .presidentialOffice: (67, 47.5)
+        case .presidentialOffice: (67, 53.5)
         case .ximenRedHouse: (47.5, 25.5)
         case .sunYatSenMemorialHall: (56, 57.5)
         case .grandHotel: (57.5, 39)
@@ -201,8 +206,8 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
 
     var body: (x: Float, y: Float) {
         switch self {
-        case .taipei101: (65.4, 69.2)
-        case .taipeiMainStation: (78.4, 66.8)
+        case .taipei101: (70.2, 73.4)
+        case .taipeiMainStation: (78.7, 63.7)
         case .kaohsiungMainStation: (162, 142)
         case .kaohsiung85SkyTower: (71.5, 34.1)
         case .shinKongLifeTower: (42.5, 20.2)
@@ -215,8 +220,8 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .libertySquareGate: (37.4, 8.5)
         case .nationalTheater: (54, 51.7)
         case .nationalConcertHall: (51.5, 51.7)
-        case .presidentialOffice: (65.9, 46.5)
-        case .ximenRedHouse: (45.8, 23.9)
+        case .presidentialOffice: (66.3, 52.5)
+        case .ximenRedHouse: (47.1, 24.1)
         case .sunYatSenMemorialHall: (54.4, 56.3)
         case .grandHotel: (55, 38.5)
         case .northGate: (7.6, 5.7)
@@ -229,16 +234,16 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// The README's colours (`PALETTES[1.0]`), and Decision 431's pale
     /// canopy greens and Imperial Crown slate roof in the same look.
     static let palette: [String: UInt32] = [
-        "podiumRoof": 0xEDEEF0, "glass": 0xC0DDEE, "glassTop": 0xCCE4F2, "frame": 0xF9F9F7, "podiumGlass": 0xDCEDFC,
-        "coin": 0xD7E3EF, "spire": 0xDDE0E5, "ornament": 0xE9D6A6, "wall": 0xF5F1E9, "trim": 0xFBF9F4, "roof": 0xE2C4B6,
-        "ridge": 0xF3EFE8, "wellWall": 0xF0EBE2, "skylight": 0xD8E2EA, "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
-        "soffit": 0xE9E4DB, "stripGlass": 0xD3DEE6, "flatRoof": 0xE6E4E0, "plant": 0xDCDCDA,
+        "podiumRoof": 0xEDEEF0, "glass": 0xC0DDEE, "glassTop": 0xCCE4F2, "frame": 0xF9F9F7,
+        "spire": 0xDDE0E5, "ornament": 0xE9D6A6, "wall": 0xF5F1E9, "trim": 0xFBF9F4, "roof": 0xE2C4B6,
+        "skylight": 0xD8E2EA, "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
+        "soffit": 0xE9E4DB, "stripGlass": 0xD3DEE6, "flatRoof": 0xE6E4E0,
         "canopyGrass": 0xCFE0C8, "canopyLawn": 0xDCE8D6, "crownRoof": 0xC6CFD6,
         // Decision 457: marble and blue tile, gold tile and red columns,
         // brick and slate, gate stone, in the same pale look.
         "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6, "blueRidge": 0x86A0C6, "opening": 0xADAAA6,
-        "finial": 0xE6C47A, "vermilion": 0xDC968A, "goldTile": 0xEACB80, "goldRidge": 0xD9B76C, "hallWall": 0xF0E8DD,
-        "brick": 0xDDA996, "brickTrim": 0xF6F3EC, "slate": 0xAEB5BD, "cream": 0xF2EAD8,
+        "vermilion": 0xDC968A, "goldTile": 0xEACB80, "goldRidge": 0xD9B76C, "hallWall": 0xF0E8DD,
+        "brick": 0xDDA996, "brickTrim": 0xF6F3EC, "slate": 0xAEB5BD,
         "column": 0xB5B6B2, "gateStone": 0xD9D2C6, "greenRidge": 0x98C4AE, "hallRed": 0xE8B9AE, "bracket": 0x70A09A, "doorway": 0x5E676D,
         // Each hall's parts keep their order of light to dark: roof, wall,
         // columns, brackets (the memorial hall: wall, roof, doorway).
@@ -252,8 +257,8 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     func model(full: Bool) -> LandmarkMesh {
         var mesh = LandmarkMesh(full: full)
         switch self {
-        case .taipei101: mesh.taipei101()
-        case .taipeiMainStation: mesh.station()
+        case .taipei101: mesh = Map3DTaipei101.model(full: full)
+        case .taipeiMainStation: mesh = studioModel(full: full)
         case .kaohsiungMainStation: mesh.kaohsiungMainStation()
         case .kaohsiung85SkyTower: mesh.kaohsiung85SkyTower()
         case .shinKongLifeTower: mesh.shinKongLifeTower()
@@ -262,14 +267,14 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMusicCenter: mesh = Map3DKaohsiungMusicCenter.model(full: full)
         case .gushanFerryTerminal: mesh.gushanFerryTerminal()
         case .cijinFerryTerminal: mesh.cijinFerryTerminal()
-        case .chiangKaiShekMemorialHall: mesh.chiangKaiShekMemorialHall()
-        case .libertySquareGate: mesh.libertySquareGate()
+        case .chiangKaiShekMemorialHall: mesh = studioModel(full: full)
+        case .libertySquareGate: mesh = studioModel(full: full)
         case .nationalTheater: mesh.performingArtsHall(53.95, 48.65, kind: .hipped)
         case .nationalConcertHall: mesh.performingArtsHall(51.45, 48.65, kind: .hipGable)
-        case .presidentialOffice: mesh.presidentialOffice()
-        case .ximenRedHouse: mesh.ximenRedHouse()
+        case .presidentialOffice: mesh = studioModel(full: full)
+        case .ximenRedHouse: mesh = studioModel(full: full)
         case .sunYatSenMemorialHall: mesh.sunYatSenMemorialHall()
-        case .grandHotel: mesh.grandHotel()
+        case .grandHotel: mesh = studioModel(full: full)
         case .northGate: mesh.cityGate(7.55, 5.7, base: 7, top: 15.2, closed: true, double: false)
         case .eastGate: mesh.cityGate(8.85, 6.75, base: 7, top: 16.5, closed: false, double: true)
         case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, closed: false, double: true)
@@ -350,25 +355,6 @@ struct LandmarkMesh {
         cap(ring, z1, top ?? color, Self.plain)
     }
 
-    /// A square of half side `h`, its corners cut by `c` (an octagon),
-    /// counter-clockwise from the front (-y) face.
-    static func chamfered(_ h: Float, _ c: Float) -> [P2] {
-        [(-h + c, -h), (h - c, -h), (h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c)]
-    }
-
-    /// A square of half side `h` with each corner stepped in twice (the
-    /// tower's double notches), counter-clockwise.
-    static func notched(_ h: Float, _ c: Float) -> [P2] {
-        let s = c / 2
-        let one: [P2] = [(h - c, -h), (h - c, -h + s), (h - s, -h + s), (h - s, -h + c), (h, -h + c)]
-        var out: [P2] = []
-        for q in 0..<4 {
-            let angle = Float(q) * .pi / 2, ca = cos(angle), sa = sin(angle)
-            out += one.map { ($0.x * ca - $0.y * sa, $0.x * sa + $0.y * ca) }
-        }
-        return out
-    }
-
     /// A rectangle's outline, each side cut into `perSide` pieces,
     /// counter-clockwise from the front-left corner; with each point, how
     /// far (0 to 1) it is from the nearest corner along its side.
@@ -411,382 +397,12 @@ struct LandmarkMesh {
         }
     }
 
-    /// A notched band whose corner steps are white strips and whose four
-    /// main faces are glass.
-    mutating func notchedBand(_ h0: Float, _ c0: Float, _ z0: Float, _ h1: Float, _ c1: Float, _ z1: Float,
-                              glass: UInt32, white: UInt32, glassLayer: Float) {
-        let r0 = Self.notched(h0, c0), r1 = Self.notched(h1, c1)
-        for k in r0.indices {
-            let j = (k + 1) % r0.count
-            let a0 = r0[k], b0 = r0[j], a1 = r1[k], b1 = r1[j]
-            let w = Self.distance(a0, b0), main = k % 5 == 4
-            let v0 = glassLayer == Map3DVertex.towerGlass ? z0 - z1 : z0, v1 = glassLayer == Map3DVertex.towerGlass ? 0 : z1
-            quad((a0.x, a0.y, z0), (b0.x, b0.y, z0), (b1.x, b1.y, z1), (a1.x, a1.y, z1), main ? glass : white, main ? glassLayer : Self.plain,
-                 [(0, v0), (w, v0), (w, v1), (0, v1)])
-        }
-    }
-
-    /// Thin boxes (x0, x1, z0, z1, depth) standing proud of the four faces
-    /// of a square of half side `half`.
-    mutating func faceBoxes(_ half: Float, _ boxes: [(Float, Float, Float, Float, Float)], _ color: UInt32) {
-        for q in 0..<4 {
-            let angle = Float(q) * .pi / 2, ca = cos(angle), sa = sin(angle)
-            func turned(_ x: Float, _ y: Float) -> P2 { (x * ca - y * sa, x * sa + y * ca) }
-            for (x0, x1, z0, z1, d) in boxes {
-                let ring = [turned(x0, -half - d), turned(x1, -half - d), turned(x1, -half), turned(x0, -half)]
-                wallBand(ring, z0, ring, z1, color, Self.plain)
-                cap(ring, z1, color, Self.plain)
-            }
-        }
-    }
-
-    // MARK: Taipei 101
-
-    /// Where the tower stands on the podium, from OSM's tower part
-    /// (way 198637969): not in its middle, the mall wraps it on two sides.
-    static let towerAt: P2 = (-30.4, -26.2)
-
-    mutating func taipei101() {
-        let glass = colour("glass"), white = colour("frame"), podium = colour("podiumGlass")
-        // The mall (OSM way 64566862, 30 m, six storeys) round two sides
-        // of the tower: glass with white floor bands, its roof in four
-        // rectangles, and on it the atrium's glass vault (way 615183624,
-        // 30-42 m).
-        let mall: [P2] = [(-54.5, 30.3), (-17.8, 30.3), (-17.8, 0.6), (-3.4, 0.6), (-3.4, -14.0), (26.3, -14.0),
-                          (26.3, -50.8), (65.4, -50.8), (65.4, 69.2), (-54.5, 69.2)]
-        for (z0, z1, color, layer) in [(Float(0), Float(1.2), white, Self.plain), (1.2, 9.4, podium, Self.curtain),
-                                       (9.4, 10.6, white, Self.plain), (10.6, 18.8, podium, Self.curtain),
-                                       (18.8, 20.0, white, Self.plain), (20.0, 28.6, podium, Self.curtain),
-                                       (28.6, 30.0, white, Self.plain)] {
-            wallBand(mall, z0, mall, z1, color, layer)
-        }
-        for (x0, y0, x1, y1) in [(Float(-54.5), Float(30.3), Float(65.4), Float(69.2)), (-17.8, 0.6, 65.4, 30.3),
-                                 (-3.4, -14.0, 65.4, 0.6), (26.3, -50.8, 65.4, -14.0)] {
-            cap([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], 30, colour("podiumRoof"), Self.plain)
-        }
-        vault(from: (-3.0, 12.5), to: (52.5, 49.0), halfWidth: 7.5, z0: 30, z1: 42, colour("skylight"))
-        // The low block under the tower (ways 1159328963 and 1159328964,
-        // 25 m), the entrance canopy on its front.
-        box(-62.6, -58.4, 0, 1.8, 2.6, 1.2, white, Self.plain)
-        box(-62.6, -58.4, 1.2, 1.8, 2.6, 23.6, podium, Self.curtain)
-        box(-62.6, -58.4, 23.6, 1.8, 2.6, 25, white, Self.plain, top: colour("podiumRoof"))
-        // Decision 457 (later): the canopy as OSM's roof part (way
-        // 1339487734).
-        box(-36.8, -69.1, 0, -24.4, -58.4, 9, white, Self.plain, top: white)
-        box(-35.6, -69.6, 0, -25.6, -69.0, 7.5, glass, Self.curtain)
-        let start = vertices.count
-        // The base tower, 25-98 m, tapering a little; white corner strips,
-        // and on each face the white frame with stacked bars under the
-        // coin. Its plan is OSM's: 54 m square, each corner stepped in
-        // twice (5.4 m).
-        notchedBand(26.6, 5.4, 25, 26.0, 5.2, 98, glass: glass, white: white, glassLayer: Map3DVertex.towerGlass)
-        if full {
-            // The frame as wide as the coin and OSM's parts on the faces'
-            // middles (ways 1339487718-1339487721: 14.4 m).
-            var bars: [(Float, Float, Float, Float, Float)] = [(-7.2, -5.8, 25, 78, 0.5), (5.8, 7.2, 25, 78, 0.5)]
-            bars += stride(from: Float(30), to: 78, by: 4).map { (-5.8, 5.8, $0, $0 + 0.9, 0.35) }
-            faceBoxes(26.3, bars, white)
-            coins(glass: glass, face: 26.15, z: 88)
-        }
-        // Eight flared modules of eight storeys, 98-386 m (OSM: the 89th
-        // floor's roof at 386 m): the glass flares out with white corner
-        // strips, and a white lip overhangs at the top as wide as OSM's
-        // plan, its corners turned up a little (the ruyi).
-        for k in 0..<8 {
-            let z0 = 98 + 36 * Float(k)
-            // Each section leans out 7° from foot to top (tan 7° × 34.4 m
-            // = 4.2 m), so its foot sits well inside the lip below it.
-            notchedBand(22.0, 4.5, z0, 26.2, 5.3, z0 + 34.4, glass: glass, white: white, glassLayer: Map3DVertex.towerGlass)
-            // A white waist round the module's foot.
-            wallBand(Self.notched(22.3, 4.55), z0, Self.notched(22.5, 4.6), z0 + 1.4, white, Self.plain)
-            cap(Self.notched(22.5, 4.6), z0 + 1.4, white, Self.plain)
-            let lip0 = Self.notched(26.8, 5.4), lip1 = Self.notched(27.2, 5.5)
-            wallBand(Self.notched(26.2, 5.3), z0 + 34.4, lip0, z0 + 34.8, white, Map3DVertex.floodlit)
-            wallBand(lip0, z0 + 34.8, lip1, z0 + 36.0, white, Map3DVertex.floodlit)
-            cap(lip1, z0 + 36.0, white, Self.plain)
-            // White strips up each corner's steps, flaring with it and lit
-            // after dark: two close by, one from afar.
-            let foot = Self.notched(22.0, 4.5), head = Self.notched(26.2, 5.3)
-            for k in foot.indices where k % 5 == 1 || (full && k % 5 == 3) {
-                fin(from: foot[k], z0 + 1.4, to: head[k], z0 + 34.4, width: 0.5, depth: 0.5, white)
-            }
-            guard full else { continue }
-            // A ruyi on each corner under the lip, 8 m tall (the tower's
-            // ruyi stand at least 8 m), facing out.
-            for k in head.indices where k % 5 == 2 {
-                ruyi(at: head[k], z: z0 + 26.6, height: 8, colour("ornament"))
-            }
-        }
-        // The crown over the eighth module: a white platform a little wider
-        // than its lip at the 89th floor's roof, its edge toothed; on it a
-        // small glass box at each corner round a low middle stage; the top
-        // floors (OSM: 90th-101st, 390.6-439 m) as one more module, much
-        // narrower, flaring out to a white lip; the white stepped base of
-        // the spire to the roof at 448 m; the spire to 508 m (OSM way
-        // 615183623).
-        // OSM's parts (ways 615183621, 1339487717, 615183622, 615184269):
-        // the deck 49 m across, the top floors 21.5 m at their foot and 30 m
-        // at their lip, the crown 21.5 then 14.3 m.
-        let deck = Self.notched(24.5, 4.9)
-        wallBand(deck, 386, deck, 388.4, white, Map3DVertex.floodlit)
-        cap(deck, 388.4, white, Self.plain)
-        if full {
-            for k in deck.indices {
-                let a = deck[k], b = deck[(k + 1) % deck.count], length = Self.distance(a, b)
-                let ox = (b.y - a.y) / length, oy = -(b.x - a.x) / length
-                let teeth = max(1, Int((length / 3.2).rounded()))
-                for t in 0..<teeth {
-                    let s0 = Float(t) / Float(teeth), s1 = Float(t + 1) / Float(teeth), sm = (s0 + s1) / 2
-                    func at(_ s: Float, _ out: Float) -> P3 { (a.x + (b.x - a.x) * s + ox * out, a.y + (b.y - a.y) * s + oy * out, 387.2) }
-                    tri(at(s0, 0), at(s1, 0), at(sm, 1.1), white, Self.plain)
-                    tri(at(s1, 0), at(s0, 0), at(sm, 1.1), white, Self.plain)
-                }
-            }
-            for (x, y) in [(Float(-19.5), Float(-19.5)), (19.5, -19.5), (19.5, 19.5), (-19.5, 19.5)] {
-                box(x - 3.2, y - 3.2, 388.4, x + 3.2, y + 3.2, 394.4, colour("glassTop"), Self.curtain, top: white)
-                box(x - 3.6, y - 3.6, 394.4, x + 3.6, y + 3.6, 395.2, white, Self.plain)
-            }
-        }
-        wallBand(Self.notched(12.4, 2.5), 388.4, Self.notched(12.4, 2.5), 391.0, white, Self.plain)
-        cap(Self.notched(12.4, 2.5), 391.0, white, Self.plain)
-        notchedBand(10.75, 2.15, 391.0, 15.0, 3.0, 430.6, glass: colour("glassTop"), white: white, glassLayer: Map3DVertex.towerGlass)
-        wallBand(Self.notched(10.95, 2.2), 391.0, Self.notched(11.15, 2.25), 392.2, white, Self.plain)
-        wallBand(Self.notched(15.0, 3.0), 430.6, Self.notched(15.6, 3.1), 431.2, white, Map3DVertex.floodlit)
-        wallBand(Self.notched(15.6, 3.1), 431.2, Self.notched(15.8, 3.2), 433.0, white, Map3DVertex.floodlit)
-        cap(Self.notched(15.8, 3.2), 433.0, white, Self.plain)
-        if full {
-            let foot = Self.notched(10.75, 2.15), head = Self.notched(15.0, 3.0)
-            for k in foot.indices where k % 5 == 2 {
-                fin(from: foot[k], 392.2, to: head[k], 430.6, width: 0.4, depth: 0.4, white)
-            }
-        }
-        for (z0, z1, h, c) in [(Float(433), Float(439), Float(10.75), Float(2.7)), (439, 443.5, 8.4, 2.1), (443.5, 448, 7.15, 1.8)] {
-            // The crown floodlit at night.
-            wallBand(Self.chamfered(h, c), z0, Self.chamfered(h, c), z1, white, Map3DVertex.floodlit)
-            cap(Self.chamfered(h, c), z1, white, Self.plain)
-        }
-        wallBand(Self.chamfered(3.2, 1.0), 448, Self.chamfered(2.6, 0.8), 456, white, Self.plain)
-        cap(Self.chamfered(2.6, 0.8), 456, white, Self.plain)
-        // The spire, its last 5 m a white light after dark.
-        wallBand(Self.chamfered(1.3, 0.4), 456, Self.chamfered(0.324, 0.1), 503, white, Self.plain)
-        wallBand(Self.chamfered(0.324, 0.1), 503, Self.chamfered(0.22, 0.07), 508, white, Map3DVertex.glowing)
-        if full {
-            for z in [Float(466), 478, 490] {
-                let r = 1.3 - (z - 456) / 52 * 1.08 + 0.35
-                wallBand(Self.chamfered(r, r * 0.3), z, Self.chamfered(r, r * 0.3), z + 0.9, white, Self.plain)
-                cap(Self.chamfered(r, r * 0.3), z + 0.9, white, Self.plain)
-            }
-        }
-        shift(from: start, by: Self.towerAt)
-    }
-
-    /// A ruyi (如意) `height` tall standing out from the corner point `p`
-    /// (facing away from the middle) from `z` up: a stem under a three-
-    /// lobed head, its face and its edge.
-    mutating func ruyi(at p: P2, z: Float, height h: Float, _ color: UInt32) {
-        let r = (p.x * p.x + p.y * p.y).squareRoot(), ux = p.x / r, uy = p.y / r
-        let depth: Float = 0.6, out: Float = 0.3
-        // Across and up, in eighths of its height: the stem, then the head.
-        let outline: [P2] = [(0, 0), (0.06, 0.08), (0.07, 0.45), (0.2, 0.52), (0.24, 0.72), (0.12, 0.84), (0, 1),
-                             (-0.12, 0.84), (-0.24, 0.72), (-0.2, 0.52), (-0.07, 0.45), (-0.06, 0.08)]
-        func at(_ q: P2, _ d: Float) -> P3 {
-            (p.x + ux * (out + d) - uy * q.x * h, p.y + uy * (out + d) + ux * q.x * h, z + q.y * h)
-        }
-        let middle: P2 = (0, 0.6)
-        for k in outline.indices {
-            let a = outline[k], b = outline[(k + 1) % outline.count]
-            tri(at(middle, depth), at(b, depth), at(a, depth), color, Self.plain)
-            quad(at(a, 0), at(a, depth), at(b, depth), at(b, 0), color, Self.plain)
-        }
-    }
-
     /// Moves the vertices from `start` on by `by` across the ground.
     mutating func shift(from start: Int, by d: P2) {
         for k in start..<vertices.count {
             let v = vertices[k]
             vertices[k] = Map3DVertex(Map3DPoint(v.x + d.x, v.y + d.y, v.z), normal: Map3DPoint(v.nx, v.ny, v.nz),
                                       color: v.color, u: v.u, v: v.v, layer: v.layer)
-        }
-    }
-
-    /// A white strip `width` wide standing `depth` proud along the
-    /// diagonal from the point `a` at `za` to `b` at `zb`, as a tower's
-    /// corner strips run up its steps, floodlit after dark.
-    mutating func fin(from a: P2, _ za: Float, to b: P2, _ zb: Float, width: Float, depth: Float, _ color: UInt32) {
-        func ring(_ p: P2) -> [P2] {
-            let r = (p.x * p.x + p.y * p.y).squareRoot(), ux = p.x / r, uy = p.y / r, w = width / 2
-            return [(p.x - uy * w, p.y + ux * w), (p.x + uy * w, p.y - ux * w),
-                    (p.x + uy * w + ux * depth, p.y - ux * w + uy * depth), (p.x - uy * w + ux * depth, p.y + ux * w + uy * depth)]
-        }
-        let ra = ring(a), rb = ring(b)
-        for k in 0..<4 {
-            let j = (k + 1) % 4
-            quad((ra[k].x, ra[k].y, za), (ra[j].x, ra[j].y, za), (rb[j].x, rb[j].y, zb), (rb[k].x, rb[k].y, zb), color, Map3DVertex.floodlit)
-        }
-    }
-
-    /// A glass vault from `a` to `b` on a roof `z0` high, `halfWidth`
-    /// across at its middle, narrowing to its ends, its crest `z1` high.
-    mutating func vault(from a: P2, to b: P2, halfWidth: Float, z0: Float, z1: Float, _ color: UInt32) {
-        let length = Self.distance(a, b), dx = (b.x - a.x) / length, dy = (b.y - a.y) / length
-        let along = full ? 12 : 6, across = full ? 8 : 4
-        func at(_ i: Int, _ j: Int) -> P3 {
-            let s = Float(i) / Float(along), t = Float(j) / Float(across) * 2 - 1
-            let w = halfWidth * (1 - (2 * s - 1) * (2 * s - 1)).squareRoot()
-            let x = a.x + dx * length * s - dy * w * t, y = a.y + dy * length * s + dx * w * t
-            return (x, y, z0 + (z1 - z0) * (1 - t * t) * (w / halfWidth).squareRoot())
-        }
-        for i in 0..<along {
-            for j in 0..<across {
-                quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), color, Self.curtain,
-                     [(Float(i) * length / Float(along), Float(j)), (Float(i + 1) * length / Float(along), Float(j)),
-                      (Float(i + 1) * length / Float(along), Float(j + 1)), (Float(i) * length / Float(along), Float(j + 1))])
-            }
-        }
-    }
-
-    /// The four coins on the base tower's faces, `face` from its middle,
-    /// centred `z` high: a ring with a square hole, slightly proud.
-    mutating func coins(glass: UInt32, face: Float, z zc: Float) {
-        for q in 0..<4 {
-            let angle = Float(q) * .pi / 2, ca = cos(angle), sa = sin(angle)
-            let y: Float = -face - 0.8
-            func at(_ x: Float, _ z: Float, _ d: Float = 0) -> P3 {
-                let yy = y - d
-                return (x * ca - yy * sa, x * sa + yy * ca, z)
-            }
-            let segments = 28
-            for s in 0..<segments {
-                let t0 = 2 * Float.pi * Float(s) / Float(segments), t1 = 2 * Float.pi * Float(s + 1) / Float(segments)
-                for (r0, r1, color) in [(Float(6.2), Float(7.2), colour("ornament")), (2.2, 6.2, colour("coin"))] {
-                    quad(at(r1 * cos(t0), zc + r1 * sin(t0)), at(r1 * cos(t1), zc + r1 * sin(t1)),
-                         at(r0 * cos(t1), zc + r0 * sin(t1)), at(r0 * cos(t0), zc + r0 * sin(t0)), color, Self.plain)
-                }
-                let a = at(7.2 * cos(t0), zc + 7.2 * sin(t0)), b = at(7.2 * cos(t1), zc + 7.2 * sin(t1))
-                let a2 = at(7.2 * cos(t0), zc + 7.2 * sin(t0), -0.8), b2 = at(7.2 * cos(t1), zc + 7.2 * sin(t1), -0.8)
-                quad(a2, b2, b, a, colour("ornament"), Self.plain)
-            }
-            quad(at(-2.2, zc - 2.2, -0.05), at(2.2, zc - 2.2, -0.05), at(2.2, zc + 2.2, -0.05), at(-2.2, zc + 2.2, -0.05), glass, Self.plain)
-        }
-    }
-
-    // MARK: Taipei Main Station
-
-    mutating func station() {
-        let hx: Float = 72.8, hy: Float = 57.8
-        // A grey plinth; an arcade round all four sides, square stone
-        // columns on the outer line and the ground storey's glass 4.5 m
-        // behind them.
-        box(-hx - 2, -hy - 2, 0, hx + 2, hy + 2, 0.8, colour("plinth"), Self.plain, top: colour("plinth"))
-        let gx = hx - 4.5, gy = hy - 4.5
-        let ground: [P2] = [(-gx, -gy), (gx, -gy), (gx, gy), (-gx, gy)]
-        wallBand(ground, 0.8, ground, 9, colour("groundGlass"), Self.curtain)
-        let outer: [P2] = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]
-        band(ground, [Float](repeating: 8.1, count: 4), outer, [Float](repeating: 8.1, count: 4), colour("soffit"), Self.plain)
-        if full {
-            let sides: [(P2, P2)] = [((-hx, -hy), (hx, -hy)), ((hx, -hy), (hx, hy)), ((hx, hy), (-hx, hy)), ((-hx, hy), (-hx, -hy))]
-            for (a, b) in sides {
-                let n = Int((Self.distance(a, b) / 7.2).rounded())
-                for s in 0...n {
-                    let x = a.x + (b.x - a.x) * Float(s) / Float(n), y = a.y + (b.y - a.y) * Float(s) / Float(n)
-                    box(x - 0.8, y - 0.8, 0.8, x + 0.8, y + 0.8, 8.1, colour("wall"), Self.plain)
-                }
-            }
-        }
-        // The gates where OSM's entrance nodes are (x is west, y south):
-        // 北1／北3 and 南1／南3 at x ±44, 東1／東3 and 西1／西3 at y ±28.6,
-        // 東2 and 西2 in the middle of the short faces; each a white
-        // canopy over the arcade between two wider piers.
-        var gates: [(at: P2, along: P2, out: P2)] = []
-        for x in [Float(-44), 44] { gates += [((x, -hy), (1, 0), (0, -1)), ((x, hy), (1, 0), (0, 1))] }
-        for y in [Float(-28.6), 0, 28.6] { gates += [((-hx, y), (0, 1), (-1, 0)), ((hx, y), (0, 1), (1, 0))] }
-        for g in gates {
-            func at(_ a: Float, _ o: Float) -> P2 { (g.at.x + g.along.x * a + g.out.x * o, g.at.y + g.along.y * a + g.out.y * o) }
-            let c0 = at(-6.5, -0.4), c1 = at(6.5, 2.6)
-            box(min(c0.x, c1.x), min(c0.y, c1.y), 6.4, max(c0.x, c1.x), max(c0.y, c1.y), 7.3, colour("trim"), Self.plain, top: colour("trim"))
-            if full {
-                for a in [Float(-5.6), 5.6] {
-                    let p = at(a, 0.2)
-                    box(p.x - 1.1, p.y - 1.1, 0.8, p.x + 1.1, p.y + 1.1, 8.1, colour("wall"), Self.plain)
-                }
-            }
-        }
-        // The main entrances, 北2 and 南2, stand out from the middle of the
-        // long faces: glass behind columns under a tiled hip roof that
-        // meets the lower eave.
-        for sign in [Float(-1), 1] {
-            let y0 = sign * hy, y1 = sign * (hy + 9), yf = sign * (hy + 10.2)
-            box(-12, min(y0, y1), 0.8, 12, max(y0, y1), 7.4, colour("groundGlass"), Self.curtain, top: colour("wall"))
-            box(-13.6, min(y0, yf), 7.4, 13.6, max(y0, yf), 9.0, colour("trim"), Self.plain, top: colour("trim"))
-            let front0: P3 = (-14.4, sign * (hy + 11.0), 8.8), front1: P3 = (14.4, sign * (hy + 11.0), 8.8)
-            let back0: P3 = (-10.0, y0, 11.6), back1: P3 = (10.0, y0, 11.6)
-            let foot0: P3 = (-14.4, y0, 8.8), foot1: P3 = (14.4, y0, 8.8)
-            if sign < 0 {
-                quad(front0, front1, back1, back0, colour("stationRoof"), Self.tiles, [(0, 0), (28.8, 0), (24.4, 11.4), (4.4, 11.4)])
-                tri(foot0, front0, back0, colour("stationRoof"), Self.tiles)
-                tri(front1, foot1, back1, colour("stationRoof"), Self.tiles)
-            } else {
-                quad(front1, front0, back0, back1, colour("stationRoof"), Self.tiles, [(0, 0), (28.8, 0), (24.4, 11.4), (4.4, 11.4)])
-                tri(front0, foot0, back0, colour("stationRoof"), Self.tiles)
-                tri(foot1, front1, back1, colour("stationRoof"), Self.tiles)
-            }
-            if full {
-                for x in [Float(-12.5), -4.2, 4.2, 12.5] {
-                    let yy = sign * (hy + 9.4)
-                    box(x - 0.7, yy - 0.7, 0.8, x + 0.7, yy + 0.7, 7.4, colour("wall"), Self.plain)
-                }
-            }
-        }
-        // Decision 457 (later): the roofs are the Chinese roof part. The
-        // lower eave, a tiled skirt over the arcade, its corners turned up.
-        let colours = ChineseRoofColours(tile: colour("stationRoof"), ridge: colour("ridge"), underside: colour("soffit"), gable: nil,
-                                         wall: colour("wall"))
-        skirtRoof(hx, hy, eaves: 8.6, wall: 11.4, over: 4.2, sweep: 1.4, lip: 0.5, tile: colours.tile, edge: colours.ridge,
-                  underside: colours.underside)
-        // The upper walls: cream pilasters every 3.6 m, a belt, and between
-        // the pilasters tall windows all the way round (the Blender model's
-        // upright windows); to 18 m, the cornice to 20.2 m, so that the
-        // roof's ridge stands 28.8 m high and its ornaments 30 m (OSM way
-        // 23641610: 30 m, its roof from the lower eave 18 m high).
-        let ux = hx - 1.2, uy = hy - 1.2
-        cap([(-ux, -uy), (ux, -uy), (ux, uy), (-ux, uy)], 11.4, colour("wall"), Self.plain)
-        pilasters(ux, uy, 11.4, 18.0, step: 3.6, depth: 0.7, width: 1.3, colour("wall"), panel: colour("wall"), panelLayer: Self.floors)
-        let windows: [P2] = [(-ux - 0.08, -uy - 0.08), (ux + 0.08, -uy - 0.08), (ux + 0.08, uy + 0.08), (-ux - 0.08, uy + 0.08)]
-        wallBand(windows, 12.6, windows, 17.4, colour("stripGlass"), Self.curtain)
-        let belt: [P2] = [(-ux - 0.3, -uy - 0.3), (ux + 0.3, -uy - 0.3), (ux + 0.3, uy + 0.3), (-ux - 0.3, uy + 0.3)]
-        wallBand(belt, 11.9, belt, 12.4, colour("wall"), Self.plain)
-        // The cornice: a white band and a bracket course.
-        box(-ux - 0.9, -uy - 0.9, 18.0, ux + 0.9, uy + 0.9, 19.4, colour("trim"), Self.plain)
-        box(-ux - 2.2, -uy - 2.2, 19.4, ux + 2.2, uy + 2.2, 20.2, colour("soffit"), Self.plain)
-        // The great roof (盝頂): from eaves 5.9 m out, concave, the corners
-        // swept up, to the ridge round the flat middle.
-        let rx: Float = 46.5, ry: Float = 29.5
-        chineseRoof(ux + 0.9, uy + 0.9, eaves: 20.7, over: 5.0, rise: 8.1, sweep: 2.6, kind: .flat(x: rx, y: ry), colours: colours)
-        let ztop: Float = 27.8
-        // The flat middle a little below the ridge, with a skylight and
-        // plant.
-        let well = LandmarkMesh.rectRing(rx, ry, perSide: full ? 10 : 6).points.reversed().map { $0 }
-        band(well, well.map { _ in ztop - 2.2 }, well, well.map { _ in ztop + 1.0 }, colour("wellWall"), Self.plain)
-        cap([(-rx, -ry), (rx, -ry), (rx, ry), (-rx, ry)], ztop - 2.2, colour("flatRoof"), Self.plain)
-        // The hall's skylight: a long glass gable over the middle.
-        let sz = ztop - 2.2, sh: Float = 2.4
-        box(-29, -11, sz, 29, 11, sz + 0.6, colour("trim"), Self.plain, top: colour("trim"))
-        quad((-28, -10, sz + 0.6), (28, -10, sz + 0.6), (28, 0, sz + 0.6 + sh), (-28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain,
-             [(0, 0), (56, 0), (56, 10.3), (0, 10.3)])
-        quad((28, 10, sz + 0.6), (-28, 10, sz + 0.6), (-28, 0, sz + 0.6 + sh), (28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain,
-             [(0, 0), (56, 0), (56, 10.3), (0, 10.3)])
-        tri((-28, 10, sz + 0.6), (-28, -10, sz + 0.6), (-28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain)
-        tri((28, -10, sz + 0.6), (28, 10, sz + 0.6), (28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain)
-        // Ornaments where the ridge turns, their tops the roof's 30 m.
-        for (x, y) in [(-rx - 1.2, -ry - 1.2), (rx + 1.2, -ry - 1.2), (rx + 1.2, ry + 1.2), (-rx - 1.2, ry + 1.2)] {
-            box(x - 1.0, y - 1.0, ztop + 1.0, x + 1.0, y + 1.0, ztop + 1.6, colour("ridge"), Self.plain)
-            box(x - 1.4, y - 0.5, ztop + 1.6, x + 1.4, y + 0.5, ztop + 2.2, colour("ridge"), Self.plain)
-        }
-        if full {
-            box(-28.4, -0.35, sz + 0.6 + sh - 0.2, 28.4, 0.35, sz + 0.6 + sh + 0.3, colour("trim"), Self.plain)
-            for (x, y) in [(Float(-36), Float(-18)), (-30, 18), (33, -17), (36, 17)] {
-                box(x - 3, y - 2, ztop - 2.2, x + 3, y + 2, ztop - 0.4, colour("plant"), Self.plain)
-            }
         }
     }
 
@@ -905,8 +521,9 @@ struct LandmarkMesh {
 
     /// Decision 431: Kaohsiung Main Station — the curved green cloud canopy
     /// and station halls (OSM relation 14940189, outer way 1298938821,
-    /// inner skylight ways and building:part pavilions) and the preserved
-    /// Imperial Crown old station (OSM way 257770396).
+    /// inner skylight ways and building:part pavilions). The preserved 1941
+    /// station on its south plaza is a landmark of its own
+    /// (``Map3DKaohsiungOldStation``, decision 1898).
     mutating func kaohsiungMainStation() {
         let polarRadii: [(angle: Float, radius: Float)] = [
             (-90, 104), (-75, 108), (-60, 96), (-45, 68), (-30, 46), (-15, 48),
@@ -1024,8 +641,6 @@ struct LandmarkMesh {
         // height): 10 and 11 floors by the news, 3.5 m a floor (estimated).
         jointTower(Self.kaohsiungOffices, height: 35)
         jointTower(Self.kaohsiungHotel, height: 38.5)
-
-        oldKaohsiungStation()
     }
 
     /// The offices' and the hotel's plans (OSM ways 1298938833 and
@@ -1057,110 +672,6 @@ struct LandmarkMesh {
         }
         wallBand(ring, h - 1.2, ring, h, colour("frame"), Self.plain)
         cap(ring, h, colour("flatRoof"), Self.plain)
-    }
-
-    /// The preserved 1941 Imperial Crown station building on the south
-    /// plaza (OSM way 257770396: 25.30 m × 30.36 m, building:levels = 3).
-    mutating func oldKaohsiungStation() {
-        let cx: Float = -5.11, cy: Float = -121.60, hx: Float = 12.25, hy: Float = 10.88
-        let plinth = colour("plinth"), wall = colour("wall"), trim = colour("trim"), soffit = colour("soffit")
-        let glass = colour("groundGlass"), strip = colour("stripGlass")
-        let roof = colour("roof"), crown = colour("crownRoof"), ridge = colour("ridge"), flatRoof = colour("flatRoof")
-
-        let rBody: [P2] = [(cx - hx, cy - hy), (cx + hx, cy - hy), (cx + hx, cy + hy), (cx - hx, cy + hy)]
-        for (z0, z1, col, lay) in [(Float(0), Float(0.8), plinth, Self.plain), (0.8, 2.2, wall, Self.floors),
-                                   (2.2, 4.4, glass, Self.curtain), (4.4, 5.2, wall, Self.floors),
-                                   (5.2, 5.8, trim, Self.plain), (5.8, 6.8, wall, Self.floors),
-                                   (6.8, 9.2, strip, Self.curtain), (9.2, 11.4, wall, Self.floors),
-                                   (11.4, 12.0, trim, Self.plain)] {
-            wallBand(rBody, z0, rBody, z1, col, lay)
-        }
-        cap(rBody, 12.0, flatRoof, Self.plain)
-        if full {
-            for s in 0..<6 {
-                let x = (cx - hx + 1.8) + (2 * hx - 3.6) * Float(s) / 5
-                for ySide in [cy - hy - 0.25, cy + hy + 0.25] {
-                    box(x - 0.35, ySide - 0.22, 0.8, x + 0.35, ySide + 0.22, 11.4, wall, Self.plain)
-                }
-            }
-        }
-
-        // South entrance portico (extending south to y = -140.68).
-        let px0: Float = -15.05, px1: Float = 2.85, py0: Float = -140.28, py1: Float = cy - hy
-        let pRing: [P2] = [(px0, py0), (px1, py0), (px1, py1), (px0, py1)]
-        for (z0, z1, col, lay) in [(Float(0), Float(0.8), plinth, Self.plain), (0.8, 2.0, wall, Self.floors),
-                                   (2.0, 4.6, glass, Self.curtain), (4.6, 8.2, wall, Self.floors),
-                                   (8.2, 8.8, trim, Self.plain)] {
-            wallBand(pRing, z0, pRing, z1, col, lay)
-        }
-        cap(pRing, 8.8, flatRoof, Self.plain)
-        let pOut: [P2] = [(px0 - 0.4, py0 - 0.4), (px1 + 0.4, py0 - 0.4), (px1 + 0.4, py1), (px0 - 0.4, py1)]
-        let pIn: [P2] = [(px0 + 1.8, py0 + 1.8), (px1 - 1.8, py0 + 1.8), (px1 - 1.8, py1), (px0 + 1.8, py1)]
-        band(pOut, [Float](repeating: 8.8, count: 4), pIn, [Float](repeating: 10.3, count: 4), roof, Self.tiles)
-        cap(pIn, 10.3, flatRoof, Self.plain)
-        if full {
-            for s in 0..<4 {
-                let x = (px0 + 2.2) + (px1 - px0 - 4.4) * Float(s) / 3
-                box(x - 0.32, py0 - 0.32, 0.8, x + 0.32, py0 + 0.15, 8.2, trim, Self.plain)
-            }
-        }
-
-        // Lower tiled hip skirt round the two-storey hall (12.0-13.4 m).
-        let rEave: [P2] = [(cx - hx - 0.4, cy - hy - 0.4), (cx + hx + 0.4, cy - hy - 0.4),
-                           (cx + hx + 0.4, cy + hy + 0.4), (cx - hx - 0.4, cy + hy + 0.4)]
-        let rDeck: [P2] = [(cx - hx + 2.2, cy - hy + 2.2), (cx + hx - 2.2, cy - hy + 2.2),
-                           (cx + hx - 2.2, cy + hy - 2.2), (cx - hx + 2.2, cy + hy - 2.2)]
-        band(rEave, [Float](repeating: 12.0, count: 4), rDeck, [Float](repeating: 13.4, count: 4), roof, Self.tiles)
-        cap(rDeck, 13.4, flatRoof, Self.plain)
-
-        // Central Imperial Crown tower (12.0-16.86 m).
-        let tcx: Float = -1.6, tcy: Float = -125.9, th: Float = 5.1
-        let tRing: [P2] = [(tcx - th, tcy - th), (tcx + th, tcy - th), (tcx + th, tcy + th), (tcx - th, tcy + th)]
-        for (z0, z1, col, lay) in [(Float(12.0), Float(12.3), wall, Self.floors),
-                                   (12.3, 13.1, strip, Self.curtain), (13.1, 13.5, wall, Self.floors)] {
-            wallBand(tRing, z0, tRing, z1, col, lay)
-        }
-        box(tcx - th - 0.35, tcy - th - 0.35, 13.5, tcx + th + 0.35, tcy + th + 0.35, 13.85, soffit, Self.plain)
-
-        let cSteps = full ? 5 : 3, perSide = full ? 5 : 3
-        let (unitPts, unitNear) = Self.rectRing(1, 1, perSide: perSide)
-        let eHalf: Float = 5.8, rHalf: Float = 1.35
-        var cRings: [(points: [P2], heights: [Float])] = []
-        for s in 0...cSteps {
-            let t = Float(s) / Float(cSteps)
-            let sh = eHalf - (eHalf - rHalf) * t
-            let sweep = 0.85 * (1 - t) * (1 - t) * (1 - t)
-            let zs = unitNear.map { n -> Float in
-                let corner = 1 - min(n, 0.35) / 0.35
-                return 13.85 + 2.55 * powf(t, 1.55) + sweep * corner * corner
-            }
-            cRings.append((unitPts.map { (tcx + $0.x * sh, tcy + $0.y * sh) }, zs))
-        }
-        for s in 0..<cSteps {
-            band(cRings[s].points, cRings[s].heights, cRings[s + 1].points, cRings[s + 1].heights, crown, Self.tiles)
-        }
-        let e0 = cRings[0]
-        band(e0.points, e0.heights.map { $0 - 0.35 }, e0.points, e0.heights, trim, Self.plain)
-        let topPts = cRings[cSteps].points, zTopCrown = cRings[cSteps].heights[0]
-        cap(topPts, zTopCrown, ridge, Self.plain)
-        box(tcx - 1.45, tcy - 1.45, zTopCrown, tcx + 1.45, tcy + 1.45, 16.86, ridge, Self.plain, top: ridge)
-
-        if full {
-            for k in [0, perSide, perSide * 2, perSide * 3] {
-                for s in 0..<cSteps {
-                    let a = cRings[s].points[k], b = cRings[s + 1].points[k]
-                    let za = cRings[s].heights[k], zb = cRings[s + 1].heights[k]
-                    let d = Self.distance(a, b)
-                    let nx = -(b.y - a.y) / d * 0.24, ny = (b.x - a.x) / d * 0.24
-                    quad((a.x - nx, a.y - ny, za + 0.18), (a.x + nx, a.y + ny, za + 0.18),
-                         (b.x + nx, b.y + ny, zb + 0.18), (b.x - nx, b.y - ny, zb + 0.18), ridge, Self.plain)
-                }
-            }
-            for ySign in [Float(-1), 1] {
-                let gy = tcy + ySign * (th + 0.55)
-                box(tcx - 2.1, gy - 0.35, 13.4, tcx + 2.1, gy + 0.35, 14.55, trim, Self.plain, top: ridge)
-            }
-        }
     }
 
     /// A rectangle centered at `(cx, cy)` of half-sides `hx` and `hy`, with

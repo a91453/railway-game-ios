@@ -69,6 +69,22 @@ final class WorldPathNearTests: XCTestCase {
         }
     }
 
+    /// Decision 1889: a point as far from two segments gets the first of
+    /// them, whichever cell is read first: the way out and the way back of
+    /// a hairpin, walked from either end, asked midway between them.
+    func testOfTwoSegmentsAsNearTheFirstIsFound() throws {
+        let out = [WorldVector(x: 0, y: 0), WorldVector(x: 1_000 * metre, y: 0), WorldVector(x: 1_000 * metre, y: 20 * metre), WorldVector(x: 0, y: 20 * metre)]
+        for points in [out, out.reversed()] {
+            let path = WorldPath(points)
+            let near = WorldPath.Near(path, reach: 15 * metre)
+            let middle = WorldVector(x: 400 * metre, y: 10 * metre)
+            let found = try XCTUnwrap(near.nearest(middle)), whole = path.nearest(middle)
+            XCTAssertEqual(found.along, 400 * metre, "on the way out, not 620 m further on the way back")
+            XCTAssertEqual(found.along.bitPattern, whole.along.bitPattern)
+            XCTAssertEqual(found.away.bitPattern, whole.away.bitPattern)
+        }
+    }
+
     /// ``WorldPath/points(from:to:)`` finds the points between its ends by
     /// halving, the same points the filter over all of them found.
     func testThePointsBetweenTwoDistancesAreTheFiltersOnes() {

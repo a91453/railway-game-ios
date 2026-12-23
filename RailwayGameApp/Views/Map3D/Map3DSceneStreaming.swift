@@ -531,6 +531,9 @@ final class Map3DSceneCache {
     /// 3D view, so chained background rebuilds pre-upload the cumulative diff
     /// from that exact build off the main thread instead of stalling the UI.
     var lastShownBuild: Int?
+    /// Decision 1892: whether the 3D map's camera rests, on a map that
+    /// does not build ahead.
+    var cameraRest = Map3DCameraRest()
     private var memoryWarning: NSObjectProtocol?
     private(set) var lastMemoryWarning: CFTimeInterval?
 
@@ -591,12 +594,56 @@ final class Map3DSceneCache {
 
     func scene(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette,
                base: Map3DBuiltScene? = nil, pinWeek: Bool = false) async -> Map3DBuiltScene? {
+        if !pinWeek, let kept = await keptThroughTheWeek(for: session, focus: focus, palette: palette, base: base) { return kept }
         let built = await task(for: session, focus: focus, palette: palette, prebuildBuffers: true, base: base, pinWeek: pinWeek).value
         // Decision 1863: a scene the screen cannot show, some chunk it does
         // not draw already having let go of its meshes, is built whole.
         guard let made = built, !Task.isCancelled, !canShow(made, over: base) else { return built }
         drop()
         return await task(for: session, focus: focus, palette: palette, prebuildBuffers: true, pinWeek: pinWeek).value
+    }
+
+    /// Decision 1892: on a map that does not build ahead, when only game
+    /// weeks went by since the scene shown (`base`, or the one kept built
+    /// when no 3D map shows one): that scene, if the city did not change.
+    /// `nil` when it is to be built again now, which on screen is not
+    /// before ``Map3DWeeklyRebuild/delay(speed:sinceBuilt:sinceCameraMoved:)``
+    /// has run out. Anything else that changes meanwhile (the player lays
+    /// track) changes the screen's key, which cancels this wait and asks
+    /// again.
+    private func keptThroughTheWeek(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette,
+                                    base: Map3DBuiltScene?) async -> Map3DBuiltScene? {
+        let world = session.map3DWorld
+        guard let old = base ?? (buildingDone && !isSpent && game === session ? finishedScene : nil), let oldKey = old.key else { return nil }
+        let key = sceneKey(for: session, focus: focus, palette: palette)
+        guard Map3DWeeklyRebuild.holdsBack(from: oldKey, to: key, in: world),
+              Map3DScene.holds(focus, in: old.scene.region, world: world) else { return nil }
+        // One already being built for these weeks is waited for instead.
+        if building != nil, !buildingDone, game === session, let current = self.key, current == key || current.differsOnlyInWeek(from: key) {
+            return nil
+        }
+        let skyline = old.source.skyline
+        let changed = await Task.detached(priority: .utility) {
+            Map3DWeeklyRebuild.cityChanged(from: skyline, to: CitySkyline(world: world))
+        }.value
+        guard changed else { return old }
+        // Nothing on screen to keep in its place: built now.
+        guard base != nil else { return nil }
+        while !Task.isCancelled {
+            let now = CACurrentMediaTime()
+            let delay = Map3DWeeklyRebuild.delay(speed: session.map3DWorld.clock.speed, sinceBuilt: now - old.builtAt,
+                                                 sinceCameraMoved: now - cameraRest.movedAt)
+            guard delay > 0 else { return nil }
+            // A second at most: the player may change the speed or move on.
+            try? await Task.sleep(for: .seconds(min(delay, 1)))
+        }
+        return old
+    }
+
+    /// The key of `session`'s scene round `focus` as its world is now.
+    private func sceneKey(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Map3DSceneKey {
+        Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
+                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes)
     }
 
     /// Decision 1863: whether `made` has the meshes of every chunk that a
@@ -628,8 +675,7 @@ final class Map3DSceneCache {
     private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool = false,
                       base: Map3DBuiltScene? = nil, pinWeek: Bool = false) -> Task<Map3DBuiltScene?, Never> {
         let vintageLines = session.vintageLineIDs
-        let rawKey = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
-                                   facades: Map3DQuality.scenesKeepFacades, vintageLines: vintageLines, mapPackChanges: MapPackDownloads.changes)
+        let rawKey = sceneKey(for: session, focus: focus, palette: palette)
         let key = pinWeek ? rawKey.pinningWeek(to: base?.key) : rawKey
         let world = session.map3DWorld
         // Decision 1863: the 3D map opened again, or about to be: the scene
@@ -993,6 +1039,8 @@ struct Map3DBuiltScene: Sendable {
     /// (``Map3DWeeklyRebuild/uploadsAhead(chunks:replacing:tier:pressure:)``):
     /// the view takes its chunks a few a frame in place of those it draws.
     var stagedUpload = false
+    /// Decision 1892: when it was built (`CACurrentMediaTime`).
+    var builtAt: CFTimeInterval = CACurrentMediaTime()
 
     @MainActor
     final class Upload {
@@ -1250,7 +1298,12 @@ final class Map3DChunkStreamer {
 
     /// The camera this frame, at `time`.
     func step(_ camera: Map3DCamera, at time: CFTimeInterval) {
-        guard window != nil, let source else { return }
+        guard window != nil, let source else {
+            // Decision 1892: nothing is built ahead here; the city's
+            // growth waits for the camera to rest.
+            Map3DSceneCache.shared.cameraRest.saw(camera, at: time)
+            return
+        }
         // Decision 1690: the limit read once a frame, for both.
         let limit = FrameTimeRecorder.memoryLimit
         let memory = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()), at: time,
