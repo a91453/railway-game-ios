@@ -375,13 +375,13 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   nothing until the user says to release again.
 - Whenever `RailwayGameApp/project.yml` or the app's file layout changes,
   regenerate the Xcode project with the XcodeGen release pinned in
-  `.github/actions/setup-xcodegen/action.yml` (2.46.0) and commit the result.
+  `.github/actions/setup-xcodegen/action.yml` (2.49.1) and commit the result.
   On Linux, build that release from source (Swift 6.4 works), from a
   checkout directory named `railway-game-ios`:
 
   ```sh
-  git clone --depth 1 --branch 2.46.0 https://github.com/yonaskolb/XcodeGen /tmp/xcodegen
-  test "$(git -C /tmp/xcodegen rev-parse HEAD)" = 8445e778451c7e44237b90281bde622d764b0084
+  git clone --depth 1 --branch 2.49.1 https://github.com/yonaskolb/XcodeGen /tmp/xcodegen
+  test "$(git -C /tmp/xcodegen rev-parse HEAD)" = 9a5e725b6f576216344d5d8f90e3ecab26672501
   swift build -c release --package-path /tmp/xcodegen --product xcodegen
   USER="${USER:-ci}" /tmp/xcodegen/.build/release/xcodegen generate --spec RailwayGameApp/project.yml
   ```
