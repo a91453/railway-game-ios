@@ -81,8 +81,16 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let ground: Float, groundBefore: Float
     }
 
+    /// Decision 1928: whether the landmark's map is one with a pack to
+    /// read its ground from: Taiwan, or an open city's (as decision 1855's
+    /// tests of every open map). Tokyo's landmarks are measured here from
+    /// the day it opens.
+    static func hasGround(_ landmark: Map3DLandmarkRegistration) -> Bool {
+        landmark.map == "taiwan" || overseas[landmark.map] != nil
+    }
+
     static let standings = Result { () throws -> [Standing] in
-        try Map3DLandmarkRegistry.landmarks.filter { $0.station == nil }.map { landmark in
+        try Map3DLandmarkRegistry.landmarks.filter { $0.station == nil && hasGround($0) }.map { landmark in
             var (builder, _) = try scene(map: landmark.map, latitude: landmark.latitude, longitude: landmark.longitude, half: 300)
             let model = landmark.model(full: true)
             let foot = try XCTUnwrap(model.footOutline(), landmark.id)
