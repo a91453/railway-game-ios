@@ -414,6 +414,7 @@ At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island 
 At Stand	駐機中
 At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.	空港の誘導路の交差点で待つ飛行機が、ほかの機体の翼端にかからない位置で止まるようになりました。
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
+At dawn, a metro or city line's depot now sends trains to the same end of the line one after another instead of waiting for each to arrive, so fewer early Hanwa Line trains are missing.	早朝の都市路線で、車両基地が同じ終着駅行き列車を前車の到着を待たずに連続出庫できるようになり、阪和線などの早朝運休が減りました。
 At grade (0)	地平（0）
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
@@ -906,8 +907,8 @@ Construction estimate	着工試算
 Construction phase	工期
 Container freight, R200 diesel	コンテナ列車（R200ディーゼル機関車）
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
-Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
-Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。実測も記録もない階数は本ゲームの推定です。
+Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）標高モデル 10 m（2023年8月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
+Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.	フィンランド国立土地測量局（Maanmittauslaitos）地形データベースおよび3D建物（2022年）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
 Continue · {0}	続きから · {0}
 Continues existing track	既存の線路を延長
@@ -938,7 +939,7 @@ Couldn't find your location. Search for a place or move the map instead.	現在�
 Couldn't use the download	ダウンロードしたデータを使えません
 Counted only with realistic operation on.	リアルな運行がオンのときのみ集計します。
 Counting people and jobs	人口と雇用を計算中
-Coverage	カバー
+Coverage	カバー範囲
 Create or choose a line first.	先に路線を作成または選択してください。
 Create this line	この路線を作る
 Created {0} with {1} stops and a train, for {2}.	{0}を作成しました（{1}駅、列車1本、{2}）。

@@ -730,6 +730,145 @@ final class Map3DSceneRebuildTests: XCTestCase {
             "Priority edited chunks must build first in a tight block without unrelated fill or coarse upgrades"
         )
     }
+
+    // MARK: - Decision 1892: a made-up map's weeks
+
+    private func key(_ world: GameWorld) -> Map3DSceneKey {
+        Map3DSceneKey(world: world, hasHeights: false, palette: .standard, playerDoorsChosen: "")
+    }
+
+    /// `world` with the clock `weeks` game weeks on and nothing else.
+    private func later(_ world: GameWorld, weeks: Int64) -> GameWorld {
+        var world = world
+        world.clock = GameClock(now: GameTime(seconds: world.clock.now.seconds + weeks * 7 * GameTime.secondsPerDay), speed: world.clock.speed)
+        return world
+    }
+
+    /// A made-up map's new game, its towns and streets, with a line.
+    private func madeUp() throws -> GameWorld {
+        let start = GameWorld.newGame()
+        XCTAssertNil(start.geoAnchor)
+        XCTAssertFalse(CitySkyline(world: start).lots.isEmpty)
+        let middle = PlanPoint(x: start.bounds.width / 2, y: start.bounds.height / 2)
+        return try LineBuilder.line(through: [middle, PlanPoint(x: middle.x + 1_500 * metre, y: middle.y)], in: start)
+    }
+
+    /// Weeks went by on a made-up map and no lot changed: its scene stays,
+    /// however many they were. The scene built whole for the later week is
+    /// the same (in summer, when the far trees' colour holds).
+    func testAMadeUpMapsWeekWithNoGrowthBuildsNothing() throws {
+        let world = later(try madeUp(), weeks: 26), next = later(world, weeks: 1), muchLater = later(world, weeks: 40)
+        for then in [next, muchLater] {
+            XCTAssertNotEqual(key(world), key(then))
+            XCTAssertTrue(Map3DWeeklyRebuild.holdsBack(from: key(world), to: key(then), in: then))
+            XCTAssertFalse(Map3DWeeklyRebuild.cityChanged(from: CitySkyline(world: world), to: CitySkyline(world: then)))
+        }
+        XCTAssertFalse(Map3DWeeklyRebuild.holdsBack(from: key(world), to: key(world), in: world), "no week went by")
+
+        XCTAssertTrue(Map3DWeeklyRebuild.keepsCanopy(from: world, to: next))
+        let station = try XCTUnwrap(world.stations.first).point, reach = Double(600 * metre)
+        let x = Double(station.x), y = Double(station.y)
+        let frame = (region: WorldRegion(minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach), originX: x, originY: y)
+        func scene(_ world: GameWorld) -> Map3DScene {
+            Map3DScene(world: world, snapshot: world.railwaySnapshot(), skyline: CitySkyline(world: world), frame: frame, baseMap: nil,
+                       cityTiles: [], heights: nil, lineBands: Map3DLineBands(world: world, palette: .standard), railways: nil, temples: nil)
+        }
+        let shown = scene(world)
+        XCTAssertFalse(shown.chunks.isEmpty)
+        assertBitForBit(shown, scene(next))
+    }
+
+    /// The city put up a building since: the scene is built again.
+    func testAMadeUpMapsWeekWithGrowthIsBuilt() throws {
+        let world = try madeUp()
+        var grown = later(world, weeks: 1)
+        let taken = Set(CitySkyline(world: world).lots.map { CellPosition(row: $0.row, column: $0.column) })
+        let free = try XCTUnwrap((0..<Land.columns(in: world.bounds)).lazy.map { CellPosition(row: 40, column: $0) }.first { !taken.contains($0) })
+        grown.addLand(LandCell(row: free.row, column: free.column, use: .residential, residents: 400, jobs: 0))
+        XCTAssertTrue(Map3DWeeklyRebuild.holdsBack(from: key(world), to: key(grown), in: grown))
+        XCTAssertTrue(Map3DWeeklyRebuild.cityChanged(from: CitySkyline(world: world), to: CitySkyline(world: grown)))
+        // And one taken away.
+        XCTAssertTrue(Map3DWeeklyRebuild.cityChanged(from: CitySkyline(world: grown), to: CitySkyline(world: world)))
+    }
+
+    /// The city's growth waits for the camera, and at 600 times real time
+    /// and up until the scene shown is 300 s old.
+    func testTheCitysGrowthWaitsForTheCameraAndTheInterval() {
+        func delay(_ speed: GameSpeed, built: Double, moved: Double) -> Double {
+            Map3DWeeklyRebuild.delay(speed: speed, sinceBuilt: built, sinceCameraMoved: moved)
+        }
+        XCTAssertEqual(Map3DWeeklyRebuild.fastInterval, 300)
+        for speed in [GameSpeed.normal, .double, .fast] {
+            // At 6000 times a week is 100 s: the first two wait, the third is built.
+            XCTAssertEqual(delay(speed, built: 100, moved: 60), 200)
+            XCTAssertEqual(delay(speed, built: 299, moved: 60), 1)
+            XCTAssertEqual(delay(speed, built: 300, moved: 60), 0)
+            XCTAssertEqual(delay(speed, built: 300, moved: 0), Map3DWeeklyRebuild.cameraRest, "old enough, but the camera moves")
+        }
+        for speed in [GameSpeed.paused, .x1, .x10, .x60] {
+            XCTAssertEqual(delay(speed, built: 5, moved: 60), 0, "\(speed) keeps no interval")
+            XCTAssertEqual(delay(speed, built: 5, moved: 0.25), Map3DWeeklyRebuild.cameraRest - 0.25)
+        }
+        // Before any frame was drawn the camera counts as still.
+        XCTAssertEqual(delay(.x1, built: 5, moved: 5 - Map3DCameraRest().movedAt), 0)
+    }
+
+    /// A frame counts as a move only when the picture moved, and a slow
+    /// drift adds up to one.
+    func testTheCamerasRestIsTold() {
+        var rest = Map3DCameraRest(), camera = Map3DCamera(target: Map3DPoint(0, 0, 0), distance: 1_000, viewport: (width: 400, height: 800))
+        rest.saw(camera, at: 10)
+        XCTAssertEqual(rest.movedAt, 10)
+        rest.saw(camera, at: 11)
+        XCTAssertEqual(rest.movedAt, 10)
+        for frame in 1...4 {
+            camera.target.x += 3
+            rest.saw(camera, at: 11 + Double(frame))
+        }
+        XCTAssertEqual(rest.movedAt, 15, "four steps of 3 m from 1,000 m away")
+        let changes: [(inout Map3DCamera) -> Void] = [
+            { $0.target.z += 50 }, { $0.distance *= 0.9 }, { $0.heading += 0.1 }, { $0.pitch = 0.5 }, { $0.lean += 0.1 },
+        ]
+        for (index, change) in changes.enumerated() {
+            change(&camera)
+            rest.saw(camera, at: 20 + Double(index))
+            XCTAssertEqual(rest.movedAt, 20 + Double(index), "change \(index)")
+        }
+    }
+
+    /// What the player changes waits for nothing, whether or not a week
+    /// went by with it; and a real map's weeks go on as before.
+    func testThePlayersWorkAndRealMapsDoNotWait() throws {
+        let world = try madeUp()
+        for weeks in [Int64(0), 1] {
+            var built = later(world, weeks: weeks)
+            let a = try built.buildTrackNode(at: WorldCoordinate(x: 1_000 * metre, y: 1_000 * metre))
+            let b = try built.buildTrackNode(at: WorldCoordinate(x: 1_300 * metre, y: 1_000 * metre))
+            _ = try built.buildTrackEdge(from: a, to: b)
+            XCTAssertFalse(Map3DWeeklyRebuild.holdsBack(from: key(world), to: key(built), in: built), "track, \(weeks) weeks on")
+
+            var placed = later(world, weeks: weeks)
+            _ = try placed.placeBuilding(.departmentStore, at: PlanPoint(x: 1_000 * metre, y: 1_000 * metre))
+            XCTAssertFalse(Map3DWeeklyRebuild.holdsBack(from: key(world), to: key(placed), in: placed), "a building, \(weeks) weeks on")
+        }
+        let real = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1372, longitudeDegrees: 120.6869)))
+        let next = later(real, weeks: 1)
+        XCTAssertTrue(key(real).differsOnlyInWeek(from: key(next)))
+        XCTAssertFalse(Map3DWeeklyRebuild.holdsBack(from: key(real), to: key(next), in: next))
+    }
+
+    /// The app's side (Metal is not built on Linux, so read as text): the
+    /// wait comes before a build is asked for, never while the player
+    /// builds, and the scene kept is the one shown.
+    func testTheAppAsksBeforeItBuildsAWeek() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DSceneStreaming.swift"), encoding: .utf8)
+        let asks = "if !pinWeek, let kept = await keptThroughTheWeek(for: session, focus: focus, palette: palette, base: base) { return kept }\n"
+        XCTAssertTrue(text.contains(asks + "        let built = await task(for: session"))
+        XCTAssertTrue(text.contains("guard Map3DWeeklyRebuild.holdsBack(from: oldKey, to: key, in: world)"))
+        XCTAssertTrue(text.contains("guard changed else { return old }"))
+        XCTAssertTrue(text.contains("Map3DSceneCache.shared.cameraRest.saw(camera, at: time)"))
+    }
 }
 
 /// Decision 517 續 (PR 3b): how long the 3D scene takes to build again

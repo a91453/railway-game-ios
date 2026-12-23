@@ -1407,7 +1407,7 @@ public enum TrainAppearanceOverrideRegistry {
             trainSetKey: Map3DFukuokaAirportLine.key,
             title: TrainAppearanceLocalizedText(
                 english: "6-Car Airport Subway Set",
-                traditionalChinese: "6 節空港地下鐵列車",
+                traditionalChinese: "6 節機場地下鐵列車",
                 japanese: "6両 空港地下鉄電車"
             ),
             formation: TrainAppearanceFormation(
@@ -1424,7 +1424,7 @@ public enum TrainAppearanceOverrideRegistry {
             trainSetKey: Map3DKyushu305.key,
             title: TrainAppearanceLocalizedText(
                 english: "Series 305 6-Car Airport Through Commuter",
-                traditionalChinese: "305 系 6 節空港直通通勤車",
+                traditionalChinese: "305 系 6 節機場直通通勤車",
                 japanese: "305系 6両空港直通通勤電車"
             ),
             formation: TrainAppearanceFormation(
@@ -1440,7 +1440,7 @@ public enum TrainAppearanceOverrideRegistry {
             trainSetKey: Map3DFukuokaNanakumaLine.key,
             title: TrainAppearanceLocalizedText(
                 english: "4-Car Linear-Motor Subway Set",
-                traditionalChinese: "4 節直線馬達地下鐵列車",
+                traditionalChinese: "4 節線性馬達地下鐵列車",
                 japanese: "4両 リニア地下鉄電車"
             ),
             formation: TrainAppearanceFormation(
@@ -1474,7 +1474,7 @@ public enum TrainAppearanceOverrideRegistry {
             alternateSourceRealLineIDs: ["kumamotocity:B"],
             trainSetKey: Map3DKumamotoTram1200.key,
             title: TrainAppearanceLocalizedText(
-                english: "Classic High-Floor Street Tram (1200)",
+                english: "Classic High-Floor Street Tram (1200 / 1350)",
                 traditionalChinese: "經典高地板路面電車（1200／1350 形）",
                 japanese: "高床式路面電車（1200・1350形）"
             ),
@@ -1509,7 +1509,7 @@ public enum TrainAppearanceOverrideRegistry {
             alternateSourceRealLineIDs: ["nagasakitram:3"],
             trainSetKey: Map3DNagasakiTram300.key,
             title: TrainAppearanceLocalizedText(
-                english: "Port City Classic Street Tram (300)",
+                english: "Port City Classic Street Tram (200 / 211 / 300)",
                 traditionalChinese: "港都經典路面電車（200／211／300 形）",
                 japanese: "港町クラシック路面電車（200・211・300形）"
             ),
@@ -1647,7 +1647,7 @@ public enum TrainAppearanceOverrideRegistry {
             trainSetKey: Map3DJRWest281.key,
             title: TrainAppearanceLocalizedText(
                 english: "Series 281 Airport Limited Express",
-                traditionalChinese: "281 系空港特急列車",
+                traditionalChinese: "281 系機場特急列車",
                 japanese: "281系 空港特急電車"
             ),
             formation: TrainAppearanceFormation(
@@ -1783,7 +1783,7 @@ public enum TrainAppearanceOverrideRegistry {
             trainSetKey: Map3DNankai50000.key,
             title: TrainAppearanceLocalizedText(
                 english: "Series 50000 Streamlined Airport Express",
-                traditionalChinese: "50000 系流線型空港特急",
+                traditionalChinese: "50000 系流線型機場特急",
                 japanese: "50000系 流線型空港特急"
             ),
             formation: TrainAppearanceFormation(
