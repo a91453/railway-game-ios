@@ -259,5 +259,6 @@ extension Map3DLandmarkRegistry {
         Map3DKaohsiungArena.registration,
         Map3DTaipeiArena.registration,
         Map3DHayashiDepartmentStore.registration,
+        Map3DTokyoTower.registration,
     ]
 }
