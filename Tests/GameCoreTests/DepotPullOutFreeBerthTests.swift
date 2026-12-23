@@ -41,9 +41,9 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
 
     /// `comingIn`: the minute a run from W comes in to E, or none before
     /// 07:10; `secondRun`: the minute T2's run leaves E; `stopsBetween`:
-    /// whether the seven stops between are the line's, without which its
+    /// which of the seven stops between are the line's; without any its
     /// two stops are 14 km apart.
-    private func makeScene(comingIn: Int64? = nil, secondRun: Int64 = 361, stopsBetween: Bool = true) throws -> Scene {
+    private func makeScene(comingIn: Int64? = nil, secondRun: Int64 = 361, stopsBetween: [Int] = Array(1...7)) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 950_272, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 5 * 60), speed: .normal)
@@ -86,7 +86,7 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         }
         try world.setStationDepot(depot, to: true)
         var between: [StationID] = []
-        for stop in 1...7 where stopsBetween {
+        for stop in stopsBetween {
             let x = Int64(stop) * 107_520
             let id = try world.buildStation(named: "M\(stop)", at: PlanPoint(x: 40_960 + x, y: 14_336)).id
             try world.addTrackPlatform(id, on: .edge(2), from: x - 4_096, to: x + 4_096)
@@ -198,7 +198,7 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
     /// 1911: T2 leaves all the same, behind T1, for E's other berth, which
     /// neither T1 nor any other train takes.
     func testOnALongLineTheSecondTrainFollowsTheFirst() throws {
-        var scene = try makeScene(stopsBetween: false)
+        var scene = try makeScene(stopsBetween: [])
         var memo = GameWorld.PathMemo()
         XCTAssertEqual(scene.world.dispatchTier(of: try XCTUnwrap(scene.world.lines.first), memo: &memo), .long)
         let first = try firstOut(&scene)
@@ -206,33 +206,36 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         XCTAssertNotEqual(second.id, first.id)
     }
 
-    /// Decision 1911: for the 12.6 km from M1 to E, a train of this short
-    /// line does not follow T1 to another berth, but one of a line
-    /// dispatched as a long one does.
+    /// Decision 1911: for the 7.7 km from M4 to E, a train of the short
+    /// line does not follow T1 to another berth. One of the long line that
+    /// calls at M4 alone does, unless it is a high-speed line.
     func testOnAShortLegOnlyALongLinesTrainFollowsToAnotherBerth() throws {
-        for isLong in [false, true] {
-            var scene = try makeScene()
+        let kinds: [(stops: [Int], highSpeed: Bool, tier: DispatchTier, follows: Bool)] = [
+            (Array(1...7), false, .short, false), ([4], false, .long, true), ([4], true, .long, false),
+        ]
+        for (stops, highSpeed, tier, follows) in kinds {
+            var scene = try makeScene(stopsBetween: stops)
             _ = try firstOut(&scene)
-            if isLong { try scene.world.setLinePerformance(scene.line, to: .highSpeed) }
+            if highSpeed { try scene.world.setLinePerformance(scene.line, to: .highSpeed) }
             let line = try XCTUnwrap(scene.world.lines.first)
             var memo = GameWorld.DirectionMemo()
-            XCTAssertEqual(scene.world.dispatchTier(of: line, memo: &memo.paths), isLong ? .long : .short)
+            XCTAssertEqual(scene.world.dispatchTier(of: line, memo: &memo.paths), tier)
             let id = try scene.world.purchaseTrain(named: "T3").id
             try scene.world.setTrainCars(id, to: 2)
-            let offset: Int64 = 107_520 - 32_768 + 4_096
+            let offset: Int64 = 4 * 107_520 - 32_768 + 4_096
             try scene.world.placeTrain(id, at: .onEdge(TrackTraversal(edge: .edge(11), direction: .forward), offset: offset))
             try scene.world.setTrainContinuation(id, along: [], stoppingAt: offset)
             try scene.world.setTrainMovementRate(id, to: 1_536)
             try scene.world.assignTrain(id, to: scene.line)
             let standing = try XCTUnwrap(scene.world.train(id: id))
-            let trip = run(1, line.stops.count - 1, at: scene.world.clock.now.minute)
+            let trip = run(line.stops.count / 2, line.stops.count - 1, at: scene.world.clock.now.minute)
             let way = try XCTUnwrap(scene.world.runTrip(of: line, trip, for: standing, memo: &memo))
             let timetable = way.timetable(trip, calling: line.stops, day: 0, sentOutAt: scene.world.clock.now)
             let candidate = try XCTUnwrap(scene.world.sentOut(standing, on: timetable, paths: &memo.paths))
             let execution = try XCTUnwrap(candidate.execution)
             XCTAssertLessThan(scene.world.routeLength(of: candidate), GameWorld.approachReach)
             let sent = scene.world.followingToAnotherBerth(candidate, stop: execution.stop, cycle: 0, memo: &memo)
-            XCTAssertEqual(sent != nil, isLong)
+            XCTAssertEqual(sent != nil, follows, "\(stops) \(highSpeed)")
             if let sent { XCTAssertNotEqual(sent.movement.edges.last, candidate.movement.edges.last) }
         }
     }

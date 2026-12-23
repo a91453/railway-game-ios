@@ -35,10 +35,11 @@ extension GameWorld {
     /// late. Never over single track (``singleTrackAhead(_:memo:)``),
     /// where the trains ahead are to come back the same way: on the
     /// Pingtung Line under the simple rules the runs late out of a depot
-    /// went from 13 to 17 with it.
+    /// went from 13 to 17 with it. Nor on a high-speed line
+    /// (``isOnAHighSpeedLine(_:)``).
     func followingToAnotherBerth(_ candidate: Train, stop: Int, cycle: Int64, memo: inout DirectionMemo) -> Train? {
         guard isTrafficControlEnabled, let position = candidate.position, candidate.timetable.indices.contains(stop),
-              followsRealTimetable(candidate), let line = assignedLine(of: candidate.id, memo: &memo)
+              let line = assignedLine(of: candidate.id, memo: &memo), line.hasRuns, !line.isHighSpeed
         else { return nil }
         let own = routeLength(of: candidate)
         guard own > Self.approachReach || !blockSections && dispatchTier(of: line, memo: &memo.paths) == .long else { return nil }
@@ -78,7 +79,17 @@ extension GameWorld {
     /// departure kept so is asked again each time (see
     /// ``keepHeld(_:to:memo:)``).
     func isKeptByATrainBound(for station: StationID, _ candidate: Train, along route: TrackCover) -> Bool {
-        followsRealTimetable(candidate) && trainsBound(for: station, besides: candidate.id).contains { $0.isOn(route) }
+        followsRealTimetable(candidate) && !isOnAHighSpeedLine(candidate) && trainsBound(for: station, besides: candidate.id).contains { $0.isOn(route) }
+    }
+
+    /// Decision 1911: whether `train` is one of a high-speed line's, which
+    /// the rules of that decision for double track leave as they were. At
+    /// full speed a high-speed train is through 28 km in some six minutes,
+    /// no time for the terminal ahead to clear: with them the Taiwan High
+    /// Speed Rail had a third run late out of a depot, and the Tokaido
+    /// Shinkansen two more deadlocked minutes at Kyoto.
+    func isOnAHighSpeedLine(_ train: Train) -> Bool {
+        lines.contains { $0.isHighSpeed && $0.trains.contains(train.id) }
     }
 
     /// Where the trains on their way to a call at `station`, but for

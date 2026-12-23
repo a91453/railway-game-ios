@@ -135,11 +135,12 @@ extension GameWorld {
     /// train ending its service on the same track of the terminal, which
     /// it may never follow, kept the next one back for all its leg: on the
     /// North-Link Line some 70 km and three quarters of an hour, though it
-    /// would be gone, or another track free, long before.
+    /// would be gone, or another track free, long before. Not on a
+    /// high-speed line (``isOnAHighSpeedLine(_:)``).
     func reservingApproach(_ candidate: Train, envelopes: AuthorityEnvelopes, limit: Int64, taking: Int64, following: Bool,
                            advancingBehindStanding: Bool = false, memo: inout DirectionMemo) -> Reserving {
         var limit = limit
-        if limit > Self.setOffReach, !singleTrackAhead(envelopes, memo: &memo.paths) {
+        if limit > Self.setOffReach, !isOnAHighSpeedLine(candidate), !singleTrackAhead(envelopes, memo: &memo.paths) {
             let near = blockBoundary(envelopes, atOrBefore: Self.setOffReach)
             if near >= 1 { limit = max(taking, min(limit, near)) }
         }
