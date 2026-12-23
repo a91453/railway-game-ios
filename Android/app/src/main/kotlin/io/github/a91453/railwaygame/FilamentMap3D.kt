@@ -1613,6 +1613,7 @@ private class FilamentTaipeiController(
         return framePacer.isFrameDue(
             frameTimeNanos = frameTimeNanos,
             refreshHz = displayRefreshHz,
+            following = currentPreset == CameraPreset3D.LIVE_TRAIN && trackedTrainId != null,
             gamePaused = latestFrame?.tenthsPerTick == 0,
             covered = shiftX != 0f || shiftY != 0f || !surfaceView.hasWindowFocus(),
             savingPower = Map3DFrameRates.isSavingPower(

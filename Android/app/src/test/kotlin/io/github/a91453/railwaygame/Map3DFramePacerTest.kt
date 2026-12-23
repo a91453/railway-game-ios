@@ -18,6 +18,7 @@ class Map3DFramePacerTest {
     /** A display of [hz] refreshes, and what the map tells the pacer at each. */
     private class Display(val hz: Float) {
         val pacer = Map3DFramePacer()
+        var following = false
         var paused = false
         var covered = false
         var saving = false
@@ -32,7 +33,7 @@ class Map3DFramePacerTest {
             refresh += 1
             now = 5_000_000_000L + (refresh * 1_000_000_000.0 / hz).toLong()
             pacer.observeCamera(now, x, 24.0, 125.0, yaw, 27.0, 580.0)
-            return pacer.isFrameDue(now, hz, paused, covered, saving, lowPowerTier)
+            return pacer.isFrameDue(now, hz, following, paused, covered, saving, lowPowerTier)
         }
 
         /** On to the next refresh that is drawn. */
@@ -47,21 +48,32 @@ class Map3DFramePacerTest {
 
     private fun fps(
         touched: Boolean = false, moving: Boolean = false, paused: Boolean = false,
-        covered: Boolean = false, saving: Boolean = false, lowPower: Boolean = false,
-    ) = Map3DFrameRates.targetFps(touched, moving, paused, covered, saving, lowPower)
+        covered: Boolean = false, saving: Boolean = false, lowPower: Boolean = false, following: Boolean = false,
+    ) = Map3DFrameRates.targetFps(touched, moving, following, paused, covered, saving, lowPower)
 
     // MARK: The rates
 
     @Test
-    fun theFullRate_whileTheGameRuns_theCameraMoves_orTheMapIsTouched() {
-        assertEquals(60, fps())
+    fun theFullRate_whileTheCameraMoves_followsATrain_orTheMapIsTouched() {
         assertEquals(60, fps(moving = true))
+        assertEquals(60, fps(touched = true))
+        assertEquals(60, fps(following = true))
         assertEquals(60, fps(moving = true, paused = true))
         assertEquals(60, fps(touched = true, paused = true))
     }
 
     @Test
+    fun aRunningGameUnderACameraAtRest_is30() {
+        assertEquals(30, fps())
+        // Following does not lift what a panel, the heat or the low-power tier holds down.
+        assertEquals(30, fps(following = true, covered = true))
+        assertEquals(30, fps(following = true, saving = true))
+        assertEquals(30, fps(following = true, lowPower = true))
+    }
+
+    @Test
     fun pausedAndAtRest_is20_and15BehindAPanel() {
+        assertEquals("a followed train stands still too", 20, fps(paused = true, following = true))
         assertEquals(20, fps(paused = true))
         assertEquals(20, fps(paused = true, saving = true))
         assertEquals(20, fps(paused = true, lowPower = true))
@@ -124,9 +136,30 @@ class Map3DFramePacerTest {
     }
 
     @Test
-    fun aRunningGame_isDrawnAtEveryRefreshOf60Hz_andEverySecondOf120Hz() {
-        assertEquals(600, Display(60f).run(10.0))
-        assertEquals(600, Display(120f).run(10.0))
+    fun followingATrain_isDrawnAt60_withoutATouch_evenWhileItStandsAtAStation() {
+        // The camera never moves here, as at a long stop.
+        assertEquals(600, Display(60f).apply { following = true }.run(10.0))
+        assertEquals(600, Display(120f).apply { following = true }.run(10.0))
+    }
+
+    @Test
+    fun aRunningGame_goesDownTo30_onlyAfterTheCameraRested() {
+        for (hz in listOf(60f, 120f)) {
+            val display = Display(hz)
+            // The full rate for the 0.8 s after the last movement, then 30 a second.
+            assertEquals(48, display.run(0.8))
+            assertEquals(300, display.run(10.0))
+            assertEquals(30, display.pacer.targetFps)
+            // Let go of the map: 60 for the rest of the 0.8 s, and only then 30 again.
+            display.pacer.noteTouch(display.now)
+            assertTrue("$hz Hz", display.run(0.75) in 44..46)
+            assertEquals(60, display.pacer.targetFps)
+            display.run(0.1)
+            assertEquals(30, display.pacer.targetFps)
+            // Following starts: 60 from the next refresh on.
+            display.following = true
+            assertEquals(60, display.run(1.0))
+        }
     }
 
     @Test
@@ -136,16 +169,17 @@ class Map3DFramePacerTest {
         assertEquals(48, display.run(0.8))
         assertEquals(200, display.run(10.0))
         assertEquals(20, display.pacer.targetFps)
-        // The game goes on: the next refresh is drawn, and every one after.
+        // The game goes on, the camera still at rest.
         display.paused = false
-        assertEquals(60, display.run(1.0))
+        assertEquals(30, display.run(1.0))
     }
 
     @Test
     fun aTouch_isDrawnAtTheVeryNextRefresh_wheneverItComes() {
         for (hz in listOf(60f, 90f, 120f)) {
-            for (wait in 0 until 10) {
-                val display = Display(hz).apply { paused = true; covered = true }
+            for (wait in 0 until 20) {
+                // Half of them paused behind a panel, half with the game running.
+                val display = Display(hz).apply { paused = wait % 2 == 0; covered = paused }
                 display.run(3.0)
                 display.runToAFrame()
                 repeat(wait) { display.refresh() }
@@ -206,7 +240,8 @@ class Map3DFramePacerTest {
             display.run(1.0)
             return display.run(60.0)
         }
-        assertEquals(3_600, minute { })
+        assertEquals(3_600, minute { following = true })
+        assertEquals(1_800, minute { })
         assertEquals(1_800, minute { covered = true })
         assertEquals(1_800, minute { saving = true })
         assertEquals(1_200, minute { paused = true })
@@ -216,7 +251,7 @@ class Map3DFramePacerTest {
     @Test
     fun aClockThatGoesBack_drawsRatherThanWaits() {
         val pacer = Map3DFramePacer()
-        fun due(now: Long) = pacer.isFrameDue(now, 60f, gamePaused = true, covered = false, savingPower = false, lowPowerTier = false)
+        fun due(now: Long) = pacer.isFrameDue(now, 60f, following = false, gamePaused = true, covered = false, savingPower = false, lowPowerTier = false)
         assertTrue(due(10_000_000_000L))
         assertFalse(due(10_010_000_000L))
         assertTrue(due(1_000_000_000L))
@@ -286,6 +321,7 @@ class Map3DFramePacerTest {
         assertTrue(map.contains("if (isFrameDue(frameTimeNanos)) renderFrame(frameTimeNanos)"))
         // Asked for again before it is decided: a refresh skipped never stops the next.
         assertTrue(map.indexOf("choreographer.postFrameCallback(this)") < map.indexOf("if (isFrameDue(frameTimeNanos)) renderFrame("))
+        assertTrue(map.contains("following = currentPreset == CameraPreset3D.LIVE_TRAIN && trackedTrainId != null,"))
         assertTrue(map.contains("gamePaused = latestFrame?.tenthsPerTick == 0,"))
         assertTrue(map.contains("covered = shiftX != 0f || shiftY != 0f || !surfaceView.hasWindowFocus(),"))
         assertTrue(map.contains("lowPowerTier = lowPowerMode,"))

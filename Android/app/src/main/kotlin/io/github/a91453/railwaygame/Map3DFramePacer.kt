@@ -10,10 +10,14 @@ import kotlin.math.floor
  * power-saving phone.
  */
 internal object Map3DFrameRates {
-    /** Touched, moving, or the game running. */
+    /** Touched, moving, or following a train in a running game. */
     const val FULL_FPS = 60
 
-    /** Behind an open panel, on a phone saving power or getting hot, or at the low-power tier. */
+    /**
+     * The game running under a camera at rest (its trains take a new place only
+     * ten times a second), behind an open panel, on a phone saving power or
+     * getting hot, or at the low-power tier.
+     */
     const val REDUCED_FPS = 30
 
     /** The game paused and the camera at rest. */
@@ -31,11 +35,14 @@ internal object Map3DFrameRates {
     /**
      * The frames a second to aim for. A touch is answered at full rate even on
      * a hot phone or behind a panel; only the low-power tier (the player's own
-     * choice, or the guard of decision 1769) holds it down.
+     * choice, or the guard of decision 1769) holds it down. A [following] camera
+     * scrolls the whole picture, so it does not count as at rest while the game
+     * runs, not even when its train stands at a station.
      */
     fun targetFps(
         touched: Boolean,
         cameraMoving: Boolean,
+        following: Boolean,
         gamePaused: Boolean,
         covered: Boolean,
         savingPower: Boolean,
@@ -45,7 +52,8 @@ internal object Map3DFrameRates {
         lowPowerTier -> REDUCED_FPS
         touched -> FULL_FPS
         covered || savingPower -> REDUCED_FPS
-        else -> FULL_FPS
+        cameraMoving || following -> FULL_FPS
+        else -> REDUCED_FPS
     }
 
     /**
@@ -129,6 +137,7 @@ internal class Map3DFramePacer {
     fun isFrameDue(
         frameTimeNanos: Long,
         refreshHz: Float,
+        following: Boolean,
         gamePaused: Boolean,
         covered: Boolean,
         savingPower: Boolean,
@@ -137,6 +146,7 @@ internal class Map3DFramePacer {
         targetFps = Map3DFrameRates.targetFps(
             touched = isRecent(lastTouchNanos, frameTimeNanos),
             cameraMoving = isRecent(lastMotionNanos, frameTimeNanos),
+            following = following,
             gamePaused = gamePaused,
             covered = covered,
             savingPower = savingPower,
