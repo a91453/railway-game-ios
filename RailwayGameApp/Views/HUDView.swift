@@ -256,7 +256,17 @@ struct Map3DCompanyBar: View {
     let prompts: GameMenuPrompts
     let startIdleMode: @MainActor () -> Void
 
+    // TEMPORARY PROBE (decision 1920)
     var body: some View {
+        let _ = UITestTrace.action("probe bar drawn")
+        if ProcessInfo.processInfo.arguments.contains("-probe-bar-stable") {
+            TickStable(StableKey(ObjectIdentifier(session), ObjectIdentifier(launcher), ObjectIdentifier(screen))) { drawn }
+        } else {
+            drawn
+        }
+    }
+
+    private var drawn: some View {
         HStack(spacing: 10) {
             HUDCash(session: session)
             HUDRequestsButton(session: session)
@@ -660,6 +670,7 @@ struct GameMenu: View, Equatable {
 
     var body: some View {
         let layout = GameMenuLayout(showsGoals: showsGoals, showsTourism: showsTourism)
+        let _ = UITestTrace.action("probe menu drawn goals \(showsGoals) tourism \(showsTourism) size \(String(describing: verticalSizeClass)) screen \(ObjectIdentifier(screen).hashValue)") // TEMPORARY PROBE
         Menu {
             // Decision 226, later (2026-10-16): the rows and their order
             // come from GamePresentation (``GameMenuLayout``).

@@ -2104,12 +2104,7 @@ struct GamePanelContent: View {
             DataSourcesView(launcher: launcher)
         case .settings:
             // Decision 127: a problem report from a game says what is in it.
-            let _ = UITestTrace.action("probe panel drawn") // TEMPORARY PROBE
-            if ProcessInfo.processInfo.arguments.contains("-probe-panel") {
-                SettingsView(audio: audio, launcher: launcher, game: nil, lessons: nil, session: session)
-            } else {
-                SettingsView(audio: audio, launcher: launcher, game: session.problemReportGame, lessons: launcher.lessonReport(in: .app), session: session)
-            }
+            SettingsView(audio: audio, launcher: launcher, game: session.problemReportGame, lessons: launcher.lessonReport(in: .app), session: session)
         case .yearEnd:
             YearEndSheet(session: session)
                 .gameSheetDetents()

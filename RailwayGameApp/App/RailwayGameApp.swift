@@ -858,11 +858,6 @@ enum UITestTrace {
     @MainActor
     static func touch(_ touch: UITouch, _ phase: String) {
         let point = touch.location(in: nil)
-        if ProcessInfo.processInfo.arguments.contains("-probe-switch") { // TEMPORARY PROBE
-            let late = Int((ProcessInfo.processInfo.systemUptime - touch.timestamp) * 1_000)
-            let states = (touch.gestureRecognizers ?? []).map { "\(type(of: $0)):\($0.state.rawValue)" }.joined(separator: ",")
-            log.notice("probe touch \(phase, privacy: .public) late \(late) ms \(states, privacy: .public)")
-        }
         var identified = touch.view
         while let view = identified, (view.accessibilityIdentifier ?? "").isEmpty { identified = view.superview }
         let view = touch.view.map { String(describing: type(of: $0)) } ?? "none"
@@ -909,37 +904,6 @@ private final class TouchTraceRecognizer: UIGestureRecognizer, UIGestureRecogniz
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         true
-    }
-}
-
-/// TEMPORARY PROBE (decision 1920): what happens to a switch.
-@MainActor
-private enum SwitchProbe {
-    private static var installed = false
-
-    static func install() {
-        guard !installed else { return }
-        installed = true
-        let setOn = #selector(UISwitch.setOn(_:animated:))
-        if let method = class_getInstanceMethod(UISwitch.self, setOn) {
-            typealias Body = @convention(c) (UISwitch, Selector, Bool, Bool) -> Void
-            let original = unsafeBitCast(method_getImplementation(method), to: Body.self)
-            let block: @convention(block) (UISwitch, Bool, Bool) -> Void = { control, on, animated in
-                UITestTrace.action("probe setOn \(on) was \(control.isOn) y \(Int(control.convert(CGPoint.zero, to: nil).y)) tracking \(control.isTracking)")
-                original(control, setOn, on, animated)
-            }
-            method_setImplementation(method, imp_implementationWithBlock(block))
-        }
-        let cancel = #selector(UIControl.cancelTracking(with:))
-        if let method = class_getInstanceMethod(UISwitch.self, cancel) {
-            typealias Body = @convention(c) (UIControl, Selector, UIEvent?) -> Void
-            let original = unsafeBitCast(method_getImplementation(method), to: Body.self)
-            let block: @convention(block) (UIControl, UIEvent?) -> Void = { control, event in
-                if control is UISwitch { UITestTrace.action("probe cancelTracking") }
-                original(control, cancel, event)
-            }
-            method_setImplementation(method, imp_implementationWithBlock(block))
-        }
     }
 }
 
@@ -1222,7 +1186,6 @@ private struct TouchTraceInstaller: UIViewRepresentable {
             guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0 is TouchTraceRecognizer }) else { return }
             window.addGestureRecognizer(TouchTraceRecognizer.make())
             FrameMeter.shared.start()
-            if DebugLaunch.isSet("-probe-switch") { SwitchProbe.install() } // TEMPORARY PROBE
             if DebugLaunch.isSet("-ui-test-stall-stacks") {
                 StallSampler.shared.start()
             }
