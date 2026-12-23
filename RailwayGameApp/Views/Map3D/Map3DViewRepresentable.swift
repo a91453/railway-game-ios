@@ -99,6 +99,8 @@ struct Map3DView: UIViewRepresentable {
     /// Playable 3D (Step 1): whether a management sheet currently covers the
     /// 3D map, and whether the simulation clock is paused, for frame pacing.
     var isCoveredBySheet = false
+    /// Decision 1893: a full screen covers all of the map: nothing is drawn.
+    var isHidden = false
     var isGamePaused = false
     /// Decision 1263: how far the picture moves aside for the panel open
     /// over the map (``CameraFramingShift``).
@@ -221,7 +223,7 @@ struct Map3DView: UIViewRepresentable {
         view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality
-        view.setFramePacing(coveredBySheet: isCoveredBySheet, isPaused: isGamePaused)
+        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused, isDriving: manualDriveSpeedKMH?() != nil)
         view.reduceMotion = context.environment.accessibilityReduceMotion
         view.framingShiftGoal = framingShift
         // Decision 429: the junctions' signals change with the game clock.
@@ -756,6 +758,8 @@ struct Map3DView: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             if stroke.isDrawing { cancelDrawing() }
+            // Decision 1893: the full rate from the touch, before it moves.
+            view?.noteCameraInteraction()
             return true
         }
 

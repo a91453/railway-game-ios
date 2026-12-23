@@ -14,9 +14,10 @@ import Map3DMeshData
 // Decision 1900: the Memorial Hall, Liberty Square's gate, the Presidential
 // Office Building, the Red House, the Grand Hotel and Taipei Main Station
 // are the local studio's models (``Map3DTaipeiStudioModel``), no longer
-// built here.
+// built here; since decision 1902 so are the National Theater, the
+// National Concert Hall and Kaohsiung 85 Sky Tower.
 
-/// Decision 1900: a Taipei landmark the local studio modelled on
+/// Decision 1900: a landmark of Taipei's or Kaohsiung's the local studio modelled on
 /// OpenStreetMap's outline (ODbL) and photographs, written into the game by
 /// `tools/landmarks/glb_to_swift.py --turn 0`.
 struct Map3DTaipeiStudioModel {
@@ -31,6 +32,8 @@ struct Map3DTaipeiStudioModel {
     var glass: Set<Int> = []
     /// How high up (metres) its white stone is floodlit after dark, if it is.
     var floodlitFrom: Float?
+    /// Its other lights after dark (its faces' layers alone), if any.
+    var light: ((inout LandmarkMesh) -> Void)?
 }
 
 extension Map3DTaipeiLandmark {
@@ -88,9 +91,56 @@ extension Map3DTaipeiLandmark {
                 Map3DPalette.tankWhite, Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete,
                 Map3DPalette.arcade, Map3DPalette.tymetroHardware, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
             ], glass: [15])
+        case .nationalTheater:
+            // Their doors and dark openings (doorDark) are lit after dark
+            // with the panes beside them, as the halls were before.
+            Map3DTaipeiStudioModel(name: "tw-landmark-national-theater", encoded: Map3DNationalTheaterMesh.encoded,
+                                   palette: Self.performingArtsPalette, glass: [14, 15], light: Self.performingArtsLight)
+        case .nationalConcertHall:
+            // To the theater's sixteen: gableBlue, gableDeep.
+            Map3DTaipeiStudioModel(name: "tw-landmark-national-concert-hall", encoded: Map3DNationalConcertHallMesh.encoded,
+                                   palette: Self.performingArtsPalette + [Map3DPalette.hallRoofs[0], Map3DPalette.waterTankShades[0]],
+                                   glass: [14, 15], light: Self.performingArtsLight)
+        case .kaohsiung85SkyTower:
+            Map3DTaipeiStudioModel(name: "tw-landmark-kaohsiung-85-tower", encoded: Map3DKaohsiung85TowerMesh.encoded,
+                                   palette: Map3DKaohsiung85Tower.palette, glass: Map3DKaohsiung85Tower.glass,
+                                   light: Map3DKaohsiung85Tower.light)
         default: nil
         }
     }
+
+    /// Under the two halls' terraces, 3.9 m up (metres).
+    private static let underTheTerrace: Float = 3.5
+
+    /// Decision 1902: the two halls after dark. The walls behind the
+    /// columns are floodlit (they were lit all along before), and the
+    /// passages through the podium, for the drives and paths under the
+    /// halls, are openings and not windows: no light.
+    private static func performingArtsLight(_ mesh: inout LandmarkMesh) {
+        for start in stride(from: 0, to: mesh.vertices.count, by: 3) {
+            let corners = start..<start + 3, first = mesh.vertices[start]
+            if first.color == performingArtsPalette[7], abs(first.nz) < 0.7 {
+                for at in corners { mesh.vertices[at].layer = Map3DVertex.floodlit }
+            } else if first.layer == Map3DVertex.curtainGlass, mesh.vertices[corners].allSatisfy({ $0.z < underTheTerrace }) {
+                for at in corners {
+                    mesh.vertices[at].layer = Map3DVertex.plain
+                    mesh.vertices[at].u = 0
+                    mesh.vertices[at].v = 0
+                }
+            }
+        }
+    }
+
+    /// Decision 1902: tileGold, ridgeGold, beastGold, columnRed,
+    /// columnShade, bracketGreen, beamTeal, wallStone, marbleWhite,
+    /// bandWhite, deckStone, paleStone, graniteDark, soffitShade,
+    /// doorDark, windowPane.
+    private static let performingArtsPalette: [UInt32] = [
+        Map3DPalette.slatGold, Map3DPalette.hallWalls[4], Map3DPalette.playerRoof, Map3DPalette.hallWalls[3],
+        Map3DPalette.heritageBrick, Map3DPalette.hallRoofs[1], Map3DPalette.patinaGreen, Map3DPalette.limestoneWarm,
+        Map3DPalette.tileWhite, Map3DPalette.tankWhite, Map3DPalette.terrazzo, Map3DPalette.concrete,
+        Map3DPalette.arcade, Map3DPalette.tymetroHardware, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
 
     /// roofBlue, roofBlueLow, ridgeBlue, eaveShade, wallWhite, stoneWhite,
     /// railWhite, deckStone, trimStone, baseStone.
@@ -118,6 +168,7 @@ extension Map3DTaipeiLandmark {
                 for at in face ..< face + 3 { mesh.vertices[at].layer = Map3DVertex.floodlit }
             }
         }
+        studio.light?(&mesh)
         return mesh.turned(-rotation)
     }
 }
@@ -195,37 +246,6 @@ extension LandmarkMesh {
             let a = phase + 2 * .pi * Float(k) / Float(sides)
             return (cx + r * cos(a), cy + r * sin(a))
         }
-    }
-
-    // MARK: Liberty Square
-
-    /// The National Theater (OSM way 1052759776) and Concert Hall (way
-    /// 1052759775): on a two-step white podium 6 m high, a deep gallery of
-    /// red columns round red walls, painted brackets under a double eave of
-    /// gold tile to OSM's 37 m (the gallery and podium as the Blender
-    /// models'), the theater's top roof hipped (廡殿), the hall's a
-    /// hip-and-gable (歇山); broad steps up the front (-y), toward the
-    /// square.
-    mutating func performingArtsHall(_ hx: Float, _ hy: Float, kind: RoofKind) {
-        let stone = colour("stone"), red = colour("hallColumn"), gold = colour("goldTile"), goldRidge = colour("goldRidge")
-        let podium = colour("podium"), bracket = colour("bracket")
-        box(-hx, -hy, 0, hx, hy, 3, podium, Self.plain, top: colour("plinth"))
-        box(-hx + 4, -hy + 4, 3, hx - 4, hy - 4, 6, podium, Self.plain, top: colour("plinth"))
-        stairs(width: 34, from: -hy - 6, to: -hy + 4, height: 6, stone)
-        // The hall behind a gallery 4 m deep, 14 m to the lower eave.
-        let wx = hx - 15, wy = hy - 15
-        box(-wx, -wy, 6, wx, wy, 20, colour("hallRed"), Self.floors)
-        colonnade(hx - 11, hy - 11, 6, 20, step: 6, size: 1.6, red)
-        let deck: [P2] = [(-(hx - 10), -(hy - 10)), (hx - 10, -(hy - 10)), (hx - 10, hy - 10), (-(hx - 10), hy - 10)]
-        wallBand(deck, 18.8, deck, 20, red, Self.plain)
-        // The double eave 9 m out past the columns, its lower edge heavy, a
-        // red clerestory between dotted with green-painted brackets at its
-        // foot, the upper eave over the columns.
-        colonnade(hx - 17.5, hy - 17.5, 22.2, 23.4, step: 6, size: 2.2, bracket)
-        chineseRoof(hx - 8.5, hy - 8.5, eaves: 20, over: 6.5, rise: 11, sweep: 2.4, kind: kind, tiers: 2, tierRise: 6, tierInset: 9,
-                    lip: 1.2, colours: ChineseRoofColours(tile: gold, ridge: goldRidge, underside: bracket, gable: red, wall: red))
-        // The plan with its steps, as OSM's, round the origin.
-        shift(from: 0, by: (0, 3))
     }
 
     /// Turns the vertices from `start` on a quarter turn about the up axis.

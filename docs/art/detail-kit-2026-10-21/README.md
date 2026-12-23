@@ -21,7 +21,7 @@
 
 完整 native／GLB／PNG／manifest／可旋轉檢視頁放私有參考庫 `Railway/game-art-previews/docs/art/detail-kit-2026-10-21/`。公開庫只放配方、工具、測試、此總覽與小型驗證紀錄。
 
-重建：`tools/detail-kit/rebuild.sh PRIVATE_OUTPUT_DIRECTORY`；詳見 [工具說明](../../../tools/detail-kit/README.md) 與 [Claude 指引](../../../.claude/skills/detail-kit/SKILL.md)。不新增套件、使用現有 Swift 6.4、Node、Python、Playwright／Chromium。
+重建：`tools/detail-kit/rebuild.sh PRIVATE_OUTPUT_DIRECTORY`；詳見 [工具說明](../../../tools/detail-kit/README.md) 與 [Claude 指引](../../../.claude/skills/kit-models/SKILL.md)。不新增套件、使用現有 Swift 6.4、Node、Python、Playwright／Chromium。
 
 參考檢查：讀私有庫 `procedural_assets_reference_clean/00_READ_ME_FIRST.md`、`ASSET_LICENSE.txt`、`MODEL_CATALOG.json` 的貨架、紙箱、曬衣架、管線尺寸分類；沒有搬用其 factory、模型、貼圖或原配色。新幾何獨立建置，沿用公開遊戲的 StationKitBuilder、Map3DPalette 與 station-kit 的匯出／渲染器。沒有外部素材或依賴需要新增授權。
 

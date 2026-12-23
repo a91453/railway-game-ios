@@ -8,7 +8,7 @@ tools/midi-bus/rebuild.sh /absolute/path/outside/public/checkout
 python3 -m http.server 8080 --directory /absolute/path/outside/public/checkout
 ```
 
-Open localhost:8080/index.html for filters/search, seven directions, orbit/zoom, backgrounds, PNG/native/GLB downloads. Reuses station-kit binary/GLB/renderer and shuttle/civic closed geometry, no new dependencies. [Complete copy-paste handoff prompt](../../docs/art/VEHICLE_ASSET_HANDOFF_PROMPT.md) and [skill](../../.claude/skills/midi-bus/SKILL.md).
+Open localhost:8080/index.html for filters/search, seven directions, orbit/zoom, backgrounds, PNG/native/GLB downloads. Reuses station-kit binary/GLB/renderer and shuttle/civic closed geometry, no new dependencies. [Complete copy-paste handoff prompt](../../docs/art/VEHICLE_ASSET_HANDOFF_PROMPT.md) and [skill](../../.claude/skills/kit-models/SKILL.md).
 
 Metres, native +x front/+y left/+z up. About9.15m long,2.38m body width,2.91m including mirrors,3.16m high; wheel bottom0. Two real open arches, backed panoramic glazing curved in height and plan, a rounded-shoulder longitudinal roof loft, right-front double passenger door, left-rear emergency/equipment hatch. Clean body-coloured covers and small seams; no thick grey luggage boxes. Actual source engineering dimensions/brand are not asserted. Matte opaque shopAwnings[3]/[0], native glow lamps, no logos or copied source mesh/textures.
 

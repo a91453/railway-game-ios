@@ -18,4 +18,4 @@ Outputs: 2 native/2 GLB/14 transparent seven-view PNGs, front/rear/underside ima
 
 Open every PR against main. If it depends on an unmerged PR, wait for that one to merge or bring the needed parts in (#942, #949 and #957 once merged into stale branches).
 
-[Extension workflow](../../.claude/skills/low-floor-bus/SKILL.md).
+[Extension workflow](../../.claude/skills/kit-models/SKILL.md).

@@ -394,11 +394,19 @@ extension GameWorld {
                     // the next run from here takes (the first waiting) when
                     // that run leaves before it could be back from a far
                     // depot and no train wants its track before then.
-                    let next = blockSections ? pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).min() : nil
+                    // Decision 1880: without block sections, not when that
+                    // run leaves well before it could even be in the depot,
+                    // no other train is there for it and its way out is
+                    // free (``leavesBeforeIn(_:of:at:way:on:memo:)``).
+                    let next = pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).min()
                     leaving += waiting.enumerated().filter { place, index in
-                        inTheWay!.contains(trains[index].id) && !leaving.contains(index)
-                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0, paths: &memo.directions.paths) } == true
-                                && !trackWanted(of: trains[index], before: next ?? 0, memo: &memo.directions))
+                        guard inTheWay!.contains(trains[index].id), !leaving.contains(index) else { return false }
+                        guard place == 0, let next else { return true }
+                        if blockSections {
+                            return !leavesBeforeBack(trains[index], of: line, on: next, paths: &memo.directions.paths)
+                                || trackWanted(of: trains[index], before: next, memo: &memo.directions)
+                        }
+                        return !leavesBeforeIn(trains[index], of: line, at: station, way: way, on: next, memo: &memo.directions)
                     }.map(\.element)
                 }
                 // Decision 609, continued: so too, though a run from here is
@@ -464,6 +472,48 @@ extension GameWorld {
         guard let run = emptyRun(of: line, for: train, to: line.depots, paths: &paths)?.deadhead else { return false }
         let lead = Self.lead(of: run)
         return lead >= Self.farDepotLead && start - clock.now.seconds < 2 * lead * GameTime.secondsPerMinute
+    }
+
+    /// Decision 1880: whether `train`, the next one the runs of `line` from
+    /// `station` take (the way round `way`, on a ring), is out of the way
+    /// sooner on its own run, first leaving at `start`, than in the depot
+    /// it reaches soonest: the depot is far (``farDepotLead``), the run
+    /// leaves within half the time the empty run in takes (its
+    /// ``lead(of:)``), no other train there or on its way is there for that
+    /// run (``runTrainsReady(of:at:way:)``), and the run's way out is free
+    /// now. The train it stands in the way of waits those few minutes; sent
+    /// in, it would leave its own run without a train for at least three
+    /// times as long.
+    ///
+    /// Without block sections only: with them ``leavesBeforeBack(_:of:on:)``
+    /// answers instead.
+    func leavesBeforeIn(_ train: Train, of line: ServiceLine, at station: StationID, way: RingDirection?, on start: Int64, memo: inout DirectionMemo) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots, paths: &memo.paths)?.deadhead else { return false }
+        let lead = Self.lead(of: run)
+        guard lead >= Self.farDepotLead, 2 * (start - clock.now.seconds) <= lead * GameTime.secondsPerMinute else { return false }
+        let starts = pendingRunStarts(of: line, from: station, way: way, paths: &memo.paths).filter { $0 <= start }
+        var ready = runTrainsReady(of: line, at: station, way: way, paths: &memo.paths)
+        if let one = ready.firstIndex(of: clock.now.seconds) { ready.remove(at: one) }
+        guard Self.runsWithoutTrains(starts, ready: ready) > 0 else { return false }
+        return runCouldLeaveNow(train, of: line, at: station, way: way, on: start, memo: &memo)
+    }
+
+    /// Decision 1880: whether `train`, waiting at `station`, could set off
+    /// at once on the run of `line` from there first leaving at `start`:
+    /// its route, or as much of it as it sets off on, is free.
+    private func runCouldLeaveNow(_ train: Train, of line: ServiceLine, at station: StationID, way: RingDirection?, on start: Int64, memo: inout DirectionMemo) -> Bool {
+        let today = GameTime.floorDivide(start, GameTime.secondsPerDay)
+        for (index, run) in line.runs.enumerated() where line.stops[run.from] == station && (way == nil || run.way == way) && line.sends(run) {
+            // A run may first leave after midnight of its service day.
+            for day in (today - 2)...today where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day
+                && run.fits(onDay: day) && run.start(onDay: day) == start {
+                guard let trip = runTrip(of: line, run, for: train, memo: &memo),
+                      let leaving = sentOut(train, on: trip.timetable(run, calling: line.stops, day: day, sentOutAt: clock.now), paths: &memo.paths),
+                      case .granted = reservingDeparture(leaving, memo: &memo) else { continue }
+                return true
+            }
+        }
+        return false
     }
 
     /// Decision 1125: whether another train wants the track `train` stands

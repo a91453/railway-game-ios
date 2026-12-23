@@ -13,4 +13,4 @@ Open `http://localhost:8080/` to search, filter, rotate, zoom, switch directions
 
 Use `Map3DResidentialKit.model(for:)` or `Map3DModelPack(residentialKit:)` to build chosen parts only. Native axes are +x front, +y left, +z up, in metres. Ground models start at z=0. `balconyModule` mounts at x=0 against a real wall; roof appliances mount atop a roof slab. The 15,000 triangle native limit applies to complete scenes as well as individual parts. These are stylised game assets, not surveyed residences or collision geometry.
 
-See [.claude/skills/residential-kit/SKILL.md](../../.claude/skills/residential-kit/SKILL.md) for continuation and review rules. Native vertices, complete GLB bytes, PNG decode/hash/bounds, browser operations and targeted XCTest are checked locally; device Metal and live map placement require separate checks.
+See [.claude/skills/kit-models/SKILL.md](../../.claude/skills/kit-models/SKILL.md) for continuation and review rules. Native vertices, complete GLB bytes, PNG decode/hash/bounds, browser operations and targeted XCTest are checked locally; device Metal and live map placement require separate checks.

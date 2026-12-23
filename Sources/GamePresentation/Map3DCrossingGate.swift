@@ -172,9 +172,11 @@ enum Map3DCrossingBooms {
 
     /// How far down `crossing`'s booms are and whether its warning bells /
     /// alternating red lamps are active for `heads`: the most closed and OR of
-    /// `bells` across every train on its track.
+    /// `bells` across every train on its track. Decision 1901: none of it
+    /// over a light rail's track.
     static func crossingState(_ crossing: Map3DLevelCrossing, heads: [Map3DTrains.Head]) -> (closed: Float, bells: Bool) {
-        heads.reduce((closed: Float(0), bells: false)) { acc, head in
+        guard !crossing.isLightRail else { return (0, false) }
+        return heads.reduce((closed: Float(0), bells: false)) { acc, head in
             guard let middle = head.middle, abs(middle.y - crossing.point.y - Map3DScene.railLift) < height || abs(middle.y - crossing.point.y) < height,
                   let way = Map3DPoint(head.forward.x, 0, head.forward.z).normalized,
                   abs(way.dot(crossing.trackWay)) >= along else { return acc }
