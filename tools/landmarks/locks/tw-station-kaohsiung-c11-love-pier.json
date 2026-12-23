@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-kaohsiung-c11-love-pier: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-kaohsiung-c11-love-pier" : {
+      "hash" : "d539b5b191fdee46",
+      "triangles" : 3788
+    },
+    "tw-station-kaohsiung-c11-love-pier-far" : {
+      "hash" : "ee8b6db497747833",
+      "triangles" : 1768
+    }
+  }
+}

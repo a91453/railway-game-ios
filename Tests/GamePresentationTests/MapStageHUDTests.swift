@@ -240,6 +240,35 @@ final class MapStageHUDTests: XCTestCase {
         XCTAssertTrue(fleet.contains("if onMap3D, train.position != nil { session.followTrain(train.id) }"))
     }
 
+    // MARK: - Decision 1903: following and driving
+
+    func testFollowingPutsTheMapsOwnToolsAwayAndLettingGoBringsThemBack() {
+        for mode in MapStageHUD.Mode.allCases {
+            let hud = MapStageHUD(mode: mode)
+            XCTAssertTrue(hud.ownControls(isFollowing: false, isDriving: false).showsTools)
+            XCTAssertFalse(hud.ownControls(isFollowing: false, isDriving: false).joinsClockToSpeed)
+            for (following, driving) in [(true, false), (true, true), (false, true)] {
+                let own = hud.ownControls(isFollowing: following, isDriving: driving)
+                XCTAssertFalse(own.showsTools, "\(mode)")
+                XCTAssertEqual(own.joinsClockToSpeed, mode == .landscapePhone, "\(mode)")
+            }
+        }
+        XCTAssertEqual(MapStageHUD.Mode.allCases.filter { MapStageHUD(mode: $0).joinsSpeedToBar }, [.landscapePhone, .wide])
+    }
+
+    /// The top and the bottom rows are two layers, each held to its own
+    /// edge and never higher than the screen: as one column, what stood at
+    /// the bottom pushed the top row off a phone on its side.
+    func testTheTopAndBottomRowsAreHeldToTheirOwnEdges() throws {
+        let map3D = try source("Map3D/Map3DPreviewScreen.swift")
+        let rows = try block("Group {\n                Map3DTopBarStack(", to: ".padding(CGFloat(HUDMargins.edge))", in: map3D)
+        let bottom = try XCTUnwrap(rows.range(of: "Map3DBottomBarStack("))
+        for (row, edge) in [(rows[..<bottom.lowerBound], "top"), (rows[bottom.lowerBound...], "bottom")] {
+            XCTAssertTrue(row.contains(".frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .\(edge))"), edge)
+            XCTAssertFalse(row.contains("Spacer()"), edge)
+        }
+    }
+
     // MARK: - Decision 1857: stable stage geometry probes
 
     func testGeometryQuantizationCollapsesSubPixelDriftAndClampsInvalidValues() {

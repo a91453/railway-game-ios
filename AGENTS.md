@@ -14,6 +14,8 @@ differ, `CLAUDE.md` holds. Each kind of rule is kept in one place:
 | --- | --- |
 | Lasting rules: GameCore, fixtures, workflow, who decides, who merges, what a public repository may not hold | [`CLAUDE.md`](CLAUDE.md) |
 | What changes often: models and effort, where CI runs, what a cloud container can build, how each platform is checked | [`docs/CODING_ENVIRONMENTS.md`](docs/CODING_ENVIRONMENTS.md) |
+| What each workflow does, which tests a change gets, the merging order | [`docs/CI.md`](docs/CI.md) |
+| What the owner's reference repository holds | [`docs/REFERENCE_SOURCES.md`](docs/REFERENCE_SOURCES.md) |
 | Which repository takes assets | [`docs/ASSET_REPOSITORIES.md`](docs/ASSET_REPOSITORIES.md) |
 | Who is doing what now, how to reach the coordinator, asset rules | the private assets repository: `docs/handoff/COORDINATOR-HANDOFF.md`, `AGENTS.md` |
 

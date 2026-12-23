@@ -176,11 +176,13 @@ final class PhotoSpotsTests: XCTestCase {
         XCTAssertEqual(buried.pitch, PhotoSpots.skylineTilts.last)
     }
 
-    /// The tilts go from the lowest up, every one lower than the map's own.
+    /// The tilts go from the lowest up, every one lower than the map's
+    /// own; decision 1913: two fingers lean the map as low as the lowest.
     func testTheSkylineTiltsGoFromTheLowestUp() throws {
         XCTAssertEqual(PhotoSpots.skylineTilts, PhotoSpots.skylineTilts.sorted(by: >))
-        XCTAssertGreaterThanOrEqual(try XCTUnwrap(PhotoSpots.skylineTilts.last), Map3DCamera.mostLean)
-        XCTAssertGreaterThan(PhotoSpots.stationTilt, Map3DCamera.mostLean)
+        XCTAssertGreaterThan(try XCTUnwrap(PhotoSpots.skylineTilts.last), Map3DCamera.mostTilt)
+        XCTAssertEqual(try XCTUnwrap(PhotoSpots.skylineTilts.first), Map3DCamera.mostLean)
+        XCTAssertGreaterThan(PhotoSpots.stationTilt, Map3DCamera.mostTilt)
         XCTAssertLessThan(PhotoSpots.stationTilt + Map3DCamera.fieldOfView / 2, .pi / 2, "the station's picture ends under the horizon")
     }
 

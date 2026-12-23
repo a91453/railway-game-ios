@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+@testable import GamePresentation
 
 /// Decision 1775: 2D content cards and side panels scale up to AX3 while the
 /// map and outer chrome stay clamped at xxxLarge with Large Content Viewer
@@ -97,6 +98,44 @@ final class LargerTextChromeCapTests: XCTestCase {
             in: stationMaster
         )
         XCTAssertTrue(badgeBlock.contains(".accessibilityShowsLargeContentViewer {"))
+    }
+
+    // MARK: - Decision 1904: the track card's upgrade stays in view at AX sizes
+
+    /// The full lane's recording (iPhone on its side, AccessibilityXL): the
+    /// picked track's words took some 230 points, the whole card, and Make
+    /// double track stood below its edge.
+    func testTheTrackCardPinsItsUpgradeUnderWordsThatFillTheCard() {
+        for foot in [64.0, 96, 128] {
+            XCTAssertEqual(DetailsCardLayout.layout(head: 240, foot: foot, maxHeight: 230, current: nil), .footPinned)
+            XCTAssertEqual(DetailsCardLayout.layout(head: 240, foot: foot, maxHeight: 230, current: .pinned), .footPinned)
+        }
+    }
+
+    func testTheTrackUpgradeIsTheCardsFootOnlyAtAccessibilitySizesOnAPhoneOnItsSide() throws {
+        let contentView = try source("RailwayGameApp/Views/ContentView.swift")
+        let card = try block(
+            startingWith: "private struct DetailsCard: View {", endingBefore: "enum AutomatedRun {", in: contentView
+        )
+        XCTAssertTrue(card.contains("ControlPanel.showsAction(session) || hasTrackUpgradeFoot"))
+        XCTAssertTrue(card.contains(
+            "dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact && TrackUpgradeControls.shows(session)"
+        ))
+        // The inspector above leaves out exactly what the foot shows.
+        XCTAssertTrue(card.contains(".environment(\\.trackUpgradeInFoot, hasTrackUpgradeFoot)"))
+        let inspector = try source("RailwayGameApp/Views/InspectorView.swift")
+        XCTAssertTrue(inspector.contains("if !trackUpgradeInFoot {"))
+    }
+
+    func testTheTrackCardsButtonsGrowWithTheirWords() throws {
+        let inspector = try source("RailwayGameApp/Views/InspectorView.swift")
+        let start = try XCTUnwrap(inspector.range(of: "private struct TrackCardButton: View {"))
+        let button = try block(
+            startingWith: "Button(action: action) {", endingBefore: ".accessibilityIdentifier(id)",
+            in: String(inspector[start.lowerBound...])
+        )
+        XCTAssertTrue(button.contains(".frame(minHeight: 30)"))
+        XCTAssertFalse(button.contains(".frame(height:"), "A fixed height cuts large words off")
     }
 
     // MARK: - P2-12: Dynamic Type for the remaining 8–10 pt text labels

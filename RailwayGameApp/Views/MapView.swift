@@ -997,24 +997,13 @@ struct MapView: View {
                     legendFoldsWhileDrawing = folds
                 }
                 .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language), initial: true) { _, _ in
-                    let now = ProcessInfo.processInfo.systemUptime
-                    if placeTracker.update(
-                        worldX: projection.centerX,
-                        worldY: projection.centerY,
-                        at: now,
-                        world: session.flatMapWorld,
-                        railways: session.railways,
-                        placeNames: session.placeNames,
-                        language: session.language
-                    ) {
-                        currentPlace = placeTracker.current
-                    }
-                    session.updateMusicMoodFocus(
-                        worldX: projection.centerX,
-                        worldY: projection.centerY,
-                        place: placeTracker.current,
-                        at: now
-                    )
+                    refreshCurrentPlace(under: projection)
+                }
+                // Decision 1903: a quick drag can stop within the second
+                // between two lookups; the name is looked up once more then.
+                .task(id: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language)) {
+                    try? await Task.sleep(for: .seconds(CurrentPlaceName.coarseMinimumIntervalSeconds))
+                    if !Task.isCancelled { refreshCurrentPlace(under: projection) }
                 }
                 .overlay(alignment: .bottomLeading) {
                     // On a phone's bottom row, one above the other beside the
@@ -1886,6 +1875,29 @@ struct MapView: View {
 
     private func refreshCameraSpots() {
         cameraSpots = CameraSpotStore.load(for: cameraSpotMapKey)
+    }
+
+    /// Decision 1074: the place's name under the camera, and the music that
+    /// goes with it.
+    private func refreshCurrentPlace(under projection: PlanCamera) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if placeTracker.update(
+            worldX: projection.centerX,
+            worldY: projection.centerY,
+            at: now,
+            world: session.flatMapWorld,
+            railways: session.railways,
+            placeNames: session.placeNames,
+            language: session.language
+        ) {
+            currentPlace = placeTracker.current
+        }
+        session.updateMusicMoodFocus(
+            worldX: projection.centerX,
+            worldY: projection.centerY,
+            place: placeTracker.current,
+            at: now
+        )
     }
 
     private func suggestedCameraSpotName(for projection: PlanCamera) -> String {

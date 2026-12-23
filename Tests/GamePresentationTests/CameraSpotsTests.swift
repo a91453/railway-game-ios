@@ -54,6 +54,42 @@ final class CameraSpotsTests: XCTestCase {
         XCTAssertEqual(restored.savedIn3D, true)
     }
 
+    /// Decision 1913: a spot leaned to 80° comes back as it was left, up
+    /// to where the lean fades out.
+    func testALeanedSpotComesBackAsItWasLeft() throws {
+        for distance in [60, 200, 800, 1_200, 1_800, 3_000] as [Float] {
+            let camera = Map3DCamera(distance: distance, heading: 0.5).leaned(dy: -1_000)
+            let spot = CameraSpot(name: "天際線", worldX: 0, worldY: 0, distance: Double(distance), heading: 0.5, lean: Double(camera.lean))
+            let kept = try JSONDecoder().decode(CameraSpot.self, from: JSONEncoder().encode(spot))
+            XCTAssertEqual(kept, spot)
+            XCTAssertEqual(kept.camera3D(from: Map3DCamera(), target: .zero).tilt, camera.tilt, accuracy: 1e-5, "\(distance) m")
+        }
+        XCTAssertEqual(CameraSpot(name: "", worldX: 0, worldY: 0, lean: 9).lean, Double(Map3DCamera.mostLean))
+        XCTAssertEqual(CameraSpot(name: "", worldX: 0, worldY: 0, lean: .nan).lean, 0)
+    }
+
+    /// Decision 1913: a spot saved before it (decision 555's lean, a share
+    /// of the distance's own tilt, 60° at most) shows the view it was
+    /// saved with, not the lean read by the new rule.
+    func testASpotSavedBeforeTheWiderLeanKeepsItsView() throws {
+        for distance in [60, 200, 400, 600, 780, 800, 1_200] as [Float] {
+            for lean in [0, 0.2, 0.6, Double.pi / 3] {
+                let json = """
+                {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"舊鏡位","worldX":1,"worldY":2,"targetElevation":3,
+                 "distance":\(distance),"heading":0.5,"lean":\(lean),"savedIn3D":true}
+                """
+                let spot = try JSONDecoder().decode(CameraSpot.self, from: Data(json.utf8))
+                let own = Map3DCamera.tilt(atDistance: distance)
+                let was = min(own + Float(lean) * own / Map3DCamera.mostTilt, max(own, .pi / 3))
+                XCTAssertEqual(spot.camera3D(from: Map3DCamera(), target: .zero).tilt, was, accuracy: 1e-5, "\(distance) m, lean \(lean)")
+                XCTAssertNil(spot.pitch)
+                XCTAssertNil(spot.referenceSize)
+                // Saved again, it is not taken for an old one twice.
+                XCTAssertEqual(try JSONDecoder().decode(CameraSpot.self, from: JSONEncoder().encode(spot)), spot)
+            }
+        }
+    }
+
     func testMaximumTenSpotsCapEnforced() {
         let mapKey = "geo:250478000,121517000"
         var list: [CameraSpot] = []

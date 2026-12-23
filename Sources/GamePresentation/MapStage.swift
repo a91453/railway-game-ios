@@ -410,6 +410,31 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
     /// under the clock, which a narrow window has no room beside.
     public var companyBarHasOwnRow: Bool { mode == .portraitPhone }
 
+    // MARK: Following and driving (decision 1903)
+
+    /// Decision 1903: which of the map's own controls stay while the camera
+    /// follows a vehicle or the player drives: those that build, mark places
+    /// or change the picture are put away, so the view out of the train is
+    /// clear, and are back as soon as it is let go.
+    public struct OwnControls: Equatable, Hashable, Sendable {
+        /// Build, the photo mode, the camera spots, the overview style and
+        /// the Spotter TV, and the network overview's round button by the
+        /// small map, which the button at the top does too.
+        public let showsTools: Bool
+        /// The clock and the place stand in one card beside the speed, the
+        /// frame rate small under them: one low row on a phone on its side.
+        public let joinsClockToSpeed: Bool
+    }
+
+    public func ownControls(isFollowing: Bool, isDriving: Bool) -> OwnControls {
+        let rides = isFollowing || isDriving
+        return OwnControls(showsTools: !rides, joinsClockToSpeed: rides && mode == .landscapePhone)
+    }
+
+    /// Decision 1903: the followed train's speed and limits stand in its
+    /// follow bar, not over it. An upright phone's bar has no room for them.
+    public var joinsSpeedToBar: Bool { mode != .portraitPhone }
+
     /// What the stations tool opens.
     public enum StationsAction: Equatable, Sendable {
         /// The station panel: the picked station's, or its list to choose

@@ -1,6 +1,6 @@
 # CoastalKit 建置
 
-24 種新素材＋4 組景，沿用 CivicKit 匯出流程與 StationKitBuilder／GLB 編碼／renderer。公開配方不含私有來源工廠、貼圖或品牌。先讀 [skill](../../.claude/skills/coastal-kit/SKILL.md)。
+24 種新素材＋4 組景，沿用 CivicKit 匯出流程與 StationKitBuilder／GLB 編碼／renderer。公開配方不含私有來源工廠、貼圖或品牌。先讀 [skill](../../.claude/skills/kit-models/SKILL.md)。
 
 ```sh
 export PATH=/path/to/swift-6.4/usr/bin:$PATH

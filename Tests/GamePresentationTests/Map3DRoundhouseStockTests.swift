@@ -25,13 +25,15 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     /// Main's landmarks: triangles and hash, close by and far off (the
     /// roundhouse decision 1154's, the music center decision 1884's; Kaohsiung
     /// Main Station without its old station, a landmark of its own since
-    /// decision 1898).
+    /// decision 1898; Kaohsiung 85 Sky Tower, the National Theater and the
+    /// National Concert Hall decision 1902's; the Shin Kong Life Tower and the
+    /// Sun Yat-sen Memorial Hall decision 1910's).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
         .taipei101: ((6000, "390780660ce6689b"), (2498, "429efae8902b6fd2")), // Decision 1899.
         .taipeiMainStation: ((5964, "e60158f9ff2e2a39"), (2500, "70376f82b1d8d8dd")),
         .kaohsiungMainStation: ((5175, "1da1c1b0ce143840"), (1765, "5eb95698097cd9ec")),
-        .kaohsiung85SkyTower: ((2310, "ee4d44cd820089ff"), (1078, "ebfea4bf09eb8a98")),
-        .shinKongLifeTower: ((2413, "1ef60c5af94aa660"), (1217, "8a127e71d49e2b93")),
+        .kaohsiung85SkyTower: ((5964, "d8223e56820ce9bd"), (2500, "22702e4bfac67d78")),
+        .shinKongLifeTower: ((3426, "a1d85dcdd0e8bfbe"), (1594, "3ea42e56510faf20")),
         .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
         .greatHarborBridge: ((1190, "24d63acf20f009b9"), (466, "953685369d06f14f")),
         .kaohsiungMusicCenter: ((5484, "bffaefb3da22ae73"), (2498, "1b34bd3b9404db57")),
@@ -39,11 +41,11 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .cijinFerryTerminal: ((1121, "2afe5b61589b3071"), (415, "f040db6e78aee5e6")),
         .chiangKaiShekMemorialHall: ((2976, "308a8cf1fdc0def3"), (1380, "d1f4fcf869fcf23e")),
         .libertySquareGate: ((2994, "7dfb19f7d28ecec4"), (1396, "c0b858de749226c9")),
-        .nationalTheater: ((2080, "338f211c66388c19"), (468, "67dc20236a53999b")),
-        .nationalConcertHall: ((2010, "b55d73922db6229"), (470, "f96458e1aae66993")),
+        .nationalTheater: ((3484, "49d2cbcd80992073"), (1596, "b1e3c58b11947887")),
+        .nationalConcertHall: ((3482, "75d8073b361d118d"), (1598, "70de6fc21f4a5292")),
         .presidentialOffice: ((4998, "e7237861675173bf"), (2200, "8259e9d64e70d9ed")),
         .ximenRedHouse: ((2990, "13e62910ad5cbe10"), (1156, "5c2972fac1fd6df")),
-        .sunYatSenMemorialHall: ((1616, "7b535578f6b8e7a5"), (352, "5a4f4365710b95a0")),
+        .sunYatSenMemorialHall: ((2988, "2556c7442ec3c01f"), (1400, "2e9db5df77148be")),
         .grandHotel: ((4988, "4003ea3a0fcd05bb"), (2180, "af41d6a391b6cd07")),
         .northGate: ((550, "45c021b0f214875"), (254, "b19de8210b88fc3e")),
         .eastGate: ((770, "d0ac19154df5c17f"), (370, "e66997502e61b288")),

@@ -8,4 +8,4 @@
 
 公開庫保留配方、重建工具、測試、本總覽與小型驗證 JSON。28 個 native、28 個 GLB、196 張七向透明 PNG、分類及組景、下斜視和多底色檢查圖、互動 viewer 與逐件來源對照位於私有庫 `Railway/game-art-previews/docs/art/residential-kit-2026-10-21/`。單件最高 2,704、組景最高 2,880 三角形。原始 factory 與原包模型不在公開庫。
 
-重建：`tools/residential-kit/rebuild.sh /absolute/path/to/private/output/residential-kit-2026-10-21`。先讀 [residential-kit skill](../../../.claude/skills/residential-kit/SKILL.md) 與私有 `ASSET_LICENSE.txt`。這些只是可供選用的靜態遊戲配方，不代表實機 Metal、效能或地圖放置已驗證。
+重建：`tools/residential-kit/rebuild.sh /absolute/path/to/private/output/residential-kit-2026-10-21`。先讀 [residential-kit skill](../../../.claude/skills/kit-models/SKILL.md) 與私有 `ASSET_LICENSE.txt`。這些只是可供選用的靜態遊戲配方，不代表實機 Metal、效能或地圖放置已驗證。

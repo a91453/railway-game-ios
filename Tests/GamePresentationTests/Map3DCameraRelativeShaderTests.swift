@@ -136,8 +136,8 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertTrue(view.contains("return relative.viewProjection.columns"))
         XCTAssertTrue(view.contains("""
                     + Map3DNightGlow.grade(for: shown).floats
-                    + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
-                    + [relative.wrapped.x, relative.wrapped.z, 0, 0]
+                    + [relative.origin.x, relative.origin.y, relative.origin.z, edge.reach]
+                    + [relative.wrapped.x, relative.wrapped.z, edge.toTarget.x, edge.toTarget.y]
                     + inkUniformValues()
                     + clayUniformValues()
                     + Map3DCamera.nearTreeRow(height: nil)
