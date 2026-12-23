@@ -744,6 +744,7 @@ Off	オフ
 Off (Voice only)	オフ（音声のみ）
 Off one side, on the other	片側で降車、反対側で乗車
 Off your map ({0})	地図外（{0}）
+Off, you play on the 2D map. The tutorial and lessons always use it.	オフにすると2D地図で遊びます。チュートリアルとレッスンは常に2D地図です。
 Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
 Office	オフィス

@@ -64,6 +64,21 @@ enum AmbientMode {
             withTransaction(cut) { screen.showsMap3D = false }
         }
         if ambient.resumedFromPause, !session.world.clock.isPaused { session.togglePause() }
+        if ambient.startedOn3D, !screen.showsMap3D { reopen3D(session: session, screen: screen) }
+    }
+
+    /// Decision 1866: ended during a shot of the 2D map, a mode started on
+    /// the 3D map goes back to it, once what ended it (a report) is closed.
+    private static func reopen3D(session: GameSession, screen: GameScreenState) {
+        Task { @MainActor in
+            // A moment for the closed map to go before it opens again.
+            repeat { try? await Task.sleep(for: .milliseconds(500)) } while screen.sheetHost.presentingHost != nil
+            guard screen.ambient == nil, !screen.showsMap3D, screen.panel == nil, session.tutorial == nil else { return }
+            screen.map3DHandoff = nil
+            var cut = Transaction()
+            cut.disablesAnimations = true
+            withTransaction(cut) { screen.showsMap3D = true }
+        }
     }
 }
 

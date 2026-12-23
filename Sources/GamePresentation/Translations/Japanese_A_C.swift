@@ -858,6 +858,7 @@ Close Story	紹介を閉じる
 Close it from the app switcher and open it again.	Appスイッチャーで終了してから、もう一度開いてください。
 Close population legend	人口の凡例を閉じる
 Close the game on this map to remove it.	削除するには、この地図のゲームを閉じてください。
+Close the network overview	路線網マップを閉じる
 Close this bus route?	このバス路線を廃止しますか？
 Close this ferry route?	このフェリー航路を廃止しますか？
 Close tip	ヒントを閉じる

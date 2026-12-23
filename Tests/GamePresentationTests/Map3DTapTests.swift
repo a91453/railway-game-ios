@@ -421,11 +421,13 @@ extension Map3DTapTests {
     // MARK: What the app's 3D views keep to
 
     /// Decision 1859: no tool leaves the 3D map for the 2D one; only the
-    /// tutorial's Build button does.
+    /// tutorial's does, by its Build button or a tool of its own (decision
+    /// 1866).
     func testNoToolLeavesFor2D() throws {
         let screen = try view("Map3D/Map3DPreviewScreen.swift")
-        XCTAssertEqual(screen.components(separatedBy: "leaveToBuild()").count - 1, 2, "the button and the function")
-        XCTAssertTrue(screen.contains("if session.tutorial != nil || openStation == nil {\n                leaveToBuild()"))
+        XCTAssertEqual(screen.components(separatedBy: "leaveToBuild()").count - 1, 3, "the button, the tutorial's own tools and the function")
+        XCTAssertTrue(screen.contains("if session.tutorial != nil || !canManage {\n                leaveToBuild()"))
+        XCTAssertTrue(screen.contains("guard session.tutorial == nil else { return leaveToBuild() }"))
         XCTAssertFalse(try view("Map3D/Map3DOverlayViews.swift").contains("map3D.buildBar.flat"))
         let overview = try view("MiniMapView.swift")
         XCTAssertTrue(overview.contains("session.tapChosenTool(at: point, reach: 0)"))
