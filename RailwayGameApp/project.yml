@@ -122,6 +122,10 @@ targets:
           - group.io.github.a91453.RailwayGame
         com.apple.developer.ubiquity-container-identifiers:
           - iCloud.io.github.a91453.RailwayGame
+        # Decision 1878: Increased Memory Limit (enabled on the App ID in
+        # Apple Developer Portal) raises the Jetsam ceiling on 6 GB+ devices so
+        # large 3D real-world maps retain more cache and avoid OOM kills.
+        com.apple.developer.kernel.increased-memory-limit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.a91453.RailwayGame
