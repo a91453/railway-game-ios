@@ -106,8 +106,10 @@ extension Map3DScene.Builder {
     /// Decision 1272: without `guideways`, a guideway's track and its
     /// platforms are left out (a landmark built round the guideway,
     /// ``Map3DStationLandmark/guideway``).
+    /// Decision 1902: without `platforms`, the people's room over them is
+    /// left out (``Map3DStationLandmark/ownsPlatforms``).
     func stationRoom(_ snapshot: RailwaySnapshot?, within box: (min: Map3DPoint, max: Map3DPoint),
-                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true) -> Map3DTrainRoom {
+                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true, platforms: Bool = true) -> Map3DTrainRoom {
         var room = Map3DTrainRoom()
         func reaches(_ a: Map3DPoint, _ b: Map3DPoint) -> Bool {
             max(a.x, b.x) > box.min.x - 20 && min(a.x, b.x) < box.max.x + 20 && max(a.z, b.z) > box.min.z - 20 && min(a.z, b.z) < box.max.z + 20
@@ -142,7 +144,7 @@ extension Map3DScene.Builder {
             }
             let island = Float(PlatformTrackLayout.island.spacing) / Float(WorldCoordinate.unitsPerMetre) / 2
             let platformHalf = max(Self.highSpeedPlatformEdge + Self.platformWidth, island)
-            for platform in snapshot.platforms where platform.structure != .tunnel && platform.points.count > 1
+            for platform in snapshot.platforms where platforms && platform.structure != .tunnel && platform.points.count > 1
                 && (guideways || !guided.contains(platform.platform.edge)) {
                 for run in runs(platform.points.map { point($0) + Self.lifted }) {
                     room.add(line: run, half: platformHalf, above: Self.stationPlatformAbove, ground: 0, below: 0.3)
@@ -150,7 +152,7 @@ extension Map3DScene.Builder {
             }
             // Decision 1352: include explicit quad-track island envelopes (including
             // closed faces without a GameCore TrackPlatform) in station room clearance.
-            if let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot) {
+            if platforms, let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot) {
                 addQuadStationRoomClearance(snapshot, quadIndex: quadIndex, within: box, into: &room)
             }
         }
@@ -223,7 +225,7 @@ extension Map3DScene.Builder {
         let box = (min: Map3DPoint(body.map(\.x).min()! - reach, 0, body.map(\.z).min()! - reach),
                    max: Map3DPoint(body.map(\.x).max()! + reach, 0, body.map(\.z).max()! + reach))
         let beam = landmark.station?.guideway
-        let room = stationRoom(snapshot, within: box, guideways: beam == nil)
+        let room = stationRoom(snapshot, within: box, guideways: beam == nil, platforms: landmark.station?.ownsPlatforms != true)
         // Decision 1272: across onto the game's guideway where it runs
         // along the model's beam, and that guideway's height there.
         let guidewayLines = beam != nil ? snapshot.map { guidewayLines($0, within: box) } ?? [] : []

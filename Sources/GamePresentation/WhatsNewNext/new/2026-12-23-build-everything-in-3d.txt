@@ -1,2 +1,0 @@
-en: On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.
-zh: 3D 地圖上可以開公車與渡輪、鋪路、蓋纜車、待避線與機廠，也能劃分區、出售建物、買地。

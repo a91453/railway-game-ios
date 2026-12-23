@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks player-facing Swift string literals, String Catalog values, and
 Android `values*/strings.xml` resources for prohibited Japanese / Traditional
-Chinese railway terminology (decisions 1645 & 1670).
+Chinese railway terminology (decisions 1645, 1670 & 1888).
 
     python3 -I tools/translations/check_terms.py --check
     python3 -I tools/translations/check_terms.py --selftest
@@ -14,6 +14,12 @@ holds the glossary's `prohibitedAliases` test fixtures, plus
 `Android/app/src/main/res/values*/strings.xml`. Only string contents are
 checked; Swift `//` / nested `/* ... */` comments and XML `<!-- ... -->`
 comments are ignored.
+
+A rule marked `chinese_only` (空港, an everyday word in Japanese) reads only
+the Chinese: `zh-Hant` in the catalog, `values-zh*` on Android, and in Swift a
+literal with a Chinese label (`chinese:`, `zhHant:`, `nameZH:`, ...) or one that
+directly follows an argument with no Chinese characters, as in
+`text("English", "中文")`. A line with kana is Japanese and is left alone.
 """
 
 import argparse
@@ -42,6 +48,26 @@ class TermRule:
     pattern: re.Pattern
     preferred: str
     note: str
+    # Only text known to be Chinese is checked.
+    chinese_only: bool = False
+    # Proper names that may hold the term.
+    allowed: tuple[str, ...] = ()
+
+    def matches(self, text: str, chinese: bool) -> bool:
+        if self.chinese_only and (not chinese or KANA.search(text)):
+            return False
+        for name in self.allowed:
+            text = text.replace(name, "\n")
+        return bool(self.pattern.search(text))
+
+
+KANA = re.compile(r"[\u3041-\u3096\u30a1-\u30fa]")
+HAN = re.compile(r"[\u4e00-\u9fff]")
+# The labels the sources give their Chinese: `chinese:`, `traditionalChinese:`,
+# `zh:`, `zhHant:`, `zhName:`, `nameZH:`, `titleZh:`, `nameZhHant:`, ...
+CHINESE_LABEL = re.compile(
+    r"\b(?:zh|zh(?:Hant|Name|Alt|Override|Tw\w*|Hk\w*)|chinese|\w+(?:Chinese|ZH|Zh|ZhHant))\s*:\s*\Z"
+)
 
 
 # Prohibited terms audited in App Store 1.0 l10n review (decisions 1641, 1645 & 1670).
@@ -66,6 +92,20 @@ RULES: tuple[TermRule, ...] = (
     TermRule("real map", re.compile(r"\breal maps?\b", re.IGNORECASE), "real-world map", "Use real-world map(s) instead of real map(s)"),
     TermRule("実景マップ", re.compile(r"実景マップ"), "実在の地図", "Unify Japanese term for real-world map"),
     TermRule("実在マップ", re.compile(r"実在マップ"), "実在の地図", "Unify Japanese term for real-world map"),
+    # Taiwan's Chinese railway wording (decision 1888).
+    TermRule("換乘", re.compile(r"換乘"), "轉乘", "Use Taiwan's word for changing trains"),
+    TermRule("發車間隔", re.compile(r"發車間隔"), "班距", "Use the game's one word for headway"),
+    TermRule(
+        "空港", re.compile(r"空港"), "機場", "Use 機場 in Chinese; names of lines, airports and documents keep 空港",
+        chinese_only=True,
+        allowed=(
+            "空港線",  # 福岡市地鐵空港線, 關西空港線, 南海空港線, 名鐵空港線
+            "筑肥・空港直通",  # through trains of the 筑肥線 and the 空港線
+            "關西國際空港",
+            "中部國際空港",
+            "空港管理狀況",  # the Japanese ministry's 空港管理狀況調書
+        ),
+    ),
 )
 
 
@@ -79,15 +119,35 @@ class Violation:
 
 
 def extract_swift_string_segments(source: str, filename: str = "<input>") -> list[tuple[int, str]]:
-    """Extracts `(start_line, text)` chunks from every Swift string literal in
-    `source`, skipping `//` and nested `/* ... */` comments, while descending
-    into `\\(...)` interpolations so nested string literals are also checked.
+    """The `(start_line, text)` chunks of `extract_swift_literals`."""
+    return [(start_line, text) for start_line, text, _ in extract_swift_literals(source, filename)]
+
+
+def is_chinese_literal(source: str, start: int, previous: tuple[int, bool, bool] | None) -> bool:
+    """Whether the literal at `start` is written as Chinese: by its label, or
+    because it directly follows the literal `previous` (its end, whether it has
+    Chinese characters, whether it is Chinese) as `"English", "中文"`, or
+    continues a Chinese one with `+`."""
+    if CHINESE_LABEL.search(source, max(0, start - 80), start):
+        return True
+    if previous is None:
+        return False
+    end, has_han, chinese = previous
+    between = source[end:start].strip()
+    return (between == "," and not has_han) or (between == "+" and chinese)
+
+
+def extract_swift_literals(source: str, filename: str = "<input>") -> list[tuple[int, str, bool]]:
+    """Extracts `(start_line, text, is_chinese)` chunks from every Swift string
+    literal in `source`, skipping `//` and nested `/* ... */` comments, while
+    descending into `\\(...)` interpolations so nested string literals are also
+    checked.
     """
-    segments: list[tuple[int, str]] = []
+    segments: list[tuple[int, str, bool]] = []
     # Stack frames:
-    #   ("code", paren_depth, is_interpolation)
-    #   ("string", hashes, multiline)
-    stack: list[list] = [["code", 0, False]]
+    #   ["code", paren_depth, is_interpolation, last_literal]
+    #   ["string", hashes, multiline, is_chinese, has_han]
+    stack: list[list] = [["code", 0, False, None]]
     n = len(source)
     i = 0
     line = 1
@@ -96,7 +156,9 @@ def extract_swift_string_segments(source: str, filename: str = "<input>") -> lis
 
     def flush() -> None:
         if buf:
-            segments.append((buf_line, "".join(buf)))
+            text = "".join(buf)
+            stack[-1][4] = stack[-1][4] or bool(HAN.search(text))
+            segments.append((buf_line, text, stack[-1][3]))
             buf.clear()
 
     while i < n:
@@ -137,8 +199,10 @@ def extract_swift_string_segments(source: str, filename: str = "<input>") -> lis
                 if j < n and source[j] == '"':
                     hashes = j - i
                     multiline = source.startswith('"""', j)
+                    outer_chinese = len(stack) > 1 and stack[-2][3]
+                    chinese = outer_chinese or is_chinese_literal(source, i, frame[3])
                     i = j + (3 if multiline else 1)
-                    stack.append(["string", hashes, multiline])
+                    stack.append(["string", hashes, multiline, chinese, False])
                     buf_line = line
                     continue
                 i = j if j > i else i + 1
@@ -155,19 +219,20 @@ def extract_swift_string_segments(source: str, filename: str = "<input>") -> lis
                     frame[1] -= 1
             i += 1
         else:
-            _, hashes, multiline = frame
+            hashes, multiline = frame[1], frame[2]
             closer = ('"""' if multiline else '"') + "#" * hashes
             if source.startswith(closer, i):
                 flush()
                 stack.pop()
                 i += len(closer)
+                stack[-1][3] = (i, frame[4], frame[3])
                 continue
             escape = "\\" + "#" * hashes
             if source.startswith(escape, i):
                 after = i + len(escape)
                 if after < n and source[after] == "(":
                     flush()
-                    stack.append(["code", 0, True])
+                    stack.append(["code", 0, True, None])
                     i = after + 1
                     continue
                 if after < n:
@@ -201,10 +266,12 @@ def extract_swift_string_segments(source: str, filename: str = "<input>") -> lis
     return segments
 
 
-def scan_text_line(path: str, line_no: int, text: str, rules: tuple[TermRule, ...] = RULES) -> list[Violation]:
+def scan_text_line(
+    path: str, line_no: int, text: str, rules: tuple[TermRule, ...] = RULES, chinese: bool = False
+) -> list[Violation]:
     hits: list[Violation] = []
     for rule in rules:
-        if rule.pattern.search(text):
+        if rule.matches(text, chinese):
             snippet = text.strip()
             if len(snippet) > 120:
                 snippet = snippet[:117] + "..."
@@ -216,10 +283,10 @@ def scan_swift_file(abs_path: str, rel_path: str, rules: tuple[TermRule, ...] = 
     with open(abs_path, encoding="utf-8") as f:
         source = f.read()
     violations: list[Violation] = []
-    for start_line, chunk in extract_swift_string_segments(source, rel_path):
+    for start_line, chunk, chinese in extract_swift_literals(source, rel_path):
         for offset, subline in enumerate(chunk.split("\n")):
             if subline:
-                violations.extend(scan_text_line(rel_path, start_line + offset, subline, rules))
+                violations.extend(scan_text_line(rel_path, start_line + offset, subline, rules, chinese))
     return violations
 
 
@@ -249,7 +316,7 @@ def scan_xcstrings_file(abs_path: str, rel_path: str, rules: tuple[TermRule, ...
     for key, entry in sorted(strings.items()):
         for loc_lang, value in _iter_catalog_values(entry):
             for rule in rules:
-                if rule.pattern.search(value):
+                if rule.matches(value, loc_lang.startswith("zh")):
                     # Locate best-effort 1-based line number in the JSON file.
                     line_no = 1
                     needle = json.dumps(value, ensure_ascii=False)
@@ -270,6 +337,7 @@ def scan_android_strings_xml(abs_path: str, rel_path: str, rules: tuple[TermRule
     """Scans `<string>` and `<item>` values in an Android `strings.xml` file,
     ignoring XML comments and reporting exact 1-based line numbers.
     """
+    chinese = os.path.basename(os.path.dirname(abs_path)).startswith("values-zh")
     with open(abs_path, "rb") as f:
         raw_bytes = f.read()
 
@@ -321,7 +389,7 @@ def scan_android_strings_xml(abs_path: str, rel_path: str, rules: tuple[TermRule
                 for line_no in sorted(line_bufs):
                     line_text = "".join(line_bufs[line_no])
                     for rule in rules:
-                        if rule.pattern.search(line_text):
+                        if rule.matches(line_text, chinese):
                             snippet = f"{label}: {line_text.strip()}" if label else line_text.strip()
                             if len(snippet) > 120:
                                 snippet = snippet[:117] + "..."
@@ -389,7 +457,7 @@ def run_selftest() -> int:
         segs = extract_swift_string_segments(sample)
         hits = []
         for ln, chunk in segs:
-            hits.extend(scan_text_line("sample.swift", ln, chunk))
+            hits.extend(scan_text_line("sample.swift", ln, chunk, chinese=rule.chinese_only))
         assert any(h.term == rule.term and h.line == 1 for h in hits), f"Rule {rule.term} failed to match"
 
     # 2. Comments (single-line and nested block) are ignored.
@@ -444,6 +512,28 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
         (4, "実在マップ"),
     ], f"Bad real-world map hits: {hits}"
 
+    # 5c. Taiwan's Chinese railway wording (decision 1888): 空港 is caught in
+    # Chinese only, and names that hold it are allowed.
+    chinese_src = (
+        'language.text("Across the platform, \\(m) min", "對面換乘 \\(m) 分")\n'
+        'Row(label: "發車間隔")\n'
+        'Title(english: "Airport Express", traditionalChinese: "281 系空港特急", japanese: "空港特急電車")\n'
+        'Trilingual("Airport", "往空港的列車", "空港連絡")\n'
+        'language.text("To \\(name)", "\\(late ? "誤點的" : "")空港列車")\n'
+        'Stop(nameZH: "福岡" +\n    "空港", nameJA: "福岡空港")\n'
+        'Station("KK16", "羽田空港第3ターミナル")\n'
+        'language.text("Airport Line", "福岡市地鐵空港線與關西空港線")\n'
+        'Stop(zhAlt: "中部國際空港", zh: "關西國際空港", jaName: "空港")\n'
+        'language.text("MLIT", "日本國土交通省《令和 7 年空港管理狀況調書》")\n'
+        'let ok = "轉乘／班距／機場"\n'
+    )
+    hits = []
+    for ln, chunk, chinese in extract_swift_literals(chinese_src):
+        hits.extend(scan_text_line("chinese.swift", ln, chunk, chinese=chinese))
+    assert [(h.line, h.term) for h in hits] == [
+        (1, "換乘"), (2, "發車間隔"), (3, "空港"), (4, "空港"), (5, "空港"), (7, "空港"),
+    ], f"Bad Chinese wording hits: {hits}"
+
     # 6. Repo scan skips TrilingualRailGlossarySpec.swift and catches xcstrings violations.
     with tempfile.TemporaryDirectory() as tmp:
         gp = os.path.join(tmp, "Sources/GamePresentation")
@@ -464,6 +554,12 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
                         "localizations": {
                             "ja": {"stringUnit": {"state": "translated", "value": "高雄メトロレッドライン"}}
                         }
+                    },
+                    "Airport": {
+                        "localizations": {
+                            "ja": {"stringUnit": {"state": "translated", "value": "空港"}},
+                            "zh-Hant": {"stringUnit": {"state": "translated", "value": "空港"}}
+                        }
                     }
                 }
             }, f, ensure_ascii=False, indent=2)
@@ -472,6 +568,7 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
         assert {(h.path, h.term) for h in repo_hits} == {
             ("RailwayGameApp/Views/DemoView.swift", "区間閉鎖"),
             ("RailwayGameApp/Resources/Localizable.xcstrings", "高雄メトロ"),
+            ("RailwayGameApp/Resources/Localizable.xcstrings", "空港"),
         }, f"Bad repo hits: {repo_hits}"
 
     # 7. Android values*/strings.xml scanning catches prohibited terms with exact
@@ -487,7 +584,7 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
                 '<?xml version="1.0" encoding="utf-8"?>\n'
                 '<resources>\n'
                 '    <!-- 台北メトロ 桃園空港メトロ 新北メトロ -->\n'
-                '    <string name="ok_line">台北MRT 板南線</string>\n'
+                '    <string name="ok_line">台北MRT 板南線 空港</string>\n'
                 '    <string name="bad_tymc">桃園空港メトロ</string>\n'
                 '    <string name="bad_ntmc">新北メトロ 環状線</string>\n'
                 '    <string name="bad_trtc">台北メトロ 文湖線</string>\n'
@@ -499,6 +596,7 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
                 '<resources>\n'
                 '    <string name="stub_ok">圓頂頭端站大廳</string>\n'
                 '    <string name="bad_term">端站折返時間不足</string>\n'
+                '    <string name="bad_airport">空港</string>\n'
                 '</resources>\n'
             )
         count, android_hits = scan_repo(tmp)
@@ -508,9 +606,10 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
             ("Android/app/src/main/res/values-ja/strings.xml", 6, "新北メトロ"),
             ("Android/app/src/main/res/values-ja/strings.xml", 7, "台北メトロ"),
             ("Android/app/src/main/res/values-zh-rTW/strings.xml", 4, "端站"),
+            ("Android/app/src/main/res/values-zh-rTW/strings.xml", 5, "空港"),
         ], f"Bad Android XML hits: {android_hits}"
 
-    print(f"selftest passed ({len(RULES)} rules, 7 test groups)")
+    print(f"selftest passed ({len(RULES)} rules, 8 test groups)")
     return 0
 
 

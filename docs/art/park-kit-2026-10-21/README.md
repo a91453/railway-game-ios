@@ -14,4 +14,4 @@
 
 私有參考實讀7個factory：Japan Slide／Swing／Drinking Fountain、Suburban Gazebo／Picnic Table／Portable Basketball Hoop、Tiny Cubes Arched Bridge。保留建模方法，重組新比例、輪廓、支架與霧面色票；野餐桌的A架／座面支撐方法用於看台，其餘素材由原生幾何補建，非36個直接factory移植。來源SHA、原尺寸與改造對照留私有庫；無原始factory／mesh／紋理打包。
 
-[私有成品](https://github.com/a91453/railway-reference-private/tree/codex/park-assets-2026-10-21/Railway/game-art-previews/docs/art/park-kit-2026-10-21) · [重建工具](../../../tools/park-kit/README.md) · [Claude指引](../../../.claude/skills/park-kit/SKILL.md) · [驗證](verification.json)。靜態遊戲素材，未包含遊具安全、結構、物理或運動模擬；真機Metal與App地圖接入另驗。
+[私有成品](https://github.com/a91453/railway-reference-private/tree/codex/park-assets-2026-10-21/Railway/game-art-previews/docs/art/park-kit-2026-10-21) · [重建工具](../../../tools/park-kit/README.md) · [Claude指引](../../../.claude/skills/kit-models/SKILL.md) · [驗證](verification.json)。靜態遊戲素材，未包含遊具安全、結構、物理或運動模擬；真機Metal與App地圖接入另驗。

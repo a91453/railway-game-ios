@@ -365,12 +365,24 @@ final class Map3DSharedBuild: @unchecked Sendable {
 
     // MARK: The kinds of track
 
-    private var trackKinds: (key: Int, edges: [TrackEdgeID: Map3DTrackKind])?
+    private var trackKinds: (key: Int, edges: [TrackEdgeID: Map3DTrackKind], lightRail: Set<TrackEdgeID>)?
 
     /// Decision 964: the kind of each edge of `snapshot`'s track that is
     /// not ballast in `world` (``Map3DTrackKind/edges(in:)``): those kept
     /// when they are of the same track and trains, or worked out.
     func trackKinds(of snapshot: RailwaySnapshot, world: GameWorld) -> [TrackEdgeID: Map3DTrackKind] {
+        keptTrackKinds(of: snapshot, world: world).edges
+    }
+
+    /// Decision 1901: the light rails' and street trams' edges of
+    /// `snapshot`'s track (``Map3DTrackKind/lightRailEdges(in:kinds:)``),
+    /// kept with ``trackKinds(of:world:)``.
+    func lightRailEdges(of snapshot: RailwaySnapshot, world: GameWorld) -> Set<TrackEdgeID> {
+        keptTrackKinds(of: snapshot, world: world).lightRail
+    }
+
+    private func keptTrackKinds(of snapshot: RailwaySnapshot, world: GameWorld)
+        -> (key: Int, edges: [TrackEdgeID: Map3DTrackKind], lightRail: Set<TrackEdgeID>) {
         var hasher = Hasher()
         hasher.combine(Map3DTrackSamples.mark(of: snapshot))
         hasher.combine(Map3DTrackKindSignature(world: world))
@@ -380,13 +392,14 @@ final class Map3DSharedBuild: @unchecked Sendable {
         lock.lock()
         if let trackKinds, trackKinds.key == key {
             lock.unlock()
-            return trackKinds.edges
+            return trackKinds
         }
         lock.unlock()
-        let made = Map3DTrackKind.edges(in: world)
+        let edges = Map3DTrackKind.edges(in: world)
+        let made = (key: key, edges: edges, lightRail: Map3DTrackKind.lightRailEdges(in: world, kinds: edges))
         lock.lock()
         defer { lock.unlock() }
-        trackKinds = (key, made)
+        trackKinds = made
         return made
     }
 

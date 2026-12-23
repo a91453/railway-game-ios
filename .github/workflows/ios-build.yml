@@ -81,6 +81,27 @@ on:
       - ".github/workflows/ci.yml"
       - ".github/workflows/wasm-probe.yml"
       - ".github/workflows/android-probe.yml"
+      - ".github/workflows/android-release-aab.yml"
+      - ".github/workflows/audio-check.yml"
+      - ".github/workflows/game-center-setup.yml"
+      - ".github/workflows/game-center-setup-checks.yml"
+      - ".github/workflows/gltf-validate.yml"
+      - ".github/workflows/hk-map-tools.yml"
+      - ".github/workflows/kansai-map-tools.yml"
+      - ".github/workflows/kitakyushu-monorail-tools.yml"
+      - ".github/workflows/mirror-swift-image.yml"
+      - ".github/workflows/nagoya-map-tools.yml"
+      - ".github/workflows/native-glass-metal.yml"
+      - ".github/workflows/prune-merged-branches.yml"
+      - ".github/workflows/skills-check.yml"
+      - ".github/workflows/taiwan-map-tools.yml"
+      - ".github/workflows/taiwan-weather.yml"
+      - ".github/workflows/tdx-batch.yml"
+      - ".github/workflows/tdx-check.yml"
+      - ".github/workflows/tokyo-map-tools.yml"
+      - ".github/workflows/tra-ods-fetch.yml"
+      - ".github/workflows/train-model-tools.yml"
+      - ".github/workflows/wulai-cabin-metal.yml"
       - ".github/workflows/ios-full-lane.yml"
       - ".github/workflows/release-archive.yml"
       - ".github/workflows/testflight*.yml"
@@ -90,6 +111,7 @@ on:
       - ".github/workflows/conflict-watch.yml"
       - ".github/workflows/lessons-link.yml"
       - ".github/workflows/ios-compilation-cache.yml"
+      - ".github/scripts/affected-tests.py"
       - ".github/scripts/swift-shards*.sh"
       - ".github/scripts/testflight-*"
       - ".github/scripts/install-swift-linux.sh"
@@ -363,12 +385,24 @@ jobs:
             ':(exclude,glob)Web/**' ':(exclude,glob)Android/**' ':(exclude,glob)Sources/GameCoreJNI/**' \
             ':(exclude,glob)tools/**' ':(exclude,glob).claude/**' ':(exclude,glob).agents/**' \
             ':(exclude,glob).github/workflows/ci.yml' ':(exclude,glob).github/workflows/wasm-probe.yml' \
-            ':(exclude,glob).github/workflows/android-probe.yml' \
+            ':(exclude,glob).github/workflows/android-probe.yml' ':(exclude,glob).github/workflows/android-release-aab.yml' \
+            ':(exclude,glob).github/workflows/audio-check.yml' ':(exclude,glob).github/workflows/game-center-setup.yml' \
+            ':(exclude,glob).github/workflows/game-center-setup-checks.yml' ':(exclude,glob).github/workflows/gltf-validate.yml' \
+            ':(exclude,glob).github/workflows/hk-map-tools.yml' ':(exclude,glob).github/workflows/kansai-map-tools.yml' \
+            ':(exclude,glob).github/workflows/kitakyushu-monorail-tools.yml' ':(exclude,glob).github/workflows/mirror-swift-image.yml' \
+            ':(exclude,glob).github/workflows/nagoya-map-tools.yml' ':(exclude,glob).github/workflows/native-glass-metal.yml' \
+            ':(exclude,glob).github/workflows/prune-merged-branches.yml' ':(exclude,glob).github/workflows/skills-check.yml' \
+            ':(exclude,glob).github/workflows/taiwan-map-tools.yml' ':(exclude,glob).github/workflows/taiwan-weather.yml' \
+            ':(exclude,glob).github/workflows/tdx-batch.yml' ':(exclude,glob).github/workflows/tdx-check.yml' \
+            ':(exclude,glob).github/workflows/tokyo-map-tools.yml' ':(exclude,glob).github/workflows/tra-ods-fetch.yml' \
+            ':(exclude,glob).github/workflows/train-model-tools.yml' ':(exclude,glob).github/workflows/wulai-cabin-metal.yml' \
             ':(exclude,glob).github/workflows/ios-full-lane.yml' ':(exclude,glob).github/workflows/release-archive.yml' \
             ':(exclude,glob).github/workflows/testflight*.yml' ':(exclude,glob).github/workflows/website-screenshots.yml' \
             ':(exclude,glob).github/workflows/claude.yml' ':(exclude,glob).github/workflows/full-lane-watch.yml' \
             ':(exclude,glob).github/workflows/conflict-watch.yml' \
             ':(exclude,glob).github/workflows/lessons-link.yml' \
+            ':(exclude,glob).github/workflows/ios-compilation-cache.yml' \
+            ':(exclude,glob).github/scripts/affected-tests.py' \
             ':(exclude,glob).github/scripts/swift-shards*.sh' ':(exclude,glob).github/scripts/testflight-*' \
             ':(exclude,glob).github/scripts/install-swift-linux.sh' ':(exclude,glob).github/testflight-whats-new.md' \
             | git patch-id --verbatim | cut -d' ' -f1)"

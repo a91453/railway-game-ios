@@ -126,7 +126,7 @@ public enum FerryCollection {
     public static func cableways(in language: DisplayLanguage) -> [Entry] {
         [
             Entry(id: "maokong", title: language.text("Maokong Gondola", "貓空纜車"), lines: [
-                language.text("Taipei · opened 4 July 2007", "臺北 · 2007 年 7 月 4 日通車"),
+                language.text("Taipei · opened 4 July 2007", "台北 · 2007 年 7 月 4 日通車"),
                 language.text("4.033 km · 4 stations and 2 angle stations", "全長 4.033 公里 · 4 個車站、2 個轉角站"),
                 language.text("136 cabins, 30 of them crystal cabins with a glass floor", "車廂 136 部，其中 30 部是玻璃地板的水晶車廂"),
                 language.text("8 passengers a cabin, 5 in a crystal cabin", "每部載 8 人，水晶車廂 5 人"),

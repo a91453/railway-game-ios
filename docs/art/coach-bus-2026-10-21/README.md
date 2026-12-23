@@ -10,6 +10,6 @@ Map3DCoachBus.model()／Map3DStreetModel.coachBus直接進standard。長約13.19
 
 小巴#941已完成藍綠米白重組，本批不再改造；四款並排供確認風格。主要比例依本批圖片建置，重用小巴耳切殼／窗片與station/civic封底／封閉輪子方法，不搬原始factory、mesh或貼圖。
 
-[完整私有成品](https://github.com/a91453/railway-reference-private/tree/codex/coach-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/coach-bus-2026-10-21) · [重建工具](../../../tools/coach-bus/README.md) · [Claude/Codex指引](../../../.claude/skills/coach-bus/SKILL.md) · [驗證](verification.json)。真機Metal／效能、車門輪子動畫未驗證。
+[完整私有成品](https://github.com/a91453/railway-reference-private/tree/codex/coach-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/coach-bus-2026-10-21) · [重建工具](../../../tools/coach-bus/README.md) · [Claude/Codex指引](../../../.claude/skills/kit-models/SKILL.md) · [驗證](verification.json)。真機Metal／效能、車門輪子動畫未驗證。
 
 本批stacked PR以尚未合併#942為base（#942依賴#941），合併後可轉main。各批差異各自審查。

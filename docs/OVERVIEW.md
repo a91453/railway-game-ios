@@ -96,7 +96,9 @@ iPhone／iPad 的鐵路與城市經營遊戲。目標是有深度的鐵路與城
 
 | 文件 | 是什麼的權威 | 狀態 |
 | --- | --- | --- |
-| `CLAUDE.md`、`AGENTS.md` | 工作規則：架構、CI、登記、合併 | 現行 |
+| `CLAUDE.md`、`AGENTS.md` | 工作規則：紅線、架構、登記、合併 | 現行 |
+| `docs/CI.md` | 每個 workflow 做什麼、什麼時候跑、PR 跑哪些測試、合併順序 | 現行（決策 1906 由 `CLAUDE.md` 搬出） |
+| `docs/REFERENCE_SOURCES.md` | 私有參考庫有哪些來源、從哪個檔開始讀；OpenStreetMap 資料怎麼讀 | 現行（決策 1906 由 `CLAUDE.md` 搬出） |
 | `docs/OVERVIEW.md`（本檔） | 現況、文件地圖、代號、事實速查 | 現行 |
 | `docs/HANDOFF.md` | **交接**：常駐 session 的角色、正在做的線、作者說「先不要動」的事、還沒派的待辦、各領域的交接（3D 等） | 現行，每次開工、收工都更新 |
 | `docs/research/NEXT_PRIORITIES_2026-10-12.md` | **唯一的優先順序**，以及機廠、行駛時間、比例、車站商業的可行性 | 現行 |

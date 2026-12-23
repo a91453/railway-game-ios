@@ -17,8 +17,7 @@ import XCTest
 /// every five, both ways, of 12 to 21 stations, with walks between
 /// stations near each other. Each origin asks every destination its three
 /// routes, as a passenger plan does. The checksum of the routes compares
-/// two builds. `PASSENGER_ROUTE_LIMITS=<searches>,<labels>` sets the
-/// limits of ``PassengerRouteSearches``.
+/// two builds.
 final class PassengerRouteMemoryReportTests: XCTestCase {
     func testEveryRouteOfASyntheticNetwork() throws {
         guard let stations = Int(ProcessInfo.processInfo.environment["PASSENGER_ROUTE_SYNTHETIC"] ?? "") else {
@@ -50,57 +49,24 @@ final class PassengerRouteMemoryReportTests: XCTestCase {
             }
         }
         let graph = PassengerRouteGraph(paths: paths, walks: walks, closed: [])
-        let limits = (ProcessInfo.processInfo.environment["PASSENGER_ROUTE_LIMITS"] ?? "").split(separator: ",").compactMap { Int($0) }
-        var searches = limits.count == 2
-            ? PassengerRouteSearches(graph: graph, searchLimit: limits[0], labelBudget: limits[1])
-            : PassengerRouteSearches(graph: graph)
+        var searches = PassengerRouteSearches(graph: graph)
         var checksum: UInt64 = 0xcbf2_9ce4_8422_2325
         var routes = 0
-        var mostCopies = 0, mostLabels = 0
         let clock = ContinuousClock()
         let spent = clock.measure {
             for origin in ids {
                 for destination in ids where destination != origin {
-                    for route in Self.routes(from: origin, to: destination, searches: &searches) {
+                    for route in searches.routes(from: origin, to: destination, limit: 3, choicesOnly: false).sorted(by: passengerRoutePrecedes) {
                         routes += 1
                         for byte in String(describing: route).utf8 {
                             checksum = (checksum ^ UInt64(byte)) &* 0x100_0000_01b3
                         }
                     }
-                    mostCopies = max(mostCopies, searches.copies)
-                    mostLabels = max(mostLabels, searches.bannedLabels)
                 }
             }
         }
         print("stations \(stations), paths \(paths.count), routes \(routes), checksum \(String(checksum, radix: 16)), "
-            + "time \(spent), most copies \(mostCopies), most banned labels \(mostLabels), peak memory \(Self.peakMegabytes()) MB")
-    }
-
-    /// The k-shortest routes of `GameWorld.passengerRoutes(from:to:limit:searches:)`,
-    /// on a graph with no world.
-    private static func routes(from origin: StationID, to destination: StationID,
-                               searches: inout PassengerRouteSearches) -> [PassengerRoute] {
-        guard let first = searches.shortest(from: origin, to: destination, banning: []) else { return [] }
-        var selected = [first.0]
-        var candidates: [(route: PassengerRoute, edges: [PassengerRideEdge], bans: Set<PassengerRideEdge>)] = []
-        var chosen = (route: first.0, edges: first.1, bans: Set<PassengerRideEdge>())
-        var tried: Set<Set<PassengerRideEdge>> = [[]]
-        while selected.count < 3 {
-            for edge in chosen.edges {
-                var bans = chosen.bans
-                bans.insert(edge)
-                guard tried.insert(bans).inserted,
-                      let found = searches.shortest(from: origin, to: destination, banning: bans),
-                      !selected.contains(found.0), !candidates.contains(where: { $0.route == found.0 })
-                else { continue }
-                candidates.append((found.0, found.1, bans))
-            }
-            guard !candidates.isEmpty else { break }
-            candidates.sort { passengerRoutePrecedes($0.route, $1.route) }
-            chosen = candidates.removeFirst()
-            selected.append(chosen.route)
-        }
-        return selected.sorted(by: passengerRoutePrecedes)
+            + "time \(spent), searches with rides banned \(searches.boundedSearches), peak memory \(Self.peakMegabytes()) MB")
     }
 
     /// The process's peak resident memory (`getrusage`'s `ru_maxrss`:

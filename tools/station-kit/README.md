@@ -1,6 +1,6 @@
 # 台灣車站與組件生成
 
-從 [station-kit 技能](../../.claude/skills/station-kit/SKILL.md) 開始。本批為 **544 站點、96 種零件、1 個組景範例**，共 641 個原生模型／GLB 與 4,487 張標準方向 PNG。
+從 [station-kit 技能](../../.claude/skills/kit-models/SKILL.md) 開始。本批為 **544 站點、96 種零件、1 個組景範例**，共 641 個原生模型／GLB 與 4,487 張標準方向 PNG。
 
 生成碼直接使用 GamePresentation 的 `Map3DMesh`、`Map3DModelPack`、形狀與調色盤，無新 App 依賴。六面與立體圖使用同一幾何；不是把多張概念圖片拼成模型。
 

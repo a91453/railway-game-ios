@@ -26,7 +26,7 @@
 | `automatic` Archive | 在沒有已註冊裝置的新團隊**失敗**（已觀察）；仍保留為選項 |
 | 匯出與上傳失敗時自動再試 | 以假指令 **VERIFIED**（Linux 與 macOS 的 bash）；真的遇到 Apple 斷線時 **UNVERIFIED** |
 | 等 App Store Connect processing、回報結果、填 What to Test | 以假的 App Store Connect 與 GitHub **VERIFIED**；對真實 App Store Connect 也 **VERIFIED**：2026-10-12 的 run #54（build 0.5.0 (54.1)），processing job 等了 2 分 32 秒，回報 VALID，填好繁中的 What to Test |
-| App Store Connect processing、TestFlight 安裝到裝置 | processing **VERIFIED**（run #54，VALID）。同一次 log 提醒 Missing Compliance：測試者拿到 build 之前，要先在 App Store Connect 回答出口合規。TestFlight 安裝到裝置 **UNVERIFIED** |
+| App Store Connect processing、TestFlight 安裝到裝置 | processing **VERIFIED**（run #54，VALID）。同一次 log 提醒 Missing Compliance，之後已在 `Info.plist` 寫明（見下方「出口合規」）。TestFlight 安裝到裝置 **VERIFIED**：固定發版，已在實機安裝與遊玩（決策 1895） |
 
 `release-archive.yml` 的未簽章 Archive，以及 `testflight-checks.yml` 的 dry run 與合成 IPA 測試，仍然**不能**證明真實簽章；真實簽章與上傳的證據只來自〈真實執行紀錄〉的兩次執行。
 
@@ -271,7 +271,7 @@ Apple 沒有明文保證 iPad Safari 能操作下列網頁，但它們都是一�
 | 處理檢查與 What to Test 對真實 App Store Connect 與 GitHub | **VERIFIED** | run #54（2026-10-12）：VALID，What to Test 已填 |
 | 真的遇到 Apple 斷線時重試成功 | **UNVERIFIED** | 要等下一次斷線 |
 | App Store Connect processing 完成 | **VERIFIED** | run #54：VALID |
-| Missing Compliance 的回答、TestFlight 安裝到裝置 | **UNVERIFIED** | run #54 的 log 提醒 Missing Compliance；由你在 App Store Connect 回答，再在 TestFlight App 確認 |
+| TestFlight 安裝到裝置 | **VERIFIED** | 固定發版，已在實機安裝與遊玩（決策 1895）；run #54 提醒的 Missing Compliance，之後已在 `Info.plist` 寫明 |
 | 取消時的清理（`if: always()`） | 由 macOS dry run 的失敗步驟驗證；**尚未**在真實執行中取消過 | — |
 | `automatic` archive 在已註冊裝置的團隊上能否成功 | **UNVERIFIED** | 尚未有裝置可試 |
 

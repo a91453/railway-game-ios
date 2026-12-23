@@ -120,7 +120,7 @@ class FilamentShaderContractTest {
         )) assertTrue(line, renderer.contains(line))
         val set = Regex("""setParameter\((\S+?),""").findAll(renderer).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("CutawayShaderContract.CLIP_PLANE"), set)
-        assertTrue(StringsAndWiringTestSources.source("GameScreen.kt").contains("suspended = stationCutawayOpen,"))
+        assertTrue(StringsAndWiringTestSources.source("GameScreen.kt").contains("suspended = stationCutawayOpen || networkOverviewFull,"))
     }
 
     private companion object {

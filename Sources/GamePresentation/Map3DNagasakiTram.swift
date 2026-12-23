@@ -45,9 +45,9 @@ public enum Map3DNagasakiTram {
         /// Its English and Chinese names in the garage.
         var names: (String, String) {
             switch self {
-            case .type3000: ("Nagasaki tram 3000 type", "長崎電氣軌道 3000 形")
-            case .type5000: ("Nagasaki tram 5000 type", "長崎電氣軌道 5000 形")
-            case .type6000: ("Nagasaki tram 6000 type", "長崎電氣軌道 6000 形")
+            case .type3000: ("Nagasaki Tram 3000 type", "長崎電氣軌道 3000 形")
+            case .type5000: ("Nagasaki Tram 5000 type", "長崎電氣軌道 5000 形")
+            case .type6000: ("Nagasaki Tram 6000 type", "長崎電氣軌道 6000 形")
             }
         }
     }
