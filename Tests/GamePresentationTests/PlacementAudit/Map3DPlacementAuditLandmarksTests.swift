@@ -12,7 +12,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     static let taiwanHeights = Result {
         try HeightGrid(data: Data(contentsOf: BundledRealData.directory.deletingLastPathComponent().appendingPathComponent("RealWorld/taiwan_heights.dat")))
     }
-    static let overseas: [String: Result<OverseasGround, Error>] = Dictionary(uniqueKeysWithValues: OverseasMap.allCases.map { city in
+    static let overseas: [String: Result<OverseasGround, Error>] = Dictionary(uniqueKeysWithValues: OverseasMap.allCases.filter(OverseasMaps.open.contains).map { city in
         (city.packFolder, Result { try OverseasGround(city: city, pack: XCTUnwrap(HongKongRailwaysTests.pack(city))) })
     })
 

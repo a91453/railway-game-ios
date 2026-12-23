@@ -154,8 +154,8 @@ public struct TrackGauge: Hashable, Sendable {
     /// lines and Nankai 1,067, Osaka Metro, Hankyu, Hanshin, Keihan and
     /// the Kyoto Municipal Subway 1,435, and Kintetsu 1,435 but its
     /// Minami Osaka, Yoshino (both `F`), Dōmyōji (`N`), Nagano (`O`) and
-    /// Gose (`P`) Lines 1,067. `nil`
-    /// for a name of a system the game does not know.
+    /// Gose (`P`) Lines 1,067; JR East's conventional lines (decision
+    /// 1855) 1,067. `nil` for a name of a system the game does not know.
     public static func ofRealLine(_ name: String) -> TrackGauge? {
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         guard let system = parts.first else { return nil }
@@ -163,7 +163,7 @@ public struct TrackGauge: Hashable, Sendable {
         case "tra", "tra_sched", "jrkyushu": return .cape
         case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen", "hokurikushinkansen":
             return .shinkansen
-        case "jrwest", "nankai": return .cape
+        case "jrwest", "nankai", "jreast": return .cape
         case "afr", "afr_sched": return .forest
         case "trtc", "mrt", "tmrt", "krtc", "tymc", "ntdlrt", "ntalrt", "sanying", "hkmtr", "kumamotocity", "nagasakitram", "kagoshimatram",
              "osakametro", "hankyu", "hanshin", "keihan", "kyotosubway":

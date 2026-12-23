@@ -78,22 +78,22 @@ public enum Map3DBuildPreview {
 
     // MARK: - Colour helpers
 
-    private static func rgba(_ hex: UInt32, alpha: UInt32) -> UInt32 {
+    static func rgba(_ hex: UInt32, alpha: UInt32) -> UInt32 {
         (Map3DColor.rgb(hex) & 0x00FF_FFFF) | (min(alpha, 255) << 24)
     }
 
     private static let upNormal = Map3DPoint(0, 1, 0)
 
-    private static func vertex(_ point: Map3DPoint, color: UInt32) -> Map3DVertex {
+    static func vertex(_ point: Map3DPoint, color: UInt32) -> Map3DVertex {
         Map3DVertex(point, normal: upNormal, color: color)
     }
 
-    private static func appendLine(_ a: Map3DPoint, _ b: Map3DPoint, color: UInt32, into out: inout [Map3DVertex]) {
+    static func appendLine(_ a: Map3DPoint, _ b: Map3DPoint, color: UInt32, into out: inout [Map3DVertex]) {
         out.append(vertex(a, color: color))
         out.append(vertex(b, color: color))
     }
 
-    private static func appendQuad(
+    static func appendQuad(
         _ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint,
         color: UInt32, into out: inout [Map3DVertex]
     ) {
@@ -854,12 +854,12 @@ public enum Map3DBuildPreview {
         return .merging(meshes)
     }
 
-    private enum RibbonStyle {
+    enum RibbonStyle {
         case ghost
         case justBuilt
     }
 
-    private static func trackRibbon(
+    static func trackRibbon(
         coordinates: [WorldCoordinate],
         width: Float,
         isValid: Bool,
@@ -874,6 +874,21 @@ public enum Map3DBuildPreview {
             let railY = Float(coord.z) / metre + Map3DScene.railLift + 0.25
             return Map3DPoint(flat.x, railY, flat.z)
         }
+        return ribbon(points: pts, width: width, isValid: isValid, ground: ground, drawsPiers: drawsPiers, style: style)
+    }
+
+    /// The ribbon itself, through scene points: a track's, and since
+    /// decision 1859 a road's, a boat's and a cable car's, which have no
+    /// sleepers (`drawsSleepers`).
+    static func ribbon(
+        points pts: [Map3DPoint],
+        width: Float,
+        isValid: Bool,
+        ground: Map3DPick.Ground,
+        drawsPiers: Bool,
+        drawsSleepers: Bool = true,
+        style: RibbonStyle = .ghost
+    ) -> Mesh {
         guard pts.count >= 2 else { return .empty }
 
         let (leftPts, rightPts) = offsetPolyline(pts, halfWidth: width * 0.5)
@@ -930,7 +945,7 @@ public enum Map3DBuildPreview {
             guard segLen > 0.01 else { continue }
 
             // Cross-tie sleeper ticks along the ghost ribbon.
-            while nextSleeper <= distanceAccum + segLen {
+            while drawsSleepers, nextSleeper <= distanceAccum + segLen {
                 let t = (nextSleeper - distanceAccum) / segLen
                 let lx = l0.x + (l1.x - l0.x) * t
                 let ly = l0.y + (l1.y - l0.y) * t

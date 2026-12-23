@@ -163,7 +163,7 @@ final class MapPackHotReloadTests: XCTestCase {
         let hongKong = try smallPack(.hongKong)
 
         var addresses = try styleAddresses(in: caches, written: &written)
-        XCTAssertEqual(Set(addresses.keys), ["hongKong", "rovaniemi", "fukuoka", "kansai", "taiwan"])
+        XCTAssertEqual(Set(addresses.keys), ["hongKong", "rovaniemi", "fukuoka", "kansai", "tokyo", "taiwan"])
 
         /// Does `step`, which changes `changed`'s pack, or none's for `nil`.
         func check(_ step: String, changes changed: OverseasMap?, _ body: () throws -> Void) throws {

@@ -170,6 +170,8 @@ final class Map3DQuadZeroDiffHarnessTests: XCTestCase {
             case .rovaniemi: session = try RealLineDualGroundTests.game(.rovaniemi, flat: false)
             case .kansai: session = try RealLineDualGroundTests.game(.kansai, flat: false)
             case .fukuoka: session = try RealLineDualGroundTests.game(.fukuoka, flat: false)
+            // No pack is bundled yet (decision 1855), so no place here names it.
+            case .tokyo: throw XCTSkip("the Tokyo map has no pack yet")
             }
             try RealLineDualGroundTests.buy(place.buy, in: session)
             world = session.world

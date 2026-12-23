@@ -1078,16 +1078,29 @@ struct RealLineDepotSite: Sendable {
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
     ]
 
+    /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the
+    /// world has block sections. Their real tracks stand several trains to
+    /// a track behind one shared lead, and without block sections a train
+    /// holds its whole way, so only one at a time runs in or out and the
+    /// morning's runs leave late; there the line has its own yard
+    /// (``all``), a track to each train.
+    static let onRealTracksWithBlockSectionsOnly: Set<String> = ["內湖機廠", "木柵機廠", "淡海機廠"]
+
     /// The depots a purchase of the line whose runs are `line` lays: those
     /// of ``boughtOnRealTracks`` (`onRealTracks`, of ``onRealTracks``) in
     /// place of their own in ``all``, plus any real-only depots declared in
     /// ``onRealTracks`` when `onRealTracks` is enabled (decision 1798: THSR
-    /// Yanchao Main Workshop). A depot added to a line bought before it had
+    /// Yanchao Main Workshop). Without the world's `blockSections`, those of
+    /// ``onRealTracksWithBlockSectionsOnly`` stay their own unless
+    /// `onRealTracks` asks for them. A depot added to a line bought before it had
     /// one (``RealLineDepotAddition``) is still ``sites(of:onRealTracks:)``'s:
     /// that line's track past its end is not the real one's.
-    static func bought(with line: String, onRealTracks: Bool) -> [RealLineDepotSite] {
+    static func bought(with line: String, onRealTracks: Bool, blockSections: Bool = true) -> [RealLineDepotSite] {
+        let laid = onRealTracks ? Self.onRealTracks : boughtOnRealTracks.filter {
+            blockSections || !onRealTracksWithBlockSectionsOnly.contains($0.chinese)
+        }
         let base = all.filter { $0.line == line }.map { site in
-            (onRealTracks ? Self.onRealTracks : boughtOnRealTracks).first { $0.line == site.line && $0.chinese == site.chinese } ?? site
+            laid.first { $0.line == site.line && $0.chinese == site.chinese } ?? site
         }
         guard onRealTracks else { return base }
         let existing = Set(base.map(\.chinese))

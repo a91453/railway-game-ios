@@ -37,6 +37,8 @@ final class RealCarLengthTests: XCTestCase {
             "DR3100": 1_280, "DR1000": 1_280, "C381": 1_408,
             // Decision 986: the Keikyu New 1000, 18.0 m (the real car).
             "KEIKYU1000": 1_152,
+            // Decision 1855: JR East's commuter cars, 20.0 m over couplers.
+            "JREAST20": 1_280,
         ]
         XCTAssertEqual(Set(metres.keys), Set(TrainType.allCases.map(\.rawValue)))
         for type in TrainType.allCases {

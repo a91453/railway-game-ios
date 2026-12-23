@@ -455,6 +455,10 @@ public final class GameSession {
     /// (decision 95): the map shows the building there and what it would
     /// cost and pull down, and the action button builds it.
     public internal(set) var buildingSite: PlanPoint?
+    /// Decision 1859: whether one finger draws on the 3D map where the tool
+    /// draws (``map3DFingerDraws``) rather than moving the map. Each tool
+    /// begins with moving it.
+    public var map3DDraws = false
     /// The company's building the sell mode would sell, once the player
     /// tapped it (decision 130): the map marks it, the card shows what it
     /// would bring in and the gain or loss, and the action button sells it.

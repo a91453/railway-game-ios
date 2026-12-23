@@ -135,6 +135,23 @@ final class TrackGaugeTests: XCTestCase {
         }
     }
 
+    /// JR East's conventional lines (decision 1855), with and without a line
+    /// code; the Shinkansen stay standard gauge at their loading gauge.
+    func testJREastsLinesGauge() {
+        for name in ["jreast", "jreast:JY", "jreast:JK", "jreast:JC", "jreast:JT", "jreast:JO"] {
+            XCTAssertEqual(TrackGauge.ofRealLine(name), .cape, name)
+            XCTAssertEqual(TrackGauge.ofRealLine(name)?.sortedRails.map(\.millimetres), [1_067], name)
+        }
+        for name in ["thsr", "kyushushinkansen:KS", "sanyoshinkansen:SY", "tokaidoshinkansen:TK", "hokurikushinkansen:HK"] {
+            XCTAssertEqual(TrackGauge.ofRealLine(name), .shinkansen, name)
+            XCTAssertEqual(TrackGauge.ofRealLine(name)?.sortedRails.map(\.millimetres), [1_435], name)
+        }
+        XCTAssertTrue(TrackCompatibility.runs(.jrEastCommuter, onGauge: .cape))
+        XCTAssertFalse(TrackCompatibility.runs(.jrEastCommuter, onGauge: .standard), "not on the metros' 1,435 mm")
+        XCTAssertFalse(TrackCompatibility.runs(.jrEastCommuter, onGauge: .shinkansen))
+        XCTAssertFalse(TrackCompatibility.runs(.highSpeed, onGauge: .cape), "nor a Shinkansen set on theirs")
+    }
+
     /// Every system registered before decision 1265 still answers what it did.
     func testKansaiLeavesEarlierSystemsAlone() {
         let before: [String: TrackGauge] = [

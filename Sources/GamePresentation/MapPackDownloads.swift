@@ -2192,7 +2192,7 @@ extension OverseasMap {
         switch self {
         case .hongKong, .rovaniemi: false
         // Decision 1262: Kansai's too, once it is open.
-        case .fukuoka, .kansai: true
+        case .fukuoka, .kansai, .tokyo: true
         }
     }
 
@@ -2267,6 +2267,10 @@ extension OverseasMap {
         // folder, the other five prefectures' in theirs
         // (`tools/kansai-map/kansai_packs.json`).
         case .kansai: ["kansai-kyoto", "kansai-hyogo", "kansai-nara", "kansai-shiga", "kansai-wakayama"]
+        // Decision 1855: Tokyo's, in the order of
+        // `tools/tokyo-map/tokyo_packs.json`: Tokyo Prefecture's tiles and
+        // everything the map shares in its own folder.
+        case .tokyo: ["tokyo-kanagawa", "tokyo-saitama", "tokyo-chiba"]
         }
     }
 

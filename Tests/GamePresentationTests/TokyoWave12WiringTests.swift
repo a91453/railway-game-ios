@@ -504,9 +504,11 @@ final class TokyoWave12WiringTests: XCTestCase {
 
     // MARK: - The game's gauge table
 
-    func testTheGameHasNotRegisteredTheseSystems() throws {
+    /// JR East's is registered as decision 1477 expects (decision 1855),
+    /// the others not yet.
+    func testTheGameHasRegisteredJREastOnly() throws {
         for line in TokyoWave12Traction.lines.keys.sorted() {
-            XCTAssertNil(TrackGauge.ofRealLine(line), line)
+            XCTAssertEqual(TrackGauge.ofRealLine(line), line.hasPrefix("jreast:") ? TokyoWave12Traction.expectedGauge(ofRealLine: line) : nil, line)
             XCTAssertEqual(TokyoWave12Traction.expectedGauge(ofRealLine: line)?.loading, .conventional, line)
         }
         XCTAssertEqual(TokyoWave12WiringSpec.systems, ["jreast", "keikyu", "keisei", "metro", "mm", "toei", "tokyu"])
@@ -671,9 +673,9 @@ final class TokyoWave12WiringTests: XCTestCase {
         ])
         // The game: what holds today.
         XCTAssertEqual(pending.filter { $0.scope == "game" }.map(\.field), ["TrackGauge.ofRealLine", "TrackGauge.ofRealLine[metro]", "electrification"])
-        XCTAssertTrue(TokyoWave12WiringSpec.systems.allSatisfy { system in
+        XCTAssertTrue(TokyoWave12WiringSpec.systems.filter { $0 != "jreast" }.allSatisfy { system in
             TokyoWave12Traction.lines.keys.filter { $0.hasPrefix("\(system):") }.allSatisfy { TrackGauge.ofRealLine($0) == nil }
-        }, "a system is registered now: update TokyoWave12Pending")
+        }, "a system besides JR East's is registered now: update TokyoWave12Pending")
         XCTAssertEqual(pending.filter { TokyoWave12Pending.addedHere.contains("\($0.scope)|\($0.field)") }.count, 1)
 
         var checker = try Self.checker()

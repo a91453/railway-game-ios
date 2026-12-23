@@ -113,6 +113,10 @@ public struct TrainType: RawRepresentable, Hashable, Codable, CaseIterable, Send
     /// The Keikyu New 1000 (京急新1000形, decision 986): a standard-gauge
     /// commuter EMU of 18 m cars.
     public static let keikyuNew1000 = TrainType(listed: "KEIKYU1000")
+    /// JR East's four-door commuter EMU of 20.0 m cars (the E233 and E235
+    /// series, decision 1855): the trains of the `jreast` lines, on no menu
+    /// while Tokyo's map is not open.
+    public static let jrEastCommuter = TrainType(listed: "JREAST20")
 
     /// The reference's main types, offered everywhere
     /// (`LINE_TRAIN_TYPE_MAIN`); the others are its extras

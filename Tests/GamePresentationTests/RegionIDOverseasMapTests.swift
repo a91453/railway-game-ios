@@ -17,15 +17,16 @@ final class RegionIDOverseasMapTests: XCTestCase {
             // (decision 1245's `jp-kansai`). Decision 1278: the map is
             // open (``OverseasMaps/open``); GameCore's `isOpenForGameplay`,
             // which no rule reads yet, still names only the four first.
-            XCTAssertEqual(map.regionID.rawValue, map == .kansai ? "jp-kansai" : map.rawValue, "a map's region keeps its name: \(map)")
-            XCTAssertEqual(map.regionID.isOpenForGameplay, map != .kansai, "\(map)")
+            XCTAssertEqual(map.regionID.rawValue, map == .kansai ? "jp-kansai" : map == .tokyo ? "jp-tokyo" : map.rawValue, "a map's region keeps its name: \(map)")
+            XCTAssertEqual(map.regionID.isOpenForGameplay, ![.kansai, .tokyo].contains(map), "\(map)")
         }
         XCTAssertTrue(OverseasMaps.open.contains(.kansai))
+        XCTAssertFalse(OverseasMaps.open.contains(.tokyo), "decision 1855")
         for region in RegionID.allCases {
             if let map = region.overseasMap { XCTAssertEqual(map.regionID, region) }
         }
         XCTAssertNil(RegionID.taiwan.overseasMap, "Taiwan's map is the game's own")
-        XCTAssertEqual(RegionID.allCases.filter { $0.overseasMap == nil }, [.taiwan, .jpNagoya, .jpTokyo, .jpSanyo, .jpHokuriku])
+        XCTAssertEqual(RegionID.allCases.filter { $0.overseasMap == nil }, [.taiwan, .jpNagoya, .jpSanyo, .jpHokuriku])
         XCTAssertEqual(Set(OverseasMap.allCases.map(\.regionID)).count, OverseasMap.allCases.count, "no two maps are one region")
     }
 
@@ -43,7 +44,7 @@ final class RegionIDOverseasMapTests: XCTestCase {
     }
 
     func testThePacksTheGameHasHaveNoLinksYet() throws {
-        for map in OverseasMap.allCases where map != .kansai {
+        for map in OverseasMap.allCases where map != .kansai && OverseasMaps.open.contains(map) {
             let manifest = Self.packs.appendingPathComponent(map.packFolder).appendingPathComponent("pack.json")
             let data = try Data(contentsOf: manifest)
             XCTAssertEqual(try MapPack.RegionLinks(manifest: data), .empty, "\(map)")

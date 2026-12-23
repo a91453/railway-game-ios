@@ -175,7 +175,7 @@ public enum TractionPowerNeutralSectionAdvisor {
             case .emu3000, .emu100, .emu800, .taroko, .puyuma, .pushPull, .e200ChuKuang, .e500ChuKuang,
                  .haiFeng, .shanLan, .mingRi, .formosaStar: return .ac25k60Hz
             case .c381: return .dc750ThirdRail
-            case .keikyuNew1000: return .dc1500Overhead
+            case .keikyuNew1000, .jrEastCommuter: return .dc1500Overhead
             case .highSpeed: return region.highSpeed
             case .a, .b, .c, .d, .l: return region.metro
             default: return nil
