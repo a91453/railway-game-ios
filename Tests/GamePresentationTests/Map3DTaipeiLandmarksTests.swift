@@ -79,8 +79,8 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// shell arch canopy 11.20 m, inclined central mast spire 36.0 m),
     /// Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
     /// Auditorium Hall way 913343429, nodes 11082673815, 12287197434 &
-    /// 13354524802: 184.57 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
-    /// roof 27.60 m, Low Wave Tower 42.50 m, High Wave Tower 68.0 m),
+    /// 13354524802: 183.30 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
+    /// roof 27.93 m, Low Wave Tower 58 m, High Wave Tower 85 m, decision 1884),
     /// Gushan Ferry Terminal (OSM node 3921289758, waiting gallery way
     /// 205060865, floating pier way 388956314 & main entrance building way
     /// 588103933: combined 35.02 m × 56.60 m; wave-arched gallery roof
@@ -94,11 +94,11 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let greatHarborBridgeHeight: Float = 36.0
     private static let greatHarborBridgeShellHeight: Float = 11.20
     private static let greatHarborBridgeObservationHeight: Float = 6.95
-    private static let kaohsiungMusicCenterLength: Float = 184.57
+    private static let kaohsiungMusicCenterLength: Float = 183.30
     private static let kaohsiungMusicCenterWidth: Float = 99.39
-    private static let kaohsiungMusicCenterHeight: Float = 68.0
-    private static let kaohsiungMusicCenterLowTowerHeight: Float = 42.50
-    private static let kaohsiungMusicCenterAuditoriumHeight: Float = 27.60
+    private static let kaohsiungMusicCenterHeight: Float = 85.0
+    private static let kaohsiungMusicCenterLowTowerHeight: Float = 58.0
+    private static let kaohsiungMusicCenterAuditoriumHeight: Float = 27.93
     private static let gushanFerryWidth: Float = 35.02
     private static let gushanFerryLength: Float = 56.60
     private static let gushanFerryHeight: Float = 12.0
@@ -166,11 +166,13 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             }
             let used = Set(full.vertices.map(\.layer))
             let expectedLayers: Set<Float> = switch landmark {
-            case .taipei101, .kaohsiung85SkyTower, .shinKongLifeTower, .kaohsiungMusicCenter:
+            case .taipei101, .kaohsiung85SkyTower, .shinKongLifeTower:
                 [Map3DVertex.curtainGlass, Map3DVertex.towerGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .taipeiMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles]
             case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.floorLines]
             case .changhuaRoundhouse: [Map3DVertex.plain]
+            // Decision 1884's model: its canyon's panes.
+            case .kaohsiungMusicCenter: [Map3DVertex.plain, Map3DVertex.curtainGlass]
             case .greatHarborBridge:
                 [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .gushanFerryTerminal, .cijinFerryTerminal:
@@ -579,7 +581,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         let vermilion = Map3DColor.rgb(0xDC968A)
         let hallWhite = Map3DColor.rgb(0xF8F7F3)
         let brick = Map3DColor.rgb(0xDDA996)
-        let ornament = Map3DColor.rgb(0xE9D6A6)
 
         for model in [bridge.model(full: true), bridge.model(full: false)] {
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
@@ -606,15 +607,15 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.kaohsiungMusicCenterHeight, accuracy: 0.01)
             let ground = model.vertices.filter { $0.z < 0.01 }
             let gxs = ground.map(\.x), gys = ground.map(\.y)
-            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.kaohsiungMusicCenterLength, accuracy: 2.0)
-            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.kaohsiungMusicCenterWidth, accuracy: 2.0)
+            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), 180.46, accuracy: 0.05)
+            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), 95.02, accuracy: 0.05)
             XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
             XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Hi-Ing Auditorium Hall hexagonal honeycomb roof (27.60 m) & Low Wave Tower peak (42.50 m).
-            let honeycombRoof = model.vertices.filter { $0.color == ornament && $0.x > 15.0 }
-            XCTAssertEqual(honeycombRoof.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterAuditoriumHeight, accuracy: 0.1)
-            let lowTowerPeak = model.vertices.filter { $0.color == hallWhite && $0.x < -42.0 && $0.z > 40.0 }
-            XCTAssertEqual(lowTowerPeak.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterLowTowerHeight, accuracy: 0.1)
+            // Decision 1884: the hall's dome (27.93 m) and the low tower (58 m).
+            let hall = model.vertices.filter { $0.x > 25.0 }
+            XCTAssertEqual(hall.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterAuditoriumHeight, accuracy: 0.1)
+            let low = model.vertices.filter { $0.x < -50.0 }
+            XCTAssertEqual(low.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterLowTowerHeight, accuracy: 0.1)
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
         }
 
