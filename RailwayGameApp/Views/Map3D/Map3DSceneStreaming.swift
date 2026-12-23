@@ -506,6 +506,12 @@ final class Map3DSceneCache {
     /// whole-scene rebuild (so incremental player edits never block behind an
     /// in-flight 600-chunk rebuild when the screen already displays a `base`).
     private var buildingDone = false
+    /// Decision 1863: what `building` built, once done, to tell a scene
+    /// whose meshes a view has taken (``isSpent``).
+    private var finishedScene: Map3DBuiltScene?
+    /// Decision 1863: whether the scene kept can no longer be shown by a
+    /// view made anew: its meshes went to the view that drew it.
+    private var isSpent: Bool { finishedScene.map { !$0.scene.chunksWithoutMeshes().isEmpty } ?? false }
     /// Decision 1597 (REVIEW-L55 P3-2): whether `building` builds the whole
     /// scene, set by the build itself when one meant to follow another
     /// falls back to building it whole.
@@ -562,6 +568,7 @@ final class Map3DSceneCache {
         game = nil
         building = nil
         buildingDone = false
+        finishedScene = nil
         buildingWhole = OSAllocatedUnfairLock(initialState: false)
         buildingWeeklyOnly = false
         region = nil
@@ -584,7 +591,22 @@ final class Map3DSceneCache {
 
     func scene(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette,
                base: Map3DBuiltScene? = nil, pinWeek: Bool = false) async -> Map3DBuiltScene? {
-        await task(for: session, focus: focus, palette: palette, prebuildBuffers: true, base: base, pinWeek: pinWeek).value
+        let built = await task(for: session, focus: focus, palette: palette, prebuildBuffers: true, base: base, pinWeek: pinWeek).value
+        // Decision 1863: a scene the screen cannot show, some chunk it does
+        // not draw already having let go of its meshes, is built whole.
+        guard let made = built, !Task.isCancelled, !canShow(made, over: base) else { return built }
+        drop()
+        return await task(for: session, focus: focus, palette: palette, prebuildBuffers: true, pinWeek: pinWeek).value
+    }
+
+    /// Decision 1863: whether `made` has the meshes of every chunk that a
+    /// screen showing `base` still has to be given.
+    private func canShow(_ made: Map3DBuiltScene, over base: Map3DBuiltScene?) -> Bool {
+        guard let base else { return made.scene.chunksWithoutMeshes().isEmpty }
+        // The same scene again is not shown again.
+        if let number = made.buildNumber, number == base.buildNumber { return true }
+        let changed = (lastShownBuild ?? base.buildNumber).flatMap { made.rebuiltFrom[$0] }
+        return made.scene.chunksWithoutMeshes(at: changed).isEmpty
     }
 
     private enum IncrementalSource: Sendable {
@@ -610,6 +632,10 @@ final class Map3DSceneCache {
                                    facades: Map3DQuality.scenesKeepFacades, vintageLines: vintageLines, mapPackChanges: MapPackDownloads.changes)
         let key = pinWeek ? rawKey.pinningWeek(to: base?.key) : rawKey
         let world = session.map3DWorld
+        // Decision 1863: the 3D map opened again, or about to be: the scene
+        // kept from last time has no meshes left to show, so it is not
+        // kept nor built on, but built whole.
+        if base == nil, buildingDone, isSpent { drop() }
         if key == self.key, game === session, let building, let region, Map3DScene.holds(focus, in: region, world: world) {
             hold.reuse()
             return building
@@ -626,6 +652,7 @@ final class Map3DSceneCache {
                 game = session
                 building = reused
                 buildingDone = true
+                finishedScene = base
                 buildingWhole = OSAllocatedUnfairLock(initialState: false)
                 buildingWeeklyOnly = false
                 region = base.scene.region
@@ -745,6 +772,8 @@ final class Map3DSceneCache {
         let cancelledFallback = base
         // Decision 1678: what decides whether the buffers are made ahead.
         let memoryTier = FrameTimeRecorder.memoryTier
+        // Decision 1863: and whether the scene lets go of its meshes.
+        let letsGoOfMeshes = Map3DWeeklyRebuild.letsGoOfMeshes(tier: memoryTier)
         let chainsPrevious: Bool
         if case .task = partOf { chainsPrevious = true } else { chainsPrevious = false }
         if !chainsPrevious, !buildingDone {
@@ -801,8 +830,9 @@ final class Map3DSceneCache {
                         && old.source.snapshot.nodes == source.snapshot.nodes
                         && old.source.snapshot.platforms == source.snapshot.platforms
                         && old.source.world.stations == world.stations
-                    let scene = onlyStreamedBuildings ? old.scene : source.scene(rebuilding: keys, of: old.scene)
+                    var scene = onlyStreamedBuildings ? old.scene : source.scene(rebuilding: keys, of: old.scene)
                     if Task.isCancelled { return old }
+                    if letsGoOfMeshes { scene.setMeshesAside() }
                     var history = old.rebuiltFrom.mapValues { $0.union(keys) }
                     if let oldNumber = old.buildNumber {
                         history[oldNumber] = keys
@@ -829,10 +859,8 @@ final class Map3DSceneCache {
                         pressure: Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()),
                                                     limit: FrameTimeRecorder.memoryLimit))
                     let upload: Map3DBuiltScene.Upload? = !ahead ? nil : maker.map { maker in
-                        let matching = uploadKeys.isEmpty ? [] : scene.chunks.filter {
-                            uploadKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
-                        }
-                        return Map3DBuiltScene.Upload(maker.make(matching), keys: uploadKeys)
+                        let matching = uploadKeys.isEmpty ? [] : scene.chunksWithMeshes(at: uploadKeys)
+                        return Map3DBuiltScene.Upload(maker.make(matching), of: scene, keys: uploadKeys)
                     }
                     let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                         why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
@@ -888,9 +916,13 @@ final class Map3DSceneCache {
             // build looks at its cancel between the scene's layers too, so
             // one replaced while it runs stops there rather than build the
             // whole scene beside the one replacing it.
-            guard let scene = source.scene(focus: centre, isCancelled: { Task.isCancelled }), !Task.isCancelled else {
+            guard var scene = source.scene(focus: centre, isCancelled: { Task.isCancelled }), !Task.isCancelled else {
                 return cancelledFallback
             }
+            // Decision 1863: its meshes in one place, that the view empties
+            // once it has them on the GPU, the ferries' and coach stops'
+            // water worked out first.
+            if letsGoOfMeshes { scene.setMeshesAside() }
             // Decision 1678: a scene that takes the place of one on screen
             // on a device of little memory, or with memory short, does not
             // have all its buffers made here beside the ones drawn: the
@@ -900,7 +932,7 @@ final class Map3DSceneCache {
                 chunks: scene.chunks.count, replacing: cancelledFallback != nil, tier: memoryTier,
                 pressure: Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()),
                                                     limit: FrameTimeRecorder.memoryLimit))
-            let upload: Map3DBuiltScene.Upload? = !ahead ? nil : maker.map { Map3DBuiltScene.Upload($0.make(scene.chunks)) }
+            let upload: Map3DBuiltScene.Upload? = !ahead ? nil : maker.map { Map3DBuiltScene.Upload($0.make(scene.chunksWithMeshes()), of: scene) }
             if Task.isCancelled { return cancelledFallback }
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                 why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
@@ -913,14 +945,18 @@ final class Map3DSceneCache {
         game = session
         building = task
         buildingDone = false
+        finishedScene = nil
         buildingWhole = whole
         buildingWeeklyOnly = isWeeklyOnly
         region = nextRegion
         builtFocus = centre
         let number = hold.start()
         Task {
-            _ = await task.value
-            if self.building == task { self.buildingDone = true }
+            let made = await task.value
+            if self.building == task {
+                self.buildingDone = true
+                self.finishedScene = made
+            }
             finished(number)
         }
         return task
@@ -962,17 +998,29 @@ struct Map3DBuiltScene: Sendable {
     final class Upload {
         private var ready: Map3DReadyChunks?
         private let keys: Set<Map3DStreaming.Key>?
+        private let scene: Map3DScene
 
-        nonisolated init(_ ready: Map3DReadyChunks, keys: Set<Map3DStreaming.Key>? = nil) {
+        nonisolated init(_ ready: Map3DReadyChunks, of scene: Map3DScene, keys: Set<Map3DStreaming.Key>? = nil) {
             self.ready = ready
+            self.scene = scene
             self.keys = keys
         }
 
+        /// The buffers, for a view that needs the chunks at `needed` (all
+        /// of them with `nil`): it then draws the whole scene, so its
+        /// meshes go (decision 1863). `nil` when they are not the ones it
+        /// needs, or were taken: the meshes stay, for the view to make them.
         func take(for needed: Set<Map3DStreaming.Key>? = nil) -> Map3DReadyChunks? {
             defer { ready = nil }
-            guard let needed else { return keys == nil ? ready : nil }
-            guard let keys, needed.isSubset(of: keys) else { return nil }
-            return needed == keys ? ready : ready?.only(needed)
+            let taken: Map3DReadyChunks?
+            if let needed {
+                guard let keys, needed.isSubset(of: keys) else { return nil }
+                taken = needed == keys ? ready : ready?.only(needed)
+            } else {
+                taken = keys == nil ? ready : nil
+            }
+            if taken != nil { scene.letGoOfMeshesOnTheGPU() }
+            return taken
         }
     }
 
@@ -1069,6 +1117,9 @@ final class Map3DChunkStreamer {
     private var source: Map3DChunkSource?
     private var trackCover = Map3DTrackCover()
     private var generation = 0
+    /// Decision 1863: a scene being built whole again (``buildWhole(_:)``),
+    /// given up on once another is shown.
+    private var wholeBuild: Task<Void, Never>?
     /// Number of active `.userInitiated` (P-core) chunk builds so sustained
     /// full-block streaming never takes more than 1 P-core (leaving the other
     /// P-core free for 60 fps main-thread rendering & avoiding thermal spikes).
@@ -1099,6 +1150,8 @@ final class Map3DChunkStreamer {
     func start(_ built: Map3DBuiltScene?, kept: Set<Map3DStreaming.Key>, inPart: Bool = false,
                rebuiltPoints: [(x: Double, y: Double)] = []) {
         generation += 1
+        wholeBuild?.cancel()
+        wholeBuild = nil
         // Decision 711: the scene's chunks let go (``shed()``), which the
         // view still lacks.
         let previousWindow = window
@@ -1111,7 +1164,10 @@ final class Map3DChunkStreamer {
             []
         }
         editedDirty = carriedDirty
+        // Decision 1863: what the view was to draw and had no meshes of.
+        let withoutMeshes = view?.takeWithoutMeshes() ?? []
         guard let built, Map3DStreaming.streams(built.source.world) else {
+            if let built, !withoutMeshes.isEmpty { buildWhole(built) }
             editedDirty.removeAll()
             window = nil
             source = nil
@@ -1154,8 +1210,31 @@ final class Map3DChunkStreamer {
             window?.letGo(gone)
             view?.remove(Array(gone))
         }
+        // Decision 1863: built again as the chunks let go for memory are,
+        // the nearest to the camera first; until then the view keeps what
+        // it draws there.
+        if !withoutMeshes.isEmpty { window?.letGo(withoutMeshes) }
         source = built.source
         trackCover = built.scene.trackCover
+    }
+
+    /// Decision 1863: `built`'s scene built whole again off the main thread
+    /// and shown, on a map that does not build ahead, for a view made anew
+    /// of a scene whose meshes went to the one before it.
+    private func buildWhole(_ built: Map3DBuiltScene) {
+        guard let maker = view?.chunkMaker else { return }
+        let generation = generation, source = built.source, focus = built.focus
+        wholeBuild = Task.detached(priority: .userInitiated) { [weak self] in
+            guard let scene = source.scene(focus: focus, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
+            let ready = maker.make(scene.chunks)
+            await self?.showWhole(scene, ready: ready, generation: generation)
+        }
+    }
+
+    private func showWhole(_ scene: Map3DScene, ready: Map3DReadyChunks, generation: Int) {
+        // A scene shown since has its own.
+        guard self.generation == generation else { return }
+        view?.show(scene, ready: ready)
     }
 
     /// Decision 578: whether the chunks round `point` are all built (with

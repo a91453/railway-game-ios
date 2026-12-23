@@ -182,6 +182,75 @@ final class Map3DSceneRebuildTests: XCTestCase {
         assertCaught(keys, of: old, for: laid, in: place, allowing: ["close"])
     }
 
+    /// Decision 1863: built again from a scene that let go of its meshes,
+    /// the chunks are bit for bit those built again from one that kept
+    /// them, and the rest of the scene is the same; and a change made
+    /// before the view drew the one before it still has every mesh.
+    func testAChangeToASceneThatLetGoOfItsMeshesBuildsTheSame() throws {
+        let place = try place()
+        let old = place.scene(of: place.world)
+        let first = try spur(place.world, in: place, east: 700, north: 800).world
+        let second = try spur(first, in: place, east: -900, north: 900).world
+        func keys(_ a: GameWorld, _ b: GameWorld) -> Set<Key> {
+            Map3DSceneRebuild.keys(round: Map3DSceneRebuild.changes(from: a.railwaySnapshot(), a, to: b.railwaySnapshot(), b),
+                                   in: old, map: WorldRegion(bounds: b.bounds))
+        }
+        let laid = keys(place.world, first), next = keys(first, second)
+        XCTAssertFalse(laid.isEmpty)
+        XCTAssertFalse(next.isEmpty)
+        XCTAssertFalse(next.isSubset(of: laid))
+        let kept = place.rebuilt(laid, of: old, for: first), keptNext = place.rebuilt(next, of: kept, for: second)
+        func assertMeshes(_ chunks: [Map3DScene.Chunk], are scene: Map3DScene, at wanted: Set<Key>, line: UInt = #line) {
+            let same = scene.chunks.filter { wanted.contains(Key(column: $0.column, row: $0.row)) }
+            XCTAssertEqual(chunks.count, same.count, line: line)
+            for (a, b) in zip(chunks, same) {
+                XCTAssertTrue(a.column == b.column && a.row == b.row && a.mesh.vertices == b.mesh.vertices && a.mesh.indices == b.mesh.indices
+                    && a.baseIndexCount == b.baseIndexCount && a.far.vertices == b.far.vertices && a.far.indices == b.far.indices
+                    && a.farBoxes == b.farBoxes && a.close.vertices == b.close.vertices && a.close.indices == b.close.indices
+                    && a.standIn.vertices == b.standIn.vertices && a.shadows.vertices == b.shadows.vertices
+                    && a.facade.vertices == b.facade.vertices && a.cityKits == b.cityKits && a.cityTops == b.cityTops,
+                    "\(a.column),\(a.row)", line: line)
+            }
+        }
+        let all = Set(kept.chunks.map { Key(column: $0.column, row: $0.row) })
+
+        // The view draws the first scene; track is laid.
+        var drawn = old
+        drawn.setMeshesAside()
+        drawn.letGoOfMeshesOnTheGPU()
+        var rebuilt = place.rebuilt(laid, of: drawn, for: first)
+        rebuilt.setMeshesAside()
+        assertMeshes(rebuilt.chunksWithMeshes(at: laid), are: kept, at: laid)
+        XCTAssertEqual(rebuilt.chunksWithoutMeshes(), all.subtracting(laid), "drawn already, and not built again")
+        // What is kept of every chunk is what the whole one keeps.
+        var whole = kept
+        whole.setMeshesAside()
+        XCTAssertEqual(rebuilt.chunks.map { $0.letGo?.faces }, whole.chunks.map { $0.letGo?.faces })
+        XCTAssertEqual(rebuilt.triangleCount, kept.triangleCount)
+        XCTAssertEqual(rebuilt.trackCover.openings, kept.trackCover.openings)
+        XCTAssertTrue(rebuilt.drawnGround.heights == kept.drawnGround.heights)
+        XCTAssertEqual(rebuilt.streetLife.spots.count, kept.streetLife.spots.count)
+
+        // More track before the view drew that one: both changes' chunks
+        // are there for it.
+        var later = place.rebuilt(next, of: rebuilt, for: second)
+        later.setMeshesAside()
+        assertMeshes(later.chunksWithMeshes(at: laid.union(next)), are: keptNext, at: laid.union(next))
+        // Drawn only then, the scene before it lets go of its own; the
+        // later one's are not touched.
+        rebuilt.letGoOfMeshesOnTheGPU()
+        XCTAssertTrue(later.chunksWithoutMeshes(at: laid.union(next)).isEmpty)
+
+        // And one no view drew at all still has every chunk's.
+        var unseen = old
+        unseen.setMeshesAside()
+        var changed = place.rebuilt(laid, of: unseen, for: first)
+        changed.setMeshesAside()
+        assertMeshes(changed.chunksWithMeshes(), are: kept, at: all)
+        // Nothing changed within the scene: its meshes come along.
+        XCTAssertTrue(place.rebuilt([], of: changed, for: first).chunksWithoutMeshes().isEmpty)
+    }
+
     /// A station's platform added on track already there, and the track
     /// taken up again: each time only the chunks round it are built
     /// again, and the scene is the one built whole but for what building
