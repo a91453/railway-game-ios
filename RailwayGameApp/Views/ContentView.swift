@@ -1742,6 +1742,8 @@ final class GameScreenState {
         /// The network's flow report (decision 416), from the lines panel
         /// and the section flow layer's legend.
         case networkFlow
+        /// The whole network (decision 1847), from the 3D map's corner map.
+        case networkOverview
 
         var id: Self { self }
 
@@ -1750,7 +1752,7 @@ final class GameScreenState {
         var isBesideMap: Bool {
             switch self {
             case .lines, .station: true
-            case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow: false
+            case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow, .networkOverview: false
             }
         }
 
@@ -1767,6 +1769,8 @@ final class GameScreenState {
         func stageKind(in session: GameSession) -> MapStageHUD.PanelKind {
             switch self {
             case .lines: session.linePageCoversScreen ? .linePage : .linesList
+            // Decision 1847: a list and a map, used with the map beside it.
+            case .networkOverview: .linesList
             case .station: .station
             case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow: .other
             }
@@ -2055,6 +2059,8 @@ struct GamePanelContent: View {
             FleetOverviewSheet(session: session)
         case .networkFlow:
             NetworkFlowSheet(session: session)
+        case .networkOverview:
+            NetworkOverviewPanel(session: session)
         case .mapLayers:
             StoredMapLayerSheet(session: session) {
                 screen.panel = .dataSources

@@ -27,7 +27,7 @@ public enum TimetableTurnaroundAdvisor {
         case .highSpeed: return .limitedExpress // 1543's team clean, no separate high-speed profile.
         case .railway:
             switch type {
-            case .keikyuNew1000: return .urbanCommuter
+            case .keikyuNew1000, .jrEastCommuter: return .urbanCommuter
             case .emu800, .dr1000, .alishan, .steam: return .traLocal
             default: return .traReserved
             }

@@ -42,6 +42,11 @@ public struct MapExpansionOverlay: Hashable, Sendable {
 }
 
 extension WorldRegion {
+    /// The smallest rectangle round both.
+    public func union(_ other: WorldRegion) -> WorldRegion {
+        WorldRegion(minX: min(minX, other.minX), minY: min(minY, other.minY), maxX: max(maxX, other.maxX), maxY: max(maxY, other.maxY))
+    }
+
     /// The tiles `world` owns of a map bought tile by tile (decision 160),
     /// the smallest rectangle round them; `nil` for a map that is not
     /// bought.
@@ -209,6 +214,21 @@ extension GameSession {
             "\(list) will no longer be an outside connection",
             "\(list) 會變成一般車站，不再是外地連絡站"
         )
+    }
+
+    /// A tile for sale said aloud (decision 1859): which side of the land
+    /// owned it is on, and its price.
+    public func mapTileName(_ tile: MapExpansionOverlay.Tile) -> String {
+        guard let owned = WorldRegion.owned(in: world) else { return tile.price.moneyText }
+        let middle = MiniMap.WorldPoint(
+            x: Double(tile.area.minX + tile.area.maxX) / 2, y: Double(tile.area.minY + tile.area.maxY) / 2
+        )
+        // The land owned is the middle of nine boxes its own size.
+        let round = WorldRegion(
+            minX: owned.minX - owned.width, minY: owned.minY - owned.height,
+            maxX: owned.maxX + owned.width, maxY: owned.maxY + owned.height
+        )
+        return "\(MiniMapVoiceOver.sector(of: middle, in: round).title(in: language)) · \(tile.price.moneyText)"
     }
 
     /// The map's tiles in a line, for the economy panel: how many are owned

@@ -129,10 +129,12 @@ import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
+import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
+import io.github.a91453.railwaygame.ui.panels.StationCutawayDialog
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.rememberCreditLanguage
 import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
@@ -243,6 +245,9 @@ private class OperationalHudProps(
     val onPreferOpenGL3DChange: (Boolean) -> Unit = {},
     /** Decision 1842: the network overview, drawn by the drawer, the side card or the whole-screen card. */
     val networkPanel: @Composable (NetworkOverviewLayout) -> Unit = {},
+    /** Decision 1862: the lines panel's air routes page. */
+    val airRoutesOpen: Boolean = false,
+    val onAirRoutesOpenChange: (Boolean) -> Unit = {},
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -319,6 +324,8 @@ fun GameScreen(
     // bought, sold or reordered; `null` while the 3D map still picks one to follow.
     var followedTrainId by remember { mutableStateOf<Long?>(null) }
     var selectedLineIndex by remember { mutableStateOf<Int?>(null) }
+    // Decision 1862: the lines panel shows its air routes page.
+    var airRoutesOpen by remember { mutableStateOf(false) }
     var selectedStationIndex by remember { mutableStateOf<Int?>(null) }
     var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
     var focusNonce by remember { mutableStateOf(0L) }
@@ -326,6 +333,9 @@ fun GameScreen(
         mutableStateOf(if (speed == Speed.PAUSED) Speed.X10 else speed)
     }
     var cameraFramingShift by remember { mutableStateOf(CameraFramingShift()) }
+    // Decision 1853: the station cutaway covers the game; the 3D map stands still under it.
+    var stationCutawayOpen by remember { mutableStateOf(false) }
+    val openStationCutaway = remember { { stationCutawayOpen = true } }
 
     // Kept in a StateFlow so 2 Hz render telemetry never recomposes GameScreen or FilamentMap3D.
     val stats3dFlow = remember { MutableStateFlow<Stats3D?>(null) }
@@ -384,6 +394,7 @@ fun GameScreen(
     val resetSelectionForWorldSwap: () -> Unit = {
         miniMapLineStopsFlow.value = emptyMap()
         selectedLineIndex = null
+        airRoutesOpen = false
         selectedStationIndex = null
         setFollowedTrain(null)
         if (preset == CameraPreset3D.LIVE_TRAIN) {
@@ -567,6 +578,7 @@ fun GameScreen(
     val openLineFromStation: (Int) -> Unit = { lineIdx ->
         hudHidden = false
         selectedLineIndex = lineIdx
+        airRoutesOpen = false
         session.selectLine(lineIdx)
         activePanel = HudPanel.LINES
     }
@@ -680,6 +692,7 @@ fun GameScreen(
                 networkOverviewFull = networkOverviewFull,
                 selectedLineIndex = selectedLineIndex,
                 selectedStationIndex = selectedStationIndex,
+                airRoutesOpen = airRoutesOpen,
             ),
         )
     } else null
@@ -690,6 +703,7 @@ fun GameScreen(
             BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
             BackAction.CLOSE_LINE_DETAIL -> selectLine(null)
+            BackAction.CLOSE_AIR_ROUTES -> airRoutesOpen = false
             BackAction.CLOSE_STATION_DETAIL -> selectStation(null)
             BackAction.CLOSE_PANEL -> activePanel = HudPanel.NONE
         }
@@ -827,6 +841,7 @@ fun GameScreen(
                         runtimeGuard = runtimeGuard,
                         onGraphicsProbeChange = onGraphicsProbeChange,
                         on3DUnavailable = handle3DUnavailable,
+                        suspended = stationCutawayOpen,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     LeaderPins3DHudSlot(
@@ -879,7 +894,10 @@ fun GameScreen(
                         onRequestLineStops = { session.requestNetworkLineStops() },
                     )
                 }
-                CompositionLocalProvider(LocalLiveAdvisorTelemetry provides advisorTelemetryState) {
+                CompositionLocalProvider(
+                    LocalLiveAdvisorTelemetry provides advisorTelemetryState,
+                    LocalOpenStationCutaway provides openStationCutaway,
+                ) {
                     GameHudOverlay(
                         frameFlow = session.frame,
                         stats3dFlow = stats3dFlow,
@@ -920,6 +938,8 @@ fun GameScreen(
                         selectedStationIndex = selectedStationIndex,
                         settingsInitialTab = settingsInitialTab,
                         onSelectLine = selectLine,
+                        airRoutesOpen = airRoutesOpen,
+                        onAirRoutesOpenChange = { airRoutesOpen = it },
                         onSelectStation = selectStation,
                         onOpenLineFromStation = openLineFromStation,
                         onOpenStationFromLine = openStationFromMapOrLine,
@@ -982,6 +1002,15 @@ fun GameScreen(
                     visible = !hudHidden && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+
+                if (stationCutawayOpen) {
+                    StationCutawayDialog(
+                        preferOpenGL = activePreferOpenGL3D,
+                        lowPower = lowPower3D,
+                        onGraphicsProbeChange = onGraphicsProbeChange,
+                        onClose = { stationCutawayOpen = false },
+                    )
+                }
 
                 notice?.let { shown ->
                     SessionNoticeCard(
@@ -1620,6 +1649,8 @@ fun GameHudOverlay(
     preferOpenGL3D: Boolean = false,
     onPreferOpenGL3DChange: (Boolean) -> Unit = {},
     onSelectLine: (Int?) -> Unit = {},
+    airRoutesOpen: Boolean = false,
+    onAirRoutesOpenChange: (Boolean) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
     onOpenStationFromLine: (Int) -> Unit = { idx -> onSelectStation(idx) },
@@ -1694,6 +1725,8 @@ fun GameHudOverlay(
         selectedStationIndex = selectedStationIndex,
         settingsInitialTab = settingsInitialTab,
         onSelectLine = onSelectLine,
+        airRoutesOpen = airRoutesOpen,
+        onAirRoutesOpenChange = onAirRoutesOpenChange,
         onSelectStation = onSelectStation,
         onOpenLineFromStation = onOpenLineFromStation,
         onOpenStationFromLine = onOpenStationFromLine,
@@ -3483,6 +3516,8 @@ private fun PanelBody(
             onDismissFeedback = ops.onDismissFeedback,
             liveryChoices = ops.trainLiveryChoices,
             onChooseTrainLivery = ops.onChooseTrainLivery,
+            airRoutesOpen = ops.airRoutesOpen,
+            onAirRoutesOpenChange = ops.onAirRoutesOpenChange,
             frameFlow = frameFlow,
             trainLinesFlow = ops.trainLinesFlow,
             followedTrainFlow = ops.followedTrainFlow,
@@ -3850,6 +3885,21 @@ private fun CameraPanelContent(
             isOn = clayOverview,
             onToggle = { onClayOverviewChange(!clayOverview) },
         )
+        // Decision 1853: the demonstration station is one of Taiwan's.
+        LocalOpenStationCutaway.current?.takeIf { regionId == "taiwan" }?.let { open ->
+            AlongActionButton(
+                text = stringResource(R.string.station_cutaway_open),
+                style = CtaStyle.SECONDARY,
+                leadingGlyph = AlongGlyph.Layers,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = open,
+            )
+            Text(
+                text = stringResource(R.string.station_cutaway_open_sub),
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
 
         Text(
             text = stringResource(R.string.camera_gesture_hint),

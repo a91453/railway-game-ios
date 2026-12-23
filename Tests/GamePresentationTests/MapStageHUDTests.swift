@@ -190,7 +190,7 @@ final class MapStageHUDTests: XCTestCase {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("case ") }
             .flatMap { $0.dropFirst(5).components(separatedBy: ", ") }
-        XCTAssertEqual(declared.count, 18)
+        XCTAssertEqual(declared.count, 19)
         for panel in declared {
             XCTAssertTrue(panels.contains("case .\(panel):"), "GamePanelContent shows .\(panel)")
         }
@@ -238,5 +238,46 @@ final class MapStageHUDTests: XCTestCase {
     func testAFleetRowFollowsItsTrainOverTheThreeDMap() throws {
         let fleet = try source("FleetOverviewSheet.swift")
         XCTAssertTrue(fleet.contains("if onMap3D, train.position != nil { session.followTrain(train.id) }"))
+    }
+
+    // MARK: - Decision 1857: stable stage geometry probes
+
+    func testGeometryQuantizationCollapsesSubPixelDriftAndClampsInvalidValues() {
+        XCTAssertEqual(MapStageHUD.quantizedLength(466.0), 466)
+        XCTAssertEqual(MapStageHUD.quantizedLength(466.0000000000001), 466)
+        XCTAssertEqual(MapStageHUD.quantizedLength(465.99999999999994), 466)
+        XCTAssertEqual(MapStageHUD.quantizedLength(-3.2), 0)
+        XCTAssertEqual(MapStageHUD.quantizedLength(.nan), 0)
+        XCTAssertEqual(MapStageHUD.quantizedLength(.infinity), 0)
+
+        let a = MapStageHUD.quantizedSize(width: 678.0, height: 466.0)
+        let b = MapStageHUD.quantizedSize(width: 678.0000000000001, height: 466.0000000000001)
+        XCTAssertEqual(a.width, b.width)
+        XCTAssertEqual(a.height, b.height)
+        XCTAssertEqual(MapStageHUD(width: a.width, height: a.height).mode, .landscapePhone)
+
+        let insets = MapStageHUD.quantizedInsets(top: 82.0000000000001, leading: -0.0001, bottom: 0.4, trailing: 23.6)
+        XCTAssertEqual(insets.top, 82)
+        XCTAssertEqual(insets.leading, 0)
+        XCTAssertEqual(insets.bottom, 0)
+        XCTAssertEqual(insets.trailing, 24)
+    }
+
+    /// Decision 1857: `Map3DPreviewScreen` measures stage size, screen width,
+    /// and reserved insets on a child-free `Color.clear` probe (with the HUD
+    /// in `.overlay`) and quantizes every geometry probe to whole points so
+    /// HUD padding and sub-pixel drift cannot form a re-layout loop.
+    func testTheThreeDMapMeasuresStageGeometryOnAChildFreeQuantizedProbe() throws {
+        let map3D = try source("Map3D/Map3DPreviewScreen.swift")
+        XCTAssertTrue(map3D.contains(".onGeometryChange(for: EdgeInsets.self) { Self.quantized($0.reservedRegionInsets) }"))
+        XCTAssertTrue(map3D.contains(".onGeometryChange(for: CGFloat.self) { Self.quantized($0.size.width) }"))
+        XCTAssertTrue(map3D.contains(".onGeometryChange(for: CGSize.self) { Self.quantized($0.size) }"))
+        XCTAssertFalse(map3D.contains(".onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets }"))
+        XCTAssertFalse(map3D.contains(".onGeometryChange(for: CGSize.self) { $0.size }"))
+        let probeStart = try XCTUnwrap(map3D.range(of: "Color.clear\n            .onGeometryChange(for: EdgeInsets.self)"))
+        let overlayStart = try XCTUnwrap(map3D.range(of: ".overlay {\n                ZStack {", range: probeStart.upperBound..<map3D.endIndex))
+        let probeBlock = String(map3D[probeStart.lowerBound..<overlayStart.lowerBound])
+        XCTAssertTrue(probeBlock.contains("reservedRegionInsets"), "reserved insets measured before overlay")
+        XCTAssertTrue(probeBlock.contains("stageSize = $0"), "stage size measured before overlay")
     }
 }

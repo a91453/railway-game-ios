@@ -9,6 +9,12 @@ final class MiniMapVoiceOverTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
+    private static func marks(_ points: [MiniMap.WorldPoint]) -> [MiniMap.StationMark] {
+        points.enumerated().map { index, point in
+            MiniMap.StationMark(id: StationID(rawValue: index + 1), name: "Station \(index + 1)", point: point)
+        }
+    }
+
     func testSectorDividesRegionIntoThreeByThreeGridWithFixedBoundaries() {
         let region = WorldRegion(minX: 0, minY: 0, maxX: 900, maxY: 900)
         let samples: [(MiniMap.WorldPoint, MiniMapVoiceOver.Sector)] = [
@@ -60,7 +66,7 @@ final class MiniMapVoiceOverTests: XCTestCase {
             region: region,
             track: [centreTrack],
             lines: lines,
-            stations: [nwStation, seStation],
+            stationMarks: Self.marks([nwStation, seStation]),
             lineNames: lineNames
         )
 
@@ -118,7 +124,7 @@ final class MiniMapVoiceOverTests: XCTestCase {
         let map = MiniMap(
             region: region,
             lines: [MiniMap.Line(id: lineID, color: nil, stops: [.init(x: 100, y: 100), .init(x: 450, y: 450)])],
-            stations: [.init(x: 100, y: 100), .init(x: 450, y: 450)],
+            stationMarks: Self.marks([.init(x: 100, y: 100), .init(x: 450, y: 450)]),
             lineNames: [lineID: "Main"]
         )
 
@@ -167,5 +173,25 @@ final class MiniMapVoiceOverTests: XCTestCase {
         XCTAssertTrue(source.contains("MiniMapVoiceOver.summary("))
         XCTAssertTrue(source.contains(".accessibilityActions {"))
         XCTAssertTrue(source.contains("MiniMapVoiceOver.targets("))
+    }
+
+    /// Decision 1847: the network overview says what it shows and moves by
+    /// actions as the small map does, and every station and line on it is a
+    /// row of a list as well.
+    func testTheNetworkOverviewSpeaksAndHasItsListsForVoiceOver() throws {
+        let source = try String(
+            contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Views/MiniMapView.swift"),
+            encoding: .utf8
+        )
+        let start = try XCTUnwrap(source.range(of: "private struct NetworkOverviewMap: View {"))
+        let map = source[start.lowerBound...]
+        for piece in [".accessibilityElement()", "MiniMapVoiceOver.summary(", ".accessibilityActions {", "MiniMapVoiceOver.targets("] {
+            XCTAssertTrue(map.contains(piece), piece)
+        }
+        for id in ["networkOverview.station", "networkOverview.line"] {
+            XCTAssertTrue(source.contains(".accessibilityIdentifier(\"\(id)\")"), id)
+        }
+        XCTAssertEqual(DisplayLanguage.japanese.text("Open the network overview", "打開路網全覽"), "路線網マップを開く")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Network overview", "路網全覽"), "路線網マップ")
     }
 }

@@ -291,6 +291,7 @@ extension GameSession {
     public func setBusMode(_ mode: BusToolMode) {
         guard mode != busMode else { return }
         busMode = mode
+        map3DDraws = false
         clearBusDraft()
         clearRoadDraft()
         message = nil

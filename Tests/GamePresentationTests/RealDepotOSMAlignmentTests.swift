@@ -51,10 +51,34 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
-            let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false).filter { $0.traced != nil && $0.chinese == site.chinese }
+            let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false, blockSections: true).filter { $0.traced != nil && $0.chinese == site.chinese }
             XCTAssertEqual(laid.count, bought.contains(site.english) ? 1 : 0, site.english)
             XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: true).filter { $0.traced != nil && $0.chinese == site.chinese }.count, 1, site.english)
             XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: false).count, RealLineDepotSite.sites(of: site.line).count, site.english)
+        }
+    }
+
+    /// Decision 1858: the Wenhu Line's two and Danhai's stand several
+    /// trains to a track behind one shared lead, so a world without block
+    /// sections is sold their lines with their own yards; the other depots
+    /// of ``RealLineDepotSite/boughtOnRealTracks`` are laid there either
+    /// way, and with the laying's switch on all of them are.
+    func testDepotsBehindOneSharedLeadAreLaidOnlyWithBlockSections() {
+        let only = RealLineDepotSite.onRealTracksWithBlockSectionsOnly
+        XCTAssertEqual(only, ["內湖機廠", "木柵機廠", "淡海機廠"])
+        XCTAssertEqual(only.subtracting(RealLineDepotSite.boughtOnRealTracks.map(\.chinese)), [])
+        func traced(_ site: RealLineDepotSite, onRealTracks: Bool, blockSections: Bool) -> [Bool] {
+            RealLineDepotSite.bought(with: site.line, onRealTracks: onRealTracks, blockSections: blockSections)
+                .filter { $0.chinese == site.chinese }.map { $0.traced != nil }
+        }
+        for site in RealLineDepotSite.boughtOnRealTracks {
+            XCTAssertEqual(traced(site, onRealTracks: false, blockSections: true), [true], site.english)
+            XCTAssertEqual(traced(site, onRealTracks: false, blockSections: false), [!only.contains(site.chinese)], site.english)
+            XCTAssertEqual(traced(site, onRealTracks: true, blockSections: false), [true], site.english)
+        }
+        for (line, own, real) in [("trtc:BR", [22, 22], [8, 11]), ("ntdlrt:V", [9], [3])] {
+            XCTAssertEqual(RealLineDepotSite.bought(with: line, onRealTracks: false, blockSections: false).map(\.sidings), own, line)
+            XCTAssertEqual(RealLineDepotSite.bought(with: line, onRealTracks: false, blockSections: true).map(\.sidings), real, line)
         }
     }
 

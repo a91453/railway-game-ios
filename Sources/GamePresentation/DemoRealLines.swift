@@ -174,6 +174,9 @@ public struct DemoRealLines: Sendable {
         // Decision 1272: the Kitakyushu Monorail's four, the 1000 type's
         // (decision 1259's `rollingStock`).
         case "tymc", "afr_sched", "kitakyushumonorail": 4
+        // Decision 1855: JR East's ten (the Keihin-Tohoku Line's
+        // E233-1000), its other lines' in ``cars(ofLine:system:)``.
+        case "jreast": 10
         case "krtc", "sanying": 3
         default: 2
         }
@@ -197,6 +200,13 @@ public struct DemoRealLines: Sendable {
         // Limited Express Haruka 281/271 runs six cars.
         case "jrwest|O", "jrwest|R", "jrwest|S": 8
         case "jrwest|HRK", "hanshin|HS": 6
+        // Decision 1855: JR East's longest trains of each line
+        // (`tools/tokyo-map/tokyo_wave12_spec.json`'s `rollingStock`): the
+        // Yamanote's eleven, the Chuo Rapid's twelve, the Tokaido's and the
+        // Yokosuka's fifteen.
+        case "jreast|JY": 11
+        case "jreast|JC": 12
+        case "jreast|JT", "jreast|JO": 15
         default: cars(ofSystem: system)
         }
     }
@@ -221,6 +231,8 @@ public struct DemoRealLines: Sendable {
         case "ntdlrt", "ntalrt", "kumamotocity", "nagasakitram", "kagoshimatram": .c
         // Decision 1272: the straddle monorail on the Kitakyushu Monorail.
         case "kitakyushumonorail": .monorail
+        // Decision 1855: JR East's 20.0 m commuter cars.
+        case "jreast": .jrEastCommuter
         default: nil
         }
     }

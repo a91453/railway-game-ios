@@ -1188,7 +1188,9 @@ public struct RealBranchLine: Hashable, Sendable {
             // Decision 1272: the straddle monorail on the Kitakyushu
             // Monorail, as the demo draws it.
             let type = DemoRealLines.trainType(ofLine: "\(system)|\(network)", system: system)
-            return type == .highSpeed || type == .monorail ? type : .b
+            // Decision 1855: and JR East's 20.0 m cars, where the B type's
+            // 19.5 m left a 15-car train's platforms 7.5 m short.
+            return type == .highSpeed || type == .monorail || type == .jrEastCommuter ? type : .b
         }
     }
 
@@ -2320,6 +2322,27 @@ extension GameSession {
     }
 }
 
+/// Decision 1849: a line laid beside another's drawing
+/// (``RealBranchLine/overseasLanes``, ``RealBranchLine/overseasCorridors``).
+struct RealLineLane: Hashable, Sendable {
+    /// The line whose drawing it keeps to one side of.
+    let beside: String
+    /// How far off that drawing it keeps at least, in metres: positive on
+    /// its right going up the line, negative on its left.
+    let offset: Double
+    /// How far the line's way may turn off the other's and still be moved
+    /// into the lane: the least cosine of the angle between the two. 0.8
+    /// (37°) unless the lane says another: 0.5 (60°) beside the Kansai
+    /// Airport Line, 0.92 (23°) beside the Hanwa Line.
+    var turnCosine = RealLineLane.usualTurnCosine
+    /// Whether the line is held an island's width off the other at the
+    /// stations both call at (LANE-SHARED-ISLAND), not the whole lane's
+    /// offset.
+    var sharesIslands = false
+
+    static let usualTurnCosine = 0.8
+}
+
 /// Decision 497: what laying out, pricing and building a real line reads
 /// of the session (``GameSession/realLineLaying``), as values, so a line's
 /// offer can be laid out off the main actor.
@@ -2399,6 +2422,12 @@ struct RealLineLaying: Sendable {
     /// Decision 1835: the profiles its lines are laid by
     /// (``RealLineTrackProfile/declared``).
     var trackProfiles = RealLineTrackProfile.declared
+    /// Decision 1849: the lanes its lines are laid in, by line
+    /// (``RealBranchLine/lanes(of:)``).
+    var lanes = RealBranchLine.declaredLanes
+    /// Decision 1849: the levels its stations' storeys are worked out from
+    /// (``RealTrackLevel/declared``).
+    var trackLevels = RealTrackLevel.declared
 
     static func realPoint(of name: String, system: String, railways: RealRailways, frame: RealWorldFrame) -> WorldVector? {
         railways.stations.first { $0.id == "\(system)|\(name)" }.map {
@@ -2464,6 +2493,8 @@ extension RealLineLaying {
             laying.gradesClearance = gradesClearance
             laying.terminalThroats = terminalThroats
             laying.trackProfiles = trackProfiles
+            laying.lanes = lanes
+            laying.trackLevels = trackLevels
             let again = laying.laidOffer(for: line)
             // LIUJIA-REBUY (decision 528, later): still refused, the line
             // is laid where it stood, on its real way, no station moved
@@ -2547,7 +2578,7 @@ extension RealLineLaying {
         // than its lead can come down), or whose trains are longer than
         // their real cars (the real sidings hold fewer), takes the line as
         // it did. The real depots take no line off sale.
-        let traces = RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks).compactMap(\.traced)
+        let traces = RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections).compactMap(\.traced)
         guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly, !traces.isEmpty else { return laid }
         // Decision 1850: first with each depot's first real lead only.
         if traces.contains(where: { $0.secondLead != nil }) {
@@ -2759,26 +2790,24 @@ extension RealLineLaying {
         _ laid: WorldPath, of line: RealBranchLine, runs: RealLineRuns,
         frame: RealWorldFrame, railways: RealRailways, traces: RealRailwayTraces
     ) -> WorldPath {
-        let lanes = RealBranchLine.lanes(of: line.id)
-        guard !lanes.isEmpty else { return laid }
+        guard let own = lanes[line.id], !own.isEmpty else { return laid }
         var current = laid
-        for lane in lanes {
+        for lane in own {
             guard let drawn = drawnWayAndStops(of: lane.beside, frame: frame, railways: railways, traces: traces) else { continue }
             let other = drawn.way
             // Decision 1349: Haruka can run beside JR's airport tracks
             // when it cannot merge. Reserve that lane even when Nankai
             // is bought first, keeping its gap beyond Haruka's outer rail.
             let outer = line.id == "nankai:NKA"
-                ? RealBranchLine.lanes(of: "jrwest:HRK").first { $0.beside == lane.beside }?.offset ?? 0 : 0
-            let offset = (outer + lane.offset) * RealLineAcquisition.metre, reach = Self.laneReach
-            let otherNear = WorldPath.Near(other, reach: 2 * reach)
+                ? lanes["jrwest:HRK"]?.first { $0.beside == lane.beside }?.offset ?? 0 : 0
+            let offset = (outer + lane.offset) * RealLineAcquisition.metre
             // The shared stations: where each stands along the other's
             // drawing, and how far off it the way stands there.
             let besideLine = RealBranchLine(
                 network: String(lane.beside.split(separator: ":", maxSplits: 1).last ?? ""), english: "", chinese: "",
                 stops: drawn.runs.stops, system: drawn.system, tier: line.tier
             )
-            let islands: [(along: Double, offset: Double)] = (!laneIslands || RealBranchLine.overseasLanes[line.id] == nil) ? [] : runs.stops.indices.compactMap { index in
+            let islands: [(along: Double, offset: Double)] = !(laneIslands && lane.sharesIslands) ? [] : runs.stops.indices.compactMap { index in
                 let name = runs.stops[index]
                 guard let at = drawn.runs.stops.firstIndex(of: name) else { return nil }
                 let held = Self.laneIsland(
@@ -2787,43 +2816,59 @@ extension RealLineLaying {
                 guard abs(held) < abs(offset) else { return nil }
                 return (other.nearest(drawn.points[at]).along, held)
             }
-            let platform = Double(line.platformLength(real: world.realCarLengths)) / 2 + RealLineAcquisition.runOn
-            let blend = Self.laneIslandBlend
-            let spacing = 5 * RealLineAcquisition.metre, count = max(2, Int((current.length / spacing).rounded()))
-            let moved = (0...count).map { step -> WorldVector in
-                let along = current.length * Double(step) / Double(count)
-                let point = current.point(at: along)
-                guard let near = otherNear.nearest(point), near.away < 2 * reach else { return point }
-                let tangent = current.tangent(at: along)
-                let otherTangent = other.tangent(at: near.along)
-                let minDot = lane.beside == "jrwest:S" ? 0.5 : lane.beside == "jrwest:R" ? 0.92 : 0.8
-                guard abs(tangent.dot(otherTangent)) > minDot else { return point }
-                let on = other.point(at: near.along), normal = otherTangent.normal
-                let side = (point - on).dot(normal)
-                var lanePoint = point
-                let northOfA = lane.beside == "jrwest:A" && offset < 0
-                    && (near.along < 5_200 * RealLineAcquisition.metre || near.along > 30_210 * RealLineAcquisition.metre)
-                let target = northOfA ? -offset : offset
-                let short = target > 0 ? max(0, target - side) : min(0, target - side)
-                if short != 0 {
-                    let t = min(max((near.away - reach) / reach, 0), 1), share = 1 - t * t * (3 - 2 * t)
-                    lanePoint = point + normal * (short * share)
-                }
-                // The nearest shared station's island, held over its platform
-                // and loops, and blended back to the lane beyond.
-                guard let island = islands.min(by: { abs($0.along - near.along) < abs($1.along - near.along) }) else { return lanePoint }
-                let t = min(max((abs(near.along - island.along) - platform) / blend, 0), 1)
-                let u = min(max((near.away - reach) / reach, 0), 1)
-                let share = (1 - t * t * (3 - 2 * t)) * (1 - u * u * (3 - 2 * u))
-                // Only ever nearer, on the lane's side: where the way already
-                // runs nearer than the island (Hong Kong, Kowloon), it stays.
-                let laneSide = (lanePoint - on).dot(normal), sign: Double = offset > 0 ? 1 : -1
-                guard share > 0, laneSide * sign > abs(island.offset) else { return lanePoint }
-                return lanePoint + normal * ((island.offset - laneSide) * share)
-            }
-            current = WorldPath(moved).smoothed()
+            current = Self.keptInLane(
+                current, beside: other, lane: lane, offset: offset, islands: islands,
+                platform: Double(line.platformLength(real: world.realCarLengths)) / 2 + RealLineAcquisition.runOn
+            )
         }
         return current
+    }
+
+    /// Decision 1849: `way` moved into `lane`, `offset` (world units) off
+    /// `other`, the drawing it is laid beside: one lane of
+    /// ``inLane(_:of:runs:frame:railways:traces:)``. Where the two turn off
+    /// each other more than the lane allows (``RealLineLane/turnCosine``)
+    /// it stays. `islands` are the shared stations, how far along `other`
+    /// each is and how far off it the way is held there, over `platform`
+    /// either way.
+    static func keptInLane(
+        _ way: WorldPath, beside other: WorldPath, lane: RealLineLane, offset: Double,
+        islands: [(along: Double, offset: Double)], platform: Double
+    ) -> WorldPath {
+        let reach = laneReach, blend = laneIslandBlend
+        let otherNear = WorldPath.Near(other, reach: 2 * reach)
+        let spacing = 5 * RealLineAcquisition.metre, count = max(2, Int((way.length / spacing).rounded()))
+        let moved = (0...count).map { step -> WorldVector in
+            let along = way.length * Double(step) / Double(count)
+            let point = way.point(at: along)
+            guard let near = otherNear.nearest(point), near.away < 2 * reach else { return point }
+            let tangent = way.tangent(at: along)
+            let otherTangent = other.tangent(at: near.along)
+            guard abs(tangent.dot(otherTangent)) > lane.turnCosine else { return point }
+            let on = other.point(at: near.along), normal = otherTangent.normal
+            let side = (point - on).dot(normal)
+            var lanePoint = point
+            let northOfA = lane.beside == "jrwest:A" && offset < 0
+                && (near.along < 5_200 * RealLineAcquisition.metre || near.along > 30_210 * RealLineAcquisition.metre)
+            let target = northOfA ? -offset : offset
+            let short = target > 0 ? max(0, target - side) : min(0, target - side)
+            if short != 0 {
+                let t = min(max((near.away - reach) / reach, 0), 1), share = 1 - t * t * (3 - 2 * t)
+                lanePoint = point + normal * (short * share)
+            }
+            // The nearest shared station's island, held over its platform
+            // and loops, and blended back to the lane beyond.
+            guard let island = islands.min(by: { abs($0.along - near.along) < abs($1.along - near.along) }) else { return lanePoint }
+            let t = min(max((abs(near.along - island.along) - platform) / blend, 0), 1)
+            let u = min(max((near.away - reach) / reach, 0), 1)
+            let share = (1 - t * t * (3 - 2 * t)) * (1 - u * u * (3 - 2 * u))
+            // Only ever nearer, on the lane's side: where the way already
+            // runs nearer than the island (Hong Kong, Kowloon), it stays.
+            let laneSide = (lanePoint - on).dot(normal), sign: Double = offset > 0 ? 1 : -1
+            guard share > 0, laneSide * sign > abs(island.offset) else { return lanePoint }
+            return lanePoint + normal * ((island.offset - laneSide) * share)
+        }
+        return WorldPath(moved).smoothed()
     }
 
     /// LANE-SHARED-ISLAND: how far a lane's line moves from the island
@@ -2885,7 +2930,9 @@ extension RealLineLaying {
         func extent(_ line: RealBranchLine, _ runs: RealLineRuns, _ index: Int) -> ClosedRange<Double> {
             let name = runs.stops[index], tracks = runs.tracks[name] ?? 1
             let layout = line.stationLayout.ends(of: line)
-            guard index > 0, index < runs.stops.count - 1 else {
+            // Decision 1849: a loop line's first and last stops are stations
+            // between the ends as its others are.
+            guard runs.ring || (index > 0 && index < runs.stops.count - 1) else {
                 return endStationExtent(of: line, name: name, tracks: tracks, layout: layout)
             }
             // Decision 1363: where the second track runs past the station
@@ -3249,7 +3296,7 @@ extension RealLineLaying {
         // Decision 479: its real depot's leads and yard, where it has one.
         // Decision 535: the Wenhu Line has two, one past each end.
         let depotSites = laysRealDepots
-            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks)
+            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections)
             : RealLineDepotSite.sites(of: line.runsID)
         func worldPoints(_ site: RealLineDepotSite) -> [WorldVector] {
             [site.junction, site.yard.start, site.yard.end].map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
@@ -3637,7 +3684,7 @@ extension RealLineLaying {
         // the ground, and met the Kuko Line's track at one level.
         // Decision 1415: and as far as it was moved onto a station's real
         // first track (``platformTrackShift``).
-        let ownLane = ((RealBranchLine.lanes(of: line.id).map(\.offset).map(abs).max() ?? 0) + (line.after != nil && parts > 0 ? RealLineAcquisition.besideOffset / RealLineAcquisition.metre : 0))
+        let ownLane = ((lanes[line.id]?.map(\.offset).map(abs).max() ?? 0) + (line.after != nil && parts > 0 ? RealLineAcquisition.besideOffset / RealLineAcquisition.metre : 0))
             * RealLineAcquisition.metre + platformTrackShift
         var carriedInItsLane: (at: [Double], carried: [TrackRise.Carried])?
         func carried() -> (at: [Double], carried: [TrackRise.Carried]) {
@@ -3691,7 +3738,10 @@ extension RealLineLaying {
                 guard RealBranchLine.landmarkGuideway(system: line.system, network: line.network, name: runs.stops[index]) == nil,
                       !(line.id == "jrwest:R" && runs.stops[index] == "天王寺") else { return nil }
                 let station = (index == 0 ? junctionStation?.id : nil) ?? sameName(index)
-                return station.flatMap { standsOverATunnel(index, $0) ? nil : $0 }
+                guard let station else { return nil }
+                // Decision 1849: nor beside track on another deck.
+                if let storey = storeys[index], standsOnAnotherDeck(station, than: storey) { return nil }
+                return standsOverATunnel(index, station) ? nil : station
             },
             extent: { index in
                 let name = runs.stops[index], tracks = runs.tracks[name] ?? 1

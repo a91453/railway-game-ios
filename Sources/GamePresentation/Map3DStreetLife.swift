@@ -1124,7 +1124,8 @@ extension Map3DScene.Builder {
             func surface(_ x: Double, _ z: Double, along: (x: Double, z: Double)) -> Float? {
                 // Decision 391: at the road's height on a bridge or its
                 // ramp, over any trench.
-                let raised = roadRise(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0)
+                let raised = roadRise(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0,
+                                      level: road.bridgeLevel > 0 ? road.bridgeLevel : nil)
                 if !raised.onBridge && givesWay(at: Map3DBaseMap.Point(x: x, z: z), along: along) { return nil }
                 // Decision 865: on the road's bed.
                 let bed = roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0, beyond: 2.5)

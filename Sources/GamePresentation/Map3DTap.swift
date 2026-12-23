@@ -9,8 +9,8 @@ import GameCore
 /// found as the 2D map finds one (``GameSession/holdMap(at:reach:)``):
 /// within half the reach first, then the whole reach, the reach being
 /// ``NetworkBuilding/touchRadius`` points at the depth the finger landed.
-/// Trains, buildings and track are left to the 2D map for now (decision
-/// 517 續's later steps): selected in 3D, nothing there would show them.
+/// Decision 1848: it also adds the station to a new line being picked, and
+/// the building bar's remove and train tools take their taps here.
 public enum Map3DTap {
     /// How many world units ``NetworkBuilding/touchRadius`` points cover
     /// at scene point `point` seen by `camera`: the screen's metres per
@@ -103,6 +103,80 @@ public enum Map3DTap {
         }
         return best?.station
     }
+
+    /// Decision 1848: where red beacons stand along the track `edge` the
+    /// remove tool would take down: both its ends and between them no
+    /// farther than 40 m apart, 24 at most, at the track's height. Empty for
+    /// an edge `world` does not have.
+    public static func removalMarks(along edge: TrackEdgeID, in world: GameWorld) -> [WorldCoordinate] {
+        guard let length = world.network.edge(edge)?.length, let geometry = world.trackGeometry(of: edge) else { return [] }
+        let gaps = min(max(length / (40 * WorldCoordinate.unitsPerMetre), 1), 23)
+        return (0...gaps).map { geometry.location(at: length * $0 / gaps).position }
+    }
+}
+
+/// Decision 1848 (UI-D): what the 3D map's building bar can do without
+/// leaving 3D: lay track, put up a station, build the city, take down
+/// track or a building, and buy, place and send trains. Decision 1859
+/// (UI-D2): and the tools of its More menu, which were the 2D map's.
+public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
+    case track
+    case station
+    case city
+    case remove
+    case train
+    /// Buses, roads and ferries (``ConstructionTool/bus``).
+    case bus
+    case zoning
+    case passingLoop
+    case depot
+    case cableway
+    /// Sells a building of the company's to the city.
+    case sell
+    /// Buys land, on the network overview (``GameSession/isChoosingMapTile``).
+    case expandMap
+
+    /// The five always in the bar.
+    public static let main: [Map3DQuickBuildTool] = [.track, .station, .city, .remove, .train]
+    /// Those the bar's More menu lists, in order.
+    public static let more: [Map3DQuickBuildTool] = [
+        .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap,
+    ]
+
+    /// Whether the More menu lists it.
+    public var isInMoreMenu: Bool { Self.more.contains(self) }
+
+    /// Its name in the bar.
+    public func title(in language: DisplayLanguage) -> String {
+        switch self {
+        case .track: language.text("Lay track", "鋪軌")
+        case .station: language.text("Station", "設站")
+        case .city: language.text("City", "造鎮")
+        case .remove: language.text("Remove", "拆除")
+        case .train: language.text("Train", "列車")
+        case .bus: BuildToolbarButton.bus.title(in: language)
+        case .zoning: BuildToolbarButton.zoning.title(in: language)
+        case .passingLoop: NetworkToolMode.passingLoop.title(in: language)
+        case .depot: NetworkToolMode.depot.title(in: language)
+        case .cableway: NetworkToolMode.cableway.title(in: language)
+        case .sell: BuildingToolMode.sell.title(in: language)
+        case .expandMap: language.text("Expand Map", "擴建地圖")
+        }
+    }
+
+    /// The end of its accessibility identifier.
+    public var identifier: String { "\(self)" }
+}
+
+/// Decision 1848: what the 3D map's remove tool has under the finger, taken
+/// down once the player confirms.
+public enum Map3DRemoval: Hashable, Sendable {
+    case track(TrackEdgeID)
+    case building(PlacedBuildingID)
+
+    public var isBuilding: Bool {
+        if case .building = self { true } else { false }
+    }
 }
 
 extension GameSession {
@@ -111,9 +185,8 @@ extension GameSession {
     /// it: a station under the finger comes before the long body of an
     /// aircraft taxiing beside it.
     public func stationUnderMap3D(at hit: Map3DPick.Hit, reach: Int64) -> StationID? {
-        guard tool == .select, tutorial == nil, world.bounds.contains(hit.plan) else { return nil }
-        return (world.station(near: hit.plan, within: reach / 2) ?? world.station(near: hit.plan, within: reach))?.id
-            ?? Map3DTap.stationOnPlatform(near: hit.plan, in: world, within: reach)
+        guard tool == .select || isPickingLineStops, tutorial == nil else { return nil }
+        return stationOnMap3D(at: hit.plan, reach: reach)
     }
 
     /// A tap on the 3D map that landed on `hit`, reaching `reach` world
@@ -122,18 +195,264 @@ extension GameSession {
     /// platforms), and returns it; elsewhere lets go of what was selected,
     /// so the tag goes, and returns `nil`. Only while looking at the map
     /// (the select tool, no tutorial). Never changes the world.
+    ///
+    /// Decision 1848: while a new line's stations are picked, whichever tool
+    /// is chosen, the station also joins the line's draft, as a tap on the
+    /// 2D map adds it (``tapMap(at:reach:)``), and a tap beside every
+    /// station leaves the draft as it is.
     @discardableResult
     public func tapMap3D(at hit: Map3DPick.Hit, reach: Int64) -> StationID? {
-        guard tool == .select, tutorial == nil else { return nil }
-        if let id = holdMap(at: hit.plan, reach: reach) { return id }
-        if world.bounds.contains(hit.plan),
-           let id = Map3DTap.stationOnPlatform(near: hit.plan, in: world, within: reach) {
-            selectStation(id)
+        guard tool == .select || isPickingLineStops, tutorial == nil else { return nil }
+        if let id = stationOnMap3D(at: hit.plan, reach: reach) {
+            pickStationOnMap3D(id)
             return id
         }
         clearSelection()
         // Decision 585 續 (FERRY-STATION-TAP): a real ferry station opens its ferry.
-        openRealFerryStation(at: hit.plan)
+        if !isPickingLineStops { openRealFerryStation(at: hit.plan) }
         return nil
+    }
+
+    /// The station at `point` on the 3D map: its mark within half the reach,
+    /// then the whole of it, then anywhere along its platforms.
+    func stationOnMap3D(at point: PlanPoint, reach: Int64) -> StationID? {
+        guard world.bounds.contains(point) else { return nil }
+        return (world.station(near: point, within: reach / 2) ?? world.station(near: point, within: reach))?.id
+            ?? Map3DTap.stationOnPlatform(near: point, in: world, within: reach)
+    }
+
+    /// Selects station `id` picked on the 3D map (its platform, its mark or
+    /// its pin) and, while a new line's stations are picked, adds it to the
+    /// draft. Returns whether it did what was asked: a stop the draft
+    /// refuses keeps the message saying why, as on the 2D map.
+    @discardableResult
+    public func pickStationOnMap3D(_ id: StationID) -> Bool {
+        guard world.station(id: id) != nil else { return false }
+        selectStation(id)
+        return isPickingLineStops && tutorial == nil ? appendToLineDraft(id) : true
+    }
+
+    /// The stations picked for the new line, in order, for the 3D map's
+    /// draft bar: "Ashford → Brookfield".
+    public var lineDraftNamesText: String {
+        lineDraft.compactMap { world.station(id: $0)?.name }.joined(separator: " → ")
+    }
+}
+
+// MARK: - Decision 1848: building in 3D
+
+extension GameSession {
+    /// The 3D map's tool that the tool and mode chosen now are, or `nil`
+    /// while only looking at the map. Decision 1859: every tool is one, so
+    /// a panel over the 3D map that chooses one goes on building there.
+    public var map3DQuickBuildTool: Map3DQuickBuildTool? {
+        guard tutorial == nil else { return nil }
+        switch tool {
+        case .select: return isChoosingMapTile ? .expandMap : nil
+        case .train: return .train
+        case .bus: return .bus
+        case .network:
+            switch networkMode {
+            case .build: return .track
+            case .platform: return .station
+            case .remove: return .remove
+            case .passingLoop: return .passingLoop
+            case .depot: return .depot
+            case .cableway: return .cableway
+            }
+        case .building:
+            switch buildingMode {
+            case .build: return .city
+            case .zone: return .zoning
+            case .demolish: return .remove
+            case .sell: return .sell
+            }
+        }
+    }
+
+    /// The building bar's tools this game offers, in order: in a lesson
+    /// only those unlocked (decision 266).
+    public var map3DQuickBuildTools: [Map3DQuickBuildTool] {
+        Map3DQuickBuildTool.main.filter(offersOnMap3D)
+    }
+
+    /// The tools of the bar's More menu this game offers, in order
+    /// (decision 1859).
+    public var map3DMoreTools: [Map3DQuickBuildTool] {
+        guard tutorial == nil else { return [] }
+        return Map3DQuickBuildTool.more.filter(offersOnMap3D)
+    }
+
+    private func offersOnMap3D(_ tool: Map3DQuickBuildTool) -> Bool {
+        switch tool {
+        case .track, .station, .remove: true
+        case .city, .zoning, .sell: allows(ConstructionTool.building)
+        case .expandMap: buysMap
+        case .train: allows(ConstructionTool.train)
+        case .bus: allows(ConstructionTool.bus)
+        case .passingLoop: allows(NetworkToolMode.passingLoop)
+        case .depot: allows(NetworkToolMode.depot)
+        case .cableway: allows(NetworkToolMode.cableway)
+        }
+    }
+
+    /// Chooses the building bar's `tool` on the 3D map, with nothing picked
+    /// for it yet. The train tool keeps the station or train selected, as
+    /// on the 2D map: it is where the train goes. Never changes the world
+    /// but its clock (``selectTool(_:)``).
+    public func chooseMap3DTool(_ tool: Map3DQuickBuildTool) {
+        clearBuildingSite()
+        clearNetworkDraft()
+        map3DDraws = false
+        if tool != .train || selectedBuildingID != nil { clearSelection() }
+        switch tool {
+        case .track:
+            selectTool(.network)
+            setNetworkMode(.build)
+        case .station:
+            selectTool(.network)
+            setNetworkMode(.platform)
+        case .remove:
+            selectTool(.network)
+            setNetworkMode(.remove)
+        case .city:
+            selectTool(.building)
+            buildingMode = .build
+            let offered = buildingKindsOffered
+            if !offered.contains(buildingKind), let first = offered.first {
+                buildingKind = first
+            }
+        case .train:
+            selectTool(.train)
+        case .bus:
+            choose(.bus)
+        case .zoning:
+            choose(.zoning)
+        case .passingLoop:
+            selectTool(.network)
+            setNetworkMode(.passingLoop)
+        case .depot:
+            selectTool(.network)
+            setNetworkMode(.depot)
+        case .cableway:
+            selectTool(.network)
+            setNetworkMode(.cableway)
+        case .sell:
+            selectTool(.building)
+            buildingMode = .sell
+        case .expandMap:
+            startChoosingMapTile()
+        }
+    }
+
+    /// Building in 3D ends: what was picked is let go, and the track tools
+    /// do not open on removing the next time.
+    public func leaveMap3DTool() {
+        clearNetworkDraft()
+        // Nor on one of the More menu's (decision 1859).
+        if networkMode != .build, networkMode != .platform { setNetworkMode(.build) }
+        clearBuildingSite()
+        clearSelection()
+        stopChoosingMapTile()
+        selectTool(.select)
+        // Nor does the 2D map's building tool on selling or demolishing.
+        if buildingMode != .build { buildingMode = .build }
+    }
+
+    // MARK: Taking down
+
+    /// A tap with the 3D map's remove tool: picks the building of the
+    /// company's under the finger, or else the track within reach, or else
+    /// the nearest such building within reach. Nothing is taken down until
+    /// ``confirmMap3DRemoval()``. Never changes the world.
+    public func tapMap3DRemoval(at point: PlanPoint, reach: Int64) {
+        guard world.bounds.contains(point) else { return }
+        clearNetworkDraft()
+        clearSelection()
+        // How far `point` is outside a building's square, squared; 0 on it.
+        func outside(_ building: PlacedBuilding) -> Int64 {
+            let dx = max(building.minX - point.x, 0, point.x - building.maxX)
+            let dy = max(building.minY - point.y, 0, point.y - building.maxY)
+            return dx > reach || dy > reach ? .max : dx * dx + dy * dy
+        }
+        let nearest = world.placedBuildings
+            .map { (id: $0.id, distance: outside($0)) }
+            .min { ($0.distance, $0.id.rawValue) < ($1.distance, $1.id.rawValue) }
+        if let nearest, nearest.distance == 0 {
+            selectedBuildingID = nearest.id
+        } else if let track = world.trackEdgePoint(near: point, within: reach) {
+            networkEdgePoint = track
+        } else if let nearest, nearest.distance <= reach * reach {
+            selectedBuildingID = nearest.id
+        }
+    }
+
+    /// What the remove tool has picked and is still there.
+    public var map3DRemoval: Map3DRemoval? {
+        guard map3DQuickBuildTool == .remove else { return nil }
+        if let id = selectedBuildingID, world.placedBuilding(id: id) != nil { return .building(id) }
+        if let id = networkEdgePoint?.edge, world.network.edge(id) != nil { return .track(id) }
+        return nil
+    }
+
+    /// What the remove tool would take down: the track's length, structure
+    /// and platforms, or the building's name and what demolishing it costs.
+    public var map3DRemovalText: String? {
+        switch map3DRemoval {
+        case .track(let id): return world.trackEdgeSummary(id, in: language)
+        case .building(let id):
+            guard let building = world.placedBuilding(id: id) else { return nil }
+            let fee = world.demolitionCost(of: building)
+            return [building.kind.title(in: language), fee > .zero ? fee.moneyText : nil].compactMap(\.self).joined(separator: " · ")
+        case nil: return nil
+        }
+    }
+
+    /// Takes down what the remove tool has picked, as the 2D map's tools do
+    /// (``removeNetworkEdge()``, ``demolishBuilding(_:)``): one edit that
+    /// Undo takes back. What GameCore refuses stays picked, its message
+    /// saying why.
+    public func confirmMap3DRemoval() {
+        switch map3DRemoval {
+        case .track: removeNetworkEdge()
+        case .building(let id):
+            if demolishBuilding(id) { selectedBuildingID = nil }
+        case nil: break
+        }
+    }
+
+    /// Lets go of what the remove tool has picked.
+    public func cancelMap3DRemoval() {
+        clearNetworkDraft()
+        clearSelection()
+    }
+
+    // MARK: The new line and trains
+
+    /// The draft bar's ✓: the new line's confirmation card, over the 3D map
+    /// (``confirmLineDraft()``). Returns whether there is none to show, the
+    /// line having been made at once, so the lines panel opens on it.
+    public func confirmLineDraftOnMap3D() -> Bool {
+        confirmLineDraft()
+        return lineDraft.isEmpty && lineConfirmation == nil
+    }
+
+    /// A tap with the 3D map's train tool, as ``tapMap(at:reach:)`` with
+    /// the 2D map's: a station right under the finger is where the train
+    /// goes; else the train tapped (`train`, the one drawn under the
+    /// finger) is the one the tool acts on; else the nearest station within
+    /// reach or along its platforms; else the station is let go. Never
+    /// changes the world.
+    public func tapMap3DTrain(at point: PlanPoint, reach: Int64, train: TrainID?) {
+        guard world.bounds.contains(point) else { return }
+        if let station = world.station(near: point, within: reach / 2) {
+            selectStation(station.id)
+        } else if let train, world.train(id: train) != nil {
+            tapTrain(train)
+        } else if let station = stationOnMap3D(at: point, reach: reach) {
+            selectStation(station)
+        } else {
+            clearSelection()
+        }
     }
 }

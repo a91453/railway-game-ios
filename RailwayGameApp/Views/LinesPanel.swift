@@ -27,6 +27,9 @@ struct LinesPanel: View {
     /// Closes it (decision 106: shown beside the map, not presented, so
     /// the environment's dismiss would do nothing).
     @Environment(GameScreenState.self) private var screen
+    /// Decision 1848: over the 3D map a new line's stations are picked with
+    /// this panel put away, the map's draft bar in its place.
+    @Environment(\.onMap3D) private var onMap3D
     @State private var patternFirst = 0
     @State private var patternLast = 1
     @State private var patternExpress = false
@@ -371,9 +374,10 @@ struct LinesPanel: View {
         .onChange(of: showsAdvanced, initial: true) { _, shown in
             session.linesAdvancedDidChange(isShown: shown)
         }
-        // Taps on the map select again once the panel is closed.
+        // Taps on the 2D map select again once the panel is closed. Decision
+        // 1848: on the 3D map picking goes on; its draft bar ends it.
         .onDisappear {
-            session.stopPickingLineStops()
+            if !onMap3D { session.stopPickingLineStops() }
             // Decision 201: the map stops showing a leg once the
             // menu it came from is closed.
             session.endRoutePreviews()
@@ -430,7 +434,7 @@ struct LinesPanel: View {
     /// Pick on Map in view, rather than unfolding it under the list.
     private var newLineButton: some View {
         Button {
-            session.startPickingLineStops()
+            pickStationsOnMap()
         } label: {
             Label {
                 Text(verbatim: session.language.text("New Line…", "新路線…"))
@@ -439,6 +443,13 @@ struct LinesPanel: View {
             }
         }
         .accessibilityIdentifier("line.new")
+    }
+
+    /// Starts picking the new line's stations on the map; over the 3D map
+    /// the panel makes way for them (decision 1848).
+    private func pickStationsOnMap() {
+        session.startPickingLineStops()
+        if onMap3D { screen.panel = nil }
     }
 
     /// Decision 481: the rows over the short list (under it on a short
@@ -872,7 +883,13 @@ struct LinesPanel: View {
             firstLineHeading(need)
             Button {
                 screen.panel = nil
-                session.selectTool(.network)
+                if onMap3D {
+                    // Decision 1848: 3D's own station tool, without leaving
+                    // the 3D map; with no track yet, its card lays it first.
+                    session.chooseMap3DTool(.station)
+                } else {
+                    session.selectTool(.network)
+                }
             } label: {
                 Label {
                     Text(verbatim: need.buttonTitle(in: language))
@@ -3601,7 +3618,10 @@ struct LinesPanel: View {
         let stops = session.lineDraftStops
         // Decision 568: the map's pill says the draft's line and what
         // opening it brings; the panel keeps the stations.
-        let drawsOnMap = !session.lineDrawingChrome(linesPanelOpen: true).panelShowsSummary
+        // Decision 1848: not over the 3D map, whose draft bar goes while
+        // this panel is open.
+        let drawsOnMap = !onMap3D && !session.lineDrawingChrome(linesPanelOpen: true).panelShowsSummary
+        let stopsPicking = session.isPickingLineStops && !onMap3D
         return Section {
             if draft.isEmpty, let need = session.linesPanelFirstLineNeed {
                 // Decision 508: with no line yet, what this form is for, its
@@ -3628,18 +3648,18 @@ struct LinesPanel: View {
                 }
             }
             Button {
-                if session.isPickingLineStops {
+                if stopsPicking {
                     session.stopPickingLineStops()
                 } else {
-                    session.startPickingLineStops()
+                    pickStationsOnMap()
                 }
             } label: {
                 Label {
-                    Text(verbatim: session.isPickingLineStops
+                    Text(verbatim: stopsPicking
                          ? language.text("Stop Picking", "停止選站")
                          : language.text("Pick on Map", "在地圖上選站"))
                 } icon: {
-                    Image(systemName: session.isPickingLineStops ? "hand.tap.fill" : "hand.tap")
+                    Image(systemName: stopsPicking ? "hand.tap.fill" : "hand.tap")
                 }
             }
             .accessibilityIdentifier("line.draft.pick")

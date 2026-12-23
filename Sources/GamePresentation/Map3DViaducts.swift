@@ -55,7 +55,7 @@ enum Map3DViaduct: Sendable, Hashable {
     init(system: String) {
         switch system {
         case "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen": self = .highSpeed
-        case "tra_sched", "afr_sched", "jrkyushu", "jrwest": self = .railway
+        case "tra_sched", "afr_sched", "jrkyushu", "jrwest", "jreast": self = .railway
         default: self = .metro
         }
     }

@@ -57,7 +57,7 @@ extension Map3DScene {
                                             "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "fksubway", "hkmtr", "vr",
                                             "kumamotocity", "nagasakitram", "kagoshimatram",
                                             "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu",
-                                            "keihan", "nankai"]
+                                            "keihan", "nankai", "jreast"]
     /// TRA's lines run by diesel railcars (`DIESEL_BRANCH_IDS`: pingxi,
     /// shenao, jiji, neiwan), by the start of their names; the Neiwan Line
     /// only past Zhuzhong, where the Liujia Line's wires end.

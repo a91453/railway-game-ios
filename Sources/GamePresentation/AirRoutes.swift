@@ -21,6 +21,7 @@ extension OverseasMap {
         case .rovaniemi: language.text("Rovaniemi", "羅瓦涅米")
         case .fukuoka: language.text("Fukuoka", "福岡")
         case .kansai: language.text("Kansai", "京阪神")
+        case .tokyo: language.text("Tokyo", "東京圈")
         }
     }
 
@@ -34,6 +35,9 @@ extension OverseasMap {
         // Decision 1262: the airports' tables call Kansai International
         // Airport Osaka.
         case .kansai: "大阪"
+        // Decision 1855: Haneda. Narita's flights (`東京成田`) join it when
+        // the map opens, which needs more than one name here.
+        case .tokyo: "東京羽田"
         }
     }
 }
@@ -58,6 +62,9 @@ extension OverseasMap {
             "Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, JR's Osaka Loop Line, the JR line from Kyoto to Kobe, JR's Hanwa Line from Tennoji to Wakayama with the Kansai Airport Line, the Hankyu line from Osaka-umeda to Kyoto-kawaramachi, the Hanshin Main Line and Hanshin Namba Line, and the Kintetsu Namba and Nara Line; with realistic rules, the high-speed lines from Shin-Kobe to Shin-Osaka and from Shin-Osaka to Kyoto and Maibara, and the Haruka limited express from Kyoto to Kansai Airport too.",
             "日本的京阪神，大阪與京都、神戶、奈良、大津、和歌山一帶：一開始是大阪市一帶約 33 × 33 公里，其餘用買的。可以收購大阪地鐵御堂筋線、JR 大阪環狀線、京都—神戶的 JR 線、天王寺—和歌山的 JR 阪和線與關西機場線、大阪梅田—京都河原町的阪急線，以及阪神本線、阪神難波線與近鐵難波・奈良線；寫實規則下還有新神戶—新大阪與新大阪—京都—米原的高速鐵路，以及京都—關西機場的特急「遙」。"
         )
+        // Decision 1855: its name alone; what to say of it waits until it
+        // opens.
+        case .tokyo: name(in: language)
         }
     }
 }

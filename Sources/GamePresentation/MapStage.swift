@@ -217,6 +217,34 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
         return width < wideMinimumWidth ? .portraitPhone : .wide
     }
 
+    // MARK: Geometry quantization
+
+    /// Decision 1857: rounds a measured UI length to whole points (`0` for
+    /// non-finite or negative values) so sub-pixel floating-point drift (such
+    /// as `466.0` vs `466.0000000000001` on 3× screens) cannot bounce an
+    /// `onGeometryChange` state back and forth.
+    public static func quantizedLength(_ value: Double) -> Double {
+        guard value.isFinite, value > 0 else { return 0 }
+        return value.rounded()
+    }
+
+    /// Decision 1857: whole-point quantized width and height.
+    public static func quantizedSize(width: Double, height: Double) -> (width: Double, height: Double) {
+        (quantizedLength(width), quantizedLength(height))
+    }
+
+    /// Decision 1857: whole-point quantized edge insets, clamped to `>= 0`.
+    public static func quantizedInsets(
+        top: Double, leading: Double, bottom: Double, trailing: Double
+    ) -> (top: Double, leading: Double, bottom: Double, trailing: Double) {
+        (
+            quantizedLength(top),
+            quantizedLength(leading),
+            quantizedLength(bottom),
+            quantizedLength(trailing)
+        )
+    }
+
     // MARK: The five tools
 
     /// The dock's five tools, in their order: the Android app's (decision

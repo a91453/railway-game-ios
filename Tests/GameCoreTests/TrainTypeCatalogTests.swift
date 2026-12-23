@@ -61,6 +61,8 @@ final class TrainTypeCatalogTests: XCTestCase {
         .init(code: "C381", capacity: 310, doors: 4, overloads: true, performance: .metroC381, first: 150_000, car: 40_000, permille: 1_000),
         // Decision 986.
         .init(code: "KEIKYU1000", capacity: 128, doors: 3, overloads: true, performance: .keikyuNew1000, first: 180_000, car: 40_000, permille: 1_000),
+        // Decision 1855: not offered (``testTheListsKeepTheirTypesAndOrder``).
+        .init(code: "JREAST20", capacity: 157, doors: 4, overloads: true, performance: nil, first: 180_000, car: 40_000, permille: 1_000),
     ]
 
     /// Cents of New Taiwan dollars for a pinned price in the reference's dollars.
@@ -90,7 +92,7 @@ final class TrainTypeCatalogTests: XCTestCase {
         XCTAssertEqual(TrainType.referenceDefault.rawValue, "B")
         XCTAssertEqual([TrainType.a, .b, .c, .l, .d, .apm, .maglev, .skyRail, .monorail, .steam, .highSpeed, .emu3000,
                         .emu100, .e200ChuKuang, .e500ChuKuang, .r100ChuKuang, .r200ChuKuang, .haiFeng, .blueTrain, .shanLan, .mingRi, .formosaStar, .midsummerFormosa, .alishan,
-                        .taroko, .puyuma, .emu800, .pushPull, .dr3100, .dr1000, .c381, .keikyuNew1000], TrainType.allCases)
+                        .taroko, .puyuma, .emu800, .pushPull, .dr3100, .dr1000, .c381, .keikyuNew1000, .jrEastCommuter], TrainType.allCases)
     }
 
     func testTheStandardCarKeepsItsNumbers() {

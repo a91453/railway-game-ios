@@ -777,6 +777,7 @@ Chi Gu No. 2	旗鼓二号
 Chiayi Airport	嘉義空港
 Chief Dispatcher	輸送指令長
 Chime name	チャイム名
+Choose Draw to lay a road. Tap one of your roads to take it up.	「描く」に切り替えると道路を敷けます。自分で敷いた道路をタップすると撤去できます。
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択
 Choose a route for a leg of this service.	この停車パターンの区間の経路を選んでください。
