@@ -489,10 +489,10 @@ final class SharedStationLayoutTests: XCTestCase {
         XCTAssertNotEqual(outbound.edge, inbound.edge, "one face each way")
         // The others are those of the scissors outside a terminal's
         // platforms (decision 1845), one an entry.
-        let scissors = Set((offer.acquisitions ?? []).flatMap(\.pieces).filter { $0.crossings == [1] }.map { $0.nodes[1] })
-        XCTAssertEqual(scissors.count, RealLineTerminalThroatsTaiwan.throats.count { ["ntdlrt:V", "ntdlrt:VB"].contains($0.line) })
-        let diamonds = world.network.nodes.filter { NetworkDiamond.isDiamond($0.id, in: world) && !scissors.contains($0.position) }
+        let every = world.network.nodes.filter { NetworkDiamond.isDiamond($0.id, in: world) }
+        let diamonds = every.filter { (WorldVector($0.position.plan) - WorldVector(world.station(id: shalun)!.location)).length < 300 * RealLineAcquisition.metre }
         XCTAssertEqual(diamonds.count, 1, "one diamond, west of Binhai Shalun")
+        XCTAssertEqual(every.count - diamonds.count, RealLineTerminalThroatsTaiwan.throats.count { ["ntdlrt:V", "ntdlrt:VB"].contains($0.line) }, "the throats' own")
         if let diamond = diamonds.first {
             XCTAssertLessThan((WorldVector(diamond.position.plan) - WorldVector(world.station(id: shalun)!.location)).length, 120 * RealLineAcquisition.metre)
         }
