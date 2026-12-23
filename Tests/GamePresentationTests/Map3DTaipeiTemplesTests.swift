@@ -23,7 +23,9 @@ final class Map3DTaipeiTemplesTests: XCTestCase {
             XCTAssertEqual(landmark.map, "taiwan", landmark.id)
             let near = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertGreaterThan(near.indices.count / 3, 500, landmark.id)
-            XCTAssertLessThanOrEqual(near.indices.count / 3, 4_500, landmark.id)
+            // Decision 1921: 4,500 until the studio's Longshan Temple
+            // (4,798), made to its brief's 4,800.
+            XCTAssertLessThanOrEqual(near.indices.count / 3, 4_800, landmark.id)
             XCTAssertGreaterThan(far.indices.count / 3, 150, landmark.id)
             XCTAssertLessThanOrEqual(far.indices.count * 2, near.indices.count + 3, landmark.id)
             let zs = near.vertices.map(\.z)
