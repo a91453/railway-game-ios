@@ -529,14 +529,14 @@ extension GameWorld {
     ///
     /// Decision 1911: of the services on their way, only one due there
     /// before `start`, as late as it runs now: one due after finds the
-    /// track free (of a high-speed line's, any, as before:
-    /// ``isOnAHighSpeedLine(_:)``). Pingtung Line train 3266 lost its set so to a train for
-    /// Fangliao due once 3266 had left: the set was sent the way to the
-    /// depot at Chaozhou 11 minutes before it was to leave, and 3266 ran
-    /// half an hour late.
+    /// track free. Of a line whose trains do not run far apart
+    /// (``isSpreadOut(_:memo:)``) any counts, as before. Pingtung Line
+    /// train 3266 lost its set so to a train for Fangliao due once 3266 had
+    /// left: the set was sent the way to the depot at Chaozhou 11 minutes
+    /// before it was to leave, and 3266 ran half an hour late.
     func trackWanted(of train: Train, before start: Int64, memo: inout DirectionMemo) -> Bool {
         let edges = Set(bodyStretches(of: train).map(\.traversal.edge))
-        let anyTime = isOnAHighSpeedLine(train)
+        let anyTime = !isOnASpreadOutLine(train, memo: &memo)
         for other in trains where other.id != train.id {
             switch other.execution {
             case .travellingToStop(let stop, let cycle)?:
@@ -1256,7 +1256,7 @@ extension GameWorld {
                 var train = trains[index]
                 guard train.execution == nil, train.placement != nil, train.movement.rate > 0,
                       let here = stationsStoppedAt(by: id).first, dueRunDeparture(of: train, on: line, memo: &memo.directions) == nil,
-                      line.depots.isEmpty || !line.isHighSpeed && !isInDepot(train, of: line) && !line.depots.contains(where: { depotHasRoom($0, for: train) })
+                      line.depots.isEmpty || isSpreadOut(line, memo: &memo.directions.paths) && !isInDepot(train, of: line) && !line.depots.contains(where: { depotHasRoom($0, for: train) })
                 else { continue }
                 if needs == nil { needs = stuck.keys.sorted().map { routeEnvelope(of: stuck[$0]!.candidate).resources } }
                 let own = held(train)

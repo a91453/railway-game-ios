@@ -135,12 +135,12 @@ extension GameWorld {
     /// train ending its service on the same track of the terminal, which
     /// it may never follow, kept the next one back for all its leg: on the
     /// North-Link Line some 70 km and three quarters of an hour, though it
-    /// would be gone, or another track free, long before. Not on a
-    /// high-speed line (``isOnAHighSpeedLine(_:)``).
+    /// would be gone, or another track free, long before. Only on a
+    /// line whose trains run far apart (``isSpreadOut(_:memo:)``).
     func reservingApproach(_ candidate: Train, envelopes: AuthorityEnvelopes, limit: Int64, taking: Int64, following: Bool,
                            advancingBehindStanding: Bool = false, memo: inout DirectionMemo) -> Reserving {
         var limit = limit
-        if limit > Self.setOffReach, !isOnAHighSpeedLine(candidate), !singleTrackAhead(envelopes, memo: &memo.paths) {
+        if limit > Self.setOffReach, isOnASpreadOutLine(candidate, memo: &memo), !singleTrackAhead(envelopes, memo: &memo.paths) {
             let near = blockBoundary(envelopes, atOrBefore: Self.setOffReach)
             if near >= 1 { limit = max(taking, min(limit, near)) }
         }
@@ -423,8 +423,9 @@ extension GameWorld {
     /// with this one the Pingtung Line sent more of its runs but stood
     /// deadlocked for more minutes of the day (decision 1822).
     ///
-    /// Decision 1911: and so is a train of any other line with runs and no
-    /// single track between its stops (``singleHops(of:memo:)``). A
+    /// Decision 1911: and so is a train of a line whose trains run far apart
+    /// (``isSpreadOut(_:memo:)``) with no single track between its stops
+    /// (``singleHops(of:memo:)``). A
     /// North-Link express out of Su'ao New claimed the way to Hualien for
     /// the hour it took, and the trains due onto it at the stations
     /// between waited. The Pingtung Line, single at its far end, keeps the
@@ -432,7 +433,7 @@ extension GameWorld {
     func longLegLimit(of train: Train, _ envelopes: AuthorityEnvelopes, memo: inout PathMemo) -> Int64? {
         guard !blockSections, envelopes.length > Self.approachReach, envelopes.length < .max, case .travellingToStop? = train.execution,
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }),
-              line.isHighSpeed || !singleHops(of: line, memo: &memo).contains(true)
+              line.isHighSpeed || isSpreadOut(line, memo: &memo) && !singleHops(of: line, memo: &memo).contains(true)
         else { return nil }
         let limit = blockBoundary(envelopes, atOrBefore: Self.approachReach)
         return limit >= 1 ? limit : nil

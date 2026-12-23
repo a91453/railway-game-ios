@@ -652,7 +652,7 @@ extension GameWorld {
               holders.firstHolding(known.envelope, except: candidate.id, among: [known.witnessID], fouling: true, in: network) != nil,
               !isLeading(witness, onto: known.envelope, followerWays: known.ways, memo: &memo.paths),
               stillHasNoDetour(candidate, to: known.station, memo: &memo),
-              !isKeptByATrainBound(for: known.station, candidate, along: known.envelope)
+              !isKeptByATrainBound(for: known.station, candidate, along: known.envelope, memo: &memo)
         else { return nil }
         return holder
     }
@@ -664,7 +664,7 @@ extension GameWorld {
     /// which is asked the quickest. A departure kept only by trains that
     /// wait for its track, or that it could follow but for the room, is
     /// asked again each time. So is one a train bound for its berth keeps
-    /// (decision 1911, ``isKeptByATrainBound(for:_:along:)``): another
+    /// (decision 1911, ``isKeptByATrainBound(for:_:along:memo:)``): another
     /// berth may come free.
     func keepHeld(_ candidate: Train, to station: StationID, memo: inout DirectionMemo) {
         memo.heldDepartures[candidate.id] = nil
@@ -675,7 +675,7 @@ extension GameWorld {
         guard route.moves else { return }
         let stretches = bodyStretches(of: candidate) + route.stretches
         let envelope = cover(of: stretches)
-        guard !isKeptByATrainBound(for: station, candidate, along: envelope) else { return }
+        guard !isKeptByATrainBound(for: station, candidate, along: envelope, memo: &memo) else { return }
         let ways = Set(stretches.map(\.traversal))
         let holding = trackHolders(memo: &memo).holding(envelope, except: candidate.id, fouling: true, in: network)
         func isStanding(_ train: Train) -> Bool {

@@ -42,8 +42,9 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
     /// `comingIn`: the minute a run from W comes in to E, or none before
     /// 07:10; `secondRun`: the minute T2's run leaves E; `stopsBetween`:
     /// which of the seven stops between are the line's; without any its
-    /// two stops are 14 km apart.
-    private func makeScene(comingIn: Int64? = nil, secondRun: Int64 = 361, stopsBetween: [Int] = Array(1...7)) throws -> Scene {
+    /// two stops are 14 km apart; `peakHeadway`: how many minutes apart
+    /// runs leave each end from 07:10 to 09:00, or none.
+    private func makeScene(comingIn: Int64? = nil, secondRun: Int64 = 361, stopsBetween: [Int] = Array(1...7), peakHeadway: Int64? = nil) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 950_272, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 5 * 60), speed: .normal)
@@ -96,7 +97,8 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
 
         let line = try world.createLine(named: "L", stops: [west] + between + [east]).id
         let last = between.count + 1
-        try world.setLineRuns(line, to: [run(last, 0, at: 360), run(last, 0, at: secondRun), run(0, last, at: comingIn.map { $0 - 30 } ?? 400)])
+        let peak = peakHeadway.map { stride(from: 430, to: 540, by: Int($0)).flatMap { [run(0, last, at: Int64($0)), run(last, 0, at: Int64($0))] } } ?? []
+        try world.setLineRuns(line, to: [run(last, 0, at: 360), run(last, 0, at: secondRun), run(0, last, at: comingIn.map { $0 - 30 } ?? 400)] + peak)
         try world.setLineDepots(line, to: [depot])
         var trains: [TrainID] = []
         for (name, edge) in [("T1", 8), ("T2", 9)] {
@@ -206,15 +208,16 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         XCTAssertNotEqual(second.id, first.id)
     }
 
-    /// Decision 1911: for the 7.7 km from M4 to E, a train of the short
-    /// line does not follow T1 to another berth. One of the long line that
-    /// calls at M4 alone does, unless it is a high-speed line.
-    func testOnAShortLegOnlyALongLinesTrainFollowsToAnotherBerth() throws {
-        let kinds: [(stops: [Int], highSpeed: Bool, tier: DispatchTier, follows: Bool)] = [
-            (Array(1...7), false, .short, false), ([4], false, .long, true), ([4], true, .long, false),
+    /// Decision 1911: from M4 a train follows T1 to another berth of E on a
+    /// line whose trains leave ten minutes apart at the peak, a short one
+    /// or a long one, but not nine minutes apart, nor on a high-speed line.
+    func testOnlyOnALineOfSparseTrainsDoesATrainFollowToAnotherBerth() throws {
+        let kinds: [(stops: [Int], headway: Int64, highSpeed: Bool, tier: DispatchTier, follows: Bool)] = [
+            (Array(1...7), 10, false, .short, true), (Array(1...7), 9, false, .short, false),
+            ([4], 10, false, .long, true), ([4], 9, false, .mid, false), ([4], 10, true, .long, false),
         ]
-        for (stops, highSpeed, tier, follows) in kinds {
-            var scene = try makeScene(stopsBetween: stops)
+        for (stops, headway, highSpeed, tier, follows) in kinds {
+            var scene = try makeScene(stopsBetween: stops, peakHeadway: headway)
             _ = try firstOut(&scene)
             if highSpeed { try scene.world.setLinePerformance(scene.line, to: .highSpeed) }
             let line = try XCTUnwrap(scene.world.lines.first)
@@ -235,7 +238,7 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
             let execution = try XCTUnwrap(candidate.execution)
             XCTAssertLessThan(scene.world.routeLength(of: candidate), GameWorld.approachReach)
             let sent = scene.world.followingToAnotherBerth(candidate, stop: execution.stop, cycle: 0, memo: &memo)
-            XCTAssertEqual(sent != nil, follows, "\(stops) \(highSpeed)")
+            XCTAssertEqual(sent != nil, follows, "\(stops) every \(headway) minutes, high speed \(highSpeed)")
             if let sent { XCTAssertNotEqual(sent.movement.edges.last, candidate.movement.edges.last) }
         }
     }
