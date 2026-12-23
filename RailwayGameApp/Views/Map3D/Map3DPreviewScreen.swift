@@ -2778,9 +2778,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 // Under the corner, not in the row's height or its width.
                 .overlay(alignment: .bottomTrailing) {
                     if !screenshotClean, joinsClockToSpeed, !foldsClock {
-                        Map3DStatsButton(state: stats, isSmall: true)
-                            .fixedSize()
-                            .alignmentGuide(.bottom) { $0[.top] - 4 }
+                        Map3DHangsBelow(gap: 4) {
+                            Map3DStatsButton(state: stats, isSmall: true)
+                        }
                     }
                 }
                 if !screenshotClean, !joinsClockToSpeed {
@@ -2816,6 +2816,21 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     .transition(.card(from: .top, reduceMotion: reduceMotion))
             }
         }
+    }
+}
+
+/// Decision 1903: hangs its view under the line it is placed on, taking no
+/// height there. A `Layout` and not an alignment guide, whose closure SwiftUI
+/// may call off the main thread (CRASHSWEEP-3).
+private struct Map3DHangsBelow: Layout {
+    let gap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: subviews.first?.sizeThatFits(.unspecified).width ?? 0, height: 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + gap), anchor: .topLeading, proposal: .unspecified)
     }
 }
 
