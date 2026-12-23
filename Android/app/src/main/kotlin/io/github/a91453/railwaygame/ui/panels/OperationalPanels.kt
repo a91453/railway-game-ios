@@ -904,6 +904,8 @@ private fun LineDetailContent(
             val liveLine = liveAdvisorTelemetry()?.lineCapacity
             val timetable = remember(line, liveLine) { LineTimetablePresenter.present(line, liveLine) }
             LineTimetableCard(state = timetable, locale = locale)
+            // Decision 1870: the headway of each period, once the game provides LocalLineHeadwayEditing.
+            LineHeadwayEditorLeaf(line = line)
 
             // Decision 1842: this line's trains on the 3D map, drawn as chosen on the next frame and kept on the device.
             val livery = remember(line, liveryChoices) { TrainLiveryPicker.row(line, liveryChoices) }
