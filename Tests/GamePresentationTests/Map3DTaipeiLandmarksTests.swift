@@ -22,8 +22,8 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
 
     private static let wall = Map3DColor.rgb(0xF5F1E9)
     /// Decision 1900: the pale blue panes of Taipei Main Station's crown,
-    /// which no other landmark of Taipei has: the tests know the station
-    /// by them.
+    /// which nothing else in a new game's scene there has: the tests know
+    /// the station by them.
     private static let crownPane = Map3DPalette.commPanelGlass
     private static let canopyGrass = Map3DColor.rgb(0xCFE0C8)
     private static let flatRoof = Map3DColor.rgb(0xE6E4E0)
@@ -195,11 +195,11 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         }
         // Pin Taipei 101 and Taipei Main Station triangle counts so adding
         // new landmarks never alters them; check Kaohsiung's, Shin Kong's and Changhua's budgets.
-        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 5_804)
-        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_580)
+        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 6_000)
+        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_498)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: true).indices.count / 3, 5_964)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: false).indices.count / 3, 2_500)
-        for landmark in [Map3DTaipeiLandmark.kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
+        for landmark in [Map3DTaipeiLandmark.taipei101, .kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
                          .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
             let full = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertLessThanOrEqual(full.indices.count / 3, 6_000, "\(landmark)")
@@ -251,7 +251,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         for order in [["goldTile", "hallRed", "hallColumn", "bracket"], ["goldTile", "hallGlass", "column", "bracket"],
                       ["hallWhite", "blueTile", "doorway"], ["podium", "hallRed"],
                       // Decision 457 (later): the station's trim, walls and
-                      // tiles; 101's frame, upper and lower glass.
+                      // tiles; the towers' frame, upper and lower glass.
                       ["trim", "wall", "stationRoof"], ["frame", "glassTop", "glass"]] {
             for (lighter, darker) in zip(order, order.dropFirst()) {
                 XCTAssertGreaterThan(lightness(lighter), lightness(darker), "\(lighter) over \(darker)")

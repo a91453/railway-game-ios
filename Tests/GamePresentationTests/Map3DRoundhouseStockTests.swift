@@ -27,7 +27,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     /// Main Station without its old station, a landmark of its own since
     /// decision 1898).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
-        .taipei101: ((5804, "d39feb200da3d6a"), (2580, "e33f55ca7a11483b")),
+        .taipei101: ((6000, "390780660ce6689b"), (2498, "429efae8902b6fd2")), // Decision 1899.
         .taipeiMainStation: ((4194, "c996605fad46a8c4"), (902, "556ec393e3e36776")),
         .kaohsiungMainStation: ((5175, "1da1c1b0ce143840"), (1765, "5eb95698097cd9ec")),
         .kaohsiung85SkyTower: ((2310, "ee4d44cd820089ff"), (1078, "ebfea4bf09eb8a98")),
