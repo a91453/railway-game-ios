@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 1870: a line's headway in each period of the day. -->
+    <string name="timetable_edit_heading">各時段班距</string>
+    <string name="timetable_edit_runs_heading">各時段班次</string>
+    <string name="timetable_edit_runs_fmt">今天 %1$d 班（雙向合計）</string>
+    <string name="timetable_edit_automatic">自動</string>
+    <string name="timetable_edit_automatic_fmt">自動 · %1$d 分</string>
+    <string name="timetable_edit_none">不發車</string>
+    <string name="timetable_edit_hint">自動：由上線的列車平均分配班距。</string>
+    <string name="timetable_edit_reset">恢復自動</string>
+    <string name="timetable_edit_reset_a11y_fmt">%1$s：恢復自動班距</string>
+    <string name="timetable_edit_shorter_a11y_fmt">%1$s：縮短班距</string>
+    <string name="timetable_edit_longer_a11y_fmt">%1$s：拉長班距</string>
+    <string name="timetable_edit_limit_fmt">這條路線最密只能每 %1$d 分一班。</string>
+    <string name="timetable_edit_trains_fmt">需要 %1$d 列車，現有 %2$d 列；增購後才跑得到這個班距。</string>
+    <string name="timetable_edit_paused">路線暫停營運中，恢復營運後才能調整班距。</string>
+    <string name="timetable_edit_refused">班距沒有改成，請再試一次。</string>
+</resources>
