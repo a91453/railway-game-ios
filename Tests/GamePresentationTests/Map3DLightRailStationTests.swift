@@ -124,7 +124,9 @@ final class Map3DLightRailStationTests: XCTestCase {
 
     // MARK: On the real lines
 
-    func testKaohsiung() throws { try check("krtc:C", ["krtc:C"], stops: 38, others: []) }
+    // C11 真愛碼頭 owns its own elevated station landmark (decision 1902),
+    // leaving 37 standard light-rail kit stops on krtc:C.
+    func testKaohsiung() throws { try check("krtc:C", ["krtc:C"], stops: 37, others: []) }
     func testDanhai() throws { try check("ntdlrt:V", ["ntdlrt:V", "ntdlrt:VB"], stops: 11, others: ["紅樹林", "崁頂", "淡水漁人碼頭"]) }
     func testAnkeng() throws { try check("ntalrt:K", ["ntalrt:K"], stops: 8, others: ["雙城"]) }
 
