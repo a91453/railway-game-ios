@@ -21,7 +21,7 @@
 
 ## 使用與重建
 
-[estate-kit skill](../../../.claude/skills/estate-kit/SKILL.md) 記錄接點、構造及續作方式。使用 `Map3DEstateKit.model(for:)`、`Map3DModelPack(estateKit:)` 按需取用。內部 builder 是 x 前／y 上／z 右；原生與接點是 x 前／y 左／z 上，公尺。mount=(0,0,0) 向下，貼地；approach 是前側基地邊緣 z=0.16 的接近點，並非門洞或遊戲道路接入點。`placements(for:)` 是組景與 manifest 的同一份資料，角度俯視順時針。
+[estate-kit skill](../../../.claude/skills/kit-models/SKILL.md) 記錄接點、構造及續作方式。使用 `Map3DEstateKit.model(for:)`、`Map3DModelPack(estateKit:)` 按需取用。內部 builder 是 x 前／y 上／z 右；原生與接點是 x 前／y 左／z 上，公尺。mount=(0,0,0) 向下，貼地；approach 是前側基地邊緣 z=0.16 的接近點，並非門洞或遊戲道路接入點。`placements(for:)` 是組景與 manifest 的同一份資料，角度俯視順時針。
 
 ```sh
 export PATH=/path/to/swift-6.4/usr/bin:$PATH

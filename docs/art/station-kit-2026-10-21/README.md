@@ -53,7 +53,7 @@ if let station = Map3DStationKit.stations.first(where: {
 
 只按需建置選中的模型。原生 API 不依賴 GLB 或 PNG，也不自動替換地圖站房、修改遊戲容量或載入全部素材。新檔均為獨立 `Map3DStationKit*.swift`，不修改另一條列車整合工作的 `Map3DSceneKit`。
 
-後續 Claude 從 [station-kit 技能](../../../.claude/skills/station-kit/SKILL.md) 與 [工具 README](../../../tools/station-kit/README.md) 開始。工具可一鍵重建；GLB／原生模型／各方向圖及驗證紀錄都來自同一配方。
+後續 Claude 從 [station-kit 技能](../../../.claude/skills/kit-models/SKILL.md) 與 [工具 README](../../../tools/station-kit/README.md) 開始。工具可一鍵重建；GLB／原生模型／各方向圖及驗證紀錄都來自同一配方。
 
 ## 來源與重組
 
