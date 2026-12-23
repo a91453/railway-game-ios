@@ -18,7 +18,8 @@ struct ManualDriveRun: Sendable {
     typealias Placement = (track: ManualDriveTrack, metres: Double, length: Double, stop: Double)
     var heldStop: Placement?
     var placement: Placement? {
-        driving.map { ($0.track, $0.drive.distance, $0.length, $0.drive.course.stop) } ?? heldStop
+        // Decision 1915: a trip is driven in whole steps, and drawn between them.
+        driving.map { ($0.track, $0.drive.distance + $0.drive.speed * (challenge?.pendingSeconds ?? 0), $0.length, $0.drive.course.stop) } ?? heldStop
     }
     /// When the run was last stepped, on the map's clock.
     var stepped: Double?
@@ -31,6 +32,8 @@ struct ManualDriveRun: Sendable {
     /// Decision 1234: the world's time the signal ahead was last read at:
     /// it is read again only once the world has gone on.
     var signalRead: GameTime?
+    /// Decision 1915: the trip the run is part of, whose drive it then is.
+    var challenge: RunChallengeSession?
 }
 
 extension ManualDrive.Rail {
@@ -220,7 +223,7 @@ extension GameSession {
         return true
     }
 
-    private func beginManualDrive(_ run: ManualDriveRun) {
+    func beginManualDrive(_ run: ManualDriveRun) {
         manualDriveRun = run
         manualDriveReading = .waiting
         manualDrivePhase = .waiting
@@ -232,6 +235,7 @@ extension GameSession {
     /// Decision 686: gives the handle back: the map draws the world's
     /// train again.
     public func endManualDrive() {
+        dropManualDriveChallenge()
         guard manualDriveRun != nil || manualDriveReading != nil else { return }
         manualDriveRun = nil
         manualDriveReading = nil
@@ -254,7 +258,7 @@ extension GameSession {
     public func setManualDriveAssist(_ on: Bool) {
         guard manualDriveRun != nil else { return }
         manualDriveRun?.assists = on
-        manualDriveRun?.driving?.drive.setAssist(on)
+        manualDriveRun?.move({ $0.setAssist(on) }, { $0.setAssist(on) })
         publishManualDrive()
     }
 
@@ -264,13 +268,13 @@ extension GameSession {
     public func setManualDriveProtection(_ on: Bool) {
         guard manualDriveRun != nil else { return }
         manualDriveRun?.protects = on
-        manualDriveRun?.driving?.drive.setProtection(on)
+        manualDriveRun?.move({ $0.setProtection(on) }, { $0.setProtection(on) })
         publishManualDrive()
     }
 
     public func setManualDriveNotch(_ notch: ManualDrive.Notch) {
         guard let old = manualDriveRun?.driving?.drive.notch else { return }
-        manualDriveRun?.driving?.drive.set(notch)
+        manualDriveRun?.move({ $0.set(notch) }, { $0.set(notch) })
         if let current = manualDriveRun?.driving?.drive.notch {
             for cue in ManualDrive.notchCues(from: old, to: current) {
                 playSound?(cue)
@@ -291,7 +295,7 @@ extension GameSession {
         guard var run = manualDriveRun else { return nil }
         guard followedTrainID == run.train, let train = world.train(id: run.train), train.position != nil,
               run.lineCheckedAt == commandRevision || world.assignedLine(of: run.train) == run.line else {
-            endManualDrive()
+            handBackManualDrive()
             return nil
         }
         run.lineCheckedAt = commandRevision
@@ -299,7 +303,9 @@ extension GameSession {
         if let time { run.stepped = time }
         if run.driving == nil {
             if train.times?.departure?.seconds != run.leg?.legStartTick { run.heldStop = nil }
-            if let departure = run.newDeparture(of: train),
+            if run.challenge != nil {
+                if run.departOnChallenge(with: train, in: world) { railEventDetector.reset() }
+            } else if let departure = run.newDeparture(of: train),
                let driving = ManualDriveRun.takeOver(run.train, in: world, assists: run.assists, protects: run.protects) {
                 run.driving = driving
                 run.leg = .init(trainID: run.train, legSequence: run.shift.legCount + 1, legStartTick: departure.seconds)
@@ -314,15 +320,18 @@ extension GameSession {
             // ends, read again once the world has gone on.
             if run.signalRead != world.clock.now, let driving = run.driving, !driving.drive.isOver {
                 run.signalRead = world.clock.now
-                run.driving?.drive.setSignal(driving.track.clearEnd(in: world))
+                let clear = driving.track.clearEnd(in: world)
+                run.move({ $0.setSignal(clear) }, { $0.setSignal(clear) })
             }
             // A second of the game for each of the clock's at 1×, and no
             // more whatever the clock runs at (a night being skipped).
             let rate = min(world.clock.speed.tenthsPerTick, Map3DFollowSpeed.driving.tenthsPerTick)
-            run.driving?.drive.advance(seconds: passed * Double(rate) / Double(GameSpeed.x1.tenthsPerTick))
+            let seconds = passed * Double(rate) / Double(GameSpeed.x1.tenthsPerTick)
+            run.move({ $0.advance(seconds: seconds) }, { $0.advance(seconds: seconds) })
         }
         manualDriveRun = run
         settleManualDrive()
+        stepManualDriveChallenge()
         publishManualDrive()
         if let driving = run.driving, let playSound {
             let manualState = RailEventDetector.ManualState(

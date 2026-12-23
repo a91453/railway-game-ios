@@ -782,6 +782,7 @@ struct Map3DPreviewScreen: View {
             )
             .onAppear { isCameraSpotsPresented = true }
         }
+        .modifier(ManualDriveChallengeSheets(session: session))
         // Playable 3D (Step 1): present management sheets directly over 3D so
         // dismissing drops the player right back at their exact 3D viewpoint.
         // Decision 1833 (UI-A): when an in-3D panel is open it becomes the sole
@@ -1941,6 +1942,7 @@ struct Map3DPreviewScreen: View {
             || showsMenuCover || isMenuCoverPresented || menuPrompts.isAsking
             || showsCameraSpots || isCameraSpotsPresented
             || photo.snapshot != nil || isSnapshotPresented
+            || session.manualDriveChallenge?.sheet != nil || session.manualDriveChallenge?.asksToGiveUp == true
     }
 
     private var showsMenuCover: Bool {
