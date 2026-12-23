@@ -599,6 +599,9 @@ struct Map3DPhotoBar: View {
         case stop
     }
 
+    /// How wide the spots and the shutter's row are at most.
+    fileprivate static let controlsWidth: CGFloat = 420
+
     var body: some View {
         let language = session.language
         VStack(spacing: 10) {
@@ -630,6 +633,7 @@ struct Map3DPhotoBar: View {
                             spots(language: language, named: false)
                         }
                     }
+                    .frame(maxWidth: Self.controlsWidth)
                     HStack(spacing: 0) {
                         Button(action: leave) {
                             Image(systemName: "xmark")
@@ -656,8 +660,8 @@ struct Map3DPhotoBar: View {
                         Spacer(minLength: 12)
                         Map3DPhotoPauseButton(session: session)
                     }
+                    .frame(maxWidth: Self.controlsWidth)
                 }
-                .frame(maxWidth: 420)
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else {
                 // Nothing drawn: the way back for VoiceOver, where a tap on
@@ -846,6 +850,10 @@ private struct Map3DPhotoSettings: View {
     let toggleClayOverview: () -> Void
     let reduceMotion: Bool
 
+    /// How wide the row of menus is at most: all of it in one line on a
+    /// phone held sideways, leaving the map beside it to the fingers.
+    private static let rowWidth: CGFloat = 600
+
     private struct Key: Equatable, Sendable {
         let look: PhotoModeLook
         let sun: Map3DSunPath.Day
@@ -871,6 +879,7 @@ private struct Map3DPhotoSettings: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .glassBackground(in: Capsule())
+            .frame(maxWidth: Map3DPhotoBar.controlsWidth)
         }
         // Keep one row even at compact height. The menus contain ForEach,
         // so keep them out of ViewThatFits measurement (CRASH-101).
@@ -878,9 +887,16 @@ private struct Map3DPhotoSettings: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) { controls(light) }
             }
+            // Decision 1913: its five or more buttons are a little wider
+            // than ``Map3DPhotoBar/controlsWidth``, which cut the last one's
+            // edge off on a phone held sideways. The row has its own width;
+            // where it still scrolls (upright) its ends stand clear of the
+            // edge.
+            .contentMargins(.horizontal, 4, for: .scrollContent)
             .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: Self.rowWidth)
         }
     }
 

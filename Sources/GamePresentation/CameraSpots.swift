@@ -32,6 +32,11 @@ public struct CameraSpot: Identifiable, Codable, Hashable, Sendable {
     public var lean: Double
     /// Whether this spot was originally saved from the 3D map.
     public var savedIn3D: Bool
+    /// Decision 1913: which rule ``lean`` was saved under, kept with the
+    /// spot: ``currentLeanRule``, or none in a spot saved before it
+    /// (``init(from:)``).
+    private let leanRule: Int
+    private static let currentLeanRule = 2
 
     public init(
         id: UUID = UUID(),
@@ -71,6 +76,35 @@ public struct CameraSpot: Identifiable, Codable, Hashable, Sendable {
         let safeLean = lean.isFinite ? lean : 0
         self.lean = min(max(safeLean, 0), Double(Map3DCamera.mostLean))
         self.savedIn3D = savedIn3D
+        leanRule = Self.currentLeanRule
+    }
+
+    /// Decision 1913: a spot saved under decision 555's rule, whose lean
+    /// counted only as far as the distance's own tilt (none from 800 m
+    /// out) and stopped at 60°, gets the lean that shows the view it was
+    /// saved with.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let distance = try values.decode(Double.self, forKey: .distance)
+        var lean = try values.decode(Double.self, forKey: .lean)
+        if try values.decodeIfPresent(Int.self, forKey: .leanRule) == nil {
+            let own = Double(Map3DCamera.tilt(atDistance: Float(distance)))
+            let shown = own + max(lean, 0) * own / Double(Map3DCamera.mostTilt)
+            lean = min(shown, max(own, 60 * .pi / 180)) - own
+        }
+        self.init(
+            id: try values.decode(UUID.self, forKey: .id),
+            name: try values.decode(String.self, forKey: .name),
+            worldX: try values.decode(Double.self, forKey: .worldX),
+            worldY: try values.decode(Double.self, forKey: .worldY),
+            targetElevation: try values.decode(Double.self, forKey: .targetElevation),
+            distance: distance,
+            referenceSize: try values.decodeIfPresent(Double.self, forKey: .referenceSize),
+            heading: try values.decode(Double.self, forKey: .heading),
+            pitch: try values.decodeIfPresent(Double.self, forKey: .pitch),
+            lean: lean,
+            savedIn3D: try values.decode(Bool.self, forKey: .savedIn3D)
+        )
     }
 
     /// Captures a bookmark from the current 3D camera in `scene`.

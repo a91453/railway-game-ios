@@ -1,0 +1,2 @@
+en: Drag two fingers up the 3D map to look out level over the skyline, close in or a kilometer away. Zoom out further and the map turns flat again.
+zh: 3D 地圖雙指往上推就能平視城市天際線，近看、一公里外看都可以；再拉遠會自動回到平面俯視。

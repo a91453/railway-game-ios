@@ -20,7 +20,7 @@ public struct Map3DScreenshotView: Equatable, Sendable {
 
     /// The camera over `place` (degrees) in `scene` of `world`, for a view
     /// `viewport` points, leaned two fingers' way as far as ``tilt`` asks
-    /// (``Map3DCamera/leaned(dy:)``).
+    /// (``Map3DCamera/leaned(toTilt:)``).
     public func camera(at place: (latitude: Double, longitude: Double), in scene: Map3DScene, of world: GameWorld,
                        viewport: (width: Float, height: Float)) -> Map3DCamera? {
         guard let frame = RealWorldFrame(world: world) else { return nil }
@@ -31,7 +31,7 @@ public struct Map3DScreenshotView: Equatable, Sendable {
         let target = Map3DPoint(flat.x, scene.drawnGround.height(x: flat.x, z: flat.z, world: world), flat.z)
         let camera = Map3DCamera(target: target, distance: distance, heading: heading, viewport: viewport)
         guard tilt > camera.tilt else { return camera }
-        return camera.leaned(dy: -(tilt - camera.tilt) / Map3DCamera.leanPerPoint)
+        return camera.leaned(toTilt: tilt)
     }
 
     /// Decision 732: the camera over the signalled stop line nearest
@@ -51,7 +51,7 @@ public struct Map3DScreenshotView: Equatable, Sendable {
         let turned = alongTheRoad ? Self.heading(along: found.along) : heading
         let camera = Map3DCamera(target: target, distance: distance, heading: turned, viewport: viewport)
         guard tilt > camera.tilt else { return camera }
-        return camera.leaned(dy: -(tilt - camera.tilt) / Map3DCamera.leanPerPoint)
+        return camera.leaned(toTilt: tilt)
     }
 
     /// The point of the signalled stop line of `life`'s lanes nearest
@@ -102,7 +102,7 @@ public struct Map3DScreenshotView: Equatable, Sendable {
             return camera
         }
         guard tilt > camera.tilt else { return camera }
-        return camera.leaned(dy: -(tilt - camera.tilt) / Map3DCamera.leanPerPoint)
+        return camera.leaned(toTilt: tilt)
     }
 
     /// Decision 696: the camera over the company's railway museum (the
@@ -114,7 +114,7 @@ public struct Map3DScreenshotView: Equatable, Sendable {
         let target = Map3DPoint(flat.x, scene.drawnGround.height(x: flat.x, z: flat.z, world: world), flat.z)
         let camera = Map3DCamera(target: target, distance: distance, heading: heading, viewport: viewport)
         guard tilt > camera.tilt else { return camera }
-        return camera.leaned(dy: -(tilt - camera.tilt) / Map3DCamera.leanPerPoint)
+        return camera.leaned(toTilt: tilt)
     }
 
     /// Decision 585 PR-3 (FERRY3): the camera over the first ferry
@@ -126,6 +126,6 @@ public struct Map3DScreenshotView: Equatable, Sendable {
         guard let boat = laid.firstBoat(second: Double(world.clock.now.seconds)) else { return nil }
         let camera = Map3DCamera(target: boat, distance: distance, heading: heading, viewport: viewport)
         guard tilt > camera.tilt else { return camera }
-        return camera.leaned(dy: -(tilt - camera.tilt) / Map3DCamera.leanPerPoint)
+        return camera.leaned(toTilt: tilt)
     }
 }
