@@ -342,6 +342,11 @@ extension GameSession {
             isLogging = true
             world = step.world
             isLogging = false
+            // Decision 1865: the 3D map shows the bubbles too, and the
+            // world's change refreshes them only on the 2D map.
+            if isMap3DOpen, let alerts = step.alerts {
+                refreshMapBubblesUnderMap3D(situationAlerts: alerts.alerts)
+            }
             log(.advance(ticks: step.ticks), at: timeBefore)
             // The speed chosen while the tick was worked out, after it and
             // before the revision is kept with what the tick read.
