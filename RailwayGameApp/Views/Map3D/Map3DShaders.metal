@@ -108,9 +108,12 @@ struct Map3DUniforms {
     // own place (Map3DCamera.Relative.origin): viewProjection is for a
     // position less this, so 300 km from the map's origin a corner keeps a
     // float's whole seven digits for what is near the eye.
+    // Decision 1909: w, how far round the camera's target the ground is
+    // built, in metres (Map3DGrade.edgeReach; 0: no fade at its edge).
     float4 cameraOrigin;
     // Decision 1233: xy, that place's x and z less whole patternWrap metres
     // (Map3DCamera.Relative.wrapped), for the ground's repeating patterns.
+    // Decision 1909: zw, from the eye to the camera's target, x and z.
     float4 patternOrigin;
     // Decision 1605 (Isometric Ink photo filter, Decision 1589 uniforms):
     // inkOutline = (thicknessPx [0 when standard], depthEdgeThreshold, normalEdgeThreshold, celBands)
@@ -466,6 +469,21 @@ static inline float map3dHorizonFade(float far, float fogNear, float fogFar, flo
     return farShare * grazing;
 }
 
+// Decision 1909 (YEO-1): the last fifth of the ground built round the
+// camera's target dissolves too, at slopes map3dHorizonFade leaves alone
+// (a leaning view from high up sees that edge 14 degrees down). Matches
+// Map3DGrade.edgeFade (edgeStartShare, edgeSlopeRange); change both together.
+constant float3 horizonEdgeFade = {0.80, 0.42, 0.55};
+
+static inline float map3dEdgeFade(float3 world, float far, float rayY, constant Map3DUniforms &uniforms) {
+    float reach = uniforms.cameraOrigin.w;
+    if (reach <= 0.0) { return 0.0; }
+    float out = distance(world.xz - uniforms.eye.xz, uniforms.patternOrigin.zw);
+    float edge = smoothstep(reach * horizonEdgeFade.x, reach, out);
+    float clearOfEye = smoothstep(horizonFadeDistances.x, horizonFadeDistances.x + horizonFadeDistances.z, far);
+    return edge * clearOfEye * (1.0 - smoothstep(horizonEdgeFade.y, horizonEdgeFade.z, abs(rayY)));
+}
+
 // FP16 (2026-12-03): in half precision, and without its two pow() where
 // the shoulder leaves the colour alone. Taken into linear light (2.2),
 // tinted and taken back (1 / 2.2), a colour comes out as itself times the
@@ -694,6 +712,8 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     // Decision 1651 (YEO-1): smooth low-elevation horizon fade so distant
     // buildings, terrain and bridges dissolve seamlessly into sky horizon.
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, way.y));
+    // Decision 1909 (YEO-1): and at the edge of the ground that is built.
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(world, far, way.y, uniforms));
     float3 gradedFog = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
     float horizonMatch = smoothstep(horizonFadeTail.x, horizonFadeTail.y, fog);
     half3 fogTint = half3(mix(gradedFog, uniforms.fogColor.rgb, horizonMatch));
@@ -1672,6 +1692,7 @@ fragment half4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
     float rayY = (in.world.y - uniforms.eye.y) / max(far, 1e-3);
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, rayY));
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(in.world, far, rayY, uniforms));
     if (any(in.light > 0.0h)) {
         half warm = half(uniforms.colourGrade.w);
         half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix));
