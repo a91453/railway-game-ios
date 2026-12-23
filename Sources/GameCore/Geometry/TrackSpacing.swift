@@ -395,8 +395,8 @@ extension RailwayNetwork {
             underground: ClearanceShape.underground(structure: structure, sections: sections, length: geometry.length))
         let box = PlanBox(shape)
         var reach: [TrackNodeID: [TrackNodeID: Int64]] = [:]
-        for edge in edges {
-            guard let near = planBox(of: edge), near.mayComeClose(to: box), let other = clearanceShape(of: edge.id) else { continue }
+        for id in edgeGrid.edges(near: box, margin: Self.trackSpacing) {
+            guard let edge = edge(id), let near = planBox(of: edge), near.mayComeClose(to: box), let other = clearanceShape(of: id) else { continue }
             let spaced = TrackSpacing.isSpaced(shape, other) { a, b in
                 if reach[a] == nil { reach[a] = trackDistances(from: a, within: Self.partingReach) }
                 return reach[a]?[b]
@@ -412,15 +412,20 @@ extension RailwayNetwork {
     /// it), or `nil`: for the parts of a split edge, which only together
     /// part from the track the edge parted from.
     func firstTooClose(existing id: TrackEdgeID, besides: Set<TrackEdgeID>) -> TrackEdgeID? {
-        guard let shape = clearanceShape(of: id), let edge = edge(id), let box = planBox(of: edge) else { return nil }
-        var reach: [TrackNodeID: [TrackNodeID: Int64]] = [:]
-        for edge in edges where edge.id != id && !besides.contains(edge.id) {
-            guard let near = planBox(of: edge), near.mayComeClose(to: box), let other = clearanceShape(of: edge.id) else { continue }
-            let spaced = TrackSpacing.isSpaced(shape, other) { a, b in
-                if reach[a] == nil { reach[a] = trackDistances(from: a, within: Self.partingReach) }
-                return reach[a]?[b]
-            }
-            if !spaced { return edge.id }
+        var memo = SpacingMemo()
+        return firstTooClose(existing: id, besides: besides, memo: &memo)
+    }
+
+    /// ``firstTooClose(existing:besides:)``, with what it works out kept in
+    /// `memo` for the next edge asked of this same network (decision 1896):
+    /// the edges of a batch lie one after another beside the same track.
+    func firstTooClose(existing id: TrackEdgeID, besides: Set<TrackEdgeID>, memo: inout SpacingMemo) -> TrackEdgeID? {
+        guard let edge = edge(id), let box = planBox(of: edge) else { return nil }
+        for near in edgeGrid.edges(near: box, margin: Self.trackSpacing) where near != id && !besides.contains(near) {
+            guard let edge = self.edge(near), let nearBox = planBox(of: edge), nearBox.mayComeClose(to: box), memo.mayTouch(id, near, in: self),
+                  let shape = memo.prepared(id, in: self), let other = memo.prepared(near, in: self) else { continue }
+            let spaced = TrackSpacing.isSpaced(shape, other) { memo.distance($0, $1, in: self) }
+            if !spaced { return near }
         }
         return nil
     }
@@ -473,7 +478,7 @@ extension RailwayNetwork {
             .union(trackDistances(from: removed.to, within: Self.partingReach).keys)
         var after = self
         after.removeEdge(id, updatingFouling: false)
-        let candidates = after.edges.filter { near.contains($0.from) || near.contains($0.to) }
+        let candidates = after.edges(endingAt: near).sorted().compactMap { after.edge($0) }
         let boxes = candidates.map { after.planBox(of: $0) }
         var shapes: [TrackEdgeID: ClearanceShape] = [:]
         func shape(_ edge: TrackEdge) -> ClearanceShape? {
@@ -534,6 +539,49 @@ extension RailwayNetwork {
             maximum: PlanPoint(x: maxX, y: maxY),
             lowest: min(from.position.z, to.position.z), highest: max(from.position.z, to.position.z)
         )
+    }
+}
+
+/// What the spacing rules work out of a network's edges, each once, for the
+/// questions asked of that one network (decision 1896): their shapes, their
+/// checkpoints and pieces, and the ways along the track from their ends.
+struct SpacingMemo {
+    private var shapes: [TrackEdgeID: ClearanceShape] = [:]
+    private var prepared: [TrackEdgeID: TrackSpacing.Prepared] = [:]
+    private var reach: [TrackNodeID: [TrackNodeID: Int64]] = [:]
+
+    private mutating func shape(_ id: TrackEdgeID, in network: RailwayNetwork) -> ClearanceShape? {
+        if let known = shapes[id] { return known }
+        let shape = network.clearanceShape(of: id)
+        shapes[id] = shape
+        return shape
+    }
+
+    /// Whether some piece of either edge comes within the spacing of the
+    /// other's box; where none does, no point of one is close to the other
+    /// (``TrackSpacing/closePoints(of:to:_:)`` tries no other piece), and
+    /// their checkpoints need not be worked out.
+    mutating func mayTouch(_ a: TrackEdgeID, _ b: TrackEdgeID, in network: RailwayNetwork) -> Bool {
+        guard let a = shape(a, in: network), let b = shape(b, in: network) else { return false }
+        func comesNear(_ shape: ClearanceShape, _ other: ClearanceShape) -> Bool {
+            shape.geometry.points.indices.dropLast().contains { TrackSpacing.Pieces.piece($0, of: shape, isNear: other) }
+        }
+        return comesNear(a, b) || comesNear(b, a)
+    }
+
+    mutating func prepared(_ id: TrackEdgeID, in network: RailwayNetwork) -> TrackSpacing.Prepared? {
+        if let known = prepared[id] { return known }
+        guard let shape = shape(id, in: network) else { return nil }
+        let edge = TrackSpacing.Prepared(shape)
+        prepared[id] = edge
+        return edge
+    }
+
+    /// The length of the shortest way along the track from node `a` to node
+    /// `b`, or `nil` when it is longer than ``RailwayNetwork/partingReach``.
+    mutating func distance(_ a: TrackNodeID, _ b: TrackNodeID, in network: RailwayNetwork) -> Int64? {
+        if reach[a] == nil { reach[a] = network.trackDistances(from: a, within: RailwayNetwork.partingReach) }
+        return reach[a]?[b]
     }
 }
 

@@ -347,9 +347,12 @@ private struct RedoButton: View {
     }
 }
 
-/// What the active tool needs besides a tap on the map.
-private struct ToolOptions: View {
+/// What the active tool needs besides a tap on the map: in the details card
+/// and, since decision 1859, over the 3D map's building bar.
+struct ToolOptions: View {
     @Bindable var session: GameSession
+    /// Decision 1859: the 3D map's bar chooses what the transit tool draws.
+    @Environment(\.onMap3D) private var onMap3D
 
     var body: some View {
         switch session.tool {
@@ -367,7 +370,7 @@ private struct ToolOptions: View {
             VStack(alignment: .leading, spacing: 8) {
                 // Decision 438: routes, or the player's own roads;
                 // decision 585: or ferries, which need no roads.
-                if session.allowsFerryMode {
+                if session.allowsFerryMode, !onMap3D {
                     Picker(selection: Binding(get: { session.busMode }, set: { session.setBusMode($0) })) {
                         ForEach([BusToolMode.routes, .roads, .ferries], id: \.self) { mode in
                             Text(verbatim: mode.title(in: session.language)).tag(mode)
@@ -619,6 +622,8 @@ private struct RoadsOfferControls: View {
 /// button, or the map's ✓, opens it.
 private struct BusControls: View {
     let session: GameSession
+    /// Decision 1859: the 3D map's bar says what to tap itself.
+    @Environment(\.onMap3D) private var onMap3D
 
     var body: some View {
         let language = session.language
@@ -628,14 +633,16 @@ private struct BusControls: View {
                 Text(verbatim: language.text("Changing \(BusRouteText.name(id, in: language))", "修改\(BusRouteText.name(id, in: language))"))
                     .font(.footnote.weight(.semibold))
             }
-            Label {
-                Text(verbatim: hint)
-            } icon: {
-                Image(systemName: "hand.tap")
+            if !onMap3D {
+                Label {
+                    Text(verbatim: session.busHintText)
+                } icon: {
+                    Image(systemName: "hand.tap")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityIdentifier("bus.hint")
             }
-            .font(.footnote)
-            .foregroundStyle(Theme.textSecondary)
-            .accessibilityIdentifier("bus.hint")
             if draft.isBegun {
                 Picker(selection: Binding(get: { session.busDraft.vehicle }, set: { session.setBusDraftVehicle($0) })) {
                     ForEach(BusVehicleKind.allCases, id: \.self) { kind in
@@ -708,26 +715,6 @@ private struct BusControls: View {
         let own = session.busDraft.headway
         return BusRouteDraft.headwayChoices.contains(own) ? BusRouteDraft.headwayChoices : (BusRouteDraft.headwayChoices + [own]).sorted()
     }
-
-    private var hint: String {
-        let language = session.language
-        if session.busDraft.city {
-            return language.text(
-                "Tap roads for its other stops, in the order the bus calls. Tap a stop again to take it away.",
-                "照公車停靠的順序點路面放其他站牌。再點一次站牌就拿掉。"
-            )
-        }
-        guard let id = session.busDraft.station, let station = session.world.station(id: id) else {
-            return language.text(
-                "Tap a station for a bus that brings riders to your trains, or a road to start a city bus route between stops.",
-                "點車站開公車把人載來坐車，或點路面開一條在站牌之間跑的市區公車。"
-            )
-        }
-        return language.text(
-            "Tap roads for its stops, out from \(station.name). Tap a stop again to take it away.",
-            "從\(station.name)往外，點路面放站牌。再點一次站牌就拿掉。"
-        )
-    }
 }
 
 /// The bus tool's roads mode (decision 438): drag across the map to draw
@@ -735,21 +722,21 @@ private struct BusControls: View {
 /// player's roads picks its stretch to take up.
 private struct RoadControls: View {
     let session: GameSession
+    @Environment(\.onMap3D) private var onMap3D
 
     var body: some View {
         let language = session.language
         VStack(alignment: .leading, spacing: 8) {
-            Label {
-                Text(verbatim: language.text(
-                    "Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.",
-                    "在地圖上拖過要鋪路的地方，公車就能走。點自己鋪的路可以拆掉。"
-                ))
-            } icon: {
-                Image(systemName: "hand.draw")
+            if !onMap3D {
+                Label {
+                    Text(verbatim: session.roadHintText)
+                } icon: {
+                    Image(systemName: "hand.draw")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityIdentifier("road.hint")
             }
-            .font(.footnote)
-            .foregroundStyle(Theme.textSecondary)
-            .accessibilityIdentifier("road.hint")
             if let removal = session.roadRemoval {
                 Text(verbatim: language.text("\(removal.cells.count) cells of your road", "自己鋪的路 \(removal.cells.count) 格"))
                     .font(.footnote)

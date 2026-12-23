@@ -48,16 +48,18 @@ struct Map3DView: UIViewRepresentable {
     let feed: Map3DTrainFeed
     /// Decision 314: where the trains' labels go.
     let trainLabels: Map3DTrainLabelState
-    /// Decision 269: the 2D map's view a pinch handed over, and what to do
-    /// when a pinch out is let go far enough
-    /// (``Map3DHandoff/handsBack(handedOverAt:from:to:)``).
+    /// Decision 269: the 2D map's view a pinch handed over.
     let start: Map3DHandoff.Plan?
     /// Decision 313, later: the 2D map's view the 3D button opened this
     /// over.
     let openedAt: Map3DHandoff.Plan?
     /// Decision 517: the view Build left, to open at again.
     let resumes: Map3DBuildReturn.Viewpoint?
-    let farOut: ((Map3DCamera) -> Void)?
+    /// Decision 1866: what to do when a pinch out is let go at the end of
+    /// the camera's reach (``Map3DHandoff/pointsAtOverview(from:asked:)``),
+    /// and when the device cannot draw the map; `nil` says so in its place.
+    let pinchedOut: () -> Void
+    let unavailable: (() -> Void)?
     /// Decision 269, later: the way the map faces, for the compass.
     let compass: Map3DCompassState
     /// Decision 1074 (CURRENT-PLACE-NAME): nearest place under the camera focus.
@@ -97,6 +99,8 @@ struct Map3DView: UIViewRepresentable {
     /// Playable 3D (Step 1): whether a management sheet currently covers the
     /// 3D map, and whether the simulation clock is paused, for frame pacing.
     var isCoveredBySheet = false
+    /// Decision 1893: a full screen covers all of the map: nothing is drawn.
+    var isHidden = false
     var isGamePaused = false
     /// Decision 1263: how far the picture moves aside for the panel open
     /// over the map (``CameraFramingShift``).
@@ -111,6 +115,8 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 517 續: a tap on the map, with the camera then and where,
     /// in points; `nil` takes none.
     let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
+    /// Decision 1859: what one finger draws rather than moving the map.
+    var drawing: Map3DDrawing? = nil
     /// Decision 987: whether a tap is taken while a train is followed too
     /// (the photo mode's, which hides and shows its buttons).
     var tapsWhileFollowing = false
@@ -143,8 +149,26 @@ struct Map3DView: UIViewRepresentable {
         .standard
     }
 
+    /// Decision 1866: whether this device has failed to draw the 3D map since
+    /// the app opened: the next game then opens on the 2D map.
+    @MainActor private(set) static var hasFailed = false
+
+    /// `nil` where the device cannot draw it, or a UI test says so
+    /// (`-ui-test-no-3d`, Debug builds only).
+    @MainActor private static func makeMetalView(quality: Map3DQuality) -> Map3DMetalView? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-test-no-3d") { return nil }
+        #endif
+        return Map3DMetalView.make(samples: quality.samplesPerPixel(device: Map3DQuality.systemDeviceTier))
+    }
+
     func makeUIView(context: Context) -> UIView {
-        guard let view = Map3DMetalView.make(samples: quality.samplesPerPixel(device: Map3DQuality.systemDeviceTier)) else {
+        guard let view = Self.makeMetalView(quality: quality) else {
+            Self.hasFailed = true
+            if let unavailable {
+                // Not while SwiftUI is making its views.
+                Task { @MainActor in unavailable() }
+            }
             let label = UILabel()
             label.text = DisplayLanguage.app.text("3D isn't available on this device.", "這台裝置無法顯示 3D。")
             label.textAlignment = .center
@@ -202,7 +226,7 @@ struct Map3DView: UIViewRepresentable {
         view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality
-        view.setFramePacing(coveredBySheet: isCoveredBySheet, isPaused: isGamePaused)
+        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused, isDriving: manualDriveSpeedKMH?() != nil)
         view.reduceMotion = context.environment.accessibilityReduceMotion
         view.framingShiftGoal = framingShift
         // Decision 429: the junctions' signals change with the game clock.
@@ -211,8 +235,9 @@ struct Map3DView: UIViewRepresentable {
         // Decision 1208: halve decorative street crowds at 60×+ speed and
         // restore immediately when paused or at 1×/10×.
         view.simulationSpeed = world.clock.speed
-        context.coordinator.farOut = farOut
+        context.coordinator.pinchedOut = pinchedOut
         context.coordinator.onTap = onTap
+        context.coordinator.drawing = drawing
         context.coordinator.tapsWhileFollowing = tapsWhileFollowing
         context.coordinator.onCameraGesture = onCameraGesture
         var isFirstScene = false
@@ -419,7 +444,6 @@ struct Map3DView: UIViewRepresentable {
         if first, let start {
             // Decision 269: where the 2D map was, as close, straight down.
             view.camera = Map3DHandoff.camera(from: start, in: scene, viewport: view.camera.viewport)
-            context.coordinator.handedOverAt = view.camera.distance
         } else if first, let resumes {
             // Decision 517: back where Build left, turned and leaning as it was.
             view.camera = resumes.camera(in: scene, viewport: view.camera.viewport)
@@ -529,17 +553,16 @@ struct Map3DView: UIViewRepresentable {
         }
         /// Decision 334: the departure last flown to.
         var flownTo: Map3DNextDeparture?
-        var farOut: ((Map3DCamera) -> Void)?
+        var pinchedOut: (() -> Void)?
         var onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
         var onCameraGesture: (@MainActor () -> Void)?
         /// Decision 987: the photo mode's tap, while following too.
         var tapsWhileFollowing = false
-        /// Decision 269: how far out the camera a pinch handed over opened;
-        /// `nil` when the 3D button opened the map.
-        var handedOverAt: Float?
-        private var handedBack = false
-        /// Decision 313: the distance as the pinch under way began.
+        /// Decision 313: the distance as the pinch under way began; decision
+        /// 1866: and the one the fingers ask for, which goes on past the end
+        /// of the camera's reach.
         private var pinchFrom: Float?
+        private var pinchAsked: Float = 0
         /// Decision 555: the two fingers under way, whether they lean the
         /// map, the camera as they touched down and how far down the
         /// screen the lean has taken them so far.
@@ -548,6 +571,15 @@ struct Map3DView: UIViewRepresentable {
         private var tiltDropped: Float = 0
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
+        /// Decision 1859: what one finger draws; the last one kept, for a
+        /// drag the tool's going cuts short.
+        var drawing: Map3DDrawing? {
+            didSet { if let drawing { lastDrawing = drawing } }
+        }
+        private var lastDrawing: Map3DDrawing?
+        private var stroke = Map3DDrawStroke()
+        /// Whether the drag under way draws rather than moves the map.
+        private var panDraws = false
         private let compass: Map3DCompassState
         private let currentPlace: Map3DCurrentPlaceState
         private let edgeLabels: Map3DCompassEdgeLabelsState
@@ -694,10 +726,54 @@ struct Map3DView: UIViewRepresentable {
                 recognizer.setTranslation(.zero, in: view)
                 return
             }
+            if recognizer.state == .began { panDraws = drawing != nil }
+            if panDraws {
+                draw(recognizer, on: view)
+                return
+            }
             view.stopFlyingBack()
             let moved = recognizer.translation(in: view)
             view.camera = view.camera.panned(dx: Float(moved.x), dy: Float(moved.y))
             recognizer.setTranslation(.zero, in: view)
+        }
+
+        /// Decision 1859: one finger draws with the tool. What a drag began
+        /// as it stays until the finger lifts, so a drag never turns from
+        /// drawing into moving the map under the finger.
+        private func draw(_ recognizer: UIPanGestureRecognizer, on view: Map3DMetalView) {
+            guard let drawing else {
+                cancelDrawing()
+                return
+            }
+            let at = recognizer.location(in: view)
+            func place(_ point: CGPoint) -> PlanPoint? { drawing.place(view.camera, point) }
+            switch recognizer.state {
+            case .began:
+                // A drag is known as one some points on: it began where the
+                // finger went down.
+                let moved = recognizer.translation(in: view)
+                stroke.begin(at: place(CGPoint(x: at.x - moved.x, y: at.y - moved.y)))
+                if let span = stroke.move(to: place(at)) { drawing.draw(span.from, span.to, .moved) }
+            case .changed:
+                if let span = stroke.move(to: place(at)) { drawing.draw(span.from, span.to, .moved) }
+            case .ended:
+                if let span = stroke.end(at: place(at)) { drawing.draw(span.from, span.to, .ended) }
+            default:
+                cancelDrawing()
+            }
+        }
+
+        /// What is being drawn is let go of: a second finger came down, or
+        /// the tool was put away.
+        private func cancelDrawing() {
+            if let span = stroke.cancel() { lastDrawing?.draw(span.from, span.to, .cancelled) }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if stroke.isDrawing { cancelDrawing() }
+            // Decision 1893: the full rate from the touch, before it moves.
+            view?.noteCameraInteraction()
+            return true
         }
 
         @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
@@ -720,21 +796,22 @@ struct Map3DView: UIViewRepresentable {
                 return
             }
             view.stopFlyingBack()
-            if recognizer.state == .began { pinchFrom = view.camera.distance }
-            view.camera = view.camera.zoomed(by: Float(recognizer.scale))
+            if recognizer.state == .began {
+                pinchFrom = view.camera.distance
+                pinchAsked = view.camera.distance
+            }
+            let scale = Float(recognizer.scale)
+            view.camera = view.camera.zoomed(by: scale)
+            // Closer again, it asks for no more than it has.
+            pinchAsked = scale > 0 && scale < 1 ? pinchAsked / scale : view.camera.distance
             recognizer.scale = 1
-            // Decision 313: decided as the fingers lift. A pinch out let go
-            // far enough hands the 2D map back; never one coming closer,
-            // nor on a 3D map the button opened (decision 269's fix, 71.1).
+            // Decision 313: decided as the fingers lift. Decision 1866: the
+            // map stays, however far out.
             guard recognizer.state == .ended else {
                 if recognizer.state == .cancelled || recognizer.state == .failed { pinchFrom = nil }
                 return
             }
-            if let farOut, !handedBack, let before = pinchFrom,
-               Map3DHandoff.handsBack(handedOverAt: handedOverAt, from: before, to: view.camera.distance) {
-                handedBack = true
-                farOut(view.camera)
-            }
+            if let before = pinchFrom, Map3DHandoff.pointsAtOverview(from: before, asked: pinchAsked) { pinchedOut?() }
             pinchFrom = nil
         }
 
@@ -819,6 +896,13 @@ struct Map3DView: UIViewRepresentable {
             true
         }
     }
+}
+
+/// Decision 1859: one finger drawing on the map: the place on the ground
+/// under it, and what to do from where it began to there.
+struct Map3DDrawing {
+    let place: @MainActor (Map3DCamera, CGPoint) -> PlanPoint?
+    let draw: @MainActor (PlanPoint, PlanPoint, Map3DDrawPhase) -> Void
 }
 
 /// Decision 313: the Metal view, for the screen to read its camera as the

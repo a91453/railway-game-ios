@@ -1414,6 +1414,65 @@ else
   failures=$((failures + 1))
 fi
 
+# Decision 1877 (CIOPT-42): multi-line Swift raw string bodies (such as
+# Translations/Japanese_*.swift) must not be misclassified as opaque top-level
+# declarations, and ios-build.yml's paths-ignore and change-key exclude lists
+# must stay identical.
+multiline_tree="$work/multiline-tree"
+mkdir -p "$multiline_tree/Sources/GamePresentation/Translations" "$multiline_tree/Tests/GamePresentationTests"
+cat >"$multiline_tree/Sources/GamePresentation/Translations/JapaneseTable.swift" <<'SWIFT'
+enum JapaneseTable {
+    static let entries = #"""
+Platform	ホーム
+Express	特急
+"""#
+}
+SWIFT
+cat >"$multiline_tree/Tests/GamePresentationTests/JapaneseTableTests.swift" <<'SWIFT'
+import XCTest
+
+final class JapaneseTableTests: XCTestCase {
+    func testTable() { _ = JapaneseTable.entries }
+}
+SWIFT
+cat >"$multiline_tree/Tests/GamePresentationTests/UnrelatedBigTests.swift" <<'SWIFT'
+import XCTest
+
+final class UnrelatedBigTests: XCTestCase {
+    func testBig() {}
+}
+SWIFT
+multiline_out="$(cd "$multiline_tree" && printf '%s\n' Sources/GamePresentation/Translations/JapaneseTable.swift | \
+  BROAD_TIER=presentation BROAD_TESTS='GamePresentationTests.*' CLASS_WEIGHTS='UnrelatedBigTests:2000 JapaneseTableTests:10' CLASS_WEIGHT_DEFAULT=1 \
+  python3 -I "$(dirname "$script")/affected-tests.py" 2>/dev/null)" || multiline_out=""
+if grep -qx 'tests=JapaneseTableTests' <<<"$multiline_out" && grep -qx 'weight=10' <<<"$multiline_out"; then
+  echo "ok   pass  affected-tests.py skips #\"\"\" multi-line string bodies when narrowing"
+else
+  echo "FAIL affected-tests.py multiline string: [$(tr '\n' ' ' <<<"$multiline_out")]"
+  failures=$((failures + 1))
+fi
+
+ios_sync_err="$(python3 -I - "$(dirname "$script")/../workflows/ios-build.yml" <<'PY' 2>&1
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m_ign = re.search(r"pull_request:\n    paths-ignore:\n((?:      - [^\n]+\n)+)", text)
+m_key = re.search(r"git diff --binary --no-renames HEAD\^1 HEAD -- \.(.*?)\|\s*git patch-id", text, re.S)
+assert m_ign and m_key, "could not locate paths-ignore or change-key exclude list"
+ign = re.findall(r'      - "([^"]+)"', m_ign.group(1))
+key = re.findall(r"':\(exclude,glob\)([^']+)'", m_key.group(1))
+if set(ign) != set(key):
+    print("only in paths-ignore:", sorted(set(ign) - set(key)))
+    print("only in change-key:", sorted(set(key) - set(ign)))
+    sys.exit(1)
+PY
+)"
+if [[ -z "$ios_sync_err" ]]; then
+  echo "ok   pass  ios-build.yml paths-ignore and change-key exclude lists match"
+else
+  echo "FAIL ios-build.yml paths-ignore sync: $ios_sync_err"
+  failures=$((failures + 1))
+fi
+
 # decide's docs output (decision 830): the number check runs when a listed
 # file is one doc_numbers.py reads, and always when the files are not listed.
 # expect_docs <true|false> <description> <VAR=value...> -- <path>...

@@ -4,8 +4,9 @@ import Foundation
 import XCTest
 
 /// ARCHITECTURE decision 269: the 2D map hands over to the 3D map as a
-/// pinch comes close, at the same middle and scale, and gets it back;
-/// decision 313: only as the fingers lift, past the 2D map's closest zoom.
+/// pinch comes close, at the same middle and scale; decision 313: only as
+/// the fingers lift, past the 2D map's closest zoom. Decision 1866: it does
+/// not go back by a pinch.
 final class Map3DHandoffTests: XCTestCase {
     func testTheScaleGoesBothWays() {
         for size in [4.0, 26.8, 64] {
@@ -77,19 +78,21 @@ final class Map3DHandoffTests: XCTestCase {
         XCTAssertEqual(back.referenceSize, size, accuracy: size * 1e-4)
     }
 
-    /// Decision 269, later fix (71.1, the owner: "3D 一放大就跳回 2D"): a
-    /// 3D map the button opened, kilometres out, never hands back. Decision
-    /// 313: one a pinch handed over hands back only as a pinch out is let
-    /// go half again as far out as it opened.
-    func testOnlyAPinchOutLetGoFarEnoughHandsBack() {
-        // The button's 3D map, opened kilometres out: no pinch hands back.
-        XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: nil, from: 9_000, to: 7_000))
-        XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: nil, from: 9_000, to: 11_000))
-        // Handed over at 280 m: closer never; out past 420 m, yes.
-        XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: 280, from: 280, to: 200))
-        XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: 280, from: 200, to: 400))
-        XCTAssertTrue(Map3DHandoff.handsBack(handedOverAt: 280, from: 200, to: 430))
-        XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: 280, from: 900, to: 600), "coming closer")
+    /// Decision 1866: no pinch hands the 2D map back. One let go at the end
+    /// of the camera's reach, pinched out, points at the network overview,
+    /// wherever it began; the camera stays there, straight down.
+    func testAPinchOutToTheEndStaysIn3DAndPointsAtTheOverview() {
+        let farthest = Map3DCamera.farthest
+        XCTAssertTrue(Map3DHandoff.pointsAtOverview(from: 280, asked: farthest))
+        XCTAssertTrue(Map3DHandoff.pointsAtOverview(from: 9_000, asked: farthest * 2))
+        XCTAssertTrue(Map3DHandoff.pointsAtOverview(from: farthest, asked: farthest * 1.1), "at the end already, and on")
+        XCTAssertFalse(Map3DHandoff.pointsAtOverview(from: 280, asked: 430), "where it once handed back")
+        XCTAssertFalse(Map3DHandoff.pointsAtOverview(from: 9_000, asked: farthest * 0.99))
+        XCTAssertFalse(Map3DHandoff.pointsAtOverview(from: farthest, asked: farthest), "no pinch")
+        XCTAssertFalse(Map3DHandoff.pointsAtOverview(from: farthest, asked: 7_000), "coming closer")
+        let out = Map3DCamera(target: .zero, distance: 280, viewport: (390, 844)).zoomed(by: 0.001)
+        XCTAssertEqual(out.distance, farthest)
+        XCTAssertEqual(out.tilt, 0, accuracy: 1e-5, "straight down")
     }
 
     /// Decision 269, later (#785's review): the 3D scene builds ahead only
@@ -115,11 +118,8 @@ final class Map3DHandoffTests: XCTestCase {
             XCTAssertLessThanOrEqual(camera.distance, Map3DCamera.flatFrom)
             let closer = camera.zoomed(by: 1.5)
             XCTAssertLessThan(closer.distance, camera.distance)
-            XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: camera.distance, from: camera.distance, to: closer.distance))
-            XCTAssertFalse(Map3DHandoff.handsBack(handedOverAt: camera.distance, from: camera.distance, to: camera.zoomed(by: 0.8).distance),
-                           "a little farther stays 3D")
-            let farther = camera.zoomed(by: 0.3)
-            XCTAssertTrue(Map3DHandoff.handsBack(handedOverAt: camera.distance, from: camera.distance, to: farther.distance))
+            XCTAssertFalse(Map3DHandoff.pointsAtOverview(from: camera.distance, asked: closer.distance))
+            XCTAssertFalse(Map3DHandoff.pointsAtOverview(from: camera.distance, asked: camera.zoomed(by: 0.3).distance), "nowhere near the end")
         }
     }
 }

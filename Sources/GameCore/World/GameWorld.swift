@@ -478,7 +478,14 @@ public struct GameWorld: Equatable, Sendable {
     // MARK: - Queries
 
     public func station(id: StationID) -> Station? {
-        stations.first { $0.id == id }
+        // ``stations`` is in ascending ID. A passenger plan asks for a
+        // station at every call of every route (decision 1889).
+        var low = 0, high = stations.count
+        while low < high {
+            let middle = (low + high) / 2
+            if stations[middle].id < id { low = middle + 1 } else { high = middle }
+        }
+        return low < stations.count && stations[low].id == id ? stations[low] : nil
     }
 
     /// The station whose ``Station/location`` is nearest `point`, if one
@@ -612,8 +619,9 @@ public struct GameWorld: Equatable, Sendable {
                                                   gauge: plan.gauge ?? (plan.mountain ? nil : joined), checksSpacing: false))
         }
         after.network.endDeferringFouling()
+        var memo = SpacingMemo()
         for id in built {
-            if let other = after.network.firstTooClose(existing: id, besides: []) {
+            if let other = after.network.firstTooClose(existing: id, besides: [], memo: &memo) {
                 throw .trackTooClose(other)
             }
         }
@@ -673,10 +681,8 @@ public struct GameWorld: Equatable, Sendable {
             throw .trackTooClose(other)
         }
         let (_, next) = try Self.allocateID(from: network.nextEdgeNumber)
-        if isTrafficControlEnabled, let train = trains.first(where: { train in
-            held(train).contains { resource in [from, to].contains { isWithinJunctionZone(resource, of: $0) } }
-        }) {
-            throw .trackReserved(train.id)
+        if isTrafficControlEnabled, let train = firstTrainHolding(within: [from, to]) {
+            throw .trackReserved(train)
         }
         let price = try edgeCost(of: geometry, structure: structure, sections: sections, system: system)
         // Decision 95: the company's buildings in its way come down, for
@@ -1934,13 +1940,7 @@ public struct GameWorld: Equatable, Sendable {
             guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
             guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
             guard underground[id] == nil else { throw .stationHasUnderground(id) }
-            var changed = self
-            changed.stations[index].isDepot = true
-            for line in lines {
-                for service in 0..<line.serviceCount where journey(of: line, service: service) != nil {
-                    guard changed.journey(of: line, service: service) != nil else { throw .depotBlocksLine(line.id) }
-                }
-            }
+            if let line = firstLineBlocked(byDepotAt: index) { throw .depotBlocksLine(line) }
         } else if let line = lines.first(where: { $0.depots.contains(id) }) {
             throw .depotInUse(line.id)
         }
@@ -1956,6 +1956,32 @@ public struct GameWorld: Equatable, Sendable {
             passengerPlan = PassengerPlanCache()
             refreshLandDemand()
         }
+    }
+
+    /// The first line, in ID order, with a service that could be driven and
+    /// no longer could be were the station at `index` a depot. A service is
+    /// driven as the map is now only once it is found it could not be with
+    /// the depot (decision 1896).
+    private func firstLineBlocked(byDepotAt index: Int) -> LineID? {
+        let near = linesOnTrack(of: stations[index].id)
+        guard !near.isEmpty else { return nil }
+        var changed = self
+        changed.stations[index].isDepot = true
+        return near.first { line in
+            (0..<line.serviceCount).contains { service in
+                changed.journey(of: line, service: service) == nil && journey(of: line, service: service) != nil
+            }
+        }?.id
+    }
+
+    /// The lines, in ID order, that can be on a piece of the network
+    /// (``TrackPieces``) with a platform of station `id` (decision 1896):
+    /// nothing about the station changes the way of any other.
+    func linesOnTrack(of id: StationID) -> [ServiceLine] {
+        guard !lines.isEmpty, !network.platforms(of: id).isEmpty else { return [] }
+        let pieces = TrackPieces(of: network)
+        let taken = pieces.pieces(of: id)
+        return lines.filter { !pieces.pieces(of: $0).isDisjoint(with: taken) }
     }
 
     /// Sets the level of the shops of the station at `index` (decision

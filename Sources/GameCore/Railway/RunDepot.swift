@@ -126,6 +126,20 @@ extension GameWorld {
         return times.sorted()
     }
 
+    /// Decision 1821: the first of `starts` that finds no train of `ready`
+    /// (as ``runsWithoutTrains(_:ready:)`` counts them), or `nil`.
+    static func firstRunWithoutTrain(_ starts: [Int64], ready: [Int64]) -> Int64? {
+        var next = 0
+        for start in starts.sorted() {
+            if next < ready.count, ready[next] <= start {
+                next += 1
+            } else {
+                return start
+            }
+        }
+        return nil
+    }
+
     /// How many of the runs leaving at `starts` find no train of `ready`
     /// (when each can take one, earliest first) there by their first
     /// departure, each train taking the earliest run it can.
@@ -380,11 +394,19 @@ extension GameWorld {
                     // the next run from here takes (the first waiting) when
                     // that run leaves before it could be back from a far
                     // depot and no train wants its track before then.
-                    let next = blockSections ? pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).min() : nil
+                    // Decision 1880: without block sections, not when that
+                    // run leaves well before it could even be in the depot,
+                    // no other train is there for it and its way out is
+                    // free (``leavesBeforeIn(_:of:at:way:on:memo:)``).
+                    let next = pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).min()
                     leaving += waiting.enumerated().filter { place, index in
-                        inTheWay!.contains(trains[index].id) && !leaving.contains(index)
-                            && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0, paths: &memo.directions.paths) } == true
-                                && !trackWanted(of: trains[index], before: next ?? 0, memo: &memo.directions))
+                        guard inTheWay!.contains(trains[index].id), !leaving.contains(index) else { return false }
+                        guard place == 0, let next else { return true }
+                        if blockSections {
+                            return !leavesBeforeBack(trains[index], of: line, on: next, paths: &memo.directions.paths)
+                                || trackWanted(of: trains[index], before: next, memo: &memo.directions)
+                        }
+                        return !leavesBeforeIn(trains[index], of: line, at: station, way: way, on: next, memo: &memo.directions)
                     }.map(\.element)
                 }
                 // Decision 609, continued: so too, though a run from here is
@@ -450,6 +472,48 @@ extension GameWorld {
         guard let run = emptyRun(of: line, for: train, to: line.depots, paths: &paths)?.deadhead else { return false }
         let lead = Self.lead(of: run)
         return lead >= Self.farDepotLead && start - clock.now.seconds < 2 * lead * GameTime.secondsPerMinute
+    }
+
+    /// Decision 1880: whether `train`, the next one the runs of `line` from
+    /// `station` take (the way round `way`, on a ring), is out of the way
+    /// sooner on its own run, first leaving at `start`, than in the depot
+    /// it reaches soonest: the depot is far (``farDepotLead``), the run
+    /// leaves within half the time the empty run in takes (its
+    /// ``lead(of:)``), no other train there or on its way is there for that
+    /// run (``runTrainsReady(of:at:way:)``), and the run's way out is free
+    /// now. The train it stands in the way of waits those few minutes; sent
+    /// in, it would leave its own run without a train for at least three
+    /// times as long.
+    ///
+    /// Without block sections only: with them ``leavesBeforeBack(_:of:on:)``
+    /// answers instead.
+    func leavesBeforeIn(_ train: Train, of line: ServiceLine, at station: StationID, way: RingDirection?, on start: Int64, memo: inout DirectionMemo) -> Bool {
+        guard let run = emptyRun(of: line, for: train, to: line.depots, paths: &memo.paths)?.deadhead else { return false }
+        let lead = Self.lead(of: run)
+        guard lead >= Self.farDepotLead, 2 * (start - clock.now.seconds) <= lead * GameTime.secondsPerMinute else { return false }
+        let starts = pendingRunStarts(of: line, from: station, way: way, paths: &memo.paths).filter { $0 <= start }
+        var ready = runTrainsReady(of: line, at: station, way: way, paths: &memo.paths)
+        if let one = ready.firstIndex(of: clock.now.seconds) { ready.remove(at: one) }
+        guard Self.runsWithoutTrains(starts, ready: ready) > 0 else { return false }
+        return runCouldLeaveNow(train, of: line, at: station, way: way, on: start, memo: &memo)
+    }
+
+    /// Decision 1880: whether `train`, waiting at `station`, could set off
+    /// at once on the run of `line` from there first leaving at `start`:
+    /// its route, or as much of it as it sets off on, is free.
+    private func runCouldLeaveNow(_ train: Train, of line: ServiceLine, at station: StationID, way: RingDirection?, on start: Int64, memo: inout DirectionMemo) -> Bool {
+        let today = GameTime.floorDivide(start, GameTime.secondsPerDay)
+        for (index, run) in line.runs.enumerated() where line.stops[run.from] == station && (way == nil || run.way == way) && line.sends(run) {
+            // A run may first leave after midnight of its service day.
+            for day in (today - 2)...today where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day
+                && run.fits(onDay: day) && run.start(onDay: day) == start {
+                guard let trip = runTrip(of: line, run, for: train, memo: &memo),
+                      let leaving = sentOut(train, on: trip.timetable(run, calling: line.stops, day: day, sentOutAt: clock.now), paths: &memo.paths),
+                      case .granted = reservingDeparture(leaving, memo: &memo) else { continue }
+                return true
+            }
+        }
+        return false
     }
 
     /// Decision 1125: whether another train wants the track `train` stands
@@ -611,18 +675,105 @@ extension GameWorld {
                 // behind its arrival there counts as there now, as before: how
                 // far it still has to go is not known.
                 let covering = isTrafficControlEnabled ? ready.map { $0 > now && $0 <= now + lead ? Int64.min : $0 }.sorted() : ready
-                guard Self.runsWithoutTrains(reachable.filter { $0 - LineRun.earliestDispatch - lead <= now }, ready: covering) > 0 else { continue }
+                let due = reachable.filter { $0 - LineRun.earliestDispatch - lead <= now }
+                guard Self.runsWithoutTrains(due, ready: covering) > 0 else { continue }
                 // Decision 290: under traffic control, only with a berth there
                 // for it; without one it stays in the depot.
                 if isTrafficControlEnabled, !endHasRoom(station, for: trains[index], memo: &memo.directions.paths) { continue }
                 if isTrafficControlEnabled, let leaving = firstDeparture(of: trains[index], on: trip, calling: line.stops),
-                   case .held = reservingDeparture(leaving, memo: &memo.directions) {
-                    continue
+                   case .held(let holder) = reservingDeparture(leaving, memo: &memo.directions) {
+                    // Decision 1821: on a short line without block sections,
+                    // held on its way to the nearest berth of an end of the
+                    // line it would reach after its run is due to leave if it
+                    // waited (``clearing(_:at:of:)``), while no run of the
+                    // line comes in there, the way out is asked again to a
+                    // free berth, as the empty run it is sent as goes
+                    // (``pullOutBerths(of:leaving:to:memo:)``).
+                    // Only the berth changes; see
+                    // ``depotFeedsAlone(_:of:until:)``. On the mid and long
+                    // lines it was tried on, the trains sent so at dawn left
+                    // more of the day's runs without one (``DispatchTier``).
+                    guard !blockSections, !trains[index].isDeadheading, station == line.stops.first || station == line.stops.last,
+                          let uncovered = Self.firstRunWithoutTrain(due, ready: covering),
+                          uncovered - lead < clearing(holder, at: station, of: line),
+                          dispatchTier(of: line, memo: &memo.directions.paths) == .short,
+                          depotFeedsAlone(station, of: line, until: now + lead + LineRun.earliestDispatch)
+                    else { continue }
+                    var asked = trains[index]
+                    asked.isDeadheading = true
+                    guard var empty = firstDeparture(of: asked, on: trip, calling: line.stops) else { continue }
+                    empty.isDeadheading = leaving.isDeadheading
+                    if case .held = reservingDeparture(empty, memo: &memo.directions) { continue }
                 }
                 return (index, trip)
             }
         }
         return nil
+    }
+
+    /// Decision 1821: the soonest a train of `line` out of a depot, kept
+    /// from its way to `station` by `holder`, could be let go: when `holder`
+    /// arrives there, as late as it runs, if it is itself an empty train of
+    /// the line on its way to end there; now, for any other, of which
+    /// nothing is known.
+    ///
+    /// Asked only whether a train was too late already, a depot let each go
+    /// just as it became late: at Hineno's the trains out were spaced so all
+    /// morning, and on the platforms' real lengths (decision 1781) a hole
+    /// of 55 minutes opened at Tennoji at 09:25. A depot that sees the
+    /// train ahead will be 31 minutes on the way sends the next at once.
+    private func clearing(_ holder: TrainID, at station: StationID, of line: ServiceLine) -> Int64 {
+        let now = clock.now.seconds
+        guard line.trains.contains(holder), let ahead = train(id: holder), ahead.isDeadheading, ahead.execution != nil,
+              let last = ahead.timetable.last, last.station == station
+        else { return now }
+        let (arrival, overflow) = last.arrival.seconds.addingReportingOverflow(max(Int64(0), lateness(of: holder) ?? 0))
+        return overflow ? .max : max(now, arrival)
+    }
+
+    /// Decision 1821: whether `station`, a stop of `line`, is fed by its
+    /// depots alone until `until`: no run of the line comes in to it from
+    /// now until then, by the timetable, nor a train of the line in service
+    /// on its way to end there, as late as it runs.
+    ///
+    /// A train out of a depot is asked its way out to the stop's nearest
+    /// berth, while it is sent to a free one (decision 290). The nearest
+    /// may hold a train standing there overnight, or be the one the last
+    /// train out is bound for, which it may not follow onto (see
+    /// ``isLeading(_:onto:for:)``); the way round to another berth is only
+    /// taken whole (decision 57), and the last train out, still on its way
+    /// along the line, held that. On the Hanwa Line under the simple rules
+    /// (traffic control on, block sections off) each train out of Hineno's
+    /// depot so waited for the one before to arrive, 18 minutes to Wakayama
+    /// and 31 to Tennoji, with 16 trains in the depot and runs from 05:00
+    /// not sent, though no train came in to either end before 06:31. Without
+    /// block sections, where the train would come late for its run waiting,
+    /// at an end only the depots feed, ``runTrainLeavingDepot(of:memo:)``
+    /// asks it again to a free berth. Asked so at every stop and at any time,
+    /// the trains out took the berths the trains coming in needed: Hong
+    /// Kong's South Island Line under the simple rules went from 68 runs
+    /// late to 105.
+    func depotFeedsAlone(_ station: StationID, of line: ServiceLine, until: Int64) -> Bool {
+        let now = clock.now.seconds
+        for id in line.trains {
+            guard let train = train(id: id), train.execution != nil, !train.isDeadheading,
+                  let last = train.timetable.last, last.station == station
+            else { continue }
+            // As late as it runs now: one behind its time there is still
+            // to come in.
+            let late = max(Int64(0), lateness(of: id) ?? 0)
+            let (arrival, overflow) = last.arrival.seconds.addingReportingOverflow(late)
+            if !overflow, arrival <= until { return false }
+        }
+        let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
+        for run in line.runs where line.stops[run.to] == station && line.sends(run) {
+            guard let arrival = run.times.last?.arrival else { continue }
+            for day in (today - 1)...(today + 1) where day >= 0 && run.runs(onDay: day) && run.fits(onDay: day) {
+                let at = day * GameTime.secondsPerDay + arrival
+                if at >= now, at <= until { return false }
+            }
+        }
+        return true
     }
 
     /// Decision 297: the trains without a service holding track that a

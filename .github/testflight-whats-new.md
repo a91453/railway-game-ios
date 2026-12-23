@@ -1,24 +1,28 @@
-0.8.0 (178) 測試重點
+0.8.0 (179) 測試重點
 
 這版新增：
-- 升版至 0.8.0（測試期間所有地區仍可完整免費試玩）：舊存檔已收購的真實路線，現可在路線頁按「更新至最新時刻表」一鍵套用最新版時刻表。
-- 九州新增五座專屬 3D 站房（新鳥栖、新下關、宮崎機場、日向市、新水前寺），並加入「翡翠 山翡翠」2 輛編成與 783 系 4 輛編成列車（均附車門開關動畫）。
-- 台灣實景地圖新增分級 3D 道路網（含真實隧道開口、橋墩防撞與遠距平滑）並完成全區地圖包清單驗證。
-- 京阪神與九州開局新增 10 年期開局建設融資，讓玩家可直接收購首條真實路線；青埔、蘆竹、熊本與川內四座機廠改採立體下穿／上跨真實股道引線。
+- 每一局（含新局與空白地圖）現直接以 3D 地圖開啟並由站長引導，可在設定切回 2D；3D 模式開放全套建造工具（公車、渡輪、道路、纜車、待避線、機廠、分區、出售建物與買地），自建路線並可在路線頁更換「列車外觀」。
+- 台北 3D 地標七座大翻新：台北 101 重製（八節竹節塔身、古銅錢與夜間亮燈），以及臺北車站、總統府、中正紀念堂與自由廣場牌樓、圓山大飯店、西門紅樓全新工作室模型。
+- 高雄 3D 地標三座到位：流行音樂中心、美麗島站四座祈禱玻璃出入口，以及站前 1941 年帝冠式舊站房。
+- 香港與九州新增多座地標與八款日本列車：香港加入紅磡站、太空館、西九戲曲中心與啟德主場館；九州加入 JR 阿蘇站房，車隊新增新幹線 N700A、JR 九州 305 系、鹿兒島／熊本／長崎三款路面電車，以及京阪 3000／13000 系與南海 12000 系（皆附車門開關動畫）。
+- 新買的台灣路線在多處終點站升級為雙線進站；重新下載或更新地圖包後 2D 地圖會即時刷新並加上寫入保護。
 
 修好了：
-- 根治 iCloud 衝突存檔同步競態，強化啟動偏好逐欄容錯解碼，並驗證舊版多區存檔於新版架構下完整可讀可存。
-- 台灣 13 座實景站房全數對齊真實站側；資料來源頁頂端補齊獨立開發免責聲明與完整離線開源授權全文。
+- 修正淡海輕軌淡水漁人碼頭夜間收班死結，改善都會線清晨機廠接連出車（阪和線減少缺班）與九州新幹線博多站遠車等候問題。
+- 關西買齊 16 條線後旅客路線與收購報價大幅加速、空白地圖 3D 不再每個遊戲週整張重蓋，並開啟 iOS 擴充記憶體上限。
+- 統一中英日三語鐵道用語，並強化地圖包刷新與存檔穩定度。
 
 請幫忙看：
-- 請在 0.7.x 升級上來後確認既有台灣／海外存檔與偏好設定完整保留；試用舊路線一鍵更新時刻表、九州五座新站房與兩款新列車、台灣分級 3D 道路網與隧道開口、京阪神／九州新局開局融資，以及資料來源頁免責與授權全文。若遇問題請用 TestFlight 截圖回饋。
+- 請試用預設 3D 開局與各項建造工具、自建路線的「列車外觀」切換、台北七座與高雄三座新地標的日夜景表現、香港四大地標與新加入的日本列車，以及關西多線與空白地圖流暢度。若遇問題請用 TestFlight 截圖回饋。
 
-What's new in 0.8.0 (178)
-- Version bump to 0.8.0 (all regions remain free to play during TestFlight): already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.
-- Kyushu adds five custom 3D stations (Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, Shin-Suizenji) plus the two-car Kawasemi Yamasemi and four-car 783 series trains with animated doors.
-- Taiwan's real-world map gains a tiered 3D road network with true tunnel openings, bridge pier clearance, and full map-pack integrity guards.
-- Kansai and Kyushu new games offer 10-year starter construction loans, and four depots (Qingpu, Luzhu, Kumamoto, Sendai) upgrade to grade-separated real-track leads.
+What's new in 0.8.0 (179)
+- Every game (including new and blank maps) now opens directly on the 3D map with the station master there to guide you (switch back to 2D anytime in Settings). Full 3D building tools are unlocked (buses, ferries, roads, cable cars, passing loops, depots, zoning, selling buildings, and land purchase), and custom lines can pick a Train Appearance on the line page.
+- Seven rebuilt Taipei 3D landmarks: Taipei 101 (eight flared sections, coins, mall, and night lights), Taipei Main Station, Presidential Office, Chiang Kai-shek Memorial Hall and Liberty Square Gate, Grand Hotel, and Red House.
+- Three rebuilt Kaohsiung 3D landmarks: Kaohsiung Music Center, Formosa Boulevard station's four praying-hands glass entrances, and the 1941 old station hall.
+- New Hong Kong and Kyushu landmarks plus eight Japanese trains: Hung Hom Station, Hong Kong Space Museum, Xiqu Centre, Kai Tak Stadium, and JR Aso Station; Shinkansen N700A, JR Kyushu 305 series, Kagoshima, Kumamoto, and Nagasaki classic trams, Keihan 3000 and 13000 series, and Nankai 12000 series with opening doors.
+- Newly bought Taiwan lines upgrade multiple end stations to dual-track throats, and updated map packs now refresh the 2D map immediately with storage write safeguards.
 Fixed:
-- Fixed iCloud conflict save races, hardened per-field launcher preferences decoding, and verified multi-region legacy save compatibility.
-- Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline open-source licences.
-Please test upgrading from 0.7.x to confirm existing saves and preferences carry over cleanly, along with one-tap timetable refresh, the new Kyushu stations and trains, Taiwan tiered 3D roads and tunnels, Kansai/Kyushu starter loans, and the credits/licences page. Report issues with TestFlight screenshot feedback.
+- Fixed Danhai Light Rail overnight deadlocks at Tamsui Fisherman's Wharf, improved dawn consecutive depot dispatches (fewer missing early Hanwa Line runs), and removed unnecessary long-range waits for Kyushu Shinkansen at Hakata.
+- Greatly sped up passenger routing and acquisition quotes on full 16-line Kansai networks, stopped blank-map 3D from rebuilding every game week, and enabled iOS Increased Memory Limit.
+- Unified Chinese, English, and Japanese railway terminology across the app.
+Please test starting directly in 3D with the full build bar, Train Appearance on custom lines, the new Taipei, Kaohsiung, Hong Kong, and Kyushu landmarks and trains, and smoothness on busy Kansai and blank maps. Report issues with TestFlight screenshot feedback.

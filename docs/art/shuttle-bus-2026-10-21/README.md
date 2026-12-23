@@ -10,4 +10,4 @@
 
 主要造型依作者圖片重新程序化建置；私有Service Van factory只參考分件、風擋／輪拱／後視鏡的建模方法，不拷原mesh／貼圖／品牌／車頂設備。來源SHA與改造對照留私有庫。
 
-[私有成品](https://github.com/a91453/railway-reference-private/tree/codex/shuttle-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/shuttle-bus-2026-10-21) · [重建工具](../../../tools/shuttle-bus/README.md) · [Claude/Codex指引](../../../.claude/skills/shuttle-bus/SKILL.md) · [驗證](verification.json)。Metal與真機效能、車門／輪子動畫未驗證。
+[私有成品](https://github.com/a91453/railway-reference-private/tree/codex/shuttle-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/shuttle-bus-2026-10-21) · [重建工具](../../../tools/shuttle-bus/README.md) · [Claude/Codex指引](../../../.claude/skills/kit-models/SKILL.md) · [驗證](verification.json)。Metal與真機效能、車門／輪子動畫未驗證。

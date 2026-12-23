@@ -32,7 +32,7 @@ final class Map3DScenicPresetCatalogTests: XCTestCase {
         }
 
         // Every shipped real-world map (Taiwan + OverseasMaps.open) must be covered.
-        let expectedMapIDs: Set<Map3DScenicMapID> = Set([.taiwan] + OverseasMaps.open.map(Map3DScenicMapID.init))
+        let expectedMapIDs: Set<Map3DScenicMapID> = Set([.taiwan] + OverseasMaps.open.compactMap { Map3DScenicMapID($0) })
         XCTAssertEqual(Set(Map3DScenicMapID.allCases), expectedMapIDs)
         XCTAssertEqual(Map3DScenicPresetCatalog.coveredMapIDs, Map3DScenicMapID.allCases)
         for mapID in Map3DScenicMapID.allCases {
@@ -115,7 +115,7 @@ final class Map3DScenicPresetCatalogTests: XCTestCase {
 
         // 2. Overseas maps: load actual shipped pack.json manifests from the repository.
         for overseas in OverseasMaps.open.sorted(by: { $0.rawValue < $1.rawValue }) {
-            let mapID = Map3DScenicMapID(overseas)
+            let mapID = try XCTUnwrap(Map3DScenicMapID(overseas), overseas.rawValue)
             let manifestURL = Self.repoRoot
                 .appendingPathComponent("RailwayGameApp/Resources/MapPacks")
                 .appendingPathComponent(overseas.packFolder)
@@ -382,8 +382,13 @@ final class Map3DScenicPresetCatalogTests: XCTestCase {
         for overseas in OverseasMaps.open {
             XCTAssertEqual(
                 Map3DScenicPresetCatalog.presets(forOverseas: overseas),
-                Map3DScenicPresetCatalog.presets(for: Map3DScenicMapID(overseas))
+                Map3DScenicPresetCatalog.presets(for: try XCTUnwrap(Map3DScenicMapID(overseas)))
             )
+        }
+        // Decision 1855: a map not open yet has none.
+        for overseas in OverseasMap.allCases where !OverseasMaps.open.contains(overseas) {
+            XCTAssertNil(Map3DScenicMapID(overseas))
+            XCTAssertEqual(Map3DScenicPresetCatalog.presets(forOverseas: overseas), [])
         }
 
         // Combined map + category + timeOfDay + minimapOnly filters.

@@ -263,6 +263,30 @@ public struct RealBranchLine: Hashable, Sendable {
         return Self.measuredPlatformLengthUnits(metres: metres, base: base)
     }
 
+    /// Decision 1861 (LONG-PLATFORM-THROATS): the metros and private
+    /// railways whose platforms, a real train long since decision 1781, set
+    /// a train standing at an end further in than before: under the simple
+    /// rules, where a train holds its whole way to its next call, it then
+    /// held the end's turnouts for longer. Their first end's loops reach no
+    /// further than its platforms need
+    /// (``RealLineLayout/shortened(toHold:)``), and at their last end the
+    /// trains stop where they did
+    /// (``RealLineLayout/lastEndShift(half:before:)``). Only the lines a
+    /// day's timetable was measured on, together where they are bought
+    /// together (docs/decisions/1861.md): the rest are laid as they were.
+    static let endsKeptShort: Set<String> = ["hanshin:HS", "hanshin:HSN", "kintetsu:A"]
+
+    /// Decision 1861: the lines whose ends are kept so only where a train
+    /// holds a block at a time. Under the simple rules the Hanwa and Kansai
+    /// Airport lines' day is within its budget as they are, and later so.
+    static let endsKeptShortWithBlockSections: Set<String> = ["jrwest:R", "jrwest:S"]
+
+    /// Decision 1861: whether the line's ends are kept so in a world with
+    /// block sections or without.
+    func keepsEndsShort(blockSections: Bool) -> Bool {
+        Self.endsKeptShort.contains(id) || (blockSections && Self.endsKeptShortWithBlockSections.contains(id))
+    }
+
     /// Converts a measured/estimated platform length in metres to fixed-point
     /// `Int64` world units, guarding `metres.isFinite && metres > 0 && metres <= 2_000`
     /// so malformed external data safely falls back to `base` without trapping
@@ -355,6 +379,19 @@ public struct RealBranchLine: Hashable, Sendable {
     /// and station layouts as the eastern trunk, including the western tail.
     var isPingtungLine: Bool { id == Self.pingtungLine }
     var isTRATrunkLine: Bool { isEasternTrunkLine || isPingtungLine }
+    /// Decision 1861 (LONG-PLATFORM-THROATS): how much longer than the
+    /// others' the ramps of a trunk line's first two loops out are:
+    /// decision 1781's 25 m, less where its stations' turnouts then stood
+    /// so far out that a day's trains met later. The Taitung Line's keep
+    /// some of it: with none, a train of its second day stood deadlocked.
+    var trunkLoopRampExtra: Double {
+        if isNorthLinkLine { return 0 }
+        if isTaitungLine { return 10 * RealLineAcquisition.metre }
+        return isSouthLinkLine ? 14 * RealLineAcquisition.metre : WorldPath.tangentReach
+    }
+    /// Decision 1861: how far a trunk line's loops run on straight past a
+    /// platform's margin before their ramp.
+    var trunkLoopLead: Double { isSouthLinkLine ? 15 * RealLineAcquisition.metre : WorldPath.tangentReach }
     /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
     /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
@@ -1188,7 +1225,9 @@ public struct RealBranchLine: Hashable, Sendable {
             // Decision 1272: the straddle monorail on the Kitakyushu
             // Monorail, as the demo draws it.
             let type = DemoRealLines.trainType(ofLine: "\(system)|\(network)", system: system)
-            return type == .highSpeed || type == .monorail ? type : .b
+            // Decision 1855: and JR East's 20.0 m cars, where the B type's
+            // 19.5 m left a 15-car train's platforms 7.5 m short.
+            return type == .highSpeed || type == .monorail || type == .jrEastCommuter ? type : .b
         }
     }
 
@@ -1478,8 +1517,29 @@ struct RealLineLayout {
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset,
             endLevels: max(endLevels, endDepth),
-            rampExtra: line.isTRATrunkLine ? WorldPath.tangentReach : rampExtra
+            rampExtra: line.isTRATrunkLine ? line.trunkLoopRampExtra : rampExtra
         )
+    }
+
+    /// Decision 1861 (LONG-PLATFORM-THROATS): the loops of an end reaching
+    /// only as far as a platform `half` long either side of the station,
+    /// its margin and their ramp, so the turnouts stand nearer the
+    /// platforms and are free sooner; as they were where that is further.
+    func shortened(toHold half: Double) -> RealLineLayout {
+        RealLineLayout(
+            loopReach: min(loopReach, half + RealWorldDemo.platformMargin + loopRamp), loopRamp: loopRamp, loopOffset: loopOffset,
+            endLevels: endLevels, rampExtra: rampExtra
+        )
+    }
+
+    /// Decision 1861 (LONG-PLATFORM-THROATS): how far along the line the
+    /// platforms of its last end lie from the station, now `half` either
+    /// side and `before` until decision 1781: back towards the line, so
+    /// their far end, where a train coming in stops, is where it was. None
+    /// where the loops' straight would not hold them and their margin.
+    func lastEndShift(half: Double, before: Double) -> Double {
+        guard half > before, 2 * half - before + RealWorldDemo.platformMargin <= loopReach - loopRamp else { return 0 }
+        return before - half
     }
 
     /// The `level`th loop out (from 1): its reach and its ramp.
@@ -2320,6 +2380,27 @@ extension GameSession {
     }
 }
 
+/// Decision 1849: a line laid beside another's drawing
+/// (``RealBranchLine/overseasLanes``, ``RealBranchLine/overseasCorridors``).
+struct RealLineLane: Hashable, Sendable {
+    /// The line whose drawing it keeps to one side of.
+    let beside: String
+    /// How far off that drawing it keeps at least, in metres: positive on
+    /// its right going up the line, negative on its left.
+    let offset: Double
+    /// How far the line's way may turn off the other's and still be moved
+    /// into the lane: the least cosine of the angle between the two. 0.8
+    /// (37°) unless the lane says another: 0.5 (60°) beside the Kansai
+    /// Airport Line, 0.92 (23°) beside the Hanwa Line.
+    var turnCosine = RealLineLane.usualTurnCosine
+    /// Whether the line is held an island's width off the other at the
+    /// stations both call at (LANE-SHARED-ISLAND), not the whole lane's
+    /// offset.
+    var sharesIslands = false
+
+    static let usualTurnCosine = 0.8
+}
+
 /// Decision 497: what laying out, pricing and building a real line reads
 /// of the session (``GameSession/realLineLaying``), as values, so a line's
 /// offer can be laid out off the main actor.
@@ -2390,12 +2471,21 @@ struct RealLineLaying: Sendable {
     /// are laid; off, the line's own yards (``RealLineDepotSite/sites(of:onRealTracks:)``)
     /// in their place, where a purchase with them was refused.
     var laysRealDepots = true
+    /// Decision 1850: whether those depots' second real leads are laid; off
+    /// where a purchase with them was refused.
+    var laysSecondLeads = true
     /// Decision 1835: the terminals whose throats are laid as listed
     /// (``RealLineTerminalThroat``); every other end is laid as before.
     var terminalThroats = RealLineTerminalThroat.declared
     /// Decision 1835: the profiles its lines are laid by
     /// (``RealLineTrackProfile/declared``).
     var trackProfiles = RealLineTrackProfile.declared
+    /// Decision 1849: the lanes its lines are laid in, by line
+    /// (``RealBranchLine/lanes(of:)``).
+    var lanes = RealBranchLine.declaredLanes
+    /// Decision 1849: the levels its stations' storeys are worked out from
+    /// (``RealTrackLevel/declared``).
+    var trackLevels = RealTrackLevel.declared
 
     static func realPoint(of name: String, system: String, railways: RealRailways, frame: RealWorldFrame) -> WorldVector? {
         railways.stations.first { $0.id == "\(system)|\(name)" }.map {
@@ -2461,6 +2551,8 @@ extension RealLineLaying {
             laying.gradesClearance = gradesClearance
             laying.terminalThroats = terminalThroats
             laying.trackProfiles = trackProfiles
+            laying.lanes = lanes
+            laying.trackLevels = trackLevels
             let again = laying.laidOffer(for: line)
             // LIUJIA-REBUY (decision 528, later): still refused, the line
             // is laid where it stood, on its real way, no station moved
@@ -2544,9 +2636,15 @@ extension RealLineLaying {
         // than its lead can come down), or whose trains are longer than
         // their real cars (the real sidings hold fewer), takes the line as
         // it did. The real depots take no line off sale.
-        guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly,
-              RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks).contains(where: { $0.traced != nil })
-        else { return laid }
+        let traces = RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections).compactMap(\.traced)
+        guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly, !traces.isEmpty else { return laid }
+        // Decision 1850: first with each depot's first real lead only.
+        if traces.contains(where: { $0.secondLead != nil }) {
+            var once = self
+            once.laysSecondLeads = false
+            let again = once.laidOfferGrading(for: line, whereItStood: whereItStood)
+            if again.offer.acquisition != nil { return again }
+        }
         var plain = self
         plain.laysRealDepots = false
         let again = plain.laidOfferGrading(for: line, whereItStood: whereItStood)
@@ -2750,26 +2848,24 @@ extension RealLineLaying {
         _ laid: WorldPath, of line: RealBranchLine, runs: RealLineRuns,
         frame: RealWorldFrame, railways: RealRailways, traces: RealRailwayTraces
     ) -> WorldPath {
-        let lanes = RealBranchLine.lanes(of: line.id)
-        guard !lanes.isEmpty else { return laid }
+        guard let own = lanes[line.id], !own.isEmpty else { return laid }
         var current = laid
-        for lane in lanes {
+        for lane in own {
             guard let drawn = drawnWayAndStops(of: lane.beside, frame: frame, railways: railways, traces: traces) else { continue }
             let other = drawn.way
             // Decision 1349: Haruka can run beside JR's airport tracks
             // when it cannot merge. Reserve that lane even when Nankai
             // is bought first, keeping its gap beyond Haruka's outer rail.
             let outer = line.id == "nankai:NKA"
-                ? RealBranchLine.lanes(of: "jrwest:HRK").first { $0.beside == lane.beside }?.offset ?? 0 : 0
-            let offset = (outer + lane.offset) * RealLineAcquisition.metre, reach = Self.laneReach
-            let otherNear = WorldPath.Near(other, reach: 2 * reach)
+                ? lanes["jrwest:HRK"]?.first { $0.beside == lane.beside }?.offset ?? 0 : 0
+            let offset = (outer + lane.offset) * RealLineAcquisition.metre
             // The shared stations: where each stands along the other's
             // drawing, and how far off it the way stands there.
             let besideLine = RealBranchLine(
                 network: String(lane.beside.split(separator: ":", maxSplits: 1).last ?? ""), english: "", chinese: "",
                 stops: drawn.runs.stops, system: drawn.system, tier: line.tier
             )
-            let islands: [(along: Double, offset: Double)] = (!laneIslands || RealBranchLine.overseasLanes[line.id] == nil) ? [] : runs.stops.indices.compactMap { index in
+            let islands: [(along: Double, offset: Double)] = !(laneIslands && lane.sharesIslands) ? [] : runs.stops.indices.compactMap { index in
                 let name = runs.stops[index]
                 guard let at = drawn.runs.stops.firstIndex(of: name) else { return nil }
                 let held = Self.laneIsland(
@@ -2778,43 +2874,59 @@ extension RealLineLaying {
                 guard abs(held) < abs(offset) else { return nil }
                 return (other.nearest(drawn.points[at]).along, held)
             }
-            let platform = Double(line.platformLength(real: world.realCarLengths)) / 2 + RealLineAcquisition.runOn
-            let blend = Self.laneIslandBlend
-            let spacing = 5 * RealLineAcquisition.metre, count = max(2, Int((current.length / spacing).rounded()))
-            let moved = (0...count).map { step -> WorldVector in
-                let along = current.length * Double(step) / Double(count)
-                let point = current.point(at: along)
-                guard let near = otherNear.nearest(point), near.away < 2 * reach else { return point }
-                let tangent = current.tangent(at: along)
-                let otherTangent = other.tangent(at: near.along)
-                let minDot = lane.beside == "jrwest:S" ? 0.5 : lane.beside == "jrwest:R" ? 0.92 : 0.8
-                guard abs(tangent.dot(otherTangent)) > minDot else { return point }
-                let on = other.point(at: near.along), normal = otherTangent.normal
-                let side = (point - on).dot(normal)
-                var lanePoint = point
-                let northOfA = lane.beside == "jrwest:A" && offset < 0
-                    && (near.along < 5_200 * RealLineAcquisition.metre || near.along > 30_210 * RealLineAcquisition.metre)
-                let target = northOfA ? -offset : offset
-                let short = target > 0 ? max(0, target - side) : min(0, target - side)
-                if short != 0 {
-                    let t = min(max((near.away - reach) / reach, 0), 1), share = 1 - t * t * (3 - 2 * t)
-                    lanePoint = point + normal * (short * share)
-                }
-                // The nearest shared station's island, held over its platform
-                // and loops, and blended back to the lane beyond.
-                guard let island = islands.min(by: { abs($0.along - near.along) < abs($1.along - near.along) }) else { return lanePoint }
-                let t = min(max((abs(near.along - island.along) - platform) / blend, 0), 1)
-                let u = min(max((near.away - reach) / reach, 0), 1)
-                let share = (1 - t * t * (3 - 2 * t)) * (1 - u * u * (3 - 2 * u))
-                // Only ever nearer, on the lane's side: where the way already
-                // runs nearer than the island (Hong Kong, Kowloon), it stays.
-                let laneSide = (lanePoint - on).dot(normal), sign: Double = offset > 0 ? 1 : -1
-                guard share > 0, laneSide * sign > abs(island.offset) else { return lanePoint }
-                return lanePoint + normal * ((island.offset - laneSide) * share)
-            }
-            current = WorldPath(moved).smoothed()
+            current = Self.keptInLane(
+                current, beside: other, lane: lane, offset: offset, islands: islands,
+                platform: Double(line.platformLength(real: world.realCarLengths)) / 2 + RealLineAcquisition.runOn
+            )
         }
         return current
+    }
+
+    /// Decision 1849: `way` moved into `lane`, `offset` (world units) off
+    /// `other`, the drawing it is laid beside: one lane of
+    /// ``inLane(_:of:runs:frame:railways:traces:)``. Where the two turn off
+    /// each other more than the lane allows (``RealLineLane/turnCosine``)
+    /// it stays. `islands` are the shared stations, how far along `other`
+    /// each is and how far off it the way is held there, over `platform`
+    /// either way.
+    static func keptInLane(
+        _ way: WorldPath, beside other: WorldPath, lane: RealLineLane, offset: Double,
+        islands: [(along: Double, offset: Double)], platform: Double
+    ) -> WorldPath {
+        let reach = laneReach, blend = laneIslandBlend
+        let otherNear = WorldPath.Near(other, reach: 2 * reach)
+        let spacing = 5 * RealLineAcquisition.metre, count = max(2, Int((way.length / spacing).rounded()))
+        let moved = (0...count).map { step -> WorldVector in
+            let along = way.length * Double(step) / Double(count)
+            let point = way.point(at: along)
+            guard let near = otherNear.nearest(point), near.away < 2 * reach else { return point }
+            let tangent = way.tangent(at: along)
+            let otherTangent = other.tangent(at: near.along)
+            guard abs(tangent.dot(otherTangent)) > lane.turnCosine else { return point }
+            let on = other.point(at: near.along), normal = otherTangent.normal
+            let side = (point - on).dot(normal)
+            var lanePoint = point
+            let northOfA = lane.beside == "jrwest:A" && offset < 0
+                && (near.along < 5_200 * RealLineAcquisition.metre || near.along > 30_210 * RealLineAcquisition.metre)
+            let target = northOfA ? -offset : offset
+            let short = target > 0 ? max(0, target - side) : min(0, target - side)
+            if short != 0 {
+                let t = min(max((near.away - reach) / reach, 0), 1), share = 1 - t * t * (3 - 2 * t)
+                lanePoint = point + normal * (short * share)
+            }
+            // The nearest shared station's island, held over its platform
+            // and loops, and blended back to the lane beyond.
+            guard let island = islands.min(by: { abs($0.along - near.along) < abs($1.along - near.along) }) else { return lanePoint }
+            let t = min(max((abs(near.along - island.along) - platform) / blend, 0), 1)
+            let u = min(max((near.away - reach) / reach, 0), 1)
+            let share = (1 - t * t * (3 - 2 * t)) * (1 - u * u * (3 - 2 * u))
+            // Only ever nearer, on the lane's side: where the way already
+            // runs nearer than the island (Hong Kong, Kowloon), it stays.
+            let laneSide = (lanePoint - on).dot(normal), sign: Double = offset > 0 ? 1 : -1
+            guard share > 0, laneSide * sign > abs(island.offset) else { return lanePoint }
+            return lanePoint + normal * ((island.offset - laneSide) * share)
+        }
+        return WorldPath(moved).smoothed()
     }
 
     /// LANE-SHARED-ISLAND: how far a lane's line moves from the island
@@ -2876,7 +2988,9 @@ extension RealLineLaying {
         func extent(_ line: RealBranchLine, _ runs: RealLineRuns, _ index: Int) -> ClosedRange<Double> {
             let name = runs.stops[index], tracks = runs.tracks[name] ?? 1
             let layout = line.stationLayout.ends(of: line)
-            guard index > 0, index < runs.stops.count - 1 else {
+            // Decision 1849: a loop line's first and last stops are stations
+            // between the ends as its others are.
+            guard runs.ring || (index > 0 && index < runs.stops.count - 1) else {
                 return endStationExtent(of: line, name: name, tracks: tracks, layout: layout)
             }
             // Decision 1363: where the second track runs past the station
@@ -3240,7 +3354,7 @@ extension RealLineLaying {
         // Decision 479: its real depot's leads and yard, where it has one.
         // Decision 535: the Wenhu Line has two, one past each end.
         let depotSites = laysRealDepots
-            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks)
+            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections)
             : RealLineDepotSite.sites(of: line.runsID)
         func worldPoints(_ site: RealLineDepotSite) -> [WorldVector] {
             [site.junction, site.yard.start, site.yard.end].map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
@@ -3280,6 +3394,7 @@ extension RealLineLaying {
         var halves = stopLengths.map { Double($0) / 2 }
         let longer = runs.stops.map { RealBranchLine.realPlatformCars(system: line.system, network: line.network, name: $0) != nil }
         let endsAddMargin = line.straightensItsLoops || line.isTaiwanHighSpeedRail || line.isTRATrunkLine
+        let keepsEndsShort = world.realCarLengths && line.keepsEndsShort(blockSections: world.blockSections)
         func stationLayout(at index: Int, half: Double) -> RealLineLayout {
             let needsMargin = longer[index]
                 || (!endsAddMargin && half + RealWorldDemo.platformMargin > line.stationLayout.loopReach - line.stationLayout.loopRamp)
@@ -3294,10 +3409,19 @@ extension RealLineLaying {
             // on past, laid as before.
             let straight = throats[index].map { $0.form != .bothTracksRunOnPast } ?? false
             let extra = (needsMargin || straight ? RealWorldDemo.platformMargin : 0)
-                + (line.isTRATrunkLine || straight ? WorldPath.tangentReach : 0)
-            return line.stationLayout.holding(half: half + extra).ends(of: line, at: runs.stops[index])
+                + (straight ? WorldPath.tangentReach : line.isTRATrunkLine ? line.trunkLoopLead : 0)
+            let layout = line.stationLayout.holding(half: half + extra).ends(of: line, at: runs.stops[index])
+            // Decision 1861: a listed line's first end no longer than its
+            // platforms need.
+            return keepsEndsShort && index == 0 ? layout.shortened(toHold: half) : layout
         }
         var layouts = runs.stops.indices.map { stationLayout(at: $0, half: halves[$0]) }
+        // Decision 1861: and its last end's platforms set back along the
+        // line, so its trains stop where they did.
+        func platformShift(at index: Int) -> Double {
+            guard keepsEndsShort, index == runs.stops.count - 1 else { return 0 }
+            return layouts[index].lastEndShift(half: halves[index], before: Double(line.platformLength(at: runs.stops[index], real: false)) / 2)
+        }
         // Decision 1385: an end whose bay track ends at a buffer stop the
         // drawn line stops short of (``RealBranchLine/bufferStop(system:network:name:)``):
         // the track runs on straight to the buffer, and its station stands
@@ -3628,7 +3752,7 @@ extension RealLineLaying {
         // the ground, and met the Kuko Line's track at one level.
         // Decision 1415: and as far as it was moved onto a station's real
         // first track (``platformTrackShift``).
-        let ownLane = ((RealBranchLine.lanes(of: line.id).map(\.offset).map(abs).max() ?? 0) + (line.after != nil && parts > 0 ? RealLineAcquisition.besideOffset / RealLineAcquisition.metre : 0))
+        let ownLane = ((lanes[line.id]?.map(\.offset).map(abs).max() ?? 0) + (line.after != nil && parts > 0 ? RealLineAcquisition.besideOffset / RealLineAcquisition.metre : 0))
             * RealLineAcquisition.metre + platformTrackShift
         var carriedInItsLane: (at: [Double], carried: [TrackRise.Carried])?
         func carried() -> (at: [Double], carried: [TrackRise.Carried]) {
@@ -3682,7 +3806,10 @@ extension RealLineLaying {
                 guard RealBranchLine.landmarkGuideway(system: line.system, network: line.network, name: runs.stops[index]) == nil,
                       !(line.id == "jrwest:R" && runs.stops[index] == "天王寺") else { return nil }
                 let station = (index == 0 ? junctionStation?.id : nil) ?? sameName(index)
-                return station.flatMap { standsOverATunnel(index, $0) ? nil : $0 }
+                guard let station else { return nil }
+                // Decision 1849: nor beside track on another deck.
+                if let storey = storeys[index], standsOnAnotherDeck(station, than: storey) { return nil }
+                return standsOverATunnel(index, station) ? nil : station
             },
             extent: { index in
                 let name = runs.stops[index], tracks = runs.tracks[name] ?? 1
@@ -4026,7 +4153,8 @@ extension RealLineLaying {
             // before the second track leaves the first.
             let leaving = joined != nil && index == 0
             let half = halves[index], layout = layouts[index]
-            let zone = leaving ? at...at : (at - half)...(at + half)
+            let shift = platformShift(at: index)
+            let zone = leaving ? at...at : (at + shift - half)...(at + shift + half)
             zones.append(zone)
             let between = hasSecond(index)
             // Decision 605: a station where the expresses overtake has a
@@ -4602,6 +4730,22 @@ extension RealLineLaying {
             throatTrack = (throatStop, throatJoin.at, throatJoin.ramp, crossover)
             taken.append(reach)
         }
+        // Decision 1850: where each real depot's second real lead leaves the
+        // line, past everything else that wants room there; a depot whose
+        // second finds none is laid with its first lead only, as before.
+        var secondTurnouts: [(depot: String, turnout: RealLineDepotLayout.SecondTurnout)] = []
+        for (site, j, onFirst) in depotsAt.map({ ($0.site, $0.j, $0.onFirst) }) + throatAt.map({ ($0.site, $0.j, $0.onFirst) }) + tracedAt.map({ ($0.site, $0.j, true) }) {
+            guard laysSecondLeads, let trace = site.traced, trace.secondLead != nil else { continue }
+            let busy = spans + taken + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b }
+            guard let turnout = RealLineDepotLayout.secondTurnout(
+                of: trace, real: trace.nodes.map { onMap(($0.latitude, $0.longitude)) }, along: path, first: (j, onFirst), ramp: site.rampLength,
+                stations: spans, isDouble: { reach in seconds.contains { reach.lowerBound > $0.a + $0.out && reach.upperBound < $0.b - $0.back } },
+                isClear: { reach in reach.lowerBound > 0 && reach.upperBound < path.length && !busy.contains { $0.overlaps(reach) } }
+            ) else { continue }
+            forced += turnout.marks
+            taken.append(turnout.reach)
+            secondTurnouts.append((site.chinese, turnout))
+        }
         // Decision 1045: at each of its grades in turn, planned above the
         // sea (`taut`): a line within its bounds as straight as they let
         // it, rather than one that rises and falls with the ground; a
@@ -4612,7 +4756,7 @@ extension RealLineLaying {
         let depotTurnouts = depotsAt.map { depot in
             let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
-        } + throatAt.map { ($0.j - gap)...($0.j + gap) }
+        } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach)
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): the stretch the
         // line runs on another line's track, that line the company's: a
         // node of its own track at each end, at the height of the other
@@ -4979,7 +5123,8 @@ extension RealLineLaying {
                 let middle = loop.open == 0 ? loopPath.length / 2
                     : loop.open > 0 ? along[loop.stop].along - loop.a : loopPath.length - (loop.b - along[loop.stop].along)
                 let loopHalf = shortest ? halves[loop.stop] : max(halves[loop.stop], Double(RealWorldDemo.platformLength) / 2)
-                let zone = (middle - loopHalf)...(middle + loopHalf)
+                let shift = platformShift(at: loop.stop)
+                let zone = (middle + shift - loopHalf)...(middle + shift + loopHalf)
                 // The track it leaves: the first one, or a second beside it.
                 let itsPiece = onThroat ? throatPiece ?? 0 : loop.onSecond ? loopSecond?.piece ?? 1 : 0
                 offPath.insert(plans.count)
@@ -5205,6 +5350,18 @@ extension RealLineLaying {
                 pieces[1] = replaced
             }
         }
+        // Decision 1850: a real depot's second lead's turnout on the tracks
+        // as laid, and the company's other tracks its leads may cross.
+        func secondTrack(_ site: RealLineDepotSite) -> RealLineDepotLayout.SecondTrack? {
+            secondTurnouts.first { $0.depot == site.chinese }?.turnout.track { along, onFirst in
+                guard let node = mainNode(along), let at = onFirst ? RealLineAcquisition.NodeAt(piece: 0, node: node) : onSecond(node) else { return nil }
+                let plan = at.piece == 0 ? main : plans[at.piece].plan
+                return (at, WorldVector(plan.nodes[at.node].point), plan.heights[at.node], plan.nodes[at.node].direction.unit)
+            }
+        }
+        func otherTracks(round real: [WorldVector]) -> RealLineDepotLayout.OtherTracks {
+            RealLineDepotLayout.OtherTracks(of: world.network, round: real, besides: Set(world.trackLeft(by: line.id)))
+        }
         var depotsLaid: [(stop: Int?, depot: RealLineAcquisition.Depot)] = []
         // Decision 556: where along the line each depot beside it stands.
         var depotAlong: [Int: Double] = [:]
@@ -5216,10 +5373,11 @@ extension RealLineLaying {
             // decision 1730, off the first where its lead is on that side.
             if let trace = site.traced {
                 guard marks.count == 6 else { continue }
+                let real = trace.nodes.map { onMap(($0.latitude, $0.longitude)) }
                 let off = onFirst ? main : plans[secondPiece].plan, at = onFirst ? marks[2].main : marks[2].second
                 let lineHeights = main
                 guard let laid = RealLineDepotLayout.lay(
-                    site, traced: trace, real: trace.nodes.map { onMap(($0.latitude, $0.longitude)) }, along: path, at: j,
+                    site, traced: trace, real: real, along: path, at: j,
                     from: (
                         RealLineAcquisition.NodeAt(piece: onFirst ? 0 : secondPiece, node: at), WorldVector(off.nodes[at].point), off.heights[at],
                         off.nodes[at].direction.unit
@@ -5233,7 +5391,7 @@ extension RealLineLaying {
                     },
                     grade: line.depotLeadGrade, first: pieces.count,
                     length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                    tandem: site.tandem, ground: ground, in: language
+                    tandem: site.tandem, second: secondTrack(site), others: otherTracks(round: real), ground: ground, in: language
                 ) else { continue }
                 pieces += laid.pieces
                 depotAlong[depotsLaid.count] = j
@@ -5277,7 +5435,7 @@ extension RealLineLaying {
                 from: (off, WorldVector(plan.nodes[off.node].point), plan.heights[off.node], plan.nodes[off.node].direction.unit),
                 lineHeight: lineHeight, grade: line.depotLeadGrade, first: pieces.count,
                 length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                tandem: site.tandem, ground: ground, in: language
+                tandem: site.tandem, second: secondTrack(site), others: otherTracks(round: real), ground: ground, in: language
             ) else { continue }
             pieces += laid.pieces
             depotAlong[depotsLaid.count] = j
@@ -5299,7 +5457,7 @@ extension RealLineLaying {
                 from: (RealLineAcquisition.NodeAt(piece: 0, node: node), WorldVector(main.nodes[node].point), main.heights[node], main.nodes[node].direction.unit),
                 lineHeight: lineHeight, grade: line.depotLeadGrade, first: pieces.count,
                 length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                tandem: site.tandem, ground: ground, in: language
+                tandem: site.tandem, second: secondTrack(site), others: otherTracks(round: real), ground: ground, in: language
             ) else { continue }
             pieces += laid.pieces
             depotAlong[depotsLaid.count] = j
@@ -5320,7 +5478,7 @@ extension RealLineLaying {
                     from: (RealLineAcquisition.NodeAt(piece: 0, node: last), WorldVector(main.nodes[last].point), main.heights[last], way),
                     lineHeight: { _ in height }, grade: line.depotLeadGrade, first: pieces.count,
                     length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                    beyond: true, tandem: site.tandem, ground: ground, in: language
+                    beyond: true, tandem: site.tandem, others: otherTracks(round: real), ground: ground, in: language
                 ) else {
                     return refused("The line's depot does not fit here.", "這條線的機廠放不下。")
                 }

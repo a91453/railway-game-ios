@@ -14,8 +14,9 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
     func testDazaifusHallAndGateStandOnABase() {
         let ids = Set(Self.plinthed.map(\.id))
         XCTAssertTrue(ids.isSuperset(of: ["jp-dazaifu-honden", "jp-dazaifu-romon"]), "\(ids)")
-        // Decision 1284: three of Kansai's hero stations stand on a base too.
-        XCTAssertTrue(Self.plinthed.allSatisfy { ["fukuoka", "hongkong", "kansai"].contains($0.map) && $0.sink == 0 && $0.deck == nil })
+        // Decision 1284: three of Kansai's hero stations stand on a base too;
+        // decision 1898: and Taiwan's old Kaohsiung station.
+        XCTAssertTrue(Self.plinthed.allSatisfy { ["fukuoka", "hongkong", "kansai", "taiwan"].contains($0.map) && $0.sink == 0 && $0.deck == nil })
     }
 
     func testNoFootIsSunkAndNoneFloats() throws {
@@ -81,18 +82,25 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
     /// was set and the lowest of what was built under it, the highest and
     /// lowest drawn ground under its foot, and its colours.
     static func built(_ landmark: Map3DLandmarkRegistration) throws -> (foot: Float, lowest: Float, high: Float, low: Float, colours: Set<UInt32>) {
-        let ground = switch landmark.map {
-        case "hongkong": try HongKongMapTests.ground()
-        case "kansai": try KansaiRailwaysTests.ground()
-        default: try FukuokaRailwaysTests.ground()
+        var builder: Map3DScene.Builder
+        let frame: RealWorldFrame
+        if landmark.map == "taiwan" {
+            (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
+                                                                           longitude: landmark.longitude, half: 200)
+        } else {
+            let ground = switch landmark.map {
+            case "hongkong": try HongKongMapTests.ground()
+            case "kansai": try KansaiRailwaysTests.ground()
+            default: try FukuokaRailwaysTests.ground()
+            }
+            var world = GameWorld.newOverseasGame(ground)
+            try world.mapGround()
+            frame = try XCTUnwrap(RealWorldFrame(world: world))
+            let metre = Double(WorldCoordinate.unitsPerMetre)
+            let at = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let region = WorldRegion(minX: at.x - 200 * metre, minY: at.y - 200 * metre, maxX: at.x + 200 * metre, maxY: at.y + 200 * metre)
+            builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
         }
-        var world = GameWorld.newOverseasGame(ground)
-        try world.mapGround()
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        let metre = Double(WorldCoordinate.unitsPerMetre)
-        let at = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-        let region = WorldRegion(minX: at.x - 200 * metre, minY: at.y - 200 * metre, maxX: at.x + 200 * metre, maxY: at.y + 200 * metre)
-        var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
         XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
         let model = landmark.model(full: true)
         let foot = try XCTUnwrap(model.footOutline(), landmark.id)

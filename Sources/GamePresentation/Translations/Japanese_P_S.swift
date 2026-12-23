@@ -95,7 +95,6 @@ Pick two stations to compare.	比べる駅を2つ選んでください。
 Picked	選択済み
 Pier {0}	桟橋 {0}
 Pinch Closer for 3D	ピンチで寄って3D
-Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.	ピンチで寄ると地図が傾き、2本指で上にスワイプするとさらに傾きます。ピンチで離して指を放すと戻ります。ドラッグで移動、2本指で回転。
 Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.	ピンチで寄ると地図が傾き、2本指で上にスワイプするとさらに傾きます。ドラッグで移動、2本指で回転。
 Pinch or tap − to zoom, drag to move, until both numbered rings show.	ピンチか「−」で拡大・縮小、ドラッグで移動して、番号付きの円が2つとも見えるようにしましょう。
 Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange offices.	ピンチか「−」で拡大・縮小、ドラッグで移動します。ブロックは建物で、緑が住宅、青が商業、オレンジがオフィスです。
@@ -296,7 +295,6 @@ Real-price registry	実価登録
 Real-world map	実在の地図
 Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).	実在の地図は初期設定で直接3D視点から開くようになりました（チュートリアルと白紙マップは2Dのまま、設定で切り替え可能）。
 Real-world maps of Taiwan show the lines and stations of the railways below; Real Railways in the map style menu fades or hides them. With Real Trains on in Settings, their trains run on the map to their timetables.	台湾の実在の地図には以下の鉄道の路線と駅を表示します。地図スタイルメニューの「実在の鉄道」で薄くしたり隠したりできます。設定で「実在の列車」をオンにすると、時刻表どおりに列車が地図上を走ります。
-Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.	路線のある実在の地図は3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。
 Real: track rises and falls with the hills, with tunnels and viaducts where they are steep. Flat: track is always level, with no grades or tunnels to think about. Blank maps are always flat.	実在：線路は起伏に沿って上下し、急な所はトンネルや高架になります。平坦：線路は常に水平で、勾配もトンネルも気にしません。白紙の地図は常に平坦です。
 Real: {0} ({1})	実際：{0}（{1}）
 Realistic	リアル
@@ -605,7 +603,7 @@ See the game's trains up close: turn them round, change the time of day and take
 See the train types	車種一覧を見る
 See what your line earns and what it costs to run.	路線の収入と運行費を見てみましょう。
 See who rides from it.	この駅から誰が乗っているか見てみましょう。
-See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps with lines directly in 3D; new games with no lines yet, tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：路線のある実在の地図を開くとそのまま3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
+See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start games in 3D: your games open on the 3D map; off, they open on the 2D map. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。ゲームを3Dで始める：ゲームは3D地図で始まります。オフのときは2D地図で始まります。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
 See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
@@ -702,6 +700,7 @@ Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
 Shinkansen	新幹線
 Shinkansen departures	新幹線の発車案内
+Shinkansen trains no longer wait at Hakata for one that is still far down the line, so fewer Kyushu Shinkansen runs are late or missing.	新幹線列車が遠方の先行列車を待って博多駅で足止めされなくなり、九州新幹線の遅延や運休が減りました。
 Shisizhang Depot	十四張車両基地
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
@@ -746,6 +745,7 @@ Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
 Shown while you build, so you can see where to put stations. Morning shows where people head to, evening where they head home. Coverage shows the homes and workplaces near a station, and those no station reaches yet. Tap the button in the corner to hide it.	建設中に表示され、駅を置く場所の目安になります。「朝」は人々が向かう先、「夕方」は帰る先を示します。「カバー」は駅の近くの住宅と職場、まだ駅が届いていない所を示します。隅のボタンで隠せます。
+Shows every line again.	すべての路線をもう一度表示します。
 Shows every step and how to do it.	すべてのステップとやり方を表示します。
 Shows every type of train your company has owned. The more types, the more visitors ride your trains to it and buy tickets. One per map.	会社がこれまでに保有したすべての車種を展示します。車種が多いほど、あなたの列車で訪れて入場券を買う人が増えます。1地図に1つまで。
 Shows fares, running costs and the ledger.	運賃、運行費用、収支明細を表示します。
@@ -903,12 +903,12 @@ Star Ferry · about {0} m across Victoria Harbour, 8 minutes	スターフェリ�
 Star Ferry · about {0} m across Victoria Harbour, 9 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、9分
 Start	開始
 Start Free Play	フリープレイを始める
+Start Games in 3D	ゲームを3Dで始める
 Start Guided Tour	ガイド巡礼を開始
 Start Lesson 1	レッスン1を始める
 Start New Game	ゲームを始める
 Start Over	最初から
 Start Playing	遊びはじめる
-Start Real-World Maps in 3D	実在の地図を3Dで始める
 Start a New Game from This Network	この路線網で新しいゲームを始める
 Start a new line at a station another line already calls at, so passengers can change there.	他の路線がすでに停まる駅から新しい路線を始めると、乗客がそこで乗り換えられます。
 Start and end are the same spot	始点と終点が同じ

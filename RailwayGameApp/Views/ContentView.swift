@@ -167,6 +167,16 @@ struct ContentView: View {
         withTransaction(cut) { screen.showsMap3D = false }
     }
 
+    /// Decision 1866: this device could not draw the 3D map: the 2D one
+    /// comes up in its place, saying so.
+    private func map3DUnavailable() {
+        guard screen.showsMap3D else { return }
+        var cut = Transaction()
+        cut.disablesAnimations = true
+        withTransaction(cut) { screen.showsMap3D = false }
+        session.noteNo3DOnThisDevice()
+    }
+
     // Decision 379: timed for the frame readout.
     var body: some View { timed(.screenBody) { timedBody } }
 
@@ -201,7 +211,7 @@ struct ContentView: View {
             // Decision 414: the idle mode over everything, its tap ending it.
             .overlay {
                 if screen.ambient != nil {
-                    AmbientOverlay(session: session, screen: screen, shows3D: map3DQuality.shows3D) { point in
+                    AmbientOverlay(session: session, screen: screen, shows3D: map3DQuality.shows3D && !Map3DView.hasFailed) { point in
                         screen.map3DHandoff = nil
                         screen.map3DOpenedAt = mapCamera.map {
                             Map3DHandoff.Plan(x: Double(point.x), y: Double(point.y), referenceSize: $0.referenceSize)
@@ -314,30 +324,19 @@ struct ContentView: View {
             .fullScreenCover(isPresented: $screen.showsMap3D, onDismiss: {
                 screen.sheetHost.hostContainerDidDismiss(.scene3D, is3DOpen: screen.showsMap3D, hasIn3DPanel: false)
             }) {
-                // Decision 269: a 3D map a pinch handed over hands the 2D
-                // map back as it is pinched out, at once (the 2D map takes
-                // up `plan`); one the button opened never does (later fix,
-                // 71.1).
-                // Decision 313: its "2D" button goes back to the 2D map
-                // where it looks, whichever way it opened, and Build there
-                // with the building tools out, as the dock's Build does.
+                // Decision 1866: it is the game's main map, and gives way to
+                // the 2D one (which takes up `plan`) only where the game is
+                // played on that (``MapStage``).
+                // Decision 313: the tutorial's Build goes there where it
+                // looks, with the building tools out, as the dock's does.
                 // Decision 517: and back to this view as building ends.
                 Map3DPreviewScreen(session: session, handedOver: screen.map3DHandoff, openedAt: screen.map3DOpenedAt,
                                    departure: screen.map3DDeparture,
                                    close: { screen.showsMap3D = false },
-                                   handBack: screen.map3DHandoff == nil ? nil : { plan in back(to: plan) },
+                                   unavailable: map3DUnavailable,
                                    toMap2D: { plan in back(to: plan) },
                                    build: { plan, view in build(from: plan, leaving: view) }, resumes: screen.map3DResume,
-                                   openStation: { plan, rename in
-                                       // Decision 517 續: the tag tapped on the 3D map opens on the 2D map.
-                                       if rename {
-                                           screen.renamesStationOnOpen = true
-                                           screen.panel = .station
-                                       } else {
-                                           screen.detailsRequests &+= 1
-                                       }
-                                       back(to: plan)
-                                   },
+                                   canManage: true,
                                    openAirports: session.world.tourism == nil ? nil : { plan in
                                        // Decision 699: an airport's mark tapped on the 3D map.
                                        screen.panel = .tourism
@@ -345,6 +344,9 @@ struct ContentView: View {
                                    },
                                    ambientScreen: screen, endAmbient: { AmbientMode.end(session: session, screen: screen) },
                                    launcher: launcher, panelAudio: audio, sheetHost: screen.sheetHost)
+                    // Decision 1866: another game opens its own, not this
+                    // one's scene under its trains.
+                    .id(ObjectIdentifier(session))
             }
             // Decision 334: a station board's train is shown once.
             // Decision 517: and building from the 3D map goes back there.
@@ -463,29 +465,14 @@ struct ContentView: View {
         session.applyCurrencyDisplayMode(currencyDisplayMode)
     }
 
-    /// Decision 1231 / Decision 1782: opens real-world maps that already have
-    /// at least one line directly into the playable 3D view once per session
-    /// when enabled, leaving brand-new games with no lines yet, tutorials, and
-    /// blank maps in 2D.
+    /// Decision 1231, decision 1866: opens the game in the 3D view, once a
+    /// session, where it is played on that (``MapStage``).
     private func open3DOnStartIfEnabled() {
         guard !screen.didAutoOpen3D else { return }
         screen.didAutoOpen3D = true
-        #if DEBUG || QA_HARNESS
-        let isAutomated = FrameTimeBenchRunner.shared.running != nil || QACommandRunner.isRequested
-            || ProcessInfo.processInfo.arguments.contains {
-                $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") || $0.hasPrefix("-profile-")
-            }
-        #else
-        let isAutomated = FrameTimeBenchRunner.shared.running != nil
-        #endif
-        guard Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: startIn3D,
-            shows3D: map3DQuality.shows3D,
-            hasTutorial: session.tutorial != nil,
-            isRealWorldMap: Map3DPlayableSettings.isRealWorldMap(session.world),
-            isAutomatedTest: isAutomated,
-            hasLines: !session.world.lines.isEmpty
-        ), !screen.showsMap3D else { return }
+        let stage = session.mapStage(prefers3D: startIn3D, quality: map3DQuality, canDraw3D: !Map3DView.hasFailed,
+                                     isAutomatedTest: AutomatedRun.isOn)
+        guard stage == .scene3D, !screen.showsMap3D else { return }
         screen.map3DOpenedAt = Map3DPlayableSettings.openingPlan(
             for: session.world,
             camera: mapCamera,
@@ -911,8 +898,10 @@ struct ContentView: View {
                     if session.tutorial == nil, dockSize != .zero {
                         StationMasterCorner(
                             session: session,
-                            maxBubbleWidth: hudSize.width - beside - trailing - 3 * margin - 52,
-                            isCovered: isCovered,
+                            // Decision 1866: under the 3D map it says nothing:
+                            // the one there does.
+                            maxBubbleWidth: screen.showsMap3D ? 0 : hudSize.width - beside - trailing - 3 * margin - 52,
+                            isCovered: isCovered || screen.showsMap3D,
                             // Decision 508: the tutorial offered before a
                             // first line, and the steps named after "I'll do
                             // it myself".
@@ -1669,6 +1658,20 @@ private struct DetailsCard: View {
     }
 }
 
+/// Decision 1866: a UI test, a screenshot run or a benchmark, whose games stay
+/// on the 2D map until it opens the 3D one (``MapStage``).
+@MainActor
+enum AutomatedRun {
+    static var isOn: Bool {
+        #if DEBUG || QA_HARNESS
+        FrameTimeBenchRunner.shared.running != nil || QACommandRunner.isRequested
+            || MapStage.isAutomatedTest(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        FrameTimeBenchRunner.shared.running != nil
+        #endif
+    }
+}
+
 /// Decision 334: a station board's train is shown once. Decision 517:
 /// the 3D map opened some other way forgets a return from building; and
 /// building the 3D map's Build started ends back on the 3D map, where it
@@ -1685,6 +1688,8 @@ private struct Map3DShownWatch: ViewModifier {
                 if !shown {
                     screen.map3DDeparture = nil
                     screen.map3DResume = nil
+                    // Decision 1866: the lines panel is this map's again.
+                    session.linesPanelDidChange(isShown: screen.panel == .lines)
                 } else {
                     screen.map3DBuildReturn.forget()
                 }
@@ -1742,6 +1747,8 @@ final class GameScreenState {
         /// The network's flow report (decision 416), from the lines panel
         /// and the section flow layer's legend.
         case networkFlow
+        /// The whole network (decision 1847), from the 3D map's corner map.
+        case networkOverview
 
         var id: Self { self }
 
@@ -1750,7 +1757,7 @@ final class GameScreenState {
         var isBesideMap: Bool {
             switch self {
             case .lines, .station: true
-            case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow: false
+            case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow, .networkOverview: false
             }
         }
 
@@ -1767,6 +1774,8 @@ final class GameScreenState {
         func stageKind(in session: GameSession) -> MapStageHUD.PanelKind {
             switch self {
             case .lines: session.linePageCoversScreen ? .linePage : .linesList
+            // Decision 1847: a list and a map, used with the map beside it.
+            case .networkOverview: .linesList
             case .station: .station
             case .economy, .timetable, .fleet, .mapLayers, .dataSources, .settings, .yearEnd, .goals, .tourism, .museum, .news, .monthEnd, .help, .postcard, .achievements, .networkFlow: .other
             }
@@ -2055,6 +2064,8 @@ struct GamePanelContent: View {
             FleetOverviewSheet(session: session)
         case .networkFlow:
             NetworkFlowSheet(session: session)
+        case .networkOverview:
+            NetworkOverviewPanel(session: session)
         case .mapLayers:
             StoredMapLayerSheet(session: session) {
                 screen.panel = .dataSources

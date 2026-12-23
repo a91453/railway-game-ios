@@ -33,6 +33,7 @@ Tainan and Chiayi stations now have their own historic station buildings on the 
 Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
 Taipei	台北
+Taipei 101 is rebuilt on the 3D map, with its eight flared sections, coins and mall, and it lights up after dark.	3Dマップの台北101を刷新しました。8層に分かれた塔身や古銭飾り、ショッピングモールを再現し、夜には点灯します。
 Taipei Metro	台北MRT
 Taipei Metro C341	台北MRT C341
 Taipei Metro C371	台北MRT C371
@@ -45,6 +46,7 @@ Taipei Metro {0}	台北MRT {0}
 Taipei Songshan Airport	台北松山空港
 Taipei building permit map	台北市建築執照套絵図
 Taipei garbage truck stops and routes	台北市ごみ収集車の停車地点と経路
+Taipei on the 3D map: new models of Taipei Main Station, the Presidential Office, Chiang Kai-shek Memorial Hall and its gate, the Grand Hotel and the Red House.	3Dマップの台北に新しいモデル：台北駅、総統府、中正紀念堂と自由広場の門、圓山大飯店、西門紅楼。
 Taipei religious buildings 3D models	台北市宗教建築3Dモデル
 Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
@@ -80,6 +82,7 @@ Take It Off Every Line	全路線から外す
 Take Photo	撮影
 Take Up Road	道路を撤去
 Take back the last cell	最後のマスを取り消す
+Take back the last one	ひとつ前に戻す
 Take back the last stop	最後の停留所を取り消す
 Take off a train	列車を1本外す
 Take on	引き受ける
@@ -149,6 +152,7 @@ Tap Station… again	もう一度「駅…」をタップ
 Tap Station… first.	先に「駅…」をタップしてください。
 Tap Station… to see who rides	「駅…」をタップして利用者を見る
 Tap a Station on the Map First	先に地図で駅をタップ
+Tap a cell to zone it, or choose Draw to zone many at once.	タップで1マスを指定。「描く」に切り替えると、広い範囲をまとめて指定できます。
 Tap a single track: a loop {0} long goes beside it, with a signal station.	単線をタップしてください：横に長さ{0}の待避線と信号場を設けます。
 Tap a station first.	先に駅をタップしてください。
 Tap a station for a bus that brings riders to your trains, or a road to start a city bus route between stops.	駅をタップすると列車へ客を運ぶバス、道路をタップすると停留所間を走る市内バスの路線を始めます。
@@ -824,6 +828,7 @@ Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	
 Today's trips	今日の運行
 Today, to {0}:00	今日（{0}:00まで）
 Tohoku	東北
+Tokyo	東京
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
 Tokyu 2020 series	東急 2020系
@@ -1104,6 +1109,7 @@ Update for {0}	{0}で更新
 Update the app to sync	同期にはアプリの更新が必要
 Update this line's timetable?	この路線のダイヤを更新しますか？
 Update to the latest timetable	最新のダイヤに更新
+Updated map packs now refresh the 2D map immediately, with retry limits to protect device storage.	地図パックを更新・再ダウンロードすると2Dマップへ即座に反映され、ストレージ保護のため再試行と書き込み上限を設けました。
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
 Updated. Reopen the game if the map does not refresh.	更新しました。地図が反映されない場合はゲームを再起動してください。

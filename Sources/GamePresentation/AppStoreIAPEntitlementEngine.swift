@@ -68,6 +68,8 @@ public struct IAPEntitlementSnapshot: Sendable, Equatable, Codable {
     public var bundleActive: Bool
     /// Waiting for a parent, and not otherwise owned: show the hint, keep locked.
     public var pendingProducts: [IAPProduct]
+    /// Bought by this Apple Account, then refunded. A family share that ended
+    /// is not one (decision 1856): it costs no free pick.
     public var revokedProducts: [IAPProduct]
     /// Every region, in order.
     public var saves: [IAPRegionSave]
@@ -198,10 +200,17 @@ public enum AppStoreIAPEntitlementEngine {
     public static func snapshot(of ledger: IAPLedger) -> IAPEntitlementSnapshot {
         let merged = merge(ledger.events)
         let records = merged.records
+        // Decision 1856: a family share that ended was never this account's
+        // purchase, so it is no refund and costs no free pick.
+        func isEndedFamilyShare(_ record: IAPMergedRecord) -> Bool {
+            record.state == .revokedRefunded && record.product.isStoreKitProduct
+                && ledger.familySharedOriginalIDs.contains(record.key.originalTransactionID)
+        }
 
         let fallback = resolveStarter(from: ledger.starterFallback)
         let paidStoreKit = records.filter {
             $0.product.isStoreKitProduct && ($0.state == .verifiedActive || $0.state == .revokedRefunded)
+                && !isEndedFamilyShare($0)
         }
         let starters = records.filter { $0.product.kind == .starterFreeRegion }
         let effectiveStarterEvent = starters
@@ -247,20 +256,22 @@ public enum AppStoreIAPEntitlementEngine {
         let owned = ownership.filter(\.isOwned).map(\.region)
         let ownedSet = Set(owned)
 
-        let revokedRecords = records.filter { $0.state == .revokedRefunded }
-        var revokedRegions: Set<IAPRegion> = []
-        for record in revokedRecords {
+        let withdrawnRecords = records.filter { $0.state == .revokedRefunded }
+        let revokedRecords = withdrawnRecords.filter { !isEndedFamilyShare($0) }
+        // Refunded or no longer shared, what was played goes on (4A).
+        var withdrawnRegions: Set<IAPRegion> = []
+        for record in withdrawnRecords {
             if let region = record.product.region {
-                revokedRegions.insert(region)
+                withdrawnRegions.insert(region)
             } else {
-                revokedRegions.formUnion(IAPRegion.allCases)
+                withdrawnRegions.formUnion(IAPRegion.allCases)
             }
         }
         let saves = IAPRegion.allCases.map { region -> IAPRegionSave in
             let status: IAPSaveStatus
             if ownedSet.contains(region) {
                 status = .playable
-            } else if revokedRegions.contains(region) {
+            } else if withdrawnRegions.contains(region) {
                 status = .existingSavePlayableNewGameLocked
             } else {
                 status = .notOwned
@@ -321,7 +332,8 @@ public enum AppStoreIAPEntitlementEngine {
     /// Decision 1656). Already owned: blocked (free pick not spent). Previously
     /// covered by a refunded/revoked grant (including a refunded all-regions
     /// bundle): blocked with `.refundedRegionNotEligible` (matching
-    /// `AppStoreStoreKitFamilyRevocationEngine.pickGate`). Already
+    /// `AppStoreStoreKitFamilyRevocationEngine.pickGate`); a family share that
+    /// ended blocks nothing (decision 1856). Already
     /// chosen/resolved via any fallback layer: blocked. Otherwise written to
     /// Layer 1 (`launcherPreferencesFreeMap`) and Layer 2 (`keychainFreeMap`),
     /// never creating a Price Tier 0 StoreKit transaction.

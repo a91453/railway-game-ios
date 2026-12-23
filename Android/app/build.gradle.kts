@@ -39,6 +39,45 @@ val taiwanTiles = tasks.register<Exec>("taiwanTiles") {
     commandLine("python3", "-I", tools.resolve("sea_box.py").path, source.path, target.path)
 }
 
+// Decision 1853: the station cutaway's model, from the one copy of it in the
+// repository. Needs python3, nothing else.
+val cutawayAssets = layout.buildDirectory.dir("generated/stationCutaway").get().asFile
+val stationCutawayMesh = tasks.register<Exec>("stationCutawayMesh") {
+    val tool = rootDir.resolve("cutaway/pack_station_mesh.py")
+    val source = repository.resolve("Sources/Map3DMeshData/Map3DMinquanWestMesh.swift")
+    val target = cutawayAssets.resolve("cutaway/minquan_west.bin")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
+// Decision 1868: the iOS app's looping music as a WAV, which Android plays,
+// from the one copy of it in the repository. Needs python3, nothing else.
+val musicAssets = layout.buildDirectory.dir("generated/gameMusic").get().asFile
+val gameMusic = tasks.register<Exec>("gameMusic") {
+    val tool = rootDir.resolve("audio/caf_to_wav.py")
+    val source = repository.resolve("RailwayGameApp/Resources/Audio/music-loop.caf")
+    val target = musicAssets.resolve("audio/music-loop.wav")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
+// Decision 1907: Taiwan's townships and districts, from the iOS app's one copy
+// of the place names, without its villages and wards. Needs python3, nothing else.
+val placeAssets = layout.buildDirectory.dir("generated/placeNames").get().asFile
+val taiwanTownships = tasks.register<Exec>("taiwanTownships") {
+    val tool = rootDir.resolve("places/pack_townships.py")
+    val source = repository.resolve("RailwayGameApp/Resources/RealWorld/taiwan_place_names.json")
+    val target = placeAssets.resolve("places/taiwan_townships.txt")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -158,6 +197,9 @@ android {
         getByName("main") {
             assets.srcDir(gameAssets)
             assets.srcDir(gameTiles)
+            assets.srcDir(cutawayAssets)
+            assets.srcDir(musicAssets)
+            assets.srcDir(placeAssets)
         }
     }
     androidResources {
@@ -279,7 +321,7 @@ val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuar
 tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, taiwanTownships, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -289,7 +331,7 @@ tasks.named("preBuild") {
 // wiring guards read as text.
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree("src/main/res") { include("values*/strings.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
+        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),
@@ -308,6 +350,18 @@ tasks.withType<Test>().configureEach {
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
+        // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
+        fileTree("src/main/assets/materials"),
+        rootDir.resolve("materials"),
+        repository.resolve("Sources/GamePresentation/Map3DStationCutaway.swift"),
+        repository.resolve("Sources/GamePresentation/Map3DMinquanWestStation.swift"),
+        cutawayAssets.resolve("cutaway/minquan_west.bin"),
+        // Decision 1868: AudioEngineTest reads these.
+        rootDir.resolve("audio/caf_to_wav.py"),
+        repository.resolve("tools/audio/manifest.json"),
+        musicAssets.resolve("audio/music-loop.wav"),
+        // Decision 1907: CurrentPlaceNameTest reads this.
+        placeAssets.resolve("places/taiwan_townships.txt"),
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -326,7 +380,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.window:window:1.5.1")
     testImplementation("junit:junit:4.13.2")
@@ -337,5 +391,5 @@ dependencies {
     implementation("org.maplibre.gl:$renderer:13.8.0")
     // Decision 1184 (Android Spike 3): Google Filament 3D engine (Apache-2.0,
     // Vulkan + OpenGL ES 3.0 backends, 16 KB page-aligned .so).
-    implementation("com.google.android.filament:filament-android:1.81.1")
+    implementation("com.google.android.filament:filament-android:1.82.0")
 }

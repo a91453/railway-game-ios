@@ -31,9 +31,9 @@ public protocol SaveSyncFolder: Sendable {
     /// When `ids` is non-`nil`, only the versions matching those identifiers
     /// (decision 1795: the ones already saved as copies) are resolved and
     /// removed; any other version that arrived concurrently stays unresolved
-    /// for a later round. When `ids` is `nil` (sidecar files such as
-    /// `.news.json` or `.name` whose conflict versions are not kept as
-    /// copies), all other versions of `name` are resolved and removed.
+    /// for a later round. When `ids` is `nil` (a `.name` file, whose conflict
+    /// versions are not kept), all other versions of `name` are resolved and
+    /// removed.
     func discardOtherVersions(of name: String, ids: Set<String>?)
     /// Whose folder it is (a fingerprint of the iCloud account), or `nil`
     /// when that cannot be told. A round finding another than the last
@@ -148,6 +148,8 @@ public struct DirectorySaveFolder: SaveSyncFolder {
 ///   copied over it in the other folder, with the new save beside it;
 /// - deleted on one side and changed on the other: the changed one is kept
 ///   on both;
+/// - two copies of one game kept: both have the highest company title of
+///   the two (decision 1856), so a title never goes down;
 /// - a save whose file is on its way from iCloud, or that cannot be read:
 ///   left as it is for a later round;
 /// - a later build's save, which this build cannot read: never written
@@ -313,6 +315,11 @@ public enum SaveSync {
         // Names taken on either side, so a save kept twice takes a free one.
         var taken = Set(localFiles.keys).union(cloudFiles.keys)
 
+        // Decision 1856: the titles to raise once a save is the same on both
+        // sides, with the news logs' versions they came from.
+        var titles: [String: NewsLog.RecordedTitle] = [:]
+        var titleVersions: [String: Set<String>] = [:]
+
         // First, what iCloud itself kept twice: another device wrote the
         // same file at the same moment.
         // Decision 1795: keep each conflict version's opaque id and discard
@@ -320,17 +327,36 @@ public enum SaveSync {
         // version arriving mid-round (or one whose copy failed to write) is
         // never dropped.
         for stem in cloudSaves.keys.sorted() {
-            // The news log's and name's other versions are not kept: the
-            // save's own are, each with its own name.
-            cloud.discardOtherVersions(of: stem + SaveLibrary.newsSuffix, ids: nil)
+            // The name's other versions are not kept, nor the news log's but
+            // for its highest title: the save's own are, each with its own
+            // name.
             cloud.discardOtherVersions(of: stem + SaveLibrary.nameSuffix, ids: nil)
             let file = stem + ".json"
+            let newsFile = stem + SaveLibrary.newsSuffix
             let versions = cloud.otherVersions(of: file)
+            let newsVersions = cloud.otherVersions(of: newsFile)
+            guard !versions.isEmpty || !newsVersions.isEmpty else { continue }
+            let groups = versions.map { SaveGroup(files: [file: $0.data]) }
+            // The highest title among them, when they are all one game's.
+            let isOneGame = SaveLibrary.validRow(file) != nil || cloudFiles[file]?.isAvailable == true && areOneGame(groups, as: file, in: cloud)
+            var title: NewsLog.RecordedTitle?
+            if isOneGame {
+                title = newsVersions.reduce(nil) { .higher($0, NewsLog.recordedTitle(in: $1.data)) }
+            }
+            if let title {
+                titles[stem] = title
+                titleVersions[stem] = Set(newsVersions.map(\.id))
+            } else if !newsVersions.isEmpty {
+                cloud.discardOtherVersions(of: newsFile, ids: Set(newsVersions.map(\.id)))
+            }
             guard !versions.isEmpty else { continue }
+            if isOneGame, cloudFiles[newsFile]?.isAvailable == true, let current = try? cloud.read(newsFile) {
+                title = .higher(NewsLog.recordedTitle(in: current), title)
+            }
             var keptIDs: Set<String> = []
             var keptAll = true
-            for version in versions {
-                let group = SaveGroup(files: [file: version.data])
+            for (version, versionGroup) in zip(versions, groups) {
+                let group = title.flatMap(versionGroup.raisingTitle(to:)) ?? versionGroup
                 if let name = keepAsCopy(group, local: local, cloud: cloud, taken: &taken, state: &state, language: language, now: now) {
                     outcome.keptBoth.append(name)
                     keptIDs.insert(version.id)
@@ -433,8 +459,12 @@ public enum SaveSync {
                     // on the start screen: in a game, the device's saves
                     // are not written over.
                     guard mode == .full, !isGameOpen() else { continue }
+                    // Decision 1856: one game, so both rows have the
+                    // higher title of the two.
+                    let title = NewsLog.RecordedTitle.higher(theirs.title, mine.title)
                     guard let name = keepAsCopy(
-                        mine, local: local, cloud: cloud, taken: &taken, state: &state, language: language, now: now,
+                        title.flatMap(mine.raisingTitle(to:)) ?? mine,
+                        local: local, cloud: cloud, taken: &taken, state: &state, language: language, now: now,
                         named: splitName(of: mine.givenName, in: language)
                     ) else {
                         outcome.isIncomplete = true
@@ -464,9 +494,16 @@ public enum SaveSync {
                     outcome.downloaded.append(stem)
                     settled.insert(stem)
                     state.synced[stem] = c
+                    titles[stem] = .higher(titles[stem], title)
                 } else if let mine, let theirs {
                     // Changed on both, differently: both are kept.
-                    guard let name = keepAsCopy(theirs, local: local, cloud: cloud, taken: &taken, state: &state, language: language, now: now) else {
+                    // Decision 1856: an autosave may be of another game,
+                    // whose title is not this one's.
+                    let title = mine.isSameGame(as: theirs) ? NewsLog.RecordedTitle.higher(mine.title, theirs.title) : nil
+                    guard let name = keepAsCopy(
+                        title.flatMap(theirs.raisingTitle(to:)) ?? theirs,
+                        local: local, cloud: cloud, taken: &taken, state: &state, language: language, now: now
+                    ) else {
                         outcome.isIncomplete = true
                         continue
                     }
@@ -475,6 +512,7 @@ public enum SaveSync {
                     outcome.uploaded.append(stem)
                     settled.insert(stem)
                     state.synced[stem] = l
+                    titles[stem] = .higher(titles[stem], title)
                 } else if let mine {
                     // Deleted in the other folder, changed on the device.
                     try mine.write(to: cloud, over: nil)
@@ -493,6 +531,27 @@ public enum SaveSync {
             } catch {
                 outcome.isIncomplete = true
             }
+
+            // Decision 1856: the save is the same on both sides now, so the
+            // higher title goes into both. Not under an open game, whose own
+            // log is written next: iCloud's versions then wait.
+            guard settled.contains(stem), let title = titles[stem],
+                  let held = outcome.downloaded.contains(stem) ? theirs : mine else { continue }
+            if let raised = held.raisingTitle(to: title), let news = raised.files[raised.newsFile] {
+                guard mode == .full, !isGameOpen() else { continue }
+                do {
+                    try local.write(news, to: raised.newsFile)
+                    try cloud.write(news, to: raised.newsFile)
+                    state.synced[stem] = raised.fingerprint
+                } catch {
+                    outcome.isIncomplete = true
+                    settled.remove(stem)
+                    continue
+                }
+            }
+            if let ids = titleVersions[stem] {
+                cloud.discardOtherVersions(of: held.newsFile, ids: ids)
+            }
         }
         // A save kept twice is the same on both sides once it is in iCloud.
         for name in outcome.keptBoth {
@@ -501,6 +560,15 @@ public enum SaveSync {
         }
         fillMarks(&outcome, local: local, cloud: cloud, listed: cloudFiles, settled: settled, newer: newer)
         return outcome
+    }
+
+    /// Whether the autosave `file` in `cloud` and its other versions
+    /// `groups` are one game's (decision 1856): when each names the same row
+    /// of the player's. With no other version it cannot be told.
+    private static func areOneGame(_ groups: [SaveGroup], as file: String, in cloud: any SaveSyncFolder) -> Bool {
+        guard !groups.isEmpty, let data = try? cloud.read(file) else { return false }
+        let current = SaveGroup(files: [file: data])
+        return groups.allSatisfy(current.isSameGame(as:))
     }
 
     /// Fills in `outcome`'s marks: where each save on the device stands,
@@ -664,6 +732,35 @@ private struct SaveGroup {
     var stem: String {
         let save = files.keys.first { $0.hasSuffix(".json") && !$0.hasSuffix(SaveLibrary.newsSuffix) } ?? ""
         return String(save.dropLast(".json".count))
+    }
+
+    /// The file name of its news log.
+    var newsFile: String { stem + SaveLibrary.newsSuffix }
+
+    /// The highest company title in its news log (decision 1856).
+    var title: NewsLog.RecordedTitle? {
+        files[newsFile].flatMap(NewsLog.recordedTitle(in:))
+    }
+
+    /// The save with at least `title` in its news log, or `nil` when it has
+    /// that already.
+    func raisingTitle(to title: NewsLog.RecordedTitle) -> SaveGroup? {
+        guard let news = NewsLog.raisingTitle(of: files[newsFile], to: title) else { return nil }
+        return SaveGroup(files: files.merging([newsFile: news]) { $1 })
+    }
+
+    /// Whether `other` is a save of the same game: a row of the player's by
+    /// its name, an autosave by the row it names (decision 502). One that
+    /// names none cannot be told.
+    func isSameGame(as other: SaveGroup) -> Bool {
+        guard let row else { return false }
+        return row == other.row
+    }
+
+    private var row: String? {
+        guard SaveLibrary.isAutosave(stem + ".json") else { return SaveLibrary.validRow(stem + ".json") }
+        struct Head: Decodable { let row: String? }
+        return files[stem + ".json"].flatMap { try? JSONDecoder().decode(Head.self, from: $0) }?.row.flatMap(SaveLibrary.validRow)
     }
 
     /// The name the player gave it, when they did (decision 184).

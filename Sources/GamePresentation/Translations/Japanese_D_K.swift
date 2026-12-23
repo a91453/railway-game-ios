@@ -177,6 +177,7 @@ Drag across the chart, or use the slider, to read the height and grade anywhere 
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
+Drag one finger to draw. Use two to zoom and turn the map.	1本指のドラッグで描き、2本指で地図を拡大・回転します。
 Drag sideways to move it	左右にドラッグで時刻を移動
 Drag up for power and down for the brake, or tap above or below the handle for one step.	上にドラッグで力行、下でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
 Dragon Boat Festival	端午節
@@ -305,6 +306,7 @@ Evening peak	夕ラッシュ
 Evenly apart	均等に
 Events	イベント
 Every band is an hour or shorter.	どの時間帯もすでに1時間以下です。
+Every game now opens on the 3D map, new and blank ones too, with the station master there to help. You can choose 2D in Settings.	どのゲームも最初から3Dマップで開くようになりました（新規や白紙マップも同様で、駅長もここで案内します）。設定で2Dにも切り替えられます。
 Every lesson is open, and new games have unlimited funds and the whole map. Games played with it on earn no achievements or stamps.	すべてのレッスンが開き、ニューゲームは資金無制限で地図全体を使えます。オンの間に遊んだゲームは実績やスタンプを獲得できません。
 Every lesson passed. Free play has every tool from the start.	すべてのレッスンをクリアしました。フリープレイでは最初からすべてのツールを使えます。
 Every line’s track and station positions follow OpenStreetMap’s track, and the platforms of the stations you can buy its platforms (© OpenStreetMap contributors, ODbL 1.0); the few stretches where OpenStreetMap is out of date or has no track follow MOTC TDX. Where each line’s station order, names, colours and times come from is under its operator below.	各路線の線路と駅の位置は OpenStreetMap の線路に、購入できる駅のホームは OpenStreetMap のホームに従います（© OpenStreetMap contributors, ODbL 1.0）。OpenStreetMap が古いか線路がない一部区間は交通部 TDX に従います。各路線の駅順、駅名、路線色、時刻の出典は下の各事業者の項にあります。
@@ -369,6 +371,7 @@ Fares must be 0 or more, and distance steps must start at 0 km, follow on withou
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
 Fast trains' tracks	急行線
+Faster route calculation on full Kansai networks, smoother 3D on blank maps, and higher iOS memory headroom.	関西の全路線購入後の経路計算と買収見積もりを高速化し、白紙マップの3D表示を軽快に、iOSの拡張メモリ上限も有効化しました。
 Feeder bus {0}	フィーダーバス{0}系統
 Felt Piano	フェルトピアノ
 Fenglin	鳳林
@@ -418,6 +421,7 @@ Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Five-section light rail	5車体連接のライトレール
 Fixed	修正
+Fixed Danhai Light Rail overnight deadlocks at Tamsui Fisherman's Wharf and refined Chinese, English, and Japanese railway terms.	淡海ライトレールの淡水漁人碼頭における夜間入庫デッドロックを修正し、日中英3言語の鉄道用語も整えました。
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
 Fixed Japanese capacity limit phrasing and added the required disk space API declaration for offline map storage.	日本語の輸送力上限の表記を修正し、オフライン地図キャッシュに必要なディスク容量APIのプライバシー宣言を追加しました。
 Fixed Japanese news log and credits phrasing.	日本語のニュース履歴とクレジット表記を修正しました。
@@ -579,6 +583,7 @@ Getting on	乗車
 Getting ready…	準備中…
 Getting the price…	価格を取得しています…
 Give It This Line	この路線に割り当て
+Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
 Give up	あきらめる
 Go	移動
 Go Back to an Autosave?	自動保存に戻りますか？
@@ -750,11 +755,14 @@ Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
+Hong Kong's Hung Hom Station now has its white wave-roof concourse and multi-storey car park north of Hong Kong Coliseum.	香港マップの紅磡駅に、白い波状屋根のコンコースと立体駐車場、高架デッキが香港コロシアム北側に加わりました。
+Hong Kong's Kai Tak Stadium now stands at Kai Tak Sports Park with its blue-to-lilac faceted oval bowl and closed white roof.	香港・啓徳スポーツパークに啓徳スタジアムが登場。青紫の多面体ファサードと白い開閉式屋根を再現しています。
 Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港ペニーズ・ベイ支線の終着駅が、ヴィクトリア様式の鉄とガラスの駅舎になりました。
 Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港・ランタオ島の竹篙湾リゾート線終着駅に、童話パーク隣のヴィクトリア様式鋳鉄ガラス駅舎が加わりました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
 Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up outgoing morning trains or overnight stabling.	香港の南港島線・東涌線で車庫連絡線に回送列車が滞留する不具合を修正し、夜間入庫と始発出庫が円滑になりました。
+Hong Kong's West Kowloon Cultural District now features the Xiqu Centre with its curved aluminium-fin lantern facade and parted-curtain corner arches.	香港・西九龍文化地区に戯曲センターが登場。曲線アルミフィンの提灯外観と幕が開くような大アーチを再現しています。
 Hong Kong, Lapland and Kyushu maps now show real local districts and place names for current location, station naming and city requests.	香港・ラップランド・九州の実在の地図に地域の行政区や地名を追加し、現在地表示・駅名付け・都市からの依頼に反映しました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
@@ -965,6 +973,7 @@ JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
+JR East commuter train	JR東日本 通勤形電車
 JR Hyugashi Station on Kyushu's map now has its elevated cedar-ribbed Nippo Line hall.	九州マップの日向市駅に、日向杉のアーチ梁とガラス張りの壁面を備えた日豊本線高架駅舎が加わりました。
 JR Kyoto and Kobe Lines	JR京都線・JR神戸線
 JR Kyushu 305 series	JR九州 305系
@@ -1004,6 +1013,7 @@ Japan Meteorological Agency: normals	気象庁：平年値
 Japan Post postal data	日本郵便 郵便番号データ
 Japan · Kansai	日本・京阪神
 Japan · Kyushu	日本・九州
+Japan · Tokyo	日本・東京圏
 Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the Kitakyushu Monorail, the trams of Kumamoto, Nagasaki and Kagoshima, the high-speed lines from Hakata to Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, the limited express from Hakata to Takeo-Onsen, the Hohi Line from Kumamoto to Oita and the Nippo Line from Kokura to Miyazaki Airport; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、北九州モノレール、熊本・長崎・鹿児島の路面電車、博多〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急、熊本〜大分の豊肥本線、小倉〜宮崎空港の日豊本線を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。
@@ -1078,6 +1088,8 @@ Kaohsiung South Depot	高雄MRT南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
+Kaohsiung on the 3D map: a new Music Center on the harbour, and Formosa Boulevard station's four praying-hands glass entrances.	3Dマップの高雄港に高雄流行音楽センターが登場し、美麗島駅の交差点にも4基の「祈り」ガラス出入口が並びます。
+Kaohsiung's old 1941 station, in front of the new one on the 3D map, is remade from photographs: crown-shaped tiled roof, curved gable and round windows.	3Dマップの高雄駅前に立つ1941年の旧駅舎を写真をもとに作り直しました。帝冠様式の瓦屋根、唐破風、丸窓が見られます。
 Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
 Kawasemi Yamasemi	かわせみ やませみ
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。

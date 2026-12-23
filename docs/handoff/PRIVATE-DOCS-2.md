@@ -9,7 +9,7 @@
 | 公開端（留短檔） | 私有端全文 |
 | --- | --- |
 | `.claude/skills/music-review/`（留量測指令、檔案格式、程式上的坑） | `docs/studio/skills/music-review.md` |
-| 14 個 kit skill：civic、coach-bus、coastal、commercial、detail、estate、low-floor-bus、midi-bus、park、recreation、residential、shuttle-bus、station、works（留重建指令與檢查；SKILL.md 留在原處才會自動觸發） | `docs/studio/skills/<kit>.md` |
+| 14 個 kit skill：civic、coach-bus、coastal、commercial、detail、estate、low-floor-bus、midi-bus、park、recreation、residential、shuttle-bus、station、works（留重建指令與檢查；SKILL.md 留在原處才會自動觸發。後來：決策 1906 併成一個 `kit-models`） | `docs/studio/skills/<kit>.md` |
 | `.claude/skills/model-look/`（留拍圖工具、停的條件、交付；`references/`、`evals/` 整個搬走） | `docs/studio/skills/model-look/` |
 | `.claude/skills/rolling-stock/`（留配方結構、註冊表、近遠景、預算、雜湊、工具；`measure.cjs`、`preview.cjs` 留在原處） | `docs/studio/skills/rolling-stock.md` |
 | `docs/handoff/` 建模、色票、音樂的 18 份 | `docs/studio/handoff/` |

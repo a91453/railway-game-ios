@@ -43,7 +43,7 @@ final class MultiRegionNewWorldTests: XCTestCase {
     /// holidays of the country there, and Taiwan's is the Taiwan bridge's.
     func testEveryMapLiesWhereGamePresentationLaysIt() throws {
         XCTAssertEqual(NewWorldRegion.all.map(\.region), [.taiwan, .hongKong, .fukuoka, .jpKansai, .rovaniemi])
-        for map in OverseasMap.allCases {
+        for map in OverseasMap.allCases where OverseasMaps.open.contains(map) {
             let manifest = try Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/\(map.packFolder)/pack.json"))
             let layout = try XCTUnwrap(MapPack.Layout(manifest: manifest), "\(map)")
             let region = try XCTUnwrap(NewWorldRegion.all.first { $0.region == map.regionID }, "\(map)")

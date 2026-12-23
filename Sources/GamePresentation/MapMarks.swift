@@ -46,7 +46,15 @@ public struct MapMarks: Equatable, Sendable {
 
     /// What `world` shows, with the session's `situationAlerts`.
     public init(world: GameWorld, situationAlerts: [MapAlert]) {
-        bubbles = (world.mapAlerts() + situationAlerts).map { alert in
+        bubbles = Self.bubbles(of: world, situationAlerts: situationAlerts)
+        sights = (world.tourism?.attractions ?? []).map { sight in
+            Sight(attraction: sight, stars: world.stars(of: sight), isServed: world.attractionStation(of: sight.id) != nil)
+        }
+    }
+
+    /// The bubbles alone, as ``init(world:situationAlerts:)`` makes them.
+    static func bubbles(of world: GameWorld, situationAlerts: [MapAlert]) -> [Bubble] {
+        (world.mapAlerts() + situationAlerts).map { alert in
             var lineName: String?, trainName: String?, sight: Attraction?, waitReason: StationWaitReason?
             switch alert.kind {
             case .lineWithoutTrains(let id), .lineLosingMoney(let id): lineName = world.line(id: id)?.name
@@ -57,9 +65,6 @@ public struct MapMarks: Equatable, Sendable {
             }
             return Bubble(alert: alert, lineName: lineName, trainName: trainName, sight: sight, waitReason: waitReason)
         }
-        sights = (world.tourism?.attractions ?? []).map { sight in
-            Sight(attraction: sight, stars: world.stars(of: sight), isServed: world.attractionStation(of: sight.id) != nil)
-        }
     }
 }
 
@@ -68,11 +73,26 @@ extension GameSession {
     /// changed, and sets each only when it differs; the same for
     /// ``adviceHour``.
     func refreshMapMarks() {
-        let hour = world.clock.now.seconds / GameTime.secondsPerHour
-        if hour != adviceHour { adviceHour = hour }
+        refreshAdviceHour()
         let marks = MapMarks(world: world, situationAlerts: situationAlerts)
         if marks.bubbles != mapBubbles { mapBubbles = marks.bubbles }
         if marks.sights != mapSights { mapSights = marks.sights }
+    }
+
+    /// Decision 1865: ``mapBubbles`` and ``adviceHour`` under the 3D map,
+    /// which shows the bubbles too, with the `situationAlerts` a tick has
+    /// just worked out: once in each ``situationAlertsPeriod`` of game time,
+    /// not at every tick. ``mapSights``, which only the 2D map shows, waits
+    /// until the 3D map closes.
+    func refreshMapBubblesUnderMap3D(situationAlerts: [MapAlert]) {
+        refreshAdviceHour()
+        let bubbles = MapMarks.bubbles(of: world, situationAlerts: situationAlerts)
+        if bubbles != mapBubbles { mapBubbles = bubbles }
+    }
+
+    private func refreshAdviceHour() {
+        let hour = world.clock.now.seconds / GameTime.secondsPerHour
+        if hour != adviceHour { adviceHour = hour }
     }
 }
 

@@ -151,7 +151,7 @@ public struct StationTransfers: Equatable, Sendable {
     public static func text(of change: PlatformChange, in language: DisplayLanguage, concourse: Bool = false) -> String {
         let m = minutes(change.minimumSeconds)
         return switch change.kind {
-        case .acrossPlatform: language.text("Across the platform, \(m) min", "對面換乘 \(m) 分")
+        case .acrossPlatform: language.text("Across the platform, \(m) min", "對面月台轉乘 \(m) 分")
         case .sameLevel where concourse: language.text("Through the concourse, \(m) min", "經穿堂 \(m) 分")
         case .sameLevel: language.text("Over a footbridge, \(m) min", "走天橋 \(m) 分")
         case .otherLevel: language.text("Another level, \(m) min", "跨層 \(m) 分")

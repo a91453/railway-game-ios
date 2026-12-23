@@ -111,13 +111,15 @@ public enum Map3DScenicMapID: String, CaseIterable, Hashable, Codable, Sendable,
             && coordinateExtent.holds(latitude: latitude, longitude: longitude)
     }
 
-    /// Creates a map ID from an ``OverseasMap``.
-    public init(_ overseasMap: OverseasMap) {
+    /// Creates a map ID from an ``OverseasMap``; `nil` for one not open yet
+    /// (Tokyo's, decision 1855), which has no presets.
+    public init?(_ overseasMap: OverseasMap) {
         switch overseasMap {
         case .hongKong: self = .hongKong
         case .fukuoka: self = .fukuoka
         case .kansai: self = .kansai
         case .rovaniemi: self = .rovaniemi
+        case .tokyo: return nil
         }
     }
 
@@ -1086,15 +1088,17 @@ public enum Map3DScenicPresetCatalog {
         return presets(for: mapID, category: category, timeOfDay: timeOfDay, minimapOnly: minimapOnly)
     }
 
-    /// Returns presets for an ``OverseasMap`` in deterministic canonical order.
+    /// Returns presets for an ``OverseasMap`` in deterministic canonical order;
+    /// none for one not open yet.
     public static func presets(
         forOverseas overseasMap: OverseasMap,
         category: Map3DScenicCategory? = nil,
         timeOfDay: Map3DScenicTimeOfDay? = nil,
         minimapOnly: Bool = false
     ) -> [Map3DScenicPreset] {
-        presets(
-            for: Map3DScenicMapID(overseasMap),
+        guard let mapID = Map3DScenicMapID(overseasMap) else { return [] }
+        return presets(
+            for: mapID,
             category: category,
             timeOfDay: timeOfDay,
             minimapOnly: minimapOnly

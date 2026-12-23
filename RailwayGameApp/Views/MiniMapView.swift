@@ -7,7 +7,9 @@ import SwiftUI
 /// (``MiniMap``), and either a frame round what the 2D map view shows or
 /// (decision 1648) a live 3D camera origin dot and field-of-view fan. A tap
 /// or a drag on it moves the map there. Folds away and stays folded or open
-/// as the player left it (sharing ``openKey`` between 2D and 3D).
+/// as the player left it (sharing ``openKey`` between 2D and 3D). On the 3D
+/// map ``NetworkOverviewOpenButton`` beside it opens the whole network
+/// (``NetworkOverviewPanel``, decision 1847).
 struct MiniMapView: View {
     /// What indicator is drawn over the small map: the 2D viewport rectangle
     /// or the 3D camera's live position and field-of-view cone.
@@ -356,32 +358,8 @@ private struct MiniMapCanvas: View, Equatable {
                 let screen = projection.screenPoint(of: world)
                 return CGPoint(x: screen.x, y: screen.y)
             }
-            var track = Path()
-            for segment in map.track {
-                track.move(to: point(segment.from))
-                track.addLine(to: point(segment.to))
-            }
-            context.stroke(track, with: .color(Palette.track.opacity(0.7)), lineWidth: 1)
-            // Decision 1751: a line faint on the light map (its ground or
-            // its track), or every line with Differentiate Without Colour,
-            // on a dark edge, all edges under all lines as on the big map.
-            let lightMap = context.environment.colorScheme == .light
-            var drawn: [(path: Path, color: Color, outlined: Bool)] = []
-            for line in map.lines {
-                var path = Path()
-                path.addLines(line.stops.map(point))
-                let rgb = lineColours[line.id] ?? line.color?.rgb ?? LineBadge.automaticColor(of: line.id)
-                let color = lineColours[line.id].map(Palette.rgb) ?? Palette.lineColor(line.id, custom: line.color)
-                drawn.append((path, color, outlinesLines || (lightMap && LineBadge.needsLightMapContrastCasing(rgb: rgb))))
-            }
-            for line in drawn where line.outlined {
-                context.stroke(line.path, with: .color(Palette.ink.opacity(0.85)),
-                               style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
-            }
-            for line in drawn {
-                context.stroke(line.path, with: .color(line.color),
-                               style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            }
+            MiniMapArt.drawTrack(map.track, width: 1, in: context, at: point)
+            MiniMapArt.drawLines(map.lines, colours: lineColours, outlined: outlinesLines, width: 2, in: context, at: point)
             for station in map.stations {
                 let at = point(station)
                 context.fill(Path(ellipseIn: CGRect(x: at.x - 1.5, y: at.y - 1.5, width: 3, height: 3)),
@@ -389,5 +367,915 @@ private struct MiniMapCanvas: View, Equatable {
             }
         }
         .drawingGroup()
+    }
+}
+
+/// The track and the lines as the small map and the network overview both
+/// draw them.
+private enum MiniMapArt {
+    static func drawTrack(_ track: [MiniMap.Segment], width: CGFloat, in context: GraphicsContext, at point: (MiniMap.WorldPoint) -> CGPoint) {
+        var path = Path()
+        for segment in track {
+            path.move(to: point(segment.from))
+            path.addLine(to: point(segment.to))
+        }
+        context.stroke(path, with: .color(Palette.track.opacity(0.7)), lineWidth: width)
+    }
+
+    /// `focus`, when there is one, over the others, which are faint.
+    static func drawLines(
+        _ lines: [MiniMap.Line], colours: [LineID: Int], outlined: Bool, width: CGFloat, focus: LineID? = nil,
+        in context: GraphicsContext, at point: (MiniMap.WorldPoint) -> CGPoint
+    ) {
+        // Decision 1751: a line faint on the light map (its ground or
+        // its track), or every line with Differentiate Without Colour,
+        // on a dark edge, all edges under all lines as on the big map.
+        let lightMap = context.environment.colorScheme == .light
+        var drawn: [(path: Path, color: Color, outlined: Bool)] = []
+        func draw(in context: GraphicsContext) {
+            for line in drawn where line.outlined {
+                context.stroke(line.path, with: .color(Palette.ink.opacity(0.85)),
+                               style: StrokeStyle(lineWidth: width + 1.5, lineCap: .round, lineJoin: .round))
+            }
+            for line in drawn {
+                context.stroke(line.path, with: .color(line.color),
+                               style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
+            drawn = []
+        }
+        func add(_ line: MiniMap.Line) {
+            var path = Path()
+            path.addLines(line.stops.map(point))
+            let rgb = colours[line.id] ?? line.color?.rgb ?? LineBadge.automaticColor(of: line.id)
+            drawn.append((path, colour(of: line.id, custom: line.color, among: colours),
+                          outlined || (lightMap && LineBadge.needsLightMapContrastCasing(rgb: rgb))))
+        }
+        for line in lines where line.id != focus { add(line) }
+        guard let focused = lines.first(where: { $0.id == focus }) else { return draw(in: context) }
+        var faint = context
+        faint.opacity = 0.3
+        draw(in: faint)
+        add(focused)
+        draw(in: context)
+    }
+
+    static func colour(of line: LineID, custom: LineColor?, among colours: [LineID: Int]) -> Color {
+        colours[line].map(Palette.rgb) ?? Palette.lineColor(line, custom: custom)
+    }
+}
+
+// MARK: - The network overview (decision 1847)
+
+/// The network overview as the 3D map holds it: the page and the line it is
+/// at, how high its sheet stands, and what was picked on it. The 3D map
+/// carries out a pick, so the overview never moves a camera itself.
+@MainActor
+@Observable
+final class NetworkOverviewState {
+    /// What was tapped, numbered so the same place can be picked twice.
+    struct Pick: Equatable {
+        let hit: NetworkOverviewHit
+        let serial: Int
+    }
+
+    /// What it draws: the corner map's own (``MiniMap/build(world:)``),
+    /// worked out once for both.
+    var map: MiniMap?
+    var page: NetworkOverviewPage = .map
+    /// The line shown alone, framed and over the others.
+    var line: LineID?
+    var detent: PresentationDetent = .medium
+    private(set) var pick: Pick?
+    /// Decision 1866: whether the button that opens it is lit: the 3D map was
+    /// pinched all the way out, and the whole network is seen here.
+    private(set) var isPointedAt = false
+    @ObservationIgnored private var pointing: Task<Void, Never>?
+
+    /// Pulled up over the whole screen.
+    var isWhole: Bool { detent == .large }
+
+    /// Opens it at `page`, at `line` when it is opened for one.
+    func open(on screen: GameScreenState, page: NetworkOverviewPage = .map, line: LineID? = nil) {
+        self.page = page
+        self.line = line
+        detent = .medium
+        screen.panel = .networkOverview
+    }
+
+    /// Lights the button for a moment; again, from the start.
+    func pointAtButton() {
+        pointing?.cancel()
+        isPointedAt = true
+        pointing = Task { [weak self] in
+            try? await Task.sleep(for: Self.pointingTime)
+            guard !Task.isCancelled else { return }
+            self?.isPointedAt = false
+        }
+    }
+
+    /// How long the button is lit. A UI test can make it longer
+    /// (`-overview-cue-ms`, Debug builds only), as `-speaking-ms`.
+    private static let pointingTime: Duration = {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-overview-cue-ms"), arguments.indices.contains(index + 1),
+           let milliseconds = Int(arguments[index + 1]) {
+            return .milliseconds(milliseconds)
+        }
+        #endif
+        return .milliseconds(2_500)
+    }()
+
+    /// The sheet back to half, so the 3D map shows what was picked.
+    func choose(_ hit: NetworkOverviewHit) {
+        detent = .medium
+        pick = Pick(hit: hit, serial: (pick?.serial ?? 0) + 1)
+    }
+}
+
+/// Opens the network overview: beside the corner map, and in its place
+/// while the camera follows a vehicle.
+struct NetworkOverviewOpenButton: View {
+    let language: DisplayLanguage
+    /// Alone, it stands for the map put away; beside the map, for making it
+    /// larger.
+    var isAlone = false
+    /// Decision 1866: what lights it (``NetworkOverviewState/isPointedAt``).
+    var lit: NetworkOverviewState?
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            Image(systemName: isAlone ? "map.fill" : "arrow.up.left.and.arrow.down.right")
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+        }
+        .buttonStyle(.plain)
+        .modifier(OverviewCue(state: lit, shape: Circle()))
+        .accessibilityLabel(Text(verbatim: language.text("Open the network overview", "打開路網全覽")))
+        .accessibilityIdentifier("networkOverview.open")
+    }
+}
+
+/// Decision 1866: the 3D map's first button, where the way back to the 2D map
+/// stood: the whole network. It keeps that button's identifier.
+struct NetworkOverviewStageButton: View {
+    let language: DisplayLanguage
+    /// The words without the icon, on a phone held upright, where the speed
+    /// and the clock need the rest of the row.
+    let isShort: Bool
+    let isOpen: Bool
+    /// What lights it when there is no button by the small map to light.
+    var lit: NetworkOverviewState?
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(spacing: 6) {
+                if !isShort { Image(systemName: "map") }
+                Text(verbatim: language.text("Network", "全路網"))
+                    .lineLimit(1)
+            }
+            .font(.headline)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+        }
+        .modifier(OverviewCue(state: lit, shape: Capsule()))
+        .accessibilityLabel(Text(verbatim: isOpen
+            ? language.text("Close the network overview", "關閉路網全覽")
+            : language.text("Open the network overview", "打開路網全覽")))
+        .accessibilityIdentifier("map3D.close")
+    }
+}
+
+/// Decision 1866: a button of the network overview lit for a moment: a ring
+/// round it, and a small swell but with Reduce Motion.
+private struct OverviewCue<Outline: InsettableShape>: ViewModifier {
+    let state: NetworkOverviewState?
+    let shape: Outline
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let isLit = state?.isPointedAt == true
+        content
+            .overlay {
+                shape.strokeBorder(Theme.accent, lineWidth: 3)
+                    .opacity(isLit ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(isLit && !reduceMotion ? 1.12 : 1)
+            .animation(MotionRule.pop.running(reduceMotion: reduceMotion)?.animation, value: isLit)
+            .accessibilityAddTraits(isLit ? .isSelected : [])
+    }
+}
+
+/// The network overview: the map with its layers, and the lines and the
+/// stations as lists.
+struct NetworkOverviewPanel: View {
+    let session: GameSession
+    @Environment(NetworkOverviewState.self) private var shared: NetworkOverviewState?
+    @State private var own = NetworkOverviewState()
+    @Environment(GameScreenState.self) private var screen
+
+    private var state: NetworkOverviewState { shared ?? own }
+
+    var body: some View {
+        @Bindable var state = state
+        let language = session.language
+        NavigationStack {
+            Group {
+                if let map = state.map {
+                    switch state.page {
+                    case .map: NetworkOverviewMapPage(map: map, session: session, state: state)
+                    case .lines: NetworkOverviewLines(map: map, session: session, state: state)
+                    case .stations: NetworkOverviewStations(map: map, session: session, state: state)
+                    }
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .navigationTitle(Text(verbatim: language.text("Network overview", "路網全覽")))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker(selection: $state.page) {
+                        ForEach(NetworkOverviewPage.allCases) { page in
+                            Text(verbatim: page.title(in: language)).tag(page)
+                        }
+                    } label: {
+                        Text(verbatim: language.text("Network overview", "路網全覽"))
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("networkOverview.page")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        screen.panel = nil
+                    } label: {
+                        Text(verbatim: language.text("Done", "完成"))
+                    }
+                    .accessibilityIdentifier("networkOverview.done")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large], selection: $state.detent)
+        // The 3D map over a half sheet stays lit and can be moved.
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        .onDisappear { screen.stopPopTravelPlay() }
+    }
+}
+
+/// The stations by name: what the map's dots are, for VoiceOver and the
+/// largest text.
+private struct NetworkOverviewStations: View {
+    let map: MiniMap
+    let session: GameSession
+    let state: NetworkOverviewState
+    @State private var search = ListSearch()
+
+    var body: some View {
+        let language = session.language
+        let all = NetworkOverviewList.stations(of: map)
+        let searches = all.count >= ListSearchField.minimumRows
+        let shown = searches ? NetworkOverviewList.stations(of: map, matching: search) : all
+        List {
+            if searches {
+                ListSearchField(search: $search, prompt: language.text("Search stations", "搜尋車站"),
+                                identifier: "networkOverview.stations.search", language: language)
+            }
+            if shown.isEmpty {
+                ListSearchEmpty(text: language.text("No station matches.", "沒有符合的車站。"))
+            }
+            ForEach(shown) { station in
+                Button {
+                    state.choose(.station(station.id))
+                } label: {
+                    HStack {
+                        Text(verbatim: station.name)
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer(minLength: 8)
+                        if session.selectedStationID == station.id {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Theme.primary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(session.selectedStationID == station.id ? .isSelected : [])
+                .accessibilityIdentifier("networkOverview.station")
+            }
+        }
+        .accessibilityIdentifier("networkOverview.stations")
+    }
+}
+
+/// The lines by name; one tapped is framed on the map.
+private struct NetworkOverviewLines: View {
+    let map: MiniMap
+    let session: GameSession
+    let state: NetworkOverviewState
+    @State private var search = ListSearch()
+    @State private var codes: [LineID: String] = [:]
+    @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
+    var body: some View {
+        let language = session.language
+        let all = NetworkOverviewList.lines(of: map)
+        let searches = all.count >= ListSearchField.minimumRows
+        let shown = searches ? NetworkOverviewList.lines(of: map, matching: search) : all
+        let colours = map.lineColours(palette: linePalette.effective(differentiateWithoutColor: differentiateWithoutColor))
+        let custom = Dictionary(uniqueKeysWithValues: map.lines.map { ($0.id, $0.color) })
+        List {
+            if searches {
+                ListSearchField(search: $search, prompt: language.text("Search Lines", "搜尋路線"),
+                                identifier: "networkOverview.lines.search", language: language)
+            }
+            if shown.isEmpty {
+                ListSearchEmpty(text: language.text("No line matches.", "沒有符合的路線。"))
+            }
+            ForEach(shown) { line in
+                Button {
+                    state.line = line.id
+                    state.page = .map
+                } label: {
+                    HStack(spacing: 8) {
+                        LineCodeBadge(code: codes[line.id] ?? "",
+                                      color: MiniMapArt.colour(of: line.id, custom: custom[line.id] ?? nil, among: colours))
+                        Text(verbatim: line.name)
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer(minLength: 8)
+                        Text(verbatim: language.text("\(line.stopCount) stops", "\(line.stopCount) 站"))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(state.line == line.id ? .isSelected : [])
+                .accessibilityIdentifier("networkOverview.line")
+            }
+        }
+        .accessibilityIdentifier("networkOverview.lines")
+        .task(id: session.commandRevision) {
+            codes = LineBadge.codes(for: session.map3DWorld.lines)
+        }
+    }
+}
+
+/// The map page: the layers' buttons over the map.
+private struct NetworkOverviewMapPage: View {
+    let map: MiniMap
+    let session: GameSession
+    let state: NetworkOverviewState
+    @AppStorage(NetworkOverviewLayers.storageKey) private var storedLayer = ""
+    @State private var layer = NetworkOverviewLayer()
+    @State private var track: NetworkOverviewTrack?
+    @Environment(GameScreenState.self) private var screen
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // Decision 1859: buying land, the tiles and their prices show alone,
+        // and the buying is done where the layers' buttons are.
+        let buys = session.isChoosingMapTile
+        let mode = buys ? nil : NetworkOverviewLayers.mode(stored: storedLayer)
+        VStack(spacing: 0) {
+            if buys {
+                NetworkOverviewLandBar(session: session)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(NetworkOverviewLayers.offered, id: \.self) { offered in
+                        layerButton(offered, isOn: mode == offered)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+            }
+            NetworkOverviewMap(
+                map: map, track: track?.segments ?? map.track, session: session, state: state, mode: mode, layer: layer,
+                putLayerAway: { storedLayer = "" }
+            )
+        }
+        .background { NetworkOverviewLayerLoader(session: session, mode: mode, layer: $layer) }
+        .task(id: map) {
+            guard let made = await NetworkOverviewTrack.build(world: session.map3DWorld) else { return }
+            track = made
+        }
+        .onChange(of: mode) { _, mode in
+            if mode?.followsTimeline != true { screen.stopPopTravelPlay() }
+        }
+    }
+
+    private func layerButton(_ mode: PopTravelMode, isOn: Bool) -> some View {
+        let title = NetworkOverviewLayers.title(of: mode, in: session.language)
+        let symbol = NetworkOverviewLayers.symbolName(of: mode)
+        return Button {
+            storedLayer = NetworkOverviewLayers.pressing(mode, stored: storedLayer)
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: symbol)
+                    .font(.subheadline)
+                    .frame(height: 18)
+                // The largest text has room for the pictures alone.
+                if !typeSize.isAccessibilitySize {
+                    Text(verbatim: title)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+            }
+            .fontWeight(.semibold)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(ThemeSelectableButtonStyle(isActive: isOn))
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label { Text(verbatim: title) } icon: { Image(systemName: symbol) }
+        }
+        .accessibilityIdentifier("networkOverview.layer.\(mode.rawValue)")
+    }
+}
+
+/// Decision 1859: buying land on the overview: what the tile tapped costs,
+/// or what it still needs, and the button that buys it.
+private struct NetworkOverviewLandBar: View {
+    let session: GameSession
+
+    var body: some View {
+        if let draft = session.map3DToolDraft {
+            let refusal = !draft.isBegun && session.message?.kind == .failure ? session.message?.text : nil
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if draft.isBegun, let price = draft.price {
+                        Text(verbatim: price.moneyText)
+                            .font(.headline)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                    Text(verbatim: refusal ?? draft.text)
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(draft.isProblem || refusal != nil ? Theme.error : Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("networkOverview.land.text")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if draft.isBegun, let title = draft.confirmTitle {
+                    Button {
+                        session.confirmMap3DTool()
+                    } label: {
+                        Text(verbatim: title)
+                            .font(.subheadline.weight(.bold))
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(ThemeProminentButtonStyle(isPurchase: true))
+                    .disabled(!draft.canConfirm)
+                    .accessibilityIdentifier("networkOverview.land.buy")
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+        }
+    }
+}
+
+/// The tiles of the map while one is chosen to buy, as the 2D map draws
+/// them: past the land owned in shade, those for sale with their prices,
+/// the one tapped filled in.
+private struct NetworkOverviewLandCanvas: View {
+    let land: MapExpansionOverlay
+    let region: WorldRegion
+    let projection: NetworkOverviewProjection
+    let language: DisplayLanguage
+
+    var body: some View {
+        Canvas { context, _ in
+            let from = projection.screenPoint(worldX: region.minX, worldY: region.minY)
+            let to = projection.screenPoint(worldX: region.maxX, worldY: region.maxY)
+            let all = Path(CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y))
+            MapArt.drawMapExpansion(land, land: all, clear: nil, shortIn: language, projection: projection, in: context)
+        }
+    }
+}
+
+/// The layer worked out, and a version that says when it changed: its data
+/// is compared by it, not cell by cell.
+private struct NetworkOverviewLayer {
+    var mode: PopTravelMode?
+    var data: NetworkOverviewLayerData?
+    var bounds: WorldBounds?
+    var version = 0
+}
+
+/// Works out the layer shown when ``NetworkOverviewLayerKey`` says it has
+/// changed. A view of its own: it reads the world, so a tick asks only it.
+private struct NetworkOverviewLayerLoader: View {
+    let session: GameSession
+    let mode: PopTravelMode?
+    @Binding var layer: NetworkOverviewLayer
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .task(id: NetworkOverviewLayerKey(mode: mode, world: session.map3DWorld, commandRevision: session.commandRevision,
+                                              hasPopulation: session.population != nil)) {
+                guard let mode else {
+                    layer = NetworkOverviewLayer(version: layer.version + 1)
+                    return
+                }
+                let world = session.map3DWorld
+                let data = await NetworkOverviewLayerData.build(mode: mode, world: world, population: session.population)
+                guard !Task.isCancelled else { return }
+                layer = NetworkOverviewLayer(mode: mode, data: data, bounds: world.bounds, version: layer.version + 1)
+            }
+    }
+}
+
+/// The network, moved with a finger and zoomed with two, the trains on it.
+/// A tap picks a station, a train or a place (``NetworkOverviewHit``).
+private struct NetworkOverviewMap: View {
+    let map: MiniMap
+    let track: [MiniMap.Segment]
+    let session: GameSession
+    let state: NetworkOverviewState
+    let mode: PopTravelMode?
+    let layer: NetworkOverviewLayer
+    let putLayerAway: () -> Void
+
+    @Environment(GameScreenState.self) private var screen
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @State private var projection: NetworkOverviewProjection?
+    @State private var size: CGSize = .zero
+    @State private var trains = NetworkOverviewTrains()
+    @State private var targets: [MiniMapVoiceOver.Target] = []
+    @State private var foldsLegend = true
+    /// How far the finger, and the two of a pinch, had gone when last taken.
+    @State private var dragged: CGSize = .zero
+    @State private var pinched: CGFloat = 1
+    /// Whether this touch has moved the map, and so is no tap.
+    @State private var hasMoved = false
+    @GestureState private var isTouching = false
+
+    /// A finger strays this far, in points, in a tap.
+    private static let tapSlop: CGFloat = 8
+
+    var body: some View {
+        let language = session.language
+        let colours = map.lineColours(palette: linePalette.effective(differentiateWithoutColor: differentiateWithoutColor))
+        let land = self.land
+        ZStack {
+            if let projection {
+                NetworkOverviewCanvas(
+                    map: map, track: track, projection: projection, lineColours: colours, outlinesLines: differentiateWithoutColor,
+                    focus: state.line, layer: layer.mode == mode ? layer : NetworkOverviewLayer(version: -1), hour: screen.popTravelHour,
+                    opacity: opacity
+                )
+                .equatable()
+                if let land {
+                    NetworkOverviewLandCanvas(land: land, region: projection.region, projection: projection, language: session.language)
+                        .allowsHitTesting(false)
+                }
+                NetworkOverviewTrainsCanvas(
+                    trains: trains, selected: map.stationMarks.first { $0.id == session.selectedStationID },
+                    projection: projection, map: map, lineColours: colours
+                )
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .contentShape(Rectangle())
+        // Over the sheet's own drag, which a finger here would also pull.
+        .highPriorityGesture(touch)
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: language.text("Network overview", "路網全覽")))
+        .accessibilityValue(Text(verbatim: MiniMapVoiceOver.summary(map: map, looking: projection?.centre, language: language)))
+        .accessibilityHint(Text(verbatim: language.text("Use the actions to move the map.", "用動作移動地圖。")))
+        .accessibilityActions {
+            ForEach(land?.forSale ?? [], id: \.self) { tile in
+                Button {
+                    buyLand(at: PlanPoint(x: (tile.area.minX + tile.area.maxX) / 2, y: (tile.area.minY + tile.area.maxY) / 2))
+                } label: {
+                    Text(verbatim: session.mapTileName(tile))
+                }
+            }
+            ForEach(land == nil ? targets : []) { target in
+                Button {
+                    state.choose(.ground(PlanPoint(x: Int64(target.point.x.rounded()), y: Int64(target.point.y.rounded()))))
+                } label: {
+                    Text(verbatim: target.name)
+                }
+            }
+        }
+        .accessibilityIdentifier("networkOverview.map")
+        .overlay(alignment: .topLeading) { focusedLine }
+        .overlay(alignment: .bottomLeading) { legend }
+        .overlay(alignment: .bottomTrailing) { zoomButtons }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
+            size = newSize
+            settle()
+        }
+        .onChange(of: map, initial: true) { _, map in
+            targets = MiniMapVoiceOver.targets(map: map, language: language)
+            settle()
+        }
+        // Buying land shows all there is to buy, and then the network again.
+        .onChange(of: land?.region) { _, _ in settle() }
+        .onChange(of: state.line) { _, line in
+            projection = projection?.showing(map.overviewFocus(line: line))
+        }
+        // The trains, each second while this page shows: the task goes with
+        // the view, and nothing else reads them.
+        .task {
+            while !Task.isCancelled {
+                let now = NetworkOverviewTrains(world: session.map3DWorld)
+                if now != trains { trains = now }
+                try? await Task.sleep(for: NetworkOverviewTrains.refreshInterval)
+            }
+        }
+        .onChange(of: isTouching) { _, touching in
+            // Also when the system takes the touch away.
+            guard !touching else { return }
+            dragged = .zero
+            pinched = 1
+            hasMoved = false
+        }
+    }
+
+    /// The view for the size and the map there are now, where the player
+    /// left it.
+    private func settle() {
+        guard size.width > 0, size.height > 0 else { return }
+        let size = ScreenSize(width: size.width, height: size.height)
+        let land = self.land?.region, region = land.map(map.region.union) ?? map.region
+        if let projection, projection.region == region {
+            self.projection = projection.resized(to: size)
+        } else {
+            projection = NetworkOverviewProjection(region: region, size: size, showing: land ?? map.overviewFocus(line: state.line))
+        }
+    }
+
+    /// The land owned and for sale while a tile is chosen to buy.
+    private var land: MapExpansionOverlay? {
+        session.isChoosingMapTile ? session.mapExpansionOverlay : nil
+    }
+
+    /// Decision 1859: a tap while buying land is the tile's under it, a
+    /// station or a train there or not, as on the other maps
+    /// (``MapToolTap``).
+    private func buyLand(at point: PlanPoint) {
+        session.tapChosenTool(at: point, reach: 0)
+    }
+
+    private var touch: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($isTouching) { _, touching, _ in touching = true }
+            .onChanged { drag in
+                let step = CGSize(width: drag.translation.width - dragged.width, height: drag.translation.height - dragged.height)
+                if !hasMoved {
+                    guard hypot(drag.translation.width, drag.translation.height) > Self.tapSlop else { return }
+                    hasMoved = true
+                }
+                dragged = drag.translation
+                projection = projection?.panned(byX: step.width, y: step.height)
+            }
+            .onEnded { drag in
+                // Decision 1848: while a new line's stations are picked, a
+                // tap by a train is not one to follow it.
+                guard !hasMoved, let projection else { return }
+                if land != nil {
+                    let at = ScreenPoint(x: drag.location.x, y: drag.location.y)
+                    if case .ground(let point)? = NetworkOverviewHit.pick(point: at, projection: projection, stations: [], trains: []) {
+                        buyLand(at: point)
+                    }
+                    return
+                }
+                guard let hit = NetworkOverviewHit.pick(point: ScreenPoint(x: drag.location.x, y: drag.location.y), projection: projection,
+                                                        stations: map.stationMarks, trains: session.isPickingLineStops ? [] : trains.marks)
+                else { return }
+                state.choose(hit)
+            }
+            .simultaneously(with: MagnifyGesture()
+                .onChanged { pinch in
+                    hasMoved = true
+                    projection = projection?.zoomed(by: pinch.magnification / pinched,
+                                                    about: ScreenPoint(x: pinch.startLocation.x, y: pinch.startLocation.y))
+                    pinched = pinch.magnification
+                }
+                .onEnded { _ in pinched = 1 })
+    }
+
+    private var opacity: Double {
+        mode.map { screen.popTravelOpacity ?? PopTravel.baseOpacity(for: $0, compactWidth: sizeClass == .compact) } ?? 1
+    }
+
+    /// The line shown alone, and the way back to all of them.
+    @ViewBuilder private var focusedLine: some View {
+        if let line = state.line, let name = map.lineNames[line] {
+            Button {
+                state.line = nil
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: name)
+                        .lineLimit(1)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .buttonStyle(.plain)
+            .padding(8)
+            .accessibilityHint(Text(verbatim: session.language.text("Shows every line again.", "重新顯示所有路線。")))
+            .accessibilityIdentifier("networkOverview.focusedLine")
+        }
+    }
+
+    @ViewBuilder private var legend: some View {
+        if let mode {
+            PopulationLegendView(
+                mode: mode,
+                language: session.language,
+                opacity: Binding { opacity } set: { screen.popTravelOpacity = PopTravel.clampedOpacity($0) },
+                hour: Bindable(screen).popTravelHour,
+                isPlaying: screen.isPlayingPopTravel,
+                onTogglePlay: {
+                    if screen.isPlayingPopTravel { screen.stopPopTravelPlay() } else { screen.startPopTravelPlay() }
+                },
+                isFolded: $foldsLegend,
+                coverage: coverage,
+                maxHeight: max(60, size.height - 16),
+                onDismiss: putLayerAway
+            )
+            .padding(8)
+            // Clear of the zoom buttons.
+            .padding(.trailing, 52)
+        }
+    }
+
+    private var coverage: CoverageSummary? {
+        guard mode == .coverage, case .coverage(let city)? = layer.data else { return nil }
+        return city.coverage
+    }
+
+    private var zoomButtons: some View {
+        VStack(spacing: 0) {
+            zoomButton("plus", session.language.text("Zoom in", "放大"), "in", isOn: projection?.canZoomIn ?? false) {
+                projection = projection?.zoomed(by: NetworkOverviewProjection.zoomStep)
+            }
+            zoomButton("minus", session.language.text("Zoom out", "縮小"), "out", isOn: projection?.canZoomOut ?? false) {
+                projection = projection?.zoomed(by: 1 / NetworkOverviewProjection.zoomStep)
+            }
+            zoomButton("arrow.down.right.and.arrow.up.left", session.language.text("Whole network", "整個路網"), "whole", isOn: projection != nil) {
+                state.line = nil
+                projection = projection?.showing(map.overviewFocus())
+            }
+        }
+        .glassBackground(in: Capsule())
+        .padding(8)
+    }
+
+    private func zoomButton(_ symbol: String, _ label: String, _ id: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.headline)
+                .foregroundStyle(isOn ? Theme.textPrimary : Theme.textSecondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isOn)
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityIdentifier("networkOverview.zoom.\(id)")
+    }
+}
+
+/// The overview's ground, layer, track, lines, stations and their names:
+/// redrawn when the view, the network or the layer changes, not as the
+/// trains run.
+private struct NetworkOverviewCanvas: View, Equatable {
+    let map: MiniMap
+    let track: [MiniMap.Segment]
+    let projection: NetworkOverviewProjection
+    let lineColours: [LineID: Int]
+    let outlinesLines: Bool
+    let focus: LineID?
+    let layer: NetworkOverviewLayer
+    let hour: Int
+    let opacity: Double
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.projection == rhs.projection && lhs.layer.version == rhs.layer.version && lhs.hour == rhs.hour && lhs.opacity == rhs.opacity
+            && lhs.focus == rhs.focus && lhs.outlinesLines == rhs.outlinesLines && lhs.lineColours == rhs.lineColours && lhs.map == rhs.map
+            && lhs.track == rhs.track
+    }
+
+    var body: some View {
+        Canvas { context, _ in
+            func point(_ world: MiniMap.WorldPoint) -> CGPoint {
+                let screen = projection.screenPoint(of: world)
+                return CGPoint(x: screen.x, y: screen.y)
+            }
+            let first = point(.init(x: map.region.minX, y: map.region.minY)), last = point(.init(x: map.region.maxX, y: map.region.maxY))
+            context.fill(Path(CGRect(x: first.x, y: first.y, width: last.x - first.x, height: last.y - first.y)), with: .color(Palette.land))
+            // The 2D map's own drawing of the layer.
+            if let ground, let bounds = layer.bounds {
+                MapArt.drawBase(bounds: bounds, drawsLand: false, skyline: nil, growth: nil, growthOnly: false,
+                                layer: ground, projection: projection, in: context)
+            }
+            let view = projection.visibleRegion
+            MiniMapArt.drawTrack(track.filter { segment in
+                WorldRegion(minX: min(segment.from.x, segment.to.x), minY: min(segment.from.y, segment.to.y),
+                            maxX: max(segment.from.x, segment.to.x), maxY: max(segment.from.y, segment.to.y)).intersects(view)
+            }, width: 1.5, in: context, at: point)
+            if case .flow(let flow)? = layer.data {
+                // As on the 2D map, in place of the lines' colours.
+                for stroke in flow.strokes(at: hour, projection: projection) {
+                    var path = Path()
+                    path.move(to: CGPoint(x: stroke.from.x, y: stroke.from.y))
+                    path.addLine(to: CGPoint(x: stroke.to.x, y: stroke.to.y))
+                    context.stroke(path, with: .color(Color(stroke.color)), style: StrokeStyle(lineWidth: stroke.width, lineCap: .butt))
+                }
+            } else {
+                MiniMapArt.drawLines(map.lines, colours: lineColours, outlined: outlinesLines, width: 3, focus: focus, in: context, at: point)
+            }
+            let metresPerPoint = 1 / (projection.pointsPerUnit * Double(WorldCoordinate.unitsPerMetre))
+            // Small far out, where they are many and close together.
+            let radius = min(4, max(1.8, 160 / metresPerPoint))
+            for station in map.stationMarks where view.minX...view.maxX ~= station.point.x && view.minY...view.maxY ~= station.point.y {
+                let at = point(station.point)
+                let dot = Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: 2 * radius, height: 2 * radius))
+                context.fill(dot, with: .color(station.isDepot ? Palette.track : Palette.markerFill))
+                context.stroke(dot, with: .color(Palette.ink), lineWidth: radius > 3 ? 1.5 : 1)
+            }
+            for label in NetworkOverviewNames.labels(of: map.stationMarks, projection: projection) {
+                let name = context.resolve(Text(verbatim: label.name)
+                    .font(.system(size: NetworkOverviewNames.fontSize, weight: .semibold))
+                    .foregroundStyle(Palette.ink))
+                let size = name.measure(in: CGSize(width: projection.size.width, height: projection.size.height))
+                // A plate under it, to be read over a layer's dark colours.
+                let plate = CGRect(x: label.point.x, y: label.point.y - size.height / 2, width: size.width, height: size.height)
+                context.fill(Path(roundedRect: plate.insetBy(dx: -2, dy: 0), cornerRadius: 3), with: .color(Palette.markerFill.opacity(0.75)))
+                context.draw(name, at: CGPoint(x: label.point.x, y: label.point.y), anchor: .leading)
+            }
+        }
+    }
+
+    /// The layer under the track, as the 2D map takes it.
+    private var ground: PopTravelLayer? {
+        switch layer.data {
+        case .population(let heatmap):
+            PopTravelLayer(content: .population(heatmap), key: .population(version: layer.version), opacity: opacity)
+        case .land(let tiles):
+            PopTravelLayer(content: .travel(tiles), key: .land(version: layer.version), opacity: opacity)
+        case .coverage(let city):
+            PopTravelLayer(content: .city(city, .coverage), key: .city(version: layer.version, mode: .coverage), opacity: opacity)
+        case .flow, nil:
+            nil
+        }
+    }
+}
+
+/// What moves on the overview: the trains, and a ring round the station
+/// picked.
+private struct NetworkOverviewTrainsCanvas: View {
+    let trains: NetworkOverviewTrains
+    let selected: MiniMap.StationMark?
+    let projection: NetworkOverviewProjection
+    let map: MiniMap
+    let lineColours: [LineID: Int]
+
+    var body: some View {
+        Canvas { context, size in
+            let view = CGRect(origin: .zero, size: size).insetBy(dx: -6, dy: -6)
+            let custom = Dictionary(uniqueKeysWithValues: map.lines.map { ($0.id, $0.color) })
+            for train in trains.marks {
+                let screen = projection.screenPoint(of: train.point), at = CGPoint(x: screen.x, y: screen.y)
+                guard view.contains(at) else { continue }
+                // A square, so it is no station without its colour.
+                let body = Path(roundedRect: CGRect(x: at.x - 4, y: at.y - 4, width: 8, height: 8), cornerRadius: 2)
+                let color = train.line.map { MiniMapArt.colour(of: $0, custom: custom[$0] ?? nil, among: lineColours) } ?? Palette.train
+                context.fill(body, with: .color(color))
+                context.stroke(body, with: .color(Palette.ink), lineWidth: 1.5)
+            }
+            if let selected {
+                let at = projection.screenPoint(of: selected.point)
+                let ring = Path(ellipseIn: CGRect(x: at.x - 9, y: at.y - 9, width: 18, height: 18))
+                context.stroke(ring, with: .color(Theme.primary), lineWidth: 2.5)
+            }
+        }
     }
 }

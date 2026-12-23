@@ -52,9 +52,9 @@
     <string name="action_close">閉じる</string>
 
     <string name="panel_camera_title">3D 視点切替</string>
-    <string name="panel_camera_subtitle">俯瞰・台北ランドマーク・列車追従を切替</string>
+    <string name="panel_camera_subtitle">俯瞰・ランドマーク・列車追従を切替</string>
     <string name="panel_camera_subtitle_region">俯瞰・主要スポット・列車追従を切替</string>
-    <string name="camera_desc_overview">台北盆地と路線全体を高空俯瞰</string>
+    <string name="camera_desc_overview">主な路線網を高空俯瞰</string>
     <string name="camera_desc_overview_region">このマップの主なエリアを高空俯瞰</string>
     <string name="camera_desc_taipei">台北駅と高架鉄道群</string>
     <string name="camera_desc_101">信義エリアと台北101</string>
@@ -199,7 +199,7 @@
 
     <string name="tool_build">建設</string>
     <string name="panel_build_title">路線建設・ネットワーク拡張</string>
-    <string name="panel_build_subtitle">台北・桃園の実在路線を建設し即座に運行開始</string>
+    <string name="panel_build_subtitle">実在の路線を建設し即座に運行開始</string>
     <string name="build_filter_all">すべて</string>
     <string name="build_filter_available">建設可能</string>
     <string name="build_filter_owned">開業済</string>
@@ -271,7 +271,7 @@
     <string name="saves_section_heading">セーブデータ</string>
     <string name="saves_save_current_action">セーブ保存</string>
     <string name="saves_autosave_action">クイック</string>
-    <string name="saves_default_slot_name_fmt">台北路線網 %1$d日目</string>
+    <string name="saves_default_slot_name_fmt">路線網 %1$d日目</string>
     <string name="saves_autosave_label">オートセーブ</string>
     <string name="saves_autosave_previous_label">ひとつ前</string>
     <string name="saves_empty_state">セーブデータがありません。上のボタンから現在の路線網を保存できます。</string>
@@ -298,6 +298,11 @@
     <string name="sources_privacy_body">このゲームは個人データを収集しません。アカウント・広告・トラッキングはなく、セーブデータはこの端末内にのみ保存されます。</string>
     <string name="sources_privacy_policy_action">プライバシーポリシー</string>
     <string name="sources_support_action">サポート・よくある質問</string>
+    <!-- Decision 1867: the problem report by email. -->
+    <string name="report_mail_action">メールで問題を報告</string>
+    <string name="report_mail_note_fmt">メールにはアプリと Android のバージョン、端末の機種があらかじめ入ります。%1$s に送信する前に書き換えられます。</string>
+    <string name="report_mail_subject_fmt">%1$s %2$s：問題の報告</string>
+    <string name="report_mail_body_fmt">何が起きましたか？\n\n\nどうなると思っていましたか？\n\n\nどうすればもう一度起きますか？\n\n\n—\nバージョン：%1$s\nシステム：Android %2$s（API %3$d）\n端末：%4$s</string>
     <string name="sources_credits_heading">地図データとオープンソース</string>
     <string name="credit_osm_title">OpenStreetMap 貢献者</string>
     <string name="credit_osm_detail">地図データ・線路・駅 · ODbL 1.0</string>
@@ -311,6 +316,7 @@
     <string name="credit_swift_detail">ランタイムライブラリ · Apache 2.0</string>
     <string name="sources_disclaimer_heading">独立制作のシミュレーション</string>
     <string name="sources_disclaimer_body">このゲームは独立制作の鉄道シミュレーションです。実在の鉄道・公共交通事業者とは関係がなく、提携・後援・推奨を受けたものではありません。</string>
+    <string name="current_place_a11y_fmt">現在地：%1$s</string>
     <string name="osm_attribution_description">地図データ © OpenStreetMap 貢献者。出典・ライセンスを開きます。</string>
     <!-- Decision 1762: every map's sources and the bundled licence texts. -->
     <string name="sources_by_region_heading">マップごとのデータ提供元</string>
@@ -359,7 +365,7 @@
     <string name="storage_saves_fmt">セーブデータ：%1$s</string>
     <string name="storage_packs_heading">地域別の3D地図</string>
     <string name="storage_pack_usage_fmt">内蔵 %1$s・ダウンロード済み %2$s</string>
-    <string name="storage_region_taipei">台北</string>
+    <string name="storage_region_taipei">台湾北部</string>
     <string name="storage_region_taiwan_south">台湾南部</string>
     <string name="storage_region_kansai">日本・京阪神</string>
     <string name="storage_region_kyushu">日本・九州</string>
@@ -589,4 +595,68 @@
     <string name="network_overview_open_line">路線の詳細を開く</string>
     <string name="network_overview_fly_here">移動して選択</string>
     <string name="network_overview_open_station">駅の詳細を開く</string>
+    <string name="station_cutaway_title">駅の断面ビュー</string>
+    <string name="station_cutaway_station">民權西路駅</string>
+    <string name="station_cutaway_open">この駅の中を見る</string>
+    <string name="station_cutaway_open_sub">民權西路駅を階ごとに表示。広げたり、切ったり、乗り換えの道のりをたどれます</string>
+    <string name="station_cutaway_unavailable">この端末では駅の断面ビューを表示できません。</string>
+    <string name="station_cutaway_view_a11y">駅の3Dモデル。続く操作項目で、階・断面・道のりを選べます。</string>
+    <string name="station_cutaway_turn_left">左に回す</string>
+    <string name="station_cutaway_turn_right">右に回す</string>
+    <string name="station_cutaway_whole_station">駅全体を表示</string>
+    <string name="station_cutaway_solo">1つの階だけ</string>
+    <string name="station_cutaway_all_storeys">すべて</string>
+    <string name="station_cutaway_storeys">表示する階</string>
+    <string name="station_cutaway_explode">階を広げる</string>
+    <string name="station_cutaway_apart">広げる</string>
+    <string name="station_cutaway_together">元に戻す</string>
+    <string name="station_cutaway_parts">表示する部分</string>
+    <string name="station_cutaway_part_covers">天井と屋根</string>
+    <string name="station_cutaway_part_walls">壁</string>
+    <string name="station_cutaway_part_columns">柱</string>
+    <string name="station_cutaway_part_vertical">階段とエレベーター</string>
+    <string name="station_cutaway_part_shops">店舗</string>
+    <string name="station_cutaway_cut">断面</string>
+    <string name="station_cutaway_cut_upright">ホームに沿って縦に切る</string>
+    <string name="station_cutaway_cut_level">上から水平に切る</string>
+    <string name="station_cutaway_red_line">レッドライン</string>
+    <string name="station_cutaway_orange_line">オレンジライン</string>
+    <string name="station_cutaway_walks">駅の中の道のり</string>
+    <string name="station_cutaway_walk_red_to_orange">レッドラインからオレンジラインへ</string>
+    <string name="station_cutaway_walk_exit1_to_orange">出口1からオレンジラインへ</string>
+    <string name="station_cutaway_walk_exit10_to_red">出口10からレッドラインへ</string>
+    <string name="station_cutaway_walk_fmt">水平に%1$dメートル、上下に%2$dメートル</string>
+    <string name="station_cutaway_walk_step_free_fmt">水平に%1$dメートル、エレベーターで%2$dメートル、階段なし</string>
+
+    <!-- Decision 1862: the lines panel's air routes, and a line's timetable at a glance. -->
+    <string name="air_routes_heading">航空路線</string>
+    <string name="air_routes_open">自社の航空路線</string>
+    <string name="air_routes_count_fmt">運航路線 %1$d・空港 %2$d</string>
+    <string name="air_routes_empty">運航中の航空路線はまだありません。</string>
+    <string name="air_routes_title_fmt">%1$s～%2$s</string>
+    <string name="air_routes_grounded">運休</string>
+    <string name="air_routes_flights">片道の便数</string>
+    <string name="air_routes_flights_fmt">1日%1$d便（実際は%2$d便）</string>
+    <string name="air_routes_aircraft">機材</string>
+    <string name="air_routes_aircraft_fmt">%1$s %2$d機</string>
+    <string name="air_routes_distance">距離と所要時間</string>
+    <string name="air_routes_distance_fmt">%1$s km・%2$d分</string>
+    <string name="air_routes_fare">1人あたりの運賃</string>
+    <string name="air_routes_seats">1日の座席数</string>
+    <string name="air_routes_yesterday_fmt">前日：旅客%1$s人・収入 %2$s・費用 %3$s</string>
+    <string name="air_routes_yesterday_grounded_fmt">前日：台風で運休・費用 %1$s</string>
+    <string name="air_routes_first_day">初日の収支は午前0時に集計します。</string>
+    <string name="air_routes_airports">空港</string>
+    <string name="air_routes_airport_fmt">%1$d:00～%2$d:00・1日%3$s便</string>
+    <string name="line_timetable_heading">ダイヤ</string>
+    <string name="line_timetable_real">実際のダイヤ</string>
+    <string name="line_timetable_interval">一定間隔で運転</string>
+    <string name="line_timetable_now">現在の時間帯</string>
+    <string name="line_timetable_peak">ラッシュ時</string>
+    <string name="line_timetable_off_peak">日中</string>
+    <string name="line_timetable_low">閑散時</string>
+    <string name="line_timetable_closed">営業時間外</string>
+    <string name="line_timetable_runs">1日の本数（両方向）</string>
+    <string name="line_timetable_round_trip">1往復</string>
+    <string name="line_timetable_minutes_fmt">約%1$d分</string>
 </resources>

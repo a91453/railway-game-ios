@@ -72,7 +72,7 @@ final class GradedVerticalClearancePresentationTests: XCTestCase {
     func testNoSystemOfAnOpenMapGradesItsClearance() {
         let graded = RealLineLaying.gradedClearanceSystems
         XCTAssertEqual(graded, ["jreast", "keikyu", "keisei", "metro", "mm", "toei", "tokyu"])
-        for map in OverseasMap.allCases {
+        for map in OverseasMaps.open {
             XCTAssertTrue(graded.isDisjoint(with: map.systems), "\(map)")
         }
         XCTAssertTrue(graded.isDisjoint(with: RealRailways.System.all.map(\.id)), "Taiwan's")

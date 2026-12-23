@@ -16,6 +16,6 @@ VERIFIED（Linux／Swift6.4／Node／Chromium）：native所有position/color/gl
 
 本批初跑發現舊低地板測試的比例僅計3種bus，漏掉coach／midi；改成全isBus聚合與獨立道路seed，保留5%比例及無bus／有bus總車量相同的要求，並同步coach五型可達斷言。沒有改交通總量來遷就測試。
 
-[完整可複製接手prompt](../VEHICLE_ASSET_HANDOFF_PROMPT.md) · [重建工具](../../../tools/midi-bus/README.md) · [skill](../../../.claude/skills/midi-bus/SKILL.md) · [驗證](verification.json) · [私有完整成品](https://github.com/a91453/railway-reference-private/tree/codex/midi-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/midi-bus-2026-10-21)
+[完整可複製接手prompt](../VEHICLE_ASSET_HANDOFF_PROMPT.md) · [重建工具](../../../tools/midi-bus/README.md) · [skill](../../../.claude/skills/kit-models/SKILL.md) · [驗證](verification.json) · [私有完整成品](https://github.com/a91453/railway-reference-private/tree/codex/midi-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/midi-bus-2026-10-21)
 
 本批基於未合併#945（它依#942、#941）的stacked draft；下一位先讀#231與merged狀態，不能假定helper已在main。不推main、不自動合併。

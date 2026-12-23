@@ -93,6 +93,12 @@ public enum Map3DTrains {
             return heights
         }
 
+        /// Decision 1864: the height of the front end of train `id`'s
+        /// body, in world units; 0 when it has none.
+        func front(of id: TrainID) -> Double {
+            bodies[id]?.first.map { Double($0.z) } ?? 0
+        }
+
         /// The height of train `id`'s body nearest world point (`x`, `y`),
         /// linearly interpolated along its segments, in world units; 0 when it
         /// has none.
@@ -315,6 +321,50 @@ public enum Map3DTrains {
     /// farther, it is a box (the art direction's near and far levels).
     public static let modelReach: Float = 900
 
+    /// Decision 1864: what a camera can show of the trains, to leave out a
+    /// whole train it cannot: the ball round the eye as far as the camera
+    /// draws (``Map3DCamera/depthRange``), and past the ball what the
+    /// picture's corners still show. The far plane is flat, so a corner's
+    /// ray meets it farther from the eye than the middle's does.
+    public struct Sight: Sendable {
+        let eye: Map3DPoint
+        let look: Map3DPoint
+        /// How far off the far plane is, in metres.
+        let farthest: Float
+        /// The least cosine between the way the camera looks and a corner
+        /// of its picture: 72.5°, past the widest the app draws (the view
+        /// from beside a fast train, its lens opened to 76° top to bottom,
+        /// on a screen 2.3 times as wide as tall and moved aside for a
+        /// panel: 67°).
+        static let corner: Float = 0.3
+        /// How far past a train's length something of it may be drawn,
+        /// in metres: cars drawn longer than their train, its label, its
+        /// headlamps' light on the track ahead.
+        static let spare: Float = 100
+
+        /// The camera at `eye` looking at `target`; `nil` when they do not
+        /// say which way it looks.
+        public init?(eye: Map3DPoint, target: Map3DPoint) {
+            let way = target - eye
+            guard way.length.isFinite, let look = way.normalized else { return nil }
+            var camera = Map3DCamera()
+            camera.distance = way.length
+            self.eye = eye
+            self.look = look
+            farthest = camera.depthRange.far
+        }
+
+        /// Whether any of a train `length` metres long with its front (or
+        /// any other place of it) at `point` may be in the picture.
+        func mayShow(_ point: Map3DPoint, length: Float) -> Bool {
+            let way = point - eye, reach = length + Self.spare
+            let distance = way.length
+            guard distance > farthest + reach else { return true }
+            let depth = way.dot(look)
+            return depth <= farthest + reach && depth + 2 * reach >= distance * Self.corner
+        }
+    }
+
     /// Every car of every train in `motion` at `progress` (0 where they were
     /// at the last tick, 1 where they are), in `scene`'s space, as boxes.
     public static func mesh(
@@ -332,16 +382,33 @@ public enum Map3DTrains {
     /// from `reach` of their distances. Decision 1325: a car stopped at a
     /// station opens its doors toward the platforms the scene laid there,
     /// or those `streamedPlatforms` laid in the chunks streamed in beyond it.
+    /// Decision 1864: with `sight`, a train the camera cannot show is left
+    /// out whole, but never `ringed`, `headlamp` or one of `keeping`, which
+    /// the camera may move to once it has read where they are.
     public static func frame(
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
         models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
         reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
         second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
-        steamTravel: [Int: Double] = [:], streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init()
+        steamTravel: [Int: Double] = [:], streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init(),
+        sight: Sight? = nil, keeping: Set<TrainID> = []
     ) -> Frame {
         var frame = Frame()
-        for run in motion.runs {
+        let runs = sight.map { sight in
+            motion.runs.filter { run in
+                if run.train == ringed || run.train == headlamp || keeping.contains(run.train) { return true }
+                guard let head = run.head(at: progress)?.point else { return false }
+                return sight.mayShow(scene.point(worldX: head.x, worldY: head.y, height: heights.front(of: run.train)),
+                                     length: Float(run.length / Double(WorldCoordinate.unitsPerMetre)))
+            }
+        } ?? motion.runs
+        // Decision 1864: room for every car as a box (its body and its
+        // band) and for its shadow, so the meshes do not grow car by car.
+        let carCount = runs.reduce(0) { $0 + TrainCars.count(length: $1.length, carPitch: $1.carPitch) }
+        frame.boxes = Map3DMesh(roomForVertices: carCount * 40, indices: carCount * 60)
+        frame.shadows = Map3DMesh(roomForVertices: carCount * 8, indices: carCount * 30)
+        for run in runs {
             guard run.head(at: progress) != nil else { continue }
             // Decision 227: as many cars as stand its own car length apart.
             let count = TrainCars.count(length: run.length, carPitch: run.carPitch)
@@ -808,5 +875,16 @@ public enum Map3DTrains {
             guard let color else { return (body, band) }
             return (body, Map3DColor.rgb(UInt32(palette.color(for: color.rgb))))
         }
+    }
+}
+
+extension Map3DMesh {
+    /// Decision 1864: an empty mesh with room for as many vertices and
+    /// indices, for one made anew each frame.
+    init(roomForVertices vertexCount: Int, indices indexCount: Int) {
+        var vertices: [Map3DVertex] = [], indices: [UInt32] = []
+        vertices.reserveCapacity(vertexCount)
+        indices.reserveCapacity(indexCount)
+        self.init(vertices: vertices, indices: indices)
     }
 }

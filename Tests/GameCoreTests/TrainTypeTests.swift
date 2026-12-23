@@ -6,8 +6,8 @@ import XCTest
 /// how many doors it has.
 final class TrainTypeTests: XCTestCase {
     func testTheReferenceTableAndItsCapacities() {
-        XCTAssertEqual(TrainType.allCases.map(\.rawValue), ["A", "B", "C", "L", "D", "APM", "MAGLEV", "SKYRAIL", "MONORAIL", "STEAM", "HSR", "EMU3000", "EMU100", "E200CK", "E500CK", "R100CK", "R200CK", "HAIFENG", "BLUE", "SHANLAN", "MINGRI", "STAR", "SUMMER", "ALISHAN", "TAROKO", "PUYUMA", "EMU800", "PUSHPULL", "DR3100", "DR1000", "C381", "KEIKYU1000"])
-        XCTAssertEqual(TrainType.allCases.map(\.ratedCapacityPerCar), [310, 260, 200, 243, 230, 138, 240, 140, 224, 50, 80, 45, 45, 50, 50, 50, 50, 44, 50, 44, 26, 29, 50, 40, 47, 47, 150, 52, 52, 120, 310, 128])
+        XCTAssertEqual(TrainType.allCases.map(\.rawValue), ["A", "B", "C", "L", "D", "APM", "MAGLEV", "SKYRAIL", "MONORAIL", "STEAM", "HSR", "EMU3000", "EMU100", "E200CK", "E500CK", "R100CK", "R200CK", "HAIFENG", "BLUE", "SHANLAN", "MINGRI", "STAR", "SUMMER", "ALISHAN", "TAROKO", "PUYUMA", "EMU800", "PUSHPULL", "DR3100", "DR1000", "C381", "KEIKYU1000", "JREAST20"])
+        XCTAssertEqual(TrainType.allCases.map(\.ratedCapacityPerCar), [310, 260, 200, 243, 230, 138, 240, 140, 224, 50, 80, 45, 45, 50, 50, 50, 50, 44, 50, 44, 26, 29, 50, 40, 47, 47, 150, 52, 52, 120, 310, 128, 157])
         // Decision 153: the reference's nine, and this project's steam train;
         // decision 168: and the high-speed set, which a world without an
         // era offers as well; decision 169: and the EMU3000; decision 252:
@@ -15,7 +15,8 @@ final class TrainTypeTests: XCTestCase {
         // the Shan-Lan, the Ming-Ri, the Formosa Star and the Midsummer
         // Formosa; decision 515: and the Alishan Forest Railway's; decision
         // 961: and the seven real models that were only a performance;
-        // decision 986: and the Keikyu New 1000.
+        // decision 986: and the Keikyu New 1000; decision 1855: and JR
+        // East's commuter EMU.
         XCTAssertEqual(TrainType.reference, Array(TrainType.allCases.prefix(9)))
         XCTAssertEqual(TrainType.offered, TrainType.reference + [.highSpeed, .emu3000, .emu100, .e200ChuKuang, .e500ChuKuang, .r100ChuKuang, .r200ChuKuang, .haiFeng, .blueTrain, .shanLan, .mingRi, .formosaStar, .midsummerFormosa, .alishan,
                                                .taroko, .puyuma, .emu800, .pushPull, .dr3100, .dr1000, .c381, .keikyuNew1000])
@@ -113,7 +114,7 @@ final class TrainTypeTests: XCTestCase {
     }
 
     func testDoorsSetHowFastPassengersGetOffAndOn() {
-        XCTAssertEqual(TrainType.allCases.map(\.doorsPerCar), [5, 4, 4, 3, 5, 2, 3, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 3, 2, 3, 2, 2, 2, 2, 1, 1, 3, 2, 2, 2, 4, 3])
+        XCTAssertEqual(TrainType.allCases.map(\.doorsPerCar), [5, 4, 4, 3, 5, 2, 3, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 3, 2, 3, 2, 2, 2, 2, 1, 1, 3, 2, 2, 2, 4, 3, 4])
         var train = Train(id: TrainID(rawValue: 1), name: "T")
         train.cars = 4
         // Standard: 4 doors × 2 a second × 4 cars, as before types.
@@ -204,9 +205,9 @@ final class TrainTypeTests: XCTestCase {
         XCTAssertEqual(TrainFamily.allCases.map { family in TrainType.allCases.filter { $0.family == family }.map(\.rawValue) }, [
             ["A", "B", "C", "L", "D", "APM", "C381"],
             ["STEAM", "EMU3000", "EMU100", "E200CK", "E500CK", "R100CK", "R200CK", "HAIFENG", "BLUE", "SHANLAN", "MINGRI", "STAR", "SUMMER", "ALISHAN",
-             "TAROKO", "PUYUMA", "EMU800", "PUSHPULL", "DR3100", "DR1000", "KEIKYU1000"], ["HSR"], ["MAGLEV", "SKYRAIL", "MONORAIL"],
+             "TAROKO", "PUYUMA", "EMU800", "PUSHPULL", "DR3100", "DR1000", "KEIKYU1000", "JREAST20"], ["HSR"], ["MAGLEV", "SKYRAIL", "MONORAIL"],
         ])
-        XCTAssertEqual(TrainType.allCases.filter { $0.spec.offer == .eraOnly }, [.steam])
+        XCTAssertEqual(TrainType.allCases.filter { $0.spec.offer == .eraOnly }, [.steam, .jrEastCommuter])
     }
 
     /// Decision 961: the seven real models that had a performance and no

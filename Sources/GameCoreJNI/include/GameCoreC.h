@@ -320,6 +320,17 @@ void *rg_world_create_region_new(const char *region_code, int32_t management_mod
 // never -1.
 int32_t rg_world_supported_regions_json(char *out, int32_t capacity);
 
+// Decision 1870: one line's timetable by time of day, and its headway in each
+// period (Sources/GameCoreC/TimetableBridge.swift). The snapshot is UTF-8 JSON
+// (schema 1) under decision 1736's buffer convention above.
+#define RG_HEADWAY_KEEP (-1)
+#define RG_HEADWAY_AUTOMATIC 0
+int32_t rg_world_line_timetable_json(void *world, int32_t line_index, char *out, int32_t capacity);
+// Each headway is 2 to 60 minutes, RG_HEADWAY_AUTOMATIC or RG_HEADWAY_KEEP.
+// RG_STATUS_LOCKED for a line with a real timetable or a paused one. The world
+// changes only on RG_STATUS_OK.
+int32_t rg_world_line_set_period_headways(void *world, int32_t line_index, int32_t peak, int32_t off_peak, int32_t low);
+
 #ifdef __cplusplus
 }
 #endif

@@ -16,4 +16,4 @@ Map3DStreetLife chooses the shuttle for 30% of its original bus pool. (Current m
 
 Outputs: 2 native/2 GLB/14 transparent PNGs, front/rear/underside hero images, overview/seven-view/style/old-bus comparison sheets and viewer. Rebuild checks native position/colour/glow readback with normal tolerance1e-5, full GLB reconstruction/hashes, PNGs, browser interactions and five intended XCTest suites. Inspect the images; byte checks do not judge shape. Real-device Metal/performance and wheel/door animation remain separate.
 
-[Extension workflow](../../.claude/skills/shuttle-bus/SKILL.md).
+[Extension workflow](../../.claude/skills/kit-models/SKILL.md).

@@ -393,6 +393,11 @@ NW	北西
 Nagasaki	長崎
 Nagasaki Airport	長崎空港
 Nagasaki Electric Tramway	長崎電気軌道
+Nagasaki Tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
+Nagasaki Tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
+Nagasaki Tram 3000 type	長崎電気軌道 3000形
+Nagasaki Tram 5000 type	長崎電気軌道 5000形
+Nagasaki Tram 6000 type	長崎電気軌道 6000形
 Nagasaki tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
 Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形
@@ -457,6 +462,7 @@ Network Postcard	路線網ポストカード
 Network Status Wall	路線網状況表示盤
 Network example	路線網の例
 Network expansion	路線網の拡張
+Network overview	路線網マップ
 Neutral	ニュートラル
 New	追加
 New Bus Route from Here	この駅から新しいバス路線
@@ -484,6 +490,7 @@ New track {0} above the ground	新線路：地上{0}
 New track {0} below the ground	新線路：地下{0}
 New train: {0}	新型車両：{0}
 Newest first	新しい順
+Newly bought Taiwan lines come into their end stations on two tracks, so trains arrive and leave at the same time.	新規購入した台湾の複数路線で終着駅への複線進入に対応し、到着列車と出発列車が同時に動けるようになりました。
 Newly bought high-speed lines (the Shinkansen lines and the Taiwan High Speed Rail) keep an even grade: their viaducts no longer rise and fall with the ground.	新しく買収する高速鉄道（新幹線と台湾高速鉄道）は勾配がなめらかになり、高架が地面に合わせて上下しなくなりました。
 News	ニュース
 News log only	ニュース記録のみ
@@ -743,6 +750,7 @@ Off	オフ
 Off (Voice only)	オフ（音声のみ）
 Off one side, on the other	片側で降車、反対側で乗車
 Off your map ({0})	地図外（{0}）
+Off, you play on the 2D map. The tutorial and lessons always use it.	オフにすると2D地図で遊びます。チュートリアルとレッスンは常に2D地図です。
 Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
 Office	オフィス
@@ -796,6 +804,7 @@ On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPho
 On sale · {0}	販売中 · {0}
 On show	展示中
 On single track, trains wait for each other at the passing loops. Make a stretch double track and they run through it.	単線では、列車は待避線で互いを待ちます。一部の区間を複線にすれば、列車はそこを止まらずに走り抜けます。
+On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.	3Dマップ上でバスやフェリー路線、道路、ロープウェイ、待避線、車両基地の建設から、区画設定・建物売却・土地購入まで行えます。
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
@@ -912,6 +921,7 @@ Open the company's figures	経営データを開く
 Open the game menu (the three lines at the top) and choose Report a Problem. It writes a note with the version, your device and what is in the game, for Mail, Messages or any app you choose; you may also attach the game's save and what you did since, so the problem can be played again. Nothing is sent until you send it. Settings has the same button, and the report says where to send it.	ゲームメニュー（上部の三本線）を開き、「問題を報告」を選びます。バージョン、端末、ゲームの状況を書いたメモができ、メール、メッセージ、好きなアプリで送れます。ゲームのセーブデータとその後の操作を添付すると、問題を再現できます。あなたが送信するまで何も送られません。「設定」にも同じボタンがあり、報告画面に送り先が書かれています。
 Open the game menu and choose Tutorial. The station master's first-line card on the start screen also starts a short tutorial game of about five minutes.	ゲームメニューを開いて「チュートリアル」を選びます。スタート画面の駅長の「最初の路線」カードからも、5分ほどの短いチュートリアルゲームを始められます。
 Open the game menu, choose Make a Postcard, then Share Network. A friend who opens it can start a game from your network or just look round it.	ゲームメニューを開き、「ポストカードを作る」から「路線網を共有」を選びます。受け取った友達は、あなたの路線網からゲームを始めたり、眺めたりできます。
+Open the network overview	路線網マップを開く
 Open this bus route	このバス路線を開設
 Open this ferry route	このフェリー航路を開設
 Open this line	この路線を開く
@@ -953,6 +963,7 @@ Operations	運行
 Operations Control Centre	運行指令所
 Operations Section Chief	運輸区長
 Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.	任意選択で、期限や失敗はありません。達成すると一度だけクレジットが表示され、その後も続けて遊べます。
+Options	オプション
 Orange	オレンジ
 Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。

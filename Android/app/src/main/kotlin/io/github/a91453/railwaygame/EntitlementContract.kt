@@ -20,6 +20,9 @@ package io.github.a91453.railwaygame
 // - Offline, a bought region stays playable however long ago the store was
 //   last reached.
 //
+// - A family share that ended is no refund (iOS decision 1856, ported by
+//   decision 1862): saves go on and the free pick stays available.
+//
 // No Play Billing here (no dependency is added): [PlayUnlockStoreProviding] is
 // the seam a later Play Billing adapter fills. No clock, no randomness: every
 // timestamp is passed in. Integer arithmetic only (seconds, minor units).
@@ -230,6 +233,11 @@ data class IapLedger(
     val starterFallback: IapStarterFallbackInput = IapStarterFallbackInput(),
     /** When the store last confirmed the cache (0: never). */
     val lastVerifiedAtUnixSec: Long = 0,
+    /**
+     * Decision 1862 (iOS decision 1856): the original transaction ids a family
+     * member shared with this account. When such a share ends it is no refund.
+     */
+    val familySharedOriginalIds: Set<Long> = emptySet(),
 )
 
 data class IapMergedRecord(val key: IapTransactionKey, val product: IapProduct, val state: IapTransactionState)
@@ -435,10 +443,17 @@ object IapEntitlementEngine {
         val merged = merge(ledger.events)
         val records = merged.records
 
+        // Decision 1862 (iOS decision 1856): a family share that ended was never
+        // this account's purchase, so it is no refund and costs no free pick.
+        fun isEndedFamilyShare(record: IapMergedRecord): Boolean =
+            record.state == IapTransactionState.REVOKED_REFUNDED && record.product.isStoreProduct &&
+                record.key.originalTransactionId in ledger.familySharedOriginalIds
+
         val fallback = resolveStarter(ledger.starterFallback)
         val paidStore = records.filter {
             it.product.isStoreProduct &&
-                (it.state == IapTransactionState.VERIFIED_ACTIVE || it.state == IapTransactionState.REVOKED_REFUNDED)
+                (it.state == IapTransactionState.VERIFIED_ACTIVE || it.state == IapTransactionState.REVOKED_REFUNDED) &&
+                !isEndedFamilyShare(it)
         }
         val starters = records.filter { it.product.kind == IapProductKind.STARTER_FREE_REGION }
         val effectiveStarterEvent = starters
@@ -477,15 +492,17 @@ object IapEntitlementEngine {
         val owned = ownership.filter { it.isOwned }.map { it.region }
         val ownedSet = owned.toSet()
 
-        val revokedRecords = records.filter { it.state == IapTransactionState.REVOKED_REFUNDED }
-        val revokedRegions = HashSet<IapRegion>()
-        for (record in revokedRecords) {
-            if (record.product.region != null) revokedRegions.add(record.product.region) else revokedRegions.addAll(IapRegion.entries)
+        val withdrawnRecords = records.filter { it.state == IapTransactionState.REVOKED_REFUNDED }
+        val revokedRecords = withdrawnRecords.filter { !isEndedFamilyShare(it) }
+        // Refunded or no longer shared, what was played goes on (4A).
+        val withdrawnRegions = HashSet<IapRegion>()
+        for (record in withdrawnRecords) {
+            if (record.product.region != null) withdrawnRegions.add(record.product.region) else withdrawnRegions.addAll(IapRegion.entries)
         }
         val saves = IapRegion.entries.map { region ->
             val status = when {
                 region in ownedSet -> IapSaveStatus.PLAYABLE
-                region in revokedRegions -> IapSaveStatus.EXISTING_SAVE_PLAYABLE_NEW_GAME_LOCKED
+                region in withdrawnRegions -> IapSaveStatus.EXISTING_SAVE_PLAYABLE_NEW_GAME_LOCKED
                 else -> IapSaveStatus.NOT_OWNED
             }
             IapRegionSave(region, status, IapSaveFileAction.KEEP_UNTOUCHED)

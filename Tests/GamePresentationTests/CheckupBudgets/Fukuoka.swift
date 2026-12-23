@@ -88,7 +88,10 @@ extension TimetableCheckupBudgets {
         // more late); still KS-SIMPLE-NOT-SENT-10.
         // Decision 1730: 8／28／7／+15 with the depot on its real tracks
         // (peak gap 66.7 against 52.0 at 熊本 08:42).
-        "fukuoka kyushushinkansen:KS simple": .init(notSent: 8, late: 28, lateOutOfDepot: 7, peakGapMinutes: 15),
+        // Decision 1822: 1／9／6／+0 with a set on a long leg claiming only
+        // 14 km of its way ahead, not Hakata's throat from 98 km off: of
+        // KS-SIMPLE-NOT-SENT-10 only run 5 is left.
+        "fukuoka kyushushinkansen:KS simple": .init(notSent: 1, late: 9, lateOutOfDepot: 6, peakGapMinutes: 0),
         // Decision 1125: 0／17／6／+3 on `main` since the Sanyo Shinkansen ran to Shin-Iwakuni (decision 1120).
         // Decision 1279: 0／3／2／+1 with the Hakata General Depot: late 11→3,
         // but runs 87 (due 19:40, 29 min) and 96 (21:08, 14 min) leave a

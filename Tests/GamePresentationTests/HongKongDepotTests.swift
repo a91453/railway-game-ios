@@ -83,6 +83,28 @@ final class HongKongDepotTests: XCTestCase {
         XCTAssertEqual(line.runs.count, runs.runs.count - positioning)
     }
 
+    /// Decision 1846: Siu Ho Wan's wye, 900 m from its platforms, falls as
+    /// far as the line's own 25 ‰ lets it along its track (122 m; its
+    /// chord is 99 m), as before decision 1767: measured by its chord, it
+    /// fell 20 ‰ and its foot stood half a metre higher (the placement
+    /// audit's D5 of Hong Kong, 4 to 5).
+    func testSiuHoWansWyeFallsAtTheLinesGrade() throws {
+        let session = try HongKongMapTests.hongKong()
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "hkmtr:TCL" })
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+        let world = session.world
+        let depot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == "小蠔灣車廠" })
+        let reach = 1_000 * Double(WorldCoordinate.unitsPerMetre)
+        let grades = world.railwaySnapshot().edges.filter { alignment in
+            [alignment.geometry.points.first, alignment.geometry.points.last].contains { point in
+                point.map { hypot(Double($0.x - depot.point.x), Double($0.y - depot.point.y)) <= reach } ?? false
+            }
+        }.map { abs(Double($0.steepestGrade.rise)) / Double($0.steepestGrade.run) }
+        let steepest = try XCTUnwrap(grades.max())
+        XCTAssertGreaterThan(steepest, 0.023, "the wye's arm falls as far as it may")
+        XCTAssertLessThanOrEqual(steepest, line.rulingGrade, "and within the line's grade")
+    }
+
     /// The Tung Chung Line's depot is laid whichever of the three lines
     /// beside one another to the airport is bought first.
     /// LANE-SHARED-ISLAND (decision 753, later): bought before the Airport

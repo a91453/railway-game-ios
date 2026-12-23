@@ -273,7 +273,7 @@ final class SharedStationLayoutTests: XCTestCase {
     static let mapsChecked: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka, .kansai]
 
     func testEveryOverseasMapHasItsSharedStationsChecked() {
-        XCTAssertEqual(Set(OverseasMap.allCases), Self.mapsChecked,
+        XCTAssertEqual(OverseasMaps.open, Self.mapsChecked,
                        "A new map's lines are bought together here, both orders where two share a station (real-line-laying §2)")
     }
 
@@ -487,8 +487,12 @@ final class SharedStationLayoutTests: XCTestCase {
         let outbound = try XCTUnwrap(blue.routePreferences.first { $0.from == at + 1 && $0.to == at }?.platform)
         let inbound = try XCTUnwrap(blue.routePreferences.first { $0.from == at - 1 && $0.to == at }?.platform)
         XCTAssertNotEqual(outbound.edge, inbound.edge, "one face each way")
-        let diamonds = world.network.nodes.filter { NetworkDiamond.isDiamond($0.id, in: world) }
+        // The others are those of the scissors outside a terminal's
+        // platforms (decision 1845), one an entry.
+        let every = world.network.nodes.filter { NetworkDiamond.isDiamond($0.id, in: world) }
+        let diamonds = every.filter { (WorldVector($0.position.plan) - WorldVector(world.station(id: shalun)!.location)).length < 300 * RealLineAcquisition.metre }
         XCTAssertEqual(diamonds.count, 1, "one diamond, west of Binhai Shalun")
+        XCTAssertEqual(every.count - diamonds.count, RealLineTerminalThroatsTaiwan.throats.count { ["ntdlrt:V", "ntdlrt:VB"].contains($0.line) }, "the throats' own")
         if let diamond = diamonds.first {
             XCTAssertLessThan((WorldVector(diamond.position.plan) - WorldVector(world.station(id: shalun)!.location)).length, 120 * RealLineAcquisition.metre)
         }

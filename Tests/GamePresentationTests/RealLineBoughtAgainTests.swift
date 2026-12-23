@@ -173,8 +173,9 @@ final class RealLineBoughtAgainTests: XCTestCase {
     /// A new map's groups are added above (or in a class of their own,
     /// as ``RealLineBoughtAgainKyushuTests``,
     /// ``RealLineBoughtAgainHongKongTests`` and
-    /// ``RealLineBoughtAgainKansaiTests``): every map has its own.
+    /// ``RealLineBoughtAgainKansaiTests``): every open map has its own
+    /// (Tokyo's has no line on sale yet, decision 1855).
     func testEveryOverseasMapHasItsLinesBoughtAgain() {
-        XCTAssertEqual(Set(OverseasMap.allCases), [.hongKong, .rovaniemi, .fukuoka, .kansai], "add the new map's groups of lines to RealLineBoughtAgainTests")
+        XCTAssertEqual(OverseasMaps.open, [.hongKong, .rovaniemi, .fukuoka, .kansai], "add the new map's groups of lines to RealLineBoughtAgainTests")
     }
 }

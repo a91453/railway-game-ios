@@ -273,7 +273,7 @@ private fun BusOperatingCardContent(
 }
 
 @Composable
-private fun aircraftName(size: ApronAircraftSize): String = stringResource(
+internal fun aircraftName(size: ApronAircraftSize): String = stringResource(
     when (size) {
         ApronAircraftSize.COMMUTER -> R.string.air_size_commuter
         ApronAircraftSize.REGIONAL -> R.string.air_size_regional

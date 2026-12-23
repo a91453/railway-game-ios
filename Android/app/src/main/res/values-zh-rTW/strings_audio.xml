@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 1868: the sound settings (AudioSettingsSection.kt). -->
+<resources>
+    <string name="audio_heading">聲音</string>
+    <string name="audio_music_title">音樂</string>
+    <string name="audio_music_sub">開著遊戲時播放。</string>
+    <string name="audio_music_volume">音樂音量</string>
+    <string name="audio_volume_percent_fmt">%1$d%%</string>
+    <string name="audio_music_credit">主題曲是為遊戲原創的曲子。樂器取樣：Alexander Holm 的 Salamander Grand Piano V3（github.com/sfzinstruments/SalamanderGrandPiano），依 CC BY 3.0（creativecommons.org/licenses/by/3.0）使用，經修改（只取一支麥克風、調整音量與音色）；Versilian Studios 的 VS Chamber Orchestra: Community Edition，依 CC0 1.0。</string>
+</resources>

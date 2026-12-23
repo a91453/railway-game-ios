@@ -39,7 +39,7 @@ final class MapGrowthLayoutTests: XCTestCase {
             // fixed (35.80 to 34.15°N, 135.00 to 136.46°E).
             .kansai: (349_791_555, 1_357_300_000, 8_522_739, 11_755_547),
         ]
-        for city in OverseasMap.allCases where city != .fukuoka {
+        for city in OverseasMap.allCases where city != .fukuoka && OverseasMaps.open.contains(city) {
             let ground = try OverseasGround(city: city, pack: try XCTUnwrap(HongKongRailwaysTests.pack(city)))
             let extent = try XCTUnwrap(HongKongRailwaysTests.pack(city)).extent()
             XCTAssertEqual(ground.anchor, extent.anchor, "\(city)")

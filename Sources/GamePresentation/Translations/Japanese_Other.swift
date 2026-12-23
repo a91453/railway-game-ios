@@ -169,6 +169,7 @@ extension TranslationTable {
 1 boat	1隻
 1 building placed	建設済み 1棟
 1 car	1両
+1 cell	1マス
 1 cell zoned	用途地域 1マス
 1 island loop · 2 tracks	交換用 島式 1面2線
 1 island · 2 tracks	島式 1面2線
@@ -240,6 +241,7 @@ extension TranslationTable {
 3D following a train	3D列車追従
 3D frames on screen	3Dの画面表示フレーム
 3D frames on screen, following a train	3Dの画面表示フレーム（列車追従）
+3D isn't available on this device, so you're on the 2D map.	この端末では3Dを利用できないため、2D地図に切り替えました。
 3D isn't available on this device.	この端末では3Dを利用できません。
 3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
 3D map and photo mode add a building cutaway view, Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.	3Dマップと写真モードに建物の断面ビューを追加。展示に名鉄2200系が加わり、関西・名古屋の5形式の台車も精密化しました。
@@ -332,6 +334,7 @@ extension TranslationTable {
 {0} carries passengers again.	{0}は旅客路線に戻りました。
 {0} cars	{0}両
 {0} cars ({1} m)	{0}両（{1} m）
+{0} cells	{0}マス
 {0} cells of your road	自分の道路 {0} マス
 {0} cells zoned	用途地域 {0}マス
 {0} closing	{0}決算
@@ -701,7 +704,7 @@ extension TranslationTable {
 {0}'s yard sends {1}.	{0}のヤードは{1}を出荷します。
 {0}'s {1} m of track are laid again level, with a passing track beside each platform, and the express trains run again, passing the stations they pass in real life and overtaking at {2}. For {3}.	{0}前後の線路{1} mを平坦に敷き直し、各ホームの脇に待避線を設けます。急行が復活し、実際どおり駅を通過して{2}で追い越します。{3}。
 {0}'s {1} trains have no place to pass on the single track between {2} and {3}: they stand waiting for each other. A passing loop there lets them pass.	{0}の列車{1}本は、{2}〜{3}間の単線で行き違う場所がなく、互いに待ち続けています。そこに待避線を造ると行き違えます。
-{0}, all by Wu, Tsan-Cheng, under CC BY 3.0, on radio aporee ::: maps. The game plays none of the recordings themselves: its sounds are made after them.	{0}。いずれもWu, Tsan-Cheng、CC BY 3.0、radio aporee ::: mapsにあります。ゲームは録音そのものは再生せず、それをもとに音を作っています。
+{0}, all by Wu, Tsan-Cheng, under CC BY 3.0, on radio aporee ::: maps. The game plays none of the recordings themselves: its sounds are made after them.	{0}。いずれも Wu, Tsan-Cheng による録音で、CC BY 3.0 に基づき radio aporee ::: maps で公開されています。ゲームは録音そのものは再生せず、それをもとに音を作っています。
 {0}, ends here	{0}（終点）
 {0}, high-speed	{0}、高速鉄道
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。

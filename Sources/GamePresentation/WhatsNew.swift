@@ -39,6 +39,102 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 179 (0.8.0 pre-review): 3D default launch (1866) + full 3D build tools (1859) + Train Appearance picker (1834); Taipei Wave A 7/7 (Taipei 101 1899, Taipei Main Station / Presidential Office / CKS Memorial Hall & Liberty Square Gate / Grand Hotel / Red House 1900) + Kaohsiung 3/3 (Music Center & Formosa Boulevard 1884, 1941 Old Station 1898); Hong Kong 4 landmarks (Space Museum 1816, Hung Hom 1826, Xiqu Centre 1837, Kai Tak Stadium 1841); Kyushu JR Aso Station (1808) + 8 Japanese trains (N700A, JR Kyushu 305, Kagoshima/Kumamoto/Nagasaki trams 1843, Keihan 3000 1810, Keihan 13000 1813, Nankai 12000 1817); Taiwan dual-track terminal throats (1845) & Danhai overnight fix (1897), map pack hot-reload fuse (1812), dawn depot dispatch (1821), Shinkansen terminus dispatch (1822), Kansai 16-line 30x perf (1889), blank-map 3D perf (1892), iOS Increased Memory Limit (1878), trilingual terminology polish (1888).
+        Entry(
+            id: "2026-12-23-179",
+            items: [
+                Line(
+                    english: "Every game now opens on the 3D map, new and blank ones too, with the station master there to help. You can choose 2D in Settings.",
+                    chinese: "每一局都直接開在 3D 地圖，新局和空白地圖也一樣，站長也搬進來幫忙；想用 2D 可到設定裡改。"
+                ),
+                Line(
+                    english: "On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.",
+                    chinese: "3D 地圖上可以開公車與渡輪、鋪路、蓋纜車、待避線與機廠，也能劃分區、出售建物、買地。"
+                ),
+                Line(
+                    english: "Give a line you built another train's look: open the line's page and choose Train Appearance.",
+                    chinese: "自己蓋的路線可以換列車外觀：打開路線頁，點「列車外觀」就能選。"
+                ),
+                Line(
+                    english: "Taipei 101 is rebuilt on the 3D map, with its eight flared sections, coins and mall, and it lights up after dark.",
+                    chinese: "3D 地圖的台北 101 重新打造：八節竹節塔身、古銅錢與購物中心都更像本尊，入夜會亮燈。"
+                ),
+                Line(
+                    english: "Taipei on the 3D map: new models of Taipei Main Station, the Presidential Office, Chiang Kai-shek Memorial Hall and its gate, the Grand Hotel and the Red House.",
+                    chinese: "3D 地圖的台北換上新模型：臺北車站、總統府、中正紀念堂與自由廣場牌樓、圓山大飯店、西門紅樓。"
+                ),
+                Line(
+                    english: "Kaohsiung on the 3D map: a new Music Center on the harbour, and Formosa Boulevard station's four praying-hands glass entrances.",
+                    chinese: "3D 地圖的高雄有新的流行音樂中心，美麗島站路口也立起四座「祈禱」玻璃出入口。"
+                ),
+                Line(
+                    english: "Kaohsiung's old 1941 station, in front of the new one on the 3D map, is remade from photographs: crown-shaped tiled roof, curved gable and round windows.",
+                    chinese: "3D 地圖高雄車站前的 1941 年舊站房照著照片重做，帝冠式瓦頂、唐破風和圓窗都看得到。"
+                ),
+                Line(
+                    english: "Hong Kong's Hung Hom Station now has its white wave-roof concourse and multi-storey car park north of Hong Kong Coliseum.",
+                    chinese: "香港地圖紅磡站新增白色連續波浪頂大堂、九層白帶立體停車場與車站高架大平台，與紅館南北相望。"
+                ),
+                Line(
+                    english: "Hong Kong Space Museum's white geodesic dome and curved exhibition wing now stand along Tsim Sha Tsui's waterfront.",
+                    chinese: "香港地圖尖沙咀海旁新增香港太空館，重現標誌性白色半蛋形天象廳圓頂與弧形懸挑展覽翼樓。"
+                ),
+                Line(
+                    english: "Hong Kong's West Kowloon Cultural District now features the Xiqu Centre with its curved aluminium-fin lantern facade and parted-curtain corner arches.",
+                    chinese: "香港西九文化區新增戲曲中心，呈現圓角波浪鋁鰭燈籠外觀、掀開大拱門與酒紅梭形開口。"
+                ),
+                Line(
+                    english: "Hong Kong's Kai Tak Stadium now stands at Kai Tak Sports Park with its blue-to-lilac faceted oval bowl and closed white roof.",
+                    chinese: "香港啟德體育園新增啟德主場館，重現藍紫漸變三角外殼、雙主桁架與閉合白色天幕。"
+                ),
+                Line(
+                    english: "JR Aso Station on Kyushu's map now has its charcoal timber Hohi Line hall and twin platforms.",
+                    chinese: "九州地圖的阿蘇站新增豐肥本線深炭黑切妻灰瓦木造站房、站前金屬長庇與雙側月台。"
+                ),
+                Line(
+                    english: "Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.",
+                    chinese: "新增新幹線 N700A、JR 九州 305 系，以及鹿兒島、熊本與長崎三款經典路面電車。"
+                ),
+                Line(
+                    english: "Keihan's eight-car 3000 series with twin Premium Cars joins the garage, Nakanoshima Line and Main Line runs, with opening doors.",
+                    chinese: "列車展示、京阪中之島線與京阪本線新增京阪 3000 系雙特等車 8 輛編成，客門可以開關。"
+                ),
+                Line(
+                    english: "Keihan's seven-car 13000 series commuter train joins the garage, Main Line and Nakanoshima Line runs, with opening doors.",
+                    chinese: "列車展示、京阪本線與中之島線新增京阪 13000 系 7 輛通勤編成，客門可以開關。"
+                ),
+                Line(
+                    english: "Nankai's four-car 12000 series express train joins the garage and Nankai Main Line runs, with opening doors.",
+                    chinese: "列車展示與南海本線新增南海 12000 系 4 輛特急編成，客門可以開關。"
+                ),
+                Line(
+                    english: "Newly bought Taiwan lines come into their end stations on two tracks, so trains arrive and leave at the same time.",
+                    chinese: "新買的台灣路線在多個終點站改成雙線進站，進站和出站的列車能同時走。"
+                ),
+                Line(
+                    english: "Updated map packs now refresh the 2D map immediately, with retry limits to protect device storage.",
+                    chinese: "重新下載或更新地圖包後 2D 地圖會立即重新載入，並加上重試與寫入上限保護儲存空間。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "At dawn, a metro or city line's depot now sends trains to the same end of the line one after another instead of waiting for each to arrive, so fewer early Hanwa Line trains are missing.",
+                    chinese: "清晨都會線的機廠可以接連放車去同一個終點站，不必等前一列到站，阪和線一早少開的班次變少。"
+                ),
+                Line(
+                    english: "Shinkansen trains no longer wait at Hakata for one that is still far down the line, so fewer Kyushu Shinkansen runs are late or missing.",
+                    chinese: "新幹線列車不再為了還在遠方的車卡在博多站，九州新幹線晚開和少開的班次變少。"
+                ),
+                Line(
+                    english: "Faster route calculation on full Kansai networks, smoother 3D on blank maps, and higher iOS memory headroom.",
+                    chinese: "關西全線買齊後旅客路線與報價大幅加速、空白地圖 3D 更順暢，並開啟 iOS 擴充記憶體上限。"
+                ),
+                Line(
+                    english: "Fixed Danhai Light Rail overnight deadlocks at Tamsui Fisherman's Wharf and refined Chinese, English, and Japanese railway terms.",
+                    chinese: "修正淡海輕軌淡水漁人碼頭夜間收班死結，並統一中英日三語鐵道用語。"
+                ),
+            ]
+        ),
         // 178 (0.8.0 pre-review): 0.8.0 version bump (paywall disabled for pre-review); Kyushu Wave 3 stations (Shin-Tosu 1774, Shin-Shimonoseki 1778, Miyazaki Airport 1780, Hyugashi 1788, Shin-Suizenji 1789) + trains (Kawasemi Yamasemi 1773, 783 series 1793); one-tap real-line timetable refresh (1761); Taiwan tiered 3D road network LOD + map-pack guards (1775, 1784, 1787, 1792); Kansai/Kyushu 10-year starter construction loans (1786) + grade-separated real-track depots for Qingpu/Luzhu/Kumamoto/Sendai (1794); iCloud conflict TOCTOU fix (1795), launcher preferences hardening & legacy save compatibility (1797), Taiwan 13/13 true trackside stations (1771), independent credits disclaimers & offline licences (1797, 1799).
         Entry(
             id: "2026-12-22-178",
@@ -2317,7 +2413,7 @@ public enum WhatsNew {
                 ),
                 Line(
                     english: "Changing lines takes as long as the walk between the two lines' platforms: across the platform is quickest, and stations show it.",
-                    chinese: "換乘時間看兩條線停的月台：對面換乘最快，走天橋、上下樓較久；車站頁與挑月台時看得到。"
+                    chinese: "轉乘時間看兩條線停的月台：對面月台轉乘最快，走天橋、上下樓較久；車站頁與挑月台時看得到。"
                 ),
                 Line(
                     english: "A full-screen train catalogue: sort by type, price, seats, speed or cost, and show only what you can afford.",

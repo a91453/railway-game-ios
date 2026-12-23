@@ -33,6 +33,7 @@
 		1505CF68AD15B9B924150DFB /* TrainControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A68301E79140AEFC540BBA0 /* TrainControls.swift */; };
 		159ECB2AA9E6B580BF425E49 /* PromoMaterialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E70549159C0EC6DAE1303D /* PromoMaterialTests.swift */; };
 		164F3A88D054D2F1AE5298C5 /* MapAttractionMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BC83D8380E4C09D3E46DBD /* MapAttractionMarks.swift */; };
+		16B0D432E289EB83ED89A745 /* MIT-notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = CBE9ED032A9ADDA139FB3B36 /* MIT-notices.txt */; };
 		196DB07B71A523EE4DCE91DE /* ntdlrt_times.json in Resources */ = {isa = PBXBuildFile; fileRef = B00B0A86FFD245909EF3231A /* ntdlrt_times.json */; };
 		19E3457A000AB98921141272 /* taiwan_population.json in Resources */ = {isa = PBXBuildFile; fileRef = 6B5BA7FA721C9F96C83683A7 /* taiwan_population.json */; };
 		1C7C007EECCD097E32432661 /* NextStepChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22B3E573D7A6A1CB02F279FF /* NextStepChip.swift */; };
@@ -741,6 +742,7 @@
 		CA0564DD4E124696BBA0C328 /* melody-piano-82.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-piano-82.wav"; sourceTree = "<group>"; };
 		CB6CFDE772AE458BC8B1AD89 /* build-done.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "build-done.wav"; sourceTree = "<group>"; };
 		CBAD6AED84A8DA58D17AC1C7 /* PopulationLegendView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopulationLegendView.swift; sourceTree = "<group>"; };
+		CBE9ED032A9ADDA139FB3B36 /* MIT-notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MIT-notices.txt"; sourceTree = "<group>"; };
 		CCAFE6C4740826EF37F0FA0C /* MapPackDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapPackDownloader.swift; sourceTree = "<group>"; };
 		CCCFEDE062F8A4532BBAA221 /* taiwan_place_names.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = taiwan_place_names.json; sourceTree = "<group>"; };
 		CD7615AE68436C461F9441BC /* works-heavy-place.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "works-heavy-place.wav"; sourceTree = "<group>"; };
@@ -1135,6 +1137,7 @@
 			children = (
 				6B859EE8AAD89B6E40E56C55 /* earcut-ISC.txt */,
 				F093629816AA56C52D91E5B8 /* MapLibre-iOS-LICENSE.md */,
+				CBE9ED032A9ADDA139FB3B36 /* MIT-notices.txt */,
 				F0F5EA47E14A5423014B49B8 /* NotoSans-OFL.txt */,
 			);
 			path = Licenses;
@@ -1443,7 +1446,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					6B2730D54DA2BD4386F0AEE3 = {
 						ProvisioningStyle = Automatic;
@@ -1494,6 +1497,7 @@
 				6EAB28C8E71089822CDE65C8 /* GameBrand.json in Resources */,
 				8AB926BA8AD3CB2CFD7351DC /* InfoPlist.strings in Resources */,
 				D7C2F05C8F97660E0404A588 /* Localizable.xcstrings in Resources */,
+				16B0D432E289EB83ED89A745 /* MIT-notices.txt in Resources */,
 				47D1900E3FE4045E389BE121 /* Map3DSigns.png in Resources */,
 				47D7D11A0F4705BFD3BE7E6A /* Map3DSurfaces.png in Resources */,
 				68C5B44129E827A4E417FB63 /* MapLibre-iOS-LICENSE.md in Resources */,
@@ -2264,7 +2268,7 @@
 			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
 			requirement = {
 				kind = exactVersion;
-				version = 7.0.0;
+				version = 7.1.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

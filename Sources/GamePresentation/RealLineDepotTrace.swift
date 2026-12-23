@@ -46,7 +46,9 @@ struct RealLineDepotTrace: Sendable {
     /// (e.g. Kaohsiung LRT south lead, Shisizhang second lead, THSR Wuri west
     /// dive-under lead) independently of single-lead laying. Decision 1824:
     /// a depot names its own (``with(secondLead:)``) and is laid only where
-    /// it stands clear of the line; no train runs over it yet.
+    /// it stands clear of the line. Decision 1850: laid as track, off a
+    /// turnout of its own (``RealLineDepotLayout/SecondTurnout``), so a
+    /// train from either way runs straight in and out.
     struct SecondaryLead: Sendable {
         let root: Int64
         let nodes: [Node]
@@ -167,6 +169,20 @@ extension RealLineDepotLayout {
         /// interior tandem platform (keeping at least ``RealLineDepotLayout/gap``
         /// for the final curved edge to the real far end).
         static let interiorTailLimit = 80 * metre
+        /// Decision 1850: how near a track of the depot's its second real
+        /// lead ends to join it (both are read off one map; the lead's end
+        /// is a node of that track, or the switch just past it).
+        static let joins = 2 * metre
+        /// Decision 1850: how far off the line's drawing the second real
+        /// lead has to be for the track it leaves to be read from it: past
+        /// how far a real track lies off the drawing of it.
+        static let sided = 4 * metre
+        /// Decision 1850: how near the first real lead the second runs
+        /// beside it.
+        static let besideAnother = 2 * apart
+        /// Decision 1850: how far from the first real lead the second is
+        /// held where the real one runs nearer.
+        static let besideFirst = apart + 0.75 * metre
 
         /// Decision 1798: geometric clearance check for a real ``RealLineDepotTrace/SecondaryLead``
         /// leaving `path` at its own root node: returns the lead's bearing
@@ -434,10 +450,76 @@ extension RealLineDepotLayout {
     /// cannot be laid: the lead cannot get to the yard's height at its
     /// grade, a berth is shorter than a train, or a track crosses the line
     /// (its second lead's too, decision 1824).
+    ///
+    /// Decision 1850: `second`, where its second real lead leaves the line:
+    /// that lead is laid too, after the berths, and joins the track it
+    /// really joins. `others`, the company's other tracks: a lead that
+    /// crosses one nearer over or under it than ``Traced/crossingClearance``
+    /// is laid that far clear of it, over it or under it, and the depot is
+    /// not laid where neither can be reached. One that crosses them clear
+    /// already is laid as without them.
     static func lay(
         _ site: RealLineDepotSite, traced trace: RealLineDepotTrace, real: [WorldVector], along path: WorldPath, at j: Double,
         from: (at: RealLineAcquisition.NodeAt, point: WorldVector, height: Int64, way: WorldVector), lineHeight: (Double) -> Double,
         grade: Double = RealLineDepotLayout.grade, first: Int, length: Int64, beyond: Bool = false, tandem: Bool = false,
+        second: SecondTrack? = nil, others: OtherTracks? = nil,
+        ground: (WorldVector) -> Double, in language: DisplayLanguage
+    ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
+        func laid(_ holds: [OtherTracks.Hold]) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
+            lay(
+                site, traced: trace, real: real, along: path, at: j, from: from, lineHeight: lineHeight, grade: grade, first: first, length: length,
+                beyond: beyond, tandem: tandem, second: second, holding: holds, ground: ground, in: language
+            )
+        }
+        // A second lead that cannot be laid leaves the depot with its first.
+        func withFirstOnly() -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
+            guard second != nil else { return nil }
+            return lay(
+                site, traced: trace, real: real, along: path, at: j, from: from, lineHeight: lineHeight, grade: grade, first: first, length: length,
+                beyond: beyond, tandem: tandem, others: others, ground: ground, in: language
+            )
+        }
+        guard let others else { return laid([]) ?? withFirstOnly() }
+        // Whether the real track is up on a bridge or down in a tunnel
+        // where it crosses: over or under is tried first as it is.
+        func level(at point: WorldVector) -> RealLineDepotTrace.Level {
+            var best = (level: RealLineDepotTrace.Level.surface, away: Double.infinity)
+            for nodes in trace.berths.map(\.nodes) + [Array(trace.secondLeadNodes)] {
+                for (a, b) in zip(nodes, nodes.dropFirst()) {
+                    let away = point.distance(toSegment: real[a], real[b])
+                    if away < best.away { best = (trace.nodes[b].level, away) }
+                }
+            }
+            return best.level
+        }
+        // Clear of one track, a lead may come to stand too near another.
+        func clear(_ holds: [OtherTracks.Hold], tries: Int) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
+            guard let depot = laid(holds) else { return nil }
+            let fouls = others.fouls(of: depot.pieces)
+            guard !fouls.isEmpty else { return depot }
+            guard tries > 0 else { return nil }
+            func over(_ foul: OtherTracks.Foul) -> Bool {
+                switch level(at: foul.at) {
+                case .elevated: true
+                case .tunnel: false
+                case .surface: foul.height >= foul.other
+                }
+            }
+            for asItIs in [true, false] {
+                let more = fouls.map { OtherTracks.Hold(piece: $0.piece, at: $0.at, other: $0.other, over: over($0) == asItIs) }
+                if let depot = clear(holds + more, tries: tries - 1) { return depot }
+            }
+            return nil
+        }
+        return clear([], tries: 2) ?? withFirstOnly()
+    }
+
+    /// ``lay(_:traced:real:along:at:from:lineHeight:grade:first:length:beyond:tandem:second:others:ground:in:)``,
+    /// its leads kept clear of the tracks of `holds` where they cross them.
+    private static func lay(
+        _ site: RealLineDepotSite, traced trace: RealLineDepotTrace, real: [WorldVector], along path: WorldPath, at j: Double,
+        from: (at: RealLineAcquisition.NodeAt, point: WorldVector, height: Int64, way: WorldVector), lineHeight: (Double) -> Double,
+        grade: Double, first: Int, length: Int64, beyond: Bool, tandem: Bool, second: SecondTrack?, holding holds: [OtherTracks.Hold],
         ground: (WorldVector) -> Double, in language: DisplayLanguage
     ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
         guard !trace.berths.isEmpty, let lead = trace.berths.first.map({ $0.nodes.map { real[$0] } }) else { return nil }
@@ -709,6 +791,30 @@ extension RealLineDepotLayout {
             }
         }
 
+        // Decision 1850: where its second real lead joins the depot's
+        // tracks: on which berth's own track, how far along it, whether it
+        // runs on there the way that track does (else back along it, toward
+        // the first lead), and whether it is that track's far end.
+        var joint: (berth: Int, s: Double, onward: Bool, atEnd: Bool)?
+        if second != nil {
+            let nodes = trace.secondLeadNodes.map { real[$0] }
+            guard !beyond, nodes.count > 1 else { return nil }
+            let last = nodes[nodes.count - 1], arriving = last - nodes[nodes.count - 2]
+            var best = (away: Traced.joins, berth: -1, s: 0.0, onward: true)
+            for k in 0..<count {
+                for i in 0..<(ways[k].count - 1) where runs[k][i + 1] > (k > 0 ? split[k] : 0) {
+                    let a = ways[k][i].point, step = ways[k][i + 1].point - a, span = step.length
+                    guard span > 0 else { continue }
+                    let t = min(1, max(0, (last - a).dot(step) / (span * span))), away = (a + step * t - last).length
+                    // A centimetre nearer to count: the ends of two edges
+                    // that meet are as near, to the last digit.
+                    if away < best.away - Traced.flush { best = (away, k, runs[k][i] + t * span, arriving.dot(step) > 0) }
+                }
+            }
+            guard best.berth >= 0 else { return nil }
+            joint = (best.berth, best.s, best.onward, !best.onward && runs[best.berth][runs[best.berth].count - 1] - best.s < Traced.joins)
+        }
+
         // Heights. The yard, from the first switch on, is level: at the
         // ground's height under its berths (or where its real tracks
         // stand on a bridge or in a tunnel, that high or deep), and the
@@ -741,90 +847,139 @@ extension RealLineDepotLayout {
         let rootHeight = Double(from.height)
         let g = min(Self.grade, grade) * Traced.ofTheGrade
         guard abs(rootHeight - yardHeight) <= g * throat else { return nil }
-        // Decision 1794: hard vertical clearance bounds across any grade-separated
-        // dive-under or fly-over crossing of the main line on the shared lead.
-        let before = zip(runs[0], ways[0]).filter { $0.0 < throat }
-        var crossingBounds: [(index: Int, s: Double, sign: Int, limit: Double)] = []
-        var crossingPins: [Double] = []
-        if let basis = crossingBasis, !before.isEmpty {
-            let lowEnv = (basis.base > 0 ? 0 : -HighSpeedDemo.trackOffset) - Traced.clear
-            let highEnv = basis.base + Traced.clear
-            let offsets: [Double] = before.map { _, entry in
-                let near = path.nearest(entry.point)
-                return basis.side * (entry.point - path.point(at: near.along)).dot(path.tangent(at: near.along).normal)
-            }
-            func inSpan(_ i: Int) -> Bool {
-                before[i].0 >= Traced.ramp && offsets[i] >= lowEnv && offsets[i] <= highEnv
-            }
-            func crossesEdge(_ i: Int) -> Bool {
-                guard i + 1 < before.count, before[i + 1].0 >= Traced.ramp else { return false }
-                let lo = min(offsets[i], offsets[i + 1]), hi = max(offsets[i], offsets[i + 1])
-                return lo <= highEnv && hi >= lowEnv && lo <= basis.base - Traced.clear / 2
-            }
-            var index = 0
-            while index < before.count {
-                guard inSpan(index) || crossesEdge(index) else { index += 1; continue }
-                var start = index, end = index
-                while end + 1 < before.count && (inSpan(end + 1) || crossesEdge(end)) { end += 1 }
-                if start > 0 && crossesEdge(start - 1) { start -= 1 }
-                if end + 1 < before.count && crossesEdge(end) { end += 1 }
-                let crossed = (start...end).contains { offsets[$0] <= basis.base - Traced.clear / 2 }
-                if crossed {
-                    let signs = (start...end).compactMap { i -> Int? in
-                        guard offsets[i] <= basis.base - Traced.clear / 2 else { return nil }
-                        return Traced.crossingSign(at: before[i].1.point, level: before[i].1.level, along: path, lineHeight: lineHeight, ground: ground)
-                    }
-                    guard let sign = signs.first, sign != 0, signs.allSatisfy({ $0 == sign }) else { return nil }
-                    // Step one node outside the horizontal envelope at both ends
-                    // so the crossing edge(s) hold full vertical clearance throughout.
-                    if start > 0 && inSpan(start) { start -= 1 }
-                    if end + 1 < before.count && inSpan(end) { end += 1 }
-                    let mainHeights = (start...end).map { lineHeight(path.nearest(before[$0].1.point).along) }
-                    let clearance = Traced.crossingClearance + Traced.crossingMargin
-                    let limit = sign < 0 ? mainHeights.min()! - clearance : mainHeights.max()! + clearance
-                    for i in start...end {
-                        crossingBounds.append((i, before[i].0, sign, limit))
-                    }
-                    let sStart = before[start].0
-                    let sEnd = max(before[end].0, sStart + Self.gap)
-                    if sStart > Self.gap && sStart < throat - Self.gap { crossingPins.append(sStart) }
-                    if sEnd > sStart + Self.gap - 1 && sEnd < throat - Self.gap { crossingPins.append(sEnd) }
+        // How a lead climbs from the line at `rootHeight` to the yard at
+        // `yardHeight`, `throat` along it: its height at each of its points
+        // `before` that, and where it wants a node to hold one. Decision
+        // 1850: the second lead's too, each clear of the tracks of `holds`
+        // where it crosses them. `beside`, from how near the line it is over
+        // or under it: the second is laid ``Traced/clear`` off it exactly
+        // where it runs along it, which is beside it, not across it yet.
+        typealias LeadPoint = (s: Double, entry: (id: Int, point: WorldVector, level: RealLineDepotTrace.Level))
+        func climb(
+            _ before: [LeadPoint], from rootHeight: Double, to yardHeight: Double, over throat: Double,
+            basis: (side: Double, base: Double)?, beside: Double = Traced.clear, holds: [(s: Double, hold: OtherTracks.Hold)]
+        ) -> (profile: [(s: Double, height: Double)], pins: [Double])? {
+            // Decision 1794: hard vertical clearance bounds across any grade-separated
+            // dive-under or fly-over crossing of the main line on the shared lead.
+            var crossingBounds: [(index: Int, s: Double, sign: Int, limit: Double)] = []
+            var crossingPins: [Double] = []
+            if let basis, !before.isEmpty {
+                let lowEnv = (basis.base > 0 ? 0 : -HighSpeedDemo.trackOffset) - Traced.clear
+                let highEnv = basis.base + beside
+                let offsets: [Double] = before.map { _, entry in
+                    let near = path.nearest(entry.point)
+                    return basis.side * (entry.point - path.point(at: near.along)).dot(path.tangent(at: near.along).normal)
                 }
-                index = end + 1
+                func inSpan(_ i: Int) -> Bool {
+                    before[i].s >= Traced.ramp && offsets[i] >= lowEnv && offsets[i] <= highEnv
+                }
+                func crossesEdge(_ i: Int) -> Bool {
+                    guard i + 1 < before.count, before[i + 1].s >= Traced.ramp else { return false }
+                    let lo = min(offsets[i], offsets[i + 1]), hi = max(offsets[i], offsets[i + 1])
+                    return lo <= highEnv && hi >= lowEnv && lo <= basis.base - Traced.clear / 2
+                }
+                var index = 0
+                while index < before.count {
+                    guard inSpan(index) || crossesEdge(index) else { index += 1; continue }
+                    var start = index, end = index
+                    while end + 1 < before.count && (inSpan(end + 1) || crossesEdge(end)) { end += 1 }
+                    if start > 0 && crossesEdge(start - 1) { start -= 1 }
+                    if end + 1 < before.count && crossesEdge(end) { end += 1 }
+                    let crossed = (start...end).contains { offsets[$0] <= basis.base - Traced.clear / 2 }
+                    if crossed {
+                        let signs = (start...end).compactMap { i -> Int? in
+                            guard offsets[i] <= basis.base - Traced.clear / 2 else { return nil }
+                            return Traced.crossingSign(at: before[i].entry.point, level: before[i].entry.level, along: path, lineHeight: lineHeight, ground: ground)
+                        }
+                        guard let sign = signs.first, sign != 0, signs.allSatisfy({ $0 == sign }) else { return nil }
+                        // Step one node outside the horizontal envelope at both ends
+                        // so the crossing edge(s) hold full vertical clearance throughout.
+                        if start > 0 && inSpan(start) { start -= 1 }
+                        if end + 1 < before.count && inSpan(end) { end += 1 }
+                        let mainHeights = (start...end).map { lineHeight(path.nearest(before[$0].entry.point).along) }
+                        let clearance = Traced.crossingClearance + Traced.crossingMargin
+                        let limit = sign < 0 ? mainHeights.min()! - clearance : mainHeights.max()! + clearance
+                        for i in start...end {
+                            crossingBounds.append((i, before[i].s, sign, limit))
+                        }
+                        let sStart = before[start].s
+                        let sEnd = max(before[end].s, sStart + Self.gap)
+                        if sStart > Self.gap && sStart < throat - Self.gap { crossingPins.append(sStart) }
+                        if sEnd > sStart + Self.gap - 1 && sEnd < throat - Self.gap { crossingPins.append(sEnd) }
+                    }
+                    index = end + 1
+                }
             }
-        }
-        // The lead's profile at each of its points up to the throat.
-        var profile: [(s: Double, height: Double)] = []
-        do {
-            var asked = before.map { wanted($0.1) }
-            for bound in crossingBounds {
-                asked[bound.index] = bound.sign < 0 ? min(asked[bound.index], bound.limit) : max(asked[bound.index], bound.limit)
+            // Decision 1850: a node either side of each other track it crosses,
+            // an edge apart, both the clearance and its margin over it or
+            // under it, so the whole edge between them is.
+            var before = before
+            for (s, hold) in holds {
+                guard let next = before.firstIndex(where: { $0.s > s }) ?? (before.isEmpty ? nil : before.count), s < throat else { return nil }
+                let reach = Self.gap / 2 + metre
+                let low = max(Self.gap, s - reach), high = min(throat - Self.gap, max(low + Self.gap, s + reach))
+                let limit = hold.other + (hold.over ? 1 : -1) * (Traced.crossingClearance + Traced.crossingMargin)
+                for at in [low, high] {
+                    let entry = (id: Int.min, point: hold.at, level: before[min(next, before.count - 1)].entry.level)
+                    let index = before.firstIndex { $0.s >= at } ?? before.count
+                    before.insert((at, entry), at: index)
+                    for n in crossingBounds.indices where crossingBounds[n].index >= index { crossingBounds[n].index += 1 }
+                    crossingBounds.append((index, at, hold.over ? 1 : -1, limit))
+                    crossingPins.append(at)
+                }
             }
-            for (index, entry) in before.enumerated() {
-                let s = entry.0
-                // The mean of the steepest way under and over what is
-                // asked, each within the grade; then within the grade of
-                // both ends and any grade-separated crossing clearance.
-                let under = before.indices.map { asked[$0] - g * abs(before[$0].0 - s) }.max()!
-                let over = before.indices.map { asked[$0] + g * abs(before[$0].0 - s) }.min()!
-                var low = max(rootHeight - g * s, yardHeight - g * (throat - s))
-                var high = min(rootHeight + g * s, yardHeight + g * (throat - s))
+            // The lead's profile at each of its points up to the throat.
+            var profile: [(s: Double, height: Double)] = []
+            do {
+                var asked = before.map { wanted($0.entry) }
                 for bound in crossingBounds {
-                    if bound.sign < 0 {
-                        high = min(high, bound.limit + g * abs(s - bound.s))
-                    } else {
-                        low = max(low, bound.limit - g * abs(s - bound.s))
-                    }
+                    asked[bound.index] = bound.sign < 0 ? min(asked[bound.index], bound.limit) : max(asked[bound.index], bound.limit)
                 }
-                guard low <= high + 1 else { return nil }
-                profile.append((s, index == 0 ? rootHeight : min(high, max(low, (under + over) / 2))))
+                for (index, entry) in before.enumerated() {
+                    let s = entry.s
+                    // The mean of the steepest way under and over what is
+                    // asked, each within the grade; then within the grade of
+                    // both ends and any grade-separated crossing clearance.
+                    let under = before.indices.map { asked[$0] - g * abs(before[$0].s - s) }.max()!
+                    let over = before.indices.map { asked[$0] + g * abs(before[$0].s - s) }.min()!
+                    var low = max(rootHeight - g * s, yardHeight - g * (throat - s))
+                    var high = min(rootHeight + g * s, yardHeight + g * (throat - s))
+                    for bound in crossingBounds {
+                        if bound.sign < 0 {
+                            high = min(high, bound.limit + g * abs(s - bound.s))
+                        } else {
+                            low = max(low, bound.limit - g * abs(s - bound.s))
+                        }
+                    }
+                    guard low <= high + 1 else { return nil }
+                    profile.append((s, index == 0 ? rootHeight : min(high, max(low, (under + over) / 2))))
+                }
+                for bound in crossingBounds {
+                    if bound.sign < 0, yardHeight > bound.limit + g * (throat - bound.s) + 1 { return nil }
+                    if bound.sign > 0, yardHeight < bound.limit - g * (throat - bound.s) - 1 { return nil }
+                }
+                profile.append((throat, yardHeight))
             }
-            for bound in crossingBounds {
-                if bound.sign < 0, yardHeight > bound.limit + g * (throat - bound.s) + 1 { return nil }
-                if bound.sign > 0, yardHeight < bound.limit - g * (throat - bound.s) - 1 { return nil }
-            }
-            profile.append((throat, yardHeight))
+            return (profile, crossingPins)
         }
+        // How far along way `k` the point nearest `at` is.
+        func along(_ k: Int, _ at: WorldVector) -> Double {
+            var best = (s: 0.0, away: Double.infinity)
+            for i in 0..<(ways[k].count - 1) {
+                let a = ways[k][i].point, step = ways[k][i + 1].point - a, span = step.length
+                guard span > 0 else { continue }
+                let t = min(1, max(0, (at - a).dot(step) / (span * span))), away = (a + step * t - at).length
+                if away < best.away { best = (runs[k][i] + t * span, away) }
+            }
+            return best.s
+        }
+        // Decision 1850: only its two leads can be moved up or down; the
+        // yard is level.
+        guard holds.allSatisfy({ $0.piece == 0 || second != nil && $0.piece == count }) else { return nil }
+        guard let (profile, crossingPins) = climb(
+            zip(runs[0], ways[0]).filter { $0.0 < throat }.map { ($0.0, $0.1) }, from: rootHeight, to: yardHeight, over: throat, basis: crossingBasis,
+            holds: holds.filter { $0.piece == 0 }.map { (along(0, $0.at), $0) }
+        ) else { return nil }
         func height(_ s: Double) -> Int64 {
             guard s < throat, let next = profile.firstIndex(where: { $0.s > s }), next > 0 else { return Int64(yardHeight.rounded()) }
             let a = profile[next - 1], b = profile[next]
@@ -846,6 +1001,8 @@ extension RealLineDepotLayout {
         var attached = [Laid?](repeating: nil, count: count)
         attached[0] = Laid(s: 0, at: from.at, point: from.point, tangent: leaving)
         var middles: [WorldVector] = []
+        // Decision 1850: the node its second lead joins the yard at.
+        var joined: (at: RealLineAcquisition.NodeAt, position: WorldCoordinate, tangent: WorldVector)?
         for k in 0..<count {
             guard let start = attached[k] else { return nil }
             let end = runs[k][runs[k].count - 1]
@@ -864,6 +1021,20 @@ extension RealLineDepotLayout {
             for child in children {
                 if split[child] - chosen[chosen.count - 1] >= (tandem ? Traced.ladder : gap) { chosen.append(split[child]) }
                 leaves.append((child, chosen.count - 1))
+            }
+            // Decision 1850: where its second lead joins it, a switch too;
+            // nearer another than the shortest edge, that one.
+            var joinedAt: Int?
+            if let joint, joint.berth == k, !joint.atEnd {
+                if let near = chosen.indices.dropFirst().min(by: { abs(chosen[$0] - joint.s) < abs(chosen[$1] - joint.s) }), abs(chosen[near] - joint.s) < gap {
+                    joinedAt = near
+                } else {
+                    let place = chosen.firstIndex { $0 > joint.s } ?? chosen.count
+                    guard joint.s - chosen[place - 1] >= gap, joint.s <= berthFrom - gap else { return nil }
+                    chosen.insert(joint.s, at: place)
+                    leaves = leaves.map { ($0.child, $0.node >= place ? $0.node + 1 : $0.node) }
+                    joinedAt = place
+                }
             }
             guard chosen[chosen.count - 1] <= berthFrom + 1 else { return nil }
             // Decision 1740: a tandem siding from where its track runs
@@ -945,10 +1116,302 @@ extension RealLineDepotLayout {
             }
             middles.append(point(k, hasInteriorTail ? (marks[berthAt] + tandemEnd[k]) / 2 : end - need / 2))
             pieces.append(built)
+            if let joint, joint.berth == k {
+                let node = joinedAt.map { index[$0] } ?? laid.count - 1
+                joined = (laid[node].at, built.nodes[node], laid[node].tangent * (joint.onward ? 1 : -1))
+            }
+        }
+        // Decision 1850: its second real lead, off its own turnout on the
+        // line as the first is, along the real one to where it joins the
+        // yard's tracks; and past the turnout, the way its trains come out,
+        // the crossover to the other track.
+        if let second {
+            let nodes = Array(trace.secondLeadNodes), turnout = second.turnout
+            guard let joined, let bearing = Traced.bearing(of: nodes.map { real[$0] }, along: path) else { return nil }
+            let off = bearing.side * (second.leaves.point - path.point(at: turnout.along)).dot(path.tangent(at: turnout.along).normal)
+            let base = off > metre ? off : 0
+            guard var way = Traced.way(
+                of: RealLineDepotTrace.Berth(way: 0, nodes: nodes), in: trace, real: real, from: second.leaves.point, along: path, at: turnout.along,
+                bearing: bearing, base: base, lineHeight: lineHeight, ground: ground
+            ), let last = way.popLast() else { return nil }
+            // Where the real one leaves the line in one long straight, that
+            // straight, not beside the line first: another lead may leave
+            // just there.
+            if let real = way.firstIndex(where: { $0.id >= 0 }), real > 1 {
+                let out = way[real].point - way[0].point
+                func off(_ point: WorldVector) -> Double {
+                    let near = path.nearest(point)
+                    return bearing.side * (point - path.point(at: near.along)).dot(path.tangent(at: near.along).normal)
+                }
+                for n in 1..<real {
+                    let straight = way[0].point + out * ((way[n].point - way[0].point).dot(out) / out.dot(out))
+                    if off(straight) > off(way[n].point) { way[n].point = straight }
+                }
+            }
+            // Its last points where they are not yet short of the switch.
+            let end = WorldVector(joined.position.plan)
+            while let point = way.last?.point, way.count > 1, (end - point).dot(joined.tangent) < gap / 2 { way.removeLast() }
+            ways.append(way + [(last.id, end, last.level)])
+            var run = [0.0]
+            for (a, b) in zip(ways[count], ways[count].dropFirst()) { run.append(run[run.count - 1] + (b.point - a.point).length) }
+            runs.append(run)
+            let length = run[run.count - 1], from = Double(second.leaves.height), to = Double(joined.position.z)
+            guard length >= gap, abs(from - to) <= g * length + 1, let (profile, pins) = climb(
+                zip(runs[count], ways[count]).filter { $0.0 < length }.map { ($0.0, $0.1) }, from: from, to: to, over: length,
+                basis: (bearing.side, base), beside: Traced.clear - Traced.crossingMargin,
+                holds: holds.filter { $0.piece == count }.map { (along(count, $0.at), $0) }
+            ) else { return nil }
+            var chosen = [0.0]
+            for pin in pins.sorted() where pin - chosen[chosen.count - 1] >= gap && length - pin >= gap { chosen.append(pin) }
+            // Where it runs beside the first lead, a node beside each of
+            // that one's, so that the two keep their distance round a curve.
+            for node in pieces[0].nodes.dropFirst().map({ WorldVector($0.plan) }) {
+                let s = along(count, node)
+                guard (point(count, s) - node).length < Traced.besideAnother, length - s >= gap, chosen.allSatisfy({ abs($0 - s) >= gap }) else { continue }
+                chosen.insert(s, at: chosen.firstIndex { $0 > s } ?? chosen.count)
+            }
+            chosen.append(length)
+            var marks: [Double] = []
+            for (a, b) in zip(chosen, chosen.dropFirst()) {
+                let most = max(1, Int((b - a) / Traced.shortest))
+                let parts = max(1, Int(((b - a) / Traced.stride).rounded(.up)), min(most, Int((turned(count, a, b) / Traced.turn).rounded(.up))))
+                marks += (0..<parts).map { a + (b - a) * Double($0) / Double(parts) }
+            }
+            // The first lead as laid, and a point of the second no nearer to
+            // it than two tracks may stand: Shisizhang's two run 3 to 6 m
+            // apart on the map.
+            let firstLead = zip(zip(pieces[0].nodes, pieces[0].nodes.dropFirst()), pieces[0].curves).flatMap { ends, curve in
+                TrackGeometry(from: ends.0, to: ends.1, curve: curve)?.points.map { WorldVector($0.plan) } ?? []
+            }
+            func besideFirst(_ at: WorldVector, _ way: WorldVector) -> (WorldVector, WorldVector) {
+                let near = zip(firstLead, firstLead.dropFirst()).filter { $0 != $1 }.map { a, b -> (foot: WorldVector, way: WorldVector) in
+                    let along = b - a
+                    return (a + along * min(max((at - a).dot(along) / along.dot(along), 0), 1), along.unit)
+                }.min { ($0.foot - at).length < ($1.foot - at).length }
+                guard let near, (at - near.foot).length < Traced.besideFirst else { return (at, way) }
+                let side: Double = (at - near.foot).dot(near.way.normal) < 0 ? -1 : 1
+                return (near.foot + near.way.normal * (side * Traced.besideFirst), near.way * (near.way.dot(way) < 0 ? -1 : 1))
+            }
+            var laid = marks.map { s -> (point: WorldVector, tangent: WorldVector, position: WorldCoordinate) in
+                guard s > 0, let next = profile.firstIndex(where: { $0.s > s }), next > 0 else {
+                    return (second.leaves.point, second.leaves.way * bearing.way, Self.coordinate(second.leaves.point, second.leaves.height))
+                }
+                let a = profile[next - 1], b = profile[next], (at, way) = besideFirst(point(count, s), tangent(count, s, from: 0))
+                let height = Int64((a.height + (b.height - a.height) * (s - a.s) / (b.s - a.s)).rounded())
+                return (at, way, Self.coordinate(at, height))
+            }
+            laid.append((end, joined.tangent, joined.position))
+            pieces.append(Self.piece(laid.map(\.position), zip(laid, laid.dropFirst()).map { a, b in
+                cubic(a.point, leaving: a.tangent, b.point, arriving: b.tangent, handle: (b.point - a.point).length / 3)
+            }, start: second.leaves.at, end: joined.at))
+            if let (near, far) = second.crossover {
+                pieces.append(Self.piece(
+                    [Self.coordinate(near.point, near.height), Self.coordinate(far.point, far.height)],
+                    [cubic(near.point, leaving: near.way * -turnout.way, far.point, arriving: far.way * -turnout.way, handle: (far.point - near.point).length / 3)],
+                    start: near.at, end: far.at
+                ))
+            }
         }
         let centre = middles.reduce(WorldVector(x: 0, y: 0), +) * (1 / Double(middles.count))
         var depot = RealLineAcquisition.Depot(name: site.name(in: language), at: centre.plan, platforms: platforms, length: length)
         if tandem { depot.lengths = lengths }
         return (pieces, depot)
+    }
+}
+
+// MARK: - The second lead (decision 1850)
+
+extension RealLineDepotLayout {
+    /// A node of one of the line's tracks: where it is in the purchase,
+    /// where it stands, and the way the track runs there, up the line.
+    typealias LineNode = (at: RealLineAcquisition.NodeAt, point: WorldVector, height: Int64, way: WorldVector)
+
+    /// Decision 1850: where a depot's second real lead
+    /// (``RealLineDepotTrace/secondLead``) leaves the line, worked out before
+    /// the line is laid so that it has a node there.
+    struct SecondTurnout: Sendable {
+        /// Where along the line, and which way along it the lead leaves (1
+        /// up the line, -1 down it).
+        let along: Double
+        let way: Double
+        /// Whether it leaves the line's first track, not its second.
+        let onFirst: Bool
+        /// On a double track, but where it shares the first lead's: a
+        /// crossover past the turnout, away from the lead, from the track
+        /// the lead leaves (`near`) to the other one (`far`), so a train on
+        /// either comes in this way and one out this way runs on along its
+        /// own.
+        let crossover: (near: Double, far: Double)?
+
+        /// Where the line's tracks have a node for it.
+        var marks: [Double] { [along] + (crossover.map { [$0.near, $0.far] } ?? []) }
+        /// The stretch of the line it takes, an edge past its ends.
+        var reach: ClosedRange<Double> { (marks.min()! - gap)...(marks.max()! + gap) }
+
+        /// It on the line laid, `node` the node of the first track or the
+        /// second at a place along it.
+        func track(_ node: (_ along: Double, _ onFirst: Bool) -> LineNode?) -> SecondTrack? {
+            guard let leaves = node(along, onFirst) else { return nil }
+            guard let crossover else { return SecondTrack(turnout: self, leaves: leaves, crossover: nil) }
+            guard let near = node(crossover.near, onFirst), let far = node(crossover.far, !onFirst) else { return nil }
+            return SecondTrack(turnout: self, leaves: leaves, crossover: (near, far))
+        }
+    }
+
+    /// Decision 1850: a second lead's turnout on the line laid.
+    struct SecondTrack {
+        let turnout: SecondTurnout
+        let leaves: LineNode
+        let crossover: (near: LineNode, far: LineNode)?
+    }
+
+    /// Decision 1850: where the second real lead of `trace` leaves the line
+    /// along `path`, whose first leaves it at `first`, off its first track
+    /// or not: where the real one does, off the track on the side it goes
+    /// off to; `ramp` long, its crossover, on a stretch `isDouble`. Where
+    /// the two real leads leave the two tracks side by side, at the first's
+    /// place on the other track. `nil` where it has none, or where it finds
+    /// no room (`isClear`): the depot is then laid with its first lead only,
+    /// as before. So too where both leave the line the same way with one of
+    /// its `stations` between them (Hineno's two): a service held short of
+    /// that station could be stood aside in the yard over the second, and
+    /// would come out over the first facing back the way it came, at a
+    /// platform it can no longer go on from.
+    static func secondTurnout(
+        of trace: RealLineDepotTrace, real: [WorldVector], along path: WorldPath, first: (along: Double, onFirst: Bool), ramp: Double,
+        stations: [ClosedRange<Double>], isDouble: (ClosedRange<Double>) -> Bool, isClear: (ClosedRange<Double>) -> Bool
+    ) -> SecondTurnout? {
+        let nodes = trace.secondLeadNodes.map { real[$0] }
+        guard nodes.count > 1, let bearing = Traced.bearing(of: nodes, along: path),
+              let firstBearing = trace.berths.first.flatMap({ Traced.bearing(of: $0.nodes.map { real[$0] }, along: path) }) else { return nil }
+        var along = path.nearest(nodes[0]).along
+        let between = min(along, first.along)...max(along, first.along)
+        guard bearing.way != firstBearing.way || !stations.contains(where: { $0.overlaps(between) }) else { return nil }
+        guard isDouble((along - gap)...(along + gap)) else {
+            let turnout = SecondTurnout(along: along, way: bearing.way, onFirst: true, crossover: nil)
+            return isClear(turnout.reach) ? turnout : nil
+        }
+        // The side it goes off to: the first place it is off the line.
+        let lead = WorldPath(nodes)
+        let side = stride(from: 0, through: lead.length, by: Traced.sampled).lazy.map { s -> Double in
+            let point = lead.point(at: s), near = path.nearest(point)
+            return (point - path.point(at: near.along)).dot(path.tangent(at: near.along).normal)
+        }.first { !(-HighSpeedDemo.trackOffset - Traced.sided...Traced.sided).contains($0) }
+        let onFirst = (side ?? bearing.side) > 0
+        if abs(along - first.along) < gap {
+            guard onFirst != first.onFirst else { return nil }
+            along = first.along
+        }
+        // Off the line just by the first, the same way, it shares the first's
+        // way out; anywhere else a train coming out over it has to get over
+        // to its own track there, not run on against the others' way.
+        guard bearing.way != firstBearing.way || abs(along - first.along) >= 2 * gap else {
+            let turnout = SecondTurnout(along: along, way: bearing.way, onFirst: onFirst, crossover: nil)
+            guard along != first.along else { return turnout }
+            // An edge's length from the first's is room enough between them.
+            let reach = along > first.along
+                ? max(turnout.reach.lowerBound, first.along + gap + metre)...turnout.reach.upperBound
+                : turnout.reach.lowerBound...min(turnout.reach.upperBound, first.along - gap - metre)
+            return isClear(reach) ? turnout : nil
+        }
+        let near = along - bearing.way * gap
+        let turnout = SecondTurnout(along: along, way: bearing.way, onFirst: onFirst, crossover: (near, near - bearing.way * ramp))
+        return isDouble(turnout.reach) && isClear(turnout.reach) ? turnout : nil
+    }
+}
+
+// MARK: - The company's other tracks (decision 1850)
+
+extension RealLineDepotLayout {
+    /// Decision 1850: the company's other tracks near a depot about to be
+    /// laid, whichever line laid them. GameCore refuses a purchase whose
+    /// track crosses another nearer over or under it than its clearance;
+    /// the leads are laid clear of them first.
+    struct OtherTracks: Sendable {
+        /// Where a depot's track crosses one of them without the clearance:
+        /// in which of its pieces, and how high each is there.
+        struct Foul: Sendable {
+            let piece: Int
+            let at: WorldVector
+            let height: Double
+            let other: Double
+        }
+
+        /// What a lead is held to where it crosses one: over it or under it.
+        struct Hold: Sendable {
+            let piece: Int
+            let at: WorldVector
+            let other: Double
+            let over: Bool
+        }
+
+        /// A straight bit of track, with its ends' heights.
+        private struct Bit: Sendable {
+            let a: WorldVector, b: WorldVector
+            let from: Double, to: Double
+        }
+
+        private let bits: [Bit]
+        var isEmpty: Bool { bits.isEmpty }
+
+        /// How far round a depot's real tracks others are looked for: its
+        /// leads are laid a little off them.
+        private static let reach = 60 * metre
+
+        /// The tracks of `network` round the depot whose real tracks' nodes
+        /// are `real`, but `besides`: what the line itself left there.
+        init(of network: RailwayNetwork, round real: [WorldVector], besides: Set<TrackEdgeID> = []) {
+            guard let minX = real.map(\.x).min(), let maxX = real.map(\.x).max(), let minY = real.map(\.y).min(), let maxY = real.map(\.y).max() else {
+                bits = []
+                return
+            }
+            func isNear(_ points: [PlanPoint]) -> Bool {
+                let xs = points.map { Double($0.x) }, ys = points.map { Double($0.y) }
+                return xs.max()! >= minX - Self.reach && xs.min()! <= maxX + Self.reach && ys.max()! >= minY - Self.reach && ys.min()! <= maxY + Self.reach
+            }
+            var found: [Bit] = []
+            for edge in network.edges where !besides.contains(edge.id) {
+                guard let from = network.node(edge.from), let to = network.node(edge.to) else { continue }
+                // A curve lies within its ends' and its handles' box.
+                var box = [from.position.plan, to.position.plan]
+                if case .cubic(let c1, let c2) = edge.curve { box += [c1, c2] }
+                guard isNear(box), let points = TrackGeometry(from: from.position, to: to.position, curve: edge.curve)?.points else { continue }
+                for (a, b) in zip(points, points.dropFirst()) where isNear([a.plan, b.plan]) {
+                    found.append(Bit(a: WorldVector(a.plan), b: WorldVector(b.plan), from: Double(a.z), to: Double(b.z)))
+                }
+            }
+            bits = found
+        }
+
+        /// Where the tracks of `pieces` cross these nearer over or under
+        /// them than ``Traced/crossingClearance`` (``Traced/isClear(_:)``).
+        func fouls(of pieces: [RealLineAcquisition.Piece]) -> [Foul] {
+            guard !bits.isEmpty else { return [] }
+            var found: [Foul] = []
+            for (number, piece) in pieces.enumerated() {
+                for edge in piece.curves.indices {
+                    guard let points = TrackGeometry(from: piece.nodes[edge], to: piece.nodes[edge + 1], curve: piece.curves[edge])?.points else { continue }
+                    let box = points.map { WorldVector($0.plan) }
+                    guard let minX = box.map(\.x).min(), let maxX = box.map(\.x).max(), let minY = box.map(\.y).min(), let maxY = box.map(\.y).max() else { continue }
+                    let near = bits.filter {
+                        max($0.a.x, $0.b.x) >= minX && min($0.a.x, $0.b.x) <= maxX && max($0.a.y, $0.b.y) >= minY && min($0.a.y, $0.b.y) <= maxY
+                    }
+                    guard !near.isEmpty else { continue }
+                    for n in points.indices.dropLast() {
+                        let step = box[n + 1] - box[n]
+                        for bit in near {
+                            let other = bit.b - bit.a, between = bit.a - box[n]
+                            let turn = step.x * other.y - step.y * other.x
+                            guard turn != 0 else { continue }
+                            let t = (between.x * other.y - between.y * other.x) / turn, u = (between.x * step.y - between.y * step.x) / turn
+                            guard (0...1).contains(t), (0...1).contains(u) else { continue }
+                            let height = Double(points[n].z) + Double(points[n + 1].z - points[n].z) * t, its = bit.from + (bit.to - bit.from) * u
+                            if !Traced.isClear(abs(height - its)) { found.append(Foul(piece: number, at: box[n] + step * t, height: height, other: its)) }
+                        }
+                    }
+                }
+            }
+            return found
+        }
     }
 }

@@ -33,12 +33,13 @@ public final class GameSession {
     /// FOLLOW-FPS-SWIFTUI: while the 3D map is open over the 2D map
     /// (``setMap3DOpen(_:)``), a change tells only the views that read
     /// ``map3DWorld``, the 3D map's; the 2D map, its bars and panels under
-    /// it are told once, as it closes (``CoveredMap``). They are not seen,
+    /// it are told once, as it closes (``CoveredMap``; the 2D map reads
+    /// ``flatMapWorld``, decision 1872). They are not seen,
     /// and on a phone at 10× they were laid out again at every tick, half
     /// of the main thread at Kumamoto station (0.6.0 (154), Time Profiler).
     public internal(set) var world: GameWorld {
         get {
-            access(keyPath: \.world)
+            accessWorld()
             return storedWorld
         }
         set {
@@ -47,7 +48,7 @@ public final class GameSession {
             didChangeWorld(covered: covered)
         }
         _modify {
-            access(keyPath: \.world)
+            accessWorld()
             let covered = willChangeWorld()
             defer { didChangeWorld(covered: covered) }
             yield &storedWorld
@@ -61,12 +62,36 @@ public final class GameSession {
         return storedWorld
     }
 
+    /// Decision 1872: ``world``, for the 2D map itself: reading it is told
+    /// of every change while nothing covers the 2D map, and once as the 3D
+    /// map closes; not of ``refreshPanelsOverMap3D()``, which is for the
+    /// panels alone.
+    public var flatMapWorld: GameWorld {
+        access(keyPath: \.flatMapWorld)
+        return storedWorld
+    }
+
+    /// Decision 1872: whether the 2D map is reading (``readsForFlatMap(_:)``).
+    @ObservationIgnored var isReadForFlatMap = false
+
+    /// Decision 1872: ``world`` read, by the 2D map as ``flatMapWorld``.
+    private func accessWorld() {
+        if isReadForFlatMap {
+            access(keyPath: \.flatMapWorld)
+        } else {
+            access(keyPath: \.world)
+        }
+    }
+
     /// FOLLOW-FPS-SWIFTUI: ``world``'s observers told of a change about
     /// to happen: under the 3D map, only ``map3DWorld``'s. Whether it was
     /// under the 3D map, for ``didChangeWorld(covered:)``.
     private func willChangeWorld() -> Bool {
         let covered = isMap3DOpen
-        if !covered { _$observationRegistrar.willSet(self, keyPath: \.world) }
+        if !covered {
+            _$observationRegistrar.willSet(self, keyPath: \.world)
+            _$observationRegistrar.willSet(self, keyPath: \.flatMapWorld)
+        }
         _$observationRegistrar.willSet(self, keyPath: \.map3DWorld)
         return covered
     }
@@ -77,14 +102,20 @@ public final class GameSession {
             worldChangedUnderMap3D = true
         } else {
             _$observationRegistrar.didSet(self, keyPath: \.world)
+            _$observationRegistrar.didSet(self, keyPath: \.flatMapWorld)
         }
     }
 
     /// FOLLOW-FPS-SWIFTUI: tells ``world``'s observers once that ``world``
-    /// changed while covered by the 3D map.
+    /// changed while covered by the 3D map. Decision 1872: and
+    /// ``flatMapWorld``'s, but not while the 3D map is open, when only the
+    /// panels over it are told.
     func notifyWorldChanged() {
         _$observationRegistrar.willSet(self, keyPath: \.world)
         _$observationRegistrar.didSet(self, keyPath: \.world)
+        guard !isMap3DOpen else { return }
+        _$observationRegistrar.willSet(self, keyPath: \.flatMapWorld)
+        _$observationRegistrar.didSet(self, keyPath: \.flatMapWorld)
     }
 
     /// FOLLOW-FPS-SWIFTUI: whether ``world`` changed while the 3D map was
@@ -455,6 +486,10 @@ public final class GameSession {
     /// (decision 95): the map shows the building there and what it would
     /// cost and pull down, and the action button builds it.
     public internal(set) var buildingSite: PlanPoint?
+    /// Decision 1859: whether one finger draws on the 3D map where the tool
+    /// draws (``map3DFingerDraws``) rather than moving the map. Each tool
+    /// begins with moving it.
+    public var map3DDraws = false
     /// The company's building the sell mode would sell, once the player
     /// tapped it (decision 130): the map marks it, the card shows what it
     /// would bring in and the gain or loss, and the action button sells it.

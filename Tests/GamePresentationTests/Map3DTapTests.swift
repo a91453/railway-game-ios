@@ -330,31 +330,109 @@ extension Map3DTapTests {
         XCTAssertNil(session.map3DRemoval, "back, not picked")
     }
 
-    func testTheToolsOfThe3DMapAndOfThe2DMap() {
+    func testTheToolsOfThe3DMap() {
         let session = blankSession()
         XCTAssertNil(session.map3DQuickBuildTool)
-        XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.allCases)
-        for tool in Map3DQuickBuildTool.allCases {
+        XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.main)
+        XCTAssertEqual(session.map3DMoreTools, Map3DQuickBuildTool.more.filter { $0 != .expandMap }, "this game owns its whole map")
+        XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more), Set(Map3DQuickBuildTool.allCases))
+        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["bus", "zoning", "passingLoop", "depot", "cableway", "sell", "expandMap"])
+        for tool in session.map3DQuickBuildTools + session.map3DMoreTools {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DQuickBuildTool, tool)
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                XCTAssertFalse(tool.title(in: language).isEmpty)
+            }
         }
-        // What the More menu lists is still built on the 2D map.
-        XCTAssertEqual(session.map3DFlatTools, [.bus, .passingLoop, .depot, .cableway, .zoning])
-        for tool in session.map3DFlatTools {
-            session.chooseMap3DTool(.track)
-            session.chooseFlatTool(tool)
-            XCTAssertNil(session.map3DQuickBuildTool, tool.identifier)
-            XCTAssertNotEqual(session.tool, .select, tool.identifier)
-            XCTAssertFalse(tool.title(in: .japanese).isEmpty)
-        }
+        XCTAssertEqual(session.buildingMode, .sell)
+        session.leaveMap3DTool()
+        XCTAssertEqual(session.buildingMode, .build, "nor does the 2D map's building tool open on selling")
+        session.chooseMap3DTool(.zoning)
         session.chooseMap3DTool(.city)
         XCTAssertEqual(session.buildingMode, .build, "the city tool builds after zoning")
-        XCTAssertEqual(Map3DFlatTool.allCases.map(\.identifier), ["bus", "passingLoop", "depot", "cableway", "zoning", "expandMap"])
+        // Whatever a panel over the 3D map chooses is one of the bar's.
+        for mode in BuildingToolMode.allCases {
+            session.selectTool(.building)
+            session.buildingMode = mode
+            XCTAssertNotNil(session.map3DQuickBuildTool, "\(mode)")
+        }
+        for mode in NetworkToolMode.allCases {
+            session.selectTool(.network)
+            session.setNetworkMode(mode)
+            XCTAssertNotNil(session.map3DQuickBuildTool, "\(mode)")
+        }
+        // Building again does not open on a tool of the More menu.
+        session.chooseMap3DTool(.cableway)
         session.leaveMap3DTool()
         XCTAssertNil(session.map3DQuickBuildTool)
+        XCTAssertEqual(session.networkMode, .build)
+    }
+
+    /// Decision 1859: buying land, a tap is the tile's under it whatever
+    /// stands there; leaving the tool stops choosing and ends the pause.
+    func testBuyingLandATapOnAStationIsTheTiles() throws {
+        let session = GameSession(world: GameWorld.newGame(balance: 3_000_000_000, eventSeed: 9, buysMap: true), language: .english)
+        let length = MapExpansion.tileLength
+        let y = 2 * length + length / 2
+        session.chooseMap3DTool(.track)
+        session.tapNetwork(at: PlanPoint(x: 2 * length + 8_192, y: y), reach: Self.reach)
+        session.tapNetwork(at: PlanPoint(x: 2 * length + 16_384, y: y), reach: Self.reach)
+        session.buildNetworkTrack()
+        session.chooseMap3DTool(.station)
+        session.tapChosenTool(at: PlanPoint(x: 2 * length + 12_288, y: y), reach: Self.reach)
+        session.stationName = "Middle"
+        session.platformCars = 1
+        session.addNetworkPlatform()
+        let station = try XCTUnwrap(session.world.stations.last)
+        session.leaveMap3DTool()
+        session.setSpeed(.normal)
+
+        XCTAssertTrue(session.map3DMoreTools.contains(.expandMap))
+        session.chooseMap3DTool(.expandMap)
+        XCTAssertEqual(session.map3DQuickBuildTool, .expandMap)
+        XCTAssertTrue(session.isChoosingMapTile)
+        XCTAssertTrue(session.world.clock.isPaused)
+        let place = PlanPoint(x: station.location.x, y: station.location.y)
+        XCTAssertTrue(session.tapChosenTool(at: session.map3DToolPlace(at: place, reach: Self.reach), reach: Self.reach))
+        XCTAssertNil(session.selectedStationID, "the tap was the land's")
+        XCTAssertEqual(session.message?.kind, .failure, "land owned already")
+        XCTAssertTrue(session.tapChosenTool(at: PlanPoint(x: 3 * length + 100, y: y), reach: Self.reach))
+        XCTAssertEqual(session.chosenMapTile, MapTile(row: 2, column: 3))
+        // Another tool puts the choosing away, and so does leaving.
+        session.chooseMap3DTool(.track)
+        XCTAssertFalse(session.isChoosingMapTile)
+        session.chooseMap3DTool(.expandMap)
+        session.leaveMap3DTool()
+        XCTAssertFalse(session.isChoosingMapTile)
+        XCTAssertNil(session.map3DQuickBuildTool)
+        XCTAssertFalse(session.world.clock.isPaused)
+    }
+
+    /// The tiles for sale, said aloud on the network overview.
+    func testATileForSaleIsNamedByItsSide() throws {
+        let session = GameSession(world: GameWorld.newGame(balance: 3_000_000_000, eventSeed: 9, buysMap: true), language: .english)
+        session.startChoosingMapTile()
+        let tiles = try XCTUnwrap(session.mapExpansionOverlay?.forSale)
+        XCTAssertEqual(Set(tiles.map(session.mapTileName)), Set(["north", "west", "east", "south"].map { "\($0) · \(tiles[0].price.moneyText)" }))
+        let one = WorldRegion(minX: 0, minY: 5, maxX: 10, maxY: 20)
+        XCTAssertEqual(one.union(WorldRegion(minX: 4, minY: 0, maxX: 30, maxY: 8)), WorldRegion(minX: 0, minY: 0, maxX: 30, maxY: 20))
     }
 
     // MARK: What the app's 3D views keep to
+
+    /// Decision 1859: no tool leaves the 3D map for the 2D one; only the
+    /// tutorial's does, by its Build button or a tool of its own (decision
+    /// 1866).
+    func testNoToolLeavesFor2D() throws {
+        let screen = try view("Map3D/Map3DPreviewScreen.swift")
+        XCTAssertEqual(screen.components(separatedBy: "leaveToBuild()").count - 1, 3, "the button, the tutorial's own tools and the function")
+        XCTAssertTrue(screen.contains("if session.tutorial != nil || !canManage {\n                leaveToBuild()"))
+        XCTAssertTrue(screen.contains("guard session.tutorial == nil else { return leaveToBuild() }"))
+        XCTAssertFalse(try view("Map3D/Map3DOverlayViews.swift").contains("map3D.buildBar.flat"))
+        let overview = try view("MiniMapView.swift")
+        XCTAssertTrue(overview.contains("session.tapChosenTool(at: point, reach: 0)"))
+        XCTAssertTrue(overview.contains("MapArt.drawMapExpansion("))
+    }
 
     private func view(_ file: String) throws -> String {
         try String(contentsOf: URL(fileURLWithPath: #filePath)

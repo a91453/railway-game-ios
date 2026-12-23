@@ -321,6 +321,78 @@ final class CompanyRankTests: XCTestCase {
         XCTAssertEqual(garbage, NewsLog())
     }
 
+    /// Decision 1856: a damaged field or item costs only itself.
+    func testADamagedNewsLogKeepsEveryFieldThatCanBeRead() throws {
+        func recovered(_ json: String) -> NewsLog { NewsLog.recovering(from: Data(json.utf8)) }
+        let good = #"{"id":4,"day":9,"category":"goal","english":"Four"}"#
+        let old = #"{"id":2,"day":5,"category":"goal","english":"Two"}"#
+
+        // One item of a kind a later build added, one of the wrong type.
+        let items = recovered(
+            #"{"version":1,"items":[\#(good),{"id":3,"day":8,"category":"laterKind"},7,\#(old)],"nextID":5,"readThrough":2,"highestCompanyTitle":"chairman"}"#
+        )
+        XCTAssertEqual(items.items.map(\.id), [4, 2])
+        XCTAssertEqual(items.unread, 1)
+        XCTAssertEqual(items.highestCompanyTitle, .chairman)
+
+        // The counters, the version and the baseline damaged.
+        var counters = recovered(
+            #"{"version":"one","items":[\#(good),\#(old)],"nextID":"x","readThrough":-9,"baseline":3,"isDemo":true,"highestCompanyTitle":"tycoon"}"#
+        )
+        XCTAssertEqual(counters.items.map(\.id), [4, 2])
+        XCTAssertEqual(counters.unread, 0)
+        XCTAssertNil(counters.baseline)
+        XCTAssertTrue(counters.isDemo)
+        XCTAssertEqual(counters.highestCompanyTitle, .tycoon)
+        XCTAssertEqual(counters.add(day: 10, .goal, english: "Next", chinese: nil).id, 5)
+        XCTAssertEqual(try JSONDecoder().decode(NewsLog.self, from: JSONEncoder().encode(counters)), counters, "written back whole")
+
+        // An absurd counter, out of order items, no items at all.
+        XCTAssertEqual(recovered(#"{"version":1,"items":[\#(good)],"nextID":9223372036854775807,"readThrough":0}"#).items.count, 1)
+        XCTAssertTrue(recovered(#"{"version":1,"items":[\#(old),\#(good)],"nextID":5,"readThrough":0}"#).items.isEmpty)
+        XCTAssertEqual(recovered(#"{"highestCompanyTitle":"laterTitle"}"#).recordedTitle, .later("laterTitle"))
+        // The title itself damaged takes nothing else with it.
+        XCTAssertEqual(recovered(#"{"version":1,"items":[\#(good)],"nextID":5,"readThrough":0,"highestCompanyTitle":[1]}"#).items.count, 1)
+        XCTAssertEqual(recovered("[]"), NewsLog())
+    }
+
+    /// Decision 1856: an exported file's damaged log keeps the title too.
+    func testAnExportedFilesDamagedNewsLogKeepsTheTitle() throws {
+        var log = NewsLog()
+        log.highestCompanyTitle = .generalManager
+        let data = try SaveLibrary.encode(.newGame(), news: log, at: Date(timeIntervalSince1970: 1_000))
+        var file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var news = try XCTUnwrap(file["news"] as? [String: Any])
+        news["items"] = "broken"
+        file["news"] = news
+        let read = try SaveLibrary.decodeWithNews(JSONSerialization.data(withJSONObject: file))
+        XCTAssertEqual(read.news?.highestCompanyTitle, .generalManager)
+    }
+
+    /// Decision 1856: which of two titles is higher, and that raising one in
+    /// a file leaves the rest of it as it was, a later build's fields too.
+    func testRaisingTheTitleOfANewsFile() throws {
+        typealias Title = NewsLog.RecordedTitle
+        XCTAssertNil(Title.higher(nil, nil))
+        XCTAssertEqual(Title.higher(.known(.stationmaster), nil), .known(.stationmaster))
+        XCTAssertEqual(Title.higher(.known(.tycoon), .known(.stationmaster)), .known(.tycoon))
+        XCTAssertEqual(Title.higher(.known(.stationmaster), .known(.tycoon)), .known(.tycoon))
+        XCTAssertEqual(Title.higher(.known(.tycoon), .later("x")), .later("x"))
+        XCTAssertEqual(Title.higher(.later("x"), .known(.tycoon)), .later("x"))
+        XCTAssertEqual(Title.higher(.later("x"), .later("y")), .later("x"))
+
+        let later = Data(#"{"version":9,"items":[{"new":1}],"extra":{"a":true},"day":9007199254740993,"highestCompanyTitle":"stationmaster"}"#.utf8)
+        XCTAssertNil(NewsLog.raisingTitle(of: later, to: .known(.stationClerk)), "never lowered")
+        XCTAssertNil(NewsLog.raisingTitle(of: later, to: .known(.stationmaster)))
+        let raised = try XCTUnwrap(NewsLog.raisingTitle(of: later, to: .known(.chairman)))
+        XCTAssertEqual(
+            String(decoding: raised, as: UTF8.self),
+            #"{"day":9007199254740993,"extra":{"a":true},"highestCompanyTitle":"chairman","items":[{"new":1}],"version":9}"#
+        )
+        let fresh = try XCTUnwrap(NewsLog.raisingTitle(of: nil, to: .later("laterTitle")))
+        XCTAssertEqual(try JSONDecoder().decode(NewsLog.self, from: fresh).recordedTitle, .later("laterTitle"))
+    }
+
     /// Crossing multiple tiers in a single day posts exactly one promotion notice
     /// (naming the highest newly reached title), one status line and one chime;
     /// later dips and recoveries stay silent.

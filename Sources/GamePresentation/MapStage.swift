@@ -1,6 +1,108 @@
 import Foundation
 import GameCore
 
+/// Decision 1866 (UI-E): the map a game is played on. The 3D map is the main
+/// one; the 2D map under it is the tutorial's, and the way out for a device or
+/// a player that does without 3D. Only here is it decided: the app asks as a
+/// game opens and as the settings change, and never works it out for itself.
+///
+/// To go back to games opening in 2D, turn
+/// ``Map3DPlayableSettings/defaultStartIn3D`` off; for blank maps alone,
+/// ``opensBlankMapIn3D``.
+public enum MapStage: Equatable, Hashable, Sendable {
+    case scene3D
+    case flat(Reason)
+
+    /// Why a game is played on the 2D map.
+    public enum Reason: String, CaseIterable, Equatable, Hashable, Sendable {
+        /// The tutorial or a lesson, whose steps point at the 2D map's
+        /// controls.
+        case tutorial
+        /// The device could not make the 3D picture.
+        case no3DDevice
+        /// 3D Quality is Off (as an older device starts,
+        /// ``Map3DQuality/startingChoice(gpuFamily:)``).
+        case quality3DOff
+        /// A UI test, a screenshot run or a benchmark, which opens the 3D
+        /// map itself (``isAutomatedTest(arguments:)``).
+        case automatedTest
+        /// The player turned "Start Games in 3D" off.
+        case playerPrefers2D
+        /// A blank map, while ``opensBlankMapIn3D`` is off.
+        case blankMap
+    }
+
+    /// Whether a blank map opens in 3D as a real-world one does: a switch of
+    /// its own.
+    public static let opensBlankMapIn3D = true
+
+    /// The map a game is played on. A game with no line yet is no exception
+    /// (before, decision 1782 kept it in 2D): its first line is laid, picked
+    /// and opened on the 3D map, and the station master is there to say how.
+    public static func resolve(
+        prefers3D: Bool,
+        shows3D: Bool,
+        isTutorialOrLesson: Bool,
+        isRealWorldMap: Bool = true,
+        canDraw3D: Bool = true,
+        isAutomatedTest: Bool = false,
+        opensBlankMapIn3D: Bool = MapStage.opensBlankMapIn3D
+    ) -> MapStage {
+        if isTutorialOrLesson { return .flat(.tutorial) }
+        if !canDraw3D { return .flat(.no3DDevice) }
+        if !shows3D { return .flat(.quality3DOff) }
+        if isAutomatedTest { return .flat(.automatedTest) }
+        if !prefers3D { return .flat(.playerPrefers2D) }
+        if !isRealWorldMap, !opensBlankMapIn3D { return .flat(.blankMap) }
+        return .scene3D
+    }
+
+    /// Whether the 3D map, opened while the stage was `opened`, gives way to
+    /// the 2D map now that it is `self`: the player has just chosen 2D in the
+    /// settings. Not when it was opened from the 2D map as it still is.
+    public func closes3D(openedAs opened: MapStage) -> Bool {
+        self != .scene3D && self != opened
+    }
+
+    // MARK: The UI tests' own launch arguments
+
+    /// Makes a UI test's games open as a player's do (``scene3D`` too),
+    /// where a test's otherwise stay in 2D.
+    public static let playersStageArgument = "-stage-3d"
+
+    /// Whether the app was launched with `arguments` by a UI test, a
+    /// screenshot run or a profile, whose games stay in 2D until the test
+    /// opens the 3D map; not with ``playersStageArgument``.
+    public static func isAutomatedTest(arguments: [String]) -> Bool {
+        !arguments.contains(playersStageArgument) && arguments.contains {
+            $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") || $0.hasPrefix("-profile-")
+        }
+    }
+}
+
+extension GameSession {
+    /// Decision 1866: the map this game is played on (``MapStage``).
+    public func mapStage(prefers3D: Bool, quality: Map3DQuality, canDraw3D: Bool = true, isAutomatedTest: Bool = false) -> MapStage {
+        MapStage.resolve(
+            prefers3D: prefers3D,
+            shows3D: quality.shows3D,
+            isTutorialOrLesson: tutorial != nil || lesson != nil,
+            isRealWorldMap: Map3DPlayableSettings.isRealWorldMap(world),
+            canDraw3D: canDraw3D,
+            isAutomatedTest: isAutomatedTest
+        )
+    }
+
+    /// Decision 1866: says why the 2D map came up in place of the 3D one,
+    /// which this device could not draw.
+    public func noteNo3DOnThisDevice() {
+        message = StatusMessage(kind: .failure, text: language.text(
+            "3D isn't available on this device, so you're on the 2D map.",
+            "這台裝置無法顯示 3D，已改用 2D 地圖。"
+        ))
+    }
+}
+
 /// Decision 1833 (UI-A): Which presentation layer currently owns session-driven
 /// modal cards (monthly/year-end reports, challenge and lesson results,
 /// real-line and real-station offers, new-line confirmation, career goal
@@ -217,6 +319,34 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
         return width < wideMinimumWidth ? .portraitPhone : .wide
     }
 
+    // MARK: Geometry quantization
+
+    /// Decision 1857: rounds a measured UI length to whole points (`0` for
+    /// non-finite or negative values) so sub-pixel floating-point drift (such
+    /// as `466.0` vs `466.0000000000001` on 3× screens) cannot bounce an
+    /// `onGeometryChange` state back and forth.
+    public static func quantizedLength(_ value: Double) -> Double {
+        guard value.isFinite, value > 0 else { return 0 }
+        return value.rounded()
+    }
+
+    /// Decision 1857: whole-point quantized width and height.
+    public static func quantizedSize(width: Double, height: Double) -> (width: Double, height: Double) {
+        (quantizedLength(width), quantizedLength(height))
+    }
+
+    /// Decision 1857: whole-point quantized edge insets, clamped to `>= 0`.
+    public static func quantizedInsets(
+        top: Double, leading: Double, bottom: Double, trailing: Double
+    ) -> (top: Double, leading: Double, bottom: Double, trailing: Double) {
+        (
+            quantizedLength(top),
+            quantizedLength(leading),
+            quantizedLength(bottom),
+            quantizedLength(trailing)
+        )
+    }
+
     // MARK: The five tools
 
     /// The dock's five tools, in their order: the Android app's (decision
@@ -356,6 +486,15 @@ extension GameSession {
         guard isMap3DOpen, panelsOverMap3DRevision != worldRevision else { return }
         panelsOverMap3DRevision = worldRevision
         notifyWorldChanged()
+    }
+
+    /// Decision 1866: the game's hour, for the station master's advice over
+    /// the 3D map (``stationMasterRefreshKey``), which the 2D map's marks
+    /// otherwise keep and which waits under it.
+    public func refreshAdviceOverMap3D() {
+        guard isMap3DOpen else { return }
+        let hour = world.clock.now.seconds / GameTime.secondsPerHour
+        if hour != adviceHour { adviceHour = hour }
     }
 }
 

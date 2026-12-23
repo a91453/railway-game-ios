@@ -702,8 +702,12 @@ public struct Map3DRealTrains: Sendable {
     /// `eye`, added to `frame`: the models of `models` within reach, the
     /// rest boxes; at most ``RealTrainTraffic/mostDrawn`` trains. Decision
     /// 417: the far models and boxes from `reach` of their distances.
+    /// Decision 1864: with `sight`, a train the camera cannot show is left
+    /// out whole; it still counts toward the most drawn, so the others are
+    /// the same ones.
     public func add(to frame: inout Map3DTrains.Frame, second: Double, day: RealServiceDay, dayBefore: RealServiceDay,
-                    models: Map3DModelPack?, eye: Map3DPoint?, reach: Map3DModelReach = .standard) {
+                    models: Map3DModelPack?, eye: Map3DPoint?, reach: Map3DModelReach = .standard,
+                    sight: Map3DTrains.Sight? = nil) {
         var drawn = 0
         for (index, line) in traffic.lines.enumerated() where !tracks[index].isEmpty {
             let lineFormation = formations[index], stripe = stripes[index]
@@ -747,6 +751,10 @@ public struct Map3DRealTrains: Sendable {
                     guard let a = at(start), let b = at(start - way * laid.length) else { continue }
                     let along = (a - b).length
                     guard along > 1 else { continue }
+                    if !shown, let sight, !sight.mayShow(a, length: Float(length * 1_000)) {
+                        shown = true
+                        break
+                    }
                     if car == 0 {
                         frame.passingTargets.append(TrainPassingTarget(
                             id: "real:\(index):\(place.key)",
@@ -804,12 +812,27 @@ extension Map3DScene.Builder {
         /// track laid on the ground, for where a road crosses it on the
         /// level (``addRealLevelCrossings()``).
         var realSurfaceLines: [[Map3DPoint]] = []
+        /// Decision 1901: the light rails' and street trams'
+        /// (``embeddedRealSystems``), apart from the railways': where a
+        /// road crosses them there are no barriers and no bells.
+        var realLightRailLines: [[Map3DPoint]] = []
         /// Decision 339: the 64 m cells the real lines' track runs through
         /// above the ground, which keep no city lot.
         var realTrackCells = Set<ChunkKey>()
         /// Decision 625: the real lines' track drawn (decision 402), each
         /// lane where a car shows, for the room the exterior studies keep.
         var realTrackLines: [[Map3DPoint]] = []
+    }
+
+    /// Decisions 941 (later) and 1901: keeps `line`, a real line's track
+    /// laid on the ground, for where a road crosses it on the level: a
+    /// light rail's or a street tram's apart from a railway's.
+    private mutating func recordRealSurfaceLine(_ line: [Map3DPoint], isLightRail: Bool) {
+        if isLightRail {
+            state.realTrains.realLightRailLines.append(line)
+        } else {
+            state.realTrains.realSurfaceLines.append(line)
+        }
     }
 
     /// Decision 339: the real line through `stretch` (world points and how
@@ -891,8 +914,10 @@ extension Map3DScene.Builder {
             guard run.count > 1, let first = run.first else { return }
             let kind = kinds[first]
             guard kind != .tunnel else { return }
+            var laidLine = run.map { points[$0] }
             if embedded, kind.isGroundLevel, !state.roadBed.isEmpty {
-                let flushed = flushEmbeddedLine(run.map { points[$0] }, isOnGround: true)
+                let flushed = flushEmbeddedLine(laidLine, isOnGround: true)
+                laidLine = flushed.points
                 if flushed.inStreet.contains(true) {
                     for sub in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
                         for piece in Self.pieces(of: sub.points) {
@@ -912,7 +937,7 @@ extension Map3DScene.Builder {
                 for piece in Self.pieces(of: kept) { addTrackPiece(piece, kind: kind, viaduct: viaduct, gauges: gauges) }
             }
             // Decision 941 (later): where a road may cross it on the level.
-            if kind == .surface { state.realTrains.realSurfaceLines.append(run.map { points[$0] }) }
+            if kind == .surface { recordRealSurfaceLine(laidLine, isLightRail: embedded) }
             let cell = Double(Land.cellLength)
             for index in run {
                 let at = path.point(at: distances[index])
@@ -1302,9 +1327,10 @@ extension Map3DScene.Builder {
             guard run.count > 1, let first = run.first, let last = run.last else { return }
             let kind = kinds[first]
             guard kind != .tunnel else { return }
+            var laidLine = run.compactMap { points[$0] }
             if embedded, kind.isGroundLevel, !state.roadBed.isEmpty {
-                let raw = run.compactMap { points[$0] }
-                let flushed = flushEmbeddedLine(raw, isOnGround: true)
+                let flushed = flushEmbeddedLine(laidLine, isOnGround: true)
+                laidLine = flushed.points
                 if flushed.inStreet.contains(true) {
                     for sub in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
                         for piece in Self.pieces(of: sub.points) {
@@ -1329,7 +1355,7 @@ extension Map3DScene.Builder {
                 }
             }
             // Decision 941 (later): where a road may cross it on the level.
-            if kind == .surface { state.realTrains.realSurfaceLines.append(run.compactMap { points[$0] }) }
+            if kind == .surface { recordRealSurfaceLine(laidLine, isLightRail: embedded) }
             let cell = Double(Land.cellLength)
             for index in run {
                 state.realTrains.realTrackCells.insert(Map3DScene.ChunkKey(column: Int((cells[index].x / cell).rounded(.down)),
