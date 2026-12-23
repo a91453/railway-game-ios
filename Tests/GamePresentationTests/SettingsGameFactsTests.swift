@@ -12,7 +12,7 @@ final class SettingsGameFactsTests: XCTestCase {
         let session = GameSession(world: DemoWorld.make(in: .english))
         let before = SettingsGameFacts(of: session)
         let note = session.problemReportGame
-        session.setSpeed(.fastest)
+        session.setSpeed(.normal)
         session.advance(ticks: 600)
         XCTAssertNotEqual(session.problemReportGame, note, "The game ran on")
         XCTAssertEqual(SettingsGameFacts(of: session), before)

@@ -17,7 +17,7 @@ import UIKit
 /// page what it shows of it (``SettingsGameFacts``). The page used to read
 /// the world itself, so the whole list was drawn again up to ten times a
 /// second while the game ran, and most presses of its switches were lost:
-/// 32 of 48 over a running game, 2 of 24 over a paused one (run
+/// 34 of 48 over a running game, 2 of 24 over a paused one (run
 /// 51394319708). The note of a problem report says what was in the game
 /// when the settings opened.
 struct SettingsView: View {
