@@ -29,8 +29,12 @@ struct SettingsView: View {
 
     var body: some View {
         let facts = session.map { SettingsGameFacts(of: $0, grounds: launcher.overseasGrounds) }
-        TickStable(StableKey(facts, session.map(ObjectIdentifier.init))) {
+        if ProcessInfo.processInfo.arguments.contains("-probe-old") { // TEMPORARY PROBE
             SettingsPage(audio: audio, launcher: launcher, game: game, lessons: lessons, session: session, facts: facts)
+        } else {
+            TickStable(StableKey(facts, session.map(ObjectIdentifier.init))) {
+                SettingsPage(audio: audio, launcher: launcher, game: game, lessons: lessons, session: session, facts: facts)
+            }
         }
     }
 }
@@ -155,6 +159,8 @@ private struct SettingsPage: View {
     @State private var removingAllPartsCity: OverseasMap?
 
     var body: some View {
+        let _ = UITestTrace.action("probe page drawn") // TEMPORARY PROBE
+        let _ = ProcessInfo.processInfo.arguments.contains("-probe-old") ? session?.world.clock.now : nil
         NavigationStack {
             List {
                 languageSection

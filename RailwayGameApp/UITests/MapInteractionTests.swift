@@ -1698,10 +1698,13 @@ final class MapInteractionTests: XCTestCase {
         settings.tap()
         let start = app.switches["settings.startIn3D"].firstMatch
         XCTAssertTrue(app.scrollSettings(to: start), "The settings have the switch")
+        // The switch itself, not a point on its row: for a point, XCTest reads
+        // the whole screen again while the touch is on its way, which holds
+        // the app's main thread as no finger does.
         // Decision 1920: one press, with the game running under the settings,
         // and never a second one: the settings were drawn again every tick
         // and lost most presses of their switches, which a retry would hide.
-        start.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        start.switches.firstMatch.tap()
         let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: start)
         XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 15), .completed, "One press turns the switch off while the game runs")
         app.buttons["settings.done"].tap()
@@ -1725,17 +1728,21 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertFalse(app.buttons["map3D.close"].exists)
     }
 
-    // TEMPORARY (decision 1920): how often each kind of press turns a
-    // settings switch, over a running 3D map, a paused one and the 2D map.
-    func testProbeSwitchOver3DRunning() { probe(["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"], paused: false) }
-    func testProbeSwitchOver3DPaused() { probe(["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"], paused: true) }
-    func testProbeSwitchOver2D() { probe([], paused: false) }
+    // TEMPORARY (decision 1920): how often a tap turns a settings switch
+    // over a running 2D map: as the page was, as it is, and with the panel
+    // round it left alone too; twice, the second time in the other order.
+    func testProbeA_old() { probe(["-probe-old"], paused: false) }
+    func testProbeB_new() { probe([], paused: false) }
+    func testProbeC_panel() { probe(["-probe-panel"], paused: false) }
+    func testProbeD_panel() { probe(["-probe-panel"], paused: false) }
+    func testProbeE_new() { probe([], paused: false) }
+    func testProbeF_old() { probe(["-probe-old"], paused: false) }
 
     private func probe(_ more: [String], paused: Bool) {
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + more
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-probe-switch"] + more
         app.launch()
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
@@ -1763,8 +1770,8 @@ final class MapInteractionTests: XCTestCase {
         let row = app.switches["settings.pinchOpens3D"].firstMatch
         let inner = row.switches.firstMatch
         print("PROBE frames row \(row.frame) inner exists \(inner.exists) \(inner.exists ? inner.frame : .zero)")
-        let kinds = ["rowCenter", "innerTap", "farSide", "press100"]
-        for round in 0..<6 {
+        let kinds = ["innerTap"]
+        for round in 0..<24 {
             for kind in kinds {
                 let before = row.value as? String ?? "?"
                 switch kind {
@@ -1780,7 +1787,7 @@ final class MapInteractionTests: XCTestCase {
                     if after != before { break }
                     Thread.sleep(forTimeInterval: 0.2)
                 }
-                print("PROBE \(on3D ? "3D" : "2D") \(paused ? "paused" : "running") \(kind) #\(round) \(before) -> \(after) \(after != before ? "turned" : "LOST") in \(Int(Date().timeIntervalSince(begun) * 1000)) ms")
+                print("PROBE \(more.first ?? "new") \(kind) #\(round) \(before) -> \(after) \(after != before ? "turned" : "LOST") in \(Int(Date().timeIntervalSince(begun) * 1000)) ms")
             }
         }
     }
