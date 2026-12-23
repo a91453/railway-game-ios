@@ -25,7 +25,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     /// Main's landmarks: triangles and hash, close by and far off (the
     /// roundhouse decision 1154's, the music center decision 1884's).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
-        .taipei101: ((5804, "d39feb200da3d6a"), (2580, "e33f55ca7a11483b")),
+        .taipei101: ((6000, "390780660ce6689b"), (2498, "429efae8902b6fd2")), // Decision 1899.
         .taipeiMainStation: ((4194, "c996605fad46a8c4"), (902, "556ec393e3e36776")),
         .kaohsiungMainStation: ((5883, "b836f2a68da26235"), (2065, "86b76b7d4699aa7b")),
         .kaohsiung85SkyTower: ((2310, "ee4d44cd820089ff"), (1078, "ebfea4bf09eb8a98")),

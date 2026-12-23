@@ -191,11 +191,11 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         }
         // Pin Taipei 101 and Taipei Main Station triangle counts so adding
         // new landmarks never alters them; check Kaohsiung's, Shin Kong's and Changhua's budgets.
-        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 5_804)
-        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_580)
+        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 6_000)
+        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_498)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: true).indices.count / 3, 4_194)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: false).indices.count / 3, 902)
-        for landmark in [Map3DTaipeiLandmark.kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
+        for landmark in [Map3DTaipeiLandmark.taipei101, .kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
                          .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
             let full = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertLessThanOrEqual(full.indices.count / 3, 6_000, "\(landmark)")
@@ -247,7 +247,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         for order in [["goldTile", "hallRed", "hallColumn", "bracket"], ["goldTile", "hallGlass", "column", "bracket"],
                       ["hallWhite", "blueTile", "doorway"], ["podium", "hallRed"],
                       // Decision 457 (later): the station's trim, walls and
-                      // tiles; 101's frame, upper and lower glass.
+                      // tiles; the towers' frame, upper and lower glass.
                       ["trim", "wall", "stationRoof"], ["frame", "glassTop", "glass"]] {
             for (lighter, darker) in zip(order, order.dropFirst()) {
                 XCTAssertGreaterThan(lightness(lighter), lightness(darker), "\(lighter) over \(darker)")
