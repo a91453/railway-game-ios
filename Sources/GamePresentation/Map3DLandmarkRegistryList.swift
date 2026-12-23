@@ -251,11 +251,17 @@ extension Map3DLandmarkRegistry {
         Map3DKaohsiungOldStation.registration,
         Map3DLovePierStation.registration,
         Map3DKaohsiungCruiseTerminal.registration,
+        Map3DKaohsiungExhibitionCenter.registration,
+        Map3DTaipeiFineArtsMuseum.registration,
+        Map3DNationalPalaceMuseum.registration,
         Map3DNPMSouthernBranch.registration,
         Map3DDreamMallKaohsiung.registration,
         Map3DKaohsiungArena.registration,
         Map3DTaipeiArena.registration,
         Map3DHayashiDepartmentStore.registration,
         Map3DTokyoSkytree.registration,
+        Map3DKaohsiungMainLibrary.registration,
+        Map3DTainanArtMuseum2.registration,
+        Map3DTokyoTower.registration,
     ]
 }
