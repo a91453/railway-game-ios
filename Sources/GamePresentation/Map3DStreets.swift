@@ -139,6 +139,12 @@ struct Map3DLevelCrossing: Sendable {
     var officialName: String? = nil
     var officialTracks: Int? = nil
     var electrified: Bool? = nil
+    /// Decision 1901: over a light rail's or a street tram's track, which
+    /// has no barriers, no warning post and no bells: only its paint, on
+    /// the street's own surface where the rails lie in it (`isFlush`), or
+    /// on the deck over them where they stand on a bed of their own.
+    var isLightRail = false
+    var isFlush = false
 
     /// Across the street, to its left.
     var across: Map3DPoint { Map3DPoint(-along.z, 0, along.x) }
@@ -151,6 +157,10 @@ struct Map3DLevelCrossing: Sendable {
     /// decision 263's 2.6 covered only the 4.6 m bed).
     static let deckHalf: Float = Map3DLevelCrossingDeck.flat
     static let ramp: Float = 9.4
+    /// Decision 1901: how far past the tracks' own room the paint reaches
+    /// along the street where the rails lie in it, with no ramps to cross:
+    /// a car's length.
+    static let flushApproach: Float = 5
     /// The most tracks a deck covers apart, metres along the street: a
     /// double track's two (4 m apart) and a little more.
     static let mostSpread: Float = 8
@@ -163,7 +173,8 @@ struct Map3DLevelCrossing: Sendable {
     /// (the stop lines stand a metre past the ramps).
     static let barrier: Float = 3.8
 
-    var deckTop: Float { point.y + Self.deckRise }
+    /// Decision 1901: the street's own surface where the rails lie in it.
+    var deckTop: Float { isFlush ? point.y : point.y + Self.deckRise }
     /// Half the street's width with its pavements.
     var halfWidth: Float { Map3DSeededStreets.clearance(kind) }
     /// The sine of the angle between the street and the track: 1 square
@@ -174,11 +185,13 @@ struct Map3DLevelCrossing: Sendable {
     /// over all its tracks.
     var deckHalfLength: Float { min(Self.deckHalf / crossingSine + spread / 2, Self.longestDeckHalf) }
     /// Where the ramps reach the road again, from the middle.
-    var rampEnd: Float { deckHalfLength + Self.ramp }
+    /// Decision 1901: the paint's end where the rails lie in the street.
+    var rampEnd: Float { deckHalfLength + (isFlush ? Self.flushApproach : Self.ramp) }
 
     /// How much higher than its road a point is over the deck or its
     /// ramps, given the road's surface there; 0 off the crossing.
     func rise(x: Float, z: Float, road: Float) -> Float {
+        guard !isFlush else { return 0 }
         let dx = x - point.x, dz = z - point.z
         let d = abs(dx * along.x + dz * along.z), side = abs(dx * along.z - dz * along.x)
         guard side <= halfWidth + 0.5, d < rampEnd else { return 0 }
@@ -237,8 +250,9 @@ extension Map3DScene.Builder {
         case clear, blocked
         /// Over the track at `point` (the middle of the tracks crossed, at
         /// the rails' height), the track running `way`, its outermost
-        /// tracks `spread` metres apart along the street.
-        case crossing(Map3DPoint, way: Map3DPoint, spread: Float)
+        /// tracks `spread` metres apart along the street. Decision 1901:
+        /// `lightRail` when every one of them is a light rail's.
+        case crossing(Map3DPoint, way: Map3DPoint, spread: Float, lightRail: Bool = false)
     }
 
     /// A level piece of the track (or, `isPlatform`, a platform's track)
@@ -248,6 +262,8 @@ extension Map3DScene.Builder {
         let q: Map3DPoint
         let kind: TrackSectionKind
         let isPlatform: Bool
+        /// Decision 1901: a light rail's or a street tram's.
+        var isLightRail = false
     }
 
     func trackMeeting(from a: Map3DPoint, to b: Map3DPoint, half: Float, segments: [TrackSegment], index: [Int64: [Int]]) -> TrackMeeting {
@@ -257,6 +273,7 @@ extension Map3DScene.Builder {
         // Decision 267: every track crossed on the ground (a double track's
         // two), within ``Map3DLevelCrossing/mostSpread`` of one another.
         var hits: [(point: Map3DPoint, way: Map3DPoint)] = []
+        var lightRail = true
         // Pieces too near the street, decided once a crossing is known: the
         // track's pieces next to its own crossing are near it too.
         var near: [(p: Map3DPoint, q: Map3DPoint, reach: Float)] = []
@@ -284,6 +301,7 @@ extension Map3DScene.Builder {
                             min(max((Map3DPoint(hit.x - p.x, 0, hit.z - p.z)).length / path.length, 0), 1)
                         } ?? 0
                         hits.append((Map3DPoint(hit.x, p.y + (q.y - p.y) * t, hit.z), way))
+                        if !segments[segment].isLightRail { lightRail = false }
                     default:
                         return .blocked
                     }
@@ -309,15 +327,18 @@ extension Map3DScene.Builder {
         let middle = (low + high) / 2
         let height = hits.map(\.point.y).reduce(0, +) / Float(hits.count)
         let at = a + along * middle
-        return .crossing(Map3DPoint(at.x, height, at.z), way: first.way, spread: high - low)
+        return .crossing(Map3DPoint(at.x, height, at.z), way: first.way, spread: high - low, lightRail: lightRail)
     }
 
     /// The track's and the platforms' segments, and their numbers by the
     /// 32 m squares they touch, for ``trackMeeting(from:to:half:segments:index:)``.
     func trackSegments() -> (segments: [TrackSegment], index: [Int64: [Int]]) {
         var segments: [TrackSegment] = []
-        for line in state.track.trackLines where line.points.count > 1 {
-            for i in 1..<line.points.count { segments.append(TrackSegment(p: line.points[i - 1], q: line.points[i], kind: line.kind, isPlatform: false)) }
+        for (number, line) in state.track.trackLines.enumerated() where line.points.count > 1 {
+            let isLightRail = state.track.lightRailTrackLines.contains(number)
+            for i in 1..<line.points.count {
+                segments.append(TrackSegment(p: line.points[i - 1], q: line.points[i], kind: line.kind, isPlatform: false, isLightRail: isLightRail))
+            }
         }
         for line in state.platforms.platformLines where line.count > 1 {
             for i in 1..<line.count { segments.append(TrackSegment(p: line[i - 1], q: line[i], kind: .surface, isPlatform: true)) }
@@ -393,12 +414,12 @@ extension Map3DScene.Builder {
             switch trackMeeting(from: a, to: b, half: Map3DSeededStreets.clearance(kind), segments: segments, index: index) {
             case .clear: kept[edge] = kind
             case .blocked: continue
-            case .crossing(let at, let way, let spread):
+            case .crossing(let at, let way, let spread, let lightRail):
                 // A lane, and half the streets, end at the railway.
                 guard Map3DSeededStreets.crossesTrack(line: edge.line, horizontal: edge.horizontal),
                       let along = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized else { continue }
                 kept[edge] = kind
-                crossingsOn[edge] = Map3DLevelCrossing(point: at, along: along, kind: kind, trackWay: way, spread: spread)
+                crossingsOn[edge] = Map3DLevelCrossing(point: at, along: along, kind: kind, trackWay: way, spread: spread, isLightRail: lightRail)
             }
         }
         // A crossing only where the street goes on both sides of it, never
@@ -525,6 +546,8 @@ extension Map3DScene.Builder {
     /// A level crossing's deck over the rails and its two ramps (at every
     /// distance, as the road is), and near, its stop lines and barriers.
     /// Decision 941: where the barriers' posts stand, for their booms.
+    /// Decision 1901: no barriers over a light rail's track, so none
+    /// stand; and no deck where its rails lie in the street.
     @discardableResult
     mutating func addLevelCrossing(_ crossing: Map3DLevelCrossing) -> [(end: Float, foot: Map3DPoint)] {
         let along = crossing.along, across = Map3DPoint(-along.z, 0, along.x)
@@ -545,25 +568,27 @@ extension Map3DScene.Builder {
         }
         let saved = target
         target = .base
-        mesh(at: base) { mesh in
-            let deckCorners = [-1, 1].flatMap { (end: Float) in
-                [middle + along * (end * crossing.deckHalfLength) + across * (end * half), middle + along * (end * crossing.deckHalfLength) - across * (end * half)]
-            }.map { Map3DPoint($0.x, top, $0.z) }
-            let up = (deckCorners[1] - deckCorners[0]).cross(deckCorners[3] - deckCorners[0]).y > 0
-            mesh.addFacet(up ? deckCorners : deckCorners.reversed(), color: deck)
-            for panel in Map3DLevelCrossingDeck.panels(crossing) {
-                mesh.addFacet(Map3DLevelCrossingDeck.raised(panel, lift: Map3DLevelCrossingDeck.panelLift) { _, _ in top }, color: Self.crossingDeck)
-            }
-            for ramp in corners {
-                // Facing up whichever way the end lies.
-                let up = (ramp[1] - ramp[0]).cross(ramp[3] - ramp[0]).y > 0
-                mesh.addFacet(up ? ramp : ramp.reversed(), color: road)
+        if !crossing.isFlush {
+            mesh(at: base) { mesh in
+                let deckCorners = [-1, 1].flatMap { (end: Float) in
+                    [middle + along * (end * crossing.deckHalfLength) + across * (end * half), middle + along * (end * crossing.deckHalfLength) - across * (end * half)]
+                }.map { Map3DPoint($0.x, top, $0.z) }
+                let up = (deckCorners[1] - deckCorners[0]).cross(deckCorners[3] - deckCorners[0]).y > 0
+                mesh.addFacet(up ? deckCorners : deckCorners.reversed(), color: deck)
+                for panel in Map3DLevelCrossingDeck.panels(crossing) {
+                    mesh.addFacet(Map3DLevelCrossingDeck.raised(panel, lift: Map3DLevelCrossingDeck.panelLift) { _, _ in top }, color: Self.crossingDeck)
+                }
+                for ramp in corners {
+                    // Facing up whichever way the end lies.
+                    let up = (ramp[1] - ramp[0]).cross(ramp[3] - ramp[0]).y > 0
+                    mesh.addFacet(up ? ramp : ramp.reversed(), color: road)
+                }
             }
         }
         target = .near
         var feet: [Float: Map3DPoint] = [:]
         var gates: [(end: Float, foot: Map3DPoint)] = []
-        for end: Float in [-1, 1] {
+        for end: Float in [-1, 1] where !crossing.isLightRail {
             // Decision 267: 3.8 m from the track's middle across the track
             // (clear of its bed at any angle), at the carriageway's edge on
             // the right of the way in; on the deck or its ramp where it
@@ -578,8 +603,17 @@ extension Map3DScene.Builder {
         let surface: [[Map3DPoint]] = Map3DLevelCrossingDeck.hatch(crossing).map { piece in
             Map3DLevelCrossingDeck.raised(piece, lift: Map3DLevelCrossingDeck.paintLift) { x, z in
                 let road = roadGround(at: Map3DBaseMap.Point(x: Double(x), z: Double(z)), onDeck: false) + roadLift
+                // Decision 1901: on the wider street the rails lie in,
+                // where that is the higher.
+                if crossing.isFlush { return max(road, streetFlushTop(at: Map3DBaseMap.Point(x: Double(x), z: Double(z)), near: crossing.point.y) ?? road) }
                 return road + crossing.rise(x: x, z: z, road: road)
             }
+        }
+        // Decision 1901: no stop line of its own in the middle of the
+        // street a tram runs along, whose junction has its own.
+        let stopEnds = [Float(-1), 1].filter { end in
+            let line = middle + along * (end * (crossing.rampEnd + 1))
+            return !crossing.isLightRail || !isInCrossStreet(Map3DBaseMap.Point(x: Double(line.x), z: Double(line.z)), along: along)
         }
         mesh(at: base) { mesh in
             for piece in surface { mesh.addFacet(piece, color: Map3DPalette.crossingHatch) }
@@ -587,8 +621,10 @@ extension Map3DScene.Builder {
                 // A stop line across the way in, on the driver's right.
                 let line = middle + along * (end * (crossing.rampEnd + 1))
                 let lineY = Map3DPoint(0, base.y + Self.centreLineLift, 0)
-                mesh.addBox(base: line + across * (-end * crossing.kind.width(ramp: false) / 4) + lineY, forward: along, length: 0.4,
-                            width: crossing.kind.width(ramp: false) / 2, height: 0.02, top: Self.stopWhite, side: Self.stopWhite)
+                if stopEnds.contains(end) {
+                    mesh.addBox(base: line + across * (-end * crossing.kind.width(ramp: false) / 4) + lineY, forward: along, length: 0.4,
+                                width: crossing.kind.width(ramp: false) / 2, height: 0.02, top: Self.stopWhite, side: Self.stopWhite)
+                }
                 // A barrier on that side: a striped post and its boom,
                 // raised.
                 guard let ground = feet[end] else { continue }
@@ -615,6 +651,19 @@ extension Map3DScene.Builder {
         }
         target = saved
         return gates
+    }
+
+    /// Decision 1901: whether level point `p` lies in the lanes of a road
+    /// on the ground that runs across `along` rather than along it.
+    private func isInCrossStreet(_ p: Map3DBaseMap.Point, along: Map3DPoint) -> Bool {
+        (state.roadBed.cells[Map3DRoadBed.key(p.x, p.z)] ?? []).contains { number, segment in
+            let piece = state.roadBed.pieces[number]
+            guard !piece.onBridge else { return false }
+            let a = piece.points[segment - 1], b = piece.points[segment]
+            let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
+            guard length > 0.01, abs(dx * Double(along.x) + dz * Double(along.z)) / length < Self.streetRailCosine else { return false }
+            return Map3DRoadBridges.nearest(p, a, b).distance <= piece.lanes
+        }
     }
 
     static let stopWhite = Map3DColor.rgb(0xF4F4F0)

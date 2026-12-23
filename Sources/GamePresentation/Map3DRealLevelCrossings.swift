@@ -49,18 +49,29 @@ extension Map3DScene.Builder {
     /// the region once; laid as a seeded street's is, its traffic and
     /// walkers lifted over its deck.
     ///
+    /// Decision 1901: over a light rail's or a street tram's track alone
+    /// (``TrackState/lightRailTrackLines``, ``RealTrainState/realLightRailLines``)
+    /// an open one: the paint, no barriers, no warning post, no bells
+    /// (``Map3DLevelCrossing/isLightRail``). Where a railway's track runs
+    /// beside it on the same deck, the railway's.
+    ///
     /// Decision 1092: on Taiwan real-world maps, calibrates procedural hits
     /// against ``TraOfficialCrossings`` (384 official TRA crossings) to
     /// eliminate nearby duplicate hits, calibrate multi-track spread, and fill
     /// blind spots where OSM roads miss an official crossing.
     mutating func addRealLevelCrossings() {
+        // The railways' first, then (decision 1901) the light rails'.
+        let own = state.track.trackLines.enumerated().filter { $0.element.kind == .surface && !state.track.guidedTrackLines.contains($0.offset) }
+        let lightRail = state.track.lightRailTrackLines
         var segments: [(p: Map3DPoint, q: Map3DPoint)] = []
-        for (number, line) in state.track.trackLines.enumerated() where line.kind == .surface && !state.track.guidedTrackLines.contains(number) {
-            for (p, q) in zip(line.points, line.points.dropFirst()) { segments.append((p, q)) }
-        }
-        for line in state.realTrains.realSurfaceLines {
+        func add(_ line: [Map3DPoint]) {
             for (p, q) in zip(line, line.dropFirst()) { segments.append((p, q)) }
         }
+        for line in own where !lightRail.contains(line.offset) { add(line.element.points) }
+        state.realTrains.realSurfaceLines.forEach(add)
+        let railways = segments.count
+        for line in own where lightRail.contains(line.offset) { add(line.element.points) }
+        state.realTrains.realLightRailLines.forEach(add)
         guard !segments.isEmpty else { return }
         var index: [Int64: [Int]] = [:]
         for (number, segment) in segments.enumerated() {
@@ -70,12 +81,13 @@ extension Map3DScene.Builder {
             }
         }
         var found: [Map3DLevelCrossing] = []
+        var open: [Map3DLevelCrossing] = []
         if !state.baseMap.groundRoadLines.isEmpty {
             for road in state.baseMap.groundRoadLines where road.points.count >= 2 {
                 let line = road.points
                 // Each track crossed: how far along the road, where (at the
                 // rails' height), the track's way and the road's.
-                var hits: [(d: Float, point: Map3DPoint, way: Map3DPoint, along: Map3DPoint)] = []
+                var hits: [(d: Float, point: Map3DPoint, way: Map3DPoint, along: Map3DPoint, isLightRail: Bool)] = []
                 var travelled: Float = 0
                 for (a, b) in zip(line, line.dropFirst()) {
                     let length = Map3DPoint(b.x - a.x, 0, b.z - a.z).length
@@ -93,7 +105,7 @@ extension Map3DScene.Builder {
                             if hits.contains(where: { abs($0.d - d) < 1 }) { continue }
                             let span = Map3DPoint(q.x - p.x, 0, q.z - p.z).length
                             let t = span > 0 ? min(max(Map3DPoint(hit.x - p.x, 0, hit.z - p.z).length / span, 0), 1) : 0
-                            hits.append((d, Map3DPoint(hit.x, p.y + (q.y - p.y) * t, hit.z), way, along))
+                            hits.append((d, Map3DPoint(hit.x, p.y + (q.y - p.y) * t, hit.z), way, along, number >= railways))
                         }
                     }
                 }
@@ -113,10 +125,11 @@ extension Map3DScene.Builder {
                     let middle = (low.d + high.d) / 2
                     let at = Map3DPoint(low.point.x, 0, low.point.z) + low.along * (middle - low.d)
                     let height = group.map(\.point.y).reduce(0, +) / Float(group.count)
-                    let crossing = Map3DLevelCrossing(point: Map3DPoint(at.x, height, at.z), along: low.along, kind: road.kind,
+                    var crossing = Map3DLevelCrossing(point: Map3DPoint(at.x, height, at.z), along: low.along, kind: road.kind,
                                                       trackWay: low.way, spread: high.d - low.d)
+                    crossing.isLightRail = group.allSatisfy(\.isLightRail)
                     guard contains(x: originX + Double(at.x) * Self.metre, y: originY + Double(at.z) * Self.metre),
-                          !found.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }),
+                          !(crossing.isLightRail ? open : found).contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }),
                           !state.streets.crossings.contains(where: { abs($0.point.x - at.x) < 2 && abs($0.point.z - at.z) < 2 }) else { continue }
                     // On the level: the deck just over the road, which is not
                     // lifted over the track there.
@@ -125,11 +138,22 @@ extension Map3DScene.Builder {
                     guard rise >= 0, rise <= Self.levelCrossingMostRise,
                           !roadRise(at: Map3DBaseMap.Point(x: Double(at.x), z: Double(at.z)), along: (Double(low.along.x), Double(low.along.z)),
                                     onDeck: false).onBridge else { continue }
-                    found.append(crossing)
+                    if crossing.isLightRail {
+                        // Rails lying in the street (decision 1196) have
+                        // nothing to climb over.
+                        crossing.isFlush = crossing.point.y - surface < Map3DLevelCrossing.deckRise
+                        open.append(crossing)
+                    } else {
+                        found.append(crossing)
+                    }
                 }
             }
         }
-        calibrateOfficialTaiwanCrossings(&found, segments: segments, index: index)
+        // The official crossings are Taiwan Railway's: off its track only.
+        calibrateOfficialTaiwanCrossings(&found, segments: Array(segments[..<railways]), index: index.mapValues { $0.filter { $0 < railways } })
+        found += open.filter { crossing in
+            !found.contains { abs($0.point.x - crossing.point.x) < 2 && abs($0.point.z - crossing.point.z) < 2 }
+        }
         guard !found.isEmpty else { return }
         let start = state.streets.crossings.count
         state.streets.crossings += found
@@ -326,6 +350,8 @@ extension Map3DStreetLife {
     mutating func lift(over found: [Map3DLevelCrossing]) {
         func lifted(_ path: Map3DStreetLife.Path) -> Map3DStreetLife.Path? {
             let near = found.filter { crossing in
+                // Decision 1901: nothing to climb.
+                guard !crossing.isFlush else { return false }
                 let reach = crossing.rampEnd + crossing.halfWidth + 1
                 return crossing.point.x + reach >= path.minimum.x && crossing.point.x - reach <= path.maximum.x
                     && crossing.point.z + reach >= path.minimum.z && crossing.point.z - reach <= path.maximum.z
