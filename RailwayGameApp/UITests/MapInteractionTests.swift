@@ -1681,9 +1681,9 @@ final class MapInteractionTests: XCTestCase {
     /// Decision 269, later fix (71.1, the owner: "3D 一放大就跳回 2D"): a
     /// 3D map the button opened stays 3D as it is pinched closer; only one
     /// a pinch handed over goes back to the 2D map, and only pinched out.
-    /// Decision 1848: Build there builds on the 3D map; decision 517: what
-    /// is still built on the 2D map (its transit tools) goes there and Done
-    /// comes back to the 3D map; Build started on the 2D map stays there.
+    /// Decision 1848: Build there builds on the 3D map; decision 1859: so
+    /// do the tools of its More menu, a bus stop placed and let go of
+    /// without the 2D map; Build started on the 2D map stays there.
     func testTheButtonsThreeDMapStaysThreeDWhenPinchedCloser() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -1723,29 +1723,37 @@ final class MapInteractionTests: XCTestCase {
         let buildDone = app.buttons["map3D.buildBar.done"]
         XCTAssertTrue(buildDone.appears(within: 10), "Build opens the building bar on the 3D map")
         XCTAssertTrue(close.exists, "Build stays on the 3D map")
-        // The transit tools are still the 2D map's: the bar's More goes
-        // there with them out.
+        // Decision 1859: the bus tool, of the bar's More menu, opens here.
         let more = app.buttons["map3D.buildBar.more"]
         XCTAssertTrue(more.becomesHittable(within: 10))
         more.tap()
-        let transit = app.buttons["map3D.buildBar.flat.bus"]
-        XCTAssertTrue(transit.becomesHittable(within: 10), "More lists the tools of the 2D map")
-        transit.tap()
-        XCTAssertTrue(close.disappears(within: 10), "The transit tools are on the 2D map")
-        let done = app.buttons["tool.select"]
-        XCTAssertTrue(done.appears(within: 10), "The building tools are out there")
-        // Decision 517: Done there goes back to the 3D map that was left.
-        XCTAssertTrue(done.becomesHittable(within: 10))
-        done.tap()
-        XCTAssertTrue(close.appears(within: 20), "Done goes back to the 3D map")
-        XCTAssertTrue(build.becomesHittable(within: 20))
-        XCTAssertFalse(buildDone.exists, "Building is over there too")
+        let bus = app.buttons["map3D.buildBar.bus"]
+        XCTAssertTrue(bus.becomesHittable(within: 10), "More lists the bus tool")
+        bus.tap()
+        XCTAssertTrue(buildDone.appears(within: 10))
+        XCTAssertTrue(close.exists, "The bus tool stays on the 3D map")
+        // A stop placed with a finger, then let go of with ✕.
+        let cancel = app.buttons["map3D.buildBar.cancel"]
+        for y in [0.42, 0.5, 0.36] where !cancel.exists {
+            view.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).tap()
+            _ = cancel.appears(within: 10)
+        }
+        XCTAssertTrue(cancel.becomesHittable(within: 10), "A tap on the 3D map places a stop")
+        XCTAssertTrue(close.exists, "Placing a stop stays on the 3D map")
+        cancel.tap()
+        XCTAssertTrue(cancel.disappears(within: 10), "The stop is let go of")
+        XCTAssertTrue(close.exists)
+        XCTAssertTrue(buildDone.becomesHittable(within: 10), "The bus tool is still out")
+        buildDone.tap()
+        XCTAssertTrue(buildDone.disappears(within: 10), "Done puts the tools away")
+        XCTAssertTrue(close.exists, "Building ends on the 3D map")
         // Back to the 2D map with its button: building started there ends there.
         close.tap()
         XCTAssertTrue(close.disappears(within: 10))
         let dockBuild = app.buttons["dock.build"]
         XCTAssertTrue(dockBuild.becomesHittable(within: 10))
         dockBuild.tap()
+        let done = app.buttons["tool.select"]
         XCTAssertTrue(done.appears(within: 10))
         XCTAssertTrue(done.becomesHittable(within: 10))
         done.tap()
@@ -1983,6 +1991,57 @@ final class MapInteractionTests: XCTestCase {
         first.tap()
         XCTAssertTrue(app.buttons["map3D.stationTag"].appears(within: 20), "The station picked gets its tag on the 3D map")
         XCTAssertTrue(close.exists, "The 3D map is still open")
+    }
+
+    /// Decision 1859: land is bought from the 3D map on the network
+    /// overview: a tile tapped there says its price, and the 3D map comes
+    /// back with it chosen. In the full lane (decision 199).
+    func testLandIsChosenOnTheOverviewFromThe3DMap() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-map3D.quality", "saving", "-ui-test-3d-models-first"]
+        app.launch()
+        defer { app.terminate() }
+        let newGame = app.buttons["start.newGame"]
+        XCTAssertTrue(newGame.appears(within: 10))
+        app.bringStartButtonIntoView(newGame)
+        newGame.tap()
+        app.chooseBlankMap()
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.appears(within: 30))
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        let close = app.buttons["map3D.close"]
+        if !close.appears(within: 10), open3D.isHittable { open3D.tap() }
+        XCTAssertTrue(close.appears(within: 20), "The 3D map opens")
+
+        let build = app.buttons["map3D.build"]
+        XCTAssertTrue(build.becomesHittable(within: 20))
+        build.tap()
+        let more = app.buttons["map3D.buildBar.more"]
+        XCTAssertTrue(more.becomesHittable(within: 10))
+        more.tap()
+        let land = app.buttons["map3D.buildBar.expandMap"]
+        XCTAssertTrue(land.becomesHittable(within: 10), "More lists buying land")
+        land.tap()
+
+        let map = app.descendants(matching: .any)["networkOverview.map"].firstMatch
+        XCTAssertTrue(map.appears(within: 10), "Land is bought on the overview")
+        map.waitUntilSettled()
+        let text = app.staticTexts["networkOverview.land.text"]
+        XCTAssertTrue(text.appears(within: 5), "It says what to tap")
+        // The land owned is in the middle, and the tiles for sale round it.
+        let side = min(map.frame.width, map.frame.height) / 3
+        map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: side, dy: 0)).tap()
+        let buy = app.buttons["networkOverview.land.buy"]
+        XCTAssertTrue(buy.appears(within: 5), "A tile tapped has its price and a button to buy it")
+        XCTAssertFalse(buy.isEnabled, "Locked until enough people ride")
+        app.buttons["networkOverview.done"].tap()
+
+        XCTAssertTrue(app.buttons["map3D.buildBar.overview"].becomesHittable(within: 10), "The 3D map is back, still buying land")
+        XCTAssertTrue(app.buttons["map3D.buildBar.confirm"].exists, "The tile is still chosen")
+        XCTAssertTrue(close.exists, "The 3D map was open all along")
     }
 }
 

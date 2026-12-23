@@ -955,6 +955,7 @@ Operations	運行
 Operations Control Centre	運行指令所
 Operations Section Chief	運輸区長
 Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.	任意選択で、期限や失敗はありません。達成すると一度だけクレジットが表示され、その後も続けて遊べます。
+Options	オプション
 Orange	オレンジ
 Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。

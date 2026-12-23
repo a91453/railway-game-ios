@@ -48,7 +48,8 @@ const val CLAY_OVERVIEW_DEFAULT = false
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
- * map's clay overview, and the first five minutes' coach steps already done.
+ * map's clay overview, the first five minutes' coach steps already done, and
+ * the music's switch and volume.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -150,6 +151,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         }
     }
 
+    /** Decision 1868: the music's switch and volume (on and full on first launch, as on iOS). */
+    fun loadMusicSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_MUSIC_ON, true)).withVolume(prefs.getFloat(KEY_MUSIC_VOLUME, 1f))
+
+    fun saveMusicSettings(settings: MusicSettings) {
+        prefs.edit().putBoolean(KEY_MUSIC_ON, settings.on).putFloat(KEY_MUSIC_VOLUME, settings.volume).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -162,6 +171,8 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
         const val KEY_START_IN_2D_AFTER_CRASH = "start_in_2d_after_3d_crash"
         const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"
+        const val KEY_MUSIC_ON = "music_on"
+        const val KEY_MUSIC_VOLUME = "music_volume"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }
