@@ -69,7 +69,7 @@
     <string name="camera_desc_first_station">The first station on this map</string>
     <string name="camera_desc_map_centre">The middle of this map</string>
     <string name="camera_desc_train">Track a moving consist in 3D</string>
-    <string name="camera_gesture_hint">Drag to orbit · pinch or scroll wheel to zoom · two-finger drag to pan</string>
+    <string name="camera_gesture_hint">Drag to orbit · pinch or scroll wheel to zoom · two-finger drag to pan · two fingers side by side, drag up to see the skyline</string>
     <string name="input_shortcuts_hint">Keyboard: Space pause · 1–4 speed · E build · L/P/T/B/C/F/M/H panels (Shift+S settings) · WASD/Arrows pan · +/- zoom · Esc close</string>
 
     <string name="panel_trains_title">Live Trains</string>
@@ -555,7 +555,7 @@
     <string name="coach_buy_first_line">Tap Build, then pick a real line to buy.</string>
     <string name="coach_set_headway">Tap your line to set how often trains run.</string>
     <string name="coach_follow_in_3d">Tap Follow to ride along in 3D.</string>
-    <string name="coach_camera_3d_gestures">Drag to turn, pinch to zoom, two fingers to move.</string>
+    <string name="coach_camera_3d_gestures">Drag to turn, pinch to zoom, two fingers to move. Drag two fingers up, side by side, to see the skyline.</string>
     <string name="coach_check_finance">Tap Finance to see today\'s fares and costs.</string>
     <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
     <string name="coach_step_a11y_fmt">Tip %1$d of %2$d</string>
