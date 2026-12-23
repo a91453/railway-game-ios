@@ -377,8 +377,28 @@
       "hash": "1b8863c4d7228b0a",
       "triangles": 1592
     },
-    "crossing-warning-arm": {
-      "hash": "803535afcebb03cd",
+    "crossing-boom": {
+      "hash": "e94104f928b369a1",
+      "triangles": 316
+    },
+    "crossing-boom-far": {
+      "hash": "9950e042d60e53d2",
+      "triangles": 112
+    },
+    "crossing-post": {
+      "hash": "10a775ff14fc148a",
+      "triangles": 1044
+    },
+    "crossing-post-far": {
+      "hash": "2e9f17a00afb64af",
+      "triangles": 460
+    },
+    "crossing-relay-box": {
+      "hash": "28516bb4d01ce8df",
+      "triangles": 172
+    },
+    "crossing-relay-box-far": {
+      "hash": "ce1e40d48145f261",
       "triangles": 68
     },
     "duplex-formation": {

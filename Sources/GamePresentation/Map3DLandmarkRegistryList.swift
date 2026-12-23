@@ -254,5 +254,7 @@ extension Map3DLandmarkRegistry {
         Map3DNPMSouthernBranch.registration,
         Map3DDreamMallKaohsiung.registration,
         Map3DKaohsiungArena.registration,
+        Map3DTaipeiArena.registration,
+        Map3DHayashiDepartmentStore.registration,
     ]
 }
