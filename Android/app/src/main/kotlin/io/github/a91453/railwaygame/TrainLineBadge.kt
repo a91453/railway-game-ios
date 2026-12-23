@@ -9,9 +9,33 @@ package io.github.a91453.railwaygame
  * made up from it.
  */
 
-/** A line's code as a badge shows it; a line without one shows its own number. */
+/** A line's code as a badge shows it; a line without one shows the app's ([LineBadge]), else its own number. */
 internal fun lineCodeLabel(line: LineSummary): String =
-    line.code.ifBlank { "L${line.id}" }
+    line.code.ifBlank { line.automaticCode ?: "L${line.id}" }
+
+/**
+ * Decision 1907 (iOS decision 1903, `LineBadge`): the codes the app itself
+ * gives lines the player gave none. Only Taiwan High Speed Rail has one.
+ */
+internal object LineBadge {
+    /** "THSR" is longer than the three letters a line's code holds. */
+    const val TAIWAN_HIGH_SPEED_CODE = "HSR"
+
+    /** The operator's orange, which a high-speed line laid as Taiwan High Speed Rail has. */
+    const val TAIWAN_HIGH_SPEED_RGB = 0xDB5009
+
+    /**
+     * [lines] with [LineSummary.automaticCode] set: the first high-speed line
+     * of the operator's colour and no code of its own, unless another line's
+     * own code is [TAIWAN_HIGH_SPEED_CODE], so no two lines are given the same.
+     */
+    fun withAutomaticCodes(lines: List<LineSummary>): List<LineSummary> {
+        if (lines.any { it.code == TAIWAN_HIGH_SPEED_CODE }) return lines
+        val at = lines.indexOfFirst { it.isHighSpeed && it.colorRgb == TAIWAN_HIGH_SPEED_RGB && it.code.isBlank() }
+        if (at < 0) return lines
+        return lines.mapIndexed { i, line -> if (i == at) line.copy(automaticCode = TAIWAN_HIGH_SPEED_CODE) else line }
+    }
+}
 
 /** What a train's badge says. */
 internal sealed interface TrainBadge {

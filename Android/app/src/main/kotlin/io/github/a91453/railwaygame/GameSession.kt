@@ -89,6 +89,8 @@ data class LineSummary(
     val recordedPunctualityPermille: Long,
     val runCount: Int,
     val serviceLevel: ServiceLevelKind,
+    /** The app's own code for a line whose [code] is blank ([LineBadge]), `null` for none. */
+    val automaticCode: String? = null,
 ) {
     val liveOnTimePermille: Long?
         get() = if (activeTrains > 0) (((activeTrains - lateTrains).coerceAtLeast(0)) * 1000L) / activeTrains else null
@@ -1232,7 +1234,7 @@ class GameSession(
         val count = GameCoreNative.lineCount(world)
         if (count <= 0) return emptyList()
         val metrics = LongArray(GameCoreNative.LINE_INFO_STRIDE)
-        return (0 until count).mapNotNull { idx ->
+        val lines = (0 until count).mapNotNull { idx ->
             val packed = GameCoreNative.lineInfo(world, idx, metrics) ?: return@mapNotNull null
             val nulIdx = packed.indexOf(0.toByte())
             val name = if (nulIdx >= 0) String(packed, 0, nulIdx, Charsets.UTF_8) else String(packed, Charsets.UTF_8)
@@ -1272,6 +1274,7 @@ class GameSession(
                 serviceLevel = ServiceLevelKind.fromCode(metrics[19].toInt()),
             )
         }
+        return LineBadge.withAutomaticCodes(lines)
     }
 
     private fun readLineDetail(world: Long, summary: LineSummary): LineDetail {

@@ -483,7 +483,7 @@ fun AlongAdaptiveRow(
     }
 }
 
-/** Transit route badge (e.g. A, BL, R, TRA, THSR) with crisp contrast. */
+/** Transit route badge (e.g. A, BL, R, TRA, HSR) with crisp contrast. */
 @Composable
 fun AlongLineBadge(
     code: String,
