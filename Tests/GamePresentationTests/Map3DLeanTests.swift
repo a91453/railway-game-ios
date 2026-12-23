@@ -260,6 +260,163 @@ final class Map3DLeanTests: XCTestCase {
         XCTAssertEqual(camera(200).leanedClear(of: { _, _ in 5_000 }), camera(200))
     }
 
+    // MARK: - Held over the ground, frame by frame (decision 1923)
+
+    /// Rolling hills, 0 to 240 m, every 900 m: as steep as a wooded ridge.
+    private static func hills(_ x: Float, _ z: Float) -> Float {
+        120 + 120 * sinf(x * 2 * .pi / 900) * cosf(z * 2 * .pi / 900)
+    }
+
+    /// Whether the eye stands ``Map3DCamera/leanClearance`` over `ground`,
+    /// or the lean is all gone (the map's own tilt, not this rule's).
+    private func isClear(_ camera: Map3DCamera, over ground: (Float, Float) -> Float) -> Bool {
+        camera.lean == 0 || camera.eye.y >= ground(camera.eye.x, camera.eye.z) + Map3DCamera.leanClearance - 0.02
+    }
+
+    /// Two fingers pushed on up the screen over a hillside: the view goes
+    /// down to the clearance and rests there, without a tremble, and drawn
+    /// back down the screen it answers at once.
+    func testPushedOnOverAHillTheLeanRestsAtTheClearance() {
+        let slope: (Float, Float) -> Float = { _, z in max(0, (z + 250) * 0.4) }
+        var hold = Map3DLeanHold()
+        var view = camera(800), tilts: [Float] = []
+        for _ in 0..<200 {
+            view = hold.held(view.leaned(dy: -2), over: slope)
+            XCTAssertTrue(isClear(view, over: slope))
+            tilts.append(view.tilt)
+        }
+        for (before, after) in zip(tilts, tilts.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(after, before - 0.01 * Self.degree, "never back up")
+            XCTAssertLessThanOrEqual(after - before, 1.01 * Self.degree, "no faster than the fingers")
+        }
+        XCTAssertEqual(view.eye.y, slope(view.eye.x, view.eye.z) + Map3DCamera.leanClearance, accuracy: 0.2)
+        XCTAssertLessThan(view.tilt, Map3DCamera.mostLean - 5 * Self.degree)
+        let rest = view
+        for _ in 0..<60 {
+            view = hold.held(view, over: slope)
+            XCTAssertEqual(view, rest, "fingers still, not a bit moves")
+        }
+        XCTAssertEqual(hold.held(view.leaned(dy: 4), over: slope).tilt, rest.tilt - 2 * Self.degree, accuracy: 0.01 * Self.degree, "no slack")
+    }
+
+    /// Leaned to 80° and then moved, turned and pinched over hills: the eye
+    /// is never within the clearance, nothing but the lean changes, and
+    /// the view moves by a little each frame.
+    func testMovedOverHillsTheEyeNeverGoesUnder() {
+        for distance in [800, 1_200] as [Float] {
+            var hold = Map3DLeanHold()
+            var view = camera(distance).leaned(dy: -1_000), last: Float?, most: Float = 0, held = 0
+            for step in 0..<3_000 {
+                var moved = view
+                switch step / 1_000 {
+                case 0: moved.target.z -= 2
+                case 1: moved = moved.turned(by: 0.25 * Self.degree)
+                default: moved = moved.zoomed(by: step % 500 < 250 ? 1.002 : 1 / 1.002)
+                }
+                view = hold.held(moved, over: Self.hills)
+                XCTAssertTrue(isClear(view, over: Self.hills), "\(distance) m, step \(step)")
+                var same = view
+                same.lean = moved.lean
+                XCTAssertEqual(same, moved, "only the lean")
+                if let last { most = max(most, abs(view.tilt - last)) }
+                last = view.tilt
+                if view.tilt < Map3DCamera.mostLean - Self.degree { held += 1 }
+            }
+            print("\(Int(distance)) m over hills: held back in \(held) of 3000 frames, \(most / Self.degree)° a frame at most")
+            XCTAssertGreaterThan(held, 100)
+            XCTAssertLessThan(most, 1.5 * Self.degree, "\(distance) m: no jump")
+        }
+    }
+
+    /// Past the hill the view leans as it was; a new lean is what counts
+    /// from then on.
+    func testTheLeanComesBackPastTheHill() {
+        let ridge: (Float, Float) -> Float = { x, _ in max(0, 300 - abs(x - 2_000) * 0.5) }
+        var hold = Map3DLeanHold()
+        var view = hold.held(camera(800).leaned(dy: -1_000), over: ridge)
+        let leaned = view.tilt
+        XCTAssertEqual(leaned, Map3DCamera.mostLean, accuracy: 1e-5)
+        func move(to x: Float) {
+            while view.target.x != x {
+                view.target.x += min(max(x - view.target.x, -5), 5)
+                view = hold.held(view, over: ridge)
+            }
+        }
+        move(to: 2_000)
+        XCTAssertLessThan(view.tilt, leaned - 5 * Self.degree)
+        XCTAssertGreaterThan(view.lean, 0)
+        move(to: 4_000)
+        XCTAssertEqual(view.tilt, leaned, "as it was")
+        move(to: 2_000)
+        view = hold.held(view.leaned(dy: 20), over: ridge)
+        let lowered = view.lean
+        move(to: 4_000)
+        XCTAssertEqual(view.lean, lowered, "the fingers' last lean, not the one before")
+    }
+
+    /// The map's own tilt, a followed train and a flight are not touched,
+    /// bit for bit, whatever the ground; nor is anything with no ground to
+    /// read, or one that is not a number.
+    func testWithNoLeanOrASetTiltOrNoGroundNothingIsHeld() {
+        let mountain: (Float, Float) -> Float = { _, _ in 5_000 }
+        for distance in stride(from: Float(60), through: 3_000, by: 35) {
+            var hold = Map3DLeanHold()
+            let plain = camera(distance)
+            XCTAssertEqual(hold.held(plain, over: mountain), plain)
+            XCTAssertEqual(hold, Map3DLeanHold())
+            var follow = camera(distance, lean: 1)
+            follow.pitch = 88 * Self.degree
+            XCTAssertEqual(hold.held(follow, over: mountain), follow)
+            let leaned = camera(distance, lean: 1)
+            XCTAssertEqual(hold.held(leaned, over: nil), leaned)
+            XCTAssertEqual(hold.held(leaned, over: { _, _ in .nan }), leaned)
+        }
+        // What was held back is forgotten on the way through a flight.
+        let hill: (Float, Float) -> Float = { _, z in z > 50 ? 200 : 0 }
+        var hold = Map3DLeanHold()
+        let held = hold.held(camera(800).leaned(dy: -1_000), over: hill)
+        var flying = held
+        flying.pitch = held.tilt
+        XCTAssertEqual(hold.held(flying, over: hill), flying)
+        XCTAssertEqual(hold.held(held, over: { _, _ in 0 }), held, "lands leaned as it flew")
+    }
+
+    /// Over the ground a scene really draws, and past its region.
+    func testOverTheGroundASceneDraws() throws {
+        let world = DemoWorld.make(in: .english)
+        let scene = Map3DScene(world: world), grid = scene.drawnGround
+        let ground: (Float, Float) -> Float = { x, z in grid.height(x: x, z: z, world: world) }
+        for x in stride(from: Float(-3_000), through: 3_000, by: 750) {
+            for z in stride(from: Float(-3_000), through: 3_000, by: 750) {
+                for distance in [60, 200, 800] as [Float] {
+                    var hold = Map3DLeanHold()
+                    var from = camera(distance, heading: x + z)
+                    from.target = Map3DPoint(x, ground(x, z), z)
+                    XCTAssertTrue(isClear(hold.held(from.leaned(dy: -1_000), over: ground), over: ground), "\(x), \(z), \(distance) m")
+                }
+            }
+        }
+    }
+
+    /// The app holds the view's camera as each frame is drawn, before the
+    /// frame reads it, and never a followed one.
+    func testTheAppHoldsTheCameraEveryFrame() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/Map3D")
+        let view = try String(contentsOf: folder.appendingPathComponent("Map3DViewRepresentable.swift"), encoding: .utf8)
+        let hook = try XCTUnwrap(view.range(of: "let camera = coordinator?.heldOverGround(camera) ?? camera"))
+        let streams = try XCTUnwrap(view.range(of: "coordinator?.streamer.step(camera, at: time)"))
+        XCTAssertLessThan(hook.lowerBound, streams.lowerBound)
+        XCTAssertTrue(view.contains("guard let view, view.following == nil, let placeContext else { return camera }"))
+        XCTAssertTrue(view.contains("if held != camera { view.camera = held }"))
+        let metal = try String(contentsOf: folder.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        let moves = try XCTUnwrap(metal.range(of: "moveCamera(heads: frame?.heads ?? [], at: start)"))
+        let asks = try XCTUnwrap(metal.range(of: "onCamera?(camera, start)"))
+        let reads = try XCTUnwrap(metal.range(of: "        let camera = camera\n", range: asks.upperBound..<metal.endIndex))
+        XCTAssertLessThan(moves.lowerBound, asks.lowerBound)
+        XCTAssertLessThan(asks.lowerBound, reads.lowerBound)
+    }
+
     /// The numbers decision 555 gives: how far the ground in view reaches
     /// from the target, and how many of the scene's 512 m chunks are in
     /// view (``Map3DCamera/sees``, a chunk 60 m tall), at the distance's

@@ -66,6 +66,26 @@ extension GameWorld {
         return copy
     }
 
+    /// Decision 1919: this world, built up from a ``pricingCopy()`` of
+    /// `original`, as the same steps on `original` itself leave it: its
+    /// cash is `original`'s less what the steps cost. So a purchase that
+    /// was built once to be priced is not built again to be made.
+    ///
+    /// `nil` where `original` might refuse a step the pricing copy took:
+    /// its cash does not cover them all; or a building of the company's
+    /// came down on the way, which can pay some of its price back
+    /// (decision 1800), so that a step in between could find less than what
+    /// is left after the last. Only for steps that take nothing else down.
+    public func paid(from original: GameWorld) -> GameWorld? {
+        let cost = Self.pricingBalance - economy.balance
+        guard cost >= .zero, placedBuildings.count == original.placedBuildings.count else { return nil }
+        var purse = original.economy
+        guard (try? purse.spend(cost)) != nil else { return nil }
+        var world = self
+        world.economy = purse
+        return world
+    }
+
     /// A ``pricingCopy()`` for previewing track while it is being laid
     /// (decision 521, cause two): its steps leave the passengers alone, as
     /// the steps of an edit made as one do (``editTrackAsOne(_:)``,

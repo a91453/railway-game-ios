@@ -1029,4 +1029,15 @@ public struct LessonResult: Hashable, Sendable, Identifiable {
             ? language.text("Done in \(days) \(days == 1 ? "day" : "days").", "用了 \(days) 天完成。")
             : language.text("The goal was not met in time. Try again?", "期限內沒有達成目標，再試一次？")
     }
+
+    /// Decision 1890: the button back to the player's own game the lesson
+    /// was started from (``GameLauncher/gameBeforeLesson``), and what
+    /// became of that game.
+    public static func backText(in language: DisplayLanguage) -> String {
+        language.text("Back to Your Game", "回到剛才那局")
+    }
+
+    public static func backNote(in language: DisplayLanguage) -> String {
+        language.text("Your game is saved where you left it.", "剛才那局已經存好，停在你離開的地方。")
+    }
 }

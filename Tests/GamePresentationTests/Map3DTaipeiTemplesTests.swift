@@ -32,8 +32,12 @@ final class Map3DTaipeiTemplesTests: XCTestCase {
             XCTAssertEqual(zs.min() ?? .nan, 0, accuracy: 0.01, "\(landmark.id): its ground at 0")
             XCTAssertTrue((8...35).contains(zs.max() ?? 0), "\(landmark.id): \(zs.max() ?? 0) m tall")
             XCTAssertLessThan(max(landmark.size.x, landmark.size.y), 100, landmark.id)
+            // Decision 1924: the studio's church has a window, stone, slate
+            // and door colour of its own from the game's palette.
+            let church = [Map3DPalette.paneSky, Map3DPalette.limestoneWarm, Map3DPalette.slateRoofTile, Map3DPalette.trunk]
+            let palette = landmark.id == "tpe-church-jinan" ? Self.palette.union(church) : Self.palette
             let colours = Set(near.vertices.map(\.color))
-            XCTAssertTrue(colours.isSubset(of: Self.palette), "\(landmark.id): \(colours.subtracting(Self.palette))")
+            XCTAssertTrue(colours.isSubset(of: palette), "\(landmark.id): \(colours.subtracting(palette))")
         }
     }
 
