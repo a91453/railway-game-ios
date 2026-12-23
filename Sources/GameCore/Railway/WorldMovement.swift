@@ -495,7 +495,7 @@ extension GameWorld {
             guard let (held, envelopes) = authority(of: train, memo: &memo) else { continue }
             // Decision 294: a long leg of a line with runs, no farther than
             // its approach allows yet.
-            let limit = approachLimit(of: train, holding: held, envelopes)
+            let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths)
             if let limit, held >= limit { continue }
             // Decision 1199 (TICK-PERF): only build `followingCover` when it is
             // actually read (whole-route check when `limit == nil`, or
@@ -555,7 +555,7 @@ extension GameWorld {
         let foulingEnds = foulingEndsTable(memo: &memo.paths)
         return zip(trains, authorities).contains { train, authority in
             guard let (held, envelopes) = authority else { return false }
-            let limit = approachLimit(of: train, holding: held, envelopes)
+            let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths)
             if let limit, held >= limit { return false }
             let reach = min(reachToExtend(envelopes, beyond: held) ?? .max, limit ?? .max)
             let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders), foulingEnds: foulingEnds)
@@ -570,7 +570,7 @@ extension GameWorld {
     /// not beside it: standing without a service where its path ends,
     /// standing for such a call, or travelling to one it stops for there
     /// (see ``stopsOn(_:_:fouling:)``). Such a train is no train to follow
-    /// (see ``isLeading(_:onto:for:)``): it comes no nearer until that
+    /// (see ``isLeading(_:onto:for:memo:)``): it comes no nearer until that
     /// train has gone, or it could stand on the only way that train has
     /// out, as THSR 31 did in Zuoying's throat behind THSR 19.
     func approachesStandingTrain(_ train: Train, along route: TrackCover, holders: TrackHolders) -> Bool {
@@ -651,7 +651,7 @@ extension GameWorld {
         // are asked. After `span` a train may have come to the end of its
         // route (see ``secondsUntilARouteEnds(from:within:memo:)``), and one
         // that has no longer leads the way (see
-        // ``isLeading(_:onto:for:)``): a departure that could follow it a
+        // ``isLeading(_:onto:for:memo:)``): a departure that could follow it a
         // second earlier may not then.
         let last = span - 1
         guard last >= 1, frees(after: last) else { return nil }

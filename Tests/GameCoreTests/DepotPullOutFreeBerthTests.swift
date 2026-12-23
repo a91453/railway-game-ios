@@ -41,9 +41,10 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
 
     /// `comingIn`: the minute a run from W comes in to E, or none before
     /// 07:10; `secondRun`: the minute T2's run leaves E; `stopsBetween`:
-    /// whether the seven stops between are the line's, without which its
-    /// two stops are 14 km apart.
-    private func makeScene(comingIn: Int64? = nil, secondRun: Int64 = 361, stopsBetween: Bool = true) throws -> Scene {
+    /// which of the seven stops between are the line's; without any its
+    /// two stops are 14 km apart; `peakHeadway`: how many minutes apart
+    /// runs leave each end from 07:10 to 09:00, or none.
+    private func makeScene(comingIn: Int64? = nil, secondRun: Int64 = 361, stopsBetween: [Int] = Array(1...7), peakHeadway: Int64? = nil) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 950_272, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 5 * 60), speed: .normal)
@@ -86,7 +87,7 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         }
         try world.setStationDepot(depot, to: true)
         var between: [StationID] = []
-        for stop in 1...7 where stopsBetween {
+        for stop in stopsBetween {
             let x = Int64(stop) * 107_520
             let id = try world.buildStation(named: "M\(stop)", at: PlanPoint(x: 40_960 + x, y: 14_336)).id
             try world.addTrackPlatform(id, on: .edge(2), from: x - 4_096, to: x + 4_096)
@@ -96,7 +97,8 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
 
         let line = try world.createLine(named: "L", stops: [west] + between + [east]).id
         let last = between.count + 1
-        try world.setLineRuns(line, to: [run(last, 0, at: 360), run(last, 0, at: secondRun), run(0, last, at: comingIn.map { $0 - 30 } ?? 400)])
+        let peak = peakHeadway.map { stride(from: 430, to: 540, by: Int($0)).flatMap { [run(0, last, at: Int64($0)), run(last, 0, at: Int64($0))] } } ?? []
+        try world.setLineRuns(line, to: [run(last, 0, at: 360), run(last, 0, at: secondRun), run(0, last, at: comingIn.map { $0 - 30 } ?? 400)] + peak)
         try world.setLineDepots(line, to: [depot])
         var trains: [TrainID] = []
         for (name, edge) in [("T1", 8), ("T2", 9)] {
@@ -193,14 +195,52 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         XCTAssertNil(try secondOut(&scene, after: first.id))
     }
 
-    /// Without the stops between, the line is a long one: T2 waits for T1
-    /// to arrive, as before decision 1821.
-    func testOnALongLineTheSecondTrainStillWaits() throws {
-        var scene = try makeScene(stopsBetween: false)
+    /// Without the stops between, the line is a long one, where decision
+    /// 1821 lets no train out for a free berth of its own accord. Decision
+    /// 1911: T2 leaves all the same, behind T1, for E's other berth, which
+    /// neither T1 nor any other train takes.
+    func testOnALongLineTheSecondTrainFollowsTheFirst() throws {
+        var scene = try makeScene(stopsBetween: [])
         var memo = GameWorld.PathMemo()
         XCTAssertEqual(scene.world.dispatchTier(of: try XCTUnwrap(scene.world.lines.first), memo: &memo), .long)
         let first = try firstOut(&scene)
-        XCTAssertNil(try secondOut(&scene, after: first.id))
+        let second = try XCTUnwrap(try secondOut(&scene, after: first.id), "a second train out while the first is on its way")
+        XCTAssertNotEqual(second.id, first.id)
+    }
+
+    /// Decision 1911: from M4 a train follows T1 to another berth of E on a
+    /// line whose trains leave ten minutes apart at the peak, a short one
+    /// or a long one, but not nine minutes apart, nor on a high-speed line.
+    func testOnlyOnALineOfSparseTrainsDoesATrainFollowToAnotherBerth() throws {
+        let kinds: [(stops: [Int], headway: Int64, highSpeed: Bool, tier: DispatchTier, follows: Bool)] = [
+            (Array(1...7), 10, false, .short, true), (Array(1...7), 9, false, .short, false),
+            ([4], 10, false, .long, true), ([4], 9, false, .mid, false), ([4], 10, true, .long, false),
+        ]
+        for (stops, headway, highSpeed, tier, follows) in kinds {
+            var scene = try makeScene(stopsBetween: stops, peakHeadway: headway)
+            _ = try firstOut(&scene)
+            if highSpeed { try scene.world.setLinePerformance(scene.line, to: .highSpeed) }
+            let line = try XCTUnwrap(scene.world.lines.first)
+            var memo = GameWorld.DirectionMemo()
+            XCTAssertEqual(scene.world.dispatchTier(of: line, memo: &memo.paths), tier)
+            let id = try scene.world.purchaseTrain(named: "T3").id
+            try scene.world.setTrainCars(id, to: 2)
+            let offset: Int64 = 4 * 107_520 - 32_768 + 4_096
+            try scene.world.placeTrain(id, at: .onEdge(TrackTraversal(edge: .edge(11), direction: .forward), offset: offset))
+            try scene.world.setTrainContinuation(id, along: [], stoppingAt: offset)
+            try scene.world.setTrainMovementRate(id, to: 1_536)
+            try scene.world.assignTrain(id, to: scene.line)
+            let standing = try XCTUnwrap(scene.world.train(id: id))
+            let trip = run(line.stops.count / 2, line.stops.count - 1, at: scene.world.clock.now.minute)
+            let way = try XCTUnwrap(scene.world.runTrip(of: line, trip, for: standing, memo: &memo))
+            let timetable = way.timetable(trip, calling: line.stops, day: 0, sentOutAt: scene.world.clock.now)
+            let candidate = try XCTUnwrap(scene.world.sentOut(standing, on: timetable, paths: &memo.paths))
+            let execution = try XCTUnwrap(candidate.execution)
+            XCTAssertLessThan(scene.world.routeLength(of: candidate), GameWorld.approachReach)
+            let sent = scene.world.followingToAnotherBerth(candidate, stop: execution.stop, cycle: 0, memo: &memo)
+            XCTAssertEqual(sent != nil, follows, "\(stops) every \(headway) minutes, high speed \(highSpeed)")
+            if let sent { XCTAssertNotEqual(sent.movement.edges.last, candidate.movement.edges.last) }
+        }
     }
 
     /// Sent so, both trains out come to E, the world valid each minute and
