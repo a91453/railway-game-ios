@@ -146,6 +146,9 @@ extension Map3DScene.Builder {
         /// built, so the houses along the roads round it stay
         /// (``landmarkPlots`` keeps them off its cells).
         var replacedPlots: [PlacedSquare] = []
+        /// Decision 1928: points inside the real buildings drawn though a
+        /// landmark stands in them (``Map3DLandmarkRegistration/keeps``).
+        var keptSpots: [Map3DPoint] = []
         /// Decision 1020: where each station landmark stands and whether
         /// it does, asked once of the whole network
         /// (``stationLandmarkPlace(_:snapshot:frame:)``).
@@ -250,6 +253,9 @@ extension Map3DScene.Builder {
                 let x = anchor.x + spot.east, z = anchor.z - spot.north
                 state.landmarks.replacedPlots.append(PlacedSquare(minX: x - reach, minZ: z - reach, maxX: x + reach, maxZ: z + reach))
             }
+            for spot in landmark.registration?.keeps ?? [] {
+                state.landmarks.keptSpots.append(Map3DPoint(anchor.x + spot.east, 0, anchor.z - spot.north))
+            }
             built.insert(landmark.id)
         }
         return built
@@ -343,6 +349,14 @@ extension Map3DScene.Builder {
     func underLandmark(outline: [Map3DPoint]) -> Bool {
         guard !state.landmarks.landmarkPlans.isEmpty, !outline.isEmpty else { return false }
         return state.landmarks.landmarkPlans.contains { plan in outline.filter(plan.covers).count * 3 >= outline.count }
+    }
+
+    /// Decision 1928: whether the surveyed building of `outline` is drawn
+    /// though a landmark stands in it (``Map3DLandmarkRegistration/keeps``).
+    func keptByLandmark(outline: [Map3DPoint]) -> Bool {
+        guard !state.landmarks.keptSpots.isEmpty else { return false }
+        let ring = outline.map { (x: Double($0.x), y: Double($0.z)) }
+        return state.landmarks.keptSpots.contains { Map3DOceanParkRides.contains(ring, x: Double($0.x), y: Double($0.z)) }
     }
 }
 
