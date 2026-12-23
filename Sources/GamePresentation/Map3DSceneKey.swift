@@ -180,7 +180,8 @@ public struct Map3DSceneKey: Hashable, Sendable {
 /// as a change to the track's are. The whole scene is still built when the
 /// week also turned the far trees' baked colour (``keepsCanopy(from:to:)``),
 /// when most of it changed (``rebuildsWhole(_:of:)``), or on a map that
-/// does not build ahead (``Map3DSceneRebuild/fits(_:world:focus:)``).
+/// does not build ahead (``Map3DSceneRebuild/fits(_:world:focus:)``),
+/// which waits for its moment (``holdsBack(from:to:in:)``, decision 1892).
 public enum Map3DWeeklyRebuild {
     /// The middles (world units, seen from above) of the cells whose lot
     /// `new` draws otherwise than `old`: one added, taken away, or changed
@@ -308,5 +309,78 @@ public enum Map3DWeeklyRebuild {
     public static func nearestFirst(_ keys: [Map3DStreaming.Key], to target: Map3DPoint) -> [Int] {
         let distances = keys.map { Map3DStreaming.distance(of: $0, to: target) }
         return keys.indices.sorted { (distances[$0], $0) < (distances[$1], $1) }
+    }
+}
+
+// MARK: - Decision 1892: a made-up map's weeks
+
+/// A made-up map does not build ahead (``Map3DStreaming/streams(_:)``), so
+/// what the city grew cannot be built a few chunks at a time: its whole
+/// scene is built again. At 6000 times real time that was every 100 s,
+/// grown or not. So a week that changed no lot builds nothing, and one
+/// that did waits until the camera rests and, at 600 times real time and
+/// up, until the scene shown is five minutes old. Only a week that went by
+/// waits: whatever the player changes is built at once, with the city as
+/// it is by then.
+extension Map3DWeeklyRebuild {
+    /// Whether the scene of `old` may stay on screen for a while though
+    /// `new` is the world's key now: only game weeks went by between them,
+    /// on a map that is built whole or not at all.
+    public static func holdsBack(from old: Map3DSceneKey, to new: Map3DSceneKey, in world: GameWorld) -> Bool {
+        !Map3DStreaming.streams(world) && old.differsOnlyInWeek(from: new)
+    }
+
+    /// Whether the city changed at all from `old` to `new`
+    /// (``changedPoints(from:to:)``). When it did not, the scene of `old`
+    /// stays. The far trees' baked colour is not asked
+    /// (``keepsCanopy(from:to:)``): it turns in most weeks of a year, by
+    /// little, and takes the season's colour with the next build.
+    public static func cityChanged(from old: CitySkyline, to new: CitySkyline) -> Bool {
+        !changedPoints(from: old, to: new).isEmpty
+    }
+
+    /// How long the camera must have stood still, in seconds of real time.
+    public static let cameraRest: Double = 1
+    /// How old the scene shown must be at ``fastSpeed`` and up, in seconds
+    /// of real time.
+    public static let fastInterval: Double = 300
+    /// 600 times real time: a game week in 17 minutes.
+    public static let fastSpeed = GameSpeed.normal
+
+    /// How much longer the city's growth waits to be built, in seconds of
+    /// real time; 0 when it may be built now. `speed` is the clock's (a
+    /// paused one has no interval to keep), `sinceBuilt` the age of the
+    /// scene shown, `sinceCameraMoved` how long the camera has stood still.
+    public static func delay(speed: GameSpeed, sinceBuilt: Double, sinceCameraMoved: Double) -> Double {
+        let interval = speed.tenthsPerTick >= fastSpeed.tenthsPerTick ? fastInterval - sinceBuilt : 0
+        return max(0, interval, cameraRest - sinceCameraMoved)
+    }
+}
+
+/// Decision 1892: when the 3D map's camera last moved, told each frame.
+public struct Map3DCameraRest: Sendable {
+    /// The camera when it last counted as moved.
+    private var camera: Map3DCamera?
+    /// When that was; before any frame, long ago.
+    public private(set) var movedAt: Double = -.infinity
+
+    public init() {}
+
+    /// The camera of the frame drawn at `time`. Measured from where it
+    /// last counted as moved, so a slow drift adds up to a move.
+    public mutating func saw(_ now: Map3DCamera, at time: Double) {
+        if let camera, !Self.moved(from: camera, to: now) { return }
+        camera = now
+        movedAt = time
+    }
+
+    /// Whether the picture moved by what an eye sees: over a hundredth of
+    /// the camera's distance along the ground or toward it, or half a
+    /// degree of a turn or tilt.
+    static func moved(from a: Map3DCamera, to b: Map3DCamera) -> Bool {
+        let share = max(a.distance, 1) * 0.01, angle = Float.pi / 360
+        return abs(a.target.x - b.target.x) > share || abs(a.target.y - b.target.y) > share || abs(a.target.z - b.target.z) > share
+            || abs(a.distance - b.distance) > share || abs(a.heading - b.heading) > angle
+            || abs((a.pitch ?? 0) - (b.pitch ?? 0)) > angle || abs(a.lean - b.lean) > angle
     }
 }

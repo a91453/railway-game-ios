@@ -699,6 +699,7 @@ Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
 Shinkansen	新幹線
 Shinkansen departures	新幹線の発車案内
+Shinkansen trains no longer wait at Hakata for one that is still far down the line, so fewer Kyushu Shinkansen runs are late or missing.	新幹線列車が遠方の先行列車を待って博多駅で足止めされなくなり、九州新幹線の遅延や運休が減りました。
 Shisizhang Depot	十四張車両基地
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。

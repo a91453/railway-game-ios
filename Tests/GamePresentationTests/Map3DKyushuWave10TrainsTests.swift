@@ -90,7 +90,7 @@ final class Map3DKyushuWave10TrainsTests: XCTestCase {
                                "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram300", "nagasakiTram6000"])
         XCTAssertEqual(RealLineStock.name(ofSet: "nagasakiTram6000", in: .traditionalChinese), "長崎電氣軌道 6000 形")
         XCTAssertEqual(RealLineStock.name(ofSet: "nagasakiTram3000", in: .japanese), "長崎電気軌道 3000形")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DNagasakiTram.lineKey, in: .english), "Nagasaki tram 3000 / 5000 / 6000 types")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DNagasakiTram.lineKey, in: .english), "Nagasaki Tram 3000 / 5000 / 6000 types")
     }
 
     /// KAGOSHIMA-TRAM-MODEL (decision 1119's later note) & decision 1843:

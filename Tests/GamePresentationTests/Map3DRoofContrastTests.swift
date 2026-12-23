@@ -55,7 +55,8 @@ final class Map3DRoofContrastTests: XCTestCase {
         "station-study/studio-miaoli",
         "landmark/chiangKaiShekMemorialHall", "landmark/greatHarborBridge", "landmark/gushanFerryTerminal", "landmark/kaohsiung85SkyTower",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter", "landmark/nationalConcertHall", "landmark/nationalTheater",
-        "landmark/shinKongLifeTower", "landmark/sunYatSenMemorialHall", "landmark/taipei101",
+        "landmark/shinKongLifeTower", "landmark/sunYatSenMemorialHall",
+        // Decision 1899: the studio's Taipei 101 passes; taken off.
         // Decision 1393: the studio's metro entrance (its slate and glass
         // canopy) passes; taken off.
         // Decision 1669: Wave B3-A's gas station (inset `cityRoof` canopy deck)
