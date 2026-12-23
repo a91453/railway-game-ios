@@ -476,6 +476,7 @@ extension Map3DScene.Builder {
         addRoads(roads, taking: &taken)
         for index in state.streets.crossings.indices { state.streets.crossings[index].gateFeet = addLevelCrossing(state.streets.crossings[index]) }
         registerLevelCrossings(state.streets.crossings[...])
+        addRelayBoxes(state.streets.crossings)
     }
 
     /// Decision 438: on a real-world map, the player's own roads, which the
@@ -595,7 +596,14 @@ extension Map3DScene.Builder {
             // reaches there.
             let foot = crossing.spot(end: end, fromTrack: Map3DLevelCrossing.barrier, fromMiddle: -end * (crossing.kind.width(ramp: false) / 2 + 0.6))
             let ground = roadGround(at: Map3DBaseMap.Point(x: Double(foot.x), z: Double(foot.z)), onDeck: false) + Self.sidewalkLift
-            feet[end] = Map3DPoint(foot.x, ground + crossing.rise(x: foot.x, z: foot.z, road: ground), foot.z)
+            let stand = Map3DPoint(foot.x, ground + crossing.rise(x: foot.x, z: foot.z, road: ground), foot.z)
+            // Decision 929: the studio's warning post, its lamps towards the
+            // way in; decision 263's boxes below if there is no model.
+            if addCrossingPost(at: stand, reach: across * end) {
+                gates.append((end, stand))
+            } else {
+                feet[end] = stand
+            }
         }
         // Decision 941: the yellow cross-hatching on the deck and its
         // ramps, from barrier to barrier, on the road's surface.
@@ -626,17 +634,8 @@ extension Map3DScene.Builder {
                                 width: crossing.kind.width(ramp: false) / 2, height: 0.02, top: Self.stopWhite, side: Self.stopWhite)
                 }
                 // A barrier on that side: a striped post and its boom,
-                // raised.
+                // raised, where no model of one stands.
                 guard let ground = feet[end] else { continue }
-                // Decision 929: the studio's warning post and boom, its
-                // lamps towards the way in, its boom's reach over the
-                // street; decision 263's boxes if it does not decode.
-                // Decision 941: its boom drawn each frame, where the trains
-                // put it (``Map3DCrossingBooms``).
-                if Map3DCrossingGate.add(to: &mesh, at: ground, reach: across * end, facing: along * end, boom: false) {
-                    gates.append((end, ground))
-                    continue
-                }
                 mesh.addBox(base: ground, forward: along, length: 0.3, width: 0.3, height: 1.2, top: Self.barrierBlack, side: Self.barrierYellow)
                 for segment in 0..<4 {
                     mesh.addBox(base: ground + Map3DPoint(0, 1.2 + Float(segment), 0), forward: along, length: 0.12, width: 0.12, height: 1,

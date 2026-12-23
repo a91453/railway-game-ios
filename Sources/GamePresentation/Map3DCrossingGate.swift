@@ -2,32 +2,56 @@ import Foundation
 import GameCore
 import Map3DMeshData
 
-/// Decision 929: a level crossing's warning post and its boom, from the
-/// local studio's rebuild of the owner's Meshy model
-/// (`a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/meshy-crossing-warning-2026-11/revision-2`,
-/// #303; lessons in `docs/studio/lessons/meshy-crossing-warning.md`), in
-/// place of decision 263's boxes: a concrete foot, a post in yellow and
-/// black, a lamp box with its two red lamps side by side under hoods, and
-/// a boom of eight yellow and black lengths. Yellow and black, not the
-/// boxes' red and white: Taiwan's crossings' booms are, and the model was
-/// described so. Written in with `tools/train-models/glb_to_swift.py`
-/// (``Map3DCrossingGateMesh``).
+/// Decision 1912: a railway level crossing's warning post, its boom and its
+/// relay cabinet, each near and from afar, from the local studio's
+/// `rail-crossing-signal-kit-2026-12` (revision 3, lessons in
+/// `docs/studio/lessons/rail-crossing-signal-kit.md`), in place of decision
+/// 929's post and boom: a concrete foot, a post in yellow and black with a
+/// crossbuck and two horns on top, two red lamps side by side under hoods,
+/// the boom's machine, a boom of eight yellow and black lengths with its
+/// counterweight, and a grey cabinet on a plinth. Written in with
+/// `tools/train-models/glb_to_swift.py --centimetres`
+/// (``Map3DCrossingGateMesh``), so read at ``perMetre``.
 ///
 /// The models' own space: metres, +x the way the lowered boom reaches
 /// (across the street), +y towards the traffic coming (the lamps' faces),
 /// +z up; the post's origin under the middle of its foot, the boom's at
-/// its pivot, the boom along +x.
+/// its pivot, the boom along +x; the cabinet's under its middle, its door
+/// to +y.
 enum Map3DCrossingGate {
+    /// The three models, by their names in ``Map3DModelPack``: the boom
+    /// first, where decision 941 put it.
+    enum Unit: String, CaseIterable, Sendable {
+        case boom = "crossing-boom"
+        case post = "crossing-post"
+        case relayBox = "crossing-relay-box"
+
+        /// Its version from afar's.
+        var farName: String { rawValue + "-far" }
+    }
+
+    /// The mesh's coordinates are whole centimetres
+    /// (`glb_to_swift.py --centimetres`), not the usual millimetres: read
+    /// at the default they would be a tenth of their size.
+    static let perMetre: Float = 100
+
     /// The colours of the mesh's palette indices, in the order given to
-    /// `glb_to_swift.py`: base, stripeYellow, stripeBlack, signalRed. The
-    /// black and the red are the crossings' own of decision 263
-    /// (``Map3DScene/Builder/barrierBlack`` and `barrierRed`, a shade off
-    /// the studio's `dark` and `lantern`): the look keeps those two as
-    /// they are (``Map3DLook/functional``) and would pale the others.
+    /// `glb_to_swift.py`: barrierYellow, barrierBlack, barrierRed, steel,
+    /// concrete, hallWalls0, tymetroRoof, slateRoofTile, rail. The black
+    /// and the red are the crossings' own of decision 263 (a shade off the
+    /// studio's `dark` and `lantern`): the look keeps those two as they are
+    /// (``Map3DLook/functional``) and would pale the others.
     static let meshPalette: [UInt32] = [
-        Map3DPalette.concrete, Map3DScene.Builder.barrierYellow, Map3DScene.Builder.barrierBlack, Map3DScene.Builder.barrierRed,
+        Map3DScene.Builder.barrierYellow, Map3DScene.Builder.barrierBlack, Map3DScene.Builder.barrierRed, Map3DPalette.steel,
+        Map3DPalette.concrete, Map3DPalette.hallWalls[0], Map3DPalette.tymetroRoof, Map3DPalette.slateRoofTile, Map3DPalette.rail,
     ]
+
+    /// How far off, metres, each model gives way to its version from afar:
+    /// some 7 of the screen's pixels to a metre on a phone, where the two
+    /// look the same. A post by its chunk's distance
+    /// (``Map3DPropLOD/Table``), a boom by its crossing's; either post
+    /// takes either boom.
+    static let farDistance: Float = 200
 
     /// The boom's pivot on the post, in the post's space.
     static let pivot = Map3DPoint(0.14, -0.27, 1)
@@ -43,45 +67,30 @@ enum Map3DCrossingGate {
         return foot + reach * local.x + facing * local.y + Map3DPoint(0, local.z, 0)
     }
 
-    static func model(_ name: String) -> Map3DModelPack.Model? {
+    static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
+        let name = far ? unit.farName : unit.rawValue
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
     }
 
-    static let post = model("crossing-warning-post")
-    static let arm = model("crossing-warning-arm")
-
-    /// The post with its boom raised (turned about the pivot until its
-    /// +x is up), in the post's space; `nil` if either does not decode.
-    static let raised: [Map3DVertex]? = {
-        guard let post, let arm else { return nil }
-        return post.vertices + arm.vertices.map { v in
-            Map3DVertex(Map3DPoint(-v.z, v.y, v.x) + pivot, normal: Map3DPoint(-v.nz, v.ny, v.nx), color: v.color, layer: v.layer)
-        }
-    }()
-
-    /// The gate at `foot` in the scene: the model's +x along `reach`
-    /// (across the street, level), its +y along `facing` (towards the
-    /// traffic coming, level). Decision 941: the post alone when `boom`
-    /// is `false`, its boom then drawn each frame where the trains put it
-    /// (``Map3DCrossingBooms``); with its boom raised otherwise. `false`
-    /// if the model does not decode.
-    static func add(to mesh: inout Map3DMesh, at foot: Map3DPoint, reach: Map3DPoint, facing: Map3DPoint, boom: Bool = true) -> Bool {
-        guard let vertices = boom ? raised : post?.vertices else { return false }
-        let up = Map3DPoint(0, 1, 0)
-        for start in stride(from: 0, to: vertices.count, by: 3) {
-            mesh.appendTriangle(vertices[start..<start + 3].map { v in
-                Map3DVertex(foot + reach * v.x + facing * v.y + up * v.z, normal: reach * v.nx + facing * v.ny + up * v.nz,
-                            color: v.color, layer: v.layer)
-            })
-        }
-        return true
+    /// Each unit's model and its version from afar, for ``Map3DModelPack``,
+    /// in the look of the city round them (``Map3DLook/restyle(_:)``, which
+    /// keeps their black and red).
+    static var drawn: [Map3DModelPack.Model] {
+        Unit.allCases.flatMap { [model($0), model($0, far: true)] }.compactMap { $0.map(Map3DLook.restyle) }
     }
 
-    /// Decision 941: the boom's model in the pack, in the look of the city
-    /// round it (``Map3DLook/restyle(_:)``, which keeps its black and red).
-    static let boomName = "crossing-warning-arm"
-    static var drawn: [Map3DModelPack.Model] { arm.map { [Map3DLook.restyle($0)] } ?? [] }
+    /// Decision 941: the boom's model in the pack.
+    static let boomName = Unit.boom.rawValue
+
+    /// The boom's model of `pack` for a crossing `distance` metres off, and
+    /// its own length; `nil` if `pack` has none.
+    static func boom(in pack: Map3DModelPack, distance: Float) -> (model: Int, length: Float)? {
+        guard let near = pack.index(of: boomName) else { return nil }
+        let model = distance > farDistance ? pack.index(of: Unit.boom.farName) ?? near : near
+        let length = pack.models[model].maximum.x
+        return length > 0 ? (model, length) : nil
+    }
 
     /// The boom's transform, column by column (the shader's), at `foot`
     /// with the post's `reach` and `facing`, `closed` from 0 (raised,
@@ -197,10 +206,10 @@ enum Map3DCrossingBooms {
     /// The booms of `crossings` within ``reach`` of `eye` as `heads` put
     /// them, as instances of `pack`'s boom.
     static func instances(_ crossings: [Map3DLevelCrossing], heads: [Map3DTrains.Head], pack: Map3DModelPack, eye: Map3DPoint) -> [Map3DInstance] {
-        guard !crossings.isEmpty, let model = pack.index(of: Map3DCrossingGate.boomName), pack.models[model].maximum.x > 0 else { return [] }
-        let own = pack.models[model].maximum.x
         var placed: [Map3DInstance] = []
-        for crossing in crossings where (crossing.point - eye).length < reach + crossing.rampEnd {
+        for crossing in crossings {
+            let distance = (crossing.point - eye).length
+            guard distance < reach + crossing.rampEnd, let (model, own) = Map3DCrossingGate.boom(in: pack, distance: distance) else { continue }
             let closed = closed(crossing, heads: heads)
             for (end, foot) in crossing.gateFeet {
                 let transform = Map3DCrossingGate.boomTransform(at: foot, reach: crossing.across * end, facing: crossing.along * end, closed: closed,
@@ -227,11 +236,7 @@ enum Map3DCrossingBooms {
         budget: Map3DMicroAnim.Budget
     ) -> Map3DMicroAnim.FrameUsage {
         var usage = Map3DMicroAnim.FrameUsage()
-        guard !crossings.isEmpty, let model = pack.index(of: Map3DCrossingGate.boomName), pack.models[model].maximum.x > 0 else {
-            return usage
-        }
-        let own = pack.models[model].maximum.x
-        let boomTris = pack.models[model].triangleCount
+        guard !crossings.isEmpty, Map3DCrossingGate.boom(in: pack, distance: 0) != nil else { return usage }
         let allowsMotion = budget.allowsMotion(of: .railwayFunctional)
         let animReach = Map3DTurningPart.Category.railwayFunctional.animReach * max(budget.reachScale, 0)
         // 1 Hz full cycle (0.5 s left, 0.5 s right), authentic to TRA crossings.
@@ -248,8 +253,9 @@ enum Map3DCrossingBooms {
         }
         for entry in nearby {
             let crossing = entry.crossing
+            guard let (model, own) = Map3DCrossingGate.boom(in: pack, distance: entry.distance) else { continue }
             let parts = crossing.gateFeet.count
-            let assemblyTris = parts * boomTris
+            let assemblyTris = parts * pack.models[model].triangleCount
             let inAnimRange = entry.distance < animReach + crossing.rampEnd
             let state = allowsMotion && inAnimRange ? crossingState(crossing, heads: frame.heads) : (closed: Float(0), bells: false)
             let isMoving = state.closed > 0 || state.bells
@@ -279,6 +285,103 @@ enum Map3DCrossingBooms {
             }
         }
         return usage
+    }
+}
+
+extension Map3DScene.Builder {
+    /// Decision 1912: the crossings' models in ``Map3DModelPack/standard``.
+    /// Decision 820: from ``Map3DModelCatalog``, not waiting for the pack.
+    static let crossingGateModels: [Map3DCrossingGate.Unit: Int] = Dictionary(uniqueKeysWithValues: Map3DCrossingGate.Unit.allCases.compactMap { unit in
+        Map3DModelCatalog.standard.index(of: unit.rawValue).map { (unit, $0) }
+    })
+
+    /// The posts and the cabinets, which stand by the track:
+    /// ``removeProps(on:)`` leaves them.
+    static let standsByTheTrack = Set([Map3DCrossingGate.Unit.post, .relayBox].compactMap { crossingGateModels[$0] })
+
+    /// Decision 929: a barrier's warning post at `foot`, its lamps `facing`
+    /// the way in, its boom's `reach` over the street (both level). Decision
+    /// 941: its boom is drawn each frame, where the trains put it
+    /// (``Map3DCrossingBooms``). Decision 1912: an instance of the pack's
+    /// model, not its triangles over again at every crossing. `false` where
+    /// none is drawn: with no model, or in a coarse chunk.
+    mutating func addCrossingPost(at foot: Map3DPoint, reach: Map3DPoint) -> Bool {
+        let key = key(of: foot)
+        guard let model = Self.crossingGateModels[.post], !isCoarse(key) else { return false }
+        props[key, default: []].append(.prop(model, at: foot, forward: reach, scale: 1, tint: Map3DColor.rgb(0xFFFFFF)))
+        return true
+    }
+
+    /// Decision 1912: the relay cabinet's middle from the street's edge
+    /// (its pavement's outside), across the street, and from the nearest
+    /// track's middle, metres: as far from the track as the barriers, on
+    /// the railway's own strip, which no real building stands on
+    /// (``trackClearance``).
+    static let relayBoxAside: Float = 1.3
+    static let relayBoxFromTrack: Float = Map3DLevelCrossing.barrier
+    /// The least from any track's middle to the cabinet's, metres, and half
+    /// its length along the track.
+    static let relayBoxClearance: Float = 3
+    static let relayBoxHalf: Float = 0.6
+
+    /// Decision 1912: one relay cabinet beside each railway crossing of
+    /// `crossings`, in one of the two corners with no barrier, its door
+    /// away from the track; none over a light rail's track, and none where
+    /// both corners are taken (another track, a platform, a road's lanes or
+    /// another crossing's ramp, water). Beside the crossings' decks, so
+    /// after them.
+    mutating func addRelayBoxes(_ crossings: [Map3DLevelCrossing]) {
+        guard let model = Self.crossingGateModels[.relayBox], crossings.contains(where: { !$0.gateFeet.isEmpty }) else { return }
+        let tracks = trackClearanceGrid()
+        for crossing in crossings where !crossing.gateFeet.isEmpty {
+            for end: Float in [-1, 1] {
+                guard let spot = relayBoxSpot(crossing, end: end, tracks: tracks) else { continue }
+                let key = key(of: spot.foot)
+                guard !isCoarse(key) else { break }
+                props[key, default: []].append(.prop(model, at: spot.foot, forward: spot.along, scale: 1, tint: Map3DColor.rgb(0xFFFFFF)))
+                break
+            }
+        }
+    }
+
+    /// Where the cabinet of `crossing` stands on the side `end`, and the way
+    /// its long side runs (its door to the left of that, away from the
+    /// track); `nil` where it has no room.
+    private mutating func relayBoxSpot(_ crossing: Map3DLevelCrossing, end: Float,
+                                       tracks: Map3DTrackClearance.Grid) -> (foot: Map3DPoint, along: Map3DPoint)? {
+        // The barrier stands to the right of the way in; this is the left.
+        let spot = crossing.spot(end: end, fromTrack: Self.relayBoxFromTrack, fromMiddle: end * (crossing.halfWidth + Self.relayBoxAside))
+        // Along the track, its left (``Map3DInstance/prop``) away from it.
+        var along = crossing.trackWay
+        if Map3DPoint(along.z, 0, -along.x).dot(crossing.along) * end < 0 { along = -along }
+        guard !isOverWater(spot), let ground = freeGround(at: spot) else { return nil }
+        for side in [-1, 1] as [Float] where freeGround(at: spot + along * (side * Self.relayBoxHalf)) == nil { return nil }
+        let height: Float = 1.65
+        guard !tracks.intrudes(x: spot.x, z: spot.z, yMin: ground, yMax: ground + height, radius: Self.relayBoxClearance) else { return nil }
+        for platform in state.platforms.laidPlatforms where platform.structure != .tunnel {
+            let reach = abs(platform.offset) + platform.width / 2 + Self.relayBoxHalf + 0.1
+            if zip(platform.line, platform.line.dropFirst()).contains(where: { Self.distance(spot, $0, $1) < reach }) { return nil }
+        }
+        for other in state.streets.crossings {
+            let from = spot - other.point
+            if abs(from.dot(other.along)) < other.rampEnd + Self.relayBoxHalf, abs(from.dot(other.across)) < other.halfWidth + Self.relayBoxHalf { return nil }
+        }
+        return (Map3DPoint(spot.x, ground, spot.z), along)
+    }
+
+    /// The ground's height at `p`, off every road; `nil` on one, or in a
+    /// cutting.
+    private mutating func freeGround(at p: Map3DPoint) -> Float? {
+        guard !state.roadBed.isEmpty else {
+            // The seeded streets, which have no beds.
+            for (edge, kind) in state.streets.streetEdges {
+                let (a, b) = edgeEnds(edge)
+                if Self.distance(p, a, b) < Map3DSeededStreets.clearance(kind) { return nil }
+            }
+            return drawnGround(x: p.x, z: p.z)
+        }
+        guard let side = roadside(at: Map3DBaseMap.Point(x: Double(p.x), z: Double(p.z)), onDeck: false), side.lane == nil, side.ground == nil else { return nil }
+        return side.height
     }
 }
 

@@ -121,4 +121,68 @@ final class Map3DRealLevelCrossingTests: XCTestCase {
         XCTAssertEqual(crossing.kind, .tertiary)
         XCTAssertEqual(try XCTUnwrap(roadTop(crossing.point.x, 602, in: meshes(builder), kind: .tertiary)), crossing.deckTop, accuracy: 0.05)
     }
+
+    // MARK: The relay cabinet (decision 1912)
+
+    private func relayBoxes(_ builder: Map3DScene.Builder) throws -> [Map3DInstance] {
+        let model = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.relayBox])
+        return builder.props.keys.sorted().flatMap { builder.props[$0] ?? [] }.filter { $0.model == model }
+    }
+
+    /// The corners of `box` on the ground, 1.2 × 0.7 m round its middle.
+    private func corners(_ box: Map3DInstance) -> [Map3DPoint] {
+        let m = box.transform
+        return [(-0.6, -0.35), (0.6, -0.35), (0.6, 0.35), (-0.6, 0.35)].map { (x: Float, y: Float) in
+            Map3DPoint(m[0] * x + m[4] * y + m[12], 0, m[2] * x + m[6] * y + m[14])
+        }
+    }
+
+    /// On every kind of road, square on and at a slant, over one track and
+    /// two: one cabinet, off the road and its pavement, clear of every
+    /// track, on the ground, clear of the two posts, its door away from the
+    /// track; it and the posts stay where the track's cells lose their
+    /// street furniture.
+    func testOneRelayCabinetStandsClearOfTheTrackAndTheRoad() throws {
+        for lines: [Int64] in [[512], [510, 514]] {
+            let world = try flatWorld(lines: lines)
+            for kind in Map3DBaseMap.RoadKind.allCases where kind != .motorway {
+                for lean in [-150.0, 0, 150] {
+                    let message = "\(kind), \(lean), \(lines.count) tracks"
+                    var builder = built(world, roads: [road([(500 - lean, 300), (500 + lean, 724)], kind: kind)])
+                    let crossing = try XCTUnwrap(builder.state.streets.crossings.first, message)
+                    let box = try XCTUnwrap(try relayBoxes(builder).first, message)
+                    XCTAssertEqual(try relayBoxes(builder).count, 1, message)
+                    XCTAssertEqual(box.transform[13], 20, accuracy: 0.01, message)
+                    let middle = Map3DPoint(box.transform[12], 0, box.transform[14])
+                    for corner in corners(box) {
+                        for z in lines { XCTAssertGreaterThan(abs(corner.z - Float(z)), 3, "\(message): on the track") }
+                        let across = abs((corner - Map3DPoint(crossing.point.x, 0, crossing.point.z)).dot(crossing.across))
+                        XCTAssertGreaterThan(across, crossing.halfWidth + 0.2, "\(message): on the road")
+                        for (_, foot) in crossing.gateFeet { XCTAssertGreaterThan((Map3DPoint(foot.x, 0, foot.z) - corner).length, 1, message) }
+                    }
+                    // Its door, +y, away from the track.
+                    XCTAssertGreaterThan(box.transform[6] * (middle.z - 512), 0.99, message)
+                    let post = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.post])
+                    builder.removeProps(on: Set((0..<16).flatMap { row in (0..<16).map { Map3DScene.ChunkKey(column: $0, row: row) } }))
+                    XCTAssertEqual(try relayBoxes(builder).count, 1, message)
+                    XCTAssertEqual(builder.props.values.joined().filter { $0.model == post }.count, 2, message)
+                }
+            }
+        }
+    }
+
+    /// Where another track or road runs on one side it stands on the other;
+    /// with both taken there is none, and the posts stand all the same.
+    func testTheRelayCabinetKeepsOffWhatElseIsThere() throws {
+        let street = road([(500, 300), (500, 724)])
+        func side(_ builder: Map3DScene.Builder) throws -> [Float] {
+            XCTAssertTrue(builder.state.streets.crossings.contains { $0.gateFeet.count == 2 })
+            return try relayBoxes(builder).map { $0.transform[14] < 512 ? -1 : 1 }
+        }
+        let world = try flatWorld(lines: [512])
+        XCTAssertEqual(try side(built(world, roads: [street])), [-1])
+        let north = road([(100, 507), (900, 507)], kind: .minor), south = road([(100, 517), (900, 517)], kind: .minor)
+        XCTAssertEqual(try side(built(world, roads: [street, north])), [1], "a road beside the track")
+        XCTAssertEqual(try side(built(world, roads: [street, north, south])), [], "one each side")
+    }
 }

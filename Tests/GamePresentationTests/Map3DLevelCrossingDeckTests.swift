@@ -77,11 +77,14 @@ final class Map3DLevelCrossingDeckTests: XCTestCase {
             XCTAssertTrue(scene.levelCrossings.contains { abs(($0.point - vertex.position).dot($0.along)) < $0.rampEnd + 0.5 })
         }
         for crossing in scene.levelCrossings { XCTAssertEqual(crossing.gateFeet.map(\.end), [-1, 1]) }
-        // The posts' lamps without their booms' stripes over 3 m.
-        let posts = scene.chunks.flatMap(\.mesh.vertices).filter { $0.color == Map3DScene.Builder.barrierBlack }
-        XCTAssertFalse(posts.isEmpty)
-        for crossing in scene.levelCrossings {
-            XCTAssertFalse(posts.contains { ($0.position - crossing.point).length < 20 && $0.y > crossing.point.y + 3.5 }, "a boom baked")
+        // Decision 1912: each post an instance at its foot, none of it (nor
+        // its boom) in the meshes.
+        XCTAssertFalse(scene.chunks.flatMap(\.mesh.vertices).contains { $0.color == Map3DScene.Builder.barrierBlack }, "a post or a boom baked")
+        let model = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.post])
+        let posts = scene.chunks.flatMap(\.props).filter { $0.model == model }.map { Map3DPoint($0.transform[12], $0.transform[13], $0.transform[14]) }
+        XCTAssertEqual(posts.count, scene.levelCrossings.count * 2)
+        for foot in scene.levelCrossings.flatMap(\.gateFeet).map(\.foot) {
+            XCTAssertTrue(posts.contains { ($0 - foot).length < 0.01 })
         }
     }
 
@@ -133,24 +136,29 @@ final class Map3DLevelCrossingDeckTests: XCTestCase {
         XCTAssertEqual(Map3DCrossingBooms.closed(crossing, heads: [head(Map3DPoint(0, 0, 200))]), 0)
     }
 
-    /// Raised, the instance's boom stands where the baked one did; lowered,
-    /// it reaches level across the street.
+    /// Raised, the boom stands up from its pivot on the post; lowered, it
+    /// reaches level across the street. Either way its own axis passes
+    /// through the pivot, near and from afar.
     func testTheBoomTurnsAboutItsPivot() throws {
-        let arm = try XCTUnwrap(Map3DCrossingGate.arm), raised = try XCTUnwrap(Map3DCrossingGate.raised)
         let foot = Map3DPoint(10, 2, -5), reach = Map3DPoint(0, 0, 1), facing = Map3DPoint(1, 0, 0)
-        func placed(_ closed: Float) -> [Map3DPoint] {
-            let m = Map3DCrossingGate.boomTransform(at: foot, reach: reach, facing: facing, closed: closed)
-            return arm.vertices.map { v in
-                Map3DPoint(m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12], m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13],
-                           m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14])
+        for far in [false, true] {
+            let arm = try XCTUnwrap(Map3DCrossingGate.model(.boom, far: far))
+            func placed(_ closed: Float) -> [Map3DPoint] {
+                let m = Map3DCrossingGate.boomTransform(at: foot, reach: reach, facing: facing, closed: closed)
+                XCTAssertEqual((Map3DPoint(m[12], m[13], m[14]) - (foot + Map3DPoint(-0.27, 1, 0.14))).length, 0, accuracy: 1e-4)
+                return arm.vertices.map { v in
+                    Map3DPoint(m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12], m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13],
+                               m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14])
+                }
             }
+            let raised = placed(0)
+            XCTAssertEqual(raised.map(\.y).max()!, 2 + 1 + 4, accuracy: 0.01, "upright, its whole length up")
+            XCTAssertEqual(raised.map(\.y).min()!, 2 + 1 - 0.22, accuracy: 0.01, "its counterweight under the pivot")
+            XCTAssertLessThan(raised.map(\.z).max()!, -5 + 0.14 + 0.2, "clear of the street")
+            let lowered = placed(1)
+            XCTAssertLessThan(lowered.map(\.y).max()!, 2 + 1 + 0.2, "level at the pivot's height")
+            XCTAssertEqual(lowered.map(\.z).max()!, -5 + 0.14 + arm.maximum.x, accuracy: 0.01, "across the street")
         }
-        let up = Map3DPoint(0, 1, 0)
-        let baked = raised.dropFirst(348 * 3).map { foot + reach * $0.x + facing * $0.y + up * $0.z }
-        for (a, b) in zip(placed(0), baked) { XCTAssertEqual((a - b).length, 0, accuracy: 1e-4) }
-        let lowered = placed(1)
-        XCTAssertEqual(lowered.map(\.y).max()!, 2 + 1 + 0.06, accuracy: 0.01, "level at the pivot's height")
-        XCTAssertEqual(lowered.map(\.z).max()!, -5 + 0.14 + arm.maximum.x, accuracy: 0.01, "across the street")
     }
 
     /// Drawn with the trains, two booms a crossing near the eye, none far.
@@ -158,11 +166,20 @@ final class Map3DLevelCrossingDeckTests: XCTestCase {
         let pack = Map3DModelPack(models: Map3DCrossingGate.drawn)
         var crossing = square
         crossing.gateFeet = [(-1, Map3DPoint(-5, 1, 4)), (1, Map3DPoint(5, 1, -4))]
-        let booms = Map3DCrossingBooms.instances([crossing], heads: [], pack: pack, eye: Map3DPoint(0, 100, 0))
-        XCTAssertEqual(booms.count, 2)
-        // As long as the street is wide (the reference's `2 * hw`).
-        let x = Map3DPoint(booms[0].transform[0], booms[0].transform[1], booms[0].transform[2])
-        XCTAssertEqual(x.length * pack.models[0].maximum.x, crossing.kind.width(ramp: false), accuracy: 1e-3)
+        // Decision 1912: the near model close up, the one from afar further.
+        for (height, name) in [(Float(100), Map3DCrossingGate.boomName), (400, Map3DCrossingGate.Unit.boom.farName)] {
+            let eye = Map3DPoint(0, height, 0)
+            let booms = Map3DCrossingBooms.instances([crossing], heads: [], pack: pack, eye: eye)
+            XCTAssertEqual(booms.map { pack.models[$0.model].name }, [name, name])
+            // As long as the street is wide (the reference's `2 * hw`).
+            let x = Map3DPoint(booms[0].transform[0], booms[0].transform[1], booms[0].transform[2])
+            XCTAssertEqual(x.length * pack.models[booms[0].model].maximum.x, crossing.kind.width(ramp: false), accuracy: 1e-3)
+            // The budgeted frame draws the same, and counts its triangles.
+            var frame = Map3DTrains.Frame()
+            Map3DCrossingBooms.add(to: &frame, crossings: [crossing], pack: pack, eye: eye, second: 0, lit: false, budget: .off)
+            XCTAssertEqual(frame.instances.map(\.transform), booms.map(\.transform))
+            XCTAssertEqual(frame.instances.map(\.model), booms.map(\.model))
+        }
         XCTAssertTrue(Map3DCrossingBooms.instances([crossing], heads: [], pack: pack, eye: Map3DPoint(0, 2_000, 0)).isEmpty)
         XCTAssertTrue(Map3DCrossingBooms.instances([crossing], heads: [], pack: Map3DModelPack(models: []), eye: .zero).isEmpty)
     }
