@@ -51,6 +51,48 @@ class TrainLineBadgeTest {
         assertEquals(TrainBadge.OnLine(3, "R", null), TrainLineBadgeResolver.resolve(12L, 3, lines))
     }
 
+    // Decision 1907 (iOS decision 1903): Taiwan High Speed Rail.
+    private fun highSpeed(index: Int, code: String = "", colorRgb: Int = 0xDB5009) =
+        line(index, code, colorRgb).copy(isHighSpeed = true)
+
+    @Test
+    fun taiwanHighSpeedRail_isHSR_andNeverTheWenhuLinesBR() {
+        val lines = LineBadge.withAutomaticCodes(listOf(line(0, "BR", colorRgb = 0xC48C31), highSpeed(1)))
+        assertEquals(TrainBadge.OnLine(1, "HSR", 0xDB5009), TrainLineBadgeResolver.resolve(700L, 1, lines))
+        assertEquals("HSR", lineCodeLabel(lines[1]))
+        assertEquals("BR", lineCodeLabel(lines[0]))
+        // The line's own code stays blank: the train look kept under its name is still found (decision 1732).
+        assertEquals("", lines[1].code)
+        assertEquals(TrainLiveryOverride.lineKey(highSpeed(1)), TrainLiveryOverride.lineKey(lines[1]))
+        // The fleet's line cards and filter say the same.
+        val fleet = FleetOverviewMath.summarize(lines, emptyList())
+        assertEquals(listOf("BR", "HSR"), fleet.lines.map { it.code })
+    }
+
+    @Test
+    fun aCodeOrColourThePlayerChose_andASecondHighSpeedLine_areLeftAlone() {
+        fun labels(vararg lines: LineSummary) = LineBadge.withAutomaticCodes(lines.toList()).map(::lineCodeLabel)
+        assertEquals(listOf("T1"), labels(highSpeed(0, code = "T1")))
+        assertEquals(listOf("L100"), labels(highSpeed(0, colorRgb = 0x0070BD)))
+        assertEquals(listOf("L100"), labels(highSpeed(0, colorRgb = -1)))
+        // The same orange on a line that is not high-speed.
+        assertEquals(listOf("L100"), labels(line(0, "", colorRgb = 0xDB5009)))
+        // The first alone is given it, and none when the player gave it to another line.
+        assertEquals(listOf("HSR", "L101"), labels(highSpeed(0), highSpeed(1)))
+        assertEquals(listOf("L100", "HSR"), labels(highSpeed(0), line(1, "HSR")))
+        assertEquals(emptyList<String>(), labels())
+    }
+
+    @Test
+    fun theSessionGivesTheCodes_beforeAnyScreenReadsTheLines() {
+        val session = StringsAndWiringTestSources.source("GameSession.kt")
+        assertTrue(session.contains("return LineBadge.withAutomaticCodes(lines)"))
+        // The colour is the one iOS lays the line with.
+        val railways = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/RealRailways.swift").readText()
+        assertTrue(railways.contains("id: \"thsr_sched\", english: \"High Speed Rail\", chinese: \"高鐵\", operatorColor: RGB(0xDB5009)"))
+        assertEquals(0xDB5009, LineBadge.TAIWAN_HIGH_SPEED_RGB)
+    }
+
     @Test
     fun theBadgeDoesNotDependOnTheTrainsNumber() {
         // The placeholder it replaces made "EXP" of every third number and "MRT" of the rest.

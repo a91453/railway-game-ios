@@ -122,6 +122,7 @@ import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
+import io.github.a91453.railwaygame.data.CreditLanguage
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
@@ -145,10 +146,12 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -434,6 +437,7 @@ fun GameScreen(
     var networkOverviewFullRequested by remember { mutableStateOf(false) }
     var networkOverviewStage by remember { mutableStateOf(NetworkOverviewStage.CORNER) }
     val networkOverviewFull = networkOverviewStage == NetworkOverviewStage.FULL
+    val creditLanguage = rememberCreditLanguage()
     // Decision 1712 (YEO-4): the 3D map's clay overview, kept across launches, off at first.
     var clayOverview by remember { mutableStateOf(miniMapPrefs?.loadClayOverview() ?: CLAY_OVERVIEW_DEFAULT) }
     val setClayOverview: (Boolean) -> Unit = { enabled ->
@@ -804,6 +808,14 @@ fun GameScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
             is SessionState.Running -> {
+                // Decision 1907: the station or township the camera looks at, over the 3D and the 2D map alike.
+                val currentPlace = rememberCurrentPlaceName(
+                    map = current.map,
+                    region = liveRegion,
+                    language = creditLanguage,
+                    orbitFlow = cameraOrbitFlow,
+                    viewport2DFlow = if (mode == ViewMode.MAP_2D) map2DViewportFlow else null,
+                )
                 // Strictly mutually exclusive: never mount/update hidden 2D MapLibre when 3D is active.
                 if (mode == ViewMode.MAP_2D) {
                     TrainMap(
@@ -818,6 +830,7 @@ fun GameScreen(
                         basemapPackRoot = basemapPackRoot,
                         runtimeGuard = runtimeGuard,
                     )
+                    if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
                     FilamentMap3D(
                         regionFlow = session.region,
@@ -872,6 +885,7 @@ fun GameScreen(
                     // The whole-screen overview says the same credit on its own map.
                     if (!networkOverviewFull) OsmAttribution3DHudSlot(
                         hudHidden = hudHidden,
+                        currentPlace = currentPlace,
                         regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
                     )
@@ -1573,10 +1587,12 @@ private fun LeaderPins3DHudSlot(
  * tap opens the settings at the sources tab, with the full ODbL credit and
  * the privacy policy. Decision 1762: it names the open map's own sources, as
  * iOS's `DataSourceCredits.map3DPhoto` does ([DataSourceCreditsCatalog.map3DCorner]).
+ * Decision 1907: [currentPlace] stands before it on the same row, gone with the HUD.
  */
 @Composable
 private fun OsmAttribution3DHudSlot(
     hudHidden: Boolean,
+    currentPlace: CurrentPlaceName?,
     regionId: String?,
     onOpenSources: () -> Unit,
 ) {
@@ -1593,31 +1609,146 @@ private fun OsmAttribution3DHudSlot(
                 maxWidthDp = maxWidth.value,
                 fontScale = fontScale,
             )
+            val creditMaxWidth = maxWidth * 0.72f
+            val placeMaxWidth = currentPlacePillMaxWidth(maxWidth)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = placement.startMarginDp.dp, top = placement.topMarginDp.dp)
+                    .height(OSM_ATTRIBUTION_HEIGHT_DP.dp),
+            ) {
+                if (!hudHidden && currentPlace != null) CurrentPlacePill(currentPlace, placeMaxWidth)
+                Box(
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier
+                        .height(OSM_ATTRIBUTION_HEIGHT_DP.dp)
+                        .widthIn(max = creditMaxWidth)
+                        .clickable(role = Role.Button, onClick = onOpenSources)
+                        .semantics { contentDescription = description },
+                ) {
+                    Text(
+                        text = label,
+                        color = c.textSecondary,
+                        style = AlongTheme.typography.microLabel.copy(fontSize = 10.sp),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .background(c.surfaceHud.copy(alpha = 0.78f), RoundedCornerShape(50))
+                            .border(1.dp, c.borderSubtle, RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Decision 1907: the place pill's most, so that the credit beside it keeps the rest of the row. */
+private fun currentPlacePillMaxWidth(maxWidth: Dp): Dp = minOf(maxWidth * 0.28f, 160.dp)
+
+/** Decision 1907: the 2D map's place pill, where the 3D map has it; MapLibre shows that map's credit itself. */
+@Composable
+private fun CurrentPlace2DHudSlot(currentPlace: CurrentPlaceName?) {
+    if (currentPlace == null) return
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val placement = resolveOsmAttributionPlacement(
+                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                narrowTopLayout = resolveNarrowTopHudLayout(maxWidth, fontScale),
+                hudHidden = false,
+                maxWidthDp = maxWidth.value,
+                fontScale = fontScale,
+            )
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = placement.startMarginDp.dp, top = placement.topMarginDp.dp)
-                    .height(OSM_ATTRIBUTION_HEIGHT_DP.dp)
-                    .widthIn(max = (maxWidth * 0.72f))
-                    .clickable(role = Role.Button, onClick = onOpenSources)
-                    .semantics { contentDescription = description },
+                    .height(OSM_ATTRIBUTION_HEIGHT_DP.dp),
             ) {
-                Text(
-                    text = label,
-                    color = c.textSecondary,
-                    style = AlongTheme.typography.microLabel.copy(fontSize = 10.sp),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .background(c.surfaceHud.copy(alpha = 0.78f), RoundedCornerShape(50))
-                        .border(1.dp, c.borderSubtle, RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                )
+                CurrentPlacePill(currentPlace, currentPlacePillMaxWidth(this@BoxWithConstraints.maxWidth))
             }
         }
     }
+}
+
+/** Decision 1907: the name of the place the camera looks at. Not a control: a finger goes through it to the map. */
+@Composable
+private fun CurrentPlacePill(place: CurrentPlaceName, maxWidth: Dp) {
+    val c = AlongTheme.colors
+    val description = stringResource(R.string.current_place_a11y_fmt, place.name)
+    Text(
+        text = place.name,
+        color = c.textPrimary,
+        style = AlongTheme.typography.microLabel,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .widthIn(max = maxWidth)
+            .semantics { contentDescription = description }
+            .background(c.surfaceHud.copy(alpha = 0.92f), RoundedCornerShape(50))
+            .border(1.dp, c.borderSubtle, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+    )
+}
+
+/**
+ * Decision 1907: the place the 3D camera ([orbitFlow]) or, when given, the 2D
+ * one ([viewport2DFlow]) looks at, whatever it follows. Looked up off the
+ * main thread, at most once a second; the wait keeps only the camera's newest
+ * place, so where it comes to rest is always looked at too.
+ */
+@Composable
+private fun rememberCurrentPlaceName(
+    map: WorldMap,
+    region: WorldRegionInfo?,
+    language: CreditLanguage,
+    orbitFlow: StateFlow<CameraOrbitalState?>,
+    viewport2DFlow: StateFlow<MiniMap2DViewport?>?,
+): CurrentPlaceName? {
+    val assets = LocalContext.current.applicationContext.assets
+    val inTaiwan = CameraMapRegion.of(region?.regionId) == CameraMapRegion.TAIWAN
+    // Only Taiwan's townships are in the app; elsewhere the stations alone are named.
+    val townships by produceState<List<Township>?>(initialValue = null, inTaiwan) {
+        value = if (!inTaiwan) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching { assets.open(TAIWAN_TOWNSHIPS_ASSET).bufferedReader().useLines(Townships::parse) }
+                    .onFailure { Log.w("GameScreen", "No township names", it) }
+                    .getOrDefault(emptyList())
+            }
+        }
+    }
+    val place by produceState<CurrentPlaceName?>(null, map, region, townships, language, viewport2DFlow) {
+        val outlines = townships ?: return@produceState
+        val geo = SceneGeoFrame.of(region, map.stations)
+        if (viewport2DFlow != null && geo == null) {
+            // A blank map has no longitude and latitude to look the 2D camera up by.
+            value = null
+            return@produceState
+        }
+        val tracker = CurrentPlaceTracker(CurrentPlaceFinder(map.stations, geo, outlines, language)::at)
+        val points: Flow<MiniMapPoint?> = if (viewport2DFlow == null) {
+            orbitFlow.map { orbit -> orbit?.let { MiniMapPoint(it.targetX, it.targetZ) } }
+        } else {
+            viewport2DFlow.map { seen ->
+                if (seen == null || geo == null) null else MiniMapPoint(geo.sceneX(seen.centerLongitude), geo.sceneZ(seen.centerLatitude))
+            }
+        }
+        points.conflate().collect { point ->
+            if (point != null) {
+                value = withContext(Dispatchers.Default) { tracker.update(point) }
+                delay(CurrentPlaceName.MINIMUM_INTERVAL_MILLIS)
+            }
+        }
+    }
+    return place
 }
 
 /**
