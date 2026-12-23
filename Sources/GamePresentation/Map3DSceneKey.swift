@@ -287,9 +287,26 @@ public enum Map3DWeeklyRebuild {
     /// the new would stand together, each some hundreds of MB for a real
     /// city. Its chunks then go to the view a few a frame
     /// (``stagedBatch``), each taking the place of the old one there.
+    /// Decision 1863: nor the first scene on a device of little memory,
+    /// whose meshes and buffers would stand together the same way: a few
+    /// a frame, each chunk's meshes let go as its buffers are made.
     public static func uploadsAhead(chunks: Int, replacing: Bool, tier: DeviceMemoryTier,
                                     pressure: Map3DStreaming.MemoryPressure) -> Bool {
-        guard replacing, chunks > smallUpload else { return true }
+        guard chunks > smallUpload else { return true }
+        guard replacing else { return tier != .tight }
         return tier != .tight && pressure == .normal
+    }
+
+    /// Decision 1863: whether a scene lets go of its meshes once they are
+    /// on the GPU (``Map3DScene/setMeshesAside()``): on the devices whose
+    /// memory they weigh on. The others keep them, so a scene kept while
+    /// the 3D map is closed opens again at once.
+    public static func letsGoOfMeshes(tier: DeviceMemoryTier) -> Bool { tier != .ample }
+
+    /// Decision 1863: the order chunks at `keys` go to a view looking at
+    /// `target`: the nearest first, and of two as near as they were.
+    public static func nearestFirst(_ keys: [Map3DStreaming.Key], to target: Map3DPoint) -> [Int] {
+        let distances = keys.map { Map3DStreaming.distance(of: $0, to: target) }
+        return keys.indices.sorted { (distances[$0], $0) < (distances[$1], $1) }
     }
 }

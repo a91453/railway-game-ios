@@ -278,4 +278,21 @@ object GameCoreNative {
 
     /** The five launch maps as UTF-8 JSON (`rg_world_supported_regions_json`). */
     @JvmStatic external fun supportedRegionsJson(): ByteArray?
+
+    // Decision 1870: a line's timetable by time of day, and its headway in each period.
+
+    /** [lineSetPeriodHeadways]: leave this period as it is (`RG_HEADWAY_KEEP`). */
+    const val HEADWAY_KEEP = -1
+    /** [lineSetPeriodHeadways]: no target, the trains in service share the round trip (`RG_HEADWAY_AUTOMATIC`). */
+    const val HEADWAY_AUTOMATIC = 0
+
+    /** Line [lineIndex]'s timetable by time of day, UTF-8 JSON of schema 1 (`rg_world_line_timetable_json`). */
+    @JvmStatic external fun lineTimetableJson(world: Long, lineIndex: Int): ByteArray?
+
+    /**
+     * Sets the headway in each period: 2 to 60 minutes, [HEADWAY_AUTOMATIC] or
+     * [HEADWAY_KEEP]. A `STATUS_*`: [STATUS_LOCKED] for a line with a real
+     * timetable or a paused one.
+     */
+    @JvmStatic external fun lineSetPeriodHeadways(world: Long, lineIndex: Int, peak: Int, offPeak: Int, low: Int): Int
 }

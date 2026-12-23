@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -150,7 +151,7 @@ private val SAVE_FEEDBACK_KINDS = setOf(
 @Composable
 private fun rememberPanelLocale(): Locale {
     val configuration = LocalConfiguration.current
-    return ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.getDefault()
+    return ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.ROOT
 }
 
 @Composable
@@ -1007,7 +1008,7 @@ fun SettingsSavesPanelContent(
                 onDismiss = onDismissFeedback,
             )
 
-            val context = LocalContext.current
+            val resources = LocalResources.current
             val autosaveLabel = stringResource(R.string.saves_autosave_label)
 
             AdaptiveActionPair(
@@ -1021,7 +1022,7 @@ fun SettingsSavesPanelContent(
                     modifier = primaryModifier,
                     onClick = {
                         val liveDay = currentDayProvider().coerceAtLeast(1)
-                        val resolvedName = context.getString(R.string.saves_default_slot_name_fmt, liveDay)
+                        val resolvedName = resources.getString(R.string.saves_default_slot_name_fmt, liveDay)
                         onSaveCurrentGame(resolvedName, false)
                     },
                 )

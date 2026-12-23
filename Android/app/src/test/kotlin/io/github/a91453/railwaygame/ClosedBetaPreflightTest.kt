@@ -19,7 +19,8 @@ import javax.xml.parsers.DocumentBuilderFactory
  *   while keeping `LaunchRegions.IDS`, `IapRegion`, `EntitlementContract`, and Load Save intact.
  * - P0-A: Fail-open `PlayStoreConfiguration.isPaywallEnabled` (default `false`) and trilingual
  *   product name alignment with iOS `MapUnlockCopy.swift`.
- * - A4: GLES 3.0 `<uses-feature>` declaration without requiring Vulkan.
+ * - A4: GLES 3.0 and, since decision 1876, Vulkan 1.3 are both required `<uses-feature>`s; the
+ *   OpenGL ES 3.0 fallback stays for devices whose Vulkan driver fails.
  */
 class ClosedBetaPreflightTest {
     @get:Rule
