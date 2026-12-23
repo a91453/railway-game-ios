@@ -94,4 +94,48 @@ final class Map3DFollowCostGateTests: XCTestCase {
         XCTAssertLessThan(median, boxes * Self.ratio, "the models cost no more than \(Self.ratio) times the boxes")
         XCTAssertLessThan(median, Self.budget, "the trains' frame of a crowded station (ms)")
     }
+
+    /// Decision 1864: the trains' frame of the whole island bought (219
+    /// trains over some 400 km, a tenth of them within 10 km of the city the
+    /// camera is in) while following one: with the trains the camera cannot
+    /// show left out, under a third of the time of laying them all, timed in
+    /// turn in the same run, so a slower runner moves both.
+    func testTheTrainsOutOfSightCostLittle() throws {
+        let city: Int64 = 60_000
+        var places: [(x: Int64, y: Int64)] = []
+        for index in 0..<22 as Range<Int64> { places.append((x: 2_000 + index % 2 * 400, y: city - 10_000 + index * 900)) }
+        for index in 0..<197 as Range<Int64> { places.append((x: 1_000, y: 1_000 + index * 2_020)) }
+        let world = try Map3DTrainSightTests.world(sideMetres: 400_000, trainsAt: places)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let scene = Map3DScene(world: world, focus: (x: 2_000 * metre, y: Double(city) * metre))
+        let motion = TrainMotion(world: world, time: 0), heights = Map3DTrains.Heights(world: world), pack = Map3DModelPack.standard
+        var camera = Map3DCamera(distance: 200)
+        camera.pitch = 1.2
+        let sight = try XCTUnwrap(Map3DTrains.Sight(eye: camera.eye, target: camera.target))
+        var all = Map3DTrains.Frame(), sighted = Map3DTrains.Frame()
+        var allTimes: [Double] = [], sightedTimes: [Double] = []
+        for index in 0..<16 {
+            let progress = Double(index) / 16
+            let whole = ms(clock.measure {
+                all = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: pack, eye: camera.eye)
+            })
+            let near = ms(clock.measure {
+                sighted = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: pack, eye: camera.eye, sight: sight)
+            })
+            // The first of each warms up.
+            if index > 0 { allTimes.append(whole); sightedTimes.append(near) }
+        }
+        let allMedian = allTimes.sorted()[allTimes.count / 2], sightedMedian = sightedTimes.sorted()[sightedTimes.count / 2]
+        func kilobytes(_ frame: Map3DTrains.Frame) -> Double {
+            Double([frame.boxes, frame.shadows].reduce(0) {
+                $0 + $1.vertices.capacity * MemoryLayout<Map3DVertex>.stride + $1.indices.capacity * MemoryLayout<UInt32>.stride
+            }) / 1_024
+        }
+        print(String(format: "SIGHT-1864: %d of %d trains laid, %d of %d models, meshes %.0f of %.0f KB, median %.2f of %.2f ms (%.0f %%)",
+                     sighted.heads.count, all.heads.count, sighted.instances.count, all.instances.count, kilobytes(sighted), kilobytes(all),
+                     sightedMedian, allMedian, sightedMedian / max(allMedian, 0.001) * 100))
+        XCTAssertEqual(all.heads.count, 219)
+        XCTAssertGreaterThan(sighted.heads.count, 0)
+        XCTAssertLessThan(sightedMedian * 3, allMedian, "the trains out of sight are not laid")
+    }
 }
