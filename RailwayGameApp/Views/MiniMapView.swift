@@ -525,6 +525,9 @@ struct NetworkOverviewStageButton: View {
     /// The words without the icon, on a phone held upright, where the speed
     /// and the clock need the rest of the row.
     let isShort: Bool
+    /// Decision 1903: drawn a little lower while a vehicle is followed; the
+    /// finger keeps its room.
+    var isLow = false
     let isOpen: Bool
     /// What lights it when there is no button by the small map to light.
     var lit: NetworkOverviewState?
@@ -538,15 +541,28 @@ struct NetworkOverviewStageButton: View {
                     .lineLimit(1)
             }
             .font(.headline)
-            .padding(.horizontal, 14)
-            .frame(minWidth: 44, minHeight: 44)
-            .glassBackground(in: Capsule(), interactive: true)
+            .modifier(StageButtonCapsule(isLow: isLow))
         }
         .modifier(OverviewCue(state: lit, shape: Capsule()))
         .accessibilityLabel(Text(verbatim: isOpen
             ? language.text("Close the network overview", "關閉路網全覽")
             : language.text("Open the network overview", "打開路網全覽")))
         .accessibilityIdentifier("map3D.close")
+    }
+}
+
+/// The glass capsule of the 3D map's first button; decision 1903: 40 points
+/// high, not 44, while a vehicle is followed.
+struct StageButtonCapsule: ViewModifier {
+    let isLow: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 14)
+            .frame(minWidth: 44, minHeight: isLow ? 40 : 44)
+            .glassBackground(in: Capsule(), interactive: true)
+            .frame(minHeight: 44, alignment: .top)
+            .contentShape(Rectangle())
     }
 }
 
