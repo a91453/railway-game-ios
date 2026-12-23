@@ -54,7 +54,7 @@
     <string name="panel_camera_title">3D Camera Views</string>
     <string name="panel_camera_subtitle">Switch vantage points or track a live train</string>
     <string name="panel_camera_subtitle_region">Switch between overview, places on the map and live follow</string>
-    <string name="camera_desc_overview">High-altitude basin overview</string>
+    <string name="camera_desc_overview">High-altitude view of the main network</string>
     <string name="camera_desc_overview_region">High-altitude view of the map’s main area</string>
     <string name="camera_desc_taipei">Taipei Main Station &amp; viaducts</string>
     <string name="camera_desc_101">Xinyi skyline &amp; Taipei 101</string>
@@ -199,7 +199,7 @@
 
     <string name="tool_build">Build</string>
     <string name="panel_build_title">Expand Network</string>
-    <string name="panel_build_subtitle">Build real Taipei–Taoyuan corridors with live trains</string>
+    <string name="panel_build_subtitle">Build real lines and run trains on them right away</string>
     <string name="build_filter_all">All</string>
     <string name="build_filter_available">Available</string>
     <string name="build_filter_owned">Owned</string>
@@ -271,7 +271,7 @@
     <string name="saves_section_heading">Saved Worlds</string>
     <string name="saves_save_current_action">Save Game</string>
     <string name="saves_autosave_action">Autosave</string>
-    <string name="saves_default_slot_name_fmt">Taipei Day %1$d</string>
+    <string name="saves_default_slot_name_fmt">Network Day %1$d</string>
     <string name="saves_autosave_label">Autosave</string>
     <string name="saves_autosave_previous_label">Previous</string>
     <string name="saves_empty_state">No saved worlds yet. Save your network above to resume anytime.</string>
@@ -298,6 +298,11 @@
     <string name="sources_privacy_body">This game collects no personal data. There is no account, no advertising and no tracking, and your saves stay on this device.</string>
     <string name="sources_privacy_policy_action">Privacy policy</string>
     <string name="sources_support_action">Support &amp; FAQ</string>
+    <!-- Decision 1867: the problem report by email. -->
+    <string name="report_mail_action">Email a problem report</string>
+    <string name="report_mail_note_fmt">The email starts with this app’s version, your Android version and device model. You can change it before you send it to %1$s.</string>
+    <string name="report_mail_subject_fmt">%1$s %2$s: a problem</string>
+    <string name="report_mail_body_fmt">What happened?\n\n\nWhat did you expect?\n\n\nHow can it be made to happen again?\n\n\n—\nVersion: %1$s\nSystem: Android %2$s (API %3$d)\nDevice: %4$s</string>
     <string name="sources_credits_heading">Map data &amp; open source</string>
     <string name="credit_osm_title">OpenStreetMap contributors</string>
     <string name="credit_osm_detail">Map data, track and stations · ODbL 1.0</string>
@@ -359,7 +364,7 @@
     <string name="storage_saves_fmt">Saves: %1$s</string>
     <string name="storage_packs_heading">3D maps by region</string>
     <string name="storage_pack_usage_fmt">Built-in %1$s · Downloaded %2$s</string>
-    <string name="storage_region_taipei">Taipei</string>
+    <string name="storage_region_taipei">Northern Taiwan</string>
     <string name="storage_region_taiwan_south">Southern Taiwan</string>
     <string name="storage_region_kansai">Kansai, Japan</string>
     <string name="storage_region_kyushu">Kyushu, Japan</string>

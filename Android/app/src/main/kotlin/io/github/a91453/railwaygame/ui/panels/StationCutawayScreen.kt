@@ -154,10 +154,8 @@ private fun StationCutawayScreen(
         state = next
     }
 
-    // A switch over parts this station does not have (it has no shops) is there and off.
-    val hasPart: (StationCutaway.PartToggle) -> Boolean = remember(model) {
-        val present = (model as? CutawayModel.Ready)?.meshes?.mapNotNullTo(HashSet()) { it.piece.part.toggle }
-        ({ part -> present == null || part in present })
+    val parts = remember(model) {
+        shownPartToggles((model as? CutawayModel.Ready)?.meshes?.mapNotNullTo(HashSet()) { it.piece.part.toggle })
     }
 
     BoxWithConstraints(
@@ -186,7 +184,7 @@ private fun StationCutawayScreen(
             Column(
                 modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { CutawayControls(plan, state, hasPart, change) }
+            ) { CutawayControls(plan, state, parts, change) }
         }
         Column(Modifier.fillMaxSize()) {
             CutawayHeader(onClose)
@@ -435,7 +433,7 @@ private fun CutawayLabels(plan: StationCutaway.Plan, drawn: Pair<CameraOrbitalSt
 private fun CutawayControls(
     plan: StationCutaway.Plan,
     state: StationCutaway.State,
-    hasPart: (StationCutaway.PartToggle) -> Boolean,
+    parts: List<StationCutaway.PartToggle>,
     change: (StationCutaway.State, Boolean) -> Unit,
 ) {
     val c = AlongTheme.colors
@@ -478,8 +476,8 @@ private fun CutawayControls(
     }
     CutawaySection(R.string.station_cutaway_parts) {
         ChipRow {
-            for (part in StationCutaway.PartToggle.entries) {
-                CutawayChip(stringResource(partName(part)), part !in state.hiddenParts, Role.Checkbox, enabled = hasPart(part)) {
+            for (part in parts) {
+                CutawayChip(stringResource(partName(part)), part !in state.hiddenParts, Role.Checkbox) {
                     change(state.toggling(part), true)
                 }
             }
@@ -539,6 +537,16 @@ private fun CutawayControls(
         }
     }
 }
+
+/**
+ * Decision 1867: the switches over a station whose model holds the [present]
+ * parts: none for a part it does not have. While the model is still being read
+ * (`null`), all but the shops', which not every station has.
+ */
+internal fun shownPartToggles(present: Set<StationCutaway.PartToggle>?): List<StationCutaway.PartToggle> =
+    StationCutaway.PartToggle.entries.filter { part ->
+        if (present == null) part != StationCutaway.PartToggle.SHOPS else part in present
+    }
 
 private fun percent(share: Float): String = "${(share * 100).roundToInt()}%"
 
