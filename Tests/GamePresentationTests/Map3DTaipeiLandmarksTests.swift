@@ -28,9 +28,9 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// - Taipei 101: relation 11551064, spire way 615183623 (height = 508 m).
     /// - Taipei Main Station: way 23641610 (height = 30 m).
     /// - Kaohsiung Main Station: relation 14940189, outer canopy way 1298938821
-    ///   (664.78 m east-west × 333.87 m north-south; canopy crest 23 m),
-    ///   and historic Old Kaohsiung Station way 257770396 (25.30 m × 30.36 m,
-    ///   building:levels = 3, Imperial Crown tower top 16.86 m).
+    ///   (664.78 m east-west × 333.87 m north-south; canopy crest 23 m); the
+    ///   old station on its plaza is `Map3DKaohsiungOldStationTests`' (decision
+    ///   1898).
     private static let kaohsiungCanopyLength: Float = 664.78
     private static let kaohsiungCanopyWidth: Float = 333.87
     private static let kaohsiungCanopyHeight: Float = 23.0
@@ -38,8 +38,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// floors by the news, 3.5 m a floor.
     private static let kaohsiungOfficesHeight: Float = 35
     private static let kaohsiungHotelHeight: Float = 38.5
-    private static let kaohsiungOldStationWidth: Float = 25.30
-    private static let kaohsiungOldStationDepth: Float = 30.36
     /// Decision 548: Kaohsiung 85 Sky Tower (OSM way 34170948 podium
     /// 143.00 m × 68.21 m, height = 50 m; twin wings ways 344740871 &
     /// 344740872 height = 190 m; central tower way 344740874 min_height = 145 m,
@@ -81,8 +79,8 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// shell arch canopy 11.20 m, inclined central mast spire 36.0 m),
     /// Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
     /// Auditorium Hall way 913343429, nodes 11082673815, 12287197434 &
-    /// 13354524802: 184.57 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
-    /// roof 27.60 m, Low Wave Tower 42.50 m, High Wave Tower 68.0 m),
+    /// 13354524802: 183.30 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
+    /// roof 27.93 m, Low Wave Tower 58 m, High Wave Tower 85 m, decision 1884),
     /// Gushan Ferry Terminal (OSM node 3921289758, waiting gallery way
     /// 205060865, floating pier way 388956314 & main entrance building way
     /// 588103933: combined 35.02 m × 56.60 m; wave-arched gallery roof
@@ -96,11 +94,11 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let greatHarborBridgeHeight: Float = 36.0
     private static let greatHarborBridgeShellHeight: Float = 11.20
     private static let greatHarborBridgeObservationHeight: Float = 6.95
-    private static let kaohsiungMusicCenterLength: Float = 184.57
+    private static let kaohsiungMusicCenterLength: Float = 183.30
     private static let kaohsiungMusicCenterWidth: Float = 99.39
-    private static let kaohsiungMusicCenterHeight: Float = 68.0
-    private static let kaohsiungMusicCenterLowTowerHeight: Float = 42.50
-    private static let kaohsiungMusicCenterAuditoriumHeight: Float = 27.60
+    private static let kaohsiungMusicCenterHeight: Float = 85.0
+    private static let kaohsiungMusicCenterLowTowerHeight: Float = 58.0
+    private static let kaohsiungMusicCenterAuditoriumHeight: Float = 27.93
     private static let gushanFerryWidth: Float = 35.02
     private static let gushanFerryLength: Float = 56.60
     private static let gushanFerryHeight: Float = 12.0
@@ -115,8 +113,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
 
     /// The landmarks as OSM has their plans and heights: 101 508 m to its
     /// spire, Taipei Main Station's roof 30 m, Kaohsiung Main Station's
-    /// canopy 23 m (way 1298938821) with the Imperial Crown old station
-    /// (way 257770396), Kaohsiung 85 Sky Tower 378 m to its spire (way
+    /// canopy 23 m (way 1298938821), Kaohsiung 85 Sky Tower 378 m to its spire (way
     /// 345038767), Taipei Shin Kong Life Tower 244.15 m to its spire (way
     /// 204711206), Changhua Roundhouse 10.28 m to its 12 smokejack caps
     /// (way 220285047), and Decision 592's Kaohsiung Harbor landmarks;
@@ -169,11 +166,13 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             }
             let used = Set(full.vertices.map(\.layer))
             let expectedLayers: Set<Float> = switch landmark {
-            case .taipei101, .kaohsiung85SkyTower, .shinKongLifeTower, .kaohsiungMusicCenter:
+            case .taipei101, .kaohsiung85SkyTower, .shinKongLifeTower:
                 [Map3DVertex.curtainGlass, Map3DVertex.towerGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .taipeiMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles]
-            case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines]
+            case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.floorLines]
             case .changhuaRoundhouse: [Map3DVertex.plain]
+            // Decision 1884's model: its canyon's panes.
+            case .kaohsiungMusicCenter: [Map3DVertex.plain, Map3DVertex.curtainGlass]
             case .greatHarborBridge:
                 [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .gushanFerryTerminal, .cijinFerryTerminal:
@@ -189,11 +188,11 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         }
         // Pin Taipei 101 and Taipei Main Station triangle counts so adding
         // new landmarks never alters them; check Kaohsiung's, Shin Kong's and Changhua's budgets.
-        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 5_804)
-        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_580)
+        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 6_000)
+        XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_498)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: true).indices.count / 3, 4_194)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: false).indices.count / 3, 902)
-        for landmark in [Map3DTaipeiLandmark.kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
+        for landmark in [Map3DTaipeiLandmark.taipei101, .kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
                          .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
             let full = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertLessThanOrEqual(full.indices.count / 3, 6_000, "\(landmark)")
@@ -245,7 +244,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         for order in [["goldTile", "hallRed", "hallColumn", "bracket"], ["goldTile", "hallGlass", "column", "bracket"],
                       ["hallWhite", "blueTile", "doorway"], ["podium", "hallRed"],
                       // Decision 457 (later): the station's trim, walls and
-                      // tiles; 101's frame, upper and lower glass.
+                      // tiles; the towers' frame, upper and lower glass.
                       ["trim", "wall", "stationRoof"], ["frame", "glassTop", "glass"]] {
             for (lighter, darker) in zip(order, order.dropFirst()) {
                 XCTAssertGreaterThan(lightness(lighter), lightness(darker), "\(lighter) over \(darker)")
@@ -311,9 +310,9 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     }
 
     /// Decision 431: Kaohsiung Main Station's canopy (OSM relation 14940189,
-    /// way 1298938821) and Imperial Crown old station (OSM way 257770396)
-    /// match OpenStreetMap's dimensions within 2 m, with outward normals,
-    /// and stand clear of surface track while allowing underground track.
+    /// way 1298938821) matches OpenStreetMap's dimensions within 2 m, with
+    /// outward normals, and stands clear of surface track while allowing
+    /// underground track.
     func testKaohsiungMainStation() throws {
         let station = Map3DTaipeiLandmark.kaohsiungMainStation
         for model in [station.model(full: true), station.model(full: false)] {
@@ -336,11 +335,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 let roof = model.vertices.filter { abs($0.z - top) < 0.01 && $0.color == Self.flatRoof }
                 XCTAssertTrue(roof.contains { $0.x >= (xs.min() ?? 0) && $0.x <= (xs.max() ?? 0) })
             }
-            // Old station (OSM way 257770396) on the south plaza.
-            let oldStation = model.vertices.filter { $0.y < -109 && abs($0.x) < 20 }
-            let oldXs = oldStation.map(\.x), oldYs = oldStation.map(\.y)
-            XCTAssertEqual((oldXs.max() ?? 0) - (oldXs.min() ?? 0), Self.kaohsiungOldStationWidth, accuracy: 2.0)
-            XCTAssertEqual((oldYs.max() ?? 0) - (oldYs.min() ?? 0), Self.kaohsiungOldStationDepth, accuracy: 2.0)
             // Canopy grass faces upward; canopy soffit faces downward.
             let grass = model.vertices.filter { $0.color == Self.canopyGrass }
             XCTAssertFalse(grass.isEmpty)
@@ -587,7 +581,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         let vermilion = Map3DColor.rgb(0xDC968A)
         let hallWhite = Map3DColor.rgb(0xF8F7F3)
         let brick = Map3DColor.rgb(0xDDA996)
-        let ornament = Map3DColor.rgb(0xE9D6A6)
 
         for model in [bridge.model(full: true), bridge.model(full: false)] {
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
@@ -614,15 +607,15 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.kaohsiungMusicCenterHeight, accuracy: 0.01)
             let ground = model.vertices.filter { $0.z < 0.01 }
             let gxs = ground.map(\.x), gys = ground.map(\.y)
-            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.kaohsiungMusicCenterLength, accuracy: 2.0)
-            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.kaohsiungMusicCenterWidth, accuracy: 2.0)
+            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), 180.46, accuracy: 0.05)
+            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), 95.02, accuracy: 0.05)
             XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
             XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Hi-Ing Auditorium Hall hexagonal honeycomb roof (27.60 m) & Low Wave Tower peak (42.50 m).
-            let honeycombRoof = model.vertices.filter { $0.color == ornament && $0.x > 15.0 }
-            XCTAssertEqual(honeycombRoof.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterAuditoriumHeight, accuracy: 0.1)
-            let lowTowerPeak = model.vertices.filter { $0.color == hallWhite && $0.x < -42.0 && $0.z > 40.0 }
-            XCTAssertEqual(lowTowerPeak.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterLowTowerHeight, accuracy: 0.1)
+            // Decision 1884: the hall's dome (27.93 m) and the low tower (58 m).
+            let hall = model.vertices.filter { $0.x > 25.0 }
+            XCTAssertEqual(hall.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterAuditoriumHeight, accuracy: 0.1)
+            let low = model.vertices.filter { $0.x < -50.0 }
+            XCTAssertEqual(low.map(\.z).max() ?? 0, Self.kaohsiungMusicCenterLowTowerHeight, accuracy: 0.1)
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
         }
 

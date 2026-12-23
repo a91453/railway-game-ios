@@ -2,6 +2,9 @@ import Foundation
 @testable import GameCore
 @testable import GamePresentation
 import XCTest
+#if canImport(Glibc)
+import Glibc
+#endif
 
 /// Decision 455: what the 3D scene's city costs, by layer, round Banqiao
 /// and Taipei on the high-speed demo: as `Map3DSceneMemoryTests` builds it
@@ -137,6 +140,47 @@ final class Map3DCityMemoryReportTests: XCTestCase {
         }
     }
 
+    /// Decision 1863: what `scene` keeps on the CPU once the view has its
+    /// meshes on the GPU, by what it is kept for, and how much less
+    /// memory the process holds (Linux).
+    static func letGo(_ name: String, _ scene: inout Map3DScene) {
+        func mb(_ bytes: Int) -> String { String(format: "%.1f MB", Double(bytes) / 1_000_000) }
+        let fronts = scene.chunks.reduce(0) {
+            $0 + $1.facade.vertices.count * MemoryLayout<Map3DVertex>.stride + $1.facade.indices.count * MemoryLayout<UInt32>.stride
+        }
+        let before = resident(), start = Date()
+        scene.setMeshesAside()
+        let seconds = Date().timeIntervalSince(start), aside = resident()
+        scene.letGoOfMeshesOnTheGPU()
+        let after = resident()
+        let faces = scene.chunks.compactMap { $0.letGo?.faces }
+        let ground = faces.reduce(0) { $0 + $1.ground.count }, roofs = faces.reduce(0) { $0 + $1.roofs.count }
+        let boxes = scene.chunks.reduce(0) { $0 + $1.farBoxes.count } * MemoryLayout<Map3DBoxInstance>.stride
+        print("\(name), once drawn: meshes 0.0 MB; the ferries' and coach stops' faces \(mb(faces.reduce(0) { $0 + $1.bytes })) "
+              + "(\(ground) of ground by water, \(roofs) of roofs), the far boxes \(mb(boxes)); "
+              + "the street fronts, which the view keeps, \(mb(fronts))")
+        if let before, let aside, let after {
+            print("  the process's resident memory: \(mb(before)) with the meshes, \(mb(aside)) set aside (in \(String(format: "%.1f", seconds)) s), "
+                  + "\(mb(after)) let go: \(mb(before - after)) less")
+        }
+    }
+
+    /// The process's memory of its own that is resident (`RssAnon`: not
+    /// the mapped map files), what the allocator holds free given back
+    /// first.
+    private static func resident() -> Int? {
+        #if canImport(Glibc)
+        typealias Trim = @convention(c) (Int) -> Int32
+        if let trim = dlsym(nil, "malloc_trim") { _ = unsafeBitCast(trim, to: Trim.self)(0) }
+        guard let status = try? String(contentsOfFile: "/proc/self/status", encoding: .utf8),
+              let line = status.split(separator: "\n").first(where: { $0.hasPrefix("RssAnon:") }),
+              let kilobytes = line.split(whereSeparator: { !$0.isNumber }).first.flatMap({ Int($0) }) else { return nil }
+        return kilobytes * 1_024
+        #else
+        return nil
+        #endif
+    }
+
     func testTheCitysMemory() throws {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
         let world = try HighSpeedDemoTests.opened.get()
@@ -146,16 +190,19 @@ final class Map3DCityMemoryReportTests: XCTestCase {
         let footprints = try FootprintTiles(data: Data(contentsOf: baseMap.appendingPathComponent("taiwan_buildings.pmtiles"), options: .alwaysMapped))
         let city = CityTileArea.areas(in: baseMap.appendingPathComponent("city"))
         let temples = try RealTemples(data: Data(contentsOf: baseMap.appendingPathComponent("taiwan_temples.json")))
-        for (name, latitude, longitude) in [("Banqiao", 25.0133, 121.4637), ("Taipei", 25.0478, 121.5170)] {
+        // `MAP3D_FRAME_REPORT_CITY=Taipei`: one of the two, to run them side by side.
+        let only = ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT_CITY"]
+        for (name, latitude, longitude) in [("Banqiao", 25.0133, 121.4637), ("Taipei", 25.0478, 121.5170)] where only == nil || only == name {
             let focus = try Map3DOpenHereTests.point(latitude, longitude, in: world)
             var start = Date()
             let demo = Map3DScene(world: world, snapshot: world.railwaySnapshot(), focus: focus, heights: HighSpeedDemoTests.heights,
                                   railways: railways)
             Self.report("\(name), as Map3DSceneMemoryTests builds it (\(String(format: "%.1f", Date().timeIntervalSince(start))) s)", demo)
             start = Date()
-            let app = Map3DScene(world: world, snapshot: world.railwaySnapshot(), focus: focus, baseMap: tiles, cityTiles: city,
+            var app = Map3DScene(world: world, snapshot: world.railwaySnapshot(), focus: focus, baseMap: tiles, cityTiles: city,
                                  footprints: footprints, heights: HighSpeedDemoTests.heights, railways: railways, temples: temples)
             Self.report("\(name), with the app's files (\(String(format: "%.1f", Date().timeIntervalSince(start))) s)", app)
+            Self.letGo("\(name), with the app's files", &app)
         }
     }
 }

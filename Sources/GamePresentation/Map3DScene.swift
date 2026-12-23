@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 /// What stands still on the native 3D map (ARCHITECTURE decision 229): the
@@ -23,7 +24,7 @@ public struct Map3DScene: Sendable {
         public let row: Int
         /// Everything in the chunk at its full detail: its ground, track
         /// and roads (the first ``baseIndexCount`` indices), then its city.
-        public let mesh: Map3DMesh
+        @Map3DHeldMesh public internal(set) var mesh: Map3DMesh
         /// Decision 238: how many of ``mesh``'s indices are its ground,
         /// track, roads and the player's buildings, drawn at every
         /// distance; the city's buildings follow them.
@@ -31,25 +32,25 @@ public struct Map3DScene: Sendable {
         /// Decision 238: the city's buildings simplified, drawn instead of
         /// the rest of ``mesh`` when the chunk is far from the camera
         /// (``Map3DCamera/wantsDetail(minimum:maximum:)``).
-        public let far: Map3DMesh
+        @Map3DHeldMesh public internal(set) var far: Map3DMesh
         /// Decision 455: the simplified city's boxes, drawn with ``far``
         /// as instances of one box (``Map3DBoxInstance``).
         public let farBoxes: [Map3DBoxInstance]
         /// Decision 267: the city's smallest things, drawn only close up
         /// (``Map3DCamera/wantsClose(minimum:maximum:wasClose:)``) on top
         /// of the full mesh.
-        public let close: Map3DMesh
+        @Map3DHeldMesh public internal(set) var close: Map3DMesh
         /// What stands in for some of ``close``'s models (the player's kit
         /// buildings' boxes): drawn with the full mesh, but not when
         /// ``close`` is, which they would hide.
-        public let standIn: Map3DMesh
+        @Map3DHeldMesh public internal(set) var standIn: Map3DMesh
         /// Decision 1437: the city lots' kit layouts drawn close up, as
         /// ``close`` is, each an instance of its shared prototype
         /// (``Map3DCityKitPrototypes``) rather than a copy in ``close``.
         public var cityKits: [Map3DCityKitInstance] = []
         /// Decision 232: the soft shadows on its ground, drawn after
         /// everything else.
-        public let shadows: Map3DMesh
+        @Map3DHeldMesh public internal(set) var shadows: Map3DMesh
         /// Decision 244: its street furniture, drawn as instances of
         /// ``Map3DModelPack/standard``'s models when the chunk is drawn in
         /// full.
@@ -74,7 +75,7 @@ public struct Map3DScene: Sendable {
         /// signs, rooftop rooms): drawn as ``close`` is, but left out on
         /// Battery Saver and when memory runs short
         /// (``Map3DRealFacade/draws(quality:lowPower:heat:tier:)``).
-        public var facade = Map3DMesh()
+        @Map3DHeldMesh public var facade = Map3DMesh()
         /// Decision 709: how much of its ground, track and roads (the
         /// first ``baseIndexCount`` of ``mesh``'s indices), of ``far``, of
         /// ``farBoxes`` and of ``shadows`` each level draws from afar
@@ -105,6 +106,43 @@ public struct Map3DScene: Sendable {
         /// draw calls when Clay Mode is off.
         public var stationNearRange: Range<Int> = 0..<0
         public var stationFarRange: Range<Int> = 0..<0
+        /// Decision 1863: what of its meshes is still asked for once they
+        /// are let go (``letGoOfMeshes(keeping:)``); `nil` while it has them.
+        private(set) var letGo: LetGo?
+
+        /// Decision 1863: a chunk's faces the ferries and the coach stops
+        /// ask about (``Map3DScene/drawnWater(round:radius:)``), and how
+        /// many triangles its ``mesh`` had.
+        struct LetGo: Sendable {
+            let faces: DrawnWater.Faces
+            let triangles: Int
+        }
+
+        /// Decision 1863: whether its meshes were let go: they are on the
+        /// GPU, or wait for it in ``Map3DScene/meshes``.
+        public var hasLetGo: Bool { letGo != nil }
+
+        /// Decision 1863: ``mesh``'s triangles, also once it is let go.
+        public var triangleCount: Int { letGo?.triangles ?? mesh.triangleCount }
+
+        /// Decision 1863: the one place a chunk's meshes are let go of.
+        /// What is read after they are on the GPU stays: its box,
+        /// ``cityTops``, ``props``, ``signs``, ``cityKits``, ``farBoxes``
+        /// (what the trackside camera looks past), and the `faces` the
+        /// ferries and coach stops ask about. (The view keeps the street
+        /// fronts of the chunks it draws itself: it makes and drops their
+        /// buffers as the camera nears and leaves, decision 610.) Reading a
+        /// mesh let go stops a Debug build (``Map3DHeldMesh``).
+        mutating func letGoOfMeshes(keeping faces: DrawnWater.Faces) {
+            guard letGo == nil else { return }
+            letGo = LetGo(faces: faces, triangles: mesh.triangleCount)
+            _mesh.letGo()
+            _far.letGo()
+            _close.letGo()
+            _standIn.letGo()
+            _shadows.letGo()
+            _facade.letGo()
+        }
 
         /// Decision 455: ``far`` and ``farBoxes`` as one mesh, the boxes as
         /// the app's shader draws them.
@@ -153,7 +191,10 @@ public struct Map3DScene: Sendable {
     public let originY: Double
     /// The part of the world the scene covers, in world units.
     public let region: WorldRegion
-    public let chunks: [Chunk]
+    public internal(set) var chunks: [Chunk]
+    /// Decision 1863: the meshes its ``chunks`` let go of that are not on
+    /// the GPU yet (``setMeshesAside()``); `nil` while its chunks have them.
+    var meshes: Map3DSceneMeshes?
     /// Decision 259: where its people walk and its vehicles drive.
     public let streetLife: Map3DStreetLife
     /// Decision 1210: street-life spots captured before track-clearance
@@ -217,7 +258,7 @@ public struct Map3DScene: Sendable {
     /// (``Map3DFieldEdges``); `nil` when none was asked for.
     var fieldEdges: FieldEdgeDeduplicator.Result?
 
-    public var triangleCount: Int { chunks.reduce(0) { $0 + $1.mesh.triangleCount } }
+    public var triangleCount: Int { chunks.reduce(0) { $0 + $1.triangleCount } }
 
     /// Decision 709: the triangles one layer of the scene added as it was
     /// built, by where they are drawn: with the ground at every distance
@@ -274,26 +315,28 @@ public struct Map3DScene: Sendable {
     /// and floors), which stand on the water drawn where the real ones
     /// stand on a quay or over the water (Gushan's ferry terminal,
     /// screenshot run 41927167376).
+    ///
+    /// Decision 1863: of a chunk whose meshes were let go, from the faces
+    /// kept of it (``DrawnWater/Faces``), which answer the same.
     func drawnWater(round centre: Map3DPoint, radius: Float) -> DrawnWater {
         var water = DrawnWater()
         let top = centre.y + 4, rise = centre.y + DrawnWater.buildingRise
+        func isNear(_ outline: DrawnWater.Outline) -> Bool {
+            let low = outline.low, high = outline.high
+            return high.x >= centre.x - radius && low.x <= centre.x + radius && high.z >= centre.z - radius && low.z <= centre.z + radius
+        }
+        func add(_ face: DrawnWater.Face) {
+            if face.top <= top, isNear(face.outline) { water.add(face) }
+        }
+        func add(_ roof: DrawnWater.Roof) {
+            if roof.top > rise, isNear(roof.outline) { water.add(roof) }
+        }
         for chunk in chunks {
-            let vertices = chunk.mesh.vertices, indices = chunk.mesh.indices
-            var k = 0
-            while k + 2 < indices.count {
-                let a = vertices[Int(indices[k])], b = vertices[Int(indices[k + 1])], c = vertices[Int(indices[k + 2])]
-                let ground = k < chunk.baseIndexCount
-                k += 3
-                if ground {
-                    guard max(a.y, b.y, c.y) <= top else { continue }
-                } else {
-                    let area = abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2
-                    guard max(a.y, b.y, c.y) > rise, area > 0.5 else { continue }
-                }
-                let low = (x: min(a.x, b.x, c.x), z: min(a.z, b.z, c.z)), high = (x: max(a.x, b.x, c.x), z: max(a.z, b.z, c.z))
-                guard high.x >= centre.x - radius, low.x <= centre.x + radius, high.z >= centre.z - radius, low.z <= centre.z + radius
-                else { continue }
-                water.add(DrawnWater.Face(a: a, b: b, c: c), low: low, high: high, building: !ground)
+            if let kept = chunk.letGo?.faces {
+                for face in kept.ground { add(face) }
+                for roof in kept.roofs { add(roof) }
+            } else {
+                DrawnWater.read(chunk, ground: { add($0) }, roof: { add($0) })
             }
         }
         return water
@@ -302,8 +345,44 @@ public struct Map3DScene: Sendable {
     /// Decision 585 PR-3: ground faces by the 8 m square, to ask of a point
     /// whether its top face is water (``drawnWater(round:radius:)``).
     struct DrawnWater {
-        struct Face {
-            let a: Map3DVertex, b: Map3DVertex, c: Map3DVertex
+        /// A triangle seen from above.
+        struct Outline: Hashable, Sendable {
+            let ax: Float, az: Float, bx: Float, bz: Float, cx: Float, cz: Float
+
+            var low: (x: Float, z: Float) { (min(ax, bx, cx), min(az, bz, cz)) }
+            var high: (x: Float, z: Float) { (max(ax, bx, cx), max(az, bz, cz)) }
+
+            func covers(x: Float, z: Float) -> Bool {
+                func side(_ px: Float, _ pz: Float, _ qx: Float, _ qz: Float) -> Float { (qx - px) * (z - pz) - (qz - pz) * (x - px) }
+                let d1 = side(ax, az, bx, bz), d2 = side(bx, bz, cx, cz), d3 = side(cx, cz, ax, az)
+                return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))
+            }
+        }
+
+        /// A face of the ground: how high its middle and its top corner
+        /// are, and whether it is water.
+        struct Face: Hashable, Sendable {
+            let outline: Outline
+            let height: Float
+            let top: Float
+            let isWater: Bool
+        }
+
+        /// A face of the city's that is not upright, and its top corner.
+        struct Roof: Hashable, Sendable {
+            let outline: Outline
+            let top: Float
+        }
+
+        /// Decision 1863: a chunk's faces kept once its meshes are let go:
+        /// the ground's only where water is drawn (elsewhere the answer is
+        /// "no water" without them), and the city's roofs and floors, in
+        /// the mesh's order.
+        struct Faces: Hashable, Sendable {
+            var ground: [Face] = []
+            var roofs: [Roof] = []
+
+            var bytes: Int { ground.count * MemoryLayout<Face>.stride + roofs.count * MemoryLayout<Roof>.stride }
         }
 
         static let square: Float = 8
@@ -312,7 +391,7 @@ public struct Map3DScene: Sendable {
         /// lie lower).
         static let buildingRise: Float = 2
         private var squares: [Int64: [Face]] = [:]
-        private var buildings: [Int64: [Face]] = [:]
+        private var buildings: [Int64: [Roof]] = [:]
 
         private static func key(_ column: Int, _ row: Int) -> Int64 { Int64(column) << 32 | Int64(UInt32(bitPattern: Int32(row))) }
 
@@ -320,41 +399,179 @@ public struct Map3DScene: Sendable {
             key(Int((x / square).rounded(.down)), Int((z / square).rounded(.down)))
         }
 
-        mutating func add(_ face: Face, low: (x: Float, z: Float), high: (x: Float, z: Float), building: Bool = false) {
-            let s = Self.square
-            for column in Int((low.x / s).rounded(.down))...Int((high.x / s).rounded(.down)) {
-                for row in Int((low.z / s).rounded(.down))...Int((high.z / s).rounded(.down)) {
-                    if building { buildings[Self.key(column, row), default: []].append(face) } else { squares[Self.key(column, row), default: []].append(face) }
-                }
+        /// The squares `outline`'s box touches.
+        static func span(_ outline: Outline) -> (columns: ClosedRange<Int>, rows: ClosedRange<Int>) {
+            let s = square, low = outline.low, high = outline.high
+            return (Int((low.x / s).rounded(.down))...Int((high.x / s).rounded(.down)),
+                    Int((low.z / s).rounded(.down))...Int((high.z / s).rounded(.down)))
+        }
+
+        private static func forEachSquare(of outline: Outline, _ body: (Int64) -> Void) {
+            let (columns, rows) = span(outline)
+            for column in columns {
+                for row in rows { body(key(column, row)) }
             }
         }
 
-        private static func covers(_ face: Face, x: Float, z: Float) -> Bool {
-            func side(_ p: Map3DVertex, _ q: Map3DVertex) -> Float { (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x) }
-            let d1 = side(face.a, face.b), d2 = side(face.b, face.c), d3 = side(face.c, face.a)
-            return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))
+        mutating func add(_ face: Face) {
+            Self.forEachSquare(of: face.outline) { squares[$0, default: []].append(face) }
+        }
+
+        mutating func add(_ roof: Roof) {
+            Self.forEachSquare(of: roof.outline) { buildings[$0, default: []].append(roof) }
+        }
+
+        /// `chunk`'s ground faces (the first ``Chunk/baseIndexCount``
+        /// indices) and the city's that are not upright, in order.
+        static func read(_ chunk: Chunk, ground: (Face) -> Void, roof: (Roof) -> Void) {
+            let mesh = chunk.mesh
+            let vertices = mesh.vertices, indices = mesh.indices
+            var k = 0
+            while k + 2 < indices.count {
+                let a = vertices[Int(indices[k])], b = vertices[Int(indices[k + 1])], c = vertices[Int(indices[k + 2])]
+                let isGround = k < chunk.baseIndexCount
+                k += 3
+                let outline = Outline(ax: a.x, az: a.z, bx: b.x, bz: b.z, cx: c.x, cz: c.z)
+                let top = max(a.y, b.y, c.y)
+                if isGround {
+                    ground(Face(outline: outline, height: (a.y + b.y + c.y) / 3, top: top,
+                                isWater: abs(a.layer - Map3DVertex.water) < 0.01 || abs(a.layer - Map3DVertex.ice) < 0.01))
+                } else {
+                    let area = abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2
+                    if area > 0.5 { roof(Roof(outline: outline, top: top)) }
+                }
+            }
         }
 
         /// Whether the top face over (`x`, `z`) is water; `false` with none.
         func isWater(x: Float, z: Float) -> Bool {
             guard let faces = squares[Self.key(x: x, z: z)] else { return false }
             var best: (y: Float, water: Bool)?
-            for face in faces where Self.covers(face, x: x, z: z) {
-                let y = (face.a.y + face.b.y + face.c.y) / 3
-                if best.map({ y > $0.y + 0.001 }) ?? true { best = (y, abs(face.a.layer - Map3DVertex.water) < 0.01 || abs(face.a.layer - Map3DVertex.ice) < 0.01) }
+            for face in faces where face.outline.covers(x: x, z: z) {
+                if best.map({ face.height > $0.y + 0.001 }) ?? true { best = (face.height, face.isWater) }
             }
             return best?.water ?? false
         }
 
         /// Whether a building of the city stands over (`x`, `z`).
         func isBuilt(x: Float, z: Float) -> Bool {
-            buildings[Self.key(x: x, z: z)]?.contains { Self.covers($0, x: x, z: z) } ?? false
+            buildings[Self.key(x: x, z: z)]?.contains { $0.outline.covers(x: x, z: z) } ?? false
         }
 
         /// Water a boat can take: drawn as water, no building over it.
         func isOpenWater(x: Float, z: Float) -> Bool {
             isWater(x: x, z: z) && !isBuilt(x: x, z: z)
         }
+    }
+
+    /// Decision 1863: the 8 m squares (``DrawnWater/square``) water is
+    /// drawn in, a bit each, by the chunk.
+    struct WaterSquares {
+        private static let side = Int(chunkSize / DrawnWater.square)
+        /// A chunk's rows, north to south, a bit a square.
+        private var rows: [Map3DStreaming.Key: [UInt64]] = [:]
+
+        /// The part of `columns` in the chunk column `chunk`, as bits.
+        private static func bits(_ columns: ClosedRange<Int>, in chunk: Int) -> UInt64 {
+            let first = max(columns.lowerBound - chunk * side, 0), last = min(columns.upperBound - chunk * side, side - 1)
+            return (UInt64.max >> UInt64(63 - (last - first))) << UInt64(first)
+        }
+
+        private static func chunk(of square: Int) -> Int { Int((Double(square) / Double(side)).rounded(.down)) }
+
+        mutating func add(_ outline: DrawnWater.Outline) {
+            let span = DrawnWater.span(outline)
+            for column in Self.chunk(of: span.columns.lowerBound)...Self.chunk(of: span.columns.upperBound) {
+                let bits = Self.bits(span.columns, in: column)
+                for row in Self.chunk(of: span.rows.lowerBound)...Self.chunk(of: span.rows.upperBound) {
+                    let first = max(span.rows.lowerBound - row * Self.side, 0), last = min(span.rows.upperBound - row * Self.side, Self.side - 1)
+                    let key = Map3DStreaming.Key(column: column, row: row)
+                    var lines = rows.removeValue(forKey: key) ?? Array(repeating: 0, count: Self.side)
+                    for line in first...last { lines[line] |= bits }
+                    rows[key] = lines
+                }
+            }
+        }
+
+        /// Whether water is drawn in any square `outline`'s box touches.
+        func touches(_ outline: DrawnWater.Outline) -> Bool {
+            let span = DrawnWater.span(outline)
+            for column in Self.chunk(of: span.columns.lowerBound)...Self.chunk(of: span.columns.upperBound) {
+                let bits = Self.bits(span.columns, in: column)
+                for row in Self.chunk(of: span.rows.lowerBound)...Self.chunk(of: span.rows.upperBound) {
+                    guard let lines = rows[Map3DStreaming.Key(column: column, row: row)] else { continue }
+                    let first = max(span.rows.lowerBound - row * Self.side, 0), last = min(span.rows.upperBound - row * Self.side, Self.side - 1)
+                    if lines[first...last].contains(where: { $0 & bits != 0 }) { return true }
+                }
+            }
+            return false
+        }
+    }
+
+    // MARK: - Letting go of the meshes (decision 1863)
+
+    /// Decision 1863: every chunk lets go of its meshes, which wait for
+    /// the GPU in ``meshes`` instead: one place, that every copy of the
+    /// scene shares, so once the view has them there
+    /// (``letGoOfMeshesOnTheGPU()``) no copy keeps them. Worked out first:
+    /// what the ferries and the coach stops ask of the meshes
+    /// (``DrawnWater/Faces``). Chunks that had let go stay as they are.
+    public mutating func setMeshesAside() {
+        guard chunks.contains(where: { !$0.hasLetGo }) else { return }
+        // The whole scene's water first: a face may reach over its chunk's edge.
+        var water = WaterSquares()
+        for chunk in chunks {
+            func add(_ face: DrawnWater.Face) { if face.isWater { water.add(face.outline) } }
+            if let kept = chunk.letGo?.faces {
+                for face in kept.ground { add(face) }
+            } else {
+                DrawnWater.read(chunk, ground: add, roof: { _ in })
+            }
+        }
+        var waiting = meshes?.waiting ?? [:]
+        for index in chunks.indices where !chunks[index].hasLetGo {
+            waiting[Map3DStreaming.Key(column: chunks[index].column, row: chunks[index].row)] = chunks[index]
+            var faces = DrawnWater.Faces()
+            DrawnWater.read(chunks[index], ground: { if water.touches($0.outline) { faces.ground.append($0) } }, roof: { faces.roofs.append($0) })
+            faces.ground = Map3DMesh.trimmed(faces.ground)
+            faces.roofs = Map3DMesh.trimmed(faces.roofs)
+            chunks[index].letGoOfMeshes(keeping: faces)
+        }
+        meshes = Map3DSceneMeshes(waiting)
+    }
+
+    /// Whether its meshes were set aside (``setMeshesAside()``).
+    public var hasMeshesAside: Bool { meshes != nil }
+
+    /// Decision 1863: its chunks (at `keys`, or all) with their meshes, in
+    /// its order, for the GPU; those whose meshes are gone left out
+    /// (``chunksWithoutMeshes(at:)``).
+    public func chunksWithMeshes(at keys: Set<Map3DStreaming.Key>? = nil) -> [Chunk] {
+        let waiting = meshes?.waiting ?? [:]
+        return chunks.compactMap { chunk in
+            let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
+            guard keys?.contains(key) ?? true else { return nil }
+            return chunk.hasLetGo ? waiting[key] : chunk
+        }
+    }
+
+    /// Decision 1863: its chunks (at `keys`, or all) whose meshes are gone:
+    /// a view that does not draw them already has to have them built again.
+    public func chunksWithoutMeshes(at keys: Set<Map3DStreaming.Key>? = nil) -> Set<Map3DStreaming.Key> {
+        let waiting = meshes?.waiting ?? [:]
+        var gone = Set<Map3DStreaming.Key>()
+        for chunk in chunks where chunk.hasLetGo {
+            let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
+            if waiting[key] == nil, keys?.contains(key) ?? true { gone.insert(key) }
+        }
+        return gone
+    }
+
+    /// Decision 1863: the view draws every chunk of it from the GPU (or
+    /// holds those still to go there itself): the meshes set aside go, in
+    /// every copy of the scene.
+    public func letGoOfMeshesOnTheGPU() {
+        meshes?.letGo()
     }
 
     // MARK: - Space
@@ -375,5 +592,58 @@ public struct Map3DScene: Sendable {
     public func worldPosition(of point: Map3DPoint) -> (x: Double, y: Double) {
         let metre = Double(WorldCoordinate.unitsPerMetre)
         return (originX + Double(point.x) * metre, originY + Double(point.z) * metre)
+    }
+}
+
+/// Decision 1863: a chunk's mesh, which can be let go of once it is on the
+/// GPU (``Map3DScene/Chunk/letGoOfMeshes(keeping:)``). Read after that it
+/// is empty, and a Debug build stops there, so a reader missed is found by
+/// the tests rather than as a hole in the map.
+@propertyWrapper
+public struct Map3DHeldMesh: Sendable {
+    private var mesh: Map3DMesh
+    private var isGone = false
+
+    public init(wrappedValue: Map3DMesh) { mesh = wrappedValue }
+
+    public var wrappedValue: Map3DMesh {
+        get {
+            #if DEBUG
+            precondition(!isGone, "a chunk's mesh read after it was let go (decision 1863)")
+            #endif
+            return mesh
+        }
+        set {
+            mesh = newValue
+            isGone = false
+        }
+    }
+
+    mutating func letGo() {
+        mesh = Map3DMesh()
+        isGone = true
+    }
+}
+
+/// Decision 1863: a scene's chunks with their meshes, waiting to go to the
+/// GPU. A scene is copied (the cache, the screen, the trains' and the
+/// street life's closures); this is one object the copies share, emptied
+/// when the view has the meshes.
+final class Map3DSceneMeshes: @unchecked Sendable {
+    private let lock = NSLock()
+    private var chunks: [Map3DStreaming.Key: Map3DScene.Chunk]
+
+    init(_ chunks: [Map3DStreaming.Key: Map3DScene.Chunk]) {
+        self.chunks = chunks
+    }
+
+    var waiting: [Map3DStreaming.Key: Map3DScene.Chunk] { lock.withLock { chunks } }
+
+    func letGo() {
+        // Freed outside the lock.
+        _ = lock.withLock { () -> [Map3DStreaming.Key: Map3DScene.Chunk] in
+            defer { chunks = [:] }
+            return chunks
+        }
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 1870: a line's headway in each period of the day. -->
+    <string name="timetable_edit_heading">Headway by time of day</string>
+    <string name="timetable_edit_runs_heading">Trains by time of day</string>
+    <string name="timetable_edit_runs_fmt">%1$d today, both ways</string>
+    <string name="timetable_edit_automatic">Automatic</string>
+    <string name="timetable_edit_automatic_fmt">Automatic · %1$d min</string>
+    <string name="timetable_edit_none">No trains</string>
+    <string name="timetable_edit_hint">Automatic spreads the trains in service evenly over the line.</string>
+    <string name="timetable_edit_reset">Back to automatic</string>
+    <string name="timetable_edit_reset_a11y_fmt">%1$s: back to automatic headway</string>
+    <string name="timetable_edit_shorter_a11y_fmt">%1$s: shorter headway</string>
+    <string name="timetable_edit_longer_a11y_fmt">%1$s: longer headway</string>
+    <string name="timetable_edit_limit_fmt">This line can run a train every %1$d min at best.</string>
+    <string name="timetable_edit_trains_fmt">Needs %1$d trains, and the line has %2$d. Add trains to keep this headway.</string>
+    <string name="timetable_edit_paused">The line is suspended. Resume it to change its headway.</string>
+    <string name="timetable_edit_refused">The headway was not changed. Please try again.</string>
+</resources>

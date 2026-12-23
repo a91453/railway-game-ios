@@ -82,7 +82,13 @@ final class Map3DTrainFeed {
     var followedBus: BusID?
     /// Decision 672: the train the camera follows, whose lamps light its
     /// tunnel ahead.
-    var followedTrain: TrainID?
+    var followedTrain: TrainID? {
+        didSet { if let followedTrain { lastFollowedTrain = followedTrain } }
+    }
+    /// Decision 1864: the last train followed, always drawn whole: the
+    /// photo mode's trackside camera (decision 1340) turns after it once it
+    /// is followed no longer.
+    private var lastFollowedTrain: TrainID?
     /// Decision 672: whether the cars in tunnels are kept, to be seen
     /// through the ground (``Map3DTrains/Frame/buried``).
     var buried = false
@@ -300,10 +306,15 @@ final class Map3DTrainFeed {
             motion = motion.driving(on: driven.track, metres: driven.metres)
             heights = heights.driving(on: driven.track, metres: driven.metres, length: driven.length)
         }
+        // Decision 1864: a train the camera cannot show is not laid, but for
+        // those the camera moves to or turns after: it reads where they are
+        // from this frame before it moves.
+        let sight = target.flatMap { Map3DTrains.Sight(eye: eye, target: $0) }
+        let keeping = Set([followedTrain, lastFollowedTrain, driven?.track.train].compactMap { $0 })
         var frame = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
                                       ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
                                       paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
-                                      streamedPlatforms: streamedPlatforms)
+                                      streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
         }
@@ -313,7 +324,7 @@ final class Map3DTrainFeed {
         if let real = scene.realTrains, let clock = realClock {
             realModels = models
             real.add(to: &frame, second: clock.second(at: now, glides: realGlides), day: clock.today, dayBefore: clock.dayBefore,
-                     models: models, eye: eye, reach: reach)
+                     models: models, eye: eye, reach: reach, sight: sight)
         }
         // Decision 1180: detect close opposite-direction passing trains at speed.
         let playerTargets = frame.heads.map { head in

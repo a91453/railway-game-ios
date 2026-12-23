@@ -607,6 +607,11 @@ final class Map3DMetalView: MTKView {
     /// that places them runs.
     private var staged: [Map3DScene.Chunk] = []
     private var staging = false
+    /// Decision 1863: the chunks of the scene last shown whose meshes were
+    /// gone when they were wanted (a view made anew of a scene another one
+    /// drew): for ``Map3DChunkStreamer`` to build again
+    /// (``takeWithoutMeshes()``).
+    private var withoutMeshes: Set<Map3DStreaming.Key> = []
     /// Decision 1325: the platform guides of the streamed chunks drawn,
     /// kept beside ``chunks`` (placed, kept and let go with them), so a
     /// train stopping beyond the scene's own region opens its doors.
@@ -1934,7 +1939,15 @@ final class Map3DMetalView: MTKView {
     /// `kept`, built ahead before it, which it does not hold whole.
     /// Playable 3D (Step 2): when `ready` was already uploaded off the main
     /// thread (`Map3DChunkMaker`), swaps the buffers in without blocking UI.
+    /// Decision 1863: a scene whose meshes were set aside and has no `ready`
+    /// buffers (the first scene on a device of little memory, one built
+    /// ahead over the 2D map) goes a few chunks a frame, the nearest first.
     func show(_ scene: Map3DScene, ready: Map3DReadyChunks? = nil, keeping kept: Set<Map3DStreaming.Key> = []) {
+        if ready == nil, scene.hasMeshesAside {
+            showStaged(scene, keeping: kept)
+            return
+        }
+        withoutMeshes = []
         sunSceneChanged = true
         openings = scene.trackCover.openings
         // Decision 1678: what an earlier scene still had to hand over.
@@ -1966,8 +1979,13 @@ final class Map3DMetalView: MTKView {
         sunSceneChanged = true
         openings = scene.trackCover.openings
         staged.removeAll()
-        let wanted = scene.chunks.filter { !kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
-        let coming = Set(wanted.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+        let wanted = scene.chunksWithMeshes().filter { !kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        // Decision 1863: from here only the queue holds their meshes, and
+        // lets go of each chunk's as it is placed. One whose meshes are
+        // gone stays as it is drawn, if it is, until built again.
+        withoutMeshes = scene.chunksWithoutMeshes().subtracting(kept)
+        scene.letGoOfMeshesOnTheGPU()
+        let coming = Set(wanted.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }).union(withoutMeshes)
         // What the new scene has nothing at, and is not kept, goes now.
         let gone = chunks.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }.filter { !coming.contains($0) && !kept.contains($0) }
         if !gone.isEmpty { remove(gone) }
@@ -1978,9 +1996,9 @@ final class Map3DMetalView: MTKView {
     /// chunks built again with memory short.
     func replaceStaged(_ keys: Set<Map3DStreaming.Key>, from scene: Map3DScene) {
         openings = scene.trackCover.openings
-        let matching = scene.chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        let matching = takeMeshes(of: scene, at: keys)
         // A key the scene has no chunk at is empty ground, at once.
-        let empty = keys.subtracting(matching.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+        let empty = keys.subtracting(matching.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }).subtracting(withoutMeshes)
         if !empty.isEmpty { place([Map3DScene.Chunk](), at: empty.sorted()) }
         stage(matching)
     }
@@ -1995,6 +2013,9 @@ final class Map3DMetalView: MTKView {
         guard !staging else { return }
         staging = true
         Task { @MainActor [weak self] in
+            // Decision 1863: what the camera looks at first (it is placed
+            // after the first scene is shown, before this runs).
+            self?.stageNearestFirst()
             while let view = self, !view.staged.isEmpty {
                 let batch = Array(view.staged.prefix(Map3DWeeklyRebuild.stagedBatch))
                 view.staged.removeFirst(batch.count)
@@ -2004,6 +2025,28 @@ final class Map3DMetalView: MTKView {
             }
             self?.staging = false
         }
+    }
+
+    private func stageNearestFirst() {
+        let order = Map3DWeeklyRebuild.nearestFirst(staged.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }, to: camera.target)
+        staged = order.map { staged[$0] }
+    }
+
+    /// Decision 1863: `scene`'s chunks at `keys` with their meshes, which
+    /// no copy of the scene holds from now on; those whose meshes are gone
+    /// are noted (``withoutMeshes``).
+    private func takeMeshes(of scene: Map3DScene, at keys: Set<Map3DStreaming.Key>) -> [Map3DScene.Chunk] {
+        let taken = scene.chunksWithMeshes(at: keys)
+        withoutMeshes = scene.chunksWithoutMeshes(at: keys)
+        scene.letGoOfMeshesOnTheGPU()
+        return taken
+    }
+
+    /// Decision 1863: the chunks the scene last shown wanted drawn and had
+    /// no meshes for, told once.
+    func takeWithoutMeshes() -> Set<Map3DStreaming.Key> {
+        defer { withoutMeshes = [] }
+        return withoutMeshes
     }
 
     /// Decision 1678: whatever is placed or let go at `keys` by someone
@@ -2019,13 +2062,15 @@ final class Map3DMetalView: MTKView {
     /// `keys`).
     func replace(_ keys: Set<Map3DStreaming.Key>, from scene: Map3DScene) {
         openings = scene.trackCover.openings
-        place(scene.chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }, at: keys.sorted())
+        let taken = takeMeshes(of: scene, at: keys)
+        place(taken, at: keys.subtracting(withoutMeshes).sorted())
     }
 
     /// Playable 3D (Step 2): same incremental replacement as ``replace(_:from:)``
     /// using pre-uploaded ``Map3DReadyChunks`` built off the main thread so
     /// laying long elevated/tunnel tracks or stations never stalls the UI.
     func replace(_ keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks, openings newOpenings: [Map3DPoint]) {
+        withoutMeshes = []
         openings = newOpenings
         place(ready, at: keys.sorted())
     }
