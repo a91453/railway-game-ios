@@ -198,6 +198,9 @@ struct MapView: View {
     /// cancelled, for decision 140's comparison (not observed: it draws
     /// nothing).
     @State private var skylineMemory = SkylineMemory()
+    /// Decision 1872: how often the 3D map's cover went, for the canvases
+    /// that draw nothing under it (not observed: it draws nothing).
+    @State private var sleepWatch = FlatMapSleep.Watch()
     /// Decision 270: a blank map's seeded streets, as the 3D map lays them.
     @State private var streets: SeededStreetPlan?
     @State private var streetsVersion = 0
@@ -321,13 +324,14 @@ struct MapView: View {
     /// shows, `nil` otherwise.
     private var potentialKey: StationPotentialMap.Key? {
         guard mapLayers.popTravelMode == .potential else { return nil }
-        return StationPotentialMap.Key(world: session.world, drafts: session.lineDraft, period: potentialPeriod)
+        return StationPotentialMap.Key(world: session.flatMapWorld, drafts: session.lineDraft, period: potentialPeriod)
     }
 
     var body: some View {
         // Decision 379: timed for the frame readout, the keys its
         // modifiers compare here and what the reader holds when laid out.
-        FrameCostMeter.shared.measure(.mapBody) { timedBody }
+        // Decision 1872: read as the 2D map, which sleeps under the 3D map.
+        session.readsForFlatMap { FrameCostMeter.shared.measure(.mapBody) { timedBody } }
     }
 
     /// The safe area the base map's credits keep inside: short of the tools
@@ -338,9 +342,9 @@ struct MapView: View {
 
     private var timedBody: some View {
         GeometryReader { proxy in
-            timed(.mapBody) {
-            let bounds = session.world.bounds
-            let realWorld = RealWorldFrame(world: session.world)
+            timedFlatMap(session) {
+            let bounds = session.flatMapWorld.bounds
+            let realWorld = RealWorldFrame(world: session.flatMapWorld)
             // Decision 120: the map reaches the screen's edges, and what
             // floats over it keeps inside the safe area and clear of the
             // screen's controls. A real-world map (Stage E2) has Apple's
@@ -415,15 +419,21 @@ struct MapView: View {
             // Decision 182: the time of day, and how strongly the night's
             // lights shine, in twentieths so that the canvases are redrawn
             // twenty times as they come on, not on every tick.
-            let tint = showsDayNight ? DayNight.tint(at: session.world.clock.now) : .day
+            let tint = showsDayNight ? DayNight.tint(at: session.flatMapWorld.clock.now) : .day
             let lights = DayNight.step(tint.lights)
             // Once for the map and its loupe, not once for each canvas.
-            let waitingCounts = MapLayers.waitingPassengerCounts(in: session.world)
+            let waitingCounts = MapLayers.waitingPassengerCounts(in: session.flatMapWorld)
             let networkOverlay = session.networkOverlay, buildingOverlay = session.buildingOverlay, busOverlay = session.busMapOverlay
             let roadOverlay = session.roadMapOverlay, cablewayOverlay = session.cablewayMapOverlay, ferryOverlay = session.ferryMapOverlay
             let airRouteOverlay = session.airRouteMapOverlay
             let expansionOverlay = session.mapExpansionOverlay, routePreview = session.routePreview
-            let lineCodes = LineBadge.codes(for: session.world.lines)
+            let lineCodes = LineBadge.codes(for: session.flatMapWorld.lines)
+            // Decision 1872: read here, not in the canvases' `ForEach`,
+            // whose closure SwiftUI runs later.
+            let selectedTrainID = session.selectedTrainID, followedTrainID = session.followedTrain?.id
+            let selectedStationID = session.selectedStation?.id
+            let journey = journeyTrace.flatMap { $0.station == tracedStationID && $0.line == tracedLineID ? $0 : nil }
+            let sleep = sleepWatch.note(covered: screen.showsMap3D)
 
             VStack(spacing: 0) {
                 ZStack {
@@ -462,10 +472,10 @@ struct MapView: View {
                     // tick with traffic control on) redraws only the second.
                     ForEach([MapArt.MapPart.railway, .trafficAndStations], id: \.self) { part in
                         MapCanvas(
-                            world: session.world,
-                            selectedTrainID: session.selectedTrainID,
-                            highlightedTrainID: session.followedTrain?.id,
-                            selectedStationID: session.selectedStation?.id,
+                            world: session.flatMapWorld,
+                            selectedTrainID: selectedTrainID,
+                            highlightedTrainID: followedTrainID,
+                            selectedStationID: selectedStationID,
                             network: networkOverlay,
                             building: buildingOverlay,
                             expansion: expansionOverlay,
@@ -492,7 +502,7 @@ struct MapView: View {
                             differentiateWithoutColor: differentiateWithoutColor,
                             // Only the traced station's: not the last one's while
                             // the next is worked out, nor once its panel closes.
-                            journey: journeyTrace.flatMap { $0.station == tracedStationID && $0.line == tracedLineID ? $0 : nil },
+                            journey: journey,
                             journeyProgress: journeyProgress,
                             buses: busOverlay,
                             roads: roadOverlay,
@@ -500,7 +510,8 @@ struct MapView: View {
                             ferries: ferryOverlay,
                             airRoutes: airRouteOverlay,
                             drawsLabels: false,
-                            part: part
+                            part: part,
+                            sleep: sleep
                         )
                         .equatable()
                     }
@@ -523,7 +534,7 @@ struct MapView: View {
                             clock: realTrainClock,
                             frame: realWorld,
                             animating: CoveredMap.glides(
-                                !session.world.clock.isPaused && !reduceMotion && realTrainClock.isMoving, covered: screen.showsMap3D
+                                !session.flatMapWorld.clock.isPaused && !reduceMotion && realTrainClock.isMoving, covered: screen.showsMap3D
                             ),
                             camera: projection
                         )
@@ -532,20 +543,21 @@ struct MapView: View {
                     MapTrainCanvas(
                         motion: trainMotion,
                         version: trainMotionVersion,
-                        animating: CoveredMap.glides(!session.world.clock.isPaused && trainMotion.isMoving, covered: screen.showsMap3D),
+                        animating: CoveredMap.glides(!session.flatMapWorld.clock.isPaused && trainMotion.isMoving, covered: screen.showsMap3D),
                         selectedTrainID: session.selectedTrainID,
                         lights: lights,
                         plain: mapLayers.popTravelMode == .sectionFlow,
                         traffic: traffic,
-                        depotRuns: session.world.depotRuns(),
+                        depotRuns: session.flatMapWorld.depotRuns(),
                         // PERF_3D_COCKPIT: the waits' pulse and a deadlock's
                         // beat stand still under the 3D map (``CoveredMap``).
                         reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
-                        running: !session.world.clock.isPaused,
+                        running: !session.flatMapWorld.clock.isPaused,
                         language: session.language,
                         linePalette: mapLinePalette,
-                        lineColours: MapArt.lineColours(session.world, palette: mapLinePalette),
-                        camera: projection
+                        lineColours: MapArt.lineColours(session.flatMapWorld, palette: mapLinePalette),
+                        camera: projection,
+                        sleep: sleep
                     )
                     .equatable()
                     // Decision 182, later: following a gliding train, the
@@ -570,7 +582,7 @@ struct MapView: View {
                     ForEach([MapLabelCanvas.Part.names, .counts, .marks], id: \.self) { part in
                         MapLabelCanvas(
                             part: part,
-                            world: session.world,
+                            world: session.flatMapWorld,
                             camera: projection,
                             layers: mapLayers,
                             waitingCounts: waitingCounts,
@@ -580,7 +592,8 @@ struct MapView: View {
                             network: networkOverlay,
                             routePreview: routePreview,
                             edges: edges,
-                            clearBottom: viewport.height - Double(clear.bottom)
+                            clearBottom: viewport.height - Double(clear.bottom),
+                            sleep: sleep
                         )
                         .equatable()
                         .colorMultiply(Palette.dimming(tint))
@@ -591,7 +604,7 @@ struct MapView: View {
                             // PERF_3D_COCKPIT: no rain falls on the 2D map
                             // under the 3D map (``CoveredMap``).
                             reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
-                            typhoonStations: session.world.stations.filter { mapWeather.typhoonStations.contains($0.id) }.map(\.location),
+                            typhoonStations: session.flatMapWorld.stations.filter { mapWeather.typhoonStations.contains($0.id) }.map(\.location),
                             camera: projection
                         )
                         .equatable()
@@ -600,13 +613,13 @@ struct MapView: View {
                     // under it three times closer, on the other side of
                     // the map from the finger, with the stretch's tightest
                     // radius.
-                    if let finger = session.networkDragFinger {
+                    if !sleep.isAsleep, let finger = session.networkDragFinger {
                         let side = 132.0
                         let leftOfFinger = projection.screenPoint(of: finger).x > viewport.width / 2
                         VStack(spacing: 4) {
                             ZStack {
                                 MapCanvas(
-                                    world: session.world,
+                                    world: session.flatMapWorld,
                                     selectedTrainID: session.selectedTrainID,
                                     highlightedTrainID: session.followedTrain?.id,
                                     selectedStationID: session.selectedStation?.id,
@@ -624,7 +637,7 @@ struct MapView: View {
                                     flowStrokes: mapLayers.popTravelMode == .sectionFlow ? flowStrokes : [],
                                     flowVersion: flowStrokesVersion,
                                     lights: lights,
-                                    lineCodes: LineBadge.codes(for: session.world.lines),
+                                    lineCodes: LineBadge.codes(for: session.flatMapWorld.lines),
                                     linePalette: mapLinePalette,
                                     differentiateWithoutColor: differentiateWithoutColor,
                                     journey: nil,
@@ -676,7 +689,7 @@ struct MapView: View {
                         if isZoning { return true }
                         guard screen.panel != .lines else { return false }
                         // Decision 438: laying a road, one finger draws it.
-                        if session.tool == .bus { return session.busMode == .roads && session.world.roads != nil }
+                        if session.tool == .bus { return session.busMode == .roads && session.flatMapWorld.roads != nil }
                         // Decision 103: a drag on the building shown moves it.
                         if session.tool == .building {
                             return session.buildingDragMoves(from: projection.planPoint(at: location))
@@ -728,7 +741,7 @@ struct MapView: View {
                         }
                         let reach = projection.worldDistance(NetworkBuilding.touchRadius)
                         let point = projection.planPoint(at: location)
-                        let found = session.world.station(near: point, within: reach) != nil
+                        let found = session.flatMapWorld.station(near: point, within: reach) != nil
                         UITestTrace.action("map.hold at (\(Int(location.x)), \(Int(location.y))): station \(found ? "found" : "none")")
                         // Decision 276: off a station, a line's track.
                         return found || session.lineHeld(at: point, reach: reach) != nil
@@ -839,7 +852,7 @@ struct MapView: View {
                                 hour: Bindable(screen).popTravelHour,
                                 isPlaying: screen.isPlayingPopTravel,
                                 onTogglePlay: togglePopTravelPlay,
-                                nothingZoned: session.world.zones.isEmpty,
+                                nothingZoned: session.flatMapWorld.zones.isEmpty,
                                 isFlat: terrainMap?.isFlat ?? false,
                                 tracksLevel: terrainMap?.tracksLevel ?? false,
                                 isFolded: Binding(
@@ -983,13 +996,13 @@ struct MapView: View {
                 .onChange(of: session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).foldsLegend, initial: true) { _, folds in
                     legendFoldsWhileDrawing = folds
                 }
-                .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.world.stations.count, language: session.language), initial: true) { _, _ in
+                .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language), initial: true) { _, _ in
                     let now = ProcessInfo.processInfo.systemUptime
                     if placeTracker.update(
                         worldX: projection.centerX,
                         worldY: projection.centerY,
                         at: now,
-                        world: session.world,
+                        world: session.flatMapWorld,
                         railways: session.railways,
                         placeNames: session.placeNames,
                         language: session.language
@@ -1097,7 +1110,7 @@ struct MapView: View {
                                 trackStyle: trackStyle,
                                 yield: realRailwayYield,
                                 language: session.language,
-                                stations: OSMMapBackground.stationMarks(of: session.world, in: realWorld),
+                                stations: OSMMapBackground.stationMarks(of: session.flatMapWorld, in: realWorld),
                                 safeArea: creditsSafeArea,
                                 covered: clear,
                                 onAttributionFrames: { attributionFrames = $0 },
@@ -1233,7 +1246,7 @@ struct MapView: View {
             .onChange(of: tutorialSites(projection: projection, origin: proxy.frame(in: .global).origin), initial: true) { _, sites in
                 screen.tutorialMapSites = sites
             }
-            .onChange(of: session.world.clock) { _, _ in
+            .onChange(of: session.flatMapWorld.clock) { _, _ in
                 // While its train glides, the frames move the camera; under
                 // the 3D map nothing does (PERF_3D_COCKPIT, ``CoveredMap``).
                 guard CoveredMap.followsTick(gliding: followsGlide, covered: screen.showsMap3D) else { return }
@@ -1280,7 +1293,7 @@ struct MapView: View {
             }
             }
         }
-        .onChange(of: CameraSpotStore.mapKey(for: session.world), initial: true) { _, _ in
+        .onChange(of: CameraSpotStore.mapKey(for: session.flatMapWorld), initial: true) { _, _ in
             refreshCameraSpots()
         }
         .onChange(of: screen.showsMap3D) { _, shown in
@@ -1291,7 +1304,7 @@ struct MapView: View {
         }
         // Decision 379: what follows a tick here is timed for the frame
         // readout.
-        .onChange(of: TrafficKey(world: session.world, taken: session.trafficReadingsTaken), initial: true) { _, _ in
+        .onChange(of: TrafficKey(world: session.flatMapWorld, taken: session.trafficReadingsTaken), initial: true) { _, _ in
             // PERF_3D_COCKPIT: not under the 3D map, whose closing reads it
             // again (``CoveredMap``): each change drew the track again.
             guard CoveredMap.takesTraffic(covered: screen.showsMap3D) else { return }
@@ -1301,37 +1314,39 @@ struct MapView: View {
                 refreshTrafficOperationalSummary()
             }
         }
-        .task(id: TrafficClosureKey(world: session.world, lineMapVersion: lineMapVersion, shown: CoveredMap.takesTraffic(covered: screen.showsMap3D))) {
+        .task(id: TrafficClosureKey(world: session.flatMapWorld, lineMapVersion: lineMapVersion, shown: CoveredMap.takesTraffic(covered: screen.showsMap3D))) {
             await workOutTrafficClosureDetail()
         }
         // Decision 379 續四: and once a step's glide stops going on.
-        .onChange(of: session.glideKey, initial: true) { _, key in
+        // Decision 1872: none under the 3D map; the glide of the world as
+        // it is then, as its cover goes.
+        .onChange(of: session.flatMapGlideKey(covered: screen.showsMap3D), initial: true) { _, key in
             // Decision 182: each tick's trains glide from the last tick's.
-            guard !key.goesOn else { return }
+            guard let key, !key.goesOn else { return }
             FrameCostMeter.shared.measure(.mapGlide) {
                 // Decision 379: worked out with the tick, off the main actor.
                 trainMotion = session.trainMotion(after: trainMotion, at: Date().timeIntervalSinceReferenceDate)
             }
             trainMotionVersion &+= 1
         }
-        .onChange(of: session.realClockKey, initial: true) { _, key in
+        .onChange(of: session.flatMapRealClockKey(covered: screen.showsMap3D), initial: true) { _, key in
             // Decision 304: the real trains glide with the game clock;
             // CABVIEW-2 (decision 379 續三): over the game loop's whole
             // step, as the trains do. Decision 661: and taken when a step
             // ends early with the clock where its last tick left it.
-            guard realTrains != nil, !key.goesOn else { return }
+            guard realTrains != nil, let key, !key.goesOn else { return }
             FrameCostMeter.shared.measure(.mapTick) {
-                realTrainClock = RealTrainClock(world: session.world, previous: realTrainClock, time: Date().timeIntervalSinceReferenceDate)
+                realTrainClock = RealTrainClock(world: session.flatMapWorld, previous: realTrainClock, time: Date().timeIntervalSinceReferenceDate)
             }
         }
         .task(id: RealTrainsKey(
-            realWorld: RealWorldFrame(world: session.world), bounds: session.world.bounds,
+            realWorld: RealWorldFrame(world: session.flatMapWorld), bounds: session.flatMapWorld.bounds,
             hasData: session.railways?.operations != nil, shown: showsRealTrains,
-            bought: Set(session.world.acquisitions.map(\.realLine)).union(realRailwayYield.quietLines)
+            bought: Set(session.flatMapWorld.acquisitions.map(\.realLine)).union(realRailwayYield.quietLines)
         )) {
             await workOutRealTrains()
         }
-        .task(id: RealRailwayYieldKey(world: session.world, hasData: session.railways != nil)) {
+        .task(id: RealRailwayYieldKey(world: session.flatMapWorld, hasData: session.railways != nil)) {
             await workOutRealRailwayYield()
         }
         .task {
@@ -1353,16 +1368,16 @@ struct MapView: View {
             // alone does not hold their vertices.
             Map3DTrainModels.shared.start()
         }
-        .onChange(of: MapWeatherKey(world: session.world), initial: true) { _, _ in
-            FrameCostMeter.shared.measure(.mapTick) { mapWeather = MapWeather(world: session.world) }
+        .onChange(of: MapWeatherKey(world: session.flatMapWorld), initial: true) { _, _ in
+            FrameCostMeter.shared.measure(.mapTick) { mapWeather = MapWeather(world: session.flatMapWorld) }
         }
-        .task(id: JourneyTraceKey(world: session.world, station: tracedStationID, line: tracedLineID, active: !screen.showsMap3D)) {
+        .task(id: JourneyTraceKey(world: session.flatMapWorld, station: tracedStationID, line: tracedLineID, active: !screen.showsMap3D)) {
             await workOutJourneyTrace()
         }
-        .task(id: LineMapKey(world: session.world)) {
+        .task(id: LineMapKey(world: session.flatMapWorld)) {
             // A journey a line costs a route search a leg: on a large map
             // that is too slow for a frame.
-            let world = session.world
+            let world = session.flatMapWorld
             let (map, labels, mini) = await Task.detached(priority: .userInitiated) {
                 (LineMap(world: world), StationLabels(world: world), MiniMap(world: world))
             }.value
@@ -1373,7 +1388,7 @@ struct MapView: View {
                 miniMap = mini
             }
         }
-        .onChange(of: HeatmapKey(total: session.population?.total, realWorld: RealWorldFrame(world: session.world)), initial: true) { _, key in
+        .onChange(of: HeatmapKey(total: session.population?.total, realWorld: RealWorldFrame(world: session.flatMapWorld)), initial: true) { _, key in
             // The grid is laid out once for a map, not on every draw.
             if let population = session.population, let frame = key.realWorld {
                 heatmap = PopulationHeatmap(grid: population, frame: frame)
@@ -1382,16 +1397,16 @@ struct MapView: View {
             }
             heatmapVersion &+= 1
         }
-        .onChange(of: session.world.land, initial: true) { _, land in
+        .onChange(of: session.flatMapWorld.land, initial: true) { _, land in
             // A real-world map draws WorldPop's grid, which its land is from.
-            landTiles = session.world.geoAnchor == nil ? LandMap.tiles(of: land) : []
+            landTiles = session.flatMapWorld.geoAnchor == nil ? LandMap.tiles(of: land) : []
             landTilesVersion &+= 1
         }
-        .task(id: TravelDemandKey(world: session.world, isShown: !screen.showsMap3D && mapLayers.popTravelMode?.usesHour == true)) {
+        .task(id: TravelDemandKey(world: session.flatMapWorld, isShown: !screen.showsMap3D && mapLayers.popTravelMode?.usesHour == true)) {
             // Every station's day of demand, each a search over the whole
             // map with network routing: too slow for a frame on a large map.
             guard !screen.showsMap3D, mapLayers.popTravelMode?.usesHour == true else { return }
-            let world = session.world
+            let world = session.flatMapWorld
             let task = Task.detached(priority: .userInitiated) {
                 world.travelDemandMap { !Task.isCancelled }
             }
@@ -1404,11 +1419,14 @@ struct MapView: View {
                 travelDemand = demand
             }
         }
-        .onChange(of: TravelTilesKey(mode: mapLayers.popTravelMode, hour: screen.popTravelHour, demand: travelDemand), initial: true) { _, key in
+        // Decision 1872: the hour the network overview plays over the 3D
+        // map is the same one: the squares and the strokes wait for it to go.
+        .onChange(of: screen.showsMap3D ? nil : TravelTilesKey(mode: mapLayers.popTravelMode, hour: screen.popTravelHour, demand: travelDemand), initial: true) { _, key in
+            guard let key else { return }
             travelTiles = key.mode.map { key.demand.tiles(for: $0, at: key.hour) } ?? []
             travelTilesVersion &+= 1
         }
-        .task(id: CityMapKey(world: session.world, isShown: mapLayers.popTravelMode?.isCityLayer == true)) {
+        .task(id: CityMapKey(world: session.flatMapWorld, isShown: mapLayers.popTravelMode?.isCityLayer == true)) {
             // Worked out once for what the layers read, not on every draw,
             // and off the main thread (decision 89): on the whole of Taiwan
             // it takes seconds with hundreds of stations.
@@ -1417,14 +1435,14 @@ struct MapView: View {
                 cityMapVersion &+= 1
                 return
             }
-            let world = session.world
+            let world = session.flatMapWorld
             let map = await Task.detached(priority: .userInitiated) { CityMap(world: world) }.value
             if !Task.isCancelled {
                 cityMap = map
                 cityMapVersion &+= 1
             }
         }
-        .task(id: SectionFlowKey(world: session.world, isShown: mapLayers.popTravelMode == .sectionFlow)) {
+        .task(id: SectionFlowKey(world: session.flatMapWorld, isShown: mapLayers.popTravelMode == .sectionFlow)) {
             // Decision 178: every section's day of riders against its
             // trains' capacity, read from the world's kept passenger plan
             // and worked out off the main thread (a journey a line).
@@ -1433,19 +1451,20 @@ struct MapView: View {
                 sectionFlowVersion &+= 1
                 return
             }
-            let world = session.world
+            let world = session.flatMapWorld
             let flow = await Task.detached(priority: .userInitiated) { SectionFlow(world: world) }.value
             if !Task.isCancelled {
                 sectionFlow = flow
                 sectionFlowVersion &+= 1
             }
         }
-        .onChange(of: FlowStrokesKey(isShown: mapLayers.popTravelMode == .sectionFlow, hour: screen.popTravelHour, flow: sectionFlowVersion), initial: true) { _, key in
+        .onChange(of: screen.showsMap3D ? nil : FlowStrokesKey(isShown: mapLayers.popTravelMode == .sectionFlow, hour: screen.popTravelHour, flow: sectionFlowVersion), initial: true) { _, key in
+            guard let key else { return }
             flowStrokes = key.isShown ? sectionFlow.strokes(at: key.hour) : []
             flowStrokesVersion &+= 1
             sectionFlowTooltip = nil
         }
-        .task(id: TerrainMapKey(world: session.world, hasHeights: session.heights != nil, isShown: mapLayers.popTravelMode == .terrain)) {
+        .task(id: TerrainMapKey(world: session.flatMapWorld, hasHeights: session.heights != nil, isShown: mapLayers.popTravelMode == .terrain)) {
             // Decision 124, H3: the heights at the cells' corners, sampled
             // once for the map, off the main thread.
             guard mapLayers.popTravelMode == .terrain else {
@@ -1453,19 +1472,19 @@ struct MapView: View {
                 terrainMapVersion &+= 1
                 return
             }
-            let world = session.world, heights = session.heights
+            let world = session.flatMapWorld, heights = session.heights
             let map = await Task.detached(priority: .userInitiated) { TerrainMap(world: world, heights: heights) }.value
             if !Task.isCancelled {
                 terrainMap = map
                 terrainMapVersion &+= 1
             }
         }
-        .task(id: SkylineKey(world: session.world)) {
+        .task(id: SkylineKey(world: session.flatMapWorld)) {
             // Decision 126: what the plain map shows of the city, worked out
             // off the main thread when the land or its buildings change
             // (each night at most). A real-world map shows its own town, and
             // decision 140 only what grew of it, where the land grows.
-            guard session.world.geoAnchor == nil || session.world.landDemand, !session.world.land.isEmpty else {
+            guard session.flatMapWorld.geoAnchor == nil || session.flatMapWorld.landDemand, !session.flatMapWorld.land.isEmpty else {
                 skyline = nil
                 skylineMemory.latest = nil
                 skylineGrowth = nil
@@ -1475,7 +1494,7 @@ struct MapView: View {
             // Decision 140: what grew since the last one, played over the
             // next second and a half (and faded out on a real-world map);
             // not with Reduce Motion.
-            let world = session.world
+            let world = session.flatMapWorld
             let playing = world.geoAnchor == nil ? SkylineGrowth.duration : SkylineGrowth.fadedDuration
             let built = await Task.detached(priority: .utility) { CitySkyline(world: world) }.value
             // Compared with the last skyline built, kept even when its task
@@ -1497,17 +1516,17 @@ struct MapView: View {
             skylineGrowth = nil
             skylineVersion &+= 1
         }
-        .task(id: Map3DSceneKey(world: session.world, hasHeights: false)) {
+        .task(id: Map3DSceneKey(world: session.flatMapWorld, hasHeights: false)) {
             // Decision 270: a blank map's seeded streets (decision 263),
             // worked out off the main thread when the track, the platforms,
             // the buildings or the week's city change, as the 3D map lays
             // them. None on a real-world map, which draws its own roads.
-            guard session.world.geoAnchor == nil, !session.world.land.isEmpty else {
+            guard session.flatMapWorld.geoAnchor == nil, !session.flatMapWorld.land.isEmpty else {
                 streets = nil
                 streetsVersion &+= 1
                 return
             }
-            let world = session.world
+            let world = session.flatMapWorld
             let plan = await Task.detached(priority: .utility) { Map3DScene.seededStreets(world: world) }.value
             guard !Task.isCancelled else { return }
             streets = plan
@@ -1542,13 +1561,13 @@ struct MapView: View {
             sectionFlowTooltip = nil
             if mode?.usesHour != true { stopPopTravelPlay() }
         }
-        .onChange(of: session.world.network, initial: true) { _, network in
+        .onChange(of: session.flatMapWorld.network, initial: true) { _, network in
             // Edges are immutable: keep their sampled geometry across
             // ticks, pans and zooms; discard removals. A world never reuses
             // an ID, but Undo puts an earlier world back and the next edge
             // built takes the ID of the one taken back, so a drawing is
             // kept only while it is still that edge's.
-            let world = session.world
+            let world = session.flatMapWorld
             var next: [TrackEdgeID: MapEdgeDrawing] = [:]
             for edge in network.edges {
                 if let kept = edges[edge.id], kept.draws(edge, in: world) {
@@ -1575,37 +1594,37 @@ struct MapView: View {
     /// worked out off the main actor; none on a map of no real place, or
     /// when the player turned them off.
     private func workOutRealTrains() async {
-        guard showsRealTrains, let frame = RealWorldFrame(world: session.world),
+        guard showsRealTrains, let frame = RealWorldFrame(world: session.flatMapWorld),
               let operations = session.railways?.operations else {
             realTrains = nil
             realTrainClock = nil
             return
         }
-        let bounds = session.world.bounds
+        let bounds = session.flatMapWorld.bounds
         // Decision 315: a bought line runs the company's trains, not these;
         // decision 468: nor a line whose stations are mostly the player's.
-        let bought = Set(session.world.acquisitions.map(\.realLine)).union(realRailwayYield.quietLines)
+        let bought = Set(session.flatMapWorld.acquisitions.map(\.realLine)).union(realRailwayYield.quietLines)
         let traffic = await Task.detached(priority: .utility) {
             RealTrainTraffic(operations: operations, frame: frame, bounds: bounds, bought: bought)
         }.value
         guard !Task.isCancelled else { return }
         realTrains = traffic.lines.isEmpty ? nil : traffic
         realTrainsVersion &+= 1
-        realTrainClock = realTrains == nil ? nil : RealTrainClock(world: session.world, time: Date().timeIntervalSinceReferenceDate)
+        realTrainClock = realTrains == nil ? nil : RealTrainClock(world: session.flatMapWorld, time: Date().timeIntervalSinceReferenceDate)
     }
 
     /// Decision 468: what of the real railways makes way for the player's
     /// track and stations, worked out off the main actor; nothing on a map
     /// of no real place.
     private func workOutRealRailwayYield() async {
-        guard let railways = session.railways, let frame = RealWorldFrame(world: session.world) else {
+        guard let railways = session.railways, let frame = RealWorldFrame(world: session.flatMapWorld) else {
             if realRailwayYield != .none {
                 realRailwayYield = .none
                 realRailwayYieldVersion &+= 1
             }
             return
         }
-        let world = session.world
+        let world = session.flatMapWorld
         let yield = await Task.detached(priority: .utility) {
             RealRailwayYield(railways: railways, operations: railways.operations, world: world, frame: frame)
         }.value
@@ -1617,9 +1636,9 @@ struct MapView: View {
     /// Decision 1590: refreshes the single-track bottleneck and section-closure
     /// summary shown under the traffic control key.
     private func refreshTrafficOperationalSummary() {
-        let hasClosures = !session.world.closedTrack.isEmpty || !session.world.closingTrack.isEmpty
+        let hasClosures = !session.flatMapWorld.closedTrack.isEmpty || !session.flatMapWorld.closingTrack.isEmpty
         trafficOperationalSummary = TrafficOverlayOperationalSummary(
-            bottlenecks: session.world.singleTrackMeetBottlenecks(in: traffic),
+            bottlenecks: session.flatMapWorld.singleTrackMeetBottlenecks(in: traffic),
             closure: hasClosures ? trafficClosureDetail : nil
         )
     }
@@ -1627,7 +1646,7 @@ struct MapView: View {
     /// Decision 1590: computes section-closure impact off the main actor when
     /// closed or closing edges are present.
     private func workOutTrafficClosureDetail() async {
-        let world = session.world
+        let world = session.flatMapWorld
         guard CoveredMap.takesTraffic(covered: screen.showsMap3D),
               !world.closedTrack.isEmpty || !world.closingTrack.isEmpty else {
             trafficClosureDetail = nil
@@ -1782,8 +1801,8 @@ struct MapView: View {
             let place = projection.planPoint(at: location)
             let reach = Double(projection.worldDistance(NetworkBuilding.touchRadius))
             let hour = screen.popTravelHour
-            sectionFlowTooltip = sectionFlow.nearestSection(toX: place.x, y: place.y, at: hour, within: reach, in: session.world)
-                .flatMap { sectionFlow.tooltip(of: $0, at: hour, world: session.world, language: session.language) }
+            sectionFlowTooltip = sectionFlow.nearestSection(toX: place.x, y: place.y, at: hour, within: reach, in: session.flatMapWorld)
+                .flatMap { sectionFlow.tooltip(of: $0, at: hour, world: session.flatMapWorld, language: session.language) }
                 .map { ($0, location) }
             return
         }
@@ -1804,7 +1823,7 @@ struct MapView: View {
         if mapLayers.popTravelMode?.isCityLayer == true {
             cellTooltip = nil
             let place = projection.worldPosition(at: location)
-            cityTooltip = session.world.cityCellInfo(atX: place.x, y: place.y).map { ($0, location) }
+            cityTooltip = session.flatMapWorld.cityCellInfo(atX: place.x, y: place.y).map { ($0, location) }
             return
         }
         cityTooltip = nil
@@ -1837,7 +1856,7 @@ struct MapView: View {
             spots: cameraSpots,
             suggestedName: suggested,
             canSaveCurrent: activeProjection != nil,
-            world: session.world,
+            world: session.flatMapWorld,
             railways: session.railways,
             language: session.language,
             onSaveCurrent: {
@@ -1862,7 +1881,7 @@ struct MapView: View {
     }
 
     private var cameraSpotMapKey: String {
-        CameraSpotStore.mapKey(for: session.world)
+        CameraSpotStore.mapKey(for: session.flatMapWorld)
     }
 
     private func refreshCameraSpots() {
@@ -1873,7 +1892,7 @@ struct MapView: View {
         let resolvedPlace = currentPlace ?? CurrentPlaceName.resolve(
             worldX: projection.centerX,
             worldY: projection.centerY,
-            world: session.world,
+            world: session.flatMapWorld,
             railways: session.railways,
             placeNames: session.placeNames,
             language: session.language
@@ -1906,12 +1925,12 @@ struct MapView: View {
     /// (`framing`, #593).
     private func openingCamera(viewport: ScreenSize, clearOf framing: ScreenInsets) -> PlanCamera {
         PlanCamera.opening(
-            bounds: session.world.bounds, viewport: viewport, showing: WorldRegion.opening(in: session.world),
-            keeping: session.world.stations.map { WorldCoordinate(x: $0.location.x, y: $0.location.y) }
+            bounds: session.flatMapWorld.bounds, viewport: viewport, showing: WorldRegion.opening(in: session.flatMapWorld),
+            keeping: session.flatMapWorld.stations.map { WorldCoordinate(x: $0.location.x, y: $0.location.y) }
                 // Decision 574: and the cable cars' stops.
-                + session.world.cableways.flatMap { $0.stops.map { WorldCoordinate(x: $0.cell.middle.x, y: $0.cell.middle.y) } }
+                + session.flatMapWorld.cableways.flatMap { $0.stops.map { WorldCoordinate(x: $0.cell.middle.x, y: $0.cell.middle.y) } }
                 // Decision 585: and the ferries' piers.
-                + session.world.ferryRoutes.flatMap { $0.piers.map { WorldCoordinate(x: $0.middle.x, y: $0.middle.y) } },
+                + session.flatMapWorld.ferryRoutes.flatMap { $0.piers.map { WorldCoordinate(x: $0.middle.x, y: $0.middle.y) } },
             clearOf: framing
         )
     }
@@ -1942,7 +1961,7 @@ struct MapView: View {
         let selection = session.selectionText() ?? String(localized: "Nothing selected")
         // Decision 220: the trace's trips, which the arcs show by width.
         guard let trace = journeyTrace, trace.station == tracedStationID, trace.line == tracedLineID,
-              let trips = trace.summary(in: session.world, language: session.language) else { return selection }
+              let trips = trace.summary(in: session.flatMapWorld, language: session.language) else { return selection }
         return "\(selection). \(trips)"
     }
 
@@ -1981,7 +2000,7 @@ struct MapView: View {
             return
         }
         guard !screen.showsMap3D else { return }
-        let world = session.world
+        let world = session.flatMapWorld
         let task = Task.detached(priority: .userInitiated) {
             station.flatMap { world.journeyTrace(of: $0) { !Task.isCancelled } }
                 ?? line.flatMap { world.journeyTrace(ofLine: $0) { !Task.isCancelled } }
@@ -2095,7 +2114,7 @@ struct MapView: View {
             if session.isFollowingVehicle { session.stopFollowingTrain() }
             // Clear of the screen's controls and above the pill, which
             // grows along the bottom (the PR #627–#646 review).
-            camera = PlanCamera(bounds: session.world.bounds, viewport: viewport, showing: region,
+            camera = PlanCamera(bounds: session.flatMapWorld.bounds, viewport: viewport, showing: region,
                                 clearOf: cover.framing(above: ScreenFrame(bottomLeadingFrame), in: viewport))
             session.mapDidMove()
         }
@@ -2194,7 +2213,7 @@ struct MapView: View {
     @ViewBuilder
     private func stationReadout(_ projection: PlanCamera) -> some View {
         if Self.readsBaseMap {
-            let points = session.world.stations.map { station in
+            let points = session.flatMapWorld.stations.map { station in
                 let point = projection.screenPoint(of: station.location)
                 return "\(Int(point.x.rounded())),\(Int(point.y.rounded()))"
             }
@@ -2215,7 +2234,7 @@ struct MapView: View {
     @ViewBuilder
     private func placesToConnectReadout(_ projection: PlanCamera) -> some View {
         if Self.readsBaseMap {
-            let points = (session.world.scenario?.scenario.goals ?? []).lazy.compactMap { goal -> [PlanPoint]? in
+            let points = (session.flatMapWorld.scenario?.scenario.goals ?? []).lazy.compactMap { goal -> [PlanPoint]? in
                 if case .connect(let points, _) = goal { return points }
                 return nil
             }.first ?? []
@@ -2308,7 +2327,7 @@ struct MapView: View {
             // decision 645 (D5): pulled out further than a 3D scene holds,
             // over the selected station or train, or the nearest track.
             screen.map3DOpenedAt = camera.map {
-                Map3DHandoff.opening(from: $0, in: session.world, station: session.selectedStationID,
+                Map3DHandoff.opening(from: $0, in: session.flatMapWorld, station: session.selectedStationID,
                                      train: session.selectedTrainID ?? session.followedTrainID)
             }
             screen.showsMap3D = true
@@ -2395,7 +2414,7 @@ struct MapView: View {
         guard session.tool == .select, !session.isFollowingTrain, session.tutorial == nil else { return }
         if line {
             guard let selected = session.selectedLine else { return }
-            let stops = selected.stops.compactMap { session.world.station(id: $0) }
+            let stops = selected.stops.compactMap { session.flatMapWorld.station(id: $0) }
                 .map { WorldCoordinate(x: $0.location.x, y: $0.location.y) }
             guard let region = WorldRegion(enclosing: stops),
                   stops.contains(where: { projection.hides($0, under: cover) }) else { return }
@@ -2414,7 +2433,7 @@ struct MapView: View {
         // PERF_3D_COCKPIT: not under the 3D map, whose cockpit follows the
         // same train (``CoveredMap``).
         CoveredMap.followsGlide(
-            following: session.isFollowingTrain, running: !session.world.clock.isPaused,
+            following: session.isFollowingTrain, running: !session.flatMapWorld.clock.isPaused,
             trainsMoving: trainMotion.isMoving, covered: screen.showsMap3D
         )
     }
@@ -2426,7 +2445,7 @@ struct MapView: View {
     private func centerOnFollowedTrain(projection: PlanCamera, at time: Double? = nil, elapsed: Double = FollowCamera.tickSeconds) {
         guard let train = session.followedTrain,
               let position = train.position,
-              let location = session.world.location(of: position)?.position else { return }
+              let location = session.flatMapWorld.location(of: position)?.position else { return }
         let glided = time.flatMap { trainMotion.head(of: train.id, at: $0) }
         let coordinate = glided ?? TrainMotion.Point(x: Double(location.x), y: Double(location.y))
         let center = followCamera.step(towardX: coordinate.x, y: coordinate.y, elapsed: elapsed)
@@ -2448,7 +2467,7 @@ private struct LoupeCaptions: View {
     var body: some View {
         VStack(spacing: 4) {
             if let preview = session.networkPreview {
-                caption(preview.radiusText(in: session.language, curveSpeedLimits: session.world.curveSpeedLimits))
+                caption(preview.radiusText(in: session.language, curveSpeedLimits: session.flatMapWorld.curveSpeedLimits))
             }
             if let guide = session.networkDragGuideText {
                 caption(guide)
@@ -2759,11 +2778,16 @@ private struct MapCanvas: View, Equatable {
     /// canvas of its own; the loupe draws them all.
     var part: MapArt.MapPart = .all
 
+    /// Decision 1872: nothing is drawn under the 3D map, and everything
+    /// once as its cover goes.
+    var sleep = FlatMapSleep(isAsleep: false, wakes: 0)
+
     /// The trains are drawn over it, by ``MapTrainCanvas`` (decision 182),
     /// so a tick that only moves them does not redraw it. Decision 371: nor
     /// does one that only moves traffic control's reserved track redraw
     /// the railway.
     nonisolated static func == (lhs: MapCanvas, rhs: MapCanvas) -> Bool {
+        if let stands = lhs.sleep.stands(for: rhs.sleep) { return stands }
         guard lhs.part == rhs.part, lhs.drawsLabels == rhs.drawsLabels, lhs.camera == rhs.camera, lhs.layers == rhs.layers,
               lhs.linePalette == rhs.linePalette, lhs.differentiateWithoutColor == rhs.differentiateWithoutColor else { return false }
         // Decision 377: the first input found different, for the frame
@@ -2898,8 +2922,11 @@ private struct MapLabelCanvas: View, Equatable {
     /// Where the bottom bar or the screen's edge begins: a name that would
     /// reach past it goes over its station (AI testers, round 1).
     let clearBottom: Double
+    /// Decision 1872: as ``MapCanvas/sleep``.
+    let sleep: FlatMapSleep
 
     nonisolated static func == (lhs: MapLabelCanvas, rhs: MapLabelCanvas) -> Bool {
+        if let stands = lhs.sleep.stands(for: rhs.sleep) { return stands }
         guard lhs.part == rhs.part, lhs.camera == rhs.camera, lhs.layers == rhs.layers,
               lhs.part != .names || lhs.clearBottom == rhs.clearBottom else { return false }
         switch lhs.part {
@@ -3097,9 +3124,14 @@ private struct MapTrainCanvas: View, Equatable {
     /// line's colour.
     var lineColours: [LineID: Int] = [:]
     let camera: PlanCamera
+    /// Decision 1872: as ``MapCanvas/sleep``.
+    let sleep: FlatMapSleep
 
     nonisolated static func == (lhs: MapTrainCanvas, rhs: MapTrainCanvas) -> Bool {
-        lhs.version == rhs.version && lhs.animating == rhs.animating && lhs.selectedTrainID == rhs.selectedTrainID
+        // Its glide and its beat still stop as it falls asleep.
+        if lhs.animating == rhs.animating, lhs.reduceMotion == rhs.reduceMotion,
+           let stands = lhs.sleep.stands(for: rhs.sleep) { return stands }
+        return lhs.version == rhs.version && lhs.animating == rhs.animating && lhs.selectedTrainID == rhs.selectedTrainID
             && lhs.lights == rhs.lights && lhs.plain == rhs.plain && lhs.traffic == rhs.traffic && lhs.depotRuns == rhs.depotRuns
             && lhs.reduceMotion == rhs.reduceMotion && lhs.running == rhs.running && lhs.language == rhs.language
             && lhs.linePalette == rhs.linePalette && lhs.lineColours == rhs.lineColours && lhs.camera == rhs.camera
@@ -3543,7 +3575,9 @@ private struct MapTopColumnOverlay: ViewModifier {
     @Binding var topColumnDepth: CGFloat
     @Environment(GameScreenState.self) private var screen
 
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { session.readsForFlatMap { topColumn(over: content) } }
+
+    private func topColumn(over content: Content) -> some View {
         content
             .overlay(alignment: .top) {
                 // One column down the top of the map, so none covers
@@ -3611,7 +3645,16 @@ private struct MapMarkOverlays: ViewModifier {
     let showsFaresAndStamps: Bool
     @Environment(GameScreenState.self) private var screen
 
-    func body(content: Content) -> some View {
+    /// Decision 1872: not under the 3D map, where each tick with a fare
+    /// placed it among every station's name; those of trips made under it
+    /// are over when it goes.
+    private var showsFloats: Bool {
+        showsFaresAndStamps && !screen.showsMap3D && session.buildModeChrome().showsFaresAndStamps
+    }
+
+    func body(content: Content) -> some View { session.readsForFlatMap { marks(over: content) } }
+
+    private func marks(over content: Content) -> some View {
         content
             // Decision 174, later: the sights while building, faint
             // and under the flags below.
@@ -3701,16 +3744,16 @@ private struct MapMarkOverlays: ViewModifier {
             }
             // The fares, and decision 276's trips stamped full where
             // they ended; both off with the quick strip's Fares
-            // (decision 310), and while a building tool is out (decision
-            // 803).
+            // (decision 310), while a building tool is out (decision
+            // 803) and under the 3D map (``showsFloats``).
             .overlay(alignment: .topLeading) {
-                if showsFaresAndStamps, session.buildModeChrome().showsFaresAndStamps {
+                if showsFloats {
                     FareFloatMarks(session: session, camera: projection)
                         .mask { attribution.fill().mask { BelowStatusBar(top: clear.top) } }
                 }
             }
             .overlay(alignment: .topLeading) {
-                if showsFaresAndStamps, session.buildModeChrome().showsFaresAndStamps {
+                if showsFloats {
                     TripStampMarks(session: session, camera: projection)
                         .mask { attribution.fill().mask { BelowStatusBar(top: clear.top) } }
                 }
@@ -4322,6 +4365,13 @@ private final class FrameReadoutLink: NSObject {
 /// (``FrameCostMeter``) while it is worked out.
 func timed<Content: View>(_ part: FrameCostPart, @ViewBuilder _ content: () -> Content) -> Content {
     FrameCostMeter.shared.measure(part, content)
+}
+
+/// Decision 1872: ``timed(_:_:)`` for what the 2D map's geometry reader
+/// makes, which SwiftUI runs after `body`: read as the 2D map
+/// (``GameSession/readsForFlatMap(_:)``).
+private func timedFlatMap<Content: View>(_ session: GameSession, @ViewBuilder _ content: () -> Content) -> Content {
+    session.readsForFlatMap { FrameCostMeter.shared.measure(.mapBody, content) }
 }
 
 /// Quantized 2D camera focus key so ``MapView`` only checks
