@@ -385,6 +385,29 @@ final class DanhaiBothLinesDayTests: XCTestCase {
             try DanhaiDepotTests.buyAndRun(["ntdlrt:V", "ntdlrt:VB"], rules: rules)
         }
     }
+
+    /// Decision 1897: nor is any train in a deadlock at any minute from
+    /// eleven in the evening to three, which ``DanhaiDepotTests``'s look
+    /// once an hour can miss. On Fisherman's Wharf's two real tracks alone,
+    /// both held by the night's trains, the evening's last arrival waited
+    /// at Shalun from 23:58 (the two loops there are
+    /// ``RealLineTerminalThroatsTaiwan``'s).
+    func testNoTrainIsInADeadlockAtAnyMinuteOfTheNight() throws {
+        let session = try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true, rules: .realistic)
+        for id in ["ntdlrt:V", "ntdlrt:VB"] {
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) on sale")
+            XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), "\(id): \(session.message?.text ?? "")")
+        }
+        var world = session.world
+        let wharf = try XCTUnwrap(world.stations.first { $0.name == "淡水漁人碼頭" })
+        XCTAssertEqual(world.network.platforms.count { $0.station == wharf.id }, 4, "its two real tracks and the night's two")
+        try world.advance(ticks: 23 * 60)
+        for _ in 0..<(4 * 60) {
+            try world.advance(ticks: 1)
+            let minute = world.clock.now.seconds / GameTime.secondsPerMinute
+            XCTAssertEqual(world.deadlockedTrains(), [], "at \(minute / 60):\(minute % 60)")
+        }
+    }
 }
 
 /// Decision 493: the Blue Coast Line, then the Green Mountain Line bought
