@@ -442,11 +442,14 @@ final class TokyoCorridorEngineATests: XCTestCase {
 
     /// The three lines on one track, the Tung Chung Line first and the
     /// Airport Express first: the lanes held to an island.
+    /// The Tung Chung Line bought first is as laid since decision 1846,
+    /// merged beside this one, which lowered its depot's leads at Siu Ho
+    /// Wan by half a metre.
     func testHongKongsLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:TCL", "98d0f158def41cf1"),
+                ("hkmtr:TCL", "d46db7c7b6e2ab11"),
                 ("hkmtr:AEL", "269ce57650b2733"),
                 ("hkmtr:DRL", "d52ca00048114b81"),
             ]
