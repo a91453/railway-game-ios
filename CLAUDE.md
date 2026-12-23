@@ -24,8 +24,8 @@ The old paths here (`docs/HANDOFF.md`, `docs/research/NEXT_PRIORITIES_…`,
 `docs/priorities/`) hold one-line pointers, and every `HANDOFF §N` or
 `NEXT_PRIORITIES §N` below means the private copy, same section numbers.
 Later stages port the owner's web transport game (docs/WEB_REFERENCE_STUDY.md)
-and may also absorb implementation and data from the owner's
-`a91453/railway-reference-private` repository. Treat `Ci/`, `Railway/`,
+and may also absorb implementation and data from the owner's private reference
+repository (its name: `docs/ASSET_REPOSITORIES.md`). Treat `Ci/`, `Railway/`,
 `Simulator/`, and `MapBuilder/` there as authorized implementation sources, not
 reference-only material.
 
@@ -58,9 +58,9 @@ personal data remain excluded from source control.
 Where the reference has nothing for a feature, list the gap in the PR and
 implement the missing behavior as needed.
 
-Reference check (every new Stage): attach or clone
-a91453/railway-reference-private, read the files the Stage can reuse, and put a
-mapping table in the PR (reference file/function → target file/function, with
+Reference check (every new Stage): attach or clone the owner's private
+reference repository (its name: `docs/ASSET_REPOSITORIES.md`), read the files
+the Stage can reuse, and put a mapping table in the PR (reference file/function → target file/function, with
 any fixed-point scale where relevant). Check all available implementation
 sources: `Ci/reference_snapshot/`, `Railway/site_archive_clean/`,
 `Railway/rail-reference/` (since 2026-11-16 the one directory that replaced
@@ -389,8 +389,8 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
 - Never add a trigger to `testflight.yml`, and never let pull requests
   reach its secrets. Only the user decides a release, and no session runs
   `testflight.yml` on its own. The one exception (owner, 2026-10-23: 「改成我
-  說可以發你才能替我發」): after the user says, in the game-planning
-  session itself, to release, that session may start `testflight.yml` with
+  說可以發你才能替我發」): after the user says, in the coordinator's
+  own session, to release, that session may start `testflight.yml` with
   `workflow_dispatch` on `main`, once, for `main`'s HEAD, and only when that
   commit's full `ci.yml` run (the nightly one or one started by hand; a
   push run tests only its tier) and full lane are green (`docs/HANDOFF.md`
@@ -523,7 +523,7 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   (owner, 2026-10-25: rounds 2–9 of `train-shape-refresh-2026-10-24` were
   546 MB).
   This does not change what stays the owner's: deciding
-  a TestFlight release (the game-planning session presses it only on the
+  a TestFlight release (the coordinator presses it only on the
   user's word, above), Apple account and App Store Connect steps, secrets,
   adding a dependency, and reusing copyleft or unlicensed code; nor any
   "never" rule in this file.
