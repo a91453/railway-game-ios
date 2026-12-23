@@ -280,14 +280,22 @@ public struct Map3DStationLandmark: Sendable {
     /// building off its own elevated track.
     public let maxShift: Float?
 
+    /// Decision 1902: whether the people wait on the model's own platforms
+    /// (with ``suppressesPlatforms``): only the trains' room is then cut
+    /// out of it, not the room over the game's platforms, which would take
+    /// its platforms and their roofs' posts away and leave the roofs in
+    /// the air (Love Pier's side platforms, inside 8 m of the tracks).
+    public let ownsPlatforms: Bool
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
-                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil) {
+                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
         self.keepsBelow = keepsBelow
         self.maxRailAboveGround = maxRailAboveGround
         self.maxShift = maxShift
+        self.ownsPlatforms = ownsPlatforms
     }
 }
 
