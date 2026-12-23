@@ -36,8 +36,10 @@ enum RealLineTerminalThroatsTaiwan {
         ]),
         // The North-Link Line's Su'aoxin, its Hualien side: two crossovers
         // of opposite hands (1342590457, 1342590445, 328 to 497 m out).
-        // The loops of either side as deep as those opposite, as at
-        // Hongshulin.
+        // A loop on either side of the main tracks goes as deep as the one
+        // opposite, so the two leave at one place: with the right-hand ones
+        // a step shallower, a node of the second main track joining two
+        // edges only was left among the turnouts on the curve there.
         RealLineTerminalThroat(line: "tra:北迴線", stop: "蘇澳新", form: .scissors(tail: .single), tracks: [
             RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
             RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
@@ -59,32 +61,16 @@ enum RealLineTerminalThroatsTaiwan {
             RealLineTerminalThroat.PlatformTrack("4", offset: -16, level: 2, main: .second),
             RealLineTerminalThroat.PlatformTrack("5", offset: 16, level: 2, main: .first),
         ]),
-        // The Danhai light rail's Hongshulin: a scissors (658152869,
-        // 658152870, 23 to 58 m out), its diagonals crossing in a diamond,
-        // and both tracks ending at the buffers 44 m past the platform
-        // (655301801). A loop on either side of the main tracks goes as
-        // deep as the one opposite, so the two leave at one place: with the
-        // right-hand ones a step shallower, a node of the second main track
-        // joining two edges only was left among the turnouts, and in one
-        // such arrangement the line came to stand for good.
-        RealLineTerminalThroat(line: "ntdlrt:V", stop: "紅樹林", form: .scissors(tail: .none), tracks: [
-            RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
-            RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
-            RealLineTerminalThroat.PlatformTrack("3", offset: -11, level: 2, main: .second),
-            RealLineTerminalThroat.PlatformTrack("4", offset: 6, level: 2, main: .first),
-            RealLineTerminalThroat.PlatformTrack("5", offset: -17, level: 3, main: .second),
-            RealLineTerminalThroat.PlatformTrack("6", offset: 12, level: 3, main: .first),
-            RealLineTerminalThroat.PlatformTrack("7", offset: 18, level: 4, main: .first),
-        ]),
         // The Danhai light rail's Kanding: a scissors (605463607,
         // 605463608, 42 to 95 m out) before the platform (863543217), and
-        // the tracks running on past it into the depot.
+        // the tracks running on past it into the depot. With the right-hand
+        // loops a step deeper they came to cross the depot's lead.
         RealLineTerminalThroat(line: "ntdlrt:V", stop: "崁頂", form: .scissors(tail: .single), tracks: [
             RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
             RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
-            RealLineTerminalThroat.PlatformTrack("3", offset: 6, level: 2, main: .first),
+            RealLineTerminalThroat.PlatformTrack("3", offset: 6, level: 1, main: .first),
             RealLineTerminalThroat.PlatformTrack("4", offset: -11, level: 2, main: .second),
-            RealLineTerminalThroat.PlatformTrack("5", offset: 12, level: 3, main: .first),
+            RealLineTerminalThroat.PlatformTrack("5", offset: 12, level: 2, main: .first),
             RealLineTerminalThroat.PlatformTrack("6", offset: -17, level: 3, main: .second),
         ]),
         // The Danhai light rail's Fisherman's Wharf: a scissors (873076881,

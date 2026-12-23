@@ -86,6 +86,23 @@ final class TerminalThroatTaiwanTests: XCTestCase {
         }
     }
 
+    /// And on the map of the whole of Taiwan, where the same line lies a few
+    /// millimetres otherwise: a throat that only just clears its depot's
+    /// lead in a game round its own line is refused there.
+    func testEveryEntryIsLaidOnTheWholeMap() throws {
+        let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+        let throats = RealLineTerminalThroatsTaiwan.throats
+        for id in Set(throats.map(\.line)).sorted() {
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "\(id) on sale")
+            let offer = session.realLineOffer(for: line)
+            let acquisition = try XCTUnwrap(offer.acquisition, "\(id): \(offer.problem ?? "")")
+            for throat in throats where throat.line == id {
+                let stop = try XCTUnwrap(acquisition.stops.firstIndex { $0.name == throat.stop }, "\(id) \(throat.stop)")
+                XCTAssertEqual(acquisition.platforms.count { $0.stop == stop }, throat.tracks.count, "\(id) \(throat.stop)")
+            }
+        }
+    }
+
     /// Cut across every 5 m from beyond the scissors to the platforms' far
     /// end: two main tracks everywhere, at least 4 m apart, a platform on
     /// each, and as many platform tracks as the entry has. Bought, neither
@@ -150,6 +167,37 @@ final class TerminalThroatTaiwanTests: XCTestCase {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    /// The platforms stay where they were: the scissors, on the level like
+    /// the station, does not lift the station off its height or carry it
+    /// along the line (Hongshulin's did by 5 m, so it is not listed).
+    func testTheStationsStandWhereTheyStood() throws {
+        try everyThroat { session, _, laid in
+            let id = laid[0].throat.line
+            var laying = session.realLineLaying
+            laying.terminalThroats = []
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id })
+            let old = try XCTUnwrap(laying.offer(for: line).acquisition, "\(id) without its entries")
+            for one in laid {
+                @MainActor func place(_ acquisition: RealLineAcquisition) throws -> (at: WorldVector, height: Double) {
+                    let platform = try XCTUnwrap(acquisition.platforms.first { $0.stop == one.stop && $0.at.piece == 0 }, one.name)
+                    let middle = platform.at.distance + Double(platform.length) / 2, piece = acquisition.pieces[0]
+                    let next = try XCTUnwrap(piece.distances.firstIndex { $0 >= middle }, one.name), last = max(next - 1, 0)
+                    let span = piece.distances[next] - piece.distances[last]
+                    let share = span > 0 ? (middle - piece.distances[last]) / span : 0
+                    let height = Double(piece.nodes[last].z) + share * Double(piece.nodes[next].z - piece.nodes[last].z)
+                    return (try way(0, of: acquisition).point(at: middle), height)
+                }
+                let before = try place(old), after = try place(one.acquisition)
+                let moved = (after.at - before.at).length / Self.metre, rise = (after.height - before.height) / Self.metre
+                FileHandle.standardError.write(Data(String(
+                    format: "TAIWAN_THROAT %@: the platforms moved %.1f m and rose %.2f m\n", one.name, moved, rise
+                ).utf8))
+                XCTAssertLessThan(moved, 1, one.name)
+                XCTAssertLessThan(abs(rise), 3, one.name)
             }
         }
     }
