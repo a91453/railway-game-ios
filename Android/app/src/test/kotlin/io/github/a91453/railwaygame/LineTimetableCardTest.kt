@@ -304,4 +304,20 @@ class LineTimetableCardTest {
         assertEquals(2, card.split("AlongTouchTargetBox(\n").size - 1)
         assertFalse(card.contains(".clickable"))
     }
+
+    @Test
+    fun theGame_providesTheCard_andAnswersOnItsOwnThread() {
+        val session = StringsAndWiringTestSources.source("GameSession.kt")
+        val command = session.substringAfter("fun setLinePeriodHeadway(change: LineHeadwayChange) {").substringBefore("\n    }\n")
+        val steps = listOf("enqueueCommand { ctx ->", "unsaved.markPlayerChange()", "headwayDesk.apply(ctx.world, change)", "refreshOperationalTelemetry(")
+            .map { command.indexOf(it) }
+        assertTrue("$steps", steps.all { it >= 0 } && steps == steps.sorted())
+        // Read with the rest of the selected line's data, and cleared with it.
+        val refresh = session.substringAfter("private fun refreshOperationalTelemetry(").substringBefore("\n    }\n")
+        assertTrue(refresh.contains("headwayDesk.refresh(world, lineIdx?.takeIf { it in linesSnapshot.indices })"))
+
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        assertTrue(screen.contains("LineHeadwayEditing(session.lineHeadways, session::setLinePeriodHeadway)"))
+        assertTrue(screen.contains("LocalLineHeadwayEditing provides lineHeadwayEditing,"))
+    }
 }
