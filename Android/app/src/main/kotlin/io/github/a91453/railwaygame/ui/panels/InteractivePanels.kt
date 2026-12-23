@@ -2,7 +2,9 @@ package io.github.a91453.railwaygame.ui.panels
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -116,6 +118,7 @@ import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.flow.StateFlow
+import java.net.URLEncoder
 import java.util.Locale
 
 private val BUILD_FEEDBACK_KINDS = setOf(
@@ -1281,6 +1284,53 @@ private fun openExternalUrl(context: Context, url: String) {
     }
 }
 
+/** Decision 1867: where a problem report is sent, as the website's support page says. */
+const val SUPPORT_EMAIL: String = "support@alongthelinegame.com"
+
+/**
+ * Decision 1867: an email that is written but not sent: the player's mail app
+ * opens with it, and the player changes and sends it there.
+ */
+internal data class ProblemReportMail(val address: String, val subject: String, val body: String) {
+    /** The `mailto:` address, its text percent-encoded in UTF-8 with CRLF line ends (RFC 6068). */
+    fun uri(): String = "mailto:$address?subject=${encoded(subject)}&body=${encoded(body)}"
+
+    private fun encoded(text: String): String =
+        URLEncoder.encode(text.replace("\r\n", "\n").replace("\n", "\r\n"), "UTF-8").replace("+", "%20")
+
+    companion object {
+        /** "1.0.0 (12)": the version and, in brackets, the build. */
+        fun versionText(name: String?, code: Long): String = "${name ?: "?"} ($code)"
+
+        /** "Google Pixel 9"; a model that already starts with its maker's name does not say it twice. */
+        fun deviceText(manufacturer: String, model: String): String =
+            if (model.startsWith(manufacturer, ignoreCase = true)) model else "$manufacturer $model"
+    }
+}
+
+/** Opens the player's mail app with a problem report; a device with none opens the support page instead. */
+private fun openProblemReport(context: Context) {
+    val opened = runCatching {
+        val app = context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        val version = ProblemReportMail.versionText(app.versionName, app.longVersionCode)
+        val mail = ProblemReportMail(
+            address = SUPPORT_EMAIL,
+            subject = context.getString(R.string.report_mail_subject_fmt, context.getString(R.string.app_name), version),
+            body = context.getString(
+                R.string.report_mail_body_fmt,
+                version,
+                Build.VERSION.RELEASE,
+                Build.VERSION.SDK_INT,
+                ProblemReportMail.deviceText(Build.MANUFACTURER, Build.MODEL),
+            ),
+        )
+        context.startActivity(
+            Intent(Intent.ACTION_SENDTO, Uri.parse(mail.uri())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+    if (opened.isFailure) openExternalUrl(context, SUPPORT_URL)
+}
+
 /**
  * Decision 1703 (Google Play 1.0, P0-6): what the game collects (nothing; no
  * account, advertising or tracking, saves on the device) with the privacy
@@ -1288,7 +1338,7 @@ private fun openExternalUrl(context: Context, url: String) {
  * licences, and that the game is an independent work tied to no operator.
  * Decision 1762: then every region's open-data sources and every bundled
  * library with its licence text ([DataSourceCreditSections]), the open map's
- * region first.
+ * region first. Decision 1867: and a problem report by email.
  */
 @Composable
 private fun SourcesPrivacyTabContent(activeRegionId: String?) {
@@ -1322,6 +1372,17 @@ private fun SourcesPrivacyTabContent(activeRegionId: String?) {
                 onClick = { openExternalUrl(context, SUPPORT_URL) },
             )
         }
+        AlongActionButton(
+            text = stringResource(R.string.report_mail_action),
+            style = CtaStyle.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { openProblemReport(context) },
+        )
+        Text(
+            text = stringResource(R.string.report_mail_note_fmt, SUPPORT_EMAIL),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
     }
 
     Text(
