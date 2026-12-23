@@ -120,6 +120,9 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 987: whether a tap is taken while a train is followed too
     /// (the photo mode's, which hides and shows its buttons).
     var tapsWhileFollowing = false
+    /// The live speed (km/h) while the player drives a train, not observed;
+    /// `nil` from it while nobody does (decision 1893's frame pacing).
+    var manualDriveSpeedKMH: (@MainActor () -> Double?)? = nil
     /// Decision 1782: fired when the player starts a 3D camera gesture
     /// (drag, pinch, two-finger tilt, or two-finger rotate).
     var onCameraGesture: (@MainActor () -> Void)? = nil

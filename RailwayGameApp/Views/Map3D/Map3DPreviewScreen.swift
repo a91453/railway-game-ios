@@ -278,6 +278,7 @@ struct Map3DPreviewScreen: View {
                       buildPreview: activePreview.mesh,
                       buildPreviewRevision: activePreview.revision,
                       onTap: mapTap(ambient: ambient), drawing: mapDrawing, tapsWhileFollowing: photoMode.isOpen,
+                      manualDriveSpeedKMH: { [weak session = self.session] in session?.manualDriveLiveSpeedKMH },
                       onCameraGesture: {
                           if !hasSeenGestureHint, canManage, session.tutorial == nil, built != nil {
                               hasSeenGestureHint = true
