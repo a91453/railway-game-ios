@@ -1,5 +1,7 @@
 package io.github.a91453.railwaygame
 
+import kotlin.math.cos
+
 /**
  * Decision 1421: which trains the 3D map draws when there are more on the
  * track than it draws at once, and how many train models it keeps. Plain
@@ -18,6 +20,24 @@ internal const val TRAIN_MODEL_POOL_STEP = 8
 /** At most this many train models are made in one frame, so no frame stalls making them all. */
 internal const val TRAIN_MODELS_MADE_PER_FRAME = 16
 
+/** The longest train, 16 cars of 25 m, and what stands out of a car: a head this far out of range may trail one inside. */
+internal const val TRAIN_RANGE_MARGIN_METRES = 500f
+
+/**
+ * Decision 1883: how far from the point the camera looks at a train's head may
+ * be and still be drawn, for a camera [distance] metres from that point and
+ * [pitchDeg] above it. From the eye it is iOS's far plane (`Map3DCamera.depthRange`,
+ * six times the distance and 4,000 m), and never nearer than where the land has
+ * faded into the horizon ([Map3DShaderContract.HORIZON_FADE_OUTER]), so no train
+ * goes missing on land still seen. The eye's own distance along the ground and
+ * [TRAIN_RANGE_MARGIN_METRES] are added, as rows are measured from that point.
+ */
+internal fun trainDrawRangeMetres(distance: Double, pitchDeg: Double): Float {
+    val fromEye = maxOf(distance * 6.0 + 4_000.0, Map3DShaderContract.HORIZON_FADE_OUTER.toDouble())
+    val eyeToFocus = distance * cos(Math.toRadians(pitchDeg))
+    return (fromEye + eyeToFocus + TRAIN_RANGE_MARGIN_METRES).toFloat()
+}
+
 /**
  * The train models the 3D map has. Decision 1719: [INTERCITY] (the TRA
  * EMU3000) joined the two Airport MRT trains; which one a train is drawn
@@ -30,8 +50,9 @@ internal enum class TrainModelVariant { EXPRESS, COMMUTER, INTERCITY }
  * While every train fits, all of them, in their rows' order. With more, the
  * followed train first (it is never left out), then the trains nearest the
  * point the camera looks at, nearest first; trains equally far keep their
- * rows' order. It keeps its arrays between frames, so a frame allocates
- * nothing once they are large enough.
+ * rows' order. Decision 1883: a train farther than the range asked for is not
+ * picked at all, but for the followed one. It keeps its arrays between frames,
+ * so a frame allocates nothing once they are large enough.
  */
 internal class TrainRenderBudget(val maxDrawn: Int = MAX_DRAWN_TRAINS) {
     init {
@@ -54,32 +75,44 @@ internal class TrainRenderBudget(val maxDrawn: Int = MAX_DRAWN_TRAINS) {
     /**
      * Picks among the first [trainRows] of [trains3d]. [followedRow] is the
      * followed train's row, -1 for none; ([focusX], [focusZ]) is where the
-     * camera looks, in scene metres. Gives how many rows it picked.
+     * camera looks, in scene metres; [maxDistanceMetres] is how far from there
+     * a train is still drawn (all of them unless given). Gives how many rows
+     * it picked.
      */
-    fun select(trains3d: FloatArray, trainRows: Int, followedRow: Int, focusX: Float, focusZ: Float): Int {
+    fun select(
+        trains3d: FloatArray,
+        trainRows: Int,
+        followedRow: Int,
+        focusX: Float,
+        focusZ: Float,
+        maxDistanceMetres: Float = Float.POSITIVE_INFINITY,
+    ): Int {
         val stride = GameCoreNative.TRAIN_3D_STRIDE
         val total = minOf(trainRows, trains3d.size / stride).coerceAtLeast(0)
-        if (total <= maxDrawn) {
-            for (row in 0 until total) rows[row] = row
-            count = total
-            return total
-        }
+        val limited = maxDistanceMetres < Float.POSITIVE_INFINITY
+        val reach = maxDistanceMetres.coerceAtLeast(0f)
+        val reachSquared = reach * reach
         if (keys.size < total) keys = LongArray(total + total / 2)
+        var kept = 0
         for (row in 0 until total) {
-            keys[row] = if (row == followedRow) {
-                FOLLOWED_KEY or row.toLong()
-            } else {
-                val base = row * stride
-                val dx = trains3d[base + 1] - focusX
-                val dz = trains3d[base + 3] - focusZ
-                (distanceBits(dx * dx + dz * dz).toLong() shl 32) or row.toLong()
+            if (row == followedRow) {
+                keys[kept++] = FOLLOWED_KEY or row.toLong()
+                continue
             }
+            val base = row * stride
+            val dx = trains3d[base + 1] - focusX
+            val dz = trains3d[base + 3] - focusZ
+            val squared = dx * dx + dz * dz
+            // Within the range, or no range: a position that is not a number is in no range.
+            if (limited && !(squared <= reachSquared)) continue
+            keys[kept++] = (distanceBits(squared).toLong() shl 32) or row.toLong()
         }
         // Distance in the high half, row in the low: nearest first, rows in order among equals.
-        java.util.Arrays.sort(keys, 0, total)
-        for (place in 0 until maxDrawn) rows[place] = (keys[place] and ROW_MASK).toInt()
-        count = maxDrawn
-        return maxDrawn
+        // While all of them fit they stay in their rows' order.
+        if (kept > maxDrawn) java.util.Arrays.sort(keys, 0, kept)
+        count = minOf(kept, maxDrawn)
+        for (place in 0 until count) rows[place] = (keys[place] and ROW_MASK).toInt()
+        return count
     }
 
     private companion object {

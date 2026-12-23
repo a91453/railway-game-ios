@@ -182,6 +182,87 @@ class TrainRenderBudgetTest {
         assertFalse(map.contains("trainModelVariant("))
     }
 
+    // MARK: Decision 1883, the range
+
+    @Test
+    fun aTrainOutOfRange_isNotPicked_andTheRestKeepTheirRowsOrder() {
+        val budget = TrainRenderBudget(maxDrawn = 6)
+        // 100 m apart; the camera looks at 500 m and sees 200 m either way, the edge included.
+        val line = trains(10) { row -> (row * 100f) to 0f }
+        assertEquals(5, budget.select(line, 10, followedRow = -1, focusX = 500f, focusZ = 0f, maxDistanceMetres = 200f))
+        assertEquals(listOf(3, 4, 5, 6, 7), picked(budget))
+        // Fewer trains than the cap are held to the range too, and z counts as x does.
+        val column = trains(3) { row -> 0f to (row * 300f) }
+        assertEquals(2, budget.select(column, 3, followedRow = -1, focusX = 0f, focusZ = 0f, maxDistanceMetres = 300f))
+        assertEquals(listOf(0, 1), picked(budget))
+        // More in range than the cap: the nearest first, as ever.
+        val near = TrainRenderBudget(maxDrawn = 3)
+        assertEquals(3, near.select(line, 10, followedRow = -1, focusX = 520f, focusZ = 0f, maxDistanceMetres = 350f))
+        assertEquals(listOf(5, 6, 4), picked(near))
+    }
+
+    @Test
+    fun theFollowedTrain_isDrawnHoweverFarOutOfRange() {
+        val budget = TrainRenderBudget(maxDrawn = 4)
+        val line = trains(10) { row -> (row * 100f) to 0f }
+        budget.select(line, 10, followedRow = 9, focusX = 0f, focusZ = 0f, maxDistanceMetres = 100f)
+        assertEquals(listOf(0, 1, 9), picked(budget))
+        budget.select(line, 10, followedRow = 9, focusX = 0f, focusZ = 0f, maxDistanceMetres = 0f)
+        assertEquals(listOf(0, 9), picked(budget))
+        // Followed past the cap it still comes first; and with nowhere to stand it is drawn all the same.
+        budget.select(line, 10, followedRow = 9, focusX = 0f, focusZ = 0f, maxDistanceMetres = 500f)
+        assertEquals(listOf(9, 0, 1, 2), picked(budget))
+        line[9 * stride + 1] = Float.NaN
+        line[1 * stride + 1] = Float.NaN
+        budget.select(line, 10, followedRow = 9, focusX = 0f, focusZ = 0f, maxDistanceMetres = 200f)
+        assertEquals(listOf(0, 2, 9), picked(budget))
+    }
+
+    @Test
+    fun noRange_orOneThatIsNotANumber_picksAsBefore() {
+        val random = Random(1883L)
+        val asked = TrainRenderBudget(maxDrawn = 24)
+        val plain = TrainRenderBudget(maxDrawn = 24)
+        repeat(200) {
+            val count = random.nextInt(80)
+            val all = trains(count) { (random.nextFloat() * 90_000f) to (random.nextFloat() * 90_000f) }
+            val followedRow = random.nextInt(81) - 1
+            plain.select(all, count, followedRow, 45_000f, 45_000f)
+            for (range in listOf(Float.POSITIVE_INFINITY, Float.NaN, 1e9f)) {
+                asked.select(all, count, followedRow, 45_000f, 45_000f, range)
+                assertEquals(picked(plain), picked(asked))
+            }
+        }
+    }
+
+    @Test
+    fun theRange_coversWhatTheCameraMayShow_fromTheEye_atEveryDistanceAndPitch() {
+        for (distance in listOf(110.0, 220.0, 580.0, 2_000.0, 5_200.0)) {
+            for (pitch in listOf(12.0, 27.0, 45.0, 80.0)) {
+                val range = trainDrawRangeMetres(distance, pitch)
+                val eyeBack = distance * kotlin.math.cos(Math.toRadians(pitch))
+                // Straight ahead of the eye is the nearest the edge comes to the point looked at.
+                assertTrue(range - eyeBack >= distance * 6.0 + 4_000.0 + 400.0)
+                assertTrue(range - eyeBack >= Map3DShaderContract.HORIZON_FADE_OUTER + 400.0)
+                // And past where the land has faded for this camera (applyHorizonAndClay).
+                val inner = maxOf(Map3DShaderContract.HORIZON_FADE_INNER.toDouble(), eyeBack + Map3DShaderContract.HORIZON_FADE_MARGIN)
+                val faded = inner + Map3DShaderContract.HORIZON_FADE_OUTER - Map3DShaderContract.HORIZON_FADE_INNER
+                assertTrue("$distance m at $pitch", range - eyeBack > faded)
+            }
+        }
+    }
+
+    @Test
+    fun aWholeIslandOfTrains_withTheCameraInOneCity_drawsThatCitys() {
+        // 219 trains over 400 km, 22 of them within 10 km of the camera: iOS's measured case (decision 1864).
+        val all = trains(219) { row -> (if (row < 22) row * 900f - 9_450f else 12_000f + (row - 22) * 1_900f) to 0f }
+        val budget = TrainRenderBudget()
+        assertEquals(96, budget.select(all, 219, followedRow = 11, focusX = 450f, focusZ = 0f))
+        val drawn = budget.select(all, 219, 11, 450f, 0f, trainDrawRangeMetres(220.0, 24.0))
+        assertEquals(15, drawn)
+        assertTrue(11 in picked(budget))
+    }
+
     // MARK: The models kept
 
     @Test
@@ -263,7 +344,8 @@ class TrainRenderBudgetTest {
         assertFalse(map.contains("MAX_LIVE_TRAINS"))
         assertFalse(map.contains("repeat(MAX_"))
         assertTrue(map.contains("private val trainBudget = TrainRenderBudget()"))
-        assertTrue(map.contains("trainBudget.select(frame.trains3d, trainRows, followedRow, targetX.toFloat(), targetZ.toFloat())"))
+        assertTrue(map.contains("val range = trainDrawRangeMetres(distance, pitchDeg)"))
+        assertTrue(map.contains("trainBudget.select(frame.trains3d, trainRows, followedRow, targetX.toFloat(), targetZ.toFloat(), range)"))
         assertTrue(map.contains("pooledModelTargets(pooled, liveNeeded, maxNew = TRAIN_MODELS_MADE_PER_FRAME)"))
         // The camera follows the followed train before its model is asked for.
         val loop = map.substring(map.indexOf("liveUsed.fill(0)"), map.indexOf("// Only the models that drew a train last frame"))
