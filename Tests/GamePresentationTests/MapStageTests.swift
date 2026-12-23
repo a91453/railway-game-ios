@@ -344,4 +344,107 @@ final class MapStageTests: XCTestCase {
         XCTAssertTrue(cleanMap3DScreen.contains("host: .in3DPanel"))
         XCTAssertTrue(cleanMap3DScreen.contains(".modifier(GameSessionBanners("))
     }
+
+    // MARK: Decision 1866: 3D or 2D
+
+    /// Every combination: 3D only with nothing against it, and the reason
+    /// given is the first that holds.
+    func testTheStageOfEveryCombination() {
+        let both = [false, true]
+        var count = 0
+        for tutorial in both { for draws in both { for shows in both { for automated in both { for prefers in both { for real in both { for blank in both {
+            let stage = MapStage.resolve(prefers3D: prefers, shows3D: shows, isTutorialOrLesson: tutorial, isRealWorldMap: real,
+                                         canDraw3D: draws, isAutomatedTest: automated, opensBlankMapIn3D: blank)
+            let expected: MapStage = tutorial ? .flat(.tutorial)
+                : !draws ? .flat(.no3DDevice)
+                : !shows ? .flat(.quality3DOff)
+                : automated ? .flat(.automatedTest)
+                : !prefers ? .flat(.playerPrefers2D)
+                : !real && !blank ? .flat(.blankMap)
+                : .scene3D
+            XCTAssertEqual(stage, expected)
+            count += stage == .scene3D ? 1 : 0
+        } } } } } } }
+        XCTAssertEqual(count, 3, "a real map either way, a blank one with its switch on")
+        XCTAssertTrue(MapStage.opensBlankMapIn3D)
+        XCTAssertEqual(MapStage.resolve(prefers3D: true, shows3D: true, isTutorialOrLesson: false, isRealWorldMap: false), .scene3D)
+    }
+
+    /// A device whose quality starts at Off (before the A14) stays in 2D.
+    func testAnOlderDeviceStaysIn2D() {
+        for quality in [Map3DQuality.automatic, .saving, .high, .off] {
+            XCTAssertEqual(MapStage.resolve(prefers3D: true, shows3D: quality.shows3D, isTutorialOrLesson: false),
+                           quality == .off ? .flat(.quality3DOff) : .scene3D)
+        }
+    }
+
+    /// `-stage-3d` has a UI test's games open as a player's.
+    func testTheLaunchArgumentsOfAnAutomatedRun() {
+        XCTAssertFalse(MapStage.isAutomatedTest(arguments: []))
+        XCTAssertFalse(MapStage.isAutomatedTest(arguments: ["RailwayGame", "-AppleLanguages", "(en)"]))
+        for argument in ["-ui-testing", "-ui-test-3d-models-first", "-screenshot-scene", "-profile-map"] {
+            XCTAssertTrue(MapStage.isAutomatedTest(arguments: ["RailwayGame", argument]), argument)
+            XCTAssertFalse(MapStage.isAutomatedTest(arguments: ["RailwayGame", argument, "-stage-3d"]), argument)
+        }
+        XCTAssertEqual(MapStage.playersStageArgument, "-stage-3d")
+    }
+
+    /// The 3D map gives way as the player turns 3D off over it, not where it
+    /// was opened from a game played in 2D.
+    func testTheOpen3DMapGivesWayOnlyToAChange() {
+        XCTAssertFalse(MapStage.scene3D.closes3D(openedAs: .scene3D))
+        XCTAssertTrue(MapStage.flat(.quality3DOff).closes3D(openedAs: .scene3D))
+        XCTAssertTrue(MapStage.flat(.playerPrefers2D).closes3D(openedAs: .scene3D))
+        XCTAssertFalse(MapStage.flat(.playerPrefers2D).closes3D(openedAs: .flat(.playerPrefers2D)))
+        XCTAssertTrue(MapStage.flat(.quality3DOff).closes3D(openedAs: .flat(.playerPrefers2D)))
+        XCTAssertFalse(MapStage.scene3D.closes3D(openedAs: .flat(.playerPrefers2D)))
+        for reason in MapStage.Reason.allCases {
+            XCTAssertFalse(MapStage.flat(reason).closes3D(openedAs: .flat(reason)))
+        }
+    }
+
+    @MainActor
+    func testADeviceWithout3DIsToldSo() {
+        for (language, words) in [(DisplayLanguage.english, "2D map"), (.traditionalChinese, "已改用 2D 地圖"), (.japanese, "2D地図")] {
+            let session = GameSession(world: GameWorld.newGame(), language: language)
+            session.noteNo3DOnThisDevice()
+            XCTAssertEqual(session.message?.kind, .failure)
+            XCTAssertTrue(session.message?.text.contains(words) == true, session.message?.text ?? "")
+            XCTAssertEqual(session.mapStage(prefers3D: true, quality: .automatic, canDraw3D: false), .flat(.no3DDevice))
+        }
+    }
+
+    /// The station master's advice over the 3D map goes by the game's hour,
+    /// which the 2D map's marks do not keep under it.
+    @MainActor
+    func testTheAdviceKeepsTheHourOver3D() throws {
+        let session = GameSession(world: GameWorld.newGame())
+        session.setMap3DOpen(true)
+        let before = session.stationMasterRefreshKey
+        session.refreshAdviceOverMap3D()
+        XCTAssertEqual(session.stationMasterRefreshKey, before, "the same hour")
+        try session.world.advance(ticks: 120)
+        session.refreshAdviceOverMap3D()
+        XCTAssertNotEqual(session.stationMasterRefreshKey, before)
+    }
+
+    /// The app asks ``MapStage`` alone, keeps the button's identifier, and
+    /// has the station master on the 3D map.
+    func testTheAppGoesByTheStage() throws {
+        let views = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views")
+        func view(_ file: String) throws -> String {
+            try String(contentsOf: views.appendingPathComponent(file), encoding: .utf8)
+        }
+        let game = try view("ContentView.swift")
+        XCTAssertTrue(game.contains("guard stage == .scene3D, !screen.showsMap3D else { return }"))
+        XCTAssertTrue(game.contains("canManage: true"))
+        XCTAssertFalse(game.contains("openStation:"))
+        let screen = try view("Map3D/Map3DPreviewScreen.swift")
+        XCTAssertFalse(screen.contains("handBack"))
+        XCTAssertTrue(screen.contains("stationMaster: stationMaster(isShown: showsStationMaster)"))
+        for file in ["Map3D/Map3DPreviewScreen.swift", "MiniMapView.swift"] {
+            XCTAssertTrue(try view(file).contains(".accessibilityIdentifier(\"map3D.close\")"), file)
+        }
+    }
 }

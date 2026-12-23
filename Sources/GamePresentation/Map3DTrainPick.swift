@@ -158,8 +158,8 @@ public enum Map3DTrainPick {
 
 /// Persistent preferences for Playable 3D (Step 1, decision 1231).
 public enum Map3DPlayableSettings {
-    /// UserDefaults key for whether real-world maps start directly in the
-    /// playable 3D view.
+    /// UserDefaults key for whether games start directly in the playable 3D
+    /// view (``MapStage``).
     public static let startIn3DKey = "map3D.startIn3D"
 
     /// Decision 1782: UserDefaults key (UI-only, not stored in saves) for
@@ -171,32 +171,16 @@ public enum Map3DPlayableSettings {
     /// capsule automatically dismisses if the player has not gestured yet.
     public static let gestureHintAutoDismissSeconds: Double = 8
 
-    /// Decision 1231: real-world maps start directly in 3D by default unless
-    /// the player turns the preference off in Settings; tutorials, blank maps,
-    /// and brand-new games with no lines yet (decision 1782) stay in 2D.
+    /// Decision 1866: every game starts directly in 3D by default unless the
+    /// player turns the preference off in Settings; the tutorial and the
+    /// lessons stay in 2D (``MapStage/resolve(prefers3D:shows3D:isTutorialOrLesson:isRealWorldMap:canDraw3D:isAutomatedTest:opensBlankMapIn3D:)``).
+    /// The one value to change to have games open in 2D again.
     public static let defaultStartIn3D = true
 
     /// Whether `world` is a real-world map (laid over the Earth with a
     /// ``GameWorld/geoAnchor``) rather than a blank or tutorial map.
     public static func isRealWorldMap(_ world: GameWorld) -> Bool {
         world.geoAnchor != nil
-    }
-
-    /// Whether a newly entered game should open straight into 3D.
-    ///
-    /// Tutorials, blank maps, brand-new real-world games without any lines yet
-    /// (`hasLines == false`, decision 1782), automated tests/benchmarks, and
-    /// devices with 3D disabled (`shows3D == false`) stay in 2D regardless of
-    /// `settingEnabled`.
-    public static func shouldStartIn3D(
-        settingEnabled: Bool,
-        shows3D: Bool,
-        hasTutorial: Bool,
-        isRealWorldMap: Bool = true,
-        isAutomatedTest: Bool = false,
-        hasLines: Bool = true
-    ) -> Bool {
-        settingEnabled && shows3D && !hasTutorial && isRealWorldMap && !isAutomatedTest && hasLines
     }
 
     /// Decision 1782: whether to show the first-visit 3D gesture hint capsule
@@ -229,8 +213,10 @@ public enum Map3DPlayableSettings {
     /// Uses ``Map3DHandoff/opening(from:in:station:train:)`` when the 2D
     /// `camera` is already laid out; otherwise focuses on the selected station,
     /// selected/followed train, first station, built infrastructure center,
-    /// owned map-expansion tiles (the player's chosen starting city on Taiwan
-    /// and overseas tile-expansion maps), or geographic anchor center.
+    /// a blank map's first town (as its 2D map opens, ``WorldRegion/opening(in:)``;
+    /// decision 1866), owned map-expansion tiles (the player's chosen starting
+    /// city on Taiwan and overseas tile-expansion maps), or geographic anchor
+    /// center.
     public static func openingPlan(
         for world: GameWorld,
         camera: PlanCamera? = nil,
@@ -254,6 +240,9 @@ public enum Map3DPlayableSettings {
         }
         if focus == nil, let built = WorldRegion.built(in: world) {
             focus = (x: (built.minX + built.maxX) / 2, y: (built.minY + built.maxY) / 2)
+        }
+        if focus == nil, let town = world.roads?.towns.first {
+            focus = (x: Double(town.middle.x), y: Double(town.middle.y))
         }
         if focus == nil, let owned = WorldRegion.owned(in: world) {
             focus = (x: (owned.minX + owned.maxX) / 2, y: (owned.minY + owned.maxY) / 2)

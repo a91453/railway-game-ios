@@ -241,6 +241,7 @@ extension TranslationTable {
 3D following a train	3D列車追従
 3D frames on screen	3Dの画面表示フレーム
 3D frames on screen, following a train	3Dの画面表示フレーム（列車追従）
+3D isn't available on this device, so you're on the 2D map.	この端末では3Dを利用できないため、2D地図に切り替えました。
 3D isn't available on this device.	この端末では3Dを利用できません。
 3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
 3D map and photo mode add a building cutaway view, Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.	3Dマップと写真モードに建物の断面ビューを追加。展示に名鉄2200系が加わり、関西・名古屋の5形式の台車も精密化しました。

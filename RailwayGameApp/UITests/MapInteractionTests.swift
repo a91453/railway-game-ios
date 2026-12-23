@@ -1590,16 +1590,18 @@ final class MapInteractionTests: XCTestCase {
 
     /// Decision 269: the map tilts as it comes closer. Decision 313: a
     /// pinch on past the 2D map's closest zoom, let go, hands it over to
-    /// the 3D map; a pinch out, let go, hands it back. In the full lane's build job (decision
-    /// 754), not the pull request gate.
-    func testPinchingCloseOpensTheThreeDMapAndPinchingOutComesBack() {
+    /// the 3D map. Decision 1866: a pinch out to the end does not hand it
+    /// back: the 3D map stays and lights the way to the network overview. In
+    /// the full lane's build job (decision 754), not the pull request gate.
+    func testPinchingCloseOpensTheThreeDMapAndPinchingOutStaysThere() {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         // The train models made at launch and waited for on the 2D map, as
         // the other 3D tests do (FLANE5): since decision 546 the pinch that
         // rests near the 3D map starts them, and made over the open 3D map
         // they kept each look 7 to 15 s and the scene unbuilt, so both
-        // pinches out came before there was a scene to hand back from
+        // pinches out came before there was a scene to pinch
         // (main 68a4cfc's full lane, run 41432636112; a48121b's, run
         // 41406244046).
         //
@@ -1609,7 +1611,8 @@ final class MapInteractionTests: XCTestCase {
         // wait), the other two tests' 23 to 54 s; without it, 58 s and 48 s
         // (runs 42171303204 and 42173934715). Why is not known; the app
         // does not read the variable.
-        app.launchArguments = ["-ui-testing", "-ui-test-3d-models-first", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-ui-testing", "-ui-test-3d-models-first", "-overview-cue-ms", "120000",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
         app.openDemo("demo.simple")
@@ -1624,12 +1627,104 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(close.appears(within: 20), "A pinch past the closest zoom, let go, hands the 2D map over to the 3D map")
         let view = app.descendants(matching: .any)["map3D.view"].firstMatch
         XCTAssertTrue(view.appears(within: 10))
-        // A pinch out hands back from the scene shown, not from its spinner.
+        // Pinched out from the scene shown, not from its spinner.
         XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 60), "The 3D scene is shown")
-        view.pinch(withScale: 0.1, velocity: -3)
-        if !close.disappears(within: 5) { view.pinch(withScale: 0.1, velocity: -3) }
-        XCTAssertTrue(close.disappears(within: 10), "A pinch out hands the 3D map back")
-        XCTAssertTrue(map.appears(within: 10))
+        let overview = app.buttons["networkOverview.open"]
+        XCTAssertTrue(overview.appears(within: 20), "The small map's button of the whole network")
+        XCTAssertFalse(overview.isSelected, "Not lit before the map is pinched out")
+        // From some 300 m to the end, 12 km, in one pinch: a second one's
+        // finger comes down on the small map, which moves down as the hint
+        // goes, and takes the camera there instead.
+        view.pinch(withScale: 0.02, velocity: -3)
+        let lit = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: overview)
+        _ = XCTWaiter().wait(for: [lit], timeout: 10)
+        XCTAssertTrue(overview.isSelected, "Pinched all the way out, the button of the whole network is lit")
+        XCTAssertTrue(close.exists, "The map stays 3D")
+        attach(app, named: "pinched all the way out")
+        XCTAssertTrue(overview.becomesHittable(within: 10))
+        overview.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["networkOverview.page"].firstMatch.appears(within: 10), "It opens the whole network")
+    }
+
+    /// Decision 1866: a player's game, not a UI test's (`-stage-3d`), opens
+    /// on the 3D map by itself, a new blank one with no line too: the station
+    /// master is there, the button at the top opens the network overview, and
+    /// turning "Start Games in 3D" off in the settings goes to the 2D map.
+    func testANewGameOpensOnTheThreeDMap() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving",
+                               "-show-first-line-offer", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+        let newGame = app.buttons["start.newGame"]
+        XCTAssertTrue(newGame.appears(within: 15))
+        app.bringStartButtonIntoView(newGame)
+        newGame.tap()
+        app.chooseBlankMap()
+
+        let top = app.buttons["map3D.close"]
+        XCTAssertTrue(top.appears(within: 60), "A new game opens on the 3D map")
+        XCTAssertEqual(top.label, "Open the network overview")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 120), "The 3D scene is shown")
+        let stationMaster = app.buttons["stationMaster"]
+        XCTAssertTrue(stationMaster.becomesHittable(within: 60), "The station master is on the 3D map")
+        XCTAssertTrue(app.buttons["map3D.build"].isHittable)
+        attach(app, named: "a new game in 3D")
+        // Decision 508's first word, and the steps it names. In December
+        // the week's mission comes first (decision 884); a tap puts it away.
+        if app.descendants(matching: .any)["storyCard"].firstMatch.appears(within: 3) { stationMaster.tap() }
+        let alone = app.buttons["stationMaster.offer.self"]
+        XCTAssertTrue(alone.becomesHittable(within: 10), "The station master offers the tutorial")
+        alone.tap()
+        let names = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS 'Build'"), object: stationMaster)
+        XCTAssertEqual(XCTWaiter().wait(for: [names], timeout: 15), .completed, "And names the first step: \(stationMaster.value ?? "")")
+        attach(app, named: "the first step in 3D")
+
+        top.tap()
+        let done = app.buttons["networkOverview.done"]
+        XCTAssertTrue(done.appears(within: 20), "The button at the top opens the whole network")
+        done.tap()
+        XCTAssertTrue(done.disappears(within: 10))
+        XCTAssertTrue(top.exists, "And closing it stays on the 3D map")
+
+        // This map's, not the one of the 2D map under it.
+        let menu = app.descendants(matching: .any)["map3D.company"].firstMatch.buttons["hud.menu"].firstMatch
+        XCTAssertTrue(menu.becomesHittable(within: 10))
+        menu.tap()
+        let settings = app.menuItems("menu.settings", label: "Settings").firstMatch
+        XCTAssertTrue(settings.appears(within: 30))
+        settings.tap()
+        let start = app.switches["settings.startIn3D"].firstMatch
+        XCTAssertTrue(app.scrollSettings(to: start), "The settings have the switch")
+        start.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        app.buttons["settings.done"].tap()
+        XCTAssertTrue(top.disappears(within: 20), "Turned off, the game goes on on the 2D map")
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 10))
+    }
+
+    /// Decision 1866: a device that cannot draw the 3D map gets the 2D one
+    /// by itself, and is told why.
+    func testADeviceWithoutThreeDPlaysOnThe2DMap() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-stage-3d", "-ui-test-no-3d", "-map3D.quality", "saving",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+        app.openDemo("demo.simple")
+        let said = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'on the 2D map'")).firstMatch
+        XCTAssertTrue(said.appears(within: 30), "The 2D map says why")
+        XCTAssertTrue(app.buttons["dock.build"].becomesHittable(within: 10), "The 2D map is in reach")
+        XCTAssertFalse(app.buttons["map3D.close"].exists)
+    }
+
+    private func attach(_ app: XCUIApplication, named name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// The owner, 2026-10-22: the 3D map covers the status pill, so a game
@@ -1679,8 +1774,8 @@ final class MapInteractionTests: XCTestCase {
     }
 
     /// Decision 269, later fix (71.1, the owner: "3D 一放大就跳回 2D"): a
-    /// 3D map the button opened stays 3D as it is pinched closer; only one
-    /// a pinch handed over goes back to the 2D map, and only pinched out.
+    /// 3D map the button opened stays 3D as it is pinched closer; since
+    /// decision 1866 none goes back to the 2D map by a pinch.
     /// Decision 1848: Build there builds on the 3D map; decision 1859: so
     /// do the tools of its More menu, a bus stop placed and let go of
     /// without the 2D map; Build started on the 2D map stays there.
