@@ -330,28 +330,35 @@ extension Map3DTapTests {
         XCTAssertNil(session.map3DRemoval, "back, not picked")
     }
 
-    func testTheToolsOfThe3DMapAndOfThe2DMap() {
+    func testTheToolsOfThe3DMap() {
         let session = blankSession()
         XCTAssertNil(session.map3DQuickBuildTool)
-        XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.allCases)
-        for tool in Map3DQuickBuildTool.allCases {
+        XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.main)
+        XCTAssertEqual(session.map3DMoreTools, Map3DQuickBuildTool.more)
+        XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more), Set(Map3DQuickBuildTool.allCases))
+        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["passingLoop", "depot", "cableway"])
+        for tool in session.map3DQuickBuildTools + session.map3DMoreTools {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DQuickBuildTool, tool)
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                XCTAssertFalse(tool.title(in: language).isEmpty)
+            }
         }
-        // What the More menu lists is still built on the 2D map.
-        XCTAssertEqual(session.map3DFlatTools, [.bus, .passingLoop, .depot, .cableway, .zoning])
+        // What still goes to the 2D map.
+        XCTAssertEqual(session.map3DFlatTools, [.bus, .zoning])
         for tool in session.map3DFlatTools {
             session.chooseMap3DTool(.track)
             session.chooseFlatTool(tool)
             XCTAssertNil(session.map3DQuickBuildTool, tool.identifier)
             XCTAssertNotEqual(session.tool, .select, tool.identifier)
-            XCTAssertFalse(tool.title(in: .japanese).isEmpty)
         }
         session.chooseMap3DTool(.city)
         XCTAssertEqual(session.buildingMode, .build, "the city tool builds after zoning")
-        XCTAssertEqual(Map3DFlatTool.allCases.map(\.identifier), ["bus", "passingLoop", "depot", "cableway", "zoning", "expandMap"])
+        // Building again does not open on a tool of the More menu.
+        session.chooseMap3DTool(.cableway)
         session.leaveMap3DTool()
         XCTAssertNil(session.map3DQuickBuildTool)
+        XCTAssertEqual(session.networkMode, .build)
     }
 
     // MARK: What the app's 3D views keep to

@@ -779,19 +779,9 @@ struct MapView: View {
                         // With the lines panel open the map is where the
                         // player picks stations for a line (the tutorial's
                         // line step), whichever tool is chosen.
-                        if session.isChoosingMapTile, screen.panel != .lines {
-                            // Decision 160: a tap chooses the tile to buy.
-                            session.tapMapExpansion(at: point)
-                        } else if session.tool == .network, screen.panel != .lines {
-                            session.tapNetwork(at: point, reach: reach)
-                        } else if session.tool == .building, screen.panel != .lines {
-                            // Decisions 92 and 94: the building tool builds
-                            // or demolishes where the player taps.
-                            session.tapBuildingTool(at: point, reach: reach)
-                        } else if session.tool == .bus, screen.panel != .lines {
-                            // Decision 400, 10i-5: the station, then the stops.
-                            session.tapBusTool(at: point, reach: reach)
-                        } else {
+                        // Decision 1859: which tool takes it is the same rule
+                        // on every map (``MapToolTap``).
+                        if !session.tapChosenTool(at: point, reach: reach, picksStations: screen.panel == .lines) {
                             session.tapMap(at: point, reach: reach)
                         }
                     }

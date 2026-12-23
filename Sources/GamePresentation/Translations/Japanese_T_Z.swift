@@ -80,6 +80,7 @@ Take It Off Every Line	全路線から外す
 Take Photo	撮影
 Take Up Road	道路を撤去
 Take back the last cell	最後のマスを取り消す
+Take back the last one	ひとつ前に戻す
 Take back the last stop	最後の停留所を取り消す
 Take off a train	列車を1本外す
 Take on	引き受ける

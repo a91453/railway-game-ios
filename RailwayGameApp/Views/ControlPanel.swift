@@ -347,8 +347,9 @@ private struct RedoButton: View {
     }
 }
 
-/// What the active tool needs besides a tap on the map.
-private struct ToolOptions: View {
+/// What the active tool needs besides a tap on the map: in the details card
+/// and, since decision 1859, over the 3D map's building bar.
+struct ToolOptions: View {
     @Bindable var session: GameSession
 
     var body: some View {
