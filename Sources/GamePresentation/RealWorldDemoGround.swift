@@ -942,7 +942,7 @@ struct TrackRise {
                 }
             }
             let near = carried.contains { stretch in
-                let reach = long.contains(stretch) ? carriedApproach : carriedInset
+                let reach = stretch.isLong ? carriedApproach : carriedInset
                 return (stretch.range.lowerBound - reach...stretch.range.upperBound + reach).contains(distance)
             }
             return near || nearWater || levels.contains(where: { $0.contains(distance) }) ? nil : surfaceBand

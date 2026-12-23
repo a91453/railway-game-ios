@@ -40,6 +40,9 @@ final class RealLineJoiningTests: XCTestCase {
             }
             return true
         }
+        // Decision 1889: the copy it takes by itself leaves the passengers
+        // alone, and answers the same.
+        var byItself = RealLineLaying.CorridorCuts(in: world)
         for direction in [Int64(1), -1] {
             for step in 0..<RealLineLaying.corridorTries {
                 let x = 120 + direction * Int64(step)
@@ -48,6 +51,7 @@ final class RealLineJoiningTests: XCTestCase {
                 let expected = reference(near, far)
                 XCTAssertEqual(expected, !step.isMultiple(of: 2))
                 XCTAssertEqual(cuts.mayBeCut(near: near, far: far), expected)
+                XCTAssertEqual(byItself.mayBeCut(near: near, far: far), expected)
             }
         }
         XCTAssertEqual(copies, 1)
