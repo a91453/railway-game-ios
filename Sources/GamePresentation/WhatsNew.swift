@@ -2317,7 +2317,7 @@ public enum WhatsNew {
                 ),
                 Line(
                     english: "Changing lines takes as long as the walk between the two lines' platforms: across the platform is quickest, and stations show it.",
-                    chinese: "換乘時間看兩條線停的月台：對面換乘最快，走天橋、上下樓較久；車站頁與挑月台時看得到。"
+                    chinese: "轉乘時間看兩條線停的月台：對面月台轉乘最快，走天橋、上下樓較久；車站頁與挑月台時看得到。"
                 ),
                 Line(
                     english: "A full-screen train catalogue: sort by type, price, seats, speed or cost, and show only what you can afford.",

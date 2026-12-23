@@ -62,7 +62,7 @@ public enum Map3DNagasakiTram300 {
         id: "nagasakiTram300",
         sets: [Map3DTrainSet.nagasakiTram300(), .nagasakiTram300(far: true)],
         showcase: [
-            Map3DShowcase.Entry(key, "Nagasaki tram 200 / 211 / 300 type", "長崎電氣軌道 200／211／300 形", .japan,
+            Map3DShowcase.Entry(key, "Nagasaki Tram 200 / 211 / 300 type", "長崎電氣軌道 200／211／300 形", .japan,
                                 cars: cars, fixed: true, gauge: 1.435),
         ],
         triangles: 1_700...3_700, length: 10.90...11.10)
