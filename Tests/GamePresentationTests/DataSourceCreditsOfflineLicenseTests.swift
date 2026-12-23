@@ -15,7 +15,7 @@ final class DataSourceCreditsOfflineLicenseTests: XCTestCase {
     }
 
     func testEveryBundledLicenceIsInTheAppsResourcesAndNotEmpty() throws {
-        XCTAssertEqual(DataSourceCredits.bundledLicences.map(\.title), ["MapLibre Native", "Noto Sans", "earcut"])
+        XCTAssertEqual(DataSourceCredits.bundledLicences.map(\.title), ["MapLibre Native", "Noto Sans", "earcut", "Mini Tokyo 3D, ImmersiveMap, Slop New York"])
         let folder = Self.root.appendingPathComponent("RailwayGameApp/Resources/Licenses")
         for licence in DataSourceCredits.bundledLicences {
             let url = folder.appendingPathComponent("\(licence.resource).\(licence.fileExtension)")
@@ -35,7 +35,38 @@ final class DataSourceCreditsOfflineLicenseTests: XCTestCase {
         XCTAssertTrue(earcutPort.contains("//   Copyright (c) 2016, Mapbox"))
     }
 
+    /// Decision 1869: the MIT License asks for its copyright notice and its
+    /// text in every copy, so the three ported projects' travel with the app.
+    func testTheMITNoticesNameEveryPortedProjectAndCarryTheWholeLicence() throws {
+        let licence = try XCTUnwrap(DataSourceCredits.bundledLicences.first { $0.resource == "MIT-notices" })
+        XCTAssertEqual(licence.fileExtension, "txt")
+        let text = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/Licenses/MIT-notices.txt"), encoding: .utf8)
+        let paragraphs = DataSourceCredits.paragraphs(of: text)
+        for notice in [
+            "Mini Tokyo 3D, https://github.com/nagix/mini-tokyo-3d\nCopyright (c) 2019-2026 Akihiko Kusanagi",
+            "ImmersiveMap, https://github.com/artembobkin/ImmersiveMap\nCopyright (c) 2025-2026 ImmersiveMap contributors\nCopyright (c) 2025-2026 Artem Bobkin",
+            "Slop New York, https://github.com/mrdoob/slop-newyork\nCopyright (c) 2026 Mr.doob",
+        ] {
+            XCTAssertTrue(paragraphs.contains(notice), notice)
+            let name = try XCTUnwrap(notice.split(separator: ",").first)
+            XCTAssertTrue(licence.title.contains(name), licence.title)
+        }
+        // The licence word for word, its lines joined.
+        let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        for paragraph in [
+            "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:",
+            "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+            "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+        ] {
+            XCTAssertTrue(words.contains(paragraph), paragraph)
+        }
+        // The notices in the ported code are the ones the file carries.
+        let follow = try String(contentsOf: Self.root.appendingPathComponent("Sources/GamePresentation/Map3DFollow.swift"), encoding: .utf8)
+        XCTAssertTrue(follow.contains("// Copyright (c) 2019-2026 Akihiko Kusanagi"))
+    }
+
     func testTheProjectCopiesTheLicencesIntoTheApp() throws {
+        XCTAssertTrue(DataSourceCredits.bundledLicences.contains { $0.resource == "MIT-notices" })
         let project = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj"), encoding: .utf8)
         for licence in DataSourceCredits.bundledLicences {
             XCTAssertTrue(project.contains("\(licence.resource).\(licence.fileExtension) in Resources"), licence.resource)
