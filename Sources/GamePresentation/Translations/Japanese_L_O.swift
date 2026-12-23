@@ -490,6 +490,7 @@ New track {0} above the ground	新線路：地上{0}
 New track {0} below the ground	新線路：地下{0}
 New train: {0}	新型車両：{0}
 Newest first	新しい順
+Newly bought Taiwan lines come into their end stations on two tracks, so trains arrive and leave at the same time.	新規購入した台湾の複数路線で終着駅への複線進入に対応し、到着列車と出発列車が同時に動けるようになりました。
 Newly bought high-speed lines (the Shinkansen lines and the Taiwan High Speed Rail) keep an even grade: their viaducts no longer rise and fall with the ground.	新しく買収する高速鉄道（新幹線と台湾高速鉄道）は勾配がなめらかになり、高架が地面に合わせて上下しなくなりました。
 News	ニュース
 News log only	ニュース記録のみ
@@ -803,6 +804,7 @@ On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPho
 On sale · {0}	販売中 · {0}
 On show	展示中
 On single track, trains wait for each other at the passing loops. Make a stretch double track and they run through it.	単線では、列車は待避線で互いを待ちます。一部の区間を複線にすれば、列車はそこを止まらずに走り抜けます。
+On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.	3Dマップ上でバスやフェリー路線、道路、ロープウェイ、待避線、車両基地の建設から、区画設定・建物売却・土地購入まで行えます。
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。

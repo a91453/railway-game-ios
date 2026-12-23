@@ -414,6 +414,7 @@ At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island 
 At Stand	駐機中
 At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.	空港の誘導路の交差点で待つ飛行機が、ほかの機体の翼端にかからない位置で止まるようになりました。
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
+At dawn, a metro or city line's depot now sends trains to the same end of the line one after another instead of waiting for each to arrive, so fewer early Hanwa Line trains are missing.	早朝の都市路線で、車両基地が同じ終着駅行き列車を前車の到着を待たずに連続出庫できるようになり、阪和線などの早朝運休が減りました。
 At grade (0)	地平（0）
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。

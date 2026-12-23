@@ -1,2 +1,0 @@
-en: Give a line you built another train's look: open the line's page and choose Train Appearance.
-zh: 自己蓋的路線可以換列車外觀：打開路線頁，點「列車外觀」就能選。

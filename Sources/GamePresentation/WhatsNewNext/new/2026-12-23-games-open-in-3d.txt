@@ -1,2 +1,0 @@
-en: Every game now opens on the 3D map, new and blank ones too, with the station master there to help. You can choose 2D in Settings.
-zh: 每一局都直接開在 3D 地圖，新局和空白地圖也一樣，站長也搬進來幫忙；想用 2D 可到設定裡改。
