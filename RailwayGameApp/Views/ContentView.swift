@@ -199,7 +199,8 @@ struct ContentView: View {
                 openEconomyLoans: {
                     screen.economyFocus = .loans
                     screen.panel = .economy
-                }
+                },
+                openingIn3D: openingIn3D
             ))
             // L1-3 (#1549's review): while Back to Start writes the
             // autosave, nothing takes a touch, so nothing done then is left
@@ -482,6 +483,21 @@ struct ContentView: View {
         )
         screen.map3DHandoff = nil
         screen.showsMap3D = true
+    }
+
+    /// Decision 1890: what "Watch in 3D" on `opening`'s banner does; `nil`
+    /// where the banner has no such button (``LineOpening/offers3DView(stage:isMap3DOpen:)``).
+    private func openingIn3D(_ opening: LineOpening) -> (() -> Void)? {
+        let stage = session.mapStage(prefers3D: startIn3D, quality: map3DQuality, canDraw3D: !Map3DView.hasFailed,
+                                     isAutomatedTest: AutomatedRun.isOn)
+        guard opening.offers3DView(stage: stage, isMap3DOpen: screen.showsMap3D) else { return nil }
+        return {
+            guard let train = session.watchLineOpeningIn3D() else { return }
+            screen.panel = nil
+            screen.map3DOpenedAt = Map3DPlayableSettings.openingPlan(for: session.world, train: train)
+            screen.map3DHandoff = nil
+            screen.showsMap3D = true
+        }
     }
 
     /// The open panel when it is one presented as a sheet; the panels
@@ -2238,6 +2254,9 @@ struct GameSessionBanners: ViewModifier {
     let guardrailTopPadding: CGFloat
     let openLines: () -> Void
     let openEconomyLoans: () -> Void
+    /// Decision 1890: opens the 3D map on a line's first train, where its
+    /// opening banner offers it; never over the 3D map itself.
+    var openingIn3D: (LineOpening) -> (() -> Void)? = { _ in nil }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ownsOverlays: Bool {
@@ -2282,7 +2301,8 @@ struct GameSessionBanners: ViewModifier {
                                 session.goToLineOpening()
                                 openLines()
                             },
-                            close: { session.dismissLineOpening() }
+                            close: { session.dismissLineOpening() },
+                            view3D: openingIn3D(opening)
                         )
                         .padding(.top, 8)
                         .id(opening.id)
@@ -2583,6 +2603,10 @@ struct GameSessionSheets: ViewModifier {
                     keepPlaying: {
                         coordinator?.lessonResult = nil
                         session.keepPlaying()
+                    },
+                    back: launcher?.gameBeforeLesson == nil ? nil : {
+                        coordinator?.lessonResult = nil
+                        launcher?.returnToGameBeforeLesson()
                     }
                 )
                 .gameSheetDetents()
