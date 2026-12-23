@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-fine-arts-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taipei-fine-arts-museum" : {
+      "hash" : "a447c9a93ce66aa5",
+      "triangles" : 3830
+    },
+    "tw-landmark-taipei-fine-arts-museum-far" : {
+      "hash" : "81180a872e962ac0",
+      "triangles" : 1546
+    }
+  }
+}

@@ -66,6 +66,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // surface model up to 15.6 m), as the real one does.
         "hk-airport-t1-east-hall", "hk-airport-t1-south-wing", "hk-airport-t1-spine", "hk-airport-north-satellite",
         "hk-airport-t1-nw-wing", "hk-airport-t1-sw-wing",
+        // Decision 1925, the National Palace Museum (`sink` 4 m): built into
+        // Waishuangxi's hillside, which on the map's ground rises 14.9 m
+        // from its east corner to its back. Its foot is in the ground all
+        // round, the hill behind it 1.8 m under its eaves.
+        "tw-landmark-national-palace-museum",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
