@@ -8,6 +8,8 @@ package io.github.a91453.railwaygame
 enum class PlayStoreConfigurationIssue {
     EMPTY_PRODUCT_ID,
     MALFORMED_PRODUCT_ID,
+    /** Decision 1862: a purchase could never be released from "in progress". */
+    NON_POSITIVE_PURCHASE_TIMEOUT,
 }
 
 /**
@@ -22,6 +24,10 @@ data class PlayStoreConfiguration(
     val allRegionsProductId: String,
     /** Master switch; `false` during closed beta so no unbuyable paywall can lock players out. */
     val isPaywallEnabled: Boolean = false,
+    /** Decision 1862: whether a purchase a family member shared unlocks (iOS `familySharingEnabled`); off. */
+    val familySharingEnabled: Boolean = false,
+    /** Decision 1862: how long a purchase may stay unanswered; a late answer is still applied. */
+    val purchaseTimeoutSeconds: Long = DEFAULT_PURCHASE_TIMEOUT_SECONDS,
 ) {
     /** Empty when the configuration is valid to gate regions. */
     val validationIssues: List<PlayStoreConfigurationIssue>
@@ -31,6 +37,7 @@ data class PlayStoreConfiguration(
             } else if (!isWellFormedProductId(allRegionsProductId)) {
                 add(PlayStoreConfigurationIssue.MALFORMED_PRODUCT_ID)
             }
+            if (purchaseTimeoutSeconds <= 0) add(PlayStoreConfigurationIssue.NON_POSITIVE_PURCHASE_TIMEOUT)
         }
 
     /**
@@ -43,10 +50,14 @@ data class PlayStoreConfiguration(
         /** Placeholder Play one-time product id aligned with iOS `IAPStoreConfiguration`. */
         const val PLACEHOLDER_ALL_REGIONS_PRODUCT_ID = "unlock_all_maps"
 
+        /** iOS `defaultPurchaseTimeoutSeconds`. */
+        const val DEFAULT_PURCHASE_TIMEOUT_SECONDS: Long = 120
+
         /** Closed-beta default: paywall disabled (fail-open). */
         val current = PlayStoreConfiguration(
             allRegionsProductId = PLACEHOLDER_ALL_REGIONS_PRODUCT_ID,
             isPaywallEnabled = false,
+            familySharingEnabled = false,
         )
 
         /**
