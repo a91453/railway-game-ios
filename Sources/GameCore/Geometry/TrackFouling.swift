@@ -79,7 +79,7 @@ extension RailwayNetwork {
     /// points' edges' ends).
     func edgesNear(_ a: TrackNodeID, _ b: TrackNodeID) -> Set<TrackEdgeID> {
         let near = Set(trackDistances(from: a, within: Self.foulingLength).keys).union(trackDistances(from: b, within: Self.foulingLength).keys)
-        return Set(edges.filter { near.contains($0.from) || near.contains($0.to) }.map(\.id))
+        return edges(endingAt: near)
     }
 
     /// ``edgesNear(_:_:)`` for a batch of nodes at once, with one multi-source
@@ -108,39 +108,32 @@ extension RailwayNetwork {
                 frontier[other] = next
             }
         }
-        return Set(edges.filter { settled[$0.from] != nil || settled[$0.to] != nil }.map(\.id))
+        return edges(endingAt: settled.keys)
     }
 
     /// Adds to `fouling` the spans that foul each other of every pair of
     /// edges at least one of which is in `changed`.
     private func addFouling(of changed: Set<TrackEdgeID>, to fouling: inout [TrackSpan: Set<TrackSpan>]) {
-        let boxes = edges.map { planBox(of: $0) }
-        var shapes: [TrackEdgeID: ClearanceShape] = [:]
-        func shape(_ edge: TrackEdge) -> ClearanceShape? {
-            if shapes[edge.id] == nil { shapes[edge.id] = clearanceShape(of: edge.id) }
-            return shapes[edge.id]
-        }
+        var memo = SpacingMemo()
         var reach: [TrackNodeID: [TrackNodeID: Int64]] = [:]
         func distance(_ a: TrackNodeID, _ b: TrackNodeID) -> Int64? {
             if reach[a] == nil { reach[a] = trackDistances(from: a, within: Self.foulingLength) }
             return reach[a]?[b]
         }
-        // Every pair, the lower index first, with a changed edge in it, once:
-        // each changed edge with every other edge, a pair of two changed
-        // edges from the lower one only. The pairs are worked out one by one
-        // and only add to sets, so their order does not matter.
-        let changedIndices = edges.indices.filter { changed.contains(edges[$0].id) }
-        let isChanged = Set(changedIndices)
-        for c in changedIndices {
-            for k in edges.indices where k != c && !(isChanged.contains(k) && k < c) {
-                let (i, j) = c < k ? (c, k) : (k, c)
-                guard let boxA = boxes[i], let boxB = boxes[j], boxA.mayComeClose(to: boxB),
-                      let shapeA = shape(edges[i]), let shapeB = shape(edges[j])
+        // Every pair that may come close with a changed edge in it, the
+        // lower numbered first, once: each changed edge with every edge
+        // near it (decision 1896), a pair of two changed edges from the
+        // lower one only. The pairs are worked out one by one and only add
+        // to sets, so their order does not matter.
+        for id in changed {
+            guard let edge = edge(id), let box = planBox(of: edge) else { continue }
+            for near in edgeGrid.edges(near: box, margin: Self.trackSpacing) where near != id && !(near < id && changed.contains(near)) {
+                guard let other = self.edge(near), let otherBox = planBox(of: other), box.mayComeClose(to: otherBox) else { continue }
+                let (first, second) = id < near ? (edge, other) : (other, edge)
+                guard memo.mayTouch(first.id, second.id, in: self), let a = memo.prepared(first.id, in: self), let b = memo.prepared(second.id, in: self)
                 else { continue }
-                let a = (edges[i], shapeA)
-                let b = (edges[j], shapeB)
-                let pairs = TrackSpacing.besidePoints(a.1, b.1, within: Self.foulingLength, distance: distance)
-                addFouling(between: a.0, b.0, at: pairs, to: &fouling)
+                let pairs = TrackSpacing.besidePoints(a, b, within: Self.foulingLength, distance: distance)
+                addFouling(between: first, second, at: pairs, to: &fouling)
             }
         }
     }

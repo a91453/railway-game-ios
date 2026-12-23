@@ -522,7 +522,7 @@ final class TaiwanOverlayPackLoaderTests: XCTestCase {
         func resolve() -> CurrentPlaceName? {
             var hint: Int?
             return CurrentPlaceName.resolve(coordinate: coordinate, railways: nil, placeNames: nil, language: .english,
-                                            townshipHintIndex: &hint)
+                                            granularity: .detailed, townshipHintIndex: &hint)
         }
         XCTAssertNil(resolve())
         let pack = TaiwanOverlayPackStore.LoadedOverlay(placeNames: Self.places)
@@ -530,14 +530,14 @@ final class TaiwanOverlayPackLoaderTests: XCTestCase {
         XCTAssertNil(resolve())
         TaiwanOverlayPackStore.configure(enabled: true, pack: pack)
         XCTAssertEqual(resolve(), CurrentPlaceName(primary: "Test Temple B", kind: .place))
-        // Coarse, as on a high-speed train: no sights.
+        // Coarse, as the maps show it: no sights.
         var hint: Int?
         XCTAssertNil(CurrentPlaceName.resolve(coordinate: coordinate, railways: nil, placeNames: nil, language: .english,
                                               granularity: .coarse, townshipHintIndex: &hint))
         // Beyond reach: none.
         var far: Int?
         XCTAssertNil(CurrentPlaceName.resolve(coordinate: RealRailways.Coordinate(latitude: 24.9, longitude: 121.5), railways: nil,
-                                              placeNames: nil, language: .english, townshipHintIndex: &far))
+                                              placeNames: nil, language: .english, granularity: .detailed, townshipHintIndex: &far))
     }
 
     // MARK: The preference

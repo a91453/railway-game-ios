@@ -1490,11 +1490,13 @@ extension Map3DScene.Builder {
         Int64(column) << 32 ^ (Int64(row) & 0xFFFF_FFFF)
     }
 
-    /// No street furniture on the 64 m cells in `cleared` (the track's).
+    /// No street furniture on the 64 m cells in `cleared` (the track's),
+    /// but what belongs beside the track (``standsByTheTrack``).
     mutating func removeProps(on cleared: Set<Map3DScene.ChunkKey>) {
         guard !cleared.isEmpty else { return }
         for (key, instances) in props {
             props[key] = instances.filter { instance in
+                if Self.standsByTheTrack.contains(instance.model) { return true }
                 let x = Double(instance.transform[12]), z = Double(instance.transform[14])
                 return !cleared.contains(Map3DScene.ChunkKey(column: gridCell(x, origin: originX), row: gridCell(z, origin: originY)))
             }

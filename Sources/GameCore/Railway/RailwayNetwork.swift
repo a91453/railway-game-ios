@@ -224,13 +224,24 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// kept in the exact order of ``platforms``, never saved.
     private var platformsByEdge: [TrackEdgeID: [TrackPlatform]]
     private var platformsByStation: [StationID: [TrackPlatform]]
-    /// Nesting depth of deferred fouling updates (see ``beginDeferringFouling()``).
-    /// Always zero outside a batch track edit, never saved.
-    private var foulingDeferralDepth = 0
-    /// Nodes whose neighbourhood's fouling must be refreshed once deferral ends.
-    private var deferredFoulingNodes: Set<TrackNodeID> = []
-    /// Edges whose fouling must be refreshed once deferral ends.
-    private var deferredFoulingEdges: Set<TrackEdgeID> = []
+    /// Decision 1896: the edges by where they lie in plan, never saved.
+    private(set) var edgeGrid = TrackEdgeGrid()
+    /// What a batch track edit leaves for its end (see
+    /// ``beginDeferringFouling()``): one entry during a batch, empty
+    /// outside, never saved. An array, so that a network, which is copied
+    /// whole onto the stack in many places, holds only a reference to it
+    /// (decision 1896).
+    private var deferredFouling: [DeferredFouling] = []
+
+    /// The fouling updates a batch track edit has put off.
+    private struct DeferredFouling: Hashable {
+        /// How many batches are open, one within another.
+        var depth = 1
+        /// Nodes whose neighbourhood's fouling must be refreshed.
+        var nodes: Set<TrackNodeID> = []
+        /// Edges whose fouling must be refreshed.
+        var edges: Set<TrackEdgeID> = []
+    }
 
     /// An empty network, handing out numbers from 1.
     public init() {
@@ -579,12 +590,13 @@ public struct RailwayNetwork: Hashable, Sendable {
         nextEdgeNumber = next
         attach(id, direction: geometry.startDirection, at: from)
         attach(id, direction: geometry.endDirection, at: to)
+        noteInGrid(id)
         recutSpans(of: id)
         // Ways along the track through the new edge are shorter now.
-        if foulingDeferralDepth > 0 {
-            deferredFoulingNodes.insert(from)
-            deferredFoulingNodes.insert(to)
-            deferredFoulingEdges.insert(id)
+        if !deferredFouling.isEmpty {
+            deferredFouling[0].nodes.insert(from)
+            deferredFouling[0].nodes.insert(to)
+            deferredFouling[0].edges.insert(id)
         } else {
             foulingSpans = foulingAfterChange(to: edgesNear(from, to).union([id]))
         }
@@ -597,6 +609,7 @@ public struct RailwayNetwork: Hashable, Sendable {
         guard let index = edgeIndex(id) else { preconditionFailure("removeEdge(_:) needs an edge of the network") }
         // Ways along the track through it get longer.
         let changed = updatingFouling ? edgesNear(edges[index].from, edges[index].to) : []
+        if let box = planBox(of: edges[index]) { edgeGrid.remove(id, in: box) }
         let edge = edges.remove(at: index)
         recutSpans(of: id)
         spacingExemptions.removeAll { $0.contains(id) }
@@ -669,7 +682,14 @@ public struct RailwayNetwork: Hashable, Sendable {
         edges.insert(restored, at: edges.firstIndex { $0.id > edge.id } ?? edges.count)
         attach(edge.id, direction: geometry.startDirection, at: edge.from)
         attach(edge.id, direction: geometry.endDirection, at: edge.to)
+        noteInGrid(edge.id)
         recutSpans(of: edge.id)
+    }
+
+    /// Notes edge `id`, just added, in ``edgeGrid``.
+    private mutating func noteInGrid(_ id: TrackEdgeID) {
+        guard let edge = edge(id), let box = planBox(of: edge) else { return }
+        edgeGrid.insert(id, in: box)
     }
 
     /// The track system of the edges that end at node `id` and the lowest
@@ -729,8 +749,8 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// Updates ``foulingSpans`` for `changed`, or records them until the
     /// enclosing batch finishes (``beginDeferringFouling()``).
     private mutating func updateFouling(edges changed: Set<TrackEdgeID>) {
-        if foulingDeferralDepth > 0 {
-            deferredFoulingEdges.formUnion(changed)
+        if !deferredFouling.isEmpty {
+            deferredFouling[0].edges.formUnion(changed)
         } else {
             foulingSpans = foulingAfterChange(to: changed)
         }
@@ -740,23 +760,25 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// ``endDeferringFouling(flushing:)`` call so a batch of track edits
     /// computes fouling once instead of after every edge.
     mutating func beginDeferringFouling() {
-        foulingDeferralDepth += 1
+        if deferredFouling.isEmpty {
+            deferredFouling.append(DeferredFouling())
+        } else {
+            deferredFouling[0].depth += 1
+        }
     }
 
     /// Ends a ``beginDeferringFouling()`` scope. When the outermost scope
     /// ends and `flushing` is `true`, recomputes ``foulingSpans`` for all
     /// edges and node neighbourhoods touched during the batch.
     mutating func endDeferringFouling(flushing: Bool = true) {
-        precondition(foulingDeferralDepth > 0, "endDeferringFouling() without beginDeferringFouling()")
-        foulingDeferralDepth -= 1
-        guard foulingDeferralDepth == 0 else { return }
-        let nodes = deferredFoulingNodes
-        var changed = deferredFoulingEdges
-        deferredFoulingNodes.removeAll()
-        deferredFoulingEdges.removeAll()
+        precondition(!deferredFouling.isEmpty, "endDeferringFouling() without beginDeferringFouling()")
+        deferredFouling[0].depth -= 1
+        guard deferredFouling[0].depth == 0 else { return }
+        let deferred = deferredFouling.removeLast()
         guard flushing else { return }
-        if !nodes.isEmpty {
-            changed.formUnion(edgesNear(nodes))
+        var changed = deferred.edges
+        if !deferred.nodes.isEmpty {
+            changed.formUnion(edgesNear(deferred.nodes))
         }
         if !changed.isEmpty {
             foulingSpans = foulingAfterChange(to: changed)
@@ -933,6 +955,7 @@ extension RailwayNetwork: Codable {
         platformsByStation = [:]
         rebuildPlatformIndexes()
         for edge in edges {
+            noteInGrid(edge.id)
             recutSpans(of: edge.id)
         }
         let exempted = container.contains(.spacingExemptions) ? try container.decode([[Int]].self, forKey: .spacingExemptions) : []

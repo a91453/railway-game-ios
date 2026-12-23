@@ -57,8 +57,22 @@ final class Map3DLightRailCrossingTests: XCTestCase {
         return builder
     }
 
+    /// Every colour drawn: the meshes', and (decision 1912) those of the
+    /// warning posts and relay cabinets, which are instances.
     private func colours(_ builder: Map3DScene.Builder) -> Set<UInt32> {
-        Set((Array(builder.meshes.values) + Array(builder.nearMeshes.values)).flatMap(\.vertices).map(\.color))
+        var colours = Set((Array(builder.meshes.values) + Array(builder.nearMeshes.values)).flatMap(\.vertices).map(\.color))
+        for (unit, count) in kit(builder.props.values.joined()) where count > 0 {
+            colours.formUnion(Map3DCrossingGate.model(unit)?.vertices.map(\.color) ?? [])
+        }
+        return colours
+    }
+
+    /// How many of each of the crossing kit's models are among `props`.
+    private func kit(_ props: some Sequence<Map3DInstance>) -> [Map3DCrossingGate.Unit: Int] {
+        let units = Dictionary(uniqueKeysWithValues: Map3DScene.Builder.crossingGateModels.map { ($0.value, $0.key) })
+        return props.reduce(into: [:]) { counts, prop in
+            if let unit = units[prop.model] { counts[unit, default: 0] += 1 }
+        }
     }
 
     /// `crossings` with a train of every speed and place on their track:
@@ -223,14 +237,20 @@ final class Map3DLightRailCrossingTests: XCTestCase {
     /// them on its decks with no barriers, a railway with them.
     func testABlankMapsTramHasNoBarriers() throws {
         let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        func crossings(_ type: TrainType) throws -> [Map3DLevelCrossing] {
+        func scene(_ type: TrainType) throws -> Map3DScene {
             var world = try newGameLine(through: [towns[0], towns[1]])
             let line = try XCTUnwrap(world.lines.first)
             for train in line.assignedTrains { try world.unassignTrain(train) }
             try world.assignTrain(try world.purchaseTrain(named: "New", as: type).id, to: line.id)
-            return Map3DScene(world: world).levelCrossings
+            return Map3DScene(world: world)
         }
-        let tram = try crossings(.c), railway = try crossings(.emu3000)
+        let tramScene = try scene(.c), railwayScene = try scene(.emu3000)
+        let tram = tramScene.levelCrossings, railway = railwayScene.levelCrossings
+        // Decision 1912: no post and no cabinet by a tram's.
+        XCTAssertTrue(kit(tramScene.chunks.flatMap(\.props)).isEmpty)
+        let standing = kit(railwayScene.chunks.flatMap(\.props))
+        XCTAssertEqual(standing[.post], railway.count * 2)
+        XCTAssertGreaterThan(standing[.relayBox] ?? 0, 0)
         XCTAssertFalse(tram.isEmpty)
         XCTAssertTrue(tram.allSatisfy { $0.isLightRail && $0.gateFeet.isEmpty })
         assertSilent(tram, "a blank map's tram")

@@ -649,7 +649,9 @@ extension Map3DScene.Builder {
                     // middle, where the mast of the track across stands
                     // too, or a side platform's fence.
                     offset = abs(standing.offset) + standing.width / 2 - (standing.island ? 0 : Self.mastFenceInset)
-                    foot = p.y + Self.platformHeight
+                    // Decision 1905: a low tram stop is no footing at
+                    // that height; its mast goes down to the track's bed.
+                    foot = standing.tramStop ? p.y - Self.bedDrop : p.y + Self.platformHeight
                 } else if line.kind == .viaduct || line.kind == .bridge {
                     // OHL-MAST-ON-DECK: on the deck, however narrow.
                     let reach = Self.deckReach(state.overhead.viaducts[line.index] ?? .railway, over: line.kind)

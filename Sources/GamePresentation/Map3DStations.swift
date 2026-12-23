@@ -330,14 +330,16 @@ extension Map3DScene.Builder {
         /// Decision 882: an underground island's half, whether its line
         /// runs as its box's furniture modules do (decision 860).
         var modulesForward: Bool?
-        /// Decision 1033: a street tram's stop, the studio's model, with
+        /// Decision 1033: a street tram's stop (decision 1905: or a light
+        /// rail's), the studio's model, with
         /// no canopy, props or footbridge of the game's.
         var tramStop = false
         /// Height plan, phase 3: on the ground, how far its left and
         /// right walls hang from its top at each point of ``line``, down
         /// to the ground under them
         /// (``Map3DScene/Builder/platformDrops(along:shifts:halves:depth:)``);
-        /// `nil` on a viaduct or a bridge, in a tunnel, and a tram stop.
+        /// `nil` on a viaduct or a bridge, in a tunnel, and a tram stop but
+        /// for a light rail's on a base down to the ground (decision 1905).
         var drops: (left: [Float], right: [Float])?
         /// Phase 3: on a viaduct or a bridge, whether the deck is widened
         /// under it (``Map3DScene/Builder/addPlatformDeck(under:shifts:halves:side:look:at:)``).

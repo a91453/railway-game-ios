@@ -84,11 +84,11 @@ struct Map3DSpeedCard: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             if let here = hud.limitHere {
-                LimitSign(speed: here, ring: Theme.error, size: 34)
+                Map3DLimitSign(speed: here, ring: Theme.error, size: 34)
             }
             if let ahead = hud.limitAhead {
                 VStack(spacing: 1) {
-                    LimitSign(speed: ahead.speed, ring: Theme.warning, size: 26)
+                    Map3DLimitSign(speed: ahead.speed, ring: Theme.warning, size: 26)
                     Text(verbatim: Map3DDriverHUD.distanceText(ahead.metres))
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(Theme.textPrimary)
@@ -105,21 +105,70 @@ struct Map3DSpeedCard: View {
         .accessibilityIdentifier("map3D.driver.speed")
         .hudFrameMark("map3D.driver.speed")
     }
+}
 
-    /// A round speed sign: the limit on the panel's colour inside a ring.
-    private struct LimitSign: View {
-        let speed: Int64
-        let ring: Color
-        let size: CGFloat
+/// A round speed sign: the limit on the panel's colour inside a ring.
+private struct Map3DLimitSign: View {
+    let speed: Int64
+    let ring: Color
+    let size: CGFloat
 
-        var body: some View {
-            Text(verbatim: "\(speed)")
-                .font(.system(size: size * 0.36, weight: .heavy))
-                .foregroundStyle(Theme.textPrimary)
-                .minimumScaleFactor(0.6)
-                .frame(width: size, height: size)
-                .background(Theme.panel, in: Circle())
-                .overlay(Circle().strokeBorder(ring, lineWidth: size * 0.12))
+    var body: some View {
+        Text(verbatim: "\(speed)")
+            .font(.system(size: size * 0.36, weight: .heavy))
+            .foregroundStyle(Theme.textPrimary)
+            .minimumScaleFactor(0.6)
+            .frame(width: size, height: size)
+            .background(Theme.panel, in: Circle())
+            .overlay(Circle().strokeBorder(ring, lineWidth: size * 0.12))
+    }
+}
+
+/// Decision 1903: what ``Map3DSpeedCard`` shows, at the leading end of the
+/// follow bar where the bar has room for it (``MapStageHUD/joinsSpeedToBar``):
+/// the speed over the limits, in the room of the widest they get, so that a
+/// limit coming or going moves nothing beside it.
+struct Map3DSpeedGauge: View {
+    let hud: Map3DDriverHUD
+
+    var body: some View {
+        ZStack {
+            content(speed: 888, here: 888, ahead: .init(speed: 888, metres: 2_800))
+                .hidden()
+            content(speed: hud.speed, here: hud.limitHere, ahead: hud.limitAhead)
+        }
+        .monospacedDigit()
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: hud.speedLabel(in: DisplayLanguage.app)))
+        .accessibilityIdentifier("map3D.driver.speed")
+    }
+
+    private func content(speed: Int64, here: Int64?, ahead: Map3DDriverHUD.LimitAhead?) -> some View {
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(verbatim: "\(speed)")
+                    .font(.title3.weight(.heavy))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(verbatim: "km/h")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if here != nil || ahead != nil {
+                HStack(spacing: 5) {
+                    if let here {
+                        Map3DLimitSign(speed: here, ring: Theme.error, size: 26)
+                    }
+                    if let ahead {
+                        HStack(spacing: 3) {
+                            Map3DLimitSign(speed: ahead.speed, ring: Theme.warning, size: 22)
+                            Text(verbatim: Map3DDriverHUD.distanceText(ahead.metres))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                }
+            }
         }
     }
 }
