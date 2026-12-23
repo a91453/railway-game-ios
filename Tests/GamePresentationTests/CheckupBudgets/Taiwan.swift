@@ -73,7 +73,9 @@ extension TimetableCheckupBudgets {
         // north throat keeps 0 of 202 runs not sent while shifting late/peak
         // from 14/0/+2 to measured 33/2/+11 (worst 20.7 min, 2 of 46 late out
         // of a depot worst 5.7 min, peak gap +10.7 min at 南港 07:55).
-        "thsr_sched:THSR realistic": .init(notSent: 0, late: 33, lateOutOfDepot: 2, peakGapMinutes: 11),
+        // Decision 1845: with Zuoying's double-track throat 33 late → 32,
+        // the rest as it was.
+        "thsr_sched:THSR realistic": .init(notSent: 0, late: 32, lateOutOfDepot: 2, peakGapMinutes: 11),
         // Decision 1149: the Alishan Forest Railway, its trains turning
         // back at its three zigzags; one run late under a new game's rules
         // until its later note (laid within its 66 in 1000, 屏遮那 out of
@@ -208,7 +210,8 @@ extension TimetableCheckupBudgets {
         //   eased.
         "krtc:KO simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 2),
         "krtc:KO realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 0, peakGapMinutes: 0),
-        "krtc:KR simple": .init(notSent: 0, late: 5, lateOutOfDepot: 0, peakGapMinutes: 1),
+        // Decision 1845: with Gangshan's double-track throat no run is late.
+        "krtc:KR simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1646: `ntalrt:K simple` tightened 2 → 1 late (178 runs,
         // worst 8.7 min, +0.0 min, stable across nightlies 49750330616–50390229847).
         "ntalrt:K simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
@@ -222,7 +225,9 @@ extension TimetableCheckupBudgets {
         // 0 / 96 / 0 / +6 after decision 1626 (532 runs, worst 17.1 min, peak
         // gap +5.6 min, 8.0 against 2.4 at 動物園 18:51).
         "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 21, peakGapMinutes: 10),
-        "trtc:BR realistic": .init(notSent: 0, late: 96, lateOutOfDepot: 0, peakGapMinutes: 6),
+        // Decision 1845: 96 → 76 late, measured since the line has its real
+        // depots (decision 1754).
+        "trtc:BR realistic": .init(notSent: 0, late: 76, lateOutOfDepot: 0, peakGapMinutes: 6),
         "trtc:Y simple": .init(notSent: 0, late: 16, lateOutOfDepot: 3, peakGapMinutes: 4),
         "trtc:Y realistic": .init(notSent: 0, late: 21, lateOutOfDepot: 6, peakGapMinutes: 4),
         // Decision 1646: `tymc:A simple` tightened 5 / 123 / 8 / +32 →
