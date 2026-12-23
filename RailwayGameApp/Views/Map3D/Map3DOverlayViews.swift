@@ -817,11 +817,13 @@ final class Map3DTrainLabelState {
 /// Decision 314 & Playable 3D (Step 1): over the front of a few trains near
 /// the middle, close up, the line's badge (decision 216) and its riders over
 /// its capacity, on a small tag whose foot points at the train. When `onTap`
-/// is provided, tapping a tag follows that train directly in 3D.
+/// is provided, tapping a tag follows that train directly in 3D; decision
+/// 1890: and the tag's Cab end (`onTapCab`) follows it from the driver's cab.
 struct Map3DTrainLabelsView: View {
     let state: Map3DTrainLabelState
     let world: GameWorld
     var onTap: ((TrainID) -> Void)? = nil
+    var onTapCab: ((TrainID) -> Void)? = nil
 
     var body: some View {
         // CRASHSWEEP-3: each tag's foot placed by a Layout of the app's own,
@@ -831,14 +833,27 @@ struct Map3DTrainLabelsView: View {
         Map3DTrainLabelsLayout {
             ForEach(state.labels, id: \.train) { label in
                 if let onTap {
-                    Button {
-                        onTap(label.train)
-                    } label: {
-                        tag(label.info)
+                    HStack(spacing: 2) {
+                        Button {
+                            onTap(label.train)
+                        } label: {
+                            tag(label.info)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(Text(verbatim: DisplayLanguage.app.text("Follows this train in 3D.", "在 3D 中跟隨這班列車。")))
+                        .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue)")
+                        if let onTapCab {
+                            Button {
+                                onTapCab(label.train)
+                            } label: {
+                                cabTag
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: "\(label.info.code) \(Map3DFollow.View.cab.text(in: DisplayLanguage.app))"))
+                            .accessibilityHint(Text(verbatim: Map3DFollow.View.cab.hint(in: DisplayLanguage.app)))
+                            .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue).cab")
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Text(verbatim: DisplayLanguage.app.text("Follows this train in 3D.", "在 3D 中跟隨這班列車。")))
-                    .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue)")
                     .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(label.x), y: CGFloat(label.y)))
                 } else {
                     tag(label.info)
@@ -848,6 +863,24 @@ struct Map3DTrainLabelsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(onTap != nil)
+    }
+
+    /// Decision 1890: the Cab end of a tag, as small as the tag; the finger
+    /// has more room round it than it shows, away from the tag's own.
+    private var cabTag: some View {
+        Text(verbatim: Map3DFollow.View.cab.text(in: DisplayLanguage.app))
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundStyle(Palette.markerFill)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(Palette.ink, in: Capsule())
+            .padding(.trailing, 10)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
+            .padding(.trailing, -10)
+            .padding(.vertical, -11)
     }
 
     private func tag(_ info: Map3DTrainLabels.Info) -> some View {

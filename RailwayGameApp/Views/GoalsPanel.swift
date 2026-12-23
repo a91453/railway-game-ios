@@ -817,17 +817,46 @@ struct LessonStars: View {
 
 /// How a lesson ended (decision 266): its stars, lit one after another
 /// (`MotionRule.pop`, 0.15 s apart, at once with Reduce Motion), and the
-/// next lesson, the same again, or the game played on.
+/// next lesson, the same again, or the game played on; decision 1890: or,
+/// under the next lesson, the player's own game it was started from.
 struct LessonResultCard: View {
     let result: LessonResult
     let language: DisplayLanguage
     let next: () -> Void
     let again: () -> Void
     let keepPlaying: () -> Void
+    /// Decision 1890: back to the game the lesson was started from
+    /// (``GameLauncher/gameBeforeLesson``); `nil` when there is none.
+    var back: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lit = 0
 
     var body: some View {
+        Group {
+            if back == nil {
+                card
+            } else {
+                // One button more: it scrolls where the card is taller than
+                // the sheet (a phone on its side, the largest text).
+                ScrollView {
+                    card.frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .task {
+            guard !reduceMotion else {
+                lit = result.stars
+                return
+            }
+            for star in 1...max(1, result.stars) where star <= result.stars {
+                try? await Task.sleep(for: .milliseconds(150))
+                withAnimation(MotionRule.pop.layout(reduceMotion: reduceMotion)) { lit = star }
+            }
+        }
+    }
+
+    private var card: some View {
         VStack(spacing: 14) {
             Text(verbatim: result.title(in: language))
                 .font(.title2.weight(.bold))
@@ -842,6 +871,12 @@ struct LessonResultCard: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
+            if back != nil {
+                Text(verbatim: LessonResult.backNote(in: language))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
             if result.next != nil {
                 Button(action: next) {
                     Text(verbatim: language.text("Next Lesson", "下一關"))
@@ -850,6 +885,15 @@ struct LessonResultCard: View {
                 }
                 .buttonStyle(ThemeProminentButtonStyle())
                 .accessibilityIdentifier("lessonResult.next")
+            }
+            if let back {
+                Button(action: back) {
+                    Text(verbatim: LessonResult.backText(in: language))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityHint(Text(verbatim: LessonResult.backNote(in: language)))
+                .accessibilityIdentifier("lessonResult.back")
             }
             Button(action: again) {
                 Text(verbatim: language.text("Play Again", "再玩一次"))
@@ -865,16 +909,6 @@ struct LessonResultCard: View {
         }
         .padding(24)
         .frame(maxWidth: 360)
-        .task {
-            guard !reduceMotion else {
-                lit = result.stars
-                return
-            }
-            for star in 1...max(1, result.stars) where star <= result.stars {
-                try? await Task.sleep(for: .milliseconds(150))
-                withAnimation(MotionRule.pop.layout(reduceMotion: reduceMotion)) { lit = star }
-            }
-        }
     }
 }
 

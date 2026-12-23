@@ -798,6 +798,8 @@ public final class GameSession {
     /// Decision 1044: the opening ceremony showing, the banner over the
     /// map (``noteLineOpenings()``); `nil` for none. Never saved.
     public internal(set) var lineOpening: LineOpening?
+    /// Decision 1890: whether this session has held an opening ceremony.
+    @ObservationIgnored var hasHeldCeremony = false
     /// Decision 1044: the lines bought in this session whose first train
     /// has not run yet, in the order bought. Never saved.
     @ObservationIgnored var awaitingOpenings: [LineID] = []

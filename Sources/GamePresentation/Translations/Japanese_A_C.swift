@@ -460,6 +460,7 @@ Back in the fifties I rode this line to work every morning, and the freight cars
 Back to 3D	3Dに戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
+Back to Your Game	元のゲームに戻る
 Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る

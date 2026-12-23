@@ -158,6 +158,9 @@ struct Map3DPreviewScreen: View {
     @AppStorage(Map3DClayOverviewConfig.storageKey) private var showsClayOverview = Map3DClayOverviewConfig.defaultEnabled
     /// Decision 333: from where the camera follows a train, kept.
     @AppStorage("map3DFollowView") private var followView: Map3DFollow.View = .back
+    /// Decision 1890: where the follow bar's Cab button, tapped in the cab,
+    /// goes back to.
+    @State private var outsideCab: Map3DFollow.View = .back
     /// Decision 1142: the side of a train the window view looks out of.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
@@ -314,6 +317,10 @@ struct Map3DPreviewScreen: View {
                 // wireframe on the map and its words in the building bar.
                 activeBuilding: quickBuildTool == .remove || quickBuildTool == .sell ? nil : activeBuilding.card,
                 onTapTrain: followTappedTrain,
+                onTapTrainCab: { train in
+                    followView = .cab
+                    followTappedTrain(train)
+                },
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
                 onSelectTransitMark: selectTransitMark,
@@ -380,6 +387,7 @@ struct Map3DPreviewScreen: View {
                     openOverview: opensOverview ? { openOverview() } : nil,
                     overview: overview,
                     followView: $followView,
+                    trainView: $followView[leavingCabTo: outsideCab],
                     reduceMotion: reduceMotion,
                     aircraftCard: { aircraftCard(language: language) },
                     dock: { dock(language: language) },
@@ -720,6 +728,9 @@ struct Map3DPreviewScreen: View {
         }
         .onChange(of: activeTrainFollowView, initial: true) { _, follow in
             session.cabFollowView = follow
+        }
+        .onChange(of: followView) { old, new in
+            outsideCab = Map3DFollow.View.wayOutOfCab(kept: outsideCab, from: old, to: new)
         }
         .onChange(of: cabAnnouncerEnabled, initial: true) { _, enabled in
             session.cabAnnouncerEnabled = enabled
@@ -2582,6 +2593,7 @@ private struct Map3DOverlaysStack: View {
     let edgeLabels: Map3DCompassEdgeLabelsState
     let activeBuilding: Map3DBuildingCard?
     let onTapTrain: (TrainID) -> Void
+    let onTapTrainCab: (TrainID) -> Void
     let onOpenAirports: () -> Void
     let onSelectAlert: (MapAlert) -> Void
     let onSelectTransitMark: (Map3DTransitMarks.Anchor) -> Void
@@ -2598,7 +2610,8 @@ private struct Map3DOverlaysStack: View {
                     world: session.map3DWorld,
                     onTap: (!ambientActive && canManageIn3D && !isQuickBuilding && !picksStations && !session.isFollowingVehicle && !driving)
                         ? onTapTrain
-                        : nil
+                        : nil,
+                    onTapCab: onTapTrainCab
                 )
                 .ignoresSafeArea()
             }
@@ -2821,6 +2834,9 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     let openOverview: (() -> Void)?
     let overview: NetworkOverviewState
     @Binding var followView: Map3DFollow.View
+    /// Decision 1890: ``followView`` for a train's bar, whose Cab button
+    /// tapped again goes back out of the cab.
+    @Binding var trainView: Map3DFollow.View
     let reduceMotion: Bool
     @ViewBuilder let aircraftCard: () -> AircraftCard
     @ViewBuilder let dock: () -> Dock
@@ -2908,7 +2924,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
             if driving {
                 EmptyView()
             } else if let train = session.followedTrain {
-                Map3DFollowBar(train: train, session: session, view: $followView, takePhoto: takePhoto)
+                Map3DFollowBar(train: train, session: session, view: $trainView, takePhoto: takePhoto)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else if let bus = session.busFollowBar {
                 Map3DBusFollowBar(facts: bus, session: session, view: $followView, takePhoto: takePhoto)
