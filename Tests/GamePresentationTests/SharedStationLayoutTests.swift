@@ -273,7 +273,7 @@ final class SharedStationLayoutTests: XCTestCase {
     static let mapsChecked: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka, .kansai]
 
     func testEveryOverseasMapHasItsSharedStationsChecked() {
-        XCTAssertEqual(Set(OverseasMap.allCases), Self.mapsChecked,
+        XCTAssertEqual(OverseasMaps.open, Self.mapsChecked,
                        "A new map's lines are bought together here, both orders where two share a station (real-line-laying §2)")
     }
 

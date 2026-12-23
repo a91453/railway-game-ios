@@ -2467,9 +2467,12 @@ enum MapArt {
     /// The tiles of a map bought tile by tile (decision 160): the world
     /// outside the tiles owned shaded as past the map's edge, each tile for
     /// sale edged with its price (a lock when the best day has not unlocked
-    /// it), and the tile chosen filled.
-    private static func drawMapExpansion(
-        _ expansion: MapExpansionOverlay, land: Path, clear: MapLabelPlacement.Box?, projection: some MapProjection, in context: GraphicsContext
+    /// it), and the tile chosen filled. With `shortIn` a price wider than
+    /// its tile is written short in that language, and left out where even
+    /// that is too wide (the network overview, decision 1859).
+    static func drawMapExpansion(
+        _ expansion: MapExpansionOverlay, land: Path, clear: MapLabelPlacement.Box?, shortIn language: DisplayLanguage? = nil,
+        projection: some MapProjection, in context: GraphicsContext
     ) {
         func shape(_ rect: PlanRect) -> Path {
             polygon([
@@ -2492,20 +2495,32 @@ enum MapArt {
                 outline, with: .color(tile.isUnlocked ? Palette.metroGreen : Palette.mapEdge),
                 style: StrokeStyle(lineWidth: isChosen ? 3 : 1.5, dash: [8, 5])
             )
-            let price = Text(verbatim: tile.price.moneyText).font(.caption.weight(.bold)).monospacedDigit()
-            let label = tile.isUnlocked ? price : Text("\(Text(MapGlyph.lock.image).font(.caption)) \(price)")
+            func resolved(_ text: String) -> GraphicsContext.ResolvedText {
+                let price = Text(verbatim: text).font(.caption.weight(.bold)).monospacedDigit()
+                let label = tile.isUnlocked ? price : Text("\(Text(MapGlyph.lock.image).font(.caption)) \(price)")
+                return context.resolve(label.foregroundStyle(Palette.ink))
+            }
+            let unlimited = CGSize(width: CGFloat.infinity, height: CGFloat.infinity)
             // Decision 477: in the middle of the part of the tile clear of
             // the top bar and the cards, or not at all.
             let corners = shape(tile.area).boundingRect
-            let resolved = context.resolve(label.foregroundStyle(Palette.ink))
-            let size = resolved.measure(in: CGSize(width: CGFloat.infinity, height: CGFloat.infinity))
+            var label = resolved(tile.price.moneyText)
+            var size = label.measure(in: unlimited)
+            if let language, size.width > corners.width - 4 {
+                label = resolved(TrainRoster.shortMoney(tile.price, in: language))
+                size = label.measure(in: unlimited)
+                if size.width > corners.width - 4 {
+                    label = resolved("")
+                    size = label.measure(in: unlimited)
+                }
+            }
             let area = MapLabelPlacement.Box(x: corners.minX, y: corners.minY, width: corners.width, height: corners.height)
             guard let clear else {
-                context.draw(resolved, at: CGPoint(x: corners.midX, y: corners.midY))
+                context.draw(label, at: CGPoint(x: corners.midX, y: corners.midY))
                 continue
             }
             guard let place = MapLabelPlacement.tileLabel(tile: area, clear: clear, width: size.width, height: size.height) else { continue }
-            context.draw(resolved, at: CGPoint(x: (place.minX + place.maxX) / 2, y: (place.minY + place.maxY) / 2))
+            context.draw(label, at: CGPoint(x: (place.minX + place.maxX) / 2, y: (place.minY + place.maxY) / 2))
         }
     }
 

@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * Decision 1702: the 3D material's source (`Android/materials/map3d_vertex.mat`),
  * its compiled asset (`map3d_vertex.filamat`) and [FilamentTaipeiController]'s
- * parameters agree. Rebuild the asset with Filament 1.81.1's `matc` whenever the
+ * parameters agree. Rebuild the asset with Filament 1.82.0's `matc` whenever the
  * source changes (the command is in decision 1702).
  */
 class FilamentShaderContractTest {
@@ -18,6 +18,10 @@ class FilamentShaderContractTest {
     private val filamat: ByteArray by lazy {
         java.io.File(StringsAndWiringTestSources.mainDir(), "assets/materials/map3d_vertex.filamat").readBytes()
     }
+
+    // The version chunk's payload: what the engine compares before it loads the package.
+    private fun materialVersion(compiled: ByteArray): Int =
+        (compiled[12].toInt() and 0xFF) or ((compiled[13].toInt() and 0xFF) shl 8)
 
     private fun surfaceConstant(name: String): Int? =
         Regex("""const int $name\s*=\s*(\d+);""").find(materialSource)?.groupValues?.get(1)?.toInt()
@@ -72,9 +76,7 @@ class FilamentShaderContractTest {
         assertTrue(filamat.size > 10_000)
         // Filament packages start with the material version chunk tag ("SREV_TAM").
         assertEquals("SREV_TAM", String(filamat.copyOfRange(0, 8), Charsets.US_ASCII))
-        // Material version 81 matches filament-android 1.81.1.
-        val version = (filamat[12].toInt() and 0xFF) or ((filamat[13].toInt() and 0xFF) shl 8)
-        assertEquals(81, version)
+        assertEquals(MATERIAL_VERSION, materialVersion(filamat))
         val text = String(filamat, Charsets.ISO_8859_1)
         assertTrue(text.contains("Map3DVertex"))
         for (name in Map3DShaderContract.PARAMETERS) {
@@ -102,9 +104,11 @@ class FilamentShaderContractTest {
 
     @Test fun theCutawayAssetIsBuiltFromItsSource() {
         val compiled = java.io.File(StringsAndWiringTestSources.mainDir(), "assets/${CutawayShaderContract.MATERIAL_PATH}")
-            .readBytes().toString(Charsets.ISO_8859_1)
-        assertTrue(compiled.contains("Map3DCutaway"))
-        assertTrue(compiled.contains(CutawayShaderContract.CLIP_PLANE))
+            .readBytes()
+        assertEquals(MATERIAL_VERSION, materialVersion(compiled))
+        val text = compiled.toString(Charsets.ISO_8859_1)
+        assertTrue(text.contains("Map3DCutaway"))
+        assertTrue(text.contains(CutawayShaderContract.CLIP_PLANE))
     }
 
     @Test fun theCutawayRendererOrdersAndClipsItself_andTheMapStandsStill() {
@@ -117,5 +121,10 @@ class FilamentShaderContractTest {
         val set = Regex("""setParameter\((\S+?),""").findAll(renderer).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("CutawayShaderContract.CLIP_PLANE"), set)
         assertTrue(StringsAndWiringTestSources.source("GameScreen.kt").contains("suspended = stationCutawayOpen,"))
+    }
+
+    private companion object {
+        /** filament-android 1.82.0's: the engine refuses a package of another material version (decision 1875). */
+        const val MATERIAL_VERSION = 82
     }
 }

@@ -111,7 +111,7 @@ extension RealLineLaying {
         // round. Decision 1798: honour `depotsOnRealTracks` / `laysRealDepots`
         // so ring depots on their real OSM tracks can be laid behind the switch.
         let depotSites = laysRealDepots
-            ? RealLineDepotSite.bought(with: line.id, onRealTracks: depotsOnRealTracks)
+            ? RealLineDepotSite.bought(with: line.id, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections)
             : RealLineDepotSite.sites(of: line.id)
         let site = depot ? depotSites.first { $0.beyond == nil } : nil
         guard let site else {

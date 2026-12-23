@@ -52,9 +52,9 @@
     <string name="action_close">關閉</string>
 
     <string name="panel_camera_title">3D 視角切換</string>
-    <string name="panel_camera_subtitle">切換高空俯瞰、台北地標或實景跟車</string>
+    <string name="panel_camera_subtitle">切換高空俯瞰、地標或實景跟車</string>
     <string name="panel_camera_subtitle_region">切換高空俯瞰、地圖上的重要地點或實景跟車</string>
-    <string name="camera_desc_overview">高空俯瞰台北盆地與全線走廊</string>
+    <string name="camera_desc_overview">從高空俯瞰主要路網</string>
     <string name="camera_desc_overview_region">從高空俯瞰這張地圖的主要區域</string>
     <string name="camera_desc_taipei">台北車站與高架鐵道群</string>
     <string name="camera_desc_101">信義區天際線與台北101</string>
@@ -146,7 +146,7 @@
     <string name="line_tag_ring">環狀線</string>
     <string name="line_tag_hsr">高速鐵路</string>
     <string name="line_tag_freight">貨運</string>
-    <string name="line_metric_headway">發車間隔</string>
+    <string name="line_metric_headway">班距</string>
     <string name="line_metric_trains">配屬運行</string>
     <string name="line_metric_riders">車內載客</string>
     <string name="line_metric_punctuality">準點率</string>
@@ -199,7 +199,7 @@
 
     <string name="tool_build">建設</string>
     <string name="panel_build_title">路網擴建與建設</string>
-    <string name="panel_build_subtitle">興建真實台北—桃園路線並立即派車營運</string>
+    <string name="panel_build_subtitle">興建真實路線並立即派車營運</string>
     <string name="build_filter_all">全部</string>
     <string name="build_filter_available">可興建</string>
     <string name="build_filter_owned">已通車</string>
@@ -271,7 +271,7 @@
     <string name="saves_section_heading">本機存檔槽位</string>
     <string name="saves_save_current_action">儲存進度</string>
     <string name="saves_autosave_action">自動存檔</string>
-    <string name="saves_default_slot_name_fmt">台北路網 第%1$d日</string>
+    <string name="saves_default_slot_name_fmt">路網 第%1$d日</string>
     <string name="saves_autosave_label">自動存檔</string>
     <string name="saves_autosave_previous_label">前一份</string>
     <string name="saves_empty_state">尚無本機存檔，點擊上方按鈕即可隨時保存路網進度。</string>
@@ -298,6 +298,11 @@
     <string name="sources_privacy_body">本遊戲不蒐集任何個人資料：不需要帳號、沒有廣告，也不追蹤你；存檔只保存在這台裝置上。</string>
     <string name="sources_privacy_policy_action">隱私權政策</string>
     <string name="sources_support_action">支援與常見問題</string>
+    <!-- Decision 1867: the problem report by email. -->
+    <string name="report_mail_action">寄信回報問題</string>
+    <string name="report_mail_note_fmt">信裡會先寫好 App 版本、Android 版本與裝置型號，寄到 %1$s 之前都可以修改。</string>
+    <string name="report_mail_subject_fmt">%1$s %2$s：問題回報</string>
+    <string name="report_mail_body_fmt">發生了什麼事？\n\n\n原本預期會怎樣？\n\n\n怎麼做可以再發生一次？\n\n\n—\n版本：%1$s\n系統：Android %2$s（API %3$d）\n裝置：%4$s</string>
     <string name="sources_credits_heading">地圖與開源資料來源</string>
     <string name="credit_osm_title">OpenStreetMap 貢獻者</string>
     <string name="credit_osm_detail">地圖資料、軌道與車站 · ODbL 1.0</string>
@@ -359,7 +364,7 @@
     <string name="storage_saves_fmt">存檔：%1$s</string>
     <string name="storage_packs_heading">各地區 3D 地圖</string>
     <string name="storage_pack_usage_fmt">內建 %1$s · 已下載 %2$s</string>
-    <string name="storage_region_taipei">台北</string>
+    <string name="storage_region_taipei">台灣北部</string>
     <string name="storage_region_taiwan_south">台灣南部</string>
     <string name="storage_region_kansai">日本京阪神</string>
     <string name="storage_region_kyushu">日本九州</string>
@@ -621,4 +626,36 @@
     <string name="station_cutaway_walk_exit10_to_red">出口 10 到紅線</string>
     <string name="station_cutaway_walk_fmt">平面走 %1$d 公尺，上下 %2$d 公尺</string>
     <string name="station_cutaway_walk_step_free_fmt">平面走 %1$d 公尺，搭電梯上下 %2$d 公尺，不用走樓梯</string>
+
+    <!-- Decision 1862: the lines panel's air routes, and a line's timetable at a glance. -->
+    <string name="air_routes_heading">航線</string>
+    <string name="air_routes_open">航線總覽</string>
+    <string name="air_routes_count_fmt">已開航 %1$d 條 · 機場 %2$d 座</string>
+    <string name="air_routes_empty">目前還沒有開航的航線。</string>
+    <string name="air_routes_title_fmt">%1$s－%2$s</string>
+    <string name="air_routes_grounded">停飛</string>
+    <string name="air_routes_flights">每天單向班次</string>
+    <string name="air_routes_flights_fmt">%1$d 班（真實 %2$d 班）</string>
+    <string name="air_routes_aircraft">飛機</string>
+    <string name="air_routes_aircraft_fmt">%1$s %2$d 架</string>
+    <string name="air_routes_distance">航程與時間</string>
+    <string name="air_routes_distance_fmt">%1$s 公里 · %2$d 分</string>
+    <string name="air_routes_fare">每人票價</string>
+    <string name="air_routes_seats">每天座位</string>
+    <string name="air_routes_yesterday_fmt">昨天：乘客 %1$s 人 · 票收 %2$s · 成本 %3$s</string>
+    <string name="air_routes_yesterday_grounded_fmt">昨天：颱風停飛 · 成本 %1$s</string>
+    <string name="air_routes_first_day">第一天的帳在午夜結算。</string>
+    <string name="air_routes_airports">機場</string>
+    <string name="air_routes_airport_fmt">%1$d:00–%2$d:00 · 每天 %3$s 班</string>
+    <string name="line_timetable_heading">時刻表</string>
+    <string name="line_timetable_real">真實時刻表</string>
+    <string name="line_timetable_interval">依班距發車</string>
+    <string name="line_timetable_now">目前時段</string>
+    <string name="line_timetable_peak">尖峰</string>
+    <string name="line_timetable_off_peak">離峰</string>
+    <string name="line_timetable_low">低峰</string>
+    <string name="line_timetable_closed">收班時段</string>
+    <string name="line_timetable_runs">每天班次（雙向合計）</string>
+    <string name="line_timetable_round_trip">來回一趟</string>
+    <string name="line_timetable_minutes_fmt">約 %1$d 分</string>
 </resources>

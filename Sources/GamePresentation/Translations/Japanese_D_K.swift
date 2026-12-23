@@ -177,6 +177,7 @@ Drag across the chart, or use the slider, to read the height and grade anywhere 
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
+Drag one finger to draw. Use two to zoom and turn the map.	1本指のドラッグで描き、2本指で地図を拡大・回転します。
 Drag sideways to move it	左右にドラッグで時刻を移動
 Drag up for power and down for the brake, or tap above or below the handle for one step.	上にドラッグで力行、下でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
 Dragon Boat Festival	端午節
@@ -964,6 +965,7 @@ JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
+JR East commuter train	JR東日本 通勤形電車
 JR Hyugashi Station on Kyushu's map now has its elevated cedar-ribbed Nippo Line hall.	九州マップの日向市駅に、日向杉のアーチ梁とガラス張りの壁面を備えた日豊本線高架駅舎が加わりました。
 JR Kyoto and Kobe Lines	JR京都線・JR神戸線
 JR Kyushu 305 series	JR九州 305系
@@ -1003,6 +1005,7 @@ Japan Meteorological Agency: normals	気象庁：平年値
 Japan Post postal data	日本郵便 郵便番号データ
 Japan · Kansai	日本・京阪神
 Japan · Kyushu	日本・九州
+Japan · Tokyo	日本・東京圏
 Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the Kitakyushu Monorail, the trams of Kumamoto, Nagasaki and Kagoshima, the high-speed lines from Hakata to Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, the limited express from Hakata to Takeo-Onsen, the Hohi Line from Kumamoto to Oita and the Nippo Line from Kokura to Miyazaki Airport; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、北九州モノレール、熊本・長崎・鹿児島の路面電車、博多〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急、熊本〜大分の豊肥本線、小倉〜宮崎空港の日豊本線を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。

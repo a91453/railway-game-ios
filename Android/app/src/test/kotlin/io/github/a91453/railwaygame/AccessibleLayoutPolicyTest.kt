@@ -353,6 +353,7 @@ class AccessibleLayoutPolicyTest {
         "GameScreen.kt",
         "ui/panels/InteractivePanels.kt",
         "ui/panels/OperationalPanels.kt",
+        "ui/panels/LinesPanelSections.kt",
         "ui/components/AlongComponents.kt",
     )
 
@@ -431,6 +432,23 @@ class AccessibleLayoutPolicyTest {
         assertTrue(operational.contains("policy.metricColumns"))
         // The build filters wrap instead of hiding in a sideways scroll.
         assertFalse(interactive.contains("horizontalScroll"))
+    }
+
+    /** Decision 1862: the air section and the timetable card are never cut, and stack from a 1.3 font scale on. */
+    @Test
+    fun guard_linesPanelSectionsWrapInsteadOfBeingCut() {
+        val sections = source("ui/panels/LinesPanelSections.kt")
+        for (cut in listOf("maxLines", "TextOverflow", "softWrap", "horizontalScroll")) assertFalse(cut, sections.contains(cut))
+        val rows = Regex("""AlongAdaptiveRow\(\n\s*stacked = (.*),""").findAll(sections).map { it.groupValues[1] }.toList()
+        assertEquals(List(2) { "policy.stackTrailingContent || policy.isLargeFont" }, rows)
+        // The one thing to tap is a whole row, at least 48 dp high.
+        assertEquals(1, Regex("""\.clickable\(""").findAll(sections).count())
+        val row = sections.substring(sections.indexOf(".fillMaxWidth()"), sections.indexOf(".clickable("))
+        assertTrue(row.contains(".heightIn(min = MIN_TOUCH_TARGET_DP)"))
+        // On a wide panel 1.3 alone would not stack a row, so the flag above matters.
+        val wide = resolvePanelLayoutPolicy(380.dp, 1.3f)
+        assertFalse(wide.stackTrailingContent)
+        assertTrue(wide.isLargeFont)
     }
 
     @Test

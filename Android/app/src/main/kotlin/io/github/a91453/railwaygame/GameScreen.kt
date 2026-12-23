@@ -245,6 +245,9 @@ private class OperationalHudProps(
     val onPreferOpenGL3DChange: (Boolean) -> Unit = {},
     /** Decision 1842: the network overview, drawn by the drawer, the side card or the whole-screen card. */
     val networkPanel: @Composable (NetworkOverviewLayout) -> Unit = {},
+    /** Decision 1862: the lines panel's air routes page. */
+    val airRoutesOpen: Boolean = false,
+    val onAirRoutesOpenChange: (Boolean) -> Unit = {},
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -321,6 +324,8 @@ fun GameScreen(
     // bought, sold or reordered; `null` while the 3D map still picks one to follow.
     var followedTrainId by remember { mutableStateOf<Long?>(null) }
     var selectedLineIndex by remember { mutableStateOf<Int?>(null) }
+    // Decision 1862: the lines panel shows its air routes page.
+    var airRoutesOpen by remember { mutableStateOf(false) }
     var selectedStationIndex by remember { mutableStateOf<Int?>(null) }
     var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
     var focusNonce by remember { mutableStateOf(0L) }
@@ -389,6 +394,7 @@ fun GameScreen(
     val resetSelectionForWorldSwap: () -> Unit = {
         miniMapLineStopsFlow.value = emptyMap()
         selectedLineIndex = null
+        airRoutesOpen = false
         selectedStationIndex = null
         setFollowedTrain(null)
         if (preset == CameraPreset3D.LIVE_TRAIN) {
@@ -572,6 +578,7 @@ fun GameScreen(
     val openLineFromStation: (Int) -> Unit = { lineIdx ->
         hudHidden = false
         selectedLineIndex = lineIdx
+        airRoutesOpen = false
         session.selectLine(lineIdx)
         activePanel = HudPanel.LINES
     }
@@ -685,6 +692,7 @@ fun GameScreen(
                 networkOverviewFull = networkOverviewFull,
                 selectedLineIndex = selectedLineIndex,
                 selectedStationIndex = selectedStationIndex,
+                airRoutesOpen = airRoutesOpen,
             ),
         )
     } else null
@@ -695,6 +703,7 @@ fun GameScreen(
             BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
             BackAction.CLOSE_LINE_DETAIL -> selectLine(null)
+            BackAction.CLOSE_AIR_ROUTES -> airRoutesOpen = false
             BackAction.CLOSE_STATION_DETAIL -> selectStation(null)
             BackAction.CLOSE_PANEL -> activePanel = HudPanel.NONE
         }
@@ -929,6 +938,8 @@ fun GameScreen(
                         selectedStationIndex = selectedStationIndex,
                         settingsInitialTab = settingsInitialTab,
                         onSelectLine = selectLine,
+                        airRoutesOpen = airRoutesOpen,
+                        onAirRoutesOpenChange = { airRoutesOpen = it },
                         onSelectStation = selectStation,
                         onOpenLineFromStation = openLineFromStation,
                         onOpenStationFromLine = openStationFromMapOrLine,
@@ -1638,6 +1649,8 @@ fun GameHudOverlay(
     preferOpenGL3D: Boolean = false,
     onPreferOpenGL3DChange: (Boolean) -> Unit = {},
     onSelectLine: (Int?) -> Unit = {},
+    airRoutesOpen: Boolean = false,
+    onAirRoutesOpenChange: (Boolean) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
     onOpenStationFromLine: (Int) -> Unit = { idx -> onSelectStation(idx) },
@@ -1712,6 +1725,8 @@ fun GameHudOverlay(
         selectedStationIndex = selectedStationIndex,
         settingsInitialTab = settingsInitialTab,
         onSelectLine = onSelectLine,
+        airRoutesOpen = airRoutesOpen,
+        onAirRoutesOpenChange = onAirRoutesOpenChange,
         onSelectStation = onSelectStation,
         onOpenLineFromStation = onOpenLineFromStation,
         onOpenStationFromLine = onOpenStationFromLine,
@@ -3501,6 +3516,8 @@ private fun PanelBody(
             onDismissFeedback = ops.onDismissFeedback,
             liveryChoices = ops.trainLiveryChoices,
             onChooseTrainLivery = ops.onChooseTrainLivery,
+            airRoutesOpen = ops.airRoutesOpen,
+            onAirRoutesOpenChange = ops.onAirRoutesOpenChange,
             frameFlow = frameFlow,
             trainLinesFlow = ops.trainLinesFlow,
             followedTrainFlow = ops.followedTrainFlow,

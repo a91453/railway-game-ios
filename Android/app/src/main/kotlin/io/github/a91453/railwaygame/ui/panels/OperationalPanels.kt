@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.AdvisorRailRegion
+import io.github.a91453.railwaygame.AirRoutesPresenter
+import io.github.a91453.railwaygame.AirRoutesState
 import io.github.a91453.railwaygame.DegradedSignalCardState
 import io.github.a91453.railwaygame.DegradedSignalPresenter
 import io.github.a91453.railwaygame.FreightTonnageCardState
@@ -79,6 +81,7 @@ import io.github.a91453.railwaygame.LineDiagramMath
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineOperationalHealth
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.LineTimetablePresenter
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
 import io.github.a91453.railwaygame.OvertakeLoopPriorityPresenter
@@ -382,9 +385,6 @@ fun FinancePanelLeaf(
         }
         hsrAir?.let { HsrAirPricingCard(state = it) }
 
-        // Decision 1734: one aircraft's example day against the airports' hours (iOS decision 1407).
-        AirRotationCard(region = region)
-
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
@@ -536,6 +536,9 @@ fun LinesPanelLeaf(
     // Decision 1842: the trains' look on the 3D map, chosen on the line's own page (decision 1734's choices).
     liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
+    // Decision 1862: the air routes page, opened from the bottom of the list.
+    airRoutesOpen: Boolean = false,
+    onAirRoutesOpenChange: (Boolean) -> Unit = {},
 ) {
     val lines by linesFlow.collectAsStateWithLifecycle()
     val detail by lineDetailFlow.collectAsStateWithLifecycle()
@@ -563,12 +566,46 @@ fun LinesPanelLeaf(
             liveryChoices = liveryChoices,
             onChooseTrainLivery = onChooseTrainLivery,
         )
+        return
+    }
+    val locale = rememberUiLocale()
+    val air = liveAdvisorTelemetry()?.airFreight
+    val airRoutes = remember(air, locale) { AirRoutesPresenter.present(air, OperationalAdvisorLanguage.of(locale.language)) }
+    if (airRoutesOpen && airRoutes != null) {
+        AirRoutesPage(
+            state = airRoutes,
+            region = region,
+            onBackToList = { onAirRoutesOpenChange(false) },
+            onClose = onClose,
+        )
     } else {
         LinesOverviewList(
             lines = lines,
             onSelectLine = { idx -> onSelectLine(idx) },
             onClose = onClose,
+            airRoutes = airRoutes,
+            onOpenAirRoutes = { onAirRoutesOpenChange(true) },
         )
+    }
+}
+
+/** Decision 1862: the way back and the close button, then the air routes. */
+@Composable
+private fun AirRoutesPage(
+    state: AirRoutesState,
+    region: AdvisorRailRegion?,
+    onBackToList: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        BackChip(label = stringResource(R.string.lines_back_to_list), onClick = onBackToList)
+        PanelHeader(
+            glyph = AlongGlyph.Lines,
+            title = stringResource(R.string.air_routes_heading),
+            subtitle = stringResource(R.string.air_routes_count_fmt, state.routes.size, state.airports.size),
+            onClose = onClose,
+        )
+        AirRoutesPageContent(state = state, region = region, locale = rememberUiLocale())
     }
 }
 
@@ -577,6 +614,8 @@ private fun LinesOverviewList(
     lines: List<LineSummary>,
     onSelectLine: (Int) -> Unit,
     onClose: () -> Unit,
+    airRoutes: AirRoutesState? = null,
+    onOpenAirRoutes: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -597,6 +636,7 @@ private fun LinesOverviewList(
                 style = AlongTheme.typography.microLabel,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
+            airRoutes?.let { AirRoutesSection(state = it, onOpen = onOpenAirRoutes) }
             return
         }
 
@@ -687,6 +727,9 @@ private fun LinesOverviewList(
                 }
             }
         }
+
+        // Decision 1862: always last, under every line.
+        airRoutes?.let { AirRoutesSection(state = it, onOpen = onOpenAirRoutes) }
     }
 }
 
@@ -856,6 +899,11 @@ private fun LineDetailContent(
                 onSetHeadway = { minutes -> onSetLineHeadway(line.index, minutes, line.name) },
                 onDismissFeedback = onDismissFeedback,
             )
+
+            // Decision 1862: what those controls give now, before anything else on the page.
+            val liveLine = liveAdvisorTelemetry()?.lineCapacity
+            val timetable = remember(line, liveLine) { LineTimetablePresenter.present(line, liveLine) }
+            LineTimetableCard(state = timetable, locale = locale)
 
             // Decision 1842: this line's trains on the 3D map, drawn as chosen on the next frame and kept on the device.
             val livery = remember(line, liveryChoices) { TrainLiveryPicker.row(line, liveryChoices) }

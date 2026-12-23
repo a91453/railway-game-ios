@@ -1,5 +1,8 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.ui.panels.ProblemReportMail
+import io.github.a91453.railwaygame.ui.panels.SUPPORT_EMAIL
+import io.github.a91453.railwaygame.ui.panels.shownPartToggles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -172,11 +175,13 @@ class StringsAndWiringTest {
         // decision 1814 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices (4);
         // decision 1838 the 3D camera's places on each map, their lines and the plain wording (22);
         // decision 1842 the network overview's 12 and the train look on the line's page (2);
-        // decision 1853 the station cutaway's 32.
-        assertEquals(593, english.size)
+        // decision 1853 the station cutaway's 32;
+        // decision 1862 the air routes' 19 and the timetable card's 11;
+        // decision 1867 the problem report by email's 4.
+        assertEquals(627, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 593, table.size)
+            assertEquals("$folder: how many strings", 627, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -1004,7 +1009,10 @@ class StringsAndWiringTest {
         assertTrue(station.indexOf("StationHolidayOpsCard(state = it)") < station.indexOf("StationDwellCard(state = it)"))
         assertTrue(station.indexOf("StationDwellCard(state = it)") < station.indexOf("R.string.station_pids_heading"))
         val finance = panels.substring(panels.indexOf("fun FinancePanelLeaf("), panels.indexOf("private fun FinanceKeyValueRow("))
-        assertTrue(finance.indexOf("HsrAirPricingCard(state = it)") < finance.indexOf("AirRotationCard(region = region)"))
+        // Decision 1862: the aircraft's example day is with the air routes it is about, no longer in the finances.
+        assertFalse(finance.contains("AirRotationCard("))
+        val airPage = source("ui/panels/LinesPanelSections.kt")
+        assertTrue(airPage.indexOf("state.routes.forEach { AirRouteCard(it, locale) }") < airPage.indexOf("AirRotationCard(region = region)"))
         val fleet = panels.substring(panels.indexOf("internal fun FleetOverviewContent("), panels.indexOf("private fun FleetLineCard("))
         assertTrue(fleet.indexOf("TractionPowerSummaryCard(") < fleet.indexOf("BusOperatingCard(region = region)"))
         // Decision 1731's two cards are no longer only exported.
@@ -1021,6 +1029,123 @@ class StringsAndWiringTest {
             assertFalse(file, text.contains("import android"))
             assertFalse(file, text.contains("import androidx"))
         }
+    }
+
+    @Test
+    fun decision1862_airRoutesAndTimetable_areSaidInEveryLanguage_andWired() {
+        val en = strings("values")
+        val added = en.keys.filter { it.startsWith("air_routes_") || it.startsWith("line_timetable_") }
+        assertEquals(30, added.size)
+        val sections = source("ui/panels/LinesPanelSections.kt")
+        for (name in added) {
+            assertTrue("$name is not shown", Regex("R\\.string\\.$name\\b").containsMatchIn(sections))
+            for (folder in listOf("values-zh-rTW", "values-ja")) {
+                val text = strings(folder)[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                assertEquals("$folder/$name takes other arguments", arguments(en.getValue(name)), arguments(text!!))
+                assertTrue("$folder/$name is the English", text != en.getValue(name))
+            }
+        }
+
+        val panels = source("ui/panels/OperationalPanels.kt")
+        val list = panels.substring(panels.indexOf("private fun LinesOverviewList("), panels.indexOf("private fun LineDetailContent("))
+        val section = "airRoutes?.let { AirRoutesSection(state = it, onOpen = onOpenAirRoutes) }"
+        // Under every line, and still there in a world with no line.
+        assertEquals(2, list.split(section).size - 1)
+        assertTrue(list.indexOf(section) < list.indexOf("return\n"))
+        assertTrue(list.lastIndexOf(section) > list.indexOf("lines.forEach { line ->"))
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        val order = listOf("LineDispatchControlCard(", "LineTimetableCard(", "LineLiverySection(", "TimetableTurnaroundLeaf(").map { detail.indexOf(it) }
+        assertTrue(order.all { it >= 0 })
+        assertEquals(order.sorted(), order)
+
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("BackAction.CLOSE_AIR_ROUTES -> airRoutesOpen = false"))
+        assertTrue(screen.contains("onAirRoutesOpenChange = ops.onAirRoutesOpenChange,"))
+        // Another world starts on the list.
+        val reset = screen.substring(screen.indexOf("val resetSelectionForWorldSwap"))
+        assertTrue(reset.indexOf("airRoutesOpen = false") in 0 until reset.indexOf("setFollowedTrain(null)"))
+        assertFalse(source("LinesPanelPresenters.kt").contains("import android"))
+    }
+
+    @Test
+    fun decision1867_wordsFitEveryMap_andHeadwayIsSaidOneWay() {
+        // One Chinese word for a line's headway, as iOS says it.
+        val zh = strings("values-zh-rTW")
+        assertEquals("班距", zh["line_metric_headway"])
+        assertEquals(emptyList<String>(), zh.filterValues { it.contains("發車間隔") }.keys.toList())
+        assertEquals("運転間隔", strings("values-ja")["line_metric_headway"])
+
+        // What is shown whatever lines the company runs names no one city.
+        val everywhere = listOf(
+            "panel_camera_subtitle", "camera_desc_overview", "panel_build_subtitle",
+            "saves_default_slot_name_fmt", "storage_region_taipei",
+        )
+        val city = Regex("台北|臺北|桃園|Taipei|Taoyuan", RegexOption.IGNORE_CASE)
+        for (folder in languages) {
+            val table = strings(folder)
+            for (name in everywhere) {
+                assertFalse("$folder/$name says ${table[name]}", city.containsMatchIn(table.getValue(name)))
+            }
+        }
+        // A save's name comes from the screens' words, never from the session's own.
+        assertFalse(Regex("\"[^\"\\n]*(台北|Taipei)[^\"\\n]*\"").containsMatchIn(source("GameSession.kt")))
+    }
+
+    @Test
+    fun decision1867_cutaway_offersNoSwitchForPartsTheStationDoesNotHave() {
+        val all = StationCutaway.PartToggle.entries
+        val shops = StationCutaway.PartToggle.SHOPS
+        // The demonstration station's own model has no shops, and every other part.
+        val model = File(mainDir(), "../../build/generated/stationCutaway/${CutawayMeshes.ASSET}").readBytes()
+        val present = CutawayMeshes.pieces(CutawayMeshes.decode(model), StationCutaway.Plan.MINQUAN_WEST)
+            .mapNotNull { it.piece.part.toggle }.toSet()
+        assertEquals(all - shops, shownPartToggles(present))
+        // A station with shops has the switch; one being read does not show it and take it away again.
+        assertEquals(all, shownPartToggles(all.toSet()))
+        assertEquals(all - shops, shownPartToggles(null))
+        assertEquals(emptyList<StationCutaway.PartToggle>(), shownPartToggles(emptySet()))
+
+        val screen = source("ui/panels/StationCutawayScreen.kt")
+        assertTrue(screen.contains("for (part in parts) {"))
+        assertFalse(screen.contains("StationCutaway.PartToggle.entries) {"))
+    }
+
+    @Test
+    fun decision1867_problemReportMail_isWrittenInEveryLanguage_andSentOnlyByThePlayer() {
+        val names = listOf("report_mail_action", "report_mail_note_fmt", "report_mail_subject_fmt", "report_mail_body_fmt")
+        val english = strings("values")
+        assertEquals(names, english.keys.filter { it.startsWith("report_mail_") })
+        val version = ProblemReportMail.versionText("1.0.0", 12)
+        assertEquals("1.0.0 (12)", version)
+        assertEquals("? (1)", ProblemReportMail.versionText(null, 1))
+        assertEquals("Google Pixel 9", ProblemReportMail.deviceText("Google", "Pixel 9"))
+        assertEquals("OnePlus 13", ProblemReportMail.deviceText("ONEPLUS", "OnePlus 13"))
+        for (folder in languages) {
+            val table = strings(folder)
+            if (folder != "values") for (name in names) assertTrue("$folder/$name is the English", table[name] != english[name])
+            fun text(name: String, vararg values: Any) = table.getValue(name).replace("\\n", "\n").format(*values)
+            val subject = text("report_mail_subject_fmt", "A & B? 100%", version)
+            val body = text("report_mail_body_fmt", version, "16", 36, "Google Pixel 9")
+            for (said in listOf("1.0.0 (12)", "Android 16", "API 36", "Google Pixel 9")) assertTrue("$folder lacks $said", body.contains(said))
+            assertTrue(text("report_mail_note_fmt", SUPPORT_EMAIL).contains(SUPPORT_EMAIL))
+
+            // Nothing written in the note can end the address or start another field, and it reads back as written.
+            val uri = ProblemReportMail(SUPPORT_EMAIL, subject, body).uri()
+            assertTrue(uri, Regex("""mailto:support@alongthelinegame\.com\?subject=[A-Za-z0-9.*_%-]+&body=[A-Za-z0-9.*_%-]+""").matches(uri))
+            fun field(name: String) = java.net.URLDecoder.decode(uri.substringAfter("$name=").substringBefore('&'), "UTF-8")
+            assertEquals(subject, field("subject"))
+            assertEquals(body.replace("\n", "\r\n"), field("body"))
+            assertTrue(uri.contains("%0D%0A"))
+        }
+
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in names) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        assertTrue(panel.contains("onClick = { openProblemReport(context) }"))
+        val opener = panel.substring(panel.indexOf("private fun openProblemReport("), panel.indexOf("private fun SourcesPrivacyTabContent("))
+        // Only a mail app takes it; without one the support page opens, so the button always does something.
+        assertTrue(opener.contains("Intent(Intent.ACTION_SENDTO, Uri.parse(mail.uri()))"))
+        assertTrue(opener.contains("if (opened.isFailure) openExternalUrl(context, SUPPORT_URL)"))
     }
 
     @Test

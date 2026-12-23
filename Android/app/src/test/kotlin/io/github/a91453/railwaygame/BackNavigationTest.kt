@@ -53,6 +53,17 @@ class BackNavigationTest {
     }
 
     @Test
+    fun theAirRoutesPage_isOneStepAboveTheLinesList_andUnderALine() {
+        val page = BackNavigationState(activePanel = HudPanel.LINES, airRoutesOpen = true)
+        assertEquals(BackAction.CLOSE_AIR_ROUTES, resolveBackAction(page))
+        assertEquals(BackAction.CLOSE_LINE_DETAIL, resolveBackAction(page.copy(selectedLineIndex = 1)))
+        assertEquals(BackAction.CLOSE_PANEL, resolveBackAction(page.copy(airRoutesOpen = false)))
+        // Another panel closes itself, not a page behind it.
+        assertEquals(BackAction.CLOSE_PANEL, resolveBackAction(page.copy(activePanel = HudPanel.FINANCE)))
+        assertNull(resolveBackAction(page.copy(activePanel = HudPanel.NONE)))
+    }
+
+    @Test
     fun everyPanelIncludingTheBuildCatalogClosesInOnePressWithoutADraft() {
         for (panel in HudPanel.entries.filterNot { it == HudPanel.NONE }) {
             assertEquals(panel.name, BackAction.CLOSE_PANEL, resolveBackAction(BackNavigationState(activePanel = panel)))

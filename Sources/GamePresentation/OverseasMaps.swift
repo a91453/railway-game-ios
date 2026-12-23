@@ -32,6 +32,11 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// open timetable). Open since decision 1278 (KANSAI-OPEN), reached by
     /// flights to Osaka as Fukuoka's is (``AirRoutes``).
     case kansai
+    /// Decision 1855: Tokyo and the prefectures round it, cut into four
+    /// packs (`tools/tokyo-map/tokyo_packs.json`, decision 1839). Not in
+    /// ``OverseasMaps/open``: its packs are not made, no line of it is on
+    /// sale, and nothing of it is shown.
+    case tokyo
 
     /// The system its lines are (``RealRailways/System/id``, and the key of
     /// its `<key>.json` and `<key>_times.json`).
@@ -41,6 +46,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .rovaniemi: "vr"
         case .fukuoka: "fksubway"
         case .kansai: "osakametro"
+        case .tokyo: "jreast"
         }
     }
 
@@ -62,6 +68,9 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     public var systems: [String] {
         switch self {
         case .hongKong, .rovaniemi: [system]
+        // Decision 1855: JR East's alone. The Metro's, the Toei's, Keikyu's
+        // and Tokyu's join with their gauges (``TrackGauge/ofRealLine(_:)``).
+        case .tokyo: [system]
         case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram",
                         "kitakyushumonorail"]
         case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu", "keihan", "nankai"]
@@ -109,6 +118,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .rovaniemi: "rovaniemi"
         case .fukuoka: "fukuoka"
         case .kansai: "kansai"
+        case .tokyo: "tokyo"
         }
     }
 
@@ -124,6 +134,8 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // Decision 1262: by flights to Kansai International Airport, as
         // Fukuoka's.
         case .kansai: true
+        // Decision 1855: by flights too, once it is open.
+        case .tokyo: true
         }
     }
 
@@ -137,6 +149,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // Its names are Japanese, in kanji: the second name is English.
         case .fukuoka: false
         case .kansai: false
+        case .tokyo: false
         }
     }
 
@@ -156,6 +169,9 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // 1278: the station's point once its line was laid on the GSI's
         // centreline (decision 1276).
         case .kansai: RealRailways.Coordinate(latitude: 34.703411, longitude: 135.497588)
+        // Decision 1855: Tokyo Station (`tools/tokyo-map/tokyo_region.json`'s
+        // checkpoint, © OpenStreetMap contributors).
+        case .tokyo: RealRailways.Coordinate(latitude: 35.6812588, longitude: 139.7662166)
         }
     }
 }
@@ -892,7 +908,15 @@ public enum OverseasMaps {
     /// as Hong Kong's (decision 854); Kansai's by flights to Osaka
     /// (decision 1278, KANSAI-OPEN). A city not listed here is not read,
     /// offered or credited at all.
+    /// Tokyo's (decision 1855) is not: the app has no pack of it.
     public static let open: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka, .kansai]
+
+    /// Decision 1855: what a Debug build launched with `-open-overseas`
+    /// reads: the open cities and any other whose pack it carries, so a
+    /// city with no pack yet (Tokyo) is neither read, waited for nor shown.
+    public static var openForDebug: Set<OverseasMap> {
+        open.union(OverseasMap.allCases.filter(\.isCarried))
+    }
 }
 
 extension RealRailways.System {
@@ -935,6 +959,8 @@ extension RealRailways.System {
         .kansai: RealRailways.System(id: "osakametro", english: "Osaka Metro", chinese: "大阪地鐵", lineColors: [
             "osakametro|M": RealRailways.RGB(0xE5171F),
         ]),
+        // Decision 1855: no line of it is read yet, so none has a colour.
+        .tokyo: RealRailways.System(id: "jreast", english: "JR East", chinese: "JR 東日本", lineColors: [:]),
     ]
 
     /// SHINKANSEN-SALE (decision 975): the systems of a map that has more
@@ -1252,9 +1278,9 @@ extension RealBranchLine {
     /// whichever is bought first: decision 712 refused the second of the
     /// Airport Express and the Tung Chung Line, and both after the
     /// Disneyland Resort Line, which lay on their track at Sunny Bay.
-    static let overseasLanes: [String: (beside: String, offset: Double)] = [
-        "hkmtr:AEL": ("hkmtr:TCL", 25),
-        "hkmtr:DRL": ("hkmtr:TCL", -45),
+    static let overseasLanes: [String: RealLineLane] = [
+        "hkmtr:AEL": RealLineLane(beside: "hkmtr:TCL", offset: 25, sharesIslands: true),
+        "hkmtr:DRL": RealLineLane(beside: "hkmtr:TCL", offset: -45, sharesIslands: true),
     ]
 
     /// Decision 1303: lines that run along multiple other lines on different
@@ -1263,15 +1289,19 @@ extension RealBranchLine {
     /// onto the Umeda Freight Line), outside the Osaka Loop Line's West Loop,
     /// NW of the JR Hanwa Line (clear of Hineno Depot), and NE of the Kansai
     /// Airport Line before merging onto its SharedCorridor past Hineno.
-    static let overseasCorridors: [String: [(beside: String, offset: Double)]] = [
+    /// Decision 1849: how far each may turn off the other's way, and whether
+    /// it is held an island's width off at the stations both call at, are
+    /// said here (``RealLineLane``); none of these lines asks for the
+    /// island, each laid as it was.
+    static let overseasCorridors: [String: [RealLineLane]] = [
         "jrwest:HRK": [
-            ("jrwest:A", -20),
-            ("jrwest:O", 25),
+            RealLineLane(beside: "jrwest:A", offset: -20),
+            RealLineLane(beside: "jrwest:O", offset: 25),
             // Decision 1781: 35 m (was 30 m) keeps Haruka's 117 m platform
             // clear of the Kansai Airport Line's diverging 156 m platform at
             // Hineno (> 4 m horizontal separation instead of 3.24 m).
-            ("jrwest:R", 35),
-            ("jrwest:S", 30),
+            RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
+            RealLineLane(beside: "jrwest:S", offset: 30, turnCosine: 0.5),
         ],
         // Decision 1349: Nankai's Airport Line, drawn on JR's Kansai
         // Airport Line from Rinku Town across the Sky Gate Bridge (the
@@ -1280,15 +1310,19 @@ extension RealBranchLine {
         // never crosses JR's track. Haruka runs on JR's own track there
         // (``SharedCorridorSpec``), so the lane is the Airport Line's alone.
         "nankai:NKA": [
-            ("jrwest:S", 25),
+            RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5),
         ],
     ]
 
     /// All lane declarations applying to `lineID` (`overseasLanes` first, then
     /// multi-corridor entries from `overseasCorridors`).
-    static func lanes(of lineID: String) -> [(beside: String, offset: Double)] {
-        (overseasLanes[lineID].map { [$0] } ?? []) + (overseasCorridors[lineID] ?? [])
+    static func lanes(of lineID: String) -> [RealLineLane] {
+        declaredLanes[lineID] ?? []
     }
+
+    /// Decision 1849: ``lanes(of:)`` of every line that has any, which the
+    /// purchase lays by (``RealLineLaying/lanes``).
+    static let declaredLanes: [String: [RealLineLane]] = overseasLanes.mapValues { [$0] }.merging(overseasCorridors) { $0 + $1 }
 
     /// Whether it is laid in a lane beside another's drawing, or another
     /// is laid beside its own (``overseasLanes`` or ``overseasCorridors``).

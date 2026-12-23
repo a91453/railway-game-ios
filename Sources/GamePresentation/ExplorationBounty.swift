@@ -111,6 +111,8 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
                 // Decision 1278: Kansai's bounties are its own.
                 case .kansai: region = .kansai
                 case .rovaniemi: region = .rovaniemi
+                // Decision 1855: Tokyo has no bounties while it is not open.
+                case .tokyo: continue
                 }
             } else {
                 region = .taiwan
