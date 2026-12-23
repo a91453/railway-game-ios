@@ -255,7 +255,7 @@ final class RealLineStockTests: XCTestCase {
             ("sanyoshinkansen:SYK", "N700S / N700A / N700 / Series 500", "N700S／N700A／N700／500 系", "N700S・N700A・N700・500系"),
             ("tokaidoshinkansen:TK", "N700S / N700A", "N700S／N700A", "N700S・N700A"),
             ("fksubway:K", "Fukuoka subway Airport line / JR Kyushu 305 series", "福岡市地鐵空港線／JR 九州 305 系", "福岡市地下鉄空港線・JR九州305系"),
-            ("nagasakitram:1", "Nagasaki tram 200 / 300 / 3000 / 5000 / 6000 types", "長崎電氣軌道 200／300／3000／5000／6000 形", "長崎電気軌道 200・300・3000・5000・6000形"),
+            ("nagasakitram:1", "Nagasaki Tram 200 / 300 / 3000 / 5000 / 6000 types", "長崎電氣軌道 200／300／3000／5000／6000 形", "長崎電気軌道 200・300・3000・5000・6000形"),
             ("kagoshimatram:1", "Kagoshima City Tram 1000 / 7000 / 7500 / 9500 types", "鹿兒島市電 1000／7000／7500／9500 形", "鹿児島市電 1000・7000・7500・9500形"),
             ("keihan:KH", "Keihan Series 8000 / 3000 / 13000", "京阪 8000 系／3000 系／13000 系", "京阪8000系・3000系・13000系"),
             ("keihan:KHN", "Keihan Series 3000 / 13000", "京阪 3000 系／13000 系", "京阪3000系・13000系"),

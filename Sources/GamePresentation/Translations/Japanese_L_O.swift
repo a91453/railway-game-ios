@@ -394,6 +394,10 @@ Nagasaki	長崎
 Nagasaki Airport	長崎空港
 Nagasaki Electric Tramway	長崎電気軌道
 Nagasaki Tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
+Nagasaki Tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
+Nagasaki Tram 3000 type	長崎電気軌道 3000形
+Nagasaki Tram 5000 type	長崎電気軌道 5000形
+Nagasaki Tram 6000 type	長崎電気軌道 6000形
 Nagasaki tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
 Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形

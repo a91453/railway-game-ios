@@ -124,7 +124,7 @@ public enum RealLineStock {
             return trilingual(language, "Fukuoka subway Airport line / JR Kyushu 305 series", "福岡市地鐵空港線／JR 九州 305 系", "福岡市地下鉄空港線・JR九州305系")
         // Decision 1843: Nagasaki and Kagoshima tram lines pair classic high-floor fleets with low-floor fleets.
         case "nagasakitram:1", "nagasakitram:3":
-            return trilingual(language, "Nagasaki tram 200 / 300 / 3000 / 5000 / 6000 types", "長崎電氣軌道 200／300／3000／5000／6000 形", "長崎電気軌道 200・300・3000・5000・6000形")
+            return trilingual(language, "Nagasaki Tram 200 / 300 / 3000 / 5000 / 6000 types", "長崎電氣軌道 200／300／3000／5000／6000 形", "長崎電気軌道 200・300・3000・5000・6000形")
         case "kagoshimatram:1", "kagoshimatram:2":
             return trilingual(language, "Kagoshima City Tram 1000 / 7000 / 7500 / 9500 types", "鹿兒島市電 1000／7000／7500／9500 形", "鹿児島市電 1000・7000・7500・9500形")
         // Decision 1793: Nippo Line south runs four-car 787 and 783 series expresses.
@@ -359,9 +359,9 @@ public enum RealLineStock {
         // Decision 1843: Kyushu classic high-floor streetcars.
         case Map3DKumamotoTram1200.key: language.text("Kumamoto City Tram 1200 / 1350 type", "熊本市電 1200／1350 形")
         // Decision 1116: the Nagasaki trams' three types.
-        case Map3DNagasakiTram.Unit.type3000.key: language.text("Nagasaki tram 3000 type", "長崎電氣軌道 3000 形")
-        case Map3DNagasakiTram.Unit.type5000.key: language.text("Nagasaki tram 5000 type", "長崎電氣軌道 5000 形")
-        case Map3DNagasakiTram.Unit.type6000.key: language.text("Nagasaki tram 6000 type", "長崎電氣軌道 6000 形")
+        case Map3DNagasakiTram.Unit.type3000.key: language.text("Nagasaki Tram 3000 type", "長崎電氣軌道 3000 形")
+        case Map3DNagasakiTram.Unit.type5000.key: language.text("Nagasaki Tram 5000 type", "長崎電氣軌道 5000 形")
+        case Map3DNagasakiTram.Unit.type6000.key: language.text("Nagasaki Tram 6000 type", "長崎電氣軌道 6000 形")
         case Map3DNagasakiTram300.key: language.text("Nagasaki Tram 200 / 211 / 300 type", "長崎電氣軌道 200／211／300 形")
         // KAGOSHIMA-TRAM-MODEL: the Kagoshima trams' three types.
         case Map3DKagoshimaTram.Unit.type1000.key: language.text("Kagoshima City Tram 1000 type", "鹿兒島市電 1000 形")
@@ -393,7 +393,7 @@ public enum RealLineStock {
         // Decision 1596: the Hankyu Kyoto Main Line's 1300 series (decision 1468).
         case Map3DHankyu2300.key: language.text("Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系")
         // Decision 1116.
-        case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
+        case Map3DNagasakiTram.lineKey: language.text("Nagasaki Tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
         case Map3DKagoshimaTram.lineKey: language.text("Kagoshima City Tram 1000 / 7000 / 7500 types", "鹿兒島市電 1000／7000／7500 形")
         // Decision 1783: Kumamoto City Tram Lines A and B operate both high-floor and low-floor fleets.
         case Map3DKumamotoTram.key: language.text("Kumamoto City Tram", "熊本市電")
