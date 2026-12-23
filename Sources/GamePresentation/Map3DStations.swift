@@ -330,7 +330,8 @@ extension Map3DScene.Builder {
         /// Decision 882: an underground island's half, whether its line
         /// runs as its box's furniture modules do (decision 860).
         var modulesForward: Bool?
-        /// Decision 1033: a street tram's stop, the studio's model, with
+        /// Decision 1033: a street tram's stop (decision 1905: or a light
+        /// rail's), the studio's model, with
         /// no canopy, props or footbridge of the game's.
         var tramStop = false
         /// Height plan, phase 3: on the ground, how far its left and
