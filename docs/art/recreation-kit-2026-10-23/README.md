@@ -22,7 +22,7 @@
 
 ## 使用與重建
 
-[完整 skill](../../../.claude/skills/recreation-kit/SKILL.md) · [工具入口](../../../tools/recreation-kit/README.md)。用 `Map3DRecreationKit.model(for:)` 或 `Map3DModelPack(recreationKit:)` 按需取用；來源程式不依賴未合併 EstateKit API。單件可用 `model(for: .fitnessStudio)`，對應健身組景可用 `model(for: .fitnessRoom)`，兩者不會有 Swift 簡寫歧義。
+[完整 skill](../../../.claude/skills/kit-models/SKILL.md) · [工具入口](../../../tools/recreation-kit/README.md)。用 `Map3DRecreationKit.model(for:)` 或 `Map3DModelPack(recreationKit:)` 按需取用；來源程式不依賴未合併 EstateKit API。單件可用 `model(for: .fitnessStudio)`，對應健身組景可用 `model(for: .fitnessRoom)`，兩者不會有 Swift 簡寫歧義。
 
 ```sh
 export PATH=/path/to/swift-6.4/usr/bin:$PATH

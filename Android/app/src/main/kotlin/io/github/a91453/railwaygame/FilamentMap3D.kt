@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import android.content.Context
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
@@ -608,7 +609,12 @@ private class FilamentTaipeiController(
     private var appliedShadowCascades: Int =
         runtimeGuard?.state?.value?.shadowCascades ?: RuntimeMemoryThermalGuard.SHADOW_CASCADES_STANDARD
     private var regionalReloadNeeded = false
-    private var lastRenderedFrameNanos = 0L
+    // Decision 1883: which display refreshes are drawn, and when the sun's light turns.
+    private val framePacer = Map3DFramePacer()
+    private val sunHold = SunDirectionHold()
+    private val powerManager: PowerManager? = appContext.getSystemService(PowerManager::class.java)
+    private var powerSaveMode = false
+    private var displayRefreshHz = Map3DFrameRates.DEFAULT_REFRESH_HZ
 
     // Touch / stylus / pointer gesture state
     private var prevX0 = 0f
@@ -645,7 +651,7 @@ private class FilamentTaipeiController(
         override fun doFrame(frameTimeNanos: Long) {
             if (!running || destroyed) return
             choreographer.postFrameCallback(this)
-            renderFrame(frameTimeNanos)
+            if (isFrameDue(frameTimeNanos)) renderFrame(frameTimeNanos)
         }
     }
 
@@ -719,7 +725,7 @@ private class FilamentTaipeiController(
                 skyLuminance = 22_000f * skyExposure,
             )))
 
-            // Warm Taipei sunlight with cascaded soft shadows (updated every frame from GameCore clock)
+            // Warm Taipei sunlight with cascaded soft shadows (turned with GameCore's clock, [sunHold])
             sunEntity = EntityManager.get().create()
             val shadowOpts = buildSunShadowOptions(appliedShadowCascades)
             LightManager.Builder(LightManager.Type.SUN)
@@ -1155,6 +1161,7 @@ private class FilamentTaipeiController(
     /** Decision 1672: the 3D small map moves the ground target only; heading, pitch and distance stay. */
     fun focusKeepingOrbit(x: Float, z: Float) {
         if (destroyed || !x.isFinite() || !z.isFinite()) return
+        framePacer.noteTouch(System.nanoTime())
         if (currentPreset == CameraPreset3D.LIVE_TRAIN) {
             currentPreset = CameraPreset3D.TAIPEI
             trackedTrainId = null
@@ -1325,12 +1332,14 @@ private class FilamentTaipeiController(
     }
 
     fun panByDp(dxDp: Float, dyDp: Float) {
+        framePacer.noteTouch(System.nanoTime())
         val density = surfaceView.resources.displayMetrics.density.coerceAtLeast(1f)
         panByPixels(dxDp * density, dyDp * density)
     }
 
     fun zoomByFactor(factor: Double) {
         if (!factor.isFinite() || factor <= 0.0) return
+        framePacer.noteTouch(System.nanoTime())
         distance = (distance * factor).coerceIn(110.0, 5200.0)
     }
 
@@ -1351,10 +1360,12 @@ private class FilamentTaipeiController(
         if (disp.displayId != attachedDisplayId) {
             attachedDisplayId = disp.displayId
             displayHelper.attach(renderer, disp)
+            displayRefreshHz = disp.refreshRate
         }
     }
 
     private fun updateViewportAndProjection(width: Int, height: Int) {
+        framePacer.noteMotion(System.nanoTime())
         viewportWidth = max(1, width)
         viewportHeight = max(1, height)
         view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
@@ -1369,6 +1380,7 @@ private class FilamentTaipeiController(
             override fun onNativeWindowChanged(surface: Surface) {
                 swapChain?.let { engine.destroySwapChain(it) }
                 swapChain = engine.createSwapChain(surface, uiHelper.swapChainFlags)
+                framePacer.noteMotion(System.nanoTime())
                 attachedDisplayId = Display.INVALID_DISPLAY
                 syncDisplayIfChanged()
                 val w = max(1, surfaceView.width)
@@ -1405,6 +1417,7 @@ private class FilamentTaipeiController(
         surfaceView.setOnGenericMotionListener { _, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_SCROLL -> {
+                    framePacer.noteTouch(System.nanoTime())
                     val vScroll = ev.getAxisValue(MotionEvent.AXIS_VSCROLL)
                     val hScroll = ev.getAxisValue(MotionEvent.AXIS_HSCROLL)
                     if (abs(vScroll) > 1e-4f) {
@@ -1439,6 +1452,7 @@ private class FilamentTaipeiController(
         }
 
         surfaceView.setOnTouchListener { _, ev ->
+            framePacer.noteTouch(System.nanoTime())
             val canceledFlag = (ev.flags and MotionEvent.FLAG_CANCELED) != 0
             val density = surfaceView.resources.displayMetrics.density.coerceAtLeast(1f)
             when (ev.actionMasked) {
@@ -1569,6 +1583,8 @@ private class FilamentTaipeiController(
         running = true
         fpsWindowStartNanos = System.nanoTime()
         frameCounter = 0
+        framePacer.noteMotion(fpsWindowStartNanos)
+        samplePowerAndRefresh()
         choreographer.postFrameCallback(frameCallback)
     }
 
@@ -1577,14 +1593,40 @@ private class FilamentTaipeiController(
         choreographer.removeFrameCallback(frameCallback)
     }
 
+    /** Decision 1883: what may change while the map is open and has no callback here; read twice a second. */
+    private fun samplePowerAndRefresh() {
+        powerSaveMode = powerManager?.isPowerSaveMode == true
+        surfaceView.display?.let { displayRefreshHz = it.refreshRate }
+    }
+
+    /**
+     * Decision 1883: whether this display refresh is drawn ([Map3DFramePacer]).
+     * An open panel moves the picture aside ([setFramingShift]), and a dialog
+     * takes the window's focus: either way the map is partly covered.
+     */
+    private fun isFrameDue(frameTimeNanos: Long): Boolean {
+        val shiftX = targetShiftX
+        val shiftY = targetShiftY
+        if (pointerCount > 0) framePacer.noteTouch(frameTimeNanos)
+        if (shiftX != currentShiftX || shiftY != currentShiftY) framePacer.noteMotion(frameTimeNanos)
+        framePacer.observeCamera(frameTimeNanos, targetX, targetY, targetZ, yawDeg, pitchDeg, distance)
+        return framePacer.isFrameDue(
+            frameTimeNanos = frameTimeNanos,
+            refreshHz = displayRefreshHz,
+            following = currentPreset == CameraPreset3D.LIVE_TRAIN && trackedTrainId != null,
+            gamePaused = latestFrame?.tenthsPerTick == 0,
+            covered = shiftX != 0f || shiftY != 0f || !surfaceView.hasWindowFocus(),
+            savingPower = Map3DFrameRates.isSavingPower(
+                powerSaveMode,
+                runtimeGuard?.state?.value?.thermalLevel ?: ThermalLevel.NONE,
+            ),
+            lowPowerTier = lowPowerMode,
+        )
+    }
+
     private fun renderFrame(frameTimeNanos: Long) {
         val sc = swapChain ?: return
         if (!uiHelper.isReadyToRender) return
-
-        if (lowPowerMode && lastRenderedFrameNanos != 0L && (frameTimeNanos - lastRenderedFrameNanos) < MIN_LOW_POWER_FRAME_NANOS) {
-            return
-        }
-        lastRenderedFrameNanos = frameTimeNanos
 
         // Ensure viewport/projection track instant foldable/multi-window size changes even before a callback arrives.
         val viewW = surfaceView.width
@@ -1619,6 +1661,7 @@ private class FilamentTaipeiController(
         if (drew) frameCounter++
         val elapsed = System.nanoTime() - fpsWindowStartNanos
         if (elapsed >= 500_000_000L) {
+            samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0)
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
@@ -1644,7 +1687,7 @@ private class FilamentTaipeiController(
             if (fpsWindowStartNanos > 0L) {
                 Log.i(
                     TAG,
-                    "stats: $backendLabel fps=$fps tier=$effectiveTier lowPower=$lowPowerMode " +
+                    "stats: $backendLabel fps=$fps/${framePacer.targetFps} tier=$effectiveTier lowPower=$lowPowerMode " +
                         "cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} " +
                         "tris=$totalTris pss=${stats.pssMb}MB nat=${stats.nativeHeapMb}MB avail=${stats.availMb}MB " +
                         "thermal=${stats.thermalStatus} trim=${stats.trimCount} drew=$drew",
@@ -1678,8 +1721,10 @@ private class FilamentTaipeiController(
         }
         // Decision 1421: at most MAX_DRAWN_TRAINS trains a frame. With more on the
         // track, the followed train first, then those nearest where the camera looks.
+        // Decision 1883: and none beyond where the camera could show one, but the followed.
         val drawn = if (frame != null) {
-            trainBudget.select(frame.trains3d, trainRows, followedRow, targetX.toFloat(), targetZ.toFloat())
+            val range = trainDrawRangeMetres(distance, pitchDeg)
+            trainBudget.select(frame.trains3d, trainRows, followedRow, targetX.toFloat(), targetZ.toFloat(), range)
         } else {
             0
         }
@@ -1824,9 +1869,11 @@ private class FilamentTaipeiController(
             return
         }
 
-        val sunDirX = l[0]
-        val sunDirY = l[1]
-        val sunDirZ = l[2]
+        // Decision 1883: the light, the sky and the shader share one direction, turned in steps.
+        val sunTurned = sunHold.update(l[0], l[1], l[2], targetX, targetZ)
+        val sunDirX = sunHold.x
+        val sunDirY = sunHold.y
+        val sunDirZ = sunHold.z
         val lights = l[3]
         val sunLightR = l[4]
         val sunLightG = l[5]
@@ -1861,7 +1908,7 @@ private class FilamentTaipeiController(
         // 1. Directional sunlight / moonlight
         val lm = engine.lightManager
         val li = lm.getInstance(sunEntity)
-        lm.setDirection(li, -sunDirX, -sunDirY, -sunDirZ)
+        if (sunTurned) lm.setDirection(li, -sunDirX, -sunDirY, -sunDirZ)
         val maxSun = max(0.001f, max(sunLightR, max(sunLightG, sunLightB)))
         lm.setColor(
             li,
@@ -2194,7 +2241,6 @@ private class FilamentTaipeiController(
             sunDirX = -0.46f, sunDirY = 0.74f, sunDirZ = 0.49f,
             sunGlow = 0.6f,
         )
-        const val MIN_LOW_POWER_FRAME_NANOS = 30_000_000L
         val HIDDEN_MATRIX = floatArrayOf(
             1f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f,

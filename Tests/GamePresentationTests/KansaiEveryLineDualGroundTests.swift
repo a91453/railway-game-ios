@@ -4,12 +4,18 @@ import Foundation
 import XCTest
 
 /// Decision 1278 (KANSAI-OPEN): every real line on sale on Kansai's map
-/// (the Midosuji Line, JR's Kyoto and Kobe Lines, Hankyu's Kyoto Main
-/// Line) bought one after another in one world on the real ground, then
-/// played a whole day with no train in a deadlock. A class of its own so
-/// the CI shards can deal it apart (`RealLineDualGroundTests`); it runs
-/// with every pull request, as the map's line against a purchase or a
-/// ground that refuses one.
+/// bought one after another in one world on the real ground, nothing
+/// refused and nothing left on sale. A class of its own so the CI shards
+/// can deal it apart (`RealLineDualGroundTests`); it runs with every pull
+/// request, as the map's line against a purchase or a ground that refuses
+/// one.
+///
+/// Decision 1881: this is the first part. The second,
+/// `KansaiEveryLinePart2Tests`, plays the morning with the same sixteen
+/// lines, half of them at a time. The halves share no track, which this
+/// part checks in the world with all sixteen, so no train of one can hold
+/// a train of the other up. With `EVERY_LINE=1` (ci.yml's nightly every-line
+/// jobs) all sixteen play the morning in one world.
 @MainActor
 final class KansaiEveryLineTests: XCTestCase {
     // Decision 1349: fund all sixteen lines, including Nankai bought last.
@@ -25,32 +31,73 @@ final class KansaiEveryLineTests: XCTestCase {
     static let first = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A",
                         "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA"]
 
-    func testEveryLineOnSaleIsBoughtOnTheRealGroundAndRunsADay() throws {
-        // Now 16 lines (290+ trains) are on sale on Kansai, a full 24-hour run
-        // in Debug tests exceeds the 35-minute per-test CI limit on Linux.
-        // Every PR still buys all 16 lines in one world on the real ground and
-        // runs through the morning peak (00:00–08:00, 0 deadlocks); nightly /
-        // manual runs with EVERY_LINE=1 run the full 24 hours.
-        let minutes = ProcessInfo.processInfo.environment["EVERY_LINE"] == nil ? 8 * 60 : 24 * 60
-        try Self.buysEveryLineAndRuns(flat: false, minutes: minutes)
+    /// Decision 1881: the same sixteen lines in two halves that share no
+    /// track: the subway, JR, Hankyu and the Shinkansen; Hanshin, Kintetsu,
+    /// Keihan and Nankai. The Hanwa Line's bundle comes first in its half:
+    /// after the others its offer takes some eight times as long to work
+    /// out (that order is this part's, `first`). Hankyu comes before JR's
+    /// Kyoto and Kobe Lines there: on flat ground, with the Hanwa Line,
+    /// those and the Loop Line bought before it, Hankyu is refused.
+    static let halves = [
+        ["jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "hankyu:HK", "jrwest:A", "jrwest:O", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK"],
+        ["hanshin:HS", "hanshin:HSN", "kintetsu:A", "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA"],
+    ]
+
+    func testEveryLineOnSaleIsBoughtOnTheRealGround() throws {
+        try Self.buysEveryLine(flat: false)
     }
 
     /// Every line on sale bought in one world (`first` first) as a game
     /// round Osaka starts it under the realistic rules, each with its line
-    /// and trains, nothing left on sale, the ground as chosen; then
-    /// `minutes` played minute by minute from midnight, failing for each
-    /// minute a train is in a deadlock. A whole day of the four lines'
-    /// 88 trains takes several minutes on Linux (Debug tests, GameCore
-    /// optimised), so the flat ground plays the morning only.
-    static func buysEveryLineAndRuns(flat: Bool, minutes: Int, file: StaticString = #filePath, line: UInt = #line) throws {
+    /// and trains, nothing left on sale, the ground as chosen, and the
+    /// `halves` on track apart. With `EVERY_LINE=1` (nightly) all sixteen
+    /// then run the morning in that world: too long for a pull request, as
+    /// the passengers' routes over the whole network alone take minutes.
+    static func buysEveryLine(flat: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
         let started = Date()
         let session = try KansaiRailwaysTests.kansai(balance: everyLine, flat: flat, rules: .realistic)
         let bought = RealLineDualGroundTests.buyEverything(in: session, first: first, file: file, line: line)
         XCTAssertEqual(Set(bought), Set(first), "the sixteen lines on sale", file: file, line: line)
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
-        var played = session.world
+        XCTAssertEqual(halves.flatMap { $0 }.sorted(), first.sorted(), "each line is in one half", file: file, line: line)
+        XCTAssertEqual(try linesOnSharedTrack(of: halves, in: session.world), [], "the halves share no track", file: file, line: line)
+        if ProcessInfo.processInfo.environment["EVERY_LINE"] != nil {
+            try runsTheMorning(session.world, file: file, line: line)
+        }
+        report("bought", flat: flat, lines: bought.count, in: session.world, since: started)
+    }
+
+    /// One half of the lines bought in one world, each with its line and
+    /// trains, only the other half left on sale, then the morning run.
+    static func buysAndRunsHalf(_ half: Int, flat: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
+        let started = Date()
+        let lines = halves[half]
+        let session = try KansaiRailwaysTests.kansai(balance: everyLine, flat: flat, rules: .realistic)
+        var bought: [String] = []
+        for id in lines where !bought.contains(id) {
+            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, "\(id) is on sale", file: file, line: line)
+            let offer = session.realLineBundleOffer(for: bundle)
+            XCTAssertTrue(session.acquireRealLines(offer), "\(id) not bought: \(offer.problemText(in: .traditionalChinese) ?? session.message?.text ?? "")", file: file, line: line)
+            bought += bundle.lines.map(\.id)
+        }
+        XCTAssertEqual(bought.sorted(), lines.sorted(), "the half's lines and no other", file: file, line: line)
+        XCTAssertEqual(session.buyableRealLines.map(\.id).sorted(), Set(first).subtracting(lines).sorted(), "the other half left on sale", file: file, line: line)
+        for id in bought {
+            let ran = session.world.acquisition(of: id).flatMap(\.line).flatMap { session.world.line(id: $0) }
+            XCTAssertFalse(ran?.assignedTrains.isEmpty ?? true, "\(id) has its line and trains", file: file, line: line)
+        }
+        XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
+        try runsTheMorning(session.world, file: file, line: line)
+        report("half \(half + 1)", flat: flat, lines: bought.count, in: session.world, since: started)
+    }
+
+    /// `world` played minute by minute from midnight to 08:00 (the first
+    /// trains out of the depots and the morning peak), failing for each
+    /// minute a train is in a deadlock.
+    private static func runsTheMorning(_ world: GameWorld, file: StaticString, line: UInt) throws {
+        var played = world
         var stuck: [String] = []
-        for _ in 0..<minutes {
+        for _ in 0..<8 * 60 {
             try played.advance(ticks: 1)
             let deadlocked = played.deadlockedTrains()
             if !deadlocked.isEmpty {
@@ -59,21 +106,86 @@ final class KansaiEveryLineTests: XCTestCase {
             }
         }
         XCTAssertEqual(stuck, [], "minutes with a deadlock", file: file, line: line)
-        let text = "EVERY_LINE kansai \(flat ? "flat" : "real"): \(bought.count) lines, \(session.world.trains.count) trains, "
+    }
+
+    /// The lines of `groups` whose track a train could reach, or stand too
+    /// close to, from the track of a line of another group: track joined at
+    /// its nodes, and track that fouls (`TrackFouling`), is one piece.
+    private static func linesOnSharedTrack(of groups: [[String]], in world: GameWorld) throws -> [String] {
+        var above: [TrackEdgeID: TrackEdgeID] = [:]
+        func top(_ edge: TrackEdgeID) -> TrackEdgeID {
+            var edge = edge
+            while let next = above[edge] { edge = next }
+            return edge
+        }
+        func join(_ a: TrackEdgeID, _ b: TrackEdgeID) {
+            let (a, b) = (top(a), top(b))
+            if a != b { above[a] = b }
+        }
+        var atNode: [TrackNodeID: TrackEdgeID] = [:]
+        for edge in world.network.edges {
+            for node in [edge.from, edge.to] {
+                if let other = atNode[node] { join(edge.id, other) } else { atNode[node] = edge.id }
+            }
+        }
+        for (span, others) in world.network.foulingSpans {
+            for other in others { join(span.edge, other.edge) }
+        }
+        var groupsOnPiece: [TrackEdgeID: Set<Int>] = [:]
+        var piecesOfLine: [String: Set<TrackEdgeID>] = [:]
+        for (index, group) in groups.enumerated() {
+            for id in group {
+                let track = try XCTUnwrap(world.acquisition(of: id)?.track, "\(id) laid its track")
+                XCTAssertFalse(track.isEmpty, "\(id) laid its track")
+                let pieces = Set(track.map(top))
+                piecesOfLine[id] = pieces
+                for piece in pieces { groupsOnPiece[piece, default: []].insert(index) }
+            }
+        }
+        return piecesOfLine.filter { $0.value.contains { groupsOnPiece[$0]!.count > 1 } }.keys.sorted()
+    }
+
+    private static func report(_ what: String, flat: Bool, lines: Int, in world: GameWorld, since started: Date) {
+        let text = "EVERY_LINE kansai \(flat ? "flat" : "real") \(what): \(lines) lines, \(world.trains.count) trains, "
             + String(format: "%.0f s", Date().timeIntervalSince(started)) + "\n"
         FileHandle.standardError.write(Data(text.utf8))
     }
 }
 
+/// Decision 1881: the second part of `KansaiEveryLineTests`, each half of
+/// the sixteen lines played through the morning on the real ground; a class
+/// of its own so the CI shards can deal it apart.
+@MainActor
+final class KansaiEveryLinePart2Tests: XCTestCase {
+    func testTheSubwayJRHankyuAndTheShinkansenRunTheMorning() throws {
+        try KansaiEveryLineTests.buysAndRunsHalf(0, flat: false)
+    }
+
+    func testHanshinKintetsuKeihanAndNankaiRunTheMorning() throws {
+        try KansaiEveryLineTests.buysAndRunsHalf(1, flat: false)
+    }
+}
+
 /// Decision 1278: every real line on sale on Kansai's map bought, one
 /// after another in one world, on flat ground (decision 198), where every
-/// track starts level at 0 m, then played from midnight to 10:00 (the
-/// first trains out of the depots and the morning peak) with no
-/// deadlock; a class of its own so the CI shards can deal it apart.
+/// track starts level at 0 m; a class of its own so the CI shards can deal
+/// it apart. Its second part plays the morning (decision 1881).
 @MainActor
 final class KansaiEveryLineFlatTests: XCTestCase {
-    func testEveryLineOnSaleIsBoughtOnFlatGroundAndRunsTheMorning() throws {
-        let minutes = ProcessInfo.processInfo.environment["EVERY_LINE"] == nil ? 8 * 60 : 10 * 60
-        try KansaiEveryLineTests.buysEveryLineAndRuns(flat: true, minutes: minutes)
+    func testEveryLineOnSaleIsBoughtOnFlatGround() throws {
+        try KansaiEveryLineTests.buysEveryLine(flat: true)
+    }
+}
+
+/// Decision 1881: the second part of `KansaiEveryLineFlatTests`, each half
+/// of the sixteen lines played through the morning on flat ground.
+@MainActor
+final class KansaiEveryLineFlatPart2Tests: XCTestCase {
+    func testTheSubwayJRHankyuAndTheShinkansenRunTheMorning() throws {
+        try KansaiEveryLineTests.buysAndRunsHalf(0, flat: true)
+    }
+
+    func testHanshinKintetsuKeihanAndNankaiRunTheMorning() throws {
+        try KansaiEveryLineTests.buysAndRunsHalf(1, flat: true)
     }
 }

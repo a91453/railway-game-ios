@@ -13,6 +13,9 @@ extension Map3DScene.Builder {
         /// Decision 947: which of ``trackLines`` are guideways (no overhead
         /// line over them).
         var guidedTrackLines: Set<Int> = []
+        /// Decision 1901: which of ``trackLines`` are a light rail's or a
+        /// street tram's (no barriers where a road crosses them).
+        var lightRailTrackLines: Set<Int> = []
         /// Decision 888: the track network's diamond crossings
         /// (``addTrack(_:)``'s).
         var diamonds: [Map3DDiamondCrossing] = []
@@ -141,6 +144,8 @@ extension Map3DScene.Builder {
         let guided = guideways(of: snapshot).edges
         // Decision 964: the kinds of the rest, from the trains run on it.
         let kinds = trackKinds(of: snapshot)
+        // Decision 1901: and the light rails', whose crossings are open.
+        let lightRail = lightRailEdges(of: snapshot)
         // Decision 1346: explicit quad-track render groups (`nil` when none
         // are active so every existing line follows its exact prior path).
         let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
@@ -182,6 +187,7 @@ extension Map3DScene.Builder {
             let lineIndex = state.track.trackLines.count
             // Decision 964: nor over a third rail or a rubber-tyred track.
             if guideway != nil || !effectiveTrack.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
+            if guideway == nil, lightRail.contains(edge.id) { state.track.lightRailTrackLines.insert(lineIndex) }
             // OHL-MAST-ON-DECK: what carries it, for its masts.
             if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[lineIndex] = viaduct }
             // Decision 1095 (FUSE-LINE-ERA): mark spans belonging to a

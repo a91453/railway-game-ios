@@ -184,6 +184,9 @@ extension RealLineLaying {
             let reach = throat == nil ? Self.sharedEndReach : Self.sharedEndReach(for: own)
             let box = max(alongReach ?? (RealLineAcquisition.runOn + RealLineAcquisition.junctionReach), throat ?? 0)
             let stopPoint = points[stop]
+            // Decision 1889: only the points within reach count, so only
+            // the segments near a point are measured.
+            let near = WorldPath.Near(path, reach: reach)
             let inATunnel = sunk(stop), onAViaduct = !inATunnel && raised(stop)
             let ownStorey = storey(stop)
             for edge in world.network.edges {
@@ -204,8 +207,7 @@ extension RealLineLaying {
                 guard let geometry = TrackGeometry(from: from.position, to: to.position, curve: edge.curve) else { continue }
                 for plan in NetworkBuilding.surveyedPoints(of: geometry) + [from.position.plan, to.position.plan] {
                     let point = WorldVector(plan)
-                    let near = path.nearest(point)
-                    guard near.away < reach else { continue }
+                    guard let near = near.nearest(point), near.away < reach else { continue }
                     let side = (point - path.point(at: near.along)).dot(path.tangent(at: near.along).normal)
                     // How far toward the way's start (negative) or end
                     // (positive) of the stop.

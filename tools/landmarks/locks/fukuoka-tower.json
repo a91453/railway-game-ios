@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark fukuoka-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fukuoka-tower" : {
-      "hash" : "a1860cd2e0142433",
-      "triangles" : 217
+      "hash" : "5cbc4612eba25180",
+      "triangles" : 3592
     },
     "fukuoka-tower-far" : {
-      "hash" : "98590f08b69dc2bf",
-      "triangles" : 38
+      "hash" : "5ee32f20b2f33c98",
+      "triangles" : 1600
     }
   }
 }

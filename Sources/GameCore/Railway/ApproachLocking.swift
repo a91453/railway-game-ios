@@ -38,9 +38,13 @@ extension GameWorld {
     /// Decision 849: without block sections, the home signal instead (see
     /// ``homeLimit(of:_:)``); and, its later part, with them too once the
     /// stop is within ``approachReach``, where decision 294 held all.
+    ///
+    /// Decision 1822: without them on a high-speed line, no farther ahead
+    /// than ``approachReach`` while the stop is beyond it (see
+    /// ``longLegLimit(of:_:)``).
     func approachLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
         guard isTrafficControlEnabled, case .travellingToStop? = train.execution, envelopes.length < .max else { return nil }
-        guard blockSections else { return homeLimit(of: train, envelopes) }
+        guard blockSections else { return longLegLimit(of: train, envelopes) ?? homeLimit(of: train, envelopes) }
         guard followsRealTimetable(train) else { return nil }
         guard envelopes.length > Self.approachReach else { return homeLimit(of: train, envelopes) }
         guard let end = approachEnd(of: train, envelopes) else { return nil }
@@ -86,7 +90,10 @@ extension GameWorld {
     /// holds as far as already, as a train given its route that far at
     /// once with the rest free holds it (see ``reserving(_:following:memo:)``).
     /// A train following others short of it takes its route as before.
+    /// Decision 1822: on a high-speed line's long leg without block
+    /// sections, any as well.
     func approachLimit(of train: Train, holding held: Int64, _ envelopes: AuthorityEnvelopes) -> Int64? {
+        if isTrafficControlEnabled, let limit = longLegLimit(of: train, envelopes) { return held >= Self.approachRefill && held < limit ? held : limit }
         guard let limit = approachLimit(of: train, envelopes) else { return nil }
         // Decision 1125: a long leg's train takes more only once it holds
         // less than ``approachRefill`` ahead, not at every block it passes.
@@ -336,10 +343,15 @@ extension GameWorld {
     /// Decision 849: whether `train` holds its route as far as its approach
     /// limit lets it (see ``approachLimit(of:_:)``) and so waits for
     /// nothing but its nearing its stop: a train another may follow, as
-    /// it would one holding its whole route.
+    /// it would one holding its whole route. Decision 1822: a high-speed
+    /// line's train with single track ahead claims all its way, so only one
+    /// at its home signal is: another let go behind it would stand in the
+    /// way of the trains it waits for itself.
     func holdsToItsApproach(_ train: Train) -> Bool {
         guard !blockSections, let (left, envelopes) = authority(of: train) else { return false }
-        return approachLimit(of: train, holding: left, envelopes) != nil
+        guard longLegLimit(of: train, envelopes) != nil else { return approachLimit(of: train, holding: left, envelopes) != nil }
+        var memo = questionMemo().paths
+        return !singleTrackAhead(envelopes, memo: &memo) || homeLimitHeld(by: train, holding: left, envelopes) != nil
     }
 
     /// Decision 849: what `train`, holding `authority` short of its route's
@@ -349,7 +361,13 @@ extension GameWorld {
     /// it will stand at, so the trains leaving the station may cross the
     /// throat ahead of it but not take its berth.
     func claimCover(of train: Train, _ authority: (left: Int64, envelopes: AuthorityEnvelopes), whole: () -> TrackCover) -> TrackCover? {
-        if let limit = approachLimit(of: train, holding: authority.left, authority.envelopes) {
+        // Decision 1822: a high-speed line's long leg asked here is one over
+        // single track (see ``claimLimit(of:_:memo:)``), claimed as if no
+        // ``longLegLimit(of:_:)`` bound it.
+        let limit = longLegLimit(of: train, authority.envelopes) == nil
+            ? approachLimit(of: train, holding: authority.left, authority.envelopes)
+            : homeLimitHeld(by: train, holding: authority.left, authority.envelopes)
+        if let limit {
             return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
         }
         // Decision 1071: without block sections, a deadhead train following
@@ -367,6 +385,63 @@ extension GameWorld {
             return cover(of: approachStretches(of: train, authority.envelopes, to: limit) + bodyStretches(of: arrived(train)))
         }
         return whole()
+    }
+
+    // MARK: - High-speed long legs without block sections (decision 1822)
+
+    /// Decision 1822: how far along its route `train` may hold it now, and
+    /// claim it when it follows others, without block sections: a service
+    /// of a high-speed line with runs, its stop more than ``approachReach``
+    /// away, to the last block boundary within that reach. `nil` for any
+    /// other train, which holds and claims its route as before.
+    ///
+    /// A follower claimed all its leg (decision 56, point 6), and a leg of
+    /// a high-speed line is 30 to 100 km: a set leaving Kumamoto behind
+    /// another locked Hakata's throat for the half hour it took to get
+    /// there, and the sets due out of Hakata missed their runs.
+    ///
+    /// High-speed lines are always dispatched as long ones
+    /// (``DispatchTier/long``). The other long ones keep the whole claim:
+    /// with this one the Pingtung Line sent more of its runs but stood
+    /// deadlocked for more minutes of the day (decision 1822).
+    func longLegLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
+        guard !blockSections, envelopes.length > Self.approachReach, envelopes.length < .max, case .travellingToStop? = train.execution,
+              lines.contains(where: { $0.isHighSpeed && $0.hasRuns && $0.trains.contains(train.id) })
+        else { return nil }
+        let limit = blockBoundary(envelopes, atOrBefore: Self.approachReach)
+        return limit >= 1 ? limit : nil
+    }
+
+    /// Decision 1822: how far along its route `train`, holding `authority`
+    /// short of its end, claims it: as far as ``longLegLimit(of:_:)``, or
+    /// what it holds already when that is more. `nil` for a train that
+    /// limit does not bind, and with single track ahead, where the whole
+    /// claim is what keeps trains from meeting head-on: these claim as
+    /// ``claimCover(of:_:whole:)`` says.
+    func claimLimit(of train: Train, _ authority: (left: Int64, envelopes: AuthorityEnvelopes), memo: inout PathMemo) -> Int64? {
+        guard let limit = longLegLimit(of: train, authority.envelopes), !singleTrackAhead(authority.envelopes, memo: &memo) else { return nil }
+        return max(limit, authority.left)
+    }
+
+    /// ``homeLimit(of:_:)`` of `train` when it holds its route that far.
+    func homeLimitHeld(by train: Train, holding held: Int64, _ envelopes: AuthorityEnvelopes) -> Int64? {
+        homeLimit(of: train, envelopes).flatMap { held >= $0 ? $0 : nil }
+    }
+
+    /// Whether `envelopes`' route runs over single track in one piece of
+    /// ``DispatchTier/singleStretch`` or more: a terminal's own tracks are
+    /// single too, and shorter. Asked where a memo keeps the single track:
+    /// working that out at every step took the first minute after an edit
+    /// of the track a second longer.
+    func singleTrackAhead(_ envelopes: AuthorityEnvelopes, memo: inout PathMemo) -> Bool {
+        let singles = singleTrack(memo: &memo)
+        guard !singles.isEmpty else { return false }
+        var piece: Int64 = 0
+        for stretch in envelopes.stretches {
+            piece = singles.contains(stretch.traversal.edge) ? piece + stretch.to - stretch.from : 0
+            if piece >= DispatchTier.singleStretch { return true }
+        }
+        return false
     }
 }
 

@@ -10,7 +10,8 @@
 # Usage: testflight-verify-ipa.sh <path/to/App.ipa>
 # Inputs (environment): EXPECTED_BUNDLE_ID, EXPECTED_VERSION, EXPECTED_BUILD,
 # EXPECTED_TEAM_ID; GITHUB_STEP_SUMMARY (optional). macOS tools: unzip,
-# codesign, security, PlistBuddy (PLISTBUDDY overrides its path for tests).
+# codesign, security, PlistBuddy (PLISTBUDDY overrides its path for tests),
+# python3.
 set -euo pipefail
 
 ipa="${1:?usage: $0 <path/to/App.ipa>}"
@@ -159,6 +160,30 @@ if [[ -d "$app/MapPacks" ]]; then
   map_pack_files="$(find "$app/MapPacks" -type f ! -name pack.json | wc -l | tr -d ' ')"
 fi
 
+# --- Size --------------------------------------------------------------------
+# Decision 1869: reported, never failed. size_of <file or folder>: the bytes
+# of the file, or of every file in the folder, in MB (1,000,000 bytes) and
+# exactly. Python counts the same everywhere; stat and du do not.
+size_of() {
+  python3 -I - "$1" 2>/dev/null <<'PY' || echo "(unknown)"
+import os, sys
+
+def unreadable(error):
+    raise error
+
+path = sys.argv[1]
+if os.path.isdir(path):
+    total = sum(
+        os.lstat(os.path.join(folder, name)).st_size
+        for folder, _, names in os.walk(path, onerror=unreadable)
+        for name in names
+    )
+else:
+    total = os.stat(path).st_size
+print(f"{total / 1_000_000:.1f} MB ({total} bytes)")
+PY
+}
+
 {
   echo "### IPA check"
   echo "| Check | Result |"
@@ -175,6 +200,8 @@ fi
   echo "| Map pack downloader extension | $(yes_no test -d "$app/Extensions/MapPackDownloader.appex") |"
   echo "| Map packs listed in the app | $map_pack_manifests |"
   echo "| Map pack files carried in the app besides pack.json (DEBUG-150) | $map_pack_files |"
+  echo "| IPA file size | $(size_of "$ipa") |"
+  echo "| Uncompressed .app bundle size | $(size_of "$app") |"
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 if ((failures > 0)); then

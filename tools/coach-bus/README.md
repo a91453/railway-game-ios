@@ -18,4 +18,4 @@ Outputs: 4 native/4 GLB/28 seven-view transparent PNGs; front/rear/underside, ov
 
 Open every PR against main. If it depends on an unmerged PR, wait for that one to merge or bring the needed parts in (#942, #949 and #957 once merged into stale branches).
 
-[Claude/Codex extension workflow](../../.claude/skills/coach-bus/SKILL.md).
+[Claude/Codex extension workflow](../../.claude/skills/kit-models/SKILL.md).

@@ -1,5 +1,8 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.ui.panels.LineHeadwayChange
+import io.github.a91453.railwaygame.ui.panels.LineHeadwayDesk
+import io.github.a91453.railwaygame.ui.panels.LineHeadwaySnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.nio.ByteBuffer
@@ -86,6 +89,8 @@ data class LineSummary(
     val recordedPunctualityPermille: Long,
     val runCount: Int,
     val serviceLevel: ServiceLevelKind,
+    /** The app's own code for a line whose [code] is blank ([LineBadge]), `null` for none. */
+    val automaticCode: String? = null,
 ) {
     val liveOnTimePermille: Long?
         get() = if (activeTrains > 0) (((activeTrains - lateTrains).coerceAtLeast(0)) * 1000L) / activeTrains else null
@@ -312,6 +317,9 @@ class GameSession(
      */
     private val _advisorTelemetry = MutableStateFlow<LiveAdvisorTelemetry?>(null)
     val advisorTelemetry: StateFlow<LiveAdvisorTelemetry?> = _advisorTelemetry
+    /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
+    private val headwayDesk = LineHeadwayDesk()
+    val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
 
@@ -562,6 +570,15 @@ class GameSession(
             } else {
                 emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
             }
+        }
+    }
+
+    /** Decision 1870: sets one period's headway of a line; the card says what became of it. */
+    fun setLinePeriodHeadway(change: LineHeadwayChange) {
+        enqueueCommand { ctx ->
+            unsaved.markPlayerChange()
+            headwayDesk.apply(ctx.world, change)
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
         }
     }
 
@@ -1098,6 +1115,7 @@ class GameSession(
             _selectedLineDetail.value = null
             _selectedLineDispatch.value = null
         }
+        headwayDesk.refresh(world, lineIdx?.takeIf { it in linesSnapshot.indices })
 
         val stationIdx = selectedStationIndex
         _selectedStationDetail.value = if (stationIdx != null && stationIdx in stations.indices) {
@@ -1216,7 +1234,7 @@ class GameSession(
         val count = GameCoreNative.lineCount(world)
         if (count <= 0) return emptyList()
         val metrics = LongArray(GameCoreNative.LINE_INFO_STRIDE)
-        return (0 until count).mapNotNull { idx ->
+        val lines = (0 until count).mapNotNull { idx ->
             val packed = GameCoreNative.lineInfo(world, idx, metrics) ?: return@mapNotNull null
             val nulIdx = packed.indexOf(0.toByte())
             val name = if (nulIdx >= 0) String(packed, 0, nulIdx, Charsets.UTF_8) else String(packed, Charsets.UTF_8)
@@ -1256,6 +1274,7 @@ class GameSession(
                 serviceLevel = ServiceLevelKind.fromCode(metrics[19].toInt()),
             )
         }
+        return LineBadge.withAutomaticCodes(lines)
     }
 
     private fun readLineDetail(world: Long, summary: LineSummary): LineDetail {

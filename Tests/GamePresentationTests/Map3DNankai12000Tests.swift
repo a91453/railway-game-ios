@@ -110,9 +110,9 @@ final class Map3DNankai12000Tests: XCTestCase {
             XCTAssertEqual(entry.name(in: language), name)
         }
         let lineStockNames: [(DisplayLanguage, String)] = [
-            (.english, "Nankai Series 12000"),
+            (.english, "Nankai 12000 series"),
             (.traditionalChinese, "南海 12000 系"),
-            (.japanese, "南海12000系"),
+            (.japanese, "南海 12000系"),
         ]
         for (language, name) in lineStockNames {
             XCTAssertEqual(RealLineStock.name(ofSet: key, in: language), name)

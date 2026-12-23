@@ -248,5 +248,7 @@ extension Map3DLandmarkRegistry {
         Map3DHKHungHomStation.registration,
         Map3DHKKaiTakStadium.registration,
         Map3DHKXiquCentre.registration,
+        Map3DKaohsiungOldStation.registration,
+        Map3DLovePierStation.registration,
     ]
 }
