@@ -25,20 +25,23 @@ extension GameWorld {
     /// farther than its own, clear of every train standing and of where
     /// every train on its way there will stand, borrowing no track against
     /// another train's planned direction (decision 57), from where it can go
-    /// on to its next call (``goesOn(_:along:stop:paths:)``). With block
-    /// sections only on a leg longer than ``approachReach``: a shorter one
-    /// is soon free, and on the Yilan Line the trains sent round so met the
-    /// next departures in the station's throat (a peak gap 14 minutes
-    /// longer). Never over single track (``singleTrackAhead(_:memo:)``),
+    /// on to its next call (``goesOn(_:along:stop:paths:)``). Only on a leg
+    /// longer than ``approachReach``, and without block sections on any leg
+    /// of a line dispatched as a long one (``dispatchTier(of:memo:)``): a
+    /// shorter leg is soon free, and the trains sent round so met the next
+    /// departures in the station's throat. On the Yilan Line, with block
+    /// sections, the peak gap was 14 minutes longer; without, the Airport
+    /// MRT dropped two more runs and the Lok Ma Chau branch had eight more
+    /// late. Never over single track (``singleTrackAhead(_:memo:)``),
     /// where the trains ahead are to come back the same way: on the
     /// Pingtung Line under the simple rules the runs late out of a depot
     /// went from 13 to 17 with it.
     func followingToAnotherBerth(_ candidate: Train, stop: Int, cycle: Int64, memo: inout DirectionMemo) -> Train? {
         guard isTrafficControlEnabled, let position = candidate.position, candidate.timetable.indices.contains(stop),
-              followsRealTimetable(candidate)
+              followsRealTimetable(candidate), let line = assignedLine(of: candidate.id, memo: &memo)
         else { return nil }
         let own = routeLength(of: candidate)
-        guard !blockSections || own > Self.approachReach else { return nil }
+        guard own > Self.approachReach || !blockSections && dispatchTier(of: line, memo: &memo.paths) == .long else { return nil }
         let station = candidate.timetable[stop].station
         let bound = trainsBound(for: station, besides: candidate.id)
         guard !bound.isEmpty else { return nil }

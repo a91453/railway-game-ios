@@ -206,6 +206,37 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         XCTAssertNotEqual(second.id, first.id)
     }
 
+    /// Decision 1911: for the 12.6 km from M1 to E, a train of this short
+    /// line does not follow T1 to another berth, but one of a line
+    /// dispatched as a long one does.
+    func testOnAShortLegOnlyALongLinesTrainFollowsToAnotherBerth() throws {
+        for isLong in [false, true] {
+            var scene = try makeScene()
+            _ = try firstOut(&scene)
+            if isLong { try scene.world.setLinePerformance(scene.line, to: .highSpeed) }
+            let line = try XCTUnwrap(scene.world.lines.first)
+            var memo = GameWorld.DirectionMemo()
+            XCTAssertEqual(scene.world.dispatchTier(of: line, memo: &memo.paths), isLong ? .long : .short)
+            let id = try scene.world.purchaseTrain(named: "T3").id
+            try scene.world.setTrainCars(id, to: 2)
+            let offset: Int64 = 107_520 - 32_768 + 4_096
+            try scene.world.placeTrain(id, at: .onEdge(TrackTraversal(edge: .edge(11), direction: .forward), offset: offset))
+            try scene.world.setTrainContinuation(id, along: [], stoppingAt: offset)
+            try scene.world.setTrainMovementRate(id, to: 1_536)
+            try scene.world.assignTrain(id, to: scene.line)
+            let standing = try XCTUnwrap(scene.world.train(id: id))
+            let trip = run(1, line.stops.count - 1, at: scene.world.clock.now.minute)
+            let way = try XCTUnwrap(scene.world.runTrip(of: line, trip, for: standing, memo: &memo))
+            let timetable = way.timetable(trip, calling: line.stops, day: 0, sentOutAt: scene.world.clock.now)
+            let candidate = try XCTUnwrap(scene.world.sentOut(standing, on: timetable, paths: &memo.paths))
+            let execution = try XCTUnwrap(candidate.execution)
+            XCTAssertLessThan(scene.world.routeLength(of: candidate), GameWorld.approachReach)
+            let sent = scene.world.followingToAnotherBerth(candidate, stop: execution.stop, cycle: 0, memo: &memo)
+            XCTAssertEqual(sent != nil, isLong)
+            if let sent { XCTAssertNotEqual(sent.movement.edges.last, candidate.movement.edges.last) }
+        }
+    }
+
     /// Sent so, both trains out come to E, the world valid each minute and
     /// nothing deadlocked.
     func testBothTrainsOutReachTheirPlatforms() throws {
