@@ -61,14 +61,15 @@ extension Map3DTaipeiLandmark {
                 Map3DPalette.tymetroDark,
             ], glass: [10])
         case .presidentialOffice:
-            // The materials have their slots' names; the tower's white top
-            // is floodlit.
+            // The materials have their slots' names; the windows are
+            // tymetroDark and, the large ones, paneSky. The tower's white
+            // top is floodlit.
             Map3DTaipeiStudioModel(name: "tw-landmark-presidential-office", encoded: Map3DPresidentialOfficeMesh.encoded, palette: [
                 Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.tileWhite, Map3DPalette.tankWhite,
                 Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.patinaGreen,
                 Map3DPalette.slateRoofTile, Map3DPalette.tymetroRoof, Map3DPalette.tymetroDark, Map3DPalette.tymetroHardware,
                 Map3DPalette.arcade, Map3DPalette.paneSky,
-            ], glass: [13], floodlitFrom: 45)
+            ], glass: [10, 13], floodlitFrom: 45)
         case .ximenRedHouse:
             // The materials have their slots' names.
             Map3DTaipeiStudioModel(name: "tw-landmark-ximen-red-house", encoded: Map3DXimenRedHouseMesh.encoded, palette: [
