@@ -1278,9 +1278,9 @@ extension RealBranchLine {
     /// whichever is bought first: decision 712 refused the second of the
     /// Airport Express and the Tung Chung Line, and both after the
     /// Disneyland Resort Line, which lay on their track at Sunny Bay.
-    static let overseasLanes: [String: (beside: String, offset: Double)] = [
-        "hkmtr:AEL": ("hkmtr:TCL", 25),
-        "hkmtr:DRL": ("hkmtr:TCL", -45),
+    static let overseasLanes: [String: RealLineLane] = [
+        "hkmtr:AEL": RealLineLane(beside: "hkmtr:TCL", offset: 25, sharesIslands: true),
+        "hkmtr:DRL": RealLineLane(beside: "hkmtr:TCL", offset: -45, sharesIslands: true),
     ]
 
     /// Decision 1303: lines that run along multiple other lines on different
@@ -1289,15 +1289,19 @@ extension RealBranchLine {
     /// onto the Umeda Freight Line), outside the Osaka Loop Line's West Loop,
     /// NW of the JR Hanwa Line (clear of Hineno Depot), and NE of the Kansai
     /// Airport Line before merging onto its SharedCorridor past Hineno.
-    static let overseasCorridors: [String: [(beside: String, offset: Double)]] = [
+    /// Decision 1849: how far each may turn off the other's way, and whether
+    /// it is held an island's width off at the stations both call at, are
+    /// said here (``RealLineLane``); none of these lines asks for the
+    /// island, each laid as it was.
+    static let overseasCorridors: [String: [RealLineLane]] = [
         "jrwest:HRK": [
-            ("jrwest:A", -20),
-            ("jrwest:O", 25),
+            RealLineLane(beside: "jrwest:A", offset: -20),
+            RealLineLane(beside: "jrwest:O", offset: 25),
             // Decision 1781: 35 m (was 30 m) keeps Haruka's 117 m platform
             // clear of the Kansai Airport Line's diverging 156 m platform at
             // Hineno (> 4 m horizontal separation instead of 3.24 m).
-            ("jrwest:R", 35),
-            ("jrwest:S", 30),
+            RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
+            RealLineLane(beside: "jrwest:S", offset: 30, turnCosine: 0.5),
         ],
         // Decision 1349: Nankai's Airport Line, drawn on JR's Kansai
         // Airport Line from Rinku Town across the Sky Gate Bridge (the
@@ -1306,15 +1310,19 @@ extension RealBranchLine {
         // never crosses JR's track. Haruka runs on JR's own track there
         // (``SharedCorridorSpec``), so the lane is the Airport Line's alone.
         "nankai:NKA": [
-            ("jrwest:S", 25),
+            RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5),
         ],
     ]
 
     /// All lane declarations applying to `lineID` (`overseasLanes` first, then
     /// multi-corridor entries from `overseasCorridors`).
-    static func lanes(of lineID: String) -> [(beside: String, offset: Double)] {
-        (overseasLanes[lineID].map { [$0] } ?? []) + (overseasCorridors[lineID] ?? [])
+    static func lanes(of lineID: String) -> [RealLineLane] {
+        declaredLanes[lineID] ?? []
     }
+
+    /// Decision 1849: ``lanes(of:)`` of every line that has any, which the
+    /// purchase lays by (``RealLineLaying/lanes``).
+    static let declaredLanes: [String: [RealLineLane]] = overseasLanes.mapValues { [$0] }.merging(overseasCorridors) { $0 + $1 }
 
     /// Whether it is laid in a lane beside another's drawing, or another
     /// is laid beside its own (``overseasLanes`` or ``overseasCorridors``).

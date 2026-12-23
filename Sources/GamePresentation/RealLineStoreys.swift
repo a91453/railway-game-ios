@@ -39,6 +39,13 @@ import GameCore
 // platforms of its Umeda. Only where both stations are declared: every
 // other map's lines join as they did.
 //
+// Decision 1849: and a stop whose station's lines run along each other on
+// viaducts of different tiers (``VerticalInterchangeRule/Relation/decked``)
+// is a storey of it too, one deck over the other: its track is level as far
+// as the two lie over each other (``RealLineLaying/Storey/deckEnds``),
+// and it is not moved beside the track of the other deck
+// (``RealLineLaying/standsOnAnotherDeck(_:than:)``).
+//
 // Neither reference stacks two bought lines at a station (decision 809's
 // table): native.
 
@@ -51,7 +58,13 @@ extension RealBranchLine {
 extension RealTrackLevel {
     /// The lines ``declared`` names at the station `station`, in order.
     static func declaredLines(at station: String) -> [String] {
-        declared.keys.compactMap { key -> String? in
+        lines(at: station, among: declared)
+    }
+
+    /// The lines `levels` (as ``declared``) names at the station `station`,
+    /// in order.
+    static func lines(at station: String, among levels: [String: (level: RealTrackLevel, tier: Int)]) -> [String] {
+        levels.keys.compactMap { key -> String? in
             guard let bar = key.lastIndex(of: "|"), key[key.index(after: bar)...] == station else { return nil }
             return String(key[..<bar])
         }.sorted()
@@ -85,6 +98,13 @@ extension RealLineLaying {
         /// where the highest tunnel is a tunnel at every one of them
         /// (``isGraded(ground:datum:)``).
         var tunnelCrossings: [WorldVector] = []
+        /// Decision 1849: how far each line on another deck runs under or
+        /// over it, both ways: to the end of that line's station, and on
+        /// as far as the two ways lie over each other
+        /// (``RealLineLaying/deckSpacing``). Its track is level at its
+        /// height as far as each, so the two decks are the rule's
+        /// clearance apart wherever one is over the other.
+        var deckEnds: [WorldVector] = []
 
         /// Decision 1722: whether the station's tunnels stand the two
         /// tunnels' clearance apart, its ground at `datum`: where the
@@ -114,6 +134,10 @@ extension RealLineLaying {
                 let there = path.nearest(crossing).along
                 range = max(0, min(range.lowerBound, there - RealLineLaying.storeyReach))...min(path.length, max(range.upperBound, there + RealLineLaying.storeyReach))
             }
+            for end in deckEnds {
+                let there = path.nearest(end).along
+                range = min(range.lowerBound, there)...max(range.upperBound, there)
+            }
             let datum = stations.map(ground).max() ?? fallback
             if let whole, !isGraded(ground: ground, datum: datum) { return TrackRise.Level(range, at: datum + whole) }
             return TrackRise.Level(range, at: datum + over)
@@ -125,6 +149,13 @@ extension RealLineLaying {
     /// one's way (JR's Shin-Osaka, four tracks across at 54°), and what
     /// the two ways' straight lines are off the tracks laid.
     static let storeyReach = 60 * RealLineAcquisition.metre
+
+    /// Decision 1849: how near each other two lines' ways count as lying
+    /// one over the other: a second track's offset (5 m), an island loop's
+    /// (11 m) and the 4 m GameCore keeps between tracks side by side.
+    static let deckSpacing = 20 * RealLineAcquisition.metre
+    /// How far past the end of the other's station two decks are followed.
+    static let deckRun = 300 * RealLineAcquisition.metre
 
     /// How far either way from its station a line's level track is taken
     /// to reach where lines cross at a station: half its platforms or its
@@ -203,7 +234,7 @@ extension RealLineLaying {
             return Storey(level: .elevated, over: deck, stations: [crossing], crossings: [crossing])
         }
         if let storey = Self.minquanWestStorey(line: line.id, at: name, frame: frame) { return storey }
-        guard RealTrackLevel.declared(line: line.id, station: name) != nil else { return nil }
+        guard trackLevels["\(line.id)|\(name)"] != nil else { return nil }
         // Decision 1333: Hanshin crosses below Midosuji at both ends,
         // under different station names. Do not merge the stations or
         // let the second purchase choose the upper tunnel by accident.
@@ -258,9 +289,11 @@ extension RealLineLaying {
         }
         let rule = VerticalInterchangeRule.standard
         let reach = 100 * RealLineAcquisition.metre
-        let lines = RealTrackLevel.declaredLines(at: name).compactMap { id -> VerticalInterchangeRule.Line? in
+        // Each line's own track there, and how far along it the station is.
+        var ways: [String: (path: WorldPath, along: Double)] = [:]
+        let lines = RealTrackLevel.lines(at: name, among: trackLevels).compactMap { id -> VerticalInterchangeRule.Line? in
             let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
-            guard parts.count == 2, let real = RealTrackLevel.declared(line: id, station: name) else { return nil }
+            guard parts.count == 2, let real = trackLevels["\(id)|\(name)"] else { return nil }
             let other = RealBranchLine(network: parts[1], english: "", chinese: "", stops: [], system: parts[0])
             let own = railways.stops["\(parts[0])|\(parts[1])"]?.first { $0.chinese == name }
             guard let at = own.map({ WorldVector(frame.worldPosition(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) })
@@ -271,12 +304,13 @@ extension RealLineLaying {
             let path = traces.lines[snap.place.line].path
             let way = path.point(at: min(path.length, snap.place.along + reach)) - path.point(at: max(0, snap.place.along - reach))
             guard way.length > 0 else { return nil }
+            ways[id] = (path, snap.place.along)
             return VerticalInterchangeRule.Line(
                 id: id, at: at, way: way, level: real.level, tier: real.tier, extent: Self.storeyExtent(of: other, real: world.realCarLengths)
             )
         }
         guard let own = lines.first(where: { $0.id == line.id }),
-              lines.contains(where: { $0.id != own.id && rule.relation(own, $0) == .stacked }) else { return nil }
+              lines.contains(where: { $0.id != own.id && [.stacked, .decked].contains(rule.relation(own, $0)) }) else { return nil }
         let arrangement = rule.heights(of: lines)
         guard arrangement.issues.isEmpty, let over = arrangement.height(of: line.id) else { return nil }
         func crossing(of a: VerticalInterchangeRule.Line, with b: VerticalInterchangeRule.Line) -> WorldVector {
@@ -286,6 +320,10 @@ extension RealLineLaying {
         let crossings = lines.compactMap { other -> WorldVector? in
             guard other.id != own.id, rule.relation(own, other) == .stacked else { return nil }
             return crossing(of: own, with: other)
+        }
+        // Decision 1849: how far each other deck runs under or over this.
+        let deckEnds = lines.filter { $0.id != own.id && rule.relation(own, $0) == .decked }.flatMap { other in
+            [-1.0, 1].map { side in deckEnd(of: other, toward: side, way: ways[other.id], over: ways[own.id]?.path) }
         }
         // Decision 1722: a station whose tunnels are all of systems that
         // grade their clearance has them the two tunnels' clearance
@@ -309,7 +347,38 @@ extension RealLineLaying {
         // beside the Loop Line climbs another 3 m before the crossing.
         // Leave room for it whichever line the player buys first.
         let extra = line.id == "hanshin:HSN" && name == "西九條" ? 5 * RealLineAcquisition.metre : 0
-        return Storey(level: own.level, over: over + extra, stations: lines.map(\.at), crossings: crossings)
+        return Storey(level: own.level, over: over + extra, stations: lines.map(\.at), crossings: crossings, deckEnds: deckEnds)
+    }
+
+    /// Decision 1849: where `other`, a line on another deck of a station,
+    /// is last under or over the line whose track is `own`, `side` (-1 or
+    /// 1) along its `way`: the end of its station, or further on, up to
+    /// ``deckRun``, where the two ways part (``deckSpacing``).
+    private func deckEnd(of other: VerticalInterchangeRule.Line, toward side: Double, way: (path: WorldPath, along: Double)?, over own: WorldPath?) -> WorldVector {
+        let stationEnd = other.at + other.way.unit * (side * other.extent)
+        guard let way, let own else { return stationEnd }
+        var end = stationEnd, on = other.extent
+        while on <= other.extent + Self.deckRun, (0...way.path.length).contains(way.along + side * on) {
+            let point = way.path.point(at: way.along + side * on)
+            guard own.nearest(point).away < Self.deckSpacing else { break }
+            end = point
+            on += 10 * RealLineAcquisition.metre
+        }
+        return end
+    }
+
+    /// Decision 1849: whether every platform the company has at `station`
+    /// is on another deck than `storey`, a stop's there: half a crossing's
+    /// clearance or more over or under it. Such a stop is laid on its own
+    /// way, over or under the company's, not moved beside it. Never for a
+    /// stop with no other deck, as every one sold is.
+    func standsOnAnotherDeck(_ station: StationID, than storey: Storey) -> Bool {
+        guard !storey.deckEnds.isEmpty, let datum = storey.stations.compactMap({ world.groundHeight(at: $0.plan) }).max() else { return false }
+        let own = Double(datum) + storey.over
+        let heights = world.network.platforms(of: station).compactMap { platform in
+            world.trackGeometry(of: platform.edge).map { Double($0.location(at: (platform.start + platform.end) / 2).position.z) }
+        }
+        return !heights.isEmpty && heights.allSatisfy { abs($0 - own) >= Double(TrackStructure.clearance) / 2 }
     }
 
     /// Whether `station`, a station of the company's, is another real
