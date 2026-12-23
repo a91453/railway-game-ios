@@ -1496,6 +1496,9 @@ struct Map3DPreviewScreen: View {
         let draftStations = showsLineDraft ? session.lineDraft : []
         // Decision 1859: what the More menu's tools would build.
         let toolPreview = quickBuildTool?.isInMoreMenu == true ? session.map3DToolPreview : nil
+        let toolBackdrop: Map3DToolBackdrop? = if quickBuildTool?.isInMoreMenu == true, let square = miniMapCamera.square {
+            session.map3DToolBackdropKey(round: square)
+        } else { nil }
 
         // While adjusting track height or double-track on an existing (start, end)
         // pair, keep the last ghost ribbon during the 1-frame async draft gap so
@@ -1569,7 +1572,8 @@ struct Map3DPreviewScreen: View {
             removedTrack: removedTrack,
             trainStation: trainStation,
             draftStations: draftStations,
-            toolPreview: toolPreview
+            toolPreview: toolPreview,
+            toolBackdrop: toolBackdrop
         )
         if let cached = buildPreviewCache.mesh(for: key) {
             return cached
@@ -1653,8 +1657,13 @@ struct Map3DPreviewScreen: View {
                 if let place = trainStation.flatMap({ world.station(id: $0) })?.location {
                     layers.append(Map3DBuildPreview.trackBeacon(at: WorldCoordinate(x: place.x, y: place.y), space: space, ground: ground))
                 }
-            case .passingLoop, .depot, .cableway:
+            case .bus, .passingLoop, .depot, .cableway:
                 break
+            }
+            if let toolBackdrop {
+                layers.append(buildPreviewCache.backdrop(toolBackdrop, sceneVersion: sceneVersion) {
+                    Map3DBuildPreview.toolPreview(session.map3DToolBackdrop(toolBackdrop), space: space, ground: ground)
+                })
             }
             if let toolPreview { layers.append(Map3DBuildPreview.toolPreview(toolPreview, space: space, ground: ground)) }
         } else if !draftStations.isEmpty {
@@ -1869,8 +1878,8 @@ struct Map3DPreviewScreen: View {
             session.tapMap3DRemoval(at: hit.plan, reach: reach)
         case .train:
             session.tapMap3DTrain(at: hit.plan, reach: reach, train: feed.train(atX: x, y: y, camera: camera, showsUnderground: showsUnderground))
-        case .track, .station, .city, .passingLoop, .depot, .cableway:
-            session.tapChosenTool(at: hit.plan, reach: reach)
+        case .track, .station, .city, .bus, .passingLoop, .depot, .cableway:
+            session.tapChosenTool(at: session.map3DToolPlace(at: hit.plan, reach: reach), reach: reach)
         }
     }
 
@@ -3122,6 +3131,7 @@ private final class Map3DBuildPreviewCache {
         let trainStation: StationID?
         let draftStations: [StationID]
         let toolPreview: Map3DToolPreview?
+        let toolBackdrop: Map3DToolBackdrop?
     }
 
     struct DemolitionKey: Equatable {
@@ -3161,6 +3171,17 @@ private final class Map3DBuildPreviewCache {
             return nil
         }
         return (lastMesh, lastRevision)
+    }
+
+    private var lastBackdrop: (key: Map3DToolBackdrop, sceneVersion: Int, mesh: Map3DBuildPreview.Mesh)?
+
+    /// Decision 1859: the ground a tool marks, made again only when what is
+    /// marked changed, not as a finger draws over it.
+    func backdrop(_ key: Map3DToolBackdrop, sceneVersion: Int, make: () -> Map3DBuildPreview.Mesh) -> Map3DBuildPreview.Mesh {
+        if let last = lastBackdrop, last.key == key, last.sceneVersion == sceneVersion { return last.mesh }
+        let mesh = make()
+        lastBackdrop = (key, sceneVersion, mesh)
+        return mesh
     }
 
     func mesh(for key: Key) -> (mesh: Map3DBuildPreview.Mesh?, revision: UInt64)? {

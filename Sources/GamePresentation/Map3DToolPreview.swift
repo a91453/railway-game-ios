@@ -62,19 +62,43 @@ public struct Map3DToolPreview: Hashable, Sendable {
         }
     }
 
-    public var ribbons: [Ribbon]
-    public var beacons: [Beacon]
+    /// Ground coloured in: cells of ``GameCore/Land/cellLength``.
+    public struct Area: Hashable, Sendable {
+        public let rect: PlanRect
+        /// 0xRRGGBB, the 2D map's own colour for it.
+        public let color: UInt32
+        /// 0 to 255.
+        public let opacity: UInt32
+        /// Whether its edge is drawn, and all of it through what stands on
+        /// it: what the player draws now, not what is there already.
+        public let isDraft: Bool
 
-    public init(ribbons: [Ribbon] = [], beacons: [Beacon] = []) {
-        self.ribbons = ribbons
-        self.beacons = beacons
+        public init(rect: PlanRect, color: UInt32, opacity: UInt32, isDraft: Bool) {
+            self.rect = rect
+            self.color = color
+            self.opacity = opacity
+            self.isDraft = isDraft
+        }
     }
 
-    public var isEmpty: Bool { ribbons.isEmpty && beacons.isEmpty }
+    public var ribbons: [Ribbon]
+    public var beacons: [Beacon]
+    public var areas: [Area]
+
+    public init(ribbons: [Ribbon] = [], beacons: [Beacon] = [], areas: [Area] = []) {
+        self.ribbons = ribbons
+        self.beacons = beacons
+        self.areas = areas
+    }
+
+    public var isEmpty: Bool { ribbons.isEmpty && beacons.isEmpty && areas.isEmpty }
 
     /// How wide a cable car's rope is drawn, in metres: far wider than the
     /// rope, to be seen from where a kilometre of it fits the screen.
     static let ropeWidth: Float = 3
+    /// A road's way and a boat's, in metres.
+    static let roadWidth: Float = 9
+    static let ferryWidth: Float = 8
 }
 
 extension GameSession {
@@ -85,7 +109,8 @@ extension GameSession {
         guard tutorial == nil else { return nil }
         let preview = switch tool {
         case .network: networkToolPreview
-        case .select, .train, .building, .bus: Map3DToolPreview()
+        case .bus: transitToolPreview
+        case .select, .train, .building: Map3DToolPreview()
         }
         return preview.isEmpty ? nil : preview
     }
@@ -128,6 +153,121 @@ extension GameSession {
     }
 }
 
+// MARK: - Buses and ferries
+
+extension GameSession {
+    private var transitToolPreview: Map3DToolPreview {
+        var preview = Map3DToolPreview()
+        switch busMode {
+        case .routes:
+            guard busDraft.isBegun else { break }
+            // A route not whole yet is a start, not a mistake.
+            let tone: Map3DToolPreview.Tone = busPreview?.problem == nil ? .valid : .invalid
+            if busDraftPath.count >= 2 {
+                preview.ribbons.append(.init(busDraftPath, course: .ground, width: Map3DToolPreview.roadWidth, tone: tone))
+            }
+            if let broken = busPreview?.brokenLeg, broken.count >= 2 {
+                preview.ribbons.append(.init(broken, course: .ground, width: Map3DToolPreview.roadWidth, tone: .invalid))
+            }
+            if let station = busDraft.station.flatMap({ world.station(id: $0) }) {
+                preview.beacons.append(.init(station.location, tone: tone))
+            }
+            preview.beacons += busDraft.pins.map { .init($0, tone: tone) }
+        case .ferries:
+            let piers = ferryDraft.map(\.middle)
+            let tone: Map3DToolPreview.Tone = ferryPreview?.problem == nil ? .valid : .invalid
+            if piers.count >= 2 {
+                preview.ribbons = [.init(piers, course: .ground, width: Map3DToolPreview.ferryWidth, tone: tone)]
+            }
+            preview.beacons = piers.map { .init($0, tone: tone) }
+        case .roads:
+            break
+        }
+        return preview
+    }
+}
+
+// MARK: - What is there already
+
+/// Decision 1859: what the 3D map marks on the ground round where the
+/// camera looks while a tool is out, for the player to see where to tap:
+/// the shore a pier can stand on. It is large and seldom changes, so it is
+/// named by where and when, and its cells are only listed
+/// (``GameSession/map3DToolBackdrop(_:)``) when that changes.
+public struct Map3DToolBackdrop: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        case shore
+    }
+
+    public let kind: Kind
+    /// The square of ``squareLength`` it is marked round.
+    public let square: CellPosition
+    /// Changes with the world.
+    let revision: Int
+    let count: Int
+
+    /// How far apart the places are it is marked round, and how far from
+    /// the middle of one it reaches, in cells: about 1 and 2.5 km.
+    static let squareLength = 16
+    static let reach = 40
+
+    /// The square of the plan `point` lies in.
+    public static func square(at point: PlanPoint) -> CellPosition {
+        let cell = CellPosition(containing: point)
+        func floored(_ value: Int) -> Int { Int((Double(value) / Double(squareLength)).rounded(.down)) }
+        return CellPosition(row: floored(cell.row), column: floored(cell.column))
+    }
+
+    /// The square `camera` looks at in `scene`.
+    public static func square(at camera: Map3DCamera, in scene: Map3DScene) -> CellPosition {
+        let looked = scene.worldPosition(of: camera.target)
+        return square(at: PlanPoint(x: Int64(looked.x), y: Int64(looked.y)))
+    }
+
+    var rows: Range<Int> { Self.range(square.row) }
+    var columns: Range<Int> { Self.range(square.column) }
+
+    private static func range(_ square: Int) -> Range<Int> {
+        let middle = square * squareLength + squareLength / 2
+        return (middle - reach)..<(middle + reach)
+    }
+}
+
+extension GameSession {
+    /// What the tool chosen marks round `square`, or `nil` for one that
+    /// marks nothing.
+    public func map3DToolBackdropKey(round square: CellPosition) -> Map3DToolBackdrop? {
+        guard tutorial == nil else { return nil }
+        if tool == .bus, busMode == .ferries {
+            return Map3DToolBackdrop(kind: .shore, square: square, revision: commandRevision, count: ferryShore.count)
+        }
+        return nil
+    }
+
+    /// The cells it marks.
+    public func map3DToolBackdrop(_ backdrop: Map3DToolBackdrop) -> Map3DToolPreview {
+        var preview = Map3DToolPreview()
+        switch backdrop.kind {
+        case .shore:
+            preview.areas = ferryShore.compactMap { run in
+                guard backdrop.rows.contains(run.row) else { return nil }
+                let columns = run.columns.clamped(to: backdrop.columns)
+                guard !columns.isEmpty else { return nil }
+                return Map3DToolPreview.Area(
+                    rect: CellRectangle(rows: run.row...run.row, columns: columns.lowerBound...(columns.upperBound - 1)).planRect,
+                    color: Map3DToolPreview.shoreColor, opacity: 120, isDraft: false
+                )
+            }
+        }
+        return preview
+    }
+}
+
+extension Map3DToolPreview {
+    /// The pale blue the 2D map marks the shore in.
+    static let shoreColor: UInt32 = 0x99D6FF
+}
+
 extension Map3DBuildPreview {
     /// How far apart a ribbon along the ground reads it, in metres: under
     /// half of the 64 m between the ground's own heights.
@@ -153,8 +293,55 @@ extension Map3DBuildPreview {
                                    ground: ground, drawsPiers: ribbon.course == .rope, drawsSleepers: false)
             }
         }
+        meshes += preview.areas.map { area($0, space: space, ground: ground) }
         meshes += preview.beacons.map { trackBeacon(at: $0.point, space: space, ground: ground, isValid: $0.tone == .valid) }
         return .merging(meshes)
+    }
+
+    /// The most squares an area is laid over the ground in, each way.
+    static let areaSquares = 80
+
+    /// An area laid over the ground, a square to each 64 m cell.
+    static func area(_ area: Map3DToolPreview.Area, space: Map3DPick.Space, ground: Map3DPick.Ground) -> Mesh {
+        let rect = area.rect
+        guard rect.maxX > rect.minX, rect.maxY > rect.minY else { return .empty }
+        func squares(_ length: Int64) -> Int { min(max(Int(length / Land.cellLength), 1), areaSquares) }
+        let columns = squares(rect.maxX - rect.minX), rows = squares(rect.maxY - rect.minY)
+        let from = space.point(WorldCoordinate(x: rect.minX, y: rect.minY)), to = space.point(WorldCoordinate(x: rect.maxX, y: rect.maxY))
+        let corners = (0...rows).flatMap { row in
+            (0...columns).map { column -> Map3DPoint in
+                let x = from.x + (to.x - from.x) * Float(column) / Float(columns), z = from.z + (to.z - from.z) * Float(row) / Float(rows)
+                return Map3DPoint(x, ground(x, z) + groundLift, z)
+            }
+        }
+        func corner(_ row: Int, _ column: Int) -> Map3DPoint { corners[row * (columns + 1) + column] }
+        let fill = rgba(area.color, alpha: area.opacity), hidden = rgba(area.color, alpha: area.opacity / 3)
+        var visible: [Map3DVertex] = [], occluded: [Map3DVertex] = []
+        visible.reserveCapacity(rows * columns * 6)
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let a = corner(row, column), b = corner(row, column + 1), c = corner(row + 1, column + 1), d = corner(row + 1, column)
+                appendQuad(a, b, c, d, color: fill, into: &visible)
+                if area.isDraft { appendQuad(a, b, c, d, color: hidden, into: &occluded) }
+            }
+        }
+        var edge: [Map3DVertex] = [], hiddenEdge: [Map3DVertex] = []
+        if area.isDraft {
+            let line = rgba(area.color, alpha: 250), hiddenLine = rgba(area.color, alpha: 110)
+            func side(_ a: Map3DPoint, _ b: Map3DPoint) {
+                appendLine(a, b, color: line, into: &edge)
+                appendLine(a, b, color: hiddenLine, into: &hiddenEdge)
+            }
+            for column in 0..<columns {
+                side(corner(0, column), corner(0, column + 1))
+                side(corner(rows, column), corner(rows, column + 1))
+            }
+            for row in 0..<rows {
+                side(corner(row, 0), corner(row + 1, 0))
+                side(corner(row, columns), corner(row + 1, columns))
+            }
+        }
+        return Mesh(visibleTriangles: visible, occludedTriangles: occluded, visibleLines: edge, occludedLines: hiddenEdge)
     }
 
     /// The scene points a ribbon along the ground, or a rope over it, is

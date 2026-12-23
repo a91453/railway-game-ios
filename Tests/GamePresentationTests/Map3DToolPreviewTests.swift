@@ -1,5 +1,5 @@
 import Foundation
-import GameCore
+@testable import GameCore
 @testable import GamePresentation
 import XCTest
 
@@ -136,11 +136,136 @@ final class Map3DToolPreviewTests: XCTestCase {
         XCTAssertNil(session.map3DToolPreview)
     }
 
+    // MARK: - Buses and ferries
+
+    /// Station A at cell (8, 5) on a road along row 8, and a lone road at
+    /// (2, 40) that joins nothing.
+    private func roadWorld() throws -> GameWorld {
+        var world = GameWorld(bounds: try WorldBounds(width: 64 * Self.cell, height: 16 * Self.cell), economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        _ = try world.buildStation(named: "A", at: Self.middle(8, 5))
+        world.setEconomyMode(.management)
+        try world.setLand([LandCell(row: 8, column: 5, use: .residential, residents: 1_000, jobs: 0),
+                           LandCell(row: 8, column: 26, use: .residential, residents: 200, jobs: 0)])
+        world.setLandDemand(true)
+        world.enableRoads()
+        try world.setRoads((5...30).map { CellPosition(row: 8, column: $0) } + (40...42).map { CellPosition(row: 2, column: $0) },
+                           in: (0...2).map { LandBlock(row: 0, column: $0) })
+        return world
+    }
+
+    private static func middle(_ row: Int, _ column: Int) -> PlanPoint { CellPosition(row: row, column: column).middle }
+
+    /// The station's own button opens the tool, its stops are put down, the
+    /// route opens, and the tool never leaves the 3D map.
+    func testABusRouteFromAStation() throws {
+        let session = GameSession(world: try roadWorld(), language: .english)
+        let station = try XCTUnwrap(session.world.stations.first)
+        session.startBusRoute(from: station.id)
+        XCTAssertEqual(session.map3DQuickBuildTool, .bus)
+        XCTAssertEqual(session.map3DToolPreview?.beacons.map(\.tone), [.valid])
+        XCTAssertEqual(session.map3DToolDraft?.text, session.busHintText)
+        XCTAssertEqual(session.map3DToolDraft?.isBegun, true)
+        session.tapChosenTool(at: Self.middle(8, 26), reach: Self.cell)
+        let preview = try XCTUnwrap(session.map3DToolPreview)
+        XCTAssertEqual(preview.beacons.count, 2)
+        XCTAssertEqual(preview.ribbons.count, 1)
+        assertDraws(try mesh(session))
+        let draft = try XCTUnwrap(session.map3DToolDraft)
+        XCTAssertTrue(draft.canConfirm && draft.canStepBack && !draft.isProblem)
+        XCTAssertTrue(draft.text.hasPrefix("1 stop"), draft.text)
+        session.confirmMap3DTool()
+        XCTAssertEqual(session.world.busRoutes.count, 1, session.message?.text ?? "")
+        XCTAssertNil(session.map3DToolPreview, "opened")
+        XCTAssertEqual(session.map3DQuickBuildTool, .bus)
+
+        // Move Stops, from the station's card.
+        session.selectTool(.select)
+        session.editBusRoute(try XCTUnwrap(session.world.busRoutes.first?.id))
+        XCTAssertEqual(session.map3DQuickBuildTool, .bus)
+        XCTAssertEqual(session.map3DToolPreview?.beacons.count, 2)
+        XCTAssertEqual(session.map3DToolDraft?.confirmTitle, "Save Bus Route")
+        XCTAssertEqual(session.map3DToolDraft?.isProblem, false, "as it is: nothing wrong")
+        session.cancelMap3DTool()
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertEqual(session.world.busRoutes.count, 1)
+    }
+
+    /// A stop no road joins to the station: red, with the gap.
+    func testABusRouteWithAGapIsRed() throws {
+        let session = GameSession(world: try roadWorld(), language: .english)
+        session.chooseMap3DTool(.bus)
+        session.tapChosenTool(at: Self.middle(8, 5), reach: Self.cell)
+        session.tapChosenTool(at: Self.middle(2, 41), reach: Self.cell)
+        XCTAssertNotNil(session.busPreview?.problem)
+        let preview = try XCTUnwrap(session.map3DToolPreview)
+        XCTAssertEqual(Set(preview.ribbons.map(\.tone) + preview.beacons.map(\.tone)), [.invalid])
+        assertDraws(try mesh(session))
+        XCTAssertEqual(session.map3DToolDraft?.isProblem, true)
+        session.stepBackMap3DTool()
+        XCTAssertEqual(session.map3DToolPreview?.beacons.map(\.tone), [.valid], "the stop taken back")
+    }
+
+    /// The first tap of the bus tool takes a station's platforms, drawn far
+    /// longer than its mark, for the station; then taps are the road's.
+    func testTheFirstBusTapFindsAStationAlongItsPlatforms() throws {
+        var world = try trackWorld()
+        let edge = try XCTUnwrap(world.network.edges.first?.id)
+        let station = try world.buildStation(named: "A", at: PlanPoint(x: 16_384, y: 8_192))
+        try world.addTrackPlatform(station.id, on: edge, from: 8_000, to: 16_000)
+        let session = GameSession(world: world)
+        let along = PlanPoint(x: 1_024 + 9_000, y: 8_192)
+        session.chooseMap3DTool(.bus)
+        XCTAssertEqual(session.map3DToolPlace(at: along, reach: 64), station.location)
+        XCTAssertEqual(session.map3DToolPlace(at: PlanPoint(x: 1_024, y: 2_000), reach: 64), PlanPoint(x: 1_024, y: 2_000))
+        session.startBusRoute(from: station.id)
+        XCTAssertEqual(session.map3DToolPlace(at: along, reach: 64), along)
+    }
+
+    func testAFerry() throws {
+        var world = try makeWorld(width: 64 * Self.cell, height: 16 * Self.cell, balance: Money(10_000_000_000))
+        world.setEconomyMode(.management)
+        try world.setWater((4...5).flatMap { row in (0..<64).map { CellPosition(row: row, column: $0) } })
+        let session = GameSession(world: world, language: .english)
+        session.chooseMap3DTool(.bus)
+        let square = Map3DToolBackdrop.square(at: Self.middle(5, 10))
+        XCTAssertNil(session.map3DToolBackdropKey(round: square), "no shore marked for buses")
+        session.setBusMode(.ferries)
+        // The shore a pier can stand on is marked, round where the camera looks.
+        let key = try XCTUnwrap(session.map3DToolBackdropKey(round: square))
+        let shore = session.map3DToolBackdrop(key)
+        XCTAssertEqual(Set(shore.areas.map { $0.rect.minY / Self.cell }), [3, 6])
+        XCTAssertTrue(shore.areas.allSatisfy { !$0.isDraft && $0.rect.maxX <= Int64(key.columns.upperBound) * Self.cell })
+        let marked = Map3DBuildPreview.toolPreview(shore, space: Self.space, ground: Self.hill)
+        XCTAssertFalse(marked.visibleTriangles.isEmpty)
+        XCTAssertTrue(marked.occludedTriangles.isEmpty, "not through buildings")
+        XCTAssertTrue(session.map3DToolBackdrop(try XCTUnwrap(session.map3DToolBackdropKey(round: CellPosition(row: 90, column: 90)))).isEmpty)
+
+        session.tapChosenTool(at: Self.middle(6, 6), reach: 0)
+        XCTAssertEqual(session.map3DToolPreview?.beacons.map(\.tone), [.valid])
+        session.tapChosenTool(at: Self.middle(6, 26), reach: 0)
+        XCTAssertEqual(session.map3DToolPreview?.ribbons.map(\.tone), [.valid])
+        assertDraws(try mesh(session))
+        XCTAssertEqual(session.map3DToolDraft?.text, "2 piers · 1,280 m · 6 min across")
+        session.confirmMap3DTool()
+        XCTAssertEqual(session.world.ferryRoutes.count, 1, session.message?.text ?? "")
+        XCTAssertNil(session.map3DToolPreview)
+    }
+
+    /// The square changes about once a kilometre, on both sides of zero.
+    func testTheSquareTheCameraLooksAt() {
+        let kilometre = Int64(Map3DToolBackdrop.squareLength) * Self.cell
+        XCTAssertEqual(Map3DToolBackdrop.square(at: PlanPoint(x: 10, y: kilometre + 10)), CellPosition(row: 1, column: 0))
+        XCTAssertEqual(Map3DToolBackdrop.square(at: PlanPoint(x: kilometre - 1, y: 0)), CellPosition(row: 0, column: 0))
+        let round = Map3DToolBackdrop(kind: .shore, square: CellPosition(row: 0, column: 0), revision: 0, count: 0)
+        XCTAssertEqual(round.columns.count, 2 * Map3DToolBackdrop.reach)
+        XCTAssertTrue(round.columns.contains(0) && round.columns.contains(Map3DToolBackdrop.squareLength - 1))
+    }
+
     /// The track tools aim at the track drawn, the others at the ground.
     func testWhatAFingerAimsAt() throws {
         let session = GameSession(world: try trackWorld())
         for (tool, aim) in [(Map3DQuickBuildTool.track, Map3DToolAim.track), (.station, .track), (.passingLoop, .track), (.depot, .track),
-                            (.cableway, .ground), (.city, .ground)] {
+                            (.bus, .ground), (.cableway, .ground), (.city, .ground)] {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DToolAim, aim, tool.identifier)
         }

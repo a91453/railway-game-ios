@@ -176,6 +176,9 @@ final class Map3DCompassEdgeLabelsState {
 @Observable
 final class Map3DMiniMapState {
     private(set) var pose: MiniMapCameraPose?
+    /// Decision 1859: the square of the plan the camera looks at, which
+    /// changes about once a kilometre: where the tools mark the ground.
+    private(set) var square: CellPosition?
 
     @ObservationIgnored private var tracker = MiniMapCameraPoseTracker()
 
@@ -186,6 +189,8 @@ final class Map3DMiniMapState {
     }
 
     func update(camera: Map3DCamera, in scene: Map3DScene, at time: Double, force: Bool = false) {
+        let looked = Map3DToolBackdrop.square(at: camera, in: scene)
+        if square != looked { square = looked }
         if tracker.update(MiniMapCameraPoseTracker.Sample(camera: camera, in: scene), at: time, force: force) {
             pose = tracker.currentPose
         }
@@ -1381,7 +1386,7 @@ struct Map3DBuildBar: View {
     var body: some View {
         VStack(spacing: 6) {
             builtLineOffer
-            if showsOptions, hasOptions { optionsCard }
+            if showsOptions || needsOptions, hasOptions { optionsCard }
             confirmBanner
 
             // Decision 1848: with five tools, two rows on a narrow map too.
@@ -1431,6 +1436,9 @@ struct Map3DBuildBar: View {
         case .train:
             trainPicker
             buyTrainButton
+        case .bus:
+            transitModeMenu
+            optionsButton
         case .passingLoop:
             loopSideMenu
         case .depot:
@@ -1556,6 +1564,7 @@ struct Map3DBuildBar: View {
         case .city: "building.2.fill"
         case .remove: "trash.fill"
         case .train: "train.side.front.car"
+        case .bus: "bus.fill"
         case .passingLoop: "arrow.triangle.branch"
         case .depot: "house.lodge.fill"
         case .cableway: "cablecar.fill"
@@ -1564,7 +1573,6 @@ struct Map3DBuildBar: View {
 
     private static func symbol(of tool: Map3DFlatTool) -> String {
         switch tool {
-        case .bus: "bus.fill"
         case .zoning: "square.grid.3x3.fill"
         case .expandMap: "map"
         }
@@ -2359,7 +2367,7 @@ struct Map3DBuildBar: View {
         case .train:
             trainBanner
 
-        case .passingLoop, .depot, .cableway:
+        case .bus, .passingLoop, .depot, .cableway:
             toolBanner
         }
     }
@@ -2443,7 +2451,35 @@ struct Map3DBuildBar: View {
     }
 
     /// Whether the tool has more to choose than the bar holds.
-    private var hasOptions: Bool { activeTool == .cableway }
+    private var hasOptions: Bool { activeTool == .cableway || activeTool == .bus }
+
+    /// Whether nothing can be done before something in the options is: a
+    /// game without roads turns them on there (decision 428).
+    private var needsOptions: Bool {
+        activeTool == .bus && session.busMode != .ferries && session.roadsOffer != nil
+    }
+
+    /// What the transit tool draws: bus routes, roads or ferries.
+    private var transitModeMenu: some View {
+        let mode = session.busMode
+        return TickStable(StableKey(mode, language)) {
+            Menu {
+                ForEach([BusToolMode.routes, .roads, .ferries], id: \.self) { choice in
+                    Button {
+                        session.setBusMode(choice)
+                    } label: {
+                        menuCheckLabel(choice.title(in: language), selected: choice == mode)
+                    }
+                    .accessibilityIdentifier("map3D.buildBar.transit.\(choice)")
+                }
+            } label: {
+                menuPill(mode.title(in: language))
+            }
+            .accessibilityLabel(Text(verbatim: language.text("Draw", "畫")))
+            .accessibilityValue(Text(verbatim: mode.title(in: language)))
+            .accessibilityIdentifier("map3D.buildBar.transitMode")
+        }
+    }
 
     private var optionsButton: some View {
         Button {
