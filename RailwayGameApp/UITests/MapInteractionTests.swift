@@ -1698,7 +1698,8 @@ final class MapInteractionTests: XCTestCase {
         settings.tap()
         let start = app.switches["settings.startIn3D"].firstMatch
         XCTAssertTrue(app.scrollSettings(to: start), "The settings have the switch")
-        start.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(turnOff(start), "The switch turns off: \(start.value ?? "")")
+        attach(app, named: "Start Games in 3D turned off")
         app.buttons["settings.done"].tap()
         XCTAssertTrue(top.disappears(within: 20), "Turned off, the game goes on on the 2D map")
         XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 10))
@@ -1718,6 +1719,33 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(said.appears(within: 30), "The 2D map says why")
         XCTAssertTrue(app.buttons["dock.build"].becomesHittable(within: 10), "The 2D map is in reach")
         XCTAssertFalse(app.buttons["map3D.close"].exists)
+    }
+
+    /// Decision 1920: turns a settings switch off and says whether it reads
+    /// off. The press goes to the side of the track the thumb slides to, as
+    /// the lines panel's Advanced switch is pressed (ToolbarSmokeTests): a
+    /// tap on the middle lands on the glass thumb, and over a busy 3D map
+    /// it reached the thumb, began and ended there, and turned nothing
+    /// (full lane 51337884671, twice). Pressed again only while the switch
+    /// still reads on, so a press that did turn it is never undone.
+    private func turnOff(_ row: XCUIElement) -> Bool {
+        for attempt in 1...3 {
+            let inner = row.switches.firstMatch
+            let control = inner.exists ? inner : row
+            control.waitUntilSettled()
+            if row.value as? String == "0" { return true }
+            if inner.exists {
+                inner.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+            } else {
+                // The switch is drawn 63 points wide, 16 in from the row's
+                // trailing edge: its leading end.
+                row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -66, dy: 0)).tap()
+            }
+            let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: row)
+            if XCTWaiter().wait(for: [turned], timeout: 10) == .completed { return true }
+            XCTContext.runActivity(named: "The switch still reads on after press \(attempt)") { _ in }
+        }
+        return row.value as? String == "0"
     }
 
     private func attach(_ app: XCUIApplication, named name: String) {
