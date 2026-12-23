@@ -4370,7 +4370,7 @@ func timed<Content: View>(_ part: FrameCostPart, @ViewBuilder _ content: () -> C
 /// Decision 1872: ``timed(_:_:)`` for what the 2D map's geometry reader
 /// makes, which SwiftUI runs after `body`: read as the 2D map
 /// (``GameSession/readsForFlatMap(_:)``).
-private func timedFlatMap<Content: View>(_ session: GameSession, @ViewBuilder _ content: () -> Content) -> Content {
+@MainActor private func timedFlatMap<Content: View>(_ session: GameSession, @ViewBuilder _ content: () -> Content) -> Content {
     session.readsForFlatMap { FrameCostMeter.shared.measure(.mapBody, content) }
 }
 
