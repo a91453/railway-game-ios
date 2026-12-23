@@ -75,6 +75,7 @@ struct ContentView: View {
 
     /// Compact height: a phone, held on its side.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Decision 421 (V2): what the fixed test of the screen's pace asks of
     /// the game screen: the 2D map's camera, and the 3D map opened over it
@@ -743,6 +744,9 @@ struct ContentView: View {
                                     NextStepChip(steps: steps, language: session.language) {
                                         screen.panel = .goals
                                     }
+                                    // Decision 1904: as the strip beside it;
+                                    // larger, it stood on the details card.
+                                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 }
                             }
                             if let followed {
@@ -891,7 +895,12 @@ struct ContentView: View {
                         ? screen.mapLeadingRowFrame.maxX - proxy.frame(in: .global).minX : 0
                     // Decision 892: a phone's column is at the other side.
                     let beside = max(toolsColumn ? (showsFootRow ? editsWidth : 0) : dockSize.width, rowEnd)
-                    let isCovered = drawerCoversStationMaster || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
+                    // Decision 1904: at the accessibility text sizes the
+                    // title under the station master is wider than the room
+                    // left beside a phone's card, and lay over its foot.
+                    let cardCoversStationMaster = compactHeight && isOpen && session.tool == .select
+                        && dynamicTypeSize.isAccessibilitySize
+                    let isCovered = drawerCoversStationMaster || cardCoversStationMaster || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
                     let showsStationMaster = drawing.showsMapExtras && session.buildModeChrome(
                         guidesFirstLine: FirstLineGuide.hint(in: session, choice: launcher.preferences.firstLineGuide) != nil
                     ).showsStationMaster
@@ -1461,6 +1470,7 @@ private struct DetailsCard: View {
     let maxHeight: CGFloat
     /// Regular height: an iPad, not a phone.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var headHeight: CGFloat = 0
     @State private var middleHeight: CGFloat = 0
     @State private var footHeight: CGFloat = 0
@@ -1480,7 +1490,16 @@ private struct DetailsCard: View {
     }
 
     private var hasFoot: Bool {
-        ControlPanel.showsAction(session)
+        ControlPanel.showsAction(session) || hasTrackUpgradeFoot
+    }
+
+    /// Decision 1904: on a phone held sideways, at the accessibility text
+    /// sizes the card takes since decision 1775, the picked track's words
+    /// alone fill it, and Make double track stood below its edge with
+    /// nothing to say it was there. There the upgrade takes the foot, which
+    /// stays put, and the words scroll above it.
+    private var hasTrackUpgradeFoot: Bool {
+        dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact && TrackUpgradeControls.shows(session)
     }
 
     /// The network tool's mode row, pinned above everything else in the
@@ -1624,6 +1643,7 @@ private struct DetailsCard: View {
                 }
             }
             ControlPanel(session: session, arrangement: .inspector)
+                .environment(\.trackUpgradeInFoot, hasTrackUpgradeFoot)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding([.top, .horizontal], Self.padding)
@@ -1651,10 +1671,21 @@ private struct DetailsCard: View {
     /// clear of the fade: the author saw a train's load bar half under it
     /// (report of 2026-10-14).
     private var foot: some View {
-        ControlPanel(session: session, arrangement: .action)
+        footControls
             .padding([.bottom, .horizontal], Self.padding)
             .padding(.top, layout == .whole ? Self.spacing - Self.fade : Self.spacing)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footHeight = $0 }
+    }
+
+    /// The tool's action; with no tool, the picked track's upgrade.
+    @ViewBuilder
+    private var footControls: some View {
+        if hasTrackUpgradeFoot {
+            TrackUpgradeControls(session: session)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ControlPanel(session: session, arrangement: .action)
+        }
     }
 }
 
