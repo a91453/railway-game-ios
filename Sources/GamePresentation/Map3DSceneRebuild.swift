@@ -230,6 +230,7 @@ extension Map3DScene {
             platformGuides = old.platformGuides
             screenDoors = builder.shared.screenDoors(of: world)
             chunks = old.chunks
+            meshes = old.meshes
             unclippedStreetLifeSpots = old.unclippedStreetLifeSpots
             streetLife = old.streetLife
             return
@@ -301,6 +302,9 @@ extension Map3DScene {
         screenDoors = builder.shared.screenDoors(of: world)
         chunks = (old.chunks.filter { !keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) } + built)
             .sorted { ($0.row, $0.column) < ($1.row, $1.column) }
+        // Decision 1863: with the meshes of `old`'s chunks no view has
+        // drawn yet; those one draws were let go, and stay on the GPU.
+        meshes = old.meshes.map { waiting in Map3DSceneMeshes(waiting.waiting.filter { !keys.contains($0.key) }) }
         var streetLife = old.streetLife
         streetLife.spots = old.unclippedStreetLifeSpots.filter { !(Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0]))) }
         streetLife.spots += life.spots

@@ -702,8 +702,12 @@ public struct Map3DRealTrains: Sendable {
     /// `eye`, added to `frame`: the models of `models` within reach, the
     /// rest boxes; at most ``RealTrainTraffic/mostDrawn`` trains. Decision
     /// 417: the far models and boxes from `reach` of their distances.
+    /// Decision 1864: with `sight`, a train the camera cannot show is left
+    /// out whole; it still counts toward the most drawn, so the others are
+    /// the same ones.
     public func add(to frame: inout Map3DTrains.Frame, second: Double, day: RealServiceDay, dayBefore: RealServiceDay,
-                    models: Map3DModelPack?, eye: Map3DPoint?, reach: Map3DModelReach = .standard) {
+                    models: Map3DModelPack?, eye: Map3DPoint?, reach: Map3DModelReach = .standard,
+                    sight: Map3DTrains.Sight? = nil) {
         var drawn = 0
         for (index, line) in traffic.lines.enumerated() where !tracks[index].isEmpty {
             let lineFormation = formations[index], stripe = stripes[index]
@@ -747,6 +751,10 @@ public struct Map3DRealTrains: Sendable {
                     guard let a = at(start), let b = at(start - way * laid.length) else { continue }
                     let along = (a - b).length
                     guard along > 1 else { continue }
+                    if !shown, let sight, !sight.mayShow(a, length: Float(length * 1_000)) {
+                        shown = true
+                        break
+                    }
                     if car == 0 {
                         frame.passingTargets.append(TrainPassingTarget(
                             id: "real:\(index):\(place.key)",

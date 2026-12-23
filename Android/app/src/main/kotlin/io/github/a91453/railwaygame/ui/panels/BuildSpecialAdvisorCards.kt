@@ -424,7 +424,7 @@ fun BuildSpecialAdvisorSection(
     standCounts: Map<String, Int> = emptyMap(),
 ) {
     val configuration = LocalConfiguration.current
-    val locale = ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.ROOT
     val language: AdvisorLanguage = OperationalAdvisorLanguage.of(locale.language)
     var scenarioId by rememberSaveable { mutableStateOf("fullNetworkOnCredit") }
     var phaseRaw by rememberSaveable { mutableStateOf<String?>(null) }

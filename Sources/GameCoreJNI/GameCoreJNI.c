@@ -753,6 +753,23 @@ static jbyteArray supported_regions_json(JNIEnv *env, jclass type) {
     return result;
 }
 
+// Decision 1870: a line's timetable by time of day, and its headway in each period.
+static jbyteArray line_timetable_json(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)type;
+    int32_t needed = rg_world_line_timetable_json(world_of(world), line_index, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_line_timetable_json(world_of(world), line_index, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jint line_set_period_headways(JNIEnv *env, jclass type, jlong world, jint line_index, jint peak, jint off_peak, jint low) {
+    (void)env; (void)type;
+    return rg_world_line_set_period_headways(world_of(world), line_index, peak, off_peak, low);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -801,6 +818,8 @@ static const JNINativeMethod methods[] = {
     {"airFreightJson", "(J)[B", (void *)air_freight_json},
     {"createRegionNewWorld", "(Ljava/lang/String;Z)J", (void *)create_region_new_world},
     {"supportedRegionsJson", "()[B", (void *)supported_regions_json},
+    {"lineTimetableJson", "(JI)[B", (void *)line_timetable_json},
+    {"lineSetPeriodHeadways", "(JIIII)I", (void *)line_set_period_headways},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

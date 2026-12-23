@@ -1213,13 +1213,19 @@ extension RealLineLaying {
 
     /// Decision 1397: both ends search the same uncut network. Only the
     /// funded starting value is shared. No trial sees an earlier cut.
+    ///
+    /// Decision 1889: a trial only asks whether the cut is refused, which
+    /// never depends on the passengers, so it is a
+    /// ``GameWorld/trackPreviewCopy()``. On a ``GameWorld/pricingCopy()``
+    /// every trial went through every line's trains and every waiting
+    /// group after its cut.
     struct CorridorCuts {
         private let world: GameWorld
         private let pricingCopy: (GameWorld) -> GameWorld
         private lazy var funded = pricingCopy(world)
         private lazy var nodes = Set(world.network.nodes.map(\.position))
 
-        init(in world: GameWorld, pricingCopy: @escaping (GameWorld) -> GameWorld = { $0.pricingCopy() }) {
+        init(in world: GameWorld, pricingCopy: @escaping (GameWorld) -> GameWorld = { $0.trackPreviewCopy() }) {
             self.world = world
             self.pricingCopy = pricingCopy
         }

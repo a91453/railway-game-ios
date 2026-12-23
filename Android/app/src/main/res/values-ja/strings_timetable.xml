@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 1870: a line's headway in each period of the day. -->
+    <string name="timetable_edit_heading">時間帯ごとの運転間隔</string>
+    <string name="timetable_edit_runs_heading">時間帯ごとの本数</string>
+    <string name="timetable_edit_runs_fmt">本日%1$d本（両方向）</string>
+    <string name="timetable_edit_automatic">自動</string>
+    <string name="timetable_edit_automatic_fmt">自動・%1$d分</string>
+    <string name="timetable_edit_none">運転なし</string>
+    <string name="timetable_edit_hint">自動にすると、運用中の列車が等間隔で走ります。</string>
+    <string name="timetable_edit_reset">自動に戻す</string>
+    <string name="timetable_edit_reset_a11y_fmt">%1$s：運転間隔を自動に戻す</string>
+    <string name="timetable_edit_shorter_a11y_fmt">%1$s：運転間隔を短くする</string>
+    <string name="timetable_edit_longer_a11y_fmt">%1$s：運転間隔を長くする</string>
+    <string name="timetable_edit_limit_fmt">この路線では%1$d分間隔が最短です。</string>
+    <string name="timetable_edit_trains_fmt">%1$d編成必要ですが、現在は%2$d編成です。増備するとこの間隔で運転できます。</string>
+    <string name="timetable_edit_paused">運休中です。運行を再開すると運転間隔を変更できます。</string>
+    <string name="timetable_edit_refused">運転間隔を変更できませんでした。もう一度お試しください。</string>
+</resources>

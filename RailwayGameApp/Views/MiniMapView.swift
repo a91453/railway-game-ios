@@ -446,6 +446,10 @@ final class NetworkOverviewState {
     var line: LineID?
     var detent: PresentationDetent = .medium
     private(set) var pick: Pick?
+    /// Decision 1866: whether the button that opens it is lit: the 3D map was
+    /// pinched all the way out, and the whole network is seen here.
+    private(set) var isPointedAt = false
+    @ObservationIgnored private var pointing: Task<Void, Never>?
 
     /// Pulled up over the whole screen.
     var isWhole: Bool { detent == .large }
@@ -457,6 +461,30 @@ final class NetworkOverviewState {
         detent = .medium
         screen.panel = .networkOverview
     }
+
+    /// Lights the button for a moment; again, from the start.
+    func pointAtButton() {
+        pointing?.cancel()
+        isPointedAt = true
+        pointing = Task { [weak self] in
+            try? await Task.sleep(for: Self.pointingTime)
+            guard !Task.isCancelled else { return }
+            self?.isPointedAt = false
+        }
+    }
+
+    /// How long the button is lit. A UI test can make it longer
+    /// (`-overview-cue-ms`, Debug builds only), as `-speaking-ms`.
+    private static let pointingTime: Duration = {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-overview-cue-ms"), arguments.indices.contains(index + 1),
+           let milliseconds = Int(arguments[index + 1]) {
+            return .milliseconds(milliseconds)
+        }
+        #endif
+        return .milliseconds(2_500)
+    }()
 
     /// The sheet back to half, so the 3D map shows what was picked.
     func choose(_ hit: NetworkOverviewHit) {
@@ -472,6 +500,8 @@ struct NetworkOverviewOpenButton: View {
     /// Alone, it stands for the map put away; beside the map, for making it
     /// larger.
     var isAlone = false
+    /// Decision 1866: what lights it (``NetworkOverviewState/isPointedAt``).
+    var lit: NetworkOverviewState?
     let open: () -> Void
 
     var body: some View {
@@ -482,8 +512,62 @@ struct NetworkOverviewOpenButton: View {
                 .glassBackground(in: Circle(), interactive: true)
         }
         .buttonStyle(.plain)
+        .modifier(OverviewCue(state: lit, shape: Circle()))
         .accessibilityLabel(Text(verbatim: language.text("Open the network overview", "打開路網全覽")))
         .accessibilityIdentifier("networkOverview.open")
+    }
+}
+
+/// Decision 1866: the 3D map's first button, where the way back to the 2D map
+/// stood: the whole network. It keeps that button's identifier.
+struct NetworkOverviewStageButton: View {
+    let language: DisplayLanguage
+    /// The words without the icon, on a phone held upright, where the speed
+    /// and the clock need the rest of the row.
+    let isShort: Bool
+    let isOpen: Bool
+    /// What lights it when there is no button by the small map to light.
+    var lit: NetworkOverviewState?
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(spacing: 6) {
+                if !isShort { Image(systemName: "map") }
+                Text(verbatim: language.text("Network", "全路網"))
+                    .lineLimit(1)
+            }
+            .font(.headline)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+        }
+        .modifier(OverviewCue(state: lit, shape: Capsule()))
+        .accessibilityLabel(Text(verbatim: isOpen
+            ? language.text("Close the network overview", "關閉路網全覽")
+            : language.text("Open the network overview", "打開路網全覽")))
+        .accessibilityIdentifier("map3D.close")
+    }
+}
+
+/// Decision 1866: a button of the network overview lit for a moment: a ring
+/// round it, and a small swell but with Reduce Motion.
+private struct OverviewCue<Outline: InsettableShape>: ViewModifier {
+    let state: NetworkOverviewState?
+    let shape: Outline
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let isLit = state?.isPointedAt == true
+        content
+            .overlay {
+                shape.strokeBorder(Theme.accent, lineWidth: 3)
+                    .opacity(isLit ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(isLit && !reduceMotion ? 1.12 : 1)
+            .animation(MotionRule.pop.running(reduceMotion: reduceMotion)?.animation, value: isLit)
+            .accessibilityAddTraits(isLit ? .isSelected : [])
     }
 }
 

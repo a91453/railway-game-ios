@@ -1,2 +1,0 @@
-en: At dawn, a metro or city line's depot now sends trains to the same end of the line one after another instead of waiting for each to arrive, so fewer early Hanwa Line trains are missing.
-zh: 清晨都會線的機廠可以接連放車去同一個終點站，不必等前一列到站，阪和線一早少開的班次變少。

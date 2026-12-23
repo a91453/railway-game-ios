@@ -180,8 +180,10 @@ final class WenhuLineTests: XCTestCase {
     /// decides, not how the tangents round. Before decision 543 the Wenhu
     /// Line's ramp at Nangang Exhibition Center left at (135, -2129) and
     /// (135, -2132), and trains toward the zoo took the first track.
+    /// The Ankeng Line has the one ramp, at Shuangcheng: at Shisizhang both
+    /// main tracks run to the platform (decision 1845).
     func testTheSecondTracksRampsKeepLeftByTheSideTheyLeadTo() throws {
-        for id in ["trtc:BR", "ntalrt:K"] {
+        for (id, ramps) in [("trtc:BR", 2), ("ntalrt:K", 1)] {
             let world = try DepotReturnReportTests.bought(id)
             var checked = 0
             for node in world.network.nodes {
@@ -207,7 +209,7 @@ final class WenhuLineTests: XCTestCase {
                     checked += 1
                 }
             }
-            XCTAssertGreaterThanOrEqual(checked, 2, "\(id): both ramps")
+            XCTAssertGreaterThanOrEqual(checked, ramps, "\(id): every ramp")
         }
     }
 
