@@ -48,6 +48,29 @@ final class DanhaiDepotTests: XCTestCase {
         XCTAssertEqual(standing(at: hongshulin.id), 4)
     }
 
+    /// Decision 1858: without block sections (simple rules) it is bought
+    /// with its own yard of nine sidings, one to each train the real depot
+    /// stables; alone, and after the Blue Coast Line.
+    func testUnderSimpleRulesTheLineIsBoughtWithItsOwnYard() throws {
+        for after in [[], ["ntdlrt:VB"]] {
+            let session = try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true, rules: .simple)
+            XCTAssertFalse(session.world.blockSections)
+            for id in after {
+                let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, id)
+                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+            }
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "ntdlrt:V" }, "the Green Mountain Line on sale")
+            let offer = session.realLineOffer(for: line)
+            let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
+            XCTAssertEqual(acquisition.depot?.platforms.count, 9, "after \(after)")
+            XCTAssertEqual(acquisition.trains.count, 13)
+            XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
+            let world = session.world
+            let depot = try XCTUnwrap(world.stations.first(where: \.isDepot))
+            XCTAssertEqual(world.trains.count { world.stationsStoppedAt(by: $0.id).contains(depot.id) }, 9, "after \(after)")
+        }
+    }
+
     /// Decision 493: after the Blue Coast Line too, bought whole from
     /// Hongshulin with its depot, laid beside the Blue Coast Line's track
     /// to Binhai Shalun, where they part, and its platforms at the stations
