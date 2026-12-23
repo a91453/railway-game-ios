@@ -789,8 +789,9 @@ struct LandmarkMesh {
 
     /// Decision 431: Kaohsiung Main Station — the curved green cloud canopy
     /// and station halls (OSM relation 14940189, outer way 1298938821,
-    /// inner skylight ways and building:part pavilions) and the preserved
-    /// Imperial Crown old station (OSM way 257770396).
+    /// inner skylight ways and building:part pavilions). The preserved 1941
+    /// station on its south plaza is a landmark of its own
+    /// (``Map3DKaohsiungOldStation``, decision 1898).
     mutating func kaohsiungMainStation() {
         let polarRadii: [(angle: Float, radius: Float)] = [
             (-90, 104), (-75, 108), (-60, 96), (-45, 68), (-30, 46), (-15, 48),
@@ -908,8 +909,6 @@ struct LandmarkMesh {
         // height): 10 and 11 floors by the news, 3.5 m a floor (estimated).
         jointTower(Self.kaohsiungOffices, height: 35)
         jointTower(Self.kaohsiungHotel, height: 38.5)
-
-        oldKaohsiungStation()
     }
 
     /// The offices' and the hotel's plans (OSM ways 1298938833 and
@@ -941,110 +940,6 @@ struct LandmarkMesh {
         }
         wallBand(ring, h - 1.2, ring, h, colour("frame"), Self.plain)
         cap(ring, h, colour("flatRoof"), Self.plain)
-    }
-
-    /// The preserved 1941 Imperial Crown station building on the south
-    /// plaza (OSM way 257770396: 25.30 m × 30.36 m, building:levels = 3).
-    mutating func oldKaohsiungStation() {
-        let cx: Float = -5.11, cy: Float = -121.60, hx: Float = 12.25, hy: Float = 10.88
-        let plinth = colour("plinth"), wall = colour("wall"), trim = colour("trim"), soffit = colour("soffit")
-        let glass = colour("groundGlass"), strip = colour("stripGlass")
-        let roof = colour("roof"), crown = colour("crownRoof"), ridge = colour("ridge"), flatRoof = colour("flatRoof")
-
-        let rBody: [P2] = [(cx - hx, cy - hy), (cx + hx, cy - hy), (cx + hx, cy + hy), (cx - hx, cy + hy)]
-        for (z0, z1, col, lay) in [(Float(0), Float(0.8), plinth, Self.plain), (0.8, 2.2, wall, Self.floors),
-                                   (2.2, 4.4, glass, Self.curtain), (4.4, 5.2, wall, Self.floors),
-                                   (5.2, 5.8, trim, Self.plain), (5.8, 6.8, wall, Self.floors),
-                                   (6.8, 9.2, strip, Self.curtain), (9.2, 11.4, wall, Self.floors),
-                                   (11.4, 12.0, trim, Self.plain)] {
-            wallBand(rBody, z0, rBody, z1, col, lay)
-        }
-        cap(rBody, 12.0, flatRoof, Self.plain)
-        if full {
-            for s in 0..<6 {
-                let x = (cx - hx + 1.8) + (2 * hx - 3.6) * Float(s) / 5
-                for ySide in [cy - hy - 0.25, cy + hy + 0.25] {
-                    box(x - 0.35, ySide - 0.22, 0.8, x + 0.35, ySide + 0.22, 11.4, wall, Self.plain)
-                }
-            }
-        }
-
-        // South entrance portico (extending south to y = -140.68).
-        let px0: Float = -15.05, px1: Float = 2.85, py0: Float = -140.28, py1: Float = cy - hy
-        let pRing: [P2] = [(px0, py0), (px1, py0), (px1, py1), (px0, py1)]
-        for (z0, z1, col, lay) in [(Float(0), Float(0.8), plinth, Self.plain), (0.8, 2.0, wall, Self.floors),
-                                   (2.0, 4.6, glass, Self.curtain), (4.6, 8.2, wall, Self.floors),
-                                   (8.2, 8.8, trim, Self.plain)] {
-            wallBand(pRing, z0, pRing, z1, col, lay)
-        }
-        cap(pRing, 8.8, flatRoof, Self.plain)
-        let pOut: [P2] = [(px0 - 0.4, py0 - 0.4), (px1 + 0.4, py0 - 0.4), (px1 + 0.4, py1), (px0 - 0.4, py1)]
-        let pIn: [P2] = [(px0 + 1.8, py0 + 1.8), (px1 - 1.8, py0 + 1.8), (px1 - 1.8, py1), (px0 + 1.8, py1)]
-        band(pOut, [Float](repeating: 8.8, count: 4), pIn, [Float](repeating: 10.3, count: 4), roof, Self.tiles)
-        cap(pIn, 10.3, flatRoof, Self.plain)
-        if full {
-            for s in 0..<4 {
-                let x = (px0 + 2.2) + (px1 - px0 - 4.4) * Float(s) / 3
-                box(x - 0.32, py0 - 0.32, 0.8, x + 0.32, py0 + 0.15, 8.2, trim, Self.plain)
-            }
-        }
-
-        // Lower tiled hip skirt round the two-storey hall (12.0-13.4 m).
-        let rEave: [P2] = [(cx - hx - 0.4, cy - hy - 0.4), (cx + hx + 0.4, cy - hy - 0.4),
-                           (cx + hx + 0.4, cy + hy + 0.4), (cx - hx - 0.4, cy + hy + 0.4)]
-        let rDeck: [P2] = [(cx - hx + 2.2, cy - hy + 2.2), (cx + hx - 2.2, cy - hy + 2.2),
-                           (cx + hx - 2.2, cy + hy - 2.2), (cx - hx + 2.2, cy + hy - 2.2)]
-        band(rEave, [Float](repeating: 12.0, count: 4), rDeck, [Float](repeating: 13.4, count: 4), roof, Self.tiles)
-        cap(rDeck, 13.4, flatRoof, Self.plain)
-
-        // Central Imperial Crown tower (12.0-16.86 m).
-        let tcx: Float = -1.6, tcy: Float = -125.9, th: Float = 5.1
-        let tRing: [P2] = [(tcx - th, tcy - th), (tcx + th, tcy - th), (tcx + th, tcy + th), (tcx - th, tcy + th)]
-        for (z0, z1, col, lay) in [(Float(12.0), Float(12.3), wall, Self.floors),
-                                   (12.3, 13.1, strip, Self.curtain), (13.1, 13.5, wall, Self.floors)] {
-            wallBand(tRing, z0, tRing, z1, col, lay)
-        }
-        box(tcx - th - 0.35, tcy - th - 0.35, 13.5, tcx + th + 0.35, tcy + th + 0.35, 13.85, soffit, Self.plain)
-
-        let cSteps = full ? 5 : 3, perSide = full ? 5 : 3
-        let (unitPts, unitNear) = Self.rectRing(1, 1, perSide: perSide)
-        let eHalf: Float = 5.8, rHalf: Float = 1.35
-        var cRings: [(points: [P2], heights: [Float])] = []
-        for s in 0...cSteps {
-            let t = Float(s) / Float(cSteps)
-            let sh = eHalf - (eHalf - rHalf) * t
-            let sweep = 0.85 * (1 - t) * (1 - t) * (1 - t)
-            let zs = unitNear.map { n -> Float in
-                let corner = 1 - min(n, 0.35) / 0.35
-                return 13.85 + 2.55 * powf(t, 1.55) + sweep * corner * corner
-            }
-            cRings.append((unitPts.map { (tcx + $0.x * sh, tcy + $0.y * sh) }, zs))
-        }
-        for s in 0..<cSteps {
-            band(cRings[s].points, cRings[s].heights, cRings[s + 1].points, cRings[s + 1].heights, crown, Self.tiles)
-        }
-        let e0 = cRings[0]
-        band(e0.points, e0.heights.map { $0 - 0.35 }, e0.points, e0.heights, trim, Self.plain)
-        let topPts = cRings[cSteps].points, zTopCrown = cRings[cSteps].heights[0]
-        cap(topPts, zTopCrown, ridge, Self.plain)
-        box(tcx - 1.45, tcy - 1.45, zTopCrown, tcx + 1.45, tcy + 1.45, 16.86, ridge, Self.plain, top: ridge)
-
-        if full {
-            for k in [0, perSide, perSide * 2, perSide * 3] {
-                for s in 0..<cSteps {
-                    let a = cRings[s].points[k], b = cRings[s + 1].points[k]
-                    let za = cRings[s].heights[k], zb = cRings[s + 1].heights[k]
-                    let d = Self.distance(a, b)
-                    let nx = -(b.y - a.y) / d * 0.24, ny = (b.x - a.x) / d * 0.24
-                    quad((a.x - nx, a.y - ny, za + 0.18), (a.x + nx, a.y + ny, za + 0.18),
-                         (b.x + nx, b.y + ny, zb + 0.18), (b.x - nx, b.y - ny, zb + 0.18), ridge, Self.plain)
-                }
-            }
-            for ySign in [Float(-1), 1] {
-                let gy = tcy + ySign * (th + 0.55)
-                box(tcx - 2.1, gy - 0.35, 13.4, tcx + 2.1, gy + 0.35, 14.55, trim, Self.plain, top: ridge)
-            }
-        }
     }
 
     /// A rectangle centered at `(cx, cy)` of half-sides `hx` and `hy`, with
