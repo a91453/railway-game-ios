@@ -14,7 +14,7 @@
 struct TrackEdgeGrid: Sendable {
     /// A square's side is 2 to this many units: 16,384 units, 256 m.
     static let sideShift: Int64 = 14
-    /// An edge whose box touches more squares than this is kept in
+    /// An edge whose box touches more squares than this is kept under
     /// ``wide`` and is near everything.
     static let mostSquares: Int64 = 64
 
@@ -22,6 +22,11 @@ struct TrackEdgeGrid: Sendable {
         let column: Int64
         let row: Int64
     }
+
+    /// Holds the edges over too many squares: not a square of the plan, no
+    /// box reaches it. Kept with the squares, so that the grid is a single
+    /// reference: a network is copied whole onto the stack in many places.
+    private static let wide = Square(column: .min, row: .min)
 
     /// The squares a box touches.
     private struct Cover {
@@ -48,13 +53,12 @@ struct TrackEdgeGrid: Sendable {
     }
 
     private var squares: [Square: [TrackEdgeID]] = [:]
-    private var wide: [TrackEdgeID] = []
 
     /// Notes edge `id`, which it does not have, lying in `box`.
     mutating func insert(_ id: TrackEdgeID, in box: PlanBox) {
         let cover = Cover(box)
         guard cover.count <= Self.mostSquares else {
-            wide.append(id)
+            squares[Self.wide, default: []].append(id)
             return
         }
         cover.forEach { squares[$0, default: []].append(id) }
@@ -64,20 +68,22 @@ struct TrackEdgeGrid: Sendable {
     mutating func remove(_ id: TrackEdgeID, in box: PlanBox) {
         let cover = Cover(box)
         guard cover.count <= Self.mostSquares else {
-            wide.removeAll { $0 == id }
+            forget(id, in: Self.wide)
             return
         }
-        cover.forEach { square in
-            squares[square]?.removeAll { $0 == id }
-            if squares[square]?.isEmpty == true { squares[square] = nil }
-        }
+        cover.forEach { forget(id, in: $0) }
+    }
+
+    private mutating func forget(_ id: TrackEdgeID, in square: Square) {
+        squares[square]?.removeAll { $0 == id }
+        if squares[square]?.isEmpty == true { squares[square] = nil }
     }
 
     /// Every edge whose box, widened by `margin` in plan, meets `box`,
     /// edges included, and some that lie near it without; each once, in
     /// ascending order.
     func edges(near box: PlanBox, margin: Int64) -> [TrackEdgeID] {
-        var found = wide
+        var found = squares[Self.wide] ?? []
         let cover = Cover(box, margin: margin)
         if cover.count <= Int64(squares.count) {
             cover.forEach { found += squares[$0] ?? [] }
