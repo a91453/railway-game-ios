@@ -17,6 +17,6 @@
 
 大型成品：[私有素材分支](https://github.com/a91453/railway-reference-private/tree/codex/works-assets-2026-10-21/Railway/game-art-previews/docs/art/works-kit-2026-10-21)。公開只保留配方、工具、測試、本總覽與小型驗證紀錄。
 
-重建及取用：[工具說明](../../../tools/works-kit/README.md)、[Claude指引](../../../.claude/skills/works-kit/SKILL.md)。沿用既有Swift／Metal架構，不加依賴、不改存檔或地圖選型。
+重建及取用：[工具說明](../../../tools/works-kit/README.md)、[Claude指引](../../../.claude/skills/kit-models/SKILL.md)。沿用既有Swift／Metal架構，不加依賴、不改存檔或地圖選型。
 
 VERIFIED與UNVERIFIED結果見 [verification.json](verification.json)。原生與WebGL檢查不代表真機Metal；原作的瀏覽器並排畫面、地圖擺放／碰撞／動畫仍需在採用前驗證。

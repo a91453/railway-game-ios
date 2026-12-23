@@ -13,4 +13,4 @@ Open localhost:8080/index.html; filter/search, rotate/zoom, select seven views, 
 
 Use `Map3DCommercialKit.model(for:)` or `Map3DModelPack(commercialKit:)`. Native axes are +x front, +y left, +z up in metres. Ground mount at z=0, wall backing at x=0. All assemblies stay below the loader's 15,000 triangle limit. These are optional static game assets, not measured buildings or commercial simulation.
 
-Read [.claude/skills/commercial-kit/SKILL.md](../../.claude/skills/commercial-kit/SKILL.md) for extension and review rules. Verification checks native vertex readback, complete GLB reconstruction, PNG dimensions/hash/visible bounds, browser interaction and the intended XCTest suite.
+Read [.claude/skills/kit-models/SKILL.md](../../.claude/skills/kit-models/SKILL.md) for extension and review rules. Verification checks native vertex readback, complete GLB reconstruction, PNG dimensions/hash/visible bounds, browser interaction and the intended XCTest suite.
