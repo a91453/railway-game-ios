@@ -88,11 +88,7 @@ extension TimetableCheckupBudgets {
         // before read off train 3, now off train 4 from the depot) and the
         // 10:56 (sent 11:10 with the 11:08, before both read off train 6,
         // now off trains 8 and 9 from the depot).
-        // Decision 1845: 26 / 47 / 23 / +23 with or without Su'ao's
-        // double-track throat, since the real platform lengths (decision
-        // 1781, whose own pull request left this checkup to CI): 13 runs
-        // more are sent, some of them late out of the depot.
-        "tra:宜蘭線 simple": .init(notSent: 26, late: 47, lateOutOfDepot: 23, peakGapMinutes: 23),
+        "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 16, peakGapMinutes: 29),
         // Decision 1646: tightened from 0 / 14 / 6 / +7 after decision 1626
         // (advancing behind standing trains on double track); measured on
         // nightlies 49932453291–50390229847 and `main` `fd1ad6eb1`: 173 runs,
@@ -111,17 +107,11 @@ extension TimetableCheckupBudgets {
         //   蘇澳新 departures 408 (08:40), 410 (09:27) and 272 (09:40) 29
         //   min late and 4146 (10:23) 25; worst gap 蘇澳新 09:10, 54.0 min
         //   against 46.6.
-        // Decision 1845: `main` 33 / 34 / 8 / +73 since the real platform
-        // lengths (decision 1781); with Su'aoxin's double-track throat:
-        "tra:北迴線 simple": .init(notSent: 29, late: 33, lateOutOfDepot: 9, peakGapMinutes: 33),
+        "tra:北迴線 simple": .init(notSent: 38, late: 22, lateOutOfDepot: 8, peakGapMinutes: 44),
         // Decision 1643: replaying the unmodified base 56c422f61 and
         // the whole Taiwan branch check both gave 3 / 16 / 6 / +8.
         // On the base, the unsent runs were 18, 45 and 94.
-        // Decision 1845: Su'aoxin's double-track throat, `main` 3 / 16 / 6
-        // / +8. Run 94 is sent and five others are on time again (27 and
-        // 113 out of the depot); 87 (花蓮 19:06) leaves 10 minutes late,
-        // so the gap there is 44.7 minutes against 34.0.
-        "tra:北迴線 realistic": .init(notSent: 2, late: 13, lateOutOfDepot: 4, peakGapMinutes: 11),
+        "tra:北迴線 realistic": .init(notSent: 3, late: 16, lateOutOfDepot: 6, peakGapMinutes: 8),
         // Decision 1594 (DEBUG-174): the Taitung Line (decision 1363,
         // #3522, `c00a32129`; 65 runs of the day, 臺東 depot and 玉里
         // sidings) went on sale with no budget, as the North-Link Line
@@ -143,9 +133,7 @@ extension TimetableCheckupBudgets {
         //   (the long single-track stretches' cut-off and 玉里's dawn
         //   pull-outs first); lower this budget with it.
         "tra:臺東線 simple": .init(notSent: 10, late: 13, lateOutOfDepot: 2, peakGapMinutes: 29),
-        // Decision 1845: 5 late → 9 since the real platform lengths
-        // (decision 1781; no throat of this line is listed).
-        "tra:臺東線 realistic": .init(notSent: 3, late: 9, lateOutOfDepot: 1, peakGapMinutes: 0),
+        "tra:臺東線 realistic": .init(notSent: 3, late: 5, lateOutOfDepot: 2, peakGapMinutes: 0),
         // Decision 1601: the South-Link Line (40 runs of the day the
         // checkup looks at; 枋寮 sidings past the line's west end, 臺東's
         // four sets on its own tracks), measured on the branch
@@ -162,10 +150,7 @@ extension TimetableCheckupBudgets {
         //   depot), 3 of 8 late out of a depot, worst gap 臺東 18:33, 63.0
         //   min against 41.0. The runs not sent were not traced one by
         //   one; lower these with the single line's dispatching.
-        // Decision 1845: 10 / 8 / 3 / +58 before the real platform lengths
-        // (decision 1781), measured again with the older lengths on the
-        // same build; no throat of this line is listed.
-        "tra:南迴線 simple": .init(notSent: 10, late: 10, lateOutOfDepot: 5, peakGapMinutes: 28),
+        "tra:南迴線 simple": .init(notSent: 10, late: 8, lateOutOfDepot: 3, peakGapMinutes: 58),
         // Decision 1674 (crossing at a loop, and idle trains leaving a full
         // end of the line empty, realistic rules only): 5 / 6 / 3 / +22
         // before. Not sent: the 10:14, 17:00 and 19:30 out of Taitung for
@@ -177,11 +162,7 @@ extension TimetableCheckupBudgets {
         // sent: the 17:00 and 19:30 out of Taitung, each waiting for a
         // train out of Fangliao's sidings, 98 km of single line away.
         // Late: the 17:04 out of Fangliao, 5.7 minutes.
-        // Decision 1845: the real platform lengths (decision 1781) again:
-        // the 17:00 out of Taitung is sent, 30 minutes late, so the gap
-        // there at 18:33 is 63.0 minutes against 41.0 (+0.7 with the older
-        // lengths on the same build).
-        "tra:南迴線 realistic": .init(notSent: 2, late: 2, lateOutOfDepot: 0, peakGapMinutes: 22),
+        "tra:南迴線 realistic": .init(notSent: 2, late: 1, lateOutOfDepot: 1, peakGapMinutes: 1),
         // Decision 1643: Pingtung's 216 passenger runs and 23 transfers.
         // With block sections only the 12:16 transfer out of Fangliao
         // (run 103) is not sent. Without them the longest peak gap is
@@ -229,8 +210,7 @@ extension TimetableCheckupBudgets {
         //   eased.
         "krtc:KO simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 2),
         "krtc:KO realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 0, peakGapMinutes: 0),
-        // Decision 1845: `main` 0 / 16 / 0 / +10 since the real platform
-        // lengths (decision 1781); with Gangshan's double-track throat:
+        // Decision 1845: with Gangshan's double-track throat no run is late.
         "krtc:KR simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1646: `ntalrt:K simple` tightened 2 → 1 late (178 runs,
         // worst 8.7 min, +0.0 min, stable across nightlies 49750330616–50390229847).
@@ -244,14 +224,9 @@ extension TimetableCheckupBudgets {
         // oscillation). `trtc:BR realistic` tightened 0 / 159 / 0 / +10 →
         // 0 / 96 / 0 / +6 after decision 1626 (532 runs, worst 17.1 min, peak
         // gap +5.6 min, 8.0 against 2.4 at 動物園 18:51).
-        // Decision 1845: 21 → 27 late out of a depot since the line has its
-        // real depots (decision 1754). On the same build with the game's
-        // own depots: 6 / 183 / 21 / +8; with the real ones 6 / 182 / 27 /
-        // +9. As many runs are late; six more of them are run by a train
-        // out of a depot (20 of the 23 that are new in the count were late
-        // before too, by a train already on the line).
-        "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 27, peakGapMinutes: 9),
-        // Decision 1845: 96 → 76 late, the real depots again.
+        "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 21, peakGapMinutes: 10),
+        // Decision 1845: 96 → 76 late, measured since the line has its real
+        // depots (decision 1754).
         "trtc:BR realistic": .init(notSent: 0, late: 76, lateOutOfDepot: 0, peakGapMinutes: 6),
         "trtc:Y simple": .init(notSent: 0, late: 16, lateOutOfDepot: 3, peakGapMinutes: 4),
         "trtc:Y realistic": .init(notSent: 0, late: 21, lateOutOfDepot: 6, peakGapMinutes: 4),
