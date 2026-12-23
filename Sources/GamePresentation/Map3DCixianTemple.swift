@@ -28,9 +28,9 @@ enum Map3DCixianTemple {
         // The studio's origin is 25.0896045, 121.5247044; the footprint's
         // middle 1.54 m east and 3.05 m north of it.
         latitude: 25.08963190, longitude: 121.52471968,
-        // The map's ground slopes up to 0.9 m across it: its yard 0.4 m over
-        // the ground at the middle, on the highest under it, its base 0.85 m
-        // down into the ground.
+        // The map's ground lies up to 0.44 m over and under its middle's:
+        // its yard 0.4 m over the ground at the middle, on the highest under
+        // it, its base 0.85 m down into the ground.
         sink: 0.85,
         palette: palette,
         encoded: encoded,
