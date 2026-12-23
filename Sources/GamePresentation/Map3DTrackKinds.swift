@@ -170,7 +170,8 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
 
     /// Each edge of `world`'s track that is not ballast, and its kind:
     /// every edge the journey of a line of one kind runs on (its own and
-    /// each stopping pattern's with a train), but those a line of another
+    /// each stopping pattern's with a train, and a ring's both ways round:
+    /// decision 1908), but those a line of another
     /// kind runs on too, which stay ballast. Of the ballast lines only
     /// those calling at a station one of the others calls at are driven:
     /// a line elsewhere does not reach their track. Empty when every
@@ -186,9 +187,12 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             func edges(of line: ServiceLine) -> Set<TrackEdgeID> {
                 var services: [Int?] = line.trains.isEmpty ? [] : [nil]
                 for (index, pattern) in line.patterns.enumerated() where !pattern.trains.isEmpty { services.append(index) }
+                var journeys = services.map { world.lineJourney(line.id, pattern: $0) }
+                // Decision 1908: a ring's own journey is its inner lap
+                // alone; its outer trains run on the other track.
+                if line.isRing, !line.trains.isEmpty { journeys.append(world.ringJourney(line.id, way: .outer)) }
                 var found = Set<TrackEdgeID>()
-                for service in services {
-                    guard let journey = world.lineJourney(line.id, pattern: service) else { continue }
+                for case let journey? in journeys {
                     for leg in GameWorld.legEdges(of: journey) { found.formUnion(leg.edges) }
                 }
                 return found
