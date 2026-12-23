@@ -1,6 +1,8 @@
 # Android App 殼（決策 1117 / 1184 / 1185，Android 2D & 3D）
 
-一個 Jetpack Compose 的 App：支援在 **2D（MapLibre Android）** 與 **3D（Google Filament 1.81.1，Vulkan／GLES 3.0 雙後端）** 之間即時切換，載入同一份存檔並讓 GameCore（Swift）持續推進時間。音效、存檔同步、上架仍不在這裡。
+一個 Jetpack Compose 的 App：支援在 **2D（MapLibre Android）** 與 **3D（Google Filament 1.82.0，Vulkan／GLES 3.0 雙後端）** 之間即時切換，載入同一份存檔並讓 GameCore（Swift）持續推進時間。背景音樂見決策 1868；存檔同步、上架仍不在這裡。
+
+**硬體門檻（決策 1876）**：Android 13（`minSdk = 33`）以上，manifest 要求 Vulkan 1.3（`0x00403000`）與 OpenGL ES 3.0，兩者都是 `required="true"`；不符合的裝置在 Google Play 看不到、裝不了。這只是商店的篩選，側載不受限；裝得了但 Vulkan 驅動出錯的機器，App 內仍會改用 OpenGL ES 3.0，再不行才回 2D（決策 1814）。
 
 ## 怎麼接
 
@@ -19,8 +21,9 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
 - `libGameCoreC.so` 只連 GameCore 與 `FoundationEssentials`（讀存檔的 JSON），不連完整的 Foundation，所以沒有 ICU。
 - 2D 列車位置（每列 5 個 double）與 3D 列車姿態（每列 8 個 float）皆直接寫進 Kotlin 的 direct `ByteBuffer`，過 JNI 不複製。
 - 3D 場景（決策 1184／1185）：
-  - 材質：`Android/materials/map3d_vertex.mat` 以 Filament 1.81.1 的 `matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo` 預編譯為 `app/src/main/assets/materials/map3d_vertex.filamat`（同時含 Vulkan SPIR-V 與 OpenGL ES 3.0 shader，支援幕牆格線、樓層線、屋瓦肋條、4 波動態水面波紋與天空 Fresnel、夜間亮窗與台北 101 漸層照明、道路黃光路燈暈，並依遊戲時鐘連動日夜色溫與曝光後線性自發光）。
+  - 材質：`Android/materials/map3d_vertex.mat` 以 Filament 1.82.0 的 `matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo` 預編譯為 `app/src/main/assets/materials/map3d_vertex.filamat`（同時含 Vulkan SPIR-V 與 OpenGL ES 3.0 shader，支援幕牆格線、樓層線、屋瓦肋條、4 波動態水面波紋與天空 Fresnel、夜間亮窗與台北 101 漸層照明、道路黃光路燈暈，並依遊戲時鐘連動日夜色溫與曝光後線性自發光）。
   - 單站剖視檢視器（決策 1853）：材質 `Android/materials/map3d_cutaway.mat` 用同一組 `matc` 參數預編譯為 `app/src/main/assets/materials/map3d_cutaway.filamat`。車站網格在建置時由 `Android/cutaway/pack_station_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DMinquanWestMesh.swift` 打包進 APK，repo 裡不放第二份。
+  - 目前地名（決策 1907）：鄉鎮市區的名稱與界線在建置時由 `Android/places/pack_townships.py`（只要 `python3`）從 iOS 的 `taiwan_place_names.json` 取出，不含村里與聚落。
   - 地標與車輛：`app/src/main/assets/scene3d/taipei_pack.m3da`（`M3DA` v2，36-byte 頂點）由 `GamePresentation` 的 `AndroidScene3DPack` 打包 14 座真實台北地標（`Map3DTaipeiLandmark`）與工作室車輛（`Map3DTaoyuanAirport` 1000/2000、`Map3DEMU3000`），保留 `u/v` 公尺紋理座標與表面分類／地標種子（`RGVertexSurface`），由 `AndroidScene3DPackTests` 鎖住；更新模型後可用 `ANDROID_SCENE3D_WRITE=1 swift test --filter AndroidScene3DPackTests` 重寫。
   - 地形、高架箱梁／橋墩、軌道、藍頂月台與台北低面數建築由 `GameCoreC` 即時依 `GameWorld` 建置為 36-byte Filament 頂點緩衝（`POSITION` + `TANGENTS` + `COLOR` + `UV0` + `CUSTOM0` 表面分類與種子）。
   - 測試啟動參數：`adb shell am start -n io.github.a91453.railwaygame/.MainActivity --es view 3d --es preset taipei`（`preset` 可選 `overview` / `taipei` / `101` / `train`，台灣以外的地圖 `taipei`、`101` 是該地圖的核心車站與代表地標（決策 1838）；`--ez opengl3d true` 強制驗證 OpenGL ES 3.0 後端；`--ei speed 600` 以每 tick 60 遊戲秒測試日夜交替；`--ef focusX <m> --ef focusZ <m> --ef focusDistance <m>` 可將鏡頭對準指定 3D 座標，例如 `-1480`、`80` 看淡水河；`--ez demo true` 不接續存檔、直接開內建示範局，也不寫自動存檔）。
@@ -83,12 +86,12 @@ adb shell am force-stop io.github.a91453.railwaygame && adb shell am start -n io
 
 | 項目 | 版本 | 為什麼 |
 | --- | --- | --- |
-| Gradle | 9.8.1（wrapper，校驗碼寫在 `gradle-wrapper.properties`） | Kotlin 2.5.0 文件列的上限 |
-| Android Gradle Plugin | 9.4.1 | 同上（9.5.3 是最新，但 Kotlin 2.5.0 只列到 9.4.1） |
+| Gradle | 9.9.4（wrapper，校驗碼寫在 `gradle-wrapper.properties`） | 決策 1875；Kotlin 2.5.0 文件只列到 9.8.1，建置出現說不通的錯誤時先懷疑這裡 |
+| Android Gradle Plugin | 9.5.3 | 同上（Kotlin 2.5.0 文件只列到 9.4.1） |
 | Kotlin（AGP 內建）＋Compose 編譯器外掛 | 2.5.0 | 最新穩定版 |
 | Compose BOM | 2026.12.00 | 最新穩定版；要 compileSdk 37.1 |
 | MapLibre Android | 13.8.0（`org.maplibre.gl:android-sdk`，Vulkan） | 13.7.1 起才能從 APK 的 assets 讀 PMTiles |
-| Google Filament | 1.81.1（`com.google.android.filament:filament-android`，Apache-2.0） | 單一 API 支援 Vulkan 與 GLES 3.0，原生 16 KB 分頁對齊 |
+| Google Filament | 1.82.0（`com.google.android.filament:filament-android`，Apache-2.0） | 單一 API 支援 Vulkan 與 GLES 3.0，原生 16 KB 分頁對齊 |
 | minSdk／targetSdk／compileSdk | 33／37／37.1 | 決策 1103 |
 
 套件名暫用 `io.github.a91453.railwaygame`（iOS 的 bundle ID 小寫）；上架用的名字與簽章是作者之後的決定，現在只用 debug 金鑰。

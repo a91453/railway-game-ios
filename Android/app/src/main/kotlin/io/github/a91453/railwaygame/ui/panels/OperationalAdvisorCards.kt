@@ -271,7 +271,7 @@ fun LineDisruptionBridgeCard(state: LineDisruptionAdvisoryState, modifier: Modif
 private fun DisruptionEstimate(row: LineDisruptionEstimateRow) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current).get(0) ?: Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current).get(0) ?: Locale.ROOT
     Text(
         text = row.corridor,
         color = c.textPrimary,

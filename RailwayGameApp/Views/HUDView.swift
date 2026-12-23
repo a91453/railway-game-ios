@@ -834,7 +834,7 @@ struct GameMenu: View, Equatable {
                     screen.cityPreview = .taichung
                 } label: {
                     Label {
-                        Text(verbatim: language.text("3D City: Taichung Station", "3D 城市：臺中車站"))
+                        Text(verbatim: language.text("3D City: Taichung Station", "3D 城市：台中車站"))
                     } icon: {
                         Image(systemName: "tram")
                     }

@@ -176,7 +176,7 @@ public enum HelpGuide {
             question: ("How do I run more trains on a line?", "一條路線怎麼多跑幾列車？"),
             answer: (
                 "Open Lines and pick the line. Under Headway and trains, choose how often a train should come, then tap the button once. The trains the line lacks are bought and set off evenly apart; if it has more than it needs, the extra ones go to no line: those waiting back to the depot, the others after their trip. If a time of day is set to more trains than the line has, a warning says so, with a button that buys the rest. On single track trains can only pass at stations, so a line holds just a few trains: to run more, build double track or passing loops (see \"Why does my line run only one train at a time?\").",
-                "打開「路線」，選這條路線。在「班距與列車數」選多久來一班，再按一下按鈕。不夠的列車會自動買好，保持等間隔發車；車太多時，多的車回到未配屬：等車的收回車庫，正在跑的跑完這一趟。某個時段設定的列車比路線實際有的多時，會出現警告，按一下就補齊。單線只能在車站會車，能跑的列車有上限：要再多跑，就蓋雙線或待避線（見「為什麼我的路線一次只跑一列車？」）。"
+                "打開「路線」，選這條路線。在「班距與列車數」選多久來一班，再按一下按鈕。不夠的列車會自動買好，保持等間隔發車；車太多時，多的車回到未配屬：等車的回到機廠，正在跑的跑完這一趟。某個時段設定的列車比路線實際有的多時，會出現警告，按一下就補齊。單線只能在車站會車，能跑的列車有上限：要再多跑，就蓋雙線或待避線（見「為什麼我的路線一次只跑一列車？」）。"
             ),
             keywords: "more trains headway frequency add train how many dispatch 加開 多跑 班距 列車數 調度 配車 發車 補齊 上限"
         ),
@@ -257,7 +257,7 @@ public enum HelpGuide {
             question: ("How do I buy a real branch line?", "怎麼收購真實支線？"),
             answer: (
                 "On a real-world map, open Lines: Real lines for sale lists the TRA branch lines whose stations are all on the map, such as the Pingxi or Jiji Line. Tap one to see its price; it comes with its track, stations, trains and real timetable. A station on such a line has the same button at the top of its panel. When none is listed, the line under the heading says why.",
-                "在實景地圖上打開「路線」，「可收購的真實路線」會列出車站都在地圖上的臺鐵支線，例如平溪線、集集線。點一條看價格，買下時軌道、車站、列車和真實班次一起過來。這種支線上的車站，車站面板最上面也有同一顆鈕。一條都沒有列出時，標題下面那一行會說明原因。"
+                "在實景地圖上打開「路線」，「可收購的真實路線」會列出車站都在地圖上的台鐵支線，例如平溪線、集集線。點一條看價格，買下時軌道、車站、列車和真實班次一起過來。這種支線上的車站，車站面板最上面也有同一顆鈕。一條都沒有列出時，標題下面那一行會說明原因。"
             ),
             keywords: "buy acquire purchase real branch line TRA Pingxi Jiji Neiwan 收購 真實 支線 臺鐵 平溪線 集集線 內灣線 買線"
         ),

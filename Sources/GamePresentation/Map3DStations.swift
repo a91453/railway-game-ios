@@ -242,16 +242,6 @@ extension StationKitBuilder {
         canopy(0, 3.2, 0, length: length, width: width, rise: 0.6, color: Map3DPalette.canopy)
         for x in last ? [-length / 2, length / 2] : [-length / 2] { box(x, 0, 0, 0.22, 0.22, 3.58, Self.steel) }
     }
-
-    /// Decision 321: 美麗島's two glass entrances, as the kit's
-    /// underground station has them, their front along x.
-    mutating func formosaEntrances() {
-        box(0, 0, 0, 12.5, 26, 0.15, Map3DPalette.plaza)
-        for sign: Float in [-1, 1] {
-            hip(0, 4.6, sign * 6, 9, 9, 4, Self.glass)
-            for dx: Float in [-3.2, 3.2] { for dz: Float in [-3.2, 3.2] { box(dx, 0, sign * 6 + dz, 0.15, 0.15, 4.6, Self.steel) } }
-        }
-    }
 }
 
 extension Map3DScene.Builder {
@@ -279,6 +269,8 @@ extension Map3DScene.Builder {
         /// WINTER-LIGHTS-2: the lights on the stations' exits and stair
         /// entrances: the middle of each length and the way it runs.
         var exitLights: [(at: Map3DPoint, forward: Map3DPoint)] = []
+        /// Decision 1884: the ground 美麗島's own entrances stand on.
+        var formosaOutlines: [[Map3DPoint]] = []
         /// The corners of each station building's ground.
         var houseFootprints: [[Map3DPoint]] = []
         /// Height-placement audit 2: each depot's shed, the corners of its
@@ -602,7 +594,7 @@ extension Map3DScene.Builder {
             } else if Map3DStationKit.hasHouse(station.profile) {
                 outlined.formUnion(outlining { $0.addHouse(station, id: id, platforms: open, middle: middle, frame: frame) })
             } else {
-                addEntrances(station, id: id, platforms: open, path: longest, middle: middle)
+                addEntrances(station, id: id, platforms: open, path: longest, middle: middle, frame: frame)
             }
             // Decision 837: its freight yard, beside platforms on the
             // ground, away from its building.
@@ -1037,6 +1029,22 @@ extension Map3DScene.Builder {
         return (candidate.forward, candidate.back)
     }
 
+    /// Decision 1884: whether the convex `outline` keeps clear of the open
+    /// track (4 m, as ``isClearOfTrack(_:)``) and of every platform out of a
+    /// tunnel (a metre).
+    func isClearOfOpenTrack(_ outline: [Map3DPoint]) -> Bool {
+        isFootprintClearOfTracks(outline, clearance: 4) && !state.platforms.laidPlatforms.contains { platform in
+            let reach = abs(platform.offset) + platform.width / 2 + 1
+            return platform.structure != .tunnel && zip(platform.line, platform.line.dropFirst()).contains { a, b in
+                Self.inside(a, [outline]) || outline.indices.contains { at in
+                    let c = outline[at], d = outline[(at + 1) % outline.count]
+                    return StationOutline.cross(a, b, c, d) || Self.distance(c, a, b) < reach || Self.distance(a, c, d) < reach
+                        || Self.distance(b, c, d) < reach
+                }
+            }
+        }
+    }
+
     /// Decision 1779: whether the convex horizontal footprint `corners` keeps at
     /// least `clearance` metres from every non-tunnel track segment and neither
     /// crosses nor encloses one.
@@ -1167,7 +1175,8 @@ extension Map3DScene.Builder {
             let recipe = Map3DStationKit.recipe(for: id, at: worldPos, layout: .underground, frame: frame)
             guard recipe.profile != .lightRail else { continue }
             let extra = gameStation.expansion?.rawValue ?? 0
-            let exits = planExitsForStation(id: id, path: longest, extra: extra, surfaceTrackPoints: surfaceTrackPoints)
+            // Decision 1884: 美麗島's own entrances (``addFormosaEntrances(frame:)``).
+            let exits = recipe.profile == .formosa ? [] : planExitsForStation(id: id, path: longest, extra: extra, surfaceTrackPoints: surfaceTrackPoints)
             plannedExits[id] = exits
             for exit in exits {
                 let along = Map3DPoint(exit.forward.x, 0, exit.forward.z).normalized ?? Map3DPoint(1, 0, 0)
@@ -1263,7 +1272,7 @@ extension Map3DScene.Builder {
     /// entrances beside it, 美麗島's glass entrances, 中央公園's wave
     /// roof; a light-rail stop has its canopies alone.
     private mutating func addEntrances(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform], path: Map3DStreetLife.Path,
-                                       middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint)) {
+                                       middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint), frame: RealWorldFrame?) {
         guard station.profile != .lightRail else { return }
         let extra = world.station(id: id)?.expansion?.rawValue ?? 0
         var pieces: [(mesh: Map3DMesh, at: Map3DPoint, forward: Map3DPoint)] = []
@@ -1288,6 +1297,12 @@ extension Map3DScene.Builder {
         default:
             // Decision 1241: r4 modular glass underground entrances (near and far
             // in station colours) grounded smoothly onto 64 m sloped terrain.
+            // Decision 1884: 美麗島's are its own four, where the real ones
+            // are; the general ones would stand in its crossroads.
+            if station.profile == .formosa, let frame {
+                addFormosaEntrances(frame: frame)
+                break
+            }
             let planned = state.underground.exits[id] ?? planExitsForStation(
                 id: id, path: path, extra: extra,
                 surfaceTrackPoints: state.track.trackLines.filter { $0.kind != .tunnel }.flatMap(\.points)
@@ -1319,19 +1334,15 @@ extension Map3DScene.Builder {
                     state.stations.exitLights.append((canopyCenter + left * ySide + Map3DPoint(0, 2.75, 0), along))
                 }
             }
-            if station.profile == .formosa {
-                var kit = StationKitBuilder()
-                kit.formosaEntrances()
-                pieces.append((kit.mesh, middle.point + middle.right * 16, middle.right))
-            } else if station.profile == .centralPark {
+            if station.profile == .centralPark {
                 var kit = StationKitBuilder()
                 kit.supportedRoof(x: 0, y: 6.8, z: 0, length: 39 + Float(station.seed % 7) * 2, width: 26, rise: 2.2, wave: true,
                                   color: Map3DPalette.gymGreen, base: 0)
                 pieces.append((kit.mesh, middle.point, middle.along))
             }
         }
-        // 美麗島's glass entrances and 中央公園's roof, the last piece, have none.
-        let lit = station.profile == .formosa || station.profile == .centralPark ? pieces.count - 1 : pieces.count
+        // 中央公園's roof, the last piece, has none.
+        let lit = station.profile == .centralPark ? pieces.count - 1 : pieces.count
         for (number, piece) in pieces.enumerated() {
             let foot = Map3DPoint(piece.at.x, drawnGround(x: piece.at.x, z: piece.at.z), piece.at.z)
             target = .near

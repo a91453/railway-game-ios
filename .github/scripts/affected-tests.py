@@ -109,13 +109,49 @@ class Unfollowed(Exception):
     pass
 
 
+MULTILINE_OPEN = re.compile(r'(#*)"""')
+
+
 def code_lines(text):
-    """The lines without comments, as swift-shards.sh code_lines reads them."""
+    """The lines without comments or multi-line string literal bodies.
+
+    Differs from swift-shards.sh's bash code_lines (which only scans test files
+    for XCTest class declarations): source files such as Translations/Japanese_*.swift
+    embed #\"\"\"...\"\"\"# tables whose rows start at column 0 and would otherwise be
+    misclassified as opaque top-level declarations (decision 1877, CIOPT-42).
+    """
     out = []
+    closing = None  # closing delimiter (e.g. '"""' or '"""#') while inside a multi-line string
     for line in text.splitlines():
+        if closing is not None:
+            idx = line.find(closing)
+            if idx != -1:
+                rest = line[idx + len(closing):]
+                closing = None
+                if rest.strip() and not re.match(r"\s*(//|/\*|\*)", rest):
+                    out.append(re.sub(r"\s//.*$", "", rest))
+            continue
         if re.match(r"\s*(//|/\*|\*)", line):
             continue
-        out.append(re.sub(r"\s//.*$", "", line))
+        stripped = re.sub(r"\s//.*$", "", line)
+        match = MULTILINE_OPEN.search(stripped)
+        if match:
+            close_delim = '"""' + match.group(1)
+            after_open = stripped[match.end():]
+            # Keep the code before the opening delimiter (e.g. `static let ... =`).
+            prefix = stripped[:match.start()]
+            if close_delim in after_open:
+                # Single-line triple-quoted string; keep prefix + trailing code after close.
+                tail = after_open.split(close_delim, 1)[1]
+                combined = prefix + tail
+                if combined.strip():
+                    out.append(combined)
+            else:
+                if prefix.strip():
+                    out.append(prefix)
+                closing = close_delim
+            continue
+        out.append(stripped)
     return out
 
 

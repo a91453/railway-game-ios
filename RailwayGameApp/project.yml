@@ -37,7 +37,7 @@ packages:
   # Resources/Licenses). The binary distribution, pinned to one release.
   MapLibre:
     url: https://github.com/maplibre/maplibre-gl-native-distribution
-    exactVersion: 7.0.0
+    exactVersion: 7.1.0
 
 targets:
   RailwayGame:

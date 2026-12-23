@@ -210,7 +210,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
         XCTAssertTrue(landmark.yardByPart)
         let parts = try XCTUnwrap(landmark.model(full: true).footParts(gap: Map3DTaipeiLandmark.partGap))
-        XCTAssertGreaterThan(parts.rings.count, 20, "its halls, towers, old station and columns")
+        XCTAssertGreaterThan(parts.rings.count, 20, "its halls, towers and columns")
         var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
                                                                         longitude: landmark.longitude, half: 400)
         let footing = builder.taipeiFooting(landmark, centre: .zero)

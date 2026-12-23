@@ -7,6 +7,10 @@ sha256 f15957a0…), written into the game's Swift source as a
 registered landmark's mesh file (decision 895), in
 `tools/landmarks/glb_to_swift.py`'s encoding.
 
+Decision 1902: no longer run. The tower is the studio's model since then,
+written by `tools/landmarks/glb_to_swift.py`; running this would write the
+earlier one over it.
+
     python3 -I tools/fukuoka-map/fukuoka_tower.py OLD/fukuoka-tower.glb \
         Sources/Map3DMeshData/Map3DFukuokaTowerMesh.swift
 

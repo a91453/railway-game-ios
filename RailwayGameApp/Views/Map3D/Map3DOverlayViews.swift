@@ -3034,6 +3034,9 @@ struct Map3DLineDraftBar: View {
                 .accessibilityIdentifier("map3D.lineDraft.confirm")
             }
         }
+        // Decision 1866: at the largest text sizes the bar would leave no map
+        // to pick the stations on; its buttons show their names held down.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: 420)
         .padding(.horizontal, 12)
         .padding(.top, 8)
@@ -3055,7 +3058,65 @@ struct Map3DLineDraftBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: name))
+        .accessibilityShowsLargeContentViewer {
+            Label(name, systemImage: symbol)
+        }
         .accessibilityIdentifier(id)
+    }
+}
+
+/// Decision 1866: the station master on the 3D map, as in the 2D map's
+/// corner. ``GameSession/world`` tells nobody of its changes under this map,
+/// so a small view beside it watches for a command and the game's hours, the
+/// two that can change what it says.
+struct Map3DStationMaster: View {
+    let session: GameSession
+    let launcher: GameLauncher
+    let maxBubbleWidth: CGFloat
+    /// Out of sight, but kept: it remembers what it has said.
+    let isCovered: Bool
+    @State private var told: Moment?
+
+    /// What the station master's words can have changed with.
+    struct Moment: Equatable {
+        let command: Int
+        let hour: Int64
+    }
+
+    var body: some View {
+        let _ = told
+        StationMasterCorner(
+            session: session,
+            maxBubbleWidth: maxBubbleWidth,
+            isCovered: isCovered,
+            // Decision 508, as on the 2D map.
+            tutorialCompleted: launcher.preferences.tutorialCompleted || !launcher.showsFirstLineOffer,
+            firstLineGuide: launcher.preferences.firstLineGuide,
+            answerFirstLineGuide: { launcher.chooseFirstLineGuide($0) },
+            moment: told
+        )
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background {
+            Map3DStationMasterWatch(session: session) { told = $0 }
+        }
+    }
+}
+
+/// Reads the world at each tick, so that the station master is worked out
+/// again only at an hour or a command.
+private struct Map3DStationMasterWatch: View {
+    let session: GameSession
+    let changed: (Map3DStationMaster.Moment) -> Void
+
+    var body: some View {
+        let hour = session.map3DWorld.clock.now.seconds / GameTime.secondsPerHour
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onChange(of: Map3DStationMaster.Moment(command: session.commandRevision, hour: hour), initial: true) { _, moment in
+                session.refreshAdviceOverMap3D()
+                changed(moment)
+            }
     }
 }
 

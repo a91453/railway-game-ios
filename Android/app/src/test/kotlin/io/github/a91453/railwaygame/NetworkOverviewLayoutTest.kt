@@ -241,6 +241,20 @@ class NetworkOverviewLayoutTest {
         assertTrue(session.contains("fun requestNetworkLineStops() = enqueueCommand { ctx ->"))
     }
 
+    /** Decision 1894. */
+    @Test
+    fun theWholeScreenOverview_stopsThe3DMap_andKeepsItsCameraMarkTrue() {
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        assertTrue(screen.contains("suspended = stationCutawayOpen || networkOverviewFull,"))
+        // Half a screen leaves the 3D map in sight, so only the whole one stops it.
+        assertTrue(screen.contains("val networkOverviewFull = networkOverviewStage == NetworkOverviewStage.FULL"))
+        // A stopped map does not say where a tap sent its camera.
+        val step = screen.substring(screen.indexOf("val performNetworkStep"), screen.indexOf("val toggleFollow"))
+        assertTrue(step.contains("if (networkOverviewFull && mode == ViewMode.MAP_3D && from != null) {"))
+        assertTrue(screen.contains("if (networkOverviewFull && isFollowingTrain) noCameraOrbitFlow else cameraOrbitFlow"))
+        assertTrue(screen.contains("orbitFlow = overviewOrbitFlow,"))
+    }
+
     @Test
     fun theSmallMapKeepsItsTapItsDragAndItsClose_andHasTheExpandButton() {
         val overlay = StringsAndWiringTestSources.source("ui/components/MiniMap3DOverlay.kt")

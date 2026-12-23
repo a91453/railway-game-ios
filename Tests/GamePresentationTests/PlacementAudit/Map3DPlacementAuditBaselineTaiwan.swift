@@ -28,11 +28,13 @@ extension Map3DPlacementAuditBaseline {
     /// their leap, side streets kept off steps over other streets).
     /// The same nine regions with all 26 lines and with only the 25
     /// other lines gave identical counts, including both R4 grades.
+    /// Decision 1845: R4 2 → 1 (the nightly of 2026-12-21 already counted
+    /// one; the same with the terminals' double-track throats).
     static let wholeTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
         r3: 0,
-        r4: 2,
+        r4: 1,
         d1: 1,
         d2: 2,
         d3: 0,

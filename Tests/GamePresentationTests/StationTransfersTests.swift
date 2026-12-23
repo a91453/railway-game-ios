@@ -60,7 +60,7 @@ final class StationTransfersTests: XCTestCase {
         XCTAssertEqual(transfers.linesAt[scene.platforms[0]], [lines[0]])
         XCTAssertEqual(transfers.linesAt[scene.platforms[1]], [lines[1]])
         XCTAssertEqual(transfers.pairs.map(\.title), ["West ⇄ North", "West ⇄ South", "North ⇄ South"])
-        XCTAssertEqual(transfers.pairs.map { $0.text(in: .traditionalChinese) }, ["對面換乘 1 分", "走天橋 2 分", "走天橋 2 分"])
+        XCTAssertEqual(transfers.pairs.map { $0.text(in: .traditionalChinese) }, ["對面月台轉乘 1 分", "走天橋 2 分", "走天橋 2 分"])
         XCTAssertEqual(transfers.pairs[0].text(in: .english), "Across the platform, 1 min")
     }
 

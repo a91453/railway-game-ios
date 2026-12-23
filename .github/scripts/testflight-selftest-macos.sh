@@ -314,6 +314,15 @@ EOF
     fi
   }
   check valid 0
+  # Decision 1869: the table gives the IPA's and the app's exact sizes, here
+  # against stat's.
+  local ipa_bytes app_bytes
+  ipa_bytes="$(stat -f %z "$tmp/valid.ipa")"
+  app_bytes="$(find "$tmp/valid/Payload/RailwayGame.app" -type f -exec stat -f %z {} + | awk '{ total += $1 } END { print total }')"
+  grep -Eq "^\| IPA file size \| [0-9]+\.[0-9] MB \($ipa_bytes bytes\) \|$" "$tmp/valid.log" ||
+    fail "valid: the table does not give the IPA file size ($ipa_bytes bytes)"
+  grep -Eq "^\| Uncompressed \.app bundle size \| [0-9]+\.[0-9] MB \($app_bytes bytes\) \|$" "$tmp/valid.log" ||
+    fail "valid: the table does not give the .app bundle size ($app_bytes bytes)"
   check wrong-build 1 "The build number is 7.1, not 7.2."
   check development-profile 1 "it is a development profile"
   check device-list 1 "lists devices"

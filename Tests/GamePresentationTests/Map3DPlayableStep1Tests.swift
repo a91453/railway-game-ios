@@ -189,45 +189,56 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         XCTAssertTrue(tracker.isStill(camera: camera, at: time + 2.0 + Map3DFramePacing.idleDelaySeconds + 0.05))
     }
 
-    func testStartIn3DGateRespectsTutorialAndAutomatedTests() {
+    /// Decision 1866: every game starts in 3D, a blank map and one with no
+    /// line yet too; the tutorial, the setting off, quality Off and an
+    /// automated run stay in 2D.
+    @MainActor
+    func testEveryGameButTheTutorialStartsIn3D() throws {
         XCTAssertTrue(Map3DPlayableSettings.defaultStartIn3D)
-        XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: Map3DPlayableSettings.defaultStartIn3D,
-            shows3D: true,
-            hasTutorial: false,
-            isRealWorldMap: true,
-            isAutomatedTest: false
-        ))
-        // Default parameter for isRealWorldMap preserves source compatibility.
-        XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isAutomatedTest: false))
-        // Blank / non-real-world maps stay in 2D even when the setting is on.
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: Map3DPlayableSettings.defaultStartIn3D,
-            shows3D: true,
-            hasTutorial: false,
-            isRealWorldMap: false,
-            isAutomatedTest: false
-        ))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: false, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: false, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: true, isRealWorldMap: true, isAutomatedTest: false))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: true))
-        // Decision 1782: brand-new real-world games with no lines yet stay in 2D
-        // so beginners see the Station Master and Next Step bar; once the player
-        // has a line, re-entering opens straight into 3D again.
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false, hasLines: false
-        ))
-        XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false, hasLines: true
-        ))
-        // Setting off or blank map still stays in 2D even when lines exist.
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: false, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false, hasLines: true
-        ))
-        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
-            settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: false, isAutomatedTest: false, hasLines: true
-        ))
+        func stage(_ world: GameWorld, prefers3D: Bool = Map3DPlayableSettings.defaultStartIn3D,
+                   quality: Map3DQuality = .automatic, isAutomatedTest: Bool = false) -> MapStage {
+            GameSession(world: world).mapStage(prefers3D: prefers3D, quality: quality, isAutomatedTest: isAutomatedTest)
+        }
+        let taipei = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
+        let newReal = GameWorld.newGame(anchor: taipei), newBlank = GameWorld.newGame()
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        let withLine = try newGameLine(through: [towns[0], towns[1]])
+        XCTAssertTrue(newReal.lines.isEmpty && newBlank.lines.isEmpty)
+        XCTAssertFalse(withLine.lines.isEmpty)
+        XCTAssertEqual(stage(newReal), .scene3D, "a real-world map with no line yet")
+        XCTAssertEqual(stage(newBlank), .scene3D, "a blank map with no line yet")
+        XCTAssertEqual(stage(withLine), .scene3D, "a blank map with a line")
+        for world in [newReal, newBlank, withLine] {
+            XCTAssertEqual(stage(world, prefers3D: false), .flat(.playerPrefers2D))
+            XCTAssertEqual(stage(world, quality: .off), .flat(.quality3DOff))
+            XCTAssertEqual(stage(world, isAutomatedTest: true), .flat(.automatedTest))
+        }
+        XCTAssertEqual(stage(GameWorld.newGame(lesson: Lesson.all[0])), .flat(.tutorial))
+        XCTAssertEqual(stage(GameWorld.newGame(lesson: try XCTUnwrap(Lesson.all.last))), .flat(.tutorial))
+    }
+
+    /// Decision 1866: a new game with no line opens over land it owns, near
+    /// enough to see a town: a map bought tile by tile, its one tile.
+    func testANewGameWithNoLinesOpensOverItsOneTile() throws {
+        for world in [GameWorld.newGame(buysMap: true), GameWorld.newGame()] {
+            XCTAssertTrue(world.lines.isEmpty && world.stations.isEmpty && world.network.edges.isEmpty)
+            let plan = Map3DPlayableSettings.openingPlan(for: world)
+            // Where the 2D map would open.
+            let flat = try XCTUnwrap(WorldRegion.opening(in: world))
+            XCTAssertEqual(plan.x, (flat.minX + flat.maxX) / 2, accuracy: 1)
+            XCTAssertEqual(plan.y, (flat.minY + flat.maxY) / 2, accuracy: 1)
+            let land = WorldRegion.owned(in: world) ?? WorldRegion(bounds: world.bounds)
+            XCTAssertTrue((land.minX...land.maxX).contains(plan.x) && (land.minY...land.maxY).contains(plan.y), "over the player's own land")
+            let scene = Map3DScene(world: world, focus: (x: plan.x, y: plan.y))
+            let metre = Double(WorldCoordinate.unitsPerMetre)
+            let span = Float(max(scene.region.maxX - scene.region.minX, scene.region.maxY - scene.region.minY) / metre)
+            for height in [844.0, 390, 1_366] {
+                let distance = Map3DHandoff.openingDistance(of: plan, sceneSpan: span, viewportHeight: height)
+                XCTAssertTrue((Map3DCamera.nearest...Map3DCamera.farthest).contains(distance))
+                XCTAssertLessThan(distance, 6_000, "a town, not a speck")
+            }
+        }
+        XCTAssertEqual(GameWorld.newGame(buysMap: true).mapExpansion?.owned.count, 1, "one tile owned")
     }
 
     func testIn3DGestureHintShowsOnceOnFirstPlayableVisitAndHidesAfterSeen() {
