@@ -150,6 +150,7 @@ Tap Station… again	もう一度「駅…」をタップ
 Tap Station… first.	先に「駅…」をタップしてください。
 Tap Station… to see who rides	「駅…」をタップして利用者を見る
 Tap a Station on the Map First	先に地図で駅をタップ
+Tap a cell to zone it, or choose Draw to zone many at once.	タップで1マスを指定。「描く」に切り替えると、広い範囲をまとめて指定できます。
 Tap a single track: a loop {0} long goes beside it, with a signal station.	単線をタップしてください：横に長さ{0}の待避線と信号場を設けます。
 Tap a station first.	先に駅をタップしてください。
 Tap a station for a bus that brings riders to your trains, or a road to start a city bus route between stops.	駅をタップすると列車へ客を運ぶバス、道路をタップすると停留所間を走る市内バスの路線を始めます。

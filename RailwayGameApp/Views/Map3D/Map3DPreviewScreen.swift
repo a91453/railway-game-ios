@@ -269,7 +269,7 @@ struct Map3DPreviewScreen: View {
                       buildingWireframeRevision: activeBuilding.revision,
                       buildPreview: activePreview.mesh,
                       buildPreviewRevision: activePreview.revision,
-                      onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
+                      onTap: mapTap(ambient: ambient), drawing: mapDrawing, tapsWhileFollowing: photoMode.isOpen,
                       manualDriveSpeedKMH: { [weak session = self.session] in session?.manualDriveLiveSpeedKMH },
                       onCameraGesture: {
                           if !hasSeenGestureHint, openStation != nil, session.tutorial == nil, built != nil {
@@ -1657,7 +1657,7 @@ struct Map3DPreviewScreen: View {
                 if let place = trainStation.flatMap({ world.station(id: $0) })?.location {
                     layers.append(Map3DBuildPreview.trackBeacon(at: WorldCoordinate(x: place.x, y: place.y), space: space, ground: ground))
                 }
-            case .bus, .passingLoop, .depot, .cableway:
+            case .bus, .zoning, .passingLoop, .depot, .cableway:
                 break
             }
             if let toolBackdrop {
@@ -1861,6 +1861,19 @@ struct Map3DPreviewScreen: View {
         }
     }
 
+    /// Decision 1859: what one finger draws on the map, or `nil` where it
+    /// moves it.
+    private var mapDrawing: Map3DDrawing? {
+        guard quickBuildTool != nil, session.map3DFingerDraws, let scene else { return nil }
+        return Map3DDrawing(
+            place: { [weak session = self.session] camera, point in
+                guard let world = session?.map3DWorld else { return nil }
+                return Map3DPick.pickGround(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: world)?.plan
+            },
+            draw: { [weak session = self.session] in session?.drawOnMap3D(from: $0, to: $1, $2) }
+        )
+    }
+
     /// A tap at `point` with the building bar's `tool`. Removing and trains
     /// have a tap of their own on this map; the rest go where a tap on the
     /// 2D map goes (``MapToolTap``), at the place under the finger here.
@@ -1878,7 +1891,7 @@ struct Map3DPreviewScreen: View {
             session.tapMap3DRemoval(at: hit.plan, reach: reach)
         case .train:
             session.tapMap3DTrain(at: hit.plan, reach: reach, train: feed.train(atX: x, y: y, camera: camera, showsUnderground: showsUnderground))
-        case .track, .station, .city, .bus, .passingLoop, .depot, .cableway:
+        case .track, .station, .city, .bus, .zoning, .passingLoop, .depot, .cableway:
             session.tapChosenTool(at: session.map3DToolPlace(at: hit.plan, reach: reach), reach: reach)
         }
     }

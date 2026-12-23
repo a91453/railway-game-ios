@@ -498,6 +498,7 @@ extension GameSession {
         saleCandidate = nil
         endChoosingMapTile()
         zoneDrag = nil
+        map3DDraws = false
         message = nil
         if newTool.pausesGame {
             // Not in the tutorial, where Undo is off (decision 188).

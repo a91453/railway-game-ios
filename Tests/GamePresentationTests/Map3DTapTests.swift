@@ -336,7 +336,7 @@ extension Map3DTapTests {
         XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.main)
         XCTAssertEqual(session.map3DMoreTools, Map3DQuickBuildTool.more)
         XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more), Set(Map3DQuickBuildTool.allCases))
-        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["bus", "passingLoop", "depot", "cableway"])
+        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["bus", "zoning", "passingLoop", "depot", "cableway"])
         for tool in session.map3DQuickBuildTools + session.map3DMoreTools {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DQuickBuildTool, tool)
@@ -345,13 +345,7 @@ extension Map3DTapTests {
             }
         }
         // What still goes to the 2D map.
-        XCTAssertEqual(session.map3DFlatTools, [.zoning])
-        for tool in session.map3DFlatTools {
-            session.chooseMap3DTool(.track)
-            session.chooseFlatTool(tool)
-            XCTAssertNil(session.map3DQuickBuildTool, tool.identifier)
-            XCTAssertNotEqual(session.tool, .select, tool.identifier)
-        }
+        XCTAssertEqual(session.map3DFlatTools, [], "but buying land, in a game that buys its map")
         session.chooseMap3DTool(.city)
         XCTAssertEqual(session.buildingMode, .build, "the city tool builds after zoning")
         // Building again does not open on a tool of the More menu.

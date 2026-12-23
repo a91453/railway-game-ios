@@ -177,6 +177,7 @@ Drag across the chart, or use the slider, to read the height and grade anywhere 
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
+Drag one finger to draw. Use two to zoom and turn the map.	1本指のドラッグで描き、2本指で地図を拡大・回転します。
 Drag sideways to move it	左右にドラッグで時刻を移動
 Drag up for power and down for the brake, or tap above or below the handle for one step.	上にドラッグで力行、下でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
 Dragon Boat Festival	端午節

@@ -127,6 +127,7 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
     case train
     /// Buses, roads and ferries (``ConstructionTool/bus``).
     case bus
+    case zoning
     case passingLoop
     case depot
     case cableway
@@ -134,7 +135,7 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
     /// The five always in the bar.
     public static let main: [Map3DQuickBuildTool] = [.track, .station, .city, .remove, .train]
     /// Those the bar's More menu lists, in order.
-    public static let more: [Map3DQuickBuildTool] = [.bus, .passingLoop, .depot, .cableway]
+    public static let more: [Map3DQuickBuildTool] = [.bus, .zoning, .passingLoop, .depot, .cableway]
 
     /// Whether the More menu lists it.
     public var isInMoreMenu: Bool { Self.more.contains(self) }
@@ -148,6 +149,7 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
         case .remove: language.text("Remove", "拆除")
         case .train: language.text("Train", "列車")
         case .bus: BuildToolbarButton.bus.title(in: language)
+        case .zoning: BuildToolbarButton.zoning.title(in: language)
         case .passingLoop: NetworkToolMode.passingLoop.title(in: language)
         case .depot: NetworkToolMode.depot.title(in: language)
         case .cableway: NetworkToolMode.cableway.title(in: language)
@@ -162,13 +164,11 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
 /// building bar's More menu: there to build, back in 3D when done
 /// (``Map3DBuildReturn``).
 public enum Map3DFlatTool: CaseIterable, Hashable, Sendable {
-    case zoning
     case expandMap
 
     /// Its name, the one the 2D map's own button has.
     public func title(in language: DisplayLanguage) -> String {
         switch self {
-        case .zoning: BuildToolbarButton.zoning.title(in: language)
         case .expandMap: language.text("Expand Map", "擴建地圖")
         }
     }
@@ -270,7 +270,12 @@ extension GameSession {
             case .depot: return .depot
             case .cableway: return .cableway
             }
-        case .building: return buildingMode == .build ? .city : nil
+        case .building:
+            switch buildingMode {
+            case .build: return .city
+            case .zone: return .zoning
+            case .demolish, .sell: return nil
+            }
         }
     }
 
@@ -290,7 +295,7 @@ extension GameSession {
     private func offersOnMap3D(_ tool: Map3DQuickBuildTool) -> Bool {
         switch tool {
         case .track, .station, .remove: true
-        case .city: allows(ConstructionTool.building)
+        case .city, .zoning: allows(ConstructionTool.building)
         case .train: allows(ConstructionTool.train)
         case .bus: allows(ConstructionTool.bus)
         case .passingLoop: allows(NetworkToolMode.passingLoop)
@@ -306,6 +311,7 @@ extension GameSession {
     public func chooseMap3DTool(_ tool: Map3DQuickBuildTool) {
         clearBuildingSite()
         clearNetworkDraft()
+        map3DDraws = false
         if tool != .train || selectedBuildingID != nil { clearSelection() }
         switch tool {
         case .track:
@@ -328,6 +334,8 @@ extension GameSession {
             selectTool(.train)
         case .bus:
             choose(.bus)
+        case .zoning:
+            choose(.zoning)
         case .passingLoop:
             selectTool(.network)
             setNetworkMode(.passingLoop)
@@ -358,7 +366,6 @@ extension GameSession {
         guard tutorial == nil else { return [] }
         return Map3DFlatTool.allCases.filter { tool in
             switch tool {
-            case .zoning: allows(ConstructionTool.building)
             case .expandMap: buysMap
             }
         }
@@ -370,7 +377,6 @@ extension GameSession {
         clearBuildingSite()
         clearSelection()
         switch tool {
-        case .zoning: choose(.zoning)
         case .expandMap: startChoosingMapTile()
         }
     }

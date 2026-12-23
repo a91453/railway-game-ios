@@ -110,7 +110,8 @@ extension GameSession {
         let preview = switch tool {
         case .network: networkToolPreview
         case .bus: transitToolPreview
-        case .select, .train, .building: Map3DToolPreview()
+        case .building: buildingToolPreview
+        case .select, .train: Map3DToolPreview()
         }
         return preview.isEmpty ? nil : preview
     }
@@ -181,7 +182,32 @@ extension GameSession {
             }
             preview.beacons = piers.map { .init($0, tone: tone) }
         case .roads:
-            break
+            guard !roadDraft.isEmpty || roadRemoval != nil, let roads = roadMapOverlay else { break }
+            func ribbons(_ lines: [[PlanPoint]], _ tone: Map3DToolPreview.Tone) -> [Map3DToolPreview.Ribbon] {
+                lines.filter { $0.count >= 2 }.map { .init($0, course: .ground, width: Map3DToolPreview.roadWidth, tone: tone) }
+            }
+            let cells = (roadRemoval?.cells ?? roadDraft.cells)
+            let tone: Map3DToolPreview.Tone = roadRemoval == nil && (roads.isBuildable || cells.count < 2) ? .valid : .invalid
+            preview.ribbons = ribbons(roadRemoval == nil ? roads.draft : roads.removal, tone)
+            if let refused = roads.refused {
+                preview.areas = [.init(rect: CellRectangle(rows: refused.row...refused.row, columns: refused.column...refused.column).planRect,
+                                       color: Map3DToolPreview.refusedColor, opacity: 150, isDraft: true)]
+            }
+            preview.beacons = [cells.first, cells.count > 1 && roadRemoval == nil ? cells.last : nil].compactMap(\.self).map { .init($0.middle, tone: tone) }
+        }
+        return preview
+    }
+
+    /// The cells a zoning drag would zone, in the zone's colour, those no
+    /// station reaches in the 2D map's grey (decision 522).
+    private var buildingToolPreview: Map3DToolPreview {
+        guard buildingMode == .zone, let overlay = buildingOverlay, let drag = overlay.zoneDrag else { return Map3DToolPreview() }
+        var preview = Map3DToolPreview()
+        let color = overlay.zoneDragColor
+        preview.areas = [.init(rect: drag, color: color.map(Map3DToolPreview.hex) ?? Map3DToolPreview.clearedColor,
+                               opacity: color == nil ? 60 : 170, isDraft: true)]
+        preview.areas += overlay.zoneDragOutOfReach.map {
+            .init(rect: $0, color: Map3DToolPreview.hex(CityMap.tooFarColor), opacity: 200, isDraft: false)
         }
         return preview
     }
@@ -191,12 +217,15 @@ extension GameSession {
 
 /// Decision 1859: what the 3D map marks on the ground round where the
 /// camera looks while a tool is out, for the player to see where to tap:
-/// the shore a pier can stand on. It is large and seldom changes, so it is
-/// named by where and when, and its cells are only listed
+/// the shore a pier can stand on, the cells zoned, the player's own roads.
+/// It is large and seldom changes, so it is named by where and when, and
+/// its cells are only listed
 /// (``GameSession/map3DToolBackdrop(_:)``) when that changes.
 public struct Map3DToolBackdrop: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
         case shore
+        case zones
+        case ownRoads
     }
 
     public let kind: Kind
@@ -241,6 +270,12 @@ extension GameSession {
         if tool == .bus, busMode == .ferries {
             return Map3DToolBackdrop(kind: .shore, square: square, revision: commandRevision, count: ferryShore.count)
         }
+        if tool == .bus, busMode == .roads, let roads = world.roads {
+            return Map3DToolBackdrop(kind: .ownRoads, square: square, revision: commandRevision, count: roads.built.count)
+        }
+        if tool == .building, buildingMode == .zone {
+            return Map3DToolBackdrop(kind: .zones, square: square, revision: commandRevision, count: world.zones.cells.count)
+        }
         return nil
     }
 
@@ -258,6 +293,28 @@ extension GameSession {
                     color: Map3DToolPreview.shoreColor, opacity: 120, isDraft: false
                 )
             }
+        case .zones:
+            let cells = world.zones.cells.filter { backdrop.rows.contains($0.row) && backdrop.columns.contains($0.column) }
+                .sorted { ($0.row, $0.column) < ($1.row, $1.column) }
+            // A run of one zone along a row is one area.
+            var runs: [(zone: Zone, row: Int, columns: ClosedRange<Int>)] = []
+            for cell in cells {
+                if let run = runs.last, run.zone == cell.zone, run.row == cell.row, run.columns.upperBound + 1 == cell.column {
+                    runs[runs.count - 1].columns = run.columns.lowerBound...cell.column
+                } else {
+                    runs.append((cell.zone, cell.row, cell.column...cell.column))
+                }
+            }
+            preview.areas = runs.map { run in
+                Map3DToolPreview.Area(rect: CellRectangle(rows: run.row...run.row, columns: run.columns).planRect,
+                                      color: Map3DToolPreview.hex(CityMap.zoneColor(run.zone)), opacity: 110, isDraft: false)
+            }
+        case .ownRoads:
+            let near = (world.roads?.built ?? []).filter { backdrop.rows.contains($0.row) && backdrop.columns.contains($0.column) }
+            preview.areas = near.sorted { ($0.row, $0.column) < ($1.row, $1.column) }.map { cell in
+                Map3DToolPreview.Area(rect: CellRectangle(rows: cell.row...cell.row, columns: cell.column...cell.column).planRect,
+                                      color: Map3DToolPreview.shoreColor, opacity: 80, isDraft: false)
+            }
         }
         return preview
     }
@@ -266,6 +323,13 @@ extension GameSession {
 extension Map3DToolPreview {
     /// The pale blue the 2D map marks the shore in.
     static let shoreColor: UInt32 = 0x99D6FF
+    /// The red of what cannot be built, and the grey of zones cleared.
+    static let refusedColor: UInt32 = 0xFF4D3D
+    static let clearedColor: UInt32 = 0xD0D0D0
+
+    static func hex(_ color: PopTravel.RGB) -> UInt32 {
+        UInt32(color.red) << 16 | UInt32(color.green) << 8 | UInt32(color.blue)
+    }
 }
 
 extension Map3DBuildPreview {

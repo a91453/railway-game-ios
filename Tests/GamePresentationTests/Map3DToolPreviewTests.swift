@@ -251,6 +251,128 @@ final class Map3DToolPreviewTests: XCTestCase {
         XCTAssertNil(session.map3DToolPreview)
     }
 
+    // MARK: - Drawing: zones and roads
+
+    func testAStrokeKeepsWhereItBegan() throws {
+        let a = PlanPoint(x: 1, y: 1), b = PlanPoint(x: 9, y: 9), c = PlanPoint(x: 20, y: 9)
+        var stroke = Map3DDrawStroke()
+        XCTAssertNil(stroke.move(to: b), "no finger down")
+        stroke.begin(at: a)
+        XCTAssertTrue(stroke.isDrawing)
+        var span = try XCTUnwrap(stroke.move(to: b))
+        XCTAssertEqual([span.from, span.to], [a, b])
+        span = try XCTUnwrap(stroke.move(to: nil))
+        XCTAssertEqual([span.from, span.to], [a, b], "over the sky: where it last was")
+        span = try XCTUnwrap(stroke.end(at: c))
+        XCTAssertEqual([span.from, span.to], [a, c])
+        XCTAssertFalse(stroke.isDrawing)
+        stroke.begin(at: a)
+        XCTAssertNotNil(stroke.cancel())
+        XCTAssertNil(stroke.cancel(), "once")
+        XCTAssertNil(stroke.move(to: b), "a second finger ended it: the first draws no more")
+        XCTAssertNil(stroke.end(at: b))
+        stroke.begin(at: nil)
+        XCTAssertNil(stroke.move(to: b), "begun beside the map")
+    }
+
+    /// One finger moves the map until the player chooses Draw, for each
+    /// tool anew.
+    func testDrawingIsChosenAndNotKept() throws {
+        let session = GameSession(world: try roadWorld(), language: .english)
+        for tool in Map3DQuickBuildTool.allCases {
+            session.chooseMap3DTool(tool)
+            XCTAssertEqual(session.map3DOffersDrawing, tool == .zoning, tool.identifier)
+            XCTAssertFalse(session.map3DFingerDraws, tool.identifier)
+            session.map3DDraws = true
+            XCTAssertEqual(session.map3DFingerDraws, tool == .zoning, tool.identifier)
+        }
+        session.chooseMap3DTool(.bus)
+        session.setBusMode(.roads)
+        XCTAssertTrue(session.map3DOffersDrawing)
+        XCTAssertFalse(session.map3DFingerDraws, "each begins with moving")
+        let moving = session.map3DToolDraft?.text
+        session.map3DDraws = true
+        XCTAssertNotEqual(session.map3DToolDraft?.text, moving)
+        session.setBusMode(.routes)
+        XCTAssertFalse(session.map3DFingerDraws)
+        session.chooseMap3DTool(.zoning)
+        session.map3DDraws = true
+        session.leaveMap3DTool()
+        XCTAssertFalse(session.map3DFingerDraws)
+        session.chooseMap3DTool(.zoning)
+        XCTAssertFalse(session.map3DFingerDraws)
+    }
+
+    func testZoning() throws {
+        let session = GameSession(world: try roadWorld(), language: .english)
+        session.chooseMap3DTool(.zoning)
+        XCTAssertEqual(session.buildingMode, .zone)
+        session.zoningZone = .commercial
+        let from = Self.middle(2, 4), to = Self.middle(4, 9)
+        session.drawOnMap3D(from: from, to: to, .moved)
+        let preview = try XCTUnwrap(session.map3DToolPreview)
+        XCTAssertEqual(preview.areas.first?.rect, session.zoneDrag?.planRect)
+        XCTAssertEqual(preview.areas.first?.color, Map3DToolPreview.hex(CityMap.zoneColor(.commercial)))
+        XCTAssertEqual(session.map3DToolDraft?.text, "18 cells")
+        assertDraws(try mesh(session))
+        // The mesh lies on the ground, corner by corner.
+        for vertex in try mesh(session).visibleTriangles {
+            XCTAssertEqual(vertex.position.y, vertex.position.x / 50 + Map3DBuildPreview.groundLift, accuracy: 0.01)
+        }
+        session.drawOnMap3D(from: from, to: to, .cancelled)
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertTrue(session.world.zones.cells.isEmpty, "cancelled: nothing zoned")
+
+        session.drawOnMap3D(from: from, to: to, .moved)
+        session.drawOnMap3D(from: from, to: to, .ended)
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertEqual(session.world.zones.cells.count, 18)
+        // Zoned, it is marked: a run along each row.
+        let square = Map3DToolBackdrop.square(at: from)
+        let before = try XCTUnwrap(session.map3DToolBackdropKey(round: square))
+        XCTAssertEqual(session.map3DToolBackdrop(before).areas.map(\.rect), [2, 3, 4].map { CellRectangle(rows: $0...$0, columns: 4...9).planRect })
+        // A tap clears one cell and cuts its row's run in two.
+        session.zoningZone = nil
+        session.tapChosenTool(at: Self.middle(3, 6), reach: 0)
+        XCTAssertEqual(session.world.zones.cells.count, 17)
+        let after = try XCTUnwrap(session.map3DToolBackdropKey(round: square))
+        XCTAssertNotEqual(before, after, "marked anew")
+        XCTAssertEqual(session.map3DToolBackdrop(after).areas.count, 4)
+    }
+
+    func testARoad() throws {
+        let session = GameSession(world: try roadWorld(), language: .english)
+        session.chooseMap3DTool(.bus)
+        session.setBusMode(.roads)
+        let from = Self.middle(8, 20), to = Self.middle(12, 20)
+        session.drawOnMap3D(from: from, to: to, .moved)
+        assertDraws(try mesh(session))
+        session.drawOnMap3D(from: from, to: to, .cancelled)
+        XCTAssertNil(session.map3DToolPreview, "a second finger lets go of it")
+        session.drawOnMap3D(from: from, to: to, .moved)
+        session.drawOnMap3D(from: from, to: to, .ended)
+        let preview = try XCTUnwrap(session.map3DToolPreview, "it stays to be confirmed")
+        XCTAssertFalse(preview.ribbons.isEmpty)
+        XCTAssertEqual(Set(preview.ribbons.map(\.tone)), [.valid])
+        let draft = try XCTUnwrap(session.map3DToolDraft)
+        XCTAssertTrue(draft.canConfirm && draft.canStepBack && !draft.isRemoval)
+        XCTAssertGreaterThan(draft.price ?? .zero, .zero)
+        session.confirmMap3DTool()
+        XCTAssertNil(session.map3DToolPreview)
+        let built = try XCTUnwrap(session.world.roads?.built)
+        XCTAssertEqual(built.count, 4)
+        let key = try XCTUnwrap(session.map3DToolBackdropKey(round: Map3DToolBackdrop.square(at: from)))
+        XCTAssertEqual(session.map3DToolBackdrop(key).areas.count, 4, "the player's own, which can be taken up")
+
+        // A tap on it: red, and taken up.
+        session.tapChosenTool(at: Self.middle(10, 20), reach: 0)
+        XCTAssertEqual(session.map3DToolPreview.map { Set($0.ribbons.map(\.tone)) }, [.invalid])
+        XCTAssertEqual(session.map3DToolDraft?.isRemoval, true)
+        session.confirmMap3DTool()
+        XCTAssertEqual(session.world.roads?.built.count, 0)
+        XCTAssertNil(session.map3DToolPreview)
+    }
+
     /// The square changes about once a kilometre, on both sides of zero.
     func testTheSquareTheCameraLooksAt() {
         let kilometre = Int64(Map3DToolBackdrop.squareLength) * Self.cell
@@ -265,7 +387,7 @@ final class Map3DToolPreviewTests: XCTestCase {
     func testWhatAFingerAimsAt() throws {
         let session = GameSession(world: try trackWorld())
         for (tool, aim) in [(Map3DQuickBuildTool.track, Map3DToolAim.track), (.station, .track), (.passingLoop, .track), (.depot, .track),
-                            (.bus, .ground), (.cableway, .ground), (.city, .ground)] {
+                            (.bus, .ground), (.zoning, .ground), (.cableway, .ground), (.city, .ground)] {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DToolAim, aim, tool.identifier)
         }

@@ -16,6 +16,8 @@ public struct Map3DToolDraft: Hashable, Sendable {
     public var canConfirm = false
     /// The ✓'s words; `nil` for a tool that needs no ✓.
     public var confirmTitle: String?
+    /// Whether the ✓ takes something down.
+    public var isRemoval = false
 }
 
 extension GameSession {
@@ -43,6 +45,8 @@ extension GameSession {
             )
         case .bus:
             return transitDraft
+        case .zoning:
+            return Map3DToolDraft(text: zoningText)
         case .track, .station, .city, .remove, .train, nil:
             return nil
         }
@@ -71,8 +75,41 @@ extension GameSession {
                 confirmTitle: language.text("Open Ferry Route", "開渡輪航線")
             )
         case .roads:
-            return Map3DToolDraft(text: roadHintText)
+            if let removal = roadRemoval {
+                let cells = language.text("\(removal.cells.count) cells of your road", "自己鋪的路 \(removal.cells.count) 格")
+                return Map3DToolDraft(
+                    text: removal.problem ?? cells, isProblem: removal.problem != nil, isBegun: true,
+                    canConfirm: removal.canRemove, confirmTitle: language.text("Take Up Road", "拆掉這段路"), isRemoval: true
+                )
+            }
+            let road = roadPreview
+            return Map3DToolDraft(
+                text: road?.problem ?? road?.line(in: language) ?? drawingText(or: language.text(
+                    "Choose Draw to lay a road. Tap one of your roads to take it up.",
+                    "切到「畫」就能鋪路。點自己鋪的路可以拆掉。"
+                )),
+                isProblem: road?.problem != nil, isBegun: !roadDraft.isEmpty, canStepBack: !roadDraft.isEmpty,
+                price: road?.price, canConfirm: road?.canBuild ?? false, confirmTitle: language.text("Build Road", "鋪路")
+            )
         }
+    }
+
+    /// The zoning tool's: how many cells the drag has, or what a finger
+    /// does, and what the city is short of (decision 139).
+    private var zoningText: String {
+        if let cells = zoneDrag?.count {
+            return cells == 1 ? language.text("1 cell", "1 格") : language.text("\(cells) cells", "\(cells) 格")
+        }
+        let how = drawingText(or: language.text(
+            "Tap a cell to zone it, or choose Draw to zone many at once.", "點一格劃設；切到「畫」可以一次劃一大片。"
+        ))
+        return [how, cityDemandText].compactMap(\.self).joined(separator: "\n")
+    }
+
+    /// What one finger does while it draws, or `moving` while it moves the
+    /// map.
+    private func drawingText(or moving: String) -> String {
+        map3DFingerDraws ? language.text("Drag one finger to draw. Use two to zoom and turn the map.", "單指拖曳就能畫，雙指縮放與旋轉地圖。") : moving
     }
 
     /// What the bus tool waits for: a station or a road, then its stops.
@@ -115,7 +152,7 @@ extension GameSession {
             case .roads: confirmRoad()
             case .ferries: _ = buildFerryRoute()
             }
-        case .track, .station, .city, .remove, .train, nil: break
+        case .track, .station, .city, .remove, .train, .zoning, nil: break
         }
     }
 
@@ -126,7 +163,7 @@ extension GameSession {
         case .bus:
             clearBusDraft()
             clearRoadDraft()
-        case .track, .station, .city, .remove, .train, nil: break
+        case .track, .station, .city, .remove, .train, .zoning, nil: break
         }
     }
 
@@ -140,7 +177,7 @@ extension GameSession {
             case .roads: removeLastRoadCell()
             case .ferries: undoFerryPier()
             }
-        case .passingLoop, .depot, .track, .station, .city, .remove, .train, nil: break
+        case .passingLoop, .depot, .track, .station, .city, .remove, .train, .zoning, nil: break
         }
     }
 

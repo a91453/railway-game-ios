@@ -1438,7 +1438,11 @@ struct Map3DBuildBar: View {
             buyTrainButton
         case .bus:
             transitModeMenu
-            optionsButton
+            if session.map3DOffersDrawing { drawSwitch }
+            if hasOptions { optionsButton }
+        case .zoning:
+            zoneMenu
+            drawSwitch
         case .passingLoop:
             loopSideMenu
         case .depot:
@@ -1565,6 +1569,7 @@ struct Map3DBuildBar: View {
         case .remove: "trash.fill"
         case .train: "train.side.front.car"
         case .bus: "bus.fill"
+        case .zoning: "square.grid.3x3.fill"
         case .passingLoop: "arrow.triangle.branch"
         case .depot: "house.lodge.fill"
         case .cableway: "cablecar.fill"
@@ -1573,7 +1578,6 @@ struct Map3DBuildBar: View {
 
     private static func symbol(of tool: Map3DFlatTool) -> String {
         switch tool {
-        case .zoning: "square.grid.3x3.fill"
         case .expandMap: "map"
         }
     }
@@ -2367,7 +2371,7 @@ struct Map3DBuildBar: View {
         case .train:
             trainBanner
 
-        case .bus, .passingLoop, .depot, .cableway:
+        case .bus, .zoning, .passingLoop, .depot, .cableway:
             toolBanner
         }
     }
@@ -2405,7 +2409,14 @@ struct Map3DBuildBar: View {
                         bannerButton("xmark", language.text("Cancel", "取消"), "map3D.buildBar.cancel") {
                             session.cancelMap3DTool()
                         }
-                        if let title = draft.confirmTitle { toolConfirmButton(title, isOn: draft.canConfirm) }
+                        if let title = draft.confirmTitle {
+                            if draft.isRemoval, draft.canConfirm {
+                                removalButton(title) { session.confirmMap3DTool() }
+                                    .accessibilityIdentifier("map3D.buildBar.confirm")
+                            } else {
+                                toolConfirmButton(title, isOn: draft.canConfirm)
+                            }
+                        }
                     }
                 }
             }
@@ -2451,12 +2462,80 @@ struct Map3DBuildBar: View {
     }
 
     /// Whether the tool has more to choose than the bar holds.
-    private var hasOptions: Bool { activeTool == .cableway || activeTool == .bus }
+    private var hasOptions: Bool {
+        activeTool == .cableway || needsOptions || (activeTool == .bus && session.busMode != .roads)
+    }
 
     /// Whether nothing can be done before something in the options is: a
     /// game without roads turns them on there (decision 428).
     private var needsOptions: Bool {
         activeTool == .bus && session.busMode != .ferries && session.roadsOffer != nil
+    }
+
+    /// What one finger does on the map: moves it, or draws.
+    private var drawSwitch: some View {
+        HStack(spacing: 2) {
+            drawSegment(draws: false, title: language.text("Move", "移動"), systemImage: "hand.raised.fill", id: "map3D.buildBar.move")
+            drawSegment(draws: true, title: language.text("Draw", "畫"), systemImage: "hand.draw.fill", id: "map3D.buildBar.draw")
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, 3)
+        .background {
+            Color.clear
+                .glassBackground(in: Capsule(), interactive: true)
+                .padding(.vertical, 4)
+        }
+    }
+
+    private func drawSegment(draws: Bool, title: String, systemImage: String, id: String) -> some View {
+        let selected = session.map3DDraws == draws
+        return Button {
+            session.map3DDraws = draws
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.caption.weight(.bold))
+                Text(verbatim: title)
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(selected ? Theme.panel : Theme.textPrimary)
+            .padding(.horizontal, 9)
+            .frame(minHeight: 30)
+            .background(selected ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear), in: Capsule())
+            .frame(minWidth: 44)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
+    /// What the zoning tool makes of a cell; its colour is the one on the
+    /// ground.
+    private var zoneMenu: some View {
+        let zone = session.zoningZone
+        func name(_ zone: Zone?) -> String { zone?.title(in: language) ?? language.text("Clear", "清除") }
+        return TickStable(StableKey(zone, language)) {
+            Menu {
+                ForEach(Zone.allCases.map { $0 } + [nil], id: \.self) { choice in
+                    Button {
+                        session.zoningZone = choice
+                    } label: {
+                        menuCheckLabel(name(choice), selected: choice == zone)
+                    }
+                    .accessibilityIdentifier("map3D.buildBar.zone.\(choice?.rawValue ?? "clear")")
+                }
+            } label: {
+                menuPill(name(zone), dot: zone.map { Color(CityMap.zoneColor($0)) })
+            }
+            .accessibilityLabel(Text(verbatim: language.text("Zone", "分區")))
+            .accessibilityValue(Text(verbatim: name(zone)))
+            .accessibilityIdentifier("map3D.buildBar.zone")
+        }
     }
 
     /// What the transit tool draws: bus routes, roads or ferries.
@@ -2552,8 +2631,14 @@ struct Map3DBuildBar: View {
             .glassBackground(in: Capsule())
     }
 
-    private func menuPill(_ title: String) -> some View {
+    private func menuPill(_ title: String, dot: Color? = nil) -> some View {
         HStack(spacing: 4) {
+            if let dot {
+                Circle()
+                    .fill(dot)
+                    .stroke(Theme.textPrimary.opacity(0.4), lineWidth: 1)
+                    .frame(width: 10, height: 10)
+            }
             Text(verbatim: title)
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
