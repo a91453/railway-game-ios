@@ -131,11 +131,17 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
     case passingLoop
     case depot
     case cableway
+    /// Sells a building of the company's to the city.
+    case sell
+    /// Buys land, on the network overview (``GameSession/isChoosingMapTile``).
+    case expandMap
 
     /// The five always in the bar.
     public static let main: [Map3DQuickBuildTool] = [.track, .station, .city, .remove, .train]
     /// Those the bar's More menu lists, in order.
-    public static let more: [Map3DQuickBuildTool] = [.bus, .zoning, .passingLoop, .depot, .cableway]
+    public static let more: [Map3DQuickBuildTool] = [
+        .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap,
+    ]
 
     /// Whether the More menu lists it.
     public var isInMoreMenu: Bool { Self.more.contains(self) }
@@ -153,22 +159,7 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
         case .passingLoop: NetworkToolMode.passingLoop.title(in: language)
         case .depot: NetworkToolMode.depot.title(in: language)
         case .cableway: NetworkToolMode.cableway.title(in: language)
-        }
-    }
-
-    /// The end of its accessibility identifier.
-    public var identifier: String { "\(self)" }
-}
-
-/// Decision 1848: the tools that still work on the 2D map, listed in the
-/// building bar's More menu: there to build, back in 3D when done
-/// (``Map3DBuildReturn``).
-public enum Map3DFlatTool: CaseIterable, Hashable, Sendable {
-    case expandMap
-
-    /// Its name, the one the 2D map's own button has.
-    public func title(in language: DisplayLanguage) -> String {
-        switch self {
+        case .sell: BuildingToolMode.sell.title(in: language)
         case .expandMap: language.text("Expand Map", "擴建地圖")
         }
     }
@@ -252,13 +243,12 @@ extension GameSession {
 
 extension GameSession {
     /// The 3D map's tool that the tool and mode chosen now are, or `nil`
-    /// where 3D has none (looking at the map, and ``Map3DFlatTool``'s): a
-    /// panel over the 3D map that chose one goes on building there, and one
-    /// that chose another goes to the 2D map.
+    /// while only looking at the map. Decision 1859: every tool is one, so
+    /// a panel over the 3D map that chooses one goes on building there.
     public var map3DQuickBuildTool: Map3DQuickBuildTool? {
         guard tutorial == nil else { return nil }
         switch tool {
-        case .select: return nil
+        case .select: return isChoosingMapTile ? .expandMap : nil
         case .train: return .train
         case .bus: return .bus
         case .network:
@@ -274,7 +264,8 @@ extension GameSession {
             switch buildingMode {
             case .build: return .city
             case .zone: return .zoning
-            case .demolish, .sell: return nil
+            case .demolish: return .remove
+            case .sell: return .sell
             }
         }
     }
@@ -295,7 +286,8 @@ extension GameSession {
     private func offersOnMap3D(_ tool: Map3DQuickBuildTool) -> Bool {
         switch tool {
         case .track, .station, .remove: true
-        case .city, .zoning: allows(ConstructionTool.building)
+        case .city, .zoning, .sell: allows(ConstructionTool.building)
+        case .expandMap: buysMap
         case .train: allows(ConstructionTool.train)
         case .bus: allows(ConstructionTool.bus)
         case .passingLoop: allows(NetworkToolMode.passingLoop)
@@ -345,6 +337,11 @@ extension GameSession {
         case .cableway:
             selectTool(.network)
             setNetworkMode(.cableway)
+        case .sell:
+            selectTool(.building)
+            buildingMode = .sell
+        case .expandMap:
+            startChoosingMapTile()
         }
     }
 
@@ -356,29 +353,10 @@ extension GameSession {
         if networkMode != .build, networkMode != .platform { setNetworkMode(.build) }
         clearBuildingSite()
         clearSelection()
+        stopChoosingMapTile()
         selectTool(.select)
-    }
-
-    // MARK: The tools of the 2D map
-
-    /// The tools the bar's More menu offers in this game, in order.
-    public var map3DFlatTools: [Map3DFlatTool] {
-        guard tutorial == nil else { return [] }
-        return Map3DFlatTool.allCases.filter { tool in
-            switch tool {
-            case .expandMap: buysMap
-            }
-        }
-    }
-
-    /// Chooses `tool` for the 2D map, what was picked in 3D let go.
-    public func chooseFlatTool(_ tool: Map3DFlatTool) {
-        clearNetworkDraft()
-        clearBuildingSite()
-        clearSelection()
-        switch tool {
-        case .expandMap: startChoosingMapTile()
-        }
+        // Nor does the 2D map's building tool on selling or demolishing.
+        if buildingMode != .build { buildingMode = .build }
     }
 
     // MARK: Taking down

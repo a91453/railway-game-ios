@@ -304,7 +304,7 @@ struct Map3DPreviewScreen: View {
                 edgeLabels: edgeLabels,
                 // Decision 1848: the building the remove tool picked has its
                 // wireframe on the map and its words in the building bar.
-                activeBuilding: quickBuildTool == .remove ? nil : activeBuilding.card,
+                activeBuilding: quickBuildTool == .remove || quickBuildTool == .sell ? nil : activeBuilding.card,
                 onTapTrain: followTappedTrain,
                 onOpenAirports: { openTourismIn3D(focus: nil) },
                 onSelectAlert: respondToAlertIn3D,
@@ -386,7 +386,7 @@ struct Map3DPreviewScreen: View {
                     dismissGestureHint: { hasSeenGestureHint = true },
                     startQuickBuild: enterQuickBuild,
                     closeQuickBuild: exitQuickBuild,
-                    openFlatTool: openFlatTool,
+                    openLandMap: openLandMap,
                     makeBuiltLine: makeBuiltLine,
                     openLines: { map3DScreen.panel = .lines },
                     confirmLineDraft: {
@@ -567,11 +567,9 @@ struct Map3DPreviewScreen: View {
         .onChange(of: transitAnchorsKey, initial: true) { _, _ in
             refreshTransitAnchors()
         }
-        // Playable 3D (Steps 1 & 2): if a management sheet invoked a 2D build
-        // tool (e.g. move bus stops -> .bus), hand off to Build so Map3DBuildReturn
-        // brings the player straight back to this 3D viewpoint. Decision 1848:
-        // one the building bar has (the lines panel's Go to Build) opens here.
-        .modifier(Map3DToolWatch(session: session, toolChanged: toolChanged, quickToolChanged: quickToolChanged) {
+        // A tool a panel over this map chose (the station's bus route, the
+        // lines panel's Go to Build) opens in the building bar here.
+        .modifier(Map3DToolWatch(session: session, quickToolChanged: quickToolChanged) {
             // Decision 1859: a cabin, a bus or a boat followed from a tool's
             // options is watched, not built round: building ends.
             if quickBuildTool != nil { exitQuickBuild() }
@@ -1432,10 +1430,15 @@ struct Map3DPreviewScreen: View {
             return (nil, 0)
         }
         // Decision 1848: the building the remove tool would demolish.
-        if let scene, quickBuildTool == .remove, case .building(let id) = session.map3DRemoval,
-           let building = session.map3DWorld.placedBuilding(id: id) {
-            let cost = session.map3DWorld.demolitionCost(of: building)
-            let key = Map3DBuildPreviewCache.DemolitionKey(sceneVersion: sceneVersion, clearedIDs: [id], costAmount: cost.amount, language: language)
+        // Decision 1859: or the sell tool would sell.
+        let going: PlacedBuildingID? = switch quickBuildTool {
+        case .remove: if case .building(let id) = session.map3DRemoval { id } else { nil }
+        case .sell: session.saleCandidate
+        default: nil
+        }
+        if let scene, let going, let building = session.map3DWorld.placedBuilding(id: going) {
+            let cost = quickBuildTool == .sell ? nil : session.map3DWorld.demolitionCost(of: building)
+            let key = Map3DBuildPreviewCache.DemolitionKey(sceneVersion: sceneVersion, clearedIDs: [going], costAmount: cost?.amount, language: language)
             if let cached = buildPreviewCache.demolitionCard(for: key) {
                 return cached
             }
@@ -1494,8 +1497,9 @@ struct Map3DPreviewScreen: View {
         let removedTrack: TrackEdgeID? = if quickBuildTool == .remove, case .track(let edge) = session.map3DRemoval { edge } else { nil }
         let trainStation = quickBuildTool == .train ? session.selectedStationID : nil
         let draftStations = showsLineDraft ? session.lineDraft : []
-        // Decision 1859: what the More menu's tools would build.
-        let toolPreview = quickBuildTool?.isInMoreMenu == true ? session.map3DToolPreview : nil
+        // Decision 1859: what the More menu's tools would build, and what
+        // the remove tool would take down.
+        let toolPreview = quickBuildTool == nil ? nil : session.map3DToolPreview
         let toolBackdrop: Map3DToolBackdrop? = if quickBuildTool?.isInMoreMenu == true, let square = miniMapCamera.square {
             session.map3DToolBackdropKey(round: square)
         } else { nil }
@@ -1657,7 +1661,7 @@ struct Map3DPreviewScreen: View {
                 if let place = trainStation.flatMap({ world.station(id: $0) })?.location {
                     layers.append(Map3DBuildPreview.trackBeacon(at: WorldCoordinate(x: place.x, y: place.y), space: space, ground: ground))
                 }
-            case .bus, .zoning, .passingLoop, .depot, .cableway:
+            case .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap:
                 break
             }
             if let toolBackdrop {
@@ -1684,29 +1688,25 @@ struct Map3DPreviewScreen: View {
         return buildPreviewCache.store(result, for: key, hasResolvedTrackPreview: networkPreview != nil)
     }
 
-    /// The tool chosen changed, here or in a panel over this map.
-    private func toolChanged(_ tool: ConstructionTool) {
-        if tool == .select {
-            if quickBuildTool != nil { quickBuildTool = nil }
+    /// Decision 1859: whatever chose a tool, here or in a panel over this
+    /// map, the bar goes to it, and goes when the tools are put away. Every
+    /// tool is one of the bar's, so none leaves for the 2D map.
+    private func quickToolChanged(_ tool: Map3DQuickBuildTool?) {
+        guard openStation != nil, quickBuildTool != tool else { return }
+        guard let tool else {
+            quickBuildTool = nil
             return
         }
-        if openStation != nil, session.map3DQuickBuildTool != nil { return }
-        quickBuildTool = nil
-        leaveToBuild()
-    }
-
-    /// Decision 1859: whatever chose a tool the building bar has, the bar
-    /// goes to it.
-    private func quickToolChanged(_ tool: Map3DQuickBuildTool?) {
-        guard openStation != nil, let tool, quickBuildTool != tool else { return }
         clearForBuilding()
         quickBuildTool = tool
+        if tool == .expandMap { openLandMap() }
     }
 
     private func enterQuickBuild(_ tool: Map3DQuickBuildTool) {
         clearForBuilding()
         quickBuildTool = tool
         session.chooseMap3DTool(tool)
+        if tool == .expandMap { openLandMap() }
     }
 
     private func exitQuickBuild() {
@@ -1729,8 +1729,8 @@ struct Map3DPreviewScreen: View {
         stationTag.show(nil, at: nil, seenBy: cameraLink.camera ?? Map3DCamera(target: .zero, distance: 500, viewport: (1, 1)))
     }
 
-    /// To the 2D map's tools; building done there comes back to this view
-    /// (``Map3DBuildReturn``).
+    /// To the 2D map's tools, for the tutorial, which builds there; building
+    /// done there comes back to this view (``Map3DBuildReturn``).
     private func leaveToBuild() {
         guard let build else { return }
         map3DScreen.panel = nil
@@ -1738,19 +1738,11 @@ struct Map3DPreviewScreen: View {
         build(Map3DHandoff.plan(from: camera, in: scene), Map3DBuildReturn.Viewpoint(camera: camera, in: scene))
     }
 
-    /// Decision 1848: a tool of the building bar's More menu, on the 2D map.
-    private func openFlatTool(_ tool: Map3DFlatTool) {
-        guard scene != nil, cameraLink.camera != nil else { return }
-        quickBuildTool = nil
-        // A tile to buy is chosen with the tools put away, which going to
-        // the 2D map to build would take out again.
-        if tool == .expandMap {
-            leaveToBuild()
-            session.chooseFlatTool(tool)
-        } else {
-            session.chooseFlatTool(tool)
-            leaveToBuild()
-        }
+    /// Decision 1859: land is bought on the network overview, which reaches
+    /// past what this map draws; this map shows the tile chosen on it.
+    private func openLandMap() {
+        guard canOpenOverview else { return }
+        openOverview()
     }
 
     /// Decision 1848: the line between the two stations just built, its
@@ -1891,7 +1883,7 @@ struct Map3DPreviewScreen: View {
             session.tapMap3DRemoval(at: hit.plan, reach: reach)
         case .train:
             session.tapMap3DTrain(at: hit.plan, reach: reach, train: feed.train(atX: x, y: y, camera: camera, showsUnderground: showsUnderground))
-        case .track, .station, .city, .bus, .zoning, .passingLoop, .depot, .cableway:
+        case .track, .station, .city, .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap:
             session.tapChosenTool(at: session.map3DToolPlace(at: hit.plan, reach: reach), reach: reach)
         }
     }
@@ -2775,7 +2767,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     let dismissGestureHint: () -> Void
     let startQuickBuild: (Map3DQuickBuildTool) -> Void
     let closeQuickBuild: () -> Void
-    let openFlatTool: (Map3DFlatTool) -> Void
+    let openLandMap: () -> Void
     let makeBuiltLine: () -> Void
     let openLines: () -> Void
     let confirmLineDraft: () -> Void
@@ -2885,7 +2877,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                         activeTool: quickBuildTool,
                         isNarrow: buildsInTwoRows,
                         switchTool: startQuickBuild,
-                        openFlatTool: openFlatTool,
+                        openOverview: openLandMap,
                         makeBuiltLine: makeBuiltLine,
                         close: closeQuickBuild
                     )
@@ -3031,13 +3023,11 @@ private struct Map3DManagement: ViewModifier {
 /// with them.
 private struct Map3DToolWatch: ViewModifier {
     let session: GameSession
-    let toolChanged: (ConstructionTool) -> Void
     let quickToolChanged: (Map3DQuickBuildTool?) -> Void
     let startedFollowing: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: session.tool) { _, tool in toolChanged(tool) }
             .onChange(of: session.map3DQuickBuildTool) { _, tool in quickToolChanged(tool) }
             .onChange(of: session.isFollowingVehicle) { _, follows in
                 if follows { startedFollowing() }

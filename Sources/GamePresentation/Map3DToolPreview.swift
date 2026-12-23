@@ -102,11 +102,13 @@ public struct Map3DToolPreview: Hashable, Sendable {
 }
 
 extension GameSession {
-    /// What the tool chosen would build, or `nil` with nothing drawn. The
-    /// track, station, city, remove and train tools draw their own
-    /// (``Map3DBuildPreview``).
+    /// What the tool chosen would build, sell, take down or buy, or `nil`
+    /// with nothing drawn. The track, station, city and train tools draw
+    /// their own (``Map3DBuildPreview``).
     public var map3DToolPreview: Map3DToolPreview? {
         guard tutorial == nil else { return nil }
+        if isChoosingMapTile { return chosenLandPreview }
+        if map3DRemoval != nil { return removalPreview }
         let preview = switch tool {
         case .network: networkToolPreview
         case .bus: transitToolPreview
@@ -201,6 +203,11 @@ extension GameSession {
     /// The cells a zoning drag would zone, in the zone's colour, those no
     /// station reaches in the 2D map's grey (decision 522).
     private var buildingToolPreview: Map3DToolPreview {
+        if buildingMode == .sell, let sale = salePreview {
+            return Map3DToolPreview(areas: [
+                .init(rect: PlanRect(sale.building), color: Map3DToolPreview.saleColor, opacity: 150, isDraft: true),
+            ])
+        }
         guard buildingMode == .zone, let overlay = buildingOverlay, let drag = overlay.zoneDrag else { return Map3DToolPreview() }
         var preview = Map3DToolPreview()
         let color = overlay.zoneDragColor
@@ -213,11 +220,78 @@ extension GameSession {
     }
 }
 
+// MARK: - Taking down and buying land
+
+extension GameSession {
+    /// The track along its whole length, or the ground the building stands
+    /// on, in red.
+    private var removalPreview: Map3DToolPreview? {
+        switch map3DRemoval {
+        case .track(let id):
+            guard let length = world.network.edge(id)?.length, let geometry = world.trackGeometry(of: id) else { return nil }
+            let pieces = min(max(length / (20 * WorldCoordinate.unitsPerMetre), 1), 400)
+            return Map3DToolPreview(ribbons: [.init(
+                points: (0...pieces).map { geometry.location(at: length * $0 / pieces).position },
+                course: .track, width: Map3DBuildPreview.singleTrackWidth, tone: .invalid
+            )])
+        case .building(let id):
+            guard let building = world.placedBuilding(id: id) else { return nil }
+            return Map3DToolPreview(areas: [
+                .init(rect: PlanRect(building), color: Map3DToolPreview.refusedColor, opacity: 150, isDraft: true),
+            ])
+        case nil:
+            return nil
+        }
+    }
+
+    /// The tile chosen to buy, edged: green, or red while it cannot be
+    /// bought.
+    private var chosenLandPreview: Map3DToolPreview? {
+        guard let rect = mapExpansionOverlay?.chosen else { return nil }
+        let corners = [PlanPoint(x: rect.minX, y: rect.minY), PlanPoint(x: rect.maxX, y: rect.minY),
+                       PlanPoint(x: rect.maxX, y: rect.maxY), PlanPoint(x: rect.minX, y: rect.maxY)]
+        let tone: Map3DToolPreview.Tone = canBuyChosenMapTile ? .valid : .invalid
+        return Map3DToolPreview(ribbons: [
+            .init(corners + [corners[0]], course: .ground, width: Map3DToolPreview.landEdgeWidth, tone: tone),
+        ])
+    }
+
+    /// Whether ``buyChosenMapTile()`` would buy the tile chosen.
+    public var canBuyChosenMapTile: Bool {
+        chosenMapTileQuote.map { $0.isUnlocked && world.economy.canAfford($0.price) } ?? false
+    }
+
+    /// The edges of the company's land that other land lies past, cut to
+    /// `area`: each from corner to corner, not where two tiles owned meet.
+    func ownLandEdges(in area: PlanRect) -> [(PlanPoint, PlanPoint)] {
+        guard let owned = world.mapExpansion?.owned else { return [] }
+        let tiles = Set(owned)
+        var edges: [(PlanPoint, PlanPoint)] = []
+        func across(_ minX: Int64, _ maxX: Int64, _ y: Int64) {
+            let from = max(minX, area.minX), to = min(maxX, area.maxX)
+            if from < to, (area.minY...area.maxY).contains(y) { edges.append((PlanPoint(x: from, y: y), PlanPoint(x: to, y: y))) }
+        }
+        func down(_ x: Int64, _ minY: Int64, _ maxY: Int64) {
+            let from = max(minY, area.minY), to = min(maxY, area.maxY)
+            if from < to, (area.minX...area.maxX).contains(x) { edges.append((PlanPoint(x: x, y: from), PlanPoint(x: x, y: to))) }
+        }
+        for tile in owned {
+            let rect = world.mapArea(of: tile)
+            if !tiles.contains(MapTile(row: tile.row - 1, column: tile.column)) { across(rect.minX, rect.maxX, rect.minY) }
+            if !tiles.contains(MapTile(row: tile.row + 1, column: tile.column)) { across(rect.minX, rect.maxX, rect.maxY) }
+            if !tiles.contains(MapTile(row: tile.row, column: tile.column - 1)) { down(rect.minX, rect.minY, rect.maxY) }
+            if !tiles.contains(MapTile(row: tile.row, column: tile.column + 1)) { down(rect.maxX, rect.minY, rect.maxY) }
+        }
+        return edges
+    }
+}
+
 // MARK: - What is there already
 
 /// Decision 1859: what the 3D map marks on the ground round where the
 /// camera looks while a tool is out, for the player to see where to tap:
-/// the shore a pier can stand on, the cells zoned, the player's own roads.
+/// the shore a pier can stand on, the cells zoned, the player's own roads,
+/// the edge of the land owned.
 /// It is large and seldom changes, so it is named by where and when, and
 /// its cells are only listed
 /// (``GameSession/map3DToolBackdrop(_:)``) when that changes.
@@ -226,6 +300,7 @@ public struct Map3DToolBackdrop: Hashable, Sendable {
         case shore
         case zones
         case ownRoads
+        case land
     }
 
     public let kind: Kind
@@ -239,6 +314,9 @@ public struct Map3DToolBackdrop: Hashable, Sendable {
     /// the middle of one it reaches, in cells: about 1 and 2.5 km.
     static let squareLength = 16
     static let reach = 40
+    /// How far the edge of the land owned is marked, in cells: about 8 km,
+    /// a single line where the others are ground coloured in.
+    static let landReach = 128
 
     /// The square of the plan `point` lies in.
     public static func square(at point: PlanPoint) -> CellPosition {
@@ -269,6 +347,9 @@ extension GameSession {
         guard tutorial == nil else { return nil }
         if tool == .bus, busMode == .ferries {
             return Map3DToolBackdrop(kind: .shore, square: square, revision: commandRevision, count: ferryShore.count)
+        }
+        if isChoosingMapTile, let owned = world.mapExpansion?.owned {
+            return Map3DToolBackdrop(kind: .land, square: square, revision: commandRevision, count: owned.count)
         }
         if tool == .bus, busMode == .roads, let roads = world.roads {
             return Map3DToolBackdrop(kind: .ownRoads, square: square, revision: commandRevision, count: roads.built.count)
@@ -309,6 +390,12 @@ extension GameSession {
                 Map3DToolPreview.Area(rect: CellRectangle(rows: run.row...run.row, columns: run.columns).planRect,
                                       color: Map3DToolPreview.hex(CityMap.zoneColor(run.zone)), opacity: 110, isDraft: false)
             }
+        case .land:
+            let length = Land.cellLength, reach = Int64(Map3DToolBackdrop.landReach) * length
+            let x = Int64(backdrop.columns.lowerBound + Map3DToolBackdrop.reach) * length, y = Int64(backdrop.rows.lowerBound + Map3DToolBackdrop.reach) * length
+            preview.ribbons = ownLandEdges(in: PlanRect(minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach)).map {
+                .init([$0.0, $0.1], course: .ground, width: Map3DToolPreview.landEdgeWidth, tone: .valid)
+            }
         case .ownRoads:
             let near = (world.roads?.built ?? []).filter { backdrop.rows.contains($0.row) && backdrop.columns.contains($0.column) }
             preview.areas = near.sorted { ($0.row, $0.column) < ($1.row, $1.column) }.map { cell in
@@ -326,6 +413,11 @@ extension Map3DToolPreview {
     /// The red of what cannot be built, and the grey of zones cleared.
     static let refusedColor: UInt32 = 0xFF4D3D
     static let clearedColor: UInt32 = 0xD0D0D0
+    /// The amber of a building to sell: it goes, but is not lost.
+    static let saleColor: UInt32 = 0xFFC247
+    /// How wide the edge of land is drawn, in metres: seen from kilometres
+    /// away.
+    static let landEdgeWidth: Float = 24
 
     static func hex(_ color: PopTravel.RGB) -> UInt32 {
         UInt32(color.red) << 16 | UInt32(color.green) << 8 | UInt32(color.blue)

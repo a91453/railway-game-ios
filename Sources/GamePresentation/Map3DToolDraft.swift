@@ -47,9 +47,34 @@ extension GameSession {
             return transitDraft
         case .zoning:
             return Map3DToolDraft(text: zoningText)
+        case .sell:
+            guard let sale = salePreview else {
+                return Map3DToolDraft(text: language.text("Tap one of your buildings to sell it.", "請點選要出售的建物。"))
+            }
+            return Map3DToolDraft(
+                text: [sale.building.kind.title(in: language), saleGainText].compactMap(\.self).joined(separator: "\n"), isBegun: true,
+                price: sale.quote.price, canConfirm: true, confirmTitle: language.text("Sell", "出售")
+            )
+        case .expandMap:
+            return landDraft
         case .track, .station, .city, .remove, .train, nil:
             return nil
         }
+    }
+
+    /// Buying land: the tile chosen, or how to choose one.
+    private var landDraft: Map3DToolDraft {
+        guard let quote = chosenMapTileQuote else {
+            return Map3DToolDraft(text: world.mapTilesForSale().isEmpty
+                ? language.text("You own the whole map.", "整張地圖都是你的了。")
+                : language.text("Tap a tile next to your land to see its price.", "點選和你的土地相鄰的一塊，看看價格。"))
+        }
+        let shortfall = quote.isUnlocked && !world.economy.canAfford(quote.price)
+            ? GameError.insufficientFunds(required: quote.price, available: world.economy.balance).playerMessage(in: language) : nil
+        return Map3DToolDraft(
+            text: shortfall ?? chosenMapTileCaption ?? mapExpansionText ?? "", isProblem: !canBuyChosenMapTile, isBegun: true,
+            price: quote.price, canConfirm: canBuyChosenMapTile, confirmTitle: language.text("Buy tile", "購買地塊")
+        )
     }
 
     /// The transit tool's, for what it draws (``busMode``).
@@ -152,6 +177,8 @@ extension GameSession {
             case .roads: confirmRoad()
             case .ferries: _ = buildFerryRoute()
             }
+        case .sell: confirmSale()
+        case .expandMap: buyChosenMapTile()
         case .track, .station, .city, .remove, .train, .zoning, nil: break
         }
     }
@@ -163,6 +190,8 @@ extension GameSession {
         case .bus:
             clearBusDraft()
             clearRoadDraft()
+        case .sell: clearSaleCandidate()
+        case .expandMap: clearChosenMapTile()
         case .track, .station, .city, .remove, .train, .zoning, nil: break
         }
     }
@@ -177,7 +206,7 @@ extension GameSession {
             case .roads: removeLastRoadCell()
             case .ferries: undoFerryPier()
             }
-        case .passingLoop, .depot, .track, .station, .city, .remove, .train, .zoning, nil: break
+        case .passingLoop, .depot, .track, .station, .city, .remove, .train, .zoning, .sell, .expandMap, nil: break
         }
     }
 

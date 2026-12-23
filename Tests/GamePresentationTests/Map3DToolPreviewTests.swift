@@ -374,6 +374,102 @@ final class Map3DToolPreviewTests: XCTestCase {
     }
 
     /// The square changes about once a kilometre, on both sides of zero.
+    // MARK: Taking down and buying land
+
+    private func building(_ session: GameSession) throws -> PlacedBuilding {
+        session.chooseMap3DTool(.city)
+        XCTAssertTrue(session.placeBuilding(at: PlanPoint(x: 5_000, y: 5_000)), session.message?.text ?? "")
+        return try XCTUnwrap(session.world.placedBuildings.first)
+    }
+
+    func testSellingABuilding() throws {
+        let session = GameSession(world: try trackWorld(), language: .english)
+        let house = try building(session)
+        session.chooseMap3DTool(.sell)
+        XCTAssertEqual(session.map3DToolDraft?.isBegun, false)
+        session.tapChosenTool(at: PlanPoint(x: 5_000, y: 5_000), reach: 64)
+        XCTAssertEqual(session.saleCandidate, house.id)
+        XCTAssertEqual(session.map3DToolPreview?.areas,
+                       [.init(rect: PlanRect(house), color: Map3DToolPreview.saleColor, opacity: 150, isDraft: true)])
+        assertDraws(try mesh(session))
+        let draft = try XCTUnwrap(session.map3DToolDraft)
+        XCTAssertTrue(draft.isBegun && draft.canConfirm && !draft.isProblem)
+        XCTAssertEqual(draft.price, session.salePreview?.quote.price)
+        session.cancelMap3DTool()
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertFalse(session.world.placedBuildings.isEmpty, "kept")
+        session.tapChosenTool(at: PlanPoint(x: 5_000, y: 5_000), reach: 64)
+        session.confirmMap3DTool()
+        XCTAssertTrue(session.world.placedBuildings.isEmpty, session.message?.text ?? "")
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertEqual(session.map3DQuickBuildTool, .sell, "the tool stays")
+    }
+
+    func testWhatIsTakenDownIsRed() throws {
+        let session = GameSession(world: try trackWorld(), language: .english)
+        let house = try building(session)
+        session.chooseMap3DTool(.remove)
+        session.tapMap3DRemoval(at: PlanPoint(x: 5_000, y: 5_000), reach: 64)
+        XCTAssertEqual(session.map3DToolPreview?.areas.map(\.rect), [PlanRect(house)])
+        XCTAssertEqual(session.map3DToolPreview?.areas.first?.color, Map3DToolPreview.refusedColor)
+        session.tapMap3DRemoval(at: PlanPoint(x: 16_384, y: 8_192), reach: 64)
+        let ribbon = try XCTUnwrap(session.map3DToolPreview?.ribbons.first)
+        XCTAssertEqual(ribbon.tone, .invalid)
+        XCTAssertEqual(ribbon.points.first, WorldCoordinate(x: 1_024, y: 8_192), "from end")
+        XCTAssertEqual(ribbon.points.last, WorldCoordinate(x: 31_744, y: 8_192), "to end")
+        assertDraws(try mesh(session))
+        session.cancelMap3DRemoval()
+        XCTAssertNil(session.map3DToolPreview)
+    }
+
+    func testBuyingLand() throws {
+        var world = GameWorld.newGame(balance: 20_000_000_000, eventSeed: 9, buysMap: true)
+        let length = MapExpansion.tileLength
+        let session = GameSession(world: world, language: .english)
+        session.chooseMap3DTool(.expandMap)
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertEqual(session.map3DToolDraft?.isBegun, false)
+        // The land owned is edged where the camera looks.
+        let corner = PlanPoint(x: 3 * length, y: 2 * length)
+        let key = try XCTUnwrap(session.map3DToolBackdropKey(round: Map3DToolBackdrop.square(at: corner)))
+        XCTAssertEqual(key.kind, .land)
+        let edges = session.map3DToolBackdrop(key).ribbons
+        XCTAssertEqual(edges.count, 2, "its north and east edges meet here")
+        XCTAssertTrue(edges.allSatisfy { $0.points.contains(WorldCoordinate(x: corner.x, y: corner.y)) })
+        let whole = PlanRect(minX: 0, minY: 0, maxX: 5 * length, maxY: 5 * length)
+        XCTAssertEqual(session.ownLandEdges(in: whole).count, 4)
+
+        // Locked until enough ride: red, and not to be bought.
+        let east = PlanPoint(x: 3 * length + 100, y: 2 * length + 100)
+        session.tapChosenTool(at: east, reach: 64)
+        XCTAssertEqual(session.map3DToolPreview?.ribbons.map(\.tone), [.invalid])
+        XCTAssertEqual(session.map3DToolDraft?.canConfirm, false)
+        XCTAssertEqual(session.map3DToolDraft?.text, session.chosenMapTileCaption)
+        session.cancelMap3DTool()
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertTrue(session.isChoosingMapTile, "the tool stays")
+
+        // Two tiles owned: the edge between them is not marked.
+        try world.buyMapTile(MapTile(row: 2, column: 3), passingMilestone: true)
+        XCTAssertEqual(GameSession(world: world).ownLandEdges(in: whole).count, 6)
+    }
+
+    func testBuyingLandInFreePlay() throws {
+        var world = GameWorld.newGame(balance: 3_000_000_000, eventSeed: 9, buysMap: true)
+        world.setEconomyMode(.free)
+        let session = GameSession(world: world, language: .english)
+        let length = MapExpansion.tileLength
+        session.chooseMap3DTool(.expandMap)
+        session.tapChosenTool(at: PlanPoint(x: 3 * length + 100, y: 2 * length + 100), reach: 64)
+        XCTAssertEqual(session.map3DToolPreview?.ribbons.map(\.tone), [.valid])
+        XCTAssertEqual(session.map3DToolPreview?.ribbons.first?.points.count, 5, "all the way round")
+        XCTAssertEqual(session.map3DToolDraft?.canConfirm, true)
+        session.confirmMap3DTool()
+        XCTAssertEqual(session.world.mapExpansion?.owned.count, 2, session.message?.text ?? "")
+        XCTAssertNil(session.map3DToolPreview)
+        XCTAssertEqual(session.map3DQuickBuildTool, .expandMap, "the next tile")
+    }
+
     func testTheSquareTheCameraLooksAt() {
         let kilometre = Int64(Map3DToolBackdrop.squareLength) * Self.cell
         XCTAssertEqual(Map3DToolBackdrop.square(at: PlanPoint(x: 10, y: kilometre + 10)), CellPosition(row: 1, column: 0))

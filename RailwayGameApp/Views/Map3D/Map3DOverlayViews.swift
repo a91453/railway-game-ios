@@ -1369,7 +1369,8 @@ struct Map3DBuildBar: View {
     /// Whether the map is too narrow for one row (a phone held upright).
     let isNarrow: Bool
     let switchTool: (Map3DQuickBuildTool) -> Void
-    let openFlatTool: (Map3DFlatTool) -> Void
+    /// Opens the network overview, where land is bought.
+    let openOverview: () -> Void
     /// Makes the line offered between the stations just built.
     let makeBuiltLine: () -> Void
     let close: () -> Void
@@ -1449,6 +1450,22 @@ struct Map3DBuildBar: View {
             depotSidings
         case .cableway:
             optionsButton
+        case .sell:
+            EmptyView()
+        case .expandMap:
+            Button(action: openOverview) {
+                Label(language.text("Network overview", "路網全覽"), systemImage: "map.fill")
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 34)
+                    .glassBackground(in: Capsule(), interactive: true)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("map3D.buildBar.overview")
         }
     }
 
@@ -1508,10 +1525,9 @@ struct Map3DBuildBar: View {
     @ViewBuilder
     private var moreMenu: some View {
         let tools = session.map3DMoreTools
-        let flat = session.map3DFlatTools
-        if !tools.isEmpty || !flat.isEmpty {
+        if !tools.isEmpty {
             let chosen = activeTool.isInMoreMenu ? activeTool : nil
-            TickStable(StableKey(tools, flat, chosen, language)) {
+            TickStable(StableKey(tools, chosen, language)) {
                 Menu {
                     ForEach(tools, id: \.self) { tool in
                         Button {
@@ -1520,18 +1536,6 @@ struct Map3DBuildBar: View {
                             Label(tool.title(in: language), systemImage: Self.symbol(of: tool))
                         }
                         .accessibilityIdentifier("map3D.buildBar.\(tool.identifier)")
-                    }
-                    if !flat.isEmpty {
-                        Section(language.text("2D Map", "平面地圖")) {
-                            ForEach(flat, id: \.self) { tool in
-                                Button {
-                                    openFlatTool(tool)
-                                } label: {
-                                    Label(tool.title(in: language), systemImage: Self.symbol(of: tool))
-                                }
-                                .accessibilityIdentifier("map3D.buildBar.flat.\(tool.identifier)")
-                            }
-                        }
                     }
                 } label: {
                     HStack(spacing: 4) {
@@ -1573,11 +1577,7 @@ struct Map3DBuildBar: View {
         case .passingLoop: "arrow.triangle.branch"
         case .depot: "house.lodge.fill"
         case .cableway: "cablecar.fill"
-        }
-    }
-
-    private static func symbol(of tool: Map3DFlatTool) -> String {
-        switch tool {
+        case .sell: "dollarsign.circle.fill"
         case .expandMap: "map"
         }
     }
@@ -2371,7 +2371,7 @@ struct Map3DBuildBar: View {
         case .train:
             trainBanner
 
-        case .bus, .zoning, .passingLoop, .depot, .cableway:
+        case .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap:
             toolBanner
         }
     }
@@ -2442,19 +2442,26 @@ struct Map3DBuildBar: View {
     }
 
     private func toolConfirmButton(_ title: String, isOn: Bool) -> some View {
-        Button {
+        // Land is bought in words, so it is not taken for a build's ✓.
+        let buysLand = activeTool == .expandMap
+        let text = buysLand ? Theme.onAccent : Theme.panel
+        let fill = buysLand ? Theme.accent : Theme.primary
+        return Button {
             session.confirmMap3DTool()
         } label: {
-            Label(title, systemImage: "checkmark")
-                .font(.caption.weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(isOn ? Theme.panel : Theme.textSecondary)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 30)
-                .background(isOn ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+            HStack(spacing: 4) {
+                if !buysLand { Image(systemName: "checkmark") }
+                Text(verbatim: title)
+            }
+            .font(.caption.weight(.bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(isOn ? text : Theme.textSecondary)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 30)
+            .background(isOn ? fill : Theme.textSecondary.opacity(0.2), in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!isOn)
