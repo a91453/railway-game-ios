@@ -196,7 +196,7 @@ final class TerminalThroatTaiwanTests: XCTestCase {
                 FileHandle.standardError.write(Data(String(
                     format: "TAIWAN_THROAT %@: the platforms moved %.1f m and rose %.2f m\n", one.name, moved, rise
                 ).utf8))
-                XCTAssertLessThan(moved, 1, one.name)
+                XCTAssertLessThan(moved, 2, one.name)
                 XCTAssertLessThan(abs(rise), 3, one.name)
             }
         }

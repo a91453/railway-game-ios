@@ -52,35 +52,30 @@ enum RealLineTerminalThroatsTaiwan {
         ]),
         // The Kaohsiung Red Line's Gangshan: two crossovers of opposite
         // hands (1316259259, 1316259260, 149 to 266 m out) before side
-        // platforms (1316259257, 1316259258), both tracks ending 120 m past
-        // them.
-        RealLineTerminalThroat(line: "krtc:KR", stop: "岡山車站", form: .scissors(tail: .none), tracks: [
+        // platforms (1316259257, 1316259258), both tracks running on 120 m
+        // past them: the two real tracks and no more. With loops beside
+        // them 7 to 15 runs a day were late, with the two none is.
+        RealLineTerminalThroat(line: "krtc:KR", stop: "岡山車站", form: .scissors(tail: .single), tracks: [
             RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
             RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
-            RealLineTerminalThroat.PlatformTrack("3", offset: 11, level: 1, main: .first),
-            RealLineTerminalThroat.PlatformTrack("4", offset: -16, level: 2, main: .second),
-            RealLineTerminalThroat.PlatformTrack("5", offset: 16, level: 2, main: .first),
         ]),
         // The Danhai light rail's Kanding: a scissors (605463607,
         // 605463608, 42 to 95 m out) before the platform (863543217), and
-        // the tracks running on past it into the depot. With the right-hand
-        // loops a step deeper they came to cross the depot's lead.
+        // the tracks running on past it into the depot. The loop on either
+        // side is where the night's trains stand.
         RealLineTerminalThroat(line: "ntdlrt:V", stop: "崁頂", form: .scissors(tail: .single), tracks: [
             RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
             RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
             RealLineTerminalThroat.PlatformTrack("3", offset: 6, level: 1, main: .first),
             RealLineTerminalThroat.PlatformTrack("4", offset: -11, level: 2, main: .second),
-            RealLineTerminalThroat.PlatformTrack("5", offset: 12, level: 2, main: .first),
-            RealLineTerminalThroat.PlatformTrack("6", offset: -17, level: 3, main: .second),
         ]),
         // The Danhai light rail's Fisherman's Wharf: a scissors (873076881,
-        // 873076882, 14 to 70 m out) and both tracks ending at the buffers
-        // 44 m past the platforms (1329828441, 1329828442).
-        RealLineTerminalThroat(line: "ntdlrt:VB", stop: "淡水漁人碼頭", form: .scissors(tail: .none), tracks: [
+        // 873076882, 14 to 70 m out) and both tracks running on to the
+        // buffers 44 m past the platforms (1329828441, 1329828442): the two
+        // real tracks and no more.
+        RealLineTerminalThroat(line: "ntdlrt:VB", stop: "淡水漁人碼頭", form: .scissors(tail: .single), tracks: [
             RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
             RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
-            RealLineTerminalThroat.PlatformTrack("3", offset: 6, level: 2, main: .first),
-            RealLineTerminalThroat.PlatformTrack("4", offset: -11, level: 2, main: .second),
         ]),
         // The Ankeng light rail's Shisizhang: a scissors (1137756551,
         // 1137756552, the diamond 13922495462, 46 to 107 m out) and both

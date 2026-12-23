@@ -231,16 +231,9 @@ extension TimetableCheckupBudgets {
         "krtc:KO realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1845: `main` 0 / 16 / 0 / +10 since the real platform
         // lengths (decision 1781); with Gangshan's double-track throat:
-        "krtc:KR simple": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 1),
+        "krtc:KR simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // Decision 1646: `ntalrt:K simple` tightened 2 → 1 late (178 runs,
         // worst 8.7 min, +0.0 min, stable across nightlies 49750330616–50390229847).
-        // Decision 1845: `main` 0 / 1 / 1 / +4 since the real Danhai Depot
-        // (decision 1754; 0 / 0 / 0 / +0 with the game's own on the same
-        // build); with Kanding's double-track throat the gap is gone, and
-        // one run of 19 out of the depot is 6.2 minutes late, 1.2 over the
-        // five the count begins at. The line is sold with the Blue Coast
-        // Line; the two together are in `taiwanAllBought`.
-        "ntdlrt:V simple": .init(notSent: 0, late: 1, lateOutOfDepot: 1, peakGapMinutes: 0),
         "ntalrt:K simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
@@ -298,14 +291,7 @@ extension TimetableCheckupBudgets {
     /// and its evening peak gap at Hongshulin of 24.7 minutes against 18;
     /// none under the realistic rules (measured 2026-11-19).
     static let taiwanAllBought: [String: TimetableCheckup.Budget] = [
-        // Decision 1845: 0 / 5 / 1 / +7 with the real Danhai Depot (decision
-        // 1754), within its budget again (0 / 2 / 0 / +7) with the
-        // double-track throats of Kanding and Fisherman's Wharf.
         "taiwan ntdlrt:V+ntdlrt:VB simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 7),
-        // Decision 1845: bought the other way round, as an old save may
-        // have them, the 08:50 at Kanding is 22.0 minutes after the train
-        // before it against 21.0.
-        "taiwan ntdlrt:VB+ntdlrt:V simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 1),
         "taiwan tra:LIUJIA+tra:NEIWAN realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "taiwan tra:NEIWAN+tra:LIUJIA realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
     ]
