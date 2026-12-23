@@ -132,7 +132,7 @@ import java.util.Locale
 @Composable
 private fun rememberUiLocale(): Locale {
     val configuration = LocalConfiguration.current
-    return ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.getDefault()
+    return ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.ROOT
 }
 
 private fun lineAccentColor(line: LineSummary, fallback: Color): Color =
