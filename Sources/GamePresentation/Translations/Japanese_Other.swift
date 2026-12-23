@@ -704,7 +704,7 @@ extension TranslationTable {
 {0}'s yard sends {1}.	{0}のヤードは{1}を出荷します。
 {0}'s {1} m of track are laid again level, with a passing track beside each platform, and the express trains run again, passing the stations they pass in real life and overtaking at {2}. For {3}.	{0}前後の線路{1} mを平坦に敷き直し、各ホームの脇に待避線を設けます。急行が復活し、実際どおり駅を通過して{2}で追い越します。{3}。
 {0}'s {1} trains have no place to pass on the single track between {2} and {3}: they stand waiting for each other. A passing loop there lets them pass.	{0}の列車{1}本は、{2}〜{3}間の単線で行き違う場所がなく、互いに待ち続けています。そこに待避線を造ると行き違えます。
-{0}, all by Wu, Tsan-Cheng, under CC BY 3.0, on radio aporee ::: maps. The game plays none of the recordings themselves: its sounds are made after them.	{0}。いずれもWu, Tsan-Cheng、CC BY 3.0、radio aporee ::: mapsにあります。ゲームは録音そのものは再生せず、それをもとに音を作っています。
+{0}, all by Wu, Tsan-Cheng, under CC BY 3.0, on radio aporee ::: maps. The game plays none of the recordings themselves: its sounds are made after them.	{0}。いずれも Wu, Tsan-Cheng による録音で、CC BY 3.0 に基づき radio aporee ::: maps で公開されています。ゲームは録音そのものは再生せず、それをもとに音を作っています。
 {0}, ends here	{0}（終点）
 {0}, high-speed	{0}、高速鉄道
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。

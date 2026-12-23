@@ -393,6 +393,7 @@ NW	北西
 Nagasaki	長崎
 Nagasaki Airport	長崎空港
 Nagasaki Electric Tramway	長崎電気軌道
+Nagasaki Tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
 Nagasaki tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
 Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形

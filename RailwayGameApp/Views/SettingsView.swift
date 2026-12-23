@@ -1310,7 +1310,7 @@ struct SettingsView: View {
                 cityViewArea = .taichung
             } label: {
                 Label {
-                    Text(verbatim: language.text("3D City: Taichung Station", "3D 城市：臺中車站"))
+                    Text(verbatim: language.text("3D City: Taichung Station", "3D 城市：台中車站"))
                 } icon: {
                     Image(systemName: "tram")
                 }
@@ -1321,7 +1321,7 @@ struct SettingsView: View {
         } footer: {
             Text(verbatim: language.text(
                 "A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.",
-                "3D 城市展示：高雄車站與臺中車站周圍真實的建物、道路與公園，臺中的高架上有臺鐵列車在跑。這是獨立的場景，和你的這一局分開，需要網路連線。拖曳移動、兩指縮放、兩指旋轉。"
+                "3D 城市展示：高雄車站與台中車站周圍真實的建物、道路與公園，台中的高架上有台鐵列車在跑。這是獨立的場景，和你的這一局分開，需要網路連線。拖曳移動、兩指縮放、兩指旋轉。"
             ))
         }
     }

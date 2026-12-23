@@ -702,7 +702,7 @@ public enum ExplorationBounty {
             titleZH: "多線轉乘樞紐",
             titleEN: "Multi-Line Interchange",
             titleJA: "複数路線が交わる乗換駅",
-            descriptionZH: "讓任意一座車站同時由 2 條以上客運路線停靠，打造方便旅人換乘的樞紐。",
+            descriptionZH: "讓任意一座車站同時由 2 條以上客運路線停靠，打造方便旅人轉乘的樞紐。",
             descriptionEN: "Connect at least 1 interchange station served by 2 or more passenger lines.",
             descriptionJA: "2路線以上の旅客路線が乗り入れる乗換駅を1駅以上つくろう。",
             requirement: .interchangeHubs(minLines: 2, target: 1)

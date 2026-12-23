@@ -297,7 +297,7 @@ public enum RealLineStock {
         // Decision 1461: the Nankai Main Line's commuter trains.
         case Map3DNankai8300.key: language.text("Nankai Series 8300", "南海 8300 系")
         // Decision 1817: the Nankai Main Line's four-car 12000 series express fleet.
-        case Map3DNankai12000.key: language.text("Nankai Series 12000", "南海 12000 系")
+        case Map3DNankai12000.key: language.text("Nankai 12000 series", "南海 12000 系")
         // Decision 1441: Kintetsu commuter sets.
         case Map3DKintetsu5200.key: language.text("Kintetsu Series 5200", "近鐵 5200 系")
         case Map3DKintetsu2610.key: language.text("Kintetsu Series 2610", "近鐵 2610 系")
@@ -362,7 +362,7 @@ public enum RealLineStock {
         case Map3DNagasakiTram.Unit.type3000.key: language.text("Nagasaki tram 3000 type", "長崎電氣軌道 3000 形")
         case Map3DNagasakiTram.Unit.type5000.key: language.text("Nagasaki tram 5000 type", "長崎電氣軌道 5000 形")
         case Map3DNagasakiTram.Unit.type6000.key: language.text("Nagasaki tram 6000 type", "長崎電氣軌道 6000 形")
-        case Map3DNagasakiTram300.key: language.text("Nagasaki tram 200 / 211 / 300 type", "長崎電氣軌道 200／211／300 形")
+        case Map3DNagasakiTram300.key: language.text("Nagasaki Tram 200 / 211 / 300 type", "長崎電氣軌道 200／211／300 形")
         // KAGOSHIMA-TRAM-MODEL: the Kagoshima trams' three types.
         case Map3DKagoshimaTram.Unit.type1000.key: language.text("Kagoshima City Tram 1000 type", "鹿兒島市電 1000 形")
         case Map3DKagoshimaTram.Unit.type7000.key: language.text("Kagoshima City Tram 7000 type", "鹿兒島市電 7000 形")
