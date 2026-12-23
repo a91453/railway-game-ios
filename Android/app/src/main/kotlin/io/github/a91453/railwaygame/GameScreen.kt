@@ -83,6 +83,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -127,7 +128,9 @@ import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
+import io.github.a91453.railwaygame.ui.panels.LineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
@@ -405,6 +408,7 @@ fun GameScreen(
     // nothing of the player's would be lost, and after they answered otherwise.
     var pendingWorldSwitch by remember { mutableStateOf<PendingWorldSwitch?>(null) }
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Decision 1672: the 3D corner small map's open state, kept across launches.
     val inspectionMode = LocalInspectionMode.current
     // Decision 1721: where the other regions' 3D packs are downloaded (decision 1717).
@@ -451,6 +455,7 @@ fun GameScreen(
     }
     // The orbit camera at 10 Hz at most, read only by the small map's fan and the station pins.
     val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
+    val noCameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
     // Decision 1708: the 2D camera's visible area, read only by the small map's box,
     // and where the small map sends the 2D camera (not replayed when the 2D map opens again).
     val map2DViewportFlow = remember { MutableStateFlow<MiniMap2DViewport?>(null) }
@@ -547,6 +552,8 @@ fun GameScreen(
     }
     // Decision 1741: the advisor cards read GameCore's live snapshots through LocalLiveAdvisorTelemetry.
     val advisorTelemetryState = session.advisorTelemetry.collectAsStateWithLifecycle()
+    // Decision 1870: the line card's headway for each period reads and changes the game through this.
+    val lineHeadwayEditing = remember(session) { LineHeadwayEditing(session.lineHeadways, session::setLinePeriodHeadway) }
 
     // Decision 1421: the game drew a frame and ran on for a while, so the save
     // it opened did not end the app; the cold start's mark goes.
@@ -646,6 +653,12 @@ fun GameScreen(
             val from = cameraOrbitFlow.value
             val height = station?.let { it.sceneY + 12f } ?: from?.targetY?.toFloat() ?: 12f
             val distance = if (station != null) 360f else from?.distance?.toFloat() ?: 1200f
+            // Decision 1894: the 3D map draws nothing under the whole-screen overview, so it does not say where
+            // its camera went; the overview's mark and the next flight need to know.
+            if (networkOverviewFull && mode == ViewMode.MAP_3D && from != null) {
+                cameraOrbitFlow.value =
+                    from.copy(targetX = to.x, targetY = height.toDouble(), targetZ = to.y, distance = distance.toDouble())
+            }
             when {
                 mode == ViewMode.MAP_2D -> SceneGeoFrame.of(liveRegion, stations)?.let { geo ->
                     map2DCameraRequests.tryEmit(
@@ -841,7 +854,8 @@ fun GameScreen(
                         runtimeGuard = runtimeGuard,
                         onGraphicsProbeChange = onGraphicsProbeChange,
                         on3DUnavailable = handle3DUnavailable,
-                        suspended = stationCutawayOpen,
+                        // Decision 1894: nor is there a map to see under the whole-screen network overview.
+                        suspended = stationCutawayOpen || networkOverviewFull,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     LeaderPins3DHudSlot(
@@ -882,12 +896,15 @@ fun GameScreen(
                     onOpenOverview = openNetworkOverview,
                 )
 
-                val networkOverview = remember(current.map, session, networkOverviewFullRequested, mode) {
+                // Decision 1894: a camera riding a train stands still under the whole-screen overview; no mark
+                // rather than one left behind (the train itself is marked).
+                val overviewOrbitFlow = if (networkOverviewFull && isFollowingTrain) noCameraOrbitFlow else cameraOrbitFlow
+                val networkOverview = remember(current.map, session, networkOverviewFullRequested, mode, overviewOrbitFlow) {
                     NetworkOverviewProps(
                         map = current.map,
                         regionFlow = session.region,
                         lineStopsFlow = miniMapLineStopsFlow,
-                        orbitFlow = cameraOrbitFlow,
+                        orbitFlow = overviewOrbitFlow,
                         viewport2DFlow = if (mode == ViewMode.MAP_2D) map2DViewportFlow else null,
                         fullRequested = networkOverviewFullRequested,
                         onFullChange = { full -> networkOverviewFullRequested = full },
@@ -896,6 +913,7 @@ fun GameScreen(
                 }
                 CompositionLocalProvider(
                     LocalLiveAdvisorTelemetry provides advisorTelemetryState,
+                    LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                 ) {
                     GameHudOverlay(
@@ -1035,7 +1053,7 @@ fun GameScreen(
                         onSaveAndContinue = {
                             pendingWorldSwitch = null
                             val day = ((session.frame.value?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1)
-                            performWorldSwitch(request, context.getString(R.string.saves_default_slot_name_fmt, day))
+                            performWorldSwitch(request, resources.getString(R.string.saves_default_slot_name_fmt, day))
                         },
                         onSwitchWithoutSaving = {
                             pendingWorldSwitch = null

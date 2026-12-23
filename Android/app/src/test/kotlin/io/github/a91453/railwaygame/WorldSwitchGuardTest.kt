@@ -282,7 +282,7 @@ class WorldSwitchGuardTest {
 
         // Saving first writes a save of its own, named as the panel's own save is; cancelling only closes.
         val use = screen.substring(screen.indexOf("pendingWorldSwitch?.let { request ->"), screen.indexOf("private fun LoadFailedCard("))
-        assertTrue(use.contains("performWorldSwitch(request, context.getString(R.string.saves_default_slot_name_fmt, day))"))
+        assertTrue(use.contains("performWorldSwitch(request, resources.getString(R.string.saves_default_slot_name_fmt, day))"))
         assertTrue(use.contains("onCancel = { pendingWorldSwitch = null }"))
         assertFalse(use.substringAfter("onCancel =").substringBefore("\n").contains("performWorldSwitch"))
 
@@ -291,6 +291,6 @@ class WorldSwitchGuardTest {
         assertEquals(2, Regex("""saveFirst = saveFirstAs\?\.let \{ name -> \{ saveBeforeSwitch\(ctx, name\) \} \}""").findAll(session).count())
         assertTrue(session.contains("fun needsConfirmBeforeSwitch(): Boolean = unsaved.switchGuard == WorldSwitchGuard.CONFIRM"))
         // What the player does counts as theirs; a tick of the clock does not.
-        assertEquals(5, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
+        assertEquals(6, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
     }
 }
