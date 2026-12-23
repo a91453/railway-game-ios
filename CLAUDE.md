@@ -628,11 +628,17 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
     `ios-build.yml`'s `only_testing` input instead of running the full lane.
   - At most 2 pull requests that change GameCore (a full tier) run CI at
     once.
-  - Whoever merges (the coordinator, or the user): merge in
-    batches of 3 to 5 green pull requests, then wait for `ci.yml` on `main`
-    to turn green before the next batch; check that `iOS App Build` is green
-    too (or skipped because the same change passed), since only `Swift CI
-    (gate)` is required.
+  - Merging order, for the coordinator (decision 1895; there is no more
+    waiting for `main` after every 3 to 5 pull requests):
+    - A pull request that stands on its own (docs, 3D models and landmarks,
+      wording, the Android app, an interface or performance change that does
+      not touch the core) is merged as soon as its own `Swift CI (gate)` is
+      green, and its `iOS App Build` where one ran. Several may follow one
+      another: `main`'s concurrency group tests them together.
+    - When two or more green pull requests change `Sources/GameCore/` rules or
+      the same underlying system, watch one `ci.yml` run of `main` after that
+      group, so that a red one is easy to trace. Other pull requests do not
+      wait for it.
   - Before a TestFlight release (the user's decision), check that the commit's full
     `ci.yml` run on `main` (nightly or by hand, decision 413) and its full
     lane are both green.
