@@ -9,7 +9,7 @@
 // - clipPlane: ClipPlane.vector of the player's cut, `dot(plane, (p, 1)) >= 0`
 //   stays. (0, 0, 0, 1) cuts nothing, for the pieces no cut goes through.
 //
-// Build with Filament 1.81.1's matc (docs/decisions/1853.md):
+// Build with Filament 1.82.0's matc (docs/decisions/1853.md, 1875.md):
 //   matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo \
 //     -o Android/app/src/main/assets/materials/map3d_cutaway.filamat \
 //     Android/materials/map3d_cutaway.mat

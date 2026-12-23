@@ -53,7 +53,7 @@ jobs:
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
     container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Swift SDK for Android and NDK r30
@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8
@@ -156,7 +156,7 @@ jobs:
             echo "::warning::No release key secrets: building an unsigned bundle to check, not to upload."
           fi
       - name: Cache Gradle packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches

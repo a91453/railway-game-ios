@@ -346,7 +346,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.window:window:1.5.1")
     testImplementation("junit:junit:4.13.2")
@@ -357,5 +357,5 @@ dependencies {
     implementation("org.maplibre.gl:$renderer:13.8.0")
     // Decision 1184 (Android Spike 3): Google Filament 3D engine (Apache-2.0,
     // Vulkan + OpenGL ES 3.0 backends, 16 KB page-aligned .so).
-    implementation("com.google.android.filament:filament-android:1.81.1")
+    implementation("com.google.android.filament:filament-android:1.82.0")
 }
