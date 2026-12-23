@@ -12,7 +12,33 @@ import UIKit
 /// settings (decision 154); the 3D city preview (decision 152); the app's
 /// version and a way to report a problem (decision 127), and the data
 /// sources and licences (decision 381).
+///
+/// Decision 1920: this part alone reads the game, every tick, and hands the
+/// page what it shows of it (``SettingsGameFacts``). The page used to read
+/// the world itself, so the whole list was drawn again up to ten times a
+/// second while the game ran, and most presses of its switches were lost:
+/// 32 of 48 over a running game, 2 of 24 over a paused one (run
+/// 51394319708). The note of a problem report says what was in the game
+/// when the settings opened.
 struct SettingsView: View {
+    let audio: GameAudio
+    let launcher: GameLauncher
+    var game: String? = nil
+    var lessons: String? = nil
+    var session: GameSession? = nil
+
+    var body: some View {
+        let facts = session.map { SettingsGameFacts(of: $0, grounds: launcher.overseasGrounds) }
+        TickStable(StableKey(facts, session.map(ObjectIdentifier.init))) {
+            SettingsPage(audio: audio, launcher: launcher, game: game, lessons: lessons, session: session, facts: facts)
+        }
+    }
+}
+
+/// The settings' page (``SettingsView``). Nothing in it may read what a tick
+/// changes (`session.world`) while it is drawn: what it shows of the game
+/// comes in ``facts``. Its actions may.
+private struct SettingsPage: View {
     let audio: GameAudio
     /// For the data sources (``DataSourcesView``) and Help's row to them.
     let launcher: GameLauncher
@@ -27,6 +53,8 @@ struct SettingsView: View {
     /// (decision 154: holidays and other events); `nil` from the start
     /// screen.
     var session: GameSession? = nil
+    /// What the page shows of ``session``'s game.
+    let facts: SettingsGameFacts?
     @Environment(\.onMap3D) private var onMap3D
     @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
@@ -135,9 +163,9 @@ struct SettingsView: View {
                 soundSection
                 mapSection
                 lineColoursSection
-                if let session {
-                    eventsSection(session)
-                    secretarySection(session.language)
+                if let session, let facts {
+                    eventsSection(session, facts)
+                    secretarySection(facts.language)
                 }
                 if let session {
                     map3DSection(session)
@@ -432,8 +460,7 @@ struct SettingsView: View {
 
     /// Use the same protection for the storage advice and both kinds of removal.
     private var playingMapPack: OverseasMap? {
-        guard let session else { return nil }
-        return session.overseasCity ?? launcher.overseasGrounds.first { $0.holds(session.world) }?.city
+        facts?.playingCity
     }
 
     /// Decision 182: whether the map shows the time of day and the weather;
@@ -845,16 +872,16 @@ struct SettingsView: View {
 
     /// Decision 154: how strongly the game's holidays (and later its other
     /// events) bite, kept in the game's save, and whose holidays they are.
-    private func eventsSection(_ session: GameSession) -> some View {
-        let language = session.language
-        let current = session.world.disruptions?.level
+    private func eventsSection(_ session: GameSession, _ facts: SettingsGameFacts) -> some View {
+        let language = facts.language
+        let current = facts.disruptionLevel
         // Decision 154, later: a challenge's rules are fixed, so there the
         // menu shows what the game has and cannot be changed (an older save
         // with them on keeps them, and its result is not kept).
-        let fixed = session.eventsAreFixed
+        let fixed = facts.eventsAreFixed
         let levels: [DisruptionLevel?] = fixed ? [current] : [nil, .light, .standard]
         // Decision 258: the rules the game began with, which stay.
-        let rules = NewGameRules(of: session.world)
+        let rules = facts.rules
         return Section {
             LabeledContent {
                 Text(verbatim: language.text("\(rules.title(in: language)) rules", "\(rules.title(in: language))規則"))
@@ -890,7 +917,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.disruptions")
             }
             .disabled(fixed)
-            if let country = session.world.disruptions?.country {
+            if let country = facts.holidayCountry {
                 LabeledContent {
                     Text(verbatim: holidayCountryName(country, in: language))
                 } label: {
@@ -1721,11 +1748,28 @@ extension ProblemReport {
 /// The problem report from the game menu (TestFlight 54.1: a player found
 /// it only in the settings, and asked where to send a note): the same rows
 /// as the settings' About section, on their own.
+///
+/// Decision 1920: as the settings (``SettingsView``), drawn once and not on
+/// every tick, so that its switch turns when it is pressed; the note says
+/// what was in the game when the sheet opened.
 struct ProblemReportSheet: View {
     let game: String?
     let session: GameSession
     /// Decision 266, later: the lessons' timings.
     var lessons: String? = nil
+
+    var body: some View {
+        TickStable(ObjectIdentifier(session)) {
+            ProblemReportPage(game: game, session: session, lessons: lessons)
+        }
+    }
+}
+
+/// The page of ``ProblemReportSheet``.
+private struct ProblemReportPage: View {
+    let game: String?
+    let session: GameSession
+    let lessons: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
