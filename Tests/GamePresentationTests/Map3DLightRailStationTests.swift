@@ -138,7 +138,7 @@ final class Map3DLightRailStationTests: XCTestCase {
             XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
         }
         let world = session.world, snapshot = world.railwaySnapshot(), metre = Double(WorldCoordinate.unitsPerMetre)
-        var built = 0, masts = 0
+        var built = 0, masts = 0, walls = 0
         for station in world.stations where !station.isDepot && !station.isSignal {
             let x = Double(station.location.x), y = Double(station.location.y), reach = 150 * metre
             var builder = Map3DScene.Builder(originX: x, originY: y, region: WorldRegion(minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach),
@@ -158,6 +158,22 @@ final class Map3DLightRailStationTests: XCTestCase {
             XCTAssertTrue(laid.allSatisfy(\.tramStop), "\(station.name): \(laid.map(\.tramStop))")
             built += laid.allSatisfy(\.tramStop) ? 1 : 0
             XCTAssertFalse(builder.ownColourFar.isEmpty, "\(station.name): the far model")
+            // The base under it reaches the ground, and says so: what is
+            // laid carries the wall that is drawn.
+            let faults = Map3DPlacementAuditTests.platformFaults(&builder, snapshot: snapshot)
+            XCTAssertFalse(faults.floating.contains(station.id), "\(station.name): over the ground")
+            XCTAssertFalse(faults.buried.contains(station.id), "\(station.name): in the ground")
+            let drawn = builder.meshes.values.flatMap { $0.vertices }
+            for platform in laid {
+                guard let drops = platform.drops else { continue }
+                walls += 1
+                let out: Float = platform.offset > 0 ? 1 : -1, hang = out > 0 ? drops.right : drops.left
+                for end in [0, platform.line.count - 1] {
+                    let at = platform.line[end], foot: Float = at.y + Map3DScene.Builder.platformHeight - hang[end]
+                    let found = drawn.contains { vertex in abs(vertex.y - foot) < 0.01 && hypotf(vertex.x - at.x, vertex.z - at.z) < 8 }
+                    XCTAssertTrue(found, "\(station.name): no wall drawn down to \(foot)")
+                }
+            }
 
             // Every track near it, as short pieces.
             let tracks = builder.state.track.trackLines.filter { $0.kind != .tunnel }.flatMap { zip($0.points, $0.points.dropFirst()) }
@@ -195,6 +211,7 @@ final class Map3DLightRailStationTests: XCTestCase {
             }
         }
         XCTAssertGreaterThanOrEqual(built, stops, round)
-        FileHandle.standardError.write(Data("LIGHT-RAIL \(round): \(built) stations, \(masts) masts\n".utf8))
+        XCTAssertGreaterThan(walls, 0, "\(round): some stand on a base")
+        FileHandle.standardError.write(Data("LIGHT-RAIL \(round): \(built) stations, \(masts) masts, \(walls) walls\n".utf8))
     }
 }

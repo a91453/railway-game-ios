@@ -246,7 +246,8 @@ extension Map3DScene.Builder {
             addPlatformDeck(under: base, shifts: shifts, halves: halves, side: side, look: Map3DViaduct.metro.look(),
                             concrete: platform.structure == .bridge ? Map3DPalette.bridge : Map3DPalette.concrete, at: at.point)
         }
-        if raised || drops.map({ ($0.left + $0.right).contains { $0 > Stop.sink + Self.platformTuck } }) == true {
+        let walled = drops.map { ($0.left + $0.right).contains { $0 > Stop.sink + Self.platformTuck } } == true
+        if raised || walled {
             mesh(at: at.point) { mesh in
                 mesh.addRibbon(along: hung, width: wide, offset: shift, lift: Self.platformHeight, depth: depth,
                                top: Map3DPalette.platform, side: Map3DPalette.platform, topPaint: Self.paving, sidePaint: Self.concrete, drops: drops)
@@ -271,7 +272,17 @@ extension Map3DScene.Builder {
         // the back of the model wherever the track bends away from it.
         let beside = stride(from: -half, through: half, by: half / 10).map { path.at(min(max(along + $0, 0), path.length)).point + low }
         let kept = Stop.kept + Stop.standBack(track: path, at: along, side: -side)
+        // The base's walls as drawn, from this line's top down to their
+        // feet, which run straight between the base's points.
+        func walls(_ drops: [Float]) -> [Float] {
+            beside.indices.map { index in
+                let at = Float(index) / Float(beside.count - 1) * Float(hung.count - 1), from = min(Int(at), hung.count - 2)
+                let feet = [from, from + 1].map { hung[$0].y - drops[$0] }
+                return beside[index].y - (feet[0] + (feet[1] - feet[0]) * (at - Float(from)))
+            }
+        }
         state.platforms.laidPlatforms.append(LaidPlatform(
-            station: id, line: beside, offset: side * (face + kept / 2), width: kept, structure: platform.structure, edge: edge, tramStop: true))
+            station: id, line: beside, offset: side * (face + kept / 2), width: kept, structure: platform.structure, edge: edge, tramStop: true,
+            drops: walled ? drops.map { (left: walls($0.left), right: walls($0.right)) } : nil))
     }
 }
