@@ -11,8 +11,16 @@ import GameCore
 /// the app's own: the letters of its colour's name (``automaticCode(rgb:)``,
 /// as the Taipei Metro names its lines BL, R, G, O, BR and Y), with a number
 /// after it for the second line of that colour and on (R, R2, R3), so that
-/// no two lines share a code unless the player gives them one.
+/// no two lines share a code unless the player gives them one. Taiwan High
+/// Speed Rail's is its own (``taiwanHighSpeedCode``).
 public enum LineBadge {
+    /// Decision 1903: the code of Taiwan High Speed Rail, told by its
+    /// operator's colour on a high-speed line: "THSR" is longer than a badge
+    /// holds (``LineCode/maximumLength``). A second such line, and one the
+    /// player coloured otherwise, has its colour's letters as any line.
+    static let taiwanHighSpeedCode = "HSR"
+    static let taiwanHighSpeedColor = 0xDB5009
+
     /// The code of each line of `lines`: its own, or the app's from its
     /// colour (`automaticColors` for a line with none, keyed by line), each
     /// automatic code the first of `letters`, `letters2`, `letters3`… that
@@ -26,6 +34,10 @@ public enum LineBadge {
         for line in lines {
             if let code = line.code {
                 codes[line.id] = code.text
+                continue
+            }
+            if line.color?.rgb == taiwanHighSpeedColor, line.isHighSpeed, taken.insert(taiwanHighSpeedCode).inserted {
+                codes[line.id] = taiwanHighSpeedCode
                 continue
             }
             let letters = automaticCode(rgb: line.color?.rgb ?? automaticColor(line.id))
@@ -87,6 +99,8 @@ public enum LineBadge {
     /// A colour's letters from its hue, lightness and saturation (HSL):
     /// W, GY or K when it has little colour; else R, O (BR when dark), Y,
     /// G, T, LB, BL, P or PK by hue (the Taipei Metro's blue, hue 205, is BL).
+    /// Decision 1903: dark is told by the brightest channel too, as a deep
+    /// orange (Taiwan High Speed Rail's) is no brown.
     static func hueCode(rgb: Int) -> String {
         let r = Double((rgb >> 16) & 0xFF) / 255, g = Double((rgb >> 8) & 0xFF) / 255, b = Double(rgb & 0xFF) / 255
         let high = max(r, g, b), low = min(r, g, b)
@@ -105,7 +119,7 @@ public enum LineBadge {
         if hue < 0 { hue += 360 }
         switch hue {
         case ..<15: return "R"
-        case ..<45: return lightness < 0.45 ? "BR" : "O"
+        case ..<45: return lightness < 0.45 && high < 0.8 ? "BR" : "O"
         case ..<70: return "Y"
         case ..<160: return "G"
         case ..<185: return "T"

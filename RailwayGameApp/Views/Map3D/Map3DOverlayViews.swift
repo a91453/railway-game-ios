@@ -45,6 +45,61 @@ struct Map3DCurrentPlaceBadge: View {
     }
 }
 
+/// Decision 1903: the clock with the place under it in one card, as high as
+/// the speeds beside it, while a vehicle is followed on a phone on its side.
+/// As wide as the clock: a new place's name moves nothing.
+struct Map3DClockPlaceCard: View {
+    let session: GameSession
+    let currentPlace: Map3DCurrentPlaceState
+    let showsPlace: Bool
+
+    var body: some View {
+        let language = session.language
+        let clock = session.map3DWorld.clock.shortCalendarText(in: language)
+        let place = showsPlace ? currentPlace.place : nil
+        VStack(alignment: .leading, spacing: 2) {
+            row("clock.fill", clock)
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: language.text("Game time \(clock)", "遊戲時間 \(clock)")))
+                .accessibilityIdentifier("map3D.clock")
+            if place != nil {
+                // The place's line, whose own width does not count.
+                row("mappin", " ")
+                    .hidden()
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if let place {
+                row(place.symbolName, place.primary)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: place.accessibilityLabel(in: language)))
+                    .accessibilityIdentifier("map3D.currentPlace")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(minHeight: 48)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .allowsHitTesting(false)
+    }
+
+    private func row(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.primary)
+                // Both lines' words begin at one edge, whatever the sign.
+                .frame(width: 14)
+            Text(verbatim: text)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+        }
+    }
+}
+
 /// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): mirrors the Metal view's
 /// latest frame statistics so 1 Hz FPS ticks redraw only ``Map3DStatsButton``
 /// instead of re-evaluating ``Map3DPreviewScreen`` and ``Map3DTopBarStack``
@@ -66,6 +121,8 @@ final class Map3DStatsState {
 /// ``Map3DStatsState/stats`` only inside this view.
 struct Map3DStatsButton: View {
     let state: Map3DStatsState
+    /// Decision 1903: small, for the corner under the speeds.
+    var isSmall = false
     @State private var showsDetails = false
     /// The fps pill's height, measured, which the details card opens under.
     @State private var pillHeight: CGFloat = 0
@@ -75,9 +132,21 @@ struct Map3DStatsButton: View {
             Button {
                 showsDetails.toggle()
             } label: {
-                Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
-                    .font(.headline.monospacedDigit())
-                    .statsCard()
+                let text = Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
+                if isSmall {
+                    text
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        // Decision 677: a material, as the large one is.
+                        .background(.regularMaterial, in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
+                        .contentShape(Rectangle())
+                } else {
+                    text
+                        .font(.headline.monospacedDigit())
+                        .statsCard()
+                }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("map3D.stats")

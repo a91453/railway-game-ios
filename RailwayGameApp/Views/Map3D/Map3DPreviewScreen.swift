@@ -219,8 +219,8 @@ struct Map3DPreviewScreen: View {
         let activePreview = activeBuildPreview(ambient: ambient)
         let effectiveShowsUnderground = showsUnderground
             || (quickBuildTool == .track && (session.networkHeight < 0 || session.networkStructure == .tunnel))
-        // Decision 1847: while a vehicle is followed, the corner keeps only
-        // the button of the network overview.
+        // Decision 1847, amended by 1903: while a vehicle is followed, the
+        // corner is clear: the button at the top opens the network overview.
         let hasMiniMap = !Self.screenshotClean
             && !photoMode.isOpen
             && ambient == nil
@@ -234,7 +234,8 @@ struct Map3DPreviewScreen: View {
             && !showsAircraftCard
             && (miniMap?.hasContent == true)
         let showsMiniMap = hasMiniMap && !session.isFollowingVehicle
-        let opensOverview = hasMiniMap && canOpenOverview
+        let own = hud.ownControls(isFollowing: session.isFollowingVehicle, isDriving: driving != nil)
+        let opensOverview = hasMiniMap && canOpenOverview && own.showsTools
         let showsIn3DGestureHint = Map3DPlayableSettings.shouldShowIn3DGestureHint(
             canManageIn3D: canManage,
             hasSeenGestureHint: hasSeenGestureHint,
@@ -329,7 +330,14 @@ struct Map3DPreviewScreen: View {
                 },
                 onDismissBuilding: { buildingCard = nil }
             )
-            VStack {
+            // Decision 1903: two layers, each held to its own edge. As one
+            // column they pushed each other: on a phone on its side what
+            // stood at the bottom was higher than the room left, so the top
+            // row was cut off by the screen's edge and moved with every card
+            // that came or went. `minHeight: 0` keeps a layer the screen's
+            // height even when what is in it is higher; the padding and the
+            // rest below are each layer's own.
+            Group {
                 Map3DTopBarStack(
                     session: session,
                     language: language,
@@ -340,6 +348,7 @@ struct Map3DPreviewScreen: View {
                     // Decision 1840: in the dock's camera row while it shows.
                     showsLookButtons: showsLookButtons && !showsDock,
                     showsCompass: !session.isFollowingVehicle && !showsDock,
+                    joinsClockToSpeed: own.joinsClockToSpeed,
                     foldsClock: hud.mode == .landscapePhone && besidePanel != nil,
                     coverTrailing: coverTrailing,
                     showsAircraftCard: showsAircraftCard,
@@ -349,14 +358,14 @@ struct Map3DPreviewScreen: View {
                     stats: statsState,
                     followView: $followView,
                     reduceMotion: reduceMotion,
-                    placeButtons: { placeButtons(language: language, stage: stage, isDriving: driving != nil, lightsOverview: !opensOverview) },
+                    placeButtons: { placeButtons(language: language, stage: stage, isDriving: driving != nil, showsTools: own.showsTools, lightsOverview: !opensOverview) },
                     lookButtons: { lookButtons(language: language) },
                     aircraftCard: { aircraftCard(language: language) },
                     companyBar: { companyBar },
                     takePhoto: takePhoto,
                     onClockDepth: { clockDepth = $0 }
                 )
-                Spacer()
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
                 Map3DBottomBarStack(
                     session: session,
                     language: language,
@@ -384,6 +393,7 @@ struct Map3DPreviewScreen: View {
                     aircraftCard: { aircraftCard(language: language) },
                     dock: { dock(language: language) },
                     takePhoto: takePhoto,
+                    openPhotoMode: openPhotoMode,
                     stopSpotterTV: { stopSpotterTV(stopFollow: false) },
                     stepDiscoveryTour: { stepDiscoveryTour(forward: $0, language: language) },
                     bookmarkCurrentSpot: { frame in
@@ -410,6 +420,7 @@ struct Map3DPreviewScreen: View {
                 // Decision 1859: what a tool's options open opens here.
                 .environment(map3DScreen)
                 .padding(.trailing, coverTrailing)
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .bottom)
             }
             // Decision 388: on the 2D map's lines (``HUDMargins``), not the
             // 16 points of a plain padding, so nothing jumps between them.
@@ -875,9 +886,10 @@ struct Map3DPreviewScreen: View {
     // MARK: - The map's buttons
 
     /// Decision 987: the photo mode and what goes with it, not while the
-    /// player drives or a lesson points at the map.
+    /// player drives, follows a vehicle (decision 1903; a train's follow bar
+    /// has the photo mode) or a lesson points at the map.
     private var showsLookButtons: Bool {
-        session.manualDrivePhase == nil && session.tutorial == nil
+        session.manualDrivePhase == nil && session.tutorial == nil && !session.isFollowingVehicle
     }
 
     /// Decision 1866: the map this game is played on, as the settings are now.
@@ -888,13 +900,14 @@ struct Map3DPreviewScreen: View {
     /// The network overview (decision 1866), or on a game played on the 2D
     /// map the way back to it (or Close); and Build.
     @ViewBuilder
-    private func placeButtons(language: DisplayLanguage, stage: MapStage, isDriving: Bool, lightsOverview: Bool) -> some View {
+    private func placeButtons(language: DisplayLanguage, stage: MapStage, isDriving: Bool, showsTools: Bool, lightsOverview: Bool) -> some View {
         if stage == .scene3D, canOpenOverview {
             // Not over the driver's view, which has its own way out.
             if !isDriving {
                 NetworkOverviewStageButton(
                     language: language,
-                    isShort: hud.mode == .portraitPhone,
+                    isShort: hud.mode == .portraitPhone || !showsTools,
+                    isLow: !showsTools,
                     isOpen: map3DScreen.panel == .networkOverview,
                     lit: lightsOverview ? overview : nil
                 ) {
@@ -913,9 +926,7 @@ struct Map3DPreviewScreen: View {
                     Image(systemName: "map")
                 }
                 .font(.headline)
-                .padding(.horizontal, 14)
-                .frame(minWidth: 44, minHeight: 44)
-                .glassBackground(in: Capsule(), interactive: true)
+                .modifier(StageButtonCapsule(isLow: !showsTools))
             }
             .accessibilityLabel(Text(verbatim: language.text("2D Map", "平面地圖")))
             .accessibilityHint(Text(verbatim: language.text("Goes back to the flat map, here.", "回到這裡的平面地圖。")))
@@ -930,7 +941,7 @@ struct Map3DPreviewScreen: View {
             .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
             .accessibilityIdentifier("map3D.close")
     }
-    if build != nil {
+    if build != nil, showsTools {
         // Decision 1848: building starts here, on the 3D map, laying track
         // first; pressed again it ends, as the 2D map's Build. The tutorial
         // builds on the 2D map (decision 313).
@@ -2674,6 +2685,8 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     let hud: MapStageHUD
     let showsLookButtons: Bool
     let showsCompass: Bool
+    /// Decision 1903 (``MapStageHUD/OwnControls/joinsClockToSpeed``).
+    let joinsClockToSpeed: Bool
     /// The speed alone, not the clock and the place under it: beside a panel
     /// on a phone, which needs their height.
     let foldsClock: Bool
@@ -2740,7 +2753,10 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     companyBar()
                     Spacer(minLength: 8)
                 }
-                VStack(alignment: .trailing, spacing: 6) {
+                let corner = joinsClockToSpeed
+                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 6))
+                    : AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
+                corner {
                     SpeedControl(session: session, tutorialTarget: nil)
                         .environment(\.onMap3D, true)
                         .padding(4)
@@ -2748,7 +2764,12 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                             Color.clear.glassBackground(in: Capsule())
                         }
                         .accessibilityIdentifier("map3D.speed")
-                    if !foldsClock {
+                        // Decision 1903: the strip beside it, which takes
+                        // all it is offered, broke "10×" into two lines.
+                        .fixedSize(horizontal: joinsClockToSpeed, vertical: false)
+                    if !foldsClock, joinsClockToSpeed {
+                        Map3DClockPlaceCard(session: session, currentPlace: currentPlace, showsPlace: !screenshotClean)
+                    } else if !foldsClock {
                         Map3DClock(session: session)
                         if !screenshotClean {
                             Map3DCurrentPlaceBadge(state: currentPlace, language: language)
@@ -2758,7 +2779,15 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 .onGeometryChange(for: CGFloat.self) {
                     CGFloat(MapStageHUD.quantizedLength(Double($0.size.height)))
                 } action: { onClockDepth($0) }
-                if !screenshotClean {
+                // Under the corner, not in the row's height or its width.
+                .overlay(alignment: .bottomTrailing) {
+                    if !screenshotClean, joinsClockToSpeed, !foldsClock {
+                        Map3DHangsBelow(gap: 4) {
+                            Map3DStatsButton(state: stats, isSmall: true)
+                        }
+                    }
+                }
+                if !screenshotClean, !joinsClockToSpeed {
                     Map3DStatsButton(state: stats)
                 }
             }
@@ -2794,6 +2823,21 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     }
 }
 
+/// Decision 1903: hangs its view under the line it is placed on, taking no
+/// height there. A `Layout` and not an alignment guide, whose closure SwiftUI
+/// may call off the main thread (CRASHSWEEP-3).
+private struct Map3DHangsBelow: Layout {
+    let gap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: subviews.first?.sizeThatFits(.unspecified).width ?? 0, height: 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + gap), anchor: .topLeading, proposal: .unspecified)
+    }
+}
+
 /// Extracted bottom HUD strip of ``Map3DPreviewScreen`` (keeps stack frame tiny).
 private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     let session: GameSession
@@ -2825,6 +2869,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     @ViewBuilder let aircraftCard: () -> AircraftCard
     @ViewBuilder let dock: () -> Dock
     let takePhoto: () -> Void
+    let openPhotoMode: () -> Void
     let stopSpotterTV: () -> Void
     let stepDiscoveryTour: (_ forward: Bool) -> Void
     let bookmarkCurrentSpot: (RealWorldFrame) -> Void
@@ -2846,7 +2891,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                 Map3DDrivePanel(session: session, view: followView, looksAtStop: looksAtStop)
                     .padding(.bottom, 8)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
-            } else if let driver {
+            } else if let driver, !hud.joinsSpeedToBar {
                 HStack {
                     Map3DSpeedCard(hud: driver)
                     Spacer(minLength: 0)
@@ -2908,7 +2953,8 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
             if driving {
                 EmptyView()
             } else if let train = session.followedTrain {
-                Map3DFollowBar(train: train, session: session, view: $followView, takePhoto: takePhoto)
+                Map3DFollowBar(train: train, session: session, view: $followView, takePhoto: takePhoto,
+                               openPhotoMode: openPhotoMode, gauge: hud.joinsSpeedToBar ? driver : nil)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else if let bus = session.busFollowBar {
                 Map3DBusFollowBar(facts: bus, session: session, view: $followView, takePhoto: takePhoto)

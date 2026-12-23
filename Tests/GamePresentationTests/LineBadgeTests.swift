@@ -29,6 +29,7 @@ final class LineBadgeTests: XCTestCase {
         XCTAssertEqual(LineBadge.hueCode(rgb: 0x008659), "G")  // Songshan–Xindian
         XCTAssertEqual(LineBadge.hueCode(rgb: 0xF8B61C), "O")  // Zhonghe–Xinlu
         XCTAssertEqual(LineBadge.hueCode(rgb: 0x8C5A1E), "BR")
+        XCTAssertEqual(LineBadge.hueCode(rgb: 0xDB5009), "O")  // Taiwan High Speed Rail
         XCTAssertEqual(LineBadge.hueCode(rgb: 0xFFDB00), "Y")  // Circular
         XCTAssertEqual(LineBadge.hueCode(rgb: 0x8246AF), "P")  // Taoyuan Airport MRT
         XCTAssertEqual(LineBadge.hueCode(rgb: 0xFAFAFA), "W")
@@ -56,6 +57,37 @@ final class LineBadgeTests: XCTestCase {
         // No colour: the app's own for line 5, red.
         XCTAssertEqual(LineBadge.automaticColor(of: LineID(rawValue: 5)), 0xD93D3D)
         XCTAssertEqual(codes[LineID(rawValue: 5)], "R5")
+    }
+
+    /// Decision 1903: Taiwan High Speed Rail's badge said BR, the Wenhu
+    /// Line's code, as its deep orange was taken for brown.
+    func testTaiwanHighSpeedRailIsNeverTheBrownLine() throws {
+        XCTAssertEqual(RealRailways.System.all.first { $0.id == "thsr_sched" }?.operatorColor,
+                       RealRailways.RGB(UInt32(LineBadge.taiwanHighSpeedColor)))
+        XCTAssertNotNil(LineCode(LineBadge.taiwanHighSpeedCode), "It fits a badge")
+        func fast(_ id: Int, color: Int?, code: String? = nil) throws -> ServiceLine {
+            let performance = String(decoding: try JSONEncoder().encode(TrainPerformance.highSpeed), as: UTF8.self)
+            var json = #"{"id": \#(id), "name": "L\#(id)", "stops": [1, 2], "window": "allDay", "trainsInService": {"peak": 0, "offPeak": 0, "low": 0}, "performance": \#(performance)"#
+            if let color { json += #", "color": \#(color)"# }
+            if let code { json += #", "code": "\#(code)""# }
+            return try JSONDecoder().decode(ServiceLine.self, from: Data((json + "}").utf8))
+        }
+        let orange = LineBadge.taiwanHighSpeedColor
+        let codes = LineBadge.codes(for: [
+            try fast(1, color: orange),
+            // A second one keeps to its colour, and never BR; a metro in
+            // that orange is no high-speed line; the player's code stays.
+            try fast(2, color: orange),
+            try line(3, color: orange),
+            try fast(4, color: orange, code: "TH"),
+            try fast(5, color: 0x42A5F5),
+        ])
+        XCTAssertEqual((1...5).map { codes[LineID(rawValue: $0)] }, ["HSR", "O", "O2", "TH", "BL"])
+        // The code the player gave another line is not taken twice.
+        let given = LineBadge.codes(for: [try fast(1, color: orange), try line(2, color: 0x42A5F5, code: "HSR")])
+        XCTAssertEqual(given[LineID(rawValue: 1)], "O")
+        // Colour-blind safe, it is the orange, not the grey of the browns.
+        XCTAssertEqual(LinePalette.safeColor(for: orange), 0xE69F00)
     }
 
     func testTypedCodesAreReadLeniently() {
