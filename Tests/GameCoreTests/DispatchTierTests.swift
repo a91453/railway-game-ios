@@ -238,8 +238,8 @@ final class DispatchTierTests: XCTestCase {
         let one = try world.createLine(named: "M", stops: [1, 2].map(StationID.init(rawValue:))).id
         var memo = GameWorld.PathMemo()
         for line in world.lines { _ = world.dispatchTier(of: line, memo: &memo) }
-        XCTAssertEqual(memo.dispatchTiers, [LineID(rawValue: 1): .mid, one: .short])
-        memo.dispatchTiers[one] = .long
+        XCTAssertEqual(memo.lineShapes.compactMapValues(\.tier), [LineID(rawValue: 1): .mid, one: .short])
+        memo.lineShapes[one]?.tier = .long
         XCTAssertEqual(world.dispatchTier(of: try XCTUnwrap(world.lines.last), memo: &memo), .long, "not worked out again")
     }
 }

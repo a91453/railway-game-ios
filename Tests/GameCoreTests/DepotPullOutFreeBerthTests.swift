@@ -193,14 +193,17 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         XCTAssertNil(try secondOut(&scene, after: first.id))
     }
 
-    /// Without the stops between, the line is a long one: T2 waits for T1
-    /// to arrive, as before decision 1821.
-    func testOnALongLineTheSecondTrainStillWaits() throws {
+    /// Without the stops between, the line is a long one, where decision
+    /// 1821 lets no train out for a free berth of its own accord. Decision
+    /// 1911: T2 leaves all the same, behind T1, for E's other berth, which
+    /// neither T1 nor any other train takes.
+    func testOnALongLineTheSecondTrainFollowsTheFirst() throws {
         var scene = try makeScene(stopsBetween: false)
         var memo = GameWorld.PathMemo()
         XCTAssertEqual(scene.world.dispatchTier(of: try XCTUnwrap(scene.world.lines.first), memo: &memo), .long)
         let first = try firstOut(&scene)
-        XCTAssertNil(try secondOut(&scene, after: first.id))
+        let second = try XCTUnwrap(try secondOut(&scene, after: first.id), "a second train out while the first is on its way")
+        XCTAssertNotEqual(second.id, first.id)
     }
 
     /// Sent so, both trains out come to E, the world valid each minute and

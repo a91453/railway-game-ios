@@ -268,6 +268,9 @@ extension GameWorld {
             if isTrafficControlEnabled, let leaving = entry.leaving, case .held = reservingDeparture(leaving, memo: &memo.directions) {
                 continue
             }
+            // Decision 1911: nor ahead of a run it would hold back.
+            if let leaving = entry.leaving, let run = entry.trip.deadhead,
+               emptyRunWaits(leaving, of: line, lead: Self.lead(of: run), memo: &memo.directions) { continue }
             return (index, entry.trip)
         }
         guard !line.depots.isEmpty, line.hasRuns, clock.now.seconds >= 0 else { return nil }
@@ -523,12 +526,21 @@ extension GameWorld {
     /// Taoyuan Airport MRT a train kept at Airport Terminal 1 nine
     /// minutes for its run stood in the way of the trains due out of
     /// Airport Terminal 2 before it.)
+    ///
+    /// Decision 1911: of the services on their way, only one due there
+    /// before `start`, as late as it runs now: one due after finds the
+    /// track free. Pingtung Line train 3266 lost its set so to a train for
+    /// Fangliao due once 3266 had left: the set was sent the way to the
+    /// depot at Chaozhou 11 minutes before it was to leave, and 3266 ran
+    /// half an hour late.
     func trackWanted(of train: Train, before start: Int64, memo: inout DirectionMemo) -> Bool {
         let edges = Set(bodyStretches(of: train).map(\.traversal.edge))
         for other in trains where other.id != train.id {
             switch other.execution {
-            case .travellingToStop?:
-                if let last = other.movement.edges.last, edges.contains(last) { return true }
+            case .travellingToStop(let stop, let cycle)?:
+                guard let last = other.movement.edges.last, edges.contains(last) else { continue }
+                let arrival = other.scheduledArrival(of: stop, cycle: cycle).seconds + max(0, lateness(of: other.id) ?? 0)
+                if arrival < start { return true }
             case .waitingAtStop(let stop, let cycle)?:
                 guard other.timetable.indices.contains(stop), other.scheduledDeparture(of: stop, cycle: cycle).seconds < start,
                       let waited = awaitedRoute(of: other.id, memo: &memo) else { continue }
@@ -740,7 +752,7 @@ extension GameWorld {
     /// berth, while it is sent to a free one (decision 290). The nearest
     /// may hold a train standing there overnight, or be the one the last
     /// train out is bound for, which it may not follow onto (see
-    /// ``isLeading(_:onto:for:)``); the way round to another berth is only
+    /// ``isLeading(_:onto:for:memo:)``); the way round to another berth is only
     /// taken whole (decision 57), and the last train out, still on its way
     /// along the line, held that. On the Hanwa Line under the simple rules
     /// (traffic control on, block sections off) each train out of Hineno's
@@ -1212,7 +1224,7 @@ extension GameWorld {
     /// pull-out's run must leave for the pull-out not to hold it.
     static let pullOutClearsFollower: Int64 = 10 * GameTime.secondsPerMinute
 
-    // MARK: - Lines without a depot
+    // MARK: - Lines without a depot, or without room in one
 
     /// Decision 816: a last resort of the deadlock's ways out, for a line
     /// with runs and no depot, whose trains stand between runs at its
@@ -1228,15 +1240,21 @@ extension GameWorld {
     /// trains ended the night bound for Admiralty's five tracks: the last
     /// two waited at Ocean Park and Wong Chuk Hang until the first runs of
     /// the morning, while two of South Horizons' five tracks stood empty.
+    ///
+    /// Decision 1911: and of a line with depots, while none of them has a
+    /// siding for the train and it is not in one: on the Pingtung Line
+    /// the 12 sidings at Chaozhou were full at midnight and four sets stood
+    /// on Pingtung's four tracks, with no way on for the last trains.
     func runTrainToAnotherEnd(in stuck: [TrainID: (candidate: Train, departs: Bool)], memo: inout DispatchMemo) -> (index: Int, line: ServiceLine, trip: LineTrip)? {
         guard isTrafficControlEnabled, !stuck.isEmpty else { return nil }
         var needs: [Set<TrackResource>]?
-        for line in lines where line.hasRuns && line.depots.isEmpty {
+        for line in lines where line.hasRuns {
             for id in line.trains {
                 guard stuck[id] == nil, let index = trains.firstIndex(where: { $0.id == id }) else { continue }
                 var train = trains[index]
                 guard train.execution == nil, train.placement != nil, train.movement.rate > 0,
-                      let here = stationsStoppedAt(by: id).first, dueRunDeparture(of: train, on: line, memo: &memo.directions) == nil
+                      let here = stationsStoppedAt(by: id).first, dueRunDeparture(of: train, on: line, memo: &memo.directions) == nil,
+                      line.depots.isEmpty || !isInDepot(train, of: line) && !line.depots.contains(where: { depotHasRoom($0, for: train) })
                 else { continue }
                 if needs == nil { needs = stuck.keys.sorted().map { routeEnvelope(of: stuck[$0]!.candidate).resources } }
                 let own = held(train)

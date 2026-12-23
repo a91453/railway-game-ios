@@ -55,11 +55,37 @@ extension GameWorld {
     /// 3. mid: any other, and a line whose journey cannot be driven, of
     ///    which nothing can be told.
     func dispatchTier(of line: ServiceLine, memo: inout PathMemo) -> DispatchTier {
-        if let known = memo.dispatchTiers[line.id] { return known }
+        if let known = memo.lineShapes[line.id]?.tier { return known }
         let tier = workedOutDispatchTier(of: line, memo: &memo)
-        memo.dispatchTiers[line.id] = tier
+        memo.lineShapes[line.id, default: PathMemo.LineShape()].tier = tier
         return tier
     }
+
+    /// Decision 1911: between each stop of `line` and the next, whether
+    /// more than ``singleHopTrack`` of the way is single track
+    /// (``singleTrack(memo:)``), kept in `memo`; none is on a line whose
+    /// journey cannot be driven. A line may have double track for most of
+    /// its way and single track at one end, so it is asked hop by hop.
+    func singleHops(of line: ServiceLine, memo: inout PathMemo) -> [Bool] {
+        if let known = memo.lineShapes[line.id]?.singleHops { return known }
+        var hops = Array(repeating: false, count: max(0, line.stops.count - 1))
+        if let journey = journey(of: line, service: 0) {
+            let singles = singleTrack(memo: &memo)
+            for (hop, leg) in journey.legs.prefix(hops.count).enumerated() {
+                let alone = leg.path.traversals.reduce(Int64(0)) { sum, traversal in
+                    singles.contains(traversal.edge) ? sum + (network.edge(traversal.edge)?.length ?? 0) : sum
+                }
+                hops[hop] = alone > Self.singleHopTrack
+            }
+        }
+        memo.lineShapes[line.id, default: PathMemo.LineShape()].singleHops = hops
+        return hops
+    }
+
+    /// Decision 1911: how much single track between two stops makes the
+    /// way between them single: more than 1 km, longer than a terminal's
+    /// throat or a station's crossovers.
+    static let singleHopTrack: Int64 = 1_000 * WorldCoordinate.unitsPerMetre
 
     /// ``dispatchTier(of:memo:)``, worked out.
     private func workedOutDispatchTier(of line: ServiceLine, memo: inout PathMemo) -> DispatchTier {
