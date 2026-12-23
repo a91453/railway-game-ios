@@ -975,6 +975,9 @@ fun SettingsSavesPanelContent(
                 )
             }
 
+            // Decision 1868 / 1876: background music switch, volume slider and CC BY 3.0 piano sample credit.
+            AudioSettingsSection()
+
             // Decision 1842: where each line's train look is chosen, and all of them back to automatic.
             TrainLiverySettingsSection(
                 hasLines = liveryLines.isNotEmpty(),
