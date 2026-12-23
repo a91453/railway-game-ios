@@ -2308,10 +2308,12 @@ extension GameSession {
     /// laid out again on the world as it is now. Closing the card drops it.
     /// Decision 862: the card is that of the bundle `line` is sold in,
     /// every line that shares a station with it.
+    /// Decision 1932: a running game is paused until the card closes.
     public func offerRealLine(_ line: RealBranchLine) {
-        shownRealLineOffer = nil
         let bundle = realLineBundle(of: line)
+        pauseForRealLineCard()
         preparingRealLine = bundle
+        shownRealLineOffer = nil
         layRealLineOffer(bundle)
     }
 
@@ -2326,8 +2328,9 @@ extension GameSession {
                 return
             }
             realLineOfferTask = nil
-            preparingRealLine = nil
+            // The offer first: with neither, the card is closed.
             shownRealLineOffer = offer
+            preparingRealLine = nil
         }
     }
 
