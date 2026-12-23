@@ -158,7 +158,7 @@ final class LandmarkAlignmentDumpTests: XCTestCase {
         // The registry (decision 895): no turn; stations stand by their rails.
         let standings = Dictionary(try Map3DPlacementAuditLandmarksTests.standings.get().map { ($0.landmark.id, $0) }) { first, _ in first }
         let byDesign = Map3DLandmarkGroundTests.sunkByDesign
-        for landmark in Map3DLandmarkRegistry.landmarks where !landmark.drapes {
+        for landmark in Map3DLandmarkRegistry.landmarks where !landmark.drapes && Map3DPlacementAuditLandmarksTests.hasGround(landmark) {
             let ground = standings[landmark.id].map {
                 Ground(sunk: Self.round($0.sunk - max(landmark.sink, 0)), shown: Self.round($0.shown), based: $0.based,
                        byDesign: byDesign.contains(landmark.id), baseHeight: landmark.baseHeight, sink: landmark.sink)

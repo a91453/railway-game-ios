@@ -95,6 +95,16 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// footprint's middle may be: an outline's corners as the map pack
     /// keeps them move its mean a little from OpenStreetMap's.
     static let replacedReach: Float = 6
+    /// Decision 1928: a point inside each real building it stands in the
+    /// middle of that is drawn all the same, metres east and north of its
+    /// own middle: Tokyo Skytree's foot stands inside the shopping town
+    /// round it, which OpenStreetMap maps as one outline with no hole for
+    /// the tower, so its middle is under the tower and the whole of it
+    /// would be left undrawn. The footprint whose outline holds one is
+    /// kept, however its corners were simplified; a point clear of the
+    /// landmark's own outline keeps no outline of the landmark itself.
+    /// Empty for every landmark that clears its own ground.
+    let keeps: [(east: Float, north: Float)]
     /// LANDMARK-PLINTH: the colour of the stone (or concrete) base under a
     /// building that stands on level ground where the map's 64 m ground
     /// slopes under it (Dazaifu's hall: 2.6 m from its north-west corner
@@ -122,24 +132,25 @@ public struct Map3DLandmarkRegistration: Sendable {
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], encoded: [String: String], station: Map3DStationLandmark? = nil,
-         replaces: [(east: Float, north: Float)] = [],
+         replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, source: .encoded(encoded), station: station,
-                  replaces: replaces, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes)
+                  replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes)
     }
 
     /// Decision 1785: a landmark whose models come from `source`.
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], source: MeshSource, station: Map3DStationLandmark? = nil,
-         replaces: [(east: Float, north: Float)] = [],
+         replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false) {
         self.turning = turning
         self.drapes = drapes
         self.replaces = replaces
+        self.keeps = keeps
         self.plinth = plinth
         self.id = id
         self.map = map
