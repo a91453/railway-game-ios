@@ -117,35 +117,49 @@ public enum Map3DTap {
 
 /// Decision 1848 (UI-D): what the 3D map's building bar can do without
 /// leaving 3D: lay track, put up a station, build the city, take down
-/// track or a building, and buy, place and send trains.
-public enum Map3DQuickBuildTool: CaseIterable, Equatable, Sendable {
+/// track or a building, and buy, place and send trains. Decision 1859
+/// (UI-D2): and the tools of its More menu, which were the 2D map's.
+public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
     case track
     case station
     case city
     case remove
     case train
-}
-
-/// Decision 1848: the tools that still work on the 2D map, listed in the
-/// building bar's More menu: there to build, back in 3D when done
-/// (``Map3DBuildReturn``).
-public enum Map3DFlatTool: CaseIterable, Hashable, Sendable {
     /// Buses, roads and ferries (``ConstructionTool/bus``).
     case bus
+    case zoning
     case passingLoop
     case depot
     case cableway
-    case zoning
+    /// Sells a building of the company's to the city.
+    case sell
+    /// Buys land, on the network overview (``GameSession/isChoosingMapTile``).
     case expandMap
 
-    /// Its name, the one the 2D map's own button has.
+    /// The five always in the bar.
+    public static let main: [Map3DQuickBuildTool] = [.track, .station, .city, .remove, .train]
+    /// Those the bar's More menu lists, in order.
+    public static let more: [Map3DQuickBuildTool] = [
+        .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap,
+    ]
+
+    /// Whether the More menu lists it.
+    public var isInMoreMenu: Bool { Self.more.contains(self) }
+
+    /// Its name in the bar.
     public func title(in language: DisplayLanguage) -> String {
         switch self {
+        case .track: language.text("Lay track", "鋪軌")
+        case .station: language.text("Station", "設站")
+        case .city: language.text("City", "造鎮")
+        case .remove: language.text("Remove", "拆除")
+        case .train: language.text("Train", "列車")
         case .bus: BuildToolbarButton.bus.title(in: language)
+        case .zoning: BuildToolbarButton.zoning.title(in: language)
         case .passingLoop: NetworkToolMode.passingLoop.title(in: language)
         case .depot: NetworkToolMode.depot.title(in: language)
         case .cableway: NetworkToolMode.cableway.title(in: language)
-        case .zoning: BuildToolbarButton.zoning.title(in: language)
+        case .sell: BuildingToolMode.sell.title(in: language)
         case .expandMap: language.text("Expand Map", "擴建地圖")
         }
     }
@@ -201,7 +215,7 @@ extension GameSession {
 
     /// The station at `point` on the 3D map: its mark within half the reach,
     /// then the whole of it, then anywhere along its platforms.
-    private func stationOnMap3D(at point: PlanPoint, reach: Int64) -> StationID? {
+    func stationOnMap3D(at point: PlanPoint, reach: Int64) -> StationID? {
         guard world.bounds.contains(point) else { return nil }
         return (world.station(near: point, within: reach / 2) ?? world.station(near: point, within: reach))?.id
             ?? Map3DTap.stationOnPlatform(near: point, in: world, within: reach)
@@ -229,34 +243,56 @@ extension GameSession {
 
 extension GameSession {
     /// The 3D map's tool that the tool and mode chosen now are, or `nil`
-    /// where 3D has none (looking at the map, and ``Map3DFlatTool``'s): a
-    /// panel over the 3D map that chose one goes on building there, and one
-    /// that chose another goes to the 2D map.
+    /// while only looking at the map. Decision 1859: every tool is one, so
+    /// a panel over the 3D map that chooses one goes on building there.
     public var map3DQuickBuildTool: Map3DQuickBuildTool? {
         guard tutorial == nil else { return nil }
         switch tool {
-        case .select, .bus: return nil
+        case .select: return isChoosingMapTile ? .expandMap : nil
         case .train: return .train
+        case .bus: return .bus
         case .network:
             switch networkMode {
             case .build: return .track
             case .platform: return .station
             case .remove: return .remove
-            case .passingLoop, .depot, .cableway: return nil
+            case .passingLoop: return .passingLoop
+            case .depot: return .depot
+            case .cableway: return .cableway
             }
-        case .building: return buildingMode == .build ? .city : nil
+        case .building:
+            switch buildingMode {
+            case .build: return .city
+            case .zone: return .zoning
+            case .demolish: return .remove
+            case .sell: return .sell
+            }
         }
     }
 
     /// The building bar's tools this game offers, in order: in a lesson
     /// only those unlocked (decision 266).
     public var map3DQuickBuildTools: [Map3DQuickBuildTool] {
-        Map3DQuickBuildTool.allCases.filter { tool in
-            switch tool {
-            case .track, .station, .remove: true
-            case .city: allows(ConstructionTool.building)
-            case .train: allows(ConstructionTool.train)
-            }
+        Map3DQuickBuildTool.main.filter(offersOnMap3D)
+    }
+
+    /// The tools of the bar's More menu this game offers, in order
+    /// (decision 1859).
+    public var map3DMoreTools: [Map3DQuickBuildTool] {
+        guard tutorial == nil else { return [] }
+        return Map3DQuickBuildTool.more.filter(offersOnMap3D)
+    }
+
+    private func offersOnMap3D(_ tool: Map3DQuickBuildTool) -> Bool {
+        switch tool {
+        case .track, .station, .remove: true
+        case .city, .zoning, .sell: allows(ConstructionTool.building)
+        case .expandMap: buysMap
+        case .train: allows(ConstructionTool.train)
+        case .bus: allows(ConstructionTool.bus)
+        case .passingLoop: allows(NetworkToolMode.passingLoop)
+        case .depot: allows(NetworkToolMode.depot)
+        case .cableway: allows(NetworkToolMode.cableway)
         }
     }
 
@@ -267,6 +303,7 @@ extension GameSession {
     public func chooseMap3DTool(_ tool: Map3DQuickBuildTool) {
         clearBuildingSite()
         clearNetworkDraft()
+        map3DDraws = false
         if tool != .train || selectedBuildingID != nil { clearSelection() }
         switch tool {
         case .track:
@@ -287,6 +324,24 @@ extension GameSession {
             }
         case .train:
             selectTool(.train)
+        case .bus:
+            choose(.bus)
+        case .zoning:
+            choose(.zoning)
+        case .passingLoop:
+            selectTool(.network)
+            setNetworkMode(.passingLoop)
+        case .depot:
+            selectTool(.network)
+            setNetworkMode(.depot)
+        case .cableway:
+            selectTool(.network)
+            setNetworkMode(.cableway)
+        case .sell:
+            selectTool(.building)
+            buildingMode = .sell
+        case .expandMap:
+            startChoosingMapTile()
         }
     }
 
@@ -294,42 +349,14 @@ extension GameSession {
     /// do not open on removing the next time.
     public func leaveMap3DTool() {
         clearNetworkDraft()
-        if networkMode == .remove { setNetworkMode(.build) }
+        // Nor on one of the More menu's (decision 1859).
+        if networkMode != .build, networkMode != .platform { setNetworkMode(.build) }
         clearBuildingSite()
         clearSelection()
+        stopChoosingMapTile()
         selectTool(.select)
-    }
-
-    // MARK: The tools of the 2D map
-
-    /// The tools the bar's More menu offers in this game, in order.
-    public var map3DFlatTools: [Map3DFlatTool] {
-        guard tutorial == nil else { return [] }
-        return Map3DFlatTool.allCases.filter { tool in
-            switch tool {
-            case .bus: allows(ConstructionTool.bus)
-            case .passingLoop: allows(NetworkToolMode.passingLoop)
-            case .depot: allows(NetworkToolMode.depot)
-            case .cableway: allows(NetworkToolMode.cableway)
-            case .zoning: allows(ConstructionTool.building)
-            case .expandMap: buysMap
-            }
-        }
-    }
-
-    /// Chooses `tool` for the 2D map, what was picked in 3D let go.
-    public func chooseFlatTool(_ tool: Map3DFlatTool) {
-        clearNetworkDraft()
-        clearBuildingSite()
-        clearSelection()
-        switch tool {
-        case .bus: choose(.bus)
-        case .passingLoop, .depot, .cableway:
-            selectTool(.network)
-            setNetworkMode(tool == .passingLoop ? .passingLoop : tool == .depot ? .depot : .cableway)
-        case .zoning: choose(.zoning)
-        case .expandMap: startChoosingMapTile()
-        }
+        // Nor does the 2D map's building tool on selling or demolishing.
+        if buildingMode != .build { buildingMode = .build }
     }
 
     // MARK: Taking down

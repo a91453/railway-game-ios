@@ -657,15 +657,22 @@ private struct NetworkOverviewMapPage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let mode = NetworkOverviewLayers.mode(stored: storedLayer)
+        // Decision 1859: buying land, the tiles and their prices show alone,
+        // and the buying is done where the layers' buttons are.
+        let buys = session.isChoosingMapTile
+        let mode = buys ? nil : NetworkOverviewLayers.mode(stored: storedLayer)
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                ForEach(NetworkOverviewLayers.offered, id: \.self) { offered in
-                    layerButton(offered, isOn: mode == offered)
+            if buys {
+                NetworkOverviewLandBar(session: session)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(NetworkOverviewLayers.offered, id: \.self) { offered in
+                        layerButton(offered, isOn: mode == offered)
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
             NetworkOverviewMap(
                 map: map, track: track?.segments ?? map.track, session: session, state: state, mode: mode, layer: layer,
                 putLayerAway: { storedLayer = "" }
@@ -710,6 +717,68 @@ private struct NetworkOverviewMapPage: View {
             Label { Text(verbatim: title) } icon: { Image(systemName: symbol) }
         }
         .accessibilityIdentifier("networkOverview.layer.\(mode.rawValue)")
+    }
+}
+
+/// Decision 1859: buying land on the overview: what the tile tapped costs,
+/// or what it still needs, and the button that buys it.
+private struct NetworkOverviewLandBar: View {
+    let session: GameSession
+
+    var body: some View {
+        if let draft = session.map3DToolDraft {
+            let refusal = !draft.isBegun && session.message?.kind == .failure ? session.message?.text : nil
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if draft.isBegun, let price = draft.price {
+                        Text(verbatim: price.moneyText)
+                            .font(.headline)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textPrimary)
+                    }
+                    Text(verbatim: refusal ?? draft.text)
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(draft.isProblem || refusal != nil ? Theme.error : Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("networkOverview.land.text")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if draft.isBegun, let title = draft.confirmTitle {
+                    Button {
+                        session.confirmMap3DTool()
+                    } label: {
+                        Text(verbatim: title)
+                            .font(.subheadline.weight(.bold))
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(ThemeProminentButtonStyle(isPurchase: true))
+                    .disabled(!draft.canConfirm)
+                    .accessibilityIdentifier("networkOverview.land.buy")
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+        }
+    }
+}
+
+/// The tiles of the map while one is chosen to buy, as the 2D map draws
+/// them: past the land owned in shade, those for sale with their prices,
+/// the one tapped filled in.
+private struct NetworkOverviewLandCanvas: View {
+    let land: MapExpansionOverlay
+    let region: WorldRegion
+    let projection: NetworkOverviewProjection
+    let language: DisplayLanguage
+
+    var body: some View {
+        Canvas { context, _ in
+            let from = projection.screenPoint(worldX: region.minX, worldY: region.minY)
+            let to = projection.screenPoint(worldX: region.maxX, worldY: region.maxY)
+            let all = Path(CGRect(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y))
+            MapArt.drawMapExpansion(land, land: all, clear: nil, shortIn: language, projection: projection, in: context)
+        }
     }
 }
 
@@ -779,6 +848,7 @@ private struct NetworkOverviewMap: View {
     var body: some View {
         let language = session.language
         let colours = map.lineColours(palette: linePalette.effective(differentiateWithoutColor: differentiateWithoutColor))
+        let land = self.land
         ZStack {
             if let projection {
                 NetworkOverviewCanvas(
@@ -787,6 +857,10 @@ private struct NetworkOverviewMap: View {
                     opacity: opacity
                 )
                 .equatable()
+                if let land {
+                    NetworkOverviewLandCanvas(land: land, region: projection.region, projection: projection, language: session.language)
+                        .allowsHitTesting(false)
+                }
                 NetworkOverviewTrainsCanvas(
                     trains: trains, selected: map.stationMarks.first { $0.id == session.selectedStationID },
                     projection: projection, map: map, lineColours: colours
@@ -804,7 +878,14 @@ private struct NetworkOverviewMap: View {
         .accessibilityValue(Text(verbatim: MiniMapVoiceOver.summary(map: map, looking: projection?.centre, language: language)))
         .accessibilityHint(Text(verbatim: language.text("Use the actions to move the map.", "用動作移動地圖。")))
         .accessibilityActions {
-            ForEach(targets) { target in
+            ForEach(land?.forSale ?? [], id: \.self) { tile in
+                Button {
+                    buyLand(at: PlanPoint(x: (tile.area.minX + tile.area.maxX) / 2, y: (tile.area.minY + tile.area.maxY) / 2))
+                } label: {
+                    Text(verbatim: session.mapTileName(tile))
+                }
+            }
+            ForEach(land == nil ? targets : []) { target in
                 Button {
                     state.choose(.ground(PlanPoint(x: Int64(target.point.x.rounded()), y: Int64(target.point.y.rounded()))))
                 } label: {
@@ -824,6 +905,8 @@ private struct NetworkOverviewMap: View {
             targets = MiniMapVoiceOver.targets(map: map, language: language)
             settle()
         }
+        // Buying land shows all there is to buy, and then the network again.
+        .onChange(of: land?.region) { _, _ in settle() }
         .onChange(of: state.line) { _, line in
             projection = projection?.showing(map.overviewFocus(line: line))
         }
@@ -850,11 +933,24 @@ private struct NetworkOverviewMap: View {
     private func settle() {
         guard size.width > 0, size.height > 0 else { return }
         let size = ScreenSize(width: size.width, height: size.height)
-        if let projection, projection.region == map.region {
+        let land = self.land?.region, region = land.map(map.region.union) ?? map.region
+        if let projection, projection.region == region {
             self.projection = projection.resized(to: size)
         } else {
-            projection = NetworkOverviewProjection(region: map.region, size: size, showing: map.overviewFocus(line: state.line))
+            projection = NetworkOverviewProjection(region: region, size: size, showing: land ?? map.overviewFocus(line: state.line))
         }
+    }
+
+    /// The land owned and for sale while a tile is chosen to buy.
+    private var land: MapExpansionOverlay? {
+        session.isChoosingMapTile ? session.mapExpansionOverlay : nil
+    }
+
+    /// Decision 1859: a tap while buying land is the tile's under it, a
+    /// station or a train there or not, as on the other maps
+    /// (``MapToolTap``).
+    private func buyLand(at point: PlanPoint) {
+        session.tapChosenTool(at: point, reach: 0)
     }
 
     private var touch: some Gesture {
@@ -872,8 +968,15 @@ private struct NetworkOverviewMap: View {
             .onEnded { drag in
                 // Decision 1848: while a new line's stations are picked, a
                 // tap by a train is not one to follow it.
-                guard !hasMoved, let projection,
-                      let hit = NetworkOverviewHit.pick(point: ScreenPoint(x: drag.location.x, y: drag.location.y), projection: projection,
+                guard !hasMoved, let projection else { return }
+                if land != nil {
+                    let at = ScreenPoint(x: drag.location.x, y: drag.location.y)
+                    if case .ground(let point)? = NetworkOverviewHit.pick(point: at, projection: projection, stations: [], trains: []) {
+                        buyLand(at: point)
+                    }
+                    return
+                }
+                guard let hit = NetworkOverviewHit.pick(point: ScreenPoint(x: drag.location.x, y: drag.location.y), projection: projection,
                                                         stations: map.stationMarks, trains: session.isPickingLineStops ? [] : trains.marks)
                 else { return }
                 state.choose(hit)

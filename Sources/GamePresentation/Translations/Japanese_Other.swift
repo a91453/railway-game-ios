@@ -169,6 +169,7 @@ extension TranslationTable {
 1 boat	1隻
 1 building placed	建設済み 1棟
 1 car	1両
+1 cell	1マス
 1 cell zoned	用途地域 1マス
 1 island loop · 2 tracks	交換用 島式 1面2線
 1 island · 2 tracks	島式 1面2線
@@ -332,6 +333,7 @@ extension TranslationTable {
 {0} carries passengers again.	{0}は旅客路線に戻りました。
 {0} cars	{0}両
 {0} cars ({1} m)	{0}両（{1} m）
+{0} cells	{0}マス
 {0} cells of your road	自分の道路 {0} マス
 {0} cells zoned	用途地域 {0}マス
 {0} closing	{0}決算
