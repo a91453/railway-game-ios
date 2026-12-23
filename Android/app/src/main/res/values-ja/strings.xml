@@ -621,4 +621,36 @@
     <string name="station_cutaway_walk_exit10_to_red">出口10からレッドラインへ</string>
     <string name="station_cutaway_walk_fmt">水平に%1$dメートル、上下に%2$dメートル</string>
     <string name="station_cutaway_walk_step_free_fmt">水平に%1$dメートル、エレベーターで%2$dメートル、階段なし</string>
+
+    <!-- Decision 1862: the lines panel's air routes, and a line's timetable at a glance. -->
+    <string name="air_routes_heading">航空路線</string>
+    <string name="air_routes_open">自社の航空路線</string>
+    <string name="air_routes_count_fmt">運航路線 %1$d・空港 %2$d</string>
+    <string name="air_routes_empty">運航中の航空路線はまだありません。</string>
+    <string name="air_routes_title_fmt">%1$s～%2$s</string>
+    <string name="air_routes_grounded">運休</string>
+    <string name="air_routes_flights">片道の便数</string>
+    <string name="air_routes_flights_fmt">1日%1$d便（実際は%2$d便）</string>
+    <string name="air_routes_aircraft">機材</string>
+    <string name="air_routes_aircraft_fmt">%1$s %2$d機</string>
+    <string name="air_routes_distance">距離と所要時間</string>
+    <string name="air_routes_distance_fmt">%1$s km・%2$d分</string>
+    <string name="air_routes_fare">1人あたりの運賃</string>
+    <string name="air_routes_seats">1日の座席数</string>
+    <string name="air_routes_yesterday_fmt">前日：旅客%1$s人・収入 %2$s・費用 %3$s</string>
+    <string name="air_routes_yesterday_grounded_fmt">前日：台風で運休・費用 %1$s</string>
+    <string name="air_routes_first_day">初日の収支は午前0時に集計します。</string>
+    <string name="air_routes_airports">空港</string>
+    <string name="air_routes_airport_fmt">%1$d:00～%2$d:00・1日%3$s便</string>
+    <string name="line_timetable_heading">ダイヤ</string>
+    <string name="line_timetable_real">実際のダイヤ</string>
+    <string name="line_timetable_interval">一定間隔で運転</string>
+    <string name="line_timetable_now">現在の時間帯</string>
+    <string name="line_timetable_peak">ラッシュ時</string>
+    <string name="line_timetable_off_peak">日中</string>
+    <string name="line_timetable_low">閑散時</string>
+    <string name="line_timetable_closed">営業時間外</string>
+    <string name="line_timetable_runs">1日の本数（両方向）</string>
+    <string name="line_timetable_round_trip">1往復</string>
+    <string name="line_timetable_minutes_fmt">約%1$d分</string>
 </resources>

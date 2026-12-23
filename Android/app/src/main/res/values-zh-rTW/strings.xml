@@ -621,4 +621,36 @@
     <string name="station_cutaway_walk_exit10_to_red">出口 10 到紅線</string>
     <string name="station_cutaway_walk_fmt">平面走 %1$d 公尺，上下 %2$d 公尺</string>
     <string name="station_cutaway_walk_step_free_fmt">平面走 %1$d 公尺，搭電梯上下 %2$d 公尺，不用走樓梯</string>
+
+    <!-- Decision 1862: the lines panel's air routes, and a line's timetable at a glance. -->
+    <string name="air_routes_heading">航線</string>
+    <string name="air_routes_open">航線總覽</string>
+    <string name="air_routes_count_fmt">已開航 %1$d 條 · 機場 %2$d 座</string>
+    <string name="air_routes_empty">目前還沒有開航的航線。</string>
+    <string name="air_routes_title_fmt">%1$s－%2$s</string>
+    <string name="air_routes_grounded">停飛</string>
+    <string name="air_routes_flights">每天單向班次</string>
+    <string name="air_routes_flights_fmt">%1$d 班（真實 %2$d 班）</string>
+    <string name="air_routes_aircraft">飛機</string>
+    <string name="air_routes_aircraft_fmt">%1$s %2$d 架</string>
+    <string name="air_routes_distance">航程與時間</string>
+    <string name="air_routes_distance_fmt">%1$s 公里 · %2$d 分</string>
+    <string name="air_routes_fare">每人票價</string>
+    <string name="air_routes_seats">每天座位</string>
+    <string name="air_routes_yesterday_fmt">昨天：乘客 %1$s 人 · 票收 %2$s · 成本 %3$s</string>
+    <string name="air_routes_yesterday_grounded_fmt">昨天：颱風停飛 · 成本 %1$s</string>
+    <string name="air_routes_first_day">第一天的帳在午夜結算。</string>
+    <string name="air_routes_airports">機場</string>
+    <string name="air_routes_airport_fmt">%1$d:00–%2$d:00 · 每天 %3$s 班</string>
+    <string name="line_timetable_heading">時刻表</string>
+    <string name="line_timetable_real">真實時刻表</string>
+    <string name="line_timetable_interval">依班距發車</string>
+    <string name="line_timetable_now">目前時段</string>
+    <string name="line_timetable_peak">尖峰</string>
+    <string name="line_timetable_off_peak">離峰</string>
+    <string name="line_timetable_low">低峰</string>
+    <string name="line_timetable_closed">收班時段</string>
+    <string name="line_timetable_runs">每天班次（雙向合計）</string>
+    <string name="line_timetable_round_trip">來回一趟</string>
+    <string name="line_timetable_minutes_fmt">約 %1$d 分</string>
 </resources>
