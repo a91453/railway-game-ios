@@ -81,10 +81,13 @@ extension GameWorld {
         // Decision 849: a service of a line with runs whose whole route is
         // free takes it only to its home signal while that is far (see
         // ``homeLimit(of:_:)``): without block sections, and with them on
-        // a leg decision 294 leaves whole.
+        // a leg decision 294 leaves whole. Decision 1822: on a high-speed
+        // line's long leg only as far as ``longLegLimit(of:_:)``, but over
+        // single track, where it takes it as before.
         if route.moves, case .travellingToStop? = candidate.execution, followsRealTimetable(candidate) {
             let envelopes = precomputedEnvelopes ?? authorityEnvelopes(of: candidate, along: route.stretches)
-            if let limit = approachLimit(of: candidate, envelopes) {
+            let isWhole = longLegLimit(of: candidate, envelopes) != nil && singleTrackAhead(envelopes, memo: &memo.paths)
+            if let limit = isWhole ? homeLimit(of: candidate, envelopes) : approachLimit(of: candidate, envelopes) {
                 train.reservation = authorityEnvelope(envelopes, to: limit).sorted()
             }
         }
@@ -1142,13 +1145,24 @@ extension GameWorld {
         guard !blockSections else { return nil }
         if let known = memo.claimCovers[train.id]?.first(where: { $0.train == train }) { return known.cover }
         let cover = authority(of: train, memo: &memo).flatMap { authority in
-            claimCover(of: train, authority) { followingCover(of: train, authority.envelopes, memo: &memo) }
+            if let limit = claimLimit(of: train, authority, memo: &memo.paths) {
+                return cover(of: approachStretches(of: train, authority.envelopes, to: limit), foulingEnds: foulingEndsTable(memo: &memo.paths))
+            }
+            return claimCover(of: train, authority) { followingCover(of: train, authority.envelopes, memo: &memo) }
         }
         var known = memo.claimCovers[train.id] ?? []
         known.insert((train, cover), at: 0)
         if known.count > 4 { known.removeLast() }
         memo.claimCovers[train.id] = known
         return cover
+    }
+
+    /// Decision 1822: the whole route envelope of `train`, which follows
+    /// another on a long leg and claims only what is near of it (see
+    /// ``claimLimit(of:_:memo:)``); `nil` for any other train.
+    func claimedRoute(of train: Train, memo: inout DirectionMemo) -> TrackCover? {
+        guard let authority = authority(of: train, memo: &memo), claimLimit(of: train, authority, memo: &memo.paths) != nil else { return nil }
+        return followingCover(of: train, authority.envelopes, memo: &memo)
     }
 
     /// Decision 808: the track `train`, travelling to its timetable's last
@@ -1197,8 +1211,11 @@ extension GameWorld {
     struct Claim {
         /// The train that follows.
         let train: TrainID
-        /// Its route envelope.
+        /// Its route envelope: the trains that hold any of it are ahead of it.
         let cover: TrackCover
+        /// The part of it the train waits for: all of it, or on a long leg
+        /// only what is near (decision 1822).
+        let awaited: TrackCover
         /// The spans it waits for that foul spans of other edges (see
         /// ``RailwayNetwork/foulingSpans``).
         var foulingWaiting: [TrackSpan] = []
@@ -1424,7 +1441,7 @@ extension GameWorld {
                 else { return false }
             }
             return claims.allSatisfy { id, claim in
-                other.claims[id].map { $0.train == claim.train && $0.foulingWaiting == claim.foulingWaiting && same($0.cover, claim.cover) } ?? false
+                other.claims[id].map { $0.train == claim.train && $0.foulingWaiting == claim.foulingWaiting && same($0.cover, claim.cover) && same($0.awaited, claim.awaited) } ?? false
             }
         }
 
@@ -1515,7 +1532,7 @@ extension GameWorld {
         func waits(_ claim: Claim, forAnyIn cover: TrackCover) -> Bool {
             if cover.nodes.contains(where: { waits(claim, for: $0) }) { return true }
             for edge in cover.edges {
-                guard let ours = cover.bounds(on: edge), let theirs = claim.cover.bounds(on: edge) else { continue }
+                guard let ours = cover.bounds(on: edge), let theirs = claim.awaited.bounds(on: edge) else { continue }
                 // A span both cover starts by the lower of their ends and
                 // ends by the higher of their starts.
                 let (low, high) = (max(ours.low, theirs.low), min(ours.high, theirs.high))
@@ -1529,7 +1546,7 @@ extension GameWorld {
                 }
                 if cover.anySpan(of: edge, from: low, to: high, where: { span in
                     let resource = TrackResource.span(span)
-                    guard claim.routeContains(resource) else { return false }
+                    guard claim.awaited.contains(resource) else { return false }
                     if owners[resource]?.contains(where: { ids[$0] != claim.train }) == true { return false }
                     for index in reserved.indices {
                         while reserved[index].next < reserved[index].spans.endIndex, reserved[index].spans[reserved[index].next] < resource {
@@ -1620,13 +1637,13 @@ extension GameWorld {
         /// Whether `claim`'s train waits for `resource`: it is on its route
         /// and no other placed train holds it.
         func waits(_ claim: Claim, for resource: TrackResource) -> Bool {
-            claim.routeContains(resource) && !isHeld(resource, except: claim.train, among: nil)
+            claim.awaited.contains(resource) && !isHeld(resource, except: claim.train, among: nil)
         }
 
         /// What train `id`, following another, waits for (see ``claim(of:)``),
         /// gathered; `nil` when it follows no train.
         func waiting(of id: TrainID) -> Set<TrackResource>? {
-            claims[id].map { claim in claim.route.filter { !isHeld($0, except: id, among: nil) } }
+            claims[id].map { claim in Set(claim.awaited.resources).filter { !isHeld($0, except: id, among: nil) } }
         }
 
         /// Whether track `claim`'s train waits for is any of `resources`, or
@@ -1785,9 +1802,12 @@ extension GameWorld {
             let train = trains[place]
             let track = heldTrack(train, memo: &memo)
             let cover = claimCover(of: train, memo: &memo)
+            // Decision 1822: a claim cut short does not show the route
+            // beyond it given another way.
+            let sameWay = entry.trains[place].movement.edges == train.movement.edges && entry.trains[place].movement.end == train.movement.end
             entry.trains[place] = train
             if (entry.holders.tracks[place] != nil) == (train.position != nil), let old = entry.holders.held[train.id],
-               old.body == track.body, old.reservation == track.reservation, Self.sameCover(entry.covers[place], cover) {
+               old.body == track.body, old.reservation == track.reservation, cover == nil || sameWay, Self.sameCover(entry.covers[place], cover) {
                 Self.holderAudit?.unchanged += 1
                 continue
             }
@@ -1868,7 +1888,12 @@ extension GameWorld {
         var memo = DirectionMemo()
         return trackHolders(tracks: trains.map(heldTrack),
                      covers: zip(trains, authorities).map { train, authority in
-                         authority.flatMap { authority in claimCover(of: train, authority) { cover(of: bodyStretches(of: train) + authority.envelopes.stretches) } }
+                         authority.flatMap { authority in
+                             if let limit = claimLimit(of: train, authority, memo: &memo.paths) {
+                                 return cover(of: approachStretches(of: train, authority.envelopes, to: limit))
+                             }
+                             return claimCover(of: train, authority) { cover(of: bodyStretches(of: train) + authority.envelopes.stretches) }
+                         }
                      },
                      foulingByEdge: network.foulingSpans.isEmpty ? [:] : foulingSpansByEdge(), memo: &memo)
     }
@@ -1922,13 +1947,13 @@ extension GameWorld {
             // A following train's route envelope (see ``routeEnvelope(of:)``)
             // is the base and the track of every stretch; it waits for
             // the track of its route no other placed train holds.
-            guard let route else { continue }
-            var claim = Claim(train: train.id, cover: route)
+            guard let awaited = route else { continue }
+            var claim = Claim(train: train.id, cover: claimedRoute(of: train, memo: &memo) ?? awaited, awaited: awaited)
             if case .travellingToStop(let stop, let cycle)? = train.execution, train.call(after: stop, cycle: cycle) == nil {
                 claim.rest = restingTrack(of: train, memo: &memo)
             }
             if !network.foulingSpans.isEmpty {
-                for edge in claim.cover.edges {
+                for edge in claim.awaited.edges {
                     for span in holders.foulingByEdge[edge] ?? [] where holders.waits(claim, for: .span(span)) {
                         claim.foulingWaiting.append(span)
                     }
@@ -2203,7 +2228,7 @@ extension GameWorld {
             }
             if !waiting.isEmpty {
                 for claim in waiting {
-                    guard let theirs = claim.cover.bounds(on: edgeID) else { continue }
+                    guard let theirs = claim.awaited.bounds(on: edgeID) else { continue }
                     let (lo, hi) = (max(low, theirs.low), min(high, theirs.high))
                     var reserved: [(spans: ArraySlice<TrackResource>, next: Int)] = []
                     for place in holders.runs[edgeID] ?? [] where holders.ids[place] != claim.train {
@@ -2219,7 +2244,7 @@ extension GameWorld {
                         guard span.start <= hi else { break }
                         guard TrackCover.covers(low, high, span, length: length) else { continue }
                         let resource = TrackResource.span(span)
-                        guard claim.routeContains(resource) else { continue }
+                        guard claim.awaited.contains(resource) else { continue }
                         if holders.owners[resource]?.contains(where: { holders.ids[$0] != claim.train }) == true { continue }
                         var heldByOther = false
                         for idx in reserved.indices {

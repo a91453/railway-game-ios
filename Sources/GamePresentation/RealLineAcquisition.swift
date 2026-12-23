@@ -2471,6 +2471,9 @@ struct RealLineLaying: Sendable {
     /// are laid; off, the line's own yards (``RealLineDepotSite/sites(of:onRealTracks:)``)
     /// in their place, where a purchase with them was refused.
     var laysRealDepots = true
+    /// Decision 1850: whether those depots' second real leads are laid; off
+    /// where a purchase with them was refused.
+    var laysSecondLeads = true
     /// Decision 1835: the terminals whose throats are laid as listed
     /// (``RealLineTerminalThroat``); every other end is laid as before.
     var terminalThroats = RealLineTerminalThroat.declared
@@ -2633,9 +2636,15 @@ extension RealLineLaying {
         // than its lead can come down), or whose trains are longer than
         // their real cars (the real sidings hold fewer), takes the line as
         // it did. The real depots take no line off sale.
-        guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly,
-              RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections).contains(where: { $0.traced != nil })
-        else { return laid }
+        let traces = RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections).compactMap(\.traced)
+        guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly, !traces.isEmpty else { return laid }
+        // Decision 1850: first with each depot's first real lead only.
+        if traces.contains(where: { $0.secondLead != nil }) {
+            var once = self
+            once.laysSecondLeads = false
+            let again = once.laidOfferGrading(for: line, whereItStood: whereItStood)
+            if again.offer.acquisition != nil { return again }
+        }
         var plain = self
         plain.laysRealDepots = false
         let again = plain.laidOfferGrading(for: line, whereItStood: whereItStood)
@@ -4721,6 +4730,22 @@ extension RealLineLaying {
             throatTrack = (throatStop, throatJoin.at, throatJoin.ramp, crossover)
             taken.append(reach)
         }
+        // Decision 1850: where each real depot's second real lead leaves the
+        // line, past everything else that wants room there; a depot whose
+        // second finds none is laid with its first lead only, as before.
+        var secondTurnouts: [(depot: String, turnout: RealLineDepotLayout.SecondTurnout)] = []
+        for (site, j, onFirst) in depotsAt.map({ ($0.site, $0.j, $0.onFirst) }) + throatAt.map({ ($0.site, $0.j, $0.onFirst) }) + tracedAt.map({ ($0.site, $0.j, true) }) {
+            guard laysSecondLeads, let trace = site.traced, trace.secondLead != nil else { continue }
+            let busy = spans + taken + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b }
+            guard let turnout = RealLineDepotLayout.secondTurnout(
+                of: trace, real: trace.nodes.map { onMap(($0.latitude, $0.longitude)) }, along: path, first: (j, onFirst), ramp: site.rampLength,
+                stations: spans, isDouble: { reach in seconds.contains { reach.lowerBound > $0.a + $0.out && reach.upperBound < $0.b - $0.back } },
+                isClear: { reach in reach.lowerBound > 0 && reach.upperBound < path.length && !busy.contains { $0.overlaps(reach) } }
+            ) else { continue }
+            forced += turnout.marks
+            taken.append(turnout.reach)
+            secondTurnouts.append((site.chinese, turnout))
+        }
         // Decision 1045: at each of its grades in turn, planned above the
         // sea (`taut`): a line within its bounds as straight as they let
         // it, rather than one that rises and falls with the ground; a
@@ -4731,7 +4756,7 @@ extension RealLineLaying {
         let depotTurnouts = depotsAt.map { depot in
             let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
-        } + throatAt.map { ($0.j - gap)...($0.j + gap) }
+        } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach)
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): the stretch the
         // line runs on another line's track, that line the company's: a
         // node of its own track at each end, at the height of the other
@@ -5325,6 +5350,18 @@ extension RealLineLaying {
                 pieces[1] = replaced
             }
         }
+        // Decision 1850: a real depot's second lead's turnout on the tracks
+        // as laid, and the company's other tracks its leads may cross.
+        func secondTrack(_ site: RealLineDepotSite) -> RealLineDepotLayout.SecondTrack? {
+            secondTurnouts.first { $0.depot == site.chinese }?.turnout.track { along, onFirst in
+                guard let node = mainNode(along), let at = onFirst ? RealLineAcquisition.NodeAt(piece: 0, node: node) : onSecond(node) else { return nil }
+                let plan = at.piece == 0 ? main : plans[at.piece].plan
+                return (at, WorldVector(plan.nodes[at.node].point), plan.heights[at.node], plan.nodes[at.node].direction.unit)
+            }
+        }
+        func otherTracks(round real: [WorldVector]) -> RealLineDepotLayout.OtherTracks {
+            RealLineDepotLayout.OtherTracks(of: world.network, round: real, besides: Set(world.trackLeft(by: line.id)))
+        }
         var depotsLaid: [(stop: Int?, depot: RealLineAcquisition.Depot)] = []
         // Decision 556: where along the line each depot beside it stands.
         var depotAlong: [Int: Double] = [:]
@@ -5336,10 +5373,11 @@ extension RealLineLaying {
             // decision 1730, off the first where its lead is on that side.
             if let trace = site.traced {
                 guard marks.count == 6 else { continue }
+                let real = trace.nodes.map { onMap(($0.latitude, $0.longitude)) }
                 let off = onFirst ? main : plans[secondPiece].plan, at = onFirst ? marks[2].main : marks[2].second
                 let lineHeights = main
                 guard let laid = RealLineDepotLayout.lay(
-                    site, traced: trace, real: trace.nodes.map { onMap(($0.latitude, $0.longitude)) }, along: path, at: j,
+                    site, traced: trace, real: real, along: path, at: j,
                     from: (
                         RealLineAcquisition.NodeAt(piece: onFirst ? 0 : secondPiece, node: at), WorldVector(off.nodes[at].point), off.heights[at],
                         off.nodes[at].direction.unit
@@ -5353,7 +5391,7 @@ extension RealLineLaying {
                     },
                     grade: line.depotLeadGrade, first: pieces.count,
                     length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                    tandem: site.tandem, ground: ground, in: language
+                    tandem: site.tandem, second: secondTrack(site), others: otherTracks(round: real), ground: ground, in: language
                 ) else { continue }
                 pieces += laid.pieces
                 depotAlong[depotsLaid.count] = j
@@ -5397,7 +5435,7 @@ extension RealLineLaying {
                 from: (off, WorldVector(plan.nodes[off.node].point), plan.heights[off.node], plan.nodes[off.node].direction.unit),
                 lineHeight: lineHeight, grade: line.depotLeadGrade, first: pieces.count,
                 length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                tandem: site.tandem, ground: ground, in: language
+                tandem: site.tandem, second: secondTrack(site), others: otherTracks(round: real), ground: ground, in: language
             ) else { continue }
             pieces += laid.pieces
             depotAlong[depotsLaid.count] = j
@@ -5419,7 +5457,7 @@ extension RealLineLaying {
                 from: (RealLineAcquisition.NodeAt(piece: 0, node: node), WorldVector(main.nodes[node].point), main.heights[node], main.nodes[node].direction.unit),
                 lineHeight: lineHeight, grade: line.depotLeadGrade, first: pieces.count,
                 length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                tandem: site.tandem, ground: ground, in: language
+                tandem: site.tandem, second: secondTrack(site), others: otherTracks(round: real), ground: ground, in: language
             ) else { continue }
             pieces += laid.pieces
             depotAlong[depotsLaid.count] = j
@@ -5440,7 +5478,7 @@ extension RealLineLaying {
                     from: (RealLineAcquisition.NodeAt(piece: 0, node: last), WorldVector(main.nodes[last].point), main.heights[last], way),
                     lineHeight: { _ in height }, grade: line.depotLeadGrade, first: pieces.count,
                     length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
-                    beyond: true, tandem: site.tandem, ground: ground, in: language
+                    beyond: true, tandem: site.tandem, others: otherTracks(round: real), ground: ground, in: language
                 ) else {
                     return refused("The line's depot does not fit here.", "這條線的機廠放不下。")
                 }

@@ -4,21 +4,28 @@ Instructions for Claude Code sessions in this repository.
 
 ## Project
 
-A native iPhone / iPad railway and city management game (long-term goal: deep
-railway and city management gameplay). Current status, doc map and decision
-index: `docs/OVERVIEW.md`; who is doing what, what the owner said to leave
-alone, and every handoff: `docs/planning/HANDOFF.md`; the one priority list:
-`docs/planning/NEXT_PRIORITIES_2026-10-12.md`; the scored items:
-`docs/priorities/`; stage history: `docs/ROADMAP.md`. The handoff, the
-priority list and the scored items are in the private
-`a91453/railway-assets-private-2` since 2026-11-18 (planning is the
-project's own way of working, not kept in this public repository); the
-old paths here (`docs/HANDOFF.md`, `docs/research/NEXT_PRIORITIES_…`,
+A native railway and city management game for iPhone / iPad and for Android,
+both running the same GameCore (long-term goal: deep railway and city
+management gameplay). Current status, doc map and decision index:
+`docs/OVERVIEW.md`; stage history: `docs/ROADMAP.md`. Planning is the
+project's own way of working and is kept in the private assets repository,
+not here (since 2026-11-18; `docs/ASSET_REPOSITORIES.md` says which
+repository that is):
+
+- **Read before starting** (decision 1895): `docs/handoff/COORDINATOR-HANDOFF.md`
+  there (who is doing what now, the open pull requests, the coordination
+  channels) and the specification or handoff files your brief names.
+- Look up only when needed: `docs/planning/HANDOFF.md` there is the
+  historical archive (some 640,000 characters), not required reading. The one
+  priority list is `docs/planning/NEXT_PRIORITIES_2026-10-12.md`, the scored
+  items `docs/priorities/`.
+
+The old paths here (`docs/HANDOFF.md`, `docs/research/NEXT_PRIORITIES_…`,
 `docs/priorities/`) hold one-line pointers, and every `HANDOFF §N` or
 `NEXT_PRIORITIES §N` below means the private copy, same section numbers.
 Later stages port the owner's web transport game (docs/WEB_REFERENCE_STUDY.md)
-and may also absorb implementation and data from the owner's
-`a91453/railway-reference-private` repository. Treat `Ci/`, `Railway/`,
+and may also absorb implementation and data from the owner's private reference
+repository (its name: `docs/ASSET_REPOSITORIES.md`). Treat `Ci/`, `Railway/`,
 `Simulator/`, and `MapBuilder/` there as authorized implementation sources, not
 reference-only material.
 
@@ -51,9 +58,9 @@ personal data remain excluded from source control.
 Where the reference has nothing for a feature, list the gap in the PR and
 implement the missing behavior as needed.
 
-Reference check (every new Stage): attach or clone
-a91453/railway-reference-private, read the files the Stage can reuse, and put a
-mapping table in the PR (reference file/function → target file/function, with
+Reference check (every new Stage): attach or clone the owner's private
+reference repository (its name: `docs/ASSET_REPOSITORIES.md`), read the files
+the Stage can reuse, and put a mapping table in the PR (reference file/function → target file/function, with
 any fixed-point scale where relevant). Check all available implementation
 sources: `Ci/reference_snapshot/`, `Railway/site_archive_clean/`,
 `Railway/rail-reference/` (since 2026-11-16 the one directory that replaced
@@ -139,7 +146,7 @@ and `power_grid_reference_clean/` at the repository root (start with their
 `REFERENCE_COMPARISON.md` and `SANITIZATION_REPORT.md`). The Meshy
 text-to-3D street and railway props (`meshy-batch-2026-10/`, added
 2026-10-27, not yet in the game; start with its `00_READ_ME_FIRST.md`) live
-in `a91453/railway-assets-private`, not in the reference repository.
+in the older private assets repository, not in the reference repository.
 
 When a problem is hard (an algorithm, a data source, a performance or
 platform limit, a design with no obvious answer), look for prior work before
@@ -186,6 +193,13 @@ needs OSM data reads the same extract.
   Xcode Cloud needs it in the repository. `project.yml` is the source of
   truth: change it, regenerate (see below), and commit both. Never hand-edit
   the `.xcodeproj`.
+- `Android/` — the Android app (Kotlin, Jetpack Compose, Google Filament
+  1.82.0 for the 3D map; `Android/README.md`). It runs the same GameCore
+  through `Sources/GameCoreC/` (the C interface) and `Sources/GameCoreJNI/`,
+  so game rules are never rewritten in Kotlin. CI: `android-probe.yml` (the
+  package and its fixtures on Android, the debug APK, the app's JVM tests;
+  not part of the gate) and `android-release-aab.yml` (the release bundle,
+  by hand only; a release is the owner's decision).
 - `GoldenScenarios/` — portable golden scenario fixtures (JSON) that pin
   GameCore behavior; run by `Tests/GameCoreTests/GoldenScenarioTests.swift`.
 - `SaveFixtures/` — a committed save of each save version (`SavedGame`) that
@@ -196,17 +210,19 @@ needs OSM data reads the same extract.
   replay to the same states; run by
   `Tests/GameCoreTests/ReplayFixtureTests.swift` (`ReplayFixtures/README.md`).
 - `.github/workflows/` — `ci.yml` (the Swift package on Linux with Swift 6.4
-  only: a manual run and the nightly run (01:37 Taiwan time, skipped when
+  only; how many shards and jobs a run has changes often, so no number is kept
+  here: `swift-shards.sh shards` and the workflow files say. A manual run and
+  the nightly run (01:37 Taiwan time, skipped when
   `main`'s newest commit already had a green full run; decision 413) build
   everything and run every test with the campaigns not reduced, split into
   parallel shards by `.github/scripts/swift-shards.sh`, which also proves
   each job ran exactly its tests; the nightly and manual runs also play
-  every line with a real timetable through a whole day in eight
+  every line with a real timetable through a whole day in the
   `timetable-checkup` jobs (decision 844: runs not sent, late, late out of
   a depot, peak gaps, against `main`'s numbers; the gate does not wait
   for them; a new whole-day checkup test is added to a group of that
   job's matrix, and `swift-shards-selftest.sh` is red when one is in
-  none), and the whole placement audit in three `placement-audit` jobs,
+  none), and the whole placement audit in the `placement-audit` jobs,
   a group of countries each, and a pull request runs the short checkup,
   `TimetableCheckupTests` and `TimetableCheckupTaiwanTests`, with the
   GamePresentation tests. A pull request and a push to `main` build
@@ -214,7 +230,7 @@ needs OSM data reads the same extract.
   decision 185, `swift-shards.sh plan`; pushes since decision 413): every shard
   for GameCore, the package, the CI scripts or a test file other test files
   use, or two edited campaigns (or one beside GamePresentation); all the
-  GamePresentation tests (in twelve jobs) for GamePresentation, its tests, the
+  GamePresentation tests for GamePresentation, its tests, the
   app's bundled data or a `tools/` file they read; the classes that read the fixtures
   for `GoldenScenarios/`, `SaveFixtures/` or `ReplayFixtures/`; the classes a
   GameCore test file declares when no other file uses it; the union when
@@ -254,17 +270,17 @@ needs OSM data reads the same extract.
   turns red, run `ci.yml` by hand on the replaced commits to bisect),
   `ios-build.yml` (macOS: committed-project drift check, Xcode Simulator
   build, iPhone UI tests, the Traditional Chinese translation check; not run
-  for changes the app cannot see: docs, the
-  package's tests and fixtures, `Web/`, `tools/`, `.claude/`, the other
-  workflows' files.
+  for changes the iOS app cannot see: docs, the
+  package's tests and fixtures, `Android/`, `Sources/GameCoreJNI/`, `Web/`,
+  `tools/`, `.claude/`, `.agents/`, the other workflows' files.
   A pull request runs a short gate list of UI tests (only the toolbar
   test when it changes only 3D models, map data or the release notes,
   decision 1019, `ui-gate.py`),
   and the iPad tutorial tests only when it touches the tutorial's own files;
-  the full lane runs every UI test, its iPhone tests split over three jobs
-  (`FULL_LANE_SECOND_JOB` and `FULL_LANE_LESSONS_JOB` name two jobs'
-  classes, run at once, decisions 604 and 754; the build job runs the
-  rest, MapInteractionTests among them), and the iPad
+  the full lane runs every UI test, its iPhone tests split over several jobs
+  (the `FULL_LANE_…_JOB` variables name the classes of the jobs beside the
+  build job, which runs the rest, MapInteractionTests among them; decisions
+  604 and 754), and the iPad
   tutorial tests (the
   missing-button proof nightly and on request) on `main` once a night
   (`ios-full-lane.yml`, 02:17 Taiwan time, unless `main`'s newest commit
@@ -272,8 +288,8 @@ needs OSM data reads the same extract.
   commit a release will use and to bisect a red full lane); a merge does
   not start it (decision 582, amending 265), and its red result does not
   block a pull request. The iPad job waits for the other iPhone UI jobs, so
-  the full lane holds at most three of the account's five macOS runners,
-  leaving two for pull requests' iOS checks),
+  the full lane never holds all the account's macOS runners and leaves some
+  for pull requests' iOS checks),
   `release-archive.yml` (unsigned Release device archive; manual, nightly,
   and on PRs that change project settings, the app's entry point, the asset
   catalog, the String Catalog or the localized Info.plist strings), `testflight.yml`
@@ -300,21 +316,28 @@ needs OSM data reads the same extract.
   `lessons-link.yml` (a pull request that adds or changes a file in
   `RailwayGameApp/Resources/Models/` or adds a `Map3D*.swift` under
   `Sources/GamePresentation/` names its lessons file, the private
-  `railway-assets-private-2` `docs/studio/lessons/<model>.md`, in its
+  assets repository's `docs/studio/lessons/<model>.md`, in its
   description, or a line 「經驗：<reason>」; red otherwise; owner,
   2026-11-20),
   `ios-compilation-cache.yml` (a push to `main` that changes GameCore, the
   package manifest or the Xcode project builds the app for the Simulator
   with `ios-build.yml`'s exact build command and saves the compilation
-  cache pull requests read; no UI tests; decision 775's later note).
+  cache pull requests read; no UI tests; decision 775's later note),
+  `android-probe.yml` and `android-release-aab.yml` (Android, above),
+  `audio-check.yml` (the game's audio is exactly what its tools make),
+  `gltf-validate.yml` (the Khronos validator over GLB and glTF files) and
+  `skills-check.yml` (the skill folders, links and names); the last three run
+  only when their files change.
 - Distribution: GitHub Actions → internal TestFlight
   (`docs/TESTFLIGHT_GITHUB_ACTIONS.md`). A real run has verified the signed
   Release archive, the App Store distribution export, the IPA check and the
   upload to App Store Connect (archive signing `adhoc`, the default: a team
   with no registered device cannot make the development profile `automatic`
-  needs). App Store Connect processing is verified too (run #54, VALID);
-  testers get a build only after export compliance is answered in App Store
-  Connect, and TestFlight installation is not verified. Xcode Cloud is
+  needs). App Store Connect processing is verified too. Builds are released
+  regularly and installed and played on real devices through TestFlight
+  (decision 1895). A release can also be signed and packaged on the owner's
+  Mac (`docs/TESTFLIGHT_LOCAL.md`). Either way only the owner decides it, and
+  the rule on `testflight.yml` below holds. Xcode Cloud is
   deferred (`docs/XCODE_CLOUD_ONBOARDING.md`).
 
 ## Architecture rules
@@ -366,8 +389,8 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
 - Never add a trigger to `testflight.yml`, and never let pull requests
   reach its secrets. Only the user decides a release, and no session runs
   `testflight.yml` on its own. The one exception (owner, 2026-10-23: 「改成我
-  說可以發你才能替我發」): after the user says, in the game-planning
-  session itself, to release, that session may start `testflight.yml` with
+  說可以發你才能替我發」): after the user says, in the coordinator's
+  own session, to release, that session may start `testflight.yml` with
   `workflow_dispatch` on `main`, once, for `main`'s HEAD, and only when that
   commit's full `ci.yml` run (the nightly one or one started by hand; a
   push run tests only its tier) and full lane are green (`docs/HANDOFF.md`
@@ -436,10 +459,10 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
 - Which kind of test a change needs (command line, iOS Simulator, the
   iPhone itself, the app on the Mac) and when to clean the Mac's Simulator
   data: `docs/TESTING_SOP.md` (owner, 2026-11-14).
-- Which environment a coding ticket uses (cloud with GitHub's or the
-  owner's Mac CI, or fully local with Xcode and the Simulator on the Mac),
-  which model, when a ticket's value justifies the costly local one, and
-  how to fall back to the cloud when the Mac is busy:
+- Which environment a coding ticket uses (cloud with GitHub's CI, or fully
+  local with Xcode and the Simulator on the Mac), which model, when a
+  ticket's value justifies the costly local one, and how to fall back to the
+  cloud when the Mac is busy:
   `docs/CODING_ENVIRONMENTS.md` (owner, 2026-11-27).
 - Never claim a check passed unless it actually ran. Report results as
   **VERIFIED** (ran, with where) or **UNVERIFIED** (e.g. "UNVERIFIED LOCALLY —
@@ -449,16 +472,27 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
 
 - Inspect the latest remote state (`git fetch`, `main`, the files involved)
   rather than trusting memory from earlier sessions.
-- Decisions (owner, 2026-10-14: "我不再做決定，都以這個當預設"): a choice that
-  would otherwise wait for the owner (which option, which look, which
-  default, which order, a golden value a rule change moves) is made by the
-  session itself from five angles: player, railway fan (how true it is to
-  real railways and their data, and where that data comes from), developer,
-  art and music (owner, 2026-10-15; railway fan added 2026-10-20). Write one
-  line of reason per angle in the PR (and in the decision when there is
-  one; "railway fan: none" or "music: none" when it has nothing to do with
-  them), keep the other options' previews in the PR so the owner can look
-  later, and go ahead. Every new or pending item (a feature, a fix, a
+- Who decides (decision 1895; it narrows the owner's 2026-10-14 rule that
+  sessions decide by themselves):
+  - **The session**: details inside its own files (splitting out a helper,
+    names, which test cases). Decide from five angles: player, railway fan
+    (how true it is to real railways and their data, and where that data
+    comes from), developer, art and music, with one line of reason per angle
+    in the PR (and in the decision when there is one; "railway fan: none" or
+    "music: none" when it has nothing to do with them).
+  - **The coordinator** (the one Antigravity game-planning session):
+    architecture and trade-offs between options, work outside the brief's
+    files, the order or splitting of tickets, a threshold, a golden
+    value a rule change moves, a compromise in how something looks. Ask on
+    the private discussion issue and ring its doorbell (both in
+    `COORDINATOR-HANDOFF.md` §1) with the options and your recommendation;
+    keep the other options' previews. Do not ask the owner.
+  - **The owner**, only for four things: relaxing a timetable checkup
+    budget; shipping 1.0 with a red check; letting a Claude session merge a
+    pull request (one at a time); and a release, payments, App Store Connect,
+    Play Console or a major change of the product.
+
+  Every new or pending item (a feature, a fix, a
   leftover in a handoff, a next step in a decision) is scored the same
   way before anyone works on it or dispatches it: each angle 1–5 with the
   weights of `docs/research/NEXT_PRIORITIES_2026-10-12.md` §19 (player 30,
@@ -467,22 +501,20 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   that scores new items (a research or study) writes them itself, in the
   same pull request, rather than leaving them for the planner to add
   (owner, 2026-11-17, after #2304's were missed), as a file of its own,
-  `docs/priorities/<TASK>.md` in `a91453/railway-assets-private-2` (its
+  `docs/priorities/<TASK>.md` in the private assets repository (its
   `docs/priorities/README.md`, decision 832; a pull request there beside
   this repository's), not as the next section of NEXT_PRIORITIES, whose
   numbers parallel pull requests raced for;
-  `doc_numbers.py --priorities --root ../railway-assets-private-2` checks
+  `doc_numbers.py --priorities --root <its clone>` checks
   its form and weights and is how the planner merges the files back into
   the list. Do not ask the
   owner whether to do it (owner, 2026-11-14: 「看你先評分在排優先級」
   「之後都是這樣寫進去md或交接手冊」). Previews and generated art the game does not load
   (more than about 2 MB in one pull request) go to
   the assets repository that `docs/ASSET_REPOSITORIES.md` names as taking
-  new material, `game-art-previews/docs/art/` (decision 842: from 2026-11-18
-  the next one is `railway-assets-private-2`, and older material stays at the
-  same paths in `a91453/railway-assets-private`; owner, 2026-10-21; moved from `a91453/railway-reference-private`,
-  `Railway/game-art-previews/docs/art/`, on 2026-10-28 because that
-  repository passed 3 GB; the old copy was deleted, so read the same path in the new repository); the pull request keeps one overview image, the
+  new material, `game-art-previews/docs/art/` (decision 842; owner,
+  2026-10-21; older material stays at the same paths in the closed one); the
+  pull request keeps one overview image, the
   README and the images code or docs link to. There, only the newest
   round of a model keeps its models and its viewer (which opens offline,
   so no ZIP of the folder's own files); a round it replaces keeps only its
@@ -491,20 +523,27 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   (owner, 2026-10-25: rounds 2–9 of `train-shape-refresh-2026-10-24` were
   546 MB).
   This does not change what stays the owner's: deciding
-  a TestFlight release (the game-planning session presses it only on the
+  a TestFlight release (the coordinator presses it only on the
   user's word, above), Apple account and App Store Connect steps, secrets,
   adding a dependency, and reusing copyleft or unlicensed code; nor any
   "never" rule in this file.
-- Several sessions work in parallel. Before starting a task, read every
-  comment of the work registry, issue #3733 (it took over from #2878 on
-  2026-12-20, when #2878 came within 11 comments of GitHub's limit of 2,500
-  and takes no more; before it were #2118, #1579, #1041 and #231; read #2878's
-  last unreleased claims too), and post a claim there: the
+- Several sessions work in parallel. Before starting a task, check three
+  places for a clash (decision 1895); do not read the whole work registry:
+  1. every open pull request and the files it changes, drafts too: a draft can
+     stay open for weeks, its claim hundreds of comments back
+     (`gh pr list --state open --limit 100 --json number,title,isDraft,files`;
+     where only REST works, `gh api` on `pulls?state=open` and each one's
+     `pulls/<N>/files`);
+  2. `COORDINATOR-HANDOFF.md`, for work given out that has no pull request yet;
+  3. `docs/decisions/` and the newest 30 comments of the work registry, issue
+     #3733, for the newest claims and the largest numbers taken.
+
+  Then post a claim in #3733, unless the coordinator already did for you: the
   session, branch, task, main files, and the save version, ARCHITECTURE
   decision and golden schema the task reserves (or "不動"). Take each number
   as one more than the largest on `main` or in any claim not yet released.
   When another claim covers the same feature or files, coordinate first
-  (`send_message` to that session, or ask the user). Comment again when the
+  (through the coordinator). Comment again when the
   PR opens, the scope changes, it merges, or it is dropped (release its
   numbers). Only comment; never edit the issue's body.
 - A new decision (329 on) is a file of its own, `docs/decisions/<N>.md`,
@@ -514,75 +553,66 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   would change at the same lines. The claim in the registry is the reservation.
   Decisions 1–328 and their later amendments stay in ARCHITECTURE. Check
   with `python3 -I tools/golden-checks/doc_numbers.py --check`.
-- Handoffs live on `main`, in `docs/planning/HANDOFF.md` of
-  `a91453/railway-assets-private-2` (owner, 2026-10-16; moved there
-  2026-11-18, `docs/HANDOFF.md` here points to it). Read it
-  before starting; when a session stops with work half done, left for later
-  or passed to another session, write that into `docs/HANDOFF.md` (or the
-  decision's next step, with a line there pointing to it) in its last pull
-  request. A handoff only in a `send_message`, a pull request's description
-  or a registry comment is lost to the next session.
-  An implementation session writes its handoff as a file of its own,
-  `docs/handoff/<TASK>.md` (`docs/handoff/README.md`, 2026-11-12), and does
-  not edit `docs/HANDOFF.md`, whose first lines every parallel pull request
-  changed and so conflicted on; only the game-planning session edits
-  `docs/HANDOFF.md`. Read both before starting.
+- Handoffs live on `main`. When a session stops with work half done, left for
+  later or passed to another session, it writes a file of its own,
+  `docs/handoff/<TASK>.md` (`docs/handoff/README.md`, 2026-11-12; in the
+  private assets repository when it is about planning or the studio), in its
+  last pull request. A handoff only in a `send_message`, a pull request's
+  description or a registry comment is lost to the next session. Only the
+  coordinator edits `COORDINATOR-HANDOFF.md`. What to read before starting is
+  under Project above.
 - Before dispatching any model work (a studio batch, a model brief, a
   dispatch sheet, a thread to build or bring in a model), follow the
-  private `a91453/railway-assets-private-2`
+  private assets repository's
   `docs/planning/DISPATCH-CHECKLIST.md` (owner, 2026-12-02: 「所以你以後要
   怎麼防止又再次亂開單」): check each model against the studio's newest
   round, both assets repositories' `main` and this repository's `main` by
   the actual model (`tools/model_status.py --find` there), dispatch only
   models never made or rebuilds with a reason, and write the evidence per
   item; its `AGENTS.md` rule 11 makes a new brief without it red.
-- Compactions are counted in the work registry, not in the conversation
-  (owner, 2026-10-24: a summary does not say how many came before). Each
-  time a session sees that its conversation was summarized, its first act
-  is a comment in #3733, 「<session> 壓縮第 N 次」, N being one more than
-  its own such comments there (and in #2878, #2118 and #1579). The game-planning session
-  hands over right after its third compaction (owner, 2026-11-04), writing
-  the handoff from GitHub (#3733, open pull requests, its sessions) rather
-  than from the summary, before finishing what it holds; an
-  implementation session takes no new work after 1 and stops at 2
-  (`docs/HANDOFF.md` §1). The game-planning session may open the next
-  one itself with `create_session`, model `claude-opus-5-5`, effort `high`
-  (owner, 2026-10-27: 「遊戲規劃也可以自己開」; 2026-11-17: 「我沒有fable
-  重置券了 新對話開始都先用 opus5.5為主 改針對遊戲問題 難易度看要不要改fable
-  因為 max方案fable只能用週額度的50percent」, which ends the all-Fable rule of
-  2026-11-16; 2026-11-17, after comparing the published cost-per-task
-  charts: 「好 照這樣寫進交接手冊」: the planner stays on Opus, and of the
-  implementation slots one runs `claude-fable-5-2` on the hardest ticket
-  and the rest run Opus, as `docs/HANDOFF.md` §1.1 「模型與額度」 sets out;
-  sessions already running finish on the model they have),
-  but each session a session opens is one level deeper (`get_session`'s
-  `lineage.depth`, limit 8), and at the eighth it can no longer open
-  sessions or schedule check-ins: once the next one would be at level 7,
-  the owner opens it on claude.ai instead. Implementation sessions get the
-  model their task needs (`docs/HANDOFF.md` §1.1).
+- An implementation session takes no new work after its first context
+  compaction and stops at the second: it pushes its work to a draft pull
+  request and writes its handoff. It keeps the count in its pull request's
+  description (or its handoff file), because a summary does not say how many
+  came before, and not in the work registry, which holds only claims and
+  releases (decision 1895).
+- Which model and effort a session uses: `docs/CODING_ENVIRONMENTS.md` §3.
 - Sessions comment on GitHub as the owner's account, so never write
   `@claude` in an issue, comment or review unless you mean to start
   `claude.yml`: every mention is a run billed to the API key.
 - Work on a task branch and open a pull request. Never commit to `main`,
   never force-push `main` or rewrite its history, never enable auto-merge.
-  Merging (owner's standing rule, 2026-11-17: 「PR 綠了就合」): a session
-  merges a pull request once its CI is green, its own or another
-  session's; when CI is red, it fixes the failure and pushes. It does not
+  Merging (decision 1895; it replaces the 2026-11-17 rule 「PR 綠了就合」):
+  **no working session merges here**, its own pull request or another's,
+  cloud or local, whichever agent. It opens the pull request as a draft,
+  fixes red CI and pushes; the coordinator checks it, marks it ready and
+  merges it. Only the owner makes an exception: a pull request the owner
+  names, one at a time, or a time when the owner announces that the
+  coordinator is paused and sessions merge their own. Where another document
+  or a skill says a pull request "merges once CI is green", read "is ready
+  for the coordinator". A session does not
   merge `origin/main` into the branch just because `main` has moved: only
   when the pull request conflicts with `main` (GitHub says so, or
   `conflict-watch.yml` comments) or needs something that is only on
-  `main`, and then it merges only after the new head's CI is green
+  `main`, and then it is merged only after the new head's CI is green
   (owner, 2026-11-26 08:05: 「只有真衝突的才併 main 重跑」; on 2026-11-27,
   30 of 38 merges of `main` into pull requests had no conflict, and each
   started CI again, `docs/handoff/CIOPT-18.md`). A wrong
   combination that slips through is caught by `main`'s push run, and
   fixed with a pull request. A TestFlight release still waits for the
   user (below).
-- The account runs at most 40 jobs at once, 5 of them macOS; a full Swift
-  tier is 20 jobs (ARCHITECTURE decision 187; decision 411's shared build
-  added the build job, decision 544's continuation cut the shards from 20
-  to 14, decision 563 made the self-test a job of its own, decision 620
-  split rest in two, decision 1452 split rest in three;
+- Commit messages carry no `Co-Authored-By:` line and no signature of an AI
+  tool, even when the tool adds one by default, and need no `Agent:` or
+  `Claude-Session:` trailer (decision 1895; existing history is not
+  rewritten). Who made a commit is told by its branch's prefix and its claim.
+- New pull requests, commits, code, comments, decisions and public comments
+  never name a private assets repository or give a path on someone's own
+  computer: write "the private assets repository"
+  (`docs/ASSET_REPOSITORIES.md` is the one place with the names). Older files
+  that do are left as they are (decision 1895).
+- The account runs at most 40 jobs at once, 5 of them macOS, and a full Swift
+  tier takes a large part of them (every shard of `swift-shards.sh shards`,
+  the build and the self-test; decision 187,
   `docs/research/CI_INCIDENT_2026-10-12.md`). So:
   - Never cancel a push run of `main` (`ci.yml`), by hand or from a session:
     its concurrency group already keeps a burst of merges to the run in
@@ -598,11 +628,17 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
     `ios-build.yml`'s `only_testing` input instead of running the full lane.
   - At most 2 pull requests that change GameCore (a full tier) run CI at
     once.
-  - Whoever merges (a session, under the standing rule above, or the user): merge in
-    batches of 3 to 5 green pull requests, then wait for `ci.yml` on `main`
-    to turn green before the next batch; check that `iOS App Build` is green
-    too (or skipped because the same change passed), since only `Swift CI
-    (gate)` is required.
+  - Merging order, for the coordinator (decision 1895; there is no more
+    waiting for `main` after every 3 to 5 pull requests):
+    - A pull request that stands on its own (docs, 3D models and landmarks,
+      wording, the Android app, an interface or performance change that does
+      not touch the core) is merged as soon as its own `Swift CI (gate)` is
+      green, and its `iOS App Build` where one ran. Several may follow one
+      another: `main`'s concurrency group tests them together.
+    - When two or more green pull requests change `Sources/GameCore/` rules or
+      the same underlying system, watch one `ci.yml` run of `main` after that
+      group, so that a red one is easy to trace. Other pull requests do not
+      wait for it.
   - Before a TestFlight release (the user's decision), check that the commit's full
     `ci.yml` run on `main` (nightly or by hand, decision 413) and its full
     lane are both green.
@@ -624,7 +660,7 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   step that needs one says what to do without it.
 - Before drawing or changing any icon, glyph, character or illustration for
   the app, read `.claude/skills/art-style/SKILL.md` (the SVG format) and
-  the private `a91453/railway-assets-private-2` `docs/studio/art-style.md`
+  the private assets repository's `docs/studio/art-style.md`
   it points to: the art style the owner chose and how to check a drawing
   before showing it.
 - Before building, rebuilding or restyling a native 3D model (a station, a
@@ -640,11 +676,12 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   an old building ported, a new train or a new building take two; every
   review is by an AI family other than the maker's, and the same account
   or the first round's reviewer may take the second (owner, 2026-11-27:
-  review order is a preference, nothing waits for another account); small fixes merge once the check is green
-  again, and only major items left after the second review open a third.
+  review order is a preference, nothing waits for another account); small fixes are
+  ready once the check is green again, and only major items left after the
+  second review open a third.
   The studio workflow (who builds, briefs, reviews, lessons, the list of
   models still to make) is kept in the private assets repository,
-  `a91453/railway-assets-private-2` `docs/studio/` (owner, 2026-11-18),
+  `docs/studio/` (owner, 2026-11-18),
   not in this public repository.
 - Before building a landmark or a natural spot (a castle, temple, shrine,
   tower, bridge, falls, gorge), read `.claude/skills/landmark-survey/SKILL.md`:
@@ -655,6 +692,11 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   viaducts, a station shared with another line), read
   `.claude/skills/real-line-laying/SKILL.md` (decision 848): two lines at
   one station stand side by side at one height, never stacked.
+- A new or reworked depot of a real line is laid on the real depot's
+  OpenStreetMap boundary and its real tracks: never moved to empty land
+  beside it with a made-up ladder of sidings (owner, 2026-12-20). When the
+  track-laying engine cannot do a yard, the engine is improved. Read
+  `.claude/skills/depot-work/SKILL.md` first.
 - Before adding or changing any animation or transition in the app, read
   `.claude/skills/motion/SKILL.md`: the motion rules (`MotionRule`, decision
   253) and what Reduce Motion does.
@@ -668,16 +710,16 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   a time, started alongside CI). Decision 482's amendment sets three
   levels: no screenshots for text-only changes, a new row in an existing
   card, performance, rules, tools and tests; a small change to an existing
-  screen is screenshotted and reviewed by its own session and merges once
+  screen is screenshotted and reviewed by its own session and is ready once
   CI is green; a new screen, panel, chart, icon, illustration, 3D model or
-  livery merges only after the game-planning session has seen the
+  livery is merged only after the coordinator has seen the
   screenshots. When unsure, take the higher level. One try only (owner,
   2026-11-15): a screenshot run that fails, times out or misses a screen
-  is not re-run or waited for; the pull request merges once CI is green,
+  is not re-run or waited for; the pull request is ready once CI is green,
   at every level, and the owner looks at the screens after the release
   (ui-review §3). A 3D model or livery the local studio built and its
   reviewer passed against photographs (model-look §1) takes no screenshot
-  run at all and merges once CI is green (owner, 2026-11-15).
+  run at all and is ready once CI is green (owner, 2026-11-15).
 - Prefer small, minimal changes. Avoid speculative architecture, abstractions
   with no current use, new dependencies, and unrelated refactors or formatting.
 - This repository is public: never commit secrets (API keys, `.p8`/`.p12`,

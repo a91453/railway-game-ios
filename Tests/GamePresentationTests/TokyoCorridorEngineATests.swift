@@ -422,7 +422,10 @@ final class TokyoCorridorEngineATests: XCTestCase {
         }
     }
 
-    /// Zhuzhong and the Danhai light rail's shared stretch.
+    /// Zhuzhong and the Danhai light rail's shared stretch. The Danhai
+    /// light rail's two moved with decision 1845: both main tracks run to
+    /// the platforms at Kanding and at Fisherman's Wharf (Fisherman's Wharf
+    /// restored its two overnight loops on level 2 in decision 1897).
     func testTaiwansSharedStationsAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "NEIWAN", side: 1 << 21, heights: true),
@@ -434,14 +437,17 @@ final class TokyoCorridorEngineATests: XCTestCase {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true),
             [
-                ("ntdlrt:V", "d7fd33d3e420236d"),
-                ("ntdlrt:VB", "398c2611d38db2be"),
+                ("ntdlrt:V", "eaa9e7f8d2914a08"),
+                ("ntdlrt:VB", "fb35a0b8f471a413"),
             ]
         )
     }
 
     /// The three lines on one track, the Tung Chung Line first and the
     /// Airport Express first: the lanes held to an island.
+    /// The Tung Chung Line bought first is as laid since decision 1846,
+    /// merged beside this one, which lowered its depot's leads at Siu Ho
+    /// Wan by half a metre.
     func testHongKongsLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             HongKongMapTests.hongKong(),

@@ -11,7 +11,7 @@
 | GameCore 規則、數值、存檔、效能（tick 時間、演算法） | 2.1 命令列 `swift test`／量測 | CI 該 tier | 沒有（除非要手機上的時間） |
 | GamePresentation 的邏輯（選單列什麼、卡片放哪、文字） | 2.1（Linux 測試） | CI | 沒有 |
 | SwiftUI 畫面、版面、觸控、動畫 | 2.2 iOS 模擬器，改前改後截圖 | CI 的 UI 測試、`website-screenshots.yml` | 手勢手感（作者 TestFlight） |
-| 3D 外觀（模型、塗裝、場景） | 2.4 Mac 上跑（快看）→ 2.2 模擬器截圖 | 交總覽圖給作者或遊戲規劃 | 幀數、發熱 |
+| 3D 外觀（模型、塗裝、場景） | 2.4 Mac 上跑（快看）→ 2.2 模擬器截圖 | 交總覽圖給作者或總控 | 幀數、發熱 |
 | 效能時間、記憶體、iCloud、Game Center、聲音 | 2.3 手機實機 | — | 全部 |
 
 一個改動跨兩類就兩種都做。測不到的那一類，報告寫 UNVERIFIED，不跳過不提。
@@ -32,7 +32,7 @@ swift test --skip-build --filter <Class>                    # 改到的測試類
 量測（tick 時間、卡頓）用只在要求時才跑的報告測試，照 `.claude/skills/diagnosing-bugs` 與
 `.claude/skills/economy-balance`；數字寫明是 Linux release，不是手機。
 
-- **2 核雲端容器邊界**（2026-12-01，見 [`CODING_ENVIRONMENTS.md`](CODING_ENVIRONMENTS.md) §6.1–§6.3）：容器內只跑 **< 30 秒**的快測試、Python 靜態檢查與局部編譯（`PLACEMENT_AUDIT=1` 最多只跑 `testSampleHoldsItsBaseline`）；24 小時模擬測試（如 `ShinkansenThroughRunsTests`、全天 `TimetableCheckup`）、`PLACEMENT_AUDIT=1` 全境與單區完整稽核、以及 `GameCore` 變動後的全量重編，一律推 PR 交給 GitHub Actions CI 或本機 Mac。任何單一測試逾 **3 分鐘**即中止；無衝突不順手 `merge origin/main`；主實作已編譯過關後，收尾只補單行預算表／決策／`WhatsNewNext` 時跑完 `doc_numbers.py --check` 即可直接推 PR（不必重編），並附 **3 行交接卡**（`分支／HEAD`、`改了什麼`、`留給 Mac 測什麼`）。
+- **雲端容器跑到哪裡為止**：先看 `nproc` 和有沒有 `.build`，照 [`CODING_ENVIRONMENTS.md`](CODING_ENVIRONMENTS.md) §6.1：4 核以上照常編譯、跑受影響的測試；不到 4 核又沒有快取才不冷編（§6.4）。不論幾核，單一測試超過 **3 分鐘**就停下來交給 CI，24 小時的模擬與 `PLACEMENT_AUDIT=1` 的完整稽核也交給 CI。收尾與 3 行交接卡同一節。
 - **雲端容器工具鏈提醒**：Linux Swift 請裝與 CI（`ghcr.io/a91453/railway-game-swift:6.4-noble`）一致的最新修訂版（如 `6.4.4`，避開 `6.4.0` 的 `swift-backtrace` 崩潰）；容器休眠復原後若 `swift build` 報 `Signal 4`（exit code 132），以 `taskset -c 0 swift build ...` 釘單核或直接交 CI；長指令不用 `IsDaemon: true`。
 
 **報告**：跑過的寫「VERIFIED（Linux，`swift test --filter X`）」；整套交給 CI 的寫「其餘交給 CI」。
@@ -50,7 +50,7 @@ xcodebuild test-without-building ... -only-testing:RailwayGameUITests/<類別>[/
 ```
 
 - **改前改後各拍一張**，同一台模擬器（iPhone Pro，不是 Max；iPad 用最大的 iPad Pro）、同一個場景、同一個鏡頭。
-  截圖要看的層級照 `.claude/skills/ui-review/SKILL.md`（決策 482 修正：純文字不拍、小改自己審、新畫面給遊戲規劃看）。
+  截圖要看的層級照 `.claude/skills/ui-review/SKILL.md`（決策 482 修正：純文字不拍、小改自己審、新畫面給總控看）。
 - 只想驗一兩個 UI 測試：用 `ios-build.yml` 的 `only_testing`，不要開 full lane。
 - 模擬器的 fps 與記憶體**不算數**（在 Mac 的 GPU 上跑）。
 

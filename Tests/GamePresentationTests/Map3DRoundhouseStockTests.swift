@@ -23,7 +23,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     }
 
     /// Main's landmarks: triangles and hash, close by and far off (the
-    /// roundhouse decision 1154's).
+    /// roundhouse decision 1154's, the music center decision 1884's).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
         .taipei101: ((5804, "d39feb200da3d6a"), (2580, "e33f55ca7a11483b")),
         .taipeiMainStation: ((4194, "c996605fad46a8c4"), (902, "556ec393e3e36776")),
@@ -32,7 +32,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .shinKongLifeTower: ((2413, "1ef60c5af94aa660"), (1217, "8a127e71d49e2b93")),
         .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
         .greatHarborBridge: ((1190, "24d63acf20f009b9"), (466, "953685369d06f14f")),
-        .kaohsiungMusicCenter: ((5584, "3161343a74054c98"), (1784, "d2a0e0f7cd4c47ac")),
+        .kaohsiungMusicCenter: ((5484, "bffaefb3da22ae73"), (2498, "1b34bd3b9404db57")),
         .gushanFerryTerminal: ((774, "b5cc6f28be300997"), (268, "a81434fe3c8223b5")),
         .cijinFerryTerminal: ((1121, "2afe5b61589b3071"), (415, "f040db6e78aee5e6")),
         .chiangKaiShekMemorialHall: ((590, "e8821300844e35d4"), (222, "c5fffde0b91f2475")),

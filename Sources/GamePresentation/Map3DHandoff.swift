@@ -11,13 +11,13 @@ import GameCore
 /// that goes on past it (``opensOnRelease(referenceSize:asked:)``), let go
 /// there, hands it over to the 3D map at the same middle and scale, which
 /// starts straight down from that distance (``Map3DCamera/tiltsFrom``) so
-/// nothing jumps. Pinched back out and let go far enough
-/// (``handsBack(handedOverAt:from:to:)``), the 3D map hands it back. Not
-/// while a building tool is out (the 3D map only shows), nor while the
-/// tutorial runs (its steps would be left under the 3D map), nor with the
-/// setting ``pinchOpensKey`` off.
+/// nothing jumps. Decision 1866: it does not hand it back: pinched all the
+/// way out the 3D map stays, looking straight down, and points at the network
+/// overview (``pointsAtOverview(from:asked:)``). Not while a building tool is
+/// out, nor while the tutorial runs (its steps would be left under the 3D
+/// map), nor with the setting ``pinchOpensKey`` off.
 public enum Map3DHandoff {
-    /// The 2D map's view handed over or back: its middle (world units)
+    /// The 2D map's view handed over, or gone back to: its middle (world units)
     /// and zoom (points per 16 m).
     public struct Plan: Hashable, Sendable {
         public let x: Double
@@ -65,20 +65,13 @@ public enum Map3DHandoff {
         referenceSize >= MapScale.largestSize * 0.999 && asked >= MapScale.largestSize * pastClosest
     }
 
-    /// How many times farther out than it opened a 3D map a pinch handed
-    /// over must be pinched, and let go, to hand the 2D map back.
-    public static let closesPast: Float = 1.5
-
-    /// Whether a pinch that moved the 3D camera from `before` metres (as it
-    /// began) to `after` (as it was let go) hands the 2D map back. Only on
-    /// a 3D map a pinch handed over (`start`, the distance it opened at;
-    /// `nil` when the 3D button opened it, kilometres out), only pinched
-    /// out, and only past ``closesPast`` times where it opened. Decided as
-    /// the fingers lift (decision 313); 71.1 handed every pinch back, even
-    /// closer, on a 3D map the button had opened (decision 269's fix).
-    public static func handsBack(handedOverAt start: Float?, from before: Float, to after: Float) -> Bool {
-        guard let start else { return false }
-        return after > before && after > start * closesPast
+    /// Decision 1866: whether a pinch on the 3D map, let go, lights the
+    /// network overview's button: pinched out, from `before` metres as it
+    /// began, to the end of the camera's reach or on past it (`asked`: how far
+    /// out the fingers asked for, which ``Map3DCamera/farthest`` stops). The
+    /// map itself stays 3D whatever the pinch, however it was opened.
+    public static func pointsAtOverview(from before: Float, asked: Float) -> Bool {
+        asked > before && asked >= Map3DCamera.farthest
     }
 
     /// How long, in seconds, a pinch rests near the 2D map's closest zoom
@@ -216,7 +209,7 @@ public enum Map3DHandoff {
 
     /// Where the 2D map comes back: the world point the 3D camera looked
     /// at, and the 2D zoom showing as much ground (the 2D map keeps it
-    /// within its own zoom range). The 3D map's "2D" button too (decision
+    /// within its own zoom range): the 3D map's "2D" button (decision
     /// 313), wherever it was opened from.
     public static func plan(from camera: Map3DCamera, in scene: Map3DScene) -> Plan {
         let middle = scene.worldPosition(of: camera.target)

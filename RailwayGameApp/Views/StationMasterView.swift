@@ -74,6 +74,9 @@ struct StationMasterCorner: View {
     var tutorialCompleted = true
     var firstLineGuide: FirstLineGuide.Choice?
     var answerFirstLineGuide: (FirstLineGuide.Choice) -> Void = { _ in }
+    /// Decision 1866: on the 3D map, the last command and game hour it was
+    /// told of: another draws it again (``Map3DStationMaster``).
+    var moment: Map3DStationMaster.Moment?
     @State private var isTalking = false
     /// Mac playtest A4: this view's key in ``GameScreenState/stationMasterFrames``.
     @State private var frameKey = UUID()
