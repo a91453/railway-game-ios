@@ -71,11 +71,18 @@ enum RealLineTerminalThroatsTaiwan {
         ]),
         // The Danhai light rail's Fisherman's Wharf: a scissors (873076881,
         // 873076882, 14 to 70 m out) and both tracks running on to the
-        // buffers 44 m past the platforms (1329828441, 1329828442): the two
-        // real tracks and no more.
+        // buffers 44 m past the platforms (1329828441, 1329828442). The loop
+        // on either side is where the night's trains stand, as before this
+        // entry: on the two real tracks alone the evening's last arrival had
+        // to go back to Hongshulin, where it took the last free track from
+        // the Green Mountain Line's last train (decision 1897). Both loops
+        // sit at level 2 so neither main track leaves a two-edge node inside
+        // the throat.
         RealLineTerminalThroat(line: "ntdlrt:VB", stop: "淡水漁人碼頭", form: .scissors(tail: .single), tracks: [
             RealLineTerminalThroat.PlatformTrack("1", offset: 0, level: 0, main: .first),
             RealLineTerminalThroat.PlatformTrack("2", offset: -5, level: 1, main: .second),
+            RealLineTerminalThroat.PlatformTrack("3", offset: 6, level: 2, main: .first),
+            RealLineTerminalThroat.PlatformTrack("4", offset: -11, level: 2, main: .second),
         ]),
         // The Ankeng light rail's Shisizhang: a scissors (1137756551,
         // 1137756552, the diamond 13922495462, 46 to 107 m out) and both
