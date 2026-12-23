@@ -65,7 +65,7 @@ final class LongPlatformThroatRegressionTests: XCTestCase {
             Set(session.buyableRealLines.filter { $0.keepsEndsShort(blockSections: blockSections) }.map(\.id))
         }
         XCTAssertEqual(kept(false), ["hanshin:HS", "hanshin:HSN", "kintetsu:A"])
-        XCTAssertEqual(kept(true), ["hanshin:HS", "hanshin:HSN", "kintetsu:A", "jrwest:R", "jrwest:S", "jrwest:HRK"])
+        XCTAssertEqual(kept(true), ["hanshin:HS", "hanshin:HSN", "kintetsu:A", "jrwest:R", "jrwest:S"])
     }
 
     func testTheKaohsiungRedLinesEnds() throws {

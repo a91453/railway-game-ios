@@ -279,7 +279,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 1861: the lines whose ends are kept so only where a train
     /// holds a block at a time. Under the simple rules the Hanwa and Kansai
     /// Airport lines' day is within its budget as they are, and later so.
-    static let endsKeptShortWithBlockSections: Set<String> = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
+    static let endsKeptShortWithBlockSections: Set<String> = ["jrwest:R", "jrwest:S"]
 
     /// Decision 1861: whether the line's ends are kept so in a world with
     /// block sections or without.
