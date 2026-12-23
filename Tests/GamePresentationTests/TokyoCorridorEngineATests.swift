@@ -422,7 +422,9 @@ final class TokyoCorridorEngineATests: XCTestCase {
         }
     }
 
-    /// Zhuzhong and the Danhai light rail's shared stretch.
+    /// Zhuzhong and the Danhai light rail's shared stretch. The Danhai
+    /// light rail's two moved with decision 1845: both main tracks run to
+    /// the platforms at Kanding and at Fisherman's Wharf.
     func testTaiwansSharedStationsAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "NEIWAN", side: 1 << 21, heights: true),
@@ -434,8 +436,8 @@ final class TokyoCorridorEngineATests: XCTestCase {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true),
             [
-                ("ntdlrt:V", "d7fd33d3e420236d"),
-                ("ntdlrt:VB", "398c2611d38db2be"),
+                ("ntdlrt:V", "eaa9e7f8d2914a08"),
+                ("ntdlrt:VB", "c8a77aaf6935656"),
             ]
         )
     }
