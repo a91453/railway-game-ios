@@ -31,6 +31,11 @@ final class Map3DScreenshotViewTests: XCTestCase {
         let camera = try XCTUnwrap(asked.camera(at: place, in: scene, of: world, viewport: (874, 402)))
         XCTAssertEqual(camera.tilt * 180 / .pi, 60, accuracy: 0.01)
         XCTAssertEqual(camera.distance, 200)
+        // Decision 1913: from 800 m, and part of the way to 2,400 m, too.
+        for (text, tilt) in [("800,0,40", 40), ("900,200,20", 20), ("1500,0,45", 45), ("800,0,80", 80), ("2600,0,25", 0)] as [(String, Float)] {
+            let far = try XCTUnwrap(Map3DScreenshotView(text)?.camera(at: place, in: scene, of: world, viewport: (874, 402)))
+            XCTAssertEqual(far.tilt * 180 / .pi, tilt, accuracy: 0.01, text)
+        }
         let own = try XCTUnwrap(Map3DScreenshotView("200,225,0")?.camera(at: place, in: scene, of: world, viewport: (874, 402)))
         XCTAssertEqual(own.tilt, Map3DCamera.tilt(atDistance: 200))
         XCTAssertEqual(own.target, camera.target)

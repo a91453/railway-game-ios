@@ -3,11 +3,11 @@ import GameCore
 @testable import GamePresentation
 import XCTest
 
-/// Decision 555: two fingers lean the 3D map over to 60°, past the tilt
-/// its distance gives (decisions 269 and 313, unchanged); the lean stays
-/// when they lift and fades out with the distance's own tilt; the sun's
-/// shadows' square moves ahead to the ground in view; and two fingers
-/// moving up together are told from a pinch and a turn.
+/// Decision 555: two fingers lean the 3D map over past the tilt its
+/// distance gives (decisions 269 and 313, unchanged); the lean stays when
+/// they lift; the sun's shadows' square moves ahead to the ground in view;
+/// and two fingers moving up together are told from a pinch and a turn.
+/// Decision 1913: to 80°, all of it up to 1,200 m and none from 2,400 m.
 final class Map3DLeanTests: XCTestCase {
     private static let degree: Float = .pi / 180
     /// An iPhone 17 Pro upright and sideways, and an iPad's 11-inch screen.
@@ -32,7 +32,35 @@ final class Map3DLeanTests: XCTestCase {
         XCTAssertEqual(camera(800).tilt, 0)
     }
 
-    /// Two fingers up lean it over, half a degree a point, to 60° at
+    /// Decision 1913: with no lean, not a bit of the curve has moved, for a
+    /// map opened from its button and one a pinch handed over nearer in:
+    /// the formula of decisions 269 and 313, written out again here.
+    func testWithNoLeanTheCurveIsTheOldOneBitForBit() {
+        func was(_ distance: Float, _ flat: Float) -> Float {
+            let most = min(120, max(60, flat * 0.45)), tilted: Float = 42 * .pi / 180
+            guard distance < flat else { return 0 }
+            guard distance > most else { return tilted }
+            let t = (logf(flat) - logf(distance)) / (logf(flat) - logf(most))
+            return tilted * t * t * (3 - 2 * t)
+        }
+        XCTAssertEqual(Map3DCamera.flatFrom, 800)
+        XCTAssertEqual(Map3DCamera.tiltedFrom, 120)
+        XCTAssertEqual(Map3DCamera.mostTilt, 42 * .pi / 180)
+        for flat in [800, 620, 300, 150] as [Float] {
+            for distance in stride(from: Float(60), through: 3_000, by: 1.7) + [120, 800, 1_200, 2_400, 12_000] {
+                var at = camera(distance)
+                at.tiltsFrom = flat
+                XCTAssertEqual(at.tilt.bitPattern, was(distance, flat).bitPattern, "\(distance) m, flat from \(flat) m")
+                // Leaned and stood up again: the same.
+                XCTAssertEqual(at.leaned(dy: -300).leaned(dy: 1_000).tilt.bitPattern, at.tilt.bitPattern)
+            }
+        }
+        // Pinched out and in with no lean, the map goes flat and leans again by itself.
+        XCTAssertEqual(camera(150).zoomed(by: 0.1).tilt, 0)
+        XCTAssertEqual(camera(1_500).zoomed(by: 12.5).tilt, Map3DCamera.mostTilt)
+    }
+
+    /// Two fingers up lean it over, half a degree a point, to 80° at
     /// most; down stand it up again, as far as the distance's own tilt.
     func testTwoFingersLeanItOverAndBack() {
         var leaned = camera(200).leaned(dy: -10)
@@ -40,7 +68,7 @@ final class Map3DLeanTests: XCTestCase {
         leaned = leaned.leaned(dy: -1_000)
         XCTAssertEqual(leaned.tilt, Map3DCamera.mostLean, accuracy: 1e-5)
         XCTAssertEqual(leaned.leaned(dy: -50).tilt, Map3DCamera.mostLean, accuracy: 1e-5, "no further")
-        XCTAssertEqual(leaned.leaned(dy: 20).tilt / Self.degree, 50, accuracy: 0.05, "no slack at the top")
+        XCTAssertEqual(leaned.leaned(dy: 20).tilt / Self.degree, 70, accuracy: 0.05, "no slack at the top")
         let back = leaned.leaned(dy: 1_000)
         XCTAssertEqual(back.lean, 0)
         XCTAssertEqual(back.tilt, Map3DCamera.tilt(atDistance: 200))
@@ -49,19 +77,64 @@ final class Map3DLeanTests: XCTestCase {
         XCTAssertEqual(camera(120).leaned(dy: -36).tilt / Self.degree, 60, accuracy: 0.01)
     }
 
-    /// The lean stays as the map is pinched, moved and turned, and fades
-    /// out with the distance's own tilt: from 800 m out straight down, as
-    /// before; back in, leaning as it was.
+    /// Decision 1913: at the skyline's 800 m, and out to 1,200 m, two
+    /// fingers lean the map all the way to 80°, though it looks straight
+    /// down there by itself; the horizon is in the picture.
+    func testFrom800And1200MetresItLeansTo80() {
+        XCTAssertEqual(Map3DCamera.mostLean, 80 * Self.degree, accuracy: 1e-6)
+        XCTAssertEqual(PhotoSpots.skylineTilts.first, Map3DCamera.mostLean, "as low as the photo mode's skyline")
+        for distance in [800, 1_000, 1_200] as [Float] {
+            let flat = camera(distance)
+            XCTAssertEqual(flat.tilt, 0)
+            XCTAssertEqual(flat.leaned(dy: -40).tilt / Self.degree, 20, accuracy: 0.01, "half a degree a point")
+            let leaned = flat.leaned(dy: -160)
+            XCTAssertEqual(leaned.tilt / Self.degree, 80, accuracy: 0.01, "\(distance) m")
+            XCTAssertEqual(leaned.leaned(dy: -1_000).tilt, Map3DCamera.mostLean, accuracy: 1e-5)
+            XCTAssertGreaterThan(leaned.tilt + leaned.fieldOfViewTall / 2, .pi / 2, "the horizon shows")
+            XCTAssertEqual(leaned.leaned(dy: 1_000), flat, "and stands up again")
+        }
+    }
+
+    /// Decision 1913: from 1,200 m the lean fades without a step, and from
+    /// 2,400 m out the map looks straight down whatever two fingers did;
+    /// pinched in again it leans as it was.
+    func testFrom2400MetresItLooksStraightDownWhateverTheLean() {
+        XCTAssertEqual(Map3DCamera.leanShare(atDistance: 1_200), 1)
+        XCTAssertEqual(Map3DCamera.leanShare(atDistance: 1_800), 0.5, accuracy: 1e-5)
+        XCTAssertEqual(Map3DCamera.leanShare(atDistance: 2_400), 0)
+        for distance in [2_400, 2_401, 5_000, 12_000] as [Float] {
+            XCTAssertEqual(camera(distance, lean: Map3DCamera.mostLean).tilt, 0, "\(distance) m")
+            XCTAssertEqual(camera(distance).leaned(dy: -1_000), camera(distance), "nothing to lean")
+            XCTAssertEqual(camera(distance).leaned(toTilt: 1), camera(distance))
+        }
+        var last = Map3DCamera.mostLean
+        for distance in stride(from: Float(1_200), through: 2_400, by: 5) {
+            let tilt = camera(distance, lean: Map3DCamera.mostLean).tilt
+            XCTAssertLessThanOrEqual(tilt, last + 1e-6)
+            XCTAssertLessThan(last - tilt, 0.6 * Self.degree, "no step, \(distance) m")
+            last = tilt
+        }
+        let leaned = camera(800).leaned(dy: -1_000)
+        XCTAssertEqual(leaned.zoomed(by: 0.25).tilt, 0)
+        XCTAssertEqual(leaned.zoomed(by: 0.25).zoomed(by: 4).tilt, leaned.tilt, accuracy: 1e-5)
+        // A small drag from far out stores a small lean: pinched in, the
+        // view does not fall over.
+        let nudged = camera(2_300).leaned(dy: -10)
+        XCTAssertEqual(nudged.lean / Self.degree, 5, accuracy: 0.01)
+        XCTAssertEqual(nudged.zoomed(by: 2.3).tilt / Self.degree, 5, accuracy: 0.01)
+    }
+
+    /// The lean stays as the map is pinched, moved and turned.
     func testTheLeanStaysAndFadesWithTheDistance() {
         let leaned = camera(200).leaned(dy: -1_000)
         XCTAssertEqual(leaned.panned(dx: 30, dy: 40).tilt, leaned.tilt)
         XCTAssertEqual(leaned.turned(by: 1).tilt, leaned.tilt)
         let out = leaned.zoomed(by: 0.25)
         XCTAssertEqual(out.distance, 800)
-        XCTAssertEqual(out.tilt, 0)
+        XCTAssertEqual(out.tilt, leaned.lean, "what the fingers gave, without the distance's own")
         XCTAssertEqual(out.zoomed(by: 4).tilt, leaned.tilt, accuracy: 1e-5)
         var last: Float = .infinity
-        for distance in stride(from: Float(60), through: 900, by: 10) {
+        for distance in stride(from: Float(60), through: 3_000, by: 10) {
             var at = leaned
             at.distance = distance
             XCTAssertLessThanOrEqual(at.tilt, last + 1e-6, "less as it pulls out, \(distance) m")
@@ -70,10 +143,11 @@ final class Map3DLeanTests: XCTestCase {
             last = at.tilt
         }
         // A camera handed over from the 2D map (decision 313), flat from
-        // nearer in, flat there still.
+        // nearer in, is flat there still until two fingers lean it.
         var handed = Map3DCamera(distance: 300, viewport: (874, 402))
         handed.tiltsFrom = 300
-        XCTAssertEqual(handed.leaned(dy: -1_000).tilt, 0)
+        XCTAssertEqual(handed.tilt, 0)
+        XCTAssertEqual(handed.leaned(dy: -1_000).tilt, Map3DCamera.mostLean, accuracy: 1e-5)
         handed.distance = 140
         XCTAssertEqual(handed.leaned(dy: -1_000).tilt, Map3DCamera.mostLean, accuracy: 1e-5)
     }
@@ -92,16 +166,17 @@ final class Map3DLeanTests: XCTestCase {
     }
 
     /// At 60° the top of the view, 17.5° above its middle, stays below
-    /// the horizon: no sky and no edge of the scene. Every corner of the
-    /// view meets the ground within what the scene draws in full
-    /// (``Map3DCamera/wantsDetail``), keeps round its target
-    /// (``Map3DStreaming/around``) and builds in full (decision 368).
+    /// the horizon: no sky and no edge of the scene. From as near as the
+    /// map leans itself, every corner of the view meets the ground within
+    /// what the scene draws in full (``Map3DCamera/wantsDetail``), keeps
+    /// round its target (``Map3DStreaming/around``) and builds in full
+    /// (decision 368).
     func testAt60TheGroundStaysWithinWhatIsDrawnInFull() {
-        XCTAssertLessThan(Map3DCamera.mostLean + Map3DCamera.fieldOfView / 2, 80 * Self.degree)
         for viewport in Self.viewports {
-            for distance in stride(from: Float(60), through: 800, by: 20) {
+            for distance in stride(from: Float(60), through: 280, by: 20) {
                 for heading in [0, 0.7, 2, 4.5] as [Float] {
-                    let leaned = camera(distance, heading: heading, viewport: viewport).leaned(dy: -1_000)
+                    let leaned = camera(distance, heading: heading, viewport: viewport).leaned(toTilt: 60 * Self.degree)
+                    XCTAssertEqual(leaned.tilt / Self.degree, 60, accuracy: 0.01)
                     for corner in leaned.groundCorners {
                         XCTAssertEqual(corner.y, leaned.target.y, accuracy: 0.01, "\(viewport) \(distance) m: on the ground")
                         let reach = (corner - leaned.target).length
@@ -115,11 +190,84 @@ final class Map3DLeanTests: XCTestCase {
         }
     }
 
+    /// Decision 1913: at every distance, screen and heading, leaned as far
+    /// as it goes, everything the picture is drawn from is a number and
+    /// within the far plane, the eye stands over level ground, and the
+    /// target is in the middle of the view.
+    func testAt80EveryNumberIsBounded() throws {
+        XCTAssertEqual(Map3DCamera.lowestEye, 10.42, accuracy: 0.01)
+        XCTAssertLessThan(Map3DCamera.leanClearance, Map3DCamera.lowestEye)
+        for viewport in Self.viewports {
+            for distance in [60, 61, 120, 200, 400, 800, 1_200, 1_201, 1_800, 2_399, 2_400, 4_000, 12_000] as [Float] {
+                for heading in [0, 0.7, 2, 4.5] as [Float] {
+                    let leaned = camera(distance, heading: heading, viewport: viewport).leaned(dy: -1_000)
+                    let text = "\(viewport) \(distance) m, heading \(heading)"
+                    XCTAssertTrue((0...Map3DCamera.mostLean + 1e-6).contains(leaned.tilt), text)
+                    XCTAssertGreaterThanOrEqual(leaned.eye.y - leaned.target.y, Map3DCamera.lowestEye - 1e-3, text)
+                    let (near, far) = leaned.depthRange
+                    XCTAssertTrue(near >= 1 && near < distance && far > distance, text)
+                    for corner in leaned.groundCorners {
+                        XCTAssertTrue(corner.x.isFinite && corner.y.isFinite && corner.z.isFinite, text)
+                        XCTAssertLessThanOrEqual((corner - leaned.eye).length, far * 1.001, text)
+                        XCTAssertGreaterThanOrEqual(corner.y, leaned.target.y - 0.5, text)
+                    }
+                    XCTAssertTrue(leaned.viewProjection.columns.allSatisfy(\.isFinite), text)
+                    XCTAssertTrue(leaned.relative().viewProjection.columns.allSatisfy(\.isFinite), text)
+                    let middle = try XCTUnwrap(leaned.viewProjection.project(leaned.target), text)
+                    XCTAssertEqual(middle.x, 0, accuracy: 1e-3, text)
+                    XCTAssertEqual(middle.y, 0, accuracy: 1e-3, text)
+                    XCTAssertTrue((0...1).contains(middle.z), text)
+                    XCTAssertLessThanOrEqual(leaned.verticalPanCompensation, 1 / Map3DCamera.panTiltCosineFloor, text)
+                }
+            }
+        }
+        // What is not a number leans nothing.
+        XCTAssertEqual(camera(800).leaned(dy: .nan), camera(800))
+        XCTAssertEqual(camera(800).leaned(toTilt: .infinity), camera(800))
+        XCTAssertEqual(camera(800, lean: .nan).tilt, 0)
+        XCTAssertEqual(camera(800, lean: .infinity).tilt, Map3DCamera.mostLean)
+        XCTAssertEqual(camera(2_400, lean: .infinity).tilt, 0)
+    }
+
+    /// Decision 1913: over level ground the lean is left as it is; with a
+    /// hill where the eye would stand, it is held back just enough, no
+    /// further than the distance's own tilt.
+    func testTheLeanIsHeldBackOverAHill() {
+        for distance in [60, 200, 800, 1_200] as [Float] {
+            let leaned = camera(distance).leaned(dy: -1_000)
+            XCTAssertEqual(leaned.leanedClear(of: { _, _ in 0 }), leaned, "\(distance) m: level ground")
+            XCTAssertEqual(leaned.leanedClear(of: { _, _ in .nan }), leaned)
+        }
+        // Facing north from 800 m, the eye is to the south, 139 m up.
+        let leaned = camera(800).leaned(dy: -1_000)
+        let hill: (Float, Float) -> Float = { _, z in z > 50 ? 200 : 0 }
+        let held = leaned.leanedClear(of: hill)
+        XCTAssertEqual(held.eye.y, 200 + Map3DCamera.leanClearance, accuracy: 0.2, "just clear")
+        XCTAssertGreaterThanOrEqual(held.eye.y, 200 + Map3DCamera.leanClearance - 0.01)
+        XCTAssertLessThan(held.tilt, leaned.tilt)
+        XCTAssertEqual(held.leanedClear(of: hill), held, "asked again, the same")
+        XCTAssertEqual(held.target, leaned.target)
+        XCTAssertEqual(held.distance, leaned.distance)
+        // A mountain no lean clears: the map's own tilt.
+        for distance in [200, 800] as [Float] {
+            let buried = camera(distance).leaned(dy: -1_000).leanedClear(of: { _, _ in 5_000 })
+            XCTAssertEqual(buried, camera(distance))
+        }
+        // A tilt set outright, and no lean, are not touched.
+        var cab = camera(40)
+        cab.pitch = 88 * Self.degree
+        XCTAssertEqual(cab.leanedClear(of: { _, _ in 5_000 }), cab)
+        XCTAssertEqual(camera(200).leanedClear(of: { _, _ in 5_000 }), camera(200))
+    }
+
     /// The numbers decision 555 gives: how far the ground in view reaches
     /// from the target, and how many of the scene's 512 m chunks are in
     /// view (``Map3DCamera/sees``, a chunk 60 m tall), at the distance's
-    /// tilt and at 60°, the target in a chunk's corner (the most).
-    func testTheChunksInViewAt42And60() {
+    /// tilt and at 60°, the target in a chunk's corner (the most). Decision
+    /// 1913 adds 80°, whose view runs on to the horizon: how many of the
+    /// chunks the scene keeps round its target (``Map3DStreaming/around``)
+    /// are in view, and how many of those are drawn in full.
+    func testTheChunksInViewAt42And60And80() {
         let size = Map3DScene.chunkSize
         func chunks(_ camera: Map3DCamera) -> Int {
             let matrix = camera.viewProjection
@@ -137,11 +285,26 @@ final class Map3DLeanTests: XCTestCase {
         for viewport in Self.viewports.prefix(2) {
             for distance in [120, 200, 260, 400] as [Float] {
                 let own = Map3DCamera(target: .zero, distance: distance, heading: 0.3, viewport: viewport)
-                let leaned = own.leaned(dy: -1_000)
+                let leaned = own.leaned(toTilt: 60 * Self.degree)
                 lines.append("\(Int(viewport.width))×\(Int(viewport.height)) \(Int(distance)) m: "
                     + "\(String(format: "%.1f", own.tilt / Self.degree))° \(Int(farthest(own))) m \(chunks(own)) chunks, "
                     + "\(String(format: "%.1f", leaned.tilt / Self.degree))° \(Int(farthest(leaned))) m \(chunks(leaned)) chunks")
-                XCTAssertLessThanOrEqual(chunks(leaned), 9, "\(viewport) \(distance) m")
+                XCTAssertLessThanOrEqual(chunks(leaned), 15, "\(viewport) \(distance) m")
+            }
+            for distance in [60, 200, 800, 1_200] as [Float] {
+                let leaned = Map3DCamera(target: .zero, distance: distance, heading: 0.3, viewport: viewport).leaned(dy: -1_000)
+                let matrix = leaned.viewProjection
+                var seen = 0, full = 0
+                for column in -6..<6 {
+                    for row in -6..<6 {
+                        let minimum = Map3DPoint(Float(column) * size, 0, Float(row) * size), maximum = minimum + Map3DPoint(size, 60, size)
+                        guard Map3DCamera.sees(minimum: minimum, maximum: maximum, through: matrix) else { continue }
+                        seen += 1
+                        if leaned.wantsDetail(minimum: minimum, maximum: maximum) { full += 1 }
+                    }
+                }
+                lines.append("\(Int(viewport.width))×\(Int(viewport.height)) \(Int(distance)) m, 80°: \(seen) chunks, \(full) in full")
+                XCTAssertLessThan(seen, 12 * 12)
             }
         }
         print(lines.joined(separator: "\n"))
@@ -162,7 +325,7 @@ final class Map3DLeanTests: XCTestCase {
         }
     }
 
-    /// Leaned over, the square moves ahead and grows so that every corner
+    /// Leaned to 60°, the square moves ahead and grows so that every corner
     /// of the ground in view falls inside it, short of where the shadows
     /// fade (but for the snapping to a quarter of its half side), at any
     /// hour, heading and screen; out past 4 km there are none, as before.
@@ -172,7 +335,7 @@ final class Map3DLeanTests: XCTestCase {
                 for heading in [0, 0.7, 2, 4.5] as [Float] {
                     for hour in [7, 10, 12, 15.5, 17.5] as [Double] {
                         let sun = Map3DLighting(minute: hour * 60).sunDirection
-                        let leaned = camera(distance, heading: heading, viewport: viewport).leaned(dy: -1_000)
+                        let leaned = camera(distance, heading: heading, viewport: viewport).leaned(toTilt: 60 * Self.degree)
                         let region = try XCTUnwrap(Map3DSunShadow.region(camera: leaned, sun: sun, size: 2_048))
                         XCTAssertGreaterThanOrEqual(region.extent, Map3DSunShadow.extent(distance: distance))
                         XCTAssertLessThanOrEqual(region.extent, Map3DSunShadow.extent(distance: distance) * Map3DSunShadow.step * Map3DSunShadow.step + 0.1,
@@ -190,11 +353,11 @@ final class Map3DLeanTests: XCTestCase {
             }
         }
         for viewport in Self.viewports.prefix(2) {
-            print("\(Int(viewport.width))×\(Int(viewport.height)):", [120, 200, 260, 400, 600].map { (distance: Float) in
+            print("\(Int(viewport.width))×\(Int(viewport.height)):", [120, 200, 260, 400, 600, 800, 1_200].map { (distance: Float) in
                 let leaned = camera(distance, viewport: viewport).leaned(dy: -1_000)
                 let region = Map3DSunShadow.region(camera: leaned, sun: .up, size: 2_048)
                 let ahead = region.map { ($0.centre - leaned.target).dot(leaned.forward) } ?? 0
-                return "\(Int(distance)) m: half side \(Int(region?.extent ?? 0)) m (\(Int(Map3DSunShadow.extent(distance: distance))) m before), ahead \(Int(ahead)) m"
+                return "\(Int(distance)) m, 80°: half side \(Int(region?.extent ?? 0)) m (\(Int(Map3DSunShadow.extent(distance: distance))) m before), ahead \(Int(ahead)) m"
             }.joined(separator: "; "))
         }
         var far = camera(4_100).leaned(dy: -1_000)
@@ -202,11 +365,51 @@ final class Map3DLeanTests: XCTestCase {
         XCTAssertNil(Map3DSunShadow.region(camera: far, sun: .up, size: 2_048))
     }
 
+    /// Decision 1913: leaned past 60° the far corners of the view are on
+    /// the far plane, kilometres off. The square does not go after them:
+    /// it is two steps larger than with no lean at most, and holds the
+    /// target and the nearest ground in view, wherever the sun is.
+    func testLeanedTo80TheShadowsStayRoundTheTarget() throws {
+        let steps = Map3DSunShadow.step * Map3DSunShadow.step + 0.001
+        for viewport in Self.viewports {
+            for distance in stride(from: Float(60), through: 3_960, by: 60) {
+                for tilt in [62, 70, 80] as [Float] {
+                    for heading in [0, 0.7, 2, 4.5] as [Float] {
+                        for sun in [Map3DPoint.up, Map3DLighting(minute: 7 * 60).sunDirection, Map3DLighting(minute: 17.5 * 60).sunDirection] {
+                            let leaned = camera(distance, heading: heading, viewport: viewport).leaned(toTilt: tilt * Self.degree)
+                            let text = "\(viewport) \(distance) m, \(tilt)°, heading \(heading)"
+                            let region = try XCTUnwrap(Map3DSunShadow.region(camera: leaned, sun: sun, size: 2_048), text)
+                            XCTAssertLessThanOrEqual(region.extent, Map3DSunShadow.extent(distance: distance) * steps, text)
+                            XCTAssertLessThanOrEqual(region.extent, 2_334, text)
+                            XCTAssertTrue(region.matrix.columns.allSatisfy(\.isFinite), text)
+                            guard distance <= Map3DCamera.leanHoldsTo else { continue }
+                            for point in [leaned.target, leaned.groundCorners[0], leaned.groundCorners[1]] {
+                                let at = try XCTUnwrap(region.matrix.project(point), text)
+                                XCTAssertLessThanOrEqual(max(abs(at.x), abs(at.y)), Map3DSunShadow.fadeFrom + Map3DSunShadow.moveShare * 0.71 + 0.01, text)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The square does not jump as the lean passes 60° or the horizon
+        // comes into the picture.
+        for viewport in Self.viewports {
+            var last: Float?
+            for tenth in 500...800 {
+                let leaned = camera(800, viewport: viewport).leaned(toTilt: Float(tenth) / 10 * Self.degree)
+                let offset = Map3DSunShadow.fit(leaned, holding: 1_500).offset
+                if let last { XCTAssertEqual(offset, last, accuracy: 25, "\(viewport) \(tenth)") }
+                last = offset
+            }
+        }
+    }
+
     /// The example the study gave (IMMERSIVEMAP_STUDY §3.3): 200 m at 60°
     /// sideways reaches some 410 m from the target, out of the 220 m
     /// square round it; leaned, the square's middle goes ahead.
     func testTheStudysExample() throws {
-        let leaned = camera(200, viewport: (874, 402)).leaned(dy: -1_000)
+        let leaned = camera(200, viewport: (874, 402)).leaned(toTilt: 60 * Self.degree)
         let farthest = leaned.groundCorners.map { ($0 - leaned.target).length }.max() ?? 0
         XCTAssertEqual(farthest, 410, accuracy: 25)
         let region = try XCTUnwrap(Map3DSunShadow.region(camera: leaned, sun: .up, size: 2_048))
