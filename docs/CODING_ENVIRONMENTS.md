@@ -5,15 +5,28 @@
 [`TESTING_SOP.md`](TESTING_SOP.md)；自架 runner 怎麼裝在 [`MAC_RUNNER.md`](MAC_RUNNER.md)。
 這份只回答「這張單用哪一種環境、哪個模型，才不會把 token 花錯地方」。
 
+**會變的執行規定只寫在這裡**（決策 1895）：模型與強度（第 3 節）、哪些 runner 可用（第 1 節）、2 核雲端容器的例外（第 6 節）、
+iOS 與 Android 怎麼驗（下表）。`CLAUDE.md` 與 `AGENTS.md` 只指過來，不重抄。
+
+| 平台 | 在哪驗 | 不能證明的 |
+| --- | --- | --- |
+| GameCore、GamePresentation | Linux 的 `swift test`；PR 由 `ci.yml` 跑 | App 畫面 |
+| iOS App | `ios-build.yml`（GitHub 的 macOS 機器）；本機 Xcode 與模擬器 | 實機手感、fps、記憶體、TestFlight 安裝 |
+| Android App | `android-probe.yml`（Swift 套件在 Android 上的 fixture、debug APK、JVM 測試；不屬於 gate）；`Android/README.md` 有本機建置方法 | 實機畫面、耗電、溫度 |
+| Android 發版包 | `android-release-aab.yml`，只能手動跑，發不發由作者決定 | 上架審查 |
+
 ## 1. 三種環境
+
+**B 停用中（決策 1895）**：作者已把 `chien-mac` 從 runner 移除，維持移除，不要重裝。PR 的 iOS 檢查一律在 GitHub 的
+macOS 機器跑（環境 A）；下面 B 的說明與第 4.2 節只留作紀錄，哪天作者重新裝回才適用。
 
 | 環境 | 誰寫程式 | CI 在哪跑 | iOS 檢查多久（2026-11-26 量） | token 花在哪 |
 | --- | --- | --- | --- | --- |
 | **A. 雲端＋GitHub 機器** | 雲端 session（Linux，能跑 `swift test`） | GitHub 的 macOS 機器 | 約 34 分 | 寫程式、Linux 測試、看 CI 結果 |
-| **B. 雲端＋自己的 Mac 跑 CI** | 雲端 session | 作者的 Mac（runner `chien-mac`） | 約 8.5 分 | 同 A |
+| **B. 雲端＋自己的 Mac 跑 CI（停用中）** | 雲端 session | 作者的 Mac（runner `chien-mac`） | 約 8.5 分 | 同 A |
 | **C. 全本地** | 作者 Mac 上的 Claude Code（Remote Control 或直接開） | 本機 Xcode、iPhone 模擬器自己建置與截圖；推上去後 CI 照常跑 | 本機一次建置數分鐘 | 同 A，再加上 Xcode 輸出、截圖、操作模擬器的畫面 |
 
-- **A 和 B 不用自己選**：PR 的 iOS 檢查由 `pick-mac.yml` 自動挑，Mac 開著又空閒就用 B，否則 A。兩者花的 token
+- **A 和 B 不用自己選**：PR 的 iOS 檢查由 `pick-mac.yml` 自動挑，現在找不到 `chien-mac`，所以一律是 A。兩者花的 token
   幾乎一樣（程式一樣寫、結果一樣讀），B 只是等得短，紅了重修時少等一輪。所以下面的表把 A／B 寫成同一格「雲端」。
 - **C 最貴**：每張截圖都是一張圖進對話，Xcode 的輸出很長，操作模擬器每一步都要再拍一張；同一件事在 C 做，
   token 通常是雲端的數倍（估計，未逐張量過）。它的好處只有一個：**能親眼看畫面、快速改了再看**。
@@ -34,23 +47,23 @@
 
 | 級 | 程式單類型 | 例子 | 預設環境 | 什麼時候升級 | 模型 |
 | --- | --- | --- | --- | --- | --- |
-| **1** | 只改文件、發版說明、資料表 | `docs/`、`WhatsNew`、地圖資料 JSON、時刻表資料 | 雲端（只跑 `WhatsNewTests` 等，決策 1017） | 不升級 | Opus 5.5 high |
-| **2** | 模型、地標登錄接入 | 工作室交件的 GLB 轉 Swift、`registration`、雜湊鎖 | 雲端（UI 冒煙只跑工具列那支，決策 1019；審過的模型不拍截圖） | 不升級；模型外觀問題退回工作室，不在程式單上看 | Opus 5.5 high |
-| **3** | 一般邏輯：GameCore 規則、數值、GamePresentation 的邏輯、一般 bug | 票價、需求、選單列什麼、卡片放哪 | 雲端（Linux `swift test --filter`，其餘交 CI） | 只在 bug 只出現在 iOS（Linux 重現不出）**且**高價值時，借 C 重現一次；修法回雲端寫 | Opus 5.5 high |
-| **4** | 畫面、版面的小改 | 面板加一列、按鈕位置、文字長度、顏色 | 雲端＋一次截圖（`website-screenshots.yml`） | 高價值，且截圖看出要來回改兩次以上 → C | Opus 5.5 high |
-| **5** | 要看動態、手感的：新畫面、動畫、觸控、3D 場景的鏡頭與光 | 新面板、轉場、拖曳建造、夜景 | 高價值 → **C**；價值低 → 雲端＋一次截圖 | 手感、幀數 → 作者實機（TestFlight） | Opus 5.5 high |
-| **6** | Xcode 專案設定、Info.plist、Asset Catalog、權限、簽章與發版流程 | `project.yml`＋XcodeGen、entitlements、`release-archive.yml` | 雲端（Linux 上用 XcodeGen 產生、`release-archive.yml` 驗）；簽章與 TestFlight 只在 GitHub 或發版專用 runner | CI 的錯誤訊息看不懂、要在 Xcode 裡點開設定才知道 → C 看一次，改法仍寫進 `project.yml` | Opus 5.5 high |
-| **非常難** | 跨級：查三輪還沒找到原因的 bug、死結、效能退步、存檔遷移、決定論、GameCore 大改 | 收班死結、tick 變慢、存檔讀不回 | 照它本來的級 | — | 開工標「非常難」才用 **Fable 5.2**（額度少，週額度只能用一半） |
+| **1** | 只改文件、發版說明、資料表 | `docs/`、`WhatsNew`、地圖資料 JSON、時刻表資料 | 雲端（只跑 `WhatsNewTests` 等，決策 1017） | 不升級 | Opus 5.6 high |
+| **2** | 模型、地標登錄接入 | 工作室交件的 GLB 轉 Swift、`registration`、雜湊鎖 | 雲端（UI 冒煙只跑工具列那支，決策 1019；審過的模型不拍截圖） | 不升級；模型外觀問題退回工作室，不在程式單上看 | Opus 5.6 high |
+| **3** | 一般邏輯：GameCore 規則、數值、GamePresentation 的邏輯、一般 bug | 票價、需求、選單列什麼、卡片放哪 | 雲端（Linux `swift test --filter`，其餘交 CI） | 只在 bug 只出現在 iOS（Linux 重現不出）**且**高價值時，借 C 重現一次；修法回雲端寫 | Opus 5.6 high |
+| **4** | 畫面、版面的小改 | 面板加一列、按鈕位置、文字長度、顏色 | 雲端＋一次截圖（`website-screenshots.yml`） | 高價值，且截圖看出要來回改兩次以上 → C | Opus 5.6 high |
+| **5** | 要看動態、手感的：新畫面、動畫、觸控、3D 場景的鏡頭與光 | 新面板、轉場、拖曳建造、夜景 | 高價值 → **C**；價值低 → 雲端＋一次截圖 | 手感、幀數 → 作者實機（TestFlight） | Opus 5.6 high |
+| **6** | Xcode 專案設定、Info.plist、Asset Catalog、權限、簽章與發版流程 | `project.yml`＋XcodeGen、entitlements、`release-archive.yml` | 雲端（Linux 上用 XcodeGen 產生、`release-archive.yml` 驗）；簽章與 TestFlight 只在 GitHub 或發版專用 runner | CI 的錯誤訊息看不懂、要在 Xcode 裡點開設定才知道 → C 看一次，改法仍寫進 `project.yml` | Opus 5.6 high |
+| **非常難** | 跨級：查三輪還沒找到原因的 bug、死結、效能退步、存檔遷移、決定論、GameCore 大改 | 收班死結、tick 變慢、存檔讀不回 | 照它本來的級 | — | 開工標「非常難」才用 **Opus 5.6 xhigh** |
 
-- 模型規則和工作室一樣：**一律先 Opus 5.5 high**；只有開工時就標「非常難」的單才用 Fable 5.2，
+- 模型規則和工作室一樣：**一律先 Opus 5.6 high**；只有開工時就標「非常難」的單才升 `xhigh`，不開 `max`，也不用 Fable／Mythos（總控 2026-12-23，決策 1895），
   Opus 做到一半卡住的，先照 `.claude/skills/diagnosing-bugs` 做出會變紅的指令再判斷要不要換。
 - 一張單跨兩級，照高的那級；但**升到 C 仍要先過第 2 節的價值門檻**。
 
 ## 4. Mac 太忙時退回（作者 2026-11-27：「本地真的太忙也要有退回半雲端、全雲端機制」）
 
-Mac 同時是 C 的工作機、B 的 CI 機器和工作室的建模機。忙的時候一律往雲端退，不等 Mac。
+Mac 同時是 C 的工作機和工作室的建模機（B 停用前也是 CI 機器）。忙的時候一律往雲端退，不等 Mac。
 
-### 4.1 C → 雲端寫程式（CI 仍可能用 Mac）
+### 4.1 C → 雲端寫程式
 
 有下面任一條就不開 C，已經在 C 的退回雲端：
 
@@ -65,7 +78,7 @@ Mac 同時是 C 的工作機、B 的 CI 機器和工作室的建模機。忙的�
 還沒看的寫 UNVERIFIED；之後由雲端接著寫，畫面照第 2 節用一次 `website-screenshots.yml`（在 GitHub 的機器跑，不用 Mac）。
 高價值又非看不可的，在交接寫「等 Mac 空了再看」，不讓整張單停著。
 
-### 4.2 B → A（CI 改用 GitHub 的機器）
+### 4.2 B → A（CI 改用 GitHub 的機器；B 停用中，只留作紀錄）
 
 **自動的那一半已經做好**：每個 PR 的 iOS 檢查開跑前，`pick-mac.yml` 先問 Mac 的狀態，下面任一種都直接排到
 GitHub 的機器（`xcode-27`），不等 Mac：Mac 離線、Mac 正在跑別的 job、Mac 的 Xcode 版本標籤對不上、
