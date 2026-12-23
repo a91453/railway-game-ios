@@ -95,8 +95,10 @@ final class Map3DTokyoSkytreeTests: XCTestCase {
             XCTAssertGreaterThan(triangles(bare, target, own), 0, "the measure")
             XCTAssertEqual(triangles(stood, target, own), 0, "\(target): the tower's own outline")
         }
-        // No other landmark asks for it, so none of them changed.
-        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { !$0.keeps.isEmpty }.map(\.id), [Self.skytree.id])
+        // Only by asking for it: without, the rule takes the town.
+        XCTAssertEqual(Self.skytree.keeps.count, 1)
+        stood.state.landmarks.keptSpots = []
+        for target in [Map3DScene.Builder.Target.near, .far] { XCTAssertEqual(triangles(stood, target, town), 0, "\(target): the measure") }
     }
 
     /// A scene 600 m a side round the tower, on level ground.
