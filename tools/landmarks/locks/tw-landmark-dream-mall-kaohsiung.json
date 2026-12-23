@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-dream-mall-kaohsiung: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-dream-mall-kaohsiung" : {
+      "hash" : "54a064b7e26a8f16",
+      "triangles" : 4780
+    },
+    "tw-landmark-dream-mall-kaohsiung-far" : {
+      "hash" : "a6679b212d5bc377",
+      "triangles" : 1954
+    }
+  }
+}
