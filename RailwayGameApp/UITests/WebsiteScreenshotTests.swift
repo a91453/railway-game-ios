@@ -2309,6 +2309,88 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("map3d-station-tag-details", app)
     }
 
+    /// Decision 1840 (UI-B): the company run from the 3D map: the cash, the
+    /// news and the menu at the top, the five tools with what they unfold,
+    /// and the panels they open, all without leaving the 3D map.
+    func testMap3DCompany() {
+        let app = launch(extra: ["-screenshot-scene", "freight", "-map3D.quality", "saving"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 20))
+        open3D.tap()
+        let close = app.buttons["map3D.close"]
+        XCTAssertTrue(close.appears(within: 60), "The 3D map opens")
+        waitForPicture(timeout: 150)
+        settle(seconds: 3)
+        keep("map3d-company", app)
+        func tap(_ id: String) {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.becomesHittable(within: 10), "\(id) can be tapped")
+            button.tap()
+            settle(seconds: 2)
+        }
+        tap("map3D.manage.build")
+        XCTAssertTrue(app.buttons["map3D.manage.track"].appears(within: 5), "Build unfolds its tools")
+        keep("map3d-company-build", app)
+        tap("map3D.manage.camera")
+        XCTAssertTrue(app.buttons["map3D.photoMode.open"].appears(within: 5), "The camera unfolds its controls")
+        keep("map3d-company-camera", app)
+        tap("map3D.manage.lines")
+        XCTAssertTrue(app.navigationBars.firstMatch.appears(within: 10), "The lines open over the 3D map")
+        keep("map3d-company-lines", app)
+        if app.buttons["map3D.manage.stations"].isHittable {
+            tap("map3D.manage.stations")
+        } else {
+            let closeLines = app.navigationBars.buttons.allElementsBoundByIndex.last(where: { $0.isHittable })
+            XCTAssertNotNil(closeLines, "The lines panel can be closed")
+            closeLines?.tap()
+            settle()
+            tap("map3D.manage.stations")
+        }
+        // Decision 1847: with no station picked the tool lists them on the
+        // network overview; one picked there has its tag on the map.
+        if !app.buttons["station.done"].appears(within: 3) {
+            let station = app.buttons["networkOverview.station"].firstMatch
+            XCTAssertTrue(station.becomesHittable(within: 10), "The stations are listed")
+            keep("map3d-company-stations", app)
+            station.tap()
+            settle(seconds: 2)
+            app.segmentedControls.buttons.element(boundBy: 0).tap()
+            settle(seconds: 2)
+            keep("map3d-network-overview", app)
+            for layer in ["population", "sectionFlow", "coverage"] {
+                tap("networkOverview.layer.\(layer)")
+                keep("map3d-network-overview-\(layer)", app)
+            }
+            tap("map3D.stationTag")
+        }
+        XCTAssertTrue(app.buttons["station.done"].appears(within: 10), "A station's panel opens")
+        keep("map3d-company-station", app)
+        tap("station.done")
+        XCTAssertTrue(app.buttons["station.done"].disappears(within: 10), "The station's panel closes")
+        tap("map3D.manage.trains")
+        let done = app.buttons["fleet.done"]
+        XCTAssertTrue(done.appears(within: 10), "The fleet opens over the 3D map")
+        keep("map3d-company-fleet", app)
+        done.tap()
+        XCTAssertTrue(done.disappears(within: 10))
+        let companyBar = app.descendants(matching: .any)["map3D.company"].firstMatch
+        XCTAssertTrue(companyBar.appears(within: 10), "The 3D company bar is shown")
+        let menu = companyBar.buttons["hud.menu"].firstMatch
+        XCTAssertTrue(menu.becomesHittable(within: 10), "hud.menu can be tapped")
+        let saveMatches = app.buttons.matching(identifier: "menu.saveGame")
+        XCTAssertTrue(menu.openMenu(showing: saveMatches.firstMatch), "The game menu opens on the 3D map")
+        settle(seconds: 1)
+        keep("map3d-company-menu", app)
+        let save = saveMatches.allElementsBoundByIndex.first(where: { $0.isHittable && $0.isEnabled }) ?? saveMatches.firstMatch
+        XCTAssertTrue(save.becomesHittable(within: 10), "Save Game can be tapped in the 3D game menu")
+        save.tap()
+        settle(seconds: 1)
+        keep("map3d-company-saved", app)
+        XCTAssertTrue(close.exists, "Still on the 3D map")
+    }
+
     /// Decision 987 (PHOTO-MODE): the 3D map's photo mode: its bar with
     /// the map's own controls put away, each of the three spots, and the
     /// map alone after a tap on it. The shutter is not pressed (the
@@ -2323,6 +2405,10 @@ final class WebsiteScreenshotTests: XCTestCase {
         open3D.tap()
         XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
         waitForPicture(timeout: 150)
+        // Decision 1840: among the camera's controls, which the dock unfolds.
+        let camera = app.buttons["map3D.manage.camera"]
+        XCTAssertTrue(camera.becomesHittable(within: 10), "The 3D map has the camera tool")
+        camera.tap()
         let open = app.buttons["map3D.photoMode.open"]
         XCTAssertTrue(open.appears(within: 10), "The 3D map has the photo mode's button")
         settle(seconds: 2)

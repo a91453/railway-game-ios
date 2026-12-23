@@ -171,11 +171,13 @@ class StringsAndWiringTest {
         // decision 1771 TalkBack action labels for follow card, headway stepper and source links (6);
         // decision 1814 3D Compatibility Mode (OpenGL) toggle and safe 3D/2D fallback notices (4);
         // decision 1838 the 3D camera's places on each map, their lines and the plain wording (22);
-        // decision 1842 the network overview's 12 and the train look on the line's page (2).
-        assertEquals(561, english.size)
+        // decision 1842 the network overview's 12 and the train look on the line's page (2);
+        // decision 1853 the station cutaway's 32;
+        // decision 1862 the air routes' 19 and the timetable card's 11.
+        assertEquals(623, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 561, table.size)
+            assertEquals("$folder: how many strings", 623, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -1003,7 +1005,10 @@ class StringsAndWiringTest {
         assertTrue(station.indexOf("StationHolidayOpsCard(state = it)") < station.indexOf("StationDwellCard(state = it)"))
         assertTrue(station.indexOf("StationDwellCard(state = it)") < station.indexOf("R.string.station_pids_heading"))
         val finance = panels.substring(panels.indexOf("fun FinancePanelLeaf("), panels.indexOf("private fun FinanceKeyValueRow("))
-        assertTrue(finance.indexOf("HsrAirPricingCard(state = it)") < finance.indexOf("AirRotationCard(region = region)"))
+        // Decision 1862: the aircraft's example day is with the air routes it is about, no longer in the finances.
+        assertFalse(finance.contains("AirRotationCard("))
+        val airPage = source("ui/panels/LinesPanelSections.kt")
+        assertTrue(airPage.indexOf("state.routes.forEach { AirRouteCard(it, locale) }") < airPage.indexOf("AirRotationCard(region = region)"))
         val fleet = panels.substring(panels.indexOf("internal fun FleetOverviewContent("), panels.indexOf("private fun FleetLineCard("))
         assertTrue(fleet.indexOf("TractionPowerSummaryCard(") < fleet.indexOf("BusOperatingCard(region = region)"))
         // Decision 1731's two cards are no longer only exported.
@@ -1020,6 +1025,43 @@ class StringsAndWiringTest {
             assertFalse(file, text.contains("import android"))
             assertFalse(file, text.contains("import androidx"))
         }
+    }
+
+    @Test
+    fun decision1862_airRoutesAndTimetable_areSaidInEveryLanguage_andWired() {
+        val en = strings("values")
+        val added = en.keys.filter { it.startsWith("air_routes_") || it.startsWith("line_timetable_") }
+        assertEquals(30, added.size)
+        val sections = source("ui/panels/LinesPanelSections.kt")
+        for (name in added) {
+            assertTrue("$name is not shown", Regex("R\\.string\\.$name\\b").containsMatchIn(sections))
+            for (folder in listOf("values-zh-rTW", "values-ja")) {
+                val text = strings(folder)[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                assertEquals("$folder/$name takes other arguments", arguments(en.getValue(name)), arguments(text!!))
+                assertTrue("$folder/$name is the English", text != en.getValue(name))
+            }
+        }
+
+        val panels = source("ui/panels/OperationalPanels.kt")
+        val list = panels.substring(panels.indexOf("private fun LinesOverviewList("), panels.indexOf("private fun LineDetailContent("))
+        val section = "airRoutes?.let { AirRoutesSection(state = it, onOpen = onOpenAirRoutes) }"
+        // Under every line, and still there in a world with no line.
+        assertEquals(2, list.split(section).size - 1)
+        assertTrue(list.indexOf(section) < list.indexOf("return\n"))
+        assertTrue(list.lastIndexOf(section) > list.indexOf("lines.forEach { line ->"))
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        val order = listOf("LineDispatchControlCard(", "LineTimetableCard(", "LineLiverySection(", "TimetableTurnaroundLeaf(").map { detail.indexOf(it) }
+        assertTrue(order.all { it >= 0 })
+        assertEquals(order.sorted(), order)
+
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("BackAction.CLOSE_AIR_ROUTES -> airRoutesOpen = false"))
+        assertTrue(screen.contains("onAirRoutesOpenChange = ops.onAirRoutesOpenChange,"))
+        // Another world starts on the list.
+        val reset = screen.substring(screen.indexOf("val resetSelectionForWorldSwap"))
+        assertTrue(reset.indexOf("airRoutesOpen = false") in 0 until reset.indexOf("setFollowedTrain(null)"))
+        assertFalse(source("LinesPanelPresenters.kt").contains("import android"))
     }
 
     @Test

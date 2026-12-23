@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-kai-tak-stadium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-kai-tak-stadium" : {
+      "hash" : "d27e3fc8eb5acef4",
+      "triangles" : 5154
+    },
+    "hk-kai-tak-stadium-far" : {
+      "hash" : "562b698dd017c261",
+      "triangles" : 2482
+    }
+  }
+}

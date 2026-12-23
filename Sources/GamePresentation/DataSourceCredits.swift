@@ -274,6 +274,9 @@ public enum DataSourceCredits {
         case .rovaniemi: rovaniemiSection(in: language)
         case .fukuoka: fukuokaSection(in: language)
         case .kansai: kansaiSectionWithStations(in: language)
+        // Decision 1855: the app carries no data of Tokyo's map yet; its
+        // sources are written with its pack.
+        case .tokyo: DataSourceSection(id: "tokyoRailways", title: city.name(in: language), credits: [])
         }
     }
 

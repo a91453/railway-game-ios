@@ -115,7 +115,7 @@ public enum TractionPowerNeutralSectionAdvisor {
         switch key {
         case "emu500", "emu700", "emu800", "emu900", "taroko", "puyuma", "pushPull", "pushPullE1000",
              "E200CK", "E500CK", "MINGRI", "STAR", "HAIFENG", "SHANLAN",
-             Map3DKyushu800.key, Map3DN700ST.key:
+             Map3DKyushu800.key, Map3DN700A.key, Map3DN700ST.key:
             return .ac25k60Hz
         case Map3DKyushu783.key:
             return .ac20k60Hz
@@ -137,9 +137,12 @@ public enum TractionPowerNeutralSectionAdvisor {
         case Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DNagoya5050.key, Map3DTokyoMetro1000.key,
              Map3DTokyoMetro2000.key: return .dc600ThirdRail
         case Map3DNagasakiTram.Unit.type3000.key, Map3DNagasakiTram.Unit.type5000.key, Map3DNagasakiTram.Unit.type6000.key,
-             Map3DKagoshimaTram.Unit.type1000.key, Map3DKagoshimaTram.Unit.type7000.key, Map3DKagoshimaTram.Unit.type7500.key:
+             Map3DNagasakiTram300.key,
+             Map3DKagoshimaTram.Unit.type1000.key, Map3DKagoshimaTram.Unit.type7000.key, Map3DKagoshimaTram.Unit.type7500.key,
+             Map3DKagoshimaTram9500.key, Map3DKumamotoTram1200.key:
             return .dc600Tramway
         case Map3DFukuokaAirportLine.key, Map3DFukuokaKaizukaLine.key, Map3DFukuokaNanakumaLine.key,
+             Map3DKyushu305.key,
              Map3DKyotoSubway20.key,
              Map3DJRWest207.key, Map3DJRWest271.key, Map3DJRWest281.key, Map3DJRWest321.key, Map3DJRWest323.key,
              Map3DHankyu1300.key, Map3DHankyu2300.key, Map3DHankyu8000.key, Map3DHankyu9000.key,
@@ -172,7 +175,7 @@ public enum TractionPowerNeutralSectionAdvisor {
             case .emu3000, .emu100, .emu800, .taroko, .puyuma, .pushPull, .e200ChuKuang, .e500ChuKuang,
                  .haiFeng, .shanLan, .mingRi, .formosaStar: return .ac25k60Hz
             case .c381: return .dc750ThirdRail
-            case .keikyuNew1000: return .dc1500Overhead
+            case .keikyuNew1000, .jrEastCommuter: return .dc1500Overhead
             case .highSpeed: return region.highSpeed
             case .a, .b, .c, .d, .l: return region.metro
             default: return nil

@@ -1,0 +1,47 @@
+// Decision 1853: the station cutaway's material (StationCutawayView.kt). One
+// material draws the whole station:
+// - unlit: the shade of each face is baked in the vertices' colour
+//   (StationCutawayMesh), so no light, shadow or sky is needed;
+// - transparent, premultiplied alpha, both sides drawn: the glass and the
+//   walls the viewer looks through. The material writes no depth; the
+//   instances of the opaque pieces turn it on (setDepthWrite), which are all
+//   drawn before anything translucent (Plan.drawOrder);
+// - clipPlane: ClipPlane.vector of the player's cut, `dot(plane, (p, 1)) >= 0`
+//   stays. (0, 0, 0, 1) cuts nothing, for the pieces no cut goes through.
+//
+// Build with Filament 1.81.1's matc (docs/decisions/1853.md):
+//   matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo \
+//     -o Android/app/src/main/assets/materials/map3d_cutaway.filamat \
+//     Android/materials/map3d_cutaway.mat
+material {
+    name : Map3DCutaway,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    depthCulling : true,
+    culling : none,
+    flipUV : false,
+    requires : [
+        color
+    ],
+    parameters : [
+        { type : float4, name : clipPlane, precision : high }
+    ]
+}
+
+fragment {
+    // As map3d_vertex.mat: the vertices' colours are sRGB.
+    vec3 srgbToLinear(vec3 c) {
+        return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+    }
+
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec3 at = getUserWorldPosition();
+        if (dot(materialParams.clipPlane, vec4(at, 1.0)) < 0.0) {
+            discard;
+        }
+        vec4 colour = getColor();
+        material.baseColor = vec4(srgbToLinear(colour.rgb) * colour.a, colour.a);
+    }
+}

@@ -403,7 +403,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
         let pack = Map3DModelPack.standard.withoutVertices()
-        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "kyushuN700", "series700", "n700sKamome", "shinkansen500"]
+        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "n700a", "kyushuN700", "series700", "n700sKamome", "shinkansen500"]
         var covered: Set<String> = []
         for (index, rig) in pack.doorRigs {
             let name = pack.models[index].name
@@ -508,6 +508,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DKeihan3000.key]
         + [Map3DKeihan13000.key]
         + [Map3DNankai12000.key]
+        + [Map3DN700A.key, Map3DKagoshimaTram9500.key, Map3DKumamotoTram1200.key, Map3DNagasakiTram300.key, Map3DKyushu305.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -626,8 +627,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1810: Keihan's 3000 series adds 4 meshes, 6 doors on each of four ordinary roles and 2 on each of two Premium Car roles.
         // decision 1813: Keihan's 13000 series adds 3 meshes and 6 doors on each of four roles.
         // decision 1817: Nankai's 12000 series adds 3 meshes and 2 single-leaf doors on each of four roles.
-        XCTAssertEqual(used.count, 247)
-        XCTAssertEqual(doors, 2090)
+        // decision 1843: the five-train pack adds 9 meshes and 16 roles / 76 doors
+        // (N700A 6 roles / 20 doors; Kagoshima 9500, Kumamoto 1200 and Nagasaki 300 each 2 roles / 8 doors; JR Kyushu 305 4 roles / 32 doors).
+        XCTAssertEqual(used.count, 256)
+        XCTAssertEqual(doors, 2166)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

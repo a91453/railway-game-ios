@@ -46,7 +46,7 @@ final class HUDLeafIsolationSourceTests: XCTestCase {
         }
         // The leaves, each reading what it shows.
         for (leaf, read) in [
-            ("private struct HUDCash: View {", "session.world.economy"),
+            ("struct HUDCash: View {", "session.world.economy"),
             ("private struct HUDTime: View {", "session.world.clock"),
             ("struct SpeedControl: View {", "session.shownClock"),
             ("private struct ViewingReadout: View {", "session.viewingSpeed"),
@@ -55,7 +55,7 @@ final class HUDLeafIsolationSourceTests: XCTestCase {
         }
         // The two native menus are equatable views of what they show: one
         // drawn again while it is open is rebuilt (TestFlight 54.1).
-        for menu in ["private struct GameMenu: View, Equatable {", "private struct SpeedMenu: View, Equatable {"] {
+        for menu in ["struct GameMenu: View, Equatable {", "private struct SpeedMenu: View, Equatable {"] {
             let body = try type(menu, in: text, file: "HUDView.swift")
             for read in Self.tickReads {
                 XCTAssertFalse(body.contains(read), "\(menu) reads \(read)")

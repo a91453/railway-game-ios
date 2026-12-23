@@ -63,7 +63,7 @@ final class Map3DKumamotoTramTests: XCTestCase {
     func testTheCityTramRunsIt() {
         for id in ["A", "B"] {
             XCTAssertEqual(Map3DRealTrains.japanFormation(system: "kumamotocity", id: id, name: ""),
-                           .init(key: Map3DKumamotoTram.key, cars: 1), id)
+                           .init(key: Map3DKumamotoTram.key, cars: 1, alternate: Map3DKumamotoTram1200.key), id)
         }
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKumamotoTram.key, in: .english), "Kumamoto low-floor tram")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKumamotoTram.key, in: .traditionalChinese), "熊本市電低地板電車")

@@ -42,7 +42,7 @@ final class LargerTextChromeCapTests: XCTestCase {
 
         let pillBlock = try block(
             startingWith: "private struct StatusPill: View {",
-            endingBefore: "private struct HUDHairline<S: Shape>: View {",
+            endingBefore: "struct HUDHairline<S: Shape>: View {",
             in: contentView
         )
         XCTAssertTrue(pillBlock.contains(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)"), "StatusPill must clamp at xxxLarge")

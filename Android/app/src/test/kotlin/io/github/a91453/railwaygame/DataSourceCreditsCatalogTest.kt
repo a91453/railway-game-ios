@@ -93,14 +93,12 @@ class DataSourceCreditsCatalogTest {
         val hkLinks = catalog.section(CreditSectionId.HONG_KONG).credits.flatMap { it.links }.map { it.url }
         assertTrue("https://data.gov.hk/en/terms-and-conditions" in hkLinks)
         assertTrue("https://portal.csdi.gov.hk/csdi-webpage/doc/TNC" in hkLinks)
-        // The whole map's (decision 1799 & 1815: Taiwan and Kyushu Overture releases aligned with iOS).
+        // The whole map's (decision 1799 & 1815: Taiwan and Kyushu Overture release aligned with iOS).
         inEveryLanguage(CreditSectionId.GLOBAL, "OpenStreetMap")
         inEveryLanguage(CreditSectionId.GLOBAL, "ODbL")
         inEveryLanguage(CreditSectionId.GLOBAL, "Overture Maps")
-        assertEquals("2026-12-16.0", DataSourceCreditsCatalog.TAIWAN_OVERTURE_BUILDINGS_RELEASE)
-        assertEquals("2026-11-18.0", DataSourceCreditsCatalog.KYUSHU_OVERTURE_BUILDINGS_RELEASE)
-        inEveryLanguage(CreditSectionId.GLOBAL, DataSourceCreditsCatalog.TAIWAN_OVERTURE_BUILDINGS_RELEASE)
-        inEveryLanguage(CreditSectionId.GLOBAL, DataSourceCreditsCatalog.KYUSHU_OVERTURE_BUILDINGS_RELEASE)
+        assertEquals("2026-12-16.0", DataSourceCreditsCatalog.OVERTURE_BUILDINGS_RELEASE)
+        inEveryLanguage(CreditSectionId.GLOBAL, DataSourceCreditsCatalog.OVERTURE_BUILDINGS_RELEASE)
         inEveryLanguage(CreditSectionId.GLOBAL, "Microsoft ML Building Footprints")
         inEveryLanguage(CreditSectionId.GLOBAL, "© ESA WorldCover project")
         inEveryLanguage(CreditSectionId.OPEN_SOURCE, "SIL Open Font License 1.1")

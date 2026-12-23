@@ -229,6 +229,26 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // Decision 1817: cab glass (slot 9) shares the colour and stays dark.
             text = mesh
             slot = UInt8(Map3DNankai12000.glassIndex)
+        } else if let mesh = Map3DN700A.encoded[model.name] {
+            // Decision 1843: N700A cab_glass (slot 9) stays dark; only glass (slot 10) lights.
+            text = mesh
+            slot = UInt8(Map3DN700A.glassIndex)
+        } else if let mesh = Map3DKagoshimaTram9500.encoded[model.name] {
+            // Decision 1843: Kagoshima 9500 cab_glass (slot 9) stays dark; only glass (slot 10) lights.
+            text = mesh
+            slot = UInt8(Map3DKagoshimaTram9500.glassIndex)
+        } else if let mesh = Map3DKumamotoTram1200.encoded[model.name] {
+            // Decision 1843: Kumamoto 1200 cab_glass (slot 8) stays dark; only glass (slot 9) lights.
+            text = mesh
+            slot = UInt8(Map3DKumamotoTram1200.glassIndex)
+        } else if let mesh = Map3DNagasakiTram300.encoded[model.name] {
+            // Decision 1843: Nagasaki 300 cab_glass (slot 9) stays dark; only glass (slot 10) lights.
+            text = mesh
+            slot = UInt8(Map3DNagasakiTram300.glassIndex)
+        } else if let mesh = Map3DKyushu305.encoded[model.name] {
+            // Decision 1843: JR Kyushu 305 cab_glass (slot 9) stays dark; only glass (slot 10) lights.
+            text = mesh
+            slot = UInt8(Map3DKyushu305.glassIndex)
         } else {
             return nil
         }

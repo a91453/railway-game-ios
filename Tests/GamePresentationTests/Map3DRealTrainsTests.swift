@@ -99,10 +99,13 @@ final class Map3DRealTrainsTests: XCTestCase {
         for id in ["KJA", "MUL"] {
             XCTAssertEqual(Map3DRealTrains.formation(system: "vr", id: id, name: id), .init(key: Map3DFinlandSr2.key, cars: 7), id)
         }
-        // Decision 893: Fukuoka's Airport and Hakozaki lines the Airport line's six cars, the Nanakuma line its own four.
-        for id in ["K", "H"] {
-            XCTAssertEqual(Map3DRealTrains.formation(system: "fksubway", id: id, name: id), .init(key: Map3DFukuokaAirportLine.key, cars: 6), id)
-        }
+        // Decision 893 & decision 1843: Fukuoka's Airport line pairs its six-car
+        // subway stock with JR Kyushu's 305 series on odd runs; Hakozaki stays
+        // Airport line stock only; Nanakuma runs its own four cars.
+        XCTAssertEqual(Map3DRealTrains.formation(system: "fksubway", id: "K", name: "K"),
+                       .init(key: Map3DFukuokaAirportLine.key, cars: 6, alternate: Map3DKyushu305.key))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "fksubway", id: "H", name: "H"),
+                       .init(key: Map3DFukuokaAirportLine.key, cars: 6))
         XCTAssertEqual(Map3DRealTrains.formation(system: "fksubway", id: "N", name: "N"), .init(key: Map3DFukuokaNanakumaLine.key, cars: 4))
         // Decision 977: the Kyushu Shinkansen the N700 series' eight cars.
         // Decision 978: its odd-numbered trains the 800 series' six.
@@ -118,17 +121,18 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "O", name: "大阪環狀線"), .init(key: Map3DJRWest323.key, cars: 8))
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrwest:O"), Map3DJRWest323.key)
         XCTAssertNotNil(Map3DModelPack.standard.models(forType: Map3DJRWest323.key))
-        // Decision 1301: Kansai Sanyo (N700S + 8-car Kyushu N700 & 500 series
-        // background runs) and Tokaido / through Shinkansen (16-car N700S);
-        // decision 1755: the retired 700 series no line's alternate.
+        // Decision 1301, 1755 & 1843: Kansai Sanyo (16-car N700S / N700A +
+        // 8-car Kyushu N700 & 500 series background runs) and Tokaido /
+        // through Shinkansen (16-car N700S / N700A); the retired 700 series
+        // is never drawn.
         let syk = Map3DRealTrains.formation(system: "sanyoshinkansen", id: "SYK", name: "SYK")
         XCTAssertEqual(syk.key, Map3DN700S.key)
         XCTAssertEqual(syk.cars, 16)
-        XCTAssertNil(syk.alternate)
+        XCTAssertEqual(syk.alternate, Map3DN700A.key)
         XCTAssertEqual(Map3DRealTrains.formation(of: syk, system: "sanyoshinkansen", number: 2), .init(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars))
         XCTAssertEqual(Map3DRealTrains.formation(of: syk, system: "sanyoshinkansen", number: 6), .init(key: Map3DShinkansen500.key, cars: Map3DShinkansen500.cars))
-        XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "TK", name: "TK"), .init(key: Map3DN700S.key, cars: 16))
-        XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "THROUGH", name: "THROUGH"), .init(key: Map3DN700S.key, cars: 16))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "TK", name: "TK"), .init(key: Map3DN700S.key, cars: 16, alternate: Map3DN700A.key))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "THROUGH", name: "THROUGH"), .init(key: Map3DN700S.key, cars: 16, alternate: Map3DN700A.key))
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: KansaiShinkansenThroughRuns.realLineID), Map3DN700S.key)
         // Decision 1303: JR Hanwa Line and Kansai Airport Line (223/225 8-car)
         // and Limited Express Haruka (281/271 6-car).

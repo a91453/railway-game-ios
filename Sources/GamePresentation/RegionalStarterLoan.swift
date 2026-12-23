@@ -137,7 +137,8 @@ public enum RegionalStarterLoan {
             case 7: return Money(177_979_739_663)
             default: return Money(7_604_736_504)
             }
-        case .hongKong, .rovaniemi:
+        // Decision 1855: Tokyo's when its lines have prices.
+        case .hongKong, .rovaniemi, .tokyo:
             return nil
         }
     }

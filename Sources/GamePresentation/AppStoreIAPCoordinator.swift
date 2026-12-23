@@ -243,6 +243,22 @@ public enum IAPStoreAppTransactionResult: Sendable, Equatable {
     case unavailable
 }
 
+extension AppStoreTransactionEnvironment {
+    /// Decision 1844: the number the game knows a store transaction by, for
+    /// its `id` and its `originalID` alike. Xcode's local store counts from 0,
+    /// which the coordinator refuses as malformed, so there every number moves
+    /// up by one. Everywhere else it is the store's own, 0 included.
+    ///
+    /// Two numbers never become the same one, and none becomes the ledger's
+    /// pending placeholder: the last number below it, with nowhere left to
+    /// go, takes the 0 and is refused.
+    func transactionNumber(_ storeID: UInt64) -> UInt64 {
+        let placeholder = UInt64(AppStoreIAPCoordinator.pendingPlaceholderTransactionID)
+        guard self == .xcode, storeID < placeholder else { return storeID }
+        return storeID + 1 < placeholder ? storeID + 1 : 0
+    }
+}
+
 // MARK: - Injectable protocols
 
 /// Everything the coordinator asks of StoreKit 2. No method throws: a failure
@@ -383,7 +399,9 @@ public enum IAPRegionAccessOrigin: String, Sendable, Equatable, Hashable, Codabl
     case purchasedBundle
     case familySharedBundle
     case freeStarter
-    /// A paid grant was taken back: existing saves go on, new games are locked.
+    /// This account's purchase was refunded: existing saves go on, new games
+    /// are locked, and the region is no free pick. After a family share ends
+    /// a region is `.locked`, as never bought (decision 1856).
     case revokedExistingSavesOnly
     case locked
 }
@@ -567,7 +585,7 @@ public final class AppStoreIAPCoordinator {
     static let persistedSchemaVersion = 1
     /// The ledger key of the one pending request (the store gives a pending
     /// purchase no identifier). No real transaction uses this number.
-    static let pendingPlaceholderTransactionID = Int64.max
+    nonisolated static let pendingPlaceholderTransactionID = Int64.max
 
     public let configuration: IAPStoreConfiguration
     /// Called after every change, with the new snapshot.
@@ -1275,8 +1293,9 @@ public final class AppStoreIAPCoordinator {
     /// play history, which only means "played for free" while no paid
     /// purchase is on record: once one is (active or refunded), history is
     /// not read, so a region played under a purchase that is later refunded
-    /// never turns into the free pick. A pick inferred from history is
-    /// latched into the Keychain so it cannot drift afterwards.
+    /// never turns into the free pick (nor one played under a family share
+    /// that ended: the player picks, decision 1856). A pick inferred from
+    /// history is latched into the Keychain so it cannot drift afterwards.
     private func resolveStarter() {
         var input = localEvidence
         if input.keychainFreeMapID == nil { input.keychainFreeMapID = keychainFreeMapID }
@@ -1400,15 +1419,18 @@ public final class AppStoreIAPCoordinator {
         let revoked = transaction.revocationDate != nil
         let ledgerEvent = IAPTransactionEvent(key: key, product: .bundle, state: revoked ? .revokedRefunded : .verifiedActive)
         if !ledger.events.contains(ledgerEvent) { ledger.events.append(ledgerEvent) }
-        ownershipByOriginalID[originalID] = transaction.ownershipType
+        // Decision 1856: once this account's own purchase, always so: its
+        // refund never passes for a family share that ended.
+        let ownership = ownershipByOriginalID[originalID] == .purchased ? .purchased : transaction.ownershipType
+        ownershipByOriginalID[originalID] = ownership
         cacheOnlyOriginalIDs.remove(originalID)
 
         let reconciliation: AppStoreEntitlementReconciliation
-        let cause: AppStoreRevocationCause = transaction.ownershipType == .familyShared ? .familySharingExited : .refunded
+        let cause: AppStoreRevocationCause = ownership == .familyShared ? .familySharingExited : .refunded
         if revoked {
             reconciliation = reconcile(.revoked(cause: cause))
         } else {
-            reconciliation = reconcile(.verifiedActive(ownership: transaction.ownershipType))
+            reconciliation = reconcile(.verifiedActive(ownership: ownership))
         }
         resyncPaidOwnership()
         let hasPaidAccess = Engine.snapshot(of: ledger).bundleActive
@@ -1502,10 +1524,13 @@ public final class AppStoreIAPCoordinator {
         return elapsed < AppStoreStoreKitFamilyRevocationSpec.askToBuyHoldWindowSec
     }
 
-    /// The ledger the engine judges: the stored one plus, while an approval
-    /// is awaited, the one pending request.
+    /// The ledger the engine judges: the stored one, which of its purchases
+    /// a family member shared (decision 1856: from the ownership kept beside
+    /// it, so a cache written before knows too) and, while an approval is
+    /// awaited, the one pending request.
     private func evaluationLedger(nowSec: Int64) -> IAPLedger {
         var copy = ledger
+        copy.familySharedOriginalIDs = Set(ownershipByOriginalID.filter { $0.value == .familyShared }.keys)
         if isPendingActive(nowSec: nowSec), let since = pendingSinceUnixSec {
             copy.events.append(
                 IAPTransactionEvent(id: Self.pendingPlaceholderTransactionID, at: max(0, since), .bundle, .pendingAskToBuy)
@@ -1783,7 +1808,8 @@ public final class AppStoreIAPCoordinator {
         }
         cacheOnlyOriginalIDs = Set(ledger.events.map(\.key.originalTransactionID)).subtracting(delivered)
         ledger.lastVerifiedAtUnixSec = max(ledger.lastVerifiedAtUnixSec, state.ledger.lastVerifiedAtUnixSec)
-        for record in state.ownership where ownershipByOriginalID[record.originalTransactionID] == nil {
+        for record in state.ownership
+        where ownershipByOriginalID[record.originalTransactionID] == nil || record.ownership == .purchased {
             ownershipByOriginalID[record.originalTransactionID] = record.ownership
         }
         if pendingSinceUnixSec == nil { pendingSinceUnixSec = state.pendingSinceUnixSec.map { max(0, $0) } }
@@ -1969,8 +1995,9 @@ public final class AppStoreIAPCoordinator {
 /// StoreKit configuration); the coordinator's tests use a mock of the same
 /// protocol.
 public actor LiveStoreKit2Client: IAPStoreClientProtocol {
-    /// Handed out and not yet finished or released. Every verified delivery
-    /// ends in one of the two (decision 1825), so nothing stays here.
+    /// Handed out and not yet finished or released, by the number the
+    /// coordinator was given (`number(of:)`). Every verified delivery ends in
+    /// one of the two (decision 1825), so nothing stays here.
     private var delivered: [UInt64: Transaction] = [:]
 
     public init() {}
@@ -2077,14 +2104,13 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
         var events: [IAPStoreTransactionEvent] = []
         var seen: Set<UInt64> = []
         for await verification in Transaction.currentEntitlements {
-            if case .verified(let transaction) = verification { seen.insert(transaction.id) }
+            if case .verified(let transaction) = verification { seen.insert(Self.number(of: transaction)) }
             events.append(record(verification))
         }
         for await verification in Transaction.all {
             guard case .verified(let transaction) = verification,
                   transaction.revocationDate != nil,
-                  !seen.contains(transaction.id) else { continue }
-            seen.insert(transaction.id)
+                  seen.insert(Self.number(of: transaction)).inserted else { continue }
             events.append(record(verification))
         }
         return events
@@ -2093,12 +2119,13 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
     private func record(_ verification: VerificationResult<Transaction>) -> IAPStoreTransactionEvent {
         switch verification {
         case .verified(let transaction):
-            delivered[transaction.id] = transaction
+            let transactionID = Self.number(of: transaction)
+            delivered[transactionID] = transaction
             return .verified(
                 IAPVerifiedTransaction(
                     productID: transaction.productID,
-                    transactionID: transaction.id,
-                    originalID: transaction.originalID,
+                    transactionID: transactionID,
+                    originalID: Self.environment(transaction.environment).transactionNumber(transaction.originalID),
                     purchaseDate: Self.unixSeconds(transaction.originalPurchaseDate),
                     revocationDate: transaction.revocationDate.map(Self.unixSeconds),
                     isUpgraded: transaction.isUpgraded,
@@ -2108,6 +2135,11 @@ public actor LiveStoreKit2Client: IAPStoreClientProtocol {
         case .unverified(let transaction, let error):
             return .unverified(productID: transaction.productID, reason: String(describing: error))
         }
+    }
+
+    /// The one number a transaction goes by outside this actor (decision 1844).
+    private static func number(of transaction: Transaction) -> UInt64 {
+        environment(transaction.environment).transactionNumber(transaction.id)
     }
 
     private static func unixSeconds(_ date: Date) -> Int64 {

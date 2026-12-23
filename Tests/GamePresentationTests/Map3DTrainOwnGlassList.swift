@@ -158,6 +158,11 @@ enum Map3DTrainOwnGlassList {
         "set-keihan3000", // Decision 1810: Keihan 3000 series (2nd-gen), near and far.
         "set-keihan13000", // Decision 1813: Keihan 13000 series (20-bandai), near and far.
         "set-nankai12000", // Decision 1817: Nankai 12000 series, near and far.
+        "set-n700a", // Decision 1843: Shinkansen N700A, near and far.
+        "set-kagoshimaTram9500", // Decision 1843: Kagoshima City Tram 9500 type, near and far.
+        "set-kumamotoTram1200", // Decision 1843: Kumamoto City Tram 1200 / 1350 type, near and far.
+        "set-nagasakiTram300", // Decision 1843: Nagasaki Electric Tramway 200 / 211 / 300 type, near and far.
+        "set-kyushu305", // Decision 1843: JR Kyushu 305 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -267,6 +272,11 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKeihan3000.Unit.allCases.map { Map3DKeihan3000.model($0, far: far) } }, // Decision 1810.
         { far in Map3DKeihan13000.Unit.allCases.map { Map3DKeihan13000.model($0, far: far) } }, // Decision 1813.
         { far in Map3DNankai12000.Unit.allCases.map { Map3DNankai12000.model($0, far: far) } }, // Decision 1817.
+        { far in Map3DN700A.Unit.allCases.map { Map3DN700A.model($0, far: far) } }, // Decision 1843.
+        { far in [Map3DKagoshimaTram9500.model(far: far)] }, // Decision 1843.
+        { far in [Map3DKumamotoTram1200.model(far: far)] }, // Decision 1843.
+        { far in [Map3DNagasakiTram300.model(far: far)] }, // Decision 1843.
+        { far in Map3DKyushu305.Unit.allCases.map { Map3DKyushu305.model($0, far: far) } }, // Decision 1843.
     ]
 
     /// Decision 1550: use exact names here because the 315's mid-panto
@@ -352,5 +362,10 @@ enum Map3DTrainOwnGlassList {
         "keihan-3000-", // Decision 1810: no dark or charcoal face is guessed as glass on any car at either distance.
         "keihan-13000-", // Decision 1813: no dark or charcoal face is guessed as glass on any car at either distance.
         "nankai-12000-", // Decision 1817: no dark or charcoal face is guessed as glass on any car at either distance.
+        "n700a-", // Decision 1843: no dark or charcoal face is guessed as glass on any car at either distance.
+        "kagoshima-9500", // Decision 1843: no dark or charcoal face is guessed as glass at either distance.
+        "kumamoto-1200", // Decision 1843: no dark or charcoal face is guessed as glass at either distance.
+        "nagasaki-300", // Decision 1843: no dark or charcoal face is guessed as glass at either distance.
+        "jrkyushu-305-", // Decision 1843: no dark or charcoal face is guessed as glass on any car at either distance.
     ]
 }

@@ -115,6 +115,18 @@ final class RealLineStockTests: XCTestCase {
                  evenKey: Map3DNankai8300.key, oddKey: Map3DNankai12000.key,
                  evenNameZh: "南海 8300 系", oddNameZh: "南海 12000 系",
                  lineNameZh: "南海 8300 系／12000 系", lineNameEn: "Nankai Series 8300 / 12000", lineNameJa: "南海8300系・12000系"),
+            Case(realLine: "tokaidoshinkansen:TK",
+                 evenKey: Map3DN700S.key, oddKey: Map3DN700A.key,
+                 evenNameZh: "N700S", oddNameZh: "N700A",
+                 lineNameZh: "N700S／N700A", lineNameEn: "N700S / N700A", lineNameJa: "N700S・N700A"),
+            Case(realLine: "fksubway:K",
+                 evenKey: Map3DFukuokaAirportLine.key, oddKey: Map3DKyushu305.key,
+                 evenNameZh: "福岡市地鐵空港線列車", oddNameZh: "JR 九州 305 系",
+                 lineNameZh: "福岡市地鐵空港線／JR 九州 305 系", lineNameEn: "Fukuoka subway Airport line / JR Kyushu 305 series", lineNameJa: "福岡市地下鉄空港線・JR九州305系"),
+            Case(realLine: "kumamotocity:A",
+                 evenKey: Map3DKumamotoTram.key, oddKey: Map3DKumamotoTram1200.key,
+                 evenNameZh: "熊本市電低地板電車", oddNameZh: "熊本市電 1200／1350 形",
+                 lineNameZh: "熊本市電", lineNameEn: "Kumamoto City Tram", lineNameJa: "熊本市電"),
         ]
 
         let track = TestLine(tiles: 7, row: 1)
@@ -171,12 +183,13 @@ final class RealLineStockTests: XCTestCase {
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrkyushu:HH", number: 12), Map3DKyushuKiha185.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 2), Map3DN700S.key)
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 6), Map3DN700S.key)
-        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 3), Map3DN700S.key)
-        // Decision 1755: the Hakata side's runs are its day's too, and the
-        // retired 700 series no bought train's.
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 3), Map3DN700A.key)
+        // Decision 1755 & decision 1843: the Hakata side's runs are its day's
+        // too, and bought trains alternate sixteen-car N700S (even) and N700A (odd).
         for number in 0..<8 {
-            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SY", number: number), Map3DN700S.key, "\(number)")
-            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "tokaidoshinkansen:TK", number: number), Map3DN700S.key, "\(number)")
+            let expectedShinkansen = number % 2 != 0 ? Map3DN700A.key : Map3DN700S.key
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SY", number: number), expectedShinkansen, "\(number)")
+            XCTAssertEqual(RealLineStock.setKey(ofRealLine: "tokaidoshinkansen:TK", number: number), expectedShinkansen, "\(number)")
         }
         // The Kansai lines' third fleets by train number, as before.
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: 2), Map3DHanshin8000.key)
@@ -195,7 +208,7 @@ final class RealLineStockTests: XCTestCase {
         // with trains numbered past 6.
         let expected: [String: (Int) -> String] = [
             "jrkyushu:HH": { _ in Map3DKyushuKiha185.key },
-            "sanyoshinkansen:SYK": { _ in Map3DN700S.key },
+            "sanyoshinkansen:SYK": { $0 % 2 != 0 ? Map3DN700A.key : Map3DN700S.key },
             "hanshin:HS": { $0 % 4 == 2 ? Map3DHanshin8000.key : $0 % 2 != 0 ? Map3DHanshin5700.key : Map3DHanshin1000.key },
             "osakametro:C": { $0 % 4 == 2 ? Map3DOsakaMetro30000A.key : $0 % 2 != 0 ? Map3DOsakaMetro20.key : Map3DOsakaMetro400.key },
             "kitaosaka:NB": { $0 % 4 == 2 ? Map3DKitaOsaka8000.key : $0 % 2 != 0 ? Map3DOsakaMetro30000.key : Map3DKitaOsaka9000.key },
@@ -238,9 +251,12 @@ final class RealLineStockTests: XCTestCase {
             // Shinkansen the N700S only, the 700 series retired.
             ("hanshin:HSN", "Hanshin Series 1000, Kintetsu 5820 / 9020", "阪神 1000 系、近鐵 5820 系／9020 系", "阪神1000系、近鉄5820系・9020系"),
             ("kintetsu:A", "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系"),
-            ("sanyoshinkansen:SY", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
-            ("sanyoshinkansen:SYK", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
-            ("tokaidoshinkansen:TK", "N700S", "N700S", "N700S"),
+            ("sanyoshinkansen:SY", "N700S / N700A / N700 / Series 500", "N700S／N700A／N700／500 系", "N700S・N700A・N700・500系"),
+            ("sanyoshinkansen:SYK", "N700S / N700A / N700 / Series 500", "N700S／N700A／N700／500 系", "N700S・N700A・N700・500系"),
+            ("tokaidoshinkansen:TK", "N700S / N700A", "N700S／N700A", "N700S・N700A"),
+            ("fksubway:K", "Fukuoka subway Airport line / JR Kyushu 305 series", "福岡市地鐵空港線／JR 九州 305 系", "福岡市地下鉄空港線・JR九州305系"),
+            ("nagasakitram:1", "Nagasaki tram 200 / 300 / 3000 / 5000 / 6000 types", "長崎電氣軌道 200／300／3000／5000／6000 形", "長崎電気軌道 200・300・3000・5000・6000形"),
+            ("kagoshimatram:1", "Kagoshima City Tram 1000 / 7000 / 7500 / 9500 types", "鹿兒島市電 1000／7000／7500／9500 形", "鹿児島市電 1000・7000・7500・9500形"),
             ("keihan:KH", "Keihan Series 8000 / 3000 / 13000", "京阪 8000 系／3000 系／13000 系", "京阪8000系・3000系・13000系"),
             ("keihan:KHN", "Keihan Series 3000 / 13000", "京阪 3000 系／13000 系", "京阪3000系・13000系"),
             ("nankai:NK", "Nankai Series 8300 / 12000", "南海 8300 系／12000 系", "南海8300系・12000系"),

@@ -16,7 +16,7 @@ final class PlatformNameBoardLongNamesTests: XCTestCase {
     /// The smallest share of its wanted height a line may be set at.
     static let minimumShare: Float = 0.5
 
-    nonisolated static let everywhere: RealRailways.Loaded = RealRailways.load(overseas: Set(OverseasMap.allCases), pack: HongKongRailwaysTests.pack) { name, ext in
+    nonisolated static let everywhere: RealRailways.Loaded = RealRailways.load(overseas: OverseasMaps.open, pack: HongKongRailwaysTests.pack) { name, ext in
         try BundledRealData.file(name, ext)
     }
 

@@ -39,6 +39,19 @@ val taiwanTiles = tasks.register<Exec>("taiwanTiles") {
     commandLine("python3", "-I", tools.resolve("sea_box.py").path, source.path, target.path)
 }
 
+// Decision 1853: the station cutaway's model, from the one copy of it in the
+// repository. Needs python3, nothing else.
+val cutawayAssets = layout.buildDirectory.dir("generated/stationCutaway").get().asFile
+val stationCutawayMesh = tasks.register<Exec>("stationCutawayMesh") {
+    val tool = rootDir.resolve("cutaway/pack_station_mesh.py")
+    val source = repository.resolve("Sources/Map3DMeshData/Map3DMinquanWestMesh.swift")
+    val target = cutawayAssets.resolve("cutaway/minquan_west.bin")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -158,6 +171,7 @@ android {
         getByName("main") {
             assets.srcDir(gameAssets)
             assets.srcDir(gameTiles)
+            assets.srcDir(cutawayAssets)
         }
     }
     androidResources {
@@ -279,7 +293,7 @@ val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuar
 tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -308,6 +322,12 @@ tasks.withType<Test>().configureEach {
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
+        // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
+        fileTree("src/main/assets/materials"),
+        rootDir.resolve("materials"),
+        repository.resolve("Sources/GamePresentation/Map3DStationCutaway.swift"),
+        repository.resolve("Sources/GamePresentation/Map3DMinquanWestStation.swift"),
+        cutawayAssets.resolve("cutaway/minquan_west.bin"),
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)

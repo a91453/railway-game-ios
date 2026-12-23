@@ -819,6 +819,7 @@ Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	
 Today's trips	今日の運行
 Today, to {0}:00	今日（{0}:00まで）
 Tohoku	東北
+Tokyo	東京
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
 Tokyu 2020 series	東急 2020系

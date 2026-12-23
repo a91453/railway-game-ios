@@ -667,7 +667,7 @@ struct RailwayGameApp: App {
         // the screenshots of their maps before they are opened.
         var overseas = OverseasMaps.open
         #if DEBUG
-        if DebugLaunch.isSet("-open-overseas") { overseas = Set(OverseasMap.allCases) }
+        if DebugLaunch.isSet("-open-overseas") { overseas = OverseasMaps.openForDebug }
         #endif
         // Decision 858 & 1812 (H9): a city whose map pack the app does not
         // carry is read only from its download. On initial launch, wait briefly

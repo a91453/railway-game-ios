@@ -552,6 +552,51 @@ public struct UserDefaultsTrainAppearancePreferenceStore: TrainAppearancePrefere
 /// Deterministic presentation-layer engine for evaluating, applying, querying,
 /// and safely resolving/sanitizing custom-line real-train appearance overrides.
 public enum TrainAppearanceOverrideEngine {
+    // MARK: Built-In Catalog Lookups (Decision 1851)
+
+    /// The built-in catalog in each region's menu order, made once; `nil` is
+    /// a map of no region.
+    private static let menuOrders: [IAPRegion?: [TrainAppearanceOption]] = {
+        let catalog = TrainAppearanceOverrideRegistry.catalog
+        let regions: [IAPRegion?] = [nil] + IAPRegion.allCases
+        return Dictionary(uniqueKeysWithValues: regions.map { ($0, sortedForMenu(catalog, region: $0)) })
+    }()
+
+    /// Whether `catalog` is the built-in one itself (the default argument
+    /// everywhere in the app), told by its storage and not its contents.
+    private static func isBuiltIn(_ catalog: [TrainAppearanceOption]) -> Bool {
+        catalog.withUnsafeBufferPointer { given in
+            TrainAppearanceOverrideRegistry.catalog.withUnsafeBufferPointer { builtIn in
+                given.count == builtIn.count && given.baseAddress == builtIn.baseAddress
+            }
+        }
+    }
+
+    /// The option `id` of `catalog`: looked up in the built-in one, searched
+    /// for in any other.
+    private static func option(_ id: String, in catalog: [TrainAppearanceOption]) -> TrainAppearanceOption? {
+        isBuiltIn(catalog) ? TrainAppearanceOverrideRegistry.catalogByID[id] : catalog.first { $0.id == id }
+    }
+
+    /// `catalog` with `region`'s options first, then by region, else in its
+    /// own order.
+    private static func menuOrder(of catalog: [TrainAppearanceOption], region: IAPRegion?) -> [TrainAppearanceOption] {
+        if isBuiltIn(catalog), let made = menuOrders[region] { return made }
+        return sortedForMenu(catalog, region: region)
+    }
+
+    private static func sortedForMenu(_ catalog: [TrainAppearanceOption], region: IAPRegion?) -> [TrainAppearanceOption] {
+        catalog.enumerated().sorted { lhs, rhs in
+            let lSame = lhs.element.region == region
+            let rSame = rhs.element.region == region
+            if lSame != rSame { return lSame }
+            if lhs.element.region.order != rhs.element.region.order {
+                return lhs.element.region.order < rhs.element.region.order
+            }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
+    }
+
     // MARK: Gate Evaluation
 
     /// Evaluates whether `option` can be applied onto `target` under the given
@@ -617,7 +662,7 @@ public enum TrainAppearanceOverrideEngine {
         catalog: [TrainAppearanceOption] = TrainAppearanceOverrideRegistry.catalog
     ) -> TrainAppearanceApplyResult {
         let trimmed = appearanceID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let option = catalog.first(where: { $0.id == trimmed }) else {
+        guard let option = option(trimmed, in: catalog) else {
             return TrainAppearanceApplyResult(
                 verdict: .fallbackToSystemDefaultAfterRevocation,
                 preferences: preferences,
@@ -680,7 +725,7 @@ public enum TrainAppearanceOverrideEngine {
             )
         }
 
-        guard let option = catalog.first(where: { $0.id == storedID }) else {
+        guard let option = option(storedID, in: catalog) else {
             return TrainAppearanceResolution(
                 lineID: target.lineID,
                 storedAppearanceID: storedID,
@@ -855,7 +900,9 @@ public enum TrainAppearanceOverrideEngine {
         acquiredRealLineIDs: Set<String>,
         catalog: [TrainAppearanceOption] = TrainAppearanceOverrideRegistry.catalog
     ) -> TrainAppearanceSanitizationResult {
-        let byID = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
+        let byID = isBuiltIn(catalog)
+            ? TrainAppearanceOverrideRegistry.catalogByID
+            : Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         var kept: [String: String] = [:]
         var preservedLineIDs: [LineID] = []
         var reverted: [TrainAppearanceFallbackEvent] = []
@@ -942,15 +989,7 @@ public enum TrainAppearanceOverrideEngine {
         )
         let activeID = resolution.effectiveOption?.id
 
-        let orderedCatalog = catalog.enumerated().sorted { lhs, rhs in
-            let lSame = lhs.element.region == target.region
-            let rSame = rhs.element.region == target.region
-            if lSame != rSame { return lSame }
-            if lhs.element.region.order != rhs.element.region.order {
-                return lhs.element.region.order < rhs.element.region.order
-            }
-            return lhs.offset < rhs.offset
-        }.map(\.element)
+        let orderedCatalog = menuOrder(of: catalog, region: target.region)
 
         var available: [TrainAppearanceMenuEntry] = []
         var locked: [TrainAppearanceMenuEntry] = []
@@ -1061,12 +1100,22 @@ public enum TrainAppearanceOverrideEngine {
             region: region,
             isCustomLine: isCustomLine,
             isFreightLine: line.isFreight,
-            trainType: line.assignedTrains.compactMap { world.train(id: $0)?.type }.first
+            trainType: firstTrainType(of: line, in: world)
         )
+    }
+
+    private static func firstTrainType(of line: ServiceLine, in world: GameWorld) -> TrainType? {
+        for id in line.assignedTrains {
+            if let train = world.train(id: id) { return train.type }
+        }
+        return nil
     }
 
     /// Resolves the `Map3DTrainSet.key` override for `lineID` in `world`, or
     /// `nil` when the line should render with its system default appearance.
+    ///
+    /// Decision 1851: looks at this line alone, and only at one with a
+    /// choice; the acquired lines are gathered only when they decide.
     public static func resolvedTrainSetKey(
         for lineID: LineID,
         in world: GameWorld,
@@ -1075,12 +1124,14 @@ public enum TrainAppearanceOverrideEngine {
         entitlement: TrainAppearanceEntitlementContext,
         catalog: [TrainAppearanceOption] = TrainAppearanceOverrideRegistry.catalog
     ) -> String? {
-        guard let target = lineTargets(in: world, region: region)[lineID] else { return nil }
+        guard preferences.overrideID(for: lineID) != nil,
+              let target = lineTarget(for: lineID, in: world, region: region)
+        else { return nil }
         return resolvedAppearance(
             for: target,
             preferences: preferences,
             entitlement: entitlement,
-            acquiredRealLineIDs: acquiredRealLineIDs(in: world),
+            acquiredRealLineIDs: entitlement.allRegionsBundleActive ? [] : acquiredRealLineIDs(in: world),
             catalog: catalog
         ).effectiveTrainSetKey
     }

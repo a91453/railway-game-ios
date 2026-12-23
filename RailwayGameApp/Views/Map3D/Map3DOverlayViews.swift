@@ -201,6 +201,9 @@ struct Map3DMiniMapOverlay: View {
     let state: Map3DMiniMapState
     let language: DisplayLanguage
     let longestSide: Double
+    /// Whether it stands at the bottom leading corner, not the trailing one
+    /// (``MapStageHUD/miniMapLeads``).
+    var leads = false
     let onTap: (MiniMap.WorldPoint) -> Void
     let onDrag: (MiniMap.WorldPoint) -> Void
 
@@ -222,7 +225,7 @@ struct Map3DMiniMapOverlay: View {
                     onTap: onTap,
                     onDrag: onDrag
                 )
-                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+                .transition(.pop(from: 0.6, anchor: leads ? .bottomLeading : .bottomTrailing, reduceMotion: reduceMotion))
             } else {
                 MiniMapCollapsedButton(
                     language: language,
@@ -231,7 +234,7 @@ struct Map3DMiniMapOverlay: View {
                     state.setActive(true)
                     isOpen = true
                 }
-                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+                .transition(.pop(from: 0.6, anchor: leads ? .bottomLeading : .bottomTrailing, reduceMotion: reduceMotion))
             }
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: isOpen)
@@ -934,6 +937,11 @@ final class Map3DAlertBubblesState {
 struct Map3DAlertBubblesView: View {
     let state: Map3DAlertBubblesState
     let language: DisplayLanguage
+    /// Decision 1840: extra room past a bottom-leading small map (on a phone
+    /// on its side) or above the bottom dock (on an upright phone), so the
+    /// overflow pill never collides with either.
+    var foldedLeadingClearance: CGFloat = 0
+    var foldedBottomClearance: CGFloat = 0
     let onSelect: (MapAlert) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -957,8 +965,8 @@ struct Map3DAlertBubblesView: View {
             // (never overlapping the Dynamic Island / notch or the top HUD).
             if !state.layout.folded.isEmpty {
                 foldedBadge(state.layout.folded)
-                    .padding(.leading, CGFloat(HUDMargins.edge))
-                    .padding(.bottom, CGFloat(HUDMargins.edge))
+                    .padding(.leading, CGFloat(HUDMargins.edge) + foldedLeadingClearance)
+                    .padding(.bottom, CGFloat(HUDMargins.edge) + foldedBottomClearance)
                     .transition(.pop(reduceMotion: reduceMotion))
             }
         }
@@ -969,6 +977,8 @@ struct Map3DAlertBubblesView: View {
             viewportHeight = height
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: state.layout.folded.isEmpty)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: foldedLeadingClearance)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: foldedBottomClearance)
         .onChange(of: state.layout.folded.isEmpty) { _, empty in
             if empty { listOpen = false }
         }
@@ -1146,78 +1156,191 @@ struct Map3DAlertBubblesView: View {
     }
 }
 
-/// Playable 3D (Steps 2 & 3): quick in-3D construction modes that run directly on
-/// top of the 3D scene with live ghost tracks, station layouts, catchment rings,
-/// and city-building footprints.
-enum Map3DQuickBuildTool: Equatable {
-    case track
-    case station
-    case city
+/// The 3D map's tools and what the open one unfolds (decision 1840): lines,
+/// stations, build, trains and camera, in a row at the bottom or, on a phone
+/// on its side, in a column down the trailing edge (``MapStageHUD``). Build
+/// unfolds laying track, placing a station and the city; camera unfolds the
+/// camera's own controls (`cameraControls`).
+struct Map3DDock<CameraControls: View>: View {
+    let language: DisplayLanguage
+    let hud: MapStageHUD
+    /// The tool whose panel is open.
+    let openTool: MapStageHUD.Tool?
+    /// The tool whose row is unfolded.
+    let unfolded: MapStageHUD.Tool?
+    let select: (MapStageHUD.Tool) -> Void
+    let startBuild: (Map3DQuickBuildTool) -> Void
+    @ViewBuilder let cameraControls: () -> CameraControls
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How much larger than usual the player's text is, in hundredths.
+    @ScaledMetric(relativeTo: .caption2) private var textPercent = 100.0
+
+    var body: some View {
+        let iconsOnly = MapStageHUD.showsIconsOnly(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize, textScale: textPercent / 100)
+        let layout = hud.toolsInColumn
+            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 8))
+            : AnyLayout(VStackLayout(spacing: 8))
+        layout {
+            unfoldedRow
+            Map3DManageDock(language: language, hud: hud, lit: unfolded ?? openTool, iconsOnly: iconsOnly, select: select)
+        }
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: unfolded)
+    }
+
+    @ViewBuilder private var unfoldedRow: some View {
+        let edge: Edge = hud.toolsInColumn ? .trailing : .bottom
+        switch unfolded {
+        case .build:
+            Map3DBuildChoices(language: language, inColumn: hud.toolsInColumn, start: startBuild)
+                .transition(.card(from: edge, reduceMotion: reduceMotion))
+        case .camera:
+            let layout = hud.toolsInColumn ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+            layout { cameraControls() }
+                .transition(.card(from: edge, reduceMotion: reduceMotion))
+        case .lines, .stations, .trains, nil:
+            EmptyView()
+        }
+    }
 }
 
-/// Playable 3D (Steps 1–3): compact management and quick-build pills along the
-/// bottom edge so players can lay track, place stations, develop the city, and
-/// manage Lines or Finance directly over the 3D scene without bouncing back to 2D.
+/// The five tools of ``Map3DDock``, in one glass bar.
 /// Decision 1260: its icons in ``AlongTheme``'s `accentTeal` and its words
 /// in `textPrimary`, as the status bar's buttons are; no gold, which is kept
 /// for a build being confirmed.
 struct Map3DManageDock: View {
     let language: DisplayLanguage
-    let startTrack: () -> Void
-    let startStation: () -> Void
-    let startCity: () -> Void
-    let openLines: () -> Void
-    let openEconomy: () -> Void
+    let hud: MapStageHUD
+    /// The tool that is open, or unfolded.
+    let lit: MapStageHUD.Tool?
+    /// At the large text sizes the icons stand alone; VoiceOver and the
+    /// Large Content Viewer say their names.
+    let iconsOnly: Bool
+    let select: (MapStageHUD.Tool) -> Void
     @Environment(\.alongTheme) private var theme
 
     var body: some View {
-        HStack(spacing: 5) {
-            dockButton(
-                title: language.text("Lay track", "鋪軌"),
-                systemImage: "point.topleft.down.curvedto.point.bottomright.up",
-                id: "map3D.manage.track",
-                action: startTrack
-            )
-            dockButton(
-                title: language.text("Station", "設站"),
-                systemImage: "tram.fill",
-                id: "map3D.manage.station",
-                action: startStation
-            )
-            dockButton(
-                title: language.text("City", "造鎮"),
-                systemImage: "building.2.fill",
-                id: "map3D.manage.city",
-                action: startCity
-            )
-            dockButton(
-                title: language.text("Lines", "路線"),
-                systemImage: "point.topleft.down.to.point.bottomright.curvepath",
-                id: "map3D.manage.lines",
-                action: openLines
-            )
-            dockButton(
-                title: language.text("Finance", "財務"),
-                systemImage: "chart.line.uptrend.xyaxis",
-                id: "map3D.manage.economy",
-                action: openEconomy
-            )
+        Group {
+            if iconsOnly {
+                tools(named: false)
+            } else {
+                // A language with longer names, or a very narrow window.
+                ViewThatFits(in: hud.toolsInColumn ? .vertical : .horizontal) {
+                    tools(named: true)
+                    tools(named: false)
+                }
+            }
+        }
+        .padding(4)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+            Color.clear.glassBackground(in: shape)
+                .overlay { HUDHairline(shape: shape) }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func tools(named: Bool) -> some View {
+        let layout = hud.toolsInColumn ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        // One by one: a `ForEach`'s closure in a `ViewThatFits` may be called
+        // off the main thread (CRASH101).
+        return layout {
+            dockButton(.lines, named: named)
+            dockButton(.stations, named: named)
+            dockButton(.build, named: named)
+            dockButton(.trains, named: named)
+            dockButton(.camera, named: named)
         }
     }
 
-    private func dockButton(title: String, systemImage: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
+    private func dockButton(_ tool: MapStageHUD.Tool, named: Bool) -> some View {
+        let title = tool.title(in: language)
+        // Side by side where the screen is wide, the name under the icon on
+        // a phone.
+        let label = hud.mode == .wide ? AnyLayout(HStackLayout(spacing: 5)) : AnyLayout(VStackLayout(spacing: 2))
+        return Button {
+            select(tool)
+        } label: {
+            label {
+                Image(systemName: tool.symbolName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.colors.accentTeal)
+                if named {
+                    Text(verbatim: title)
+                        .font(hud.mode == .wide ? .footnote.weight(.semibold) : .caption2.weight(.semibold))
+                        .foregroundStyle(theme.colors.textPrimary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, hud.mode == .wide ? 12 : 4)
+            .frame(minWidth: named ? 52 : 44)
+            .frame(minHeight: 44)
+            .background {
+                if lit == tool {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(theme.colors.accentTeal.opacity(0.18))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityAddTraits(lit == tool ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: tool.symbolName)
+        }
+        .accessibilityIdentifier(tool.accessibilityIdentifier)
+    }
+}
+
+/// What the Build tool unfolds: laying track, placing a station and the
+/// city, each straight on the 3D map.
+struct Map3DBuildChoices: View {
+    let language: DisplayLanguage
+    let inColumn: Bool
+    let start: (Map3DQuickBuildTool) -> Void
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        let layout = inColumn ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
+            choice(
+                .track,
+                title: language.text("Lay track", "鋪軌"),
+                systemImage: "point.topleft.down.curvedto.point.bottomright.up",
+                id: "map3D.manage.track"
+            )
+            choice(
+                .station,
+                title: language.text("Station", "設站"),
+                systemImage: "tram.fill",
+                id: "map3D.manage.station"
+            )
+            choice(
+                .city,
+                title: language.text("City", "造鎮"),
+                systemImage: "building.2.fill",
+                id: "map3D.manage.city"
+            )
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func choice(_ tool: Map3DQuickBuildTool, title: String, systemImage: String, id: String) -> some View {
+        Button {
+            start(tool)
+        } label: {
+            HStack(spacing: 5) {
                 Image(systemName: systemImage)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(theme.colors.accentTeal)
                 Text(verbatim: title)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .glassBackground(in: Capsule(), interactive: true)
         }
@@ -1230,12 +1353,19 @@ struct Map3DManageDock: View {
 /// Playable 3D (Steps 2 & 3): single-row Liquid Glass construction bar and
 /// confirm pill for laying track (with system, gauge, structure & height),
 /// placing stations (with platform layout & length), and developing city
-/// buildings directly in 3D with live ghost previews.
+/// buildings directly in 3D with live ghost previews. Decision 1848: also
+/// taking down track and buildings, and buying, placing and sending trains;
+/// what is still built on the 2D map is in its More menu.
 struct Map3DBuildBar: View {
     let session: GameSession
     let language: DisplayLanguage
     let activeTool: Map3DQuickBuildTool
+    /// Whether the map is too narrow for one row (a phone held upright).
+    let isNarrow: Bool
     let switchTool: (Map3DQuickBuildTool) -> Void
+    let openFlatTool: (Map3DFlatTool) -> Void
+    /// Makes the line offered between the stations just built.
+    let makeBuiltLine: () -> Void
     let close: () -> Void
     /// Decision 1706: at the accessibility text sizes the bar takes two
     /// rows, the tools over their controls, so it stays on a 390 pt iPhone.
@@ -1243,21 +1373,36 @@ struct Map3DBuildBar: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            builtLineOffer
             confirmBanner
 
+            // Decision 1848: with five tools, two rows on a narrow map too.
             if dynamicTypeSize.isAccessibilitySize {
-                modeSwitcher
-                HStack(spacing: 5) {
-                    toolControls
-                    undoAndDone
-                }
+                twoRows
+            } else if isNarrow {
+                twoRows
             } else {
                 HStack(spacing: 5) {
                     modeSwitcher
                     toolControls
-                    undoAndDone
+                    undoAndRedo
+                    moreMenu
+                    doneButton
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var twoRows: some View {
+        HStack(spacing: 5) {
+            modeSwitcher
+            moreMenu
+            doneButton
+        }
+        HStack(spacing: 5) {
+            toolControls
+            undoAndRedo
         }
     }
 
@@ -1271,13 +1416,18 @@ struct Map3DBuildBar: View {
             stationLayoutMenu
         case .city:
             cityBuildingMenu
+        case .remove:
+            EmptyView()
+        case .train:
+            trainPicker
+            buyTrainButton
         }
     }
 
     /// Decision 1706: each round button as it looks, a finger's 44 × 44 pt
     /// round it.
     @ViewBuilder
-    private var undoAndDone: some View {
+    private var undoAndRedo: some View {
         if session.canUndo {
             Button {
                 session.undo()
@@ -1293,7 +1443,25 @@ struct Map3DBuildBar: View {
             .accessibilityLabel(Text(verbatim: language.text("Undo", "復原")))
             .accessibilityIdentifier("map3D.buildBar.undo")
         }
+        // Decision 1848: what Undo took back, put back.
+        if session.canRedo {
+            Button {
+                session.redo()
+            } label: {
+                Image(systemName: "arrow.uturn.forward")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 34, height: 34)
+                    .glassBackground(in: Circle(), interactive: true)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: language.text("Redo", "重做")))
+            .accessibilityIdentifier("map3D.buildBar.redo")
+        }
+    }
 
+    private var doneButton: some View {
         Button(action: close) {
             Image(systemName: "xmark")
                 .font(.subheadline.weight(.bold))
@@ -1307,11 +1475,56 @@ struct Map3DBuildBar: View {
         .accessibilityIdentifier("map3D.buildBar.done")
     }
 
-    /// Compact grouped 3-pillar mode capsule (Track · Station · City): active
-    /// tool shows icon + label while inactive tools compress to clean icons so
-    /// the entire bar stays single-row even on 390 pt portrait iPhones.
+    /// Decision 1848: the tools still on the 2D map; building done there
+    /// comes back here (``Map3DBuildReturn``).
+    @ViewBuilder
+    private var moreMenu: some View {
+        let tools = session.map3DFlatTools
+        if !tools.isEmpty {
+            TickStable(StableKey(tools, language)) {
+                Menu {
+                    Section(language.text("2D Map", "平面地圖")) {
+                        ForEach(tools, id: \.self) { tool in
+                            Button {
+                                openFlatTool(tool)
+                            } label: {
+                                Label(tool.title(in: language), systemImage: Self.symbol(of: tool))
+                            }
+                            .accessibilityIdentifier("map3D.buildBar.flat.\(tool.identifier)")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 34, height: 34)
+                        .glassBackground(in: Circle(), interactive: true)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text(verbatim: language.text("More", "更多")))
+                .accessibilityIdentifier("map3D.buildBar.more")
+            }
+        }
+    }
+
+    private static func symbol(of tool: Map3DFlatTool) -> String {
+        switch tool {
+        case .bus: "bus.fill"
+        case .passingLoop: "arrow.triangle.branch"
+        case .depot: "house.lodge.fill"
+        case .cableway: "cablecar.fill"
+        case .zoning: "square.grid.3x3.fill"
+        case .expandMap: "map"
+        }
+    }
+
+    /// Compact grouped mode capsule (Track · Station · City · Remove ·
+    /// Train): the active tool shows icon + label while inactive tools
+    /// compress to clean icons.
     private var modeSwitcher: some View {
-        HStack(spacing: 2) {
+        let offered = session.map3DQuickBuildTools
+        return HStack(spacing: 2) {
             modeSegment(
                 tool: .track,
                 title: language.text("Lay track", "鋪軌"),
@@ -1324,13 +1537,31 @@ struct Map3DBuildBar: View {
                 systemImage: "tram.fill",
                 id: "map3D.buildBar.station"
             )
+            if offered.contains(.city) {
+                modeSegment(
+                    tool: .city,
+                    title: language.text("City", "造鎮"),
+                    systemImage: "building.2.fill",
+                    id: "map3D.buildBar.city"
+                )
+            }
             modeSegment(
-                tool: .city,
-                title: language.text("City", "造鎮"),
-                systemImage: "building.2.fill",
-                id: "map3D.buildBar.city"
+                tool: .remove,
+                title: language.text("Remove", "拆除"),
+                systemImage: "trash.fill",
+                id: "map3D.buildBar.remove"
             )
+            if offered.contains(.train) {
+                modeSegment(
+                    tool: .train,
+                    title: language.text("Train", "列車"),
+                    systemImage: "train.side.front.car",
+                    id: "map3D.buildBar.train"
+                )
+            }
         }
+        // Five tools and the two buttons beside them on a 390 pt iPhone.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 3)
         // The glass stays 36 pt high round the 44 pt hit areas.
         .background {
@@ -1354,18 +1585,280 @@ struct Map3DBuildBar: View {
                     Text(verbatim: title)
                         .font(.caption.weight(.bold))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             .foregroundStyle(selected ? Theme.panel : Theme.textPrimary)
             .padding(.horizontal, selected ? 9 : 7)
             .frame(minHeight: 30)
             .background(selected ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear), in: Capsule())
+            .frame(minWidth: 36)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(id)
+    }
+
+    // MARK: - Trains (decision 1848)
+
+    /// The train the tool places, sends or gives a line.
+    @ViewBuilder
+    private var trainPicker: some View {
+        let choices = session.trainMenuChoices
+        if let train = session.selectedTrain, !choices.isEmpty {
+            TickStable(StableKey(choices, train.id, train.name, language)) {
+                Menu {
+                    ForEach(choices) { choice in
+                        Button {
+                            session.selectTrain(choice.id)
+                        } label: {
+                            menuCheckLabel(choice.title, selected: choice.id == train.id)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(verbatim: train.name)
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 34)
+                    .glassBackground(in: Capsule(), interactive: true)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text(verbatim: language.text("Train: \(train.name)", "列車：\(train.name)")))
+                .accessibilityIdentifier("map3D.buildBar.trainPicker")
+            }
+        }
+    }
+
+    private var buyTrainButton: some View {
+        let price = session.map3DWorld.economy.costs.train.moneyText
+        return Button {
+            session.purchaseTrain()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus")
+                    .font(.caption.weight(.bold))
+                Text(verbatim: price)
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .foregroundStyle(Theme.primary)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 34)
+            .glassBackground(in: Capsule(), interactive: true)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: language.text("Buy a train for \(price)", "花 \(price) 購買列車")))
+        .accessibilityIdentifier("map3D.buildBar.buyTrain")
+    }
+
+    /// The train chosen, what it needs next, and the one button that does
+    /// it: put on the track at the station tapped, sent there, or given a
+    /// line; the 2D map's own rules (``GameSession/applyTool()``).
+    @ViewBuilder
+    private var trainBanner: some View {
+        if let train = session.selectedTrain {
+            let ready = session.trainActionIsReady
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: train.name)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                if let next = session.map3DWorld.trainNextStepText(of: train.id, in: language)
+                    ?? session.map3DWorld.trainWhereText(of: train.id, in: language) {
+                    Text(verbatim: next)
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if ready {
+                    TrainPlacementChoices(session: session)
+                }
+                HStack(spacing: 8) {
+                    if session.offersLineMenu(for: train.id) {
+                        assignMenu(train.id)
+                    }
+                    Spacer(minLength: 0)
+                    if let title = session.trainActionTitle {
+                        Button {
+                            session.applyTool()
+                        } label: {
+                            Text(verbatim: title)
+                                .font(.caption.weight(.bold))
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                                .foregroundStyle(ready ? Theme.panel : Theme.textSecondary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 4)
+                                .frame(minHeight: 30)
+                                .background(ready ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!ready)
+                        .accessibilityIdentifier("map3D.buildBar.confirm")
+                    }
+                }
+            }
+            .frame(maxWidth: 340, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else {
+            Text(verbatim: language.text("No train yet", "還沒有列車"))
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .glassBackground(in: Capsule())
+        }
+    }
+
+    private func assignMenu(_ train: TrainID) -> some View {
+        let lines = session.lineMenuChoices
+        return TickStable(StableKey(lines, train, language)) {
+            Menu {
+                ForEach(lines) { line in
+                    Button(line.title) {
+                        session.assignTrain(train, toLine: line.id)
+                    }
+                }
+            } label: {
+                Text(verbatim: language.text("Assign to a Line", "配屬路線"))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.primary)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 30)
+                    .background(Theme.primary.opacity(0.14), in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("map3D.buildBar.assignLine")
+        }
+    }
+
+    // MARK: - Taking down (decision 1848)
+
+    /// What is under the finger, taken down by the red button; a platform
+    /// on the track first, one button each, as the 2D map's Remove.
+    @ViewBuilder
+    private var removeBanner: some View {
+        if let removal = session.map3DRemoval {
+            VStack(alignment: .trailing, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(verbatim: session.map3DRemovalText ?? "")
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(3)
+                        .frame(maxWidth: 230, alignment: .leading)
+                    Button {
+                        session.cancelMap3DRemoval()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .frame(width: 30, height: 30)
+                            .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: language.text("Cancel", "取消")))
+                    .accessibilityIdentifier("map3D.buildBar.cancel")
+                    removalButton(removal.isBuilding ? language.text("Demolish", "拆除") : language.text("Remove", "拆除")) {
+                        session.confirmMap3DRemoval()
+                    }
+                    .accessibilityIdentifier("map3D.buildBar.confirm")
+                }
+                if !removal.isBuilding {
+                    ForEach(session.platformsOnPickedEdge, id: \.self) { platform in
+                        removalButton(session.removePlatformTitle(platform)) {
+                            session.removeNetworkPlatform(platform)
+                        }
+                        .accessibilityIdentifier("map3D.buildBar.removePlatform")
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        } else {
+            VStack(spacing: 1) {
+                Text(verbatim: language.text("Tap the track to remove.", "請點選要拆除的軌道。"))
+                if !session.map3DWorld.placedBuildings.isEmpty {
+                    Text(verbatim: language.text("Tap one of your buildings to demolish it.", "請點選要拆除的建物。"))
+                }
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Theme.textPrimary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+
+    private func removalButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: action) {
+            Label(title, systemImage: "trash")
+                .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(Theme.panel)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 30)
+                .background(Theme.error, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - The line between the stations just built (decision 1848)
+
+    /// The 2D build card's offer (decision 1024): the two stations built
+    /// last, joined by track, made a line.
+    @ViewBuilder
+    private var builtLineOffer: some View {
+        if activeTool == .track || activeTool == .station,
+           session.networkStart == nil, session.networkEdgePoint == nil,
+           let offer = session.lineFromBuiltTrack {
+            let world = session.map3DWorld
+            Button(action: makeBuiltLine) {
+                Label(
+                    offer.title(from: world.station(id: offer.from)?.name ?? "", to: world.station(id: offer.to)?.name ?? "", in: language),
+                    systemImage: "point.3.connected.trianglepath.dotted"
+                )
+                .font(.caption.weight(.bold))
+                .lineLimit(2)
+                .foregroundStyle(Theme.panel)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .frame(minHeight: 34)
+                .background(Theme.primary, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("map3D.buildBar.lineFromTrack")
+        }
     }
 
     // MARK: - Track Spec Menu (Single/Double · System · Gauge · Structure)
@@ -1767,6 +2260,32 @@ struct Map3DBuildBar: View {
             if let site = session.platformSitePlanPoint,
                session.networkPlatformStretch != nil {
                 Map3DStationConfirmBanner(session: session, site: site, language: language)
+            } else if session.map3DWorld.network.edges.isEmpty {
+                // Decision 1848: a station stands on track; with none yet,
+                // the way to lay it.
+                HStack(spacing: 8) {
+                    Text(verbatim: language.text("Tap an existing track to place a station", "點現有軌道放置車站並預覽集客圈"))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(2)
+                    Button {
+                        switchTool(.track)
+                    } label: {
+                        Text(verbatim: language.text("Lay track", "鋪軌"))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Theme.panel)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 30)
+                            .background(Theme.primary, in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("map3D.buildBar.layTrackFirst")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .glassBackground(in: Capsule())
             } else {
                 Text(verbatim: language.text("Tap an existing track to place a station", "點現有軌道放置車站並預覽集客圈"))
                     .font(.caption.weight(.medium))
@@ -1782,6 +2301,12 @@ struct Map3DBuildBar: View {
             } else {
                 cityIdleBanner
             }
+
+        case .remove:
+            removeBanner
+
+        case .train:
+            trainBanner
         }
     }
 
@@ -2089,6 +2614,96 @@ private struct Map3DStationConfirmBanner: View {
                 cachedCaption = ""
             }
         }
+    }
+}
+
+/// Decision 1848 (UI-D): the new line being picked on the 3D map, in the
+/// dock's place while the lines panel is put away: the stations picked, the
+/// draft's one line (``LineDraftSummary``: its stops, length, time and
+/// price, or what to tap next, or why no track joins them), and the way to
+/// the panel, back a stop, out of it and on to the line's card.
+struct Map3DLineDraftBar: View {
+    let session: GameSession
+    let language: DisplayLanguage
+    let openLines: () -> Void
+    let confirm: () -> Void
+
+    var body: some View {
+        let names = session.lineDraftNamesText
+        let canCreate = session.lineDraftStops.count >= 2
+        VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 1) {
+                if !names.isEmpty {
+                    Text(verbatim: names)
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(2)
+                        // The end being picked stays in sight.
+                        .truncationMode(.head)
+                }
+                if let summary = session.lineDraftSummary {
+                    Text(verbatim: summary.text)
+                        .font(names.isEmpty ? .footnote.weight(.semibold) : .caption)
+                        .monospacedDigit()
+                        .foregroundStyle(summary.isProblem ? Theme.warning : names.isEmpty ? Theme.textPrimary : Theme.textSecondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("map3D.lineDraft.summary")
+
+            HStack(spacing: 2) {
+                round("list.bullet", name: language.text("Lines", "路線"), id: "map3D.lineDraft.panel", action: openLines)
+                Spacer(minLength: 8)
+                if session.lineDraft.count >= 2 {
+                    round("arrow.uturn.backward", name: language.text("Take Back the Last Stop", "取消上一站"), id: "map3D.lineDraft.undo") {
+                        session.removeLastLineDraftStop()
+                    }
+                }
+                round("xmark", name: language.text("Cancel", "取消"), id: "map3D.lineDraft.cancel") {
+                    session.clearLineDraft()
+                    session.clearSelection()
+                }
+                Button(action: confirm) {
+                    Label(language.text("Create this line", "建立這條路線"), systemImage: "checkmark")
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(canCreate ? Theme.panel : Theme.textSecondary)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .background(canCreate ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canCreate)
+                .accessibilityIdentifier("map3D.lineDraft.confirm")
+            }
+        }
+        .frame(maxWidth: 420)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("map3D.lineDraft")
+    }
+
+    private func round(_ symbol: String, name: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: 34, height: 34)
+                .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityIdentifier(id)
     }
 }
 

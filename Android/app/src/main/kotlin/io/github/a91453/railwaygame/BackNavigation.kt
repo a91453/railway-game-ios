@@ -19,6 +19,8 @@ internal data class BackNavigationState(
     val networkOverviewFull: Boolean = false,
     val selectedLineIndex: Int? = null,
     val selectedStationIndex: Int? = null,
+    /** Decision 1862: the lines panel shows its air routes page. */
+    val airRoutesOpen: Boolean = false,
 )
 
 internal enum class BackAction {
@@ -27,6 +29,7 @@ internal enum class BackAction {
     SHRINK_NETWORK_OVERVIEW,
     STOP_FOLLOW,
     CLOSE_LINE_DETAIL,
+    CLOSE_AIR_ROUTES,
     CLOSE_STATION_DETAIL,
     CLOSE_PANEL,
 }
@@ -41,6 +44,7 @@ internal fun resolveBackAction(state: BackNavigationState): BackAction? = with(s
         followingTrain -> BackAction.STOP_FOLLOW
         // Selections survive panel switches. Only the current panel can show its detail.
         activePanel == HudPanel.LINES && selectedLineIndex != null -> BackAction.CLOSE_LINE_DETAIL
+        activePanel == HudPanel.LINES && airRoutesOpen -> BackAction.CLOSE_AIR_ROUTES
         activePanel == HudPanel.STATIONS && selectedStationIndex != null -> BackAction.CLOSE_STATION_DETAIL
         activePanel != HudPanel.NONE -> BackAction.CLOSE_PANEL
         else -> null

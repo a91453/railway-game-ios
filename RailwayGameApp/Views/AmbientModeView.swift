@@ -31,6 +31,9 @@ struct AmbientScreen: Equatable {
     /// Whether the game was paused when the mode started: it runs while
     /// the player watches, and is paused again when they come back.
     let resumedFromPause: Bool
+    /// Decision 1840: whether it was started from the 3D map, which then
+    /// stays open as the player comes back.
+    var startedOn3D = false
 }
 
 /// Decision 414: starting and ending the idle mode.
@@ -44,18 +47,18 @@ enum AmbientMode {
         screen.panel = nil
         let paused = session.world.clock.isPaused
         if paused { session.togglePause() }
-        screen.ambient = AmbientScreen(resumedFromPause: paused)
+        screen.ambient = AmbientScreen(resumedFromPause: paused, startedOn3D: screen.showsMap3D)
     }
 
     /// Back to the game where the camera is: the controls return, the
-    /// follow ends, the 3D map closes at once, a game paused before is
-    /// paused again.
+    /// follow ends, the 3D map the mode opened closes at once, a game
+    /// paused before is paused again.
     static func end(session: GameSession, screen: GameScreenState) {
         guard let ambient = screen.ambient else { return }
         screen.ambient = nil
         session.stopFollowingTrain()
         session.setFollowingRealTrain(false)
-        if screen.showsMap3D {
+        if screen.showsMap3D, !ambient.startedOn3D {
             var cut = Transaction()
             cut.disablesAnimations = true
             withTransaction(cut) { screen.showsMap3D = false }

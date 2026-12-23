@@ -1387,7 +1387,7 @@ extension Map3DScene.Builder {
             guard want > 0 else { return nil }
             let clamped = min(want, Map3DRoadBridges.maxLevel)
             let exact = candidates.filter { bridges.pieces[$0.piece].level == clamped }
-            return exact.isEmpty ? nil : exact
+            return exact.isEmpty || Self.handsOver(exact, of: candidates, in: bridges, at: p) ? nil : exact
         }
         if let closest = (matched ?? candidates).min(by: { ($0.distance, $0.piece) < ($1.distance, $1.piece) }) {
             let level = bridges.pieces[closest.piece].level
@@ -1471,6 +1471,31 @@ extension Map3DScene.Builder {
             }
         }
         return best
+    }
+
+    /// Decision 1846: whether the decks of a road's own level over `p`
+    /// (`own`, of the `candidates` there) hand it over to another level's:
+    /// `p` at or past the end of the one piece of that level, where a
+    /// piece of another level joins it end to end. Both roads take one
+    /// height there, the nearest deck's, as before decision 1790: at its
+    /// own level each ended on its own side of the step between them, the
+    /// upper one's road out over the lower's first metres and their lanes
+    /// too far apart in height to be one way (Hong Kong Mid-Levels, a link
+    /// road of `layer` 4 running on as one of `layer` 2). Where the level
+    /// goes on past the end (a tile's edge), it holds.
+    static func handsOver(_ own: [(deck: Int, distance: Double, piece: Int)], of candidates: [(deck: Int, distance: Double, piece: Int)],
+                          in bridges: Map3DRoadBridges, at p: Map3DBaseMap.Point) -> Bool {
+        guard own.count < candidates.count, let one = own.min(by: { $0.distance < $1.distance }), own.allSatisfy({ $0.piece == one.piece })
+        else { return false }
+        func apart(_ a: Map3DBaseMap.Point, _ b: Map3DBaseMap.Point) -> Double { ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot() }
+        func ends(_ piece: Int) -> [Map3DBaseMap.Point] { [bridges.pieces[piece].points.first, bridges.pieces[piece].points.last].compactMap { $0 } }
+        // The end nothing of its piece is nearer `p` than, to a centimetre.
+        return ends(one.piece).contains { end in
+            apart(p, end) <= one.distance + 0.01 && candidates.contains { other in
+                other.deck == one.deck && bridges.pieces[other.piece].level != bridges.pieces[one.piece].level
+                    && ends(other.piece).contains { apart($0, end) <= Map3DRoadBridges.join }
+            }
+        }
     }
 
     /// Decision 391 (the owner, 2026-10-24: too many parapets): whether

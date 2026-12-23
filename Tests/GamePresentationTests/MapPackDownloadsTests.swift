@@ -657,7 +657,8 @@ final class MapPackDownloadsTests: XCTestCase {
     /// Japan's map, some 150 MB, is downloaded only once the player asks
     /// for it; Hong Kong's and Rovaniemi's come with the app.
     func testOnlyJapansMapWaitsForThePlayersWord() {
-        XCTAssertEqual(OverseasMap.allCases.filter(\.downloadsOnDemand), [.fukuoka, .kansai])
+        XCTAssertEqual(OverseasMap.allCases.filter(\.downloadsOnDemand), [.fukuoka, .kansai, .tokyo])
+        XCTAssertFalse(OverseasMaps.open.contains(.tokyo), "Tokyo's when it opens (decision 1855)")
     }
 
     /// The real-world data does not wait for a pack that waits for the

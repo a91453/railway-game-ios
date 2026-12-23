@@ -745,6 +745,7 @@ Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
 Shown while you build, so you can see where to put stations. Morning shows where people head to, evening where they head home. Coverage shows the homes and workplaces near a station, and those no station reaches yet. Tap the button in the corner to hide it.	建設中に表示され、駅を置く場所の目安になります。「朝」は人々が向かう先、「夕方」は帰る先を示します。「カバー」は駅の近くの住宅と職場、まだ駅が届いていない所を示します。隅のボタンで隠せます。
+Shows every line again.	すべての路線をもう一度表示します。
 Shows every step and how to do it.	すべてのステップとやり方を表示します。
 Shows every type of train your company has owned. The more types, the more visitors ride your trains to it and buy tickets. One per map.	会社がこれまでに保有したすべての車種を展示します。車種が多いほど、あなたの列車で訪れて入場券を買う人が増えます。1地図に1つまで。
 Shows fares, running costs and the ledger.	運賃、運行費用、収支明細を表示します。

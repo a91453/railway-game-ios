@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train n700a: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "d9460efcdf2cdb85",
+  "models" : {
+    "light-set-n700a-car" : {
+      "hash" : "d19838c72632ec9d",
+      "triangles" : 420
+    },
+    "light-set-n700a-carBack" : {
+      "hash" : "26959bbb1e52289d",
+      "triangles" : 420
+    },
+    "light-set-n700a-head" : {
+      "hash" : "3081eb988d13e99d",
+      "triangles" : 280
+    },
+    "light-set-n700a-panto" : {
+      "hash" : "d19838c72632ec9d",
+      "triangles" : 420
+    },
+    "light-set-n700a-pantoBack" : {
+      "hash" : "26959bbb1e52289d",
+      "triangles" : 420
+    },
+    "light-set-n700a-tail" : {
+      "hash" : "96dfa77d131a9b9d",
+      "triangles" : 280
+    },
+    "light-set-n700aFar-car" : {
+      "hash" : "e6a7049c7d834a2d",
+      "triangles" : 84
+    },
+    "light-set-n700aFar-carBack" : {
+      "hash" : "5c2f627572ebb12d",
+      "triangles" : 84
+    },
+    "light-set-n700aFar-head" : {
+      "hash" : "eb87f4e9383c17e1",
+      "triangles" : 56
+    },
+    "light-set-n700aFar-panto" : {
+      "hash" : "e6a7049c7d834a2d",
+      "triangles" : 84
+    },
+    "light-set-n700aFar-pantoBack" : {
+      "hash" : "5c2f627572ebb12d",
+      "triangles" : 84
+    },
+    "light-set-n700aFar-tail" : {
+      "hash" : "f0ba9d45499f7fe1",
+      "triangles" : 56
+    },
+    "set-n700a-car" : {
+      "hash" : "43fd5adb81adeeb2",
+      "triangles" : 3428
+    },
+    "set-n700a-carBack" : {
+      "hash" : "4ea8bd208babf275",
+      "triangles" : 3428
+    },
+    "set-n700a-head" : {
+      "hash" : "bc574d4c833c15a7",
+      "triangles" : 4052
+    },
+    "set-n700a-panto" : {
+      "hash" : "2d24553aae4713fa",
+      "triangles" : 3856
+    },
+    "set-n700a-pantoBack" : {
+      "hash" : "6d05f41daf9817d0",
+      "triangles" : 3856
+    },
+    "set-n700a-tail" : {
+      "hash" : "1e43c7756ae0b225",
+      "triangles" : 4052
+    },
+    "set-n700aFar-car" : {
+      "hash" : "e392fd2163d91767",
+      "triangles" : 1348
+    },
+    "set-n700aFar-carBack" : {
+      "hash" : "fca008af76462e7f",
+      "triangles" : 1348
+    },
+    "set-n700aFar-head" : {
+      "hash" : "91a34c232dc9254c",
+      "triangles" : 1974
+    },
+    "set-n700aFar-panto" : {
+      "hash" : "d608b345c2905959",
+      "triangles" : 1680
+    },
+    "set-n700aFar-pantoBack" : {
+      "hash" : "a588201e2255d48f",
+      "triangles" : 1680
+    },
+    "set-n700aFar-tail" : {
+      "hash" : "6a59df331d123d11",
+      "triangles" : 1974
+    }
+  }
+}
