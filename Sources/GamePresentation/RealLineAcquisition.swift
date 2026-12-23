@@ -2545,7 +2545,7 @@ extension RealLineLaying {
         // their real cars (the real sidings hold fewer), takes the line as
         // it did. The real depots take no line off sale.
         guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly,
-              RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks).contains(where: { $0.traced != nil })
+              RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections).contains(where: { $0.traced != nil })
         else { return laid }
         var plain = self
         plain.laysRealDepots = false
@@ -3240,7 +3240,7 @@ extension RealLineLaying {
         // Decision 479: its real depot's leads and yard, where it has one.
         // Decision 535: the Wenhu Line has two, one past each end.
         let depotSites = laysRealDepots
-            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks)
+            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks, blockSections: world.blockSections)
             : RealLineDepotSite.sites(of: line.runsID)
         func worldPoints(_ site: RealLineDepotSite) -> [WorldVector] {
             [site.junction, site.yard.start, site.yard.end].map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }

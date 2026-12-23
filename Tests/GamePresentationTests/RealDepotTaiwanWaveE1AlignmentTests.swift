@@ -291,15 +291,18 @@ final class RealDepotTaiwanWaveE1AlignmentTests: XCTestCase {
         ] {
             XCTAssertTrue(RealLineDepotSite.onRealTracks.contains { $0.line == line && $0.chinese == chinese }, chinese)
             XCTAssertFalse(RealLineDepotSite.boughtOnRealTracks.contains { $0.line == line && $0.chinese == chinese }, chinese)
-            let defaultMatch = RealLineDepotSite.bought(with: line, onRealTracks: false).first { $0.chinese == chinese }
-            if inAll {
-                XCTAssertNotNil(defaultMatch, "\(chinese) exists in default sites")
-                XCTAssertNil(defaultMatch?.traced, "\(chinese) stays off by default")
-            } else {
-                XCTAssertNil(defaultMatch, "\(chinese) is only added when depotsOnRealTracks is on")
+            // Decision 1858: with block sections and without.
+            for blockSections in [true, false] {
+                let defaultMatch = RealLineDepotSite.bought(with: line, onRealTracks: false, blockSections: blockSections).first { $0.chinese == chinese }
+                if inAll {
+                    XCTAssertNotNil(defaultMatch, "\(chinese) exists in default sites")
+                    XCTAssertNil(defaultMatch?.traced, "\(chinese) stays off by default")
+                } else {
+                    XCTAssertNil(defaultMatch, "\(chinese) is only added when depotsOnRealTracks is on")
+                }
+                let switchedMatch = RealLineDepotSite.bought(with: line, onRealTracks: true, blockSections: blockSections).first { $0.chinese == chinese }
+                XCTAssertNotNil(switchedMatch?.traced, "\(chinese) is traced with switch on")
             }
-            let switchedMatch = RealLineDepotSite.bought(with: line, onRealTracks: true).first { $0.chinese == chinese }
-            XCTAssertNotNil(switchedMatch?.traced, "\(chinese) is traced with switch on")
         }
     }
 
