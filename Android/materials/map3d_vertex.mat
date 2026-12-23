@@ -19,6 +19,8 @@
 //   water and roads hundreds of km from the origin no longer stripe.
 // - YEO-1 horizon fade (horizonFade) and YEO-4 clay overview (clayMode),
 //   decision 1651.
+// Decision 1918: the last fifth of the built land dissolves into the sky
+// (edgeFade), as Map3DShaders.metal's map3dEdgeFade (decision 1909).
 material {
     name : Map3DVertex,
     shadingModel : lit,
@@ -45,6 +47,7 @@ material {
         { type : float3, name : sunTint },
         { type : float4, name : colourGrade },
         { type : float4, name : horizonFade },
+        { type : float4, name : edgeFade },
         { type : float,  name : clayMode }
     ]
 }
@@ -92,6 +95,13 @@ fragment {
     const vec3 SALOON_LIN = vec3(1.0, 0.846873, 0.539479);
     // Decision 450: how much less a lit pane mirrors at night.
     const float TRAIN_LIT_GLASS = 0.85;
+
+    // Decision 1918 (Map3DEdgeFade.kt; change both together): the share of the
+    // built land where it starts to dissolve, the metres from the eye in which
+    // that takes hold, and how steeply down a ray may look for it.
+    const float EDGE_START = 0.80;
+    const vec2 EDGE_EYE = vec2(800.0, 1700.0);
+    const vec2 EDGE_SLOPE = vec2(0.72, 0.86);
 
     vec3 srgbToLinear(vec3 c) {
         return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
@@ -425,6 +435,24 @@ fragment {
             float fade = clamp(far * hf.w * max(grazing, clamp(hf.z, 0.0, 1.0)), 0.0, 1.0);
             lin = mix(lin, materialParams.skyHorizon, fade);
             emissive *= 1.0 - fade * 0.85;
+        }
+
+        // Decision 1918: the edge of the land that is built. edgeFade.xy is the
+        // middle of the built square, z how far it reaches each way (0: no
+        // fade), w how brightly the sky shows its horizon colour. At the edge
+        // nothing of the surface or its light is left, only the sky's own
+        // colour at any hour; tracks and trains go with the ground they stand on.
+        vec4 builtLand = materialParams.edgeFade;
+        if (builtLand.z > 0.0) {
+            vec2 fromMiddle = abs(wp.xz - builtLand.xy);
+            float edge = smoothstep(builtLand.z * EDGE_START, builtLand.z, max(fromMiddle.x, fromMiddle.y))
+                * smoothstep(EDGE_EYE.x, EDGE_EYE.y, length(getWorldCameraPosition() - wp))
+                * (1.0 - smoothstep(EDGE_SLOPE.x, EDGE_SLOPE.y, abs(toEye.y)));
+            lin *= 1.0 - edge;
+            emissive = mix(emissive, materialParams.skyHorizon * builtLand.w, edge);
+            rough = mix(rough, 1.0, edge);
+            metal *= 1.0 - edge;
+            refl *= 1.0 - edge;
         }
 
         material.baseColor = vec4(lin, 1.0);
