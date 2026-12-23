@@ -23,11 +23,13 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     }
 
     /// Main's landmarks: triangles and hash, close by and far off (the
-    /// roundhouse decision 1154's, the music center decision 1884's).
+    /// roundhouse decision 1154's, the music center decision 1884's; Kaohsiung
+    /// Main Station without its old station, a landmark of its own since
+    /// decision 1898).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
         .taipei101: ((5804, "d39feb200da3d6a"), (2580, "e33f55ca7a11483b")),
         .taipeiMainStation: ((4194, "c996605fad46a8c4"), (902, "556ec393e3e36776")),
-        .kaohsiungMainStation: ((5883, "b836f2a68da26235"), (2065, "86b76b7d4699aa7b")),
+        .kaohsiungMainStation: ((5175, "1da1c1b0ce143840"), (1765, "5eb95698097cd9ec")),
         .kaohsiung85SkyTower: ((2310, "ee4d44cd820089ff"), (1078, "ebfea4bf09eb8a98")),
         .shinKongLifeTower: ((2413, "1ef60c5af94aa660"), (1217, "8a127e71d49e2b93")),
         .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
