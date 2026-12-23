@@ -68,10 +68,6 @@ final class LongPlatformThroatRegressionTests: XCTestCase {
         XCTAssertEqual(kept(true), ["hanshin:HS", "hanshin:HSN", "kintetsu:A", "jrwest:R", "jrwest:S"])
     }
 
-    func testTheKaohsiungRedLinesEnds() throws {
-        try checkEnds(of: "krtc:KR") { try RealLineAcquisitionTests.game(round: "krtc:KR", side: 1 << 21, heights: true) }
-    }
-
     func testTheHanshinMainLinesEnds() throws {
         try checkEnds(of: "hanshin:HS") { try KansaiRailwaysTests.kansai(rules: .realistic) }
     }

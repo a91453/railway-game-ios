@@ -274,7 +274,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// (``RealLineLayout/lastEndShift(half:before:)``). Only the lines a
     /// day's timetable was measured on, together where they are bought
     /// together (docs/decisions/1861.md): the rest are laid as they were.
-    static let endsKeptShort: Set<String> = ["krtc:KR", "hanshin:HS", "hanshin:HSN", "kintetsu:A"]
+    static let endsKeptShort: Set<String> = ["hanshin:HS", "hanshin:HSN", "kintetsu:A"]
 
     /// Decision 1861: the lines whose ends are kept so only where a train
     /// holds a block at a time. Under the simple rules the Hanwa and Kansai
