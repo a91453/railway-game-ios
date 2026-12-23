@@ -922,35 +922,33 @@ struct WorldPath: Sendable {
 
         /// What ``WorldPath/nearest(_:)`` answers for `point` when its
         /// nearest point is within ``reach`` (the same answer, to the bit:
-        /// the same arithmetic over the segments in the same order, the ones
+        /// the same arithmetic, the first of equally near segments, the ones
         /// further off skipped, none of which can be nearer); `nil` when it
         /// is further.
         func nearest(_ point: WorldVector) -> (along: Double, away: Double)? {
             // A centimetre more either way: the cells of a segment exactly
             // `reach` away are never missed to rounding.
             let margin = reach + 0.64
-            var candidates: [Int] = []
-            for column in Self.span(point.x - margin, point.x + margin, cell) {
-                for row in Self.span(point.y - margin, point.y + margin, cell) {
-                    if let found = cells[Self.key(column, row)] { candidates += found }
-                }
-            }
-            guard !candidates.isEmpty else { return nil }
-            candidates.sort()
-            var best = (along: 0.0, away: Double.infinity)
+            var best = (along: 0.0, away: Double.infinity), segment = -1
             let px = point.x, py = point.y
             let points = path.points, distances = path.distances
-            var last = -1
-            for index in candidates where index != last {
-                last = index
-                let ax = points[index].x, ay = points[index].y
-                let alongX = points[index + 1].x - ax, alongY = points[index + 1].y - ay
-                let squared = alongX * alongX + alongY * alongY
-                let t = squared > 0 ? max(0, min(1, ((px - ax) * alongX + (py - ay) * alongY) / squared)) : 0
-                let dx = ax + alongX * t - px, dy = ay + alongY * t - py
-                let away = (dx * dx + dy * dy).squareRoot()
-                if away < best.away {
-                    best = (distances[index] + t * (distances[index + 1] - distances[index]), away)
+            for column in Self.span(point.x - margin, point.x + margin, cell) {
+                for row in Self.span(point.y - margin, point.y + margin, cell) {
+                    for index in cells[Self.key(column, row)] ?? [] {
+                        let ax = points[index].x, ay = points[index].y
+                        let alongX = points[index + 1].x - ax, alongY = points[index + 1].y - ay
+                        let squared = alongX * alongX + alongY * alongY
+                        let t = squared > 0 ? max(0, min(1, ((px - ax) * alongX + (py - ay) * alongY) / squared)) : 0
+                        let dx = ax + alongX * t - px, dy = ay + alongY * t - py
+                        let away = (dx * dx + dy * dy).squareRoot()
+                        // The first segment of those as near, in whatever
+                        // order the cells give them (decision 1889: sorting
+                        // them took longer than measuring them).
+                        if away < best.away || (away == best.away && index < segment) {
+                            best = (distances[index] + t * (distances[index + 1] - distances[index]), away)
+                            segment = index
+                        }
+                    }
                 }
             }
             return best.away <= reach ? best : nil

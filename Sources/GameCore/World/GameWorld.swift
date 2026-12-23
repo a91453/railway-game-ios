@@ -468,7 +468,14 @@ public struct GameWorld: Equatable, Sendable {
     // MARK: - Queries
 
     public func station(id: StationID) -> Station? {
-        stations.first { $0.id == id }
+        // ``stations`` is in ascending ID. A passenger plan asks for a
+        // station at every call of every route (decision 1889).
+        var low = 0, high = stations.count
+        while low < high {
+            let middle = (low + high) / 2
+            if stations[middle].id < id { low = middle + 1 } else { high = middle }
+        }
+        return low < stations.count && stations[low].id == id ? stations[low] : nil
     }
 
     /// The station whose ``Station/location`` is nearest `point`, if one
