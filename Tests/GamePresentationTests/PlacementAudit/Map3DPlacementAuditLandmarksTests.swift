@@ -262,11 +262,14 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// Taipei's own temples (now in `Map3DLandmarkRegistry`, decision 1085):
     /// Huiji temple (5.6 m in the rock) on a base; Zhinan temple's ground
     /// falls more than the tallest base, so it is LANDMARK-PLINTH-B2's.
+    /// One with a `sink` of its own (Qingshui, decision 1929) has feet that
+    /// far under its floor, meant to be in the ground: it is measured from
+    /// where it is set down, not from its feet.
     func testTaipeisTemples() throws {
         let ids = Set(Map3DTaipeiTemples.registrations.map(\.id))
         let temples = try Self.standings.get().filter { ids.contains($0.landmark.id) }
         XCTAssertEqual(temples.count, 10)
-        let sunk = Set(temples.filter { $0.sunk >= Self.sunk }.map(\.landmark.id))
+        let sunk = Set(temples.filter { $0.sunk - $0.landmark.sink >= Self.sunk }.map(\.landmark.id))
         let based = Set(temples.filter(\.based).map(\.landmark.id))
         XCTAssertEqual(sunk, ["tpe-temple-zhinan"])
         XCTAssertTrue(based.isSuperset(of: ["tpe-temple-zhinan", "tpe-temple-huiji"]), "\(based)")
