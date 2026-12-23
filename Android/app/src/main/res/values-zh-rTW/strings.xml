@@ -69,7 +69,7 @@
     <string name="camera_desc_first_station">這張地圖的第一座車站</string>
     <string name="camera_desc_map_centre">這張地圖的正中央</string>
     <string name="camera_desc_train">鎖定線上行駛列車即時跟拍</string>
-    <string name="camera_gesture_hint">單指／觸控筆旋轉視角 · 雙指或滾輪縮放 · 雙指拖曳平移</string>
+    <string name="camera_gesture_hint">單指／觸控筆旋轉視角 · 雙指或滾輪縮放 · 雙指拖曳平移 · 兩指並排往上推，平視天際線</string>
     <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · E 建設 · L/P/T/B/C/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
 
     <string name="panel_trains_title">線上列車</string>
@@ -316,6 +316,7 @@
     <string name="credit_swift_detail">執行環境程式庫 · Apache 2.0</string>
     <string name="sources_disclaimer_heading">獨立模擬作品</string>
     <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道或大眾運輸業者並無隸屬、贊助或背書關係。</string>
+    <string name="current_place_a11y_fmt">目前位置：%1$s</string>
     <string name="osm_attribution_description">地圖資料 © OpenStreetMap 貢獻者，開啟來源與授權。</string>
     <!-- Decision 1762: every map's sources and the bundled licence texts. -->
     <string name="sources_by_region_heading">各地圖的資料來源</string>
@@ -554,7 +555,7 @@
     <string name="coach_buy_first_line">點「建設」，挑一條真實路線收購。</string>
     <string name="coach_set_headway">點你的路線，設定多久一班。</string>
     <string name="coach_follow_in_3d">點「跟隨」，用 3D 跟著列車走。</string>
-    <string name="coach_camera_3d_gestures">拖曳旋轉，雙指縮放，兩指移動。</string>
+    <string name="coach_camera_3d_gestures">拖曳旋轉，雙指縮放，兩指移動。兩指並排往上推，可以平視天際線。</string>
     <string name="coach_check_finance">點「財務」看今天的票收與開銷。</string>
     <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
     <string name="coach_step_a11y_fmt">第 %1$d 則提示，共 %2$d 則</string>

@@ -65,6 +65,19 @@ val gameMusic = tasks.register<Exec>("gameMusic") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 1907: Taiwan's townships and districts, from the iOS app's one copy
+// of the place names, without its villages and wards. Needs python3, nothing else.
+val placeAssets = layout.buildDirectory.dir("generated/placeNames").get().asFile
+val taiwanTownships = tasks.register<Exec>("taiwanTownships") {
+    val tool = rootDir.resolve("places/pack_townships.py")
+    val source = repository.resolve("RailwayGameApp/Resources/RealWorld/taiwan_place_names.json")
+    val target = placeAssets.resolve("places/taiwan_townships.txt")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -186,6 +199,7 @@ android {
             assets.srcDir(gameTiles)
             assets.srcDir(cutawayAssets)
             assets.srcDir(musicAssets)
+            assets.srcDir(placeAssets)
         }
     }
     androidResources {
@@ -307,7 +321,7 @@ val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuar
 tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, taiwanTownships, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -346,6 +360,8 @@ tasks.withType<Test>().configureEach {
         rootDir.resolve("audio/caf_to_wav.py"),
         repository.resolve("tools/audio/manifest.json"),
         musicAssets.resolve("audio/music-loop.wav"),
+        // Decision 1907: CurrentPlaceNameTest reads this.
+        placeAssets.resolve("places/taiwan_townships.txt"),
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)

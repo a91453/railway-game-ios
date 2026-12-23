@@ -170,7 +170,8 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
 
     /// Each edge of `world`'s track that is not ballast, and its kind:
     /// every edge the journey of a line of one kind runs on (its own and
-    /// each stopping pattern's with a train), but those a line of another
+    /// each stopping pattern's with a train, and a ring's both ways round:
+    /// decision 1908), but those a line of another
     /// kind runs on too, which stay ballast. Of the ballast lines only
     /// those calling at a station one of the others calls at are driven:
     /// a line elsewhere does not reach their track. Empty when every
@@ -186,9 +187,12 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             func edges(of line: ServiceLine) -> Set<TrackEdgeID> {
                 var services: [Int?] = line.trains.isEmpty ? [] : [nil]
                 for (index, pattern) in line.patterns.enumerated() where !pattern.trains.isEmpty { services.append(index) }
+                var journeys = services.map { world.lineJourney(line.id, pattern: $0) }
+                // Decision 1908: a ring's own journey is its inner lap
+                // alone; its outer trains run on the other track.
+                if line.isRing, !line.trains.isEmpty { journeys.append(world.ringJourney(line.id, way: .outer)) }
                 var found = Set<TrackEdgeID>()
-                for service in services {
-                    guard let journey = world.lineJourney(line.id, pattern: service) else { continue }
+                for case let journey? in journeys {
                     for leg in GameWorld.legEdges(of: journey) { found.formUnion(leg.edges) }
                 }
                 return found
@@ -239,6 +243,52 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             }
         }
         return laid.filter { $0.value != .ballast }
+    }
+
+    /// Decision 1901: whether the real line bought as `realLine`
+    /// (``LineAcquisition/realLine``, `krtc:C`) is a light rail or a
+    /// street tram: one the light metro (``TrainType/c``) runs.
+    static func isLightRail(realLine: String) -> Bool {
+        let parts = realLine.split(separator: ":", maxSplits: 1)
+        guard parts.count == 2 else { return false }
+        return DemoRealLines.trainType(ofLine: "\(parts[0])|\(parts[1])", system: String(parts[0])) == .c
+    }
+
+    /// Decision 1901: the edges of `world`'s track that are a light rail's
+    /// or a street tram's, whose crossings with a road have no barriers
+    /// and no bells: the embedded ones of `kinds` (``edges(in:)``), those a
+    /// light rail's purchase laid, and the track joined to them that no
+    /// train is timetabled over (a depot and its leads, the turnbacks,
+    /// drawn on ballast). Not that track where another kind of train calls
+    /// anywhere on the track it is joined to: it may run over it.
+    static func lightRailEdges(in world: GameWorld, kinds: [TrackEdgeID: Map3DTrackKind]) -> Set<TrackEdgeID> {
+        let own = Set(kinds.filter { $0.value == .embedded }.keys)
+        let bought = world.acquisitions.filter { isLightRail(realLine: $0.realLine) }
+        let seeds = own.union(bought.flatMap { $0.track ?? [] })
+        guard !seeds.isEmpty else { return [] }
+        // The stops of every line with trains of another kind.
+        let trains = trainKinds(in: world)
+        var others = Set<TrackEdgeID>()
+        for line in world.lines {
+            guard let kind = kind(of: line, kinds: trains), kind != .embedded else { continue }
+            for stop in line.stops { others.formUnion(world.network.platforms(of: stop).map(\.edge)) }
+        }
+        var at: [TrackNodeID: [TrackEdge]] = [:]
+        for edge in world.network.edges {
+            at[edge.from, default: []].append(edge)
+            at[edge.to, default: []].append(edge)
+        }
+        var found = own, seen = Set<TrackEdgeID>()
+        for seed in seeds where !seen.contains(seed) {
+            guard let start = world.network.edge(seed) else { continue }
+            var joined: Set<TrackEdgeID> = [seed], next = [start]
+            while let edge = next.popLast() {
+                for other in (at[edge.from] ?? []) + (at[edge.to] ?? []) where joined.insert(other.id).inserted { next.append(other) }
+            }
+            seen.formUnion(joined)
+            if joined.isDisjoint(with: others) { found.formUnion(joined) }
+        }
+        return found
     }
 
     // MARK: Drawing
@@ -388,6 +438,9 @@ extension Map3DScene.Builder {
         /// Decision 964: the kind of each edge that is not ballast, once
         /// worked out (``trackKinds(of:)``).
         var trackKindEdges: [TrackEdgeID: Map3DTrackKind]?
+        /// Decision 1901: the light rails' and street trams' edges, once
+        /// worked out (``lightRailEdges(of:)``).
+        var lightRailEdges: Set<TrackEdgeID>?
     }
 
     /// Decision 964: the kind of each edge of `snapshot`'s track that is
@@ -397,6 +450,16 @@ extension Map3DScene.Builder {
         if let trackKindEdges = state.trackKinds.trackKindEdges { return trackKindEdges }
         let edges = shared.trackKinds(of: snapshot, world: world)
         state.trackKinds.trackKindEdges = edges
+        return edges
+    }
+
+    /// Decision 1901: the edges of `snapshot`'s track whose crossings with
+    /// a road have no barriers (``Map3DTrackKind/lightRailEdges(in:kinds:)``,
+    /// kept by the scene's shared build).
+    mutating func lightRailEdges(of snapshot: RailwaySnapshot) -> Set<TrackEdgeID> {
+        if let lightRailEdges = state.trackKinds.lightRailEdges { return lightRailEdges }
+        let edges = shared.lightRailEdges(of: snapshot, world: world)
+        state.trackKinds.lightRailEdges = edges
         return edges
     }
 }

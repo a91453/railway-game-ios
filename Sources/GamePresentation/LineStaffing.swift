@@ -111,20 +111,20 @@ extension GameSession {
             if running == plan.trains {
                 text = language.text(
                     "\(line.name) now runs \(plan.trains) \(plan.trains == 1 ? "train" : "trains"), \(headwayText(minutes: plan.actualHeadway, in: language).lowercased()), from \(first), for \(plan.cost.moneyText).",
-                    "\(line.name) 現在有 \(plan.trains) 列車，\(headwayText(minutes: plan.actualHeadway, in: language))，從\(first)出發，花費 \(plan.cost.moneyText)。"
+                    "\(line.name) 現在有 \(plan.trains) 列列車，\(headwayText(minutes: plan.actualHeadway, in: language))，從\(first)出發，花費 \(plan.cost.moneyText)。"
                 )
             } else {
                 // Decision 101, a later fix: the trains left off the track
                 // are bought but not assigned, so they cost nothing to run.
                 text = language.text(
                     "Bought \(plan.trains) \(plan.trains == 1 ? "train" : "trains") for \(plan.cost.moneyText); \(line.name) now runs \(running) \(running == 1 ? "train" : "trains") from \(first).",
-                    "買了 \(plan.trains) 列車，花費 \(plan.cost.moneyText)；\(line.name) 現在有 \(running) 列車從\(first)出發。"
+                    "買了 \(plan.trains) 列列車，花費 \(plan.cost.moneyText)；\(line.name) 現在有 \(running) 列列車從\(first)出發。"
                 )
                 if running == 0, unfit == 0, let blocked = world.lineStartBlockedText(line.id, in: language) {
                     // Decision 584: none runs, so no "now runs 0 trains".
                     text = language.text(
                         "Bought \(plan.trains) \(plan.trains == 1 ? "train" : "trains") for \(plan.cost.moneyText), not on the track yet: ",
-                        "買了 \(plan.trains) 列車，花費 \(plan.cost.moneyText)，還沒放上軌道："
+                        "買了 \(plan.trains) 列列車，花費 \(plan.cost.moneyText)，還沒放上軌道："
                     ) + blocked.text
                 } else if held > 0, let blocked = world.lineStartBlockedText(line.id, in: language) {
                     // Decision 584: whose train holds the first stop.

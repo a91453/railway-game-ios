@@ -69,7 +69,7 @@
     <string name="camera_desc_first_station">このマップの最初の駅</string>
     <string name="camera_desc_map_centre">このマップの中央</string>
     <string name="camera_desc_train">走行中の列車を3Dで追従</string>
-    <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動</string>
+    <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動 · 2本指を横に並べて上へドラッグで、街のスカイラインを見渡す</string>
     <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
 
     <string name="panel_trains_title">運行中の列車</string>
@@ -316,6 +316,7 @@
     <string name="credit_swift_detail">ランタイムライブラリ · Apache 2.0</string>
     <string name="sources_disclaimer_heading">独立制作のシミュレーション</string>
     <string name="sources_disclaimer_body">このゲームは独立制作の鉄道シミュレーションです。実在の鉄道・公共交通事業者とは関係がなく、提携・後援・推奨を受けたものではありません。</string>
+    <string name="current_place_a11y_fmt">現在地：%1$s</string>
     <string name="osm_attribution_description">地図データ © OpenStreetMap 貢献者。出典・ライセンスを開きます。</string>
     <!-- Decision 1762: every map's sources and the bundled licence texts. -->
     <string name="sources_by_region_heading">マップごとのデータ提供元</string>
@@ -554,7 +555,7 @@
     <string name="coach_buy_first_line">「建設」をタップして、買収する実在の路線を選びましょう。</string>
     <string name="coach_set_headway">路線をタップして、運転間隔を決めましょう。</string>
     <string name="coach_follow_in_3d">「追従」をタップすると、3Dで列車を追いかけられます。</string>
-    <string name="coach_camera_3d_gestures">ドラッグで回転、ピンチで拡大縮小、2本指で移動。</string>
+    <string name="coach_camera_3d_gestures">ドラッグで回転、ピンチで拡大縮小、2本指で移動。2本指を横に並べて上へ動かすと、街のスカイラインを見渡せます。</string>
     <string name="coach_check_finance">「財務」をタップして、今日の運賃収入と費用を確認しましょう。</string>
     <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
     <string name="coach_step_a11y_fmt">ヒント %2$d 件中 %1$d 件目</string>

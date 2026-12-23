@@ -54,6 +54,10 @@ public struct PassengerRouteAllocation: Hashable, Sendable {
 struct PassengerRouteChoice: Equatable {
     let route: PassengerRoute
     let weight: Int64
+
+    /// How many minutes more than the fastest route, which takes `fastest`,
+    /// a choice may take: five, or half as many again.
+    static func allowance(fastest: Int64) -> Int64 { max(5, fastest / 2) }
 }
 
 private struct PassengerRouteOrderLeg: Equatable {
@@ -107,31 +111,6 @@ struct PassengerRouteNode: Hashable, Comparable {
         if lhs.stop != rhs.stop { return lhs.stop < rhs.stop }
         return lhs.direction > rhs.direction
     }
-}
-
-private struct PassengerRouteState: Hashable {
-    let node: PassengerRouteNode
-    let onboard: Bool
-}
-
-private struct PassengerRouteLabel {
-    enum Arrival {
-        case board
-        case ride(PassengerRideEdge, Int64)
-    }
-
-    let state: PassengerRouteState
-    let total: Int64
-    let ride: Int64
-    let wait: Int64
-    let transfer: Int64
-    let walk: Int64
-    let changes: Int
-    /// Its legs for exact ties: a node of its search's
-    /// ``PassengerRouteSearch/orders``, -1 for none.
-    let order: Int
-    let previous: Int?
-    let arrival: Arrival
 }
 
 struct PassengerRouteGraph: Equatable {
@@ -426,704 +405,27 @@ struct PassengerRouteGraph: Equatable {
         }
     }
 
-    fileprivate func station(_ node: PassengerRouteNode) -> StationID {
-        paths[node.line].stations[node.stop]
-    }
-
-    fileprivate func nextRide(_ node: PassengerRouteNode) -> (PassengerRouteNode, PassengerRideEdge, Int64)? {
-        let path = paths[node.line]
-        let next = node.stop + 1
-        guard next < path.stations.count else { return nil }
-        let edge = PassengerRideEdge(line: node.line, from: node.stop, to: next, direction: node.direction)
-        return (PassengerRouteNode(line: node.line, stop: next, direction: node.direction), edge,
-                path.runSeconds[node.stop])
-    }
-
     /// The cheapest route from `origin` to `destination` with the rides in
-    /// `forbidden` banned: a ``PassengerRouteSearch`` asked once.
+    /// `forbidden` banned (one no ride is bans nothing): a
+    /// ``PassengerRouteSearch`` asked once.
     func shortest(from origin: StationID, to destination: StationID, banning forbidden: Set<PassengerRideEdge>) -> (PassengerRoute, [PassengerRideEdge])? {
-        var search = PassengerRouteSearch(graph: self, from: origin, banning: forbidden)
-        return search.route(to: destination)
-    }
-
-    fileprivate func reconstruct(_ endIndex: Int, from labels: [PassengerRouteLabel]) -> (PassengerRoute, [PassengerRideEdge]) {
-        var chain: [PassengerRouteLabel] = []
-        var current: Int? = endIndex
-        while let index = current {
-            let label = labels[index]
-            chain.append(label)
-            current = label.previous
-        }
-        var legs: [PassengerRouteLeg] = []
-        var edges: [PassengerRideEdge] = []
-        var newBoarding = true
-        for label in chain.reversed() {
-            guard case .ride(let edge, let seconds) = label.arrival else {
-                newBoarding = true
-                continue
-            }
-            edges.append(edge)
-            let path = paths[edge.line]
-            let from = path.stations[edge.from]
-            let to = path.stations[edge.to]
-            if !newBoarding, let last = legs.last, last.line == path.line && last.pattern == path.pattern &&
-                last.direction == path.direction && last.to == from {
-                legs[legs.count - 1] = PassengerRouteLeg(line: path.line, pattern: path.pattern,
-                                                          direction: path.direction, from: last.from,
-                                                          to: to, rideSeconds: last.rideSeconds + seconds)
-            } else {
-                legs.append(PassengerRouteLeg(line: path.line, pattern: path.pattern,
-                                              direction: path.direction, from: from,
-                                              to: to, rideSeconds: seconds))
-            }
-            newBoarding = false
-        }
-        return (PassengerRoute(legs: legs,
-                               rideMinutes: passengerMinutesRoundingUp(labels[endIndex].ride, by: GameTime.secondsPerMinute),
-                               waitMinutes: labels[endIndex].wait / GameTime.secondsPerMinute,
-                               transferSeconds: labels[endIndex].transfer,
-                               walkSeconds: labels[endIndex].walk), edges)
-    }
-}
-
-/// Dijkstra over service calls and boarding state, from one origin with
-/// some rides banned. Each state keeps the nondominated (elapsed seconds,
-/// line changes) labels, since rounding to whole minutes can favor a later
-/// arrival with fewer changes. Exact metric ties keep the lower full-route
-/// line/stop order.
-///
-/// Nothing in the search but where it stops depends on the destination: a
-/// route to a station is the first label that arrives there aboard. So one
-/// search answers every destination, in the order it reaches them, and is
-/// resumed where it stopped for the next one; each answer is exactly the
-/// one a search for that destination alone finds (派工單 AQ: a day's plan
-/// asked tens of thousands of searches that were the same but for their
-/// destination).
-struct PassengerRouteSearch {
-    /// Where ``run(until:pausingBefore:)`` stopped.
-    enum Stop {
-        /// Label `index` is the first to arrive at the target station.
-        case arrived(Int)
-        case exhausted
-        /// Paused before the first label at call `number` is expanded.
-        case firstExpansion(Int)
-    }
-
-    /// When nothing has happened yet: the time of a label never popped or
-    /// never put out of the frontier, or of a call never expanded.
-    private static let never = Int32.max
-
-    private let graph: PassengerRouteGraph
-    /// The calls whose ride to the next call is banned, by number (see
-    /// ``PassengerRouteGraph/Lookup/firstNode``).
-    var banned: [Int] = []
-    private var labels: [PassengerRouteLabel] = []
-    /// The labels' leg orders, sharing their prefixes: each node is one
-    /// leg after the node `parent` (-1: the first leg), `depth` legs in
-    /// all. A label riding on changes only its last leg, so it is a new
-    /// node beside the old one; a label boarding keeps its node (派工單
-    /// PLANDAY: an array of legs for every label was an allocation each).
-    private var orders: [OrderNode] = []
-    /// Each state's labels no other label dominates: a state is its call's
-    /// number, twice, plus one aboard. They are a list through the labels,
-    /// from `frontierHead` of the state on by `frontierNext` of each label
-    /// (-1 ends it), in no order that matters: an array for each state
-    /// was an allocation each, retained and released with every copy of
-    /// the search (派工單 PLANDAY-2).
-    private var frontierHead: [Int32]
-    private var frontierNext: [Int32] = []
-    private var active: [Bool] = []
-    /// A binary heap of open labels under one strict total order, so it
-    /// pops exactly the label a full sort would put first.
-    private var open: [Int] = []
-    /// The first label to arrive at each station aboard, by station slot;
-    /// -1 before one has.
-    private var arrived: [Int]
-    /// A label popped and not expanded yet: the search paused before it.
-    private var pending: Int?
-    /// Its history, so that ``paused(before:)`` can give it as it was
-    /// (派工單 PLANDAY). The time is how many labels it has popped and
-    /// expanded (or paused before): a label made, popped or put out of the
-    /// frontier while label `t` is being expanded has time `t`, one made
-    /// before the first pop time 0.
-    private var time: Int32 = 0
-    /// When each label was made, popped and put out of the frontier.
-    private var madeAt: [Int32] = []
-    private var poppedAt: [Int32] = []
-    private var droppedAt: [Int32] = []
-    /// When the first label to arrive at each station slot was popped.
-    private var arrivedAt: [Int32]
-    /// When each call, by number, was first expanded (or paused before),
-    /// and the label it was.
-    private var expandedAt: [Int32]
-    private var expandedLabel: [Int32]
-
-    init(graph: PassengerRouteGraph, from origin: StationID, banning forbidden: Set<PassengerRideEdge>) {
-        self.graph = graph
-        let lookup = graph.lookup
-        banned = Self.calls(banned: forbidden, on: graph)
-        frontierHead = Array(repeating: -1, count: 2 * lookup.nodeSlot.count)
-        arrived = Array(repeating: -1, count: lookup.calls.count)
-        arrivedAt = Array(repeating: Self.never, count: lookup.calls.count)
-        expandedAt = Array(repeating: Self.never, count: lookup.nodeSlot.count)
-        expandedLabel = Array(repeating: -1, count: lookup.nodeSlot.count)
-        guard let slot = lookup.slot[origin], !lookup.closed[slot] else { return }
-        for node in lookup.calls[slot] {
-            let wait = max(1, passengerMinutesRoundingUp(graph.paths[node.line].headway, by: 2)) * GameTime.secondsPerMinute
-            offer(PassengerRouteLabel(state: PassengerRouteState(node: node, onboard: false),
-                                      total: wait, ride: 0, wait: wait, transfer: 0, walk: 0,
-                                      changes: 0, order: -1, previous: nil, arrival: .board))
+        guard let from = lookup.slot[origin], let to = lookup.slot[destination] else { return nil }
+        let moves = PassengerRouteMoves(self)
+        var search = PassengerRouteSearch(moves)
+        search.restart(from: from, banning: forbidden.compactMap(call(leftBy:)))
+        return search.way(to: to).map { way in
+            (moves.route(of: way), moves.rides(of: way).map { call in
+                let path = Int(moves.path[call]), stop = moves.stop(of: call)
+                return PassengerRideEdge(line: path, from: stop, to: stop + 1, direction: paths[path].direction == .outbound ? 1 : -1)
+            })
         }
     }
 
-    /// One leg of a label's order (see ``orders``).
-    private struct OrderNode {
-        let leg: PassengerRouteOrderLeg
-        let parent: Int32
-        let depth: Int32
-    }
-
-    private func depth(_ order: Int) -> Int {
-        order < 0 ? 0 : Int(orders[order].depth)
-    }
-
-    /// Whether the legs of order `lhs` come before those of `rhs`: what
-    /// `passengerRouteOrderPrecedes` gives for their arrays (the first
-    /// leg that differs decides, else the shorter comes first).
-    private func orderPrecedes(_ lhs: Int, _ rhs: Int) -> Bool {
-        var left = lhs, right = rhs
-        let leftDepth = depth(lhs), rightDepth = depth(rhs)
-        for _ in 0..<max(0, leftDepth - rightDepth) { left = Int(orders[left].parent) }
-        for _ in 0..<max(0, rightDepth - leftDepth) { right = Int(orders[right].parent) }
-        // Up from the last position both have: the highest leg that
-        // differs is the first difference.
-        var first: Bool?
-        while left != right {
-            let a = orders[left].leg, b = orders[right].leg
-            if a != b {
-                if a.line.rawValue != b.line.rawValue {
-                    first = a.line.rawValue < b.line.rawValue
-                } else if a.from.rawValue != b.from.rawValue {
-                    first = a.from.rawValue < b.from.rawValue
-                } else {
-                    first = a.to.rawValue < b.to.rawValue
-                }
-            }
-            left = Int(orders[left].parent)
-            right = Int(orders[right].parent)
-        }
-        return first ?? (leftDepth < rightDepth)
-    }
-
-    /// The calls, by number, whose rides to the next call are the edges
-    /// `forbidden` (see `PassengerRouteGraph.nextRide`); an edge no ride is
-    /// bans nothing.
-    static func calls(banned forbidden: Set<PassengerRideEdge>, on graph: PassengerRouteGraph) -> [Int] {
-        forbidden.compactMap { call(banning: $0, on: graph) }
-    }
-
-    /// The call whose ride to the next call is `edge`, if it is one.
-    static func call(banning edge: PassengerRideEdge, on graph: PassengerRouteGraph) -> Int? {
-        guard graph.paths.indices.contains(edge.line), edge.to == edge.from + 1,
-              graph.paths[edge.line].stations.indices.contains(edge.to),
-              edge.direction == (graph.paths[edge.line].direction == .outbound ? 1 : -1) else { return nil }
-        return graph.lookup.firstNode[edge.line] + edge.from
-    }
-
-    /// The cheapest route to `destination`, searching on from where the
-    /// last question stopped if it has not been reached yet.
-    mutating func route(to destination: StationID) -> (PassengerRoute, [PassengerRideEdge])? {
-        guard let target = slot(of: destination) else { return nil }
-        if arrived[target] >= 0 { return graph.reconstruct(arrived[target], from: labels) }
-        guard case .arrived(let index) = run(until: target) else { return nil }
-        return graph.reconstruct(index, from: labels)
-    }
-
-    /// The station slot of `destination`, or `nil` if no route can end
-    /// there.
-    func slot(of destination: StationID) -> Int? {
-        guard let target = graph.lookup.slot[destination], !graph.lookup.closed[target] else { return nil }
-        return target
-    }
-
-    /// The route ending with label `index`.
-    func route(ending index: Int) -> (PassengerRoute, [PassengerRideEdge]) {
-        graph.reconstruct(index, from: labels)
-    }
-
-    /// How many labels it holds: what a copy of it costs.
-    var size: Int { labels.count }
-
-    /// Whether a label at call `number` has been expanded, or the search
-    /// is paused before the first one.
-    func hasExpanded(_ number: Int) -> Bool { expandedAt[number] != Self.never }
-
-    /// When it first expanded a label at call `number` (or paused before
-    /// it), by its time; `Int32.max` if it has not.
-    func expansionTime(of number: Int) -> Int32 { expandedAt[number] }
-
-    /// This search as it was paused before it first expanded a label at
-    /// call `number`, or `nil` if it has not: what a search banning that
-    /// call's ride, and the rides this one bans, has done by then (the
-    /// ban changes nothing before), rebuilt from its history without
-    /// searching again (派工單 PLANDAY).
-    ///
-    /// The labels made by then are the first ones (they are numbered as
-    /// they are made); of those, the ones still in the frontier make it up
-    /// (its order matters to nothing), and the ones not popped yet are the
-    /// open ones. The heap's own arrangement is not kept: it pops by a
-    /// strict total order, whatever its arrangement. Labels already put out of the
-    /// frontier are left out of it, as popping them does nothing.
-    func paused(before number: Int) -> PassengerRouteSearch? {
-        let then = expandedAt[number]
-        guard then != Self.never else { return nil }
-        var search = self
-        var count = madeAt.count
-        while count > 0 && madeAt[count - 1] >= then { count -= 1 }
-        search.labels.removeLast(labels.count - count)
-        search.madeAt.removeLast(labels.count - count)
-        search.frontierNext = Array(repeating: -1, count: count)
-        search.poppedAt = poppedAt[..<count].map { $0 <= then ? $0 : Self.never }
-        search.droppedAt = droppedAt[..<count].map { $0 < then ? $0 : Self.never }
-        search.active = search.droppedAt.map { $0 == Self.never }
-        search.frontierHead = Array(repeating: -1, count: frontierHead.count)
-        search.open = []
-        for index in 0..<count where search.active[index] {
-            let slot = state(labels[index].state)
-            search.frontierNext[index] = search.frontierHead[slot]
-            search.frontierHead[slot] = Int32(index)
-            if search.poppedAt[index] == Self.never { search.open.append(index) }
-        }
-        search.heapify()
-        for slot in arrived.indices where arrivedAt[slot] > then {
-            search.arrived[slot] = -1
-            search.arrivedAt[slot] = Self.never
-        }
-        for call in expandedAt.indices where expandedAt[call] > then {
-            search.expandedAt[call] = Self.never
-            search.expandedLabel[call] = -1
-        }
-        search.pending = Int(expandedLabel[number])
-        search.time = then
-        return search
-    }
-
-    /// The first label to arrive at station slot `target`, if one has.
-    func arrival(at target: Int) -> Int? {
-        arrived[target] >= 0 ? arrived[target] : nil
-    }
-
-    /// Searches on until the first label arrives aboard at station slot
-    /// `target` (-1: none), or until there is nothing left. It also stops
-    /// before expanding call `pause` for the first time, holding that label
-    /// for the next run.
-    mutating func run(until target: Int, pausingBefore pause: Int = -1) -> Stop {
-        let lookup = graph.lookup
-        while true {
-            let index: Int
-            if let held = pending {
-                index = held
-                pending = nil
-            } else {
-                guard let next = popFirst() else { return .exhausted }
-                guard active[next] else { continue }
-                index = next
-                time += 1
-                poppedAt[index] = time
-                // Only a ride arrives: a walk ends where another ride starts.
-                let state = labels[index].state
-                let number = lookup.firstNode[state.node.line] + state.node.stop
-                if state.onboard {
-                    let slot = lookup.nodeSlot[number]
-                    if arrived[slot] < 0 {
-                        arrived[slot] = index
-                        arrivedAt[slot] = time
-                    }
-                }
-                if expandedAt[number] == Self.never {
-                    expandedAt[number] = time
-                    expandedLabel[number] = Int32(index)
-                    if number == pause {
-                        pending = index
-                        return .firstExpansion(number)
-                    }
-                }
-            }
-            // A search for this destination alone stops here, after
-            // arriving; another goes on from this label.
-            expand(index)
-            if target >= 0 && arrived[target] == index { return .arrived(index) }
-        }
-    }
-
-    private func state(_ state: PassengerRouteState) -> Int {
-        2 * (graph.lookup.firstNode[state.node.line] + state.node.stop) + (state.onboard ? 1 : 0)
-    }
-
-    private func precedes(_ a: Int, _ b: Int) -> Bool {
-        // Field by field: a copy of a whole label would retain its order.
-        let leftTotal = labels[a].total
-        let rightTotal = labels[b].total
-        let leftMinutes = passengerMinutesRoundingUp(leftTotal, by: GameTime.secondsPerMinute)
-        let rightMinutes = passengerMinutesRoundingUp(rightTotal, by: GameTime.secondsPerMinute)
-        if leftMinutes != rightMinutes { return leftMinutes < rightMinutes }
-        let leftChanges = labels[a].changes
-        let rightChanges = labels[b].changes
-        if leftChanges != rightChanges { return leftChanges < rightChanges }
-        if leftTotal != rightTotal { return leftTotal < rightTotal }
-        let leftOrder = labels[a].order
-        let rightOrder = labels[b].order
-        if leftOrder != rightOrder {
-            if orderPrecedes(leftOrder, rightOrder) { return true }
-            if orderPrecedes(rightOrder, leftOrder) { return false }
-        }
-        let left = labels[a].state
-        let right = labels[b].state
-        if left.node != right.node { return left.node < right.node }
-        if left.onboard != right.onboard { return !left.onboard }
-        return a < b
-    }
-
-    private mutating func push(_ index: Int) {
-        open.append(index)
-        var child = open.count - 1
-        while child > 0 {
-            let parent = (child - 1) / 2
-            guard precedes(open[child], open[parent]) else { break }
-            open.swapAt(child, parent)
-            child = parent
-        }
-    }
-
-    /// Arranges `open` into a heap.
-    private mutating func heapify() {
-        for start in stride(from: open.count / 2 - 1, through: 0, by: -1) {
-            siftDown(start)
-        }
-    }
-
-    private mutating func siftDown(_ start: Int) {
-        var parent = start
-        while true {
-            let left = 2 * parent + 1
-            guard left < open.count else { break }
-            var best = left
-            if left + 1 < open.count, precedes(open[left + 1], open[left]) { best = left + 1 }
-            guard precedes(open[best], open[parent]) else { break }
-            open.swapAt(best, parent)
-            parent = best
-        }
-    }
-
-    private mutating func popFirst() -> Int? {
-        guard let first = open.first else { return nil }
-        let last = open.removeLast()
-        if !open.isEmpty {
-            open[0] = last
-            siftDown(0)
-        }
-        return first
-    }
-
-    /// Whether label `index` dominates `label`, or (`reversed`) `label`
-    /// dominates it.
-    private func dominates(_ index: Int, _ label: PassengerRouteLabel, reversed: Bool = false) -> Bool {
-        let (lhsTotal, rhsTotal) = reversed ? (label.total, labels[index].total) : (labels[index].total, label.total)
-        let (lhsChanges, rhsChanges) = reversed ? (label.changes, labels[index].changes) : (labels[index].changes, label.changes)
-        guard lhsTotal <= rhsTotal, lhsChanges <= rhsChanges else { return false }
-        if lhsTotal < rhsTotal || lhsChanges < rhsChanges { return true }
-        return reversed ? !orderPrecedes(labels[index].order, label.order)
-            : !orderPrecedes(label.order, labels[index].order)
-    }
-
-    /// Keeps `label` unless a label at its state dominates it; whether
-    /// it kept it.
-    @discardableResult
-    private mutating func offer(_ label: PassengerRouteLabel) -> Bool {
-        let slot = state(label.state)
-        var cursor = frontierHead[slot]
-        while cursor >= 0 {
-            if dominates(Int(cursor), label) { return false }
-            cursor = frontierNext[Int(cursor)]
-        }
-        // Those it dominates leave the list.
-        var previous: Int32 = -1
-        cursor = frontierHead[slot]
-        while cursor >= 0 {
-            let next = frontierNext[Int(cursor)]
-            if dominates(Int(cursor), label, reversed: true) {
-                active[Int(cursor)] = false
-                droppedAt[Int(cursor)] = time
-                if previous < 0 { frontierHead[slot] = next } else { frontierNext[Int(previous)] = next }
-            } else {
-                previous = cursor
-            }
-            cursor = next
-        }
-        let index = labels.count
-        labels.append(label)
-        active.append(true)
-        madeAt.append(time)
-        poppedAt.append(Self.never)
-        droppedAt.append(Self.never)
-        push(index)
-        frontierNext.append(frontierHead[slot])
-        frontierHead[slot] = Int32(index)
-        return true
-    }
-
-    /// Offers every label one step on from label `index`.
-    private mutating func expand(_ index: Int) {
-        let label = labels[index]
-        let node = label.state.node
-        let paths = graph.paths
-        let lookup = graph.lookup
-        let number = lookup.firstNode[node.line] + node.stop
-        if let (next, edge, run) = graph.nextRide(node), !banned.contains(number) {
-            // A passenger already aboard stays through this stop's
-            // dwell. One boarding here has waited for departure already.
-            let dwell = label.state.onboard ? paths[edge.line].dwellSeconds : 0
-            let seconds = run + dwell
-            let ridePath = paths[edge.line]
-            let to = ridePath.stations[edge.to]
-            if label.state.onboard, label.order >= 0 {
-                let last = orders[label.order]
-                orders.append(OrderNode(leg: PassengerRouteOrderLeg(line: last.leg.line, from: last.leg.from, to: to),
-                                        parent: last.parent, depth: last.depth))
-            } else {
-                orders.append(OrderNode(leg: PassengerRouteOrderLeg(line: ridePath.line,
-                                                                    from: ridePath.stations[edge.from], to: to),
-                                        parent: Int32(label.order), depth: Int32(depth(label.order) + 1)))
-            }
-            let order = orders.count - 1
-            if !offer(PassengerRouteLabel(state: PassengerRouteState(node: next, onboard: true),
-                                          total: label.total + seconds, ride: label.ride + seconds,
-                                          wait: label.wait, transfer: label.transfer, walk: label.walk,
-                                          changes: label.changes, order: order, previous: index,
-                                          arrival: .ride(edge, seconds))) {
-                // Dominated: no label holds the node.
-                orders.removeLast()
-            }
-        }
-        // Nobody gets off, changes or walks at a closed station: trains
-        // run through it (the reference's
-        // `metroStationAllowsTrainServiceAtStation`,
-        // `metroStationAllowsTransfer`).
-        let station = lookup.nodeSlot[number]
-        guard !lookup.closed[station] else { return }
-        let path = paths[node.line]
-        if path.isRing && node.stop == path.stations.count - 1 {
-            // The final call is the starting station, but it ends this
-            // train's lap. Crossing to the next lap requires a new wait.
-            let wait = max(1, passengerMinutesRoundingUp(path.headway, by: 2)) * GameTime.secondsPerMinute
-            let first = PassengerRouteNode(line: node.line, stop: 0, direction: node.direction)
-            offer(PassengerRouteLabel(state: PassengerRouteState(node: first, onboard: false),
-                                      total: label.total + wait, ride: label.ride,
-                                      wait: label.wait + wait, transfer: label.transfer, walk: label.walk,
-                                      changes: label.changes, order: label.order,
-                                      previous: index, arrival: .board))
-        }
-        for other in lookup.calls[station] where other != node {
-            guard other.line != node.line else { continue }
-            let sameLine = paths[other.line].line == paths[node.line].line
-            let wait = max(1, passengerMinutesRoundingUp(paths[other.line].headway, by: 2)) * GameTime.secondsPerMinute
-            // A change of line within a station: the reference's
-            // default transfer type for one station, same-platform,
-            // unless both lines name the platforms the passenger gets off
-            // and on at (decision 912).
-            let transfer: Int64
-            if sameLine {
-                transfer = 0
-            } else if label.state.onboard, let a = lookup.platform[number],
-                      let b = lookup.platform[lookup.firstNode[other.line] + other.stop],
-                      let change = lookup.changes[PassengerRouteGraph.PlatformPair(from: a, to: b)] {
-                transfer = change.penaltySeconds
-            } else {
-                transfer = PassengerTransferTier.samePlatform.penaltySeconds
-            }
-            offer(PassengerRouteLabel(state: PassengerRouteState(node: other, onboard: false),
-                                      total: label.total + wait + transfer,
-                                      ride: label.ride, wait: label.wait + wait,
-                                      transfer: label.transfer + transfer, walk: label.walk,
-                                      changes: label.changes + (sameLine ? 0 : 1),
-                                      order: label.order, previous: index, arrival: .board))
-        }
-        // A passenger who has just got off may walk to a station near
-        // by and wait there for another ride: never at the start of a
-        // journey, nor twice in a row. The walk costs its time and its
-        // tier's transfer penalty (the reference's transfer link,
-        // `isXfer`).
-        guard label.state.onboard else { return }
-        for walk in lookup.walks[station] {
-            for other in lookup.calls[walk.slot] {
-                let wait = max(1, passengerMinutesRoundingUp(paths[other.line].headway, by: 2)) * GameTime.secondsPerMinute
-                offer(PassengerRouteLabel(state: PassengerRouteState(node: other, onboard: false),
-                                          total: label.total + wait + walk.penalty + walk.seconds,
-                                          ride: label.ride, wait: label.wait + wait,
-                                          transfer: label.transfer + walk.penalty, walk: label.walk + walk.seconds,
-                                          changes: label.changes + 1,
-                                          order: label.order, previous: index, arrival: .board))
-            }
-        }
-    }
-}
-
-/// The searches of one plan, kept for the origin last asked: the routes
-/// from it with each set of rides banned (see
-/// ``GameWorld/passengerRoutes(from:to:limit:searches:)``). A plan asks
-/// its pairs origin by origin, so a new origin drops the last one's.
-///
-/// A search banning some rides is the one banning one ride fewer up to
-/// the first time it would take that ride: a search banning one ride
-/// starts from the unbanned search as it was paused before that ride's
-/// call, and one banning two from the search banning the one of them the
-/// unbanned search reaches first, as it was before the other's call
-/// (``PassengerRouteSearch/paused(before:)``). Nothing differs from
-/// starting it afresh but the work (派工單 AQ; 派工單 PLANDAY took the
-/// second ban from the first's search, and the copies from the searches'
-/// histories).
-///
-/// The banned searches asked most lately are kept, at most `searchLimit`
-/// of them and `labelBudget` labels together (派工單 BB: 200 stations
-/// took 1.4 GB). A dropped one starts again when asked.
-struct PassengerRouteSearches {
-    let graph: PassengerRouteGraph
-    /// At most this many banned searches are kept.
-    let searchLimit: Int
-    /// The banned searches kept hold at most this many labels, but for
-    /// the one asked last. 200,000 since 派工單 PLANDAY (400,000 before),
-    /// as each label now also keeps its history and order node: about the
-    /// memory the old budget took.
-    let labelBudget: Int
-    private var origin: StationID?
-    private var unbanned: PassengerRouteSearch?
-    /// The banned searches kept, each with when it was asked last.
-    private var searches: [Set<PassengerRideEdge>: (search: PassengerRouteSearch, asked: Int)] = [:]
-    /// The keys of `searches` by when they were asked last.
-    private var asked: [Int: Set<PassengerRideEdge>] = [:]
-    /// The next time a search is asked, and no time a search kept was
-    /// asked last is before `oldest`.
-    private var now = 0
-    private var oldest = 0
-    /// The labels of the banned searches kept.
-    private var held = 0
-
-    init(graph: PassengerRouteGraph, searchLimit: Int = 512, labelBudget: Int = 200_000) {
-        self.graph = graph
-        self.searchLimit = max(1, searchLimit)
-        self.labelBudget = max(0, labelBudget)
-    }
-
-    /// How many whole searches are kept besides the unbanned one.
-    var copies: Int { searches.count }
-
-    /// How many banned searches are kept.
-    var bannedSearches: Int { searches.count }
-
-    /// The labels of the banned searches kept.
-    var bannedLabels: Int { searches.values.reduce(0) { $0 + $1.search.size } }
-
-    /// What ``PassengerRouteGraph/shortest(from:to:banning:)`` gives.
-    mutating func shortest(from origin: StationID, to destination: StationID,
-                           banning forbidden: Set<PassengerRideEdge>) -> (PassengerRoute, [PassengerRideEdge])? {
-        if origin != self.origin {
-            self.origin = origin
-            unbanned = PassengerRouteSearch(graph: graph, from: origin, banning: [])
-            searches = [:]
-            asked = [:]
-            oldest = now
-            held = 0
-        }
-        guard !forbidden.isEmpty else {
-            guard let target = unbanned!.slot(of: destination) else { return nil }
-            if let index = unbanned!.arrival(at: target) { return unbanned!.route(ending: index) }
-            guard case .arrived(let index) = unbanned!.run(until: target) else { return nil }
-            return unbanned!.route(ending: index)
-        }
-        var search = take(forbidden)
-        let found = search.route(to: destination)
-        keep(search, banning: forbidden)
-        while held > labelBudget && searches.count > 1 {
-            dropOldest()
-        }
-        return found
-    }
-
-    /// The search banning `forbidden`, taken out of those kept, or started.
-    private mutating func take(_ forbidden: Set<PassengerRideEdge>) -> PassengerRouteSearch {
-        if let kept = searches.removeValue(forKey: forbidden) {
-            asked[kept.asked] = nil
-            held -= kept.search.size
-            return kept.search
-        }
-        return start(banning: forbidden)
-    }
-
-    /// Keeps `search` as the one asked last, dropping the one asked
-    /// longest ago when there are too many.
-    private mutating func keep(_ search: PassengerRouteSearch, banning forbidden: Set<PassengerRideEdge>) {
-        if searches.count >= searchLimit {
-            dropOldest()
-        }
-        searches[forbidden] = (search, now)
-        asked[now] = forbidden
-        now += 1
-        held += search.size
-    }
-
-    /// Drops the search asked longest ago.
-    private mutating func dropOldest() {
-        while asked[oldest] == nil { oldest += 1 }
-        held -= searches.removeValue(forKey: asked.removeValue(forKey: oldest)!)!.search.size
-    }
-
-    /// A search banning `forbidden`, as far on as the one banning one ride
-    /// fewer is the same.
-    private mutating func start(banning forbidden: Set<PassengerRideEdge>) -> PassengerRouteSearch {
-        let calls = PassengerRouteSearch.calls(banned: forbidden, on: graph)
-        guard !calls.isEmpty else {
-            // It bans nothing it could take.
-            return unbanned!
-        }
-        // The ride the unbanned search reaches last, or never: banning it
-        // changes the search banning the others latest.
-        let last = forbidden.max { left, right in
-            let (a, b) = (expansion(of: left), expansion(of: right))
-            return a != b ? a < b : PassengerRideEdge.precedes(left, right)
-        }!
-        var fewer = forbidden
-        fewer.remove(last)
-        guard let call = PassengerRouteSearch.call(banning: last, on: graph) else {
-            // Banning `last` bans nothing: the same as banning the others.
-            var search = fewer.isEmpty ? unbanned! : take(fewer)
-            if !fewer.isEmpty { keep(search, banning: fewer) }
-            search.banned = calls
-            return search
-        }
-        var search: PassengerRouteSearch
-        if fewer.isEmpty {
-            if !unbanned!.hasExpanded(call) {
-                _ = unbanned!.run(until: -1, pausingBefore: call)
-            }
-            // It never takes the ride: the same search.
-            search = unbanned!.paused(before: call) ?? unbanned!
-        } else {
-            var parent = take(fewer)
-            if !parent.hasExpanded(call) {
-                _ = parent.run(until: -1, pausingBefore: call)
-            }
-            search = parent.paused(before: call) ?? parent
-            keep(parent, banning: fewer)
-        }
-        search.banned = calls
-        return search
-    }
-
-    /// When the unbanned search first expanded the call of `edge`'s ride,
-    /// if it has, by its time.
-    private func expansion(of edge: PassengerRideEdge) -> Int32 {
-        guard let call = PassengerRouteSearch.call(banning: edge, on: graph) else { return Int32.min }
-        return unbanned!.expansionTime(of: call)
+    /// The call, by number, that the ride `edge` leaves, if it is one.
+    private func call(leftBy edge: PassengerRideEdge) -> Int? {
+        guard paths.indices.contains(edge.line), edge.to == edge.from + 1, paths[edge.line].stations.indices.contains(edge.to),
+              edge.from >= 0, edge.direction == (paths[edge.line].direction == .outbound ? 1 : -1) else { return nil }
+        return lookup.firstNode[edge.line] + edge.from
     }
 }
 
@@ -1173,36 +475,18 @@ extension GameWorld {
         return passengerRoutes(from: origin, to: destination, limit: limit, searches: &searches)
     }
 
-    /// The same, on the graph of `searches`, asking it for the searches
-    /// from `origin`: it keeps them for the next destination.
+    /// The same, on the graph of `searches`. With `choicesOnly`, only the
+    /// routes cheap enough to be a choice are sure to be among them
+    /// (``PassengerRouteSearches/routes(from:to:limit:choicesOnly:)``).
     func passengerRoutes(from origin: StationID, to destination: StationID, limit: Int = 3,
-                         searches: inout PassengerRouteSearches) -> [PassengerRoute] {
+                         choicesOnly: Bool = false, searches: inout PassengerRouteSearches) -> [PassengerRoute] {
         guard origin != destination, station(id: origin) != nil, station(id: destination) != nil,
               limit > 0 else { return [] }
-        guard let first = searches.shortest(from: origin, to: destination, banning: []) else { return [] }
-        var selected = [first.0]
-        var candidates: [(route: PassengerRoute, edges: [PassengerRideEdge], bans: Set<PassengerRideEdge>)] = []
-        var chosen = (route: first.0, edges: first.1, bans: Set<PassengerRideEdge>())
-        var tried: Set<Set<PassengerRideEdge>> = [[]]
-        while selected.count < min(limit, 3) {
-            for edge in chosen.edges {
-                var bans = chosen.bans
-                bans.insert(edge)
-                guard tried.insert(bans).inserted,
-                      let found = searches.shortest(from: origin, to: destination, banning: bans),
-                      !selected.contains(found.0), !candidates.contains(where: { $0.route == found.0 })
-                else { continue }
-                candidates.append((found.0, found.1, bans))
-            }
-            guard !candidates.isEmpty else { break }
-            candidates.sort { passengerRoutePrecedes($0.route, $1.route) }
-            chosen = candidates.removeFirst()
-            selected.append(chosen.route)
-        }
         // The search ranks by the whole minutes of the total seconds; a
         // route's cost rounds each part up (a walk, or a penalty that is
         // not whole minutes), which can put a later route first.
-        return selected.sorted(by: passengerRoutePrecedes)
+        return searches.routes(from: origin, to: destination, limit: min(limit, 3), choicesOnly: choicesOnly)
+            .sorted(by: passengerRoutePrecedes)
     }
 
     /// Splits one day's OD demand among the usable route options. Choices
@@ -1234,9 +518,9 @@ extension GameWorld {
     /// next destination.
     func passengerRouteChoices(from origin: StationID, to destination: StationID,
                                searches: inout PassengerRouteSearches) -> [PassengerRouteChoice] {
-        let routes = passengerRoutes(from: origin, to: destination, searches: &searches)
+        let routes = passengerRoutes(from: origin, to: destination, choicesOnly: true, searches: &searches)
         guard let fastest = routes.first?.totalMinutes else { return [] }
-        let allowance = max(5, fastest / 2)
+        let allowance = PassengerRouteChoice.allowance(fastest: fastest)
         return routes.filter { $0.totalMinutes - fastest <= allowance && $0.legs.count <= 32 }
             .map { PassengerRouteChoice(route: $0, weight: max(1, 10_000 / max(1, $0.totalMinutes))) }
     }
@@ -1251,10 +535,10 @@ extension GameWorld {
     func hasPassengerRouteChoice(from origin: StationID, to destination: StationID,
                                  searches: inout PassengerRouteSearches) -> Bool {
         guard origin != destination, station(id: origin) != nil, station(id: destination) != nil,
-              let first = searches.shortest(from: origin, to: destination, banning: []) else {
+              let first = searches.route(from: origin, to: destination) else {
             return false
         }
-        return (!first.0.legs.isEmpty && first.0.legs.count <= 32)
+        return (!first.legs.isEmpty && first.legs.count <= 32)
             || !passengerRouteChoices(from: origin, to: destination, searches: &searches).isEmpty
     }
 }

@@ -33,6 +33,7 @@ Tainan and Chiayi stations now have their own historic station buildings on the 
 Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
 Taipei	台北
+Taipei 101 is rebuilt on the 3D map, with its eight flared sections, coins and mall, and it lights up after dark.	3Dマップの台北101を刷新しました。8層に分かれた塔身や古銭飾り、ショッピングモールを再現し、夜には点灯します。
 Taipei Metro	台北MRT
 Taipei Metro C341	台北MRT C341
 Taipei Metro C371	台北MRT C371
@@ -45,6 +46,7 @@ Taipei Metro {0}	台北MRT {0}
 Taipei Songshan Airport	台北松山空港
 Taipei building permit map	台北市建築執照套絵図
 Taipei garbage truck stops and routes	台北市ごみ収集車の停車地点と経路
+Taipei on the 3D map: new models of Taipei Main Station, the Presidential Office, Chiang Kai-shek Memorial Hall and its gate, the Grand Hotel and the Red House.	3Dマップの台北に新しいモデル：台北駅、総統府、中正紀念堂と自由広場の門、圓山大飯店、西門紅楼。
 Taipei religious buildings 3D models	台北市宗教建築3Dモデル
 Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
@@ -1100,6 +1102,7 @@ Update for {0}	{0}で更新
 Update the app to sync	同期にはアプリの更新が必要
 Update this line's timetable?	この路線のダイヤを更新しますか？
 Update to the latest timetable	最新のダイヤに更新
+Updated map packs now refresh the 2D map immediately, with retry limits to protect device storage.	地図パックを更新・再ダウンロードすると2Dマップへ即座に反映され、ストレージ保護のため再試行と書き込み上限を設けました。
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
 Updated. Reopen the game if the map does not refresh.	更新しました。地図が反映されない場合はゲームを再起動してください。

@@ -177,11 +177,12 @@ class StringsAndWiringTest {
         // decision 1842 the network overview's 12 and the train look on the line's page (2);
         // decision 1853 the station cutaway's 32;
         // decision 1862 the air routes' 19 and the timetable card's 11;
-        // decision 1867 the problem report by email's 4.
-        assertEquals(627, english.size)
+        // decision 1867 the problem report by email's 4;
+        // decision 1907 the current place's TalkBack line.
+        assertEquals(628, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 627, table.size)
+            assertEquals("$folder: how many strings", 628, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -328,7 +329,7 @@ class StringsAndWiringTest {
                 "coach_buy_first_line" to "Tap Build, then pick a real line to buy.",
                 "coach_set_headway" to "Tap your line to set how often trains run.",
                 "coach_follow_in_3d" to "Tap Follow to ride along in 3D.",
-                "coach_camera_3d_gestures" to "Drag to turn, pinch to zoom, two fingers to move.",
+                "coach_camera_3d_gestures" to "Drag to turn, pinch to zoom, two fingers to move. Drag two fingers up, side by side, to see the skyline.",
                 "coach_check_finance" to "Tap Finance to see today\\'s fares and costs.",
                 "coach_got_it" to "Got it",
             ),
@@ -336,7 +337,7 @@ class StringsAndWiringTest {
                 "coach_buy_first_line" to "點「建設」，挑一條真實路線收購。",
                 "coach_set_headway" to "點你的路線，設定多久一班。",
                 "coach_follow_in_3d" to "點「跟隨」，用 3D 跟著列車走。",
-                "coach_camera_3d_gestures" to "拖曳旋轉，雙指縮放，兩指移動。",
+                "coach_camera_3d_gestures" to "拖曳旋轉，雙指縮放，兩指移動。兩指並排往上推，可以平視天際線。",
                 "coach_check_finance" to "點「財務」看今天的票收與開銷。",
                 "coach_got_it" to "知道了",
             ),
@@ -344,7 +345,7 @@ class StringsAndWiringTest {
                 "coach_buy_first_line" to "「建設」をタップして、買収する実在の路線を選びましょう。",
                 "coach_set_headway" to "路線をタップして、運転間隔を決めましょう。",
                 "coach_follow_in_3d" to "「追従」をタップすると、3Dで列車を追いかけられます。",
-                "coach_camera_3d_gestures" to "ドラッグで回転、ピンチで拡大縮小、2本指で移動。",
+                "coach_camera_3d_gestures" to "ドラッグで回転、ピンチで拡大縮小、2本指で移動。2本指を横に並べて上へ動かすと、街のスカイラインを見渡せます。",
                 "coach_check_finance" to "「財務」をタップして、今日の運賃収入と費用を確認しましょう。",
                 "coach_got_it" to "わかりました",
             ),

@@ -535,6 +535,8 @@ private class FilamentTaipeiController(
     private var skyboxKey: SkyboxPaletteKey? = null
     private val skyboxBytes = ByteArray(SkyboxGradientBuilder.byteCount())
     private var skyExposure: Float = 0f
+    // Decision 1918: how brightly the sky shows its own colours ([Map3DEdgeFade.skyShown]).
+    private var skyShown: Float = 1f
     private var indirectLight: IndirectLight
     private val retiredIndirectLights = ArrayDeque<Pair<Long, IndirectLight>>()
     private val sunEntity: Int
@@ -588,7 +590,11 @@ private class FilamentTaipeiController(
     private var targetY = 24.0
     private var targetZ = 125.0
     private var yawDeg = -32.0
-    private var pitchDeg = 27.0
+    // Decision 1918: the orbit's own angle and the lean two fingers add to it, and
+    // the angle the camera is drawn at ([refreshPitch]), which everything else reads.
+    private var tilt = Map3DTilt(orbitPitchDeg = 27.0)
+    private var pitchDeg = tilt.orbitPitchDeg
+    private var ground: TerrainHeights3D? = null
     private var distance = 580.0
     private var currentPreset = CameraPreset3D.TAIPEI
     // Decision 1419: the followed train's own number (`null`: none chosen yet),
@@ -622,6 +628,13 @@ private class FilamentTaipeiController(
     private var prevMidX = 0f
     private var prevMidY = 0f
     private var prevPinchDist = 0f
+    // Decision 1918: whether two fingers lean the map over, and the camera they touched.
+    private var tiltDrag: TwoFingerTilt? = null
+    private var tiltDragFrom = tilt
+    private var tiltDragStartX = 0.0
+    private var tiltDragStartZ = 0.0
+    private var tiltDragStartDistance = 0.0
+    private var tiltDragStartDp = 0f
     private var pointerCount = 0
     private var lastCameraFrameNanos = 0L
     private var tapDownX = 0f
@@ -936,6 +949,10 @@ private class FilamentTaipeiController(
         val outer = inner + (Map3DShaderContract.HORIZON_FADE_OUTER - Map3DShaderContract.HORIZON_FADE_INNER)
         val pitchBoost = 1f - smoothstep(20f, 45f, pitchDeg.toFloat())
         inst.setParameter("horizonFade", inner, outer, pitchBoost, 1f)
+        // Decision 1918: none until there is land with an edge.
+        val offset = max(abs(targetX - lastCorridorCenterX), abs(targetZ - lastCorridorCenterZ)).toFloat()
+        val reach = if (corridorEntity == 0) 0f else Map3DEdgeFade.reach(offset)
+        inst.setParameter("edgeFade", lastCorridorCenterX, lastCorridorCenterZ, reach, skyShown)
         inst.setParameter("clayMode", clayMode)
     }
 
@@ -1045,6 +1062,7 @@ private class FilamentTaipeiController(
             setParameter("sunTint", 1.0f, 0.89f, 0.70f)
             setParameter("colourGrade", 1f, 1f, 1f, 0f)
             setParameter("horizonFade", Map3DShaderContract.HORIZON_FADE_INNER, Map3DShaderContract.HORIZON_FADE_OUTER, 0f, 1f)
+            setParameter("edgeFade", 0f, 0f, 0f, 1f)
             setParameter("clayMode", 0f)
         }
 
@@ -1084,6 +1102,7 @@ private class FilamentTaipeiController(
 
         data.vertices.rewind()
         data.indices.rewind()
+        ground = TerrainHeights3D.of(data.vertices, data.vertexCount)
         val vb = buildVertexBuffer(data.vertexCount)
         vb.setBufferAt(engine, 0, data.vertices)
 
@@ -1198,7 +1217,7 @@ private class FilamentTaipeiController(
             mapSize = 2048
             shadowCascades = cascades.coerceIn(1, 4)
             stable = true
-            shadowFar = 2600f
+            shadowFar = Map3DShaderContract.SHADOW_FAR
             constantBias = 0.0012f
             normalBias = 0.8f
         }
@@ -1257,14 +1276,16 @@ private class FilamentTaipeiController(
             targetY = shot.targetY
             targetZ = shot.targetZ
             yawDeg = shot.yawDeg
-            pitchDeg = shot.pitchDeg
             distance = shot.distance
+            tilt = Map3DTilt(shot.pitchDeg)
+            refreshPitch()
             maybeRequestCorridor(shot.corridorX, shot.corridorZ)
             return
         }
         yawDeg = -35.0
-        pitchDeg = 24.0
         distance = 220.0
+        tilt = Map3DTilt(24.0)
+        refreshPitch()
         // The asked train and no other: when it is not on the track now the
         // camera waits where it is, and the frame loop picks one only when
         // none was asked for.
@@ -1343,6 +1364,43 @@ private class FilamentTaipeiController(
         distance = (distance * factor).coerceIn(110.0, 5200.0)
     }
 
+    /** Decision 1918: the angle the camera is drawn at, from its orbit, its lean, its distance and the ground under it. */
+    private fun refreshPitch() {
+        pitchDeg = tilt.clearPitchDeg(targetX, targetY, targetZ, yawDeg, distance, ground)
+    }
+
+    private fun beginTiltDrag(ev: MotionEvent, density: Float) {
+        tiltDragFrom = tilt
+        tiltDragStartX = targetX
+        tiltDragStartZ = targetZ
+        tiltDragStartDistance = distance
+        // From so far out that no lean shows, two fingers only move and zoom.
+        val leans = ev.pointerCount == 2 && Map3DTilt.leanShare(distance) > 0.0
+        tiltDrag = if (!leans) null else TwoFingerTilt(
+            ev.getX(0) / density, ev.getY(0) / density, ev.getX(1) / density, ev.getY(1) / density,
+        )
+    }
+
+    /** Leans the camera when that is what the two fingers do; `false`: they move and zoom it as before. */
+    private fun leansWithTwoFingers(ev: MotionEvent, density: Float): Boolean {
+        val drag = tiltDrag ?: return false
+        if (ev.pointerCount != 2) return false
+        val y0 = ev.getY(0) / density
+        val y1 = ev.getY(1) / density
+        val wasUndecided = drag.verdict == TwoFingerTilt.Verdict.UNDECIDED
+        if (drag.move(ev.getX(0) / density, y0, ev.getX(1) / density, y1) != TwoFingerTilt.Verdict.LEANS) return false
+        if (wasUndecided) {
+            // What they moved and zoomed before it was decided is taken back.
+            targetX = tiltDragStartX
+            targetZ = tiltDragStartZ
+            distance = tiltDragStartDistance
+            tiltDragStartDp = drag.drop(y0, y1)
+        }
+        tilt = tiltDragFrom.leaned((drag.drop(y0, y1) - tiltDragStartDp).toDouble(), distance)
+        refreshPitch()
+        return true
+    }
+
     private fun panByPixels(panX: Float, panY: Float) {
         val scale = distance * 0.0014
         val rad = Math.toRadians(yawDeg)
@@ -1371,7 +1429,9 @@ private class FilamentTaipeiController(
         view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
         val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
         val verticalFov = computeAdaptiveVerticalFovDegrees(aspect)
-        camera.setProjection(verticalFov, aspect, 4.0, 18_000.0, Camera.Fov.VERTICAL)
+        camera.setProjection(
+            verticalFov, aspect, Map3DShaderContract.CAMERA_NEAR, Map3DShaderContract.CAMERA_FAR, Camera.Fov.VERTICAL,
+        )
         Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} aspect=$aspect vFov=$verticalFov")
     }
 
@@ -1476,6 +1536,7 @@ private class FilamentTaipeiController(
                         prevMidY = 0.5f * (ev.getY(0) + ev.getY(1))
                         prevPinchDist = dist(ev.getX(0), ev.getY(0), ev.getX(1), ev.getY(1))
                     }
+                    beginTiltDrag(ev, density)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (!tapDragExceeded && dist(ev.x, ev.y, tapDownX, tapDownY) > 12f * density) {
@@ -1498,13 +1559,14 @@ private class FilamentTaipeiController(
                             panByPixels(dx, dy)
                         } else {
                             yawDeg = (yawDeg + dx * 0.28) % 360.0
-                            pitchDeg = (pitchDeg + dy * 0.24).coerceIn(12.0, 80.0)
+                            tilt = tilt.orbited(dy * 0.24, distance)
+                            refreshPitch()
                         }
                     } else if (ev.pointerCount >= 2) {
                         val midX = 0.5f * (ev.getX(0) + ev.getX(1))
                         val midY = 0.5f * (ev.getY(0) + ev.getY(1))
                         val pinch = dist(ev.getX(0), ev.getY(0), ev.getX(1), ev.getY(1))
-                        if (pointerCount >= 2) {
+                        if (!leansWithTwoFingers(ev, density) && pointerCount >= 2) {
                             if (prevPinchDist > 10f && pinch > 10f) {
                                 val factor = prevPinchDist / pinch
                                 zoomByFactor(factor.toDouble())
@@ -1519,6 +1581,7 @@ private class FilamentTaipeiController(
                 }
                 MotionEvent.ACTION_UP -> {
                     pointerCount = 0
+                    tiltDrag = null
                     val elapsed = SystemClock.uptimeMillis() - tapDownUptimeMs
                     if (canceledFlag) {
                         Log.d(TAG, "Palm-rejected / canceled touch stroke")
@@ -1553,6 +1616,7 @@ private class FilamentTaipeiController(
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     pointerCount = 0
+                    tiltDrag = null
                     tapDragExceeded = true
                     if (canceledFlag) {
                         Log.d(TAG, "Palm-rejected / canceled touch stroke")
@@ -1562,6 +1626,7 @@ private class FilamentTaipeiController(
                     }
                 }
                 MotionEvent.ACTION_POINTER_UP -> {
+                    tiltDrag = null
                     if (canceledFlag) {
                         pointerCount = 0
                     } else {
@@ -1609,6 +1674,7 @@ private class FilamentTaipeiController(
         val shiftY = targetShiftY
         if (pointerCount > 0) framePacer.noteTouch(frameTimeNanos)
         if (shiftX != currentShiftX || shiftY != currentShiftY) framePacer.noteMotion(frameTimeNanos)
+        refreshPitch()
         framePacer.observeCamera(frameTimeNanos, targetX, targetY, targetZ, yawDeg, pitchDeg, distance)
         return framePacer.isFrameDue(
             frameTimeNanos = frameTimeNanos,
@@ -1823,6 +1889,7 @@ private class FilamentTaipeiController(
         }
 
         // 3. Position orbital camera + smoothly interpolate safe framing shift
+        refreshPitch()
         val yawRad = Math.toRadians(yawDeg)
         val pitchRad = Math.toRadians(pitchDeg)
         val horiz = distance * cos(pitchRad)
@@ -1969,7 +2036,9 @@ private class FilamentTaipeiController(
         }
         view.fogOptions = view.fogOptions.apply {
             maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY + (Map3DShaderContract.FOG_MAX_OPACITY_NIGHT - Map3DShaderContract.FOG_MAX_OPACITY_DAY) * nightFall
-            color = floatArrayOf(horLinR, horLinG, horLinB)
+            // Decision 1918: the colour the sky shows, at night too.
+            val fogScale = Map3DEdgeFade.fogScale(skyShown, ambientLux * skyExposure)
+            color = floatArrayOf(horLinR * fogScale, horLinG * fogScale, horLinB * fogScale)
         }
 
         // 4. Shader parameters for Map3DVertex (city & trains)
@@ -2007,6 +2076,8 @@ private class FilamentTaipeiController(
         ambientLux: Float,
         flatR: Float, flatG: Float, flatB: Float,
     ) {
+        // A flat sky shows its colour as it is, whatever the light.
+        skyShown = 1f
         if (skyboxTexture == null) {
             skybox.setColor(flatR, flatG, flatB, 1.0f)
             return
@@ -2019,7 +2090,9 @@ private class FilamentTaipeiController(
         val ground = SkyRgb(groundOf(horizon.r, groundLight.r), groundOf(horizon.g, groundLight.g), groundOf(horizon.b, groundLight.b))
         val glow = if (sunGlow.isFinite()) sunGlow.coerceIn(0f, 1f) else 0f
         val scale = SkyboxGradientBuilder.fitLinearScale(zenith, horizon, ground, glow, ambientLux * skyExposure)
-        if (!uploadSky(SkyboxPalette(zenith, horizon, ground, sunDirX, sunDirY, sunDirZ, glow, scale))) {
+        if (uploadSky(SkyboxPalette(zenith, horizon, ground, sunDirX, sunDirY, sunDirZ, glow, scale))) {
+            skyShown = Map3DEdgeFade.skyShown(scale, ambientLux * skyExposure)
+        } else {
             skybox.setColor(flatR, flatG, flatB, 1.0f)
         }
     }
@@ -2283,6 +2356,11 @@ internal object Map3DShaderContract {
     /** YEO-1: how far past the ground under the camera's target the fade may start. */
     const val HORIZON_FADE_MARGIN = 1400f
 
+    /** The camera's near and far planes, and how far from it the sun's shadows go (metres). */
+    const val CAMERA_NEAR = 4.0
+    const val CAMERA_FAR = 18_000.0
+    const val SHADOW_FAR = 2600f
+
     /** The fog's furthest opacity by day and at night. */
     const val FOG_MAX_OPACITY_DAY = 0.92f
     const val FOG_MAX_OPACITY_NIGHT = 0.96f
@@ -2290,7 +2368,7 @@ internal object Map3DShaderContract {
     /** Every material parameter the controller sets. */
     val PARAMETERS = listOf(
         "roughness", "metallic", "reflectance", "time", "lights", "mirrorStrength",
-        "skyHorizon", "skyZenith", "sunDir", "sunTint", "colourGrade", "horizonFade", "clayMode",
+        "skyHorizon", "skyZenith", "sunDir", "sunTint", "colourGrade", "horizonFade", "edgeFade", "clayMode",
     )
 }
 

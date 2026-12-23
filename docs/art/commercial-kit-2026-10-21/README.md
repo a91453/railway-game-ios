@@ -16,4 +16,4 @@
 
 大型成品：[私有素材分支](https://github.com/a91453/railway-reference-private/tree/gemini/commercial-assets-2026-10-21/Railway/game-art-previews/docs/art/commercial-kit-2026-10-21)。公開只保留配方、工具、測試、總覽與小驗證JSON。
 
-[重建工具](../../../tools/commercial-kit/README.md) · [Claude延伸指引](../../../.claude/skills/commercial-kit/SKILL.md) · [實際驗證](verification.json)。這是靜態遊戲資產，非實測建築；原生／WebGL檢查不等於真機Metal、來源並排或App地圖已採用。
+[重建工具](../../../tools/commercial-kit/README.md) · [Claude延伸指引](../../../.claude/skills/kit-models/SKILL.md) · [實際驗證](verification.json)。這是靜態遊戲資產，非實測建築；原生／WebGL檢查不等於真機Metal、來源並排或App地圖已採用。

@@ -394,6 +394,13 @@ extension Map3DScene {
                     builder.target = .near
                 }
                 builder.mark("temples")
+                // Decision 1891: the raised concourse and its bridge beside
+                // the big stations expanded to a hall, before the scenes
+                // across the forecourt.
+                let hubs = builder.addStationHubKit(snapshot, clearOf: standing)
+                standing.formUnion(hubs)
+                scenes.formUnion(hubs)
+                builder.mark("station hubs")
                 // Decision 331: the commercial kit's scenes before the big
                 // stations, on no real building or temple.
                 let commerce = builder.addStationCommerce(clearOf: standing)

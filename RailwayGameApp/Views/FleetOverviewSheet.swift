@@ -425,7 +425,7 @@ struct FleetOverviewSheet: View {
                 }
             } else {
                 HStack {
-                    Text(verbatim: language.text("In depot / off track", "未上軌（車庫待命中）"))
+                    Text(verbatim: language.text("In depot / off track", "未上軌（機廠待命中）"))
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()

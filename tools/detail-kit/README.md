@@ -13,4 +13,4 @@
 
 `index.html` 需經 localhost 伺服器開啟，例如 `python3 -m http.server 8080 --directory PRIVATE_OUTPUT_DIRECTORY`，再開 `http://localhost:8080/index.html`。檢視頁僅用本機資產，沒有 CDN。PNG 可用於組景；GLB 是靜態模型，動作資料在 manifest，活動／固定 body 另存以便宿主動畫。PNG 滑桿預覽不會暗中改寫下載的原始 GLB。
 
-這是獨立素材配方與組景工具。真機 Metal、runtime 物件放置、碰撞與動畫接入另行驗證。相關使用規則在 `.claude/skills/detail-kit/SKILL.md`。
+這是獨立素材配方與組景工具。真機 Metal、runtime 物件放置、碰撞與動畫接入另行驗證。相關使用規則在 `.claude/skills/kit-models/SKILL.md`。

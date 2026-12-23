@@ -438,7 +438,7 @@ public enum NetworkOverviewLayers {
     public static func title(of mode: PopTravelMode, in language: DisplayLanguage) -> String {
         switch mode {
         case .population: language.text("Population", "人口")
-        case .sectionFlow: language.text("Passenger load", "客流")
+        case .sectionFlow: language.text("Ridership", "客流")
         case .coverage: language.text("Coverage", "服務範圍")
         default: mode.title(in: language)
         }

@@ -99,6 +99,8 @@ struct Map3DView: UIViewRepresentable {
     /// Playable 3D (Step 1): whether a management sheet currently covers the
     /// 3D map, and whether the simulation clock is paused, for frame pacing.
     var isCoveredBySheet = false
+    /// Decision 1893: a full screen covers all of the map: nothing is drawn.
+    var isHidden = false
     var isGamePaused = false
     /// Decision 1263: how far the picture moves aside for the panel open
     /// over the map (``CameraFramingShift``).
@@ -118,8 +120,8 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 987: whether a tap is taken while a train is followed too
     /// (the photo mode's, which hides and shows its buttons).
     var tapsWhileFollowing = false
-    /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): non-observed live speed
-    /// reader for active manual driving (km/h), polled by the camera callback.
+    /// The live speed (km/h) while the player drives a train, not observed;
+    /// `nil` from it while nobody does (decision 1893's frame pacing).
     var manualDriveSpeedKMH: (@MainActor () -> Double?)? = nil
     /// Decision 1782: fired when the player starts a 3D camera gesture
     /// (drag, pinch, two-finger tilt, or two-finger rotate).
@@ -224,7 +226,7 @@ struct Map3DView: UIViewRepresentable {
         view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality
-        view.setFramePacing(coveredBySheet: isCoveredBySheet, isPaused: isGamePaused)
+        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused, isDriving: manualDriveSpeedKMH?() != nil)
         view.reduceMotion = context.environment.accessibilityReduceMotion
         view.framingShiftGoal = framingShift
         // Decision 429: the junctions' signals change with the game clock.
@@ -301,7 +303,7 @@ struct Map3DView: UIViewRepresentable {
             // Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): always keep
             // `placeContext` synced even when `shownVersion == sceneVersion`
             // so asynchronously loaded `placeNames` / `railways`, language
-            // switches, station edits, and follow granularity changes take
+            // switches, station edits, and follow changes take
             // effect immediately rather than waiting for a scene rebuild.
             if let scene, context.coordinator.shownVersion != nil {
                 let previous = context.coordinator.placeContext
@@ -317,8 +319,7 @@ struct Map3DView: UIViewRepresentable {
                     railways: railways,
                     placeNames: placeNames,
                     language: language,
-                    follow: follow,
-                    manualDriveSpeedKMH: manualDriveSpeedKMH
+                    follow: follow
                 )
                 let needsForcePlace = isFirstScene || previous == nil || placeNamesArrived || landmarksArrived || railwaysArrived || languageChanged
                 let needsForceEdge = isFirstScene || previous == nil || placeNamesArrived || railwaysArrived || languageChanged
@@ -591,8 +592,7 @@ struct Map3DView: UIViewRepresentable {
             railways: RealRailways?,
             placeNames: PlaceNames?,
             language: DisplayLanguage,
-            follow: Map3DFollow?,
-            manualDriveSpeedKMH: (@MainActor () -> Double?)?
+            follow: Map3DFollow?
         )?
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
@@ -612,18 +612,11 @@ struct Map3DView: UIViewRepresentable {
             }
         }
 
-        /// Decision 1074 (CURRENT-PLACE-NAME) & Decision 1238
-        /// (`MAP3D-HSR-COARSE-PLACE-NAME`): updates the current place pill
-        /// when the camera focus moves far enough after the throttle interval,
-        /// switching to coarse township-level granularity on high-speed rail.
+        /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
+        /// when the camera focus moves far enough after the throttle interval.
         func updateCurrentPlace(camera: Map3DCamera, at time: Double, force: Bool = false) {
             guard let placeContext else { return }
             let position = placeContext.scene.worldPosition(of: camera.target)
-            let granularity = CurrentPlaceName.granularity(
-                following: placeContext.follow,
-                in: placeContext.world,
-                manualDriveSpeedKMH: placeContext.manualDriveSpeedKMH?()
-            )
             if placeTracker.update(
                 worldX: position.x,
                 worldY: position.y,
@@ -632,7 +625,6 @@ struct Map3DView: UIViewRepresentable {
                 railways: placeContext.railways,
                 placeNames: placeContext.placeNames,
                 language: placeContext.language,
-                granularity: granularity,
                 force: force
             ) {
                 currentPlace.place = placeTracker.current
@@ -769,6 +761,8 @@ struct Map3DView: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             if stroke.isDrawing { cancelDrawing() }
+            // Decision 1893: the full rate from the touch, before it moves.
+            view?.noteCameraInteraction()
             return true
         }
 

@@ -7,10 +7,12 @@ import GameCore
 // (ODbL; read from osmtoday's Taiwan extract of 2026-10-23, the same data
 // Overture's release 2026-10-21.0 carries for them): 101's building
 // relation 11551064 and its parts, the station's way 23641610. The
-// details the map does not hold (the station's eaves and pilasters) and
-// the colours and line patterns come from the preview's `landmarks.py` and
-// `compose_palettes.py` (`PALETTES[1.0]`), in the reference repository's
+// details the map does not hold and the colours and line patterns come
+// from the preview's `landmarks.py` and `compose_palettes.py`
+// (`PALETTES[1.0]`), in the reference repository's
 // `Railway/game-art-previews/docs/art/map3d-mapbox-look-2026-10-23/scripts/`.
+// The station is the local studio's model since decision 1900
+// (``Map3DTaipeiLandmark/studio``).
 
 /// Decision 370, 431, 457, 548, 550, 581, 592: the landmarks, each built in its own metres (x right,
 /// y back, z up, its middle at the origin), then stood where it is.
@@ -117,8 +119,10 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         switch self {
         case .changhuaRoundhouse: Map3DPalette.ballast
         case .taipei101: Map3DPalette.arcade
-        case .taipeiMainStation, .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
-        case .chiangKaiShekMemorialHall, .grandHotel: Self.palette["stone"]
+        case .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
+        // Decision 1900: the studio's plinth stone and terrace stone.
+        case .taipeiMainStation, .grandHotel: Map3DPalette.limestoneWarm
+        case .chiangKaiShekMemorialHall: Map3DPalette.tankWhite
         case .kaohsiungMusicCenter, .cijinFerryTerminal: Self.palette["gateStone"]
         default: nil
         }
@@ -142,7 +146,8 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// the ground, its uphill side in the hill, and its ``yard`` the
     /// terrace wall under its downhill side, which shows at most
     /// ``LandmarkMesh/plinthMost``. The Grand Hotel on Yuanshan's slope,
-    /// the ground falling 13.1 m under it: the front of its porte-cochère.
+    /// the ground falling 13.1 m under it: the front of its porte-cochère
+    /// (13.90 m west and 34.40 m south of its middle on the map).
     var hillsideEntrance: LandmarkMesh.P2? { self == .grandHotel ? (x: 0, y: -37.1) : nil }
 
     /// Decision 1162: how far under its model's foot a ``yard``'s top is,
@@ -170,7 +175,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .libertySquareGate: (39.5, 10.5)
         case .nationalTheater: (55, 52.5)
         case .nationalConcertHall: (52.5, 52.5)
-        case .presidentialOffice: (67, 47.5)
+        case .presidentialOffice: (67, 53.5)
         case .ximenRedHouse: (47.5, 25.5)
         case .sunYatSenMemorialHall: (56, 57.5)
         case .grandHotel: (57.5, 39)
@@ -202,9 +207,9 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     var body: (x: Float, y: Float) {
         switch self {
         case .taipei101: (70.2, 73.4)
-        case .taipeiMainStation: (78.4, 66.8)
+        case .taipeiMainStation: (78.7, 63.7)
         case .kaohsiungMainStation: (162, 142)
-        case .kaohsiung85SkyTower: (71.5, 34.1)
+        case .kaohsiung85SkyTower: (71.7, 33.9)
         case .shinKongLifeTower: (42.5, 20.2)
         case .changhuaRoundhouse: (43, 28)
         case .greatHarborBridge: (64.5, 8.8)
@@ -213,10 +218,10 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .cijinFerryTerminal: (38.0, 18.5)
         case .chiangKaiShekMemorialHall: (62.2, 73.8)
         case .libertySquareGate: (37.4, 8.5)
-        case .nationalTheater: (54, 51.7)
-        case .nationalConcertHall: (51.5, 51.7)
-        case .presidentialOffice: (65.9, 46.5)
-        case .ximenRedHouse: (45.8, 23.9)
+        case .nationalTheater: (53.6, 51.8)
+        case .nationalConcertHall: (51.2, 51.6)
+        case .presidentialOffice: (66.3, 52.5)
+        case .ximenRedHouse: (47.1, 24.1)
         case .sunYatSenMemorialHall: (54.4, 56.3)
         case .grandHotel: (55, 38.5)
         case .northGate: (7.6, 5.7)
@@ -231,18 +236,18 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     static let palette: [String: UInt32] = [
         "podiumRoof": 0xEDEEF0, "glass": 0xC0DDEE, "glassTop": 0xCCE4F2, "frame": 0xF9F9F7,
         "spire": 0xDDE0E5, "ornament": 0xE9D6A6, "wall": 0xF5F1E9, "trim": 0xFBF9F4, "roof": 0xE2C4B6,
-        "ridge": 0xF3EFE8, "wellWall": 0xF0EBE2, "skylight": 0xD8E2EA, "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
-        "soffit": 0xE9E4DB, "stripGlass": 0xD3DEE6, "flatRoof": 0xE6E4E0, "plant": 0xDCDCDA,
-        "canopyGrass": 0xCFE0C8, "canopyLawn": 0xDCE8D6, "crownRoof": 0xC6CFD6,
-        // Decision 457: marble and blue tile, gold tile and red columns,
-        // brick and slate, gate stone, in the same pale look.
+        "skylight": 0xD8E2EA, "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
+        "soffit": 0xE9E4DB, "flatRoof": 0xE6E4E0,
+        "canopyGrass": 0xCFE0C8, "canopyLawn": 0xDCE8D6,
+        // Decision 457: marble and blue tile, gold tile, brick and slate,
+        // gate stone, in the same pale look.
         "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6, "blueRidge": 0x86A0C6, "opening": 0xADAAA6,
-        "finial": 0xE6C47A, "vermilion": 0xDC968A, "goldTile": 0xEACB80, "goldRidge": 0xD9B76C, "hallWall": 0xF0E8DD,
-        "brick": 0xDDA996, "brickTrim": 0xF6F3EC, "slate": 0xAEB5BD, "cream": 0xF2EAD8,
-        "column": 0xB5B6B2, "gateStone": 0xD9D2C6, "greenRidge": 0x98C4AE, "hallRed": 0xE8B9AE, "bracket": 0x70A09A, "doorway": 0x5E676D,
+        "vermilion": 0xDC968A, "goldTile": 0xEACB80, "goldRidge": 0xD9B76C, "hallWall": 0xF0E8DD,
+        "brick": 0xDDA996, "brickTrim": 0xF6F3EC, "slate": 0xAEB5BD,
+        "column": 0xB5B6B2, "gateStone": 0xD9D2C6, "greenRidge": 0x98C4AE, "bracket": 0x70A09A, "doorway": 0x5E676D,
         // Each hall's parts keep their order of light to dark: roof, wall,
         // columns, brackets (the memorial hall: wall, roof, doorway).
-        "hallColumn": 0xD08A7E, "hallGlass": 0xC0CBCC, "podium": 0xE0D8CA,
+        "hallGlass": 0xC0CBCC, "podium": 0xE0D8CA,
         // Decision 457 (later): Taipei Main Station's tiles a deeper
         // orange-brown, between the reference models' and the pale look.
         "stationRoof": 0xDDB19C,
@@ -253,23 +258,23 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         var mesh = LandmarkMesh(full: full)
         switch self {
         case .taipei101: mesh = Map3DTaipei101.model(full: full)
-        case .taipeiMainStation: mesh.station()
+        case .taipeiMainStation: mesh = studioModel(full: full)
         case .kaohsiungMainStation: mesh.kaohsiungMainStation()
-        case .kaohsiung85SkyTower: mesh.kaohsiung85SkyTower()
+        case .kaohsiung85SkyTower: mesh = studioModel(full: full)
         case .shinKongLifeTower: mesh.shinKongLifeTower()
         case .changhuaRoundhouse: mesh = Map3DChanghuaRoundhouse.model(full: full)
         case .greatHarborBridge: mesh.greatHarborBridge()
         case .kaohsiungMusicCenter: mesh = Map3DKaohsiungMusicCenter.model(full: full)
         case .gushanFerryTerminal: mesh.gushanFerryTerminal()
         case .cijinFerryTerminal: mesh.cijinFerryTerminal()
-        case .chiangKaiShekMemorialHall: mesh.chiangKaiShekMemorialHall()
-        case .libertySquareGate: mesh.libertySquareGate()
-        case .nationalTheater: mesh.performingArtsHall(53.95, 48.65, kind: .hipped)
-        case .nationalConcertHall: mesh.performingArtsHall(51.45, 48.65, kind: .hipGable)
-        case .presidentialOffice: mesh.presidentialOffice()
-        case .ximenRedHouse: mesh.ximenRedHouse()
+        case .chiangKaiShekMemorialHall: mesh = studioModel(full: full)
+        case .libertySquareGate: mesh = studioModel(full: full)
+        case .nationalTheater: mesh = studioModel(full: full)
+        case .nationalConcertHall: mesh = studioModel(full: full)
+        case .presidentialOffice: mesh = studioModel(full: full)
+        case .ximenRedHouse: mesh = studioModel(full: full)
         case .sunYatSenMemorialHall: mesh.sunYatSenMemorialHall()
-        case .grandHotel: mesh.grandHotel()
+        case .grandHotel: mesh = studioModel(full: full)
         case .northGate: mesh.cityGate(7.55, 5.7, base: 7, top: 15.2, closed: true, double: false)
         case .eastGate: mesh.cityGate(8.85, 6.75, base: 7, top: 16.5, closed: false, double: true)
         case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, closed: false, double: true)
@@ -389,135 +394,6 @@ struct LandmarkMesh {
             }
             quad((a.x, a.y, z0), (b.x, b.y, z0), (b.x, b.y, z1), (a.x, a.y, z1), panel, panelLayer,
                  [(0, z0), (length, z0), (length, z1), (0, z1)])
-        }
-    }
-
-    /// Moves the vertices from `start` on by `by` across the ground.
-    mutating func shift(from start: Int, by d: P2) {
-        for k in start..<vertices.count {
-            let v = vertices[k]
-            vertices[k] = Map3DVertex(Map3DPoint(v.x + d.x, v.y + d.y, v.z), normal: Map3DPoint(v.nx, v.ny, v.nz),
-                                      color: v.color, u: v.u, v: v.v, layer: v.layer)
-        }
-    }
-
-    // MARK: Taipei Main Station
-
-    mutating func station() {
-        let hx: Float = 72.8, hy: Float = 57.8
-        // A grey plinth; an arcade round all four sides, square stone
-        // columns on the outer line and the ground storey's glass 4.5 m
-        // behind them.
-        box(-hx - 2, -hy - 2, 0, hx + 2, hy + 2, 0.8, colour("plinth"), Self.plain, top: colour("plinth"))
-        let gx = hx - 4.5, gy = hy - 4.5
-        let ground: [P2] = [(-gx, -gy), (gx, -gy), (gx, gy), (-gx, gy)]
-        wallBand(ground, 0.8, ground, 9, colour("groundGlass"), Self.curtain)
-        let outer: [P2] = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]
-        band(ground, [Float](repeating: 8.1, count: 4), outer, [Float](repeating: 8.1, count: 4), colour("soffit"), Self.plain)
-        if full {
-            let sides: [(P2, P2)] = [((-hx, -hy), (hx, -hy)), ((hx, -hy), (hx, hy)), ((hx, hy), (-hx, hy)), ((-hx, hy), (-hx, -hy))]
-            for (a, b) in sides {
-                let n = Int((Self.distance(a, b) / 7.2).rounded())
-                for s in 0...n {
-                    let x = a.x + (b.x - a.x) * Float(s) / Float(n), y = a.y + (b.y - a.y) * Float(s) / Float(n)
-                    box(x - 0.8, y - 0.8, 0.8, x + 0.8, y + 0.8, 8.1, colour("wall"), Self.plain)
-                }
-            }
-        }
-        // The gates where OSM's entrance nodes are (x is west, y south):
-        // 北1／北3 and 南1／南3 at x ±44, 東1／東3 and 西1／西3 at y ±28.6,
-        // 東2 and 西2 in the middle of the short faces; each a white
-        // canopy over the arcade between two wider piers.
-        var gates: [(at: P2, along: P2, out: P2)] = []
-        for x in [Float(-44), 44] { gates += [((x, -hy), (1, 0), (0, -1)), ((x, hy), (1, 0), (0, 1))] }
-        for y in [Float(-28.6), 0, 28.6] { gates += [((-hx, y), (0, 1), (-1, 0)), ((hx, y), (0, 1), (1, 0))] }
-        for g in gates {
-            func at(_ a: Float, _ o: Float) -> P2 { (g.at.x + g.along.x * a + g.out.x * o, g.at.y + g.along.y * a + g.out.y * o) }
-            let c0 = at(-6.5, -0.4), c1 = at(6.5, 2.6)
-            box(min(c0.x, c1.x), min(c0.y, c1.y), 6.4, max(c0.x, c1.x), max(c0.y, c1.y), 7.3, colour("trim"), Self.plain, top: colour("trim"))
-            if full {
-                for a in [Float(-5.6), 5.6] {
-                    let p = at(a, 0.2)
-                    box(p.x - 1.1, p.y - 1.1, 0.8, p.x + 1.1, p.y + 1.1, 8.1, colour("wall"), Self.plain)
-                }
-            }
-        }
-        // The main entrances, 北2 and 南2, stand out from the middle of the
-        // long faces: glass behind columns under a tiled hip roof that
-        // meets the lower eave.
-        for sign in [Float(-1), 1] {
-            let y0 = sign * hy, y1 = sign * (hy + 9), yf = sign * (hy + 10.2)
-            box(-12, min(y0, y1), 0.8, 12, max(y0, y1), 7.4, colour("groundGlass"), Self.curtain, top: colour("wall"))
-            box(-13.6, min(y0, yf), 7.4, 13.6, max(y0, yf), 9.0, colour("trim"), Self.plain, top: colour("trim"))
-            let front0: P3 = (-14.4, sign * (hy + 11.0), 8.8), front1: P3 = (14.4, sign * (hy + 11.0), 8.8)
-            let back0: P3 = (-10.0, y0, 11.6), back1: P3 = (10.0, y0, 11.6)
-            let foot0: P3 = (-14.4, y0, 8.8), foot1: P3 = (14.4, y0, 8.8)
-            if sign < 0 {
-                quad(front0, front1, back1, back0, colour("stationRoof"), Self.tiles, [(0, 0), (28.8, 0), (24.4, 11.4), (4.4, 11.4)])
-                tri(foot0, front0, back0, colour("stationRoof"), Self.tiles)
-                tri(front1, foot1, back1, colour("stationRoof"), Self.tiles)
-            } else {
-                quad(front1, front0, back0, back1, colour("stationRoof"), Self.tiles, [(0, 0), (28.8, 0), (24.4, 11.4), (4.4, 11.4)])
-                tri(front0, foot0, back0, colour("stationRoof"), Self.tiles)
-                tri(foot1, front1, back1, colour("stationRoof"), Self.tiles)
-            }
-            if full {
-                for x in [Float(-12.5), -4.2, 4.2, 12.5] {
-                    let yy = sign * (hy + 9.4)
-                    box(x - 0.7, yy - 0.7, 0.8, x + 0.7, yy + 0.7, 7.4, colour("wall"), Self.plain)
-                }
-            }
-        }
-        // Decision 457 (later): the roofs are the Chinese roof part. The
-        // lower eave, a tiled skirt over the arcade, its corners turned up.
-        let colours = ChineseRoofColours(tile: colour("stationRoof"), ridge: colour("ridge"), underside: colour("soffit"), gable: nil,
-                                         wall: colour("wall"))
-        skirtRoof(hx, hy, eaves: 8.6, wall: 11.4, over: 4.2, sweep: 1.4, lip: 0.5, tile: colours.tile, edge: colours.ridge,
-                  underside: colours.underside)
-        // The upper walls: cream pilasters every 3.6 m, a belt, and between
-        // the pilasters tall windows all the way round (the Blender model's
-        // upright windows); to 18 m, the cornice to 20.2 m, so that the
-        // roof's ridge stands 28.8 m high and its ornaments 30 m (OSM way
-        // 23641610: 30 m, its roof from the lower eave 18 m high).
-        let ux = hx - 1.2, uy = hy - 1.2
-        cap([(-ux, -uy), (ux, -uy), (ux, uy), (-ux, uy)], 11.4, colour("wall"), Self.plain)
-        pilasters(ux, uy, 11.4, 18.0, step: 3.6, depth: 0.7, width: 1.3, colour("wall"), panel: colour("wall"), panelLayer: Self.floors)
-        let windows: [P2] = [(-ux - 0.08, -uy - 0.08), (ux + 0.08, -uy - 0.08), (ux + 0.08, uy + 0.08), (-ux - 0.08, uy + 0.08)]
-        wallBand(windows, 12.6, windows, 17.4, colour("stripGlass"), Self.curtain)
-        let belt: [P2] = [(-ux - 0.3, -uy - 0.3), (ux + 0.3, -uy - 0.3), (ux + 0.3, uy + 0.3), (-ux - 0.3, uy + 0.3)]
-        wallBand(belt, 11.9, belt, 12.4, colour("wall"), Self.plain)
-        // The cornice: a white band and a bracket course.
-        box(-ux - 0.9, -uy - 0.9, 18.0, ux + 0.9, uy + 0.9, 19.4, colour("trim"), Self.plain)
-        box(-ux - 2.2, -uy - 2.2, 19.4, ux + 2.2, uy + 2.2, 20.2, colour("soffit"), Self.plain)
-        // The great roof (盝頂): from eaves 5.9 m out, concave, the corners
-        // swept up, to the ridge round the flat middle.
-        let rx: Float = 46.5, ry: Float = 29.5
-        chineseRoof(ux + 0.9, uy + 0.9, eaves: 20.7, over: 5.0, rise: 8.1, sweep: 2.6, kind: .flat(x: rx, y: ry), colours: colours)
-        let ztop: Float = 27.8
-        // The flat middle a little below the ridge, with a skylight and
-        // plant.
-        let well = LandmarkMesh.rectRing(rx, ry, perSide: full ? 10 : 6).points.reversed().map { $0 }
-        band(well, well.map { _ in ztop - 2.2 }, well, well.map { _ in ztop + 1.0 }, colour("wellWall"), Self.plain)
-        cap([(-rx, -ry), (rx, -ry), (rx, ry), (-rx, ry)], ztop - 2.2, colour("flatRoof"), Self.plain)
-        // The hall's skylight: a long glass gable over the middle.
-        let sz = ztop - 2.2, sh: Float = 2.4
-        box(-29, -11, sz, 29, 11, sz + 0.6, colour("trim"), Self.plain, top: colour("trim"))
-        quad((-28, -10, sz + 0.6), (28, -10, sz + 0.6), (28, 0, sz + 0.6 + sh), (-28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain,
-             [(0, 0), (56, 0), (56, 10.3), (0, 10.3)])
-        quad((28, 10, sz + 0.6), (-28, 10, sz + 0.6), (-28, 0, sz + 0.6 + sh), (28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain,
-             [(0, 0), (56, 0), (56, 10.3), (0, 10.3)])
-        tri((-28, 10, sz + 0.6), (-28, -10, sz + 0.6), (-28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain)
-        tri((28, -10, sz + 0.6), (28, 10, sz + 0.6), (28, 0, sz + 0.6 + sh), colour("skylight"), Self.curtain)
-        // Ornaments where the ridge turns, their tops the roof's 30 m.
-        for (x, y) in [(-rx - 1.2, -ry - 1.2), (rx + 1.2, -ry - 1.2), (rx + 1.2, ry + 1.2), (-rx - 1.2, ry + 1.2)] {
-            box(x - 1.0, y - 1.0, ztop + 1.0, x + 1.0, y + 1.0, ztop + 1.6, colour("ridge"), Self.plain)
-            box(x - 1.4, y - 0.5, ztop + 1.6, x + 1.4, y + 0.5, ztop + 2.2, colour("ridge"), Self.plain)
-        }
-        if full {
-            box(-28.4, -0.35, sz + 0.6 + sh - 0.2, 28.4, 0.35, sz + 0.6 + sh + 0.3, colour("trim"), Self.plain)
-            for (x, y) in [(Float(-36), Float(-18)), (-30, 18), (33, -17), (36, 17)] {
-                box(x - 3, y - 2, ztop - 2.2, x + 3, y + 2, ztop - 0.4, colour("plant"), Self.plain)
-            }
         }
     }
 
@@ -798,17 +674,6 @@ struct LandmarkMesh {
          (cx - hx, cy + hy - cut), (cx - hx, cy - hy + cut)]
     }
 
-    mutating func chamferBand(_ cx: Float, _ cy: Float, _ hx: Float, _ hy: Float, _ cut: Float, _ z0: Float, _ z1: Float,
-                              _ color: UInt32, _ layer: Float, top: UInt32? = nil) {
-        let r = Self.chamferRing(cx, cy, hx, hy, cut)
-        wallBand(r, z0, r, z1, color, layer)
-        if let top { cap(r, z1, top, Self.plain) }
-    }
-
-    mutating func soffitQuad(_ x0: Float, _ y0: Float, _ x1: Float, _ y1: Float, _ z: Float, _ color: UInt32) {
-        quad((x0, y1, z), (x1, y1, z), (x1, y0, z), (x0, y0, z), color, Self.plain)
-    }
-
     /// A rectangle centered at `(cx, cy)` of half-sides `hx` and `hy`, with
     /// corner rectangular notches of `(nx, ny)` at all four corners.
     static func notchedRing(_ cx: Float, _ cy: Float, _ hx: Float, _ hy: Float, _ nx: Float, _ ny: Float) -> [P2] {
@@ -827,194 +692,6 @@ struct LandmarkMesh {
     mutating func box(hx: Float, hy: Float, z0: Float, z1: Float, _ color: UInt32, _ layer: Float,
                       top: UInt32? = nil, x0: Float = 0, y0: Float = 0) {
         box(x0 - hx, y0 - hy, z0, x0 + hx, y0 + hy, z1, color, layer, top: top)
-    }
-
-    /// Decision 548: Kaohsiung 85 Sky Tower (OSM way 34170948 podium
-    /// 143.00 m × 68.21 m, height = 50 m; twin wings ways 344740871 &
-    /// 344740872 height = 190 m flanking the central hollow portal;
-    /// central bridging tower way 344740874 height = 330 m; pyramidal
-    /// crown way 345038766 height = 347.5 m; spire way 345038767
-    /// height = 378 m).
-    mutating func kaohsiung85SkyTower() {
-        let podium = colour("podium"), hallWall = colour("hallWall"), roof = colour("roof")
-        let trim = colour("trim"), frame = colour("frame"), plinth = colour("plinth")
-        let flatRoof = colour("flatRoof"), podiumRoof = colour("podiumRoof"), soffit = colour("soffit")
-        let glass = colour("glass"), glassTop = colour("glassTop"), groundGlass = colour("groundGlass")
-        let stripGlass = colour("stripGlass"), skylight = colour("skylight")
-        let greenRidge = colour("greenRidge"), crownRoof = colour("crownRoof"), doorway = colour("doorway")
-        let ornament = colour("ornament"), vermilion = colour("vermilion"), spire = colour("spire")
-        let towerGlass = Map3DVertex.towerGlass, floodlit = Map3DVertex.floodlit, glowing = Map3DVertex.glowing
-
-        // 1. Outer Podium Base (OSM way 34170948: 143.00 × 68.21 m, height = 50 m)
-        box(-71.5, -34.1, 0, 71.5, 34.1, 2.8, plinth, Self.plain, top: podiumRoof)
-        box(-70.8, -33.6, 2.8, 70.8, 33.6, 32, hallWall, Self.floors, top: podiumRoof)
-        box(-56, -33.75, 2.8, 56, 33.75, 9.2, groundGlass, Self.curtain)
-        box(-70.95, -22, 2.8, 70.95, 22, 9.2, groundGlass, Self.curtain)
-        for z: Float in (full ? [9.2, 16.5, 24, 31.4] : [9.2, 31.4]) {
-            box(-71.2, -33.9, z, 71.2, 33.9, z + 0.6, podium, Self.plain, top: trim)
-        }
-        if full {
-            for k in -5...5 {
-                let x = Float(k) * 12
-                box(x - 0.85, -34, 2.8, x + 0.85, 34, 31.4, roof, Self.plain)
-            }
-            for y: Float in [-22, -11, 0, 11, 22] {
-                box(-71.1, y - 0.85, 2.8, 71.1, y + 0.85, 31.4, roof, Self.plain)
-            }
-        }
-
-        // Upper podium transition (32..50 m, OSM way 34170948 height = 50 m)
-        for sx: Float in [-1, 1] {
-            let cx = sx * 42
-            box(cx - 26, -30, 32, cx + 26, 30, 50, roof, Self.floors, top: podiumRoof)
-            box(cx - 26.4, -30.4, 49.2, cx + 26.4, 30.4, 50, trim, Self.plain, top: podiumRoof)
-        }
-        // Central podium atrium bridge (OSM way 344740873: min_height = 50, height = 70 m)
-        box(-16.5, -28.5, 32, 16.5, 28.5, 44, hallWall, Self.floors, top: podiumRoof)
-        box(-11.5, -26.5, 44, 11.5, 26.5, 50, podium, Self.floors, top: podiumRoof)
-        box(-9, -18, 50, 9, 18, 52, skylight, Self.curtain, top: skylight)
-
-        // 2. Twin Wings (OSM ways 344740871 & 344740872: min_height = 50, height = 190 m, shoulder crown to 214 m)
-        for sx: Float in [-1, 1] {
-            let wcx = sx * 41.5
-            chamferBand(wcx, 0, 23.3, 26.2, 2.8, 50, 190, glass, towerGlass, top: flatRoof)
-
-            // Projecting curtain-wall bay on N/S/outer wing facades (56..148 m)
-            box(wcx - 17.2, -27.4, 56, wcx + 17.2, 27.4, 148, glassTop, Self.curtain, top: trim)
-            soffitQuad(wcx - 17.2, -27.4, wcx + 17.2, 27.4, 56, trim)
-            let ox0 = min(wcx + sx * 19.5, wcx + sx * 24.3), ox1 = max(wcx + sx * 19.5, wcx + sx * 24.3)
-            box(ox0, -16.8, 56, ox1, 16.8, 148, glassTop, Self.curtain, top: trim)
-            soffitQuad(ox0, -16.8, ox1, 16.8, 56, trim)
-
-            // Warm rose-taupe stone corner piers framing the wing bays
-            for px in [wcx - 17.8, wcx + 17.8] {
-                box(px - 1.5, -27.7, 50, px + 1.5, 27.7, 190, roof, Self.floors, top: trim)
-            }
-            let ipx = sx * 19.3
-            box(ipx - 1.2, -26.5, 50, ipx + 1.2, 26.5, 190, podium, Self.floors, top: trim)
-
-            if full {
-                for k in -2...2 {
-                    let bx = wcx + Float(k) * 6.75
-                    box(bx - 0.6, -27.5, 52.5, bx + 0.6, 27.5, 56, roof, Self.plain)
-                    box(bx - 0.25, -27.65, 56, bx + 0.25, 27.65, 148, frame, Self.plain)
-                }
-                for step in 0..<9 {
-                    let z = 64 + Float(step) * 14
-                    chamferBand(wcx, 0, 23.55, 26.45, 2.8, z, z + 0.55, frame, Self.plain)
-                }
-            }
-
-            // Wing Upper Setback & Stepped Shoulder Crown (190..214 m)
-            let icx = sx * 35.6
-            box(icx - 10.4, -24.8, 190, icx + 10.4, 24.8, 198, glass, towerGlass, top: flatRoof)
-            box(icx - 10.6, -25, 197.2, icx + 10.6, 25, 198, roof, Self.plain, top: trim)
-            let scx = sx * 50.1
-            chamferBand(scx, 0, 14.1, 24.8, 2.2, 190, 208, glass, towerGlass, top: flatRoof)
-            chamferBand(scx, 0, 14.3, 25, 2.2, 200.5, 204.5, doorway, Self.plain)
-            chamferBand(scx, 0, 14.4, 25.1, 2.2, 208, 210.8, roof, Self.plain, top: trim)
-            box(scx - 8.8, -25.3, 210.8, scx + 8.8, 25.3, 214, hallWall, Self.plain, top: greenRidge)
-            if full {
-                for cySign: Float in [-1, 1] {
-                    for cxOff: Float in [-12.5, 12.5] {
-                        box(scx + cxOff - 1.7, cySign * 23.4 - 1.7, 190,
-                            scx + cxOff + 1.7, cySign * 23.4 + 1.7, 214.8, roof, Self.plain, top: trim)
-                    }
-                }
-            }
-        }
-
-        // 3. Central Sky-Bridge Lintel over the Hollow Portal (148..168 m, OSM way 344740874 lower part)
-        soffitQuad(-19.5, -26.2, 19.5, 26.2, 148, soffit)
-        box(-19.5, -26.2, 148, 19.5, 26.2, 150, podium, Self.plain)
-        box(-25.3, -26.5, 150, 25.3, 26.5, 168, roof, Self.floors, top: trim)
-        for (z0, z1): (Float, Float) in [(152.2, 157.8), (160.6, 166)] {
-            box(-17.8, -26.75, z0, 17.8, 26.75, z1, groundGlass, Self.curtain)
-        }
-        if full {
-            for k in 0..<6 {
-                let x = -14.5 + Float(k) * 5.8
-                box(x - 0.55, -26.85, 151.2, x + 0.55, 26.85, 166.8, roof, Self.plain)
-            }
-        }
-
-        // 4. Central Main Tower (OSM way 344740874: 168..330 m)
-        let towerRing = Self.chamferRing(0, 0, 25.3, 24.7, 3)
-        wallBand(towerRing, 168, towerRing, 198, glass, towerGlass)
-        wallBand(towerRing, 198, towerRing, 330, glassTop, towerGlass)
-        cap(towerRing, 330, flatRoof, Self.plain)
-
-        box(-14.2, -25, 198, 14.2, 25, 326, hallWall, Self.floors)
-        box(-25.6, -13.8, 198, 25.6, 13.8, 326, hallWall, Self.floors)
-        box(-12.2, -25.15, 200, 12.2, 25.15, 323, stripGlass, Self.curtain)
-        box(-25.75, -11.8, 200, 25.75, 11.8, 323, stripGlass, Self.curtain)
-        for s: Float in [-1, 1] {
-            box(s * 13.5 - 1.2, -25.3, 168, s * 13.5 + 1.2, 25.3, 330, roof, Self.floors, top: trim)
-            box(-25.9, s * 13.1 - 1.2, 168, 25.9, s * 13.1 + 1.2, 330, roof, Self.floors, top: trim)
-        }
-
-        for z0: Float in [255, 299] {
-            chamferBand(0, 0, 25.6, 25, 3, z0, z0 + 4.2, doorway, Self.plain)
-            chamferBand(0, 0, 25.8, 25.2, 3, z0 - 0.7, z0, roof, Self.plain)
-            chamferBand(0, 0, 25.8, 25.2, 3, z0 + 4.2, z0 + 4.9, roof, Self.plain)
-        }
-
-        for z: Float in [198, 203.5, 209, 311.5, 317, 322.5] {
-            chamferBand(0, 0, 25.7, 25.1, 3, z, z + 1.2, roof, Self.plain)
-        }
-
-        if full {
-            for z: Float in [174, 185, 220, 231, 242, 266, 277, 288] {
-                chamferBand(0, 0, 25.55, 24.95, 3, z, z + 0.5, roof, Self.plain)
-            }
-            for m: Float in [-8, -2.7, 2.7, 8] {
-                box(m - 0.35, -25.25, 198, m + 0.35, 25.25, 324, roof, Self.plain)
-                box(-25.85, m - 0.35, 198, 25.85, m + 0.35, 324, roof, Self.plain)
-            }
-        }
-
-        chamferBand(0, 0, 25.8, 25.2, 3, 326, 330, roof, Self.plain, top: trim)
-        box(-14.5, -25.5, 330, 14.5, 25.5, 332.8, hallWall, floodlit, top: greenRidge)
-        box(-26.1, -14, 330, 26.1, 14, 332.8, hallWall, floodlit, top: greenRidge)
-        if full {
-            for sx: Float in [-1, 1] {
-                for sy: Float in [-1, 1] {
-                    box(sx * 22.8 - 2.1, sy * 22.2 - 2.1, 326,
-                        sx * 22.8 + 2.1, sy * 22.2 + 2.1, 333.2, roof, floodlit, top: trim)
-                }
-            }
-        }
-
-        // 5. Pyramidal Crown (OSM way 345038766: min_height = 330, height = 347.5 m, roof:shape = pyramidal)
-        let crownBase = Self.chamferRing(0, 0, 17.5, 17, 3)
-        wallBand(crownBase, 330, crownBase, 335, crownRoof, floodlit)
-        let crownMid = Self.chamferRing(0, 0, 11.8, 11.5, 2.2)
-        let crownTop = Self.chamferRing(0, 0, 4.2, 4.2, 1)
-        wallBand(crownBase, 335, crownMid, 341.5, greenRidge, floodlit)
-        wallBand(crownMid, 341.5, crownTop, 347.5, greenRidge, floodlit)
-        cap(crownTop, 347.5, trim, floodlit)
-        if full {
-            wallBand(crownMid, 341.2, crownMid, 341.8, ornament, floodlit)
-        }
-
-        // 6. Spire & Antenna Mast (OSM way 345038767: height = 378 m)
-        let drum0 = Self.chamferRing(0, 0, 2.2, 2.2, 0.6)
-        let drum1 = Self.chamferRing(0, 0, 1.5, 1.5, 0.4)
-        wallBand(drum0, 347.5, drum1, 354.5, trim, floodlit)
-        cap(drum1, 354.5, trim, floodlit)
-        if full {
-            for rz: Float in [349.5, 352.2] {
-                let ringC = Self.chamferRing(0, 0, 2, 2, 0.5)
-                wallBand(ringC, rz, ringC, rz + 0.65, vermilion, floodlit)
-            }
-        }
-
-        let s0 = Self.chamferRing(0, 0, 0.85, 0.85, 0.25)
-        let s1 = Self.chamferRing(0, 0, 0.35, 0.35, 0.1)
-        let s2 = Self.chamferRing(0, 0, 0.16, 0.16, 0.05)
-        wallBand(s0, 354.5, s1, 374, spire, floodlit)
-        wallBand(s1, 374, s2, 378, ornament, glowing)
-        cap(s2, 378, ornament, glowing)
     }
 
     /// Decision 550: Taipei Shin Kong Life Tower (OSM way 204711206:

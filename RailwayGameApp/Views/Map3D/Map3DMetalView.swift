@@ -242,6 +242,7 @@ final class Map3DMetalView: MTKView {
             guard quality != oldValue else { return }
             startClimbing()
             applyQuality()
+            setNeedsLayout()
         }
     }
     /// Decision 352: with Reduce Motion the screens hold one picture;
@@ -1135,6 +1136,10 @@ final class Map3DMetalView: MTKView {
         // Decision 417: memory running short steps down on any look.
         NotificationCenter.default.addObserver(self, selector: #selector(memoryRunsShort), name: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil)
+        // Decision 1893: nothing drawn while the app is in the background.
+        isAppAway = UIApplication.shared.applicationState == .background
+        NotificationCenter.default.addObserver(self, selector: #selector(appLeft), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appReturned), name: UIApplication.willEnterForegroundNotification, object: nil)
         noSunMap = makeSunMap(device: device, side: 1)
         registerForTraitChanges([UITraitDisplayScale.self]) { [weak self] (_: Map3DMetalView, _) in
             self?.updateScaleAndViewport()
@@ -1202,6 +1207,8 @@ final class Map3DMetalView: MTKView {
         else { return (nil, nil) }
         if let drawn = sunDrawn {
             if !sunSceneChanged, !drawn.isStale(for: wanted), Map3DShelter.looksDown(drawn) == down { return (drawn, nil) }
+            // Decision 1893: nor while the sun, high up, has turned less than two degrees.
+            if !sunSceneChanged, Map3DThermalPacer.keepsSunMap(drawn, for: wanted) { return (drawn, nil) }
             // Decision 1400: at once when the map changes hands or the shelter's square jumps.
             let redrawInterval = Map3DShelter.redrawsAtOnce(drawn: drawn, wanted: wanted)
                 ? 0 : Map3DShelter.redrawInterval(planInterval: plan.interval, looksDown: down, sunStrength: Map3DSunShadow.strength(shown))
@@ -1462,42 +1469,78 @@ final class Map3DMetalView: MTKView {
     /// Decision 1062: whether High Quality steps down under load now, for
     /// Low Power Mode.
     private var loweredInLowPower = false
-    /// Playable 3D (Step 1): frame pacing state when a management sheet covers
-    /// the 3D scene or when the simulation is paused with a resting camera.
-    private var framePacingCovered = false
-    private var framePacingPaused = false
+    /// Decision 1893: what the frame rate depends on (a sheet over the map,
+    /// the game paused, a resting camera, the phone's heat), and the pacer
+    /// that turns it into one.
+    private var pacing = Map3DThermalPacer.Conditions()
+    private var pacer = Map3DThermalPacer()
+    private var framePacingPaused: Bool { pacing.isGamePaused }
     private var idleCameraTracker = Map3DIdleCameraTracker()
-    private var isCameraStillForPacing = false
-    private var isFramePacingThrottled = false
+    /// What ``Map3DLoadGovernor`` judges the frames against (``Map3DThermalPacer/Pace/governorAim``).
+    private var governorAim: Int?
+    private var isCoveredWhole = false
+    private var isAppAway = false
+    /// When the last frame began, for the time between two, and the last
+    /// GPU time known, in seconds.
+    private var lastFrameBegan: CFTimeInterval?
+    private var lastGPUTime = 0.0
 
     /// Playable 3D (Step 1): updates sheet-coverage and pause flags so the
     /// Metal view can throttle FPS cleanly without triggering the load governor.
-    func setFramePacing(coveredBySheet: Bool, isPaused: Bool) {
-        let changed = framePacingCovered != coveredBySheet || framePacingPaused != isPaused
-        framePacingCovered = coveredBySheet
-        framePacingPaused = isPaused
-        if !coveredBySheet || !isPaused {
-            idleCameraTracker.noteActivity(at: CACurrentMediaTime())
-            isCameraStillForPacing = false
-        }
-        if changed { applyQuality() }
+    /// Decision 1893: called at every game tick, so only a change wakes the
+    /// full rate. `hidden`: nothing of the map can be seen.
+    func setFramePacing(coveredBySheet: Bool, hidden: Bool, isPaused: Bool, isDriving: Bool) {
+        guard pacing.isCovered != coveredBySheet || isCoveredWhole != hidden || pacing.isGamePaused != isPaused
+                || pacing.isDriving != isDriving else { return }
+        pacing.isCovered = coveredBySheet
+        isCoveredWhole = hidden
+        pacing.isGamePaused = isPaused
+        pacing.isDriving = isDriving
+        idleCameraTracker.noteActivity(at: CACurrentMediaTime())
+        pacing.isCameraStill = false
+        updatePace()
     }
 
     /// Playable 3D (Step 1): wakes full FPS immediately on any camera gesture.
     func noteCameraInteraction() {
-        idleCameraTracker.noteActivity(at: CACurrentMediaTime())
-        if isCameraStillForPacing {
-            isCameraStillForPacing = false
-            applyQuality()
-        }
+        let now = CACurrentMediaTime()
+        pacer.noteTouch(at: now)
+        idleCameraTracker.noteActivity(at: now)
+        pacing.isCameraStill = false
+        updatePace()
     }
 
+    /// Decision 1893: once a frame, with the camera as it is drawn.
     private func updateIdleFramePacing(at time: Double) {
-        let still = idleCameraTracker.isStill(camera: camera, at: time)
-        if still != isCameraStillForPacing {
-            isCameraStillForPacing = still
-            applyQuality()
-        }
+        pacing.isCameraStill = idleCameraTracker.isStill(camera: camera, at: time, idleDelay: Map3DThermalPacer.restSeconds)
+        pacing.isFollowing = following != nil
+        pacing.isFlying = flying != nil || flightAsked != nil
+        updatePace()
+    }
+
+    @objc private func appLeft() {
+        isAppAway = true
+        updatePace()
+    }
+
+    @objc private func appReturned() {
+        isAppAway = false
+        updatePace()
+    }
+
+    /// Decision 1893: the frame rate the pacer asks for now, or none while
+    /// the map cannot be seen and nobody waits for a picture of it.
+    private func updatePace() {
+        pacing.isHidden = (window == nil || isAppAway || isCoveredWhole) && captures.isEmpty
+        let pace = pacer.pace(pacing, at: CACurrentMediaTime())
+        governorAim = pace.governorAim
+        let ratesDiffer = !pace.isPaused && preferredFramesPerSecond != pace.framesPerSecond
+        guard isPaused != pace.isPaused || ratesDiffer else { return }
+        if ratesDiffer { preferredFramesPerSecond = pace.framesPerSecond }
+        if isPaused != pace.isPaused { isPaused = pace.isPaused }
+        lastFrameBegan = nil
+        // A half second at two rates would read as frames that cannot keep up.
+        startMeasuring(at: CACurrentMediaTime())
     }
 
     private func applyQuality() {
@@ -1509,15 +1552,12 @@ final class Map3DMetalView: MTKView {
         let lowersInLowPower = quality == .high && plan.lowersWhenOver
         if loweredInLowPower, !lowersInLowPower, quality == .high { startClimbing() }
         loweredInLowPower = lowersInLowPower
-        let targetFPS = Map3DFramePacing.targetFramesPerSecond(
-            base: plan.framesPerSecond,
-            coveredBySheet: framePacingCovered,
-            isPaused: framePacingPaused,
-            isCameraStill: isCameraStillForPacing,
-            isFollowing: following != nil
-        )
-        isFramePacingThrottled = Map3DFramePacing.isThrottled(base: plan.framesPerSecond, effective: targetFPS)
-        if preferredFramesPerSecond != targetFPS { preferredFramesPerSecond = targetFPS }
+        let powerSaver = SettingsCache.shared.bool(forKey: Map3DThermalPacer.powerSaverKey, default: false)
+        let scaleChanged = pacing.heat != heat || pacing.powerSaver != powerSaver
+        pacing.base = plan.framesPerSecond
+        pacing.heat = heat
+        pacing.powerSaver = powerSaver
+        updatePace()
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
@@ -1535,7 +1575,7 @@ final class Map3DMetalView: MTKView {
             drawsFacades = facades
             if !facades { releaseFacades() }
         }
-        if fewer != drawsFewerPixels {
+        if fewer != drawsFewerPixels || scaleChanged {
             drawsFewerPixels = fewer
             setNeedsLayout()
         }
@@ -1712,8 +1752,12 @@ final class Map3DMetalView: MTKView {
         // displayScale without stale drawables.
         let displayScale = Double(traitCollection.displayScale)
         if displayScale > 0 {
-            let scale = CGFloat(Map3DDrawScale.scale(display: displayScale, lowered: drawsFewerPixels,
-                                                     points: Double(bounds.width * bounds.height)))
+            let own = Map3DDrawScale.scale(display: displayScale, lowered: drawsFewerPixels, points: Double(bounds.width * bounds.height))
+            // Decision 1893: at most two by two, fewer on a hot phone; a
+            // picture asked for keeps the pixels it had.
+            let most = Map3DThermalPacer.effectiveContentScale(nativeScale: displayScale, thermalState: pacing.heat, powerSaver: pacing.powerSaver,
+                                                               sharpest: quality == .high)
+            let scale = CGFloat(captures.isEmpty ? min(own, most) : own)
             if scale > 0, contentScaleFactor != scale { contentScaleFactor = scale }
         }
         if bounds.width >= 1, bounds.height >= 1 {
@@ -3430,6 +3474,13 @@ final class Map3DMetalView: MTKView {
         models?.buffers.finishFrame(byteLimit: modelBufferLimit)
         lastLife = (life?.people ?? 0, life?.vehicles ?? 0)
         let cpu = CACurrentMediaTime() - start - waited
+        // Decision 1893: not while the scene is still being built, slow for
+        // the build and not for what is drawn.
+        if let began = lastFrameBegan, !chunks.isEmpty {
+            lastGPUTime = gpuTimes.withLock { $0.last } ?? lastGPUTime
+            pacer.noteFrame(work: max(cpu, lastGPUTime) * 1_000, interval: (start - began) * 1_000, pacing, at: start)
+        }
+        lastFrameBegan = start
         record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles, scene: sceneTriangles,
                rest: max(0, triangles - sunMapNow - sceneTriangles))
         // Decision 1432: the four stages, plain numbers made on the stack;
@@ -3464,6 +3515,10 @@ final class Map3DMetalView: MTKView {
     func capture(_ done: @escaping @MainActor @Sendable (UIImage?) -> Void) {
         captures.append(done)
         framebufferOnly = false
+        // Decision 1893: drawn in all the look's own pixels, even if hidden.
+        updatePace()
+        updateScaleAndViewport()
+        setNeedsLayout()
     }
 
     /// Copies the frame drawn into `texture` into a buffer as the frame's
@@ -3472,6 +3527,7 @@ final class Map3DMetalView: MTKView {
         let waiting = captures
         captures = []
         framebufferOnly = true
+        setNeedsLayout()
         let width = texture.width, height = texture.height
         // Rows on 256 bytes, as a copy into a buffer may need.
         let bytesPerRow = (width * 4 + 255) / 256 * 256
@@ -3528,6 +3584,8 @@ final class Map3DMetalView: MTKView {
         let far = camera.depthRange.far
         // Decision 277: under rain the fog is greyer and nearer.
         let fog = shown.fogScale
+        // Decision 1909: where the ground built round the target ends.
+        let edge = Map3DGrade.edgeUniforms(of: camera)
         // Decision 1852: the windows lit as the hour goes (a speed's tenths
         // a tick are how many times real time it runs at).
         let nightWindows: [Float] = Map3DLighting.nightWindowRows(hour: shown.hour, timeScale: Double(simulationSpeed.tenthsPerTick),
@@ -3549,8 +3607,8 @@ final class Map3DMetalView: MTKView {
             + surfaceWeather.shelter.sunRows(Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps))
             + surfaceWeather.rows(mapDrawn: sun != nil)
             + Map3DNightGlow.grade(for: shown).floats
-            + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
-            + [relative.wrapped.x, relative.wrapped.z, 0, 0]
+            + [relative.origin.x, relative.origin.y, relative.origin.z, edge.reach]
+            + [relative.wrapped.x, relative.wrapped.z, edge.toTarget.x, edge.toTarget.y]
             + inkUniformValues()
             + clayUniformValues()
             + Map3DCamera.nearTreeRow(height: nil)
@@ -3574,6 +3632,7 @@ final class Map3DMetalView: MTKView {
         for observer in mainObservers { CFRunLoopObserverInvalidate(observer) }
         mainObservers = []
         mainAwake = nil
+        updatePace()
         guard window != nil else { return }
         let woke = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, CFIndex.min) { [weak self] _, _ in
             MainActor.assumeIsolated { self?.mainAwake = CACurrentMediaTime() }
@@ -3639,10 +3698,12 @@ final class Map3DMetalView: MTKView {
         // (sheet covered or paused-idle) so throttling never causes false step-downs.
         // Decision 1451: nor while the scene is still being built (no
         // chunks yet): the frames are slow for the build, not the look.
-        if load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(preferredFramesPerSecond),
+        // Decision 1893: nor while the map rests, saves power or is hot; while
+        // the frames lag, against the rate they lag behind.
+        if load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(governorAim ?? preferredFramesPerSecond),
                                                 cpuMilliseconds: stats.cpuMilliseconds, gpuMilliseconds: stats.gpuMilliseconds,
                                                 drawingStreets: lastLife.people + lastLife.vehicles > 0),
-                       chunks: chunks.count, framePacingThrottled: isFramePacingThrottled) {
+                       chunks: chunks.count, framePacingThrottled: governorAim == nil) {
             rememberRung()
         }
         // Decision 460: a step down when little memory is left, before the
@@ -3652,13 +3713,19 @@ final class Map3DMetalView: MTKView {
         }
         // Low Power Mode and the heat change while the map is open.
         applyQuality()
+        startMeasuring(at: now)
+        onStats?(stats)
+    }
+
+    /// The half second of measurements begins anew.
+    private func startMeasuring(at now: CFTimeInterval) {
         frames = 0
+        gpuTimes.withLock { $0.removeAll() }
         cpuTimes.removeAll()
         waitTimes.removeAll()
         mainBusy = (0, 0)
         placingLongest = 0
         lastStats = now
-        onStats?(stats)
     }
 
     private static func median(_ values: [Double]) -> Double {

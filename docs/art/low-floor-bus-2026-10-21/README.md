@@ -10,6 +10,6 @@
 
 重用上批小巴的耳切封殼／窗片，station-kit封底及civic-kit封閉輪子；主要比例與雙門布局依本批圖片重新建置。沒有直接搬原始模型、貼圖或品牌。來源及SHA存私有。
 
-[私有成品](https://github.com/a91453/railway-reference-private/tree/codex/low-floor-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/low-floor-bus-2026-10-21) · [工具](../../../tools/low-floor-bus/README.md) · [Claude/Codex指引](../../../.claude/skills/low-floor-bus/SKILL.md) · [驗證](verification.json)。Metal真機／效能、車輪車門動畫未驗證。
+[私有成品](https://github.com/a91453/railway-reference-private/tree/codex/low-floor-bus-assets-2026-10-21/Railway/game-art-previews/docs/art/low-floor-bus-2026-10-21) · [工具](../../../tools/low-floor-bus/README.md) · [Claude/Codex指引](../../../.claude/skills/kit-models/SKILL.md) · [驗證](verification.json)。Metal真機／效能、車輪車門動畫未驗證。
 
 本批stacked PR以尚未合併的小巴#941為base，合併後可轉main。兩批各自審查，不重複計新增資產。
