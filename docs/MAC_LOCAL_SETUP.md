@@ -31,20 +31,20 @@ echo "iOS Simulator SDK: $(xcrun --sdk iphonesimulator --show-sdk-version)"
 
 Xcode 從 Mac App Store 或 developer.apple.com 下載；要與 CI 同版，就裝 log 上那一版（舊版從 developer.apple.com/download/all 取得，需要 Apple 帳號）。第一次開 Xcode 後，到 Settings → Components 裝 iOS Simulator runtime（與上表 SDK 同版）。Swift 的 Linux 檢查不在這台 Mac 上做，照 CLAUDE.md 由雲端 session 與 CI 負責。
 
-## 2. XcodeGen 2.46.0
+## 2. XcodeGen 2.49.1
 
-專案檔 `RailwayGameApp/RailwayGame.xcodeproj` 是由 `RailwayGameApp/project.yml` 用 XcodeGen **產生並已提交**的。釘的版本在 `.github/actions/setup-xcodegen/action.yml`（現為 **2.46.0**）。那個 action 的做法是下載官方 release 的 zip、核對 SHA-256、解壓；不是 Homebrew。在 Mac 上照做一次：
+專案檔 `RailwayGameApp/RailwayGame.xcodeproj` 是由 `RailwayGameApp/project.yml` 用 XcodeGen **產生並已提交**的。釘的版本在 `.github/actions/setup-xcodegen/action.yml`（現為 **2.49.1**）。那個 action 的做法是下載官方 release 的 zip、核對 SHA-256、解壓；不是 Homebrew。在 Mac 上照做一次：
 
 ```sh
-VERSION=2.46.0
-SHA256=4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806   # 以 action.yml 為準
+VERSION=2.49.1
+SHA256=85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b   # 以 action.yml 為準
 mkdir -p ~/tools && cd ~/tools
 curl --fail --silent --show-error --location --retry 3 \
   --output "xcodegen-$VERSION.zip" \
   "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
 echo "$SHA256  xcodegen-$VERSION.zip" | shasum --algorithm 256 --check
 unzip -q "xcodegen-$VERSION.zip" -d "xcodegen-$VERSION"
-~/tools/xcodegen-$VERSION/xcodegen/bin/xcodegen --version     # 應顯示 2.46.0
+~/tools/xcodegen-$VERSION/xcodegen/bin/xcodegen --version     # 應顯示 2.49.1
 ```
 
 （版本或 SHA 以 `action.yml` 當下的內容為準；升級時 action 與 CLAUDE.md 一起改。）
@@ -52,7 +52,7 @@ unzip -q "xcodegen-$VERSION.zip" -d "xcodegen-$VERSION"
 **何時要重新產生專案**：改了 `project.yml`，或增減了 App 的檔案（新增、刪除、搬動 `RailwayGameApp/` 下的檔案、資源）。在 repository 根目錄：
 
 ```sh
-~/tools/xcodegen-2.46.0/xcodegen/bin/xcodegen generate --spec RailwayGameApp/project.yml
+~/tools/xcodegen-2.49.1/xcodegen/bin/xcodegen generate --spec RailwayGameApp/project.yml
 git status    # 看 .xcodeproj 有沒有變；變了就連 project.yml 一起提交
 ```
 

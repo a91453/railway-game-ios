@@ -118,14 +118,28 @@ class ClosedBetaPreflightTest {
         assertTrue(releaseWorkflow.contains("secrets.GAME_BRAND_JSON"))
     }
 
-    // MARK: - A4: GLES 3.0 Feature Declaration
+    // MARK: - A4 / Decision 1876: GLES 3.0 + Vulkan 1.3 Hardware Floor & Audio Settings Wiring
 
     @Test
-    fun manifestDeclaresGles30Required_withoutRequiringVulkan() {
+    fun manifestDeclaresGles30AndVulkan13Required() {
         val manifest = File(mainDir(), "AndroidManifest.xml").readText()
         val glesFeature = Regex("""<uses-feature\s+[^>]*android:glEsVersion="0x00030000"[^>]*android:required="true"\s*/>""")
+        val vulkan13Feature = Regex(
+            """<uses-feature\s+[^>]*android:name="android\.hardware\.vulkan\.version"[^>]*android:version="0x00403000"[^>]*android:required="true"[^>]*/>""",
+            setOf(RegexOption.DOT_MATCHES_ALL),
+        )
         assertTrue("GLES 3.0 feature missing in AndroidManifest.xml", glesFeature.containsMatchIn(manifest))
-        assertFalse("Vulkan must not be marked required", manifest.contains("android.hardware.vulkan"))
+        assertTrue("Vulkan 1.3 (0x00403000) required feature missing in AndroidManifest.xml", vulkan13Feature.containsMatchIn(manifest))
+    }
+
+    @Test
+    fun settingsDisplayTabMountsAudioSettingsSection() {
+        val panels = File(mainDir(), "kotlin/io/github/a91453/railwaygame/ui/panels/InteractivePanels.kt").readText()
+        val displayTabStart = panels.indexOf("if (selectedTab == 0)")
+        val savesTabStart = panels.indexOf("else if (selectedTab == 1)", startIndex = displayTabStart)
+        assertTrue("Display tab block not found in InteractivePanels.kt", displayTabStart >= 0 && savesTabStart > displayTabStart)
+        val displayTabBody = panels.substring(displayTabStart, savesTabStart)
+        assertTrue("AudioSettingsSection() must be mounted in settings display tab", displayTabBody.contains("AudioSettingsSection()"))
     }
 
     // MARK: - 212 P0-A: Fail-Open Paywall Master Switch & Trilingual Product Name Parity

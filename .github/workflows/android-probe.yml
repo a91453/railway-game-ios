@@ -55,7 +55,7 @@ jobs:
     outputs:
       swift_probe: ${{ steps.detect.outputs.swift_probe }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -90,7 +90,7 @@ jobs:
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
     container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Swift SDK for Android and NDK r30
@@ -134,7 +134,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v7
@@ -200,7 +200,7 @@ jobs:
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
     container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Swift SDK for Android and NDK r30
@@ -231,11 +231,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Cache Gradle packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -293,7 +293,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8
@@ -301,7 +301,7 @@ jobs:
           name: android-jnilibs
           path: Android/app/src/main/jniLibs
       - name: Cache Gradle packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
