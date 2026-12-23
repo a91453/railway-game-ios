@@ -817,7 +817,9 @@ public final class GameSession {
 
     /// The real line just bought (decision 315), for the card that says
     /// so; the card clears it when closed.
-    public var lastLineAcquired: RealLineAcquired?
+    public var lastLineAcquired: RealLineAcquired? {
+        didSet { endPauseForClosedRealLineCard() }
+    }
     /// Decision 566: the new-train cards waiting, the first one shown
     /// (``noteTrainArrivals()``).
     public internal(set) var trainArrivals: [NewTrainArrival] = []
@@ -837,12 +839,16 @@ public final class GameSession {
 
     /// The real line offered on the purchase card (decision 315), while
     /// the card is open. Decision 862: with the lines sold with it.
-    public var shownRealLineOffer: RealLineBundleOffer?
+    public var shownRealLineOffer: RealLineBundleOffer? {
+        didSet { endPauseForClosedRealLineCard() }
+    }
 
     /// The real line whose purchase card is being prepared (decision 497,
     /// ``offerRealLine(_:)``): the card is open and says so until its offer
     /// is laid out. Decision 862: with the lines sold with it.
-    public internal(set) var preparingRealLine: RealLineBundle?
+    public internal(set) var preparingRealLine: RealLineBundle? {
+        didSet { endPauseForClosedRealLineCard() }
+    }
     /// Lays out the offer of ``preparingRealLine`` off the main actor.
     @ObservationIgnored var realLineOfferTask: Task<Void, Never>?
     /// Decision 649: why each real line for sale cannot be bought from the
@@ -1047,7 +1053,10 @@ public final class GameSession {
 
     /// How far the demo mode's real lines have got while they are laid
     /// (decision 351, ``layDemoRealLines(in:)``); `nil` otherwise.
-    public internal(set) var demoRealLinesProgress: DemoRealLines.Progress?
+    public internal(set) var demoRealLinesProgress: DemoRealLines.Progress? {
+        // Decision 1932: a purchase card closed meanwhile.
+        didSet { if demoRealLinesProgress == nil { endPauseForClosedRealLineCard() } }
+    }
 
     /// Whether the demo is laying the real lines now: the speed, pause,
     /// the night skip, Undo and Redo wait until it is done (review E's
@@ -1653,13 +1662,26 @@ public final class GameSession {
     /// Whether ``speedLagHint`` has come on screen.
     @ObservationIgnored var speedLagHintSeen = false
 
-    /// Whether the session paused the game itself when a building tool was
-    /// chosen (decision 99), or a tile of the map to buy (decision 160,
-    /// later), so leaving the building tools, or the tiles, resumes it.
+    /// What the session holds the game paused for by itself.
+    enum BuildingPause {
+        /// A building tool (decision 99), or choosing a tile of the map to
+        /// buy (decision 160, later).
+        case tool
+        /// A real line's purchase card (decision 1932).
+        case realLineCard
+    }
+
+    /// What the session paused the game itself for, so leaving it (the
+    /// building tools, the tiles, the purchase card) resumes the game.
     /// Any speed change by the player, pausing and resuming included,
     /// lets go of it: the speed is then the player's.
-    public internal(set) var isPausedForBuilding = false {
+    var buildingPause: BuildingPause? {
         didSet { refreshNightSkipOfferOffTheMainActor() }
+    }
+
+    /// Whether the session holds the game paused itself (``buildingPause``).
+    public var isPausedForBuilding: Bool {
+        buildingPause != nil
     }
 
     @ObservationIgnored var isMap3DOpen = false

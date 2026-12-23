@@ -148,6 +148,23 @@ final class InTheWayDepotTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 
+    /// Decision 1911: a train on its way wants the track of one standing
+    /// there only when it is due before that one's run leaves, as late as it
+    /// runs.
+    func testATrainDueAfterTheRunLeavesDoesNotWantItsTrack() throws {
+        var scene = try makeScene()
+        for _ in 0..<5 { try scene.world.advance(ticks: 1) }
+        // T1 is on its way from X to A, due at 10:10; T3 stands in for one
+        // waiting at A for its run.
+        let place = try XCTUnwrap(scene.world.trains.firstIndex { $0.id == scene.t1 })
+        guard case .travellingToStop(2, _)? = scene.world.trains[place].execution else { return XCTFail("T1 is on its way to A") }
+        var standing = try XCTUnwrap(scene.world.train(id: scene.t3))
+        standing.position = .onEdge(forward(1), offset: 20_000)
+        var memo = GameWorld.DirectionMemo()
+        XCTAssertFalse(scene.world.trackWanted(of: standing, before: 610 * 60, memo: &memo))
+        XCTAssertTrue(scene.world.trackWanted(of: standing, before: 610 * 60 + 1, memo: &memo))
+    }
+
     /// The trains move at whole minutes, so a batch ends where minute by
     /// minute does.
     func testABatchEndsWhereMinutesDo() throws {

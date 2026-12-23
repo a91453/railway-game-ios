@@ -374,7 +374,7 @@ extension GameWorld {
     /// follow them, or that leaves it no way to go.
     ///
     /// Every train holding, fouling or waiting for its route must lead
-    /// the way (see ``isLeading(_:onto:for:)``). On the last departure
+    /// the way (see ``isLeading(_:onto:for:memo:)``). On the last departure
     /// attempt with block sections, it may also follow a service dwelling
     /// at a platform if that service will continue without turning round.
     ///
@@ -393,7 +393,7 @@ extension GameWorld {
         var standingAt: [StationID] = []
         for (place, other) in trains.enumerated() where other.id != candidate.id && other.position != nil {
             guard holding[place] || holder(of: route, except: candidate.id, waitedForBy: other, holders: holders) else { continue }
-            if isLeading(other, onto: route, for: candidate) { continue }
+            if isLeading(other, onto: route, for: candidate, memo: &memo.paths) { continue }
             // Decision 1626: a final dwell also has waitingAtStop. Require
             // an onward call as in isLeading, or keep the follower at its
             // stop so dispatch can reroute it or move the idle train.
@@ -668,21 +668,21 @@ extension GameWorld {
     /// ``followingAuthority(of:route:memo:)``). A train that runs along any edge
     /// of the follower's way the other way round comes towards it and is
     /// never followed.
-    func isLeading(_ train: Train, onto route: TrackCover, for follower: Train) -> Bool {
-        isLeading(train, onto: route, followerWays: ways(of: follower))
+    func isLeading(_ train: Train, onto route: TrackCover, for follower: Train, memo: inout PathMemo) -> Bool {
+        isLeading(train, onto: route, followerWays: ways(of: follower), memo: &memo)
     }
 
     /// The traversals `follower` stands on and those of its route: what
-    /// ``isLeading(_:onto:for:)`` asks of a train that would follow.
+    /// ``isLeading(_:onto:for:memo:)`` asks of a train that would follow.
     func ways(of follower: Train) -> Set<TrackTraversal> {
         Set((bodyStretches(of: follower) + routeStretches(of: follower).stretches).map(\.traversal))
     }
 
-    /// ``isLeading(_:onto:for:)`` with the follower's ``ways(of:)`` given,
+    /// ``isLeading(_:onto:for:memo:)`` with the follower's ``ways(of:)`` given,
     /// worked out only when they are asked.
-    func isLeading(_ train: Train, onto route: TrackCover, followerWays: @autoclosure () -> Set<TrackTraversal>) -> Bool {
+    func isLeading(_ train: Train, onto route: TrackCover, followerWays: @autoclosure () -> Set<TrackTraversal>, memo: inout PathMemo) -> Bool {
         guard case .travellingToStop(let stop, let cycle)? = train.execution, train.movement.rate > 0,
-              routeStretches(of: train).moves, blockSections || !isFollowing(train) || holdsToItsApproach(train)
+              routeStretches(of: train).moves, blockSections || !isFollowing(train) || holdsToItsApproach(train, memo: &memo)
         else { return false }
         let ways = followerWays()
         for stretch in bodyStretches(of: train) + routeStretches(of: train).stretches where ways.contains(stretch.traversal.reversed) {
