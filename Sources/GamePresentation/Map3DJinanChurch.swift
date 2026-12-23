@@ -1,22 +1,32 @@
 import Map3DMeshData
 
-/// Decisions 725 & 1085: 濟南基督長老教會, from the Taipei City Government
-/// Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
-/// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
-/// 100005.kmz). Shape only, painted in the game's softened temple palette
-/// and registered as an individual landmark (decision 895).
+/// Decision 1924: 濟南基督長老教會 (the flagpole on its tower 20.7 m),
+/// modelled by the local studio: the red brick nave between its buttresses,
+/// the pale stone round its pointed windows and the square tower with its
+/// battlements. Its plan is OpenStreetMap's outline (way 192642995, ODbL),
+/// its heights read from photographs and the Taipei City Government's
+/// religious buildings' 3D models (data.gov.tw dataset 121136, Open
+/// Government Data License v1.0); no mesh or picture of theirs is in it.
+/// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
+/// --centre` (``encoded``). Decision 895: a registered landmark.
 enum Map3DJinanChurch {
     static let palette: [UInt32] = [
-        Map3DPalette.taipeiTempleOpeningDark, Map3DPalette.taipeiTempleRidgeGreen, Map3DPalette.taipeiTempleSoffitDark, Map3DPalette.taipeiTempleRoofSlate,
-        Map3DPalette.taipeiTemplePavingGrey, Map3DPalette.taipeiTempleSoffitWarm, Map3DPalette.taipeiTempleWallBrick,
+        Map3DPalette.taipeiTempleWallBrick, Map3DPalette.limestoneWarm, Map3DPalette.taipeiTempleWallStone, Map3DPalette.taipeiTempleRoofSlate,
+        Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.taipeiTempleOpeningDark, Map3DPalette.trunk,
     ]
 
     static let registration = Map3DLandmarkRegistration(
         id: "tpe-church-jinan", map: "taiwan",
-        latitude: 25.0434648, longitude: 121.5194850,
+        // The studio's origin (25.0434648, 121.5194850) moved 0.69 m north
+        // and 1.30 m east to the middle of the model.
+        latitude: 25.0434710, longitude: 121.5194979,
+        // Its foundation reaches 0.25 m under its ground.
+        sink: 0.25,
         palette: palette,
+        // paneSky: the windows, lit at night; the slate roof is not glass.
+        glass: [5],
         encoded: encoded,
-        size: (28.54, 22.66, 19.05))
+        size: (26.67, 20.84, 20.95))
 }
 
 extension Map3DJinanChurch {

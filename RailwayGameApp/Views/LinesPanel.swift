@@ -140,6 +140,8 @@ struct LinesPanel: View {
     /// Decision 201, later: whether the card about track numbers and
     /// routes has been seen.
     @AppStorage(RouteHint.seenKey) private var routeHintSeen = false
+    /// Decision 1890: whether the line about trains' appearances was seen.
+    @AppStorage(TrainAppearanceHint.seenKey) private var appearanceHintSeen = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -2227,6 +2229,14 @@ struct LinesPanel: View {
             // Decision 1834: another appearance for the line's trains, on
             // this device only.
             if session.offersTrainAppearance(on: line.id) {
+                if session.showsTrainAppearanceHint(on: line.id, seen: appearanceHintSeen, isAutomatedTest: AutomatedRun.isOn) {
+                    Text(verbatim: TrainAppearanceHint.text(in: session.language))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onDisappear { appearanceHintSeen = true }
+                        .accessibilityIdentifier("line.trainAppearance.hint")
+                }
                 trainAppearanceRow(line.id)
             }
             // Decision 49: a ring's trains go on from its last stop to the
@@ -2717,6 +2727,7 @@ struct LinesPanel: View {
             ?? TrainAppearanceOverrideRegistry.defaultAppearanceTitle.text(in: language)
         return VStack(alignment: .leading, spacing: 4) {
             Button {
+                appearanceHintSeen = true
                 appearanceChoosing = TrainAppearanceChoosing(id: line)
             } label: {
                 HStack(spacing: 8) {
