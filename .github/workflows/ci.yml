@@ -561,12 +561,15 @@ jobs:
   # (EVERY_LINE=1); the gate does not wait for it; a red job turns the
   # nightly run red. Measured on Linux, debug (2026-12-09): Taiwan 180 s
   # real and 166 s flat, Kyushu 367 s and 313 s; 30 minutes a job.
+  # Decision 1881: Kansai's sixteen lines, which then run from midnight to
+  # 08:00 in that one world (a pull request runs them in two halves). That
+  # took 1,170-1,856 s as a pull request's test until then, so 60 minutes.
   every-line:
     name: Every line bought (${{ matrix.group }})
     needs: [changes, swift-build]
     if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.minutes || 30 }}
     container: ghcr.io/a91453/railway-game-swift:6.4-noble
     strategy:
       fail-fast: false
@@ -580,6 +583,12 @@ jobs:
             test: FukuokaEveryLineTests
           - group: kyushu-flat
             test: FukuokaEveryLineFlatTests
+          - group: kansai-real
+            test: KansaiEveryLineTests
+            minutes: 60
+          - group: kansai-flat
+            test: KansaiEveryLineFlatTests
+            minutes: 60
     steps:
       - uses: actions/checkout@v5
 
@@ -738,13 +747,24 @@ jobs:
   # its summary the frames over 32 KB that the baseline
   # (tools/stack-frames/baseline-linux-x86_64.txt) does not have, and the 20
   # largest. Only a reminder: the gate does not wait for it, and a failure
-  # here leaves the run green. About 10 to 20 minutes, beside the shards.
+  # here leaves the run green. Beside the shards: 21 to 34 minutes to build
+  # from nothing (42 runs, 2026-12-23).
+  #
+  # Decision 1881: a push to main saves the optimised build of the modules
+  # under GamePresentation (GameCore, Map3DTrackLayout, Map3DMeshData) when
+  # no cache has them yet, and does nothing else; a pull request that leaves
+  # those alone restores it and compiles GamePresentation only. The key is
+  # those modules' sources, so any change to them builds from nothing as
+  # before. GamePresentation is not saved: optimised, a module is compiled
+  # whole, so a change to any of its files compiles all of it again.
   stack-frames:
     name: Stack frames over 32 KB (reminder)
     needs: changes
     # Not for the release notes alone (decision 1017): string literals add
     # no frames.
-    if: needs.changes.outputs.swift == 'true' && needs.changes.outputs.tier != 'notes' && github.event_name == 'pull_request'
+    if: >-
+      needs.changes.outputs.swift == 'true' && needs.changes.outputs.tier != 'notes' &&
+      (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     continue-on-error: true
@@ -755,8 +775,43 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Name the cache entry
+        id: key
+        run: |
+          swift --version
+          echo "key=stack-frames-v1-$(swift --version 2>&1 | sha256sum | cut -c1-16)-${{ hashFiles('Package.swift', 'Sources/GameCore/**', 'Sources/Map3DTrackLayout/**', 'Sources/Map3DMeshData/**') }}" >>"$GITHUB_OUTPUT"
+
+      - name: Is it saved already? (main)
+        id: saved
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: .build
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      # The sources get the times their build is saved with, so a restored
+      # build stands (swift-shards.sh stamp, decision 545).
+      - name: Build the modules under GamePresentation optimised (main)
+        id: under
+        if: github.event_name == 'push' && steps.saved.outputs.cache-hit != 'true'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          .github/scripts/swift-shards.sh stamp
+          for target in GameCore Map3DTrackLayout Map3DMeshData; do
+            swift build -c release --target "$target"
+          done
+
+      - name: Save them for pull requests (main)
+        if: steps.under.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .build
+          key: ${{ steps.key.outputs.key }}
+
       - name: Does it change GameCore or GamePresentation?
         id: sources
+        if: github.event_name == 'pull_request'
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if git diff --quiet HEAD^1 HEAD -- Sources/GameCore Sources/GamePresentation tools/stack-frames Package.swift; then
@@ -790,9 +845,27 @@ jobs:
           echo "ready=true" >>"$GITHUB_OUTPUT"
           python3 -I -m unittest discover -s tools/stack-frames -p 'test_*.py'
 
+      - name: Restore the modules under GamePresentation (cache)
+        if: steps.tools.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .build
+          key: ${{ steps.key.outputs.key }}
+
+      # A build on the restored one that fails is built once more from
+      # nothing (decision 545).
       - name: Build GamePresentation and GameCore optimised
         if: steps.tools.outputs.ready == 'true'
-        run: swift build -c release --target GamePresentation
+        run: |
+          .github/scripts/swift-shards.sh stamp
+          if ! swift build -c release --target GamePresentation; then
+            [ -e .build/ci-built-on-cache ] || exit 1
+            echo "::warning::The build on the cache failed; building once more from nothing (decision 1881)."
+            rm -rf .build
+            .github/scripts/swift-shards.sh stamp
+            swift build -c release --target GamePresentation
+          fi
 
       - name: List the frames
         if: steps.tools.outputs.ready == 'true'
