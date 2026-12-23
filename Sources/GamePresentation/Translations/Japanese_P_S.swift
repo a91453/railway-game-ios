@@ -566,6 +566,7 @@ Saved to Photos	写真に保存しました
 Saved “{0}”.	「{0}」を保存しました。
 Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
+Saves the 3D view as a picture to share. Hold for Photo Mode.	3Dの画面を共有用の写真として保存します。長押しで撮影モードを開けます。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.	ゲームの保存、ファイルへの書き出し、チュートリアルや設定を開く、タイトルに戻るができます。

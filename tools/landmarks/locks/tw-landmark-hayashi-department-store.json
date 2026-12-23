@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-hayashi-department-store: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-hayashi-department-store" : {
+      "hash" : "2ddec0a676b50989",
+      "triangles" : 2990
+    },
+    "tw-landmark-hayashi-department-store-far" : {
+      "hash" : "925a7994a2db6cf3",
+      "triangles" : 1290
+    }
+  }
+}

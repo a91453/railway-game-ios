@@ -176,6 +176,12 @@ final class QAHarnessTests: XCTestCase {
         XCTAssertGreaterThan(zoomedOut.distance, start3D.distance)
         let pitched = QAHarnessParsers.camera3D(from: start3D, mode: .pitch, progress: 0.5)
         XCTAssertGreaterThan(pitched.lean, 0)
+        // Decision 1913: up to 80° and back, never past it.
+        XCTAssertEqual(pitched.tilt, Map3DCamera.mostLean, accuracy: 1e-5)
+        for step in 0...40 {
+            let camera = QAHarnessParsers.camera3D(from: start3D, mode: .pitch, progress: Double(step) / 40)
+            XCTAssertTrue((0...Map3DCamera.mostLean + 1e-6).contains(camera.tilt), "\(step)")
+        }
         XCTAssertEqual(QAHarnessParsers.sanitizedFileStem("HK / Harbour #1!"), "HK---Harbour--1")
     }
 

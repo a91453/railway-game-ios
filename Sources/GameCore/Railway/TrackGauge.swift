@@ -309,6 +309,11 @@ extension GameWorld {
         // its services' journeys (169 on the High Speed Rail, for each of
         // its 40 sets as the purchase assigns them).
         if !network.edges.contains(where: { !$0.system.isGuideway && !TrackCompatibility.runs(type, onGauge: $0.gauge) }) { return true }
+        // Decision 1896: likewise one that runs on every gauge of the pieces
+        // of the network the line can be on.
+        let pieces = TrackPieces(of: network)
+        let laid = pieces.gauges()
+        if pieces.pieces(of: line).allSatisfy({ piece in laid[piece]?.allSatisfy { TrackCompatibility.runs(type, onGauge: $0) } ?? true }) { return true }
         return trackGauges(of: line).allSatisfy { TrackCompatibility.runs(type, onGauge: $0) }
     }
 
@@ -341,19 +346,33 @@ extension GameWorld {
         guard !real.isEmpty || !anyModelRunsEverywhere else { return }
         var types: [TrainID: TrainType?] = [:]
         for train in trains where !train.trackSystem.isGuideway { types[train.id] = .some(train.type) }
-        for index in lines.indices {
-            let assigned = (lines[index].trains + lines[index].patterns.flatMap(\.trains)).filter { types[$0] != nil }
-            guard !assigned.isEmpty else { continue }
+        for index in linesToDriveForGauges(types) {
             let gauges = trackGauges(of: lines[index])
             guard !gauges.isEmpty else { continue }
             func stays(_ id: TrainID) -> Bool {
                 guard let type = types[id] else { return true }
                 return gauges.allSatisfy { TrackCompatibility.runs(type, onGauge: $0) }
             }
-            guard !assigned.allSatisfy(stays) else { continue }
+            guard !(lines[index].trains + lines[index].patterns.flatMap(\.trains)).allSatisfy(stays) else { continue }
             lines[index].trains.removeAll { !stays($0) }
             for pattern in lines[index].patterns.indices {
                 lines[index].patterns[pattern].trains.removeAll { !stays($0) }
+            }
+        }
+    }
+
+    /// The lines, by index, that ``releaseTrainsOffTheirGauge()`` must drive
+    /// to know which of their trains, of `types`, stay (decision 1896): a
+    /// line whose trains run on every gauge of the pieces of the network it
+    /// can be on (``TrackPieces``) keeps them all, whichever way it takes.
+    func linesToDriveForGauges(_ types: [TrainID: TrainType?]) -> [Int] {
+        let pieces = TrackPieces(of: network)
+        let laid = pieces.gauges()
+        return lines.indices.filter { index in
+            let assigned = Set((lines[index].trains + lines[index].patterns.flatMap(\.trains)).compactMap { types[$0] })
+            guard !assigned.isEmpty else { return false }
+            return pieces.pieces(of: lines[index]).contains { piece in
+                laid[piece]?.contains { gauge in assigned.contains { !TrackCompatibility.runs($0, onGauge: gauge) } } == true
             }
         }
     }

@@ -143,8 +143,46 @@ public enum Map3DGrade {
         return farShare * grazing
     }
 
+    // MARK: - Decision 1909 (YEO-1): the edge of the ground that is built
+
+    /// The share of ``edgeReach(of:)`` where the ground starts to dissolve
+    /// into the fog; at the reach itself nothing of it is left.
+    public static let edgeStartShare: Float = 0.80
+    /// How steeply down a ray may look (`|ray.y|`) for that: wholly to 25°,
+    /// which holds the edge wherever a leaning view shows it (14° down with
+    /// the map's lens, 23° with a 24 mm one), and not at all from 33°, so a
+    /// view from above keeps its corners.
+    public static let edgeSlopeRange: ClosedRange<Float> = 0.42...0.55
+
+    /// How far round `camera`'s target the ground is built, in metres:
+    /// ``Map3DStreaming/around``, or ``Map3DStreaming/sight(of:)`` from
+    /// high up (decision 714).
+    public static func edgeReach(of camera: Map3DCamera) -> Float {
+        max(Map3DStreaming.around, Map3DStreaming.sight(of: camera))
+    }
+
+    /// What `map3dEdgeFade` reads: the reach (`cameraOrigin.w`) and the way
+    /// from the eye to the target, x and z (`patternOrigin.zw`).
+    public static func edgeUniforms(of camera: Map3DCamera) -> (reach: Float, toTarget: SIMD2<Float>) {
+        let eye = camera.eye
+        return (edgeReach(of: camera), SIMD2(camera.target.x - eye.x, camera.target.z - eye.z))
+    }
+
+    /// How much of a point `fromTarget` metres from the camera's target,
+    /// seen from above, and `distance` from the eye along a ray of slope
+    /// `rayY` is lost to the fog for being near the edge of what is built
+    /// (0–1). Mirrors `map3dEdgeFade` in `Map3DShaders.metal`; change both
+    /// together.
+    public static func edgeFade(fromTarget: Float, reach: Float, distance: Float, rayY: Float) -> Float {
+        guard fromTarget.isFinite, reach.isFinite, distance.isFinite, rayY.isFinite, reach > 0 else { return 0 }
+        let edge = Map3DSeeThrough.smoothstep(reach * edgeStartShare, reach, fromTarget)
+        let clearOfEye = Map3DSeeThrough.smoothstep(horizonStartFloor, horizonStartFloor + horizonMinSpan, distance)
+        return edge * clearOfEye * (1 - Map3DSeeThrough.smoothstep(edgeSlopeRange.lowerBound, edgeSlopeRange.upperBound, abs(rayY)))
+    }
+
     /// Decision 1651 (`YEO-1`): combined distance fog, ground haze (decision
-    /// 349) and low-elevation horizon fade (0–1), matching `map3dLit`.
+    /// 349) and low-elevation horizon fade (0–1), matching `map3dLit`;
+    /// `edge` is decision 1909's ``edgeFade(fromTarget:reach:distance:rayY:)``.
     public static func combinedFog(
         distance: Float,
         fogNear: Float,
@@ -152,10 +190,11 @@ public enum Map3DGrade {
         eyeHeight: Float,
         way: Map3DPoint,
         hazeDensity: Float = Map3DGrade.hazeDensity,
-        hazeHeight: Float = Map3DGrade.hazeHeight
+        hazeHeight: Float = Map3DGrade.hazeHeight,
+        edge: Float = 0
     ) -> Float {
         guard distance.isFinite, fogNear.isFinite, fogFar.isFinite, eyeHeight.isFinite,
-              way.y.isFinite, hazeDensity.isFinite, hazeHeight.isFinite, hazeHeight > 0 else { return 0 }
+              way.y.isFinite, hazeDensity.isFinite, hazeHeight.isFinite, hazeHeight > 0, edge.isFinite else { return 0 }
         let d = max(distance, 0)
         let linear = Map3DSeeThrough.smoothstep(fogNear, fogFar, d)
         let start = max(eyeHeight / hazeHeight, 0)
@@ -165,7 +204,7 @@ public enum Map3DGrade {
         let groundHaze = 1 - expf(-hazeDensity * d * through)
         let base = 1 - (1 - linear) * (1 - groundHaze)
         let horizon = horizonFade(distance: d, fogNear: fogNear, fogFar: fogFar, rayY: way.y)
-        return min(max(1 - (1 - base) * (1 - horizon), 0), 1)
+        return min(max(1 - (1 - base) * (1 - horizon) * (1 - min(max(edge, 0), 1)), 0), 1)
     }
 
     /// Decision 1651 (`YEO-1`): horizon-matched fog colour for `map3dLit`.

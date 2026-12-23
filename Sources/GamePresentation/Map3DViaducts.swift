@@ -699,6 +699,7 @@ extension Map3DScene.Builder {
         state.elevated.viaducts.owned = laid.owned
         let cells = laid.segmentCells()
         let deckLayers = laid.deckLayers(cells: cells)
+        let openings = state.platforms.openings
         for (number, piece) in laid.pieces.enumerated() {
             let line = piece.line, look = piece.viaduct.look(over: piece.kind)
             let across = Map3DMesh.acrossDirections(line)
@@ -766,7 +767,9 @@ extension Map3DScene.Builder {
                     Self.addTrussMembers(&mesh, line: line, across: across, beside: beside, span: look.span)
                 } else {
                     for (slot, sign) in [Float(-1), 1].enumerated() {
-                        for run in Self.runs(of: line, where: beside[slot].map { $0 == nil }) {
+                        // Decision 1905: none through a low platform.
+                        for run in Self.runs(of: line, where: beside[slot].map { $0 == nil })
+                            .flatMap({ Map3DLightRailStation.cut($0, side: sign, at: openings) }) {
                             mesh.addRibbon(along: run, width: Map3DViaduct.parapetWidth,
                                            offset: sign * (look.deckWidth - Map3DViaduct.parapetWidth) / 2,
                                            lift: -Self.bedDrop - deckDrop + Map3DViaduct.parapetHeight, depth: Map3DViaduct.parapetHeight,

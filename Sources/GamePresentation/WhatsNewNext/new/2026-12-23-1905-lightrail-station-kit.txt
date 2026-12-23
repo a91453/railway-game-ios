@@ -1,0 +1,2 @@
+en: Light rail stops on the 3D map have a new look: low platforms, ramps, canopies and glass screens.
+zh: 3D 地圖的輕軌車站換上新模樣：低月台、坡道、雨棚和玻璃擋風屏。
