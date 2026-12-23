@@ -2763,6 +2763,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                             Color.clear.glassBackground(in: Capsule())
                         }
                         .accessibilityIdentifier("map3D.speed")
+                        // Decision 1903: the strip beside it, which takes
+                        // all it is offered, broke "10×" into two lines.
+                        .fixedSize(horizontal: joinsClockToSpeed, vertical: false)
                     if !foldsClock, joinsClockToSpeed {
                         Map3DClockPlaceCard(session: session, currentPlace: currentPlace, showsPlace: !screenshotClean)
                     } else if !foldsClock {
