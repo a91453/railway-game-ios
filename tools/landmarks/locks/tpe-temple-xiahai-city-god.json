@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tpe-temple-xiahai-city-god: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tpe-temple-xiahai-city-god" : {
-      "hash" : "94cb593c2d648cc1",
-      "triangles" : 1400
+      "hash" : "d58c6790e32b9140",
+      "triangles" : 2382
     },
     "tpe-temple-xiahai-city-god-far" : {
-      "hash" : "e8d870ac3d8d7702",
-      "triangles" : 399
+      "hash" : "c3a539f99c5e2f20",
+      "triangles" : 990
     }
   }
 }

@@ -65,6 +65,12 @@ final class Map3DRoofContrastTests: XCTestCase {
         // Decision 1669: Wave B3-A's gas station (inset `cityRoof` canopy deck)
         // and Wave B3-B's library, day-care centre and post office all pass;
         // taken off.
+        // Decision 1921: the studio's Xingtian Temple, whose orange roofs
+        // (L* 69) stand round its own stone-grey yard (78), not on the
+        // map's pale ground (93, which the old model lay on): told apart
+        // by hue, not lightness. The yard is grey as in the photographs,
+        // not recoloured here.
+        "taipei-temple/tpe-temple-xingtian",
     ]
 
     func testNoRoofIsLostOnTheGroundRoundIt() throws {

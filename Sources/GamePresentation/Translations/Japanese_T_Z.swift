@@ -808,6 +808,7 @@ Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi
 Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
 Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。
+Tip: this line's trains can look like those of a real line you bought.	ヒント：この路線の列車は、買収した実在路線の車両外観に変えられます。
 Tip: touching and holding a line's track opens the line too, without this card.	ヒント：路線の線路を長押ししても、このカードなしで路線を開けます。
 To	到着
 To make a line carry freight, build a freight yard at one of its stations first.	路線を貨物用にするには、先に停車駅に貨物ヤードを建設してください。
@@ -1174,6 +1175,7 @@ Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
 Warm, low light just before sunset.	日没直前の、低く暖かい光です。
+Watch in 3D	3Dで見る
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
@@ -1379,6 +1381,7 @@ Your earning lines are the company's capital. Find the one that makes the most a
 Your first railway? I can show you how in five minutes, or you can find your own way.	初めての鉄道ですか？5分で作り方を案内します。自分で進めることもできます。
 Your free region couldn't be saved just now. Please try again shortly.	無料地域を記録できませんでした。しばらくしてからお試しください。
 Your free region: {0}. {1} opens every other region at once.	あなたの無料地域：{0}。ほかの地域は「{1}」でまとめて開放できます。
+Your game is saved where you left it.	元のゲームは、中断したところで保存されています。
 Your goal: a line that earns its first fares. Track and stations are under Build.	目標は、初めての運賃収入を上げる路線をつくることです。線路と駅は「建設」からつくれます。
 Your goal: link the two towns by rail. Track and stations are under Build.	目標は、2つの町を鉄道で結ぶことです。線路と駅は「建設」からつくれます。
 Your hands are full. Finish or give up a request first.	依頼がいっぱいです。先に1件を達成するか、あきらめてください。
