@@ -32,6 +32,11 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// open timetable). Open since decision 1278 (KANSAI-OPEN), reached by
     /// flights to Osaka as Fukuoka's is (``AirRoutes``).
     case kansai
+    /// Decision 1855: Tokyo and the prefectures round it, cut into four
+    /// packs (`tools/tokyo-map/tokyo_packs.json`, decision 1839). Not in
+    /// ``OverseasMaps/open``: its packs are not made, no line of it is on
+    /// sale, and nothing of it is shown.
+    case tokyo
 
     /// The system its lines are (``RealRailways/System/id``, and the key of
     /// its `<key>.json` and `<key>_times.json`).
@@ -41,6 +46,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .rovaniemi: "vr"
         case .fukuoka: "fksubway"
         case .kansai: "osakametro"
+        case .tokyo: "jreast"
         }
     }
 
@@ -62,6 +68,9 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     public var systems: [String] {
         switch self {
         case .hongKong, .rovaniemi: [system]
+        // Decision 1855: JR East's alone. The Metro's, the Toei's, Keikyu's
+        // and Tokyu's join with their gauges (``TrackGauge/ofRealLine(_:)``).
+        case .tokyo: [system]
         case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram",
                         "kitakyushumonorail"]
         case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu", "keihan", "nankai"]
@@ -109,6 +118,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .rovaniemi: "rovaniemi"
         case .fukuoka: "fukuoka"
         case .kansai: "kansai"
+        case .tokyo: "tokyo"
         }
     }
 
@@ -124,6 +134,8 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // Decision 1262: by flights to Kansai International Airport, as
         // Fukuoka's.
         case .kansai: true
+        // Decision 1855: by flights too, once it is open.
+        case .tokyo: true
         }
     }
 
@@ -137,6 +149,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // Its names are Japanese, in kanji: the second name is English.
         case .fukuoka: false
         case .kansai: false
+        case .tokyo: false
         }
     }
 
@@ -156,6 +169,9 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // 1278: the station's point once its line was laid on the GSI's
         // centreline (decision 1276).
         case .kansai: RealRailways.Coordinate(latitude: 34.703411, longitude: 135.497588)
+        // Decision 1855: Tokyo Station (`tools/tokyo-map/tokyo_region.json`'s
+        // checkpoint, © OpenStreetMap contributors).
+        case .tokyo: RealRailways.Coordinate(latitude: 35.6812588, longitude: 139.7662166)
         }
     }
 }
@@ -892,7 +908,15 @@ public enum OverseasMaps {
     /// as Hong Kong's (decision 854); Kansai's by flights to Osaka
     /// (decision 1278, KANSAI-OPEN). A city not listed here is not read,
     /// offered or credited at all.
+    /// Tokyo's (decision 1855) is not: the app has no pack of it.
     public static let open: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka, .kansai]
+
+    /// Decision 1855: what a Debug build launched with `-open-overseas`
+    /// reads: the open cities and any other whose pack it carries, so a
+    /// city with no pack yet (Tokyo) is neither read, waited for nor shown.
+    public static var openForDebug: Set<OverseasMap> {
+        open.union(OverseasMap.allCases.filter(\.isCarried))
+    }
 }
 
 extension RealRailways.System {
@@ -935,6 +959,8 @@ extension RealRailways.System {
         .kansai: RealRailways.System(id: "osakametro", english: "Osaka Metro", chinese: "大阪地鐵", lineColors: [
             "osakametro|M": RealRailways.RGB(0xE5171F),
         ]),
+        // Decision 1855: no line of it is read yet, so none has a colour.
+        .tokyo: RealRailways.System(id: "jreast", english: "JR East", chinese: "JR 東日本", lineColors: [:]),
     ]
 
     /// SHINKANSEN-SALE (decision 975): the systems of a map that has more

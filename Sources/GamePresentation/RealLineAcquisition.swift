@@ -1188,7 +1188,9 @@ public struct RealBranchLine: Hashable, Sendable {
             // Decision 1272: the straddle monorail on the Kitakyushu
             // Monorail, as the demo draws it.
             let type = DemoRealLines.trainType(ofLine: "\(system)|\(network)", system: system)
-            return type == .highSpeed || type == .monorail ? type : .b
+            // Decision 1855: and JR East's 20.0 m cars, where the B type's
+            // 19.5 m left a 15-car train's platforms 7.5 m short.
+            return type == .highSpeed || type == .monorail || type == .jrEastCommuter ? type : .b
         }
     }
 

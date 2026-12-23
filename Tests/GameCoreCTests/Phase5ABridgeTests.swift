@@ -519,7 +519,7 @@ final class Phase5ABridgeTests: XCTestCase {
     /// Every map outside Taiwan, as each of its layouts lies (decisions
     /// 969 and 991), is the region GamePresentation says it is.
     func testEveryOverseasMapIsItsRegion() throws {
-        for map in OverseasMap.allCases {
+        for map in OverseasMap.allCases where OverseasMaps.open.contains(map) {
             let manifest = try Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/\(map.packFolder)/pack.json"))
             let layout = try XCTUnwrap(MapPack.Layout(manifest: manifest), "\(map)")
             for each in [layout] + layout.older {

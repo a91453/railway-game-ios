@@ -92,7 +92,7 @@ final class MapPackIntegrityAndQueueTests: XCTestCase {
 
         let packs = Self.packsFolder()
         let fileManager = FileManager.default
-        for city in OverseasMap.allCases {
+        for city in OverseasMap.allCases where OverseasMaps.open.contains(city) {
             let root = packs.appendingPathComponent(city.packFolder)
             let manifestURL = root.appendingPathComponent("pack.json")
             let manifestData = try Data(contentsOf: manifestURL)

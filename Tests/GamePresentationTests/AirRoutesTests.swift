@@ -364,7 +364,7 @@ final class AirRoutesTests: XCTestCase {
     func testOnlyTheFirstMapReachedByFlightsNeedsConfirmation() async throws {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let routes = AirRoutes(cities: Set(OverseasMap.allCases))
+        let routes = AirRoutes(cities: OverseasMaps.open)
         let hint = try XCTUnwrap(routes.firstMapHint(in: .traditionalChinese))
         for name in ["台灣", "香港", "九州・山口", "京阪神", "第一次玩建議從台灣或香港開始", "羅瓦涅米隨時可玩", "不占這次選擇"] {
             XCTAssertTrue(hint.contains(name), hint)
@@ -397,9 +397,9 @@ final class AirRoutesTests: XCTestCase {
     func testFirstMapConfirmationWarnsForHighStartCostRegions() async throws {
         let directory = folder()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let launcherZH = await launcher(in: directory, overseas: Set(OverseasMap.allCases), language: .traditionalChinese)
-        let launcherEN = await launcher(in: directory, overseas: Set(OverseasMap.allCases), language: .english)
-        let launcherJA = await launcher(in: directory, overseas: Set(OverseasMap.allCases), language: .japanese)
+        let launcherZH = await launcher(in: directory, overseas: OverseasMaps.open, language: .traditionalChinese)
+        let launcherEN = await launcher(in: directory, overseas: OverseasMaps.open, language: .english)
+        let launcherJA = await launcher(in: directory, overseas: OverseasMaps.open, language: .japanese)
         XCTAssertNil(launcherZH.firstMapConfirmation(for: OverseasMap.rovaniemi.rawValue))
         XCTAssertEqual(launcherZH.firstMapConfirmation(for: taiwan), "要選台灣作為第一張實景地圖嗎？")
         XCTAssertEqual(launcherZH.firstMapConfirmation(for: hongKong), "要選香港作為第一張實景地圖嗎？")
