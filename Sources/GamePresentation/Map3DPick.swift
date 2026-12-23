@@ -276,6 +276,14 @@ public enum Map3DPick {
         return pick(atX: x, y: y, camera: camera, space: Space(scene: scene), bounds: world.bounds,
                     nodes: world.network.nodes, edges: edges, ground: ground(of: scene, world: world))
     }
+
+    /// Decision 1859: the ground alone under (`x`, `y`), past any track the
+    /// finger is near: for the tools that build beside it (a road, a pier,
+    /// a zone), which a track within a finger's reach would pull aside.
+    public static func pickGround(atX x: Float, y: Float, camera: Map3DCamera, scene: Map3DScene, world: GameWorld) -> Hit? {
+        pick(atX: x, y: y, camera: camera, space: Space(scene: scene), bounds: world.bounds,
+             nodes: EmptyCollection<TrackNode>(), ground: ground(of: scene, world: world))
+    }
 }
 
 /// A half-line in the scene: from `origin`, along `direction` (one metre

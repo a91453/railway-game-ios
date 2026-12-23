@@ -15,11 +15,18 @@
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
-    <!-- Decision 1811 (A4): Filament falls back from Vulkan to OpenGL ES 3.0,
-         so require GLES 3.0 (never Vulkan) for Play Store device compatibility. -->
+    <!-- Decision 1811 / 1876: Require Vulkan 1.3 (0x00403000) on Play Store so
+         legacy low-end GPUs and unmaintained Vulkan 1.1 drivers are filtered
+         out before install, matching the iOS 26 (A12/A13) hardware floor while
+         keeping Filament's runtime OpenGL ES 3.0 fallback intact in-app. -->
     <uses-feature
         android:glEsVersion="0x00030000"
         android:required="true" />
+    <uses-feature
+        android:name="android.hardware.vulkan.version"
+        android:version="0x00403000"
+        android:required="true"
+        tools:replace="android:version" />
 
     <application
         android:allowBackup="false"
