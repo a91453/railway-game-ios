@@ -291,6 +291,7 @@
 		B8B325969899BBA81E72BD3B /* MonthlyReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC0DA778E9B720DF0A4177A /* MonthlyReport.swift */; };
 		BA06C7F655DD32316C62FB3B /* run-motor-power-09.caf in Resources */ = {isa = PBXBuildFile; fileRef = DF4ECEF39653EB84A83986DA /* run-motor-power-09.caf */; };
 		BB5F13C5775274242DF7E68C /* PostcardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEAD664FAAE1ADFB437DDCA2 /* PostcardView.swift */; };
+		BBFFD3144C16A00B64570EA9 /* BlueprintOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF278BAA8B68514D78C64503 /* BlueprintOverlayView.swift */; };
 		BD4D73964A95133885864DC2 /* tmrt_times.json in Resources */ = {isa = PBXBuildFile; fileRef = 3EDAFCBFB7EEDE187DEFCAB1 /* tmrt_times.json */; };
 		BE41DB10A6A5AB058B7E63F6 /* env-harbor-accent-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7A0C54468719892E2E5553D4 /* env-harbor-accent-01.m4a */; };
 		BEBB2783BA3545789D23FB6D /* run-motor-power-06.caf in Resources */ = {isa = PBXBuildFile; fileRef = 85C660F5FC39121ECAADFC4B /* run-motor-power-06.caf */; };
@@ -749,6 +750,7 @@
 		CE177E709243BF5670A3607B /* StationCommerceSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationCommerceSection.swift; sourceTree = "<group>"; };
 		CF11EF43ACFDD9FA340D2081 /* FeatureUITestWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureUITestWorld.swift; sourceTree = "<group>"; };
 		CF26D5EFF8FE10DB6A8376C9 /* taiwan_coverage.dat */ = {isa = PBXFileReference; path = taiwan_coverage.dat; sourceTree = "<group>"; };
+		CF278BAA8B68514D78C64503 /* BlueprintOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlueprintOverlayView.swift; sourceTree = "<group>"; };
 		CF3C541751B1B89DDF619A13 /* TrainRosterArrangeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainRosterArrangeUITests.swift; sourceTree = "<group>"; };
 		D0457A07A85DB26281EAE254 /* run-motor-brake-30.caf */ = {isa = PBXFileReference; path = "run-motor-brake-30.caf"; sourceTree = "<group>"; };
 		D129610F8191026E87FF4557 /* real_buses_HsinchuCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_HsinchuCounty.json; sourceTree = "<group>"; };
@@ -994,6 +996,7 @@
 				FCBFA20377C692A2EBF83319 /* AlongTheme.swift */,
 				EE545BF14678185EA76EACC5 /* AmbientModeView.swift */,
 				3A47FE76CCB95D1AB460CE99 /* AppleMapBackground.swift */,
+				CF278BAA8B68514D78C64503 /* BlueprintOverlayView.swift */,
 				79941FA523AF01C8B9E74433 /* BuildToolRail.swift */,
 				A66F0D046BFE66DC6D9329D2 /* CityView3D.swift */,
 				D490F999E435A0570BE04635 /* ContentView.swift */,
@@ -1773,6 +1776,7 @@
 				546C71FF29BBBBA85E1C72FA /* AlongTheme.swift in Sources */,
 				C91B7D7962C9EF890E327E3C /* AmbientModeView.swift in Sources */,
 				DDE073E597E0A494A18D4B85 /* AppleMapBackground.swift in Sources */,
+				BBFFD3144C16A00B64570EA9 /* BlueprintOverlayView.swift in Sources */,
 				3C6F0ECE58408BF72082F7C2 /* BuildToolRail.swift in Sources */,
 				74430D32A6DA803BE87E14F5 /* CabAnnouncerSpeaker.swift in Sources */,
 				31395CFF6BB9BC1ACA1A8A4B /* CityView3D.swift in Sources */,

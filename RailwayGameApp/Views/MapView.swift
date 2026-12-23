@@ -694,7 +694,7 @@ struct MapView: View {
                         if session.tool == .building {
                             return session.buildingDragMoves(from: projection.planPoint(at: location))
                         }
-                        guard session.tool == .network else { return false }
+                        guard session.tool == .network, !screen.blueprint.isOn else { return false }
                         return session.networkDragDraws(
                             from: projection.planPoint(at: location),
                             reach: projection.worldDistance(NetworkBuilding.touchRadius)
@@ -794,7 +794,10 @@ struct MapView: View {
                         // line step), whichever tool is chosen.
                         // Decision 1859: which tool takes it is the same rule
                         // on every map (``MapToolTap``).
-                        if !session.tapChosenTool(at: point, reach: reach, picksStations: screen.panel == .lines) {
+                        // Decision 1917: in blueprint mode it draws the plan.
+                        if screen.blueprint.isOn, screen.panel != .lines {
+                            screen.blueprint.tap(at: point, reach: reach, in: session)
+                        } else if !session.tapChosenTool(at: point, reach: reach, picksStations: screen.panel == .lines) {
                             session.tapMap(at: point, reach: reach)
                         }
                     }
@@ -806,6 +809,11 @@ struct MapView: View {
                 .accessibilityValue(selectionDescription)
                 .background(realWorld == nil ? Color(uiColor: .secondarySystemBackground) : Color.clear)
                 .clipped()
+                // Decision 1917: the blueprint, under the controls.
+                .overlay(alignment: .topLeading) {
+                    MapBlueprintDrawing(session: session, camera: projection, viewport: viewport)
+                        .mask { attribution.fill() }
+                }
                 // Decision 590, 114.1: the overlays in view modifiers of
                 // their own, so that what they hold is not part of this
                 // closure's own value and stack.
@@ -3609,10 +3617,12 @@ private struct MapTopColumnOverlay: ViewModifier {
                     // Decision 1345: the build estimate, kept while the
                     // network tool is in hand, whether a stretch is
                     // drawn or not.
-                    if session.tool == .network {
+                    if session.tool == .network, !screen.blueprint.isOn {
                         MapBuildQuoteStrip(session: session)
                             .padding(.top, 4)
                     }
+                    MapBlueprintBar(session: session)
+                        .padding(.top, 4)
                     if showsFrameRate {
                         MapFrameReadout(language: session.language)
                             .padding(.horizontal, 12)

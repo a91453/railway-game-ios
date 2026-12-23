@@ -144,6 +144,7 @@ A station is full at 4,000 waiting, or 8,000 and 16,000 once expanded. Each of t
 A station starts 0 to {0} trips a day.	駅の1日の旅客数は0〜{0}です。
 A station two lines share	2路線が停まる駅
 A station's faster growth from ample building materials now counts only the materials trains bring there.	建材が十分なときに駅周辺が早く発展する効果は、列車で運ばれた建材だけを数えるようになりました。
+A steep {0}‰. Trains climb it slowly.	{0}‰の急勾配です。列車の速度が落ちます。
 A street tram's rails lie level with the road they run in, no longer on a raised strip down its middle.	路面電車の線路が道路と同じ高さになり、道路の中央に盛り上がった土手のように見えなくなりました。
 A target headway must be between 2 minutes and 24 hours.	目標の運転間隔は2分〜24時間です。
 A terminal with four boarding bridges, a control tower and a hangar	搭乗橋4基のターミナル、管制塔、格納庫
@@ -154,6 +155,7 @@ A town of about {0} people has no station	約{0}人の町に駅がありませ�
 A train	1編成
 A train arriving at a terminus no longer stops outside behind a train ending its run there: it takes a free platform.	終着駅に到着する列車は、ホームで運用を終える前の列車の後ろで駅の外に止まらず、空いているホームに入るようになりました。
 A train can only be placed on the track, with track behind it for all its cars.	列車は線路上にのみ置けます。後方に全車両分の線路が必要です。
+A train can't run along all its stops.	列車がすべての停車駅を走り通せません。
 A train every	運転間隔
 A train every {0} min	{0}分間隔に
 A train has {0} to {1} cars.	列車は{0}〜{1}両です。
@@ -260,6 +262,7 @@ Add the station to your line	新しい駅を路線に追加
 Add to Estimate	見積に追加
 Add to Lines	路線に追加
 Add to the line	路線に追加
+Add trains in the Lines panel to open its lines.	路線パネルで列車を加えると開業できます。
 Add {0}	{0}を増設
 Add {0} to {1}	{0}を{1}に追加
 Add {0} {1} · {2}	列車{0}本を追加 · {2}
@@ -461,6 +464,7 @@ Back in the fifties I rode this line to work every morning, and the freight cars
 Back to 3D	3Dに戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
+Back to the Blueprint	計画案に戻る
 Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る
@@ -503,6 +507,9 @@ Blue	青
 Blue Hour	ブルーアワー
 Blue Train sightseeing train	藍皮解憂号
 Blueprint	計画案
+Blueprint Mode	計画案モード
+Blueprint {0}	計画案 {0}
+Blueprints you save for this map show here.	このマップで保存した計画案がここに並びます。
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
 Boats: {0}	船：{0}隻
@@ -551,6 +558,7 @@ Brakes	減速
 Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
 Bridge or viaduct	橋梁・高架
+Bridges and tunnels	橋とトンネル
 Bright C major broken-chord climb	明るいCメジャーの分散和音の上昇
 Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings a far train close and stacks the scenery behind it.	遠くの列車を引き寄せ、背景を重ねるように写します。
@@ -558,6 +566,7 @@ Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶
 Build	建設
+Build All	すべて建設
 Build Cable Car	ロープウェイを建設
 Build Cable Car · {0}	ロープウェイを建設 · {0}
 Build Freight Yard {0}	貨物ヤードを建設 {0}
@@ -576,6 +585,7 @@ Build on a map of a real place	実在の場所の地図で建設
 Build one more station	駅をもう1つ建設
 Build station	駅を設置
 Build stations where the coverage layer shows people no station reaches.	駅勢圏レイヤーで駅が届いていない人がいる場所に駅を建てましょう。
+Build the Whole Blueprint?	計画案をすべて建設しますか？
 Build this road	この道路を敷く
 Build this stretch	この区間を建設
 Build track and a station beyond the line's last stop, then open Lines, pick the line and choose Add Stop at the End. Extending toward a town with no station is the surest way to turn a losing line around: the station master points to the nearest one.	路線の最後の停車駅の先に線路と駅を建設し、「路線」を開いて路線を選び、「最後に停車駅を追加」を選びます。駅のない町へ延ばすのが、赤字路線を立て直すいちばん確実な方法です。駅長がいちばん近い町を教えてくれます。
@@ -606,6 +616,7 @@ Built an X crossover	X形渡り線を建設しました
 Built an X crossover for {0}.	{0}でX形渡り線を建設しました。
 Built in 1921 to carry the valley's coal and bought by the Government-General in 1929, the Pingxi Line almost closed for its losses when the mines ran down. Visitors saved it: Shifen's falls, Jingtong's old streets and the sky lanterns of Pingxi. Take over the line and fill its trains, above all at the Sky Lantern Festival, when the crowds pour into Shifen and Pingxi.	谷の石炭を運ぶため1921年に造られ、1929年に台湾総督府が買い取った平渓線は、炭鉱が衰えると赤字で廃止寸前になりました。救ったのは観光客です。十分の滝、菁桐の老街、そして平渓の天灯。路線を引き継いで列車をいっぱいにしましょう。とりわけ天灯祭りには、十分と平渓に人が押し寄せます。
 Built station “{0}” with a {1} platform on {2}.	{2}に{1}のホームを持つ駅「{0}」を建設しました。
+Built the whole blueprint for {0}.	計画案をすべて建設しました。費用は{0}です。
 Built {0} for {1}{2}.	{0}を{1}で建てました{2}。
 Built {0}: the line's trains go back to it at night from now on.	{0}を建設しました：以後、この路線の列車は夜間ここへ戻ります。
 Built {0}: {1}, {2}, for {3}{4}.	{0}を建設しました：{1}、{2}、費用{3}{4}。
@@ -740,6 +751,7 @@ Cash in hand builds the first {0} of {1} stretches	手持ち資金で最初の{0
 Cash in hand doesn't cover the first stretch	手持ち資金では最初の区間も建設できません
 Cash is below zero with {0} day{1} left before insolvency.	資金が赤字です。あと{0}日で破産します。
 Cash is below zero.	現金がマイナスです。
+Cash left after building: {0}	完成後の残り資金 {0}
 Cash restored	取り消し後の現金
 Cash {0}	資金 {0}
 Catchment & Demographics	駅勢圏と人口
@@ -839,15 +851,18 @@ Class B Simple Station	乙種簡易駅
 Clay Overview	白模型俯瞰
 Clean View	クリア視界
 Clear	クリア
+Clear Blueprint	計画案を消去
 Clear Estimate	見積をクリア
 Clear Timetable	時刻表をクリア
 Clear search	検索をクリア
+Clear the Blueprint?	計画案を消去しますか？
 Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
 Cleared for siding entry	専用線に進入可能
 Cleared the zone of 1 cell.	1マスの用途地域を解除しました。
 Cleared the zones of {0} cells.	{0}マスの用途地域を解除しました。
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
+Clearing your buildings	自社の建物の撤去
 Clears ground roads	地上道路をふさがない
 Climbing	上昇中
 Climbing away	上昇中
@@ -1023,6 +1038,7 @@ build station “{0}” and its platform	駅「{0}」とホームを建設
 build station “{0}” and its tracks	駅「{0}」と線路を建設
 build the station road	駅前道路を建設
 build the station's shops	駅の店舗を建設
+build this blueprint	この計画案を建設する
 build this cable car	このロープウェイを建設
 build this crossover	この渡り線を建設
 build this depot	この車両基地を建設
