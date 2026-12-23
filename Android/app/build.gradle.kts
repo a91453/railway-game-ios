@@ -52,6 +52,19 @@ val stationCutawayMesh = tasks.register<Exec>("stationCutawayMesh") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 1868: the iOS app's looping music as a WAV, which Android plays,
+// from the one copy of it in the repository. Needs python3, nothing else.
+val musicAssets = layout.buildDirectory.dir("generated/gameMusic").get().asFile
+val gameMusic = tasks.register<Exec>("gameMusic") {
+    val tool = rootDir.resolve("audio/caf_to_wav.py")
+    val source = repository.resolve("RailwayGameApp/Resources/Audio/music-loop.caf")
+    val target = musicAssets.resolve("audio/music-loop.wav")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -172,6 +185,7 @@ android {
             assets.srcDir(gameAssets)
             assets.srcDir(gameTiles)
             assets.srcDir(cutawayAssets)
+            assets.srcDir(musicAssets)
         }
     }
     androidResources {
@@ -293,7 +307,7 @@ val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuar
 tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -303,7 +317,7 @@ tasks.named("preBuild") {
 // wiring guards read as text.
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree("src/main/res") { include("values*/strings.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
+        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),
@@ -328,6 +342,10 @@ tasks.withType<Test>().configureEach {
         repository.resolve("Sources/GamePresentation/Map3DStationCutaway.swift"),
         repository.resolve("Sources/GamePresentation/Map3DMinquanWestStation.swift"),
         cutawayAssets.resolve("cutaway/minquan_west.bin"),
+        // Decision 1868: AudioEngineTest reads these.
+        rootDir.resolve("audio/caf_to_wav.py"),
+        repository.resolve("tools/audio/manifest.json"),
+        musicAssets.resolve("audio/music-loop.wav"),
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
