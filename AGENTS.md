@@ -13,7 +13,7 @@ differ, `CLAUDE.md` holds. Each kind of rule is kept in one place:
 | What | Where |
 | --- | --- |
 | Lasting rules: GameCore, fixtures, workflow, who decides, who merges, what a public repository may not hold | [`CLAUDE.md`](CLAUDE.md) |
-| What changes often: models and effort, runners, what a cloud container can build, how each platform is checked | [`docs/CODING_ENVIRONMENTS.md`](docs/CODING_ENVIRONMENTS.md) |
+| What changes often: models and effort, where CI runs, what a cloud container can build, how each platform is checked | [`docs/CODING_ENVIRONMENTS.md`](docs/CODING_ENVIRONMENTS.md) |
 | Which repository takes assets | [`docs/ASSET_REPOSITORIES.md`](docs/ASSET_REPOSITORIES.md) |
 | Who is doing what now, how to reach the coordinator, asset rules | the private assets repository: `docs/handoff/COORDINATOR-HANDOFF.md`, `AGENTS.md` |
 
@@ -39,8 +39,9 @@ differ, `CLAUDE.md` holds. Each kind of rule is kept in one place:
   export PATH=/opt/swift/usr/bin:$PATH
   ```
 
-  On a 2-core container with no `.build` cache, do not install it just to
-  compile: `docs/CODING_ENVIRONMENTS.md` §6.1–§6.4 says what to run instead.
+  What a container should build depends on its cores and its `.build` cache:
+  look first, then follow `docs/CODING_ENVIRONMENTS.md` §6.1 (a container with
+  fewer than 4 cores and no cache does not compile from nothing, §6.4).
 - Xcode, `xcodebuild` and the iOS Simulator exist only on macOS; on Linux, App
   code is checked by reading and by `ios-build.yml`.
 

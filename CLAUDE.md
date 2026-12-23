@@ -4,9 +4,9 @@ Instructions for Claude Code sessions in this repository.
 
 ## Project
 
-A native iPhone / iPad railway and city management game (long-term goal: deep
-railway and city management gameplay), with an Android client that runs the
-same GameCore. Current status, doc map and decision index:
+A native railway and city management game for iPhone / iPad and for Android,
+both running the same GameCore (long-term goal: deep railway and city
+management gameplay). Current status, doc map and decision index:
 `docs/OVERVIEW.md`; stage history: `docs/ROADMAP.md`. Planning is the
 project's own way of working and is kept in the private assets repository,
 not here (since 2026-11-18; `docs/ASSET_REPOSITORIES.md` says which
@@ -210,17 +210,19 @@ needs OSM data reads the same extract.
   replay to the same states; run by
   `Tests/GameCoreTests/ReplayFixtureTests.swift` (`ReplayFixtures/README.md`).
 - `.github/workflows/` — `ci.yml` (the Swift package on Linux with Swift 6.4
-  only: a manual run and the nightly run (01:37 Taiwan time, skipped when
+  only; how many shards and jobs a run has changes often, so no number is kept
+  here: `swift-shards.sh shards` and the workflow files say. A manual run and
+  the nightly run (01:37 Taiwan time, skipped when
   `main`'s newest commit already had a green full run; decision 413) build
   everything and run every test with the campaigns not reduced, split into
   parallel shards by `.github/scripts/swift-shards.sh`, which also proves
   each job ran exactly its tests; the nightly and manual runs also play
-  every line with a real timetable through a whole day in eight
+  every line with a real timetable through a whole day in the
   `timetable-checkup` jobs (decision 844: runs not sent, late, late out of
   a depot, peak gaps, against `main`'s numbers; the gate does not wait
   for them; a new whole-day checkup test is added to a group of that
   job's matrix, and `swift-shards-selftest.sh` is red when one is in
-  none), and the whole placement audit in three `placement-audit` jobs,
+  none), and the whole placement audit in the `placement-audit` jobs,
   a group of countries each, and a pull request runs the short checkup,
   `TimetableCheckupTests` and `TimetableCheckupTaiwanTests`, with the
   GamePresentation tests. A pull request and a push to `main` build
@@ -228,7 +230,7 @@ needs OSM data reads the same extract.
   decision 185, `swift-shards.sh plan`; pushes since decision 413): every shard
   for GameCore, the package, the CI scripts or a test file other test files
   use, or two edited campaigns (or one beside GamePresentation); all the
-  GamePresentation tests (in twelve jobs) for GamePresentation, its tests, the
+  GamePresentation tests for GamePresentation, its tests, the
   app's bundled data or a `tools/` file they read; the classes that read the fixtures
   for `GoldenScenarios/`, `SaveFixtures/` or `ReplayFixtures/`; the classes a
   GameCore test file declares when no other file uses it; the union when
@@ -268,17 +270,17 @@ needs OSM data reads the same extract.
   turns red, run `ci.yml` by hand on the replaced commits to bisect),
   `ios-build.yml` (macOS: committed-project drift check, Xcode Simulator
   build, iPhone UI tests, the Traditional Chinese translation check; not run
-  for changes the app cannot see: docs, the
-  package's tests and fixtures, `Web/`, `tools/`, `.claude/`, the other
-  workflows' files.
+  for changes the iOS app cannot see: docs, the
+  package's tests and fixtures, `Android/`, `Sources/GameCoreJNI/`, `Web/`,
+  `tools/`, `.claude/`, `.agents/`, the other workflows' files.
   A pull request runs a short gate list of UI tests (only the toolbar
   test when it changes only 3D models, map data or the release notes,
   decision 1019, `ui-gate.py`),
   and the iPad tutorial tests only when it touches the tutorial's own files;
-  the full lane runs every UI test, its iPhone tests split over three jobs
-  (`FULL_LANE_SECOND_JOB` and `FULL_LANE_LESSONS_JOB` name two jobs'
-  classes, run at once, decisions 604 and 754; the build job runs the
-  rest, MapInteractionTests among them), and the iPad
+  the full lane runs every UI test, its iPhone tests split over several jobs
+  (the `FULL_LANE_…_JOB` variables name the classes of the jobs beside the
+  build job, which runs the rest, MapInteractionTests among them; decisions
+  604 and 754), and the iPad
   tutorial tests (the
   missing-button proof nightly and on request) on `main` once a night
   (`ios-full-lane.yml`, 02:17 Taiwan time, unless `main`'s newest commit
@@ -286,8 +288,8 @@ needs OSM data reads the same extract.
   commit a release will use and to bisect a red full lane); a merge does
   not start it (decision 582, amending 265), and its red result does not
   block a pull request. The iPad job waits for the other iPhone UI jobs, so
-  the full lane holds at most three of the account's five macOS runners,
-  leaving two for pull requests' iOS checks),
+  the full lane never holds all the account's macOS runners and leaves some
+  for pull requests' iOS checks),
   `release-archive.yml` (unsigned Release device archive; manual, nightly,
   and on PRs that change project settings, the app's entry point, the asset
   catalog, the String Catalog or the localized Info.plist strings), `testflight.yml`
@@ -320,15 +322,22 @@ needs OSM data reads the same extract.
   `ios-compilation-cache.yml` (a push to `main` that changes GameCore, the
   package manifest or the Xcode project builds the app for the Simulator
   with `ios-build.yml`'s exact build command and saves the compilation
-  cache pull requests read; no UI tests; decision 775's later note).
+  cache pull requests read; no UI tests; decision 775's later note),
+  `android-probe.yml` and `android-release-aab.yml` (Android, above),
+  `audio-check.yml` (the game's audio is exactly what its tools make),
+  `gltf-validate.yml` (the Khronos validator over GLB and glTF files) and
+  `skills-check.yml` (the skill folders, links and names); the last three run
+  only when their files change.
 - Distribution: GitHub Actions → internal TestFlight
   (`docs/TESTFLIGHT_GITHUB_ACTIONS.md`). A real run has verified the signed
   Release archive, the App Store distribution export, the IPA check and the
   upload to App Store Connect (archive signing `adhoc`, the default: a team
   with no registered device cannot make the development profile `automatic`
-  needs). App Store Connect processing is verified too (run #54, VALID);
-  testers get a build only after export compliance is answered in App Store
-  Connect, and TestFlight installation is not verified. Xcode Cloud is
+  needs). App Store Connect processing is verified too. Builds are released
+  regularly and installed and played on real devices through TestFlight
+  (decision 1895). A release can also be signed and packaged on the owner's
+  Mac (`docs/TESTFLIGHT_LOCAL.md`). Either way only the owner decides it, and
+  the rule on `testflight.yml` below holds. Xcode Cloud is
   deferred (`docs/XCODE_CLOUD_ONBOARDING.md`).
 
 ## Architecture rules
@@ -601,11 +610,9 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   computer: write "the private assets repository"
   (`docs/ASSET_REPOSITORIES.md` is the one place with the names). Older files
   that do are left as they are (decision 1895).
-- The account runs at most 40 jobs at once, 5 of them macOS; a full Swift
-  tier is 20 jobs (ARCHITECTURE decision 187; decision 411's shared build
-  added the build job, decision 544's continuation cut the shards from 20
-  to 14, decision 563 made the self-test a job of its own, decision 620
-  split rest in two, decision 1452 split rest in three;
+- The account runs at most 40 jobs at once, 5 of them macOS, and a full Swift
+  tier takes a large part of them (every shard of `swift-shards.sh shards`,
+  the build and the self-test; decision 187,
   `docs/research/CI_INCIDENT_2026-10-12.md`). So:
   - Never cancel a push run of `main` (`ci.yml`), by hand or from a session:
     its concurrency group already keeps a burst of merges to the run in
@@ -664,7 +671,8 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   review is by an AI family other than the maker's, and the same account
   or the first round's reviewer may take the second (owner, 2026-11-27:
   review order is a preference, nothing waits for another account); small fixes are
-  ready once the check is green again, and only major items left after the second review open a third.
+  ready once the check is green again, and only major items left after the
+  second review open a third.
   The studio workflow (who builds, briefs, reviews, lessons, the list of
   models still to make) is kept in the private assets repository,
   `docs/studio/` (owner, 2026-11-18),
