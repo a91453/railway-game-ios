@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-tao-zhu-yin-yuan: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-tao-zhu-yin-yuan" : {
+      "hash" : "ad3dd57aef7e318d",
+      "triangles" : 4944
+    },
+    "tw-landmark-tao-zhu-yin-yuan-far" : {
+      "hash" : "2522cef59ef2a8d1",
+      "triangles" : 1976
+    }
+  }
+}

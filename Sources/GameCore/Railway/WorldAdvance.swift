@@ -387,7 +387,7 @@ extension GameWorld {
             // Decision 666: failing that, a train between runs in the way
             // of a train waiting for its route, its own way into a depot
             // held, steps aside.
-            // Decision 1674: failing that, with block sections, a service
+            // Decision 1674: failing that, a service
             // kept from a long leg over single track sets off for a loop
             // on its way, to cross the trains coming at it there.
             if start.isWholeMinute, let resolved = resolveDeadlock(memo: &memo) ?? changeBerth(memo: &memo) ?? makeWayForDepot(memo: &memo) ?? settingOffToCross(memo: &memo) {
