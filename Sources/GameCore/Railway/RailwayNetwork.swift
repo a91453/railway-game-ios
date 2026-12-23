@@ -224,6 +224,8 @@ public struct RailwayNetwork: Hashable, Sendable {
     /// kept in the exact order of ``platforms``, never saved.
     private var platformsByEdge: [TrackEdgeID: [TrackPlatform]]
     private var platformsByStation: [StationID: [TrackPlatform]]
+    /// Decision 1896: the edges by where they lie in plan, never saved.
+    private(set) var edgeGrid = TrackEdgeGrid()
     /// Nesting depth of deferred fouling updates (see ``beginDeferringFouling()``).
     /// Always zero outside a batch track edit, never saved.
     private var foulingDeferralDepth = 0
@@ -579,6 +581,7 @@ public struct RailwayNetwork: Hashable, Sendable {
         nextEdgeNumber = next
         attach(id, direction: geometry.startDirection, at: from)
         attach(id, direction: geometry.endDirection, at: to)
+        noteInGrid(id)
         recutSpans(of: id)
         // Ways along the track through the new edge are shorter now.
         if foulingDeferralDepth > 0 {
@@ -597,6 +600,7 @@ public struct RailwayNetwork: Hashable, Sendable {
         guard let index = edgeIndex(id) else { preconditionFailure("removeEdge(_:) needs an edge of the network") }
         // Ways along the track through it get longer.
         let changed = updatingFouling ? edgesNear(edges[index].from, edges[index].to) : []
+        if let box = planBox(of: edges[index]) { edgeGrid.remove(id, in: box) }
         let edge = edges.remove(at: index)
         recutSpans(of: id)
         spacingExemptions.removeAll { $0.contains(id) }
@@ -669,7 +673,14 @@ public struct RailwayNetwork: Hashable, Sendable {
         edges.insert(restored, at: edges.firstIndex { $0.id > edge.id } ?? edges.count)
         attach(edge.id, direction: geometry.startDirection, at: edge.from)
         attach(edge.id, direction: geometry.endDirection, at: edge.to)
+        noteInGrid(edge.id)
         recutSpans(of: edge.id)
+    }
+
+    /// Notes edge `id`, just added, in ``edgeGrid``.
+    private mutating func noteInGrid(_ id: TrackEdgeID) {
+        guard let edge = edge(id), let box = planBox(of: edge) else { return }
+        edgeGrid.insert(id, in: box)
     }
 
     /// The track system of the edges that end at node `id` and the lowest
@@ -933,6 +944,7 @@ extension RailwayNetwork: Codable {
         platformsByStation = [:]
         rebuildPlatformIndexes()
         for edge in edges {
+            noteInGrid(edge.id)
             recutSpans(of: edge.id)
         }
         let exempted = container.contains(.spacingExemptions) ? try container.decode([[Int]].self, forKey: .spacingExemptions) : []

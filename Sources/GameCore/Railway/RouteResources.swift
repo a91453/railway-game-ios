@@ -280,6 +280,31 @@ extension GameWorld {
         }
     }
 
+    /// The first train, in ID order, that holds track at or within
+    /// ``RailwayNetwork/junctionZone`` of one of `nodes`
+    /// (``isWithinJunctionZone(_:of:)`` of what it holds, ``held(_:)``).
+    ///
+    /// Decision 1896: such track is one of the nodes or lies on an edge
+    /// ending there, so what a train holds is worked out only when its body
+    /// lies on such an edge or it has reserved such track; at the end of
+    /// new track, where no train stands, no train's is.
+    func firstTrainHolding(within nodes: [TrackNodeID]) -> TrainID? {
+        let ending = network.edges(endingAt: nodes)
+        func isNear(_ resource: TrackResource) -> Bool {
+            switch resource {
+            case .node(let node): return nodes.contains(node)
+            case .span(let span):
+                return ending.contains(span.edge) && nodes.contains { isWithinJunctionZone(resource, of: $0) }
+            }
+        }
+        return trains.first { train in
+            if train.reservation.contains(where: isNear) { return true }
+            guard !ending.isEmpty, case .onEdge(let traversal, _)? = train.position,
+                  ending.contains(traversal.edge) || train.trailEdges.contains(where: ending.contains) else { return false }
+            return held(train).contains(where: isNear)
+        }?.id
+    }
+
     /// Whether edge `edge`'s end at node `node` is a fouling end: another
     /// edge ends there that it does not join (they do not leave the node in
     /// opposite directions), as a turnout's branches, a crossing's lines or
