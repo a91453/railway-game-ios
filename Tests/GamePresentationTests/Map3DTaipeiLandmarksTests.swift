@@ -28,9 +28,9 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// - Taipei 101: relation 11551064, spire way 615183623 (height = 508 m).
     /// - Taipei Main Station: way 23641610 (height = 30 m).
     /// - Kaohsiung Main Station: relation 14940189, outer canopy way 1298938821
-    ///   (664.78 m east-west × 333.87 m north-south; canopy crest 23 m),
-    ///   and historic Old Kaohsiung Station way 257770396 (25.30 m × 30.36 m,
-    ///   building:levels = 3, Imperial Crown tower top 16.86 m).
+    ///   (664.78 m east-west × 333.87 m north-south; canopy crest 23 m); the
+    ///   old station on its plaza is `Map3DKaohsiungOldStationTests`' (decision
+    ///   1898).
     private static let kaohsiungCanopyLength: Float = 664.78
     private static let kaohsiungCanopyWidth: Float = 333.87
     private static let kaohsiungCanopyHeight: Float = 23.0
@@ -38,8 +38,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// floors by the news, 3.5 m a floor.
     private static let kaohsiungOfficesHeight: Float = 35
     private static let kaohsiungHotelHeight: Float = 38.5
-    private static let kaohsiungOldStationWidth: Float = 25.30
-    private static let kaohsiungOldStationDepth: Float = 30.36
     /// Decision 548: Kaohsiung 85 Sky Tower (OSM way 34170948 podium
     /// 143.00 m × 68.21 m, height = 50 m; twin wings ways 344740871 &
     /// 344740872 height = 190 m; central tower way 344740874 min_height = 145 m,
@@ -115,8 +113,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
 
     /// The landmarks as OSM has their plans and heights: 101 508 m to its
     /// spire, Taipei Main Station's roof 30 m, Kaohsiung Main Station's
-    /// canopy 23 m (way 1298938821) with the Imperial Crown old station
-    /// (way 257770396), Kaohsiung 85 Sky Tower 378 m to its spire (way
+    /// canopy 23 m (way 1298938821), Kaohsiung 85 Sky Tower 378 m to its spire (way
     /// 345038767), Taipei Shin Kong Life Tower 244.15 m to its spire (way
     /// 204711206), Changhua Roundhouse 10.28 m to its 12 smokejack caps
     /// (way 220285047), and Decision 592's Kaohsiung Harbor landmarks;
@@ -172,7 +169,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .taipei101, .kaohsiung85SkyTower, .shinKongLifeTower, .kaohsiungMusicCenter:
                 [Map3DVertex.curtainGlass, Map3DVertex.towerGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .taipeiMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles]
-            case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines]
+            case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.floorLines]
             case .changhuaRoundhouse: [Map3DVertex.plain]
             case .greatHarborBridge:
                 [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
@@ -311,9 +308,9 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     }
 
     /// Decision 431: Kaohsiung Main Station's canopy (OSM relation 14940189,
-    /// way 1298938821) and Imperial Crown old station (OSM way 257770396)
-    /// match OpenStreetMap's dimensions within 2 m, with outward normals,
-    /// and stand clear of surface track while allowing underground track.
+    /// way 1298938821) matches OpenStreetMap's dimensions within 2 m, with
+    /// outward normals, and stands clear of surface track while allowing
+    /// underground track.
     func testKaohsiungMainStation() throws {
         let station = Map3DTaipeiLandmark.kaohsiungMainStation
         for model in [station.model(full: true), station.model(full: false)] {
@@ -336,11 +333,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 let roof = model.vertices.filter { abs($0.z - top) < 0.01 && $0.color == Self.flatRoof }
                 XCTAssertTrue(roof.contains { $0.x >= (xs.min() ?? 0) && $0.x <= (xs.max() ?? 0) })
             }
-            // Old station (OSM way 257770396) on the south plaza.
-            let oldStation = model.vertices.filter { $0.y < -109 && abs($0.x) < 20 }
-            let oldXs = oldStation.map(\.x), oldYs = oldStation.map(\.y)
-            XCTAssertEqual((oldXs.max() ?? 0) - (oldXs.min() ?? 0), Self.kaohsiungOldStationWidth, accuracy: 2.0)
-            XCTAssertEqual((oldYs.max() ?? 0) - (oldYs.min() ?? 0), Self.kaohsiungOldStationDepth, accuracy: 2.0)
             // Canopy grass faces upward; canopy soffit faces downward.
             let grass = model.vertices.filter { $0.color == Self.canopyGrass }
             XCTAssertFalse(grass.isEmpty)
