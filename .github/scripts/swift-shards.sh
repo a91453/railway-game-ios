@@ -1370,9 +1370,9 @@ selected_pattern() {
 # RealDepotTrackDumpTests 1). The four classes the self-test reads keep
 # theirs. The table: docs/decisions/1832.md.
 # Decision 1881 (CIOPT-44, 2026-12-23): KansaiEveryLineTests and
-# KansaiEveryLineFlatTests, each now two classes: their old weights times
-# what each part takes of the old test, measured on one 4-core machine
-# (674 and 709 s of 2,549 s). MinquanWestLayoutTests (60-80 s) and
+# KansaiEveryLineFlatTests, each now two classes: their seconds in CI
+# (604, 555 and 374 s), times what decision 1889 left of each on one 4-core
+# machine (0.65, 0.67 and 0.85). MinquanWestLayoutTests (60-80 s) and
 # RealLineTerminalThroatDeadlockTests (66-75 s), new, had none.
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
   Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:40 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:49
@@ -1463,7 +1463,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126
   FukuokaGroundTests:24 GameCoreCTests:12 Map3DLandmarkGroundTests:13 JapanBusRoadsTests:10
   Map3DRoadBedTests:24 TrafficCoreKeptTests:10 MapPackDownloadsTests:8 TickPerf1235Tests:3
   KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:143 Map3DPaintLUTTests:7 KansaiShinOsakaTests:456
-  KansaiEveryLineTests:350 KansaiEveryLinePart2Tests:370 KitakyushuMonorailSaleTests:260 SanyoThroughDeadlockTests:73 KansaiEveryLineFlatTests:350 KansaiEveryLineFlatPart2Tests:370
+  KansaiEveryLineTests:410 KansaiEveryLinePart2Tests:360 KitakyushuMonorailSaleTests:260 SanyoThroughDeadlockTests:73 KansaiEveryLineFlatTests:390 KansaiEveryLineFlatPart2Tests:330
   Map3DKansaiStationsTests:455 HongKongSharedCorridorTests:84 HongKongCorridorBoughtAgainTests:112
   RealLineDualGroundTests:38 Map3DClosedMeshCCWTests:13 KansaiWave2AHanshinKintetsuTests:47
   KansaiWave2AInterchangeTests:30 KansaiWave2ADayTests:118 OsakaLoopLineTests:64 KansaiShinkansenThroughTests:349
