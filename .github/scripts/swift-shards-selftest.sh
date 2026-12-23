@@ -1445,7 +1445,7 @@ SWIFT
 multiline_out="$(cd "$multiline_tree" && printf '%s\n' Sources/GamePresentation/Translations/JapaneseTable.swift | \
   BROAD_TIER=presentation BROAD_TESTS='GamePresentationTests.*' CLASS_WEIGHTS='UnrelatedBigTests:2000 JapaneseTableTests:10' CLASS_WEIGHT_DEFAULT=1 \
   python3 -I "$(dirname "$script")/affected-tests.py" 2>/dev/null)" || multiline_out=""
-if grep -qx 'narrow=true' <<<"$multiline_out" && grep -qx 'tests=JapaneseTableTests' <<<"$multiline_out"; then
+if grep -qx 'tests=JapaneseTableTests' <<<"$multiline_out" && grep -qx 'weight=10' <<<"$multiline_out"; then
   echo "ok   pass  affected-tests.py skips #\"\"\" multi-line string bodies when narrowing"
 else
   echo "FAIL affected-tests.py multiline string: [$(tr '\n' ' ' <<<"$multiline_out")]"
