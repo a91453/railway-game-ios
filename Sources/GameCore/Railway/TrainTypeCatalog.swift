@@ -147,6 +147,17 @@
 //   130 a middle car, an eight-car set's 1,024 over 8, so 128 a car. Three
 //   doors a side, as the model has. Its prices are this project's (gap):
 //   the EMU800's, a commuter EMU's.
+// - JR East's commuter EMU (decision 1855), so that its cars stand the real
+//   20.0 m apart and fifteen of them have a 300 m platform: as the B type's
+//   19.5 m they had 292.5 m. The Japanese Wikipedia's pages of the E235 and
+//   E233 series (read 2026-12-23): 20,000 mm over couplers
+//   (連結面間距離), 1,067 mm gauge; four doors a side; the E235-0's eleven
+//   cars are rated 1,724, 156.7 a car, 157 rounded. It has no performance
+//   of its own yet, so it runs as the train is set to, as the B type does
+//   (the series run to 90–120 km/h by line: each line's, when Tokyo's lines
+//   are wired). Its prices are this project's (gap): the EMU800's, a
+//   commuter EMU's. No Tokyo map is open, so no menu offers it (`eraOnly`
+//   and no era names it).
 // - The fare classes and load limits (decision 1138, which says where each
 //   number comes from): what a rider of the type pays against the network's
 //   fare, and how full a train of it gets against its rating, both in
@@ -178,7 +189,8 @@ public enum TrainTypeOffer: Hashable, Sendable {
     /// One of this project's, offered with the reference's in a world
     /// without an era.
     case added
-    /// Offered only by an era that names it.
+    /// Offered only by an era that names it (or, while none does, nowhere:
+    /// JR East's, decision 1855).
     case eraOnly
 }
 
@@ -390,6 +402,11 @@ public enum TrainTypeCatalog {
               performance: .keikyuNew1000, firstDollars: 540_000, carDollars: 120_000, operatingPermille: 1_000, carMetres: (18, 0),
               gauge: .standard,
              loadLimit: 1_500),
+        // Decision 1855: JR East's 20.0 m commuter cars, not offered yet.
+        .init(code: "JREAST20", family: .railway, offer: .eraOnly, capacity: 157, doors: 4, overloads: true,
+              performance: nil, firstDollars: 540_000, carDollars: 120_000, operatingPermille: 1_000, carMetres: (20, 0),
+              gauge: .cape,
+              loadLimit: 1_500),
     ]
 
     /// Each code's row. Building it traps on a code listed twice.

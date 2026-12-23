@@ -111,6 +111,8 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 517 續: a tap on the map, with the camera then and where,
     /// in points; `nil` takes none.
     let onTap: (@MainActor (Map3DCamera, CGPoint) -> Void)?
+    /// Decision 1859: what one finger draws rather than moving the map.
+    var drawing: Map3DDrawing? = nil
     /// Decision 987: whether a tap is taken while a train is followed too
     /// (the photo mode's, which hides and shows its buttons).
     var tapsWhileFollowing = false
@@ -213,6 +215,7 @@ struct Map3DView: UIViewRepresentable {
         view.simulationSpeed = world.clock.speed
         context.coordinator.farOut = farOut
         context.coordinator.onTap = onTap
+        context.coordinator.drawing = drawing
         context.coordinator.tapsWhileFollowing = tapsWhileFollowing
         context.coordinator.onCameraGesture = onCameraGesture
         var isFirstScene = false
@@ -548,6 +551,15 @@ struct Map3DView: UIViewRepresentable {
         private var tiltDropped: Float = 0
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
+        /// Decision 1859: what one finger draws; the last one kept, for a
+        /// drag the tool's going cuts short.
+        var drawing: Map3DDrawing? {
+            didSet { if let drawing { lastDrawing = drawing } }
+        }
+        private var lastDrawing: Map3DDrawing?
+        private var stroke = Map3DDrawStroke()
+        /// Whether the drag under way draws rather than moves the map.
+        private var panDraws = false
         private let compass: Map3DCompassState
         private let currentPlace: Map3DCurrentPlaceState
         private let edgeLabels: Map3DCompassEdgeLabelsState
@@ -694,10 +706,52 @@ struct Map3DView: UIViewRepresentable {
                 recognizer.setTranslation(.zero, in: view)
                 return
             }
+            if recognizer.state == .began { panDraws = drawing != nil }
+            if panDraws {
+                draw(recognizer, on: view)
+                return
+            }
             view.stopFlyingBack()
             let moved = recognizer.translation(in: view)
             view.camera = view.camera.panned(dx: Float(moved.x), dy: Float(moved.y))
             recognizer.setTranslation(.zero, in: view)
+        }
+
+        /// Decision 1859: one finger draws with the tool. What a drag began
+        /// as it stays until the finger lifts, so a drag never turns from
+        /// drawing into moving the map under the finger.
+        private func draw(_ recognizer: UIPanGestureRecognizer, on view: Map3DMetalView) {
+            guard let drawing else {
+                cancelDrawing()
+                return
+            }
+            let at = recognizer.location(in: view)
+            func place(_ point: CGPoint) -> PlanPoint? { drawing.place(view.camera, point) }
+            switch recognizer.state {
+            case .began:
+                // A drag is known as one some points on: it began where the
+                // finger went down.
+                let moved = recognizer.translation(in: view)
+                stroke.begin(at: place(CGPoint(x: at.x - moved.x, y: at.y - moved.y)))
+                if let span = stroke.move(to: place(at)) { drawing.draw(span.from, span.to, .moved) }
+            case .changed:
+                if let span = stroke.move(to: place(at)) { drawing.draw(span.from, span.to, .moved) }
+            case .ended:
+                if let span = stroke.end(at: place(at)) { drawing.draw(span.from, span.to, .ended) }
+            default:
+                cancelDrawing()
+            }
+        }
+
+        /// What is being drawn is let go of: a second finger came down, or
+        /// the tool was put away.
+        private func cancelDrawing() {
+            if let span = stroke.cancel() { lastDrawing?.draw(span.from, span.to, .cancelled) }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if stroke.isDrawing { cancelDrawing() }
+            return true
         }
 
         @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
@@ -819,6 +873,13 @@ struct Map3DView: UIViewRepresentable {
             true
         }
     }
+}
+
+/// Decision 1859: one finger drawing on the map: the place on the ground
+/// under it, and what to do from where it began to there.
+struct Map3DDrawing {
+    let place: @MainActor (Map3DCamera, CGPoint) -> PlanPoint?
+    let draw: @MainActor (PlanPoint, PlanPoint, Map3DDrawPhase) -> Void
 }
 
 /// Decision 313: the Metal view, for the screen to read its camera as the

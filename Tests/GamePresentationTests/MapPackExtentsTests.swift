@@ -42,7 +42,7 @@ final class MapPackExtentsTests: XCTestCase {
     /// (KUMAMOTO-GROUND), then was laid anew over three prefectures
     /// (decision 991), how it grew kept in `older` (MapGrowthLayoutTests).
     func testNoPackInTheAppHasAnEarlierExtent() throws {
-        for city in OverseasMap.allCases {
+        for city in OverseasMap.allCases where OverseasMaps.open.contains(city) {
             let pack = try XCTUnwrap(HongKongRailwaysTests.pack(city))
             XCTAssertEqual(try MapPack.extents(ofManifest: pack.file("pack", "json")).earlier, [], "\(city)")
         }

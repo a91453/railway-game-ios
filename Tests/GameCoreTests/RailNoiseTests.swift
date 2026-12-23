@@ -68,7 +68,7 @@ final class RailNoiseTests: XCTestCase {
     // MARK: - The trains
 
     /// The types that are not electric multiple units, by what moves them;
-    /// every other type of the catalog is one, and there are 15.
+    /// every other type of the catalog is one, and there are 16.
     func testEveryTrainTypeHasATraction() {
         let others: [TrainTraction: [TrainType]] = [
             .rubberTyre: [.apm, .skyRail, .monorail],
@@ -84,8 +84,8 @@ final class RailNoiseTests: XCTestCase {
         }
         let electric = TrainType.allCases.filter { $0.traction == .electricMultiple }
         XCTAssertTrue(Set(electric).isSuperset(of: [.a, .b, .c, .l, .d, .c381, .maglev, .emu100, .emu3000, .emu800, .taroko, .puyuma, .haiFeng, .shanLan]))
-        XCTAssertEqual(electric.count, 15, "a new type: say what moves it in TrainType.traction, then count it here")
-        XCTAssertEqual(TrainType.allCases.count, 32)
+        XCTAssertEqual(electric.count, 16, "a new type: say what moves it in TrainType.traction, then count it here")
+        XCTAssertEqual(TrainType.allCases.count, 33)
 
         var train = Train(id: TrainID(rawValue: 1), name: "T")
         XCTAssertEqual(train.traction, .electricMultiple, "the standard car")

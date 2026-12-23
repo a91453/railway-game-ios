@@ -600,7 +600,8 @@ enum TokyoWave12WiringSpec {
     static let packInGame = false
 
     /// The systems ``TrackGauge/ofRealLine(_:)`` must learn when the Tokyo
-    /// map pack sells these lines (decision 1477): none is registered yet.
+    /// map pack sells these lines (decision 1477): JR East's is registered
+    /// (decision 1855), the others not yet.
     static var systems: [String] {
         Set(TokyoWave12Traction.lines.keys.map { String($0.split(separator: ":", maxSplits: 1)[0]) }).sorted()
     }
@@ -840,7 +841,7 @@ struct TokyoWave12Pending: Hashable, Sendable {
         .init(scope: "airport:HND", field: "KK17.lat/lon（精確）", resolveWhen: "開東京地圖包時改成月台中心"),
         .init(scope: "airport:HND", field: "referencePoint/elevationM/runways", resolveWhen: "接機場模型前，以 AIP 原文與兩個以上公開來源取值"),
         .init(scope: "airport:HND", field: "AirportCatalog", resolveWhen: "開東京地圖包、羽田成為可蓋的機場時"),
-        .init(scope: "game", field: "TrackGauge.ofRealLine", resolveWhen: "開東京地圖包的 PR 補登錄（1,067 或 1,435，依本表）"),
+        .init(scope: "game", field: "TrackGauge.ofRealLine", resolveWhen: "JR 東日本已登錄（決策 1855）；其他系統由開東京地圖包的 PR 補（1,067 或 1,435，依本表）"),
         .init(scope: "game", field: "TrackGauge.ofRealLine[metro]", resolveWhen: "登錄時照 kintetsu、fksubway 的寫法看 parts[1]"),
         .init(scope: "game", field: "electrification", resolveWhen: "開圖時讓銀座線、丸ノ内線的軌道和淺草線、京急不相連，或另加供電檢查"),
     ]

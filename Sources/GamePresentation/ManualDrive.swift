@@ -925,7 +925,7 @@ extension ManualDrive.TractionCurve.Template {
         "EMU3000": .intercity, "EMU100": .intercity, "EMU800": .intercity, "TAROKO": .intercity, "PUYUMA": .intercity,
         "PUSHPULL": .intercity, "E200CK": .intercity, "E500CK": .intercity, "MINGRI": .intercity, "STAR": .intercity,
         "HAIFENG": .intercity, "SHANLAN": .intercity,
-        "KEIKYU1000": .japanese,
+        "KEIKYU1000": .japanese, "JREAST20": .japanese,
     ]
 }
 

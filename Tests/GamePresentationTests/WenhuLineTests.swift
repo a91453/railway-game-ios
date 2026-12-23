@@ -44,24 +44,46 @@ final class WenhuLineTests: XCTestCase {
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "trtc:BR"), "wenhu370")
     }
 
+    /// Decision 1858: without block sections (simple rules) it is bought
+    /// with its own two yards, a siding to each of the 22 trains at either
+    /// end, and all 44 stand in them overnight.
+    func testUnderSimpleRulesTheLineIsBoughtWithItsOwnTwoYards() throws {
+        let session = try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true, rules: .simple)
+        XCTAssertFalse(session.world.blockSections)
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "trtc:BR" }, "on sale")
+        let offer = session.realLineOffer(for: line)
+        let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
+        XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [22, 22])
+        XCTAssertEqual(acquisition.trains.count, 44)
+        XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
+        let world = session.world
+        for site in [RealLineDepotSite.muzha, .neihu] {
+            let station = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == site.chinese })
+            XCTAssertEqual(world.trains.count { world.stationsStoppedAt(by: $0.id).contains(station.id) }, 22, site.english)
+        }
+    }
+
     /// Decision 602: each depot is laid on its real yard, its station
     /// (the middle of its sidings) within 100 m of the middle of the real
     /// shed's stabling tracks. Before it, Muzha's sidings ran some 450 m
     /// east of the shed, over the Jingmei River, and Neihu's over 1 km
     /// north-west of it.
     func testTheDepotsLieOnTheRealYards() throws {
-        let session = try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true)
-        let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "trtc:BR" }, "on sale")
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
-        let world = session.world
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        for site in [RealLineDepotSite.muzha, .neihu] {
-            let station = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == site.chinese })
-            let near = frame.worldPosition(latitude: site.yard.start.latitude, longitude: site.yard.start.longitude)
-            let far = frame.worldPosition(latitude: site.yard.end.latitude, longitude: site.yard.end.longitude)
-            let (dx, dy) = (Double(station.location.x) - (near.x + far.x) / 2, Double(station.location.y) - (near.y + far.y) / 2)
-            let metres = (dx * dx + dy * dy).squareRoot() / Double(WorldCoordinate.unitsPerMetre)
-            XCTAssertLessThan(metres, 100, "\(site.english): \(Int(metres)) m from the real shed")
+        // Decision 1858: its own yards, laid without block sections, too.
+        for rules in NewGameRules.allCases {
+            let session = try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true, rules: rules)
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "trtc:BR" }, "on sale")
+            XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+            let world = session.world
+            let frame = try XCTUnwrap(RealWorldFrame(world: world))
+            for site in [RealLineDepotSite.muzha, .neihu] {
+                let station = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == site.chinese })
+                let near = frame.worldPosition(latitude: site.yard.start.latitude, longitude: site.yard.start.longitude)
+                let far = frame.worldPosition(latitude: site.yard.end.latitude, longitude: site.yard.end.longitude)
+                let (dx, dy) = (Double(station.location.x) - (near.x + far.x) / 2, Double(station.location.y) - (near.y + far.y) / 2)
+                let metres = (dx * dx + dy * dy).squareRoot() / Double(WorldCoordinate.unitsPerMetre)
+                XCTAssertLessThan(metres, 100, "\(rules) \(site.english): \(Int(metres)) m from the real shed")
+            }
         }
     }
 
@@ -256,11 +278,24 @@ final class WenhuLineTests: XCTestCase {
     /// over the Jingmei River lower than a bridge stands and on into the
     /// hill, so the offer said track could not cross the water there. The
     /// tests' maps round the line read no water.
+    ///
+    /// Decision 1754: under realistic rules with its depots on their real
+    /// tracks (decision 1740); decision 1858: under a new game's simple
+    /// ones, with its own yards.
     func testItIsOfferedOnTheTaipeiOpening() throws {
+        XCTAssertEqual(NewGameOptions().rules, .simple)
+        for (rules, sidings) in [(NewGameRules.simple, [22, 22]), (.realistic, [8, 11])] {
+            XCTAssertEqual(try sidingsOfferedOnTheTaipeiOpening(rules), sidings, "\(rules)")
+        }
+    }
+
+    private func sidingsOfferedOnTheTaipeiOpening(_ rules: NewGameRules) throws -> [Int] {
+        var options = NewGameOptions()
+        options.rules = rules
         let data = RealWorldData.load(pack: HongKongRailwaysTests.pack, file: RealWorldDataLoadTests.file)
         let city = try XCTUnwrap(AcquisitionReportTests.cities.first { $0.name == "Taipei" })
         let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: city.latitude, longitudeDegrees: city.longitude))
-        let world = GameLauncher.newWorld(at: anchor, options: NewGameOptions(), data: GameLauncher.NewWorldData(
+        let world = GameLauncher.newWorld(at: anchor, options: options, data: GameLauncher.NewWorldData(
             population: data.population, places: data.places, water: data.water, coverage: data.coverage, heights: data.heights
         ))
         let session = GameSession(world: world, language: .english)
@@ -274,8 +309,7 @@ final class WenhuLineTests: XCTestCase {
         let offer = session.realLineOffer(for: line)
         XCTAssertNil(offer.problem, offer.problem ?? "")
         let acquisition = try XCTUnwrap(offer.acquisition)
-        // Decision 1754: on their real tracks (decision 1740).
-        XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [8, 11])
+        return ([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count)
     }
 
     /// Decision 552 (continued, WENHUFIX): on the high-speed demo, with

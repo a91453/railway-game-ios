@@ -602,7 +602,7 @@ public enum Map3DCabModels {
             .airport
         case .blueTrain, .emu100, .alishan:
             .meiji
-        case .a, .b, .l, .emu800, .c381, .keikyuNew1000:
+        case .a, .b, .l, .emu800, .c381, .keikyuNew1000, .jrEastCommuter:
             .slim
         case .c, .d, .e200ChuKuang, .e500ChuKuang, .r100ChuKuang, .r200ChuKuang,
              .mingRi, .formosaStar, .pushPull, .dr3100, .dr1000:
