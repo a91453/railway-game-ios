@@ -596,6 +596,11 @@ struct ContentView: View {
             let isOpen = sidePanel == nil && ControlDetails.isOpen(
                 session, choice: detailsChoice, foldsWhileDrawing: compactHeight
             )
+            // Decision 1904: at the accessibility text sizes a phone's card
+            // needs its whole face: the station master, whose title is wider
+            // than the room left beside it, and the next step's chip, which
+            // lay over its corners, wait until it closes.
+            let largeTextCardOpen = compactHeight && isOpen && session.tool == .select && dynamicTypeSize.isAccessibilitySize
             let trailingPanelOrCard: CGFloat = isBottomDrawer ? 0 : (sidePanel != nil ? sideWidth + margin : isOpen ? cardWidth + margin : 0)
             // Decisions 300 and 350: on a phone on its side the map's
             // coverage, 3D and zoom buttons stand under the panel or the
@@ -727,7 +732,7 @@ struct ContentView: View {
                         let row = MapTopRow.arrange(
                             width: Double(rowWidth), showsLayers: showsLayerStrip,
                             nightSkipWidth: nightSkips ? Double(max(nightSkipWidth, CGFloat(MapTopRow.nightSkipIconWidth))) : 0,
-                            nextStep: nextSteps?.current != nil, follows: followed != nil,
+                            nextStep: nextSteps?.current != nil && !largeTextCardOpen, follows: followed != nil,
                             layersCollapsed: layerStripCollapsed
                         )
                         HStack(alignment: .center, spacing: margin) {
@@ -744,8 +749,7 @@ struct ContentView: View {
                                     NextStepChip(steps: steps, language: session.language) {
                                         screen.panel = .goals
                                     }
-                                    // Decision 1904: as the strip beside it;
-                                    // larger, it stood on the details card.
+                                    // Decision 1904: as the strip beside it.
                                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 }
                             }
@@ -895,12 +899,7 @@ struct ContentView: View {
                         ? screen.mapLeadingRowFrame.maxX - proxy.frame(in: .global).minX : 0
                     // Decision 892: a phone's column is at the other side.
                     let beside = max(toolsColumn ? (showsFootRow ? editsWidth : 0) : dockSize.width, rowEnd)
-                    // Decision 1904: at the accessibility text sizes the
-                    // title under the station master is wider than the room
-                    // left beside a phone's card, and lay over its foot.
-                    let cardCoversStationMaster = compactHeight && isOpen && session.tool == .select
-                        && dynamicTypeSize.isAccessibilitySize
-                    let isCovered = drawerCoversStationMaster || cardCoversStationMaster || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
+                    let isCovered = drawerCoversStationMaster || largeTextCardOpen || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
                     let showsStationMaster = drawing.showsMapExtras && session.buildModeChrome(
                         guidesFirstLine: FirstLineGuide.hint(in: session, choice: launcher.preferences.firstLineGuide) != nil
                     ).showsStationMaster
