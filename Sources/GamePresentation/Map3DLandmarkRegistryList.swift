@@ -251,5 +251,8 @@ extension Map3DLandmarkRegistry {
         Map3DKaohsiungOldStation.registration,
         Map3DLovePierStation.registration,
         Map3DKaohsiungCruiseTerminal.registration,
+        Map3DNPMSouthernBranch.registration,
+        Map3DDreamMallKaohsiung.registration,
+        Map3DKaohsiungArena.registration,
     ]
 }
