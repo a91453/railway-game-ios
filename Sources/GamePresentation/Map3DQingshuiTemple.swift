@@ -36,6 +36,11 @@ enum Map3DQingshuiTemple {
         sink: 1,
         palette: palette,
         encoded: encoded,
+        // The two rows of houses on either side of the lane from the gate
+        // to the temple (OpenStreetMap ways 399155200, north, and
+        // 399155202, south): inside the box of the two together, but clear
+        // of both.
+        keeps: [(-17, 16.5), (-19, -8.5)],
         // The temple alone is 42.97 m by 39.22 m; 11.95 m over its floor.
         size: (93.80, 39.22, 13.20))
 }

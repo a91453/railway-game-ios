@@ -106,13 +106,14 @@ final class Map3DQingshuiAndChildrensParkTests: XCTestCase {
 
     /// No street through either (the path from Kangding Road goes in
     /// between the gate's pillars, under its beam); the real buildings they
-    /// are made from not drawn again, and no other drawn in them, but for
+    /// are made from not drawn again (the houses on either side of the
+    /// lane from the gate to the temple are), and no other drawn in them, but for
     /// one: the map draws the house behind the temple 2.4 m over the temple's
     /// south-east corner (it was drawn over the model before this one too).
     func testOnTheMap() throws {
         let tiles = try BaseMapTiles(data: Data(contentsOf: Self.base.appendingPathComponent("taiwan.pmtiles"), options: .alwaysMapped))
         let footprints = try FootprintTiles(data: Data(contentsOf: Self.base.appendingPathComponent("taiwan_buildings.pmtiles"), options: .alwaysMapped))
-        for (landmark, replaced, touching) in [(Self.temple, 6, ["52, -24"]), (Self.park, 19, [])] {
+        for (landmark, replaced, touching) in [(Self.temple, 4, ["52, -24"]), (Self.park, 19, [])] {
             let id = landmark.id
             var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude, longitude: landmark.longitude, half: 300)
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(id), id)
@@ -137,7 +138,7 @@ final class Map3DQingshuiAndChildrensParkTests: XCTestCase {
                 guard let ring = building.rings.first, !ring.isEmpty else { continue }
                 let outline = ring.map { builder.point(x: $0.x, y: $0.y, height: 0) }
                 let middle = outline.reduce(Map3DPoint.zero) { $0 + $1 } * (1 / Float(outline.count))
-                if builder.underLandmark(middle) || builder.underLandmark(outline: outline) { hidden += 1; continue }
+                if !builder.keptByLandmark(outline: outline), builder.underLandmark(middle) || builder.underLandmark(outline: outline) { hidden += 1; continue }
                 let xs = outline.map(\.x), ys = outline.map { -$0.z }
                 guard let west = xs.min(), let east = xs.max(), let south = ys.min(), let north = ys.max() else { continue }
                 let near = points.filter { $0.x > west && $0.x < east && $0.y > south && $0.y < north }
