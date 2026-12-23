@@ -29,20 +29,28 @@ final class Map3DPlateauCalibrationTests: XCTestCase {
         XCTAssertEqual(round.north, -11.30, accuracy: 0.05)
     }
 
-    /// Fukuoka Tower's body, near and far, is 23.10 m east to west and
-    /// 24.98 m north to south: its north face 23.33 m (turned 8°) and its
-    /// two southern faces 24.02 m, for OpenStreetMap's surveyed 23.48 to
-    /// 24.15 m and the 25.2 to 25.8 m of PLATEAU's outline of its foot;
-    /// the earlier version's 20.0 and 20.59 m made it 19.8 m by 21.4 m.
-    /// Its mast still reaches 234 m.
-    func testFukuokaTowersTriangleIsAsWideAsTheSurveyedOne() {
+    /// Fukuoka Tower's shaft, near and far, measured by itself between its
+    /// foot's hall and its deck (30 to 115 m): the studio's model (decision
+    /// 1902) has OpenStreetMap's three walls, 23.48, 23.90 and 24.24 m
+    /// (PLATEAU's outline of the foot has 25.2 to 25.8 m). The entrance hall south-east of it is lower than 12 m
+    /// and reaches 20.8 m east of the shaft. Its mast still reaches 234 m.
+    func testFukuokaTowersTriangleIsAsWideAsTheSurveyedOne() throws {
         for full in [true, false] {
             let vertices = Map3DFukuokaTower.registration.model(full: full).vertices
             // A landmark's model: x east, y north, z up.
-            let body = vertices.filter { $0.z <= 150 }
-            let xs = body.map(\.x), ys = body.map(\.y)
-            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), 23.10, accuracy: 0.05, "\(full)")
-            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), 24.98, accuracy: 0.05, "\(full)")
+            let shaft = vertices.filter { $0.z >= 30 && $0.z <= 115 }
+            let xs = shaft.map(\.x), ys = shaft.map(\.y)
+            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), 23.24, accuracy: 0.05, "\(full)")
+            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), 22.41, accuracy: 0.05, "\(full)")
+            let west = try XCTUnwrap(shaft.min { $0.x < $1.x }), south = try XCTUnwrap(shaft.min { $0.y < $1.y })
+            let east = try XCTUnwrap(shaft.max { $0.x < $1.x })
+            for (one, other, length) in [(east, west, Float(23.48)), (south, east, 23.90), (west, south, 24.24)] {
+                XCTAssertEqual(hypot(one.x - other.x, one.y - other.y), length, accuracy: 0.05, "\(full)")
+            }
+            let hall = vertices.filter { $0.x > (xs.max() ?? 0) + 0.5 }
+            XCTAssertFalse(hall.isEmpty)
+            XCTAssertLessThan(hall.map(\.z).max() ?? 0, 12, "\(full)")
+            XCTAssertEqual((hall.map(\.x).max() ?? 0) - (xs.max() ?? 0), 20.78, accuracy: 0.05, "\(full)")
             XCTAssertEqual(vertices.map(\.z).max() ?? 0, 234, accuracy: 0.01, "\(full)")
         }
     }

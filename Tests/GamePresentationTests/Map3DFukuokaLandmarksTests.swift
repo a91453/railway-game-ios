@@ -29,7 +29,9 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
 
     /// FUKUOKA-TOWER-GLASS: Fukuoka Tower's mirror glass is banded by
     /// its floors, not by mullions: its walls are floor-lined glass (lit
-    /// at night as curtain glass is), and none of it curtain glass. Hakata
+    /// at night as curtain glass is), and none of it curtain glass; the
+    /// studio's model (decision 1902) has it in five panes' colours, the
+    /// far one's blended slots among them. Hakata
     /// Station's curtain glass is its blue-grey glass alone; the dome has
     /// no glass.
     func testTheirGlass() {
@@ -39,7 +41,9 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
             let banded = vertices.filter { $0.layer == Map3DVertex.floorLines }
             XCTAssertGreaterThan(banded.count, 0)
             XCTAssertTrue(banded.allSatisfy { abs($0.nz) < 0.7 }, "only walls")
-            XCTAssertEqual(Set(banded.map(\.color)), [sky])
+            let panes = Set(Map3DFukuokaTower.registration.bandedGlass.map { Map3DFukuokaTower.registration.palette[$0] })
+            XCTAssertTrue(Set(banded.map(\.color)).isSubset(of: panes))
+            XCTAssertTrue(banded.contains { $0.color == sky })
             XCTAssertTrue(banded.contains { $0.v > 100 }, "v is the height in metres")
             XCTAssertFalse(vertices.contains { $0.layer == Map3DVertex.curtainGlass })
         }

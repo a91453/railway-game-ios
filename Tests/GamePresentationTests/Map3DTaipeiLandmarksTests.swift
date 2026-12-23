@@ -187,7 +187,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .northGate, .eastGate, .southGate, .smallSouthGate:
                 [Map3DVertex.plain, Map3DVertex.roofTiles]
-            case .nationalTheater, .nationalConcertHall, .sunYatSenMemorialHall:
+            // Decision 1902's models: their doors and panes, and the walls
+            // behind their columns.
+            case .nationalTheater, .nationalConcertHall: [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit]
+            case .sunYatSenMemorialHall:
                 [Map3DVertex.roofTiles, Map3DVertex.floorLines]
             case .presidentialOffice: [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit]
             }
@@ -248,8 +251,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             let c = Map3DTaipeiLandmark.palette[name]!
             return (0.2126 * Float(c & 0xFF) + 0.7152 * Float((c >> 8) & 0xFF) + 0.0722 * Float((c >> 16) & 0xFF)) / 255
         }
-        for order in [["goldTile", "hallRed", "hallColumn", "bracket"], ["goldTile", "hallGlass", "column", "bracket"],
-                      ["hallWhite", "blueTile", "doorway"], ["podium", "hallRed"],
+        for order in [["goldTile", "hallGlass", "column", "bracket"], ["hallWhite", "blueTile", "doorway"],
                       // Decision 457 (later): the station's trim, walls and
                       // tiles; the towers' frame, upper and lower glass.
                       ["trim", "wall", "stationRoof"], ["frame", "glassTop", "glass"]] {
@@ -267,8 +269,8 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// Decision 457: central Taipei's landmarks stand on OpenStreetMap's
     /// plans (the minimum box of each way, ODbL), within 2 m at the
     /// ground; each within the landmark budget. The ways of Liberty
-    /// Square's gate and the Grand Hotel are drawn round their eaves, so
-    /// theirs are measured there, and the Presidential Office Building's
+    /// Square's gate, its two halls (decision 1902) and the Grand Hotel are
+    /// drawn round their eaves, so theirs are measured there, and the Presidential Office Building's
     /// leaves out its front porch (way 548610154), decision 1900.
     func testCentralTaipeiOnOSMsPlans() {
         let plans: [Map3DTaipeiLandmark: (x: Float, y: Float)] = [
@@ -289,7 +291,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             for model in [landmark.model(full: true), landmark.model(full: false)] {
                 let ground = model.vertices.filter {
                     switch landmark {
-                    case .libertySquareGate, .grandHotel: true
+                    case .libertySquareGate, .nationalTheater, .nationalConcertHall, .grandHotel: true
                     case .presidentialOffice: $0.z < 0.01 && !(abs($0.x) < 10 && $0.y < -40)
                     default: $0.z < 0.01
                     }
@@ -325,7 +327,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         }
     }
 
-    /// Decision 1900: standing, each point of the studio's six models is
+    /// Decisions 1900 and 1902: standing, each point of the studio's nine models is
     /// where its survey has it, metres east and north of the landmark's
     /// place, not turned; in their materials' colours, close by and far off
     /// the same size; the Grand Hotel's entrance is its porte-cochère's
@@ -339,6 +341,9 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             .presidentialOffice: [-51.88, 52.69, -68.50, 69.81, 60],
             .ximenRedHouse: [-46.35, 46.12, -20.98, 31.47, 15.4],
             .grandHotel: [-58.49, 63.96, -41.83, 54.31, 87],
+            .nationalTheater: [-63.57, 58.42, -62.85, 52.80, 37],
+            .nationalConcertHall: [-56.08, 61.70, -51.46, 61.51, 37],
+            .kaohsiung85SkyTower: [-54.66, 54.66, -78.35, 78.35, 378],
         ]
         XCTAssertEqual(Set(bounds.keys), Set(Map3DTaipeiLandmark.allCases.filter { $0.studio != nil }))
         for (landmark, expected) in bounds {
@@ -358,6 +363,17 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 for (m, e) in zip(measured, expected) { XCTAssertEqual(m, e, accuracy: 0.02, name) }
             }
             XCTAssertEqual(Set(landmark.model(full: true).vertices.map(\.color)), Set(studio.palette), studio.name)
+        }
+        // Decision 1902: the two halls' doors, windows and the walls behind
+        // their columns are lit, the passages under their terraces are not.
+        for hall in [Map3DTaipeiLandmark.nationalTheater, .nationalConcertHall] {
+            for full in [true, false] {
+                let lit = hall.model(full: full).vertices.filter { $0.layer == Map3DVertex.curtainGlass }
+                XCTAssertEqual(Set(lit.map(\.color)), [Map3DPalette.tymetroDark, Map3DPalette.paneSky], "\(hall)")
+                let walls = hall.model(full: full).vertices.filter { $0.layer == Map3DVertex.floodlit }
+                XCTAssertEqual(Set(walls.map(\.color)), [Map3DPalette.limestoneWarm], "\(hall)")
+                XCTAssertTrue((lit + walls).allSatisfy { $0.z >= 3.5 && $0.z < 20 }, "\(hall)")
+            }
         }
         let hotel = Map3DTaipeiLandmark.grandHotel, entrance = try XCTUnwrap(hotel.hillsideEntrance)
         let r = hotel.rotation * .pi / 180
@@ -460,16 +476,16 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertFalse(B.triangle([(-40, 60), (60, -40), (-40, -40)], reaches: (40, 40, 64, 64)))
     }
 
-    /// Decision 548: Kaohsiung 85 Sky Tower's podium (OSM way 34170948),
-    /// twin wings flanking the central portal opening (ways 344740871 &
-    /// 344740872), bridging central tower (way 344740874), pyramidal crown
-    /// (way 345038766) and spire (way 345038767) match OpenStreetMap's
-    /// dimensions within 2 m, keep the portal opening clear, and stand
-    /// clear of surface track while allowing underground track.
+    /// Decision 548, the studio's model since decision 1902: Kaohsiung 85
+    /// Sky Tower's podium (OSM way 34170948), twin wings either side of the
+    /// open gate (ways 344740871 & 344740872), the tower standing over them
+    /// (way 344740874), pyramidal crown (way 345038766) and spire (way
+    /// 345038767) match OpenStreetMap's dimensions within 2 m, keep the gate
+    /// open, and stand clear of surface track while allowing underground
+    /// track.
     func testKaohsiung85SkyTower() throws {
         let tower = Map3DTaipeiLandmark.kaohsiung85SkyTower
-        let greenRidge = Map3DColor.rgb(0x98C4AE)
-        let soffit = Map3DColor.rgb(0xE9E4DB)
+        let green = Map3DPalette.patinaGreen
         for model in [tower.model(full: true), tower.model(full: false)] {
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
             XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.kaohsiung85Length, accuracy: 2.0)
@@ -481,19 +497,29 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.kaohsiung85Width, accuracy: 2.0)
             XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
             XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Twin wings (ways 344740871 & 344740872) flank a hollow central
-            // portal opening between z = 54 m and z = 146 m.
-            XCTAssertFalse(model.vertices.contains { abs($0.x) < 15 && abs($0.y) < 24 && $0.z > 54 && $0.z < 146 })
+            // The gate between the wings (ways 344740871 & 344740872), 28.9 m
+            // wide, is open from the podium's stepped gable (71 m) up to the
+            // tower's lintel.
+            XCTAssertFalse(model.vertices.contains { abs($0.x) < 14 && abs($0.y) < 24 && $0.z > 71 && $0.z < 142 })
             XCTAssertTrue(model.vertices.contains { $0.x < -30 && $0.z > 100 && $0.z < 185 })
             XCTAssertTrue(model.vertices.contains { $0.x > 30 && $0.z > 100 && $0.z < 185 })
-            // Central tower bridges over the portal (way 344740874) with a
-            // downward-facing soffit and rises to the pyramidal crown (way 345038766).
-            let portalSoffit = model.vertices.filter { $0.color == soffit && abs($0.z - 148) < 0.1 }
-            XCTAssertFalse(portalSoffit.isEmpty)
-            XCTAssertTrue(portalSoffit.allSatisfy { $0.nz < -0.9 })
-            let crown = model.vertices.filter { $0.color == greenRidge && $0.z > 334 }
+            // The tower over the gate (way 344740874): its underside at 145 m
+            // looks down, and it rises to the pyramidal crown (way 345038766).
+            let underside = model.vertices.filter { $0.color == Map3DPalette.tymetroDark && abs($0.z - 145) < 0.1 }
+            XCTAssertFalse(underside.isEmpty)
+            XCTAssertTrue(underside.allSatisfy { $0.nz < -0.9 })
+            let crown = model.vertices.filter { $0.color == green && $0.z > 334 }
             XCTAssertEqual(crown.map(\.z).max() ?? 0, Self.kaohsiung85CrownHeight, accuracy: 2.0)
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
+            // After dark: the green glass of the wings and the tower glows up
+            // to its top, the crown is floodlit and the mast's tip is a light.
+            let glowing = model.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertEqual(glowing.map(\.z).max() ?? 0, Self.kaohsiung85Height, accuracy: 0.01)
+            XCTAssertTrue(glowing.allSatisfy { $0.z >= Map3DKaohsiung85Tower.tipFrom })
+            XCTAssertTrue(model.vertices.filter { $0.layer == Map3DVertex.floodlit }.allSatisfy { $0.z >= Map3DKaohsiung85Tower.crownFrom })
+            let glass = model.vertices.filter { $0.layer == Map3DVertex.towerGlass }
+            XCTAssertTrue(glass.allSatisfy { $0.color == green && abs($0.nz) < 0.7 && $0.v <= 0 })
+            XCTAssertTrue(glass.contains { $0.z > 290 } && glass.contains { $0.z < 100 }, "\(glass.map(\.z).min() ?? 0) to \(glass.map(\.z).max() ?? 0)")
         }
         let towerAnchor = GeoAnchor(latitudeDegrees: tower.latitude, longitudeDegrees: tower.longitude)!
         let world = GameWorld.newGame(anchor: towerAnchor)
@@ -504,7 +530,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(built.keys), baySet)
         XCTAssertEqual(triangles(builder.nearMeshes), baySet.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), baySet.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
-        XCTAssertTrue(builder.keptColours.contains(greenRidge))
+        XCTAssertTrue(builder.keptColours.contains(green))
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)

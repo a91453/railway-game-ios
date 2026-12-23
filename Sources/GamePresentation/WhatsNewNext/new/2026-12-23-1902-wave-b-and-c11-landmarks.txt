@@ -1,0 +1,2 @@
+en: New models on the 3D map: Fukuoka Tower, Kaohsiung's 85 Sky Tower, the National Theater and the National Concert Hall in Taipei, and Kaohsiung's Love Pier light rail station.
+zh: 3D 地圖換上新模型：福岡塔、高雄 85 大樓、國家戲劇院與國家音樂廳，還有高雄輕軌的真愛碼頭站。
