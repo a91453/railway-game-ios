@@ -260,6 +260,8 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiArena.registration,
         Map3DHayashiDepartmentStore.registration,
         Map3DTaipeiChildrensAmusementPark.registration,
+        Map3DKaohsiungMainLibrary.registration,
+        Map3DTainanArtMuseum2.registration,
         Map3DTokyoTower.registration,
     ]
 }
