@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-lugang-folk-arts-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-lugang-folk-arts-museum" : {
+      "hash" : "cd54efc921e7f3ff",
+      "triangles" : 5600
+    },
+    "tw-landmark-lugang-folk-arts-museum-far" : {
+      "hash" : "72409888c3b4d540",
+      "triangles" : 2194
+    }
+  }
+}

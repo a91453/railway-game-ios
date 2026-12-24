@@ -288,5 +288,13 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiMusicCenter.registration,
         Map3DTainanConfuciusTemple.registration,
         Map3DTaoyuanMainLibrary.registration,
+        Map3DLugangFolkArtsMuseum.registration,
+        Map3DTaipeiNorthGate.registration,
+        Map3DTainanSouthGate.registration,
+        Map3DBeigangChaotianTemple.registration,
+        Map3DHsinchuCityGodTemple.registration,
+        Map3DDajiaJennLannTemple.registration,
+        Map3DKaohsiungNationalStadium.registration,
+        Map3DNationalTaiwanMuseum.registration,
     ]
 }

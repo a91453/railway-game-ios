@@ -127,6 +127,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is 2.45 m higher than that and its yard's 0.45 m; on the ground the
         // map draws both are clear of it (`Map3DTaoyuanMainLibraryTests`).
         "tw-fort-san-domingo",
+        // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
+        // before the ground is levelled, it rises 0.7 m to its east wing,
+        // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
+        // National Stadium (`sink` 1.25 m): the heights file has its own
+        // stands in it, up to 5 m over its middle, which levelling takes out
+        // (decision 737): as drawn the ground is under all of its pitch
+        // (`Map3DKaohsiungNationalStadiumTests`).
+        "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

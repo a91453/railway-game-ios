@@ -89,6 +89,7 @@ Take on	引き受ける
 Take on the city's requests for a reward.	都市の依頼を引き受けて報酬を得ます。
 Take the Reins	そりを操縦
 Take the railway on to Seaview Point	鉄道を望海岬まで延ばす
+Take the reins of Santa's sleigh over the 3D map until 6 January, and see his team fly low over the city all through Christmas Day.	1月6日まで3Dマップでサンタのそりを操縦でき、クリスマス当日は一日中、街の上空を低空飛行します。
 Take the train off its line	列車を路線から外す
 Take the train off the track	列車を線路から外す
 Take this cable car down?	このロープウェイを撤去しますか？
@@ -130,6 +131,7 @@ Tap Build, the hammer: the track tools open with Network chosen. Tap the track's
 Tap Build, then Buildings	「建設」→「建物」の順にタップ
 Tap Build, then Buildings.	「建設」→「建物」の順にタップしてください。
 Tap Buy … and Start Service	「…本購入して運行開始」をタップ
+Tap Cab on any 3D train tag to hop in, drag two fingers up to look over the skyline, and see your view cone on the network overview.	3D列車のタグから運転台へ直接乗り込め、2本指の上スワイプで地平線を望め、路線網オーバービューには視野の扇形も表示されます。
 Tap Data at the bottom and choose Borrow in the Loan section, just under Today. Each tap borrows one step, up to a limit, and the loan pays daily interest. Repay from the same place when you have cash. Only a managed company (not Free Play) can borrow.	下の「データ」をタップし、「今日」のすぐ下にある「借入金」の欄で「借り入れ」を選びます。1回タップするごとに一定額を上限まで借りられ、借入金には毎日利息がかかります。現金ができたら同じ場所から返済します。借り入れできるのは経営モードの会社だけです（フリープレイは不可）。
 Tap Data at the bottom and look at the Fares section: choose a flat fare, or a distance-based fare. People find the standard fare fair; raise it and fewer ride, lower it and more ride but each pays less. Try small changes and watch the day's income.	下の「データ」をタップし、「運賃」の欄を見ます。均一運賃か距離制運賃を選べます。標準の運賃なら乗客は妥当だと感じます。上げると乗る人が減り、下げると乗る人は増えますが1人あたりの支払いは減ります。少しずつ変えて、その日の収入を見てみましょう。
 Tap Depot	「車両基地」をタップ
@@ -347,6 +349,7 @@ The 2D and 3D maps now show the nearest station, street or place name under the 
 The 3D buildings of Osaka, Shin-Osaka, Kyoto, Hankyu’s Osaka-umeda, Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations.	大阪駅、新大阪駅、京都駅、阪急大阪梅田駅、関西空港駅、南海なんば駅、新今宮駅、天王寺駅の3D駅舎。
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
+The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。

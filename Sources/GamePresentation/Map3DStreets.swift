@@ -153,6 +153,11 @@ struct Map3DLevelCrossing: Sendable {
     /// Kong, where only the deck is laid, so a road the player's track
     /// cuts does not run through its bed.
     var isGated: Bool { !isLightRail && region.hasRailwayCrossings }
+    /// Decision 1960: whether the yellow cross-hatching (網狀線) is painted
+    /// on it: Taiwan's own marking, on a railway's crossing and a light
+    /// rail's alike. Japan's, Finland's and Hong Kong's keep the road's
+    /// colour, their panels and their white stop lines.
+    var isHatched: Bool { region == .taiwan && (isGated || isLightRail) }
 
     /// Across the street, to its left.
     var across: Map3DPoint { Map3DPoint(-along.z, 0, along.x) }
@@ -618,10 +623,11 @@ extension Map3DScene.Builder {
             }
         }
         // Decision 941: the yellow cross-hatching on the deck and its
-        // ramps, from barrier to barrier, on the road's surface.
+        // ramps, from barrier to barrier, on the road's surface; decision
+        // 1960: in Taiwan.
         let roadLift = Self.lift(of: crossing.kind)
         let isPainted = crossing.isGated || crossing.isLightRail
-        let surface: [[Map3DPoint]] = (isPainted ? Map3DLevelCrossingDeck.hatch(crossing) : []).map { piece in
+        let surface: [[Map3DPoint]] = (crossing.isHatched ? Map3DLevelCrossingDeck.hatch(crossing) : []).map { piece in
             Map3DLevelCrossingDeck.raised(piece, lift: Map3DLevelCrossingDeck.paintLift) { x, z in
                 let road = roadGround(at: Map3DBaseMap.Point(x: Double(x), z: Double(z)), onDeck: false) + roadLift
                 // Decision 1901: on the wider street the rails lie in,

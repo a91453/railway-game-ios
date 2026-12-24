@@ -6,6 +6,11 @@ import XCTest
 /// Decision 1716: every live region's `M3DA` v2 pack for Android's Play
 /// Asset Delivery (``AndroidScene3DRegionalPacks``) is valid, the same on
 /// every call, Taipei's the bundled pack's bytes, and within its budget.
+///
+/// Decision 1977: write the five packs the APK does not carry, each with its
+/// landmarks' anchors, into a folder outside the repository with
+/// `ANDROID_SCENE3D_REGIONAL_WRITE=<folder> swift test --filter AndroidScene3DRegionalPacksTests`.
+/// The packs are never committed.
 final class AndroidScene3DRegionalPacksTests: XCTestCase {
     /// The demo save the bundled Taipei pack is made for (`AndroidScene3DPackTests`).
     private static let world: GameWorld = {
@@ -114,6 +119,79 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         for region in AndroidScene3DRegionPack.allCases {
             XCTAssertEqual(AndroidScene3DRegionalPacks.encode(region, world: Self.world), Self.packs[region], "\(region)")
         }
+    }
+
+    // MARK: The files (decision 1977)
+
+    /// The regions whose pack is a download; Taipei's is in the APK.
+    private static let downloads = AndroidScene3DRegionPack.allCases.filter { $0 != .taipei }
+
+    /// What each of their packs holds, made once.
+    private static let manifests = Dictionary(uniqueKeysWithValues:
+        downloads.map { ($0, AndroidScene3DRegionalPacks.manifest(for: $0)) })
+
+    /// A landmark of `<regionKey>_anchors.json`: its mesh's name in the pack beside it, and where it stands.
+    private struct AnchorRecord: Codable, Equatable {
+        let name: String
+        let latitude: Double
+        let longitude: Double
+        let baseHeight: Float
+    }
+
+    /// The region's anchors as its file holds them, by name.
+    private static func anchorRecords(of region: AndroidScene3DRegionPack) throws -> [AnchorRecord] {
+        try XCTUnwrap(manifests[region]).anchors
+            .map { AnchorRecord(name: $0.name, latitude: $0.latitude, longitude: $0.longitude, baseHeight: $0.baseHeight) }
+            .sorted { $0.name < $1.name }
+    }
+
+    private static func anchorsFileName(of region: AndroidScene3DRegionPack) -> String { "\(region.rawValue)_anchors.json" }
+
+    /// Writes the five packs and their anchors into `folder`, made if it is not there.
+    private static func writeDownloads(to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        for region in downloads {
+            try XCTUnwrap(packs[region]).write(to: folder.appendingPathComponent(region.fileName), options: .atomic)
+            let json = try encoder.encode(anchorRecords(of: region)) + Data("\n".utf8)
+            try json.write(to: folder.appendingPathComponent(anchorsFileName(of: region)), options: .atomic)
+        }
+    }
+
+    func testTheWrittenPacksAndAnchorsReadBackAndMatchOneToOne() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("AndroidScene3DRegionalPacks-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Self.writeDownloads(to: folder)
+
+        XCTAssertEqual(Self.downloads.count, 5)
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted(),
+            Self.downloads.flatMap { ["\($0.rawValue)_anchors.json", "\($0.rawValue)_pack.m3da"] }.sorted())
+        for region in Self.downloads {
+            let pack = try Data(contentsOf: folder.appendingPathComponent(region.fileName))
+            XCTAssertEqual(pack, Self.packs[region], "\(region)")
+            let json = try Data(contentsOf: folder.appendingPathComponent(Self.anchorsFileName(of: region)))
+            let anchors = try JSONDecoder().decode([AnchorRecord].self, from: json)
+            XCTAssertEqual(anchors, try Self.anchorRecords(of: region), "\(region)")
+            for anchor in anchors {
+                XCTAssertTrue((-90...90).contains(anchor.latitude) && (-180...180).contains(anchor.longitude), anchor.name)
+            }
+
+            // Every mesh of the pack that is no train's car has one anchor, and every anchor its mesh.
+            let trains = Set(try XCTUnwrap(Self.manifests[region]).trainMeshNames)
+            let landmarks = try XCTUnwrap(AndroidScene3DPack.inspect(pack), "\(region)").map(\.name).filter { !trains.contains($0) }
+            XCTAssertFalse(landmarks.isEmpty, "\(region)")
+            XCTAssertEqual(anchors.map(\.name), landmarks.sorted(), "\(region)")
+            XCTAssertEqual(Set(landmarks).count, landmarks.count, "\(region) repeats a landmark")
+        }
+    }
+
+    /// Writes nothing unless `ANDROID_SCENE3D_REGIONAL_WRITE` names a folder.
+    func testWritesTheDownloadsWhenAsked() throws {
+        guard let path = ProcessInfo.processInfo.environment["ANDROID_SCENE3D_REGIONAL_WRITE"], !path.isEmpty else { return }
+        try Self.writeDownloads(to: URL(fileURLWithPath: path, isDirectory: true))
     }
 
     /// How many vertices of each surface code (meta byte 0) an `M3DA` pack holds.

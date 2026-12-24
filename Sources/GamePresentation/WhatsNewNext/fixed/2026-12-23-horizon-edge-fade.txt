@@ -1,2 +1,0 @@
-en: Leaning the 3D map over from high up, the far edge of the land now fades into the sky instead of stopping at a hard line.
-zh: 3D 地圖拉高後斜著看，遠方的地面會慢慢融入天空，不再有一條硬切的邊。

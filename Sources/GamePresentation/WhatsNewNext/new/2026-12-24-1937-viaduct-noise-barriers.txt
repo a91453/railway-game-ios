@@ -1,2 +1,0 @@
-en: On the 3D map, viaducts now have noise barriers beside homes, and Taiwan's overhead wires hang from round concrete poles.
-zh: 3D 地圖的高架鐵路在住宅旁會有隔音牆；臺灣的電車線改由圓形水泥電桿撐起。

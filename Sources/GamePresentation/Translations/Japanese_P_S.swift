@@ -304,6 +304,7 @@ Rebuild as real	実際の配線に改良
 Rebuild for {0}	改築（{0}）
 Rebuild the line as real?	この路線を実在どおりに改築しますか？
 Rebuild {0} {1} ({2})	{0}駅を改築（{2}）
+Rebuilt Taipei classics: National Theater and Concert Hall, Sun Yat-sen Memorial Hall, Shin Kong Tower, Taipei Fine Arts Museum, Children's Park and nine historic temples.	台北の定番名所を一新：両庁院、国父紀念館、新光ライフタワー、台北市立美術館、児童新楽園、龍山寺など9つの寺社・教会が登場。
 Rebuilt: {0} has its passing tracks and the express trains run.	改良完了：{0}に待避線ができ、急行が走ります。
 Recent	最近
 Red	赤

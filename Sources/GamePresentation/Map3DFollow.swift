@@ -669,6 +669,11 @@ public struct Map3DFollow: Hashable, Sendable {
         return next
     }
 
+    /// Decision 1976: whether the marker posts beside the followed train's
+    /// track (decision 1971) are worked out: only from its cab, the one view
+    /// they are drawn from, and never with Reduce Motion.
+    public func wantsMarkerPosts(reduceMotion: Bool) -> Bool { view == .cab && isOnRails && !reduceMotion }
+
     /// The camera following the train whose front is at `head`, `elapsed`
     /// seconds after `camera`: looking at the rail under the front, from
     /// the view's tilt and distance, turned after the train from where
@@ -676,14 +681,16 @@ public struct Map3DFollow: Hashable, Sendable {
     /// covers the train (``Map3DTrains/Head/ground``), at the ground over
     /// it instead, so the camera stays out of the ground (decision 359).
     public func camera(following head: Map3DTrains.Head, from camera: Map3DCamera, elapsed: Double,
-                       turnsAtOnce: Bool = false, reduceMotion: Bool = false) -> Map3DCamera {
-        self.camera(following: head.pose, from: camera, elapsed: elapsed, turnsAtOnce: turnsAtOnce, reduceMotion: reduceMotion)
+                       turnsAtOnce: Bool = false, reduceMotion: Bool = false, lensSpeed: Float? = nil) -> Map3DCamera {
+        self.camera(following: head.pose, from: camera, elapsed: elapsed, turnsAtOnce: turnsAtOnce, reduceMotion: reduceMotion, lensSpeed: lensSpeed)
     }
 
     /// The same for any followed vehicle (``Pose``). Decision 1160: with
-    /// `reduceMotion`, no ``speedFeel(speed:most:)``.
+    /// `reduceMotion`, no ``speedFeel(speed:most:)``. Decision 1976: the
+    /// cab's lens opens by `lensSpeed` (m/s) where given, an eased speed,
+    /// else by the pose's own; nothing else reads it.
     public func camera(following head: Pose, from camera: Map3DCamera, elapsed: Double, turnsAtOnce: Bool = false,
-                       reduceMotion: Bool = false) -> Map3DCamera {
+                       reduceMotion: Bool = false, lensSpeed: Float? = nil) -> Map3DCamera {
         var next = camera
         next.skyReach = head.skyReach
         if let rig = head.rig { return Self.camera(on: rig, scale: rig.zooms ? scale : 1, from: next) }
@@ -748,7 +755,8 @@ public struct Map3DFollow: Hashable, Sendable {
             switch subject {
             case .train, .realTrain:
                 // Decision 1966: wider the faster it runs, past 50 km/h.
-                next.lens = Map3DSpeedSense.cabLens(speed: head.speed, maxSpeed: head.maxSpeed, viewport: camera.viewport, reduceMotion: reduceMotion)
+                next.lens = Map3DSpeedSense.cabLens(speed: lensSpeed ?? head.speed, maxSpeed: head.maxSpeed, viewport: camera.viewport,
+                                                     reduceMotion: reduceMotion)
                 let curvature: Float
                 if let explicit = head.curvature {
                     curvature = explicit

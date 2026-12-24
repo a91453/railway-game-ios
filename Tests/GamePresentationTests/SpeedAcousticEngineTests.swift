@@ -145,6 +145,25 @@ final class SpeedAcousticEngineTests: XCTestCase {
         XCTAssertGreaterThan(RailJointCadenceTracker.strength(atKMH: 100), RailJointCadenceTracker.strength(atKMH: 20))
     }
 
+    /// Decision 1976: a turnout marked before the train was moved, on or
+    /// back, is not where it is now: no blow there. One marked after it is.
+    func testAGapMarkedBeforeAJumpIsForgotten() {
+        for place in [90_000.0, 1_200.1, -500] {
+            var tracker = RailJointCadenceTracker()
+            _ = tracker.pulses(to: 1_000, speedKMH: 80, kind: .weldedCWR)
+            tracker.markGap()
+            XCTAssertTrue(tracker.pulses(to: place, speedKMH: 80, kind: .weldedCWR).isEmpty, "moved to \(place)")
+            XCTAssertTrue(tracker.pulses(to: place + 10, speedKMH: 80, kind: .weldedCWR).isEmpty, "no turnout at \(place)")
+            tracker.markGap()
+            XCTAssertEqual(tracker.pulses(to: place + 20, speedKMH: 80, kind: .weldedCWR).map(\.beat), [nil], "the next one is heard")
+        }
+        // 200 m in one step is still a run.
+        var tracker = RailJointCadenceTracker()
+        _ = tracker.pulses(to: 1_000, speedKMH: 80, kind: .weldedCWR)
+        tracker.markGap()
+        XCTAssertEqual(tracker.pulses(to: 1_200, speedKMH: 80, kind: .weldedCWR).map(\.beat), [nil])
+    }
+
     // MARK: Wind and structures
 
     func testTheWindGrowsWithTheSquareOfTheSpeed() {

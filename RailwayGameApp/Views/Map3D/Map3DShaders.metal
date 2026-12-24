@@ -1723,6 +1723,68 @@ vertex float4 map3dSunDepthBoxVertex(uint index [[vertex_id]], uint instance [[i
     return sun * float4(map3dBoxCorner(box, index / 4, boxCorners[index]), 1.0);
 }
 
+// Decision 1971: a marker post beside the track of the train followed, as
+// Map3DSpeedSense.FlowPost writes it (32 bytes): the middle of its foot and
+// how tall it stands; the level way the train passes it (xy: the scene's x
+// and z) and how much of its height shows (z). Drawn by map3dOpaqueFragment,
+// so the sun, the fog, the rain and the snow take it as they do the track.
+struct Map3DFlowPost {
+    float4 footHeight;
+    float4 way;
+};
+static_assert(sizeof(Map3DFlowPost) == 32, "Map3DFlowPost must match Swift FlowPost.floats (32 bytes)");
+
+// Half its size across and along the track; the plate that shines back: half
+// its width, its foot and its top under the post's, and how far it stands
+// off the face the train comes to; the two colours.
+constant float2 flowPostHalf = {0.12, 0.06};
+constant float4 flowPlate = {0.085, 0.34, 0.06, 0.015};
+constant half3 flowPostColour = {0.84h, 0.85h, 0.84h};
+constant half3 flowPlateColour = {0.95h, 0.58h, 0.16h};
+// How much of the plate's colour is left to shine by when the city's lights
+// are on: a faint return, not a lamp.
+constant float flowPlateNight = 0.4;
+// Two triangles of a face: across and up, 0 or 1.
+constant float2 flowCorners[6] = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+
+vertex Map3DVertexOut map3dFlowPostVertex(uint index [[vertex_id]], uint instance [[instance_id]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                          constant Map3DFlowPost *posts [[buffer(2)]]) {
+    Map3DFlowPost post = posts[instance];
+    uint face = index / 6;
+    float2 at = flowCorners[index % 6];
+    float3 ahead = float3(post.way.x, 0.0, post.way.y), right = float3(-post.way.y, 0.0, post.way.x);
+    float height = post.footHeight.w * post.way.z;
+    // Faces 0 to 3 its sides, from the one the train comes to round to its
+    // right; 4 its top; 5 the plate.
+    float3 normal = face == 1 ? right : face == 2 ? ahead : face == 3 ? -right : face == 4 ? float3(0.0, 1.0, 0.0) : -ahead;
+    float3 place;
+    if (face == 4) {
+        place = right * ((at.x * 2.0 - 1.0) * flowPostHalf.x) + ahead * ((at.y * 2.0 - 1.0) * flowPostHalf.y) + float3(0.0, height, 0.0);
+    } else if (face == 5) {
+        // As the train comes to it, its right is the train's.
+        float up = max(height - mix(flowPlate.y, flowPlate.z, at.y), 0.0);
+        place = right * ((at.x * 2.0 - 1.0) * flowPlate.x) - ahead * (flowPostHalf.y + flowPlate.w) + float3(0.0, up, 0.0);
+    } else {
+        float3 side = cross(float3(0.0, 1.0, 0.0), normal);
+        bool wide = (face & 1u) == 0u;
+        place = normal * (wide ? flowPostHalf.y : flowPostHalf.x) + side * ((at.x * 2.0 - 1.0) * (wide ? flowPostHalf.x : flowPostHalf.y))
+            + float3(0.0, height * at.y, 0.0);
+    }
+    float3 world = post.footHeight.xyz + place;
+    Map3DVertexOut out;
+    out.position = map3dClip(uniforms, world);
+    out.color = face == 5 ? flowPlateColour * half(mix(1.0, flowPlateNight, uniforms.shade.y)) : flowPostColour;
+    out.normal = normal;
+    out.world = world;
+    out.wrapped = map3dWrapped(uniforms, world);
+    out.surfaceAt = float2(0.0);
+    // The plate gives light of its own at night (Map3DVertex.glowing).
+    out.layer = face == 5 ? -2.0 : -1.0;
+    out.plane = dot(world, normal);
+    out.lit = 0.0;
+    return out;
+}
+
 // Decision 232: the soft shadows on the ground, drawn last over what is
 // already drawn, their darkness in the vertex's alpha. A cool dark tint
 // rather than black, faded with the fog like everything else.
@@ -2254,6 +2316,45 @@ vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[i
 
 fragment half4 map3dRainFragment(Map3DRainOut in [[stage_in]]) {
     return in.colour;
+}
+
+// Decision 1971: air past the edges of the picture from a train's cab above
+// 120 km/h, one triangle over the screen (map3dSkyVertex) drawn after the
+// scene and before the cab's interior, so its posts and desk stand in front.
+// Laid out as Map3DSpeedSense.airRows writes it.
+struct Map3DAirUniforms {
+    float4 flow;     // x = the most it covers, y = lines run past (0..airCells), z = width over height, w = a pixel's height (the screen's is 2)
+    float4 centre;   // xy = where the track ahead vanishes, z = no nearer the middle than this, w = in full from here
+    float4 colour;   // rgb
+};
+
+// The ways out from the middle a line may take and the share of them that
+// has one at a time; how many lines run past before the count starts over;
+// how much farther out a whole turn of a line reaches (in natural logs).
+constant float airWays = 84.0;
+constant float airShare = 0.34;
+constant float airCells = 64.0;
+constant float airTurn = 0.9;
+
+fragment half4 map3dAirFragment(Map3DSkyOut in [[stage_in]], constant Map3DAirUniforms &air [[buffer(3)]]) {
+    // Clear round the picture's middle and round where the track vanishes.
+    float2 from = in.screen - air.centre.xy;
+    float mask = smoothstep(air.centre.z, air.centre.w, min(length(in.screen), length(from)));
+    if (mask <= 0.0) { return half4(0.0h); }
+    float2 at = float2(from.x * air.flow.z, from.y);
+    float reach = length(at);
+    float turn = (atan2(at.y, at.x) / (2.0 * M_PI_F) + 0.5) * airWays;
+    float way = min(floor(turn), airWays - 1.0);
+    // What runs past goes outward: the same line is farther out later.
+    float run = air.flow.y - log(max(reach, 1e-4)) / airTurn + hash12(float2(way, 3.7));
+    float cell = floor(run), along = run - cell;
+    cell -= airCells * floor(cell / airCells);
+    float on = step(1.0 - airShare, hash12(float2(way + 11.3, cell)));
+    float middle = 0.3 + 0.4 * hash12(float2(way + 29.1, cell + 5.0));
+    float off = abs(turn - way - middle) * (2.0 * M_PI_F / airWays) * reach;
+    float wide = max(0.004 * reach, air.flow.w);
+    float streak = (1.0 - smoothstep(0.4 * wide, 1.4 * wide, off)) * smoothstep(0.05, 0.45, along) * (1.0 - smoothstep(0.6, 0.95, along));
+    return half4(half3(air.colour.rgb), half(min(air.flow.x * mask * on * streak, air.flow.x)));
 }
 
 // MARK: - 3D Cab Interior, Animated Wipers & Windshield Raindrops (Decision 1186)

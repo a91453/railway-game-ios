@@ -1,2 +1,0 @@
-en: On Kansai’s 3D map: Hanshin Koshien Stadium in Nishinomiya, with its brick walls, silver roof, scoreboard and four floodlight towers.
-zh: 京阪神的 3D 地圖新增阪神甲子園球場，紅磚外牆、銀傘、計分板和四座照明塔都看得到。

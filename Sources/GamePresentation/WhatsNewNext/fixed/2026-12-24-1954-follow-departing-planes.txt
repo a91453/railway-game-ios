@@ -1,2 +1,0 @@
-en: Following a departing plane in 3D, the camera now stays with it as it climbs away instead of stopping partway up.
-zh: 在 3D 地圖跟隨起飛的飛機，鏡頭會一路跟著爬升，不再飛到一半就停下。

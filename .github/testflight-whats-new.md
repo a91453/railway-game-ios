@@ -1,28 +1,27 @@
-0.8.0 (179) 測試重點
+0.8.0 (180) 平安夜聖誕大更新測試重點
 
 這版新增：
-- 每一局（含新局與空白地圖）現直接以 3D 地圖開啟並由站長引導，可在設定切回 2D；3D 模式開放全套建造工具（公車、渡輪、道路、纜車、待避線、機廠、分區、出售建物與買地），自建路線並可在路線頁更換「列車外觀」。
-- 台北 3D 地標七座大翻新：台北 101 重製（八節竹節塔身、古銅錢與夜間亮燈），以及臺北車站、總統府、中正紀念堂與自由廣場牌樓、圓山大飯店、西門紅樓全新工作室模型。
-- 高雄 3D 地標三座到位：流行音樂中心、美麗島站四座祈禱玻璃出入口，以及站前 1941 年帝冠式舊站房。
-- 香港與九州新增多座地標與八款日本列車：香港加入紅磡站、太空館、西九戲曲中心與啟德主場館；九州加入 JR 阿蘇站房，車隊新增新幹線 N700A、JR 九州 305 系、鹿兒島／熊本／長崎三款路面電車，以及京阪 3000／13000 系與南海 12000 系（皆附車門開關動畫）。
-- 新買的台灣路線在多處終點站升級為雙線進站；重新下載或更新地圖包後 2D 地圖會即時刷新並加上寫入保護。
+- 聖誕限定活動（至 1 月 6 日）：可在 3D 地圖親自駕馭聖誕老人的雪橇，聖誕節全天雪橇低空飛過城市；羅瓦涅米 3D 地圖全面升級五座 1:1 地標（Arktikum 重建、皮爾凱科學中心、阿爾托中心、科倫迪藝術之家、歐納斯山跳台）。
+- 駕駛室 1× 速度感三部曲全面上線：解析式道床枕木快門節奏、S 曲線動態視野（0–50 km/h 鎖定）、一鍵 1 m 貼軌視角、300 m 世界鎖定界標柱、>120 km/h 螢幕邊緣極淡氣流線與駕駛室窗框視差，並搭載 0.6 s 會車氣浪、25 m 相位鎖定軌縫、v² 風噪、VVVF 車型分級與隧道／橋梁共鳴聲學（完整尊重系統減少動態效果）。
+- 手動駕駛主控桿改依當地真實慣例自動切換（台日港下拉加速、芬蘭上推加速），並可在設定頁自由三選一；點 3D 列車標籤即可跳進駕駛室，雙指上推平視天際線，路網全覽同步顯示目前視野扇形。
+- 全線 3D 寫實設施與日本地標：京阪神新增 1:1 阪神甲子園球場、福岡塔換新；高雄輕軌內外圈鋪上綠草皮軌道與新版輕軌候車站；平交道、高架隔音牆、臺灣水泥電桿與月台門全面在地寫實化，香港重鐵路口不再出現柵欄、黃色網狀線僅繪於台灣。
+- 台灣全島 40+ 座 1:1 地標大滿貫到位：台北（臺北大巨蛋、北藝中心、臺北流行音樂中心、陶朱隱園、故宮、小巨蛋、兩廳院、國父紀念館、新光大樓、北美館、兒童新樂園與龍山寺等九座廟宇教堂）、北中（臺中國家歌劇院含屋頂花園噴水池、十三行、新竹迎曦門、蘭陽博物館、中台禪寺、鹿港龍山寺）、雲嘉南（臺南孔子廟、司法博物館、奇美博物館、安平古堡、億載金城、南美館二館、林百貨、故宮南院）、高屏（衛武營、85 大樓、旅運中心、展覽館、夢時代、高雄巨蛋、總圖、打狗領事官邸、鵝鑾鼻燈塔與海生館鯨魚廣場）。
 
 修好了：
-- 修正淡海輕軌淡水漁人碼頭夜間收班死結，改善都會線清晨機廠接連出車（阪和線減少缺班）與九州新幹線博多站遠車等候問題。
-- 關西買齊 16 條線後旅客路線與收購報價大幅加速、空白地圖 3D 不再每個遊戲週整張重蓋，並開啟 iOS 擴充記憶體上限。
-- 統一中英日三語鐵道用語，並強化地圖包刷新與存檔穩定度。
+- 修正 3D 遊戲選單開啟時反覆重建造成的卡頓，並強化深色模式對比、VoiceOver 標籤與車隊狀態篩選。
+- 輕軌與路面電車路口移除火車平交道柵欄與警鈴；橫放手機跟車頂列不再裁切跳動，高鐵徽章統一為 HSR；3D 高空斜視遠端自然融入天空。
+- 改善臺鐵北迴／南迴／宜蘭／臺東線單線端站等候與誤點；修正繼續遊戲偶發載入遮罩殘留，以及 3D 跟隨起飛飛機爬升至 3,000 m 不中斷。
 
 請幫忙看：
-- 請試用預設 3D 開局與各項建造工具、自建路線的「列車外觀」切換、台北七座與高雄三座新地標的日夜景表現、香港四大地標與新加入的日本列車，以及關西多線與空白地圖流暢度。若遇問題請用 TestFlight 截圖回饋。
+- 請體驗 3D 聖誕自駕雪橇與羅瓦涅米五座地標、駕駛室「貼軌」與高速下的速度感畫面＋會車／軌縫聲學、各國手駕主控桿方向、阪神甲子園與台灣各地新地標，以及 3D 遊戲選單與平交道表現。若遇任何問題歡迎用 TestFlight 截圖回饋！
 
-What's new in 0.8.0 (179)
-- Every game (including new and blank maps) now opens directly on the 3D map with the station master there to guide you (switch back to 2D anytime in Settings). Full 3D building tools are unlocked (buses, ferries, roads, cable cars, passing loops, depots, zoning, selling buildings, and land purchase), and custom lines can pick a Train Appearance on the line page.
-- Seven rebuilt Taipei 3D landmarks: Taipei 101 (eight flared sections, coins, mall, and night lights), Taipei Main Station, Presidential Office, Chiang Kai-shek Memorial Hall and Liberty Square Gate, Grand Hotel, and Red House.
-- Three rebuilt Kaohsiung 3D landmarks: Kaohsiung Music Center, Formosa Boulevard station's four praying-hands glass entrances, and the 1941 old station hall.
-- New Hong Kong and Kyushu landmarks plus eight Japanese trains: Hung Hom Station, Hong Kong Space Museum, Xiqu Centre, Kai Tak Stadium, and JR Aso Station; Shinkansen N700A, JR Kyushu 305 series, Kagoshima, Kumamoto, and Nagasaki classic trams, Keihan 3000 and 13000 series, and Nankai 12000 series with opening doors.
-- Newly bought Taiwan lines upgrade multiple end stations to dual-track throats, and updated map packs now refresh the 2D map immediately with storage write safeguards.
+What's new in 0.8.0 (180) — Christmas Eve Update
+- Christmas Event (through Jan 6): Take the reins of Santa's sleigh over the 3D map, watch his team fly low all Christmas Day, and explore five rebuilt 1:1 Rovaniemi landmarks (Arktikum, Pilke, Aalto Center, Korundi, Ounasvaara ski jumps).
+- Complete 1x Cab Speed Sense Trilogy: analytic track-bed motion, S-curve dynamic FOV (steady at 0–50 km/h), 1 m Rail-Level view, 300 m world-locked trackside posts, restrained >120 km/h peripheral airflow lines, cab frame micro-parallax, plus 0.6 s passing air-blast, 25 m phase-locked rail joints, v² wind rush, VVVF profiles and tunnel/bridge acoustics (all honoring Reduce Motion).
+- Regional Manual Drive Lever Direction: automatically follows local convention (pull down for power in Taiwan/Japan/Hong Kong, push up in Finland) with a 3-way override in Settings; tap Cab on any 3D train tag to jump in, drag two fingers up for skyline view, and see your view cone on Network Overview.
+- Realistic Regional Rail & Japan Landmarks: new 1:1 Hanshin Koshien Stadium and rebuilt Fukuoka Tower; green grass tracks and new stops for Kaohsiung Light Rail; region-accurate level crossings (no heavy-rail gates in Hong Kong, yellow box markings in Taiwan only), viaduct noise barriers, Taiwan concrete poles and platform screen doors.
+- 40+ New & Rebuilt 1:1 Taiwan Landmarks nationwide: Taipei Dome, TPAC, Taipei Music Center, Tao Zhu Yin Yuan, National Palace Museum, Taipei Arena, National Theater & Concert Hall, nine historic temples, National Taichung Theater, Weiwuying, Tainan Confucius Temple & Judicial Museum, Chimei Museum, Anping Old Fort, Eternal Golden Castle, 85 Sky Tower, Takow Consulate, Eluanbi Lighthouse and Aquarium Whale Plaza.
 Fixed:
-- Fixed Danhai Light Rail overnight deadlocks at Tamsui Fisherman's Wharf, improved dawn consecutive depot dispatches (fewer missing early Hanwa Line runs), and removed unnecessary long-range waits for Kyushu Shinkansen at Hakata.
-- Greatly sped up passenger routing and acquisition quotes on full 16-line Kansai networks, stopped blank-map 3D from rebuilding every game week, and enabled iOS Increased Memory Limit.
-- Unified Chinese, English, and Japanese railway terminology across the app.
-Please test starting directly in 3D with the full build bar, Train Appearance on custom lines, the new Taipei, Kaohsiung, Hong Kong, and Kyushu landmarks and trains, and smoothness on busy Kansai and blank maps. Report issues with TestFlight screenshot feedback.
+- Fixed 3D game menu stutter from repeated rebuilds, polished dark-mode contrast and VoiceOver labels, and added fleet status filters.
+- Removed railway barriers/bells from light-rail crossings, fixed landscape follow-bar clipping (HSR badge), added smooth 3D horizon sky fade, improved Taiwan East/South single-track dispatching, fixed stuck Continue loading overlay, and extended 3D departing-plane follow to 3,000 m.
+Please test Santa's sleigh, Rovaniemi landmarks, Cab & Rail-Level speed sense visuals/acoustics, regional lever direction, Koshien and Taiwan landmarks, and 3D menu smoothness. Share feedback via TestFlight screenshots!
