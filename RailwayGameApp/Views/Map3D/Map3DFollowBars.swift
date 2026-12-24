@@ -793,6 +793,9 @@ struct Map3DAircraftFollowBar: View {
     let session: GameSession
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
+    /// Decision 1954: hands Santa's sleigh over to the player; `nil` when
+    /// what is followed cannot be flown.
+    var takeReins: (() -> Void)? = nil
     var onStop: (() -> Void)? = nil
     @Environment(\.alongTheme) private var theme
 
@@ -801,6 +804,7 @@ struct Map3DAircraftFollowBar: View {
             HStack(spacing: 9) {
                 title
                 choices
+                reins
                 actions
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -809,10 +813,32 @@ struct Map3DAircraftFollowBar: View {
                     Spacer(minLength: 0)
                     actions
                 }
-                HStack(spacing: 9) { choices }
+                HStack(spacing: 9) {
+                    choices
+                    reins
+                }
             }
         }
         .modifier(Map3DFollowBarCard(identifier: "map3D.aircraftFollowBar", language: session.language))
+    }
+
+    @ViewBuilder private var reins: some View {
+        if santa, let takeReins {
+            Button(action: takeReins) {
+                Text(verbatim: session.language.text("Take the Reins", "駕馭雪橇"))
+                    .font(.caption.weight(.bold))
+                    .fixedSize()
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 28)
+                    .background(theme.colors.accentTeal, in: Capsule())
+                    .foregroundStyle(theme.colors.onAccentTeal)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(verbatim: session.language.text("You fly the sleigh on from where it is.", "從現在的位置接手，自己駕駛。")))
+            .accessibilityIdentifier("map3D.follow.takeReins")
+        }
     }
 
     private var title: some View {

@@ -102,10 +102,14 @@ final class AirRouteFlightsTests: XCTestCase {
         XCTAssertLessThan(Double(highest), Map3DAircraft.cruiseHeight)
         let heading = try XCTUnwrap(last?.forward)
         XCTAssertGreaterThan(heading.z, 0.99, "south, the way it flies")
-        // A climb of an airport's own flight of that height is not followed.
+        // Decision 1954: an airport's own flight is followed as high, and
+        // neither from its cruise's start.
         var plain = try XCTUnwrap(last)
         plain.flight = .init(field: 7, hours: 10, landing: false, index: 0)
-        XCTAssertFalse(Map3DAircraft.canFollow(plain))
+        XCTAssertTrue(Map3DAircraft.canFollow(plain))
+        let cruising = Map3DAircraft.Drawn(ground: plain.ground, height: Float(Map3DAircraft.cruiseHeight), forward: plain.forward, pitch: 0,
+                                           kind: plain.kind, livery: 0, flying: true, flight: plain.flight, phase: .climb)
+        XCTAssertFalse(Map3DAircraft.canFollow(cruising))
         XCTAssertEqual(laid.airport(of: id), 0)
     }
 
