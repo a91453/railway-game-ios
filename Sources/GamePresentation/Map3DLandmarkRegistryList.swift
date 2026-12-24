@@ -291,5 +291,7 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiNorthGate.registration,
         Map3DTainanSouthGate.registration,
         Map3DBeigangChaotianTemple.registration,
+        Map3DHsinchuCityGodTemple.registration,
+        Map3DDajiaJennLannTemple.registration,
     ]
 }
