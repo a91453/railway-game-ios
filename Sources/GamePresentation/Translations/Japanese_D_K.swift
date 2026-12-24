@@ -251,6 +251,7 @@ East	東
 East Asian buildings	東アジア建物データ
 East Depot	東車両基地
 Easter	イースター
+Easternmost station	最東端の駅
 Easy	やさしい
 Easy starts with {0} and no holidays or weather; Standard with {1} and light ones; Expert with {2} and all of them in full. Open New Game options on the start screen to change each rule separately, and to type a map seed to share a map.	「やさしい」は{0}から始まり、祝日や天気の影響はありません。「標準」は{1}で影響は軽め、「エキスパート」は{2}で影響はすべてフルです。スタート画面の「ニューゲームの設定」を開くと、ルールを1つずつ変えたり、地図のシードを入力して地図を共有したりできます。
 Easy to reach + {0}	交通の便 + {0}
@@ -373,6 +374,7 @@ Fares do not cover upkeep.	運賃収入で維持費を賄えません。
 Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
+Farthest apart	最も離れた2駅
 Fast trains' tracks	急行線
 Faster route calculation on full Kansai networks, smoother 3D on blank maps, and higher iOS memory headroom.	関西の全路線購入後の経路計算と買収見積もりを高速化し、白紙マップの3D表示を軽快に、iOSの拡張メモリ上限も有効化しました。
 Feeder bus {0}	フィーダーバス{0}系統
