@@ -105,6 +105,8 @@
     <string name="setting_telemetry_sub">顯示渲染後端、幀率與三角面數統計</string>
     <string name="setting_clay_overview_title">白模俯瞰</string>
     <string name="setting_clay_overview_sub">將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。</string>
+    <string name="setting_festive_decorations_title">節慶裝飾</string>
+    <string name="setting_festive_decorations_sub">3D 地圖上的聖誕雪橇、冬季彩燈與跨年煙火秀。</string>
     <string name="setting_legacy_2d_title">2D 平面地圖（過渡備援）</string>
     <string name="setting_legacy_2d_sub">過渡期相容檢視，可隨時切回 3D 實景</string>
     <string name="toggle_on">開啟</string>

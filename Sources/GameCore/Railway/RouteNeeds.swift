@@ -566,6 +566,10 @@ extension GameWorld {
         guard isTrafficControlEnabled, case .held = planned,
               case .travellingToStop(let stop, let cycle)? = candidate.execution
         else { return planned }
+        // Decision 1994: a train turning back inside its depot waits for its
+        // way: the depot's nearest berth it could take instead is the one it
+        // stands on, and it would have gone nowhere.
+        if candidate.isDeadheading, yard(ofRun: candidate) != nil { return planned }
         let station = candidate.timetable[stop].station
         // Decision 980: no way round is searched for again, nor one
         // against the planned way, while every step the last search was
@@ -911,7 +915,7 @@ extension GameWorld {
             // minutes on, before it could have come.
             if let line = assignedLine(of: id, memo: &memo), line.hasRuns {
                 guard !line.isRing, call == line.stops.first || call == line.stops.last,
-                      !line.depots.contains(where: { depotHasRoom($0, for: other) })
+                      !line.depots.contains(where: { depotHasRoom($0, for: other, paths: &memo.paths) })
                 else { return nil }
                 let starts = pendingRunStarts(of: line, from: call, paths: &memo.paths)
                 var due = candidate.scheduledArrival(of: stop, cycle: cycle).seconds
