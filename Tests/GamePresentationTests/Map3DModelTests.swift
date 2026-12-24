@@ -49,7 +49,8 @@ final class Map3DModelTests: XCTestCase {
         let japanStreet: Int = Map3DJapanStreet.Unit.allCases.count
         // Decision 918: the parked bicycles.
         let bicycles: Int = Map3DBicycle.Unit.allCases.count + Map3DPedestrian.drawn.count
-        // Decision 941: the level crossings' boom.
+        // Decision 941: the level crossings' boom; decision 1912: and their
+        // posts and cabinets.
         let crossingBoom: Int = Map3DCrossingGate.drawn.count
         // Decision 949: the bicycle rack and shed.
         let bikeParking: Int = Map3DBikeParking.Unit.allCases.count
@@ -228,7 +229,8 @@ final class Map3DModelTests: XCTestCase {
         let first = try XCTUnwrap(all.boxes.vertices.first?.position)
         var near = Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: pack, eye: first + Map3DPoint(0, 100, 0))
         // Decision 941: the level crossings' booms beside them, not cars.
-        near.instances.removeAll { $0.model == pack.index(of: Map3DCrossingGate.boomName) }
+        let booms = [Map3DCrossingGate.Unit.boom, .taiwanBoom].flatMap { [$0.rawValue, $0.farName] }.map { pack.index(of: $0) }
+        near.instances.removeAll { booms.contains($0.model) }
         XCTAssertEqual(near.instances.count, cars, "a four-car train within reach")
         XCTAssertTrue(near.boxes.isEmpty)
         // A commuter of no type four cars long is the owner's old red car

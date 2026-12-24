@@ -45,6 +45,61 @@ struct Map3DCurrentPlaceBadge: View {
     }
 }
 
+/// Decision 1903: the clock with the place under it in one card, as high as
+/// the speeds beside it, while a vehicle is followed on a phone on its side.
+/// As wide as the clock: a new place's name moves nothing.
+struct Map3DClockPlaceCard: View {
+    let session: GameSession
+    let currentPlace: Map3DCurrentPlaceState
+    let showsPlace: Bool
+
+    var body: some View {
+        let language = session.language
+        let clock = session.map3DWorld.clock.shortCalendarText(in: language)
+        let place = showsPlace ? currentPlace.place : nil
+        VStack(alignment: .leading, spacing: 2) {
+            row("clock.fill", clock)
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: language.text("Game time \(clock)", "遊戲時間 \(clock)")))
+                .accessibilityIdentifier("map3D.clock")
+            if place != nil {
+                // The place's line, whose own width does not count.
+                row("mappin", " ")
+                    .hidden()
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if let place {
+                row(place.symbolName, place.primary)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: place.accessibilityLabel(in: language)))
+                    .accessibilityIdentifier("map3D.currentPlace")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(minHeight: 48)
+        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .allowsHitTesting(false)
+    }
+
+    private func row(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.primary)
+                // Both lines' words begin at one edge, whatever the sign.
+                .frame(width: 14)
+            Text(verbatim: text)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+        }
+    }
+}
+
 /// Decision 1238 (`MAP3D-DRIVE-MENU-FPS-REBUILD`): mirrors the Metal view's
 /// latest frame statistics so 1 Hz FPS ticks redraw only ``Map3DStatsButton``
 /// instead of re-evaluating ``Map3DPreviewScreen`` and ``Map3DTopBarStack``
@@ -66,6 +121,8 @@ final class Map3DStatsState {
 /// ``Map3DStatsState/stats`` only inside this view.
 struct Map3DStatsButton: View {
     let state: Map3DStatsState
+    /// Decision 1903: small, for the corner under the speeds.
+    var isSmall = false
     @State private var showsDetails = false
     /// The fps pill's height, measured, which the details card opens under.
     @State private var pillHeight: CGFloat = 0
@@ -75,9 +132,21 @@ struct Map3DStatsButton: View {
             Button {
                 showsDetails.toggle()
             } label: {
-                Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
-                    .font(.headline.monospacedDigit())
-                    .statsCard()
+                let text = Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
+                if isSmall {
+                    text
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        // Decision 677: a material, as the large one is.
+                        .background(.regularMaterial, in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
+                        .contentShape(Rectangle())
+                } else {
+                    text
+                        .font(.headline.monospacedDigit())
+                        .statsCard()
+                }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("map3D.stats")
@@ -817,11 +886,13 @@ final class Map3DTrainLabelState {
 /// Decision 314 & Playable 3D (Step 1): over the front of a few trains near
 /// the middle, close up, the line's badge (decision 216) and its riders over
 /// its capacity, on a small tag whose foot points at the train. When `onTap`
-/// is provided, tapping a tag follows that train directly in 3D.
+/// is provided, tapping a tag follows that train directly in 3D; decision
+/// 1890: and the tag's Cab end (`onTapCab`) follows it from the driver's cab.
 struct Map3DTrainLabelsView: View {
     let state: Map3DTrainLabelState
     let world: GameWorld
     var onTap: ((TrainID) -> Void)? = nil
+    var onTapCab: ((TrainID) -> Void)? = nil
 
     var body: some View {
         // CRASHSWEEP-3: each tag's foot placed by a Layout of the app's own,
@@ -831,14 +902,27 @@ struct Map3DTrainLabelsView: View {
         Map3DTrainLabelsLayout {
             ForEach(state.labels, id: \.train) { label in
                 if let onTap {
-                    Button {
-                        onTap(label.train)
-                    } label: {
-                        tag(label.info)
+                    HStack(spacing: 2) {
+                        Button {
+                            onTap(label.train)
+                        } label: {
+                            tag(label.info)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(Text(verbatim: DisplayLanguage.app.text("Follows this train in 3D.", "在 3D 中跟隨這班列車。")))
+                        .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue)")
+                        if let onTapCab {
+                            Button {
+                                onTapCab(label.train)
+                            } label: {
+                                cabTag
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: "\(label.info.code) \(Map3DFollow.View.cab.text(in: DisplayLanguage.app))"))
+                            .accessibilityHint(Text(verbatim: Map3DFollow.View.cab.hint(in: DisplayLanguage.app)))
+                            .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue).cab")
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Text(verbatim: DisplayLanguage.app.text("Follows this train in 3D.", "在 3D 中跟隨這班列車。")))
-                    .accessibilityIdentifier("map3D.trainLabel.\(label.train.rawValue)")
                     .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(label.x), y: CGFloat(label.y)))
                 } else {
                     tag(label.info)
@@ -848,6 +932,24 @@ struct Map3DTrainLabelsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(onTap != nil)
+    }
+
+    /// Decision 1890: the Cab end of a tag, as small as the tag; the finger
+    /// has more room round it than it shows, away from the tag's own.
+    private var cabTag: some View {
+        Text(verbatim: Map3DFollow.View.cab.text(in: DisplayLanguage.app))
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundStyle(Palette.markerFill)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(Palette.ink, in: Capsule())
+            .padding(.trailing, 10)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
+            .padding(.trailing, -10)
+            .padding(.vertical, -11)
     }
 
     private func tag(_ info: Map3DTrainLabels.Info) -> some View {
@@ -3159,6 +3261,31 @@ final class Map3DTransitMarkState {
     }
 }
 
+/// Decision 1946: the transit pins' sizes as drawn, so that of close pins,
+/// whose touch areas overlap, a tap chooses the nearest
+/// (``Map3DStationPinHitTest``) and not the one drawn last.
+@MainActor
+private final class Map3DPinSizes {
+    /// By their anchors' IDs.
+    var drawn: [String: CGSize] = [:]
+
+    /// The pin a tap at `point`, on the button of `pressed`, means.
+    func pin(
+        at point: CGPoint, pressing pressed: Map3DTransitMarks.Placed, among marks: [Map3DTransitMarks.Placed]
+    ) -> Map3DTransitMarks.Anchor {
+        let bodies = marks.map { mark in
+            let size = drawn[mark.id] ?? CGSize(
+                width: Map3DStationPinHitTest.leastDrawnWidth(named: mark.named), height: Map3DStationPinHitTest.drawnHeight
+            )
+            return Map3DStationPinHitTest.Body(
+                id: mark.id, footX: Double(mark.x), footY: Double(mark.y), width: size.width, height: size.height
+            )
+        }
+        let id = Map3DStationPinHitTest.pin(atX: point.x, y: point.y, among: bodies)
+        return (marks.first { $0.id == id } ?? pressed).anchor
+    }
+}
+
 /// Playable 3D (Step 2): unified tappable 3D transit stop pins covering railway
 /// stations (bird's-eye), bus stops, ferry piers, and cableway stations under a
 /// strict on-screen performance cap (≤ 16 simultaneous pins).
@@ -3167,6 +3294,10 @@ struct Map3DTransitMarksView: View {
     let world: GameWorld
     let language: DisplayLanguage
     let onSelect: (Map3DTransitMarks.Anchor) -> Void
+    /// Not read in the body, so a pin measured redraws nothing.
+    @State private var sizes = Map3DPinSizes()
+    /// The points the pins are laid out in.
+    private static let space = "map3D.transitPins"
 
     var body: some View {
         ZStack {
@@ -3201,13 +3332,31 @@ struct Map3DTransitMarksView: View {
                         .background(Capsule().fill(Color.black.opacity(0.16)).offset(y: 1.5))
                         .contentShape(Capsule())
                     }
-                    .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 32)))
+                    // Decision 1946: a pin without its name is drawn 24
+                    // by 24, so the style is told that, not more, or its
+                    // touch area stays under 44.
+                    .buttonStyle(TouchTargetButtonStyle(size: CGSize(
+                        width: Map3DStationPinHitTest.leastDrawnWidth(named: placed.named),
+                        height: Map3DStationPinHitTest.drawnHeight
+                    )))
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { sizes.drawn[placed.id] = $0 }
+                    // Decision 1946: a tap knows where it was, and so which
+                    // pin it means; VoiceOver, a keyboard and a long press
+                    // act through the button, on its own pin. Not a gesture
+                    // beside the button's: its action comes before that
+                    // gesture tells where the finger is.
+                    .highPriorityGesture(
+                        SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap in
+                            onSelect(sizes.pin(at: tap.location, pressing: placed, among: state.marks))
+                        }
+                    )
                     .accessibilityLabel(Text(verbatim: accessibilityTitle(for: placed.anchor)))
                     .accessibilityHint(Text(verbatim: language.text("Inspects this stop in 3D.", "在 3D 查看此站點。")))
                     .accessibilityIdentifier("map3D.transit.\(placed.anchor.id)")
                     .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(placed.x), y: CGFloat(placed.y)))
                 }
             }
+            .coordinateSpace(.named(Self.space))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
         }

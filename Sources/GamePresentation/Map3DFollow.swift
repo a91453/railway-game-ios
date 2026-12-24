@@ -238,6 +238,43 @@ public struct Map3DFollow: Hashable, Sendable {
         /// vehicle's travel direction (`share = 1`) instead of easing, eliminating
         /// lag during high-speed aircraft take-off and landing phases.
         public var tightFollow: Bool
+        /// Decision 1954: how far under level the view from behind looks, in
+        /// radians; `nil` for the view's own tilt (``View/tilt``). An
+        /// aircraft high up is looked at from further above
+        /// (``Map3DAircraft/lookDown(atHeight:)``), so the city under it
+        /// stays in the view.
+        public var lookDown: Float?
+        /// Decision 1954: ``Map3DCamera/skyReach`` while this is followed.
+        public var skyReach: Float
+        /// Decision 1954: the camera set outright, whatever the view: a
+        /// vehicle that places its own (``SantaSleighDrone``).
+        public var rig: Rig?
+        /// Decision 1966: the fastest this train runs, metres a second, for
+        /// how fast its speed feels (``Map3DSpeedSense/blended(speed:maxSpeed:from:)``);
+        /// `nil` where it is not known.
+        public var maxSpeed: Float? = nil
+
+        /// Decision 1954: a camera a vehicle places itself: `offset` from
+        /// `anchor`, facing `heading`, `lookDown` under level, through
+        /// `lens`. A pinch moves it along `offset` when it `zooms`.
+        public struct Rig: Equatable, Sendable {
+            public var anchor: Map3DPoint
+            public var offset: Map3DPoint
+            /// Radians clockwise from north.
+            public var heading: Float
+            public var lookDown: Float
+            public var lens: Float
+            public var zooms: Bool
+
+            public init(anchor: Map3DPoint, offset: Map3DPoint, heading: Float, lookDown: Float, lens: Float, zooms: Bool) {
+                self.anchor = anchor
+                self.offset = offset
+                self.heading = heading
+                self.lookDown = lookDown
+                self.lens = lens
+                self.zooms = zooms
+            }
+        }
 
         /// Decision 583: where the window view sits in a vehicle.
         public struct Window: Equatable, Sendable {
@@ -262,7 +299,12 @@ public struct Map3DFollow: Hashable, Sendable {
         public init(forward: Map3DPoint, nose: Map3DPoint, rail: Map3DPoint, middle: Map3DPoint? = nil, length: Float = 0,
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
                     bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
-                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false) {
+                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false,
+                    lookDown: Float? = nil, skyReach: Float = 0, rig: Rig? = nil, maxSpeed: Float? = nil) {
+            self.maxSpeed = maxSpeed
+            self.lookDown = lookDown
+            self.skyReach = skyReach
+            self.rig = rig
             self.cabLookDown = cabLookDown
             self.bodyHeight = bodyHeight
             self.window = window
@@ -311,6 +353,10 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): which side of a train the
     /// window view looks out of; the left by default (decision 578).
     public var windowSide: WindowSide = .left
+    /// Decision 1966: a train's cab view from low over the rails
+    /// (``lowCabEyeHeight``) rather than the driver's seat; no other view
+    /// and no other vehicle heeds it (``standsLow``).
+    public var lowCab: Bool = false
     /// Decision 403 (續): where the station view stands; `nil` follows
     /// from behind instead.
     public var lookout: Lookout?
@@ -604,6 +650,25 @@ public struct Map3DFollow: Hashable, Sendable {
         return next
     }
 
+    /// Decision 1954: the camera a vehicle places itself (``Pose/Rig``),
+    /// `scale` times as far from it, with a level horizon.
+    static func camera(on rig: Pose.Rig, scale: Float, from camera: Map3DCamera) -> Map3DCamera {
+        var next = camera
+        next.heading = rig.heading
+        let tilt = .pi / 2 - rig.lookDown
+        next.pitch = tilt
+        next.lens = rig.lens
+        next.roll = 0
+        // An upright view shows less to its sides: from further off.
+        let view = camera.viewport
+        let narrow = rig.zooms && view.width > 0 && view.height > view.width ? min(view.height / view.width, 2) : 1
+        let offset = rig.offset * (scale * narrow)
+        next.distance = min(max(offset.length, Map3DCamera.nearest), Map3DCamera.farthest)
+        let eye = rig.anchor + offset
+        next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
+        return next
+    }
+
     /// The camera following the train whose front is at `head`, `elapsed`
     /// seconds after `camera`: looking at the rail under the front, from
     /// the view's tilt and distance, turned after the train from where
@@ -620,6 +685,8 @@ public struct Map3DFollow: Hashable, Sendable {
     public func camera(following head: Pose, from camera: Map3DCamera, elapsed: Double, turnsAtOnce: Bool = false,
                        reduceMotion: Bool = false) -> Map3DCamera {
         var next = camera
+        next.skyReach = head.skyReach
+        if let rig = head.rig { return Self.camera(on: rig, scale: rig.zooms ? scale : 1, from: next) }
         if view == .side {
             // Turned after the train as from behind, its heading read back
             // from the way the camera faces.
@@ -635,7 +702,7 @@ public struct Map3DFollow: Hashable, Sendable {
             let widen = reduceMotion ? 1 : Self.speedFeel(speed: head.speed, most: Self.speedFeelSide)
             let k = Self.sideScale(length: head.length, viewport: camera.viewport) * (lookScale ?? scale) / widen
             let eye = target + left * (Self.sideAcross * k) - forward * (Self.sideBack * k) + Map3DPoint(0, Self.sideUp * k, 0)
-            var result = Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: camera)
+            var result = Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: next)
             result.roll = 0
             return result
         }
@@ -680,6 +747,8 @@ public struct Map3DFollow: Hashable, Sendable {
             next.distance = Map3DCamera.nearest
             switch subject {
             case .train, .realTrain:
+                // Decision 1966: wider the faster it runs, past 50 km/h.
+                next.lens = Map3DSpeedSense.cabLens(speed: head.speed, maxSpeed: head.maxSpeed, viewport: camera.viewport, reduceMotion: reduceMotion)
                 let curvature: Float
                 if let explicit = head.curvature {
                     curvature = explicit
@@ -695,7 +764,7 @@ public struct Map3DFollow: Hashable, Sendable {
             default:
                 next.roll = 0
             }
-            let height = head.eyeHeight ?? Self.cabEyeHeight
+            let height = standsLow ? Self.lowCabEyeHeight : head.eyeHeight ?? Self.cabEyeHeight
             var eye = head.nose + head.forward * Self.cabLead + Map3DPoint(0, height, 0)
             // Decision 359: over the ground where it covers the track (a
             // deep cutting), not in it; decision 359 (續): in a tunnel, in
@@ -714,6 +783,7 @@ public struct Map3DFollow: Hashable, Sendable {
         // none built yet: from above and behind, not from behind low, so
         // the view is the ground's, never a gap.
         next.pitch = (view == .station ? View.aboveBack : view).tilt
+        if view == .back, let lookDown = head.lookDown { next.pitch = .pi / 2 - lookDown }
         let wanted = Self.heading(of: head.forward)
         let share: Float = (turnsAtOnce || head.tightFollow) ? 1 : Self.headingShare(elapsed: elapsed)
         next.heading = Map3DCamera.turnFromNorth(camera.heading + Map3DCamera.turnFromNorth(wanted - camera.heading) * share)
@@ -1169,7 +1239,10 @@ public struct Map3DFlight: Hashable, Sendable {
         let goalRoll: Float = goal.pitch == nil ? 0 : goal.roll
         guard t < 1 else {
             var done = goal
-            if done.pitch == nil { done.roll = 0 }
+            if done.pitch == nil {
+                done.roll = 0
+                done.skyReach = 0
+            }
             return done
         }
         let e = t * t * (3 - 2 * t)
@@ -1180,6 +1253,9 @@ public struct Map3DFlight: Hashable, Sendable {
         camera.heading = Map3DCamera.turnFromNorth(start.heading + Map3DCamera.turnFromNorth(goal.heading - start.heading) * stage.turn)
         camera.pitch = start.tilt + (goal.tilt - start.tilt) * stage.tilt
         camera.roll = start.roll + (goalRoll - start.roll) * e
+        // Decision 1954: the far plane comes in with the camera, not at a step.
+        let goalReach: Float = goal.pitch == nil ? 0 : goal.skyReach
+        camera.skyReach = start.skyReach + (goalReach - start.skyReach) * e
         // Decision 337: into or out of the cab view's wider lens.
         if start.lens != nil || goal.lens != nil {
             camera.lens = start.fieldOfViewTall + (goal.fieldOfViewTall - start.fieldOfViewTall) * e

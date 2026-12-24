@@ -5,7 +5,8 @@ import Map3DMeshData
 /// the livery it runs in now), as the local studio modelled it in Blender
 /// from photographs and the published dimensions (19.05 m over buffers,
 /// 3.02 m wide, 4.40 m to its lowered pantographs, Bo'Bo' on the 1,524 mm
-/// gauge): a cab at each end with a flat, folded face, the white band
+/// gauge; its back one raised to the wire, decision 1951,
+/// ``Map3DFinlandPantograph``): a cab at each end with a flat, folded face, the white band
 /// across the green body, six grey grilles and two dark ones on the roof,
 /// the pantographs' lower arms dark red, one palette colour a triangle
 /// (`a91453/railway-assets-private-2`,
@@ -53,13 +54,14 @@ public enum Map3DFinlandSr3 {
             guard abs(x) < cabWindows else { continue }
             for i in start..<start + 3 { vertices[i].layer = Map3DVertex.plain }
         }
-        return Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+        let lowered = Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+        return Map3DFinlandPantograph.sr3.raised(on: lowered, far: far)
     }
 }
 
 extension Map3DFinlandSr3 {
     /// Decision 782: its intercity set, near and far, its showcase row
-    /// and its cars' triangles (the Sr3 4,816 near and 2,200 far, the
+    /// and its cars' triangles (the Sr3 4,828 near and 2,140 far, the
     /// coach 6,736 and 3,076, the control car 7,104 and 3,362) and lengths
     /// (the Sr3 19.05 m, the coach 26.40 m, the control car 27.40 m).
     static let registration = Map3DTrainRegistration(
@@ -69,7 +71,7 @@ extension Map3DFinlandSr3 {
             Map3DShowcase.Entry(key, "Finnish intercity, Sr3 electric", "芬蘭城際列車（Sr3 電力機車）", .finland,
                                 cars: Map3DFinlandSr2.cars, most: 10, gauge: 1.524),
         ],
-        triangles: 2_200...7_200, length: 19.0...27.45)
+        triangles: 2_130...7_200, length: 19.0...27.45)
 }
 
 extension Map3DFinlandSr3 {

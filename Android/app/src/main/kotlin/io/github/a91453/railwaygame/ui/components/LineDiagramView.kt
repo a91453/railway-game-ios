@@ -73,7 +73,6 @@ fun LineDiagramView(
     val measurer = rememberTextMeasurer()
     val labelStyle = remember(c.textSecondary) { TextStyle(color = c.textSecondary, fontSize = 10.sp) }
     val tickStyle = remember(c.textTertiary) { TextStyle(color = c.textTertiary, fontSize = 9.sp) }
-    val nowStyle = remember(c.accentGoldCta) { TextStyle(color = c.accentGoldCta, fontSize = 9.sp) }
     val shape = RoundedCornerShape(12.dp)
 
     Column(
@@ -86,7 +85,7 @@ fun LineDiagramView(
         ) {
             DiagramLegend(stringResource(R.string.diagram_outbound), lineColor, dashed = false)
             DiagramLegend(stringResource(R.string.diagram_inbound), lineColor, dashed = true)
-            DiagramLegend(nowLabel, c.accentGoldCta, dashed = false)
+            DiagramLegend(nowLabel, c.accentGoldText, dashed = false)
         }
         Canvas(
             modifier = Modifier
@@ -142,7 +141,7 @@ fun LineDiagramView(
 
             // Now.
             val nowX = x(diagram.window.nowT)
-            drawLine(c.accentGoldCta, Offset(nowX, top - 6.dp.toPx()), Offset(nowX, bottom), strokeWidth = 1.5.dp.toPx())
+            drawLine(c.accentGoldText, Offset(nowX, top - 6.dp.toPx()), Offset(nowX, bottom), strokeWidth = 1.5.dp.toPx())
 
             // The line's trains now.
             val radius = 4.5.dp.toPx()

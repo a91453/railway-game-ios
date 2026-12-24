@@ -47,26 +47,73 @@ extension Map3DAircraft {
         }
     }
 
-    /// How far out a leaving aircraft is followed, metres from where it
-    /// left the ground: as far as an aircraft is drawn from the eye
-    /// (``farReach``), so the camera that stays behind sees it go until it
-    /// is no longer drawn.
-    public static let followedOut = Double(farReach)
-
     /// Whether the camera follows an aircraft drawn as `drawn`: one of a
     /// flight, moving (landing, on the runway, taxiing, pushed back), and
-    /// climbing away no higher than ``followedOut`` out takes it. Not one
+    /// climbing away up to its cruise's start (``cruiseHeight``). Not one
     /// standing at its stand.
     ///
-    /// Decision 771: a company route's aircraft is followed on up to its
-    /// cruise's start (``cruiseHeight``), where the flight window takes
-    /// over.
+    /// Decision 771: from there a company route's aircraft goes on in the
+    /// flight window. Decision 1954: the others are followed as high, or
+    /// until past the map's edge (``Laid/isInFollowReach(_:)``); before,
+    /// the camera let go of them some 570 m up.
     public static func canFollow(_ drawn: Drawn) -> Bool {
         guard let flight = drawn.flight, drawn.flying, let phase = drawn.phase else { return false }
         // Decision 831: Santa's sleigh, all its way.
         if flight.santa != nil { return true }
-        if flight.leg != nil { return phase != .climb || Double(drawn.height) < cruiseHeight }
-        return phase != .climb || Double(drawn.height) < followedOut * climb
+        return phase != .climb || Double(drawn.height) < cruiseHeight
+    }
+
+    // MARK: - Decision 1954: high up
+
+    /// How far past the map's edge an aircraft climbing away is still
+    /// followed, metres: an airport by the edge lets go of it a while after
+    /// it crosses, not on the line. One landing or taxiing is followed over
+    /// the map only.
+    public static let climbPastEdge: Float = 1_500
+
+    /// How far under level the camera behind an aircraft `height` metres
+    /// over the ground looks, radians: 5° low down (``Map3DFollow/View/tilt``'s
+    /// own), 20° from ``lookDownHeights``'s end and 30° at its cruise's
+    /// start, smooth between, so the ground under it stays in the view.
+    public static func lookDown(atHeight height: Float) -> Float {
+        func smooth(_ low: Float, _ high: Float) -> Float {
+            let t = min(max((height - low) / (high - low), 0), 1)
+            return t * t * (3 - 2 * t)
+        }
+        guard height.isFinite else { return 5 * .pi / 180 }
+        let degrees = 5 + 15 * smooth(lookDownHeights.lowerBound, lookDownHeights.upperBound)
+            + 10 * smooth(lookDownHeights.upperBound, Float(cruiseHeight))
+        return degrees * .pi / 180
+    }
+
+    static let lookDownHeights: ClosedRange<Float> = 60...400
+
+    /// How much farther than usual the view draws following an aircraft
+    /// `height` metres over the ground (``Map3DCamera/skyReach``): twice
+    /// its height, so the ground its view from behind looks at is within it.
+    public static func skyReach(atHeight height: Float) -> Float {
+        height.isFinite ? min(max(height, 0), Float(cruiseHeight)) * 2 : 0
+    }
+
+    /// Higher over the ground than this, a camera let go of what it
+    /// followed comes down to the map (``cameraLettingGo(from:ground:)``).
+    public static let lettingGoHeight: Float = 60
+
+    /// Where the camera goes from `camera`, let go of an aircraft (or a
+    /// sleigh) it followed high over `ground`: over the same place, looking
+    /// at the ground the map's own way from about as high as it was. `nil`
+    /// low down, where it only turns back to the map's own tilt.
+    public static func cameraLettingGo(from camera: Map3DCamera, ground: Float) -> Map3DCamera? {
+        let height = camera.target.y - ground
+        guard height.isFinite, height > lettingGoHeight else { return nil }
+        var goal = camera
+        goal.target.y = ground
+        goal.pitch = nil
+        goal.lens = nil
+        goal.roll = 0
+        goal.skyReach = 0
+        goal.distance = min(max(camera.eye.y - ground, camera.distance), Map3DCamera.farthest)
+        return goal
     }
 
     /// Decision 1210: climb altitude (metres AGL) below which the follow camera
@@ -115,7 +162,8 @@ extension Map3DAircraft {
                                 middle: middle - Map3DPoint(0, shape.centre, 0), length: sideLength(size.length), ground: nil, inTunnel: false,
                                 bodyHeight: 2 * shape.centre,
                                 window: .init(across: seat.dot(left), height: seat.y + shape.centre, lookDown: windowLookDown, ahead: seat.dot(forward)),
-                                tightFollow: usesTightFollow(aircraft))
+                                tightFollow: usesTightFollow(aircraft), lookDown: lookDown(atHeight: aircraft.height),
+                                skyReach: skyReach(atHeight: aircraft.height))
     }
 
     /// The length the view from beside an aircraft `length` metres long
@@ -206,7 +254,7 @@ extension Map3DAircraft.Laid {
     /// away, has gone, is past the map's edge, or with `still` (Reduce
     /// Motion: none moves).
     public func followed(_ id: Map3DAircraft.FlightID, second: Double, traffic: Map3DAircraft.Traffic?, still: Bool = false) -> Map3DAircraft.Followed? {
-        guard let drawn = aircraft(of: id, second: second, traffic: traffic, still: still), Map3DAircraft.canFollow(drawn), isOverMap(drawn.ground)
+        guard let drawn = aircraft(of: id, second: second, traffic: traffic, still: still), Map3DAircraft.canFollow(drawn), isInFollowReach(drawn)
         else { return nil }
         return Map3DAircraft.Followed(flight: id, drawn: drawn, airport: airport(of: id))
     }
@@ -214,6 +262,16 @@ extension Map3DAircraft.Laid {
     func isOverMap(_ point: Map3DPoint) -> Bool {
         guard let edges else { return true }
         return edges.x.contains(point.x) && edges.z.contains(point.z)
+    }
+
+    /// Decision 1954: whether `drawn` is where the camera goes on following
+    /// it: over the map, or climbing away no more than
+    /// ``Map3DAircraft/climbPastEdge`` past its edge.
+    func isInFollowReach(_ drawn: Map3DAircraft.Drawn) -> Bool {
+        if isOverMap(drawn.ground) { return true }
+        guard drawn.phase == .climb, let edges else { return false }
+        let past = Map3DAircraft.climbPastEdge, x = drawn.ground.x, z = drawn.ground.z
+        return x >= edges.x.lowerBound - past && x <= edges.x.upperBound + past && z >= edges.z.lowerBound - past && z <= edges.z.upperBound + past
     }
 
     /// Decision 702: the aircraft that can be followed drawn nearest the

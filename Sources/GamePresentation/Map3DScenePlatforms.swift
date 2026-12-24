@@ -12,6 +12,9 @@ extension Map3DScene.Builder {
         var guides: [Map3DScene.PlatformGuide] = []
         /// Decision 321: the platforms as laid, for the station kit.
         var laidPlatforms: [LaidPlatform] = []
+        /// Decision 1905: where a viaduct's parapet gives way to a low
+        /// platform (``Map3DLightRailStation/Opening``).
+        var openings: [Map3DLightRailStation.Opening] = []
     }
 
     // MARK: Platforms
@@ -48,6 +51,8 @@ extension Map3DScene.Builder {
         let guided = guideways(of: snapshot).edges
         // Decision 1033: the street trams' stops, beside embedded track.
         let kinds = trackKinds(of: snapshot)
+        // Decision 1905: the light rails' stops, the studio's model too.
+        let lightRail = lightRailPlatforms(of: platforms, kinds: kinds, frame: frame ?? RealWorldFrame(world: world))
         // Height plan, phase 3: whose viaduct a raised platform rests on.
         let fastTrack = highSpeedTrack()
         // Decision 1153: a signal station's track has no platform, as no
@@ -88,6 +93,14 @@ extension Map3DScene.Builder {
             let placing = platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: edge, through: through)
             let side = placing.side, curved = placing.curved, partner = placing.partner
             var width = placing.width
+            if guideway == nil, let stands = lightRail[index],
+               suppressed[platform.platform.station]?.suppresses(platform.structure) != true,
+               Map3DLightRailStation.stands(length: Map3DStreetLife.Path(line)?.length ?? 0, island: partner || curved != nil,
+                                            room: near[side > 0 ? 1 : 0]) {
+                state.platforms.platformLines.append(line) // Decision 263: no street over it.
+                addLightRailPlatform(platform, line: line, side: side, stands: stands)
+                continue
+            }
             // Decision 1033: a street tram's stop, low and unroofed, the
             // studio's model in place of the platform and its canopy.
             let stop = guideway == nil && Map3DTramStop.stands(
@@ -323,6 +336,8 @@ extension Map3DScene.Builder {
         let kinds: [TrackEdgeID: Map3DTrackKind]
         let fast: Set<StationID>
         let through: Set<Int>
+        /// Decision 1905: ``lightRailPlatforms(of:kinds:frame:)``.
+        let lightRail: Set<Int>
         let quadIndex: Map3DQuadTrackGroups.Index?
     }
 
@@ -342,6 +357,7 @@ extension Map3DScene.Builder {
             kinds: trackKinds(of: snapshot),
             fast: world.highSpeedStations,
             through: throughPlatforms(of: platforms, middles: middles),
+            lightRail: Set(lightRailPlatforms(of: platforms, kinds: trackKinds(of: snapshot), frame: RealWorldFrame(world: world)).keys),
             quadIndex: Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
         )
     }
@@ -365,7 +381,11 @@ extension Map3DScene.Builder {
             let stop = guideway == nil && Map3DTramStop.stands(
                 track: cache.kinds[edge], structure: platform.structure,
                 length: Map3DStreetLife.Path(line)?.length ?? .infinity, island: placing.partner || placing.curved != nil)
-            let top = guideway?.platformTop ?? (stop ? Map3DTramStop.top : Self.platformHeight)
+            // Decision 1905: a light rail's is as low.
+            let low = stop || guideway == nil && cache.lightRail.contains(index) && Map3DLightRailStation.stands(
+                length: Map3DStreetLife.Path(line)?.length ?? 0,
+                island: placing.partner || placing.curved != nil, room: near[placing.side > 0 ? 1 : 0])
+            let top = guideway?.platformTop ?? (low ? Map3DTramStop.top : Self.platformHeight)
             return (line, placing.side, top)
         }
     }

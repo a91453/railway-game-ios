@@ -46,9 +46,10 @@ public enum Map3DFarDetail {
     public static let budget = 1_000_000
 
     /// How much of a building's height counts in its size from afar.
-    /// From ``from`` out the camera looks straight down
-    /// (``Map3DCamera/flatFrom``), so a building shows its roof, and its
-    /// walls only as far as the view's perspective leans them: at most
+    /// From ``from`` out the camera looks straight down (leaned by two
+    /// fingers, from ``Map3DCamera/leanGoneFrom``, before which only things
+    /// under 1.4 m are left out: decision 1913), so a building shows its
+    /// roof, and its walls only as far as the view's perspective leans them: at most
     /// this share of its height, at a corner of the widest view (a phone
     /// held sideways, 874 by 402 points, ``Map3DCamera/fieldOfView`` high:
     /// tan 17.5° × √(1 + 2.17²)). Counted whole, a tower 40 m tall on a

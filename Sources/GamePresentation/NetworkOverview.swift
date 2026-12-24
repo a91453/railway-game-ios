@@ -166,6 +166,16 @@ public struct NetworkOverviewProjection: MapProjection, Equatable, Sendable {
     }
 }
 
+extension NetworkOverviewProjection {
+    /// Decision 1947: where the 3D camera is and which way it looks, as the
+    /// corner map draws it (``MiniMapProjection/cameraCone(for:arcSegments:)``)
+    /// but over the part of the map in view. `nil` with the camera out of
+    /// view: a dot held at the edge would say it is somewhere it is not.
+    public func cameraCone(for pose: MiniMapCameraPose) -> MiniMapCameraCone? {
+        MiniMapProjection(region: visibleRegion, size: size).cameraCone(for: pose).flatMap { $0.isApexClamped ? nil : $0 }
+    }
+}
+
 extension MiniMap {
     /// What the overview opens on: all the stops of `line`, or everything
     /// built (a depot apart), or the whole map while nothing is.
@@ -360,6 +370,54 @@ public enum NetworkOverviewList {
             let isRing = line.stops.count > 2 && line.stops.first == line.stops.last
             return LineRow(id: line.id, name: name, stopCount: line.stops.count - (isRing ? 1 : 0))
         }
+    }
+}
+
+// MARK: - To a line's page and back
+
+/// Decision 1947: the way from a line shown alone on the overview to its
+/// page in the lines panel, and from that page to the overview.
+public enum NetworkOverviewLineLink {
+    /// Whether the overview, drawing `map`, has `line` to show: not one with
+    /// fewer than two stops, nor before the map is worked out.
+    public static func shows(_ line: LineID, on map: MiniMap?) -> Bool {
+        map?.lineNames[line] != nil
+    }
+
+    public static func detailsTitle(in language: DisplayLanguage) -> String {
+        language.text("Details", "詳情")
+    }
+
+    /// What VoiceOver says for it.
+    public static func detailsLabel(line name: String, in language: DisplayLanguage) -> String {
+        language.text("Details of \(name)", "\(name) 的詳情")
+    }
+
+    public static func overviewTitle(in language: DisplayLanguage) -> String {
+        language.text("Show on Network Overview", "在路網全覽看這條線")
+    }
+
+    /// What VoiceOver says for it.
+    public static func overviewLabel(line name: String, in language: DisplayLanguage) -> String {
+        language.text("Show \(name) on the network overview", "在路網全覽看 \(name)")
+    }
+}
+
+extension GameSession {
+    /// Whether a line opens on its own page: not while a new line is picked
+    /// or the tutorial leads, when the lines panel is one form
+    /// (``linesPanelListsLinesFirst``). Reads none of the world, so the
+    /// overview's map can ask it and not be drawn again every tick.
+    public var opensLinePages: Bool {
+        !isPickingLineStops && lineDraft.isEmpty && tutorial == nil
+    }
+
+    /// Opens `line`'s page from the overview; `false`, with nothing changed,
+    /// when it has none to open.
+    public func openLineFromOverview(_ line: LineID) -> Bool {
+        guard opensLinePages, world.line(id: line) != nil else { return false }
+        openLine(line)
+        return true
     }
 }
 

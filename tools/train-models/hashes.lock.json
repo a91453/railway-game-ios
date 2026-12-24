@@ -377,9 +377,69 @@
       "hash": "1b8863c4d7228b0a",
       "triangles": 1592
     },
-    "crossing-warning-arm": {
-      "hash": "803535afcebb03cd",
+    "crossing-boom": {
+      "hash": "e94104f928b369a1",
+      "triangles": 316
+    },
+    "crossing-boom-far": {
+      "hash": "9950e042d60e53d2",
+      "triangles": 112
+    },
+    "crossing-boom-finland": {
+      "hash": "ee789de882a5c23f",
+      "triangles": 316
+    },
+    "crossing-boom-finland-far": {
+      "hash": "85c421afe8d98c98",
+      "triangles": 112
+    },
+    "crossing-boom-taiwan": {
+      "hash": "1855bf078bc6346c",
+      "triangles": 316
+    },
+    "crossing-boom-taiwan-far": {
+      "hash": "a7d79f74c940c0fa",
+      "triangles": 112
+    },
+    "crossing-post": {
+      "hash": "10a775ff14fc148a",
+      "triangles": 1044
+    },
+    "crossing-post-far": {
+      "hash": "2e9f17a00afb64af",
+      "triangles": 460
+    },
+    "crossing-post-finland": {
+      "hash": "367b56c1fe1962b9",
+      "triangles": 148
+    },
+    "crossing-post-finland-far": {
+      "hash": "dc0e8e9777504355",
+      "triangles": 58
+    },
+    "crossing-post-taiwan": {
+      "hash": "6d0f0d3cc870e62e",
+      "triangles": 1044
+    },
+    "crossing-post-taiwan-far": {
+      "hash": "f1119cebf1dc92cb",
+      "triangles": 460
+    },
+    "crossing-relay-box": {
+      "hash": "28516bb4d01ce8df",
+      "triangles": 172
+    },
+    "crossing-relay-box-far": {
+      "hash": "ce1e40d48145f261",
       "triangles": 68
+    },
+    "crossing-sign-taiwan": {
+      "hash": "93dc9f850dbb6c6d",
+      "triangles": 92
+    },
+    "crossing-sign-taiwan-far": {
+      "hash": "680fc77fe1383088",
+      "triangles": 36
     },
     "duplex-formation": {
       "hash": "3b7bd697d5c21cab",

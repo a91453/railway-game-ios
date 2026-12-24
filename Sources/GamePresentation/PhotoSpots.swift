@@ -162,9 +162,9 @@ public enum PhotoSpots {
     // MARK: - The station
 
     /// The tilt the station spot looks from, in radians from straight
-    /// down: 66°, lower than the map leans by itself (42°) or two fingers
-    /// lean it (60°), so the platform's roof, the train's side and the
-    /// town behind are all in the picture, the horizon just out of it.
+    /// down: 66°, lower than the map leans by itself (42°), so the
+    /// platform's roof, the train's side and the town behind are all in
+    /// the picture, the horizon just out of it.
     public static let stationTilt: Float = 66 * .pi / 180
     /// How far the camera stands off the way the platform runs: a
     /// railway photographer's three-quarter view.

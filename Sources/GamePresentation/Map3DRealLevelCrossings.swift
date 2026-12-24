@@ -158,7 +158,12 @@ extension Map3DScene.Builder {
         let start = state.streets.crossings.count
         state.streets.crossings += found
         registerLevelCrossings(state.streets.crossings[start...])
-        for number in start..<state.streets.crossings.count { state.streets.crossings[number].gateFeet = addLevelCrossing(state.streets.crossings[number]) }
+        for number in start..<state.streets.crossings.count {
+            state.streets.crossings[number].region = look.streets
+            state.streets.crossings[number].gateFeet = addLevelCrossing(state.streets.crossings[number])
+        }
+        addRelayBoxes(Array(state.streets.crossings[start...]))
+        addCrossingSigns(Array(state.streets.crossings[start...]))
         streetLife.lift(over: found)
     }
 

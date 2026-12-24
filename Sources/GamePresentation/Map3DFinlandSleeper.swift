@@ -57,7 +57,7 @@ extension Map3DFinlandSleeper {
             Map3DShowcase.Entry(sr3Key, "Finnish night train, double-deck sleepers (Sr3)", "芬蘭夜車（雙層臥鋪車，Sr3）", .finland,
                                 cars: Map3DFinlandSr2.cars, fixed: true, gauge: 1.524),
         ],
-        triangles: 2_190...11_700, length: 19.0...26.75)
+        triangles: 2_130...11_710, length: 19.0...26.75)
 }
 
 extension Map3DTrainSet {

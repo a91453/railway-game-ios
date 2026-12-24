@@ -13,6 +13,30 @@ import UIKit
 /// version and a way to report a problem (decision 127), and the data
 /// sources and licences (decision 381).
 struct SettingsView: View {
+    /// Decision 1946: the pages the settings open as sheets, shown by one
+    /// `sheet(item:)`: with a modifier for each, two asked for at once could
+    /// leave one that never opens.
+    private enum SettingsSheet: Identifiable {
+        /// The help guide (decision 177).
+        case help
+        /// The data sources and licences (decision 381).
+        case dataSources
+        case mapUnlock
+        case linkedPage(LinkedPage)
+        /// Decision 1195: the Melody Workshop's Sound Hub, in a game.
+        case soundHub
+
+        var id: String {
+            switch self {
+            case .help: "help"
+            case .dataSources: "dataSources"
+            case .mapUnlock: "mapUnlock"
+            case .linkedPage(let page): "linkedPage.\(page.id)"
+            case .soundHub: "soundHub"
+            }
+        }
+    }
+
     let audio: GameAudio
     /// For the data sources (``DataSourcesView``) and Help's row to them.
     let launcher: GameLauncher
@@ -30,7 +54,8 @@ struct SettingsView: View {
     @Environment(\.onMap3D) private var onMap3D
     @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
-    @State private var showsMapUnlock = false
+    /// Decision 1946: the page open over the settings, one at a time.
+    @State private var activeSheet: SettingsSheet?
     @State private var cityViewArea: CityViewArea?
     /// Decision 229: whether the game's own 3D map is open.
     @State private var showsMap3D = false
@@ -41,9 +66,6 @@ struct SettingsView: View {
     /// 3D, unless turned off.
     @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = Map3DPlayableSettings.defaultStartIn3D
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
-    @State private var linkedPage: LinkedPage?
-    /// Decision 1195: opens the Melody Workshop Sound Hub when in an active game.
-    @State private var showsSoundHub = false
     /// Decision 175: the secretary room's settings, on the device.
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
@@ -53,10 +75,6 @@ struct SettingsView: View {
     @AppStorage(SecretarySettings.highSpeedGuardrailStationFullKey) private var highSpeedGuardrailStationFull = true
     @AppStorage(SecretarySettings.highSpeedGuardrailCashCrisisKey) private var highSpeedGuardrailCashCrisis = true
     @AppStorage(SecretarySettings.monthlyKey) private var monthlyReportMode = MonthlyReportMode.openAndPause.rawValue
-    /// Whether the help guide is open (decision 177).
-    @State private var showsHelp = false
-    /// Whether the data sources and licences are open (decision 381).
-    @State private var showsDataSources = false
     /// The language menu's choice, read from the app's settings
     /// (decision 257).
     @State private var languageChoice = LanguageChoice.saved
@@ -126,6 +144,32 @@ struct SettingsView: View {
     @State private var removingMapPackPart: MapPackPart?
     @State private var removingAllPartsCity: OverseasMap?
 
+    @ViewBuilder
+    private func sheetContent(_ sheet: SettingsSheet) -> some View {
+        switch sheet {
+        case .help:
+            HelpView(language: .app, launcher: launcher)
+        case .dataSources:
+            DataSourcesView(launcher: launcher)
+        case .mapUnlock:
+            if let store {
+                MapUnlockSheet(store: store, language: DisplayLanguage.app)
+            }
+        case .linkedPage(let page):
+            SafariView(url: page.url)
+                .ignoresSafeArea()
+        case .soundHub:
+            if let session {
+                MelodyWorkshopView(
+                    session: session,
+                    draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
+                    initialTab: .cabChime
+                )
+                .coversTheMap(session)
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -169,17 +213,7 @@ struct SettingsView: View {
             .fullScreenCover(item: $shownExhibit) { shown in
                 TrainShowcaseScreen(exhibit: shown.exhibit, focus: shown.focus, close: { shownExhibit = nil })
             }
-            .sheet(isPresented: $showsHelp) {
-                HelpView(language: .app, launcher: launcher)
-            }
-            .sheet(isPresented: $showsDataSources) {
-                DataSourcesView(launcher: launcher)
-            }
-            .sheet(isPresented: $showsMapUnlock) {
-                if let store {
-                    MapUnlockSheet(store: store, language: DisplayLanguage.app)
-                }
-            }
+            .sheet(item: $activeSheet) { sheetContent($0) }
             .alert(
                 Text(verbatim: DisplayLanguage.app.text("Language", "語言")),
                 isPresented: Binding(get: { languageNote != nil }, set: { if !$0 { languageNote = nil } })
@@ -191,20 +225,6 @@ struct SettingsView: View {
                 }
             } message: {
                 Text(verbatim: languageNote ?? "")
-            }
-            .sheet(item: $linkedPage) { page in
-                SafariView(url: page.url)
-                    .ignoresSafeArea()
-            }
-            .sheet(isPresented: $showsSoundHub) {
-                if let session {
-                    MelodyWorkshopView(
-                        session: session,
-                        draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
-                        initialTab: .cabChime
-                    )
-                    .coversTheMap(session)
-                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -389,7 +409,7 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.melodyTimbre")
             if session != nil {
                 Button {
-                    showsSoundHub = true
+                    activeSheet = .soundHub
                 } label: {
                     Label {
                         Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
@@ -1206,7 +1226,7 @@ struct SettingsView: View {
                                     if seen {
                                         Image(systemName: "checkmark")
                                             .font(.system(size: 10, weight: .bold))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(ContrastingMark.isDark(on: Int(livery.hexRGB)) ? Color.black : Color.white)
                                     } else {
                                         Circle()
                                             .strokeBorder(livery.swiftUIColor.opacity(0.45), style: StrokeStyle(lineWidth: 1.25, dash: [3, 2]))
@@ -1364,7 +1384,7 @@ struct SettingsView: View {
                 }
             }
             MapUnlockRow(snapshot: store.snapshot, language: language, style: .settings) {
-                showsMapUnlock = true
+                activeSheet = .mapUnlock
             }
             Button {
                 Task { await store.restore() }
@@ -1402,7 +1422,7 @@ struct SettingsView: View {
         let report = ProblemReport.current(game: game, lessons: lessons)
         return Section {
             Button {
-                showsHelp = true
+                activeSheet = .help
             } label: {
                 Label {
                     Text(verbatim: language.text("Help", "說明"))
@@ -1413,7 +1433,7 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.help")
             // Decision 381: the data sources and licences, also in Help.
             Button {
-                showsDataSources = true
+                activeSheet = .dataSources
             } label: {
                 Label {
                     Text(verbatim: DataSourcesEntry.title(in: language))
@@ -1499,7 +1519,7 @@ struct SettingsView: View {
     private func websiteButton(_ address: String?, _ title: String, icon: String) -> some View {
         if let address, let url = URL(string: address) {
             Button {
-                linkedPage = LinkedPage(url: url)
+                activeSheet = .linkedPage(LinkedPage(url: url))
             } label: {
                 Label(title, systemImage: icon)
             }

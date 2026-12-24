@@ -187,7 +187,11 @@ final class Map3DFarViewTests: XCTestCase {
         XCTAssertEqual(Map3DFarDetail.level(distance: Map3DFarDetail.from), 0)
         // From afar the camera looks straight down, however leaned, so a
         // building's height counts only as far as perspective leans it.
-        XCTAssertEqual(Map3DCamera.tilt(atDistance: Map3DFarDetail.from, lean: Map3DCamera.mostLean), 0)
+        // Decision 1913: two fingers still lean it a little at 2,000 m; by
+        // where that ends, only things under 1.4 m have been left out.
+        XCTAssertEqual(Map3DCamera.tilt(atDistance: Map3DCamera.leanGoneFrom, lean: Map3DCamera.mostLean), 0)
+        XCTAssertLessThan(Map3DCamera.tilt(atDistance: Map3DFarDetail.from, lean: Map3DCamera.mostLean) * 180 / .pi, 21)
+        XCTAssertLessThanOrEqual(Map3DFarDetail.level(distance: Map3DCamera.leanGoneFrom), 1)
         let corner = tanf(Map3DCamera.fieldOfView / 2) * (1 + (874.0 / 402.0) * (874.0 / 402.0)).squareRoot()
         XCTAssertEqual(Map3DFarDetail.heightSeen, corner, accuracy: 0.002)
         var last = 0

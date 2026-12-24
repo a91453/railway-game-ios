@@ -34,9 +34,10 @@ public struct Map3DCamera: Hashable, Sendable {
     /// Decision 555: the tilt two fingers dragged up the screen add, in
     /// radians, beyond ``tilt(atDistance:from:)``'s, at most up to
     /// ``mostLean`` (``tilt(atDistance:from:lean:)``). It stays when the
-    /// fingers lift, and fades with the distance's own tilt, so a camera
-    /// pulled out past ``flatFrom`` looks straight down as before. 0 (the
-    /// default) is the distance's tilt alone (decisions 269 and 313).
+    /// fingers lift, and fades out from ``leanHoldsTo`` to ``leanGoneFrom``
+    /// (decision 1913), so a camera pulled out past that looks straight
+    /// down. 0 (the default) is the distance's tilt alone (decisions 269
+    /// and 313).
     public var lean: Float = 0
     /// Decision 1210: bank angle around the view axis, in radians (positive
     /// rolls clockwise / right side down into a right-hand curve). 0 (the
@@ -49,6 +50,11 @@ public struct Map3DCamera: Hashable, Sendable {
     /// middle; the lens and the eye do not change. ``CameraFramingShift/none``
     /// (the default) is the picture as before.
     public var framingShift: CameraFramingShift = .none
+    /// Decision 1954: how much farther than its distance alone gives the
+    /// view draws, in metres: following an aircraft high up
+    /// (``Map3DFollow/Pose/skyReach``), whose ground is farther off than a
+    /// near camera's ``depthRange`` reaches. 0 (the default) everywhere else.
+    public var skyReach: Float = 0
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -64,10 +70,19 @@ public struct Map3DCamera: Hashable, Sendable {
     public static let flatFrom: Float = 800
     public static let tiltedFrom: Float = 120
     public static let mostTilt: Float = 42 * .pi / 180
-    /// Decision 555: the most two fingers lean the view over (60°),
-    /// short of where the ground's far edge leaves what the scene draws
-    /// in full and the sun's shadows reach (the horizon shows past 72.5°).
-    public static let mostLean: Float = 60 * .pi / 180
+    /// Decision 1913: the most two fingers lean the view over (80°, the
+    /// photo mode's skyline, ``PhotoSpots/skylineTilts``; 60° in decision
+    /// 555). The horizon shows past 72.5°.
+    public static let mostLean: Float = 80 * .pi / 180
+    /// Decision 1913: two fingers lean the view all the way to
+    /// ``mostLean`` from this distance in, and not at all from
+    /// ``leanGoneFrom`` out, where the map is a plan of the network
+    /// (``leanShare(atDistance:)``).
+    public static let leanHoldsTo: Float = 1_200
+    public static let leanGoneFrom: Float = 2_400
+    /// Decision 1913: how high the eye stands over level ground at its
+    /// lowest, in metres: ``nearest``, leaned ``mostLean`` (10.4 m).
+    public static let lowestEye: Float = nearest * cosf(mostLean)
     /// Decision 555: degrees of tilt a point two fingers drag up the
     /// screen (MapLibre's `degreesPerPixelMoved`, 0.5).
     public static let leanPerPoint: Float = 0.5 * .pi / 180
@@ -81,7 +96,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
-            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift
+            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift && a.skyReach == b.skyReach
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -95,6 +110,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(lean)
         hasher.combine(roll)
         hasher.combine(framingShift)
+        hasher.combine(skyReach)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -117,38 +133,110 @@ public struct Map3DCamera: Hashable, Sendable {
         min(tiltedFrom, max(nearest, flat * 0.45))
     }
 
-    /// Decision 555: the tilt at `distance` with `lean` added, as a share
-    /// of how far the distance's own tilt leans (all of it from
-    /// ``mostTiltedDistance(flatFrom:)`` in, none from `flat` out), at most
-    /// ``mostLean``. With no lean, ``tilt(atDistance:from:)``.
+    /// Decision 1913: how much of ``lean`` shows at `distance`: all of it
+    /// up to ``leanHoldsTo``, none from ``leanGoneFrom`` out, a smoothstep
+    /// between.
+    public static func leanShare(atDistance distance: Float) -> Float {
+        guard distance > leanHoldsTo else { return 1 }
+        guard distance < leanGoneFrom else { return 0 }
+        let t = (leanGoneFrom - distance) / (leanGoneFrom - leanHoldsTo)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Decision 1913: the tilt at `distance` with `lean` added, as much of
+    /// it as shows there (``leanShare(atDistance:)``), at most
+    /// ``mostLean``. With no lean, ``tilt(atDistance:from:)``, bit for bit.
     public static func tilt(atDistance distance: Float, from flat: Float = flatFrom, lean: Float) -> Float {
         let own = tilt(atDistance: distance, from: flat)
         guard lean > 0 else { return own }
-        return min(own + lean * own / mostTilt, max(own, mostLean))
+        return min(own + min(lean, mostLean) * leanShare(atDistance: distance), max(own, mostLean))
     }
 
     public var tilt: Float { pitch ?? Self.tilt(atDistance: distance, from: tiltsFrom, lean: lean) }
 
-    /// Decision 555: the camera as two fingers drag up the screen `dy`
-    /// points (down is positive, so up leans over): the tilt
-    /// ``leanPerPoint`` a point more, between the distance's own and
-    /// ``mostLean``. A camera with its tilt set outright (``pitch``: a
-    /// followed train, a flight) or looking straight down at its distance
-    /// does not lean.
-    public func leaned(dy: Float) -> Map3DCamera {
-        guard pitch == nil, dy.isFinite else { return self }
+    /// The most ``lean`` that still changes the tilt at this distance: what
+    /// takes the distance's own tilt to ``mostLean``. `nil` where the
+    /// camera does not lean: its tilt set outright (``pitch``: a followed
+    /// train, a flight), or out past ``leanGoneFrom``.
+    private var leanRoom: Float? {
+        let share = Self.leanShare(atDistance: distance)
+        guard pitch == nil, share > 0 else { return nil }
         let own = Self.tilt(atDistance: distance, from: tiltsFrom)
-        guard own > 0 else { return self }
-        let wanted = min(max(tilt - dy * Self.leanPerPoint, own), max(own, Self.mostLean))
+        return min(max(Self.mostLean - own, 0) / share, Self.mostLean)
+    }
+
+    /// Decision 555: the camera as two fingers drag up the screen `dy`
+    /// points (down is positive, so up leans over): ``lean``
+    /// ``leanPerPoint`` a point more, the tilt between the distance's own
+    /// and ``mostLean``.
+    /// Decision 1913: where the lean fades out (past ``leanHoldsTo``) the
+    /// view tilts by its share of that, not faster to make up for it: a
+    /// small drag from far out would otherwise store a whole lean, and the
+    /// view fall over as the map is pinched in.
+    public func leaned(dy: Float) -> Map3DCamera {
+        guard dy.isFinite, let room = leanRoom else { return self }
         var camera = self
-        camera.lean = min(max((wanted - own) * Self.mostTilt / own, 0), Self.mostLean)
+        camera.lean = min(max(min(lean, room) - dy * Self.leanPerPoint, 0), room)
+        return camera
+    }
+
+    /// Decision 1913: the camera leaned until it looks `wanted` radians
+    /// from straight down, or as near that as two fingers can lean it here.
+    public func leaned(toTilt wanted: Float) -> Map3DCamera {
+        guard wanted.isFinite, let room = leanRoom else { return self }
+        var camera = self
+        let own = Self.tilt(atDistance: distance, from: tiltsFrom)
+        camera.lean = min(max((wanted - own) / Self.leanShare(atDistance: distance), 0), room)
+        return camera
+    }
+
+    /// Decision 1913: how far over the ground under it a leaned camera's
+    /// eye should stand, in metres: under ``lowestEye``, so level ground
+    /// never takes any of the lean away.
+    public static let leanClearance: Float = 10
+
+    /// Decision 1913: the camera leaned less, if it must be, until its eye
+    /// stands `clearance` metres over the ground under it (`ground`, the
+    /// height at a scene x and z), so a low view does not back into a
+    /// hill. Only ``lean`` changes, never past 0: the distance's own tilt
+    /// is left as it is, and so is a tilt set outright (``pitch``). A
+    /// height that is not a number holds nothing back.
+    ///
+    /// ``Map3DLeanHold`` passes each frame's camera through it (decision
+    /// 1923); it reads the ground at some 90 places at most, and only the
+    /// eye's place counts, not what stands between it and the target.
+    public func leanedClear(of ground: (_ x: Float, _ z: Float) -> Float, clearance: Float = leanClearance) -> Map3DCamera {
+        guard lean > 0, leanRoom != nil else { return self }
+        func isClear(_ camera: Map3DCamera) -> Bool {
+            let eye = camera.eye, under = ground(eye.x, eye.z)
+            return !under.isFinite || eye.y >= under + clearance
+        }
+        if isClear(self) { return self }
+        let own = Self.tilt(atDistance: distance, from: tiltsFrom)
+        let step: Float = .pi / 180
+        var blocked = tilt
+        while blocked > own {
+            var clear = max(blocked - step, own)
+            if isClear(leaned(toTilt: clear)) {
+                // Between the two, so the view does not step by degrees.
+                for _ in 0..<8 {
+                    let middle = (clear + blocked) / 2
+                    if isClear(leaned(toTilt: middle)) { clear = middle } else { blocked = middle }
+                }
+                return leaned(toTilt: clear)
+            }
+            blocked = clear
+        }
+        var camera = self
+        camera.lean = 0
         return camera
     }
 
     /// Decision 555: where the view's four corners meet the ground at the
     /// target's height, in the order bottom left, bottom right, top
-    /// left, top right; a corner looking above the horizon meets it at
-    /// the far plane. For the sun's shadows' square (``Map3DSunShadow``).
+    /// left, top right; a corner looking above the horizon (the top ones
+    /// past 72.5°, decision 1913) is where its ray ends on the far plane,
+    /// over the ground. For the sun's shadows' square (``Map3DSunShadow``).
     public var groundCorners: [Map3DPoint] {
         let (eye, side, up, back) = basis()
         let look = -back
@@ -215,7 +303,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     /// The nearest and farthest the view draws, in metres from the eye.
     public var depthRange: (near: Float, far: Float) {
-        (max(1, distance * 0.02), distance * 6 + 4_000)
+        (max(1, distance * 0.02), distance * 6 + 4_000 + skyReach)
     }
 
     /// Decision 342: the depth runs the other way, 1 at the near plane
@@ -337,7 +425,8 @@ public struct Map3DCamera: Hashable, Sendable {
     /// Decision 1210: ground-plane vertical pan multiplier compensating for
     /// perspective foreshortening at oblique ``tilt`` (`1 / max(cos(tilt),
     /// panTiltCosineFloor)`): `1` when looking straight down (`tilt == 0`),
-    /// exact `1 / cos(tilt)` through ``mostLean`` (60°), and bounded beyond.
+    /// exact `1 / cos(tilt)` to 69.5°, and bounded beyond, where the ground
+    /// trails the finger rather than racing off to the horizon.
     public var verticalPanCompensation: Float {
         1 / max(cosf(tilt), Self.panTiltCosineFloor)
     }
@@ -361,7 +450,10 @@ public struct Map3DCamera: Hashable, Sendable {
         var camera = self
         camera.target.x = min(max(target.x, ground.x.lowerBound), ground.x.upperBound)
         camera.target.z = min(max(target.z, ground.z.lowerBound), ground.z.upperBound)
-        if camera.pitch == nil { camera.roll = 0 }
+        if camera.pitch == nil {
+            camera.roll = 0
+            camera.skyReach = 0
+        }
         return camera
     }
 
@@ -412,6 +504,41 @@ public struct Map3DCamera: Hashable, Sendable {
         let t = min(max(progress, 0), 1)
         camera.heading = t >= 1 ? 0 : Self.turnFromNorth(start) * (1 - t) * (1 - t)
         return camera
+    }
+}
+
+// MARK: - Decision 1923: the lean held over the ground
+
+/// Decision 1923: the free camera's lean, held back while the ground under
+/// its eye is in the way (``Map3DCamera/leanedClear(of:clearance:)``) and
+/// given back once it is not: a map leaned over and then moved, turned or
+/// pinched past a hill stands up over it and leans again behind it. One
+/// frame at a time, whatever moved the camera.
+public struct Map3DLeanHold: Equatable, Sendable {
+    /// The lean two fingers (or a saved view) gave.
+    private var wanted: Float = 0
+    /// The lean last left on the camera: another on the next one is the
+    /// fingers' (or a new view's), so a drag starts from what is seen, with
+    /// no slack to take up first.
+    private var shown: Float = 0
+
+    public init() {}
+
+    /// `camera` with as much of its lean as clears `ground` (the height at
+    /// a scene x and z). As it is, and what was held back forgotten, with
+    /// no lean, with a tilt set outright (``Map3DCamera/pitch``: a followed
+    /// train, a flight, a photo spot) and before there is a ground (`nil`).
+    public mutating func held(_ camera: Map3DCamera, over ground: ((_ x: Float, _ z: Float) -> Float)?) -> Map3DCamera {
+        guard let ground, camera.pitch == nil, camera.lean > 0 else {
+            self = Self()
+            return camera
+        }
+        if camera.lean != shown { wanted = camera.lean }
+        var held = camera
+        held.lean = wanted
+        held = held.leanedClear(of: ground)
+        shown = held.lean
+        return held
     }
 }
 

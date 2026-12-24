@@ -214,15 +214,20 @@ final class Map3DWinterLightsTests: XCTestCase {
         // Decision 918: then the parked bicycles.
         let bicycles = Map3DBicycle.Unit.allCases.map(\.rawValue) + Map3DPedestrian.drawn.map(\.name)
         XCTAssertEqual(Array(names[firstJapanStreet + japanStreet.count..<firstJapanStreet + japanStreet.count + bicycles.count]), bicycles)
-        // Decision 941: then the level crossings' boom.
-        XCTAssertEqual(names[firstJapanStreet + japanStreet.count + bicycles.count], Map3DCrossingGate.boomName)
+        // Decisions 941 and 1912: then the level crossings' boom, post and
+        // relay cabinet, each with its version from afar.
+        let crossings = Map3DCrossingGate.drawn.map(\.name)
+        let firstCrossings = firstJapanStreet + japanStreet.count + bicycles.count
+        XCTAssertEqual(crossings.count, 16, "decision 1936: Taiwan's and Finland's own too")
+        XCTAssertEqual(Array(names[firstCrossings..<firstCrossings + crossings.count]), crossings)
         // Decision 949: then the bicycle rack and shed.
-        XCTAssertEqual(Array(names[firstJapanStreet + japanStreet.count + bicycles.count + 1..<firstJapanStreet + japanStreet.count + bicycles.count + 3]),
-                       Map3DBikeParking.Unit.allCases.map(\.rawValue))
+        let parking = Map3DBikeParking.Unit.allCases.map(\.rawValue)
+        let firstParking = firstCrossings + crossings.count
+        XCTAssertEqual(Array(names[firstParking..<firstParking + parking.count]), parking)
         // Decision 1037: then the second batch of people, the route bus
         // still last.
         let secondPeople = Map3DPedestrian.secondDrawn.map(\.name)
-        let firstSecond = firstJapanStreet + japanStreet.count + bicycles.count + 3
+        let firstSecond = firstParking + parking.count
         XCTAssertEqual(Array(names[firstSecond..<firstSecond + secondPeople.count]), secondPeople)
         // Decision 1110: then the landmarks' parts that turn; decision
         // 1109: then Ocean Park's cable car, the route bus still last.

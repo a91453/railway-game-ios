@@ -606,7 +606,7 @@ extension RealWorldDemo {
 /// ground.
 struct TrackRise {
     /// A stretch of the path that is level, somewhere from `low` to `high`.
-    struct Level {
+    struct Level: Hashable {
         let range: ClosedRange<Double>
         let low: Double
         let high: Double
@@ -774,24 +774,70 @@ struct TrackRise {
         carried: [Carried] = [], slack: [Double] = TrackRise.slack, sunk: Bool = false, smooth: Bool = false, taut: Bool = false,
         held: [ClosedRange<Double>] = [], gentler: [(range: ClosedRange<Double>, share: Double)] = []
     ) {
+        let distances = Self.samples(along: path, levels: levels)
+        let points = distances.map { path.point(at: $0) }
+        self.init(Asked(
+            distances: distances, ground: points.map(ground), wet: points.map(water), levels: levels, grade: grade, carried: carried, slack: slack,
+            sunk: sunk, smooth: smooth, taut: taut, held: held, gentler: gentler.map { Asked.Gentler(range: $0.range, share: $0.share) }
+        ))
+    }
+
+    /// Decision 1919: all that the heights are worked out from, the ground
+    /// and the water already read at each sample: the same of these is the
+    /// same track, so a line tried many ways works it out once
+    /// (``RealLineLayingWork/rise(_:)``).
+    struct Asked: Hashable {
+        /// A stretch of the path the track climbs less along.
+        struct Gentler: Hashable {
+            let range: ClosedRange<Double>
+            let share: Double
+        }
+
+        /// ``TrackRise/samples(along:levels:)``, and the ground's height
+        /// and whether there is water at each.
+        let distances: [Double]
+        let ground: [Double]
+        let wet: [Bool]
+        let levels: [Level]
+        let grade: Double
+        let carried: [Carried]
+        let slack: [Double]
+        let sunk: Bool
+        let smooth: Bool
+        let taut: Bool
+        let held: [ClosedRange<Double>]
+        let gentler: [Gentler]
+    }
+
+    /// Where along `path` the heights are worked out: every ``spacing`` and
+    /// at its end, and at each end of `levels`.
+    static func samples(along path: WorldPath, levels: [Level]) -> [Double] {
         let count = max(1, Int((path.length / Self.spacing).rounded(.up)))
         let grid = (0...count).map { min(Double($0) * Self.spacing, path.length) }
-        let ends = levels.flatMap { [$0.range.lowerBound, $0.range.upperBound] }.filter { (0...path.length).contains($0) }
+        let ends = Set(levels.flatMap { [$0.range.lowerBound, $0.range.upperBound] }.filter { (0...path.length).contains($0) })
         // Decision 513: of two samples less than half a unit apart, a
         // level's end, so that a level at the path's end has a sample.
         var distances: [Double] = []
-        for distance in (grid + ends).sorted() {
+        for distance in (grid + Array(ends)).sorted() {
             if let last = distances.last, distance - last <= 0.5 {
                 if ends.contains(distance) { distances[distances.count - 1] = distance }
             } else {
                 distances.append(distance)
             }
         }
+        return distances
+    }
+
+    /// ``init(path:ground:water:levels:grade:carried:slack:sunk:smooth:taut:held:gentler:)``,
+    /// the ground read.
+    init?(_ asked: Asked) {
+        let distances = asked.distances, ground = asked.ground, wet = asked.wet, levels = asked.levels, carried = asked.carried
+        let grade = asked.grade, sunk = asked.sunk, smooth = asked.smooth, taut = asked.taut
         self.distances = distances
-        let points = distances.map { path.point(at: $0) }
-        let ground = points.map(ground)
         self.ground = ground
-        let wet = points.map(water)
+        // The samples each level holds: they stand in order.
+        let within = levels.map { Self.indices(of: distances, in: $0.range) }
+        let held = distances.map { distance in asked.held.contains { $0.contains(distance) } }
 
         // What each sample would rather be, and what it may be.
         // HIGH-SPEED-PROFILE (decision 1045): a high-speed line's smoothed
@@ -804,14 +850,15 @@ struct TrackRise {
         let ceilingEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: min), at: distances, within: Self.highSpeedEnvelope) : ground
         // How far each sample may rise or fall from the one before: none
         // within a level stretch.
-        var steps = [0.0] + zip(distances, distances.dropFirst()).map { a, b in
-            let share = gentler.filter { $0.range.overlaps(a...b) && $0.range.upperBound > a && $0.range.lowerBound < b }.map(\.share).min() ?? 1
-            return grade * min(1, share) * (b - a)
+        var steps = [0.0] + zip(distances, distances.dropFirst()).map { a, b in grade * (b - a) }
+        for index in distances.indices.dropFirst() where !asked.gentler.isEmpty {
+            let a = distances[index - 1], b = distances[index]
+            var share = 1.0
+            for stretch in asked.gentler where stretch.range.upperBound > a && stretch.range.lowerBound < b { share = min(share, stretch.share) }
+            steps[index] = grade * share * (b - a)
         }
-        for level in levels {
-            for index in distances.indices.dropFirst() where level.range.contains(distances[index]) && level.range.contains(distances[index - 1]) {
-                steps[index] = 0
-            }
+        for held in within {
+            for index in held.dropFirst() { steps[index] = 0 }
         }
         // The runs of water, each a bridge until no grade reaches one.
         var runs: [ClosedRange<Int>] = []
@@ -837,12 +884,12 @@ struct TrackRise {
         let bounds = Self.bounds(distances: distances, carried: carried, wet: boundedWet, levels: levels.map(\.range))
         // Where no grade reaches the water's either way, the stations may
         // stand further from the ground, a few metres at a time.
-        for slack in slack {
+        for slack in asked.slack {
             var low = [Double](repeating: -.infinity, count: distances.count)
             var high = ground.map { $0 + Self.highest }
-            for level in levels {
+            for (level, held) in zip(levels, within) {
                 let widen = level.low < level.high && !level.firm ? slack : 0
-                for index in distances.indices where level.range.contains(distances[index]) {
+                for index in held {
                     low[index] = max(low[index], level.low - widen)
                     high[index] = min(high[index], level.high + (level.staysUnder ? 0 : widen))
                 }
@@ -873,12 +920,10 @@ struct TrackRise {
                 }
                 let stuck: Stuck
                 switch Self.solve(target: target, low: low, high: high, steps: steps, smoothing: smooth || taut ? (distances, Self.highSpeedEvening, taut) : nil,
-                                    held: distances.map { distance in held.contains { $0.contains(distance) } }) {
+                                    held: held) {
                 case .success(let heights):
                     self.heights = heights
-                    self.levels = levels.map { level in
-                        (level.range, distances.firstIndex { level.range.contains($0) }.map { heights[$0] } ?? level.low)
-                    }
+                    self.levels = zip(levels, within).map { level, held in (level.range, held.first.map { heights[$0] } ?? level.low) }
                     return
                 case .failure(let failure):
                     stuck = failure
@@ -911,6 +956,20 @@ struct TrackRise {
             }
         }
         return nil
+    }
+
+    /// The samples of `distances`, which stand in order, within `range`.
+    private static func indices(of distances: [Double], in range: ClosedRange<Double>) -> Range<Int> {
+        func first(_ isPast: (Double) -> Bool) -> Int {
+            var low = 0, high = distances.count
+            while low < high {
+                let middle = low + (high - low) / 2
+                if isPast(distances[middle]) { high = middle } else { low = middle + 1 }
+            }
+            return low
+        }
+        let start = first { $0 >= range.lowerBound }
+        return start..<max(start, first { $0 > range.upperBound })
     }
 
     /// The bounds of `carried`, the real line's structures, in pieces
@@ -1005,6 +1064,26 @@ struct TrackRise {
         let index: Int
     }
 
+    /// What the grade leaves each sample from the bounds either way.
+    private static func propagate(_ low: inout [Double], _ high: inout [Double], steps: [Double]) {
+        let count = low.count
+        guard count > 1 else { return }
+        low.withUnsafeMutableBufferPointer { low in
+            high.withUnsafeMutableBufferPointer { high in
+                steps.withUnsafeBufferPointer { steps in
+                    for index in 1..<count {
+                        low[index] = max(low[index], low[index - 1] - steps[index])
+                        high[index] = min(high[index], high[index - 1] + steps[index])
+                    }
+                    for index in (0..<(count - 1)).reversed() {
+                        low[index] = max(low[index], low[index + 1] - steps[index + 1])
+                        high[index] = min(high[index], high[index + 1] + steps[index + 1])
+                    }
+                }
+            }
+        }
+    }
+
     /// The heights nearest `target` within `low` and `high` that change by
     /// at most `steps` from one sample to the next.
     ///
@@ -1019,18 +1098,7 @@ struct TrackRise {
         held: [Bool] = []
     ) -> Result<[Double], Stuck> {
         var low = low, high = high
-        // What the grade leaves each sample from the bounds either way.
-        func propagate() {
-            for index in low.indices.dropFirst() {
-                low[index] = max(low[index], low[index - 1] - steps[index])
-                high[index] = min(high[index], high[index - 1] + steps[index])
-            }
-            for index in low.indices.dropLast().reversed() {
-                low[index] = max(low[index], low[index + 1] - steps[index + 1])
-                high[index] = min(high[index], high[index + 1] + steps[index + 1])
-            }
-        }
-        propagate()
+        propagate(&low, &high, steps: steps)
         if let index = low.indices.first(where: { low[$0] > high[$0] + 1e-6 }) { return .failure(Stuck(index: index)) }
         func nearest(_ target: [Double]) -> [Double] {
             var heights: [Double] = []
@@ -1070,7 +1138,7 @@ struct TrackRise {
                     low[index] = heights[index]
                     high[index] = heights[index]
                 }
-                propagate()
+                propagate(&low, &high, steps: steps)
                 heights = nearest(taut(heights, at: smoothing.distances, low: low, high: high))
             }
             for _ in 0..<eveningPasses {

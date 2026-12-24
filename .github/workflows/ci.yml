@@ -752,11 +752,13 @@ jobs:
   #
   # Decision 1881: a push to main saves the optimised build of the modules
   # under GamePresentation (GameCore, Map3DTrackLayout, Map3DMeshData) when
-  # no cache has them yet, and does nothing else; a pull request that leaves
-  # those alone restores it and compiles GamePresentation only. The key is
-  # those modules' sources, so any change to them builds from nothing as
-  # before. GamePresentation is not saved: optimised, a module is compiled
-  # whole, so a change to any of its files compiles all of it again.
+  # no cache has them yet, and does nothing else; a pull request restores it
+  # and compiles GamePresentation only. The key is GameCore's sources, so a
+  # change to GameCore builds from nothing as before. The two small modules
+  # are not in the key (its later note): 3D models change Map3DMeshData many
+  # times a day, and compiling it again on the cache takes some 15 s.
+  # GamePresentation is not saved: optimised, a module is compiled whole, so
+  # a change to any of its files compiles all of it again.
   stack-frames:
     name: Stack frames over 32 KB (reminder)
     needs: changes
@@ -779,7 +781,7 @@ jobs:
         id: key
         run: |
           swift --version
-          echo "key=stack-frames-v1-$(swift --version 2>&1 | sha256sum | cut -c1-16)-${{ hashFiles('Package.swift', 'Sources/GameCore/**', 'Sources/Map3DTrackLayout/**', 'Sources/Map3DMeshData/**') }}" >>"$GITHUB_OUTPUT"
+          echo "key=stack-frames-v1-$(swift --version 2>&1 | sha256sum | cut -c1-16)-${{ hashFiles('Package.swift', 'Sources/GameCore/**') }}" >>"$GITHUB_OUTPUT"
 
       - name: Is it saved already? (main)
         id: saved

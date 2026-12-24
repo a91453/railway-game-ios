@@ -241,6 +241,7 @@ Quote updated: rate or terms changed. Refreshed to {0} at {1} (due {2}, {3} in a
 Quote updated: the date moved on. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：日付が進んだため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
 Radius {0} m	半径 {0} m
 Rail Discovery	鉄道巡礼
+Rail-Level	レール目線
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Station	鉄道駅
@@ -382,6 +383,7 @@ Request given up: {0}. The city trusts you a star less.	依頼を断念しまし
 Request taken on: {0}.	依頼を引き受けました：{0}。
 Request turned down: {0}.	依頼を断りました：{0}。
 Reserved	保留地
+Reset	リセット
 Resets the camera to face north.	カメラを真北向きに戻します。
 Residential	住宅
 Residential Building	住宅建物
@@ -561,6 +563,7 @@ Saved to Photos	写真に保存しました
 Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
+Saves the 3D view as a picture to share. Hold for Photo Mode.	3Dの画面を共有用の写真として保存します。長押しで撮影モードを開けます。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.	ゲームの保存、ファイルへの書き出し、チュートリアルや設定を開く、タイトルに戻るができます。
 Saves to review · {0} of {1}	要確認 {0} 件（全 {1} 件）
@@ -730,6 +733,7 @@ Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
 Show fewer stops	停留所を折りたたむ
 Show me	現地を見る
+Show on Network Overview	路線網マップでこの路線を見る
 Show on map	地図で見る
 Show on map first	先に地図で見る
 Show on the map	地図で見る
@@ -740,6 +744,7 @@ Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
+Show {0} on the network overview	路線網マップで{0}を見る
 Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中

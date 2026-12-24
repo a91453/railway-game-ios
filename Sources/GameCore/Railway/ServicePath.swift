@@ -163,8 +163,17 @@ extension GameWorld {
         /// Decision 1821: by line, how it is dispatched (see
         /// ``GameWorld/dispatchTier(of:memo:)``), which reads the network
         /// and the line's stops, routes, runs and targets; the lines do not
-        /// change within one advance or question.
-        var dispatchTiers: [LineID: DispatchTier] = [:]
+        /// change within one advance or question. Decision 1911: and which
+        /// of its hops are single track (``GameWorld/singleHops(of:memo:)``)
+        /// and whether its trains run far apart, kept beside it: a field of its own would make every world and
+        /// every frame that holds a memo larger.
+        var lineShapes: [LineID: LineShape] = [:]
+        struct LineShape: Hashable {
+            var tier: DispatchTier?
+            var singleHops: [Bool]?
+            /// ``GameWorld/isSpreadOut(_:memo:)``.
+            var isSpreadOut: Bool?
+        }
         struct LineAgainst: Hashable {
             let line: LineID
             let length: Int64

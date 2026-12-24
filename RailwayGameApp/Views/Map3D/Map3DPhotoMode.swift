@@ -599,6 +599,9 @@ struct Map3DPhotoBar: View {
         case stop
     }
 
+    /// How wide the spots and the shutter's row are at most.
+    fileprivate static let controlsWidth: CGFloat = 420
+
     var body: some View {
         let language = session.language
         VStack(spacing: 10) {
@@ -630,6 +633,7 @@ struct Map3DPhotoBar: View {
                             spots(language: language, named: false)
                         }
                     }
+                    .frame(maxWidth: Self.controlsWidth)
                     HStack(spacing: 0) {
                         Button(action: leave) {
                             Image(systemName: "xmark")
@@ -656,8 +660,8 @@ struct Map3DPhotoBar: View {
                         Spacer(minLength: 12)
                         Map3DPhotoPauseButton(session: session)
                     }
+                    .frame(maxWidth: Self.controlsWidth)
                 }
-                .frame(maxWidth: 420)
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else {
                 // Nothing drawn: the way back for VoiceOver, where a tap on
@@ -672,6 +676,9 @@ struct Map3DPhotoBar: View {
             }
         }
         .frame(maxWidth: .infinity)
+        // Decision 1941: as the map's other bars; at the accessibility
+        // sizes the time slider and the menus hid half of the picture.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(CGFloat(HUDMargins.edge))
         .onChange(of: session.map3DWorld.clock.now.date, initial: true) { _, _ in
             state.updateDay(in: session.map3DWorld)
@@ -846,6 +853,10 @@ private struct Map3DPhotoSettings: View {
     let toggleClayOverview: () -> Void
     let reduceMotion: Bool
 
+    /// How wide the row of menus is at most: all of it in one line on a
+    /// phone held sideways, leaving the map beside it to the fingers.
+    private static let rowWidth: CGFloat = 600
+
     private struct Key: Equatable, Sendable {
         let look: PhotoModeLook
         let sun: Map3DSunPath.Day
@@ -871,6 +882,7 @@ private struct Map3DPhotoSettings: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .glassBackground(in: Capsule())
+            .frame(maxWidth: Map3DPhotoBar.controlsWidth)
         }
         // Keep one row even at compact height. The menus contain ForEach,
         // so keep them out of ViewThatFits measurement (CRASH-101).
@@ -878,13 +890,20 @@ private struct Map3DPhotoSettings: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) { controls(light) }
             }
+            // Decision 1913: its five or more buttons are a little wider
+            // than ``Map3DPhotoBar/controlsWidth``, which cut the last one's
+            // edge off on a phone held sideways. The row has its own width;
+            // where it still scrolls (upright) its ends stand clear of the
+            // edge.
+            .contentMargins(.horizontal, 4, for: .scrollContent)
             .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: Self.rowWidth)
         }
     }
 
-    /// The time-of-day and lens menus, and Cancel while either is set.
+    /// The time-of-day and lens menus, and Reset while either is set.
     @ViewBuilder
     private func controls(_ light: PhotoModeLook) -> some View {
         let timeOfDay = language.text("Time of Day", "時段")
@@ -1030,7 +1049,9 @@ private struct Map3DPhotoSettings: View {
 
         if light.isChanged {
             Button { state.reset(reduceMotion: reduceMotion) } label: {
-                menuLabel(language.text("Cancel", "取消"))
+                // Decision 1941: "Cancel" beside the way out read as
+                // leaving the mode; the identifier stays the tests'.
+                menuLabel(language.text("Reset", "重設"))
             }
             .accessibilityIdentifier("map3D.photoMode.cancel")
         }
@@ -1330,9 +1351,9 @@ struct CameraSpotsSheet: View {
                         categoryChip(category, title: category.title(in: language), symbol: category.symbolName)
                     }
                 }
-                .padding(.vertical, 2)
             }
-            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            // The chips' own 44 points are the row's height.
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
 
             if let onStartTour, !curatedSpots.isEmpty {
                 Button {
@@ -1380,7 +1401,7 @@ struct CameraSpotsSheet: View {
                 ForEach(curatedSpots) { spot in
                     let onMap = spot.isWithinMap(world: world)
                     let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: spots, frame: $0) } ?? false
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: 4) {
                         Button {
                             guard let frame else { return }
                             onJump(spot.cameraSpot(in: frame, language: language))
@@ -1432,7 +1453,8 @@ struct CameraSpotsSheet: View {
                                 Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
                                     .font(.subheadline)
                                     .foregroundStyle(bookmarked ? Theme.primary : Theme.textSecondary)
-                                    .frame(width: 32, height: 32)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
                             .disabled(bookmarked || isFull)
@@ -1465,7 +1487,10 @@ struct CameraSpotsSheet: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(active ? Theme.primary : Theme.primary.opacity(0.10), in: Capsule())
-            .foregroundStyle(active ? Color.white : Theme.primary)
+            .foregroundStyle(active ? Theme.onPrimary : Theme.primary)
+            // Decision 1941: drawn as small as before, touched over 44.
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -1648,7 +1673,9 @@ struct CameraSpotsSheet: View {
                 .padding(.vertical, 16)
             } else {
                 ForEach(spots) { spot in
-                    HStack(spacing: 10) {
+                    // Decision 1941: Rename and Delete are each 44 points
+                    // and side by side, so neither takes the other's touch.
+                    HStack(spacing: 0) {
                         Button {
                             onJump(spot)
                             dismiss()
@@ -1682,7 +1709,8 @@ struct CameraSpotsSheet: View {
                         } label: {
                             Image(systemName: "pencil")
                                 .font(.subheadline)
-                                .frame(width: 32, height: 32)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text(verbatim: language.text("Rename", "重新命名")))
@@ -1692,7 +1720,8 @@ struct CameraSpotsSheet: View {
                         } label: {
                             Image(systemName: "trash")
                                 .font(.subheadline)
-                                .frame(width: 32, height: 32)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text(verbatim: language.text("Delete", "刪除")))
@@ -1742,11 +1771,15 @@ struct RailDiscoveryTourCapsule: View {
 
     var body: some View {
         if let spot = tour.currentSpot {
-            HStack(spacing: 10) {
+            // Decision 1941: four buttons of 44 points each, the last three
+            // side by side: their symbols stand as far apart as when they
+            // were 30 to 36 points with 10 between, and no two touch areas meet.
+            HStack(spacing: 4) {
                 Button(action: onPrevious) {
                     Image(systemName: "chevron.left")
                         .font(.headline)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text(verbatim: language.text("Previous Spot", "上一站景點")))
                 .accessibilityIdentifier("railDiscovery.tour.previous")
@@ -1770,35 +1803,40 @@ struct RailDiscoveryTourCapsule: View {
                 }
                 .frame(maxWidth: 260, alignment: .leading)
 
-                Button(action: onBookmark) {
-                    Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
-                        .font(.subheadline)
-                        .foregroundStyle(isBookmarked ? Theme.primary : Theme.textPrimary)
-                        .frame(width: 34, height: 34)
-                }
-                .disabled(isBookmarked || !canBookmark)
-                .accessibilityLabel(Text(verbatim: isBookmarked
-                    ? language.text("Bookmarked", "已收藏")
-                    : language.text("Bookmark Spot", "收藏至鏡位")))
-                .accessibilityIdentifier("railDiscovery.tour.bookmark")
+                HStack(spacing: 0) {
+                    Button(action: onBookmark) {
+                        Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+                            .font(.subheadline)
+                            .foregroundStyle(isBookmarked ? Theme.primary : Theme.textPrimary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(isBookmarked || !canBookmark)
+                    .accessibilityLabel(Text(verbatim: isBookmarked
+                        ? language.text("Bookmarked", "已收藏")
+                        : language.text("Bookmark Spot", "收藏至鏡位")))
+                    .accessibilityIdentifier("railDiscovery.tour.bookmark")
 
-                Button(action: onNext) {
-                    Image(systemName: "chevron.right")
-                        .font(.headline)
-                        .frame(width: 36, height: 36)
-                }
-                .accessibilityLabel(Text(verbatim: language.text("Next Spot", "下一站景點")))
-                .accessibilityIdentifier("railDiscovery.tour.next")
+                    Button(action: onNext) {
+                        Image(systemName: "chevron.right")
+                            .font(.headline)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(Text(verbatim: language.text("Next Spot", "下一站景點")))
+                    .accessibilityIdentifier("railDiscovery.tour.next")
 
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 30, height: 30)
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(Text(verbatim: language.text("End Tour", "結束巡禮")))
+                    .accessibilityIdentifier("railDiscovery.tour.close")
                 }
-                .accessibilityLabel(Text(verbatim: language.text("End Tour", "結束巡禮")))
-                .accessibilityIdentifier("railDiscovery.tour.close")
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .padding(.vertical, 8)
             .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
             .accessibilityIdentifier("railDiscovery.tour.capsule")

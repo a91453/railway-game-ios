@@ -178,11 +178,14 @@ class StringsAndWiringTest {
         // decision 1853 the station cutaway's 32;
         // decision 1862 the air routes' 19 and the timetable card's 11;
         // decision 1867 the problem report by email's 4;
-        // decision 1907 the current place's TalkBack line.
-        assertEquals(628, english.size)
+        // decision 1907 the current place's TalkBack line;
+        // decision 1950 the network overview's three layers and their keys (19);
+        // decision 1962 the fleet's status filters' 12;
+        // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7).
+        assertEquals(668, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 628, table.size)
+            assertEquals("$folder: how many strings", 668, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -329,7 +332,7 @@ class StringsAndWiringTest {
                 "coach_buy_first_line" to "Tap Build, then pick a real line to buy.",
                 "coach_set_headway" to "Tap your line to set how often trains run.",
                 "coach_follow_in_3d" to "Tap Follow to ride along in 3D.",
-                "coach_camera_3d_gestures" to "Drag to turn, pinch to zoom, two fingers to move.",
+                "coach_camera_3d_gestures" to "Drag to turn, pinch to zoom, two fingers to move. Drag two fingers up, side by side, to see the skyline.",
                 "coach_check_finance" to "Tap Finance to see today\\'s fares and costs.",
                 "coach_got_it" to "Got it",
             ),
@@ -337,7 +340,7 @@ class StringsAndWiringTest {
                 "coach_buy_first_line" to "點「建設」，挑一條真實路線收購。",
                 "coach_set_headway" to "點你的路線，設定多久一班。",
                 "coach_follow_in_3d" to "點「跟隨」，用 3D 跟著列車走。",
-                "coach_camera_3d_gestures" to "拖曳旋轉，雙指縮放，兩指移動。",
+                "coach_camera_3d_gestures" to "拖曳旋轉，雙指縮放，兩指移動。兩指並排往上推，可以平視天際線。",
                 "coach_check_finance" to "點「財務」看今天的票收與開銷。",
                 "coach_got_it" to "知道了",
             ),
@@ -345,7 +348,7 @@ class StringsAndWiringTest {
                 "coach_buy_first_line" to "「建設」をタップして、買収する実在の路線を選びましょう。",
                 "coach_set_headway" to "路線をタップして、運転間隔を決めましょう。",
                 "coach_follow_in_3d" to "「追従」をタップすると、3Dで列車を追いかけられます。",
-                "coach_camera_3d_gestures" to "ドラッグで回転、ピンチで拡大縮小、2本指で移動。",
+                "coach_camera_3d_gestures" to "ドラッグで回転、ピンチで拡大縮小、2本指で移動。2本指を横に並べて上へ動かすと、街のスカイラインを見渡せます。",
                 "coach_check_finance" to "「財務」をタップして、今日の運賃収入と費用を確認しましょう。",
                 "coach_got_it" to "わかりました",
             ),
@@ -892,7 +895,8 @@ class StringsAndWiringTest {
     fun decision1842_networkOverview_isSaidInEveryLanguage_andShown() {
         val en = strings("values")
         val names = en.keys.filter { it.startsWith("network_overview_") }
-        assertEquals(12, names.size)
+        // Decision 1950: the three layers' 19; decision 1970: a line shown alone, 5.
+        assertEquals(36, names.size)
         val shown = source("ui/panels/NetworkOverviewPanel.kt") + source("ui/components/MiniMap3DOverlay.kt")
         for (name in names) {
             assertTrue("$name is not shown", shown.contains("R.string.$name"))
@@ -903,6 +907,36 @@ class StringsAndWiringTest {
                 assertTrue("$folder/$name is the English", text != en.getValue(name))
             }
         }
+    }
+
+    @Test
+    fun decision1970_railLevelAndTheOverviewsWayToALinesPage_areSaidInEveryLanguage_andWired() {
+        val said = mapOf(
+            "follow_rail_level" to listOf("Rail-Level", "貼軌", "レール目線"),
+            "follow_rail_level_a11y" to listOf("Low rail-level view", "低位貼軌視角", "レールすれすれの低い視点"),
+            "network_overview_line_details" to listOf("Details", "詳情", "詳細"),
+            "line_show_on_overview" to listOf("Show on Network Overview", "在路網全覽看這條線", "路線網マップでこの路線を見る"),
+        )
+        for ((name, texts) in said) assertEquals(name, texts, languages.map { strings(it)[name] })
+        // What TalkBack says names the line.
+        for (name in listOf("network_overview_line_details_a11y_fmt", "network_overview_map_line_a11y_fmt", "line_show_on_overview_a11y_fmt")) {
+            for (folder in languages) assertEquals("$folder/$name", listOf("%1\$s"), arguments(strings(folder).getValue(name)))
+        }
+        // The same name for the overview as its own title.
+        for (folder in languages.drop(1)) {
+            assertTrue(strings(folder).getValue("line_show_on_overview").contains(strings(folder).getValue("network_overview_title")))
+        }
+
+        val overview = source("ui/panels/NetworkOverviewPanel.kt")
+        val chips = overview.substring(overview.indexOf("private fun FocusedLineChips("))
+        assertTrue(chips.contains("stringResource(R.string.network_overview_line_details_a11y_fmt"))
+        val lines = source("ui/panels/OperationalPanels.kt")
+        val row = lines.substring(lines.indexOf("private fun ShowOnOverviewRow("))
+        assertTrue(row.contains("stringResource(R.string.line_show_on_overview_a11y_fmt"))
+        assertTrue(lines.contains("NetworkOverviewLineLink.shows("))
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("networkLineBridge().overviewOpenedAt("))
+        assertTrue(screen.contains("networkLineBridge().detailsOpened("))
     }
 
     @Test
@@ -1424,7 +1458,8 @@ class StringsAndWiringTest {
             operational.indexOf("private fun FilterPill("),
             operational.indexOf("private fun MicroTag("),
         )
-        assertTrue(filterPill.contains("role = Role.RadioButton,"))
+        // Decision 1962: a pill of no group (selected is null) is a plain button.
+        assertTrue(filterPill.contains("role = if (selected != null) Role.RadioButton else Role.Button,"))
         assertTrue(filterPill.contains("this.selected = selected"))
 
         // DataSourceCreditSections: decorative chevron cleared, expand/collapse & browser action labels, bodyCompact links.

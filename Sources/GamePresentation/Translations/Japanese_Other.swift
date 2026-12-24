@@ -140,6 +140,7 @@ extension TranslationTable {
 , new offers	、新しい依頼あり
 , next stop {0}	、次は{0}
 , not shown	、未表示
+, over the limit	、速度超過
 , passed after {0}	、{0}でクリア
 , pulling down {0} city building{1}	（市内の建物を{0}棟解体）
 , shown {0}	、表示 {0}
@@ -442,6 +443,7 @@ extension TranslationTable {
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m up	地上{0} m
 {0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} main tracks, {1} side tracks, platform track {2} m	本線 {0} 本、側線 {1} 本、ホーム線の有効長 {2} m
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}

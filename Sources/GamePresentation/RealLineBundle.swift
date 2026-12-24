@@ -483,12 +483,17 @@ extension RealLineLaying {
             offers.append(next.offer)
             left.remove(at: next.index)
             guard !left.isEmpty else { break }
-            do throws(GameError) {
-                _ = try build(acquisition, in: &built)
-            } catch {
-                // Its offer built it on the same world.
-                let refused = RealLineOffer(line: next.offer.line, acquisition: nil, price: nil, problem: error.playerMessage(in: language))
-                return RealLineBundleOffer(bundle: bundle, offers: offers.dropLast() + [refused])
+            // Its offer built it on the same world (decision 1919: taken
+            // over from there where it can be).
+            if let laid = next.offer.trial?.built(on: built) {
+                built = laid
+            } else {
+                do throws(GameError) {
+                    _ = try build(acquisition, in: &built)
+                } catch {
+                    let refused = RealLineOffer(line: next.offer.line, acquisition: nil, price: nil, problem: error.playerMessage(in: language))
+                    return RealLineBundleOffer(bundle: bundle, offers: offers.dropLast() + [refused])
+                }
             }
             // As a purchase of its own is followed by its stations' land
             // (decision 88) before the next line is laid out.
@@ -566,11 +571,13 @@ extension GameSession {
         let trains = acquisitions.reduce(0) { $0 + $1.trainsBought }
         let today = RealLineAcquired.startsToday(at: world.clock.now)
         let handover = RealLineAcquired.handoverText(today: today, in: language)
-        let made = perform(.acquireRealLines(acquisitions)) { _, _, _ in
-            language.text(
-                "Bought \(names): their track, \(stations) stations, \(trains) trains and their real timetables. \(handover).",
-                "已收購\(names)：軌道、\(stations) 座車站、\(trains) 列車與真實班次。\(handover)。"
-            )
+        let made = RealLineTrial.$inHand.withValue(offer.offers.compactMap(\.trial)) {
+            perform(.acquireRealLines(acquisitions)) { _, _, _ in
+                language.text(
+                    "Bought \(names): their track, \(stations) stations, \(trains) trains and their real timetables. \(handover).",
+                    "已收購\(names)：軌道、\(stations) 座車站、\(trains) 列車與真實班次。\(handover)。"
+                )
+            }
         }
         guard let line = made?.line else { return false }
         let newTiles = (world.mapExpansion?.owned ?? []).filter { !ownedBefore.contains($0) }

@@ -418,6 +418,29 @@ class AccessibleLayoutPolicyTest {
         assertTrue(body(screen, "DockButton").contains("minHeight = MIN_TOUCH_TARGET_DP"))
     }
 
+    /** Decision 1955: what a control shows as chosen, TalkBack says. */
+    @Test
+    fun guard_whatIsShownAsChosenIsSaid() {
+        fun body(path: String, fn: String): String {
+            val text = source(path)
+            val start = text.indexOf("fun $fn(")
+            assertTrue("missing $fn", start >= 0)
+            val next = text.indexOf("\n@Composable", start + 1).let { if (it < 0) text.length else it }
+            return text.substring(start, next)
+        }
+        val tile = body("ui/components/AlongComponents.kt", "AlongHudIconTile")
+        assertTrue(tile.contains("isActive: Boolean? = null"))
+        assertTrue(tile.contains("if (saysSelection) selected = lit"))
+        for (fn in listOf("RenderTierTile", "ThemeSwatchTile")) {
+            val text = body("ui/panels/InteractivePanels.kt", fn)
+            assertTrue(fn, text.contains(".selectable(") && text.contains("role = Role.RadioButton"))
+        }
+        assertEquals(2, Regex("""\.selectableGroup\(\)""").findAll(body("ui/panels/InteractivePanels.kt", "AdaptiveChoiceTiles")).count())
+        assertTrue(body("GameScreen.kt", "TrainListRow").contains(".semantics { selected = isFollowed }"))
+        val finance = body("ui/panels/OperationalPanels.kt", "FinanceStatusPillLeaf")
+        assertTrue(finance.contains("contentDescription = description") && finance.contains("selected = active"))
+    }
+
     @Test
     fun guard_panelsReadThePolicyAndStackUnderLargeText() {
         val interactive = source("ui/panels/InteractivePanels.kt")
