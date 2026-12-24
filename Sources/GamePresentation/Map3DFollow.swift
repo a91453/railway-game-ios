@@ -249,6 +249,10 @@ public struct Map3DFollow: Hashable, Sendable {
         /// Decision 1954: the camera set outright, whatever the view: a
         /// vehicle that places its own (``SantaSleighDrone``).
         public var rig: Rig?
+        /// Decision 1966: the fastest this train runs, metres a second, for
+        /// how fast its speed feels (``Map3DSpeedSense/blended(speed:maxSpeed:from:)``);
+        /// `nil` where it is not known.
+        public var maxSpeed: Float? = nil
 
         /// Decision 1954: a camera a vehicle places itself: `offset` from
         /// `anchor`, facing `heading`, `lookDown` under level, through
@@ -296,7 +300,8 @@ public struct Map3DFollow: Hashable, Sendable {
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
                     bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
                     speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false,
-                    lookDown: Float? = nil, skyReach: Float = 0, rig: Rig? = nil) {
+                    lookDown: Float? = nil, skyReach: Float = 0, rig: Rig? = nil, maxSpeed: Float? = nil) {
+            self.maxSpeed = maxSpeed
             self.lookDown = lookDown
             self.skyReach = skyReach
             self.rig = rig
@@ -348,6 +353,10 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): which side of a train the
     /// window view looks out of; the left by default (decision 578).
     public var windowSide: WindowSide = .left
+    /// Decision 1966: a train's cab view from low over the rails
+    /// (``lowCabEyeHeight``) rather than the driver's seat; no other view
+    /// and no other vehicle heeds it (``standsLow``).
+    public var lowCab: Bool = false
     /// Decision 403 (續): where the station view stands; `nil` follows
     /// from behind instead.
     public var lookout: Lookout?
@@ -738,6 +747,8 @@ public struct Map3DFollow: Hashable, Sendable {
             next.distance = Map3DCamera.nearest
             switch subject {
             case .train, .realTrain:
+                // Decision 1966: wider the faster it runs, past 50 km/h.
+                next.lens = Map3DSpeedSense.cabLens(speed: head.speed, maxSpeed: head.maxSpeed, viewport: camera.viewport, reduceMotion: reduceMotion)
                 let curvature: Float
                 if let explicit = head.curvature {
                     curvature = explicit
@@ -753,7 +764,7 @@ public struct Map3DFollow: Hashable, Sendable {
             default:
                 next.roll = 0
             }
-            let height = head.eyeHeight ?? Self.cabEyeHeight
+            let height = standsLow ? Self.lowCabEyeHeight : head.eyeHeight ?? Self.cabEyeHeight
             var eye = head.nose + head.forward * Self.cabLead + Map3DPoint(0, height, 0)
             // Decision 359: over the ground where it covers the track (a
             // deep cutting), not in it; decision 359 (續): in a tunnel, in

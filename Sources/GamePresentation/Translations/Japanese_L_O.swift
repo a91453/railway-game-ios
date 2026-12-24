@@ -192,6 +192,7 @@ Look round it as it is. Nothing here is saved, and your own game is still there.
 Looking for a height that works…	敷ける高さを探しています…
 Looking out of the left window. Tap again for the right.	左側の窓の外を見ています。もう一度タップすると右側に切り替わります。
 Looking out of the right window. Tap again for the left.	右側の窓の外を見ています。もう一度タップすると左側に切り替わります。
+Looks ahead from 1 m above the rails, for a stronger sense of speed.	レールから1 mの高さで前方を見て、スピード感を高めます。
 Looks ahead from the bridge.	ブリッジから前方を見ます。
 Looks ahead from the driver's seat.	運転席から前方を見ます。
 Looks far over the town from low down. Tap again to turn a quarter turn.	低い位置から町を遠く見渡します。もう一度タップで90°回転します。
@@ -200,6 +201,7 @@ Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
 Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
+Low rail-level view	レールすれすれの低い視点
 Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
