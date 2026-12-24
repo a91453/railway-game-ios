@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import io.github.a91453.railwaygame.data.CreditLanguage
 import io.github.a91453.railwaygame.data.CreditSectionId
+import io.github.a91453.railwaygame.data.CreditText
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,7 +51,7 @@ class DataSourceCreditsCatalogTest {
         val global = catalog.section(CreditSectionId.GLOBAL).credits.map { it.id }
         assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover"), global)
         val libraries = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
-        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx"), libraries)
+        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx", "mitNotices"), libraries)
         assertTrue(catalog.section(CreditSectionId.OPEN_SOURCE).credits.all { it.licenses.isNotEmpty() })
     }
 
@@ -138,6 +139,96 @@ class DataSourceCreditsCatalogTest {
         assertTrue(viewer.contains("withContext(Dispatchers.IO)"))
     }
 
+    /** Decision 1957: the MIT projects' notices, offline, as iOS carries them (decision 1869). */
+    @Test
+    fun theMitNotices_nameAllThreeProjects_andCarryTheWholeLicence() {
+        val license = DataSourceCreditsCatalog.MIT_NOTICES
+        assertEquals("licenses/MIT-notices.txt", license.assetPath)
+        val text = File(StringsAndWiringTestSources.mainDir(), "assets/${license.assetPath}").readText()
+        assertEquals(StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/Licenses/MIT-notices.txt").readText(), text)
+        // Each project's name, address and copyright lines stand in one paragraph.
+        val paragraphs = text.split("\n\n")
+        val projects = mapOf(
+            "Mini Tokyo 3D, ${DataSourceCreditsCatalog.MINI_TOKYO_3D_URL}" to listOf("Copyright (c) 2019-2026 Akihiko Kusanagi"),
+            "ImmersiveMap, ${DataSourceCreditsCatalog.IMMERSIVE_MAP_URL}" to
+                listOf("Copyright (c) 2025-2026 ImmersiveMap contributors", "Copyright (c) 2025-2026 Artem Bobkin"),
+            "Slop New York, ${DataSourceCreditsCatalog.SLOP_NEW_YORK_URL}" to listOf("Copyright (c) 2026 Mr.doob"),
+        )
+        val credit = catalog.section(CreditSectionId.OPEN_SOURCE).credits.single { license in it.licenses }
+        for ((heading, copyrights) in projects) {
+            val paragraph = paragraphs.single { it.startsWith(heading) }
+            for (copyright in copyrights) {
+                assertTrue("$heading lacks $copyright", paragraph.contains(copyright))
+                for (notice in credit.notice.all) assertTrue("the credit lacks $copyright", notice.contains(copyright))
+            }
+        }
+        assertEquals(projects.keys.map { it.substringAfter(", ") }, credit.links.map { it.url })
+        for (notice in credit.notice.all) assertTrue(notice, notice.contains("MIT"))
+        val words = text.split(Regex("\\s+")).joinToString(" ")
+        for (clause in listOf(
+            "MIT License Permission is hereby granted, free of charge, to any person obtaining a copy",
+            "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+            "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND",
+            "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+        )) {
+            assertTrue("the licence lacks: $clause", words.contains(clause))
+        }
+    }
+
+    /** Decision 1957: only a proper name or a statement with one lawful wording shows a Japanese or Chinese player the English. */
+    @Test
+    fun everyCredit_isWrittenInJapaneseAndChinese() {
+        val kana = Regex("[\\u3041-\\u3096\\u30a1-\\u30fa]")
+        val han = Regex("[\\u4e00-\\u9fff]")
+        // The Open Government Data License's sentence, beside which the Japanese must say the source itself.
+        val statutory = DataSourceCreditsCatalog.TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION
+        fun check(what: String, text: CreditText) {
+            val ja = text.ja.removeSuffix(statutory.ja)
+            val zh = text.zh.removeSuffix(statutory.zh)
+            assertNotEquals("$what falls back to English in Japanese", text.en, text.ja)
+            assertNotEquals("$what falls back to English in Chinese", text.en, text.zh)
+            assertTrue("$what has no Japanese: $ja", kana.containsMatchIn(ja))
+            assertTrue("$what has no Chinese: $zh", han.containsMatchIn(zh))
+        }
+        for (section in catalog.sections) {
+            for (credit in section.credits) {
+                check("${credit.id}.detail", credit.detail)
+                if (credit.id == "copernicusDem") {
+                    assertEquals(setOf(DataSourceCreditsCatalog.COPERNICUS_DEM_STATEMENT), credit.notice.all.toSet())
+                } else {
+                    check("${credit.id}.notice", credit.notice)
+                }
+            }
+        }
+        // The titles left in English are proper names.
+        val properNames = setOf(
+            "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "digitraffic",
+            "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices",
+        )
+        val english = catalog.sections.flatMap { it.credits }.filter { it.title.ja == it.title.en || it.title.zh == it.title.en }
+        assertEquals(properNames, english.map { it.id }.toSet())
+
+        // Rovaniemi's: the provider, the dataset, its date and the licence, in Japanese.
+        val rovaniemi = catalog.section(CreditSectionId.ROVANIEMI).credits.associateBy { it.id }
+        val expected = mapOf(
+            "mml" to listOf("フィンランド国土調査局", "Maanmittauslaitos", "2022年", "標高モデル 10 m（2023年8月）", "標高モデル 2 m（2023年8月）", "表示 4.0"),
+            "statisticsFinland" to listOf("フィンランド統計局", "Statistics Finland", "Paavo", "Väylävirasto", "Digiroad（CC BY 4.0）", "表示 4.0"),
+        )
+        for ((id, phrases) in expected) {
+            val notice = rovaniemi.getValue(id).notice.ja
+            for (phrase in phrases) assertTrue("$id lacks $phrase: $notice", notice.contains(phrase))
+        }
+    }
+
+    /** Decision 1957: a credit and a licence are read whole, at any length and text size. */
+    @Test
+    fun theCreditsPage_neverCutsATextShort() {
+        val page = StringsAndWiringTestSources.source("ui/panels/DataSourceCreditSections.kt")
+        for (cut in listOf("maxLines", "TextOverflow", "softWrap = false")) assertFalse(cut, page.contains(cut))
+        assertTrue(page.contains("for (license in credit.licenses)"))
+        assertTrue(page.contains(".verticalScroll(rememberScrollState())"))
+    }
+
     @Test
     fun theOpenMapsRegion_comesFirst() {
         val cases = mapOf(
@@ -171,6 +262,8 @@ class DataSourceCreditsCatalogTest {
         assertEquals("© OpenStreetMap · MML · Fintraffic", catalog.map3DCorner("rovaniemi", en))
         assertTrue(catalog.map3DCorner("taiwan", CreditLanguage.CHINESE).contains("內政部 DTM"))
         assertTrue(catalog.map3DCorner("fukuoka", CreditLanguage.JAPANESE).contains("国土地理院"))
+        assertTrue(catalog.map3DCorner("taiwan", CreditLanguage.JAPANESE).contains("内政部 DTM"))
+        assertTrue(catalog.map3DCorner("taiwan", CreditLanguage.JAPANESE).contains("交通部 TDX"))
         for (region in listOf(null, "hongKong", "fukuoka", "jp-kansai", "rovaniemi")) {
             for (language in CreditLanguage.entries) {
                 assertTrue(catalog.map3DCorner(region, language).startsWith("© OpenStreetMap"))

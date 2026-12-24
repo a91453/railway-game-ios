@@ -458,6 +458,7 @@ tasks.withType<Test>().configureEach {
         // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
+        repository.resolve("RailwayGameApp/Resources/Licenses/MIT-notices.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),
