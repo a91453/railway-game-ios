@@ -435,6 +435,39 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
     /// follow bar, not over it. An upright phone's bar has no room for them.
     public var joinsSpeedToBar: Bool { mode != .portraitPhone }
 
+    // MARK: The compass (decision 1997)
+
+    /// Where the compass stands in the top leading corner. It comes and goes
+    /// as the map is turned, so in none of them does it push the map's other
+    /// buttons.
+    public enum CompassPlace: CaseIterable, Equatable, Hashable, Sendable {
+        /// Under the network overview and Build, whose column nothing stands
+        /// under.
+        case underButtons
+        /// Beside the photo mode and the camera spots, while the dock is away
+        /// and they stand in that column: under them it would be far down.
+        case besideLookButtons
+        /// A row of its own under the company bar, which is right under the
+        /// column on an upright phone.
+        case ownRow
+    }
+
+    /// Decision 1997: the compass is on the map itself whenever the map is
+    /// turned from north, with the dock or without; `nil` while it is not
+    /// there: facing north, while a vehicle is followed or driven, whose
+    /// camera keeps its own way round, and in a clean screenshot.
+    /// `hasLookButtons`: the photo mode and what goes with it stand in the
+    /// top leading corner, not in the dock.
+    public func compassPlace(
+        facesNorth: Bool, isFollowing: Bool, isDriving: Bool, hasLookButtons: Bool, isScreenshotClean: Bool
+    ) -> CompassPlace? {
+        guard !facesNorth, !isFollowing, !isDriving, !isScreenshotClean else { return nil }
+        // A phone on its side has them beside the column, not in it.
+        if mode == .landscapePhone { return .underButtons }
+        if hasLookButtons { return .besideLookButtons }
+        return companyBarHasOwnRow ? .ownRow : .underButtons
+    }
+
     /// What the stations tool opens.
     public enum StationsAction: Equatable, Sendable {
         /// The station panel: the picked station's, or its list to choose

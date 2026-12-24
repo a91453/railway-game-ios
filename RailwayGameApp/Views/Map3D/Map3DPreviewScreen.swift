@@ -20,8 +20,9 @@ import UIKit
 /// which the button at the top opens. Only while the stage is the 2D map
 /// does that button go back to it, where this one looks (`toMap2D`), as it
 /// does by itself when the settings turn 3D off.
-/// Decision 269, later: turned from north, a compass under the close
-/// button shows where north is; a tap turns the map back.
+/// Decision 269, later: turned from north, a compass in the top leading
+/// corner shows where north is; a tap turns the map back. Decision 1997:
+/// with the dock too (``MapStageHUD/CompassPlace``).
 /// Decision 313, later: it opens over the place the 2D map showed, where a
 /// pinch handed it over or the 3D button opened it (`openedAt`), its scene
 /// built round that place; from the settings, round what is built.
@@ -357,7 +358,6 @@ struct Map3DPreviewScreen: View {
                     hud: hud,
                     // Decision 1840: in the dock's camera row while it shows.
                     showsLookButtons: showsLookButtons && !showsDock,
-                    showsCompass: !session.isFollowingVehicle && !showsDock,
                     joinsClockToSpeed: own.joinsClockToSpeed,
                     foldsClock: hud.mode == .landscapePhone && besidePanel != nil,
                     coverTrailing: coverTrailing,
@@ -2407,14 +2407,10 @@ struct Map3DPreviewScreen: View {
                         if !Self.screenshotClean {
                             Map3DSantaDroneButton(language: language, launch: launchSantaDrone)
                         }
-                        VStack(spacing: 6) {
-                            lookButtons(language: language, sleigh: false)
-                            Map3DCompassButton(state: compass, language: language)
-                        }
+                        VStack(spacing: 6) { lookButtons(language: language, sleigh: false) }
                     }
                 } else {
                     lookButtons(language: language)
-                    Map3DCompassButton(state: compass, language: language)
                 }
             }
         )
@@ -2777,7 +2773,6 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     let driver: Map3DDriverHUD?
     let hud: MapStageHUD
     let showsLookButtons: Bool
-    let showsCompass: Bool
     /// Decision 1903 (``MapStageHUD/OwnControls/joinsClockToSpeed``).
     let joinsClockToSpeed: Bool
     /// The speed alone, not the clock and the place under it: beside a panel
@@ -2805,13 +2800,19 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     }
 
     var body: some View {
+        // Decision 1997: only whether it faces north is read here, not the
+        // turn, which changes every frame.
+        let compassPlace = hud.compassPlace(
+            facesNorth: compass.facesNorth, isFollowing: session.isFollowingVehicle, isDriving: driving,
+            hasLookButtons: showsLookButtons, isScreenshotClean: screenshotClean
+        )
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 if verticalSizeClass == .compact {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 8) {
                             placeButtons()
-                            if showsCompass {
+                            if compassPlace == .underButtons {
                                 Map3DCompassButton(state: compass, language: language)
                             }
                         }
@@ -2822,8 +2823,15 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         placeButtons()
-                        if showsLookButtons { lookButtons() }
-                        if showsCompass {
+                        if showsLookButtons {
+                            HStack(alignment: .top, spacing: 8) {
+                                VStack(alignment: .leading, spacing: 8) { lookButtons() }
+                                if compassPlace == .besideLookButtons {
+                                    Map3DCompassButton(state: compass, language: language)
+                                }
+                            }
+                        }
+                        if compassPlace == .underButtons {
                             Map3DCompassButton(state: compass, language: language)
                         }
                     }
@@ -2887,6 +2895,12 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
             if hud.companyBarHasOwnRow, !middleIsTaken {
                 companyBar()
                     .padding(.top, 8)
+            }
+            if compassPlace == .ownRow {
+                // Before the banner, so a message does not move it.
+                Map3DCompassButton(state: compass, language: language)
+                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if !screenshotClean {
                 // Decision 1840: what a command here did, or why not. The 2D

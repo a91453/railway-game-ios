@@ -629,37 +629,36 @@ struct Map3DCutawayCardOverlay: View {
 }
 
 /// Decision 269, later & Decision 1077: the 3D map's compass, only while the
-/// map does not face north, as in Apple Maps. A round button the size of the
-/// close button above it; the needle, red to the north and white to the south
-/// (MapLibre's compass, the reference's map), points where north is on the
-/// screen. A tap resets the camera back to north.
+/// map does not face north, as in Apple Maps (``MapStageHUD/CompassPlace``).
+/// A round button the size of those it stands with; the needle, red to the
+/// north and white to the south (MapLibre's compass, the reference's map),
+/// points where north is on the screen. A tap resets the camera back to
+/// north.
 struct Map3DCompassButton: View {
     let state: Map3DCompassState
     let language: DisplayLanguage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if !state.facesNorth {
-            Button {
-                state.turnNorth?(reduceMotion)
-            } label: {
+        Button {
+            state.turnNorth?(reduceMotion)
+        } label: {
+            ZStack {
+                Circle().fill(Theme.panel)
+                Circle().strokeBorder(Theme.textPrimary, lineWidth: 1.5)
                 ZStack {
-                    Circle().fill(Theme.panel)
-                    Circle().strokeBorder(Theme.textPrimary, lineWidth: 1.5)
-                    ZStack {
-                        needle(north: true, fill: Palette.metroRed)
-                        needle(north: false, fill: .white)
-                    }
-                    .rotationEffect(.radians(Double(-state.turn)))
+                    needle(north: true, fill: Palette.metroRed)
+                    needle(north: false, fill: .white)
                 }
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+                .rotationEffect(.radians(Double(-state.turn)))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: language.text("Turn to north", "轉回北方")))
-            .accessibilityHint(Text(verbatim: language.text("Resets the camera to face north.", "一鍵將鏡頭轉回正北。")))
-            .accessibilityIdentifier("map3D.compass")
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: language.text("Turn to north", "轉回北方")))
+        .accessibilityHint(Text(verbatim: language.text("Resets the camera to face north.", "一鍵將鏡頭轉回正北。")))
+        .accessibilityIdentifier("map3D.compass")
     }
 
     private func needle(north: Bool, fill: Color) -> some View {
