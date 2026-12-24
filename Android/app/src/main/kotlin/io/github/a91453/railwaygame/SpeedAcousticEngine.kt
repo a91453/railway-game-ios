@@ -142,7 +142,10 @@ data class RunningAcoustics(
 // endregion
 // region Rail joints
 
-/** Told each beat: which of the four (0 and 1 the first bogie's axles, 2 and 3 the second's), where, how hard and how crisp (0 to 1). */
+/**
+ * Told each beat: which of the four (0 and 1 the first bogie's axles, 2 and 3 the
+ * second's, [RailJointCadence.GAP_BEAT] a turnout's), where, how hard and how crisp (0 to 1).
+ */
 fun interface RailJointListener {
     fun strike(beat: Int, metres: Double, strength: Double, brightness: Double)
 }
@@ -158,6 +161,12 @@ class RailJointCadence {
     var metres = Double.NaN
         private set
     private var nextBeat = 0L
+    private var gapAhead = false
+
+    /** The train is about to run over a turnout: one dull blow at its next step, on welded rail too. */
+    fun markGap() {
+        gapAhead = true
+    }
 
     /** Runs on to [distance] metres at [speedKmh], telling [listener] each beat on the way. */
     fun advance(distance: Double, speedKmh: Double, kind: RailJointKind, listener: RailJointListener) {
@@ -165,13 +174,19 @@ class RailJointCadence {
         val last = metres
         metres = distance
         if (last.isNaN() || distance < last || distance - last > LONGEST_STEP_METRES) {
-            // Moved, not run (another train followed, a game loaded): nothing beats.
+            // Moved, not run (another train followed, a game loaded): nothing beats, and the turnout is left behind.
+            gapAhead = false
             nextBeat = floor((distance - FIRST_JOINT_METRES) / RAIL_METRES).toLong() * BEATS_PER_RAIL
             while (placeOf(nextBeat) <= distance) nextBeat += 1
             return
         }
         val speed = SpeedAcousticEngine.finite(speedKmh)
-        val beats = kind == RailJointKind.JOINTED_25M && distance > last && speed > 0
+        val moves = distance > last && speed > 0
+        if (gapAhead && moves) {
+            gapAhead = false
+            listener.strike(GAP_BEAT, distance, GAP_SHARE * strengthAt(speed), GAP_BRIGHTNESS)
+        }
+        val beats = kind == RailJointKind.JOINTED_25M && moves
         while (placeOf(nextBeat) <= distance) {
             if (beats) {
                 val beat = Math.floorMod(nextBeat, BEATS_PER_RAIL.toLong()).toInt()
@@ -190,6 +205,11 @@ class RailJointCadence {
         const val RAIL_METRES = 25.0
         const val BEATS_PER_RAIL = 4
 
+        /** The beat told for a turnout's blow, which is none of a rail's four. */
+        const val GAP_BEAT = -1
+        private const val GAP_SHARE = 0.8
+        private const val GAP_BRIGHTNESS = 0.15
+
         /** Between a bogie's two axles, and between the centres of a car's two bogies. */
         const val AXLE_SPACING_METRES = 2.1
         const val BOGIE_SPACING_METRES = 13.8
@@ -207,6 +227,44 @@ class RailJointCadence {
         fun strengthAt(kmh: Double): Double = if (kmh > 0) 0.25 + 0.75 * min(kmh / 110, 1.0) else 0.0
 
         fun brightnessAt(kmh: Double): Double = 0.25 + 0.6 * min(max(kmh, 0.0) / 110, 1.0)
+    }
+}
+
+/**
+ * Tells when the followed train's crossing of a turnout is heard, by iOS's rule
+ * for `turnoutCross`: at 10 km/h or faster, and not within 1.2 s of the last. A
+ * crossing that is not heard is not made up for later.
+ */
+class TurnoutCrossingGate {
+    private var trainId: Long? = null
+    private var crossed = 0
+    private var lastAt = Double.NaN
+
+    /**
+     * Whether [trainId], which has crossed [turnoutsCrossed] turnouts so far, is heard
+     * crossing one now ([nowSeconds], real seconds). The first look at a train only
+     * takes its count, the rest since the last one heard still running; `null` is no train followed.
+     */
+    fun step(trainId: Long?, turnoutsCrossed: Int, speedKmh: Double, nowSeconds: Double): Boolean {
+        if (trainId == null || trainId != this.trainId) {
+            this.trainId = trainId
+            crossed = turnoutsCrossed
+            return false
+        }
+        val crosses = turnoutsCrossed > crossed
+        crossed = turnoutsCrossed
+        if (!crosses || !nowSeconds.isFinite() || !(speedKmh >= SLOWEST_KMH)) return false
+        if (!lastAt.isNaN() && nowSeconds - lastAt < REST_SECONDS - ROUNDING) return false
+        lastAt = nowSeconds
+        return true
+    }
+
+    companion object {
+        const val SLOWEST_KMH = 10.0
+        const val REST_SECONDS = 1.2
+
+        /** 11.2 - 10.0 is a hair under 1.2. */
+        private const val ROUNDING = 1e-9
     }
 }
 
@@ -893,6 +951,9 @@ class SpeedAcousticSynth(sampleRate: Int) {
     fun strikePortal(strength: Double) {
         if (strength > 0) portal.strike(strength, 52.0, 1.0)
     }
+
+    /** The train runs over a turnout. */
+    fun strikeGap() = cadence.markGap()
 
     /** Fills the first [count] of [buffer] with the next samples. */
     fun render(buffer: FloatArray, count: Int = buffer.size) {

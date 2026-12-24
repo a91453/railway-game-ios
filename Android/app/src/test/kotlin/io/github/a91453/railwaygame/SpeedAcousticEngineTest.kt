@@ -221,6 +221,85 @@ class SpeedAcousticEngineTest {
         assertTrue(RailJointCadence.brightnessAt(100.0) > RailJointCadence.brightnessAt(20.0))
     }
 
+    private class Blow(val beat: Int, val metres: Double, val strength: Double, val brightness: Double)
+
+    private fun RailJointCadence.blows(distance: Double, kmh: Double, kind: RailJointKind = RailJointKind.WELDED): List<Blow> {
+        val out = ArrayList<Blow>()
+        advance(distance, kmh, kind) { beat, metres, strength, brightness -> out += Blow(beat, metres, strength, brightness) }
+        return out
+    }
+
+    @Test
+    fun aTurnout_isOneDullBlow_onWeldedRailToo() {
+        val cadence = RailJointCadence()
+        cadence.blows(0.0, 45.0)
+        cadence.markGap()
+        // Twenty seconds at 45 km/h, sixty frames a second.
+        val heard = (1..20 * 60).flatMap { cadence.blows(it * 12.5 / 60, 45.0) }
+        assertEquals(listOf(-1), heard.map { it.beat })
+        assertEquals(0.445, heard[0].strength, 1e-3)
+        assertEquals(0.15, heard[0].brightness, 0.0)
+
+        // On jointed rail it comes first, and the rail's own four beats are all there.
+        val jointed = RailJointCadence()
+        jointed.blows(0.0, 45.0, RailJointKind.JOINTED_25M)
+        jointed.markGap()
+        assertEquals(listOf(-1, 0, 1, 2, 3), jointed.blows(25.0, 45.0, RailJointKind.JOINTED_25M).map { it.beat })
+        assertEquals(listOf(0, 1, 2, 3), jointed.blows(50.0, 45.0, RailJointKind.JOINTED_25M).map { it.beat })
+    }
+
+    @Test
+    fun aTurnout_waitsForAStandingTrain_andIsForgottenAcrossAJump() {
+        val cadence = RailJointCadence()
+        cadence.blows(0.0, 0.0)
+        cadence.markGap()
+        repeat(100) { assertEquals(0, cadence.blows(0.0, 0.0).size) }
+        assertEquals("no ground covered", 0, cadence.blows(0.0, 45.0).size)
+        assertEquals("the first step off", listOf(-1), cadence.blows(0.1, 5.0).map { it.beat })
+        assertEquals(0, cadence.blows(10.0, 45.0).size)
+
+        cadence.markGap()
+        assertEquals("200 m is still run", listOf(-1), cadence.blows(210.0, 45.0).map { it.beat })
+        cadence.markGap()
+        assertEquals("moved, not run", 0, cadence.blows(410.5, 45.0).size)
+        assertEquals("nor made up for", 0, (1..100).sumOf { cadence.blows(410.5 + it, 45.0).size })
+    }
+
+    @Test
+    fun aTurnoutIsHeard_from10Kmh_andNotTwiceIn1200Milliseconds() {
+        val gate = TurnoutCrossingGate()
+        assertFalse("the first look", gate.step(1, 7, 45.0, 10.0))
+        assertFalse("none crossed", gate.step(1, 7, 45.0, 10.1))
+        assertFalse("9 km/h", gate.step(1, 8, 9.0, 10.2))
+        assertFalse("not made up for", gate.step(1, 8, 45.0, 10.3))
+        assertTrue("10 km/h", gate.step(1, 9, 10.0, 10.4))
+        assertFalse("1.1 s later", gate.step(1, 10, 45.0, 11.5))
+        assertFalse("not made up for", gate.step(1, 10, 45.0, 11.7))
+        assertTrue(gate.step(1, 11, 45.0, 20.0))
+        assertTrue("1.2 s later", gate.step(1, 12, 45.0, 21.2))
+        assertTrue("two at once are one", gate.step(1, 14, 45.0, 30.0))
+        assertFalse(gate.step(1, 14, 45.0, 40.0))
+        for (wrong in notNumbers) assertFalse("$wrong", gate.step(1, 15, 45.0, wrong))
+        assertFalse(gate.step(1, 16, Double.NaN, 50.0))
+        assertFalse("a game loaded", gate.step(1, 3, 45.0, 51.0))
+        assertTrue(gate.step(1, 4, 45.0, 52.0))
+    }
+
+    @Test
+    fun anotherTrainFollowed_isNotHeardAtFirst() {
+        val gate = TurnoutCrossingGate()
+        gate.step(1, 0, 45.0, 0.0)
+        assertTrue(gate.step(1, 1, 45.0, 1.0))
+        assertFalse("another train", gate.step(2, 30, 45.0, 10.0))
+        assertTrue(gate.step(2, 31, 45.0, 10.1))
+        assertFalse("back again", gate.step(1, 5, 45.0, 10.2))
+        assertFalse("the other's was just heard", gate.step(1, 6, 45.0, 10.3))
+        assertTrue(gate.step(1, 7, 45.0, 20.0))
+        assertFalse("none", gate.step(null, 6, 45.0, 21.0))
+        assertFalse("and again", gate.step(1, 7, 45.0, 22.0))
+        assertTrue(gate.step(1, 8, 45.0, 22.1))
+    }
+
     // endregion
     // region Wind, tunnels and bridges
 
@@ -368,6 +447,40 @@ class SpeedAcousticEngineTest {
         assertTrue(loudness(heard(fast, 1.5).copyOfRange(24_000, 72_000)) < 1e-4)
         assertTrue(fast.isSilent)
         assertTrue(heard(fast).all { it == 0f })
+    }
+
+    @Test
+    fun aTurnout_soundsOnce_lowAndUnderTheCeiling() {
+        fun synth() = SpeedAcousticSynth(48_000).apply {
+            // The joints alone: no wind, no motors.
+            mix = SpeedAcousticMix(speedKmh = 45.0, joints = RailJointKind.WELDED, volume = 1.0)
+        }.also { heard(it, 3.0) }
+        assertTrue("welded rail", heard(synth()).all { it == 0f })
+        val struck = synth().apply { strikeGap() }
+        val blow = heard(struck, 0.2)
+        assertTrue(loudness(blow) > 0.01)
+        assertTrue(blow.all { abs(it) <= SpeedAcousticEngine.CEILING })
+        fun power(hertz: Double): Double {
+            var a = 0.0
+            var b = 0.0
+            for ((at, sample) in blow.withIndex()) {
+                a += sample * cos(2 * PI * hertz * at / 48_000)
+                b += sample * sin(2 * PI * hertz * at / 48_000)
+            }
+            return a * a + b * b
+        }
+        assertTrue("the thud, hardly the ring", power(180.0) > 20 * power(640.0))
+        heard(struck, 1.0)
+        assertTrue("only once", loudness(heard(struck, 5.0)) < 1e-6)
+
+        // With everything else at its loudest it is still held under the ceiling.
+        val loudest = settled(RunningAcoustics(320, highSpeed, TrackSection.TUNNEL, TrainDrive.POWERING), 1.0)
+        loudest.strikeBlast(PassingBlast(165.0, 4.0, inTunnel = true))
+        loudest.strikePortal(1.0)
+        repeat(20) {
+            loudest.strikeGap()
+            assertTrue(heard(loudest, 0.05).all { it.isFinite() && abs(it) <= SpeedAcousticEngine.CEILING })
+        }
     }
 
     @Test
