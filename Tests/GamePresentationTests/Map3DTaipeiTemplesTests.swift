@@ -30,7 +30,10 @@ final class Map3DTaipeiTemplesTests: XCTestCase {
             XCTAssertLessThanOrEqual(far.indices.count * 2, near.indices.count + 3, landmark.id)
             let zs = near.vertices.map(\.z)
             XCTAssertEqual(zs.min() ?? .nan, 0, accuracy: 0.01, "\(landmark.id): its ground at 0")
-            XCTAssertTrue((8...35).contains(zs.max() ?? 0), "\(landmark.id): \(zs.max() ?? 0) m tall")
+            // Decision 1935: over the ground at its middle, not over the foot
+            // of a retaining wall down the hillside (Zhinan Temple's).
+            let tall = (zs.max() ?? 0) - landmark.sink
+            XCTAssertTrue((8...35).contains(tall), "\(landmark.id): \(tall) m tall")
             XCTAssertLessThan(max(landmark.size.x, landmark.size.y), 100, landmark.id)
             // Decision 1924: the studio's church has a window, stone, slate
             // and door colour of its own from the game's palette.

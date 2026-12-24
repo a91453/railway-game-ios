@@ -31,8 +31,6 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in;
         // decision 1115's re-centring shifted them back.
         "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari", "fgs-big-buddha",
-        // Decision 1085: Zhinan Temple moved into Map3DLandmarkRegistry (its hillside falls > plinthMost, LANDMARK-PLINTH-B2).
-        "tpe-temple-zhinan",
         // Terukuni Shrine Haiden sits against Shiroyama hillside (falls > plinthMost, LANDMARK-PLINTH-B2).
         "kagoshima-terukuni-haiden",
         // Fenqihu's garage stands on a terrace cut into the hillside: the
@@ -118,7 +116,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let before = reached.filter { $0.sunkBefore >= Self.sunk }, after = reached.filter { $0.sunk >= Self.sunk }
         XCTAssertGreaterThanOrEqual(before.count, 40, "the measure: \(before.count) were sunk before")
         XCTAssertEqual(Set(after.map(\.landmark.id)), Self.stillSunk)
-        XCTAssertLessThanOrEqual(after.count, 14)
+        XCTAssertLessThanOrEqual(after.count, 13)
         for standing in reached {
             let id = standing.landmark.id
             if standing.based {
@@ -269,7 +267,8 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
 
     /// Taipei's own temples (now in `Map3DLandmarkRegistry`, decision 1085):
     /// Huiji temple (5.6 m in the rock) on a base; Zhinan temple's ground
-    /// falls more than the tallest base, so it is LANDMARK-PLINTH-B2's.
+    /// falls more than the tallest base, so since decision 1935 it stands on
+    /// its own retaining wall, its back in the hill.
     /// One with a `sink` of its own (Qingshui, decision 1929) has feet that
     /// far under its floor, meant to be in the ground: it is measured from
     /// where it is set down, not from its feet.
@@ -280,7 +279,8 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let sunk = Set(temples.filter { $0.sunk - $0.landmark.sink >= Self.sunk }.map(\.landmark.id))
         let based = Set(temples.filter(\.based).map(\.landmark.id))
         XCTAssertEqual(sunk, ["tpe-temple-zhinan"])
-        XCTAssertTrue(based.isSuperset(of: ["tpe-temple-zhinan", "tpe-temple-huiji"]), "\(based)")
+        XCTAssertTrue(based.contains("tpe-temple-huiji"), "\(based)")
+        XCTAssertFalse(based.contains("tpe-temple-zhinan"), "\(based)")
     }
 
     /// The table behind the numbers above (`PLACEMENT_REPORT=1`).

@@ -71,6 +71,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // from its east corner to its back. Its foot is in the ground all
         // round, the hill behind it 1.8 m under its eaves.
         "tw-landmark-national-palace-museum",
+        // Decision 1935, Zhinan Temple's Lingxiao Hall (`sink` 14.5 m): on a
+        // hillside that falls up to 22 m under it. Its court stands 5 m
+        // over the ground at the middle, clear of the hill before the hall;
+        // the hall's back is in the hill, as the real one's is.
+        "tpe-temple-zhinan",
+        // Decision 1935, Chung Tai Chan Monastery (`sink` 3.42 m, leaning
+        // with its ground): the ground at its northern wing is 2.2 m over
+        // the ground at its middle, which this test takes for its floor;
+        // the floor there is higher too, and none of its paving is under it
+        // (`Map3DChungTaiChanMonasteryTests`).
+        "tw-landmark-chung-tai-chan-monastery",
         // Decision 1934, the Shihsanhang Museum (`sink` 0.8 m): this
         // measure takes the ground at its middle for its floor, and the map
         // rises 0.63 m over that at the foot of its roof steps, south. Its
