@@ -2,11 +2,11 @@
 """Coordinates of the game's event venues (decision 768, EVENT-VENUES).
 
 The venues are the stadiums, arenas, concert halls and exhibition halls of
-Taiwan and Hong Kong, and Kyocera Dome Osaka (decision 1975), where the concerts, matches and exhibitions that bring
-a station its crowds are held. Each is looked up by name in the
-OpenStreetMap extracts (osmtoday.com's `asia/taiwan.pbf` and
-`asia/china/hong_kong.pbf`, and an extract with Osaka in it, ODbL 1.0) among areas tagged as a stadium,
-sports centre or hall, or an exhibition, events or concert venue, nearest to
+Taiwan and Hong Kong, and Kansai's two ballparks (decision 1975), where the
+concerts, matches and exhibitions that bring a station its crowds are held.
+Each is looked up by name in the OpenStreetMap extracts (osmtoday.com's
+`asia/taiwan.pbf` and `asia/china/hong_kong.pbf`, and an extract of Osaka and
+Hyogo, ODbL 1.0) among areas tagged as a stadium, sports centre or hall, or an exhibition, events or concert venue, nearest to
 where the venue is known to be (`approx`, within `RADIUS_KM`); the point is
 the middle of its outline's bounding box. A venue nothing matches is left
 out and said so (the Taichung International Exhibition Center, not yet
@@ -15,11 +15,12 @@ mapped in 2026-11, is not listed).
     pip install osmium
     curl -LO https://osmtoday.com/asia/taiwan.pbf
     curl -LO https://osmtoday.com/asia/china/hong_kong.pbf
-    python3 -I tools/event-venues/build_event_venues.py taiwan.pbf hong_kong.pbf osaka.pbf \
+    python3 -I tools/event-venues/build_event_venues.py taiwan.pbf hong_kong.pbf kansai.pbf \
         tools/event-venues/event_venues.json
 
 `seats` are the venues' usual capacities, rounded (concert seating where
-it differs), from the venues' own pages: a weight for how often events are
+it differs), from the venues' own pages
+(Kansai's from ticket and travel sites): a weight for how often events are
 held there, not a gameplay count of people.
 """
 import json
@@ -62,6 +63,7 @@ VENUES = [
     ("hk06", "香港會議展覽中心", "Hong Kong Convention and Exhibition Centre", "exhibitionHall", 20000, ["香港會議展覽中心", "Hong Kong Convention and Exhibition Centre"], (22.2830, 114.1735)),
     ("hk07", "亞洲國際博覽館", "AsiaWorld-Expo", "exhibitionHall", 14000, ["亞洲國際博覽館", "AsiaWorld-Expo"], (22.3220, 113.9430)),
     ("jp01", "京瓷巨蛋大阪", "Kyocera Dome Osaka", "stadium", 55000, ["京セラドーム大阪", "Kyocera Dome Osaka"], (34.6693, 135.4761)),
+    ("jp02", "阪神甲子園球場", "Hanshin Koshien Stadium", "stadium", 47000, ["阪神甲子園球場", "Hanshin Koshien Stadium"], (34.7213, 135.3616)),
 ]
 
 TAGS = {
@@ -128,7 +130,7 @@ def main(paths, out):
             continue
         rows.append({"id": vid, "name": name, "englishName": english, "kind": kind, "seats": seats,
                      "lat": round(best[0][0], 6), "lon": round(best[0][1], 6), "osm": best[2], "osmName": best[3]})
-    json.dump({"source": "OpenStreetMap (osmtoday.com asia/taiwan.pbf, asia/china/hong_kong.pbf; jp01: way 149991212), ODbL 1.0, © OpenStreetMap contributors",
+    json.dump({"source": "OpenStreetMap (osmtoday.com asia/taiwan.pbf, asia/china/hong_kong.pbf; jp01: way 149991212, jp02: relation 9845926), ODbL 1.0, © OpenStreetMap contributors",
                "venues": rows, "missing": missing}, open(out, "w"), ensure_ascii=False, indent=1)
     print(f"{len(rows)} venues, {len(missing)} missing", file=sys.stderr)
 

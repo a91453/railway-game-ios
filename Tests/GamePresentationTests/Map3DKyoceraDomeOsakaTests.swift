@@ -7,8 +7,8 @@ import XCTest
 /// studio's models: as they were passed, over the very ground they were
 /// surveyed on, their walls down into the ground, no street through them,
 /// the real buildings they are made from not drawn again in them and their
-/// neighbours kept, the museum clear of Kobe Port Tower; and the dome is
-/// where Kansai's matches and concerts are held.
+/// neighbours kept, the museum clear of Kobe Port Tower; and Kansai's
+/// matches and concerts are held at the dome and at Koshien.
 /// (`Map3DLandmarkRegistryTests` holds their hashes, sizes and budgets.)
 final class Map3DKyoceraDomeOsakaTests: XCTestCase {
     private struct Model {
@@ -189,20 +189,40 @@ final class Map3DKyoceraDomeOsakaTests: XCTestCase {
                                                                     railways: session.railways)
         XCTAssertTrue(built.contains(dome.id), "\(built.sorted())")
         XCTAssertFalse(builder.state.track.trackLines.isEmpty, "the lines' track laid round it")
-        // The station nearest the dome takes its crowds.
-        XCTAssertEqual(session.world.demandEvents?.venues.map(\.id), ["jp01"])
-        let venue = try XCTUnwrap(session.world.demandEvents?.venues.first)
-        let station = try XCTUnwrap(session.world.eventVenueStation(venue))
-        XCTAssertEqual(session.world.station(id: station)?.name, "巨蛋前")
     }
 
-    /// The dome is `EventVenueCatalog`'s `jp01`.
-    func testTheDomeIsTheEventVenue() throws {
-        let venue = try XCTUnwrap(EventVenueCatalog.venue("jp01"))
-        XCTAssertEqual(venue.latitude, Self.dome.latitude, accuracy: 0.000_01)
-        XCTAssertEqual(venue.longitude, Self.dome.longitude, accuracy: 0.000_01)
-        XCTAssertEqual(venue.title(in: .traditionalChinese), "京瓷巨蛋大阪")
-        XCTAssertEqual(venue.title(in: .english), "Kyocera Dome Osaka")
+    /// Kansai's two venues, the dome (`jp01`) and Koshien (`jp02`), are
+    /// where their models stand. With Hanshin's Main and Namba Lines bought
+    /// each has the station at its gate, and big crowds are drawn to both
+    /// by their seats, 55 to 47; with the Main Line alone, all to Koshien.
+    @MainActor
+    func testMatchesAndConcertsTakeTurnsAtTheDomeAndKoshien() throws {
+        for (id, landmark, name) in [("jp01", Self.dome.landmark, "京瓷巨蛋大阪"), ("jp02", Map3DHanshinKoshienStadium.registration, "阪神甲子園球場")] {
+            let venue = try XCTUnwrap(EventVenueCatalog.venue(id))
+            // The middles of the outline and of the model, 2 m at most apart.
+            XCTAssertEqual(venue.latitude, landmark.latitude, accuracy: 0.000_02, id)
+            XCTAssertEqual(venue.longitude, landmark.longitude, accuracy: 0.000_02, id)
+            XCTAssertEqual(venue.title(in: .traditionalChinese), name)
+        }
+
+        let session = try KansaiRailwaysTests.kansai()
+        func drawn() throws -> [String: Int] {
+            let schedule = try XCTUnwrap(session.world.demandEvents)
+            XCTAssertEqual(schedule.venues.map(\.id), ["jp01", "jp02"])
+            return Dictionary(grouping: (0..<1_000).compactMap { session.world.drawEventVenue(schedule, kind: .crowdSurge, draw: $0)?.venue.id },
+                              by: { $0 }).mapValues(\.count)
+        }
+        XCTAssertEqual(try drawn(), [:], "no line reaches either yet")
+        _ = try SharedStationLayoutTests.buy(["hanshin:HS"], on: session)
+        XCTAssertEqual(try drawn(), ["jp02": 1_000])
+        _ = try SharedStationLayoutTests.buy(["hanshin:HSN"], on: session)
+        let gates = try XCTUnwrap(session.world.demandEvents).venues.map { venue in
+            session.world.eventVenueStation(venue).flatMap { session.world.station(id: $0)?.name }
+        }
+        XCTAssertEqual(gates, ["巨蛋前", "甲子園"])
+        let both = try drawn()
+        XCTAssertEqual(both.values.reduce(0, +), 1_000)
+        XCTAssertEqual(Double(both["jp02"] ?? 0), 461, accuracy: 60, "\(both)")
     }
 
     /// From the studio's origin to where it is registered, in the game's

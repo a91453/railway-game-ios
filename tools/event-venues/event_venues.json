@@ -1,5 +1,5 @@
 {
- "source": "OpenStreetMap (osmtoday.com asia/taiwan.pbf, asia/china/hong_kong.pbf; jp01: way 149991212), ODbL 1.0, © OpenStreetMap contributors",
+ "source": "OpenStreetMap (osmtoday.com asia/taiwan.pbf, asia/china/hong_kong.pbf; jp01: way 149991212, jp02: relation 9845926), ODbL 1.0, © OpenStreetMap contributors",
  "venues": [
   {
    "id": "tw01",
@@ -330,6 +330,17 @@
    "lon": 135.476093,
    "osm": "way/149991212",
    "osmName": "京セラドーム大阪"
+  },
+  {
+   "id": "jp02",
+   "name": "阪神甲子園球場",
+   "englishName": "Hanshin Koshien Stadium",
+   "kind": "stadium",
+   "seats": 47000,
+   "lat": 34.721376,
+   "lon": 135.361641,
+   "osm": "relation/9845926",
+   "osmName": "阪神甲子園球場"
   }
  ],
  "missing": []

@@ -1,2 +1,2 @@
-en: On Kansai's 3D map: the Kobe Maritime Museum with its white sails beside Kobe Port Tower, and Kyocera Dome Osaka. In new games on that map, matches and concerts can be held at the dome.
-zh: 京阪神 3D 地圖新增神戶港塔旁的神戶海洋博物館，以及京瓷巨蛋大阪；在這張圖開新局，球賽和演唱會可能辦在巨蛋。
+en: On Kansai's 3D map: the Kobe Maritime Museum with its white sails beside Kobe Port Tower, and Kyocera Dome Osaka. In new games on that map, matches and concerts can be held at the dome and at Koshien Stadium.
+zh: 京阪神 3D 地圖新增神戶海洋博物館與京瓷巨蛋大阪；在這張圖開新局，球賽和演唱會可能辦在巨蛋或甲子園。
