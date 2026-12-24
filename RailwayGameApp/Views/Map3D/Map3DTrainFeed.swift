@@ -302,10 +302,11 @@ final class Map3DTrainFeed {
 
     /// The trains seen from `eye`, `ringed` with its ring (decision 334),
     /// their far models and boxes from `reach` (decision 417), and rigid-body
-    /// micro-animations governed by `microAnim` (Phase 4b).
+    /// micro-animations governed by `microAnim` (Phase 4b). Decision 1976:
+    /// the marker posts only with `markerPosts` (``Map3DFollow/wantsMarkerPosts(reduceMotion:)``).
     func frame(in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint, target: Map3DPoint? = nil, ringed: TrainID?,
                reach: Map3DModelReach, lit: Bool = true, microAnim: Map3DMicroAnim.Budget = .off,
-               streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init()) -> Map3DTrains.Frame {
+               streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init(), markerPosts: Bool = false) -> Map3DTrains.Frame {
         let now = Date().timeIntervalSinceReferenceDate
         let progress = motion.isMoving ? motion.progress(at: now) : 1
         // Decision 1834: an appearance chosen, restored, bought or lost
@@ -344,8 +345,10 @@ final class Map3DTrainFeed {
                 frame.heads[head].speed = Float(live) / 3.6
             }
         }
-        frame.flowPosts = opticalFlow.posts(ahead: followedTrain.flatMap { id in frame.heads.first { $0.train == id } }, in: scene,
-                                            streamed: streamedPlatforms)
+        // Decision 1976: for no train where they are not drawn, which gives
+        // none at once and lets go of those put up.
+        let postsAhead = markerPosts ? followedTrain.flatMap { id in frame.heads.first { $0.train == id } } : nil
+        frame.flowPosts = opticalFlow.posts(ahead: postsAhead, in: scene, streamed: streamedPlatforms)
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
         // Decision 339: and the real timetables' trains, on their own track.
