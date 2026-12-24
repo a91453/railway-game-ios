@@ -123,6 +123,11 @@ struct Map3DUniforms {
     // Decision 1651 (YEO-4, Architectural Clay / Transit Overview mode):
     // clayOverview = (strength [0 when off], clayTintR, clayTintG, clayTintB)
     float4 clayOverview;
+    // Decision 1966 (Map3DSpeedSense.trackRow): the followed train's speed
+    // in metres a second (x), how long the shutter stands open in seconds
+    // (y), how strong the track's rhythm is (z; 0: none, the track as it
+    // was) and how much stronger with the eye low over the rails (w).
+    float4 trackSpeed;
     // Decision 1233 (nearTreeClearance): for a draw of trees, how near the
     // eye a tree is gone (x) and from how far it stands whole (y), in metres
     // from its trunk, and the model's height (z); all 0 for any other draw.
@@ -1064,6 +1069,79 @@ static inline Map3DClayShaded map3dApplyClayOverview(half3 base, half3 glow, hal
     return result;
 }
 
+// Decision 1966: the rhythm of the track running past under the cab, as
+// Map3DSpeedSense holds the same numbers: every how many metres a sleeper,
+// a slab's joint and a tunnel's ring come; how much lighter and darker they
+// make it; from how far off they fade; the marks a face with no texture
+// carries as its u (its v the metres along the track) and the whole repeats
+// a tunnel's painted wall adds to its own; the shares of each harmonic, a
+// sleeper's soft band and a joint's thin line.
+constant float3 trackBeatPeriods = {0.6, 5.0, 6.0};
+constant float trackBeatStrength = 0.08;
+constant float2 trackBeatFade = {18.0, 45.0};
+constant float2 trackBeatMarks = {1029.0, 1030.0};
+constant float trackBeatWall = 1024.0;
+constant float2 trackShutterHolds = {0.45, 0.667};
+constant float4 sleeperHarmonics = {0.8, 0.2, 0.0, 0.0};
+constant float4 jointHarmonics = {0.34, 0.28, 0.22, 0.16};
+
+// How much of a wave is left when `cycles` of it run past while the shutter
+// is open: sinc, what a box that long leaves of it; and nothing from where a
+// 60 Hz screen's own frames would show it running backwards.
+static inline float map3dShutter(float cycles) {
+    float u = abs(cycles);
+    float sinc = u < 1e-4 ? 1.0 : sin(M_PI_F * u) / (M_PI_F * u);
+    return sinc * (1.0 - smoothstep(trackShutterHolds.x, trackShutterHolds.y, u));
+}
+
+// Decision 1966: how bright the track is here for its rhythm (x), and how
+// much of the ballast texture's own detail the shutter leaves (y): 1 and 1
+// on anything else. `at` where it falls in its texture and `foot` how far a
+// pixel reaches there: each wave goes before a pixel holds a whole one, so
+// it never crawls far off.
+static inline float2 map3dTrackBeat(float layer, float2 at, float2 foot, float normalY, float3 world, constant Map3DUniforms &uniforms) {
+    float period = 0.0, turns = 0.0, footprint = 0.0;
+    bool sleepers = layer > 1.5 && layer < 2.5;
+    if (sleepers) {
+        if (normalY < 0.7) { return float2(1.0); }
+        // Four sleepers to a repeat of the texture, the first's middle half
+        // a sleeper's way in.
+        period = trackBeatPeriods.x;
+        turns = at.y * 4.0 - 0.5;
+        footprint = foot.y * 4.0;
+    } else if ((layer > -1.5 && layer < -0.5) || (layer < -19.5 && layer > -20.5)) {
+        if (abs(at.x - trackBeatMarks.x) < 0.01) {
+            period = trackBeatPeriods.y;
+        } else if (abs(at.x - trackBeatMarks.y) < 0.01) {
+            period = trackBeatPeriods.z;
+        } else {
+            return float2(1.0);
+        }
+        turns = at.y / period;
+        footprint = foot.y / period;
+    } else if (layer > 2.5 && layer < 3.5 && at.x > trackBeatWall * 0.5 && abs(normalY) < 0.7) {
+        period = trackBeatPeriods.z;
+        turns = at.x;
+        footprint = foot.x;
+    } else {
+        return float2(1.0);
+    }
+    float cycles = uniforms.trackSpeed.x * uniforms.trackSpeed.y / period;
+    float grain = sleepers ? mix(1.0, max(map3dShutter(cycles), 0.0), uniforms.trackSpeed.z) : 1.0;
+    float fade = 1.0 - smoothstep(trackBeatFade.x, trackBeatFade.y, distance(world, uniforms.eye.xyz));
+    if (fade <= 0.0) { return float2(1.0, grain); }
+    turns -= floor(turns);
+    float4 harmonics = sleepers ? sleeperHarmonics : jointHarmonics;
+    float wave = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float n = float(i + 1);
+        wave += harmonics[i] * cos(2.0 * M_PI_F * n * turns) * map3dShutter(n * cycles) * (1.0 - smoothstep(0.25, 0.75, n * footprint));
+    }
+    // A sleeper is lighter than its ballast, a joint darker than its slab.
+    float delta = (sleepers ? wave : -wave) * trackBeatStrength * (1.0 + uniforms.trackSpeed.w) * uniforms.trackSpeed.z * fade;
+    return float2(1.0 + delta, grain);
+}
+
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
 // in half precision; where it is, the textures' coordinates, the hashes,
 // the sun's shadow and the glints' sharp lobes (pow up to 1400) in float.
@@ -1099,6 +1177,14 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
             glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
         }
+    }
+    // Decision 1966: the track's rhythm, before the night's light is laid on
+    // its colour. The derivatives are taken here, under the uniforms alone.
+    float trackGrain = 1.0;
+    if (enableSurfaceArray && uniforms.trackSpeed.z > 0.0) {
+        float2 beat = map3dTrackBeat(in.layer, in.surfaceAt, fwidth(in.surfaceAt), in.normal.y, in.world, uniforms);
+        base *= half(beat.x);
+        trackGrain = beat.y;
     }
     // Decision 721: what the night leaves lit: a train, and the line's
     // own plain faces (Map3DVertex.nightLit: a slab track's bed, a
@@ -1222,6 +1308,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             // hatched squares on the slopes.
             bool wall = abs(normal.y) < 0.7 && (packed % 64u) != 0u;
             float contrast = wall ? 0.60 : 0.35;
+            contrast *= trackGrain;
             tinted *= half(mix(1.0, clamp(dot(float3(texel.rgb), float3(0.2126, 0.7152, 0.0722)) * 2.0, 0.6, 1.2), contrast));
             if (enableDetailTex) {
                 uint material = packed / 64u;

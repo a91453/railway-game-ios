@@ -57,6 +57,7 @@
 		224C34E64DFAD73B4960E564 /* env-owl-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = AC8EFDE837D441CE2317D509 /* env-owl-01.m4a */; };
 		2250B0EFBAFD1F4B9CC2AE34 /* IAPStoreModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C28E4D266D119FAF8A30E8 /* IAPStoreModel.swift */; };
 		225C04C52DFBA47A1A6F22A4 /* DataSourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222E67E267AF07C25D4745C9 /* DataSourcesView.swift */; };
+		2284E783E6E7FC8164C135F9 /* Map3DSantaDroneOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7050A57C01F5D497C898A937 /* Map3DSantaDroneOverlay.swift */; };
 		22A6A67D10DB076CEC70BBF7 /* run-motor-brake-04.caf in Resources */ = {isa = PBXBuildFile; fileRef = B60F9657A6CF6528E8028E38 /* run-motor-brake-04.caf */; };
 		230CF50ABD22FC093F7C16FD /* NightSkipChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12998D87B1570EBD259935E7 /* NightSkipChip.swift */; };
 		231927FCE953BD76302D19BE /* TutorialTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E01CB29C26C0F92124DEE0C /* TutorialTargets.swift */; };
@@ -605,6 +606,7 @@
 		6F88DCCA78BB699F97926C9A /* AchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementsView.swift; sourceTree = "<group>"; };
 		6F8DA1B59CC2DD5AF84AEA1C /* PromotionLineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromotionLineView.swift; sourceTree = "<group>"; };
 		70170091E76358BF8886BB8E /* Map3DSurfaces.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Map3DSurfaces.png; sourceTree = "<group>"; };
+		7050A57C01F5D497C898A937 /* Map3DSantaDroneOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Map3DSantaDroneOverlay.swift; sourceTree = "<group>"; };
 		71EB126E20DDE2A8668CD619 /* NextStepChipUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextStepChipUITests.swift; sourceTree = "<group>"; };
 		721AD2B3FB8C3FB2EC7F2416 /* real_platforms.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_platforms.json; sourceTree = "<group>"; };
 		75E70549159C0EC6DAE1303D /* PromoMaterialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromoMaterialTests.swift; sourceTree = "<group>"; };
@@ -867,6 +869,7 @@
 				2293A1DF7259F0CDC6FD3723 /* Map3DOverlayViews.swift */,
 				6466B61D69AB366C57F52D7B /* Map3DPhotoMode.swift */,
 				A32E5B7462B864BC37E88A37 /* Map3DPreviewScreen.swift */,
+				7050A57C01F5D497C898A937 /* Map3DSantaDroneOverlay.swift */,
 				A5D07DCD186A97691470A271 /* Map3DSceneStreaming.swift */,
 				B9632F6F7D420675666B2F9E /* Map3DShaders.metal */,
 				4F9A3E00736ED2F139B7EBF4 /* Map3DStopBar.swift */,
@@ -1810,6 +1813,7 @@
 				306CD045016D7788CF660F64 /* Map3DOverlayViews.swift in Sources */,
 				F4F8C691A7F83F8415A5807B /* Map3DPhotoMode.swift in Sources */,
 				4CF789B41082623D62B5AB27 /* Map3DPreviewScreen.swift in Sources */,
+				2284E783E6E7FC8164C135F9 /* Map3DSantaDroneOverlay.swift in Sources */,
 				DF19953CF5CC1E138CBC0C54 /* Map3DSceneStreaming.swift in Sources */,
 				CE4E2C27EEA4AEF2AEAB2DE0 /* Map3DShaders.metal in Sources */,
 				C6F7187FCF517F6610CC95B9 /* Map3DStopBar.swift in Sources */,

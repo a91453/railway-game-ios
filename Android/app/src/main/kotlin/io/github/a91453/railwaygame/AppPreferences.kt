@@ -50,7 +50,7 @@ const val CLAY_OVERVIEW_DEFAULT = false
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview, the first five minutes' coach steps already done, and
- * the music's switch and volume.
+ * the music's and the trains' sounds' switches and volumes.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -168,6 +168,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit().putBoolean(KEY_MUSIC_ON, settings.on).putFloat(KEY_MUSIC_VOLUME, settings.volume).apply()
     }
 
+    /** Decision 1972: the trains' sounds' switch and volume (on and full on first launch). */
+    fun loadTrainSoundSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_TRAIN_SOUNDS_ON, true)).withVolume(prefs.getFloat(KEY_TRAIN_SOUNDS_VOLUME, 1f))
+
+    fun saveTrainSoundSettings(settings: MusicSettings) {
+        prefs.edit().putBoolean(KEY_TRAIN_SOUNDS_ON, settings.on).putFloat(KEY_TRAIN_SOUNDS_VOLUME, settings.volume).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -183,6 +191,8 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"
         const val KEY_MUSIC_ON = "music_on"
         const val KEY_MUSIC_VOLUME = "music_volume"
+        const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
+        const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }

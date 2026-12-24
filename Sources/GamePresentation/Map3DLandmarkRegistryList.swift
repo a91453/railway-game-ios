@@ -13,6 +13,10 @@ extension Map3DLandmarkRegistry {
         Map3DRovaniemiArcticGallery.registration,
         Map3DRovaniemiChurch.registration,
         Map3DRovaniemiArcticVillage.registration,
+        Map3DRovaniemiAaltoCenter.registration,
+        Map3DRovaniemiPilke.registration,
+        Map3DRovaniemiKorundi.registration,
+        Map3DRovaniemiOunasvaaraSkiJump.registration,
         Map3DPeakTower.registration,
         Map3DFukuokaTanks.gasHolder701217744,
         Map3DFukuokaTanks.gasHolder701217745,
@@ -279,5 +283,7 @@ extension Map3DLandmarkRegistry {
         Map3DLugangLongshanTemple.registration,
         Map3DEternalGoldenCastle.registration,
         Map3DBritishConsulateTakow.registration,
+        Map3DTainanJudicialMuseum.registration,
+        Map3DHanshinKoshienStadium.registration,
     ]
 }

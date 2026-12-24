@@ -669,6 +669,7 @@ Hanshin 1000 series	阪神 1000系
 Hanshin 5700 series	阪神 5700系
 Hanshin 8000 series	阪神 8000系
 Hanshin Electric Railway	阪神電気鉄道
+Hanshin Koshien Stadium	阪神甲子園球場
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
@@ -687,6 +688,7 @@ Height and steep slopes	標高と急斜面
 Height {0} m	標高 {0} m
 Height: {0}	高さ：{0}
 Height: {0} to {1}	高さ：{0}から{1}
+Heights: made by processing Hyogo Prefecture’s 1 m surface model (兵庫県_全域DSM（2010年度～2018年度）、兵庫県), CC BY 4.0.	高さ：兵庫県の1mメッシュ数値表層モデル（兵庫県_全域DSM（2010年度～2018年度）、兵庫県）を加工して作成。CC BY 4.0。
 Help	ヘルプ
 Helper locomotive required	補機の連結が必要
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
@@ -844,6 +846,7 @@ Hsinchu is a big city, and plenty of people ride from the first day; only past Z
 Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
 Hualien Airport	花蓮空港
 Hualien Depot	花蓮機務段
+Hyogo Prefecture: elevation data	兵庫県：標高データ
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
 I met a schoolkid on the train today who used to see his friends in the next town only on weekends. Now he just hops on after class.	今日、列車で中学生に会ったの。前は隣町の友達に週末しか会えなかったのに、今は放課後にひょいと乗って会いに行けるんだって。
 I never dreamed it would happen so fast: three towns that feel like one city. This old mayor can rest easy now.	こんなに早く実現するとは夢にも思わなかった。3つの町がまるで1つの都市のようだ。これでこの老いぼれ町長も安心だよ。

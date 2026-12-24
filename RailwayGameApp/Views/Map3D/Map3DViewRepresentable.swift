@@ -289,7 +289,7 @@ struct Map3DView: UIViewRepresentable {
                 + feed.cabinStopsAhead(in: scene) + feed.ferryStopsAhead(in: scene)
             if context.coordinator.shownVersion != nil,
                view.following?.subject != follow?.subject || view.following?.view != follow?.view || view.following?.lookout != follow?.lookout
-                || view.following?.windowSide != follow?.windowSide {
+                || view.following?.windowSide != follow?.windowSide || view.following?.lowCab != follow?.lowCab {
                 view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
                 if follow == nil { context.coordinator.showHeading() }
             }

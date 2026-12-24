@@ -691,4 +691,14 @@
     <string name="line_timetable_runs">1日の本数（両方向）</string>
     <string name="line_timetable_round_trip">1往復</string>
     <string name="line_timetable_minutes_fmt">約%1$d分</string>
+    <!-- Decision 1970: the low rail-level view on the follow card; a line alone on the network overview and its page. -->
+    <string name="follow_rail_level">レール目線</string>
+    <string name="follow_rail_level_a11y">レールすれすれの低い視点</string>
+    <string name="network_overview_show_line">この路線をマップで見る</string>
+    <string name="network_overview_show_every_line">すべての路線をもう一度表示</string>
+    <string name="network_overview_line_details">詳細</string>
+    <string name="network_overview_line_details_a11y_fmt">%1$sの詳細</string>
+    <string name="network_overview_map_line_a11y_fmt">単独で表示中の路線：%1$s。</string>
+    <string name="line_show_on_overview">路線網マップでこの路線を見る</string>
+    <string name="line_show_on_overview_a11y_fmt">路線網マップで%1$sを見る</string>
 </resources>
