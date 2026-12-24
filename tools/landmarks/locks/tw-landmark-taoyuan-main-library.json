@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taoyuan-main-library: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taoyuan-main-library" : {
+      "hash" : "487a9e9b9751cbf0",
+      "triangles" : 3730
+    },
+    "tw-landmark-taoyuan-main-library-far" : {
+      "hash" : "2b769e429652e474",
+      "triangles" : 1566
+    }
+  }
+}
