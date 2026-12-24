@@ -12,10 +12,11 @@ name: Android release bundle
 # (check-apk-16kb.py --require-debug-symbols), and the unstripped libraries
 # are zipped as Play Console takes native debug symbols by hand. Decision
 # 1758: the base module's compressed size is held under Play's limits
-# (check-aab-size.py). Decision 1981: the five downloadable regional 3D M3DA
-# packs and their landmark anchor JSONs are generated in parallel in the pinned
-# Swift Linux container (never committed to git), verified, summarized in the
-# job summary, and uploaded as an artifact ready for Play Asset Delivery.
+# (check-aab-size.py). Decision 1981: the six downloadable regional 3D M3DA
+# packs (five until decision 1983 added northern Taiwan's) and their landmark
+# anchor JSONs are generated in parallel in the pinned Swift Linux container
+# (never committed to git), verified, summarized in the job summary, and
+# uploaded as an artifact ready for Play Asset Delivery.
 on:
   workflow_dispatch:
     inputs:
@@ -91,7 +92,7 @@ jobs:
     name: Regional 3D scene packs (M3DA + anchors)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    # Decision 1665 / 1981: pinned GHCR Swift image builds the five downloadable
+    # Decision 1665 / 1981: pinned GHCR Swift image builds the six downloadable
     # regional 3D packs and landmark anchors outside git.
     container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
@@ -106,9 +107,9 @@ jobs:
         run: |
           set -eu
           dir=regional-scene3d-packs
-          regions="taiwanSouth kansai kyushu hongKong rovaniemi"
+          regions="taipeiNorth taiwanSouth kansai kyushu hongKong rovaniemi"
           count=$(find "$dir" -maxdepth 1 -type f | wc -l | tr -d ' ')
-          test "$count" -eq 10 || { echo "::error::Expected 10 files in $dir, got $count"; ls -la "$dir"; exit 1; }
+          test "$count" -eq 12 || { echo "::error::Expected 12 files in $dir, got $count"; ls -la "$dir"; exit 1; }
           total_m3da=0
           total_anchors=0
           {

@@ -379,6 +379,7 @@
     <string name="storage_packs_heading">各地區 3D 地圖</string>
     <string name="storage_pack_usage_fmt">內建 %1$s · 已下載 %2$s</string>
     <string name="storage_region_taipei">台灣北部</string>
+    <string name="storage_region_taipei_north">台灣北部更多地標</string>
     <string name="storage_region_taiwan_south">台灣南部</string>
     <string name="storage_region_kansai">日本京阪神</string>
     <string name="storage_region_kyushu">日本九州</string>

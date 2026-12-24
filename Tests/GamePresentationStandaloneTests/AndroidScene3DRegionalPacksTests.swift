@@ -7,7 +7,7 @@ import XCTest
 /// Asset Delivery (``AndroidScene3DRegionalPacks``) is valid, the same on
 /// every call, Taipei's the bundled pack's bytes, and within its budget.
 ///
-/// Decision 1977: write the five packs the APK does not carry, each with its
+/// Decision 1977: write the six packs (five until decision 1983) the APK does not carry, each with its
 /// landmarks' anchors, into a folder outside the repository with
 /// `ANDROID_SCENE3D_REGIONAL_WRITE=<folder> swift test --filter AndroidScene3DRegionalPacksTests`.
 /// The packs are never committed.
@@ -30,7 +30,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
 
     func testOnlyTheLiveRegionsHavePacks() {
         XCTAssertEqual(AndroidScene3DRegionPack.allCases.map(\.rawValue),
-                       ["taipei", "taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi"])
+                       ["taipei", "taipeiNorth", "taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi"])
         let names = AndroidScene3DRegionPack.allCases.map { $0.rawValue.lowercased() }
         for other in ["tokyo", "nagoya", "hokuriku"] {
             XCTAssertFalse(names.contains { $0.contains(other) }, "\(other) is not a live region")
@@ -115,6 +115,46 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         }
     }
 
+    /// Decision 1983: northern Taiwan's own pack holds what the bundled
+    /// Taipei pack and southern Taiwan's leave out, and nothing they have.
+    func testTaipeiNorthHoldsWhatTheBundledPackLeavesOut() throws {
+        let edge = AndroidScene3DRegionalPacks.taiwanSouthNorthEdge
+        let north = try XCTUnwrap(Self.manifests[.taipeiNorth]), south = try XCTUnwrap(Self.manifests[.taiwanSouth])
+        let names = Set(north.landmarkMeshNames)
+        for name in ["tw-landmark-taipei-music-center", "tw-landmark-taoyuan-main-library", "tw-fort-san-domingo",
+                     "tw-landmark-national-taiwan-museum", "tw-landmark-hsinchu-city-god-temple", "grandHotel",
+                     "tw-guandu-bridge", "yehliu-queens-head"] {
+            XCTAssertTrue(names.contains(name), name)
+        }
+        XCTAssertTrue(north.anchors.allSatisfy { $0.latitude >= edge })
+        XCTAssertTrue(names.isDisjoint(with: south.landmarkMeshNames))
+
+        // Nothing the bundled pack carries, by name or by place.
+        var bundledNames = Set<String>()
+        for landmark in AndroidScene3DPack.bundledTaipeiLandmarks {
+            let place: (name: String, latitude: Double, longitude: Double) = switch landmark {
+            case .older(let older, _): ("\(older)", older.latitude, older.longitude)
+            case .registered(let registered): (registered.id, registered.latitude, registered.longitude)
+            }
+            bundledNames.insert(place.name)
+            for anchor in north.anchors {
+                let up = (anchor.latitude - place.latitude) * 111_000, across = (anchor.longitude - place.longitude) * 101_000
+                XCTAssertGreaterThan((up * up + across * across).squareRoot(), 20, "\(anchor.name) stands on \(place.name)")
+            }
+        }
+        XCTAssertEqual(bundledNames.count, 14)
+        XCTAssertTrue(bundledNames.contains("tw-landmark-taipei-north-gate"))
+        XCTAssertTrue(names.isDisjoint(with: bundledNames))
+
+        // The three packs together hold every Taiwan landmark, once each.
+        let every = Map3DLandmarkRegistry.landmarks.filter { $0.map == "taiwan" }.map(\.id)
+            + Map3DTaipeiLandmark.allCases.map { "\($0)" }
+        XCTAssertEqual((north.landmarkMeshNames + south.landmarkMeshNames + bundledNames).sorted(), every.sorted())
+
+        XCTAssertEqual(AndroidScene3DRegionalPacks.trainKeys(of: .taipeiNorth), [Map3DTHSR700T.key, "puyuma", "emu3000", "emu900"])
+        XCTAssertLessThan(north.byteCount, Self.budgetBytes)
+    }
+
     func testEveryPackIsTheSameOnEveryCall() {
         for region in AndroidScene3DRegionPack.allCases {
             XCTAssertEqual(AndroidScene3DRegionalPacks.encode(region, world: Self.world), Self.packs[region], "\(region)")
@@ -147,7 +187,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
 
     private static func anchorsFileName(of region: AndroidScene3DRegionPack) -> String { "\(region.rawValue)_anchors.json" }
 
-    /// Writes the five packs and their anchors into `folder`, made if it is not there.
+    /// Writes the six packs and their anchors into `folder`, made if it is not there.
     private static func writeDownloads(to folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
@@ -165,7 +205,8 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         try Self.writeDownloads(to: folder)
 
-        XCTAssertEqual(Self.downloads.count, 5)
+        XCTAssertEqual(Self.downloads.map(\.rawValue), ["taipeiNorth", "taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 12)
         XCTAssertEqual(
             try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted(),
             Self.downloads.flatMap { ["\($0.rawValue)_anchors.json", "\($0.rawValue)_pack.m3da"] }.sorted())

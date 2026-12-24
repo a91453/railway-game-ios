@@ -379,6 +379,7 @@
     <string name="storage_packs_heading">3D maps by region</string>
     <string name="storage_pack_usage_fmt">Built-in %1$s · Downloaded %2$s</string>
     <string name="storage_region_taipei">Northern Taiwan</string>
+    <string name="storage_region_taipei_north">More northern Taiwan landmarks</string>
     <string name="storage_region_taiwan_south">Southern Taiwan</string>
     <string name="storage_region_kansai">Kansai, Japan</string>
     <string name="storage_region_kyushu">Kyushu, Japan</string>

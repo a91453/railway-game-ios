@@ -181,11 +181,12 @@ class StringsAndWiringTest {
         // decision 1907 the current place's TalkBack line;
         // decision 1950 the network overview's three layers and their keys (19);
         // decision 1962 the fleet's status filters' 12;
-        // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7).
-        assertEquals(668, english.size)
+        // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7);
+        // decision 1983 the northern Taiwan landmarks pack's name.
+        assertEquals(669, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 668, table.size)
+            assertEquals("$folder: how many strings", 669, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -225,13 +226,13 @@ class StringsAndWiringTest {
             "storage_device_heading", "storage_free_fmt", "storage_unavailable",
             "storage_tier_comfortable", "storage_tier_low", "storage_tier_critical",
             "storage_saves_fmt", "storage_packs_heading", "storage_pack_usage_fmt",
-            "storage_region_taipei", "storage_region_taiwan_south", "storage_region_kansai",
+            "storage_region_taipei", "storage_region_taipei_north", "storage_region_taiwan_south", "storage_region_kansai",
             "storage_region_kyushu", "storage_region_hong_kong", "storage_region_rovaniemi",
             "storage_status_bundled", "storage_status_installed", "storage_status_not_installed",
             "storage_status_damaged", "storage_status_partial",
             "storage_cleanup_action_fmt", "storage_cleanup_hint", "storage_cleanup_done_fmt",
         )
-        assertEquals(34, needed.toSet().size)
+        assertEquals(35, needed.toSet().size)
         val english = strings("values")
         for (folder in languages) {
             val table = strings(folder)
