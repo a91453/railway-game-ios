@@ -48,6 +48,11 @@ public struct Map3DScene: Sendable {
         /// ``close`` is, each an instance of its shared prototype
         /// (``Map3DCityKitPrototypes``) rather than a copy in ``close``.
         public var cityKits: [Map3DCityKitInstance] = []
+        /// Decision 1989: its landmarks made of one model many times over,
+        /// each an instance of its shared mesh (``Map3DLandmarkPrototypes``)
+        /// rather than a copy in ``mesh`` (after ``baseIndexCount``) and
+        /// ``far``: drawn in full with the one and from afar with the other.
+        public var landmarks: [Map3DLandmarkInstance] = []
         /// Decision 232: the soft shadows on its ground, drawn after
         /// everything else.
         @Map3DHeldMesh public internal(set) var shadows: Map3DMesh
@@ -122,14 +127,18 @@ public struct Map3DScene: Sendable {
         /// GPU, or wait for it in ``Map3DScene/meshes``.
         public var hasLetGo: Bool { letGo != nil }
 
-        /// Decision 1863: ``mesh``'s triangles, also once it is let go.
-        public var triangleCount: Int { letGo?.triangles ?? mesh.triangleCount }
+        /// Decision 1863: ``mesh``'s triangles, also once it is let go;
+        /// decision 1989: and those of its landmarks drawn with it as
+        /// instances (a coarse chunk shows none in full).
+        public var triangleCount: Int {
+            (letGo?.triangles ?? mesh.triangleCount) + (coarse ? 0 : Map3DLandmarkPrototypes.triangles(of: landmarks, full: true))
+        }
 
         /// Decision 1863: the one place a chunk's meshes are let go of.
         /// What is read after they are on the GPU stays: its box,
-        /// ``cityTops``, ``props``, ``signs``, ``cityKits``, ``farBoxes``
-        /// (what the trackside camera looks past), and the `faces` the
-        /// ferries and coach stops ask about. (The view keeps the street
+        /// ``cityTops``, ``props``, ``signs``, ``cityKits``, ``landmarks``,
+        /// ``farBoxes`` (what the trackside camera looks past), and the `faces`
+        /// the ferries and coach stops ask about. (The view keeps the street
         /// fronts of the chunks it draws itself: it makes and drops their
         /// buffers as the camera nears and leaves, decision 610.) Reading a
         /// mesh let go stops a Debug build (``Map3DHeldMesh``).
@@ -152,11 +161,13 @@ public struct Map3DScene: Sendable {
             return mesh
         }
 
-        /// The triangles of ``far`` and ``farBoxes``.
-        public var farTriangleCount: Int { far.triangleCount + farBoxes.reduce(0) { $0 + $1.triangleCount } }
+        /// The triangles of ``far``, ``farBoxes`` and ``landmarks`` from afar.
+        public var farTriangleCount: Int {
+            far.triangleCount + farBoxes.reduce(0) { $0 + $1.triangleCount } + Map3DLandmarkPrototypes.triangles(of: landmarks, full: false)
+        }
 
         /// Whether it has no simplified city.
-        public var farIsEmpty: Bool { far.isEmpty && farBoxes.isEmpty }
+        public var farIsEmpty: Bool { far.isEmpty && farBoxes.isEmpty && landmarks.isEmpty }
     }
 
     /// The side of a chunk, in metres.
@@ -422,14 +433,21 @@ public struct Map3DScene: Sendable {
         }
 
         /// `chunk`'s ground faces (the first ``Chunk/baseIndexCount``
-        /// indices) and the city's that are not upright, in order.
+        /// indices) and the city's that are not upright, in order; after
+        /// them those of its landmarks drawn in full as instances
+        /// (decision 1989).
         static func read(_ chunk: Chunk, ground: (Face) -> Void, roof: (Roof) -> Void) {
-            let mesh = chunk.mesh
+            read(chunk.mesh, groundIndexCount: chunk.baseIndexCount, ground: ground, roof: roof)
+            guard !chunk.landmarks.isEmpty, !chunk.coarse else { return }
+            read(Map3DLandmarkPrototypes.copies(of: chunk.landmarks, full: true), groundIndexCount: 0, ground: ground, roof: roof)
+        }
+
+        private static func read(_ mesh: Map3DMesh, groundIndexCount: Int, ground: (Face) -> Void, roof: (Roof) -> Void) {
             let vertices = mesh.vertices, indices = mesh.indices
             var k = 0
             while k + 2 < indices.count {
                 let a = vertices[Int(indices[k])], b = vertices[Int(indices[k + 1])], c = vertices[Int(indices[k + 2])]
-                let isGround = k < chunk.baseIndexCount
+                let isGround = k < groundIndexCount
                 k += 3
                 let outline = Outline(ax: a.x, az: a.z, bx: b.x, bz: b.z, cx: c.x, cz: c.z)
                 let top = max(a.y, b.y, c.y)
