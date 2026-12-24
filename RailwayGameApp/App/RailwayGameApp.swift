@@ -907,6 +907,25 @@ private final class TouchTraceRecognizer: UIGestureRecognizer, UIGestureRecogniz
     }
 }
 
+/// TEMPORARY PROBE (decision 1920): what is printed, in the UI test trace.
+@MainActor
+private enum StdoutProbe {
+    private static var pipe: Pipe?
+
+    static func install() {
+        guard pipe == nil else { return }
+        let made = Pipe()
+        pipe = made
+        dup2(made.fileHandleForWriting.fileDescriptor, 1)
+        made.fileHandleForReading.readabilityHandler = { @Sendable handle in
+            let log = Logger(subsystem: "io.github.a91453.RailwayGame", category: "ui-test")
+            for line in String(decoding: handle.availableData, as: UTF8.self).split(separator: "\n") {
+                log.notice("printed \(String(line), privacy: .public)")
+            }
+        }
+    }
+}
+
 /// #791's review: under `-ui-testing`, how busy the main thread is, for
 /// the UI test trace. Every 2 s it writes how many frames it drew and the
 /// longest time between two of them: a display link fires only when the
@@ -1186,6 +1205,7 @@ private struct TouchTraceInstaller: UIViewRepresentable {
             guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0 is TouchTraceRecognizer }) else { return }
             window.addGestureRecognizer(TouchTraceRecognizer.make())
             FrameMeter.shared.start()
+            StdoutProbe.install() // TEMPORARY PROBE
             if DebugLaunch.isSet("-ui-test-stall-stacks") {
                 StallSampler.shared.start()
             }
