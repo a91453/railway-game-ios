@@ -173,7 +173,7 @@ final class FleetStatusFilterTests: XCTestCase {
         func titles(_ language: DisplayLanguage) -> [String] {
             FleetStatusFilter.allCases.map { $0.title(count: 3, in: language) }
         }
-        XCTAssertEqual(titles(.traditionalChinese), ["全部 (3)", "延誤 (3)", "過載 (3)", "未上軌 (3)"])
+        XCTAssertEqual(titles(.traditionalChinese), ["全部 (3)", "誤點 (3)", "過載 (3)", "未上軌 (3)"])
         XCTAssertEqual(titles(.english), ["All (3)", "Delayed (3)", "Overloaded (3)", "Off track (3)"])
         XCTAssertEqual(FleetStatusFilter.allCases.map { $0.displayName(in: .japanese) }, ["すべて", "遅延", "定員超過", "線路外"])
         for title in titles(.japanese) { XCTAssertTrue(title.contains("3"), title) }

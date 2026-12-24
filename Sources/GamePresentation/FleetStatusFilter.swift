@@ -21,7 +21,7 @@ public enum FleetStatusFilter: String, CaseIterable, Hashable, Sendable {
     public func displayName(in language: DisplayLanguage) -> String {
         switch self {
         case .all: language.text("All", "全部")
-        case .delayed: language.text("Delayed", "延誤")
+        case .delayed: language.text("Delayed", "誤點")
         case .overloaded: language.text("Overloaded", "過載")
         case .offTrack: language.text("Off track", "未上軌")
         }
@@ -37,7 +37,7 @@ public enum FleetStatusFilter: String, CaseIterable, Hashable, Sendable {
     public func emptyText(in language: DisplayLanguage) -> String {
         switch self {
         case .all: language.text("No train matches.", "沒有符合的列車。")
-        case .delayed: language.text("No train is delayed.", "目前沒有延誤的列車。")
+        case .delayed: language.text("No train is delayed.", "目前沒有誤點的列車。")
         case .overloaded: language.text("No train is overloaded.", "目前沒有過載的列車。")
         case .offTrack: language.text("No train is off the track.", "目前沒有未上軌的列車。")
         }
