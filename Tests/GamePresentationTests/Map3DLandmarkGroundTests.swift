@@ -120,6 +120,27 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
+        // reads the ground before it is levelled, 1.6 m higher under its
+        // southern edge than at its middle, which it takes for its floor.
+        // As the map draws it the ground is 0.6 m over that at most, on the
+        // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
+        "jp-landmark-kyocera-dome-osaka",
+        // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
+        // over Tamsui: this measure reads the ground before it is levelled,
+        // which rises 1.64 m from its middle to its north-eastern corner,
+        // and takes the ground at its middle for its floor. The fort's floor
+        // is 2.45 m higher than that and its yard's 0.45 m; on the ground the
+        // map draws both are clear of it (`Map3DTaoyuanMainLibraryTests`).
+        "tw-fort-san-domingo",
+        // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
+        // before the ground is levelled, it rises 0.7 m to its east wing,
+        // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
+        // National Stadium (`sink` 1.25 m): the heights file has its own
+        // stands in it, up to 5 m over its middle, which levelling takes out
+        // (decision 737): as drawn the ground is under all of its pitch
+        // (`Map3DKaohsiungNationalStadiumTests`).
+        "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

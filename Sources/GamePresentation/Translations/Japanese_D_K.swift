@@ -1151,6 +1151,7 @@ Kitakyushu Monorail	北九州モノレール
 Kitakyushu Monorail 1000 series	北九州モノレール 1000形
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
+Kobe Maritime Museum and Kyocera Dome Osaka	神戸海洋博物館と京セラドーム大阪
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
 Kumamoto	熊本

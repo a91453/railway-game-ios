@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -318,6 +319,8 @@ fun FilamentMap3D(
     // Decision 1769: bumped when returning to foreground (or exiting memory pressure)
     // after a trim released rebuildable regional train GPU buffers.
     var regionalReloadEpoch by remember(controller) { mutableIntStateOf(0) }
+    // Decision 1979: the live region's landmarks as its downloaded pack lists them.
+    var regionalLandmarks by remember(controller) { mutableStateOf<RegionalLandmarkPack?>(null) }
 
     LaunchedEffect(controller, regionFlow) {
         if (regionFlow == null) {
@@ -357,6 +360,21 @@ fun FilamentMap3D(
                     if (trains != null) controller.markRegionalReloadNeeded()
                 } else {
                     controller.applyRegionalTrains(trains)
+                }
+            }
+    }
+    // Decision 1979: which landmarks that pack has; the land drawn chooses among them below.
+    LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch) {
+        if (regionFlow == null) return@LaunchedEffect
+        regionFlow
+            .map { RegionalM3daRuntimeResolver.packFor(it) }
+            .distinctUntilChanged()
+            .collectLatest { pack ->
+                // Another region: never the last region's landmarks on this one's land.
+                regionalLandmarks = null
+                controller.clearRegionalLandmarks()
+                regionalLandmarks = withContext(Dispatchers.IO) {
+                    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot))
                 }
             }
     }
@@ -432,6 +450,8 @@ fun FilamentMap3D(
         var lastHandledTrimSeq = guard.state.value.filamentCacheReleaseSeq
         guard.state.collect { snapshot ->
             controller.setRenderTier(snapshot.effectiveTier, snapshot.shadowCascades)
+            // Decision 1979: memory may run short with no trim from the system.
+            if (snapshot.memoryDegraded) controller.releaseRegionalLandmarks()
             if (snapshot.filamentCacheReleaseSeq > lastHandledTrimSeq) {
                 lastHandledTrimSeq = snapshot.filamentCacheReleaseSeq
                 controller.trimRebuildableCaches()
@@ -465,6 +485,32 @@ fun FilamentMap3D(
             appliedInitialFocus[0] = true
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
         }
+    }
+    // Decision 1979: the landmarks on the land now drawn, chosen again when that land is
+    // built round another place or its metres are counted from another origin. This stands
+    // after the effect that uploads [sceneMesh], whose ground they are set on.
+    val landmarkFrame = remember(presetRegion, stations) { SceneGeoFrame.of(presetRegion, stations) }
+    LaunchedEffect(controller, regionalLandmarks, sceneMesh, presetRegion, landmarkFrame?.originKey) {
+        val landmarks = regionalLandmarks ?: return@LaunchedEffect
+        if (sceneMesh == null || landmarkFrame == null) {
+            controller.clearRegionalLandmarks()
+            return@LaunchedEffect
+        }
+        fun mayLoad() = runtimeGuard?.state?.value?.memoryDegraded != true &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (!mayLoad()) {
+            controller.markRegionalLandmarksNeeded()
+            return@LaunchedEffect
+        }
+        val standing = controller.regionalLandmarkNames()
+        val (spots, meshes) = withContext(Dispatchers.IO) {
+            val spots = selectRegionalLandmarksForRender(
+                landmarks.anchors, landmarks.meshTriangles, landmarkFrame,
+                sceneMesh.centerX.toDouble(), sceneMesh.centerZ.toDouble(), runtimeGuard?.state?.value,
+            )
+            spots to landmarks.loadMeshes(spots.mapTo(HashSet()) { it.anchor.name } - standing)
+        }
+        if (mayLoad()) controller.applyRegionalLandmarks(spots, meshes) else controller.markRegionalLandmarksNeeded()
     }
     LaunchedEffect(controller, railLevelView) {
         controller.setRailLevelView(railLevelView)
@@ -605,6 +651,13 @@ private class FilamentTaipeiController(
     private val loadedMeshes = ArrayList<GpuMesh>()
     private var landmarkEntity: Int = 0
     private var landmarkTriangles: Int = 0
+
+    /** Decision 1979: a downloaded region's landmark on the land; [box] is its mesh's own, about its middle. */
+    private class RegionalLandmark(val entity: Int, val mesh: GpuMesh, val box: LandmarkBox)
+
+    private val regionalLandmarks = HashMap<String, RegionalLandmark>()
+    private var regionalLandmarkTriangles: Int = 0
+    private var regionalLandmarksNeeded = false
 
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
@@ -990,6 +1043,7 @@ private class FilamentTaipeiController(
             trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
         }
         destroyRegionalTrainBuffers()
+        releaseRegionalLandmarks()
         for (kind in trainModelAvailable.indices) {
             trainModelAvailable[kind] = trainModelMeshes[kind] != null
         }
@@ -1003,10 +1057,103 @@ private class FilamentTaipeiController(
         if (!destroyed) regionalReloadNeeded = true
     }
 
-    fun hasPendingRegionalReload(): Boolean = !destroyed && regionalReloadNeeded
+    fun hasPendingRegionalReload(): Boolean = !destroyed && (regionalReloadNeeded || regionalLandmarksNeeded)
 
     fun clearPendingRegionalReload() {
         regionalReloadNeeded = false
+        regionalLandmarksNeeded = false
+    }
+
+    // Decision 1979: a downloaded region's landmarks.
+
+    fun regionalLandmarkNames(): Set<String> = regionalLandmarks.keys.toSet()
+
+    fun markRegionalLandmarksNeeded() {
+        if (!destroyed) regionalLandmarksNeeded = true
+    }
+
+    /**
+     * Stands [spots] on the ground of the land last uploaded and takes every
+     * other landmark away: those already standing are only moved, the rest are
+     * made of [meshes]. One with no mesh, or no ground under it, is not drawn.
+     */
+    fun applyRegionalLandmarks(spots: List<RegionalLandmarkSpot>, meshes: Map<String, PackedMesh3D>) {
+        if (destroyed) return
+        val land = ground
+        val wanted = spots.mapTo(HashSet()) { it.anchor.name }
+        for (name in regionalLandmarks.keys - wanted) dropRegionalLandmark(name)
+        try {
+            for (spot in spots) {
+                val name = spot.anchor.name
+                val box = regionalLandmarks[name]?.box ?: meshes[name]?.landmarkBox ?: continue
+                val floor = regionalLandmarkFloor(spot.sceneX, spot.sceneZ, spot.anchor.baseHeight, box) { x, z ->
+                    land?.heightAt(x, z) ?: Double.NaN
+                }
+                if (floor == null) {
+                    dropRegionalLandmark(name)
+                    continue
+                }
+                // Its mesh faces as it stands (x east, z south): it is only moved to its place.
+                val matrix = floatArrayOf(
+                    1f, 0f, 0f, 0f,
+                    0f, 1f, 0f, 0f,
+                    0f, 0f, 1f, 0f,
+                    spot.sceneX.toFloat(), floor, spot.sceneZ.toFloat(), 1f,
+                )
+                val landmark = regionalLandmarks[name] ?: makeRegionalLandmark(meshes.getValue(name))
+                val tm = engine.transformManager
+                tm.setTransform(tm.getInstance(landmark.entity), matrix)
+            }
+            regionalLandmarksNeeded = false
+        } catch (e: Exception) {
+            Log.w(TAG, "Regional landmarks could not be uploaded; none drawn", e)
+            clearRegionalLandmarks()
+        }
+        Log.i(TAG, "Regional landmarks: ${regionalLandmarks.size} standing, $regionalLandmarkTriangles tris")
+    }
+
+    private fun makeRegionalLandmark(packed: PackedMesh3D): RegionalLandmark {
+        val mesh = uploadPackedMesh(packed)
+        val entity = EntityManager.get().create()
+        // Kept before it is built, so whatever fails after this is still destroyed with the rest.
+        val landmark = RegionalLandmark(entity, mesh, packed.landmarkBox)
+        regionalLandmarks[packed.name] = landmark
+        regionalLandmarkTriangles += mesh.triangles
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matCity)
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, entity)
+        engine.transformManager.create(entity, 0, HIDDEN_MATRIX)
+        scene.addEntity(entity)
+        return landmark
+    }
+
+    /** The entity before the buffers it draws. */
+    private fun dropRegionalLandmark(name: String) {
+        val landmark = regionalLandmarks.remove(name) ?: return
+        destroyEntityIfAlive(landmark.entity)
+        engine.destroyVertexBuffer(landmark.mesh.vertexBuffer)
+        engine.destroyIndexBuffer(landmark.mesh.indexBuffer)
+        regionalLandmarkTriangles -= landmark.mesh.triangles
+    }
+
+    private fun destroyRegionalLandmarks() {
+        for (name in regionalLandmarks.keys.toList()) dropRegionalLandmark(name)
+    }
+
+    fun clearRegionalLandmarks() {
+        if (!destroyed) destroyRegionalLandmarks()
+    }
+
+    /** Memory is short: they go now, and come back with the next regional reload. */
+    fun releaseRegionalLandmarks() {
+        if (destroyed || regionalLandmarks.isEmpty()) return
+        destroyRegionalLandmarks()
+        regionalLandmarksNeeded = true
     }
 
     private var taipeiDecorVisible = false
@@ -2095,7 +2242,8 @@ private class FilamentTaipeiController(
         if (elapsed >= 500_000_000L) {
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
-            val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0)
+            val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
+                regionalLandmarkTriangles
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
             if (guardSnap != null && (guardSnap.effectiveTier != appliedRenderTier || guardSnap.shadowCascades != appliedShadowCascades)) {
@@ -2620,6 +2768,7 @@ private class FilamentTaipeiController(
         }
         // Decision 1721: the regional trains' buffers, their models already gone above.
         destroyRegionalTrainBuffers()
+        destroyRegionalLandmarks()
         engine.destroyMaterialInstance(matCity)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)

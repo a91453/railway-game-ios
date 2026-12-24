@@ -576,6 +576,9 @@ public struct RailEventDetector: Sendable {
                 }
             }
         }
+        // Decision 1976: Hong Kong's railways have no level crossings
+        // (decisions 1936 and 1960), so a road there goes over or under.
+        guard Map3DStreetRegion(world: world).hasRailwayCrossings else { return false }
         if let roads = world.roads {
             let len = Land.cellLength
             let row = Int(point.y >= 0 ? point.y / len : (point.y - len + 1) / len)

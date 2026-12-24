@@ -117,6 +117,29 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/"),
                     ]
                 ),
+                // Decision 1975: made on OpenStreetMap's outlines, their
+                // foundations as deep as the GSI's ground falls under them.
+                DataSourceCredit(
+                    id: "kansaiMuseumAndDome",
+                    title: language.text("Kobe Maritime Museum and Kyocera Dome Osaka", "神戶海洋博物館與京瓷巨蛋大阪"),
+                    detail: language.text(
+                        "On Kansai’s 3D map, the shapes of the Kobe Maritime Museum and Kyocera Dome Osaka and the ground they stand on.",
+                        "京阪神的 3D 地圖上，神戶海洋博物館與京瓷巨蛋大阪的外形與它們所在的地面。"
+                    ),
+                    notice: language.text("Outlines: © OpenStreetMap contributors, ODbL 1.0.", "外框：© OpenStreetMap 貢獻者，ODbL 1.0。")
+                        + " " + language.text(
+                            "Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).",
+                            "地面：国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
+                        )
+                        + " " + language.text(
+                            "The game is not affiliated with the museum, the dome, Kawasaki Heavy Industries, Kyocera Corporation or the ORIX Buffaloes.",
+                            "本遊戲與博物館、巨蛋、川崎重工業、京瓷公司、歐力士猛牛隊沒有任何關係。"
+                        ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                        gsiTermsOfUse(in: language),
+                    ]
+                ),
                 DataSourceCredit(
                     id: "kansaiTerrain",
                     title: language.text("Kansai’s terrain", "京阪神的地形"),

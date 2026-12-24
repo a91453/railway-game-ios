@@ -390,8 +390,9 @@ final class RealRailwaysTests: XCTestCase {
                 // Decision 1278 (KANSAI-OPEN), 1280 (KANSAI-ROAD-LEVELS),
                 // 1262 (KANSAI-GROUND) & 1292 (ground sources): Kansai's.
                 // Decision 1444: Abeno Harukas's model, after the buildings;
-                // 1963: Koshien Stadium's.
-                "kansaiLines", "kansaiMap", "kansaiBuildings", "kansaiAbenoHarukas", "kansaiKoshien", "kansaiTerrain", "kansaiStreetLevels", "kansaiPopulation",
+                // 1963: Koshien Stadium's; 1975: the Kobe Maritime Museum's
+                // and Kyocera Dome Osaka's.
+                "kansaiLines", "kansaiMap", "kansaiBuildings", "kansaiAbenoHarukas", "kansaiKoshien", "kansaiMuseumAndDome", "kansaiTerrain", "kansaiStreetLevels", "kansaiPopulation",
                 // Decision 1287: its three airports.
                 "kansaiAirports",
                 "kansaiPlaceNames",
