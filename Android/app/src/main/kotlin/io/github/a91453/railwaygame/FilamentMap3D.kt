@@ -630,11 +630,10 @@ private class FilamentTaipeiController(
     private var prevPinchDist = 0f
     // Decision 1918: whether two fingers lean the map over, and the camera they touched.
     private var tiltDrag: TwoFingerTilt? = null
-    private var tiltDragFrom = tilt
     private var tiltDragStartX = 0.0
     private var tiltDragStartZ = 0.0
     private var tiltDragStartDistance = 0.0
-    private var tiltDragStartDp = 0f
+    private var tiltDragLastDp = 0f
     private var pointerCount = 0
     private var lastCameraFrameNanos = 0L
     private var tapDownX = 0f
@@ -1370,7 +1369,6 @@ private class FilamentTaipeiController(
     }
 
     private fun beginTiltDrag(ev: MotionEvent, density: Float) {
-        tiltDragFrom = tilt
         tiltDragStartX = targetX
         tiltDragStartZ = targetZ
         tiltDragStartDistance = distance
@@ -1394,9 +1392,13 @@ private class FilamentTaipeiController(
             targetX = tiltDragStartX
             targetZ = tiltDragStartZ
             distance = tiltDragStartDistance
-            tiltDragStartDp = drag.drop(y0, y1)
+            tiltDragLastDp = drag.drop(y0, y1)
         }
-        tilt = tiltDragFrom.leaned((drag.drop(y0, y1) - tiltDragStartDp).toDouble(), distance)
+        // Decision 1938: each move from the angle seen, which the ground may hold up.
+        val drop = drag.drop(y0, y1)
+        refreshPitch()
+        tilt = tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)
+        tiltDragLastDp = drop
         refreshPitch()
         return true
     }
@@ -1559,7 +1561,8 @@ private class FilamentTaipeiController(
                             panByPixels(dx, dy)
                         } else {
                             yawDeg = (yawDeg + dx * 0.28) % 360.0
-                            tilt = tilt.orbited(dy * 0.24, distance)
+                            refreshPitch()
+                            tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)
                             refreshPitch()
                         }
                     } else if (ev.pointerCount >= 2) {

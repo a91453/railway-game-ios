@@ -569,6 +569,9 @@ fun GameScreen(
             session.markLaunchStable()
         }
     }
+    // Decision 1938: time stands still while the player looks at what the real lines cost.
+    val realLineCardOpen = isRunning && !hudHidden && activePanel == HudPanel.BUILD
+    LaunchedEffect(session, realLineCardOpen) { session.setRealLineCardOpen(realLineCardOpen) }
     val togglePanel: (HudPanel) -> Unit = { target ->
         if (hudHidden) hudHidden = false
         if (target == HudPanel.SETTINGS) settingsInitialTab = 0

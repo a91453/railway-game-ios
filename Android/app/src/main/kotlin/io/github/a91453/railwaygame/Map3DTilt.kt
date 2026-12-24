@@ -102,6 +102,42 @@ internal data class Map3DTilt(val orbitPitchDeg: Double, val leanDeg: Double = 0
         return orbitPitchDeg
     }
 
+    /**
+     * Decision 1938: this tilt with no more lean than is seen from [distance]
+     * while the ground holds the view up at [seenPitchDeg] ([clearPitchDeg]).
+     */
+    private fun asSeen(seenPitchDeg: Double, distance: Double): Map3DTilt {
+        val share = leanShare(distance)
+        if (!(share > 0.0)) return this
+        return copy(leanDeg = ((orbitPitchDeg - seenPitchDeg) / share).coerceIn(0.0, leanDeg))
+    }
+
+    /** Whether the ground holds the view, seen at [seenPitchDeg], higher than this tilt asks for. */
+    private fun isHeld(seenPitchDeg: Double, distance: Double) = seenPitchDeg > pitchDeg(distance)
+
+    /**
+     * Decision 1938: [leaned], from the view the player sees ([seenPitchDeg]), as
+     * iOS's `Map3DLeanHold` (decision 1923). Where the ground holds the lean back,
+     * two fingers drawn down raise the view at once, with no slack to take up
+     * first; pushed up, they add to the lean that comes back past the hill.
+     */
+    fun leanedFrom(seenPitchDeg: Double, downDp: Double, distance: Double): Map3DTilt {
+        val from = if (downDp > 0.0 && isHeld(seenPitchDeg, distance)) asSeen(seenPitchDeg, distance) else this
+        return from.leaned(downDp, distance)
+    }
+
+    /**
+     * Decision 1938: [orbited], from the view the player sees ([seenPitchDeg]).
+     * Where the ground holds the lean back, one finger toward straight down raises
+     * the view at once; toward the horizon it does nothing, or the orbit's own
+     * angle, which the ground does not hold, would sink into the hill unseen.
+     */
+    fun orbitedFrom(seenPitchDeg: Double, degrees: Double, distance: Double): Map3DTilt = when {
+        !isHeld(seenPitchDeg, distance) -> orbited(degrees, distance)
+        degrees > 0.0 -> asSeen(seenPitchDeg, distance).orbited(degrees, distance)
+        else -> this
+    }
+
     companion object {
         /** The most two fingers lean the view over, from straight down (iOS `mostLean`). */
         const val MOST_TILT = 80.0
