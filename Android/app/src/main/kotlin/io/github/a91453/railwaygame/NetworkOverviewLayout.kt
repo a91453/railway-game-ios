@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 // Decision 1842: how big the network overview is, what a tap does to it, and
 // where the small map's two buttons go. Pure rules on `Dp`; the screens only
@@ -61,6 +62,34 @@ fun resolveNetworkOverviewLayout(
     // The tabs: a line of 13 sp text, its padding and underline, at least 48 dp, over a divider.
     val tabs = maxOf(MIN_TOUCH_TARGET_DP, 15.dp + 20.dp * plannedFontScale(fontScale)) + 1.dp
     return NetworkOverviewLayout(stage, canResize, (inside - OVERVIEW_HEADER - tabs).coerceAtLeast(NETWORK_OVERVIEW_MIN_BODY_DP))
+}
+
+/** The gap between the overview's rows, and between its layers' buttons. */
+val NETWORK_OVERVIEW_GAP: Dp = 8.dp
+
+/** The three layers' names at 11 sp in the widest language, and each button's own padding and edges, dp. */
+private val LAYER_NAMES = 200.dp
+private val LAYER_BUTTON_SIDES = 24.dp
+
+/**
+ * How many rows the layers' three buttons take in a panel [contentWidth]
+ * wide: their names are never cut, they go to the next row instead.
+ */
+fun networkOverviewLayerRows(contentWidth: Dp, fontScale: Float): Int {
+    val needed = LAYER_NAMES * plannedFontScale(fontScale) + LAYER_BUTTON_SIDES * 3 + NETWORK_OVERVIEW_GAP * 2
+    return if (contentWidth <= 0.dp) 3 else ceil(needed / contentWidth).toInt().coerceIn(1, 3)
+}
+
+/**
+ * Decision 1950: whether the map takes the height its layers' buttons and
+ * their key leave of [bodyHeight]. Where that is less than
+ * [NETWORK_OVERVIEW_MIN_BODY_DP] (a phone on its side, very large text) the
+ * map is that tall and the panel scrolls.
+ */
+fun networkOverviewMapFills(bodyHeight: Dp, contentWidth: Dp, fontScale: Float): Boolean {
+    val buttons = (MIN_TOUCH_TARGET_DP + NETWORK_OVERVIEW_GAP) * networkOverviewLayerRows(contentWidth, fontScale)
+    val key = 64.dp * plannedFontScale(fontScale) + NETWORK_OVERVIEW_GAP
+    return bodyHeight >= NETWORK_OVERVIEW_MIN_BODY_DP + buttons + key
 }
 
 /** What a tap on the overview does. */

@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * 3D Filament rendering performance tier persisted in [AppPreferencesStore]
@@ -86,6 +87,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
     }
 
+    /** Decision 1950: the network overview's layer, by [NetworkOverviewLayer.key]; none on first launch. */
+    fun loadNetworkOverviewLayer(): NetworkOverviewLayer? =
+        NetworkOverviewLayer.fromKey(prefs.getString(KEY_NETWORK_OVERVIEW_LAYER, null))
+
+    fun saveNetworkOverviewLayer(layer: NetworkOverviewLayer?) {
+        prefs.edit { putString(KEY_NETWORK_OVERVIEW_LAYER, layer?.key) }
+    }
+
     /** Decision 1712 (YEO-4): whether the 3D map shows the clay overview (off on first launch). */
     fun loadClayOverview(defaultValue: Boolean = CLAY_OVERVIEW_DEFAULT): Boolean =
         prefs.getBoolean(KEY_CLAY_OVERVIEW, defaultValue)
@@ -165,6 +174,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_RENDER_TIER = "render_tier_3d"
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
+        const val KEY_NETWORK_OVERVIEW_LAYER = "network_overview_layer"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"

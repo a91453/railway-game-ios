@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
@@ -45,18 +48,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +76,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.CATCHMENT_RADIUS_METRES
 import io.github.a91453.railwaygame.CameraOrbitalState
+import io.github.a91453.railwaygame.CoverageColors
+import io.github.a91453.railwaygame.CoverageShare
 import io.github.a91453.railwaygame.GameCoreNative
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
@@ -79,10 +90,14 @@ import io.github.a91453.railwaygame.MiniMapLineStops
 import io.github.a91453.railwaygame.MiniMapPoint
 import io.github.a91453.railwaygame.MiniMapProjection
 import io.github.a91453.railwaygame.MiniMapSize
+import io.github.a91453.railwaygame.NETWORK_OVERVIEW_GAP
+import io.github.a91453.railwaygame.NETWORK_OVERVIEW_MIN_BODY_DP
 import io.github.a91453.railwaygame.NETWORK_OVERVIEW_WATER_ASSET
 import io.github.a91453.railwaygame.NETWORK_OVERVIEW_ZOOM_STEP
+import io.github.a91453.railwaygame.NetworkAnalysis
 import io.github.a91453.railwaygame.NetworkOverviewHit
 import io.github.a91453.railwaygame.NetworkOverviewHitTest
+import io.github.a91453.railwaygame.NetworkOverviewLayer
 import io.github.a91453.railwaygame.NetworkOverviewLayout
 import io.github.a91453.railwaygame.NetworkOverviewMap
 import io.github.a91453.railwaygame.NetworkOverviewStage
@@ -90,8 +105,13 @@ import io.github.a91453.railwaygame.NetworkOverviewStation
 import io.github.a91453.railwaygame.NetworkOverviewStep
 import io.github.a91453.railwaygame.NetworkOverviewViewport
 import io.github.a91453.railwaygame.NetworkOverviewWater
+import io.github.a91453.railwaygame.PassengerLoadColors
+import io.github.a91453.railwaygame.PlacedPopulation
+import io.github.a91453.railwaygame.PopulationColors
+import io.github.a91453.railwaygame.PopulationGrid
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.SceneGeoFrame
+import io.github.a91453.railwaygame.SectionLoad
 import io.github.a91453.railwaygame.StationPlace
 import io.github.a91453.railwaygame.WorldFrame
 import io.github.a91453.railwaygame.WorldMap
@@ -99,7 +119,9 @@ import io.github.a91453.railwaygame.WorldRegionInfo
 import io.github.a91453.railwaygame.buildMiniMapLinePaths
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.lineCodeLabel
+import io.github.a91453.railwaygame.loadStroke
 import io.github.a91453.railwaygame.miniMapLineDisplayRgb
+import io.github.a91453.railwaygame.networkOverviewMapFills
 import io.github.a91453.railwaygame.networkOverviewStep
 import io.github.a91453.railwaygame.networkOverviewTrains
 import io.github.a91453.railwaygame.thinnedPolyline
@@ -108,14 +130,17 @@ import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.drawCameraCone
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import kotlin.math.pow
 
 /** Decision 1842: what the network overview reads and does beyond what every panel is given. */
 class NetworkOverviewProps(
@@ -131,6 +156,12 @@ class NetworkOverviewProps(
     val onFullChange: (Boolean) -> Unit,
     /** Asks once, as the overview opens, for the stops of every line. */
     val onRequestLineStops: () -> Unit,
+    /** Decision 1950: the layer the player chose to see, `null` for none. */
+    val layer: NetworkOverviewLayer?,
+    val onLayerChange: (NetworkOverviewLayer?) -> Unit,
+    /** What the running game says for the layer, and which layer to read for (`null`: none). */
+    val analysisFlow: StateFlow<NetworkAnalysis>,
+    val onReadLayer: (NetworkOverviewLayer?) -> Unit,
 )
 
 private const val TAB_MAP = 0
@@ -142,6 +173,11 @@ private val LAND_LIGHT = Color(0xFFECEEF6)
 private val LAND_DARK = Color(0xFF262C57)
 private val WATER_LIGHT = Color(0xFFC3CEEA)
 private val WATER_DARK = Color(0xFF1A1F45)
+
+/** Decision 1950: a stretch of track in the passenger load layer, dp: its width, wider past full, and how far off the middle. */
+private const val LOAD_WIDTH_DP = 3.0
+private const val LOAD_OVER_WIDTH_DP = 4.5
+private const val LOAD_OFFSET_DP = 2.6
 
 /** Below this zoom the track and the water are drawn thinned; from it on, as they are. */
 private const val DETAIL_FROM_ZOOM = 4.0
@@ -226,6 +262,13 @@ internal fun NetworkOverviewPanelLeaf(
     LaunchedEffect(map) { props.onRequestLineStops() }
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_MAP) }
+    // Decision 1950: read only while the layer can be seen.
+    val readFor = props.layer.takeIf { tab == TAB_MAP }
+    val onReadLayer by rememberUpdatedState(props.onReadLayer)
+    LaunchedEffect(readFor) { onReadLayer(readFor) }
+    DisposableEffect(Unit) { onDispose { onReadLayer(null) } }
+    val population = rememberPopulation(drawn, region, wanted = props.layer?.needsPopulation == true)
+    val fills = networkOverviewMapFills(layout.bodyHeight, LocalPanelContentWidth.current, LocalDensity.current.fontScale)
     val stage = layout.stage
     val places = remember(map) { map.stations.filter { !it.isDepot } }
     val onPickStation: (StationPlace) -> Unit = { station ->
@@ -259,16 +302,24 @@ internal fun NetworkOverviewPanelLeaf(
             selectedIndex = tab,
             onSelect = { tab = it },
         )
+        val fixed = tab != TAB_MAP || fills
         Column(
-            modifier = Modifier.fillMaxWidth().height(layout.bodyHeight),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().then(if (fixed) Modifier.height(layout.bodyHeight) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(NETWORK_OVERVIEW_GAP),
         ) {
-            val content = Modifier.fillMaxWidth().weight(1f)
+            val content = Modifier.fillMaxWidth().then(if (fixed) Modifier.weight(1f) else Modifier.height(NETWORK_OVERVIEW_MIN_BODY_DP))
             when (tab) {
                 TAB_LINES -> NetworkLineList(linesFlow, onOpenLine, content)
                 TAB_STATIONS -> NetworkStationList(places, selectedStationIndex, onPickStation, content)
                 else -> {
                     val shown = drawn
+                    val analysis by props.analysisFlow.collectAsStateWithLifecycle()
+                    val reached = remember(shown, analysis.closedStations) {
+                        analysis.closedStations?.let { closed ->
+                            shown?.network?.stations?.filter { it.stationIndex !in closed }?.map { MiniMapPoint(it.x, it.y) }
+                        }
+                    }
+                    NetworkLayerButtons(shown = props.layer, onLayerChange = props.onLayerChange)
                     if (shown == null || view == null) {
                         Box(content.background(AlongTheme.colors.surfaceInset, RoundedCornerShape(12.dp)))
                     } else {
@@ -284,9 +335,13 @@ internal fun NetworkOverviewPanelLeaf(
                             trainLinesFlow = trainLinesFlow,
                             followedTrainId = followedTrainId,
                             selectedStationIndex = selectedStationIndex,
+                            population = population?.placed,
+                            reached = reached,
+                            loads = analysis.loads,
                             modifier = content,
                         )
                     }
+                    props.layer?.let { NetworkLayerKey(it, population, reached, analysis.loads) }
                 }
             }
             if (tab != TAB_LINES) {
@@ -351,6 +406,9 @@ private fun NetworkMapView(
     trainLinesFlow: StateFlow<Map<Long, Int>>,
     followedTrainId: Long?,
     selectedStationIndex: Int?,
+    population: PlacedPopulation?,
+    reached: List<MiniMapPoint>?,
+    loads: List<SectionLoad>,
     modifier: Modifier,
 ) {
     val c = AlongTheme.colors
@@ -363,7 +421,10 @@ private fun NetworkMapView(
     val lineCount by remember { derivedStateOf { linesState.value.size } }
     val latestStage by rememberUpdatedState(stage)
     val latestStep by rememberUpdatedState(onStep)
-    val description = stringResource(R.string.network_overview_map_a11y_fmt, lineCount, network.stations.size)
+    val description = listOfNotNull(
+        stringResource(R.string.network_overview_map_a11y_fmt, lineCount, network.stations.size),
+        props.layer?.let { stringResource(R.string.network_overview_map_layer_a11y_fmt, stringResource(layerName(it))) },
+    ).joinToString(" ")
     val shape = RoundedCornerShape(12.dp)
 
     BoxWithConstraints(
@@ -376,7 +437,12 @@ private fun NetworkMapView(
         // Read only while drawing and by the finger: a pan recomposes nothing.
         val shown = remember(view, room) { derivedStateOf { view.value.resized(room) } }
 
-        NetworkStillLayer(drawn, linePaths) { shown.value }
+        NetworkGroundLayer(drawn) { shown.value }
+        val layer = props.layer
+        if (population != null && layer?.needsPopulation == true) {
+            NetworkTileLayer(population, layer, reached.orEmpty()) { shown.value }
+        }
+        NetworkStillLayer(drawn, linePaths, loads.takeIf { layer == NetworkOverviewLayer.PASSENGER_LOAD }) { shown.value }
         NetworkLiveLayer(
             drawn = drawn,
             props = props,
@@ -482,16 +548,47 @@ private fun NetworkMapView(
     }
 }
 
-/** The land, track, lines and stations: drawn again only when the view or the network changes, never by a train. */
+/** Draws in scene metres: what [view] shows of them, over the whole canvas. */
+private inline fun DrawScope.inScene(view: NetworkOverviewViewport, draw: DrawScope.(pxPerMetre: Float) -> Unit) {
+    val pxPerMetre = (view.scale * density).toFloat()
+    withTransform({
+        translate(size.width / 2, size.height / 2)
+        scale(pxPerMetre, pxPerMetre, Offset.Zero)
+        translate(-view.centerX.toFloat(), -view.centerY.toFloat())
+    }) { draw(pxPerMetre) }
+}
+
+/** The land and the water, under everything. */
+@Composable
+private fun NetworkGroundLayer(drawn: DrawnNetwork, shown: () -> NetworkOverviewViewport) {
+    val c = AlongTheme.colors
+    val land = if (c.isDark) LAND_DARK else LAND_LIGHT
+    val water = if (c.isDark) WATER_DARK else WATER_LIGHT
+    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
+        val view = shown()
+        inScene(view) {
+            drawn.network.land?.let { box ->
+                drawRect(land, Offset(box.minX.toFloat(), box.minY.toFloat()), Size(box.width.toFloat(), box.height.toFloat()))
+                drawPath(if (view.zoom >= DETAIL_FROM_ZOOM) drawn.water else drawn.coarseWater, water)
+            }
+        }
+    }
+}
+
+/**
+ * The track, lines and stations: drawn again only when the view or the
+ * network changes, never by a train. With [loads] (decision 1950) the lines
+ * step back and each stretch has the colour of how full its trains are, the
+ * two ways side by side.
+ */
 @Composable
 private fun NetworkStillLayer(
     drawn: DrawnNetwork,
     linePaths: List<MiniMapLinePath>,
+    loads: List<SectionLoad>?,
     shown: () -> NetworkOverviewViewport,
 ) {
     val c = AlongTheme.colors
-    val land = if (c.isDark) LAND_DARK else LAND_LIGHT
-    val water = if (c.isDark) WATER_DARK else WATER_LIGHT
     val routes = remember(linePaths, c) {
         linePaths.map { line ->
             val route = Path()
@@ -501,21 +598,13 @@ private fun NetworkStillLayer(
             route to lineColor(line.colorRgb, c.isDark, c.accentTeal)
         }
     }
+    val places = remember(drawn) { drawn.network.stations.associateBy { it.stationIndex } }
     // A layer of its own, so the trains over it do not draw it again.
     Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
         val view = shown()
-        val pxPerMetre = (view.scale * density).toFloat()
         val closeUp = view.zoom >= DETAIL_FROM_ZOOM
-        fun stroke(width: Float) = Stroke(width * density / pxPerMetre, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        withTransform({
-            translate(size.width / 2, size.height / 2)
-            scale(pxPerMetre, pxPerMetre, Offset.Zero)
-            translate(-view.centerX.toFloat(), -view.centerY.toFloat())
-        }) {
-            drawn.network.land?.let { box ->
-                drawRect(land, Offset(box.minX.toFloat(), box.minY.toFloat()), Size(box.width.toFloat(), box.height.toFloat()))
-                drawPath(if (closeUp) drawn.water else drawn.coarseWater, water)
-            }
+        inScene(view) { pxPerMetre ->
+            fun stroke(width: Float) = Stroke(width * density / pxPerMetre, cap = StrokeCap.Round, join = StrokeJoin.Round)
             if (closeUp) {
                 val seen = view.visible
                 for ((piece, box) in drawn.track) {
@@ -525,9 +614,14 @@ private fun NetworkStillLayer(
             } else {
                 drawPath(drawn.coarseTrack, c.textTertiary, style = stroke(1.4f))
             }
-            for ((route, _) in routes) drawPath(route, c.surfaceHud, alpha = 0.85f, style = stroke(4f))
-            for ((route, colour) in routes) drawPath(route, colour, style = stroke(2.4f))
+            if (loads == null) {
+                for ((route, _) in routes) drawPath(route, c.surfaceHud, alpha = 0.85f, style = stroke(4f))
+                for ((route, colour) in routes) drawPath(route, colour, style = stroke(2.4f))
+            } else {
+                for ((route, _) in routes) drawPath(route, c.textTertiary, style = stroke(1.4f))
+            }
         }
+        if (loads != null) drawLoads(loads, places, view, casing = c.textSecondary)
         val dots = ArrayList<Offset>()
         for (station in drawn.network.stations) {
             val at = view.screenPoint(station.x, station.y)
@@ -539,6 +633,84 @@ private fun NetworkStillLayer(
         val dot = (if (view.zoom < 3.0) 5f else 8f) * density
         drawPoints(dots, PointMode.Points, c.badgeStationInk, strokeWidth = dot + 2 * density, cap = StrokeCap.Round)
         drawPoints(dots, PointMode.Points, c.badgeStationGold, strokeWidth = dot, cap = StrokeCap.Round)
+    }
+}
+
+/** Each stretch between two stops, beside the one the other way: pale to dark as its trains fill, wider and red past full. */
+private fun DrawScope.drawLoads(
+    loads: List<SectionLoad>,
+    places: Map<Int, NetworkOverviewStation>,
+    view: NetworkOverviewViewport,
+    casing: Color,
+) {
+    val strokes = loads.mapNotNull { load ->
+        val from = places[load.fromStation] ?: return@mapNotNull null
+        val to = places[load.toStation] ?: return@mapNotNull null
+        val a = view.screenPoint(from.x, from.y)
+        val b = view.screenPoint(to.x, to.y)
+        val margin = LOAD_OFFSET_DP + LOAD_OVER_WIDTH_DP
+        if (maxOf(a.x, b.x) < -margin || minOf(a.x, b.x) > view.size.width + margin) return@mapNotNull null
+        if (maxOf(a.y, b.y) < -margin || minOf(a.y, b.y) > view.size.height + margin) return@mapNotNull null
+        load to loadStroke(a.x, a.y, b.x, b.y, LOAD_OFFSET_DP)
+    }
+    fun draw(colour: (SectionLoad) -> Color, more: Double) {
+        for ((load, line) in strokes) {
+            val width = (if (load.isOver) LOAD_OVER_WIDTH_DP else LOAD_WIDTH_DP) + more
+            drawLine(
+                colour(load),
+                Offset((line.startX * density).toFloat(), (line.startY * density).toFloat()),
+                Offset((line.endX * density).toFloat(), (line.endY * density).toFloat()),
+                strokeWidth = (width * density).toFloat(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+    draw({ casing }, more = 1.6)
+    draw({ rgbColor(PassengerLoadColors.rgb(it.permille)) }, more = 0.0)
+}
+
+/** Decision 1950: who lives where, or whom the stations reach, in tiles over the land and under the track. */
+@Composable
+private fun NetworkTileLayer(
+    population: PlacedPopulation,
+    layer: NetworkOverviewLayer,
+    reached: List<MiniMapPoint>,
+    shown: () -> NetworkOverviewViewport,
+) {
+    val bands = remember { List(PopulationColors.BANDS) { rgbColor(PopulationColors.bandRgb(it)) } }
+    val coverage = layer == NetworkOverviewLayer.COVERAGE
+    val opacity = if (coverage) CoverageColors.OPACITY else PopulationColors.OPACITY
+    // Drawn whole on its own, then laid over the land: the blending below is among the layer's own colours.
+    val whole = Modifier.fillMaxSize().graphicsLayer {
+        alpha = opacity
+        compositingStrategy = CompositingStrategy.Offscreen
+    }
+    Canvas(modifier = whole) {
+        val view = shown()
+        val seen = view.visible
+        val level = population.level(view.scale)
+        fun x(at: Double) = ((size.width / 2 + (at - view.centerX) * view.scale * density)).roundToInt().toFloat()
+        fun y(at: Double) = ((size.height / 2 + (at - view.centerY) * view.scale * density)).roundToInt().toFloat()
+        population.forEachTile(level, seen) { index, minX, minY, maxX, maxY ->
+            val people = level.people[index]
+            val colour = when {
+                coverage -> rgbColor(CoverageColors.UNCOVERED_RGB)
+                people > 0 -> bands[population.grid.band(people, level.size)]
+                else -> return@forEachTile
+            }
+            // Whole pixels, so neighbours neither overlap nor leave a line between them.
+            drawRect(colour, Offset(x(minX), y(minY)), Size(x(maxX) - x(minX), y(maxY) - y(minY)))
+        }
+        if (coverage) {
+            val radius = CATCHMENT_RADIUS_METRES
+            val near = reached.filter {
+                it.x + radius > seen.minX && it.x - radius < seen.maxX && it.y + radius > seen.minY && it.y - radius < seen.maxY
+            }.map { view.screenPoint(it.x, it.y) }.map { Offset((it.x * density).toFloat(), (it.y * density).toFloat()) }
+            val reach = (radius * view.scale * density).toFloat()
+            // First on the tiles alone, then under them, where no one is.
+            for (at in near) drawCircle(rgbColor(CoverageColors.COVERED_RGB), reach, at, blendMode = BlendMode.SrcAtop)
+            for (at in near) drawCircle(rgbColor(CoverageColors.COVERED_EMPTY_RGB), reach, at, blendMode = BlendMode.DstOver)
+        }
     }
 }
 
@@ -624,7 +796,171 @@ private fun NetworkLiveLayer(
 }
 
 private fun lineColor(rgb: Int?, dark: Boolean, fallback: Color): Color =
-    rgb?.let { Color(0xFF000000L or miniMapLineDisplayRgb(it, dark).toLong()) } ?: fallback
+    rgb?.let { rgbColor(miniMapLineDisplayRgb(it, dark)) } ?: fallback
+
+private fun rgbColor(rgb: Int): Color = Color(0xFF000000L or rgb.toLong())
+
+/** The map's people as far as they are known: [placed] is `null` for a map without a grid. */
+private class PopulationState(val drawn: DrawnNetwork, val placed: PlacedPopulation?)
+
+/** The map's population grid, read the first time a layer is drawn from it; `null` until then. */
+@Composable
+private fun rememberPopulation(drawn: DrawnNetwork?, region: WorldRegionInfo?, wanted: Boolean): PopulationState? {
+    val assets = LocalContext.current.applicationContext.assets
+    val state = remember { mutableStateOf<PopulationState?>(null) }
+    LaunchedEffect(drawn, region, wanted) {
+        if (drawn == null || !wanted || state.value?.drawn === drawn) return@LaunchedEffect
+        val placed = withContext(Dispatchers.IO) {
+            val regionId = region?.regionId
+            val geo = drawn.geo
+            if (regionId == null || geo == null) {
+                null
+            } else {
+                runCatching {
+                    assets.open(PopulationGrid.assetPath(regionId)).use { PlacedPopulation(PopulationGrid.read(it), geo) }
+                }.getOrNull()
+            }
+        }
+        state.value = PopulationState(drawn, placed)
+    }
+    return state.value.takeIf { it?.drawn === drawn }
+}
+
+private fun layerName(layer: NetworkOverviewLayer): Int = when (layer) {
+    NetworkOverviewLayer.POPULATION -> R.string.network_overview_layer_population
+    NetworkOverviewLayer.PASSENGER_LOAD -> R.string.network_overview_layer_load
+    NetworkOverviewLayer.COVERAGE -> R.string.network_overview_layer_coverage
+}
+
+private fun layerDescription(layer: NetworkOverviewLayer): Int = when (layer) {
+    NetworkOverviewLayer.POPULATION -> R.string.network_overview_layer_population_a11y
+    NetworkOverviewLayer.PASSENGER_LOAD -> R.string.network_overview_layer_load_a11y
+    NetworkOverviewLayer.COVERAGE -> R.string.network_overview_layer_coverage_a11y
+}
+
+/** The three layers, one shown at a time; its button again puts it away. A name that does not fit the row goes to the next, whole. */
+@Composable
+private fun NetworkLayerButtons(shown: NetworkOverviewLayer?, onLayerChange: (NetworkOverviewLayer?) -> Unit) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(8.dp)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(NETWORK_OVERVIEW_GAP),
+    ) {
+        for (layer in NetworkOverviewLayer.entries) {
+            val on = layer == shown
+            val description = stringResource(layerDescription(layer))
+            AlongTouchTargetBox(
+                onClick = { onLayerChange(NetworkOverviewLayer.pressing(layer, shown)) },
+                modifier = Modifier.semantics {
+                    selected = on
+                    contentDescription = description
+                },
+            ) {
+                Text(
+                    text = stringResource(layerName(layer)),
+                    color = if (on) c.onAccentTeal else c.textPrimary,
+                    style = AlongTheme.typography.chipLabel,
+                    softWrap = false,
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(if (on) c.accentTeal else c.surfaceChip, shape)
+                        .border(1.dp, if (on) c.accentTeal else c.borderStrong, shape)
+                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** What the layer's colours mean, under the map; read out as one. */
+@Composable
+private fun NetworkLayerKey(
+    layer: NetworkOverviewLayer,
+    population: PopulationState?,
+    reached: List<MiniMapPoint>?,
+    loads: List<SectionLoad>,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (layer.needsPopulation && population != null && population.placed == null) {
+            KeyText(stringResource(R.string.network_overview_no_population))
+            return@Column
+        }
+        when (layer) {
+            NetworkOverviewLayer.POPULATION -> {
+                KeyText(stringResource(R.string.network_overview_population_key))
+                KeyScale(from = "0", to = "10,000+", colours = PopulationColors.STOPS.map { it.first.toFloat() to rgbColor(it.second) })
+            }
+            NetworkOverviewLayer.PASSENGER_LOAD -> {
+                KeyText(stringResource(if (loads.isEmpty()) R.string.network_overview_load_none else R.string.network_overview_load_key))
+                KeyScale(
+                    from = stringResource(R.string.network_overview_load_empty),
+                    to = stringResource(R.string.network_overview_load_full),
+                    colours = (0..10).map { it / 10f to rgbColor(PassengerLoadColors.rgb(it * 100L)) },
+                ) {
+                    KeyEntry(PassengerLoadColors.OVER_RGB, stringResource(R.string.network_overview_load_over))
+                }
+            }
+            NetworkOverviewLayer.COVERAGE -> {
+                val share by produceState<CoverageShare?>(initialValue = null, population, reached) {
+                    val placed = population?.placed
+                    value = if (placed == null || reached == null) null else withContext(Dispatchers.Default) { placed.coverageShare(reached) }
+                }
+                val percent = share?.let { known ->
+                    when {
+                        known.isUnderOnePercent -> stringResource(R.string.network_overview_under_one_percent)
+                        else -> known.percent?.let { "$it%" }
+                    }
+                } ?: "—"
+                KeyText(stringResource(R.string.network_overview_coverage_share_fmt, percent))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    KeyEntry(CoverageColors.COVERED_RGB, stringResource(R.string.network_overview_covered))
+                    KeyEntry(CoverageColors.COVERED_EMPTY_RGB, stringResource(R.string.network_overview_covered_empty))
+                    KeyEntry(CoverageColors.UNCOVERED_RGB, stringResource(R.string.network_overview_uncovered))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyText(text: String) {
+    Text(text = text, color = AlongTheme.colors.textSecondary, style = AlongTheme.typography.chipLabel)
+}
+
+/** A bar from pale to dark between its two ends' names, and [more] after it. */
+@Composable
+private fun KeyScale(from: String, to: String, colours: List<Pair<Float, Color>>, more: @Composable () -> Unit = {}) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(3.dp)
+    val bar = remember(colours) { Brush.horizontalGradient(*colours.toTypedArray()) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        KeyText(from)
+        Box(Modifier.width(96.dp).height(10.dp).background(bar, shape).border(1.dp, c.borderStrong, shape))
+        KeyText(to)
+        more()
+    }
+}
+
+@Composable
+private fun KeyEntry(rgb: Int, text: String) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(3.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).background(rgbColor(rgb), shape).border(1.dp, c.borderStrong, shape))
+        KeyText(text)
+    }
+}
 
 @Composable
 private fun NetworkLineList(

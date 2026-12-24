@@ -1,0 +1,126 @@
+package io.github.a91453.railwaygame
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import io.github.a91453.railwaygame.ui.theme.AlongColors
+import io.github.a91453.railwaygame.ui.theme.DaylightTransitLightColors
+import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
+import io.github.a91453.railwaygame.ui.theme.TEXT_MIN_CONTRAST
+import io.github.a91453.railwaygame.ui.theme.TransitLineColors
+import io.github.a91453.railwaygame.ui.theme.contrastRatio
+import io.github.a91453.railwaygame.ui.theme.inkOn
+import io.github.a91453.railwaygame.ui.theme.tagInk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Decision 1950: every text of the theme on what it is drawn on, at WCAG AA (4.5) in both themes. */
+class AlongThemeContrastTest {
+    private val palettes = listOf(SlateCockpitDarkColors, DaylightTransitLightColors)
+
+    private fun name(c: AlongColors) = if (c.isDark) "dark" else "light"
+
+    private fun assertReads(what: String, ink: Color, ground: Color) {
+        val ratio = contrastRatio(ink, ground)
+        assertTrue("$what: $ratio", ratio >= TEXT_MIN_CONTRAST)
+    }
+
+    /** The panels' surfaces, drawn whole. */
+    private fun surfaces(c: AlongColors) = listOf(
+        "HUD" to c.surfaceHud, "card" to c.surfaceCard, "inset" to c.surfaceInset, "chip" to c.surfaceChip,
+    ).map { (name, colour) -> name to colour.copy(alpha = 1f) }
+
+    @Test
+    fun theContrastIsWcags() {
+        assertEquals(21.0, contrastRatio(Color.White, Color.Black), 1e-9)
+        assertEquals(1.0, contrastRatio(Color.Red, Color.Red), 1e-9)
+        assertEquals(1.85, contrastRatio(Color.White, Color(0xFF45D3C0)), 0.02)
+    }
+
+    @Test
+    fun theDarkTealRedAndFaintText_areTheIosAppsOwn() {
+        assertEquals(Color(0xFF45D3C0), SlateCockpitDarkColors.accentTeal)
+        assertEquals(Color(0xFFFF8080), SlateCockpitDarkColors.statusRed)
+        assertEquals(Color(0xFF92A3B5), SlateCockpitDarkColors.textTertiary)
+        assertEquals(Color(0xFF5F6790), DaylightTransitLightColors.textTertiary)
+        assertEquals(SlateCockpitDarkColors.accentTeal, TransitLineColors.TrackTealDark)
+        assertEquals(DaylightTransitLightColors.accentTeal, TransitLineColors.TrackTealLight)
+    }
+
+    @Test
+    fun textAndStatusColours_readOnEverySurface() {
+        for (c in palettes) for ((surface, ground) in surfaces(c)) {
+            val inks = listOf(
+                "primary" to c.textPrimary, "secondary" to c.textSecondary, "tertiary" to c.textTertiary, "teal" to c.accentTeal,
+                "red" to c.statusRed, "green" to c.statusGreen, "orange" to c.statusOrange,
+            )
+            for ((text, ink) in inks) assertReads("${name(c)}: $text on the $surface", ink, ground)
+        }
+    }
+
+    @Test
+    fun buttonsAndStatusBadges_read() {
+        for (c in palettes) {
+            assertReads("${name(c)}: on teal", c.onAccentTeal, c.accentTeal)
+            assertReads("${name(c)}: on gold", c.onAccentGoldCta, c.accentGoldCta)
+            assertReads("${name(c)}: on amber", c.onAccentAmber, c.accentAmber)
+            assertReads("${name(c)}: red badge", c.statusRed, c.statusRedBg)
+            assertReads("${name(c)}: green badge", c.statusGreen, c.statusGreenBg)
+            assertReads("${name(c)}: orange badge", c.statusOrange, c.statusOrangeBg)
+            assertReads("${name(c)}: a count on red", inkOn(c.statusRed), c.statusRed)
+        }
+    }
+
+    @Test
+    fun aRowTintedAsChosen_isStillRead() {
+        for (c in palettes) for (ground in listOf(c.surfaceCard, c.surfaceInset)) {
+            // The camera's places and the followed train: GameScreen's strongest tint of a row with text.
+            val tinted = c.accentTeal.copy(alpha = 0.16f).compositeOver(ground.copy(alpha = 1f))
+            assertReads("${name(c)}: secondary", c.textSecondary, tinted)
+            assertReads("${name(c)}: primary", c.textPrimary, tinted)
+        }
+        // Teal on its own tint, the switches' and the dock's strongest, in the dark theme.
+        val c = SlateCockpitDarkColors
+        for (ground in listOf(c.surfaceCard, c.surfaceInset)) {
+            assertReads("dark: teal on teal", c.accentTeal, c.accentTeal.copy(alpha = 0.20f).compositeOver(ground.copy(alpha = 1f)))
+        }
+    }
+
+    @Test
+    fun aLinesCode_readsOnAnyLineColour() {
+        // Every colour a line could have, a step of 15 a channel, and the colours the app names.
+        for (r in 0..255 step 15) for (g in 0..255 step 15) for (b in 0..255 step 15) {
+            val fill = Color(r, g, b)
+            assertReads("$r $g $b", inkOn(fill), fill)
+        }
+        assertEquals("white is kept where it reads", Color.White, inkOn(TransitLineColors.BannanBlue))
+        assertEquals(Color.Black, inkOn(TransitLineColors.ThsrOrange))
+        assertEquals(Color.Black, inkOn(SlateCockpitDarkColors.accentTeal))
+    }
+
+    @Test
+    fun aTagInItsLinesColour_readsOnItsTint() {
+        for (c in palettes) for (alpha in listOf(0.14f, 0.24f)) {
+            for (r in 0..255 step 51) for (g in 0..255 step 51) for (b in 0..255 step 51) {
+                val tint = Color(r, g, b)
+                val ink = c.tagInk(tint, alpha)
+                for ((surface, ground) in surfaces(c).drop(1)) {
+                    assertReads("${name(c)} $r $g $b at $alpha on the $surface", ink, tint.copy(alpha = alpha).compositeOver(ground))
+                }
+            }
+            assertEquals("one that reads is left as it is", c.textPrimary, c.tagInk(c.accentTeal, alpha, ink = c.textPrimary))
+        }
+    }
+
+    @Test
+    fun noTextIsWhiteWhateverIsUnderIt() {
+        val ui = StringsAndWiringTestSources.mainDir().resolve("kotlin/io/github/a91453/railwaygame")
+        val offenders = ui.walkTopDown()
+            .filter { it.extension == "kt" && !it.path.contains("/mockups/") }
+            .flatMap { file -> file.readLines().mapIndexed { i, line -> Triple(file.name, i + 1, line.trim()) } }
+            .filter { (_, _, line) -> Regex("""\b(color|tint) = .*Color\.White""").containsMatchIn(line) }
+            .map { "${it.first}:${it.second} ${it.third}" }
+            .toList()
+        assertEquals("use the theme's on-colour or inkOn", emptyList<String>(), offenders)
+    }
+}

@@ -33,6 +33,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
@@ -71,6 +72,7 @@ import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.tagInk
 import java.util.Locale
 
 /**
@@ -338,6 +340,7 @@ private fun pillLabel(kind: DiagramAnomalyPillKind): String = stringResource(
 
 @Composable
 private fun AnomalyPill(pill: DiagramAnomalyPill) {
+    val c = AlongTheme.colors
     val color = severityColor(pill.severity)
     val shape = RoundedCornerShape(999.dp)
     Row(
@@ -351,7 +354,7 @@ private fun AnomalyPill(pill: DiagramAnomalyPill) {
         Box(Modifier.size(6.dp).background(color, CircleShape))
         Text(
             text = "${pillLabel(pill.kind)} · ${pill.count}",
-            color = color,
+            color = remember(color, c) { c.tagInk(color, alpha = 0.14f) },
             style = AlongTheme.typography.chipLabel,
             maxLines = 1,
             softWrap = false,

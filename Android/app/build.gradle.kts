@@ -78,6 +78,27 @@ val taiwanTownships = tasks.register<Exec>("taiwanTownships") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 1950: where each map's people live and work, from the iOS app's one
+// copy of the grids, for the network overview's layers. Needs python3, nothing else.
+val populationAssets = layout.buildDirectory.dir("generated/population").get().asFile
+val populationGrids = tasks.register<Exec>("populationGrids") {
+    val tool = rootDir.resolve("population/pack_population.py")
+    val resources = repository.resolve("RailwayGameApp/Resources")
+    // By the region ids GameCore gives (NewRegionPicker.kt).
+    val grids = mapOf(
+        "taiwan" to resources.resolve("RealWorld/taiwan_population.json"),
+        "hongKong" to resources.resolve("MapPacks/hongkong/population.json"),
+        "fukuoka" to resources.resolve("MapPacks/fukuoka/population.json"),
+        "jp-kansai" to resources.resolve("MapPacks/kansai/population.json"),
+        "rovaniemi" to resources.resolve("MapPacks/rovaniemi/population.json"),
+    )
+    val target = populationAssets.resolve("population")
+    inputs.files(grids.values, tool)
+    outputs.dir(target)
+    doFirst { target.mkdirs() }
+    commandLine(listOf("python3", "-I", tool.path, target.path) + grids.map { (region, file) -> "$region=${file.path}" })
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -200,6 +221,7 @@ android {
             assets.srcDir(cutawayAssets)
             assets.srcDir(musicAssets)
             assets.srcDir(placeAssets)
+            assets.srcDir(populationAssets)
         }
     }
     androidResources {
@@ -408,7 +430,7 @@ val verifyManifestFeatureGuard = tasks.register("verifyManifestFeatureGuard") {
 tasks.named("check") { dependsOn(verifyManifestFeatureGuard) }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, taiwanTownships, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -449,6 +471,8 @@ tasks.withType<Test>().configureEach {
         musicAssets.resolve("audio/music-loop.wav"),
         // Decision 1907: CurrentPlaceNameTest reads this.
         placeAssets.resolve("places/taiwan_townships.txt"),
+        // Decision 1950: PopulationGridTest reads these.
+        fileTree(populationAssets) { include("population/*.bin") },
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
