@@ -470,13 +470,18 @@ fun FilamentMap3D(
                     continue
                 }
                 if (moment != null && controller.mayFlySleigh()) {
+                    if (controller.isSleighHeldBack(now, moment)) {
+                        // Decision 2032: none sets off in a paused game; this pass is still there once it runs.
+                        delay(2_000L)
+                        continue
+                    }
                     if (!controller.hasSleigh) {
                         val mesh = withContext(Dispatchers.IO) {
                             runCatching { context.assets.open(SantaSleighMesh.ASSET).use { SantaSleighMesh.decode(it.readBytes()) } }.getOrNull()
                         }
                         controller.loadSleigh(mesh)
                     }
-                    controller.flySleigh(moment, if (regionFlow == null) BUNDLED_TAIPEI_REGION else regionFlow.value)
+                    controller.flySleigh(now, moment, if (regionFlow == null) BUNDLED_TAIPEI_REGION else regionFlow.value)
                 }
                 delay(ChristmasSleighEngine.millisUntilNextLook(System.currentTimeMillis(), zone))
             }
@@ -722,6 +727,64 @@ internal class NewYearFireworkMapShow(
     }
 }
 
+/**
+ * Decision 2032: the pass of Santa's sleigh the map shows, by [SleighFlightClock]:
+ * it stands still while the game is paused and flies faster in a faster one. No
+ * Filament in it, so the JVM tests walk it. The device's clock only says when a
+ * pass begins and how far into it the map was opened; a sleigh on its way never
+ * asks it again. `tenthsPerTick` is the world's own ([WorldFrame.tenthsPerTick]).
+ */
+internal class SleighMapFlight {
+    private var clock = SleighFlightClock.GROUNDED
+
+    /** When the pass last flown began, by the device's clock: none is flown twice, however soon it was over. */
+    private var lastBegan: Long? = null
+
+    val isFlying: Boolean get() = clock.isFlying
+
+    /** Whether [moment], as it is at [epochMillis], is a pass to fly: not with one still on its way, nor one flown already. */
+    private fun isDue(epochMillis: Long, moment: ChristmasSleighEngine.Moment): Boolean =
+        !isFlying && moment.seconds < ChristmasSleighEngine.SECONDS && beganAt(epochMillis, moment) != lastBegan
+
+    /** Whether only the pause keeps [moment]'s pass from setting off. */
+    fun isHeldBack(epochMillis: Long, moment: ChristmasSleighEngine.Moment, tenthsPerTick: Int): Boolean =
+        isStill(tenthsPerTick) && isDue(epochMillis, moment)
+
+    fun mayBegin(epochMillis: Long, moment: ChristmasSleighEngine.Moment, tenthsPerTick: Int): Boolean =
+        !isStill(tenthsPerTick) && isDue(epochMillis, moment)
+
+    /** Sets off on [moment]'s pass, from as far into it as it is; nothing unless it [mayBegin]. */
+    fun begin(epochMillis: Long, moment: ChristmasSleighEngine.Moment, tenthsPerTick: Int) {
+        if (!mayBegin(epochMillis, moment, tenthsPerTick)) return
+        clock = SleighFlightClock.start(moment.seconds)
+        lastBegan = beganAt(epochMillis, moment)
+    }
+
+    /** Where the sleigh is on [track] at this frame; `null` once there is none to draw. */
+    fun step(
+        track: ChristmasSleighEngine.Track, frameTimeNanos: Long, tenthsPerTick: Int,
+        festiveDecorationsEnabled: Boolean, reduceMotion: Boolean,
+    ): ChristmasSleighEngine.Pose? {
+        clock = clock.step(
+            frameTimeNanos = frameTimeNanos,
+            isPaused = isStill(tenthsPerTick),
+            clockSpeedMultiplier = tenthsPerTick.toDouble(),
+            festiveDecorationsEnabled = festiveDecorationsEnabled && !reduceMotion,
+        )
+        return clock.pose(track)
+    }
+
+    /** The sleigh is gone, and with it how far it was. */
+    fun end() {
+        clock = SleighFlightClock.GROUNDED
+    }
+
+    private fun isStill(tenthsPerTick: Int): Boolean = tenthsPerTick <= Speed.PAUSED.tenthsPerTick
+
+    private fun beganAt(epochMillis: Long, moment: ChristmasSleighEngine.Moment): Long =
+        epochMillis - Math.round(moment.seconds * 1_000.0)
+}
+
 /** The 3D map's surface. A tap on it is told as a click ([performClick]), so accessibility services hear of it. */
 private class MapTextureView(context: Context) : TextureView(context) {
     override fun performClick(): Boolean = super.performClick()
@@ -887,9 +950,8 @@ private class FilamentTaipeiController(
     // Decision 1973: Santa's sleigh, made the first time it flies; no way, no work.
     private var sleighEntity = 0
     private var sleighTrack: ChristmasSleighEngine.Track? = null
-    private var sleighStartNanos = 0L
+    private val sleighFlight = SleighMapFlight()
     private val sleighMatrix = FloatArray(16)
-    private var sleighMoment: ChristmasSleighEngine.Moment? = null
     private var sleighRegion: WorldRegionInfo? = null
     val hasSleigh: Boolean get() = sleighEntity != 0
 
@@ -2220,23 +2282,27 @@ private class FilamentTaipeiController(
         sleighEntity = entity
     }
 
-    /** Begins [moment]'s pass, from as far into it as it is, round the place now looked at. */
-    fun flySleigh(moment: ChristmasSleighEngine.Moment, region: WorldRegionInfo?) {
-        if (destroyed || sleighEntity == 0 || region == null || moment.seconds > ChristmasSleighEngine.SECONDS) return
-        val start = System.nanoTime() - (moment.seconds * 1e9).toLong()
-        val flying = sleighMoment
-        if (sleighTrack != null && flying?.pass == moment.pass && flying.isShow == moment.isShow) {
-            // The same pass, the map only left and opened again: it goes on its own way.
-            sleighStartNanos = start
-            return
-        }
+    /** Decision 2032: the game's own speed; before the world's first frame it stands still. */
+    private val sleighTenthsPerTick: Int get() = latestFrame?.tenthsPerTick ?: Speed.PAUSED.tenthsPerTick
+
+    /** Decision 2032: whether [moment]'s pass waits for the paused game to run, so is worth asking after soon. */
+    fun isSleighHeldBack(epochMillis: Long, moment: ChristmasSleighEngine.Moment): Boolean =
+        !destroyed && sleighFlight.isHeldBack(epochMillis, moment, sleighTenthsPerTick)
+
+    /**
+     * Begins the pass of [moment], as it is at [epochMillis], from as far into it
+     * as it is, round the place now looked at. Decision 2032: not while the game
+     * is paused, and a sleigh on its way is left to its own clock.
+     */
+    fun flySleigh(epochMillis: Long, moment: ChristmasSleighEngine.Moment, region: WorldRegionInfo?) {
+        if (destroyed || sleighEntity == 0 || region == null) return
+        if (!sleighFlight.mayBegin(epochMillis, moment, sleighTenthsPerTick)) return
         val land = ground
         sleighTrack = ChristmasSleighEngine.track(
             moment, targetX, targetZ, region.anchorLatitudeE7 / 1e7, region.anchorLongitudeE7 / 1e7, targetY,
         ) { x, z -> land?.heightAt(x, z) ?: Double.NaN } ?: return
-        sleighMoment = moment
+        sleighFlight.begin(epochMillis, moment, sleighTenthsPerTick)
         sleighRegion = region
-        sleighStartNanos = start
         scene.addEntity(sleighEntity)
     }
 
@@ -2248,16 +2314,16 @@ private class FilamentTaipeiController(
 
     private fun endSleigh() {
         sleighTrack = null
+        sleighFlight.end()
         if (!destroyed) scene.remove(sleighEntity)
     }
 
     private fun moveSleigh(frameTimeNanos: Long) {
         val track = sleighTrack ?: return
-        val pose = if (ValueAnimator.areAnimatorsEnabled()) {
-            track.pose(max(0L, frameTimeNanos - sleighStartNanos) / 1e9)
-        } else {
-            null
-        }
+        val pose = sleighFlight.step(
+            track, frameTimeNanos, sleighTenthsPerTick,
+            festiveDecorationsEnabled = festiveDecorations, reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+        )
         if (pose == null) return endSleigh()
         pose.matrix(sleighMatrix)
         engine.transformManager.setTransform(engine.transformManager.getInstance(sleighEntity), sleighMatrix)

@@ -50,7 +50,8 @@ tool
   of N triangles or more that reach over a metre beyond the far model's
   own footprint (LANDMARK-FAR-ORIGIN: a bridge or a raft the studio left
   out of the far model would appear from nowhere as the camera comes
-  close).
+  close); with `--far-keeps-tall N`, those that reach over a metre higher
+  than it (decision 2019: a lightning rod).
 """
 
 import argparse
@@ -365,18 +366,19 @@ def parts_of(triangles):
 OUTLYING = 100
 
 
-def with_outlying_parts(far, near, least):
+def with_outlying_parts(far, near, least, axes=(0, 1)):
     """LANDMARK-FAR-ORIGIN (decision 927, later): the encoded `far` model
     with the encoded `near` model's parts of `least` triangles or more that
-    reach more than ``OUTLYING`` beyond `far`'s own footprint, as the near
-    model has them; and how many parts and triangles that is. Both are in
+    reach more than ``OUTLYING`` beyond `far`'s own footprint (or, with
+    `axes` (2,), its top or foot), as the near model has them; and how many
+    parts and triangles that is. Both are in
     the near model's frame (`--centre` moves every model by the first
     one's middle), so a carried part stands where the near model has it."""
     points, triangles = decoded(far)
     near_points, near_triangles = decoded(near)
     points, triangles = list(points), list(triangles)
-    low = [min(p[k] for p in points) - OUTLYING for k in (0, 1)]
-    high = [max(p[k] for p in points) + OUTLYING for k in (0, 1)]
+    low = {k: min(p[k] for p in points) - OUTLYING for k in axes}
+    high = {k: max(p[k] for p in points) + OUTLYING for k in axes}
     index = {p: i for i, p in enumerate(points)}
 
     def at(i):
@@ -390,7 +392,7 @@ def with_outlying_parts(far, near, least):
     before = len(triangles)
     for part in parts_of(near_triangles):
         reach = [near_points[i] for t in part for i in t[:3]]
-        if len(part) < least or all(low[k] <= p[k] <= high[k] for p in reach for k in (0, 1)):
+        if len(part) < least or all(low[k] <= p[k] <= high[k] for p in reach for k in axes):
             continue
         carried += 1
         triangles += [(at(a), at(b), at(c), paint) for a, b, c, paint in part]
@@ -482,6 +484,9 @@ def main():
                              "reach over a metre beyond the far model's own footprint, so a low part the studio left out of "
                              "it (the Dragon and Tiger Pagodas' zigzag bridge, Lalu Island's rafts) does not appear from "
                              "nowhere where the two change over (LANDMARK-FAR-ORIGIN)")
+    parser.add_argument("--far-keeps-tall", dest="tall", type=int, metavar="TRIANGLES",
+                        help="the same for the near model's parts that reach over a metre higher than the far model: the "
+                             "Umekoji roundhouse's lightning rod (decision 2019)")
     parser.add_argument("glbs", nargs="*")
     a = parser.parse_args()
     if a.legacy:
@@ -522,9 +527,10 @@ def main():
         data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south,
                                   only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases)
         name = os.path.splitext(os.path.basename(path))[0]
-        if a.outlying is not None and models:
-            data, v, t, parts, more = with_outlying_parts(data, models[0][1], a.outlying)
-            print(f"{name}: {parts} of the near model's outlying parts kept, {more} triangles")
+        for least, axes in ((a.outlying, (0, 1)), (a.tall, (2,))):
+            if least is not None and models:
+                data, v, t, parts, more = with_outlying_parts(data, models[0][1], least, axes)
+                print(f"{name}: {parts} of the near model's outlying parts kept, {more} triangles")
         ground_plate.check(data, name, allow=a.allow_ground_plate)
         print(f"{name}: {v} vertices, {t} triangles, {len(data)} bytes")
         models.append((name, data, v, t))
