@@ -751,4 +751,6 @@
     <string name="network_overview_map_line_a11y_fmt">単独で表示中の路線：%1$s。</string>
     <string name="line_show_on_overview">路線網マップでこの路線を見る</string>
     <string name="line_show_on_overview_a11y_fmt">路線網マップで%1$sを見る</string>
+    <!-- Decision 2006: the 3D map's compass. -->
+    <string name="map3d_compass_reset_north">北を上にする</string>
 </resources>

@@ -19,6 +19,7 @@ import android.view.PointerIcon
 import android.view.Surface
 import android.view.TextureView
 import android.view.View as AndroidViewWidget
+import android.view.animation.DecelerateInterpolator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -135,17 +136,20 @@ class Camera3DControlBridge {
     private var panHandler: ((Float, Float) -> Unit)? = null
     private var zoomHandler: ((Double) -> Unit)? = null
     private var focusHandler: ((Float, Float) -> Unit)? = null
+    private var northHandler: (() -> Unit)? = null
     private var viewHandler: ((Float, Float, Float, Float) -> Unit)? = null
 
     internal fun bind(
         onPan: (Float, Float) -> Unit,
         onZoom: (Double) -> Unit,
         onFocus: ((Float, Float) -> Unit)? = null,
+        onResetNorth: (() -> Unit)? = null,
         onView: ((Float, Float, Float, Float) -> Unit)? = null,
     ) {
         panHandler = onPan
         zoomHandler = onZoom
         focusHandler = onFocus
+        northHandler = onResetNorth
         viewHandler = onView
     }
 
@@ -153,6 +157,7 @@ class Camera3DControlBridge {
         panHandler = null
         zoomHandler = null
         focusHandler = null
+        northHandler = null
         viewHandler = null
     }
 
@@ -180,6 +185,11 @@ class Camera3DControlBridge {
     fun focusView(x: Float, y: Float, z: Float, distance: Float) {
         if (!x.isFinite() || !y.isFinite() || !z.isFinite() || !distance.isFinite()) return
         viewHandler?.invoke(x, y, z, distance)
+    }
+
+    /** Decision 2006: turns the camera back to north where it is, keeping its place, distance and lean (the compass). */
+    fun resetNorth() {
+        northHandler?.invoke()
     }
 }
 
@@ -539,7 +549,7 @@ fun FilamentMap3D(
     }
 
     DisposableEffect(controller, cameraBridge) {
-        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor, controller::focusKeepingOrbit) { x, y, z, distance ->
+        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor, controller::focusKeepingOrbit, controller::turnNorth) { x, y, z, distance ->
             controller.focusAt(x, z, distance, y, exitFollow = true)
         }
         onDispose {
@@ -1509,6 +1519,34 @@ private class FilamentTaipeiController(
         maybeRequestCorridor(x, z)
     }
 
+    // Decision 2006: the turn back to north under way. The system's animation speed is its own.
+    private var northTurn: ValueAnimator? = null
+
+    /** Decision 2006: back to north the shorter way round; at once when the system's animations are off. */
+    fun turnNorth() {
+        if (destroyed) return
+        framePacer.noteTouch(System.nanoTime())
+        if (currentPreset == CameraPreset3D.LIVE_TRAIN || railLevelEye != null) return
+        stopNorthTurn()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            yawDeg = 0.0
+            return
+        }
+        val from = yawDeg
+        northTurn = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Map3DCompassPolicy.TURN_NORTH_MILLIS
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { yawDeg = Map3DCompassPolicy.yawTurningNorth(from, it.animatedFraction.toDouble()) }
+            start()
+        }
+    }
+
+    /** A finger on the map, or a camera sent elsewhere, takes over from the turn. */
+    private fun stopNorthTurn() {
+        northTurn?.cancel()
+        northTurn = null
+    }
+
     private var lastOrbitPublishNanos = 0L
     private var publishedOrbit: CameraOrbitalState? = null
 
@@ -1592,6 +1630,7 @@ private class FilamentTaipeiController(
 
     /** [shot]: where [preset] looks on the live map ([CameraPresets3D.shot]); `null` for [CameraPreset3D.LIVE_TRAIN]. */
     fun applyPreset(preset: CameraPreset3D, shot: CameraShot3D?, requestedTrainId: Long? = null) {
+        stopNorthTurn()
         currentPreset = preset
         if (preset != CameraPreset3D.LIVE_TRAIN) {
             trackedTrainId = null
@@ -2072,6 +2111,7 @@ private class FilamentTaipeiController(
             val density = surfaceView.resources.displayMetrics.density.coerceAtLeast(1f)
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    stopNorthTurn()
                     pointerCount = 1
                     prevX0 = ev.x
                     prevY0 = ev.y
@@ -2776,6 +2816,7 @@ private class FilamentTaipeiController(
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        stopNorthTurn()
         pause()
         surfaceView.removeOnLayoutChangeListener(layoutListener)
         uiHelper.detach()

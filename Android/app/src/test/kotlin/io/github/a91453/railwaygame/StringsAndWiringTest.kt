@@ -234,11 +234,12 @@ class StringsAndWiringTest {
         // decision 1962 the fleet's status filters' 12;
         // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7);
         // decision 1983 the northern Taiwan landmarks pack's name;
-        // decision 1988 took away 5 nothing showed, and made 15 plurals (pluralTexts_…).
-        assertEquals(649, english.size)
+        // decision 1988 took away 5 nothing showed, and made 15 plurals (pluralTexts_…);
+        // decision 2006 the 3D map's compass.
+        assertEquals(650, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 649, table.size)
+            assertEquals("$folder: how many strings", 650, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -984,6 +985,44 @@ class StringsAndWiringTest {
         val screen = source("GameScreen.kt")
         assertTrue(screen.contains("networkLineBridge().overviewOpenedAt("))
         assertTrue(screen.contains("networkLineBridge().detailsOpened("))
+    }
+
+    @Test
+    fun decision2006_compass_isSaidInEveryLanguage_andWired() {
+        assertEquals(
+            listOf("Reset to north", "重置朝北", "北を上にする"),
+            languages.map { strings(it)["map3d_compass_reset_north"] },
+        )
+        val overlay = source("ui/components/Map3DCompassOverlay.kt")
+        assertTrue(overlay.contains("stringResource(R.string.map3d_compass_reset_north)"))
+        assertTrue(overlay.contains(".semantics { contentDescription = description }"))
+        assertTrue(overlay.contains("onClick = onResetNorth,"))
+
+        // In the 3D map's own branch, after the 2D map's; gone with the HUD and under what covers the map.
+        val screen = source("GameScreen.kt")
+        val call = screen.indexOf("                    Map3DCompassHudSlot(\n")
+        assertTrue(call > screen.indexOf("} else if (!recreating3DEngine) {"))
+        assertTrue(call < screen.indexOf("                MiniMap3DHudSlot(\n"))
+        val slot = screen.substring(call, screen.indexOf("                    )\n", call))
+        for (part in listOf(
+            "orbitFlow = cameraOrbitFlow,", "hudHidden = hudHidden,", "isFollowingTrain = isFollowingTrain,",
+            "covered = networkOverviewFull || stationCutawayOpen,", "onResetNorth = { cameraBridge.resetNorth() },",
+        )) assertTrue(part, slot.contains(part))
+        // The turning camera is read by the compass alone: the slot only hands its flow on.
+        val body = screen.substring(screen.indexOf("private fun Map3DCompassHudSlot("), screen.indexOf("/** Decision 1907: the place pill's most,"))
+        assertFalse(body.contains("collectAsState"))
+        assertTrue(body.contains("hasBlockingSheet = covered || !placement.visible,"))
+
+        // The tap reaches the camera; a finger on the map or another place to look at takes over from the turn.
+        val map = source("FilamentMap3D.kt")
+        assertTrue(map.contains("controller::focusKeepingOrbit, controller::turnNorth)"))
+        val turn = map.substring(map.indexOf("    fun turnNorth() {"), map.indexOf("    private fun stopNorthTurn() {"))
+        assertTrue(turn.contains("if (currentPreset == CameraPreset3D.LIVE_TRAIN || railLevelEye != null) return"))
+        assertTrue(turn.contains("if (!ValueAnimator.areAnimatorsEnabled()) {"))
+        for (kept in listOf("targetX =", "targetY =", "targetZ =", "distance =", "tilt =", "pitchDeg =")) assertFalse(kept, turn.contains(kept))
+        for (taker in listOf("fun applyPreset(", "MotionEvent.ACTION_DOWN ->", "fun destroy() {")) {
+            assertTrue(taker, map.substring(map.indexOf(taker)).lines().take(5).any { it.trim() == "stopNorthTurn()" })
+        }
     }
 
     @Test
