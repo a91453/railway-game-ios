@@ -276,5 +276,8 @@ extension Map3DLandmarkRegistry {
         Map3DLanyangMuseum.registration,
         Map3DEluanbiLighthouse.registration,
         Map3DNmmbaAquarium.registration,
+        Map3DLugangLongshanTemple.registration,
+        Map3DEternalGoldenCastle.registration,
+        Map3DBritishConsulateTakow.registration,
     ]
 }

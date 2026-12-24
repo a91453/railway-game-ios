@@ -96,6 +96,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // stand higher than that, their floors with them. The ground is
         // not over their doors (`Map3DLanyangMuseumTests`).
         "tw-landmark-lanyang-museum", "tw-landmark-eluanbi-lighthouse",
+        // Decision 1943, Huiji Temple (`sink` 5 m) on Zhishanyan's slope and
+        // the British consul's residence at Takow (2.5 m) on its hill: the
+        // map rises 1.8 m and 2.4 m at their backs over the ground at their
+        // middle, which this measure takes for their floor. The temple's
+        // courts and the residence's main floor are clear of it
+        // (`Map3DEternalGoldenCastleTests`).
+        "tpe-temple-huiji", "tw-landmark-british-consulate-takow",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

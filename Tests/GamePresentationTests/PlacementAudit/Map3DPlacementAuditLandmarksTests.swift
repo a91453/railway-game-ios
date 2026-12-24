@@ -266,9 +266,9 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     static let templesSmaller = 850
 
     /// Taipei's own temples (now in `Map3DLandmarkRegistry`, decision 1085):
-    /// Huiji temple (5.6 m in the rock) on a base; Zhinan temple's ground
-    /// falls more than the tallest base, so since decision 1935 it stands on
-    /// its own retaining wall, its back in the hill.
+    /// Zhinan temple's ground falls more than the tallest base, so since
+    /// decision 1935 it stands on its own retaining wall, its back in the
+    /// hill; Huiji temple on its own terrace since decision 1943.
     /// One with a `sink` of its own (Qingshui, decision 1929) has feet that
     /// far under its floor, meant to be in the ground: it is measured from
     /// where it is set down, not from its feet.
@@ -279,7 +279,8 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let sunk = Set(temples.filter { $0.sunk - $0.landmark.sink >= Self.sunk }.map(\.landmark.id))
         let based = Set(temples.filter(\.based).map(\.landmark.id))
         XCTAssertEqual(sunk, ["tpe-temple-zhinan"])
-        XCTAssertTrue(based.contains("tpe-temple-huiji"), "\(based)")
+        // Decision 1943: set into its slope on a terrace of its own.
+        XCTAssertFalse(based.contains("tpe-temple-huiji"), "\(based)")
         XCTAssertFalse(based.contains("tpe-temple-zhinan"), "\(based)")
     }
 
