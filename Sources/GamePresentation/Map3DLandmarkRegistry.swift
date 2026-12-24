@@ -128,6 +128,12 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// on the map's ground part by part rather than stand on it whole
     /// (``LandmarkMesh/draped(origin:top:earth:folds:ground:)``).
     let drapes: Bool
+    /// Decision 1987: the paved terraces and stairs of a landmark built down
+    /// a hillside: where the drawn ground lies over one it is cut away and
+    /// a retaining wall stands round the cut
+    /// (``Map3DScene/Builder/planLandmarkTerraces(_:frame:of:)``). Empty for
+    /// one that stands on the ground as it is drawn.
+    let terraces: [Map3DLandmarkTerrace]
     /// Decision 1989: the shared mesh it is drawn as an instance of
     /// (``Map3DLandmarkPrototypes``), for a landmark that is one of many
     /// of one model (Fo Guang Shan's eight pagodas); `nil` for one with a
@@ -139,11 +145,12 @@ public struct Map3DLandmarkRegistration: Sendable {
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], encoded: [String: String], station: Map3DStationLandmark? = nil,
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
-         turning: [Map3DTurningPart] = [], drapes: Bool = false, sharedMesh: String? = nil) {
+         turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
+         sharedMesh: String? = nil) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
-                  sharedMesh: sharedMesh)
+                  terraces: terraces, sharedMesh: sharedMesh)
     }
 
     /// Decision 1785: a landmark whose models come from `source`.
@@ -152,9 +159,11 @@ public struct Map3DLandmarkRegistration: Sendable {
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], source: MeshSource, station: Map3DStationLandmark? = nil,
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
-         turning: [Map3DTurningPart] = [], drapes: Bool = false, sharedMesh: String? = nil) {
+         turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
+         sharedMesh: String? = nil) {
         self.turning = turning
         self.drapes = drapes
+        self.terraces = terraces
         self.sharedMesh = sharedMesh
         self.replaces = replaces
         self.keeps = keeps

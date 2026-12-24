@@ -48,6 +48,8 @@ public struct Map3DGroundGrid: Sendable {
     /// the player's track and how far the world's corners run.
     struct Levelling: Sendable {
         let held: Set<Map3DScene.ChunkKey>
+        /// Decision 1987: ``Map3DLevelledGround/terraced``.
+        let terraced: Set<Map3DScene.ChunkKey>
         let lastRow: Int
         let lastColumn: Int
         /// Decision 1057: the scene's water heights (``Map3DWaterLevels``),
@@ -58,6 +60,7 @@ public struct Map3DGroundGrid: Sendable {
 
         init(_ ground: Map3DLevelledGround) {
             held = ground.held
+            terraced = ground.terraced
             lastRow = ground.lastRow
             lastColumn = ground.lastColumn
             water = ground.waterLevels
@@ -122,7 +125,7 @@ public struct Map3DGroundGrid: Sendable {
             func wet(_ row: Int, _ column: Int) -> Bool {
                 levelling.water?.isWet(row: row, column: column, of: source) ?? Map3DLevelledGround.isWet(row: row, column: column, world: world)
             }
-            guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, lastRow: levelling.lastRow,
+            guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, terraced: levelling.terraced, lastRow: levelling.lastRow,
                                              lastColumn: levelling.lastColumn, wet: wet) else { return raw(row, column) }
             return Map3DLevelledGround.levelled(row: row, column: column, fixed: levels, raw: raw, wet: wet)
         }

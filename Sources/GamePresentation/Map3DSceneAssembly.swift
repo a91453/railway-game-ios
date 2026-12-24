@@ -160,6 +160,9 @@ extension Map3DScene {
             Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
         builder.planUndergroundExits(snapshot, frame: worldFrame)
+        // Decision 1987: a hillside landmark's terraces, cut out of the
+        // ground before it is laid.
+        builder.planLandmarkTerraces(snapshot, frame: worldFrame)
         builder.time("track cover")
         try checkCancelled()
         if let real {
