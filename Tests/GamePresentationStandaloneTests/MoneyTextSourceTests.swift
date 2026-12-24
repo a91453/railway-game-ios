@@ -66,8 +66,10 @@ final class MoneyTextSourceTests: XCTestCase {
     )
 
     func testTheTestsExpectWhatTheFormatFunctionsWrite() throws {
-        let found = try linesWithCurrency(in: "Tests/GamePresentationTests", matching: Self.writtenAmount)
-        XCTAssertEqual(found, [], "expect Money(…).moneyText and its kin, not an amount written out")
+        for directory in ["Tests/GamePresentationTests", "Tests/GamePresentationStandaloneTests"] {
+            let found = try linesWithCurrency(in: directory, matching: Self.writtenAmount)
+            XCTAssertEqual(found, [], "expect Money(…).moneyText and its kin, not an amount written out")
+        }
     }
 
     func testTheFormatFunctionsShareOneSign() {
