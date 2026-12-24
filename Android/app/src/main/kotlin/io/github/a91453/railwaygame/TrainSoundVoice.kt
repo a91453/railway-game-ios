@@ -10,6 +10,9 @@ interface TrainSoundOutput {
     fun strikeBlast(blast: PassingBlast)
     fun strikePortal(strength: Double)
 
+    /** Decision 1984: the train runs over a turnout. */
+    fun strikeGap()
+
     /** Nothing more is heard, not even what was about to be. */
     fun silence()
     fun release()
@@ -40,6 +43,7 @@ class TrainSoundVoice(
         var isOver = false
         var blast: PassingBlast? = null
         var portal = 0.0
+        var gap = false
     }
 
     private val lock = ReentrantLock()
@@ -63,6 +67,8 @@ class TrainSoundVoice(
     override fun strikeBlast(blast: PassingBlast) = lock.withLock { turn?.blast = blast }
 
     override fun strikePortal(strength: Double) = lock.withLock { turn?.portal = strength }
+
+    override fun strikeGap() = lock.withLock { turn?.gap = true }
 
     override fun silence() = lock.withLock {
         turn?.isOver = true
@@ -100,8 +106,10 @@ class TrainSoundVoice(
                 synth.mix = if (isStale) mine.mix.copy(volume = 0.0) else mine.mix
                 mine.blast?.let(synth::strikeBlast)
                 synth.strikePortal(mine.portal)
+                if (mine.gap) synth.strikeGap()
                 mine.blast = null
                 mine.portal = 0.0
+                mine.gap = false
                 silentChunks = if (synth.isSilent) silentChunks + 1 else 0
                 if (silentChunks > CHUNKS_PER_SECOND) {
                     // Given up under the lock, so that the next play starts another.

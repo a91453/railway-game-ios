@@ -645,15 +645,24 @@ class TrainPassingDetector {
 // region The ride
 
 /** What the followed train sounds like from here on ([running]; `null` for silence) and what struck just now. */
-data class RideSound(val running: RunningAcoustics?, val blast: PassingBlast? = null, val portal: Double = 0.0)
+data class RideSound(
+    val running: RunningAcoustics?,
+    val blast: PassingBlast? = null,
+    val portal: Double = 0.0,
+    /** Decision 1984: it runs over a turnout. */
+    val turnoutGap: Boolean = false,
+)
 
 /**
  * Decision 1972: works out [RideSound] from each of GameCore's frames, which come
  * ten times a second: what its motors do from how its speed changes, the tunnel's
- * two ends, and the trains it meets.
+ * two ends, the trains it meets, and the turnouts it crosses (decision 1984).
  */
 class RideSoundTracker {
     private val passing = TrainPassingDetector()
+
+    /** Never made anew: the rest between two blows runs on whichever train is followed. */
+    private val turnouts = TurnoutCrossingGate()
     private var trainId: Long? = null
     private var gameTime = Double.NaN
     private var lastSpeed = 0.0
@@ -665,6 +674,8 @@ class RideSoundTracker {
 
     fun reset() {
         passing.reset()
+        // No train: its count is forgotten, when the last blow was heard is not.
+        turnouts.step(null, 0, 0.0, Double.NaN)
         trainId = null
         gameTime = Double.NaN
         lastSpeed = 0.0
@@ -689,7 +700,8 @@ class RideSoundTracker {
     /**
      * The followed train [me] at [dayTime] (game seconds since midnight) and
      * [now] (real seconds). [tenthsPerTick]: the game's clock; paused, or past
-     * 60 times, one train cannot be heard.
+     * 60 times, one train cannot be heard. [turnoutsCrossed]: how many turnouts
+     * it has crossed so far ([TrainFollowState.turnoutsCrossed]).
      */
     fun step(
         me: PassingTrain?,
@@ -700,6 +712,7 @@ class RideSoundTracker {
         tenthsPerTick: Int,
         dayTime: Double,
         now: Double,
+        turnoutsCrossed: Int = 0,
     ): RideSound? {
         if (me == null || tenthsPerTick !in 1..FASTEST_TENTHS) {
             reset()
@@ -721,7 +734,8 @@ class RideSoundTracker {
             SpeedAcousticEngine.tunnelPulse(tunnel, speed * 3.6, inCab) * if (inTunnel) 1.0 else SpeedAcousticEngine.TUNNEL_EXIT_SHARE
         }
         wasInTunnel = inTunnel
-        return RideSound(running, passing.step(me, others, dayTime, now, inTunnel), pulse)
+        val turnoutGap = turnouts.step(me.id, turnoutsCrossed, speed * 3.6, now)
+        return RideSound(running, passing.step(me, others, dayTime, now, inTunnel), pulse, turnoutGap)
     }
 
     /** GameCore tells a new speed once a game second: the change over the time it took says what the motors do until the next. */

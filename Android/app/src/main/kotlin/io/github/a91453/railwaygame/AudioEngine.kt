@@ -140,6 +140,7 @@ class AudioEngine(
         if (sound == null || state.trainGain(_trainSounds.value) <= 0f) return
         sound.blast?.let { trainOutput?.strikeBlast(it) }
         if (sound.portal > 0) trainOutput?.strikePortal(sound.portal)
+        if (sound.turnoutGap) trainOutput?.strikeGap()
     }
 
     fun setMusicOn(on: Boolean) = change(state.settings.copy(on = on))
