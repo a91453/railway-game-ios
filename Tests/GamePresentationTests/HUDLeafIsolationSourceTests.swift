@@ -55,12 +55,25 @@ final class HUDLeafIsolationSourceTests: XCTestCase {
         }
         // The two native menus are equatable views of what they show: one
         // drawn again while it is open is rebuilt (TestFlight 54.1).
-        for menu in ["struct GameMenu: View, Equatable {", "private struct SpeedMenu: View, Equatable {"] {
+        for menu in ["struct GameMenu: View, Equatable {", "private struct GameMenuRows: View {", "private struct SpeedMenu: View, Equatable {"] {
             let body = try type(menu, in: text, file: "HUDView.swift")
             for read in Self.tickReads {
                 XCTAssertFalse(body.contains(read), "\(menu) reads \(read)")
             }
         }
+    }
+
+    /// Decision 1920: the game menu's value is the same bytes on every pass.
+    /// SwiftUI compares bytes until it has worked out how to compare the
+    /// view's type, so a closure made anew each pass, or an `@Environment`
+    /// kept in it, drew the menu open on the 3D map again with every pass.
+    func testTheGameMenuHoldsNoClosureAndNoEnvironment() throws {
+        let text = try source("HUDView.swift")
+        let menu = try type("struct GameMenu: View, Equatable {", in: text, file: "HUDView.swift")
+        XCTAssertFalse(menu.contains(") -> Void"), "a closure: ask GameMenuPrompts instead")
+        XCTAssertFalse(menu.contains("@Environment"), "read it in GameMenuRows or GameMenuLabel")
+        let rows = try type("private struct GameMenuRows: View {", in: text, file: "HUDView.swift")
+        XCTAssertFalse(rows.contains("alongTheme"), "the theme is GameMenuLabel's, so it does not rebuild the open menu")
     }
 
     func testTheFollowBarReadsNothingATickChanges() throws {

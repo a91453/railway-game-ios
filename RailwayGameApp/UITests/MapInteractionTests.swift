@@ -1698,12 +1698,11 @@ final class MapInteractionTests: XCTestCase {
         settings.tap()
         let start = app.switches["settings.startIn3D"].firstMatch
         XCTAssertTrue(app.scrollSettings(to: start), "The settings have the switch")
-        // The switch itself, not a point on its row: for a point, XCTest reads
-        // the whole screen again while the touch is on its way, which holds
-        // the app's main thread as no finger does.
-        // Decision 1920: one press, with the game running under the settings,
-        // and never a second one: the settings were drawn again every tick
-        // and lost most presses of their switches, which a retry would hide.
+        // Decision 1920: one press, long enough to reach a busy app. A
+        // switch turns only if the app looks at the finger while it is
+        // down: `tap()` holds it 0.07 s, and with the game running a
+        // Simulator lost 1 in 4 of them. On the switch itself, not a point
+        // of its row, for which XCTest reads the screen during the press.
         start.switches.firstMatch.press(forDuration: 1)
         let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: start)
         XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 15), .completed, "One press turns the switch off while the game runs")
@@ -1726,95 +1725,6 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(said.appears(within: 30), "The 2D map says why")
         XCTAssertTrue(app.buttons["dock.build"].becomesHittable(within: 10), "The 2D map is in reach")
         XCTAssertFalse(app.buttons["map3D.close"].exists)
-    }
-
-    // TEMPORARY (decision 1920): how often a finger-length press turns a
-    // settings switch, and what redraws the open game menu.
-    func testProbeP1_2D() { probe([]) }
-    func testProbeP2_3D() { probe(Self.probe3D) }
-    func testProbeP3_2D() { probe([]) }
-    func testProbeP4_3D() { probe(Self.probe3D) }
-    func testProbeM1_now() { probeMenu(Self.probe3D) }
-    func testProbeM2_still() { probeMenu(Self.probe3D + ["-probe-still"]) }
-    func testProbeM3_now() { probeMenu(Self.probe3D) }
-    func testProbeM4_still() { probeMenu(Self.probe3D + ["-probe-still"]) }
-    func testProbeM5_now() { probeMenu(Self.probe3D) }
-    func testProbeM6_still() { probeMenu(Self.probe3D + ["-probe-still"]) }
-    func testProbeMain2() { testANewGameOpensOnTheThreeDMap() }
-
-    private static let probe3D = ["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"]
-
-    private func probeGame(_ more: [String]) -> (XCUIApplication, XCUIElement) {
-        continueAfterFailure = true
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + more
-        app.launch()
-        let newGame = app.buttons["start.newGame"]
-        XCTAssertTrue(newGame.appears(within: 15))
-        app.bringStartButtonIntoView(newGame)
-        newGame.tap()
-        app.chooseBlankMap()
-        guard more.contains("-stage-3d") else { return (app, app.buttons["hud.menu"].firstMatch) }
-        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60))
-        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 120))
-        return (app, app.descendants(matching: .any)["map3D.company"].firstMatch.buttons["hud.menu"].firstMatch)
-    }
-
-    private func probeMenu(_ more: [String], paused: Bool = false) {
-        let (app, menu) = probeGame(more)
-        defer { app.terminate() }
-        if paused {
-            app.buttons.matching(NSPredicate(format: "label == 'Pause'")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
-        }
-        for round in 0..<2 {
-            XCTAssertTrue(menu.becomesHittable(within: 20))
-            menu.tap()
-            let settings = app.menuItems("menu.settings", label: "Settings").firstMatch
-            XCTAssertTrue(settings.appears(within: 30))
-            Thread.sleep(forTimeInterval: 8)
-            let begun = Date()
-            settings.tap()
-            print("PROBEMENU \(name) #\(round) settings tapped in \(Int(Date().timeIntervalSince(begun) * 1000)) ms")
-            let done = app.buttons["settings.done"]
-            XCTAssertTrue(done.appears(within: 20))
-            done.tap()
-            XCTAssertTrue(done.disappears(within: 20))
-        }
-        XCTFail("PROBEMENU keeps the recording")
-    }
-
-    private func probe(_ more: [String]) {
-        let (app, menu) = probeGame(more)
-        defer { app.terminate() }
-        XCTAssertTrue(menu.becomesHittable(within: 20))
-        menu.tap()
-        let settings = app.menuItems("menu.settings", label: "Settings").firstMatch
-        XCTAssertTrue(settings.appears(within: 30))
-        settings.tap()
-        XCTAssertTrue(app.scrollSettings(to: app.switches["settings.startIn3D"].firstMatch))
-        let row = app.switches["settings.pinchOpens3D"].firstMatch
-        let inner = row.switches.firstMatch
-        let kinds = ["press250", "press500", "press1000"]
-        for round in 0..<12 {
-            for turn in 0..<kinds.count {
-                let kind = kinds[(turn + round) % kinds.count]
-                let before = row.value as? String ?? "?"
-                switch kind {
-                case "press250": inner.press(forDuration: 0.25)
-                case "press500": inner.press(forDuration: 0.5)
-                default: inner.press(forDuration: 1)
-                }
-                let begun = Date()
-                var after = before
-                while Date().timeIntervalSince(begun) < 10 {
-                    after = row.value as? String ?? "?"
-                    if after != before { break }
-                    Thread.sleep(forTimeInterval: 0.2)
-                }
-                print("PROBE \(more.isEmpty ? "2D" : "3D") \(kind) #\(round) \(before) -> \(after) \(after != before ? "turned" : "LOST")")
-            }
-        }
     }
 
     private func attach(_ app: XCUIApplication, named name: String) {
