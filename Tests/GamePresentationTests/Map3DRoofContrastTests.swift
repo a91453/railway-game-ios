@@ -53,7 +53,7 @@ final class Map3DRoofContrastTests: XCTestCase {
         // (`tankSteel`) on the forecourt; a follow-up for the studio, not
         // recoloured here.
         "station-study/studio-miaoli",
-        "landmark/chiangKaiShekMemorialHall", "landmark/greatHarborBridge", "landmark/gushanFerryTerminal",
+        "landmark/chiangKaiShekMemorialHall", "landmark/gushanFerryTerminal",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter",
         // Decision 1899: the studio's Taipei 101 passes; taken off.
         // Decision 1902: so do its Kaohsiung 85 Sky Tower, National Theater

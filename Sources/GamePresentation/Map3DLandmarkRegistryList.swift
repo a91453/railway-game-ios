@@ -298,9 +298,12 @@ extension Map3DLandmarkRegistry {
         Map3DKyoceraDomeOsaka.registration,
         Map3DKaohsiungNationalStadium.registration,
         Map3DNationalTaiwanMuseum.registration,
+        Map3DGreatHarborBridge.registration,
         Map3DNagasakiSofukuji.registration,
         Map3DNagasakiSuwaShrine.registration,
+        Map3DTaipeiEastGate.registration,
         Map3DYasakaShrine.registration,
         Map3DByodoinPhoenixHall.registration,
+        Map3DUmekojiRoundhouse.registration,
     ]
 }

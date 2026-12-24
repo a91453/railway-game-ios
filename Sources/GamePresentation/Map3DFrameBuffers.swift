@@ -41,6 +41,8 @@ public struct Map3DFrameBuffers<Buffer> {
         /// Decision 1666: Wave B1 special, logistics, heavy and far-LOD
         /// passenger street vehicles drawn via lazy prototype buffers.
         case waveB1Vehicles
+        /// Decision 2013: the New Year's fireworks' stars (``Map3DNewYearFireworks/Star``).
+        case fireworks
     }
 
     /// How many sets there are: as many frames as the GPU may have in

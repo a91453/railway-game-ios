@@ -228,7 +228,10 @@ struct Map3DView: UIViewRepresentable {
         view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality
-        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused, isDriving: manualDriveSpeedKMH?() != nil)
+        // Decision 2016: the sleigh the player flies is steered as a train
+        // driven by hand is, and not slowed down while it moves.
+        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused,
+                            isDriving: manualDriveSpeedKMH?() != nil || feed.santaDrone.isFlying && !isGamePaused)
         view.reduceMotion = context.environment.accessibilityReduceMotion
         view.framingShiftGoal = framingShift
         // Decision 429: the junctions' signals change with the game clock.
@@ -517,6 +520,7 @@ struct Map3DView: UIViewRepresentable {
                                                                  microAnim: view?.microAnimBudget ?? .off,
                                                                  streamedPlatforms: view?.streamedPlatforms ?? .init(),
                                                                  markerPosts: view?.wantsMarkerPosts ?? false) }
+        view.fireworks = { camera, lighting, light in feed.fireworks(in: scene, camera: camera, night: lighting.night, light: light) }
     }
 
     @MainActor

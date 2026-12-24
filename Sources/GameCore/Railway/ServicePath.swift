@@ -245,6 +245,15 @@ extension GameWorld {
             let way: RingDirection
             let length: Int64
         }
+        /// Decision 1994: by depot and train length, its yard, or `nil`
+        /// when all its sidings are reached from outside
+        /// (``GameWorld/depotYard(_:length:paths:)``), which reads only the
+        /// network and the stations.
+        var depotYards: [DepotYardKey: DepotYard?] = [:]
+        struct DepotYardKey: Hashable {
+            let station: StationID
+            let length: Int64
+        }
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.
