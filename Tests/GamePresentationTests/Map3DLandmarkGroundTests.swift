@@ -120,6 +120,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
+        // over Tamsui: this measure reads the ground before it is levelled,
+        // which rises 1.64 m from its middle to its north-eastern corner,
+        // and takes the ground at its middle for its floor. The fort's floor
+        // is 2.45 m higher than that and its yard's 0.45 m; on the ground the
+        // map draws both are clear of it (`Map3DTaoyuanMainLibraryTests`).
+        "tw-fort-san-domingo",
         // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
         // before the ground is levelled, it rises 0.7 m to its east wing,
         // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's

@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tw-fort-san-domingo: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-fort-san-domingo" : {
-      "hash" : "83b10582083f656e",
-      "triangles" : 1556
+      "hash" : "19472f72afc351fd",
+      "triangles" : 3578
     },
     "tw-fort-san-domingo-far" : {
-      "hash" : "09fd600745689d40",
-      "triangles" : 304
+      "hash" : "1d036c5fad44b911",
+      "triangles" : 1128
     }
   }
 }
