@@ -41,6 +41,34 @@ internal const val MAX_REGIONAL_LANDMARKS = 48
 internal const val LOW_RAM_REGIONAL_LANDMARK_TRIANGLES = MAX_REGIONAL_LANDMARK_TRIANGLES / 2
 internal const val LOW_RAM_REGIONAL_LANDMARKS = MAX_REGIONAL_LANDMARKS / 2
 
+/**
+ * Decision 1988: the landmarks the bundled Taipei pack draws as one mesh, by the
+ * names a regional pack would give them (`AndroidScene3DPack.bundledTaipeiLandmarks`).
+ */
+internal val BUNDLED_TAIPEI_LANDMARKS: Set<String> = setOf(
+    "taipeiMainStation", "shinKongLifeTower", "tw-landmark-taipei-north-gate", "presidentialOffice",
+    "ximenRedHouse", "chiangKaiShekMemorialHall", "libertySquareGate", "nationalTheater",
+    "nationalConcertHall", "eastGate", "southGate", "smallSouthGate", "taipei101", "sunYatSenMemorialHall",
+)
+
+/**
+ * Decision 1988: what the bundled landmarks standing beside a downloaded pack's
+ * take of the one budget: their [triangles], and their [names], none of which
+ * is drawn a second time.
+ */
+internal data class BundledLandmarkShare(val triangles: Int, val names: Set<String>) {
+    companion object {
+        val NONE = BundledLandmarkShare(0, emptySet())
+    }
+}
+
+/**
+ * Decision 1988: not drawn here. Zhinan Temple's woods are laid on the map's
+ * hillside tree by tree on iOS (`Map3DLandmarkRegistration.drapes`); an anchor
+ * stands them at one height, with most of their trees in the air.
+ */
+internal val LANDMARKS_NOT_DRAWN: Set<String> = setOf("tpe-temple-zhinan-grove")
+
 /** From the middle of the built land to its edge: past it there is no ground to stand on. */
 internal const val REGIONAL_LANDMARK_REACH_METRES: Double =
     TerrainHeights3D.HALF_CELLS * TerrainHeights3D.CELL_METRES.toDouble()
@@ -91,7 +119,9 @@ private fun anchorOf(item: Any?): RegionalLandmarkAnchor? {
  * that stand on that land, nearest first (by name when equally far), until
  * [maxCount]. One that would pass [maxTriangles] is left out and the next
  * nearest that fits is taken. None while [memoryDegraded]
- * ([GuardSnapshot.memoryDegraded]).
+ * ([GuardSnapshot.memoryDegraded]). Both limits hold for these and the
+ * [bundled] ones together, and none of those is taken again; nor is one of
+ * [LANDMARKS_NOT_DRAWN].
  */
 internal fun selectRegionalLandmarksForRender(
     anchors: List<RegionalLandmarkAnchor>,
@@ -103,10 +133,12 @@ internal fun selectRegionalLandmarksForRender(
     maxTriangles: Int = MAX_REGIONAL_LANDMARK_TRIANGLES,
     maxCount: Int = MAX_REGIONAL_LANDMARKS,
     reachMetres: Double = REGIONAL_LANDMARK_REACH_METRES,
+    bundled: BundledLandmarkShare = BundledLandmarkShare.NONE,
 ): List<RegionalLandmarkSpot> {
     if (memoryDegraded) return emptyList()
     val near = anchors.mapNotNull { anchor ->
-        if (anchor.name.startsWith(TRAIN_MESH_PREFIX)) return@mapNotNull null
+        if (anchor.name.startsWith(TRAIN_MESH_PREFIX) || anchor.name in LANDMARKS_NOT_DRAWN) return@mapNotNull null
+        if (anchor.name in bundled.names) return@mapNotNull null
         val triangles = meshTriangles[anchor.name]?.takeIf { it > 0 } ?: return@mapNotNull null
         val x = frame.sceneX(anchor.longitude)
         val z = frame.sceneZ(anchor.latitude)
@@ -121,9 +153,9 @@ internal fun selectRegionalLandmarksForRender(
         }.thenBy { it.anchor.name },
     )
     val chosen = ArrayList<RegionalLandmarkSpot>()
-    var left = maxTriangles
+    var left = maxTriangles - bundled.triangles
     for (spot in near) {
-        if (chosen.size >= maxCount) break
+        if (chosen.size + bundled.names.size >= maxCount) break
         if (spot.triangles > left) continue
         chosen += spot
         left -= spot.triangles
@@ -139,6 +171,7 @@ internal fun selectRegionalLandmarksForRender(
     focusX: Double,
     focusZ: Double,
     guard: GuardSnapshot?,
+    bundled: BundledLandmarkShare = BundledLandmarkShare.NONE,
 ): List<RegionalLandmarkSpot> {
     val lowRam = guard?.deviceMemoryTier == DeviceMemoryTier.LOW_RAM_4GB
     return selectRegionalLandmarksForRender(
@@ -146,6 +179,7 @@ internal fun selectRegionalLandmarksForRender(
         memoryDegraded = guard?.memoryDegraded == true,
         maxTriangles = if (lowRam) LOW_RAM_REGIONAL_LANDMARK_TRIANGLES else MAX_REGIONAL_LANDMARK_TRIANGLES,
         maxCount = if (lowRam) LOW_RAM_REGIONAL_LANDMARKS else MAX_REGIONAL_LANDMARKS,
+        bundled = bundled,
     )
 }
 
@@ -190,6 +224,18 @@ internal class RegionalLandmarkPack(
     val anchors: List<RegionalLandmarkAnchor>,
     val meshTriangles: Map<String, Int>,
 ) {
+    /**
+     * Decision 1988: what the bundled Taipei landmarks ([bundledTriangles] of them;
+     * 0 when they could not be read) take of this pack's budget: all of it is one
+     * budget for northern Taiwan's pack, which stands beside them; nothing for another.
+     */
+    fun besideBundled(bundledTriangles: Int): BundledLandmarkShare =
+        if (pack == RegionalM3daPack.TAIPEI_NORTH && bundledTriangles > 0) {
+            BundledLandmarkShare(bundledTriangles, BUNDLED_TAIPEI_LANDMARKS)
+        } else {
+            BundledLandmarkShare.NONE
+        }
+
     /** The meshes of [names], read from the disk; none when it cannot be read any more. Runs off the main thread. */
     fun loadMeshes(names: Set<String>): Map<String, PackedMesh3D> {
         if (names.isEmpty()) return emptyMap()
@@ -211,4 +257,17 @@ internal fun loadRegionalLandmarkPack(source: RegionalPackSource?): RegionalLand
         if (anchors.isEmpty()) null
         else RegionalLandmarkPack(onDisk.pack, onDisk.file, anchors, Scene3DAsset.meshTriangles(onDisk.file))
     }.getOrNull()
+}
+
+/**
+ * Decision 1988: the downloaded landmarks of [region]'s world: its own pack's,
+ * or, where that one is bundled (northern Taiwan), the pack that adds to it
+ * ([RegionalM3daRuntimeResolver.supplementarySourceFor]). `null` when neither is
+ * on the disk: the bundled ones are drawn alone. The added pack is not opened
+ * while [memoryDegraded]. Runs off the main thread; never throws.
+ */
+internal fun loadRegionalLandmarks(region: WorldRegionInfo?, packRoot: File?, memoryDegraded: Boolean): RegionalLandmarkPack? {
+    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(region, packRoot))?.let { return it }
+    if (memoryDegraded) return null
+    return loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.supplementarySourceFor(region, packRoot))
 }

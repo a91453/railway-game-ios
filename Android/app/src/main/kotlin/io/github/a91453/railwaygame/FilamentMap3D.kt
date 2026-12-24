@@ -1,3 +1,8 @@
+// Decision 1986: this lint check comes with MapLibre's own Timber, and asks an app
+// that logs with Timber not to mix in Log. The app plants no Timber tree, so a
+// line sent there would be lost.
+@file:Suppress("LogNotTimber")
+
 package io.github.a91453.railwaygame
 
 import android.animation.ValueAnimator
@@ -38,6 +43,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import com.google.android.filament.Box
@@ -188,6 +194,9 @@ fun FilamentMap3D(
     frameFlow: StateFlow<WorldFrame?>,
     sceneMesh: Scene3DMeshData?,
     preset: CameraPreset3D,
+    onRequestCorridor: (Float, Float) -> Unit,
+    onStats: (Stats3D) -> Unit,
+    modifier: Modifier = Modifier,
     lowPowerMode: Boolean = false,
     renderTier: RenderTier3D = if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     /** Decision 1419: the train to follow by its own number; `null` lets the map pick one. */
@@ -207,15 +216,12 @@ fun FilamentMap3D(
     stations: List<StationPlace> = emptyList(),
     focusTarget: SceneFocusTarget? = null,
     onStationTap: ((Int) -> Unit)? = null,
-    onRequestCorridor: (Float, Float) -> Unit,
-    onStats: (Stats3D) -> Unit,
     onResolvedTrackedTrain: (Long) -> Unit = {},
     /**
      * Decision 1672: the orbit camera at most ten times a second, and only when
      * it moved (the 3D small map's field-of-view fan). Runs on the main thread.
      */
     onCameraOrbit: ((CameraOrbitalState) -> Unit)? = null,
-    modifier: Modifier = Modifier,
     regionFlow: StateFlow<WorldRegionInfo?>? = null,
     /**
      * Decision 1702 (YEO-4, decision 1651): the clay overview, the city in warm
@@ -367,14 +373,18 @@ fun FilamentMap3D(
     LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch) {
         if (regionFlow == null) return@LaunchedEffect
         regionFlow
-            .map { RegionalM3daRuntimeResolver.packFor(it) }
-            .distinctUntilChanged()
-            .collectLatest { pack ->
+            .distinctUntilChangedBy { RegionalM3daRuntimeResolver.packFor(it) to RegionalM3daRuntimeResolver.supplementaryPackFor(it) }
+            .collectLatest { region ->
                 // Another region: never the last region's landmarks on this one's land.
                 regionalLandmarks = null
                 controller.clearRegionalLandmarks()
+                val memoryDegraded = runtimeGuard?.state?.value?.memoryDegraded == true
+                // Decision 1988: northern Taiwan's others, passed over now, are looked for once memory is back.
+                if (memoryDegraded && RegionalM3daRuntimeResolver.supplementaryPackFor(region) != null) {
+                    controller.markRegionalLandmarksNeeded()
+                }
                 regionalLandmarks = withContext(Dispatchers.IO) {
-                    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot))
+                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)
                 }
             }
     }
@@ -507,6 +517,7 @@ fun FilamentMap3D(
             val spots = selectRegionalLandmarksForRender(
                 landmarks.anchors, landmarks.meshTriangles, landmarkFrame,
                 sceneMesh.centerX.toDouble(), sceneMesh.centerZ.toDouble(), runtimeGuard?.state?.value,
+                bundled = landmarks.besideBundled(controller.bundledLandmarkTriangles),
             )
             spots to landmarks.loadMeshes(spots.mapTo(HashSet()) { it.anchor.name } - standing)
         }
@@ -581,6 +592,11 @@ private class FilamentEngineUnavailableException(
     openGLError: Throwable,
 ) : IllegalStateException("Filament 3D engine unavailable on Vulkan and OpenGL ES 3.0", openGLError)
 
+/** The 3D map's surface. A tap on it is told as a click ([performClick]), so accessibility services hear of it. */
+private class MapTextureView(context: Context) : TextureView(context) {
+    override fun performClick(): Boolean = super.performClick()
+}
+
 private class FilamentTaipeiController(
     context: Context,
     preferOpenGL: Boolean,
@@ -612,7 +628,7 @@ private class FilamentTaipeiController(
     /** The cab and middle car of one kind of train model. */
     private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh)
 
-    val surfaceView: TextureView = TextureView(context)
+    val surfaceView: MapTextureView = MapTextureView(context)
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
     private val displayHelper = DisplayHelper(context)
     private val choreographer = Choreographer.getInstance()
@@ -651,6 +667,9 @@ private class FilamentTaipeiController(
     private val loadedMeshes = ArrayList<GpuMesh>()
     private var landmarkEntity: Int = 0
     private var landmarkTriangles: Int = 0
+
+    /** Decision 1988: how many triangles Taipei's bundled landmarks have; 0 when they could not be read. */
+    val bundledLandmarkTriangles: Int get() = landmarkTriangles
 
     /** Decision 1979: a downloaded region's landmark on the land; [box] is its mesh's own, about its middle. */
     private class RegionalLandmark(val entity: Int, val mesh: GpuMesh, val box: LandmarkBox)
@@ -2122,18 +2141,21 @@ private class FilamentTaipeiController(
                     val elapsed = SystemClock.uptimeMillis() - tapDownUptimeMs
                     if (canceledFlag) {
                         Log.d(TAG, "Palm-rejected / canceled touch stroke")
-                    } else if (!tapDragExceeded && elapsed <= 320L && stationsSnapshot.isNotEmpty()) {
-                        val shiftX = if (appliedShiftX.isFinite()) appliedShiftX else 0f
-                        val shiftY = if (appliedShiftY.isFinite()) appliedShiftY else 0f
-                        val cameraState = seenOrbit().copy(shiftX = shiftX, shiftY = shiftY)
-                        pickNearestStationScreen(
-                            stations = stationsSnapshot,
-                            tapX = ev.x,
-                            tapY = ev.y,
-                            camera = cameraState,
-                            maxTapRadiusPx = 44f * density,
-                        )?.let { hitIdx ->
-                            onStationTap(hitIdx)
+                    } else if (!tapDragExceeded && elapsed <= 320L) {
+                        surfaceView.performClick()
+                        if (stationsSnapshot.isNotEmpty()) {
+                            val shiftX = if (appliedShiftX.isFinite()) appliedShiftX else 0f
+                            val shiftY = if (appliedShiftY.isFinite()) appliedShiftY else 0f
+                            val cameraState = seenOrbit().copy(shiftX = shiftX, shiftY = shiftY)
+                            pickNearestStationScreen(
+                                stations = stationsSnapshot,
+                                tapX = ev.x,
+                                tapY = ev.y,
+                                camera = cameraState,
+                                maxTapRadiusPx = 44f * density,
+                            )?.let { hitIdx ->
+                                onStationTap(hitIdx)
+                            }
                         }
                     }
                     if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) {

@@ -3,7 +3,6 @@ package io.github.a91453.railwaygame.ui.panels
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,6 +48,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.ApronAirRoute
@@ -641,7 +642,7 @@ fun LineDispatchControlCard(
                     maxLines = 1,
                 )
                 Text(
-                    text = stringResource(R.string.dispatch_fleet_count_fmt, state.assignedTrainCount),
+                    text = pluralStringResource(R.plurals.dispatch_fleet_count_fmt, state.assignedTrainCount, state.assignedTrainCount),
                     color = c.textPrimary,
                     style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
@@ -1114,8 +1115,9 @@ fun SettingsSavesPanelContent(
                                 }
 
                                 Text(
-                                    text = stringResource(
-                                        R.string.saves_slot_meta_fmt,
+                                    text = pluralStringResource(
+                                        R.plurals.saves_slot_meta_fmt,
+                                        slot.lineCount,
                                         slot.dayNumber,
                                         formatCompactMoney(slot.balanceCents, locale),
                                         slot.lineCount,
@@ -1284,10 +1286,12 @@ const val SUPPORT_URL: String = "https://www.alongthelinegame.com/support"
 
 /** Opens [url] in the browser; a device with none to open it leaves things as they are. */
 private fun openExternalUrl(context: Context, url: String) {
-    runCatching {
+    try {
         context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    } catch (_: Exception) {
+        // Nothing opens it.
     }
 }
 
@@ -1332,7 +1336,7 @@ private fun openProblemReport(context: Context) {
             ),
         )
         context.startActivity(
-            Intent(Intent.ACTION_SENDTO, Uri.parse(mail.uri())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(Intent.ACTION_SENDTO, mail.uri().toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
     if (opened.isFailure) openExternalUrl(context, SUPPORT_URL)
@@ -1467,8 +1471,9 @@ private fun SaveHealthBanner(report: SaveHealthReport) {
         ) {
             Box(Modifier.size(8.dp).background(c.statusGreen, CircleShape))
             Text(
-                text = stringResource(
-                    R.string.save_health_healthy_fmt,
+                text = pluralStringResource(
+                    R.plurals.save_health_healthy_fmt,
+                    report.totalSlots,
                     report.totalSlots,
                     formatStorageBytes(report.totalBytes),
                 ),

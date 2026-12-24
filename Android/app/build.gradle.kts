@@ -529,7 +529,7 @@ tasks.named("preBuild") {
 // wiring guards read as text.
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "values*/strings_timetable.xml", "xml/*.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
+        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "values*/strings_timetable.xml", "xml/*.xml", "mipmap-anydpi/*.xml", "drawable/ic_launcher*.xml") },
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),

@@ -60,7 +60,7 @@ class ClosedBetaPreflightTest {
         assertTrue(manifest.contains("""android:roundIcon="@mipmap/ic_launcher_round""""))
 
         val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        for (iconFile in listOf("mipmap-anydpi-v26/ic_launcher.xml", "mipmap-anydpi-v26/ic_launcher_round.xml")) {
+        for (iconFile in listOf("mipmap-anydpi/ic_launcher.xml", "mipmap-anydpi/ic_launcher_round.xml")) {
             val file = File(mainDir(), "res/$iconFile")
             assertTrue("$iconFile missing", file.isFile)
             val doc = parser.parse(file)
