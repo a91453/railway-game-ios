@@ -81,6 +81,8 @@ class MainActivity : ComponentActivity() {
             "trains" -> HudPanel.TRAINS
             "finance" -> HudPanel.FINANCE
             "network" -> HudPanel.NETWORK
+            "records" -> HudPanel.RECORDS
+            "postcard" -> HudPanel.POSTCARD
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }
