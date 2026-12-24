@@ -122,7 +122,10 @@ struct RealLineDepotSite: Sendable {
     /// no room between the station's loops and the second track's ramp
     /// (Taitung's, 240 m past the station; Hualien's, 200 m short of it):
     /// one turnout where the real one stands, off the track on the lead's
-    /// side, and none either side. `false`: as the depots of before.
+    /// side, and none either side. Decision 1991: but one crossover past
+    /// it, away from the yard, where one fits
+    /// (``RealLineDepotLayout/throatCrossover(at:way:onFirst:ramp:isDouble:isClear:)``).
+    /// `false`: as the depots of before.
     var throatTurnout = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
