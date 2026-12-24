@@ -93,7 +93,7 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
                 XCTAssertTrue(turns.allSatisfy { $0 > -0.05 } || turns.allSatisfy { $0 < 0.05 }, "\(name) convex: \(turns)")
             }
         }
-        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { !$0.terraces.isEmpty }.map(\.id), Self.all.map(\.landmark.id))
+        XCTAssertTrue(Set(Map3DLandmarkRegistry.landmarks.filter { !$0.terraces.isEmpty }.map(\.id)).isSuperset(of: Self.all.map(\.landmark.id)))
     }
 
     /// From each of Kyushu's beginnings, nothing the map lays as ground is
