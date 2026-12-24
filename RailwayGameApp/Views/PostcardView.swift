@@ -268,6 +268,8 @@ struct PostcardSheet: View {
     /// The name the player last wrote, kept on the device.
     @AppStorage(PostcardSheet.companyNameKey) private var companyName = ""
     @State private var appearance: PostcardAppearance?
+    /// Decision 2011: the network's records, over the sheet.
+    @State private var showsRecords = false
     /// The world when the sheet opened: the card and the picture are both
     /// drawn from it, not redrawn on every tick of the game.
     @State private var world: GameWorld
@@ -379,10 +381,19 @@ struct PostcardSheet: View {
             .navigationTitle(language.text("Network Postcard", "路網明信片"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Decision 2011: in the bar, so the card, the name and the
+                // share button stay where they were.
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(NetworkExtremes.title(in: language)) { showsRecords = true }
+                        .accessibilityIdentifier("postcard.records")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(language.text("Done", "完成")) { dismiss() }
                         .accessibilityIdentifier("postcard.done")
                 }
+            }
+            .sheet(isPresented: $showsRecords) {
+                NetworkExtremesView(world: world, language: language)
             }
             .task {
                 // The town under the network, as the map draws it; not on a

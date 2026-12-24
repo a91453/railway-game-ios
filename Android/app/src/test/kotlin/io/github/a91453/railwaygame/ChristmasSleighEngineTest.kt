@@ -10,13 +10,14 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Decision 1973: when Santa's sleigh flies, the way it takes, its model, and that it costs nothing the rest of the year. */
+/** Decision 1973: when Santa's sleigh flies, the way it takes, its model, and that it costs nothing the rest of the year. Decision 2021: its clock. */
 class ChristmasSleighEngineTest {
     private val engine = ChristmasSleighEngine
     private val taipei = ZoneId.of("Asia/Taipei")
@@ -207,6 +208,202 @@ class ChristmasSleighEngineTest {
         // Turning right, its right side is the lower.
         track().pose(150.0)!!.matrix(matrix)
         assertTrue(matrix[9] < -0.2f)
+    }
+
+    // endregion
+    // region Decision 2021: the pause and the speed
+
+    private val frame = 20_000_000L
+    private val bootNanos = 987_654_321_000_000L
+
+    /** Steps [clock] on over frames 20 ms apart; gives it and the last frame's time. */
+    private fun fly(clock: SleighFlightClock, from: Long, frames: Int, speed: Double = 1.0, paused: Boolean = false): Pair<SleighFlightClock, Long> {
+        var now = from
+        var at = clock
+        repeat(frames) {
+            now += frame
+            at = at.step(now, paused, speed, true)
+        }
+        return at to now
+    }
+
+    /** A clock with its first frame behind it, at [bootNanos]. */
+    private fun flying(seconds: Double = 0.0) = SleighFlightClock.start(seconds).step(bootNanos, false, 1.0, true)
+
+    @Test fun atOneTimes_itFliesByTheSecond_andTheFirstFrameAddsNothing() {
+        val first = flying()
+        assertTrue(first.isFlying)
+        assertEquals(0.0, first.elapsedSeconds, 0.0)
+        assertEquals(frame / 1e9, fly(first, bootNanos, 1).first.elapsedSeconds, 1e-12)
+        val minute = fly(first, bootNanos, 60 * 50).first
+        assertEquals(60.0, minute.elapsedSeconds, 1e-9)
+        // The same way as by the device's clock.
+        val track = track()
+        val pose = minute.pose(track)!!
+        assertEquals(0.0, hypot(pose.x - track.pose(60.0)!!.x, pose.z - track.pose(60.0)!!.z), 1e-6)
+        // A pass joined on its way goes on from there.
+        assertEquals(43.0, fly(flying(42.0), bootNanos, 50).first.elapsedSeconds, 1e-9)
+    }
+
+    @Test fun whilePaused_itStandsWhereItIs_andIsStillDrawn() {
+        val (before, now) = fly(flying(), bootNanos, 500)
+        var paused = before
+        for (index in 1..3_600) {
+            paused = paused.step(now + index * frame, true, 10.0, true)
+            assertEquals(before.elapsedSeconds, paused.elapsedSeconds, 0.0)
+        }
+        assertTrue(paused.isFlying)
+        val track = track()
+        assertEquals(before.pose(track), paused.pose(track))
+        assertNotNull(paused.pose(track))
+    }
+
+    @Test fun afterAMinutesPause_itGoesOnFromThere_withNoLeap() {
+        val (before, now) = fly(flying(), bootNanos, 500)
+        val minute = 60_000_000_000L
+        // The map may draw all through the pause, or once and then not at all.
+        val drawn = fly(before, now, 3_000, paused = true)
+        assertEquals(now + minute, drawn.second)
+        val once = before.step(now + frame, true, 1.0, true)
+        for (paused in listOf(drawn.first, once)) {
+            val resumed = paused.step(now + minute + frame, false, 1.0, true)
+            assertEquals("the frame it goes on", before.elapsedSeconds, resumed.elapsedSeconds, 0.0)
+            val next = resumed.step(now + minute + 2 * frame, false, 1.0, true)
+            assertEquals("and the one after", before.elapsedSeconds + frame / 1e9, next.elapsedSeconds, 1e-12)
+        }
+    }
+
+    @Test fun aGameThatStandsStillBySpeed_isPausedToo() {
+        val (before, now) = fly(flying(), bootNanos, 500)
+        for (speed in listOf(0.0, -0.0, -1.0, -10.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertEquals("$speed", 0.0, SleighFlightClock.flightRate(speed), 0.0)
+            val still = before.step(now + frame, false, speed, true)
+            assertTrue(still.isFlying)
+            assertEquals("$speed", before.elapsedSeconds, still.elapsedSeconds, 0.0)
+            val resumed = still.step(now + 60_000_000_000L, false, 1.0, true)
+            assertEquals("$speed", before.elapsedSeconds, resumed.elapsedSeconds, 0.0)
+        }
+    }
+
+    @Test fun fasterGames_flyItFaster_upToTwoAndAHalfTimes() {
+        assertEquals(2.5, SleighFlightClock.MAX_SLEIGH_SPEED_MULTIPLIER, 0.0)
+        val rates = mapOf(0.5 to 0.5, 1.0 to 1.0, 2.0 to 2.0, 2.49 to 2.49, 2.5 to 2.5, 2.51 to 2.5, 10.0 to 2.5, 60.0 to 2.5, 600.0 to 2.5, Double.MAX_VALUE to 2.5)
+        for ((speed, rate) in rates) {
+            assertEquals("$speed", rate, SleighFlightClock.flightRate(speed), 0.0)
+            assertEquals("$speed", 10 * rate, fly(flying(), bootNanos, 500, speed).first.elapsedSeconds, 1e-9)
+        }
+        // The game's own speeds, as the chips give them: 1x as it was, the others at the most.
+        assertEquals(listOf(0.0, 1.0, 2.5, 2.5, 2.5), Speed.entries.map { SleighFlightClock.flightRate(it.tenthsPerTick.toDouble()) })
+        // Changing the speed on the way changes how fast it goes, not where it is.
+        val (slow, now) = fly(flying(), bootNanos, 500)
+        val fast = slow.step(now + frame, false, 10.0, true)
+        assertEquals(slow.elapsedSeconds + 2.5 * frame / 1e9, fast.elapsedSeconds, 1e-12)
+    }
+
+    @Test fun aStall_addsAQuarterOfASecondAtMost() {
+        assertEquals(0.25, SleighFlightClock.MAX_FRAME_DT_SECONDS, 0.0)
+        val clock = flying(10.0)
+        fun after(nanos: Long, speed: Double = 1.0) = clock.step(bootNanos + nanos, false, speed, true).elapsedSeconds - 10.0
+        assertEquals(0.249, after(249_000_000L), 1e-9)
+        assertEquals(0.25, after(250_000_000L), 1e-9)
+        assertEquals(0.25, after(251_000_000L), 1e-9)
+        assertEquals("five seconds", 0.25, after(5_000_000_000L), 1e-9)
+        assertEquals("the speed is on top", 0.625, after(5_000_000_000L, 10.0), 1e-9)
+        // The rest of the stall is let go, not owed.
+        val stalled = clock.step(bootNanos + 5_000_000_000L, false, 1.0, true)
+        assertEquals(10.27, stalled.step(bootNanos + 5_000_000_000L + frame, false, 1.0, true).elapsedSeconds, 1e-9)
+    }
+
+    @Test fun timeThatGoesBackOrStandsStill_addsNothing() {
+        val clock = flying(10.0)
+        assertEquals(10.0, clock.step(bootNanos, false, 1.0, true).elapsedSeconds, 0.0)
+        for (back in listOf(1L, frame, 5_000_000_000L, bootNanos, 2 * bootNanos)) {
+            val behind = clock.step(bootNanos - back, false, 10.0, true)
+            assertTrue(behind.isFlying)
+            assertEquals(10.0, behind.elapsedSeconds, 0.0)
+            // It goes on at once by the new time.
+            assertEquals(10.02, behind.step(bootNanos - back + frame, false, 1.0, true).elapsedSeconds, 1e-9)
+        }
+        // The two ends of a Long, either way round.
+        val lowest = SleighFlightClock.start(10.0).step(Long.MIN_VALUE, false, 1.0, true)
+        assertEquals(10.25, lowest.step(Long.MAX_VALUE, false, 1.0, true).elapsedSeconds, 1e-9)
+        val highest = SleighFlightClock.start(10.0).step(Long.MAX_VALUE, false, 1.0, true)
+        assertEquals(10.0, highest.step(Long.MIN_VALUE, false, 1.0, true).elapsedSeconds, 0.0)
+    }
+
+    @Test fun withTheDecorationsOff_itIsGoneAtOnce_andDoesNotComeBackByItself() {
+        val (clock, now) = fly(flying(), bootNanos, 500)
+        val track = track()
+        for (paused in listOf(false, true)) for (speed in listOf(1.0, 0.0, Double.NaN)) {
+            val off = clock.step(now + frame, paused, speed, false)
+            assertFalse(off.isFlying)
+            assertEquals(0.0, off.elapsedSeconds, 0.0)
+            assertNull(off.pose(track))
+            val on = off.step(now + 2 * frame, false, 1.0, true).step(now + 3 * frame, false, 1.0, true)
+            assertFalse(on.isFlying)
+            assertEquals(0.0, on.elapsedSeconds, 0.0)
+        }
+        // A pass already over is set back as well.
+        val over = fly(flying(ChristmasSleighEngine.SECONDS - 0.01), bootNanos, 1).first
+        assertEquals(0.0, over.step(now, false, 1.0, false).elapsedSeconds, 0.0)
+    }
+
+    @Test fun aWholePass_endsByItself_andNeverRunsPastItsEnd() {
+        val track = track()
+        for ((speed, rate) in listOf(1.0 to 1.0, 10.0 to 2.5)) {
+            var clock = flying()
+            var now = bootNanos
+            var frames = 0
+            var before = -1.0
+            while (clock.isFlying) {
+                assertTrue(clock.elapsedSeconds > before && clock.elapsedSeconds < engine.SECONDS)
+                assertNotNull(clock.pose(track))
+                before = clock.elapsedSeconds
+                now += frame
+                clock = clock.step(now, false, speed, true)
+                frames += 1
+                assertTrue("it ends", frames < 20_000)
+            }
+            assertEquals(engine.SECONDS / rate, frames * frame / 1e9, 0.021)
+            assertEquals(engine.SECONDS, clock.elapsedSeconds, 0.0)
+            assertNull(clock.pose(track))
+            val later = fly(clock, now, 100, speed).first
+            assertFalse(later.isFlying)
+            assertEquals(engine.SECONDS, later.elapsedSeconds, 0.0)
+        }
+        // Landing on the end exactly is the end.
+        val last = SleighFlightClock.start(engine.SECONDS - 0.25).step(0L, false, 1.0, true)
+        assertFalse(last.step(1_000_000_000L, false, 1.0, true).isFlying)
+    }
+
+    @Test fun aPassBegunOutsideItself_orAtNoNumber_isNone() {
+        for (bad in listOf(-0.001, engine.SECONDS, engine.SECONDS + 1, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            val none = SleighFlightClock.start(bad)
+            assertFalse("$bad", none.isFlying)
+            assertEquals("$bad", 0.0, none.elapsedSeconds, 0.0)
+        }
+        assertTrue(SleighFlightClock.start(0.0).isFlying)
+        assertTrue(SleighFlightClock.start(engine.SECONDS - 0.001).isFlying)
+        // Before its first frame it is drawn where it begins.
+        assertEquals(track().pose(12.0), SleighFlightClock.start(12.0).pose(track()))
+    }
+
+    @Test fun whateverTheFramesAre_theFlightIsTheSameTwice_andStaysInItsPass() {
+        fun run(seed: Int): List<Double> {
+            val random = java.util.Random(seed.toLong())
+            val speeds = listOf(0.0, 1.0, 10.0, 60.0, 600.0, -3.0, Double.NaN, Double.POSITIVE_INFINITY)
+            var now = bootNanos
+            var clock = SleighFlightClock.start()
+            return List(3_000) {
+                now += (random.nextInt(900) - 100) * 1_000_000L
+                val next = clock.step(now, random.nextInt(4) == 0, speeds[random.nextInt(speeds.size)], true)
+                assertTrue(next.elapsedSeconds.isFinite() && next.elapsedSeconds <= engine.SECONDS)
+                assertTrue(next.elapsedSeconds - clock.elapsedSeconds in 0.0..0.625 + 1e-9)
+                clock = next
+                next.elapsedSeconds
+            }
+        }
+        for (seed in 1..20) assertEquals(run(seed), run(seed))
     }
 
     // endregion

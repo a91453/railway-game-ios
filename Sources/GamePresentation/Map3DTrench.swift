@@ -505,6 +505,7 @@ extension Map3DScene.Builder {
         if roadCuts { list.append(state.roadGrade.cuts) }
         if roadBedCuts { list.append(state.roadBed.cuts) }
         if !state.underground.exitCuts.isEmpty { list.append(state.underground.exitCuts) }
+        if !state.terraces.cuts.isEmpty { list.append(state.terraces.cuts) }
         for trenches in list where !trenches.isEmpty {
             var next: [[Map3DBaseMap.Point]] = [], touched = false
             for part in parts ?? [polygon] {
@@ -537,6 +538,7 @@ extension Map3DScene.Builder {
         if roadCuts { all.append(state.roadGrade.cuts) }
         if roadBedCuts { all.append(state.roadBed.cuts) }
         if !state.underground.exitCuts.isEmpty { all.append(state.underground.exitCuts) }
+        if !state.terraces.cuts.isEmpty { all.append(state.terraces.cuts) }
         guard all.contains(where: { !$0.pieces(minX: xs.min()!, minZ: zs.min()!, maxX: xs.max()!, maxZ: zs.max()!).isEmpty }) else {
             return (points, triangles)
         }

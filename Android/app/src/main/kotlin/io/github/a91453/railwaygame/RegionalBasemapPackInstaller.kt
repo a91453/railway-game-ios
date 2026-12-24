@@ -1,15 +1,7 @@
 package io.github.a91453.railwaygame
 
-import java.io.Closeable
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URI
-import java.net.URISyntaxException
-import java.net.URL
-import java.net.URLConnection
-import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -20,7 +12,8 @@ import java.util.concurrent.ConcurrentHashMap
 // Decision 1995: a launch map's 2D base map, its hill shading and its prefecture
 // parts, fetched from a plain HTTPS host, checked, and put where
 // [RegionalBasemapPackLocator] looks for them. Plain Kotlin, tested without a
-// device; no library, no new permission.
+// device; no library, no new permission. Since decision 2005 it asks hosts by
+// the 3D packs' transport ([RegionalPackTransport], [fetchInto]).
 
 /** A file to fetch: its address, the SHA-256 of its bytes (hex, either case), and how many there are, `null` when that is not told. */
 internal data class RegionalBasemapRemoteFile(val url: String, val sha256: String, val byteCount: Long? = null)
@@ -30,7 +23,10 @@ internal data class RegionalBasemapFolderEntry(
     val folder: BasemapPackFolder,
     val basemap: RegionalBasemapRemoteFile,
     val terrain: RegionalBasemapRemoteFile? = null,
-)
+) {
+    /** Of both files together, `null` when one's is not told. */
+    val byteCount: Long? get() = basemap.byteCount?.let { bytes -> if (terrain == null) bytes else terrain.byteCount?.plus(bytes) }
+}
 
 /**
  * The folders a host offers:
@@ -83,55 +79,9 @@ internal data class RegionalBasemapManifest(val entries: List<RegionalBasemapFol
     }
 }
 
-/** What a host answered: [body] only with status 200; [contentLength] is negative when it did not say. */
-internal class RegionalBasemapResponse(
-    val status: Int,
-    val contentLength: Long,
-    val body: InputStream?,
-    private val onClose: () -> Unit = {},
-) : Closeable {
-    override fun close() = onClose()
-}
-
-/** Asks a host for a file. */
-internal fun interface RegionalBasemapTransport {
-    @Throws(IOException::class)
-    fun open(url: String): RegionalBasemapResponse
-}
-
-/**
- * [RegionalBasemapTransport] by [HttpURLConnection]. A redirect is not followed:
- * it is an answer other than 200. [connect] is given only to answer from a
- * test's own server.
- */
-internal class RegionalBasemapHttpsTransport(
-    private val connect: (URL) -> URLConnection = { it.openConnection() },
-) : RegionalBasemapTransport {
-    override fun open(url: String): RegionalBasemapResponse {
-        val connection = connect(URI(url).toURL()) as HttpURLConnection
-        try {
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
-            // The file's own bytes, not a compressed copy of them.
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            // The system's own names the device's model.
-            connection.setRequestProperty("User-Agent", "AlongTheLine")
-            val status = connection.responseCode
-            val body = if (status == HttpURLConnection.HTTP_OK) connection.inputStream else null
-            return RegionalBasemapResponse(status, connection.contentLengthLong, body, connection::disconnect)
-        } catch (e: IOException) {
-            connection.disconnect()
-            throw e
-        }
-    }
-
-    private companion object {
-        const val CONNECT_TIMEOUT_MS = 15_000
-        const val READ_TIMEOUT_MS = 30_000
-    }
-}
+/** Decision 1995's own names of what is now the 3D packs' transport, by which its tests answer for a host. */
+internal typealias RegionalBasemapHttpsTransport = HttpsPackTransport
+internal typealias RegionalBasemapResponse = PackHttpResponse
 
 /** Why a folder was not installed. Whatever was installed before is as it was. */
 internal enum class RegionalBasemapInstallProblem {
@@ -149,8 +99,14 @@ internal enum class RegionalBasemapInstallProblem {
     CANCELLED,
     /** No connection, or one that broke off. */
     NETWORK,
-    /** An answer other than 200, a redirect among them. */
+    /** An answer other than 200, a redirect among them when none is followed. */
     HTTP_STATUS,
+    /** More of them than [RegionalPackTransport.MAX_REDIRECTS]. */
+    TOO_MANY_REDIRECTS,
+    /** Back to an address already asked. */
+    REDIRECT_LOOP,
+    /** To nowhere, or to an address [isAllowedPackUrl] does not allow: `http`, say. */
+    REDIRECT_NOT_ALLOWED,
     /** Past the most a file may be. */
     TOO_LARGE,
     /** Not as many bytes as were told. */
@@ -160,6 +116,32 @@ internal enum class RegionalBasemapInstallProblem {
     BAD_ARCHIVE,
     /** The disk is full, or a file could not be written or put in its place. */
     STORAGE,
+    /** [RegionalBasemapPackCoordinator]'s: too little free space to begin. */
+    INSUFFICIENT_SPACE,
+    /** [RegionalBasemapPackCoordinator]'s: what the host gave is no manifest ([RegionalBasemapManifest.parse]). */
+    BAD_MANIFEST,
+}
+
+/** The same problem of a base map: how a [PackFetchException] is told here. A fetch never gives the 3D packs' own two. */
+internal fun RegionalPackInstallProblem.forBasemap(): RegionalBasemapInstallProblem = when (this) {
+    RegionalPackInstallProblem.BUNDLED_IN_APK -> RegionalBasemapInstallProblem.BUNDLED_IN_APK
+    RegionalPackInstallProblem.ALREADY_INSTALLING -> RegionalBasemapInstallProblem.ALREADY_INSTALLING
+    RegionalPackInstallProblem.URL_NOT_ALLOWED -> RegionalBasemapInstallProblem.URL_NOT_ALLOWED
+    RegionalPackInstallProblem.BAD_ENTRY -> RegionalBasemapInstallProblem.BAD_ENTRY
+    RegionalPackInstallProblem.CANCELLED -> RegionalBasemapInstallProblem.CANCELLED
+    RegionalPackInstallProblem.NETWORK -> RegionalBasemapInstallProblem.NETWORK
+    RegionalPackInstallProblem.HTTP_STATUS -> RegionalBasemapInstallProblem.HTTP_STATUS
+    RegionalPackInstallProblem.TOO_MANY_REDIRECTS -> RegionalBasemapInstallProblem.TOO_MANY_REDIRECTS
+    RegionalPackInstallProblem.REDIRECT_LOOP -> RegionalBasemapInstallProblem.REDIRECT_LOOP
+    RegionalPackInstallProblem.REDIRECT_NOT_ALLOWED -> RegionalBasemapInstallProblem.REDIRECT_NOT_ALLOWED
+    RegionalPackInstallProblem.TOO_LARGE -> RegionalBasemapInstallProblem.TOO_LARGE
+    RegionalPackInstallProblem.WRONG_SIZE -> RegionalBasemapInstallProblem.WRONG_SIZE
+    RegionalPackInstallProblem.WRONG_SHA256 -> RegionalBasemapInstallProblem.WRONG_SHA256
+    RegionalPackInstallProblem.BAD_PACK, RegionalPackInstallProblem.BAD_ANCHORS -> RegionalBasemapInstallProblem.BAD_ARCHIVE
+    RegionalPackInstallProblem.STORAGE -> RegionalBasemapInstallProblem.STORAGE
+    RegionalPackInstallProblem.INSUFFICIENT_SPACE -> RegionalBasemapInstallProblem.INSUFFICIENT_SPACE
+    RegionalPackInstallProblem.NOT_IN_MANIFEST -> RegionalBasemapInstallProblem.NOT_IN_MANIFEST
+    RegionalPackInstallProblem.BAD_MANIFEST -> RegionalBasemapInstallProblem.BAD_MANIFEST
 }
 
 /** What [RegionalBasemapPackInstaller.installFolder] did. */
@@ -172,7 +154,7 @@ internal sealed interface RegionalBasemapFolderResult {
     data class Failed(
         override val folder: BasemapPackFolder,
         val problem: RegionalBasemapInstallProblem,
-        /** With [RegionalBasemapInstallProblem.HTTP_STATUS]. */
+        /** With [RegionalBasemapInstallProblem.HTTP_STATUS] and the redirects refused. */
         val httpStatus: Int? = null,
         /** With [RegionalBasemapInstallProblem.BAD_ARCHIVE]. */
         val headerProblem: PmtilesHeaderProblem? = null,
@@ -187,12 +169,14 @@ internal data class RegionalBasemapMapResult(
     val notTried: List<BasemapPackFolder> = emptyList(),
     /** Why the whole map was refused: [RegionalBasemapInstallProblem.BUNDLED_IN_APK]. */
     val refusal: RegionalBasemapInstallProblem? = null,
+    /** Only parts were asked for: the main folder was in place before, and is as it was. */
+    val mainWasThere: Boolean = false,
 ) {
     val installed: List<RegionalBasemapFolderResult.Installed> get() = folders.filterIsInstance<RegionalBasemapFolderResult.Installed>()
     val failed: List<RegionalBasemapFolderResult.Failed> get() = folders.filterIsInstance<RegionalBasemapFolderResult.Failed>()
 
-    /** Whether the main folder was put in place: the map can be drawn, whatever became of its parts. */
-    val isMainInstalled: Boolean get() = installed.any { it.folder == map.main }
+    /** Whether the main folder is in place, by this or from before: the map can be drawn, whatever became of its parts. */
+    val isMainInstalled: Boolean get() = mainWasThere || installed.any { it.folder == map.main }
     val isComplete: Boolean get() = refusal == null && toRetry.isEmpty()
 
     /** The folders still to install, each of which [RegionalBasemapPackInstaller.installFolder] can do by itself. */
@@ -213,32 +197,40 @@ internal data class RegionalBasemapMapResult(
  */
 internal class RegionalBasemapPackInstaller(
     private val managedRoot: File,
-    private val transport: RegionalBasemapTransport = RegionalBasemapHttpsTransport(),
+    private val transport: PackHttpTransport = RegionalPackTransport(),
     private val maxFileBytes: Long = MAX_FILE_BYTES,
 ) {
     /**
      * Installs [map]'s main folder and then those of [parts], in the map's order,
      * from [manifest]. Without its main folder no part would be drawn, so none is
      * tried once that fails; a part that fails leaves the others to be installed.
-     * Blocks, as [installFolder] does; [onProgress] is told of one folder at a time.
+     * With [mainIsThere] the main folder is left as it is and only the parts are
+     * installed. Blocks, as [installFolder] does; [onVerifying] and [onProgress]
+     * are told of one folder at a time, [onProgress] first with no bytes as each
+     * is begun.
      */
     fun installMap(
         map: RegionalBasemapMap,
         manifest: RegionalBasemapManifest,
         parts: Set<BasemapPackFolder> = map.parts.toSet(),
         isCancelled: () -> Boolean = { false },
+        mainIsThere: Boolean = false,
+        onVerifying: (folder: BasemapPackFolder) -> Unit = {},
         onProgress: (folder: BasemapPackFolder, downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _, _ -> },
     ): RegionalBasemapMapResult {
         val main = map.main
             ?: return RegionalBasemapMapResult(map, emptyList(), refusal = RegionalBasemapInstallProblem.BUNDLED_IN_APK)
-        val folders = listOf(main) + map.parts.filter { it in parts } + (parts - map.parts.toSet() - main)
+        val folders = foldersOf(map, parts, mainIsThere)
         val results = mutableListOf<RegionalBasemapFolderResult>()
         for (folder in folders) {
             val entry = manifest.entryFor(folder)
             val result = when {
                 folder != main && folder !in map.parts -> failed(folder, RegionalBasemapInstallProblem.UNKNOWN_FOLDER)
                 entry == null -> failed(folder, RegionalBasemapInstallProblem.NOT_IN_MANIFEST)
-                else -> installFolder(entry, isCancelled) { bytes, total -> onProgress(folder, bytes, total) }
+                else -> {
+                    onProgress(folder, 0L, entry.byteCount ?: UNKNOWN)
+                    installFolder(entry, isCancelled, { onVerifying(folder) }) { bytes, total -> onProgress(folder, bytes, total) }
+                }
             }
             results += result
             if (result is RegionalBasemapFolderResult.Failed &&
@@ -247,7 +239,7 @@ internal class RegionalBasemapPackInstaller(
                 break
             }
         }
-        return RegionalBasemapMapResult(map, results, notTried = folders.drop(results.size))
+        return RegionalBasemapMapResult(map, results, notTried = folders.drop(results.size), mainWasThere = mainIsThere)
     }
 
     /**
@@ -255,11 +247,13 @@ internal class RegionalBasemapPackInstaller(
      * off the main thread. [isCancelled] is asked before each piece is read and
      * once more before the files are put in place. [onProgress] is told, for the
      * folder's files together, the bytes so far and all there will be (negative
-     * while that is not known). Throws only what those two throw.
+     * while that is not known); [onVerifying] once, when all of them are here and
+     * only the last checks are left. Throws only what those three throw.
      */
     fun installFolder(
         entry: RegionalBasemapFolderEntry,
         isCancelled: () -> Boolean = { false },
+        onVerifying: () -> Unit = {},
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
     ): RegionalBasemapFolderResult {
         problemOf(entry)?.let { return failed(entry.folder, it) }
@@ -270,7 +264,7 @@ internal class RegionalBasemapPackInstaller(
         val key = runCatching { directory.canonicalPath }.getOrDefault(directory.absolutePath)
         if (!INSTALLING.add(key)) return failed(entry.folder, RegionalBasemapInstallProblem.ALREADY_INSTALLING)
         try {
-            return Installation(entry, directory, isCancelled, onProgress).run()
+            return Installation(entry, directory, isCancelled, onVerifying, onProgress).run()
         } finally {
             INSTALLING.remove(key)
         }
@@ -280,6 +274,7 @@ internal class RegionalBasemapPackInstaller(
         private val entry: RegionalBasemapFolderEntry,
         private val directory: File,
         private val isCancelled: () -> Boolean,
+        private val onVerifying: () -> Unit,
         private val onProgress: (Long, Long) -> Unit,
     ) {
         private val folder = entry.folder
@@ -287,6 +282,8 @@ internal class RegionalBasemapPackInstaller(
         private val terrain = File(directory, RegionalBasemapPackLocator.TERRAIN_FILE)
         private val basemapPart = File(directory, basemap.name + RegionalBasemapPackLocator.PART_SUFFIX)
         private val terrainPart = File(directory, terrain.name + RegionalBasemapPackLocator.PART_SUFFIX)
+
+        private val lastPart = if (entry.terrain == null) basemapPart else terrainPart
 
         /** The old hills while the new files are put in place; a `.part`, so a cleanup knows it for one. */
         private val oldTerrain = File(directory, "${terrain.name}.old${RegionalBasemapPackLocator.PART_SUFFIX}")
@@ -300,8 +297,8 @@ internal class RegionalBasemapPackInstaller(
             for (file in unfinished) Files.deleteIfExists(file.toPath())
             Files.createDirectories(directory.toPath())
             fetchAndPlace()
-        } catch (_: NetworkException) {
-            failed(folder, RegionalBasemapInstallProblem.NETWORK)
+        } catch (e: PackFetchException) {
+            failed(folder, e.problem.forBasemap(), e.httpStatus)
         } catch (_: IOException) {
             failed(folder, RegionalBasemapInstallProblem.STORAGE)
         } finally {
@@ -326,46 +323,19 @@ internal class RegionalBasemapPackInstaller(
 
         /**
          * Reads [remote] into [part], which must not be there yet; `null` when it
-         * is there whole: the bytes and the SHA-256 told, and a PMTiles v3
-         * header. Nothing past the limit or the bytes told is written.
+         * is there whole: the bytes and the SHA-256 told ([fetchInto]), and a
+         * PMTiles v3 header.
          */
         private fun fetch(
             remote: RegionalBasemapRemoteFile,
             part: File,
             onBytes: (bytes: Long, total: Long) -> Unit,
         ): RegionalBasemapFolderResult.Failed? {
-            if (isCancelled()) return failed(folder, RegionalBasemapInstallProblem.CANCELLED)
             val digest = MessageDigest.getInstance("SHA-256")
-            fromNetwork { transport.open(remote.url) }.use { response ->
-                val body = response.body
-                if (response.status != HttpURLConnection.HTTP_OK || body == null) {
-                    return failed(folder, RegionalBasemapInstallProblem.HTTP_STATUS, httpStatus = response.status)
-                }
-                val told = response.contentLength.takeIf { it >= 0L }
-                if (told != null && told > maxFileBytes) return failed(folder, RegionalBasemapInstallProblem.TOO_LARGE)
-                val expected = remote.byteCount ?: told
-                if (told != null && told != expected) return failed(folder, RegionalBasemapInstallProblem.WRONG_SIZE)
-
-                var bytes = 0L
-                FileChannel.open(part.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { output ->
-                    val buffer = ByteArray(BUFFER_BYTES)
-                    while (true) {
-                        if (isCancelled()) return failed(folder, RegionalBasemapInstallProblem.CANCELLED)
-                        val read = fromNetwork { body.read(buffer) }
-                        if (read < 0) break
-                        bytes += read
-                        if (bytes > maxFileBytes) return failed(folder, RegionalBasemapInstallProblem.TOO_LARGE)
-                        if (expected != null && bytes > expected) return failed(folder, RegionalBasemapInstallProblem.WRONG_SIZE)
-                        digest.update(buffer, 0, read)
-                        val piece = ByteBuffer.wrap(buffer, 0, read)
-                        while (piece.hasRemaining()) output.write(piece)
-                        onBytes(bytes, expected ?: UNKNOWN)
-                    }
-                    // On the disk before it takes an installed file's place.
-                    output.force(true)
-                }
-                if (expected != null && bytes != expected) return failed(folder, RegionalBasemapInstallProblem.WRONG_SIZE)
+            transport.fetchInto(remote.url, maxFileBytes, remote.byteCount, digest, isCancelled, onBytes) {
+                FileChannel.open(part.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
             }
+            if (part == lastPart) onVerifying()
             if (!digest.digest().contentEquals(sha256Bytes(remote.sha256))) {
                 return failed(folder, RegionalBasemapInstallProblem.WRONG_SHA256)
             }
@@ -412,16 +382,6 @@ internal class RegionalBasemapPackInstaller(
         }
     }
 
-    /** An [IOException] of the connection, told apart from the disk's. */
-    private class NetworkException(cause: IOException) : IOException(cause)
-
-    private inline fun <T> fromNetwork(read: () -> T): T =
-        try {
-            read()
-        } catch (e: IOException) {
-            throw NetworkException(e)
-        }
-
     private fun failed(
         folder: BasemapPackFolder,
         problem: RegionalBasemapInstallProblem,
@@ -432,11 +392,19 @@ internal class RegionalBasemapPackInstaller(
     companion object {
         /** The most one file may be: four times the largest shipped (Yamaguchi's base map, 15.7 MB). */
         const val MAX_FILE_BYTES = 64L shl 20
-        private const val BUFFER_BYTES = 1 shl 16
         private const val UNKNOWN = -1L
 
         /** The folders being installed now, by whichever installer. */
         private val INSTALLING: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /**
+         * The folders [installMap] tries, in its order: [map]'s main folder, unless
+         * [mainIsThere], those of [parts] in the map's order, and last any that are not the map's.
+         */
+        fun foldersOf(map: RegionalBasemapMap, parts: Set<BasemapPackFolder>, mainIsThere: Boolean = false): List<BasemapPackFolder> {
+            val main = listOfNotNull(map.main)
+            return (if (mainIsThere) emptyList() else main) + map.parts.filter { it in parts } + (parts - map.parts.toSet() - main.toSet())
+        }
 
         /** What is wrong with [entry] before anything is asked of its host, `null` for nothing. */
         fun problemOf(entry: RegionalBasemapFolderEntry): RegionalBasemapInstallProblem? {
@@ -451,25 +419,8 @@ internal class RegionalBasemapPackInstaller(
             }
         }
 
-        /**
-         * Whether a file may be fetched from [url]: `https`, a host and a port there
-         * can be, no user name or fragment, and no `.` or `..` in its path,
-         * percent-encoded or not.
-         */
-        fun isAllowedUrl(url: String): Boolean {
-            if (!url.all { it in '!'..'~' }) return false
-            val uri = try {
-                URI(url)
-            } catch (_: URISyntaxException) {
-                return false
-            }
-            return uri.scheme.equals("https", ignoreCase = true) &&
-                !uri.host.isNullOrEmpty() &&
-                (uri.port == -1 || uri.port in 1..65_535) &&
-                uri.rawUserInfo == null &&
-                uri.rawFragment == null &&
-                uri.path.orEmpty().split('/').none { it == "." || it == ".." }
-        }
+        /** Whether a file may be fetched from [url]: the 3D packs' rule, [isAllowedPackUrl]. */
+        fun isAllowedUrl(url: String): Boolean = isAllowedPackUrl(url)
 
         /** The 32 bytes [text] writes in hex, either case; `null` when it is not a SHA-256. */
         private fun sha256Bytes(text: String): ByteArray? {

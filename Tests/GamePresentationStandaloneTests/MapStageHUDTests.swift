@@ -269,6 +269,61 @@ final class MapStageHUDTests: XCTestCase {
         }
     }
 
+    // MARK: - Decision 1997: the compass
+
+    /// Turned from north, the compass is on the map in every layout, with
+    /// the dock (which has the look buttons then) and without it.
+    func testTheCompassIsOnTheMapWheneverItIsTurnedFromNorth() {
+        func place(_ mode: MapStageHUD.Mode, hasLookButtons: Bool) -> MapStageHUD.CompassPlace? {
+            MapStageHUD(mode: mode).compassPlace(
+                facesNorth: false, isFollowing: false, isDriving: false, hasLookButtons: hasLookButtons, isScreenshotClean: false
+            )
+        }
+        // With the dock.
+        XCTAssertEqual(place(.portraitPhone, hasLookButtons: false), .ownRow, "the company bar is right under the buttons")
+        XCTAssertEqual(place(.landscapePhone, hasLookButtons: false), .underButtons)
+        XCTAssertEqual(place(.wide, hasLookButtons: false), .underButtons)
+        // Without it: building, picking a line's stations, a tour.
+        XCTAssertEqual(place(.portraitPhone, hasLookButtons: true), .besideLookButtons)
+        XCTAssertEqual(place(.landscapePhone, hasLookButtons: true), .underButtons)
+        XCTAssertEqual(place(.wide, hasLookButtons: true), .besideLookButtons)
+    }
+
+    func testTheCompassIsAwayFacingNorthFollowingDrivingAndInACleanScreenshot() {
+        for mode in MapStageHUD.Mode.allCases {
+            let hud = MapStageHUD(mode: mode)
+            for bits in 0..<32 {
+                let on = (0..<5).map { bits & (1 << $0) != 0 }
+                let place = hud.compassPlace(
+                    facesNorth: on[0], isFollowing: on[1], isDriving: on[2], hasLookButtons: on[3], isScreenshotClean: on[4]
+                )
+                XCTAssertEqual(place == nil, on[0] || on[1] || on[2] || on[4], "\(mode) \(on)")
+            }
+        }
+    }
+
+    /// The only compass is the one on the map: not a second in the dock's
+    /// camera row, and each of its places is drawn.
+    func testTheCompassIsDrawnOnTheMapAndNotInTheDock() throws {
+        let map3D = try source("Map3D/Map3DPreviewScreen.swift")
+        let button = "Map3DCompassButton(state: compass, language: language)"
+        let dock = try block("private func dock(language: DisplayLanguage)", to: "private var openTool", in: map3D)
+        XCTAssertFalse(dock.contains("Map3DCompassButton"))
+        let bar = try block("private struct Map3DTopBarStack<", to: "private struct Map3DHangsBelow", in: map3D)
+        XCTAssertEqual(bar.components(separatedBy: button).count, map3D.components(separatedBy: button).count)
+        for place in MapStageHUD.CompassPlace.allCases {
+            XCTAssertTrue(bar.contains("if compassPlace == .\(place) {"), "\(place)")
+        }
+        // Whether it is there does not wait on the dock.
+        let call = try block("Map3DTopBarStack(\n", to: "Map3DBottomBarStack(", in: map3D)
+        XCTAssertFalse(call.contains("showsCompass"))
+        let overlays = try source("Map3D/Map3DOverlayViews.swift")
+        let compass = try block("struct Map3DCompassButton: View {", to: "private func needle", in: overlays)
+        for part in [".accessibilityLabel(", ".accessibilityHint(", "\"map3D.compass\"", "turnNorth?(reduceMotion)", "width: 44, height: 44"] {
+            XCTAssertTrue(compass.contains(part), part)
+        }
+    }
+
     // MARK: - Decision 1857: stable stage geometry probes
 
     func testGeometryQuantizationCollapsesSubPixelDriftAndClampsInvalidValues() {

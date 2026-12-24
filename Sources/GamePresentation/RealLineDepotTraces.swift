@@ -1309,6 +1309,10 @@ extension RealLineDepotSite {
     /// curve, the game lays a berth straight where its track bends less
     /// than a metre, and tracks 4.0 to 4.5 m apart came nearer than two
     /// trains may; no eighth is 4.3 m clear of seven.
+    /// Decision 1990: still behind the switch: sent out to Shin-Osaka with
+    /// no run to take, a Nozomi set stands at a platform there with its way
+    /// back held, and the trains behind it with it; 392 of the second day's
+    /// runs are not sent (docs/decisions/1990.md).
     static let torikaiOnRealTracks = RealLineDepotSite(
         line: "tokaidoshinkansen:TK", english: "Torikai Depot", chinese: "鳥飼車輛基地",
         junction: (34.769706, 135.564106),

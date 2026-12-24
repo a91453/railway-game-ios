@@ -2434,6 +2434,42 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCTAssertTrue(close.exists, "Still on the 3D map")
     }
 
+    /// Decision 1999: the network overview of the whole of Taiwan over its
+    /// coast, water, roads and place names: all of it, closer up, under the
+    /// population layer, and both again in the light appearance. For the
+    /// screenshot review of the pull request that drew them.
+    func testNetworkOverviewGeography() {
+        defer { XCUIDevice.shared.appearance = .dark }
+        let app = launch(extra: ["-screenshot-scene", "cijinShore", "-map3D.quality", "saving"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 180), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 30))
+        open3D.tap()
+        let overview = app.buttons["networkOverview.open"]
+        XCTAssertTrue(overview.becomesHittable(within: 120), "The 3D map opens, with the corner map")
+        overview.tap()
+        let map = app.descendants(matching: .any)["networkOverview.map"].firstMatch
+        XCTAssertTrue(map.appears(within: 20), "The overview opens")
+        XCTAssertTrue(app.staticTexts["networkOverview.credit"].appears(within: 20), "The real place is under it")
+        settle(seconds: 5)
+        keep("network-overview-geography", app)
+        XCUIDevice.shared.appearance = .light
+        settle(seconds: 3)
+        keep("network-overview-geography-light", app)
+        map.pinch(withScale: 5, velocity: 3)
+        settle(seconds: 5)
+        keep("network-overview-geography-close-light", app)
+        XCUIDevice.shared.appearance = .dark
+        settle(seconds: 3)
+        keep("network-overview-geography-close", app)
+        let population = app.buttons["networkOverview.layer.population"]
+        XCTAssertTrue(population.becomesHittable(within: 10))
+        population.tap()
+        settle(seconds: 5)
+        keep("network-overview-geography-population", app)
+    }
+
     /// Decision 987 (PHOTO-MODE): the 3D map's photo mode: its bar with
     /// the map's own controls put away, each of the three spots, and the
     /// map alone after a tap on it. The shutter is not pressed (the
@@ -5544,6 +5580,32 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCTAssertTrue(scrollScreen(to: rules, in: app), "The Rules row shows")
         settle(seconds: 1)
         keep("settings-rules", app)
+    }
+
+    /// Decision 2011: the network's records on the freight scene's second
+    /// morning, when a day has been: opened from the postcard sheet's bar,
+    /// from the top and scrolled to the end. For the screenshot review of
+    /// the pull request that added them, not the website.
+    func testNetworkRecords() {
+        let app = launch(extra: ["-screenshot-scene", "freight"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle()
+        openFromGameMenu("menu.postcard", in: app)
+        let records = app.buttons["postcard.records"]
+        XCTAssertTrue(records.appears(within: 30), "The postcard opens")
+        records.waitUntilSettled()
+        settle(seconds: 2)
+        keep("network-records-entry", app)
+        records.tap()
+        XCTAssertTrue(app.buttons["records.done"].appears(within: 10), "The records open")
+        settle(seconds: 4)
+        keep("network-records-top", app)
+        for part in ["middle", "end"] {
+            app.swipeUp()
+            settle(seconds: 1)
+            keep("network-records-\(part)", app)
+        }
     }
 
     /// Decision 573: a depot laid near two lines with none offers each on
