@@ -289,6 +289,7 @@ struct Map3DPreviewScreen: View {
                       },
                       onStats: { statsState.update($0) })
                 .ignoresSafeArea()
+                .modifier(Map3DViewVoiceOver(currentPlace: currentPlace, language: language))
                 .accessibilityIdentifier("map3D.view")
             Map3DOverlaysStack(
                 session: session,
@@ -2567,6 +2568,19 @@ struct Map3DPreviewScreen: View {
     private func leave(to go: (Map3DHandoff.Plan) -> Void) {
         guard let scene, let camera = cameraLink.camera else { return close() }
         go(Map3DHandoff.plan(from: camera, in: scene))
+    }
+}
+
+/// Decision 1944: the 3D map's name for VoiceOver, with the place under the
+/// camera. A modifier of its own: a new place redraws this, not the screen
+/// (``Map3DCurrentPlaceState``).
+private struct Map3DViewVoiceOver: ViewModifier {
+    let currentPlace: Map3DCurrentPlaceState
+    let language: DisplayLanguage
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(Text(verbatim: Map3DFollow.mapLabel(place: currentPlace.place, in: language)))
     }
 }
 
