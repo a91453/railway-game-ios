@@ -80,11 +80,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let changhuaRoundhouseHeight: Float = 10.28
     private static let changhuaRoundhouseRoofHeight: Float = 8.43
     private static let changhuaRoundhouseCorniceHeight: Float = 7.06
-    /// Decision 592: Kaohsiung Great Harbor Bridge (OSM relation 15430334,
-    /// bridge outline way 1137765107: 126.44 m × 15.38 m with 110 m swing
-    /// span way 840552016; elevated observation deck 6.95 m, asymmetric
-    /// shell arch canopy 11.20 m, inclined central mast spire 36.0 m),
-    /// Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
+    /// Decision 592: Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
     /// Auditorium Hall way 913343429, nodes 11082673815, 12287197434 &
     /// 13354524802: 183.30 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
     /// roof 27.93 m, Low Wave Tower 58 m, High Wave Tower 85 m, decision 1884),
@@ -96,11 +92,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// building way 255744758 & piers ways 388956315, 388956316: combined
     /// 72.83 m × 34.26 m; main tile roof 10.20 m, flanking 3-storey turrets
     /// 14.80 m, central octagonal clock tower roof 21.50 m & finial 23.0 m).
-    private static let greatHarborBridgeLength: Float = 126.44
-    private static let greatHarborBridgeWidth: Float = 15.38
-    private static let greatHarborBridgeHeight: Float = 36.0
-    private static let greatHarborBridgeShellHeight: Float = 11.20
-    private static let greatHarborBridgeObservationHeight: Float = 6.95
     private static let kaohsiungMusicCenterLength: Float = 183.30
     private static let kaohsiungMusicCenterWidth: Float = 99.39
     private static let kaohsiungMusicCenterHeight: Float = 85.0
@@ -141,7 +132,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .kaohsiung85SkyTower: Self.kaohsiung85Height
             case .shinKongLifeTower: Self.shinKongHeight
             case .changhuaRoundhouse: Self.changhuaRoundhouseHeight
-            case .greatHarborBridge: Self.greatHarborBridgeHeight
             case .kaohsiungMusicCenter: Self.kaohsiungMusicCenterHeight
             case .gushanFerryTerminal: Self.gushanFerryHeight
             case .cijinFerryTerminal: Self.cijinFerryHeight
@@ -184,8 +174,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .changhuaRoundhouse: [Map3DVertex.plain]
             // Decision 1884's model: its canyon's panes.
             case .kaohsiungMusicCenter: [Map3DVertex.plain, Map3DVertex.curtainGlass]
-            case .greatHarborBridge:
-                [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .gushanFerryTerminal, .cijinFerryTerminal:
                 [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .eastGate, .southGate, .smallSouthGate:
@@ -205,7 +193,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: true).indices.count / 3, 5_964)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: false).indices.count / 3, 2_500)
         for landmark in [Map3DTaipeiLandmark.taipei101, .kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
-                         .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
+                         .changhuaRoundhouse, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
             let full = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertLessThanOrEqual(full.indices.count / 3, 6_000, "\(landmark)")
             XCTAssertLessThanOrEqual(far.indices.count / 3, 2_500, "\(landmark)")
@@ -310,7 +298,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertLessThanOrEqual(landmark.model(full: true).indices.count / 3, 6_000, "\(landmark)")
             XCTAssertLessThanOrEqual(landmark.model(full: false).indices.count / 3, 2_500, "\(landmark)")
         }
-        XCTAssertEqual(Set(plans.keys).count, Map3DTaipeiLandmark.allCases.count - 10)
+        XCTAssertEqual(Set(plans.keys).count, Map3DTaipeiLandmark.allCases.count - 9)
         // Each stands within 2 m of its way's minimum box's middle.
         let middles: [Map3DTaipeiLandmark: (Double, Double)] = [
             .chiangKaiShekMemorialHall: (25.03468, 121.52172), .libertySquareGate: (25.03665, 121.51772),
@@ -722,9 +710,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(tunnel.addTaipeiLandmarks(frame: frame).keys), [roundhouse])
     }
 
-    /// Decision 592: Kaohsiung Great Harbor Bridge (OSM relation 15430334,
-    /// bridge outline way 1137765107 & swing span way 840552016: 126.44 m ×
-    /// 15.38 m × 36.0 m), Kaohsiung Music Center (OSM relation 6459914 &
+    /// Decision 592: Kaohsiung Music Center (OSM relation 6459914 &
     /// Wave Tower / Hi-Ing Auditorium Hall way 913343429: 184.57 m × 99.39 m
     /// × 68.0 m), Gushan Ferry Terminal (OSM node 3921289758, ways 205060865,
     /// 388956314 & 588103933: 35.02 m × 56.60 m × 12.0 m), and Cijin Ferry
@@ -732,31 +718,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// 72.83 m × 34.26 m × 23.0 m) match OpenStreetMap's dimensions within
     /// 2 m, and stand clear of surface track while allowing underground track.
     func testKaohsiungHarborLandmarks() throws {
-        let bridge = Map3DTaipeiLandmark.greatHarborBridge
         let musicCenter = Map3DTaipeiLandmark.kaohsiungMusicCenter
         let gushan = Map3DTaipeiLandmark.gushanFerryTerminal
         let cijin = Map3DTaipeiLandmark.cijinFerryTerminal
         let vermilion = Map3DColor.rgb(0xDC968A)
-        let hallWhite = Map3DColor.rgb(0xF8F7F3)
-        let brick = Map3DColor.rgb(0xDDA996)
-
-        for model in [bridge.model(full: true), bridge.model(full: false)] {
-            let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
-            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.greatHarborBridgeLength, accuracy: 2.0)
-            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), Self.greatHarborBridgeWidth, accuracy: 2.0)
-            XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.greatHarborBridgeHeight, accuracy: 0.01)
-            let ground = model.vertices.filter { $0.z < 0.01 }
-            let gxs = ground.map(\.x), gys = ground.map(\.y)
-            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.greatHarborBridgeLength, accuracy: 2.0)
-            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.greatHarborBridgeWidth, accuracy: 2.0)
-            XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Elevated whale-back observation deck (6.95 m) & shell arch canopy (11.20 m).
-            XCTAssertTrue(model.vertices.contains { $0.color == brick && abs($0.z - Self.greatHarborBridgeObservationHeight) < 0.1 })
-            let shell = model.vertices.filter { $0.color == hallWhite && $0.z > 9.0 && $0.z < 12.0 }
-            XCTAssertEqual(shell.map(\.z).max() ?? 0, Self.greatHarborBridgeShellHeight, accuracy: 0.2)
-            XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
-        }
 
         for model in [musicCenter.model(full: true), musicCenter.model(full: false)] {
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
@@ -814,20 +779,21 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
         }
 
-        let harborAnchor = GeoAnchor(latitudeDegrees: bridge.latitude, longitudeDegrees: bridge.longitude)!
+        let harborAnchor = GeoAnchor(latitudeDegrees: 22.6178422, longitudeDegrees: 120.2838734)!
         let world = GameWorld.newGame(anchor: harborAnchor)
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         var builder = builder(world)
         let built = builder.addTaipeiLandmarks(frame: frame)
-        let harborSet: Set<Map3DTaipeiLandmark> = [bridge, musicCenter, gushan, cijin]
+        let harborSet: Set<Map3DTaipeiLandmark> = [musicCenter, gushan, cijin]
         XCTAssertEqual(Set(built.keys), harborSet)
         XCTAssertEqual(triangles(builder.nearMeshes), harborSet.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), harborSet.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
-        let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
+        let place = frame.worldPosition(latitude: musicCenter.latitude, longitude: musicCenter.longitude)
+        let middle = builder.point(x: place.x, y: place.y, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 5) }
         var blocked = self.builder(world)
         blocked.state.track.trackLines = [(line, .surface)]
-        XCTAssertEqual(Set(blocked.addTaipeiLandmarks(frame: frame).keys), [musicCenter, gushan, cijin])
+        XCTAssertEqual(Set(blocked.addTaipeiLandmarks(frame: frame).keys), [gushan, cijin])
         var tunnel = self.builder(world)
         tunnel.state.track.trackLines = [(line, .tunnel)]
         XCTAssertEqual(Set(tunnel.addTaipeiLandmarks(frame: frame).keys), harborSet)
@@ -847,7 +813,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertTrue(Set(built.keys).isSuperset(of: [station, .shinKongLifeTower, .presidentialOffice, .chiangKaiShekMemorialHall]))
         XCTAssertTrue(built.keys.allSatisfy {
             ![.taipei101, .sunYatSenMemorialHall, .grandHotel, .kaohsiungMainStation, .kaohsiung85SkyTower,
-              .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal].contains($0)
+              .changhuaRoundhouse, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal].contains($0)
         })
         let taken = try XCTUnwrap(built[station])
         XCTAssertEqual(triangles(builder.nearMeshes), built.keys.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })

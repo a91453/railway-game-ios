@@ -256,7 +256,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
 
     /// Decision 1989: Taiwan's landmarks the budget above does not count
     /// (made before the registry, ``Map3DTaipeiLandmark``: 14 studio models
-    /// and seven built in code; and 美麗島's four entrances), by the same
+    /// and six built in code; and 美麗島's four entrances), by the same
     /// count. Their bytes are printed and may not grow; whether the 60 MB
     /// takes them in waits for a measurement on a phone. One moved into the
     /// registry leaves this list and counts there.
@@ -270,7 +270,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         measured.append(("formosaEntrances", bytes(Map3DFormosaEntrances.models(full: true) + Map3DFormosaEntrances.models(full: false))))
         let most: [String: Int] = [
             "taipei101": 917_784, "taipeiMainStation": 914_112, "kaohsiungMainStation": 749_520, "kaohsiung85SkyTower": 914_112,
-            "shinKongLifeTower": 542_160, "changhuaRoundhouse": 820_800, "greatHarborBridge": 178_848, "kaohsiungMusicCenter": 862_056,
+            "shinKongLifeTower": 542_160, "changhuaRoundhouse": 820_800, "kaohsiungMusicCenter": 862_056,
             "gushanFerryTerminal": 112_536, "cijinFerryTerminal": 165_888, "chiangKaiShekMemorialHall": 470_448,
             "libertySquareGate": 474_120, "nationalTheater": 548_640, "nationalConcertHall": 548_640, "presidentialOffice": 777_384,
             "ximenRedHouse": 447_768, "sunYatSenMemorialHall": 473_904, "grandHotel": 774_144, "eastGate": 123_120, "southGate": 138_672,
