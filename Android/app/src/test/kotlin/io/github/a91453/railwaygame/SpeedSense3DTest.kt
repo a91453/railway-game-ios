@@ -553,6 +553,76 @@ class SpeedSense3DTest {
     }
 
     // endregion
+    // region The track's rhythm (decision 1982)
+
+    @Test
+    fun theShutter_smearsWhatRunsPast_asOnIos() {
+        // Scene3DTrackBeatTests holds iOS's Map3DSpeedSense.shutterShare to the same table.
+        val periods = listOf(Map3DShaderContract.TRACK_BEAT_SLEEPERS, Map3DShaderContract.TRACK_BEAT_SLABS, Map3DShaderContract.TRACK_BEAT_RINGS)
+        val table = mapOf(
+            0f to listOf(1f, 1f, 1f),
+            30f to listOf(0.85051f, 0.99775f, 0.99843f),
+            65f to listOf(0f, 0.98944f, 0.99266f),
+            120f to listOf(0f, 0.96429f, 0.97512f),
+            300f to listOf(0f, 0.78915f, 0.85051f),
+        )
+        for ((speed, shares) in table) for ((period, share) in periods.zip(shares)) {
+            assertEquals("$speed km/h, every $period m", share, SpeedSense3D.shutterShare(kmh(speed), period), 2e-5f)
+        }
+        var last = 1f
+        for (step in 1..180) {
+            val share = SpeedSense3D.shutterShare(step / 2f, periods[0])
+            assertTrue("never turned over", share >= 0f && share <= last + 1e-6f)
+            last = share
+        }
+        assertEquals(0f, SpeedSense3D.shutterShare(Float.NaN, 5f), 0f)
+        assertEquals(0f, SpeedSense3D.shutterShare(10f, 0f), 0f)
+    }
+
+    private fun row(
+        view: SpeedSense3D.TrackView? = SpeedSense3D.TrackView.RAIL_LEVEL, speed: Float = 20f, clock: Float = 1f,
+        clay: Boolean = false, reduceMotion: Boolean = false,
+    ) = SpeedSense3D.trackRow(view, speed, clock, clay, reduceMotion).toList()
+
+    @Test
+    fun theTracksRow_isWholeFromTheTrain_lessFromAround_andNothingOtherwise() {
+        val none = listOf(0f, 0f, 0f, 0f)
+        val shutter = 1f / 45f
+        assertEquals(listOf(20f, shutter, 1f, 0.25f), row())
+        assertEquals(listOf(20f, shutter, 1f, 0f), row(SpeedSense3D.TrackView.CHASE))
+        assertEquals(listOf(20f, shutter, 0.6f, 0f), row(SpeedSense3D.TrackView.AROUND))
+        assertEquals("at a stand the sleepers are there, still", listOf(0f, shutter, 1f, 0.25f), row(speed = -1f))
+        assertEquals("paused, the picture stays", row(), row(clock = 0f))
+        assertEquals(row(), row(clock = SpeedSense3D.FASTEST_CLOCK))
+        assertEquals(none, row(view = null))
+        assertEquals(none, row(clay = true))
+        assertEquals(none, row(reduceMotion = true))
+        assertEquals(none, row(clock = 10.5f))
+        assertEquals(none, row(clock = 60f))
+        assertEquals(none, row(speed = Float.NaN))
+    }
+
+    @Test
+    fun theOrbitCamera_chasesOnlyFromLowBehind() {
+        fun view(pitch: Double, yaw: Double, train: Double) = SpeedSense3D.orbitTrackView(pitch, yaw, train)
+        // Looking east (90°) behind a train heading east (0), and north (0°) behind one heading north (-PI/2).
+        assertEquals(SpeedSense3D.TrackView.CHASE, view(5.0, 90.0, 0.0))
+        assertEquals(SpeedSense3D.TrackView.CHASE, view(5.0, 0.0, -PI / 2))
+        assertEquals(SpeedSense3D.TrackView.AROUND, view(5.0, -90.0, 0.0))
+        assertEquals(SpeedSense3D.TrackView.AROUND, view(5.0, 0.0, 0.0))
+        assertEquals(SpeedSense3D.TrackView.AROUND, view(30.0, 90.0, 0.0))
+    }
+
+    @Test
+    fun theMapGivesTheShaderTheEasedSpeed_everyFrame_andNothingWhenItStopsFollowing() {
+        val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
+        assertTrue(map.contains("setParameter(\"trackSpeed\", 0f, 0f, 0f, 0f)"))
+        assertTrue(map.contains("SpeedSense3D.trackRow(view, speedSense.speed, clock, clayOverview = clayMode != 0f, reduceMotion = motionReduced)"))
+        assertTrue(map.contains("showTrackBeat(view, frame.tenthsPerTick.toFloat())"))
+        assertTrue(map.substringAfter("speedSense.reset()").substringBefore("return").contains("showTrackBeat(null, 0f)"))
+    }
+
+    // endregion
     // region The cab's window frame (decision 1972)
 
     private fun frame(
