@@ -273,7 +273,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             "shinKongLifeTower": 542_160, "changhuaRoundhouse": 820_800, "greatHarborBridge": 178_848, "kaohsiungMusicCenter": 862_056,
             "gushanFerryTerminal": 112_536, "cijinFerryTerminal": 165_888, "chiangKaiShekMemorialHall": 470_448,
             "libertySquareGate": 474_120, "nationalTheater": 548_640, "nationalConcertHall": 548_640, "presidentialOffice": 777_384,
-            "ximenRedHouse": 447_768, "sunYatSenMemorialHall": 473_904, "grandHotel": 774_144, "eastGate": 123_120, "southGate": 138_672,
+            "ximenRedHouse": 447_768, "sunYatSenMemorialHall": 473_904, "grandHotel": 774_144, "eastGate": 123_120,
             "smallSouthGate": 91_152, "formosaEntrances": 536_544,
         ]
         for (name, bytes) in measured {

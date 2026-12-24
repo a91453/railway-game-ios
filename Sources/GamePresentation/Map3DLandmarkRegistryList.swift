@@ -290,6 +290,7 @@ extension Map3DLandmarkRegistry {
         Map3DTaoyuanMainLibrary.registration,
         Map3DLugangFolkArtsMuseum.registration,
         Map3DTaipeiNorthGate.registration,
+        Map3DTaipeiSouthGate.registration,
         Map3DTainanSouthGate.registration,
         Map3DBeigangChaotianTemple.registration,
         Map3DHsinchuCityGodTemple.registration,

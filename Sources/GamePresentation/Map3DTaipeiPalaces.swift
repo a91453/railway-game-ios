@@ -18,7 +18,8 @@ import Map3DMeshData
 // National Concert Hall and Kaohsiung 85 Sky Tower, and since decision
 // 1910 the Sun Yat-sen Memorial Hall and Shin Kong Life Tower. The North
 // Gate (承恩門) is a registered landmark since decision 1953
-// (``Map3DTaipeiNorthGate``).
+// (``Map3DTaipeiNorthGate``), the South Gate (麗正門) since decision 2026
+// (``Map3DTaipeiSouthGate``).
 
 /// Decision 1900: a landmark of Taipei's or Kaohsiung's the local studio modelled on
 /// OpenStreetMap's outline (ODbL) and photographs, written into the game by
@@ -273,8 +274,8 @@ extension LandmarkMesh {
 
     // MARK: The city gates
 
-    /// An old city gate on its stone base (東門, 南門, 小南門: an open
-    /// pavilion of red columns under gold tile, the first two with a double
+    /// An old city gate on its stone base (東門, 小南門: an open
+    /// pavilion of red columns under gold tile, the first with a double
     /// eave), to `top`.
     mutating func cityGate(_ hx: Float, _ hy: Float, base: Float, top: Float, double: Bool) {
         let gateStone = colour("gateStone"), red = colour("vermilion"), gold = colour("goldTile"), green = colour("greenRidge")
