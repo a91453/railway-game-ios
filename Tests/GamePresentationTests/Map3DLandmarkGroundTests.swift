@@ -284,7 +284,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     func testKaohsiungMainStationsBasesAreUnderItsParts() throws {
         let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
         XCTAssertTrue(landmark.yardByPart)
-        let parts = try XCTUnwrap(landmark.model(full: true).footParts(gap: Map3DTaipeiLandmark.partGap))
+        let parts = try XCTUnwrap(landmark.model(full: true).footConnectedParts())
         XCTAssertEqual(parts.rings.count, 2, "the offices and the hotel")
         var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
                                                                         longitude: landmark.longitude, half: 400)

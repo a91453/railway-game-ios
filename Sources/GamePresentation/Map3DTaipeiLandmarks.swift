@@ -130,8 +130,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// towers stand apart with its canopy's plazas between them
     /// (decision 2003); one base under both would lie over those.
     var yardByPart: Bool { self == .kaohsiungMainStation }
-    /// How near each other (metres) two points of its foot are in one part.
-    static let partGap: Float = 6
     /// The least a base shows (metres) for it to be built at all: none on
     /// level ground.
     static let partLeast: Float = 0.05
@@ -1078,7 +1076,7 @@ extension Map3DScene.Builder {
             return (yard.ground, [(yard.ring, yard.top, yard.bottom, yard.colour)])
         }
         let parts: (rings: [[LandmarkMesh.P2]], z: Float)? = landmark.yardByPart
-            ? model.footParts(gap: Map3DTaipeiLandmark.partGap) : model.footOutline().map { ([$0.ring], $0.z) }
+            ? model.footConnectedParts() : model.footOutline().map { ([$0.ring], $0.z) }
         guard let foot = parts else { return (lowest, []) }
         let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
         let spans: [(ring: [LandmarkMesh.P2], low: Float, high: Float)] = foot.rings.compactMap { ring in
