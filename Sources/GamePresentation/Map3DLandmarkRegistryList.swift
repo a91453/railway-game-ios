@@ -279,5 +279,6 @@ extension Map3DLandmarkRegistry {
         Map3DLugangLongshanTemple.registration,
         Map3DEternalGoldenCastle.registration,
         Map3DBritishConsulateTakow.registration,
+        Map3DHanshinKoshienStadium.registration,
     ]
 }
