@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -1129,7 +1130,7 @@ fun SettingsSavesPanelContent(
                                 AdaptiveActionPair(stacked = policy.stackActionButtons) { loadModifier, deleteModifier ->
                                     CompactActionPill(
                                         label = stringResource(R.string.saves_load_action),
-                                        accent = c.accentTeal,
+                                        accent = c.accentTealOnTint,
                                         bg = c.accentTeal.copy(alpha = 0.14f),
                                         onClick = {
                                             pendingDeleteId = null
@@ -1878,14 +1879,14 @@ private fun AdaptiveChoiceTiles(
 ) {
     if (columns <= 1) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content(Modifier.fillMaxWidth())
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content(Modifier.weight(1f))
@@ -2137,7 +2138,7 @@ private fun NewGameLauncherRow(
             if (enabled) {
                 CompactActionPill(
                     label = actionLabel,
-                    accent = c.accentTeal,
+                    accent = c.accentTealOnTint,
                     bg = c.accentTeal.copy(alpha = 0.14f),
                     onClick = onStart,
                     modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
@@ -2171,7 +2172,14 @@ private fun RenderTierTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            // Decision 1955: one of a group, said as chosen or not.
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2248,7 +2256,14 @@ private fun ThemeSwatchTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            // Decision 1955: one of a group, said as chosen or not.
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2381,7 +2396,7 @@ private fun InteractiveSwitchRow(
         ) {
             Text(
                 text = pillText,
-                color = if (isOn) c.accentTeal else c.textTertiary,
+                color = if (isOn) c.accentTealOnTint else c.textTertiary,
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
             )

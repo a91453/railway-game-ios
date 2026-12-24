@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 
 /**
  * Color tokens bridging a deep slate cockpit hierarchy (#0A121A-#182B3E)
@@ -24,6 +25,10 @@ import androidx.compose.ui.unit.sp
  *
  * Decision 1950: the teal, the red and the faintest text are the iOS app's (decision 1945), so
  * text of every token reads at WCAG AA on the surfaces it is drawn on (AlongThemeContrastTest).
+ *
+ * Decision 1955: amber and gold are fills. Text in them takes [AlongColors.accentAmberText] or
+ * [AlongColors.accentGoldText], and teal on a teal tint takes [AlongColors.accentTealOnTint]; the
+ * dark theme's are the fills themselves, the light theme's are deep enough to read on paper.
  */
 @Immutable
 data class AlongColors(
@@ -41,10 +46,13 @@ data class AlongColors(
     val textTertiary: Color,
     val accentTeal: Color,
     val onAccentTeal: Color,
+    val accentTealOnTint: Color,
     val accentAmber: Color,
     val onAccentAmber: Color,
+    val accentAmberText: Color,
     val accentGoldCta: Color,
     val onAccentGoldCta: Color,
+    val accentGoldText: Color,
     val statusGreen: Color,
     val statusGreenBg: Color,
     val statusRed: Color,
@@ -70,10 +78,13 @@ val SlateCockpitDarkColors = AlongColors(
     textTertiary = Color(0xFF92A3B5),
     accentTeal = Color(0xFF45D3C0),
     onAccentTeal = Color(0xFF0A121A),
+    accentTealOnTint = Color(0xFF45D3C0),
     accentAmber = Color(0xFFFFC86B),
     onAccentAmber = Color(0xFF111F2C),
+    accentAmberText = Color(0xFFFFC86B),
     accentGoldCta = Color(0xFFE9BB00),
     onAccentGoldCta = Color(0xFF0D1822),
+    accentGoldText = Color(0xFFE9BB00),
     statusGreen = Color(0xFF60DC99),
     statusGreenBg = Color(0xFF105B33),
     statusRed = Color(0xFFFF8080),
@@ -99,10 +110,13 @@ val DaylightTransitLightColors = AlongColors(
     textTertiary = Color(0xFF5F6790),
     accentTeal = Color(0xFF0D766A),
     onAccentTeal = Color(0xFFFFFFFF),
+    accentTealOnTint = Color(0xFF095E54),
     accentAmber = Color(0xFFFFC86B),
     onAccentAmber = Color(0xFF262C57),
+    accentAmberText = Color(0xFF8A5A00),
     accentGoldCta = Color(0xFFD49B00),
     onAccentGoldCta = Color(0xFF181E38),
+    accentGoldText = Color(0xFF7A5C00),
     statusGreen = Color(0xFF1E7334),
     statusGreenBg = Color(0xFFDDF5E4),
     statusRed = Color(0xFFC62828),
@@ -188,7 +202,7 @@ data class AlongDimens(
     val cornerCard: Dp = 16.dp,
     val cornerControl: Dp = 12.dp,
     val cornerChip: Dp = 8.dp,
-    val touchTargetMin: Dp = 44.dp,
+    val touchTargetMin: Dp = MIN_TOUCH_TARGET_DP,
     val hudEdgePadding: Dp = 12.dp,
 )
 
