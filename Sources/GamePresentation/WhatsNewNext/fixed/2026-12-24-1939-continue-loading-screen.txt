@@ -1,0 +1,2 @@
+en: Continuing a saved game no longer sometimes leaves the loading screen up over the map.
+zh: 繼續上次的遊戲時，載入畫面不會再偶爾停在地圖上不消失。
