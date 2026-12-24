@@ -194,7 +194,7 @@ class WorldFrame(
 )
 
 /** Static 3D scene mesh built by GameCoreC around ([centerX], [centerZ]), ready for Filament. */
-class Scene3DMeshData(
+class Scene3DMeshData internal constructor(
     val vertexCount: Int,
     val indexCount: Int,
     val vertices: ByteBuffer,
@@ -202,6 +202,8 @@ class Scene3DMeshData(
     val centerX: Float,
     val centerZ: Float,
     val buildNanos: Long,
+    /** Decision 2035: the platforms with screen doors in the world it was built of, as they are now. */
+    internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
 )
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
@@ -281,6 +283,9 @@ class GameSession(
     private val realLineCardPause = RealLineCardPause()
     private val _scene3d = MutableStateFlow<Scene3DMeshData?>(null)
     val scene3d: StateFlow<Scene3DMeshData?> = _scene3d
+
+    /** Decision 2035: told with each [scene3d], a moment after it. Read anew only when a line is built or a world opens. */
+    private val screenDoors = MutableStateFlow(ScreenDoorPlan.EMPTY)
     private val _economy = MutableStateFlow<WorldEconomySummary?>(null)
     val economy: StateFlow<WorldEconomySummary?> = _economy
     private val _lines = MutableStateFlow<List<LineSummary>>(emptyList())
@@ -577,6 +582,7 @@ class GameSession(
                 GameCoreNative.STATUS_OK -> {
                     rebuildWorldGeometry(ctx)
                     refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+                    readScreenDoors(ctx.world)
                     emitFeedback(FeedbackKind.LINE_BUILT, FeedbackTone.SUCCESS, subject = displayName, amountCents = spent)
                     if (lineIdx >= 0) onBuiltLineIndex?.invoke(lineIdx)
                 }
@@ -977,8 +983,10 @@ class GameSession(
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null
         ctx.lastSceneRequest = Scene3DRequest(0f, 0f, 6500f)
+        screenDoors.value = ScreenDoorPlan.EMPTY
         rebuildWorldGeometry(ctx)
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        readScreenDoors(ctx.world)
     }
 
     private fun run() {
@@ -1039,6 +1047,7 @@ class GameSession(
             }
 
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            readScreenDoors(ctx.world)
             operationalDirty = false
 
             var capacity = 64
@@ -1211,7 +1220,15 @@ class GameSession(
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
         val elapsed = System.nanoTime() - t0
-        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed)
+        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors)
+    }
+
+    /** Decision 2035: after [refreshCatalogLines], whose names tell the lines built from the catalog. */
+    private fun readScreenDoors(world: Long) {
+        screenDoors.value = if (_lines.value.isEmpty()) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
+            GameCoreNative.saveWorld(world),
+            _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
+        )
     }
 
     private fun stations(world: Long): List<StationPlace> {

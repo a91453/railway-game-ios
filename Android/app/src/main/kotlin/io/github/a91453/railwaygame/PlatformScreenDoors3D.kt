@@ -196,6 +196,17 @@ internal object PlatformScreenDoors3D {
         return pieces
     }
 
+    /** Decision 2035: [pieces] cut to between [from] and [to]. An opening cut through is no opening: what is left of it is a panel. */
+    fun within(pieces: List<Piece>, from: Float, to: Float): List<Piece> = pieces.mapNotNull { piece ->
+        val start = max(piece.from, from)
+        val end = min(piece.to, to)
+        when {
+            start == piece.from && end == piece.to -> piece
+            end - start > SLIVER -> Piece(start, end, isDoor = false)
+            else -> null
+        }
+    }
+
     // The mesh
 
     /** `Map3DPalette.glazing`, `tankStand` and `canopy`: the station kit's glass, steel and header. */
@@ -226,7 +237,8 @@ internal object PlatformScreenDoors3D {
      * Its edge runs [edge] metres to the right of that line (left when less than 0;
      * 0 when the line is the edge itself), its paving on the right of the edge when
      * [isOnRight], and [top] metres over the line. [openFraction] is how far the
-     * leaves have slid: 0 closed, 1 open.
+     * leaves have slid: 0 closed, 1 open. Only what lies between [from] and [to]
+     * metres along the platform is drawn ([within]).
      */
     class Platform(
         val line: FloatArray,
@@ -237,6 +249,8 @@ internal object PlatformScreenDoors3D {
         val isOnRight: Boolean = edge >= 0f,
         val top: Float = 0f,
         val openFraction: Float = 0f,
+        val from: Float = 0f,
+        val to: Float = Float.POSITIVE_INFINITY,
     )
 
     /**
@@ -275,7 +289,7 @@ internal object PlatformScreenDoors3D {
         if (!(glassTop > 0f && doors.height <= HIGHEST) || !platform.edge.isFinite() || !platform.top.isFinite()) return
         val across = platform.edge + if (platform.isOnRight) SET_BACK else -SET_BACK
         val way = Way.of(platform.line, across, platform.top) ?: return
-        val pieces = pieces(way.length, platform.formations, platform.stands)
+        val pieces = within(pieces(way.length, platform.formations, platform.stands), platform.from, platform.to)
         val open = if (platform.openFraction.isFinite()) platform.openFraction.coerceIn(0f, 1f) else 0f
 
         fun glass(a: Place, b: Place) {
