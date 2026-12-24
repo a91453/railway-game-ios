@@ -261,6 +261,7 @@ extension Map3DLandmarkRegistry {
         Map3DHayashiDepartmentStore.registration,
         Map3DChimeiMuseum.registration,
         Map3DAnpingOldFort.registration,
+        Map3DTokyoSkytree.registration,
         Map3DTaipeiChildrensAmusementPark.registration,
         Map3DKaohsiungMainLibrary.registration,
         Map3DTainanArtMuseum2.registration,
