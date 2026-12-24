@@ -632,6 +632,32 @@ final class Map3DTrainFeed {
         return drawn?.flight == santaPassed ? nil : drawn
     }
 
+    /// Decision 2013: the New Year's fireworks now, as the shader reads
+    /// them, seen from `camera` in a light as dark as `night`.
+    func fireworks(in scene: Map3DScene, camera: Map3DCamera, night: Float, light: Bool) -> [Float] {
+        guard let world = busWorld else { return [] }
+        return Map3DNewYearFireworks.stars(
+            at: Self.fireworksDate, gameSecond: world.clock.now.seconds, switchedOn: Self.festive, still: UIAccessibility.isReduceMotionEnabled,
+            night: night, light: light, eye: camera.eye,
+            places: { Map3DNewYearFireworks.places(in: world, origin: (scene.originX, scene.originY)) },
+            ground: { scene.drawnGround.height(x: $0, z: $1, world: world) }
+        ).flatMap(\.floats)
+    }
+
+    /// Now; for a screenshot (`-screenshot-new-year`, Debug builds only)
+    /// 20:00 on New Year's Eve, on from when the app opened.
+    private static var fireworksDate: Date {
+        #if DEBUG
+        if let newYear = screenshotNewYear { return newYear.eve.addingTimeInterval(Date().timeIntervalSince(newYear.opened)) }
+        #endif
+        return Date()
+    }
+
+    #if DEBUG
+    private static let screenshotNewYear: (eve: Date, opened: Date)? = ProcessInfo.processInfo.arguments.contains("-screenshot-new-year")
+        ? WinterEvent.calendar().date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 20)).map { ($0, Date()) } : nil
+    #endif
+
     /// Decision 1954: the player takes the sleigh of `flight` over where it
     /// is in the air; false when it is not drawn now.
     func takeSantaReins(of flight: Map3DAircraft.FlightID, in scene: Map3DScene) -> Bool {
