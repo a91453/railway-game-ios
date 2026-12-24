@@ -956,6 +956,9 @@ private struct NetworkOverviewMap: View {
     @State private var trains = NetworkOverviewTrains()
     @State private var targets: [MiniMapVoiceOver.Target] = []
     @State private var foldsLegend = true
+    /// Decision 1999: the real place under a real-world map.
+    @State private var backdrop = NetworkOverviewBackdropModel()
+    @Environment(\.colorSchemeContrast) private var contrast
     /// How far the finger, and the two of a pinch, had gone when last taken.
     @State private var dragged: CGSize = .zero
     @State private var pinched: CGFloat = 1
@@ -970,12 +973,14 @@ private struct NetworkOverviewMap: View {
         let language = session.language
         let colours = map.lineColours(palette: linePalette.effective(differentiateWithoutColor: differentiateWithoutColor))
         let land = self.land
+        let ground = backdrop.wanted(in: projection)
         ZStack {
             if let projection {
                 NetworkOverviewCanvas(
                     map: map, track: track, projection: projection, lineColours: colours, outlinesLines: differentiateWithoutColor,
                     focus: state.line, layer: layer.mode == mode ? layer : NetworkOverviewLayer(version: -1), hour: screen.popTravelHour,
-                    opacity: opacity
+                    opacity: opacity, backdrop: backdrop.layer(of: ground), quietsBackdrop: mode != nil || land != nil,
+                    strengthensCoast: differentiateWithoutColor || contrast == .increased, language: language
                 )
                 .equatable()
                 if let land {
@@ -1018,7 +1023,12 @@ private struct NetworkOverviewMap: View {
         }
         .accessibilityIdentifier("networkOverview.map")
         .overlay(alignment: .topLeading) { focusedLine }
-        .overlay(alignment: .bottomLeading) { legend }
+        .overlay(alignment: .bottomLeading) {
+            VStack(alignment: .leading, spacing: 0) {
+                legend
+                credit
+            }
+        }
         .overlay(alignment: .bottomTrailing) { zoomButtons }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
             size = newSize
@@ -1033,6 +1043,8 @@ private struct NetworkOverviewMap: View {
         .onChange(of: state.line) { _, line in
             projection = projection?.showing(map.overviewFocus(line: line))
         }
+        .task(id: map.region) { await backdrop.open(session) }
+        .task(id: ground) { await backdrop.load(ground) }
         // The trains, each second while this page shows: the task goes with
         // the view, and nothing else reads them.
         .task {
@@ -1185,12 +1197,28 @@ private struct NetworkOverviewMap: View {
                 },
                 isFolded: $foldsLegend,
                 coverage: coverage,
-                maxHeight: max(60, size.height - 16),
+                maxHeight: max(60, size.height - (backdrop.isShown ? 36 : 16)),
                 onDismiss: putLayerAway
             )
             .padding(8)
             // Clear of the zoom buttons.
             .padding(.trailing, 52)
+        }
+    }
+
+    /// Whose the backdrop is, as in the 2D map's corner.
+    @ViewBuilder private var credit: some View {
+        if backdrop.isShown {
+            Text(verbatim: DataSourceCredits.mapCorner(baseMap: true, railways: false, in: session.language))
+                .font(.caption2)
+                .foregroundStyle(Theme.textSecondary)
+                .padding(.horizontal, 4)
+                .background(Palette.markerFill.opacity(0.75), in: RoundedRectangle(cornerRadius: 3))
+                .padding([.leading, .bottom], 4)
+                // Clear of the zoom buttons.
+                .padding(.trailing, 60)
+                .allowsHitTesting(false)
+                .accessibilityIdentifier("networkOverview.credit")
         }
     }
 
@@ -1283,9 +1311,16 @@ private struct NetworkOverviewCanvas: View, Equatable {
     let layer: NetworkOverviewLayer
     let hour: Int
     let opacity: Double
+    /// Decision 1999: the real place under the network; `nil` where there
+    /// is none, and the ground is plain.
+    let backdrop: NetworkOverviewBackdropLayer?
+    let quietsBackdrop: Bool
+    let strengthensCoast: Bool
+    let language: DisplayLanguage
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.projection == rhs.projection && lhs.layer.version == rhs.layer.version && lhs.hour == rhs.hour && lhs.opacity == rhs.opacity
+        lhs.projection == rhs.projection && lhs.backdrop?.version == rhs.backdrop?.version && lhs.quietsBackdrop == rhs.quietsBackdrop
+            && lhs.strengthensCoast == rhs.strengthensCoast && lhs.language == rhs.language && lhs.layer.version == rhs.layer.version && lhs.hour == rhs.hour && lhs.opacity == rhs.opacity
             && lhs.focus == rhs.focus && lhs.outlinesLines == rhs.outlinesLines && lhs.lineColours == rhs.lineColours && lhs.map == rhs.map
             && lhs.track == rhs.track
     }
@@ -1297,13 +1332,23 @@ private struct NetworkOverviewCanvas: View, Equatable {
                 return CGPoint(x: screen.x, y: screen.y)
             }
             let first = point(.init(x: map.region.minX, y: map.region.minY)), last = point(.init(x: map.region.maxX, y: map.region.maxY))
-            context.fill(Path(CGRect(x: first.x, y: first.y, width: last.x - first.x, height: last.y - first.y)), with: .color(Palette.land))
+            let style = NetworkOverviewBackdropStyle(isDark: context.environment.colorScheme == .dark, isQuiet: quietsBackdrop, isStrong: strengthensCoast)
+            context.fill(Path(CGRect(x: first.x, y: first.y, width: last.x - first.x, height: last.y - first.y)),
+                         with: .color(backdrop == nil ? Palette.land : Palette.rgb(style.land)))
+            if let backdrop { NetworkOverviewBackdropArt.draw(backdrop, style: style, projection: projection, in: context) }
             // The 2D map's own drawing of the layer.
             if let ground, let bounds = layer.bounds {
                 MapArt.drawBase(bounds: bounds, drawsLand: false, skyline: nil, growth: nil, growthOnly: false,
                                 layer: ground, projection: projection, in: context)
             }
             let view = projection.visibleRegion
+            let names = NetworkOverviewNames.labels(of: map.stationMarks, projection: projection)
+            if let backdrop {
+                // Under the network, and clear of its stations.
+                let places = NetworkOverviewPlaceNames.labels(of: backdrop.places, names: names, stations: map.stationMarks,
+                                                              projection: projection, isQuiet: quietsBackdrop, in: language)
+                NetworkOverviewBackdropArt.drawNames(places, style: style, in: context)
+            }
             MiniMapArt.drawTrack(track.filter { segment in
                 WorldRegion(minX: min(segment.from.x, segment.to.x), minY: min(segment.from.y, segment.to.y),
                             maxX: max(segment.from.x, segment.to.x), maxY: max(segment.from.y, segment.to.y)).intersects(view)
@@ -1328,7 +1373,7 @@ private struct NetworkOverviewCanvas: View, Equatable {
                 context.fill(dot, with: .color(station.isDepot ? Palette.track : Palette.markerFill))
                 context.stroke(dot, with: .color(Palette.ink), lineWidth: radius > 3 ? 1.5 : 1)
             }
-            for label in NetworkOverviewNames.labels(of: map.stationMarks, projection: projection) {
+            for label in names {
                 let name = context.resolve(Text(verbatim: label.name)
                     .font(.system(size: NetworkOverviewNames.fontSize, weight: .semibold))
                     .foregroundStyle(Palette.ink))
