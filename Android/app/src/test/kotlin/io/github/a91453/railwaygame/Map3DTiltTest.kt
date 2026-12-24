@@ -24,8 +24,8 @@ class Map3DTiltTest {
 
     // region The camera with no lean
 
-    @Test fun withNoLean_theCameraIsAsItWas_atEveryDistance() {
-        for (orbit in orbits) for (distance in distances) {
+    @Test fun withNoLean_theCameraIsAsItWas_upTo2400Metres() {
+        for (orbit in orbits) for (distance in distances.filter { it <= 2_400.0 }) {
             assertEquals(orbit, Map3DTilt(orbit).pitchDeg(distance), 0.0)
             assertEquals(orbit, Map3DTilt(orbit).clearPitchDeg(0.0, 0.0, 0.0, 0.0, distance, hill(400f)), 0.0)
         }
@@ -38,8 +38,52 @@ class Map3DTiltTest {
         repeat(5_000) {
             val degrees = random.nextDouble(-90.0, 90.0) * 0.24
             before = (before + degrees).coerceIn(12.0, 80.0)
-            now = now.orbited(degrees, random.nextDouble(110.0, 5_200.0))
+            now = now.orbited(degrees, random.nextDouble(110.0, 2_400.0))
             assertEquals(before, now.pitchDeg(580.0), 0.0)
+        }
+    }
+
+    // endregion
+    // region The plan from far out (decision 1973)
+
+    @Test fun pinchedFarOut_theViewRisesEvenlyToThePlan() {
+        for (orbit in orbits) for (tilt in listOf(Map3DTilt(orbit), leanedFully(orbit, 800.0))) {
+            // The overview preset and everything nearer: the orbit's own angle, to the bit, where no lean shows.
+            assertEquals(orbit, tilt.pitchDeg(2_400.0), 0.0)
+            var last = orbit
+            var distance = 2_400.0
+            while (distance <= 3_600.0) {
+                val pitch = tilt.pitchDeg(distance)
+                assertTrue("$orbit at $distance", pitch >= last - 1e-9)
+                assertTrue("no jump at $distance", pitch - last < 1.0)
+                last = pitch
+                distance += 10.0
+            }
+            for (far in listOf(3_600.0, 4_400.0, 5_200.0)) assertEquals(Map3DTilt.PLAN_PITCH, tilt.pitchDeg(far), 1e-9)
+            // One finger over the plan changes nothing: pinched in again, the angle is where it was.
+            assertEquals(tilt.pitchDeg(800.0), tilt.orbited(9.0, 5_200.0).pitchDeg(800.0), 0.0)
+        }
+        assertEquals(0.0, Map3DTilt.planShare(2_400.0), 0.0)
+        assertEquals(0.5, Map3DTilt.planShare(3_000.0), 1e-12)
+        assertEquals(1.0, Map3DTilt.planShare(3_600.0), 0.0)
+    }
+
+    @Test fun overThePlan_aTurnNoOneSeesIsNotKept() {
+        for (orbit in orbits) for (tilt in listOf(Map3DTilt(orbit), Map3DTilt(orbit, 40.0))) for (by in listOf(-40.0, 40.0)) {
+            assertEquals(tilt, tilt.orbited(by, 3_600.0))
+            assertEquals(tilt, tilt.orbitedFrom(tilt.pitchDeg(5_200.0), by, 5_200.0))
+            // Half way there, by half.
+            assertEquals((orbit + by / 2).coerceIn(12.0, 80.0), Map3DTilt(orbit).orbited(by, 3_000.0).orbitPitchDeg, 1e-9)
+        }
+    }
+
+    @Test fun overThePlan_theMapStillTurnsWithTheHeading_andNorthStaysUp() {
+        // Straight down has no up; a hair off it the picture's top is still the way the camera faces.
+        for (yaw in listOf(0.0, 90.0, -46.0, 180.0)) {
+            val view = CameraOrbitalState(0.0, 0.0, 0.0, yaw, Map3DTilt(27.0).pitchDeg(5_200.0), 5_200.0, 1080, 2400)
+            val ahead = projectWorldPointToScreen(500 * sin(Math.toRadians(yaw)), 0.0, -500 * cos(Math.toRadians(yaw)), view)!!
+            assertEquals(540f, ahead.x, 1f)
+            assertTrue(ahead.y < 1_100f)
         }
     }
 
@@ -64,7 +108,7 @@ class Map3DTiltTest {
                 last = tilt
                 distance += 10.0
             }
-            for (far in listOf(2_400.0, 3_000.0, 5_200.0)) assertEquals(orbit, leaned.pitchDeg(far), 0.0)
+            assertEquals(orbit, leaned.pitchDeg(2_400.0), 0.0)
             // Pinched in again, the lean is where it was.
             assertEquals(80.0, leaned.tiltAt(800.0), 1e-9)
         }
@@ -112,7 +156,17 @@ class Map3DTiltTest {
             assertEquals(leaned, leaned.leaned(bad, 800.0))
             assertEquals(leaned, leaned.orbited(bad, 800.0))
             assertTrue(leaned.pitchDeg(bad).isFinite())
-            assertEquals(27.0, Map3DTilt(27.0, bad).pitchDeg(3_000.0), 0.0)
+            assertEquals(27.0, Map3DTilt(27.0, bad).pitchDeg(2_400.0), 0.0)
+            // Decision 1973: nor from an orbit's angle that is none, or a distance below nothing.
+            for (distance in listOf(bad, -bad, -1.0, 0.0, 800.0, 3_000.0, 5_200.0)) {
+                assertTrue(Map3DTilt(bad, 20.0).pitchDeg(distance).isFinite())
+                assertTrue(Map3DTilt(27.0, bad).pitchDeg(distance) in 10.0..88.0)
+                assertTrue(Map3DTilt.leanShare(distance) in 0.0..1.0 && Map3DTilt.planShare(distance) in 0.0..1.0)
+            }
+        }
+        for (below in listOf(-0.001, -500.0, Double.NEGATIVE_INFINITY)) {
+            assertEquals(0.0, Map3DTilt.leanShare(below), 0.0)
+            assertEquals(27.0, leaned.pitchDeg(below), 0.0)
         }
     }
 

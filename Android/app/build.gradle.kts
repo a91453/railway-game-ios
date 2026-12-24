@@ -52,6 +52,19 @@ val stationCutawayMesh = tasks.register<Exec>("stationCutawayMesh") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 1973: Santa's sleigh, from the one copy of the studio's model in the
+// repository. Needs python3, nothing else.
+val sleighAssets = layout.buildDirectory.dir("generated/santaSleigh").get().asFile
+val santaSleighMesh = tasks.register<Exec>("santaSleighMesh") {
+    val tool = rootDir.resolve("sleigh/pack_sleigh_mesh.py")
+    val source = repository.resolve("Sources/Map3DMeshData/Map3DReindeerMesh.swift")
+    val target = sleighAssets.resolve("sleigh/santa_sleigh.bin")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // Decision 1868: the iOS app's looping music as a WAV, which Android plays,
 // from the one copy of it in the repository. Needs python3, nothing else.
 val musicAssets = layout.buildDirectory.dir("generated/gameMusic").get().asFile
@@ -219,6 +232,7 @@ android {
             assets.srcDir(gameAssets)
             assets.srcDir(gameTiles)
             assets.srcDir(cutawayAssets)
+            assets.srcDir(sleighAssets)
             assets.srcDir(musicAssets)
             assets.srcDir(placeAssets)
             assets.srcDir(populationAssets)
@@ -430,7 +444,7 @@ val verifyManifestFeatureGuard = tasks.register("verifyManifestFeatureGuard") {
 tasks.named("check") { dependsOn(verifyManifestFeatureGuard) }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -460,12 +474,18 @@ tasks.withType<Test>().configureEach {
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
         repository.resolve("RailwayGameApp/Resources/Licenses/MIT-notices.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
+        // Decision 1973: DataSourceCreditsParityTest compares Android's credits with iOS's.
+        fileTree(repository.resolve("Sources/GamePresentation")) { include("DataSourceCredits*.swift") },
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),
         rootDir.resolve("materials"),
         repository.resolve("Sources/GamePresentation/Map3DStationCutaway.swift"),
         repository.resolve("Sources/GamePresentation/Map3DMinquanWestStation.swift"),
         cutawayAssets.resolve("cutaway/minquan_west.bin"),
+        // Decision 1973: ChristmasSleighEngineTest reads the packed sleigh and iOS's rules for it.
+        sleighAssets.resolve("sleigh/santa_sleigh.bin"),
+        repository.resolve("Sources/GamePresentation/SantaFlight.swift"),
+        repository.resolve("Sources/GamePresentation/Map3DReindeer.swift"),
         // Decision 1868: AudioEngineTest reads these.
         rootDir.resolve("audio/caf_to_wav.py"),
         repository.resolve("tools/audio/manifest.json"),

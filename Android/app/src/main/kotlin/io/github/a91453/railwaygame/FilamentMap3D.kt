@@ -30,7 +30,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -320,7 +323,10 @@ fun FilamentMap3D(
         if (regionFlow == null) {
             controller.showTaipeiDecor(true) // Standalone demo without a session.
         } else {
-            regionFlow.collect { controller.showTaipeiDecor(RegionalM3daRuntimeResolver.showsTaipeiLandmarks(it)) }
+            regionFlow.collect {
+                controller.showTaipeiDecor(RegionalM3daRuntimeResolver.showsTaipeiLandmarks(it))
+                controller.keepSleighOver(it)
+            }
         }
     }
     // Decision 1721: the live region's own trains from its downloaded pack, read off
@@ -387,6 +393,31 @@ fun FilamentMap3D(
     }
     LaunchedEffect(controller, stations) {
         controller.updateStations(stations)
+    }
+    // Decision 1973: Santa's sleigh over Christmas. Out of season this sleeps, and nothing is loaded or drawn.
+    LaunchedEffect(controller, regionFlow, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                val zone = ZoneId.systemDefault()
+                val moment = ChristmasSleighEngine.moment(now, zone, !ValueAnimator.areAnimatorsEnabled())
+                if (moment != null && !controller.hasLand) {
+                    // The map has only just opened: a pass goes round the place looked at, over its ground.
+                    delay(2_000L)
+                    continue
+                }
+                if (moment != null && controller.mayFlySleigh()) {
+                    if (!controller.hasSleigh) {
+                        val mesh = withContext(Dispatchers.IO) {
+                            runCatching { context.assets.open(SantaSleighMesh.ASSET).use { SantaSleighMesh.decode(it.readBytes()) } }.getOrNull()
+                        }
+                        controller.loadSleigh(mesh)
+                    }
+                    controller.flySleigh(moment, if (regionFlow == null) BUNDLED_TAIPEI_REGION else regionFlow.value)
+                }
+                delay(ChristmasSleighEngine.millisUntilNextLook(System.currentTimeMillis(), zone))
+            }
+        }
     }
     LaunchedEffect(controller, renderTier, runtimeGuard) {
         if (runtimeGuard == null) {
@@ -640,6 +671,16 @@ private class FilamentTaipeiController(
     private var flowPostsShown = 0
     private val flowPostMatrix = FloatArray(16)
     private var motionReduced = false
+
+    // Decision 1973: Santa's sleigh, made the first time it flies; no way, no work.
+    private var sleighEntity = 0
+    private var sleighTrack: ChristmasSleighEngine.Track? = null
+    private var sleighStartNanos = 0L
+    private val sleighMatrix = FloatArray(16)
+    private var sleighMoment: ChristmasSleighEngine.Moment? = null
+    private var sleighRegion: WorldRegionInfo? = null
+    val hasSleigh: Boolean get() = sleighEntity != 0
+    val hasLand: Boolean get() = corridorEntity != 0
     private val rideSound = RideSoundTracker()
     private var lensDegrees = 0f
     private var appliedLens = Float.NaN
@@ -1702,6 +1743,72 @@ private class FilamentTaipeiController(
         flowPostsShown = shown
     }
 
+    /** Decision 1973: not while the phone is hot, short of memory or saving power, nor on the low power tier. */
+    fun mayFlySleigh(): Boolean {
+        val guard = runtimeGuard?.state?.value
+        return !destroyed && !lowPowerMode && guard?.memoryDegraded != true &&
+            !Map3DFrameRates.isSavingPower(powerSaveMode, guard?.thermalLevel ?: ThermalLevel.NONE)
+    }
+
+    fun loadSleigh(packed: PackedMesh3D?) {
+        if (destroyed || packed == null || sleighEntity != 0) return
+        val mesh = uploadPackedMesh(packed).also(loadedMeshes::add)
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matCity)
+            .castShadows(false)
+            .receiveShadows(false)
+            .culling(true)
+            .build(engine, entity)
+        engine.transformManager.create(entity, 0, HIDDEN_MATRIX)
+        sleighEntity = entity
+    }
+
+    /** Begins [moment]'s pass, from as far into it as it is, round the place now looked at. */
+    fun flySleigh(moment: ChristmasSleighEngine.Moment, region: WorldRegionInfo?) {
+        if (destroyed || sleighEntity == 0 || region == null || moment.seconds > ChristmasSleighEngine.SECONDS) return
+        val start = System.nanoTime() - (moment.seconds * 1e9).toLong()
+        val flying = sleighMoment
+        if (sleighTrack != null && flying?.pass == moment.pass && flying.isShow == moment.isShow) {
+            // The same pass, the map only left and opened again: it goes on its own way.
+            sleighStartNanos = start
+            return
+        }
+        val land = ground
+        sleighTrack = ChristmasSleighEngine.track(
+            moment, targetX, targetZ, region.anchorLatitudeE7 / 1e7, region.anchorLongitudeE7 / 1e7, targetY,
+        ) { x, z -> land?.heightAt(x, z) ?: Double.NaN } ?: return
+        sleighMoment = moment
+        sleighRegion = region
+        sleighStartNanos = start
+        scene.addEntity(sleighEntity)
+    }
+
+    /** Another map has other ground: a sleigh over the last one is gone, and the next pass is this one's. */
+    fun keepSleighOver(region: WorldRegionInfo?) {
+        if (sleighTrack == null || region == sleighRegion) return
+        endSleigh()
+    }
+
+    private fun endSleigh() {
+        sleighTrack = null
+        if (!destroyed) scene.remove(sleighEntity)
+    }
+
+    private fun moveSleigh(frameTimeNanos: Long) {
+        val track = sleighTrack ?: return
+        val pose = if (ValueAnimator.areAnimatorsEnabled()) {
+            track.pose(max(0L, frameTimeNanos - sleighStartNanos) / 1e9)
+        } else {
+            null
+        }
+        if (pose == null) return endSleigh()
+        pose.matrix(sleighMatrix)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(sleighEntity), sleighMatrix)
+    }
+
     private fun setupSurface() {
         uiHelper.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
@@ -2147,6 +2254,8 @@ private class FilamentTaipeiController(
             placeConsist(tm, showcaseConsists[1], xMrt, 16.2f, -55.8f, 0f, 20.5f)
         }
 
+        moveSleigh(frameTimeNanos)
+
         // 3. Position orbital camera + smoothly interpolate safe framing shift
         refreshPitch()
         val yawRad = Math.toRadians(yawDeg)
@@ -2500,6 +2609,7 @@ private class FilamentTaipeiController(
             for (e in consist.entities) destroyEntityIfAlive(e)
         }
         for (e in flowPosts) destroyEntityIfAlive(e)
+        destroyEntityIfAlive(sleighEntity)
         corridorGpuMesh?.let {
             engine.destroyVertexBuffer(it.vertexBuffer)
             engine.destroyIndexBuffer(it.indexBuffer)

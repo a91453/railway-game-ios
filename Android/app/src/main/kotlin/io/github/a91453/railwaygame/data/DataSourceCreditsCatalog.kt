@@ -10,6 +10,9 @@ import io.github.a91453.railwaygame.RegionalBasemapMap
  * Government Data License sentence, the Copernicus DEM statement, Digitraffic's
  * source line, the Japanese 「…を加工して作成」 lines) are kept word for word;
  * every other notice is written in all three languages (decision 1957).
+ * Decision 1973: the maps outside Taiwan are iOS's entries one by one, each map
+ * in a file of its own as there ([HongKongCredits], [KyushuCredits],
+ * [KansaiCredits], [RovaniemiCredits]).
  *
  * Plain Kotlin, so the JVM tests read it with no device.
  */
@@ -56,12 +59,14 @@ data class DataSourceCreditEntry(
     val licenses: List<BundledLicense> = emptyList(),
 )
 
-enum class CreditSectionId { GLOBAL, TAIWAN, HONG_KONG, KYUSHU, KANSAI, ROVANIEMI, OPEN_SOURCE }
+enum class CreditSectionId { GLOBAL, TAIWAN, HONG_KONG, KYUSHU, KANSAI, ROVANIEMI, SOUNDS, OPEN_SOURCE }
 
 data class DataSourceCreditSection(
     val id: CreditSectionId,
     val title: CreditText,
     val credits: List<DataSourceCreditEntry>,
+    /** Decision 1973: a note under the credits that concerns all of them, as iOS's section footers. */
+    val footer: CreditText? = null,
 )
 
 object DataSourceCreditsCatalog {
@@ -75,7 +80,6 @@ object DataSourceCreditsCatalog {
     const val EAST_ASIAN_BUILDINGS_URL = "https://doi.org/10.5281/zenodo.8174931"
     const val WORLDPOP_URL = "https://www.worldpop.org"
     const val CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/"
-    const val CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
     const val COPERNICUS_DEM_URL = "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM"
     const val WORLDCOVER_URL = "https://doi.org/10.5281/zenodo.7254221"
     const val TDX_URL = "https://tdx.transportdata.tw"
@@ -89,7 +93,7 @@ object DataSourceCreditsCatalog {
     const val ESTAT_TERMS_URL = "https://www.e-stat.go.jp/terms-of-use"
     const val MIC_CODES_URL = "https://www.soumu.go.jp/denshijiti/code.html"
     const val JAPAN_POST_URL = "https://www.post.japanpost.jp/zipcode/dl/readme_ro.html"
-    const val WIKIDATA_URL = "https://www.wikidata.org"
+    const val CIVIL_AVIATION_URL = "https://www.caa.gov.tw"
     const val DIGITRAFFIC_TERMS_URL = "https://www.digitraffic.fi/en/terms-of-service/"
     const val MML_LICENCE_URL = "https://www.maanmittauslaitos.fi/en/opendata-licence-cc40"
     const val DIGIROAD_URL = "https://vayla.fi/en/transport-network/data/digiroad"
@@ -114,6 +118,17 @@ object DataSourceCreditsCatalog {
     const val COPERNICUS_DEM_STATEMENT =
         "Copernicus DEM GLO-30 (Matsu: GLO-90). Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30."
 
+    /**
+     * Decision 1973: iOS's `japanProcessingNote`. Japan's Public Data License
+     * 1.0 (1.1.2) asks that processed data say who processed it and not be
+     * shown as the government's own.
+     */
+    val JAPAN_PROCESSING_NOTE = CreditText(
+        "The data above marked 「…を加工して作成」 (made by processing) were processed by the developer of this game for use in it. The processed data are not the work of the Government of Japan or the other publishers, who do not vouch for them.",
+        "上方標示「…を加工して作成」的資料，由本遊戲的開發者加工。加工後的資料不是日本政府或其他提供者的作品，他們也不為其內容背書。",
+        "上記で「…を加工して作成」と記したデータは、本ゲームの開発者がゲーム用に加工したものです。加工後のデータは国その他の提供者が作成したものではなく、提供者がその内容を保証するものでもありません。",
+    )
+
     /** Digitraffic's required source line, word for word. */
     const val DIGITRAFFIC_SOURCE_LINE = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
 
@@ -126,15 +141,8 @@ object DataSourceCreditsCatalog {
     /** The GSI elevation tiles' required line (PDL 1.0). */
     const val GSI_ELEVATION_LINE = "国土地理院の標高タイルを加工して作成"
 
-    /** The GSI optimized vector tiles' required line. */
-    const val GSI_VECTOR_LINE = "国土地理院最適化ベクトルタイルを加工して作成"
-
     /** PLATEAU's required line. */
     const val PLATEAU_LINE = "「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成"
-
-    /** PLATEAU's required line for each city's model the game takes a station's or landmark's shape from. */
-    private const val PLATEAU_KYUSHU_LINES = "3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）を加工して作成. 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）を加工して作成. 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）を加工して作成. 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）を加工して作成. 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）を加工して作成"
-    private const val PLATEAU_KANSAI_LINES = "3D都市モデル（Project PLATEAU）大阪市（2025）（国土交通省／大阪市）を加工して作成. 3D都市モデル（Project PLATEAU）京都市（2025）（国土交通省／京都市）を加工して作成"
 
     /** e-Stat's required line. */
     const val ESTAT_LINE = "「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成"
@@ -161,13 +169,6 @@ object DataSourceCreditsCatalog {
     private val osmCopyright = link("OpenStreetMap copyright", "OpenStreetMap 版權", "OpenStreetMap の著作権", OSM_COPYRIGHT_URL)
     private val ccBy = CreditLink(CreditText("CC BY 4.0"), CC_BY_URL)
     private val openGovernmentLicense = link("Open Government Data License", "政府資料開放授權條款", "政府資料開放授權條款（台湾）", OPEN_GOVERNMENT_LICENSE_URL)
-    private val dataGovHkTerms = link("DATA.GOV.HK Terms and Conditions of Use", "資料一線通使用條款及條件", "DATA.GOV.HK 利用規約", DATA_GOV_HK_TERMS_URL)
-    private val csdiTerms = link("CSDI Portal Terms and Conditions of Use", "空間數據共享平台使用條款", "CSDI ポータル利用規約", CSDI_TERMS_URL)
-    private val ksjAgreement = link("National Land Numerical Information terms", "国土数値情報使用條款", "国土数値情報 利用約款", MLIT_KSJ_AGREEMENT_URL)
-    private val gsiTerms = link("GSI terms of use", "國土地理院使用條款", "国土地理院コンテンツ利用規約", GSI_TERMS_URL)
-    private val plateauPolicy = CreditLink(CreditText("Project PLATEAU"), PLATEAU_POLICY_URL)
-    private val estatTerms = link("e-Stat terms of use", "e-Stat 使用條款", "e-Stat 利用規約", ESTAT_TERMS_URL)
-    private val mmlLicence = link("National Land Survey open data licence", "芬蘭國土測量局開放資料授權", "フィンランド国土調査局 オープンデータ利用許諾", MML_LICENCE_URL)
 
     private val global = DataSourceCreditSection(
         CreditSectionId.GLOBAL,
@@ -182,9 +183,9 @@ object DataSourceCreditsCatalog {
                     "すべての地図の線路、駅、ホーム、橋梁、トンネル、道路、水域と地名。",
                 ),
                 CreditText(
-                    "© OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0.",
-                    "© OpenStreetMap 貢獻者。地圖資料 © OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用。",
-                    "© OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License（ODbL）1.0 に基づき利用。",
+                    "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to the developer.",
+                    "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用。遊戲據此整理的資料檔隨 App 提供，也可來信開發者索取以相同授權提供的完整機器可讀檔案。",
+                    "© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは the developer 宛てにご連絡いただければ提供します。",
                 ),
                 listOf(osmCopyright, CreditLink(CreditText("ODbL 1.0"), ODBL_URL)),
             ),
@@ -264,6 +265,25 @@ object DataSourceCreditsCatalog {
                 ),
                 listOf(CreditLink(CreditText("ESA WorldCover"), WORLDCOVER_URL), ccBy),
             ),
+            DataSourceCreditEntry(
+                "meshy",
+                CreditText("Meshy"),
+                CreditText(
+                    "Statues and an old tree on the 3D maps: the Great Buddha of Baguashan in Changhua, the pair of komainu at Akama Shrine in Shimonoseki, Saigō Takamori in Kagoshima, the Retired Emperor Kameyama in Fukuoka, the Great Camphor Tree of Kamō and Queen Victoria in Hong Kong. AI-generated, simplified and in the game’s colours.",
+                    "3D 地圖上的雕像與老樹：彰化八卦山的大佛、下關赤間神宮的狛犬、鹿兒島的西鄉隆盛銅像、福岡的龜山上皇像、蒲生的大楠，以及香港的維多利亞女王像。AI 生成，經過簡化並換成遊戲的配色。",
+                    "3D地図の像と老木：彰化の八卦山大仏、下関・赤間神宮の狛犬、鹿児島の西郷隆盛銅像、福岡の亀山上皇像、蒲生の大クス、香港のヴィクトリア女王像。AIで生成し、簡略化してゲームの配色にしたモデルです。",
+                ),
+                CreditText(
+                    "Generated with Meshy (meshy.ai). The Saigō Takamori statue’s photograph: Bakkai, under CC BY 3.0, Wikimedia Commons; rebuilt in 3D by Meshy’s AI, simplified and recoloured by the game’s studio (changed).",
+                    "以 Meshy（meshy.ai）生成。西鄉隆盛銅像的照片：Bakkai，CC BY 3.0，Wikimedia Commons；經 Meshy AI 重建 3D、遊戲工作室減面與重新著色（已修改）。",
+                    "Meshy（meshy.ai）で生成。西郷隆盛銅像の写真：Bakkai、CC BY 3.0、Wikimedia Commons。Meshy のAIで3D化し、ゲームのスタジオが減面・再着色（改変あり）。",
+                ),
+                listOf(
+                    CreditLink(CreditText("Meshy"), "https://www.meshy.ai"),
+                    CreditLink(CreditText("Statue of Saigo Takamori in Kagoshima.jpg"), "https://commons.wikimedia.org/wiki/File:Statue_of_Saigo_Takamori_in_Kagoshima.jpg"),
+                    CreditLink(CreditText("CC BY 3.0"), "https://creativecommons.org/licenses/by/3.0/"),
+                ),
+            ),
         ),
     )
 
@@ -271,6 +291,62 @@ object DataSourceCreditsCatalog {
         CreditSectionId.TAIWAN,
         CreditText("Taiwan", "台灣", "台湾"),
         listOf(
+            DataSourceCreditEntry(
+                "taipeiMetro",
+                CreditText("Taipei Metro", "台北捷運", "台北MRT"),
+                CreditText(
+                    "The names, order and colours of the Taipei Metro stations and lines you can buy.",
+                    "可以收購的台北捷運路線與車站的站名、站序與路線色。",
+                    "購入できる台北MRTの路線と駅の駅名、駅順、路線色。",
+                ),
+                CreditText(
+                    "Station order and names: MOTC TDX. Colours: Taipei Metro’s website. Times: MOTC TDX’s station timetables; the Wenhu Line’s are set from its official headways and first and last trains.",
+                    "站序與站名：交通部 TDX。路線色：台北捷運官網。時刻：交通部 TDX 的各站時刻表；文湖線照官方班距與首末班車排出。",
+                    "駅順と駅名：交通部 TDX。路線色：台北MRTのウェブサイト。時刻：交通部 TDX の駅時刻表。文湖線は公式の運転間隔と始発・終電から設定。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "newTaipeiMetro",
+                CreditText("New Taipei Metro", "新北捷運", "新北MRT"),
+                CreditText(
+                    "The names, order and colours of the Circular Line, the Danhai and Ankeng Light Rails and the Sanying Line you can buy.",
+                    "可以收購的環狀線、淡海輕軌、安坑輕軌與三鶯線的站名、站序與路線色。",
+                    "購入できる環状線、淡海ライトレール、安坑ライトレール、三鶯線の駅名、駅順、路線色。",
+                ),
+                CreditText(
+                    "Station order and names: MOTC TDX; the Sanying Line’s from New Taipei Metro’s website. Colours: the Circular Line’s from Taipei Metro’s website, the other three from MOTC TDX. Times: MOTC TDX’s station timetables; the Sanying Line’s are set from New Taipei Metro’s announced headways and TDX’s times between stations.",
+                    "站序與站名：交通部 TDX；三鶯線取自新北捷運官網。路線色：環狀線取自台北捷運官網，其他三線取自交通部 TDX。時刻：交通部 TDX 的各站時刻表；三鶯線照新北捷運公告的班距與 TDX 的站間時間排出。",
+                    "駅順と駅名：交通部 TDX。三鶯線は新北MRTのウェブサイト。路線色：環状線は台北MRTのウェブサイト、他の3路線は交通部 TDX。時刻：交通部 TDX の駅時刻表。三鶯線は新北MRTが公表する運転間隔と TDX の駅間所要時間から設定。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "taoyuanMetro",
+                CreditText("Taoyuan Airport MRT", "桃園機捷", "桃園空港MRT"),
+                CreditText(
+                    "The names, order and colour of the Taoyuan Airport MRT’s stations.",
+                    "桃園機場捷運的站名、站序與路線色。",
+                    "桃園空港MRTの駅名、駅順、路線色。",
+                ),
+                CreditText(
+                    "Station order, names and times: MOTC TDX. Colour: MOTC TDX.",
+                    "站序、站名與時刻：交通部 TDX。路線色：交通部 TDX。",
+                    "駅順、駅名、時刻：交通部 TDX。路線色：交通部 TDX。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "operators",
+                CreditText("Names and operators", "名稱與營運機構", "名称と事業者"),
+                CreditText(
+                    "The English line and station names are compiled for this game.",
+                    "英文的路線名與站名由本遊戲整理。",
+                    "英語の路線名と駅名は本ゲームがまとめたものです。",
+                ),
+                CreditText(
+                    "The game is not affiliated with any of the operators above.",
+                    "本遊戲與上列各營運機構沒有任何關係。",
+                    "本ゲームは上記のいずれの事業者とも関係ありません。",
+                ),
+            ),
             DataSourceCreditEntry(
                 "tdx",
                 CreditText("MOTC Transport Data eXchange (TDX)", "交通部運輸資料流通服務平臺（TDX）", "交通部 TDX（台湾）"),
@@ -287,19 +363,43 @@ object DataSourceCreditsCatalog {
                 listOf(CreditLink(CreditText("TDX"), TDX_URL), openGovernmentLicense),
             ),
             DataSourceCreditEntry(
-                "taiwanOpenData",
-                CreditText("Government Open Data Platform", "政府資料開放平臺", "政府資料開放平臺（台湾）"),
+                "taiwanCensus",
+                CreditText("Where Taiwan lives and works", "台灣住與上班的人", "台湾の居住と就業"),
                 CreditText(
-                    "How many people live and work round a station on Taiwan's map, and how dear the land is.",
-                    "台灣地圖上車站周圍住多少人、多少人在那裡上班，以及土地的價格。",
-                    "台湾の地図で駅の周りに住み働く人の数と地価。",
+                    "How many people live and work round each place on Taiwan’s map, in the network overview’s layers of people and of the area you serve.",
+                    "台灣地圖上各地住多少人、多少人在那裡上班，畫在路網全覽的人口與服務範圍圖層。",
+                    "台湾の地図の各地に住む人と働く人の数。路線網の全体図の人口レイヤーとサービス範囲レイヤーに使います。",
                 ),
                 CreditText(
-                    en = "Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and their boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census and the 2021 Industry, Commerce and Service Census; Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026. Used under the Open Government Data License, version 1.0. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.en,
-                    zh = "內政部統計處「統計區人口統計_最小統計區」（113 年 12 月）與「最小統計區圖」、內政部戶政司「村里戶數、單一年齡人口」（109 年 12 月）、行政院主計總處「109 年人口及住宅普查」與「110 年工業及服務業普查」、內政部地政司「不動產買賣實價登錄批次資料」（110 至 115 年的買賣），依「政府資料開放授權條款第 1 版」使用。" + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.zh,
-                    ja = "内政部統計処：基本統計区の人口（2024年12月）と境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査と2021年工業及服務業普査。内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。Open Government Data License, version 1.0 に基づき利用。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
+                    "Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.",
+                    "內政部統計處「統計區人口統計_最小統計區」（113 年 12 月）與「最小統計區圖」、內政部戶政司「村里戶數、單一年齡人口」（109 年 12 月）、行政院主計總處「109 年人口及住宅普查」（各鄉鎮市區常住人口）與「110 年工業及服務業普查」（各鄉鎮市區從業員工），依「政府資料開放授權條款第 1 版」使用。遊戲把每區的人分到區內的建物，每個鄉鎮市區的上班人數分到 OpenStreetMap 的店家、辦公室、學校、景點與工業區（© OpenStreetMap 貢獻者，ODbL 1.0），每格約 230 公尺。",
+                    "内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。",
                 ),
-                listOf(link("Statistical areas' population", "統計區人口統計", "統計区人口", "https://data.gov.tw/dataset/18681"), openGovernmentLicense),
+                listOf(
+                    link("Statistical areas’ population", "統計區人口統計", "統計区の人口", "https://data.gov.tw/dataset/18681"),
+                    link("Statistical areas’ boundaries", "最小統計區圖", "統計区の境界", "https://data.gov.tw/dataset/25128"),
+                    link("Population by village", "村里戶數、單一年齡人口", "村里別の人口", "https://data.gov.tw/dataset/77132"),
+                    openGovernmentLicense,
+                ),
+            ),
+            DataSourceCreditEntry(
+                "landPrice",
+                CreditText("Land prices", "地價", "地価"),
+                CreditText(
+                    "How dear the land is in each place on Taiwan’s map.",
+                    "台灣地圖上每個地方的地價。",
+                    "台湾の地図の各地の地価。",
+                ),
+                CreditText(
+                    "Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.",
+                    "內政部地政司「不動產買賣實價登錄批次資料」（110 至 115 年的買賣）、內政部「鄉鎮市區界線」、各縣市政府的門牌坐標（經 OpenAddresses、Overture Maps 取得），依「政府資料開放授權條款第 1 版」使用。遊戲把每筆買賣的土地單價和全台同類分區的中位數相比，每格約 230 公尺。",
+                    "内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。",
+                ),
+                listOf(
+                    link("Real-price registry", "不動產買賣實價登錄批次資料", "実価登録", "https://data.gov.tw/dataset/18703"),
+                    CreditLink(CreditText("OpenAddresses"), "https://openaddresses.io"),
+                    openGovernmentLicense,
+                ),
             ),
             DataSourceCreditEntry(
                 "moiTerrain",
@@ -316,236 +416,86 @@ object DataSourceCreditsCatalog {
                 ),
                 listOf(link("The dataset", "資料集", "データセット", MOI_TERRAIN_URL), openGovernmentLicense),
             ),
+            DataSourceCreditEntry(
+                "airports",
+                CreditText("Airport passengers, flights and destinations", "機場旅客、航班架次與航點", "空港の旅客数・便数・就航地"),
+                CreditText(
+                    "How busy each of Taiwan’s airports is, for the advice on air and rail.",
+                    "台灣各機場有多繁忙，用在航空與鐵道的建議裡。",
+                    "台湾の各空港の混み具合。航空と鉄道のアドバイスに使います。",
+                ),
+                CreditText(
+                    "Source: Civil Aviation Administration, Ministry of Transportation and Communications, Civil Aviation Statistics annual report 2025 and its timetable of scheduled domestic flights. Terminal positions: OpenStreetMap contributors.",
+                    "資料來源：交通部民用航空局「民航統計年報」114 年與「國內定期航線班機時刻表」。航廈位置：OpenStreetMap 貢獻者。",
+                    "出典：台湾交通部民用航空局『民航統計年報』2025年と国内定期便時刻表。ターミナルの位置：OpenStreetMap contributors。",
+                ),
+                listOf(
+                    link("Civil Aviation Administration", "交通部民用航空局", "交通部民用航空局（台湾）", CIVIL_AVIATION_URL),
+                ),
+            ),
+            DataSourceCreditEntry(
+                "taiwanWeather",
+                CreditText("Taiwan’s weather", "台灣的天氣", "台湾の天気"),
+                CreditText(
+                    "On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.",
+                    "台灣地圖上各地每個月多常下雨、打雷：北部冬天多雨、南部冬天少雨，夏天午後雷陣雨。",
+                    "台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。",
+                ),
+                CreditText(
+                    "Central Weather Administration open data: daily rainfall at 19 stations, 2017–2025, counted as days with 1 mm or more (edited; Open Government Data License, version 1.0). Thunder: airport weather reports of 2015–2024 from the Iowa Environmental Mesonet, Iowa State University, and the Global Summary of the Day of NOAA National Centers for Environmental Information (edited). Station positions: NOAA NCEI.",
+                    "中央氣象署氣象資料開放平臺：19 個氣象站 2017–2025 年的每日雨量，數成 1 毫米以上的日數（經加工；政府資料開放授權條款第 1 版）。雷暴：美國愛荷華州立大學 Iowa Environmental Mesonet 的 2015–2024 年機場天氣報告，與美國國家海洋暨大氣總署國家環境資訊中心（NOAA NCEI）的每日摘要（經加工）。測站位置：NOAA NCEI。",
+                    "中央気象署オープンデータ：19観測所の日降水量（2017〜2025年）、1mm以上の日数として集計（加工して作成、Open Government Data License, version 1.0）。雷：Iowa State University の Iowa Environmental Mesonet による空港気象通報（2015〜2024年）と、NOAA National Centers for Environmental Information の Global Summary of the Day（加工して作成）。観測所の位置：NOAA NCEI。",
+                ),
+                listOf(
+                    link("Central Weather Administration: open data", "中央氣象署：氣象資料開放平臺", "中央気象署：オープンデータ", "https://opendata.cwa.gov.tw/"),
+                    CreditLink(CreditText("Iowa Environmental Mesonet"), "https://mesonet.agron.iastate.edu/request/download.phtml"),
+                    link("NOAA NCEI: Global Summary of the Day", "NOAA NCEI：每日摘要", "NOAA NCEI：Global Summary of the Day", "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00516"),
+                    openGovernmentLicense,
+                ),
+            ),
         ),
     )
 
-    private val hongKong = DataSourceCreditSection(
-        CreditSectionId.HONG_KONG,
-        CreditText("Hong Kong", "香港", "香港"),
+    /** Decision 1973: the music's instruments and the recordings the motor's sound is made after, as iOS's Sounds section. */
+    private val sounds = DataSourceCreditSection(
+        CreditSectionId.SOUNDS,
+        CreditText("Sounds", "聲音", "サウンド"),
         listOf(
             DataSourceCreditEntry(
-                "hongKongMtr",
-                CreditText("MTR open data", "港鐵開放資料", "MTR オープンデータ"),
+                "music",
+                CreditText("Music", "音樂", "音楽"),
                 CreditText(
-                    "The MTR's lines and stations, their names and codes, and the trains' headways and running times.",
-                    "港鐵的路綫與車站、站名與代號，以及列車的班距與行車時間。",
-                    "MTR の路線と駅、駅名と駅コード、列車の運転間隔と所要時間。",
+                    "The theme is an original composition for the game. The piano is the Salamander Grand Piano; the strings and harp are from VS Chamber Orchestra: Community Edition.",
+                    "主題曲是為遊戲原創的曲子。鋼琴是 Salamander Grand Piano，弦樂與豎琴取自 VS Chamber Orchestra: Community Edition。",
+                    "テーマ曲はゲームのためのオリジナル曲です。ピアノはSalamander Grand Piano、弦楽器とハープはVS Chamber Orchestra: Community Editionを使用しています。",
                 ),
                 CreditText(
-                    "Track, station positions, platforms, station names, bridges, tunnels and line colours: © OpenStreetMap contributors, ODbL 1.0. Station names and order are checked against, and station codes come from, MTR Corporation Limited's open data on DATA.GOV.HK (MTR Lines and Stations), used under DATA.GOV.HK's Terms and Conditions of Use. Headways and running times: worked out from MTR's Next Train open data on DATA.GOV.HK, November 2026. The intellectual property rights in the MTR data belong to MTR Corporation Limited. The game is not affiliated with MTR Corporation Limited or the Hong Kong SAR Government.",
-                    "軌道、車站位置、月台、站名、橋梁、隧道與路綫色：© OpenStreetMap 貢獻者，ODbL 1.0。站名與站序用香港鐵路有限公司在「資料一線通」（DATA.GOV.HK）公開的「港鐵路綫及車站」資料核對，車站代號取自該資料，依「資料一線通」的使用條款及條件使用。班距與行車時間：由港鐵在「資料一線通」公開的「下一班列車」資料（2026 年 11 月）算出。港鐵資料的知識產權屬香港鐵路有限公司所有。本遊戲與香港鐵路有限公司、香港特別行政區政府沒有任何關係。",
-                    "線路、駅の位置、ホーム、駅名、橋、トンネル、路線色：© OpenStreetMap contributors, ODbL 1.0。駅名と駅順は DATA.GOV.HK で公開されている MTR Corporation Limited のオープンデータ（MTR Lines and Stations）で照合し、駅コードもこれによります。DATA.GOV.HK の利用規約に基づき利用。運転間隔と所要時間：DATA.GOV.HK の MTR Next Train オープンデータ（2026年11月）から算出。MTRデータの知的財産権は MTR Corporation Limited に帰属します。本ゲームは MTR Corporation Limited および香港特別行政区政府とは関係ありません。",
+                    "Instrument samples: Salamander Grand Piano V3 by Alexander Holm, under CC BY 3.0, changed (one microphone, levels and tone); VS Chamber Orchestra: Community Edition by Versilian Studios, under CC0 1.0.",
+                    "樂器取樣：Alexander Holm 的 Salamander Grand Piano V3，依 CC BY 3.0 使用，經修改（只取一支麥克風、調整音量與音色）；Versilian Studios 的 VS Chamber Orchestra: Community Edition，依 CC0 1.0。",
+                    "楽器サンプル：Alexander HolmのSalamander Grand Piano V3、CC BY 3.0、改変あり（マイク1本、音量と音色）。Versilian StudiosのVS Chamber Orchestra: Community Edition、CC0 1.0。",
                 ),
-                listOf(dataGovHkTerms, osmCopyright),
+                listOf(
+                    CreditLink(CreditText("Salamander Grand Piano"), "https://github.com/sfzinstruments/SalamanderGrandPiano"),
+                    CreditLink(CreditText("CC BY 3.0"), "https://creativecommons.org/licenses/by/3.0/"),
+                    CreditLink(CreditText("VS Chamber Orchestra: Community Edition"), "https://github.com/sgossner/VSCO-2-CE"),
+                ),
             ),
             DataSourceCreditEntry(
-                "hongKongPeople",
-                CreditText("Census and Statistics Department, Planning Department", "政府統計處、規劃署", "政府統計処・計画署"),
+                "motorSound",
+                CreditText("Electric train recordings", "電車錄音", "電車の録音"),
                 CreditText(
-                    "How many people live and work round each station on Hong Kong's map.",
-                    "香港地圖上每座車站周圍住了多少人、有多少人在那裡上班。",
-                    "香港の地図で各駅の周りに住み働く人の数。",
+                    "The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.",
+                    "跟隨電車時的馬達聲：起步加速與煞車，遊戲照這些日本 313 系電車的錄音自己合成。",
+                    "追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。",
                 ),
                 CreditText(
-                    "Residents: 2021 Population Census, Census and Statistics Department. Jobs: Quarterly Survey of Employment and Vacancies, 2021, Census and Statistics Department. Tertiary Planning Units and land use: Planning Department. All Government of the Hong Kong SAR, via DATA.GOV.HK and the CSDI Portal (Common Spatial Data Infrastructure), used under their Terms and Conditions of Use. Spread over the homes and workplaces for the game.",
-                    "住的人：2021 年人口普查，政府統計處。上班的人：2021 年就業及職位空缺按季統計調查，政府統計處。小規劃統計區與土地用途：規劃署。都是香港特別行政區政府的資料，經「資料一線通」（DATA.GOV.HK）與空間數據共享平台（CSDI）提供，依兩者的使用條款使用；為遊戲分配到住宅與工作的地方。",
-                    "居住者：2021年人口センサス、政府統計処。就業者：2021年 Quarterly Survey of Employment and Vacancies、政府統計処。小規劃統計区（TPU）と土地利用：規劃署。いずれも香港特別行政区政府のデータで、DATA.GOV.HK と CSDI Portal（Common Spatial Data Infrastructure）経由、それぞれの利用規約に基づき利用。ゲーム用に住宅と職場へ配分しています。",
+                    "Railway sound materials (てつおん素材), 313 series (3000 番台), from Simulation Country GAPAN 月本國, https://gepponkoku.nation.jp. The game plays none of the recordings themselves: its sounds are made after them.",
+                    "てつおん素材「313系(3000番台)近郊型直流電車」，出自 Simulation Country GAPAN 月本國，https://gepponkoku.nation.jp。遊戲不播放錄音本身，聲音是照它們合成的。",
+                    "てつおん素材 313系（3000 番台）、Simulation Country GAPAN 月本國、https://gepponkoku.nation.jp。ゲームは録音そのものは再生せず、それをもとに音を作っています。",
                 ),
-                listOf(dataGovHkTerms, csdiTerms),
-            ),
-            DataSourceCreditEntry(
-                "hongKongLandsD",
-                CreditText("Lands Department (CSDI Portal)", "地政總署（空間數據共享平台）", "地政総署（CSDI ポータル）"),
-                CreditText(
-                    "Hong Kong's terrain, its buildings' outlines and heights, the 3D pedestrian network's footbridges and street levels, and its place names.",
-                    "香港的地形、建物外形與高度、三維行人道路網的天橋與街道高度，以及地名。",
-                    "香港の地形、建物の形と高さ、3D 歩行者ネットワークの歩道橋と道路の高さ、地名。",
+                listOf(
+                    CreditLink(CreditText("Simulation Country GAPAN 月本國"), "https://gepponkoku.nation.jp"),
                 ),
-                CreditText(
-                    "Digital Terrain Model, Building data, 3D Visualisation Map, 3D Pedestrian Network and GeoInfo Place Name: Lands Department; 18 District Boundaries: Home Affairs Department. All Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal and DATA.GOV.HK Terms and Conditions of Use; the Government and the departments keep their intellectual property rights in the data.",
-                    "數碼地形模型、建築物資料、三維視像化地圖、三維行人道路網與地方名稱：地政總署；地方行政區分界：民政事務總署。都是香港特別行政區政府的資料，經空間數據共享平台（CSDI）提供，依空間數據共享平台及「資料一線通」（DATA.GOV.HK）的使用條款及條件使用；資料的智慧財產權屬香港特別行政區政府與相關部門。",
-                    "Digital Terrain Model、Building data、3D Visualisation Map、3D Pedestrian Network、地名データ（GeoInfo Place Name）：地政総署。18区境界：民政事務総署。いずれも香港特別行政区政府のデータで、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および関係機関に帰属します。",
-                ),
-                listOf(csdiTerms, dataGovHkTerms),
-            ),
-        ),
-    )
-
-    private val japanCommon = listOf(
-        DataSourceCreditEntry(
-            "mlitRailway",
-            CreditText("National Land Numerical Information (Railway Data)", "國土數值情報（鐵道資料）", "国土数値情報（鉄道データ）"),
-            CreditText(
-                "The stations and their Japanese names.",
-                "車站與日文站名。",
-                "駅と駅名。",
-            ),
-            CreditText(
-                en = "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 ($MLIT_RAILWAY_LINE).",
-                zh = "車站與日文站名：$MLIT_RAILWAY_LINE，CC BY 4.0。",
-                ja = "駅と駅名：$MLIT_RAILWAY_LINE（CC BY 4.0）。",
-            ),
-            listOf(ksjAgreement, ccBy),
-        ),
-        DataSourceCreditEntry(
-            "gsi",
-            CreditText("Geospatial Information Authority of Japan", "日本國土地理院", "国土地理院"),
-            CreditText(
-                "How high the ground is, the hill shading and the roads' levels, and track centrelines checked against its vector tiles.",
-                "地面高低、山的陰影與道路高度，軌道中心線也以它的向量圖磚校準。",
-                "地面の高さ、陰影、道路の高さと、ベクトルタイルで整えた線路の中心線。",
-            ),
-            CreditText(
-                en = "Made by processing the Geospatial Information Authority of Japan's elevation tiles ($GSI_ELEVATION_LINE); track centrelines aligned with its Optimized Vector Tiles ($GSI_VECTOR_LINE). Under the Public Data License 1.0 (PDL 1.0).",
-                zh = "$GSI_ELEVATION_LINE（以日本國土地理院的標高圖磚加工製作）；軌道中心線以$GSI_VECTOR_LINE。依公共資料授權 1.0（PDL 1.0）使用。",
-                ja = "$GSI_ELEVATION_LINE。線路の中心線は$GSI_VECTOR_LINE。公共データ利用規約 第1.0版（PDL1.0）に基づき利用。",
-            ),
-            listOf(gsiTerms),
-        ),
-        DataSourceCreditEntry(
-            "eStat",
-            CreditText("e-Stat (Population Census, Economic Census)", "e-Stat（國勢調查、經濟普查）", "政府統計の総合窓口（e-Stat）"),
-            CreditText(
-                "Where people live and work, and the municipality and ward boundaries.",
-                "人住在哪裡、在哪裡上班，以及市區町村與行政區的邊界。",
-                "人が住み働く場所と、市区町村・行政区の境界。",
-            ),
-            CreditText(
-                en = "Made by processing the 2020 Population Census and the 2021 Economic Census for Business Activity, 500 m grids, and the 2020 Population Census small-area boundaries (Statistics Bureau, Ministry of Internal Affairs and Communications), from e-Stat, the portal site of official statistics of Japan ($ESTAT_LINE). Each 500 m cell's people and workers are spread evenly over it.",
-                zh = "$ESTAT_LINE（以日本總務省統計局 2020 年國勢調查與 2021 年經濟普查的 500 公尺網格及小地域邊界加工製作，資料取自政府統計入口網站 e-Stat）。每個 500 公尺格的人與上班的人平均分在格內。",
-                ja = "$ESTAT_LINE。各 500 m メッシュの人口と従業者はメッシュ内に均等に配分。",
-            ),
-            listOf(estatTerms),
-        ),
-        DataSourceCreditEntry(
-            "japanPlaceCodes",
-            CreditText("Municipal codes, postal data and Wikidata", "地方公共團體代碼、郵遞區號資料與 Wikidata", "地方公共団体コード・郵便番号データ・Wikidata"),
-            CreditText(
-                "Municipality names and readings, locality romanizations and multilingual labels.",
-                "市區町村名稱與讀音、地名羅馬字與多語對照。",
-                "市区町村名と読み、地名のローマ字表記と多言語表記。",
-            ),
-            CreditText(
-                "Municipal codes and readings: Ministry of Internal Affairs and Communications (PDL 1.0). Locality romanizations: Japan Post postal code data. Multilingual labels: Wikidata (CC0).",
-                "地方公共團體代碼與讀音：總務省（PDL 1.0）。地名羅馬字：日本郵便郵遞區號資料。多語對照：Wikidata（CC0）。",
-                "地方公共団体コードと読み：総務省（PDL1.0）。地名のローマ字：日本郵便 郵便番号データ。多言語表記：Wikidata（CC0）。",
-            ),
-            listOf(
-                link("MIC municipal codes", "總務省地方公共團體代碼", "総務省 地方公共団体コード", MIC_CODES_URL),
-                link("Japan Post postal data", "日本郵便郵遞區號資料", "日本郵便 郵便番号データ", JAPAN_POST_URL),
-                CreditLink(CreditText("Wikidata"), WIKIDATA_URL),
-                CreditLink(CreditText("CC0 1.0"), CC0_URL),
-            ),
-        ),
-    )
-
-    private val kyushu = DataSourceCreditSection(
-        CreditSectionId.KYUSHU,
-        CreditText("Kyushu and Yamaguchi", "九州與山口", "九州・山口"),
-        japanCommon + listOf(
-            DataSourceCreditEntry(
-                "plateauKyushu",
-                CreditText("Project PLATEAU (Kyushu)", "Project PLATEAU（九州）", "Project PLATEAU（九州）"),
-                CreditText(
-                    "Measured building heights, and the 3D shapes of Kokura, Kurume, Takeo-Onsen, Tosu and Sasebo stations.",
-                    "實測的樓高，以及小倉、久留米、武雄溫泉、鳥栖與佐世保車站的造型。",
-                    "実測の建物の高さと、小倉・久留米・武雄温泉・鳥栖・佐世保駅の形。",
-                ),
-                CreditText(
-                    en = "$PLATEAU_LINE. $PLATEAU_KYUSHU_LINES. Under the Public Data License 1.0 (PDL 1.0).",
-                    zh = "$PLATEAU_LINE。${PLATEAU_KYUSHU_LINES.replace(". ", "。")}。依公共資料授權 1.0（PDL 1.0）使用。",
-                    ja = "$PLATEAU_LINE。${PLATEAU_KYUSHU_LINES.replace(". ", "。")}。公共データ利用規約 第1.0版（PDL1.0）に基づき利用。",
-                ),
-                listOf(plateauPolicy),
-            ),
-            DataSourceCreditEntry(
-                "kumamotoTram",
-                CreditText("Kumamoto City Tram GTFS-JP", "熊本市電 GTFS-JP", "熊本市電 GTFS-JP"),
-                CreditText(
-                    "The Kumamoto City Tram's stops, their names and its real timetable.",
-                    "熊本市電的電車站、站名與真實時刻表。",
-                    "熊本市電の電停、電停名と実際の時刻表。",
-                ),
-                CreditText(
-                    "Stops, their names and the timetable: Kumamoto City Transportation Bureau's GTFS data (熊本市交通局), CC BY 2.1 JP, changed for the game. The game is not affiliated with the Kumamoto City Transportation Bureau.",
-                    "電車站、站名與時刻表：熊本市交通局的 GTFS 資料，CC BY 2.1 JP，為遊戲改過。本遊戲與熊本市交通局沒有任何關係。",
-                    "電停、電停名、時刻表：熊本市交通局の GTFS データ（CC BY 2.1 JP）をゲーム用に加工。本ゲームは熊本市交通局とは関係ありません。",
-                ),
-                listOf(CreditLink(CreditText("CC BY 2.1 JP"), "https://creativecommons.org/licenses/by/2.1/jp/")),
-            ),
-        ),
-    )
-
-    private val kansai = DataSourceCreditSection(
-        CreditSectionId.KANSAI,
-        CreditText("Kansai", "關西", "関西"),
-        japanCommon + listOf(
-            DataSourceCreditEntry(
-                "plateauKansai",
-                CreditText("Project PLATEAU (Osaka, Kyoto)", "Project PLATEAU（大阪、京都）", "Project PLATEAU（大阪・京都）"),
-                CreditText(
-                    "Measured building heights and the 3D shapes of landmark buildings in Osaka and Kyoto.",
-                    "大阪與京都的實測樓高與地標建物造型。",
-                    "大阪・京都の実測の建物の高さとランドマークの形。",
-                ),
-                CreditText(
-                    en = "$PLATEAU_LINE. $PLATEAU_KANSAI_LINES. Under the Public Data License 1.0 (PDL 1.0).",
-                    zh = "$PLATEAU_LINE。${PLATEAU_KANSAI_LINES.replace(". ", "。")}。依公共資料授權 1.0（PDL 1.0）使用。",
-                    ja = "$PLATEAU_LINE。${PLATEAU_KANSAI_LINES.replace(". ", "。")}。公共データ利用規約 第1.0版（PDL1.0）に基づき利用。",
-                ),
-                listOf(plateauPolicy),
-            ),
-        ),
-    )
-
-    private val rovaniemi = DataSourceCreditSection(
-        CreditSectionId.ROVANIEMI,
-        CreditText("Rovaniemi", "羅瓦涅米", "ロヴァニエミ"),
-        listOf(
-            DataSourceCreditEntry(
-                "digitraffic",
-                CreditText("Fintraffic / Digitraffic"),
-                CreditText(
-                    "Every passenger train of a week in December at its real times, the station codes and names.",
-                    "十二月一週裡每一班客車的真實時刻、車站代號與站名。",
-                    "12 月の 1 週間の全旅客列車の実際の時刻、駅コードと駅名。",
-                ),
-                CreditText(
-                    en = "Timetables, station codes and station names: $DIGITRAFFIC_SOURCE_LINE. The game is not affiliated with Fintraffic or VR Group.",
-                    zh = "時刻、車站代號與站名：$DIGITRAFFIC_SOURCE_LINE（來源 Fintraffic／digitraffic.fi，授權 CC 4.0 BY）。本遊戲與 Fintraffic、芬蘭國鐵（VR Group）沒有任何關係。",
-                    ja = "時刻、駅コード、駅名：$DIGITRAFFIC_SOURCE_LINE。本ゲームは Fintraffic および VR Group とは関係ありません。",
-                ),
-                listOf(link("Digitraffic licence", "Digitraffic 授權", "Digitraffic ライセンス", DIGITRAFFIC_TERMS_URL)),
-            ),
-            DataSourceCreditEntry(
-                "mml",
-                CreditText("National Land Survey of Finland (MML)", "芬蘭國土測量局（MML）", "フィンランド国土調査局（MML）"),
-                CreditText(
-                    "The buildings' outlines and heights, how high the ground is and the hill shading.",
-                    "建物的外形與高度、地面高低與山的陰影。",
-                    "建物の形と高さ、地面の高さと陰影。",
-                ),
-                CreditText(
-                    "Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), Elevation model 10 m, 08/2023 and Elevation model 2 m, 08/2023, under the Creative Commons Attribution 4.0 licence.",
-                    "含芬蘭國土測量局（Maanmittauslaitos）地形資料庫與 3D 建物（2022）、10 公尺高程模型 2023 年 8 月與 2 公尺高程模型 2023 年 8 月的資料，依創用 CC 姓名標示 4.0 授權使用。",
-                    "フィンランド国土調査局（Maanmittauslaitos）の地形データベースと 3D 建物（2022年）、標高モデル 10 m（2023年8月）、標高モデル 2 m（2023年8月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。",
-                ),
-                listOf(mmlLicence, ccBy),
-            ),
-            DataSourceCreditEntry(
-                "statisticsFinland",
-                CreditText("Statistics Finland and Väylävirasto Digiroad", "芬蘭統計局與交通基礎設施局 Digiroad", "フィンランド統計局・Väylävirasto Digiroad"),
-                CreditText(
-                    "Where people live and work, and how the roads rise and fall.",
-                    "人住在哪裡、在哪裡上班，以及道路的起伏。",
-                    "人が住み働く場所と、道路の起伏。",
-                ),
-                CreditText(
-                    "Source: Statistics Finland, Population grid data 1 km × 1 km 2025 and Paavo – Open data by postal code area 2025, under the Creative Commons Attribution 4.0 licence; spread over the map's buildings. Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0). Smoothed along each street.",
-                    "資料來源：芬蘭統計局（Statistics Finland）1 公里人口格網 2025 年、郵遞區開放統計 Paavo 2025 年，依創用 CC 姓名標示 4.0 授權使用；已依地圖上的建物細分。資料來源：芬蘭交通基礎設施局（Väylävirasto）／Digiroad（CC BY 4.0）。沿道路中心線平滑過。",
-                    "出典：フィンランド統計局（Statistics Finland）Population grid data 1 km × 1 km 2025 および Paavo – Open data by postal code area 2025、クリエイティブ・コモンズ 表示 4.0 国際ライセンスに基づき利用。地図上の建物に配分しています。出典：フィンランド運輸インフラ庁（Väylävirasto）／Digiroad（CC BY 4.0）。各道路に沿って平滑化しています。",
-                ),
-                listOf(CreditLink(CreditText("Digiroad"), DIGIROAD_URL), ccBy),
             ),
         ),
     )
@@ -650,8 +600,17 @@ object DataSourceCreditsCatalog {
         ),
     )
 
-    /** Every section in its fixed order: the map and terrain, the five maps' regions, the bundled software. */
-    val sections: List<DataSourceCreditSection> = listOf(global, taiwan, hongKong, kyushu, kansai, rovaniemi, openSource)
+    /** Every section in its fixed order: the map and terrain, the five maps' regions, the sounds, the bundled software. */
+    val sections: List<DataSourceCreditSection> = listOf(
+        global,
+        taiwan,
+        HongKongCredits.section,
+        KyushuCredits.section,
+        KansaiCredits.section,
+        RovaniemiCredits.section,
+        sounds,
+        openSource,
+    )
 
     fun section(id: CreditSectionId): DataSourceCreditSection = sections.first { it.id == id }
 
