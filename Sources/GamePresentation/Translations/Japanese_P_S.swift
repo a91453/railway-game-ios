@@ -732,6 +732,7 @@ Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
 Show fewer stops	停留所を折りたたむ
 Show me	現地を見る
+Show on Network Overview	路線網マップでこの路線を見る
 Show on map	地図で見る
 Show on map first	先に地図で見る
 Show on the map	地図で見る
@@ -742,6 +743,7 @@ Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
+Show {0} on the network overview	路線網マップで{0}を見る
 Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
