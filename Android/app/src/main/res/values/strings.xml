@@ -446,6 +446,31 @@
     <string name="storage_store_managed_hint">Maps the app store manages are removed through the store, not here.</string>
     <string name="storage_pressure_low">Space is running low. Removing maps you don\'t play frees room.</string>
     <string name="storage_pressure_critical">Almost no space left. Saving and downloading maps may fail.</string>
+    <!-- Decision 2007: downloading a map from the storage tab. -->
+    <string name="storage_download_2d_action">Download 2D Map</string>
+    <string name="storage_download_3d_action">Download 3D Map</string>
+    <string name="storage_download_2d_fmt">2D map: %1$s</string>
+    <string name="storage_download_3d_fmt">3D map: %1$s</string>
+    <string name="storage_download_preparing">Getting ready to download…</string>
+    <string name="storage_download_progress_fmt">Downloaded %1$s of %2$s</string>
+    <string name="storage_download_progress_unknown_fmt">Downloaded %1$s so far</string>
+    <string name="storage_download_part_fmt">Part %1$d of %2$d</string>
+    <string name="storage_download_verifying">Almost done, checking the map…</string>
+    <string name="storage_download_done">Download complete.</string>
+    <string name="storage_download_cancelled">Download cancelled.</string>
+    <string name="storage_download_error_space_fmt">Not enough space: %1$s must be free, and %2$s is. Free some space and try again.</string>
+    <string name="storage_download_error_connection">The connection was lost. Check your network and try again.</string>
+    <string name="storage_download_error_link">This download isn\'t working right now. Try again later.</string>
+    <string name="storage_download_error_check">The map didn\'t arrive complete, so it wasn\'t installed. Download it again.</string>
+    <string name="storage_download_error_busy">The download service is busy. Try again in a little while.</string>
+    <string name="storage_download_error_write">The map couldn\'t be stored on this device. Check the free space and try again.</string>
+    <string name="storage_download_error_not_offered">This map can\'t be downloaded yet.</string>
+    <string name="storage_download_error_built_in">This map is already built in.</string>
+    <string name="storage_download_error_running">This map is already being downloaded.</string>
+    <plurals name="storage_download_partial_fmt">
+        <item quantity="one">Ready to play, but %1$d part is missing.</item>
+        <item quantity="other">Ready to play, but %1$d parts are missing.</item>
+    </plurals>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">E-ticket clearing</string>
     <string name="advisor_clearing_estimate_tag">Estimate</string>

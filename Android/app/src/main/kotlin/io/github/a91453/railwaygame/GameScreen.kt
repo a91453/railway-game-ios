@@ -275,6 +275,8 @@ private class OperationalHudProps(
     val onRailLevelViewChange: (Boolean) -> Unit = {},
     /** Decision 1970: a line's page shows the line alone on the network overview. */
     val onShowLineOnOverview: ((LineSummary) -> Unit)? = null,
+    /** Decision 2007: the map downloads of the settings panel's storage tab. */
+    val packDownloadHub: MapPackDownloadHub? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -448,6 +450,24 @@ fun GameScreen(
     val basemapPackRoot = remember(context, inspectionMode) {
         if (inspectionMode) null else RegionalBasemapPackLocator.packRoot(context.applicationContext.filesDir)
     }
+    // Decision 2007: the maps' downloads, 2D and 3D, for as long as this screen is there. Where the
+    // maps are kept is not decided: with no address nothing is asked for and no button is shown.
+    val packDownloadScope = rememberCoroutineScope()
+    val packDownloadHub = remember(regionalPackRoot, basemapPackRoot, packDownloadScope) {
+        if (regionalPackRoot == null || basemapPackRoot == null) {
+            null
+        } else {
+            MapPackDownloadHub(
+                sceneRoot = regionalPackRoot,
+                basemapRoot = basemapPackRoot,
+                scope = packDownloadScope,
+                sceneManifestUrl = null,
+                basemapManifestUrl = null,
+            )
+        }
+    }
+    val regionalPackReloadToken = packDownloadHub?.scene3DReloadToken?.collectAsStateWithLifecycle()?.value ?: 0
+    val packStorageRefreshToken = packDownloadHub?.storageRefreshToken?.collectAsStateWithLifecycle()?.value ?: 0
     val miniMapPrefs = remember(context, inspectionMode) {
         if (inspectionMode) null else AppPreferencesStore(context)
     }
@@ -522,6 +542,8 @@ fun GameScreen(
         basemapPackRoot,
         regionalPackRoot,
         inspectionMode,
+        // Decision 2007: a map just downloaded can be begun at once.
+        packStorageRefreshToken,
     ) {
         value = if (inspectionMode) {
             LaunchRegions.BUNDLED_IDS
@@ -910,6 +932,7 @@ fun GameScreen(
                         linesFlow = session.lines,
                         trainLinesFlow = session.trainLines,
                         regionalPackRoot = regionalPackRoot,
+                        externalRegionalReloadToken = regionalPackReloadToken,
                         runtimeGuard = runtimeGuard,
                         onGraphicsProbeChange = onGraphicsProbeChange,
                         on3DUnavailable = handle3DUnavailable,
@@ -1092,6 +1115,7 @@ fun GameScreen(
                         railLevelView = railLevelView,
                         onRailLevelViewChange = { railLevelView = it },
                         onShowLineOnOverview = showLineOnOverview,
+                        packDownloadHub = packDownloadHub,
                     )
                 }
 
@@ -1960,6 +1984,7 @@ fun GameHudOverlay(
     railLevelView: Boolean = false,
     onRailLevelViewChange: (Boolean) -> Unit = {},
     onShowLineOnOverview: ((LineSummary) -> Unit)? = null,
+    packDownloadHub: MapPackDownloadHub? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2031,6 +2056,7 @@ fun GameHudOverlay(
         railLevelView = railLevelView,
         onRailLevelViewChange = onRailLevelViewChange,
         onShowLineOnOverview = onShowLineOnOverview,
+        packDownloadHub = packDownloadHub,
     )
 
     AlongSafeHudBox(
@@ -3882,6 +3908,7 @@ private fun PanelBody(
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
             runtimeGuard = ops.runtimeGuard,
+            packDownloadHub = ops.packDownloadHub,
         ) { storage ->
             SettingsSavesPanelContent(
                 themePreference = themePreference,
@@ -3909,6 +3936,7 @@ private fun PanelBody(
                 saveHealth = storage.saveHealth,
                 storageSnapshot = storage.snapshot,
                 storageCombined = storage.combined,
+                packDownloads = storage.packDownloads,
                 lastCleanupFreedBytes = storage.lastCleanupFreedBytes,
                 onCleanupStorageRemnants = storage.onCleanup,
                 liveryLines = ops.linesFlow.collectAsStateWithLifecycle().value,
@@ -3938,18 +3966,22 @@ private class SettingsStorageState(
     val combined: CombinedMapPackStorageReport? = null,
     /** Decision 1769: device memory tier, active guard throttle, and previous LMK count. */
     val runtimeDiagnostics: GuardSnapshot? = null,
+    /** Decision 2007: the maps' downloads; `null` where there are none to offer. */
+    val packDownloads: MapPackDownloadControls? = null,
 )
 
 /**
  * Decision 1717: reads the saves' health ([SaveHealthAdvisor]) whenever the
  * slots change and the storage figures ([MapPackStorageAdvisor]) when the
- * panel opens and after a cleanup, both on [Dispatchers.IO], keeping the last
- * answer on screen while the next is read; the panel never waits on a file.
+ * panel opens, after a cleanup and (decision 2007) after a map's download, both
+ * on [Dispatchers.IO], keeping the last answer on screen while the next is
+ * read; the panel never waits on a file.
  */
 @Composable
 private fun SettingsPanelLeaf(
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
     runtimeGuard: RuntimeMemoryThermalController? = null,
+    packDownloadHub: MapPackDownloadHub? = null,
     content: @Composable (SettingsStorageState) -> Unit,
 ) {
     val context = LocalContext.current
@@ -3982,7 +4014,10 @@ private fun SettingsPanelLeaf(
             }.getOrNull()
         }
     }
-    LaunchedEffect(storageRevision) {
+    val downloadHub = packDownloadHub?.takeIf { it.isDownloadEnabled }
+    val downloadedRevision = packDownloadHub?.storageRefreshToken?.collectAsStateWithLifecycle()?.value ?: 0
+    var offeredDownloads by remember { mutableStateOf<Map<LaunchStorageRegion, Set<MapPackLayer>>>(emptyMap()) }
+    LaunchedEffect(storageRevision, downloadedRevision, downloadHub) {
         snapshot = withContext(Dispatchers.IO) {
             runCatching {
                 MapPackStorageAdvisor.inspect(
@@ -4004,10 +4039,23 @@ private fun SettingsPanelLeaf(
                 )
             }.getOrNull()
         }
+        offeredDownloads = withContext(Dispatchers.IO) { downloadHub?.offeredLayers().orEmpty() }
     }
-    val onCleanup: () -> Unit = remember(filesDir) {
+    val packDownloads = remember(downloadHub, offeredDownloads) {
+        downloadHub?.let { hub ->
+            MapPackDownloadControls(
+                states = hub.states,
+                offered = offeredDownloads,
+                onStart = { region, layer -> hub.start(region, layer) },
+                onCancel = { region, layer -> hub.cancel(region, layer) },
+            )
+        }
+    }
+    val onCleanup: () -> Unit = remember(filesDir, downloadHub) {
         {
             scope.launch {
+                // Decision 2007: what a download is writing looks unfinished, and is not to be taken away.
+                downloadHub?.awaitWritten()
                 val result = withContext(Dispatchers.IO) {
                     runCatching { MapPackStorageAdvisor.cleanupRemnants(RegionalM3daPackLocator.packRoot(filesDir)) }.getOrNull()
                 }
@@ -4019,7 +4067,7 @@ private fun SettingsPanelLeaf(
             }
         }
     }
-    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined, runtimeDiagnostics))
+    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined, runtimeDiagnostics, packDownloads))
 }
 
 /**
