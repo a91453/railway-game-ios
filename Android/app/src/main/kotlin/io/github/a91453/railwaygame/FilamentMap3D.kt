@@ -288,6 +288,12 @@ fun FilamentMap3D(
      * map stops drawing or closes. Runs on the main thread.
      */
     onRideSound: ((RideSound?) -> Unit)? = null,
+    /**
+     * Decision 2007: goes up when a pack in [regionalPackRoot] was put in place
+     * ([MapPackDownloadHub.scene3DReloadToken]): the region's trains and
+     * landmarks are then read anew, with no need to close the map.
+     */
+    externalRegionalReloadToken: Int = 0,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -350,7 +356,7 @@ fun FilamentMap3D(
     }
     // Decision 1721: the live region's own trains from its downloaded pack, read off
     // the main thread and uploaded on it; the bundled trains while it is missing.
-    LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch) {
+    LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {
         if (regionFlow == null) {
             controller.applyRegionalTrains(null)
             return@LaunchedEffect
@@ -380,7 +386,7 @@ fun FilamentMap3D(
             }
     }
     // Decision 1979: which landmarks that pack has; the land drawn chooses among them below.
-    LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch) {
+    LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {
         if (regionFlow == null) return@LaunchedEffect
         regionFlow
             .distinctUntilChangedBy { RegionalM3daRuntimeResolver.packFor(it) to RegionalM3daRuntimeResolver.supplementaryPackFor(it) }

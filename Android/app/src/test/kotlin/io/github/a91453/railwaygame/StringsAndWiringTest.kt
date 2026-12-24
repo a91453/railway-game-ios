@@ -94,7 +94,7 @@ class StringsAndWiringTest {
     @Test
     fun pluralTexts_areSaidInEveryLanguage_andAskedForByTheirCount() {
         val english = plurals("values")
-        assertEquals(23, english.size)
+        assertEquals(24, english.size)
         assertTrue(english.keys.none { it in strings("values") })
         for ((name, forms) in english) {
             assertEquals(name, listOf("one", "other"), forms.keys.toList())
@@ -235,11 +235,12 @@ class StringsAndWiringTest {
         // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7);
         // decision 1983 the northern Taiwan landmarks pack's name;
         // decision 1988 took away 5 nothing showed, and made 15 plurals (pluralTexts_…);
-        // decision 2006 the 3D map's compass.
-        assertEquals(650, english.size)
+        // decision 2006 the 3D map's compass;
+        // decision 2007 the storage tab's map downloads and why one failed (20, and a plural).
+        assertEquals(670, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 650, table.size)
+            assertEquals("$folder: how many strings", 670, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -377,6 +378,84 @@ class StringsAndWiringTest {
         assertTrue(leaf.contains("MapPackStorageAdvisor.inspectCombined("))
         assertTrue(leaf.contains("MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir))"))
         assertTrue(screen.contains("storageCombined = storage.combined,"))
+    }
+
+    @Test
+    fun decision2007_mapDownloads_areSaidInEveryLanguage_andWired() {
+        val shown = listOf(
+            "storage_download_2d_action", "storage_download_3d_action", "storage_download_2d_fmt", "storage_download_3d_fmt",
+            "storage_download_preparing", "storage_download_progress_fmt", "storage_download_progress_unknown_fmt",
+            "storage_download_part_fmt", "storage_download_verifying", "storage_download_done", "storage_download_cancelled",
+        )
+        val errors = listOf(
+            "storage_download_error_space_fmt", "storage_download_error_connection", "storage_download_error_link",
+            "storage_download_error_check", "storage_download_error_busy", "storage_download_error_write",
+            "storage_download_error_not_offered", "storage_download_error_built_in", "storage_download_error_running",
+        )
+        val needed = shown + errors
+        val english = strings("values")
+        assertEquals(needed.toSet(), english.keys.filter { it.startsWith("storage_download_") }.toSet())
+        // What the player reads names no file, folder, address, check or program.
+        val technical = listOf(
+            "pmtiles", "m3da", ".part", ".json", "assetpacks", "mappack", "scene3d", "statfs", "maplibre", "filament", "manifest", "sha",
+            "checksum", "http", "url", "redirect", "server", "cdn", "byte", "folder", "file", "清單", "檔", "資料夾", "伺服器", "網址", "轉址",
+            "校驗", "雜湊", "ファイル", "フォルダ", "サーバ", "リダイレクト", "ハッシュ",
+        )
+        for (folder in languages) {
+            val table = strings(folder)
+            val texts = needed.associateWith { table.getValue(it) } + plurals(folder).getValue("storage_download_partial_fmt")
+            for ((name, text) in texts) {
+                assertTrue("$folder/$name", text.isNotBlank())
+                for (word in technical) assertFalse("$folder/$name says $word", text.lowercase().contains(word))
+                assertFalse("$folder/$name says a status", Regex("""\b[1-5]\d\d\b""").containsMatchIn(text))
+            }
+            for (name in listOf("storage_download_progress_fmt", "storage_download_part_fmt", "storage_download_error_space_fmt")) {
+                assertEquals("$folder/$name", 2, arguments(table.getValue(name)).size)
+            }
+        }
+        for (folder in languages.drop(1)) {
+            val table = strings(folder)
+            for (name in needed) assertTrue("$folder/$name is the English", table.getValue(name) != english.getValue(name))
+        }
+
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in shown) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        val hub = source("MapPackDownloadHub.kt")
+        for (name in errors) assertTrue("$name is not shown", hub.contains("R.string.$name"))
+        // No download, no rows: the tab stays as it was, for a caller that gives none too.
+        assertTrue(panel.contains("packDownloads: MapPackDownloadControls? = null,"))
+        assertTrue(panel.contains("if (downloads != null) RegionDownloadRows("))
+        val rows = panel.substring(panel.indexOf("private fun RegionDownloadRows("), panel.indexOf("private fun downloadStatusText("))
+        assertTrue(rows.contains("state.isUnderWay -> R.string.action_cancel"))
+        assertTrue(rows.contains("state.isRetryable -> R.string.action_retry"))
+        assertTrue(rows.contains("if (action != null) {"))
+        assertFalse("a button that does nothing", rows.contains("enabled ="))
+        val section = panel.substring(panel.indexOf("private fun CombinedStorageSection("), panel.indexOf("private fun CombinedRegionRow("))
+        assertTrue(section.contains("if (!isDownloading) {"))
+
+        // One hub, with no address yet; its tokens reach the 3D map, the storage tab and the new game's maps.
+        val screen = source("GameScreen.kt")
+        assertEquals(2, screen.split("MapPackDownloadHub(\n").size)
+        assertTrue(screen.contains("sceneManifestUrl = null,") && screen.contains("basemapManifestUrl = null,"))
+        val map = screen.substring(screen.indexOf("                    FilamentMap3D(\n"), screen.indexOf("SpeedLinesOverlay(speedLines"))
+        assertTrue(map.contains("externalRegionalReloadToken = regionalPackReloadToken,"))
+        assertTrue(screen.contains("val regionalPackReloadToken = packDownloadHub?.scene3DReloadToken?."))
+        val regions = screen.substring(screen.indexOf("val availableRegionIds by produceState("), screen.indexOf("val regionEntitlement = "))
+        assertTrue(regions.contains("packStorageRefreshToken,"))
+        val leaf = screen.substring(screen.indexOf("private fun SettingsPanelLeaf("), screen.indexOf("private fun bundledAssetSize("))
+        assertTrue(leaf.contains("packDownloadHub?.takeIf { it.isDownloadEnabled }"))
+        assertTrue(leaf.contains("LaunchedEffect(storageRevision, downloadedRevision, downloadHub) {"))
+        assertTrue(leaf.indexOf("downloadHub?.awaitWritten()") in 0 until leaf.indexOf("MapPackStorageAdvisor.cleanupRemnants("))
+        assertTrue(screen.contains("packDownloads = storage.packDownloads,"))
+
+        // Both what reads the region's trains and what reads its landmarks begin again with the token.
+        val filament = source("FilamentMap3D.kt")
+        assertTrue(filament.contains("externalRegionalReloadToken: Int = 0,"))
+        val reload = "LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {"
+        val effects = filament.split(reload).drop(1)
+        assertEquals(2, effects.size)
+        assertTrue(effects[0].contains("RegionalM3daRuntimeResolver.loadTrainMeshes("))
+        assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)"))
     }
 
     @Test
