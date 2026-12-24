@@ -339,6 +339,24 @@ python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/hineno.
 - 重量的指令：`DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=line DEPOT_RETURN_LINE=tra:屏東線 DEPOT_RETURN_REAL_DEPOTS=1`（簡易規則再加 `DEPOT_RETURN_SIMPLE=1 DEPOT_RETURN_CONTROLLED=1`），跑 `DepotReturnReportTests/testARealLineByItsID`。宜蘭線這樣會兩座一起開；一次開一座要暫時改 `RealLineDepotSite.bought(with:onRealTracks:blockSections:)`。
 - 和同一天量的 `main` 比，不要只看 `CheckupBudgets/`：那裡的上限比現況鬆，會放過退步。
 
+## 熊本啟用；日根野、西大寺、鳥飼、川內留在開關後（決策 1990）
+
+2026-12-24，基於 `main` `eab4563f1`，量法和上一節一樣。
+
+| 機廠（一次開一座） | 簡易：`main` → 真實 | 擬真：`main` → 真實 |
+| --- | --- | --- |
+| **熊本綜合車輛所** | 1／9／6／+0、0 列 → 1／9／6／+0、0 列 | 0／2／1／+1、0 列 → 0／2／0／+1、0 列 |
+| 川內留置線 | 1／9／6／+0、0 列 → **86**／6／4／**+19**、0 列 | 0／2／1／+1、0 列 → 0／**6**／**2**／+1、0 列 |
+| 日根野支所 | 11／60／17／+16、0 列 → **23**／**85**／5／**+33**、0 列 | 1／31／12／+18、1 列 → 1／12／4／+17、**5 列** |
+| 西大寺檢車區 | 3／89／0／+35、6 列 → **113**／**92**／**2**／**+62**、6 列 | 0／88／5／+5、2 列 → **270**／38／0／+3、**17 列** |
+| 鳥飼車輛基地 | 不賣 | 0／1／1／+4、0 列 → **392**／**25**／1／+0、**11 列** |
+
+- 熊本兩種規則都沒有退步，進 `boughtOnRealTracks`。決策 1794 把它和川內綁在一起量，所以那時沒開；川內單獨開就會退步，熊本不會。**同一條線有兩座時要分開量**。
+- 川內、鳥飼：早上從場裡開出來的空車到站後沒有班次可接，停在正線月台擋住整條線。川內的報告互等是 0，因為鏈的盡頭是沒事做的車，不算互相等；要看沒發的班數。
+- 日根野：引線只朝日根野站開口，往返和歌山的空車要多折返一次。
+- 西大寺：真實用地只放得下 9 股，過夜要 10 列，第 10 列停在鶴橋的正線月台。
+- 一次開一座：暫時讓 `boughtOnRealTracks` 多收一個環境變數點名的機廠，量完拿掉，不提交。用 release 建置（`-c release -Xswiftc -enable-testing`），一格 2 到 5 分鐘。
+
 ## 宜蘭、蘇澳新：道岔旁自動補一組渡線（決策 1991）
 
 只有一條引線的真實機廠（`RealLineDepotSite.throatTurnout`），引擎會在道岔旁、引線開口的那一側補一組渡線：靠道岔的一端離道岔 30 公尺、在引線接的那條軌，另一端再往外 100 公尺、在另一條軌（`Sources/GamePresentation/RealLineDepotThroatCrossover.swift`）。不用逐座設定；最後才放，車站、待避線、坡道、別的渡線占了位置就不放。

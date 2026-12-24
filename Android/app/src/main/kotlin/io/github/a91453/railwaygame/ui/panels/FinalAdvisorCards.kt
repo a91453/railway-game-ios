@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -142,7 +143,7 @@ fun StationDwellCard(state: StationDwellCardState, modifier: Modifier = Modifier
             StationDwellAdvisor.Bottleneck.STANDING -> R.string.dwell_bottleneck_standing
         }
         AdvisorCaption(stringResource(reason), c.textSecondary)
-        if (state.carsAssumed) AdvisorCaption(stringResource(R.string.dwell_cars_assumed_fmt, state.cars))
+        if (state.carsAssumed) AdvisorCaption(pluralStringResource(R.plurals.dwell_cars_assumed_fmt, state.cars, state.cars))
         AdvisorCaption(stringResource(R.string.dwell_estimate_note))
     }
 }
@@ -251,9 +252,9 @@ private fun BusOperatingCardContent(
         AdvisorCaption(
             stringResource(
                 R.string.bus_ops_daily_fmt,
-                state.departures.toInt(),
+                pluralStringResource(R.plurals.bus_ops_departures_fmt, state.departures.toInt(), state.departures.toInt()),
                 (state.routeMetres / 1_000).toInt(),
-                state.buses.toInt(),
+                pluralStringResource(R.plurals.bus_ops_buses_fmt, state.buses.toInt(), state.buses.toInt()),
             ),
         )
         if (state.liveRoute) AdvisorCaption(stringResource(R.string.live_bus_route_note))

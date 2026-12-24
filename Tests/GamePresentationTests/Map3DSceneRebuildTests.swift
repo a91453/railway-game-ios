@@ -100,6 +100,7 @@ final class Map3DSceneRebuildTests: XCTestCase {
         if differ(chunk.shadows, same.shadows) { fields.append("shadows") }
         if chunk.props.map({ "\($0.floats)" }).sorted() != same.props.map({ "\($0.floats)" }).sorted() { fields.append("props") }
         if chunk.signs.map({ "\($0)" }).sorted() != same.signs.map({ "\($0)" }).sorted() { fields.append("signs") }
+        if chunk.landmarks.map({ "\($0)" }).sorted() != same.landmarks.map({ "\($0)" }).sorted() { fields.append("landmarks") }
         if chunk.cityTops != same.cityTops { fields.append("cityTops") }
         if chunk.coarse != same.coarse { fields.append("coarse") }
         return fields
@@ -143,6 +144,7 @@ final class Map3DSceneRebuildTests: XCTestCase {
                 || x.close.vertices != y.close.vertices || x.standIn.vertices != y.standIn.vertices
                 || x.shadows.vertices != y.shadows.vertices || x.props.map(\.floats) != y.props.map(\.floats)
                 || x.signs != y.signs || x.cityTops != y.cityTops || x.coarse != y.coarse || x.cityKits != y.cityKits
+                || x.landmarks != y.landmarks
         }.map { "\($0.0.column),\($0.0.row)" }
         XCTAssertEqual(differing, [], file: file, line: line)
     }
@@ -208,7 +210,7 @@ final class Map3DSceneRebuildTests: XCTestCase {
                     && a.baseIndexCount == b.baseIndexCount && a.far.vertices == b.far.vertices && a.far.indices == b.far.indices
                     && a.farBoxes == b.farBoxes && a.close.vertices == b.close.vertices && a.close.indices == b.close.indices
                     && a.standIn.vertices == b.standIn.vertices && a.shadows.vertices == b.shadows.vertices
-                    && a.facade.vertices == b.facade.vertices && a.cityKits == b.cityKits && a.cityTops == b.cityTops,
+                    && a.facade.vertices == b.facade.vertices && a.cityKits == b.cityKits && a.landmarks == b.landmarks && a.cityTops == b.cityTops,
                     "\(a.column),\(a.row)", line: line)
             }
         }

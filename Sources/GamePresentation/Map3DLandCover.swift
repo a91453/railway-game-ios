@@ -58,6 +58,7 @@ extension Map3DScene.Builder {
         func r(_ salt: Int32) -> Float { map3DRandom(seed.0, seed.1, salt: salt) }
         let draw = r(82), angle = r(84) * 2 * Float.pi
         let foot = Map3DPoint(x, height, z), forward = Map3DPoint(cosf(angle), 0, sinf(angle))
+        let size = r(85), sized = Map3DNatureTrees.sizesTrees(look)
         if draw < Self.coniferShare(atHeight: height) {
             // Most of them tall, the young ones fewest; spruce and cypress
             // mixed in on non-snow maps (decision 1204).
@@ -65,20 +66,21 @@ extension Map3DScene.Builder {
             if let unit = Map3DNatureTrees.forestConiferSpecies(snow: look.snow, random: pick),
                let model = Self.natureTreeModels[unit] {
                 let grounded = Map3DPoint(x, naturePlantFootY(x: x, z: z, radius: 0.45, maxTuck: 0.25), z)
-                return .prop(model, at: grounded, forward: forward, scale: 0.90 + 0.35 * r(85), tint: Map3DNatureTrees.neutralTint)
+                return .prop(model, at: grounded, forward: forward, scale: Map3DNatureTrees.treeScale(size, sized: sized, else: 0.90 + 0.35 * size), tint: Map3DNatureTrees.neutralTint)
             }
             let coniferPick = look.snow ? pick : pick / 0.65
             let model = conifers[coniferPick < 0.45 ? 0 : coniferPick < 0.8 ? 1 : 2]
-            return .prop(model, at: foot, forward: forward, scale: 0.8 + 0.45 * r(85), tint: Self.pick(Map3DSceneryProp.coniferGreens, r(86)))
+            return .prop(model, at: foot, forward: forward, scale: Map3DNatureTrees.treeScale(size, sized: sized, else: 0.8 + 0.45 * size), tint: Self.pick(Map3DSceneryProp.coniferGreens, r(86)))
         }
         guard draw < Self.woodShare, let broadleaf else { return nil }
         if let species = Map3DNatureTrees.forestBroadleafSpecies(region: look.streets, snow: look.snow, random: r(87)),
            let model = Self.natureTreeModels[species] {
             let grounded = Map3DPoint(x, naturePlantFootY(x: x, z: z, radius: 0.45, maxTuck: 0.25), z)
-            return .prop(model, at: grounded, forward: forward, scale: 0.95 + 0.35 * r(85), tint: Map3DNatureTrees.neutralTint)
+            return .prop(model, at: grounded, forward: forward, scale: Map3DNatureTrees.treeScale(size, sized: sized, else: 0.95 + 0.35 * size), tint: Map3DNatureTrees.neutralTint)
         }
         // A crown some 6 to 10 m up, wider than a street tree's.
-        return .prop(broadleaf, at: foot, forward: forward, scale: 1.25 + 0.55 * r(85), tint: Self.pick(Self.broadleafGreens, r(86)))
+        return .prop(broadleaf, at: foot, forward: forward, scale: Map3DNatureTrees.treeScale(size, sized: sized, times: 1.25, else: 1.25 + 0.55 * size),
+                     tint: Self.pick(Self.broadleafGreens, r(86)))
     }
 
     /// Decision 811: trees in the land cover's forests that the base map

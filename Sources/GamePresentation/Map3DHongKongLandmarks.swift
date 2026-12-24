@@ -200,6 +200,9 @@ extension Map3DScene.Builder {
             var models = [true: landmark.model(true), false: landmark.model(false)]
             let anchor = point(x: place.x, y: place.y, height: 0)
             var meshes: [Bool: Map3DMesh] = [:]
+            // Decision 1989: what its chunk holds of one drawn as an
+            // instance of a shared mesh: the base under its foot, if any.
+            var own: [Bool: Map3DMesh]?
             if let station = landmark.registration, station.station != nil {
                 // Decision 1020: its rails on the drawn ones, cut clear of
                 // the trains' room.
@@ -210,7 +213,8 @@ extension Map3DScene.Builder {
                 let centre = anchor
                 let body = landmark.registration?.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
                     ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models[true]!), origin: centre, rotation: 0)
-                guard isClearOfTrack(body) else { continue }
+                // Decision 1987: nor one whose terraces were not cut.
+                guard isClearOfTrack(body), state.terraces.stands[landmark.id] ?? true else { continue }
                 let footing = landmarkFooting(of: models[true]!, body: body, centre: centre, baseHeight: landmark.baseHeight,
                                               sink: landmark.sink, deck: landmark.deck, registration: landmark.registration)
                 if let plinth = footing.plinth {
@@ -224,6 +228,18 @@ extension Map3DScene.Builder {
                         meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0)
                     }
                 }
+                if let name = landmark.registration?.sharedMesh,
+                   addSharedLandmark(name, foot: Map3DPoint(centre.x, footing.ground, centre.z), turn: 0, at: anchor) {
+                    var bases: [Bool: Map3DMesh] = [:]
+                    if let plinth = footing.plinth {
+                        for full in [true, false] {
+                            var base = LandmarkMesh(full: full)
+                            base.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
+                            bases[full] = base.placed(origin: centre, ground: footing.ground, rotation: 0)
+                        }
+                    }
+                    own = bases
+                }
                 if landmark.registration != nil { state.landmarks.placedGround[landmark.id] = footing.ground }
                 // Decision 1110: its parts that turn, at its foot.
                 if let registration = landmark.registration, !registration.turning.isEmpty {
@@ -233,11 +249,17 @@ extension Map3DScene.Builder {
             let saved = target
             for (level, full) in [(Target.near, true), (.far, false)] {
                 target = level
-                let mesh = meshes[full]!
+                var mesh = meshes[full]!
+                // Decision 1987: the walls round its terraces' cuts.
+                if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
                 keptColours.formUnion(mesh.vertices.map(\.color))
                 // In the chunk of its real middle, whether or not it was
                 // moved, as every block puts it.
-                self.mesh(at: anchor) { $0.append(mesh) }
+                if let own {
+                    if let base = own[full] { self.mesh(at: anchor) { $0.append(base) } }
+                } else {
+                    self.mesh(at: anchor) { $0.append(mesh) }
+                }
             }
             target = saved
             // OLD-PORT-AUDIT: the ground the model itself covers, not the

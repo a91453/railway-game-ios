@@ -1300,7 +1300,8 @@ extension Map3DScene.Builder {
             // Decision 1241: r4 modular glass underground entrances (near and far
             // in station colours) grounded smoothly onto 64 m sloped terrain.
             // Decision 1884: 美麗島's are its own four, where the real ones
-            // are; the general ones would stand in its crossroads.
+            // are; the general ones would stand in its crossroads. Decision
+            // 1998: the scene has laid them already, and lays none twice.
             if station.profile == .formosa, let frame {
                 addFormosaEntrances(frame: frame)
                 break

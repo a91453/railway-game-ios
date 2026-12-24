@@ -1447,15 +1447,15 @@ extension Map3DScene.Builder {
                             var scale: Float = 1
                             var tint = Map3DColor.rgb(0xFFFFFF)
                             if rule.prop == .tree {
-                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72)
+                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72), sized = Map3DNatureTrees.sizesTrees(look)
                                 if let species = Map3DNatureTrees.streetSpecies(region: look.streets, snow: look.snow,
                                                                                 random: map3DRandom(seed.0, seed.1, salt: 75)),
                                    let speciesModel = Self.natureTreeModels[species] {
                                     drawnModel = speciesModel
-                                    scale = 0.85 + 0.30 * sizeRandom
+                                    scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.85 + 0.30 * sizeRandom)
                                     tint = Map3DNatureTrees.neutralTint
                                 } else {
-                                    scale = 0.8 + 0.45 * sizeRandom
+                                    scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.8 + 0.45 * sizeRandom)
                                     tint = Self.pick(Map3DProp.greens, map3DRandom(seed.0, seed.1, salt: 73))
                                 }
                             }

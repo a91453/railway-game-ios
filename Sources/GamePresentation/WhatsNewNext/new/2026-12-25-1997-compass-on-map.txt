@@ -1,0 +1,2 @@
+en: When the 3D map is turned, the compass is right there on the map. One tap turns it back to north.
+zh: 3D 地圖轉離北方時，畫面上直接有指北針，點一下就轉回正北。

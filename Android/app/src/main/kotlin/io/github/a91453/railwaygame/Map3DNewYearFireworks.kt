@@ -1,0 +1,643 @@
+package io.github.a91453.railwaygame
+
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/*
+ * Decision 2014, beside iOS's decision 2013: the New Year fireworks over the 3D
+ * map's real landmarks. When they go up, where, and where every spark is at each
+ * moment.
+ *
+ * Plain Kotlin with no state, no random number and nothing saved: the same
+ * moment, places and eye give the same sparks, bit for bit. It is a picture
+ * only; no rule of the game reads it. Nothing here draws or plays a sound.
+ */
+
+/** What is on. */
+internal enum class FireworkMode {
+    OFF,
+
+    /** A shell or two now and then, near the camera, on the days round the New Year. */
+    SURPRISE,
+
+    /** The New Year show: two to four shells every ten seconds or so. */
+    GALA,
+}
+
+/** What decides, beside the device's clock, whether there are any. */
+internal data class FireworkConditions(
+    /** The player's "Festive decorations" switch (iOS `WinterEvent.decorationsKey`). */
+    val festiveDecorationsEnabled: Boolean,
+    /** The system's Reduce Motion: none at all, as with the sleigh. */
+    val reduceMotion: Boolean,
+    /** Whether the map's sky is dark ([Map3DNewYearFireworks.isNight]). */
+    val isNight: Boolean,
+    /** Whether a photo is being taken with the night sky chosen for it. */
+    val photoNight: Boolean = false,
+    /** The world's clock ([WorldFrame.seconds]); `null` without a world. */
+    val gameSeconds: Long? = null,
+)
+
+/** How a shell opens. */
+internal enum class FireworkPattern(
+    /** How far the sparks fly out, metres. */
+    val reach: Double,
+    /** How fast the air stops them, a second. */
+    val drag: Double,
+    /** The speed they fall at in the end, m/s. */
+    val fall: Double,
+    val lifeMillis: Long,
+) {
+    /** A round ball. */
+    PEONY(62.0, 2.6, 5.0, 2_400L),
+
+    /** Golden branches that hang and come down slowly, each with its tail. */
+    WILLOW(52.0, 2.0, 9.0, 4_200L),
+
+    /** Two rings, one in the other, tilted their own ways. */
+    RING(58.0, 2.6, 5.0, 2_200L),
+
+    /** Taipei 101's own: jets from the tower's sides, floor by floor upwards, falling like water. */
+    TOWER_CASCADE(38.0, 1.8, 16.0, 3_400L),
+}
+
+/** The colours a spark may have, sRGB. */
+internal enum class FireworkColour(val rgb: Int) {
+    GOLD(0xFFC95C),
+    RED(0xFF5A4F),
+    GREEN(0x6BE38A),
+    BLUE(0x5AA8FF),
+    VIOLET(0xB98CFF),
+    PINK(0xFF8FC0),
+    ICE(0xBFE8FF),
+    ;
+
+    val red: Float get() = (rgb shr 16 and 0xFF) / 255f
+    val green: Float get() = (rgb shr 8 and 0xFF) / 255f
+    val blue: Float get() = (rgb and 0xFF) / 255f
+}
+
+/** A place on the Earth, degrees. */
+internal data class FireworkPlace(val latitude: Double, val longitude: Double)
+
+/** One place's fireworks: on [map], from [places] in turn, in [colours]. */
+internal enum class FireworkShow(
+    val map: CameraMapRegion,
+    val places: List<FireworkPlace>,
+    val colours: List<FireworkColour>,
+    /** The axis of the tower that has jets on its sides; `null` for every show but Taipei 101's. */
+    val tower: FireworkPlace? = null,
+) {
+    /**
+     * The jets stand on the drawn tower's own axis (decision 1899: its spire is
+     * 25.7 m east and 30.8 m south of the model's origin, as OpenStreetMap's).
+     * The launch point itself is some 45 m north-west of it.
+     */
+    TAIPEI_101(
+        CameraMapRegion.TAIWAN, listOf(FireworkPlace(25.03396, 121.56447)), TAIWAN_COLOURS,
+        tower = FireworkPlace(25.033668, 121.564810),
+    ),
+    DADAOCHENG(CameraMapRegion.TAIWAN, listOf(FireworkPlace(25.0568, 121.5078)), TAIWAN_COLOURS),
+    KAOHSIUNG_HARBOUR(CameraMapRegion.TAIWAN, listOf(FireworkPlace(22.6175, 120.2815)), TAIWAN_COLOURS),
+    TAICHUNG_THEATRE(CameraMapRegion.TAIWAN, listOf(FireworkPlace(24.1631, 120.6403)), TAIWAN_COLOURS),
+    HUALIEN_COAST(CameraMapRegion.TAIWAN, listOf(FireworkPlace(23.9739, 121.6175)), TAIWAN_COLOURS),
+
+    /** Two barges, one show: they answer each other. */
+    VICTORIA_HARBOUR(
+        CameraMapRegion.HONG_KONG, listOf(FireworkPlace(22.2895, 114.1685), FireworkPlace(22.2885, 114.1810)),
+        listOf(FireworkColour.GOLD, FireworkColour.RED, FireworkColour.VIOLET, FireworkColour.BLUE),
+    ),
+    KOBE_PORT(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.6795, 135.1885)), JAPAN_COLOURS),
+    TEMPOZAN(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.6545, 135.4280)), JAPAN_COLOURS),
+    KYOTO_TOWER_SOUTH(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.9858, 135.7590)), JAPAN_COLOURS),
+    MOMOCHIHAMA(CameraMapRegion.KYUSHU, listOf(FireworkPlace(33.5960, 130.3515)), JAPAN_COLOURS),
+    KANMON_STRAIT(CameraMapRegion.KYUSHU, listOf(FireworkPlace(33.9540, 130.9610)), JAPAN_COLOURS),
+    NAGASAKI_PORT(CameraMapRegion.KYUSHU, listOf(FireworkPlace(32.7425, 129.8685)), JAPAN_COLOURS),
+    KEMIJOKI(
+        CameraMapRegion.ROVANIEMI, listOf(FireworkPlace(66.5018, 25.7365)),
+        listOf(FireworkColour.ICE, FireworkColour.GREEN, FireworkColour.VIOLET, FireworkColour.GOLD),
+    ),
+}
+
+private val TAIWAN_COLOURS = listOf(FireworkColour.RED, FireworkColour.GOLD, FireworkColour.GREEN, FireworkColour.VIOLET)
+private val JAPAN_COLOURS = listOf(FireworkColour.RED, FireworkColour.BLUE, FireworkColour.GOLD, FireworkColour.PINK)
+
+/** A point of the scene, metres: x east, y up, z south. */
+internal data class FireworkPoint(val x: Double, val y: Double, val z: Double) {
+    fun distanceTo(other: FireworkPoint): Double {
+        val east = x - other.x
+        val up = y - other.y
+        val south = z - other.z
+        return sqrt(east * east + up * up + south * south)
+    }
+}
+
+/** A show set in the scene: its launch points and its tower's foot, on the ground. */
+internal class FireworkStage(val show: FireworkShow, val points: List<FireworkPoint>, val tower: FireworkPoint?) {
+    /** The middle of its sky: how far off the show is, is measured to here. */
+    val centre = FireworkPoint(
+        points.sumOf { it.x } / points.size,
+        points.sumOf { it.y } / points.size + (Map3DNewYearFireworks.LOWEST_BLOOM + Map3DNewYearFireworks.HIGHEST_BLOOM) / 2,
+        points.sumOf { it.z } / points.size,
+    )
+}
+
+/** One shell, from its launch to its last spark. */
+internal data class FireworkShell(
+    val show: FireworkShow,
+    /** Which salvo it is of, and which shell of that salvo. */
+    val salvo: Long,
+    val index: Int,
+    val pattern: FireworkPattern,
+    val launchMillis: Long,
+    val bloomMillis: Long,
+    /** The ground it goes up from; for the tower's jets, the tower's foot. */
+    val foot: FireworkPoint,
+    /** Where it opens; for the tower's jets, the middle of them. */
+    val bloom: FireworkPoint,
+    val first: FireworkColour,
+    val second: FireworkColour,
+    val seed: Long,
+) {
+    val endMillis: Long get() = bloomMillis + pattern.lifeMillis
+}
+
+/** The far, soft boom of a shell: the light comes first, the sound [delaySeconds] after it. */
+internal data class FireworkBoomCue(
+    /** From the bloom ([bloomMillis]) to when the sound reaches the camera. */
+    val delaySeconds: Double,
+    /** 0 to 1, before the player's own volume. */
+    val gain: Float,
+    /** When the shell opened, by the clock given: a caller late by some frames takes that off the delay. */
+    val bloomMillis: Long,
+)
+
+internal object Map3DNewYearFireworks {
+    // region When
+
+    /** The show, by the device's clock: from this hour on 31 December to the end of 1 January. */
+    const val GALA_HOUR = 18
+
+    /** The show by the world's own clock: from this hour on its 31 December to that one on its 1 January. */
+    const val GAME_GALA_FROM_HOUR = 20
+    const val GAME_GALA_TO_HOUR = 2
+
+    /** The surprises' first day in December and last in January. */
+    const val FIRST_DAY = 26
+    const val LAST_DAY = 6
+
+    /** How much of the lamps are lit ([WorldFrame.lighting3d]'s fourth number) once the map draws its full night. */
+    const val NIGHT_LIGHTS = 0.6f
+
+    fun isNight(lights: Float): Boolean = lights >= NIGHT_LIGHTS
+
+    /** What is on at [epochMillis] by the calendar of [zone]. By day, with Reduce Motion or switched off: nothing. */
+    fun mode(epochMillis: Long, zone: ZoneId, conditions: FireworkConditions): FireworkMode {
+        if (!conditions.festiveDecorationsEnabled || conditions.reduceMotion) return FireworkMode.OFF
+        if (!conditions.isNight && !conditions.photoNight) return FireworkMode.OFF
+        if (conditions.gameSeconds?.let(::isGameNewYear) == true) return FireworkMode.GALA
+        val local = Instant.ofEpochMilli(epochMillis).atZone(zone)
+        val day = local.dayOfMonth
+        return when (local.monthValue) {
+            12 -> when {
+                day == 31 && local.hour >= GALA_HOUR -> FireworkMode.GALA
+                day >= FIRST_DAY -> FireworkMode.SURPRISE
+                else -> FireworkMode.OFF
+            }
+            1 -> when {
+                day == 1 -> FireworkMode.GALA
+                day <= LAST_DAY -> FireworkMode.SURPRISE
+                else -> FireworkMode.OFF
+            }
+            else -> FireworkMode.OFF
+        }
+    }
+
+    private fun isGameNewYear(gameSeconds: Long): Boolean {
+        val date = GameHolidayCalendar.dateOfDay(Math.floorDiv(gameSeconds, DAY_SECONDS))
+        val hour = Math.floorMod(gameSeconds, DAY_SECONDS) / 3_600L
+        return (date.month == 12 && date.day == 31 && hour >= GAME_GALA_FROM_HOUR) ||
+            (date.month == 1 && date.day == 1 && hour < GAME_GALA_TO_HOUR)
+    }
+
+    // endregion
+    // region Where
+
+    /** The heights over the ground a shell opens at, metres. */
+    const val LOWEST_BLOOM = 120.0
+    const val HIGHEST_BLOOM = 260.0
+
+    /** The heights of the tower's lowest and highest jets, metres. */
+    const val LOWEST_JET = 180.0
+    const val HIGHEST_JET = 510.0
+
+    /** The camera sees no fireworks farther off than this, metres; a surprise comes no farther off than the other. */
+    const val DRAW_RANGE = 6_000.0
+    const val SURPRISE_RANGE = 4_500.0
+
+    /**
+     * The shows of the map [region], set in the scene by [frame]. [ground] is
+     * the height at a scene point, NaN where it is not known, and
+     * [fallbackGround] stands in for it. To be asked again when any of them
+     * changes, not every frame. Empty for a map with no place on the Earth.
+     */
+    fun stages(
+        region: CameraMapRegion, frame: SceneGeoFrame?, fallbackGround: Double, ground: (Double, Double) -> Double,
+    ): List<FireworkStage> {
+        if (frame == null) return emptyList()
+        fun set(place: FireworkPlace): FireworkPoint {
+            val x = frame.sceneX(place.longitude)
+            val z = frame.sceneZ(place.latitude)
+            val height = ground(x, z)
+            return FireworkPoint(x, if (height.isFinite()) height else fallbackGround, z)
+        }
+        return FireworkShow.entries.filter { it.map == region }
+            .map { show -> FireworkStage(show, show.places.map(::set), show.tower?.let(::set)) }
+    }
+
+    /** The shows that play for a camera at [eye]: every one in sight in the gala, else only the nearest, if near enough. */
+    fun playing(mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint): List<FireworkStage> = when (mode) {
+        FireworkMode.OFF -> emptyList()
+        FireworkMode.GALA -> stages.filter { it.centre.distanceTo(eye) <= DRAW_RANGE }
+        FireworkMode.SURPRISE -> stages.filter { it.centre.distanceTo(eye) <= SURPRISE_RANGE }
+            .minByOrNull { it.centre.distanceTo(eye) }.let(::listOfNotNull)
+    }
+
+    // endregion
+    // region The salvos
+
+    /**
+     * A salvo of the gala begins every 10 s, up to a second early or late: 8 to
+     * 12 s apart. A surprise every 52.5 s, up to 3.75 s off: 45 to 60 s apart.
+     */
+    const val GALA_EVERY = 10_000L
+    const val GALA_DRIFT = 1_000L
+    const val SURPRISE_EVERY = 52_500L
+    const val SURPRISE_DRIFT = 3_750L
+
+    /** From a shell's launch to its bloom. The tower's jets have none. */
+    const val RISE_MILLIS = 1_500L
+
+    /** How many shells a salvo of the gala has at most. */
+    const val MOST_SHELLS = 4
+
+    /** The gala's rhythm: when each shell of a salvo goes up, in ms from its beginning. */
+    enum class Beat(vararg val launches: Long) {
+        /** All at once. The first, so that it falls on midnight in every zone a whole or half hour off UTC. */
+        CLIMAX(0L, 120L, 240L, 360L),
+
+        /** Golden willows only, and the longest quiet after them. */
+        BREATH(0L, 500L),
+
+        /** One alone, then its answer. */
+        OVERTURE(0L, 1_900L),
+
+        /** Left, right, left. */
+        STAGGER(0L, 700L, 1_400L),
+    }
+
+    /** The beat of the gala's salvo [salvo], counted from the epoch. */
+    fun beat(salvo: Long): Beat = Beat.entries[Math.floorMod(salvo, Beat.entries.size.toLong()).toInt()]
+
+    /** When salvo [salvo] of [show] begins, by the device's clock. */
+    fun salvoStart(mode: FireworkMode, show: FireworkShow, salvo: Long): Long {
+        val drift = drift(mode)
+        return salvo * every(mode) - drift + Math.floorMod(hash(show, salvo, 0, DRIFT), 2 * drift + 1)
+    }
+
+    /** The shells of salvo [salvo] at [stage], in the order they go up. */
+    fun salvo(mode: FireworkMode, stage: FireworkStage, salvo: Long): List<FireworkShell> {
+        val show = stage.show
+        val beat = beat(salvo)
+        val launches = when (mode) {
+            FireworkMode.OFF -> return emptyList()
+            FireworkMode.GALA -> beat.launches
+            FireworkMode.SURPRISE -> SURPRISE_LAUNCHES.copyOf(1 + Math.floorMod(hash(show, salvo, 0, COUNT), 2L).toInt())
+        }
+        val start = salvoStart(mode, show, salvo)
+        return launches.mapIndexed { index, after ->
+            val launch = start + after + if (index == 0) 0L else Math.floorMod(hash(show, salvo, index, LATE), LATEST + 1)
+            val slot = Math.floorMod(hash(show, salvo, index, COLOUR), show.colours.size.toLong()).toInt()
+            val first = show.colours[slot]
+            val second = show.colours[(slot + 1) % show.colours.size]
+            val seed = hash(show, salvo, index, SEED)
+            if (index == 0 && stage.tower != null) {
+                val middle = stage.tower.copy(y = stage.tower.y + (LOWEST_JET + HIGHEST_JET) / 2)
+                return@mapIndexed FireworkShell(
+                    show, salvo, index, FireworkPattern.TOWER_CASCADE, launch, launch, stage.tower, middle, first, second, seed,
+                )
+            }
+            val pattern = when {
+                mode == FireworkMode.GALA && beat == Beat.BREATH -> FireworkPattern.WILLOW
+                else -> AERIAL[Math.floorMod(hash(show, salvo, index, PATTERN), AERIAL.size.toLong()).toInt()]
+            }
+            // Left and right of the salvo's own line in turn, the later ones farther out; clear of a tower.
+            val from = stage.tower ?: stage.points[index % stage.points.size]
+            val line = 2 * PI * unit(hash(show, salvo, 0, LINE)) + if (index % 2 == 0) 0.0 else PI
+            val out = (if (stage.tower != null) TOWER_CLEAR else SPREAD) + SPREAD * (index / 2) + SPREAD / 2 * unit(hash(show, salvo, index, OUT))
+            val foot = FireworkPoint(from.x + out * StrictMath.cos(line), from.y, from.z + out * StrictMath.sin(line))
+            val height = LOWEST_BLOOM + (HIGHEST_BLOOM - LOWEST_BLOOM) * unit(hash(show, salvo, index, HEIGHT))
+            FireworkShell(
+                show, salvo, index, pattern, launch, launch + RISE_MILLIS, foot, foot.copy(y = foot.y + height),
+                if (pattern == FireworkPattern.WILLOW) FireworkColour.GOLD else first, second, seed,
+            )
+        }
+    }
+
+    /** The shells in the air at [epochMillis] over [stage]. */
+    fun shells(mode: FireworkMode, stage: FireworkStage, epochMillis: Long): List<FireworkShell> =
+        shellsBetween(mode, stage, epochMillis, epochMillis)
+            .filter { epochMillis >= it.launchMillis && epochMillis < it.endMillis }
+
+    /**
+     * Every shell of a salvo that may be on at some moment from [from] to
+     * [until]. A salvo is over within 8 s, before the clock comes to the next
+     * one's number, so none before [from]'s own is still on.
+     */
+    private fun shellsBetween(mode: FireworkMode, stage: FireworkStage, from: Long, until: Long): List<FireworkShell> {
+        if (mode == FireworkMode.OFF) return emptyList()
+        val every = every(mode)
+        return (Math.floorDiv(from, every)..Math.floorDiv(until + drift(mode), every))
+            .flatMap { salvo(mode, stage, it) }
+    }
+
+    private fun every(mode: FireworkMode): Long = if (mode == FireworkMode.GALA) GALA_EVERY else SURPRISE_EVERY
+    private fun drift(mode: FireworkMode): Long = if (mode == FireworkMode.GALA) GALA_DRIFT else SURPRISE_DRIFT
+
+    // endregion
+    // region The sparks
+
+    /** The most sparks drawn at once, and on [Map3DRideTier.LIGHT]. */
+    const val MOST_SPARKS = 768
+    const val MOST_SPARKS_LIGHT = 384
+
+    /** Floats a spark takes: x, y, z, its size (scene metres), then red, green, blue (sRGB) and how bright, 0 to 1. */
+    const val SPARK_FLOATS = 8
+
+    /** A spark's size close by, metres; and at the least against its distance, about a pixel and a half on a phone. */
+    const val SPARK_SIZE = 2.4
+    const val SPARK_SIZE_FAR = 0.0011
+
+    /** [tier] is `null` while the camera follows nothing. */
+    fun mostSparks(tier: Map3DRideTier?): Int = if (tier == Map3DRideTier.LIGHT) MOST_SPARKS_LIGHT else MOST_SPARKS
+
+    /**
+     * Writes every spark a camera at [eye] sees at [epochMillis] into [into],
+     * [SPARK_FLOATS] each, and gives how many. Never more than [mostSparks] or
+     * than [into] holds: each shell has its share, which only a show coming into
+     * sight changes, so none loses sparks as another one opens.
+     */
+    fun write(
+        mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, epochMillis: Long,
+        tier: Map3DRideTier?, into: FloatArray,
+    ): Int {
+        val playing = playing(mode, stages, eye)
+        if (playing.isEmpty()) return 0
+        val share = min(mostSparks(tier), into.size / SPARK_FLOATS) / (playing.size * MOST_SHELLS)
+        val sparks = Sparks(into)
+        for (stage in playing) {
+            for (shell in shells(mode, stage, epochMillis)) {
+                sparks.size = max(SPARK_SIZE, shell.bloom.distanceTo(eye) * SPARK_SIZE_FAR)
+                val age = (epochMillis - shell.bloomMillis) / 1_000.0
+                when {
+                    age < 0.0 -> rise(shell, age + RISE_MILLIS / 1_000.0, share, sparks)
+                    shell.pattern == FireworkPattern.PEONY -> peony(shell, age, share, sparks)
+                    shell.pattern == FireworkPattern.WILLOW -> willow(shell, age, share, sparks)
+                    shell.pattern == FireworkPattern.RING -> ring(shell, age, share, sparks)
+                    else -> cascade(shell, age, share, sparks)
+                }
+            }
+        }
+        return sparks.count
+    }
+
+    private class Sparks(private val into: FloatArray) {
+        var count = 0
+            private set
+        var size = SPARK_SIZE
+
+        fun add(x: Double, y: Double, z: Double, colour: FireworkColour, light: Double) {
+            val at = count * SPARK_FLOATS
+            into[at] = x.toFloat(); into[at + 1] = y.toFloat(); into[at + 2] = z.toFloat(); into[at + 3] = size.toFloat()
+            into[at + 4] = colour.red; into[at + 5] = colour.green; into[at + 6] = colour.blue; into[at + 7] = light.toFloat()
+            count += 1
+        }
+    }
+
+    /** How far out a spark [age] seconds old is, of its whole reach: the air has it stopped in the end. */
+    private fun outAt(pattern: FireworkPattern, age: Double): Double = 1 - StrictMath.exp(-pattern.drag * age)
+
+    /** How far it has fallen by then, metres: slowly at first, then at [FireworkPattern.fall]. */
+    private fun fallenAt(pattern: FireworkPattern, age: Double): Double =
+        pattern.fall * (age - outAt(pattern, age) / pattern.drag)
+
+    /** Full for the first half of its life, then going out. It only ever dims: nothing flickers. */
+    private fun lightAt(pattern: FireworkPattern, age: Double): Double {
+        val left = ((1 - age * 1_000 / pattern.lifeMillis) / 0.5).coerceIn(0.0, 1.0)
+        return left * left
+    }
+
+    /** The shell on its way up, slowing: a short tail of gold. */
+    private fun rise(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
+        for (step in 0 until min(RISE_TAIL, share)) {
+            val then = age - step / 25.0
+            if (then < 0.0) return
+            val left = 1 - then / (RISE_MILLIS / 1_000.0)
+            val y = shell.foot.y + (shell.bloom.y - shell.foot.y) * (1 - left * left)
+            sparks.add(shell.foot.x, y, shell.foot.z, FireworkColour.GOLD, 0.7 * (1 - step.toDouble() / RISE_TAIL))
+        }
+    }
+
+    private fun peony(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
+        val pattern = shell.pattern
+        val out = pattern.reach * outAt(pattern, age)
+        val fallen = fallenAt(pattern, age)
+        val light = lightAt(pattern, age)
+        val turn = Turn(2 * PI * unit(shell.seed))
+        for (spark in 0 until share) {
+            val up = 1 - (2 * spark + 1.0) / share
+            val flat = sqrt(1 - up * up)
+            // Not a perfect ball: each flies 85 to 100 % of the way.
+            val far = out * (0.85 + 0.15 * unit(mix(shell.seed + spark)))
+            val east = flat * turn.cos(GOLDEN_COS[spark], GOLDEN_SIN[spark])
+            val south = flat * turn.sin(GOLDEN_COS[spark], GOLDEN_SIN[spark])
+            sparks.add(
+                shell.bloom.x + far * east, shell.bloom.y + far * up - fallen, shell.bloom.z + far * south,
+                if (spark % 4 == 3) shell.second else shell.first, light,
+            )
+        }
+    }
+
+    private fun willow(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
+        val pattern = shell.pattern
+        val branches = share / WILLOW_TAIL
+        val turn = Turn(2 * PI * unit(shell.seed))
+        val light = lightAt(pattern, age)
+        for (step in 0 until WILLOW_TAIL) {
+            val then = age - step * 4 / 25.0
+            if (then < 0.0) return
+            val out = pattern.reach * outAt(pattern, then)
+            val fallen = fallenAt(pattern, then)
+            for (branch in 0 until branches) {
+                // The upper two thirds of a ball: the branches go up and out, and hang.
+                val up = 1 - 4.0 / 3 * (branch + 0.5) / branches
+                val flat = sqrt(1 - up * up)
+                val east = flat * turn.cos(GOLDEN_COS[branch], GOLDEN_SIN[branch])
+                val south = flat * turn.sin(GOLDEN_COS[branch], GOLDEN_SIN[branch])
+                sparks.add(
+                    shell.bloom.x + out * east, shell.bloom.y + out * up - fallen, shell.bloom.z + out * south,
+                    shell.first, light * (1 - 0.22 * step),
+                )
+            }
+        }
+    }
+
+    private fun ring(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
+        val pattern = shell.pattern
+        val fallen = fallenAt(pattern, age)
+        val light = lightAt(pattern, age)
+        val outer = share * 5 / 8
+        for (circle in 0..1) {
+            val number = if (circle == 0) outer else share - outer
+            val out = pattern.reach * (if (circle == 0) 1.0 else 0.55) * outAt(pattern, age)
+            val seed = mix(shell.seed + circle)
+            val turn = Turn(2 * PI * unit(seed))
+            // Tilted 20° to 70° from lying flat, so it is a ring from anywhere on the ground.
+            val tilt = Turn(PI / 180 * (20 + 50 * unit(mix(seed))))
+            for (spark in 0 until number) {
+                val about = Turn(2 * PI * spark / number)
+                val along = about.sin * tilt.cos
+                sparks.add(
+                    shell.bloom.x + out * turn.cos(about.cos, along),
+                    shell.bloom.y + out * about.sin * tilt.sin - fallen,
+                    shell.bloom.z + out * turn.sin(about.cos, along),
+                    if (circle == 0) shell.first else shell.second, light,
+                )
+            }
+        }
+    }
+
+    private fun cascade(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
+        val pattern = shell.pattern
+        val turn = Turn(2 * PI * unit(shell.seed))
+        val light = lightAt(pattern, age)
+        for (jet in 0 until JETS) {
+            // From the lowest up, the last one alight 0.7 s after the first.
+            val then = age - jet / 10.0
+            if (then < 0.0) return
+            val height = LOWEST_JET + (HIGHEST_JET - LOWEST_JET) * jet / (JETS - 1)
+            val out = towerRadius(height) + pattern.reach * outAt(pattern, then)
+            val y = shell.foot.y + height - fallenAt(pattern, then)
+            for (spark in jet until share step JETS) {
+                // Even round the tower for each jet by itself, and each a little on from the one below.
+                val about = spark / JETS + jet
+                val far = out * (0.9 + 0.1 * unit(mix(shell.seed + spark)))
+                sparks.add(
+                    shell.bloom.x + far * turn.cos(GOLDEN_COS[about], GOLDEN_SIN[about]), y,
+                    shell.bloom.z + far * turn.sin(GOLDEN_COS[about], GOLDEN_SIN[about]),
+                    if (jet % 2 == 0) shell.first else shell.second, light,
+                )
+            }
+        }
+    }
+
+    /** How far out the jets stand at [height]: outside the eight sections up to 390 m, then in to the spire. */
+    private fun towerRadius(height: Double): Double = 36 - 30 * ((height - 390) / (HIGHEST_JET - 390)).coerceIn(0.0, 1.0)
+
+    /** A turn about one axis. */
+    private class Turn(angle: Double) {
+        val cos = StrictMath.cos(angle)
+        val sin = StrictMath.sin(angle)
+        fun cos(x: Double, y: Double): Double = x * cos - y * sin
+        fun sin(x: Double, y: Double): Double = x * sin + y * cos
+    }
+
+    // endregion
+    // region The sound
+
+    const val SPEED_OF_SOUND = 343.0
+
+    /** No boom is heard from farther off than this, metres. */
+    const val BOOM_RANGE = 2_500.0
+
+    /** How loud it is close by, and at what distance half as loud, metres. */
+    const val BOOM_GAIN = 0.6
+    const val BOOM_HALF = 400.0
+
+    /** A caller that has not asked for longer than this has been away: what opened meanwhile is not made up for. */
+    const val BOOM_MEMORY = 1_000L
+
+    /**
+     * The booms of the shells that opened after [afterMillis] and by
+     * [untilMillis], near enough to [eye] to be heard: asked each frame from the
+     * last one's moment to this one's, each is given once.
+     */
+    fun booms(
+        mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, afterMillis: Long, untilMillis: Long,
+    ): List<FireworkBoomCue> {
+        val after = max(afterMillis, untilMillis - BOOM_MEMORY)
+        return playing(mode, stages, eye)
+            .flatMap { shellsBetween(mode, it, after, untilMillis) }
+            .filter { it.bloomMillis > after && it.bloomMillis <= untilMillis }
+            .mapNotNull { shell ->
+                val metres = shell.bloom.distanceTo(eye)
+                if (metres > BOOM_RANGE) return@mapNotNull null
+                FireworkBoomCue(metres / SPEED_OF_SOUND, (BOOM_GAIN * BOOM_HALF / (BOOM_HALF + metres)).toFloat(), shell.bloomMillis)
+            }
+            .sortedBy { it.bloomMillis + it.delaySeconds * 1_000 }
+    }
+
+    // endregion
+    // region The dice that always fall the same
+
+    /** SplitMix64's last step (Steele, Lea and Flood 2014; public domain). */
+    private fun mix(value: Long): Long {
+        var z = value + -0x61c8864680b583ebL
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return z xor (z ushr 31)
+    }
+
+    private fun hash(show: FireworkShow, salvo: Long, index: Int, what: Int): Long =
+        mix(mix(mix(show.name.hashCode().toLong()) + salvo) + index * 16L + what)
+
+    /** 0 up to, not with, 1. */
+    private fun unit(hash: Long): Double = (hash ushr 11) * (1.0 / (1L shl 53))
+
+    // What [hash] is asked for.
+    private const val DRIFT = 0
+    private const val COUNT = 1
+    private const val LATE = 2
+    private const val COLOUR = 3
+    private const val SEED = 4
+    private const val PATTERN = 5
+    private const val LINE = 6
+    private const val OUT = 7
+    private const val HEIGHT = 8
+
+    // endregion
+
+    private const val DAY_SECONDS = 86_400L
+
+    /** The most a shell after the first is late, ms. */
+    private const val LATEST = 150L
+    private const val RISE_TAIL = 8
+    private const val WILLOW_TAIL = 4
+    private const val JETS = 8
+
+    /** How far from its point a shell goes up, metres, and from the tower's axis: no bloom touches the tower. */
+    private const val SPREAD = 40.0
+    private const val TOWER_CLEAR = 140.0
+
+    private val SURPRISE_LAUNCHES = longArrayOf(0L, 900L)
+    private val AERIAL = arrayOf(FireworkPattern.PEONY, FireworkPattern.PEONY, FireworkPattern.RING, FireworkPattern.WILLOW)
+
+    /** The golden angle's turns, one a spark: even over a ball for any number of them. */
+    private val GOLDEN_COS = DoubleArray(MOST_SPARKS / MOST_SHELLS) { StrictMath.cos(it * GOLDEN_ANGLE) }
+    private val GOLDEN_SIN = DoubleArray(MOST_SPARKS / MOST_SHELLS) { StrictMath.sin(it * GOLDEN_ANGLE) }
+    private const val GOLDEN_ANGLE = 2.399963229728653
+}

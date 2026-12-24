@@ -300,8 +300,10 @@ extension Map3DScene.Builder {
         }
         // Decision 610: built in full, the street fronts by the streets;
         // decision 610 續: none where they are never drawn.
-        state.facades.facadeStreets = isFar || !state.facades.buildsFacades ? nil : facadeStreetCells()
-        defer { state.facades.facadeStreets = nil }
+        // Decision 2000: Taiwan's shops face the streets either way.
+        state.facades.facadeStreets = isFar || !(state.facades.buildsFacades || look.buildings == .taiwan) ? nil : facadeStreetCells()
+        state.facades.mainStreets = isFar || look.buildings != .taiwan ? nil : facadeStreetCells(main: true)
+        defer { (state.facades.facadeStreets, state.facades.mainStreets) = (nil, nil) }
         // Decision 699: the halls behind the airports' piers, found once.
         if !state.airfields.terminalSpots.isEmpty, !state.airfields.terminalsJoined {
             state.airfields.terminalsJoined = true

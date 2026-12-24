@@ -856,6 +856,7 @@ On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hine
 On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.	京阪神の地図で京阪本線・鴨東線・中之島線と南海本線・空港線を買収でき、京橋、淀屋橋、難波、新今宮、関西空港で乗り換えられます。
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
+On the Kyushu 3D map: Nagasaki's Sofukuji Temple, with its red gates, and Suwa Shrine at the top of its long stone stairs, each on the terraces of its real hillside.	九州の3Dマップに長崎の崇福寺と諏訪神社が登場。朱塗りの門や長い石段が、実際の山の斜面に沿って段々に並びます。
 On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。
 On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.	九州マップで豊肥本線を先に購入していても、熊本市電A系統が交差高さ不足で買えなくなる問題を直しました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。

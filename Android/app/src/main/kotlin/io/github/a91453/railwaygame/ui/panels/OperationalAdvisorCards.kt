@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -384,7 +385,7 @@ fun DiagramAnomalyBanner(state: DiagramAnomalySummaryState, modifier: Modifier =
             ) {
                 AlongStatusBadge(text = state.badge, tone = StatusTone.ON_TIME)
                 Text(
-                    text = stringResource(R.string.advisor_diagram_healthy_fmt, state.trainsChecked),
+                    text = pluralStringResource(R.plurals.advisor_diagram_healthy_fmt, state.trainsChecked, state.trainsChecked),
                     color = c.textSecondary,
                     style = AlongTheme.typography.microLabel,
                     maxLines = rememberPanelLayoutPolicy().bodyMaxLines,
@@ -397,7 +398,7 @@ fun DiagramAnomalyBanner(state: DiagramAnomalySummaryState, modifier: Modifier =
             AdvisorCardSurface(accent = accent, modifier = modifier) {
                 AdvisorHeading(state.title) {
                     Text(
-                        text = stringResource(R.string.advisor_diagram_anomalies_fmt, state.anomalyCount),
+                        text = pluralStringResource(R.plurals.advisor_diagram_anomalies_fmt, state.anomalyCount, state.anomalyCount),
                         color = accent,
                         style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1,
@@ -626,7 +627,7 @@ fun TractionPowerSummaryCard(
         report.supplies.forEach { supply ->
             AdvisorKeyValue(
                 supply.label,
-                stringResource(R.string.traction_fleet_count_fmt, supply.count),
+                pluralStringResource(R.plurals.traction_fleet_count_fmt, supply.count, supply.count),
                 if (supply.system == null) c.textTertiary else c.textPrimary,
             )
         }
@@ -722,7 +723,7 @@ fun TimetableTurnaroundCard(state: TimetableTurnaroundCardState, modifier: Modif
         AdvisorCaption(summary.parallelText)
         AdvisorCaption(summary.relayText)
         if (state.carsAssumed) {
-            AdvisorCaption(stringResource(R.string.turnaround_cars_assumed_fmt, TimetableTurnaroundPresenter.USUAL_CARS))
+            AdvisorCaption(pluralStringResource(R.plurals.turnaround_cars_assumed_fmt, TimetableTurnaroundPresenter.USUAL_CARS, TimetableTurnaroundPresenter.USUAL_CARS))
         }
         if (state.platformAssumed) AdvisorCaption(stringResource(R.string.turnaround_platform_assumed))
         AdvisorCaption(stringResource(R.string.turnaround_estimate_note))

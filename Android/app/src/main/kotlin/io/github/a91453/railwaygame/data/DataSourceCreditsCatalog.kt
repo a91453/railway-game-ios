@@ -629,6 +629,14 @@ object DataSourceCreditsCatalog {
         return listOf(section(active)) + sections.filter { it.id != active }
     }
 
+    /**
+     * Decision 2012: the short credit in the network overview's corner, which
+     * covers the 3D map's: with [hasBaseMap] its tiles' too, first, as on the
+     * 2D map (iOS's `mapCorner`).
+     */
+    fun networkOverviewCorner(regionId: String?, language: CreditLanguage, hasBaseMap: Boolean): String =
+        map3DCorner(regionId, language).let { if (hasBaseMap) "© OpenMapTiles $it" else it }
+
     /** iOS's `map3DPhoto`, per region: the short credit in the 3D map's corner. */
     fun map3DCorner(regionId: String?, language: CreditLanguage): String = when (regionSectionId(regionId)) {
         CreditSectionId.HONG_KONG -> CreditText(
