@@ -1,2 +1,0 @@
-en: From the cab, speed now feels like speed: the view widens as you go faster, the sleepers stream by, and Rail-Level puts you 1 m above the track.
-zh: 駕駛室視角更有速度感：越快視野越開、枕木在眼前流過；按「貼軌」還能降到離軌道 1 公尺高。

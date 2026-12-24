@@ -1,2 +1,0 @@
-en: New models on the 3D map for three Taipei temples: Longshan Temple, Xingtian Temple and the Xiahai City God Temple.
-zh: 3D 地圖上的龍山寺、行天宮與台北霞海城隍廟換上新模型。

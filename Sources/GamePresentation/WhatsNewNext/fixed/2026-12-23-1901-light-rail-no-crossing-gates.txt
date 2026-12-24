@@ -1,2 +1,0 @@
-en: Light rail and tram street crossings no longer have railway barriers and bells, only their road markings.
-zh: 輕軌與路面電車的路口不再有火車平交道的柵欄與警鈴，只留路面標線。

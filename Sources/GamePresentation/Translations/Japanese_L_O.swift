@@ -79,6 +79,7 @@ Laying the lines…	線路を敷設中…
 Laying…	敷設中…
 Laying… {0}/{1}	敷設中… {0}/{1}
 Lays the real railway lines with stations in view and starts their trains.	画面内の実在の鉄道を駅ごと敷き、列車の運行を始めます。
+Leaning the 3D map over from high up, the far edge of the land now fades into the sky instead of stopping at a hard line.	3Dマップを高所から傾けて見たとき、遠方の地表がくっきり切れず空へ滑らかに溶け込むようになりました。
 Leave Photo Mode	撮影モードを終了
 Leave Transfer Group	乗り換えグループから外れる
 Leave Without Saving	保存せずに終了
@@ -114,6 +115,7 @@ Lessons: {0}	レッスン：{0}
 Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
 Level	水平
+Level crossings, viaduct noise barriers, Taiwan concrete poles and platform screen doors now match each region, with no heavy-rail gates in Hong Kong.	踏切や高架の防音壁、台湾のコンクリート電柱、ホームドアが各地の実物に準拠し、香港の重量鉄道踏切の遮断機は表示されなくなりました。
 Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
 Lever Direction	マスコンの操作方向
 Liabilities and equity	負債・純資産
@@ -127,6 +129,8 @@ Light green	薄緑
 Light metro	小型地下鉄
 Light monorail	小型モノレール
 Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
+Light rail and tram street crossings no longer have railway barriers and bells, only their road markings.	LRTや路面電車の交差点から鉄道用遮断機と警報音を除き、路面標示のみにしました。
+Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Limited budget	予算不足
 Limited express	特急
@@ -475,6 +479,7 @@ New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
 New Line…	新しい路線…
 New Station	新しい駅
+New Taipei 3D landmarks: Taipei Dome, Taipei Performing Arts Center, Taipei Music Center, Tao Zhu Yin Yuan, National Palace Museum and Taipei Arena.	台北の3D新ランドマーク：台北ドーム、台北パフォーミングアーツセンター、台北流行音楽センター、陶朱隠園、国立故宮博物院、台北アリーナ。
 New Taipei Metro	新北MRT
 New Taipei Metro Sanying line	新北MRT三鶯線
 New Taipei Metro operating statistics	新北MRTの営業統計
@@ -487,8 +492,12 @@ New Year	元日
 New Year's Eve countdown	年越しカウントダウン
 New best! {0}	新記録！{0}
 New borrowing	新規借入額
+New in Kaohsiung and Kenting: Weiwuying, 85 Sky Tower, Cruise Terminal, Exhibition Center, Dream Mall, Arena, Main Library, Takow Consulate, Eluanbi Lighthouse and Aquarium.	高雄・墾丁に新名所：衛武営、高雄85ビル、旅運中心、展覧館、夢時代、高雄アリーナ、市立図書館、打狗英国領事館、鵝鑾鼻灯台、海生館。
+New in Northern and Central Taiwan: National Taichung Theater, Shihsanhang Museum, Hsinchu East Gate, Lanyang Museum, Chung Tai Chan Monastery and Lugang Longshan Temple.	台湾北部・中部に新名所：台中国家歌劇院（屋上庭園と噴水付き）、十三行博物館、新竹迎曦門、蘭陽博物館、中台禅寺、鹿港龍山寺。
+New in Tainan and Chiayi: Confucius Temple, Judicial Museum, Chimei Museum, Anping Old Fort, Eternal Golden Castle, Tainan Art Museum 2, Hayashi Store and Palace Museum South.	台南・嘉義に新名所：台南孔子廟、司法博物館、奇美博物館、安平古堡、億載金城、台南市美術館2館、林百貨、故宮南院。
 New line	新しい路線
 New line from here	この駅から新しい路線
+New on Rovaniemi's 3D map: Arktikum rebuilt on both sides of the highway, plus Pilke, the Aalto Center, Korundi and the Ounasvaara ski jumps.	ロヴァニエミの3Dマップに一新されたアルクティクムのほか、ピルケ、アアルトセンター、コルンディ、オウナスヴァーラのジャンプ台が登場しました。
 New panels add a Shinkansen departure board, freight tonnage and shunting, airport apron turnaround, rail-replacement bus bridges, overtake loops, traction neutral sections, degraded signal advice, multi-line blueprints, and save health checks.	新幹線発車案内、貨物牽引・入換、空港エプロン折り返し、代行バス輸送、待避線、デッドセクション、代用閉塞、複数路線設計図、セーブ健全性の各案内パネルを追加しました。
 New track on the ground	新線路：地平
 New track {0} above the ground	新線路：地上{0}
@@ -798,6 +807,7 @@ On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and pla
 On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
