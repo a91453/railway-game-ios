@@ -92,6 +92,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -3605,7 +3606,7 @@ private fun TrainFollowMiniCardLeaf(
                         )
                         if (trainInfo != null) {
                             Text(
-                                text = stringResource(R.string.train_cars_elevation, trainInfo.cars, trainInfo.elevationMeters),
+                                text = pluralStringResource(R.plurals.train_cars_elevation, trainInfo.cars, trainInfo.cars, trainInfo.elevationMeters),
                                 color = c.textTertiary,
                                 style = AlongTheme.typography.microLabel,
                                 maxLines = 1,
@@ -4407,7 +4408,7 @@ private fun TrainListRow(
                     maxLines = 1,
                 )
                 Text(
-                    text = stringResource(R.string.train_cars_elevation, info.cars, info.elevationMeters),
+                    text = pluralStringResource(R.plurals.train_cars_elevation, info.cars, info.cars, info.elevationMeters),
                     color = if (isFollowed) c.textSecondary else c.textTertiary,
                     style = AlongTheme.typography.microLabel,
                     maxLines = 1,
@@ -4551,9 +4552,9 @@ private fun formatClock(frame: WorldFrame?): String {
 
 @Composable
 private fun formatTrainsCompact(frame: WorldFrame?): String {
-    if (frame == null) return stringResource(R.string.trains_compact, 0, 0)
+    if (frame == null) return pluralStringResource(R.plurals.trains_compact, 0, 0, 0)
     val moving = (0 until frame.trainCount).count {
         frame.trains[it * GameCoreNative.TRAIN_STRIDE + 4].toInt() and 1 == 1
     }
-    return stringResource(R.string.trains_compact, frame.trainCount, moving)
+    return pluralStringResource(R.plurals.trains_compact, frame.trainCount, frame.trainCount, moving)
 }

@@ -329,6 +329,134 @@ class RegionalLandmarkAnchorsTest {
         assertNull(loadRegionalLandmarkPack(RegionalPackSource.OnDisk(RegionalM3daPack.KYUSHU, File(root, "kyushu_pack.m3da"))))
     }
 
+    // MARK: Northern Taiwan's pack, beside the bundled one (decision 1988)
+
+    private val taipei = WorldRegionInfo("taiwan", true, true, 17_415_075, 26_505_660, 250_477_174, 1_215_171_142, 0, 0)
+    private val taipeiFrame = SceneGeoFrame.of(taipei, emptyList())!!
+
+    /** What is really in the APK: the bundled landmarks' one mesh. */
+    private val bundledTriangles: Int by lazy {
+        Scene3DAsset.meshTriangles(File(StringsAndWiringTestSources.mainDir(), "assets/${Scene3DAsset.TAIPEI_PACK_PATH}")).getValue("taipei_landmarks")
+    }
+
+    private fun writeTaipeiNorth(root: File, names: List<String>) {
+        File(root, "taipeiNorth_pack.m3da").writeBytes(
+            M3daTestPacks.encode(names.map { M3daTestPacks.Mesh(it, 4, 6) } + M3daTestPacks.Mesh("set-emu900Far-head", 3, 3)),
+        )
+        File(root, "taipeiNorth_anchors.json").writeText(
+            names.withIndex().joinToString(",", "[", "]") { (i, name) ->
+                """{"baseHeight":0,"latitude":${taipeiFrame.latitude(i * 10.0)},"longitude":${taipeiFrame.longitude(0.0)},"name":"$name"}"""
+            },
+        )
+    }
+
+    private fun selectBeside(pack: RegionalLandmarkPack, bundled: Int, guard: GuardSnapshot? = null) =
+        selectRegionalLandmarksForRender(pack.anchors, pack.meshTriangles, taipeiFrame, 0.0, 0.0, guard, pack.besideBundled(bundled))
+
+    @Test
+    fun theBundledNames_areThoseTheBundledPackIsMadeOf() {
+        val swift = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/AndroidScene3DPack.swift").readText()
+        val list = swift.substringAfter("static let bundledTaipeiLandmarks: [BundledLandmark] = [").substringBefore("\n    ]")
+        val older = Regex("""\.older\(\.(\w+),""").findAll(list).map { it.groupValues[1] }.toList()
+        val registered = Regex("""\.registered\((\w+)\.registration\)""").findAll(list).map { it.groupValues[1] }.map { type ->
+            val text = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$type.swift").readText()
+            Regex("""id: "([^"]+)"""").find(text)!!.groupValues[1]
+        }.toList()
+        assertEquals(14, older.size + registered.size)
+        assertEquals((older + registered).toSet(), BUNDLED_TAIPEI_LANDMARKS)
+    }
+
+    @Test
+    fun northernTaiwansPack_isDrawnBesideTheBundledOne_andNothingChangesWithoutIt() {
+        val root = packRoot()
+        assertNull(loadRegionalLandmarks(taipei, null, memoryDegraded = false))
+        assertNull(loadRegionalLandmarks(taipei, root, memoryDegraded = false))
+        assertNull(loadRegionalLandmarks(null, root, memoryDegraded = false))
+
+        writeTaipeiNorth(root, listOf("grandHotel", "tw-longshan-temple"))
+        val pack = loadRegionalLandmarks(taipei, root, memoryDegraded = false)!!
+        assertEquals(RegionalM3daPack.TAIPEI_NORTH, pack.pack)
+        val chosen = selectBeside(pack, bundledTriangles)
+        assertEquals(listOf("grandHotel", "tw-longshan-temple"), chosen.names())
+        assertEquals(chosen.names().toSet(), pack.loadMeshes(chosen.names().toSet()).keys)
+
+        // Only in northern Taiwan's worlds.
+        val kaohsiung = taipei.copy(anchorLatitudeE7 = 226_394_462, anchorLongitudeE7 = 1_203_025_654)
+        assertNull(loadRegionalLandmarks(kaohsiung, root, memoryDegraded = false))
+        assertNull(loadRegionalLandmarks(kyushu, root, memoryDegraded = false))
+        // Its anchors gone, or the pack broken: the bundled ones alone.
+        val anchors = File(root, "taipeiNorth_anchors.json")
+        assertTrue(anchors.delete())
+        assertNull(loadRegionalLandmarks(taipei, root, memoryDegraded = false))
+        writeTaipeiNorth(root, listOf("grandHotel"))
+        File(root, "taipeiNorth_pack.m3da").writeBytes(ByteArray(40))
+        assertNull(loadRegionalLandmarks(taipei, root, memoryDegraded = false))
+    }
+
+    @Test
+    fun whileMemoryIsShort_theAddedPackIsNotOpened_butARegionsOwnStillIsListed() {
+        val root = packRoot()
+        writeTaipeiNorth(root, listOf("grandHotel"))
+        assertNull(loadRegionalLandmarks(taipei, root, memoryDegraded = true))
+        assertNotNull(loadRegionalLandmarks(taipei, root, memoryDegraded = false))
+        writeKansai(root, """[{"baseHeight":0,"latitude":34.6873729,"longitude":135.5258584,"name":"大阪城"}]""")
+        val osaka = WorldRegionInfo("jp-kansai", true, true, 17_415_075, 26_505_660, 346_930_000, 1_355_020_000, 0, 0)
+        assertEquals(RegionalM3daPack.KANSAI, loadRegionalLandmarks(osaka, root, memoryDegraded = true)!!.pack)
+        // And what was listed before memory ran short is not drawn either.
+        val pack = loadRegionalLandmarks(taipei, root, memoryDegraded = false)!!
+        val short = RuntimeMemoryThermalGuard().updateMemoryPressure(200, lowMemory = true, nowMs = 0)
+        assertTrue(short.memoryDegraded)
+        assertTrue(selectBeside(pack, bundledTriangles, short).isEmpty())
+    }
+
+    @Test
+    fun aLandmarkTheBundledPackDraws_isNotDrawnTwice() {
+        val root = packRoot()
+        writeTaipeiNorth(root, listOf("taipei101", "grandHotel", "tw-landmark-taipei-north-gate"))
+        val pack = loadRegionalLandmarks(taipei, root, memoryDegraded = false)!!
+        assertEquals(listOf("grandHotel"), selectBeside(pack, bundledTriangles).names())
+        // The bundled pack could not be read: these stand in for its own, with the whole budget.
+        assertEquals(BundledLandmarkShare.NONE, pack.besideBundled(0))
+        assertEquals(3, selectBeside(pack, 0).size)
+    }
+
+    /** On iOS it is laid on the hillside tree by tree; at one height most of its trees are in the air. The temple itself stands. */
+    @Test
+    fun zhinanTemplesWoods_areNotDrawn_andTheTempleIs() {
+        val root = packRoot()
+        writeTaipeiNorth(root, listOf("tpe-temple-zhinan", "tpe-temple-zhinan-grove"))
+        assertEquals(listOf("tpe-temple-zhinan"), selectBeside(loadRegionalLandmarks(taipei, root, memoryDegraded = false)!!, bundledTriangles).names())
+        val groves = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DLandmarkGroves.swift").readText()
+        for (name in LANDMARKS_NOT_DRAWN) {
+            assertTrue(name, groves.substringAfter("id: \"$name\"", "").substringBefore("\n}").contains("drapes: true"))
+        }
+    }
+
+    @Test
+    fun theBundledAndTheAdded_shareOneBudget() {
+        assertTrue(bundledTriangles in 1 until LOW_RAM_REGIONAL_LANDMARK_TRIANGLES)
+        val names = (0 until 60).map { "north-%02d".format(it) }
+        val anchors = names.withIndex().map { (i, name) -> RegionalLandmarkAnchor(name, taipeiFrame.latitude(i * 10.0), taipeiFrame.longitude(0.0), 0f) }
+        fun pack(region: RegionalM3daPack, triangles: Int) = RegionalLandmarkPack(region, File("none"), anchors, names.associateWith { triangles })
+        val fourGb = GuardSnapshot(deviceMemoryTier = DeviceMemoryTier.LOW_RAM_4GB)
+        for ((guard, triangleLimit, countLimit) in listOf(
+            Triple(null, MAX_REGIONAL_LANDMARK_TRIANGLES, MAX_REGIONAL_LANDMARKS),
+            Triple(fourGb, LOW_RAM_REGIONAL_LANDMARK_TRIANGLES, LOW_RAM_REGIONAL_LANDMARKS),
+        )) {
+            // Heavy ones: the triangles hold, and no more of them would fit.
+            val heavy = selectBeside(pack(RegionalM3daPack.TAIPEI_NORTH, 5_000), bundledTriangles, guard)
+            val total = bundledTriangles + heavy.sumOf { it.triangles }
+            assertTrue("$total", total <= triangleLimit && total + 5_000 > triangleLimit)
+            // Light ones: the count holds, the bundled fourteen among it.
+            val light = selectBeside(pack(RegionalM3daPack.TAIPEI_NORTH, 10), bundledTriangles, guard)
+            assertEquals(countLimit, light.size + BUNDLED_TAIPEI_LANDMARKS.size)
+            // The bundled ones already past the limit: nothing is added.
+            assertTrue(selectBeside(pack(RegionalM3daPack.TAIPEI_NORTH, 10), triangleLimit, guard).isEmpty())
+            // Another region's pack, where the bundled ones do not stand, keeps the whole budget.
+            assertEquals(countLimit, selectBeside(pack(RegionalM3daPack.KYUSHU, 10), bundledTriangles, guard).size)
+        }
+    }
+
     // MARK: The map
 
     /** What only a device can run, held by its source: they are destroyed on every way out, the entity before its buffers. */
@@ -345,6 +473,10 @@ class RegionalLandmarkAnchorsTest {
         assertTrue(destroy.indexOf("destroyRegionalLandmarks()") in 0 until destroy.indexOf("engine.destroyMaterialInstance(matCity)"))
         // Set on the land just uploaded, so after the effect that uploads it.
         assertTrue(map.indexOf("controller.uploadCorridorMesh(sceneMesh)") < map.indexOf("controller.applyRegionalLandmarks(spots, meshes)"))
+        // Decision 1988: northern Taiwan's pack too, counted with the bundled one; looked for again once memory is back.
+        assertTrue(map.contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)"))
+        assertTrue(map.contains("bundled = landmarks.besideBundled(controller.bundledLandmarkTriangles)"))
+        assertTrue(map.contains("if (memoryDegraded && RegionalM3daRuntimeResolver.supplementaryPackFor(region) != null) {\n                    controller.markRegionalLandmarksNeeded()"))
         assertFalse(StringsAndWiringTestSources.source("RegionalLandmarkAnchors.kt").contains("import android"))
     }
 }

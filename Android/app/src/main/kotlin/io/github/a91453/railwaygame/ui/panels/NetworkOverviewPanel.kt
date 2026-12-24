@@ -67,6 +67,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -462,7 +463,11 @@ private fun NetworkMapView(
     val latestStage by rememberUpdatedState(stage)
     val latestStep by rememberUpdatedState(onStep)
     val description = listOfNotNull(
-        stringResource(R.string.network_overview_map_a11y_fmt, lineCount, network.stations.size),
+        stringResource(
+            R.string.network_overview_map_a11y_fmt,
+            pluralStringResource(R.plurals.network_overview_map_lines_fmt, lineCount, lineCount),
+            pluralStringResource(R.plurals.network_overview_map_stations_fmt, network.stations.size, network.stations.size),
+        ),
         props.layer?.let { stringResource(R.string.network_overview_map_layer_a11y_fmt, stringResource(layerName(it))) },
         focusedName?.takeIf { focusedPath != null }?.let { stringResource(R.string.network_overview_map_line_a11y_fmt, it) },
     ).joinToString(" ")

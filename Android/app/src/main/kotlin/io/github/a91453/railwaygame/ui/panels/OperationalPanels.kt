@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -212,7 +213,7 @@ fun FinanceStatusPillLeaf(
     }
     // Decision 1955: a sum alone does not say what the button is.
     val networkText = economy?.takeIf { !compact }?.let {
-        stringResource(R.string.finance_capsule_summary_fmt, it.lineCount, it.passengerStationCount)
+        pluralStringResource(R.plurals.finance_capsule_summary_fmt, it.lineCount, it.lineCount, it.passengerStationCount)
     }
     val description = listOfNotNull(stringResource(R.string.tool_finance), cashText, networkText).joinToString(", ")
     val shape = RoundedCornerShape(AlongTheme.dimens.cornerControl)
@@ -414,10 +415,10 @@ fun FinancePanelLeaf(
                 Text(
                     text = stringResource(
                         R.string.finance_network_assets_fmt,
-                        e.lineCount,
-                        e.passengerStationCount,
-                        e.depotCount,
-                        e.trainCount,
+                        pluralStringResource(R.plurals.finance_network_lines_fmt, e.lineCount, e.lineCount),
+                        pluralStringResource(R.plurals.finance_network_stations_fmt, e.passengerStationCount, e.passengerStationCount),
+                        pluralStringResource(R.plurals.finance_network_depots_fmt, e.depotCount, e.depotCount),
+                        pluralStringResource(R.plurals.finance_network_trains_fmt, e.trainCount, e.trainCount),
                     ),
                     color = c.textPrimary,
                     style = AlongTheme.typography.chipLabel,
@@ -985,8 +986,9 @@ private fun LineDetailContent(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        text = stringResource(
-                            R.string.line_finance_strip_fmt,
+                        text = pluralStringResource(
+                            R.plurals.line_finance_strip_fmt,
+                            line.todayBoardings.toInt(),
                             formatCompactMoney(line.todayRevenueCents, locale),
                             formatCompactMoney(line.todayCostCents, locale),
                             line.todayBoardings,
@@ -997,8 +999,9 @@ private fun LineDetailContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = stringResource(
-                            R.string.line_yesterday_strip_fmt,
+                        text = pluralStringResource(
+                            R.plurals.line_yesterday_strip_fmt,
+                            line.yesterdayBoardings.toInt(),
                             formatCompactMoney(line.yesterdayRevenueCents, locale),
                             formatCompactMoney(line.yesterdayCostCents, locale),
                             line.yesterdayBoardings,
@@ -1095,7 +1098,7 @@ private fun LineDetailContent(
                                 )
                                 if (stop.otherLineCount > 0) {
                                     Text(
-                                        text = stringResource(R.string.line_stop_transfer_fmt, stop.otherLineCount),
+                                        text = pluralStringResource(R.plurals.line_stop_transfer_fmt, stop.otherLineCount, stop.otherLineCount),
                                         color = c.accentTeal,
                                         style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
                                         maxLines = 1,
@@ -1774,7 +1777,7 @@ private fun StationDetailContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = stringResource(R.string.station_pids_cars_fmt, arr.cars, loadPct),
+                                        text = pluralStringResource(R.plurals.station_pids_cars_fmt, arr.cars, arr.cars, loadPct),
                                         color = c.textTertiary,
                                         style = AlongTheme.typography.microLabel,
                                         maxLines = 1,
@@ -2030,7 +2033,7 @@ private fun FleetLineCard(
                 }
             }
             val countText = if (hasTrains) {
-                stringResource(R.string.trains_compact, summary.totalTrains, summary.movingTrains)
+                pluralStringResource(R.plurals.trains_compact, summary.totalTrains, summary.totalTrains, summary.movingTrains)
             } else {
                 stringResource(R.string.fleet_line_no_trains)
             }
