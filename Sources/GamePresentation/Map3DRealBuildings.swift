@@ -83,7 +83,8 @@ extension Map3DScene.Builder {
                                                 Map3DPoint(max(box[0].x, box[1].x), 0, max(box[0].z, box[1].z)))])
             }
             // Decision 610: and the street fronts by the same streets.
-            state.facades.facadeStreets = near && state.facades.buildsFacades ? streets : nil
+            // Decision 2000: and Taiwan's shops, fronts or none.
+            state.facades.facadeStreets = near && (state.facades.buildsFacades || look.buildings == .taiwan) ? streets : nil
             defer { state.facades.facadeStreets = nil }
             for building in area.buildings {
                 let polygons = building.polygons.map { $0.map { $0.map(world) } }
@@ -190,6 +191,10 @@ extension Map3DScene.Builder {
         // whose storeys are fewer than its height holds.
         func floors(_ high: Float, _ storeys: Int) -> Int { max(storeys, Int(high / Self.tallestStorey)) }
 
+        // Decision 2000: near, a home on a Taiwanese main street stands over
+        // a shop (its walls' colour and its height as before).
+        let overShop = !isFar && look.buildings == .taiwan && kind == .house && opensShop(outline, centre: centre, storeys: storeys, share: r(2_000))
+
         // Walls, roof and how the faces are painted, by use (decision 235's
         // colours; decision 231's faces).
         var wall: UInt32, roof = Self.pickRoof(r(1040), low: storeys <= 3), roofPaint: Map3DPaint? = Self.roofing
@@ -199,17 +204,22 @@ extension Map3DScene.Builder {
         let homeFacing = Self.homeMaterial(r(5))
         switch kind {
         case .shophouse:
-            wall = Self.pickWall(seed)
+            wall = Self.homeWall(seed, on: look.buildings)
             groundFloor = min(3.8, height / 2)
             groundPaint = .bays(r(1) < 0.75 ? Self.pick(Map3DSurface.shops, r(2)) : .shutter, bay: 5.4, floors: 1)
             let upper = floors(height - groundFloor, upperFloors)
             upperPaint = (storeys <= 5 ? Map3DPaint.bays(r(3) < 0.45 ? .homeBalcony : .homeWindows, bay: 6, floors: upper)
                 : Map3DPaint.bays(Self.pick(Map3DSurface.flats, r(3)), bay: 3.2, floors: upper)).on(homeFacing)
+        case .house where overShop:
+            wall = Self.homeWall(seed, on: look.buildings)
+            groundFloor = min(3.8, height / 2)
+            groundPaint = .bays(r(1) < 0.75 ? Self.pick(Map3DSurface.shops, r(2)) : .shutter, bay: 5.4, floors: 1)
+            upperPaint = Map3DPaint.bays(r(3) < 0.45 ? .homeBalcony : .homeWindows, bay: 6, floors: floors(height - groundFloor, upperFloors)).on(homeFacing)
         case .house:
-            wall = Self.pickWall(seed)
+            wall = Self.homeWall(seed, on: look.buildings)
             upperPaint = Map3DPaint.bays(r(3) < 0.45 ? .homeBalcony : .homeWindows, bay: 6, floors: floors(height, storeys)).on(homeFacing)
         case .flats:
-            wall = Self.pickWall(seed)
+            wall = Self.homeWall(seed, on: look.buildings)
             if r(1) < 0.5 {
                 groundFloor = min(4.2, height / 3)
                 groundPaint = .bays(Self.pick(Map3DSurface.shops, r(2)), bay: 5.4, floors: 1)
@@ -295,18 +305,35 @@ extension Map3DScene.Builder {
         // floors and the bays of its narrow walls its own.
         let facadeLook = Map3DFacadeVariety.look(kind, storeys: storeys, hongKong: hongKong, nordic: nordic,
                                                  solid: hongKong ? r(6) >= 0.65 : r(6) < 0.4, r: r)
+        // Decision 2000: near, a Taiwanese ground floor has its shops only
+        // on the walls that look onto a street (the same rule as its street
+        // fronts'); its others, on a back lane or against a neighbour, a
+        // home's windows.
+        let shopStreets = !isFar && look.buildings == .taiwan && !isCoarse(key(of: centre)) ? state.facades.facadeStreets : nil
+        var backPaint: Map3DPaint? = switch kind {
+        case .shophouse, .house: .bays(.homeWindows, bay: 6, floors: 1).on(homeFacing)
+        case .flats: .bays(.flatWindows, bay: 3.2, floors: 1).on(homeFacing)
+        case .office: .bays(.officeGlass, bay: 3, floors: 1)
+        default: groundPaint
+        }
         var sidePaint: Map3DPaint?
         if let facadeLook {
             let detail = upperPaint?.detail
             upperPaint = facadeLook.paint(high: height - groundFloor, detail: detail)
             sidePaint = facadeLook.paint(high: height - groundFloor, detail: detail, side: true)
         }
+        // Decision 2000: near and far, windows that leave a Taiwanese
+        // home's tiles their colour.
+        if [.shophouse, .house, .flats].contains(kind) {
+            let own = { [wall, buildings = look.buildings] (paint: Map3DPaint?) in paint.map { Self.homeWindows($0, wall: wall, on: buildings) } }
+            (upperPaint, sidePaint, backPaint) = (own(upperPaint), own(sidePaint), own(backPaint))
+        }
         // Decision 764: a big low hall (an arena, a gym, a market) its own
         // walls and sheet-steel roof; and every city building's walls a
         // little lighter or darker by where it stands. Decision 765: and
         // every hall drawn with no windows.
         if kind == .hall || ([.shophouse, .office, .civic].contains(kind) && area >= 3000 && storeys <= 6) {
-            wall = Self.pick(Map3DPalette.hallWalls, seed)
+            wall = Self.hallWall(seed, on: look.buildings)
             roof = Self.pick(Map3DPalette.hallRoofs, r(1042))
             roofPaint = Self.metal
             snowedRoof = false
@@ -482,7 +509,12 @@ extension Map3DScene.Builder {
                     }
                     if groundFloor > 0 {
                         let up = Map3DPoint(0, groundFloor + sunk, 0)
-                        mesh.addQuad(bottom.b, bottom.a, bottom.a + up, bottom.b + up, color: wall, paint: plain(groundPaint))
+                        // Decision 2000: away from the ring, whichever way
+                        // it was given (counter-clockwise by now).
+                        let onStreet = shopStreets.map { streets in
+                            Map3DPoint(b.z - a.z, 0, a.x - b.x).normalized.map { Self.facesStreet(streets, middle: (a + b) * 0.5, normal: $0) } ?? false
+                        } ?? true
+                        mesh.addQuad(bottom.b, bottom.a, bottom.a + up, bottom.b + up, color: wall, paint: plain(onStreet ? groundPaint : backPaint))
                         let top = Map3DPoint(0, eaves + sunk, 0)
                         mesh.addQuad(bottom.b + up, bottom.a + up, bottom.a + top, bottom.b + top, color: wall, paint: plain(upperPaint))
                     } else {
@@ -640,6 +672,7 @@ extension Map3DScene.Builder {
             switch kind {
             // Decision 812: no arcade where shops open on the pavement.
             case .shophouse: street.arcade = look.buildings.hasArcades; street.shops = hongKong || r(1) < 0.75
+            case .house where overShop: street.arcade = true; street.shops = r(1) < 0.75
             case .flats: street.arcade = groundFloor > 0 && look.buildings.hasArcades; street.shops = groundFloor > 0
             case .office: street.shops = r(1) >= 0.5
             default: break
