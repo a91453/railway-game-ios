@@ -4,7 +4,9 @@
 /// `levelCrossingGeometry`), on the crossings decision 263 finds
 /// (``Map3DLevelCrossing``): the road's own surface over the rails, a
 /// rubber panel over each track, and Taiwan's yellow cross-hatching
-/// (網狀線) from barrier to barrier, which keeps clear of the rails.
+/// (網狀線) from barrier to barrier, which keeps clear of the rails
+/// (decision 1960: painted on Taiwan's maps only,
+/// ``Map3DLevelCrossing/isHatched``).
 ///
 /// The reference's street frame: `s` along the street from the
 /// crossing's middle, `t` across it to the street's left (the game's

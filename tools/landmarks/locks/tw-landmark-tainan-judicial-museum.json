@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-tainan-judicial-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-tainan-judicial-museum" : {
+      "hash" : "6cd9ced87276f066",
+      "triangles" : 5592
+    },
+    "tw-landmark-tainan-judicial-museum-far" : {
+      "hash" : "32af4f3ea6c212ae",
+      "triangles" : 2030
+    }
+  }
+}

@@ -66,6 +66,86 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // surface model up to 15.6 m), as the real one does.
         "hk-airport-t1-east-hall", "hk-airport-t1-south-wing", "hk-airport-t1-spine", "hk-airport-north-satellite",
         "hk-airport-t1-nw-wing", "hk-airport-t1-sw-wing",
+        // Decision 1925, the National Palace Museum (`sink` 4 m): built into
+        // Waishuangxi's hillside, which on the map's ground rises 14.9 m
+        // from its east corner to its back. Its foot is in the ground all
+        // round, the hill behind it 1.8 m under its eaves.
+        "tw-landmark-national-palace-museum",
+        // Decision 1935, Zhinan Temple's Lingxiao Hall (`sink` 14.5 m): on a
+        // hillside that falls up to 22 m under it. Its court stands 5 m
+        // over the ground at the middle, clear of the hill before the hall;
+        // the hall's back is in the hill, as the real one's is.
+        "tpe-temple-zhinan",
+        // Decision 1935, Chung Tai Chan Monastery (`sink` 3.42 m, leaning
+        // with its ground): the ground at its northern wing is 2.2 m over
+        // the ground at its middle, which this test takes for its floor;
+        // the floor there is higher too, and none of its paving is under it
+        // (`Map3DChungTaiChanMonasteryTests`).
+        "tw-landmark-chung-tai-chan-monastery",
+        // Decision 1934, the Shihsanhang Museum (`sink` 0.8 m): this
+        // measure takes the ground at its middle for its floor, and the map
+        // rises 0.63 m over that at the foot of its roof steps, south. Its
+        // floor is 0.2 m higher, so 0.43 m of the lowest step is covered
+        // (`Map3DHsinchuEastGateTests`). No `plinth`: that would fill the
+        // plaza its walls open round.
+        "tw-landmark-shihsanhang-museum",
+        // Decision 1940, the Lanyang Museum (`sink` 8.49 m) and Eluanbi
+        // Lighthouse (`sink` 4.33 m), both leaning with their ground: this
+        // measure takes the ground at their middle for their floor, and
+        // the museum's western end and the fort's north-eastern corner
+        // stand higher than that, their floors with them. The ground is
+        // not over their doors (`Map3DLanyangMuseumTests`).
+        "tw-landmark-lanyang-museum", "tw-landmark-eluanbi-lighthouse",
+        // Decision 1943, Huiji Temple (`sink` 5 m) on Zhishanyan's slope and
+        // the British consul's residence at Takow (2.5 m) on its hill: the
+        // map rises 1.8 m and 2.4 m at their backs over the ground at their
+        // middle, which this measure takes for their floor. The temple's
+        // courts and the residence's main floor are clear of it
+        // (`Map3DEternalGoldenCastleTests`).
+        "tpe-temple-huiji", "tw-landmark-british-consulate-takow",
+        // Decision 1965, Rovaniemi's five (`sink` 1.05 to 15.7 m): this
+        // measure takes the ground at their middle for their floor. Arktikum,
+        // the Aalto Center and Korundi lean with their ground, their floors
+        // with them; Pilke's lower lobby is under its street, whose entrance
+        // is on the ground; the ski jumps climb their hill from the judges'
+        // tower, the ground 13 m higher at the large hill's. As the map draws
+        // it, the ground is over none of their entrances or floors but that
+        // lobby's (`Map3DRovaniemiLandmarksTests`).
+        "rovaniemi-glass-gallery", "fi-landmark-rovaniemi-aalto-center", "fi-landmark-rovaniemi-pilke",
+        "fi-landmark-rovaniemi-korundi", "fi-landmark-rovaniemi-ounasvaara-ski-jump",
+        // Decision 1963, Hanshin Koshien Stadium (`sink` 0.65 m): this
+        // measure reads the ground before it is levelled, which rises
+        // 0.69 m from its middle to its northern stands, and takes the
+        // ground at its middle for its floor. Its field is 0.4 m higher
+        // and, on the ground the map draws, clear of it everywhere
+        // (`Map3DHanshinKoshienStadiumTests`).
+        "jp-landmark-hanshin-koshien-stadium",
+        // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
+        // reads the ground before it is levelled, 1.6 m higher under its
+        // southern edge than at its middle, which it takes for its floor.
+        // As the map draws it the ground is 0.6 m over that at most, on the
+        // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
+        "jp-landmark-kyocera-dome-osaka",
+        // Decision 1987, Sofukuji and Suwa Shrine in Nagasaki: nine terraces
+        // and a 230 m approach up two hillsides. Where the ground lies over
+        // their paving the map cuts it away (`terraces`), which this measure
+        // does not read (`Map3DNagasakiTemplesTests`).
+        "jp-landmark-sofukuji-nagasaki", "jp-landmark-chinzei-suwa-shrine",
+        // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
+        // over Tamsui: this measure reads the ground before it is levelled,
+        // which rises 1.64 m from its middle to its north-eastern corner,
+        // and takes the ground at its middle for its floor. The fort's floor
+        // is 2.45 m higher than that and its yard's 0.45 m; on the ground the
+        // map draws both are clear of it (`Map3DTaoyuanMainLibraryTests`).
+        "tw-fort-san-domingo",
+        // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
+        // before the ground is levelled, it rises 0.7 m to its east wing,
+        // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
+        // National Stadium (`sink` 1.25 m): the heights file has its own
+        // stands in it, up to 5 m over its middle, which levelling takes out
+        // (decision 737): as drawn the ground is under all of its pitch
+        // (`Map3DKaohsiungNationalStadiumTests`).
+        "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

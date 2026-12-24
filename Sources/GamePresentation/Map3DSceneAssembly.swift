@@ -160,6 +160,9 @@ extension Map3DScene {
             Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
         builder.planUndergroundExits(snapshot, frame: worldFrame)
+        // Decision 1987: a hillside landmark's terraces, cut out of the
+        // ground before it is laid.
+        builder.planLandmarkTerraces(snapshot, frame: worldFrame)
         builder.time("track cover")
         try checkCancelled()
         if let real {
@@ -220,6 +223,9 @@ extension Map3DScene {
         // track; on ground no real building, temple, scene or city lot
         // takes.
         let landmarks = worldFrame.map { builder.addTaipeiLandmarks(frame: $0) } ?? [:]
+        // Decision 1998: 美麗島's four glass entrances, a landmark with or
+        // without a line there; before the stations, which lay none again.
+        if let worldFrame { builder.addFormosaEntrances(frame: worldFrame) }
         // Decision 791: Hong Kong's landmark towers, clear of the track.
         // Decision 1020: the station landmarks over the track that runs
         // through them.
@@ -341,7 +347,8 @@ extension Map3DScene {
         // The cells no real building is laid on, of the tiles' or the
         // footprints', and those no lot of the game's own city is.
         let clearOfReal = realClear.union(landmarkCells)
-        let clearOfCity = stations.union(builder.state.realTrains.realTrackCells)
+        // Decision 1998: nor on 美麗島's entrances.
+        let clearOfCity = stations.union(builder.state.realTrains.realTrackCells).union(builder.formosaCells)
         // Decision 385: the airports' own buildings; decision 389: only
         // with no footprints, which have them.
         func addAirportBuildings() {

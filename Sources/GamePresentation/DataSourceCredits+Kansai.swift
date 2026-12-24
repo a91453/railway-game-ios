@@ -92,6 +92,54 @@ extension DataSourceCredits {
                                               url: "https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025"),
                     ]
                 ),
+                // Decision 1963: its heights are read from Hyogo
+                // Prefecture's own survey.
+                DataSourceCredit(
+                    id: "kansaiKoshien",
+                    title: language.text("Hanshin Koshien Stadium", "阪神甲子園球場"),
+                    detail: language.text(
+                        "On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.",
+                        "京阪神的 3D 地圖上，阪神甲子園球場的外形與高度。"
+                    ),
+                    notice: language.text("Outlines: © OpenStreetMap contributors, ODbL 1.0.", "外框：© OpenStreetMap 貢獻者，ODbL 1.0。")
+                        + " " + language.text(
+                            "Heights: made by processing Hyogo Prefecture’s 1 m surface model (兵庫県_全域DSM（2010年度～2018年度）、兵庫県), CC BY 4.0.",
+                            "高度：以兵庫縣 1 公尺數值表層模型加工製作（兵庫県_全域DSM（2010年度～2018年度）、兵庫県），CC BY 4.0。"
+                        )
+                        + " " + language.text(
+                            "The game is not affiliated with the stadium, the Hanshin Tigers or Hanshin Electric Railway.",
+                            "本遊戲與球場、阪神虎隊、阪神電氣鐵道沒有任何關係。"
+                        ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("Hyogo Prefecture: elevation data", "兵庫縣：標高資料"),
+                                              url: "https://www.geospatial.jp/ckan/dataset/2010-2018-hyogo-geo-potal"),
+                        DataSourceCredit.Link(title: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/"),
+                    ]
+                ),
+                // Decision 1975: made on OpenStreetMap's outlines, their
+                // foundations as deep as the GSI's ground falls under them.
+                DataSourceCredit(
+                    id: "kansaiMuseumAndDome",
+                    title: language.text("Kobe Maritime Museum and Kyocera Dome Osaka", "神戶海洋博物館與京瓷巨蛋大阪"),
+                    detail: language.text(
+                        "On Kansai’s 3D map, the shapes of the Kobe Maritime Museum and Kyocera Dome Osaka and the ground they stand on.",
+                        "京阪神的 3D 地圖上，神戶海洋博物館與京瓷巨蛋大阪的外形與它們所在的地面。"
+                    ),
+                    notice: language.text("Outlines: © OpenStreetMap contributors, ODbL 1.0.", "外框：© OpenStreetMap 貢獻者，ODbL 1.0。")
+                        + " " + language.text(
+                            "Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).",
+                            "地面：国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
+                        )
+                        + " " + language.text(
+                            "The game is not affiliated with the museum, the dome, Kawasaki Heavy Industries, Kyocera Corporation or the ORIX Buffaloes.",
+                            "本遊戲與博物館、巨蛋、川崎重工業、京瓷公司、歐力士猛牛隊沒有任何關係。"
+                        ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                        gsiTermsOfUse(in: language),
+                    ]
+                ),
                 DataSourceCredit(
                     id: "kansaiTerrain",
                     title: language.text("Kansai’s terrain", "京阪神的地形"),

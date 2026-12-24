@@ -1,0 +1,2 @@
+en: Following a train for a long time in 3D stays smoother on older phones, and the shadows no longer change suddenly on the way. Your own 3D quality choice in Settings always comes first.
+zh: 3D 跟車看久了，舊手機也比較順；行駛中陰影不會突然變樣。自己在設定選的 3D 畫質永遠優先。

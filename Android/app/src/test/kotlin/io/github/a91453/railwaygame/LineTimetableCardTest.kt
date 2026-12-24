@@ -270,12 +270,24 @@ class LineTimetableCardTest {
         return (0 until nodes.length).associate { nodes.item(it).attributes.getNamedItem("name").nodeValue to nodes.item(it).textContent }
     }
 
+    /** The one plural of the card, by quantity. */
+    private fun trainsNeeded(folder: String): Map<String, String> {
+        val plurals = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File(StringsAndWiringTestSources.mainDir(), "res/$folder/strings_timetable.xml")).getElementsByTagName("plurals")
+        assertEquals(folder, 1, plurals.length)
+        val plural = plurals.item(0) as org.w3c.dom.Element
+        assertEquals("timetable_edit_trains_fmt", plural.getAttribute("name"))
+        val items = plural.getElementsByTagName("item")
+        return (0 until items.length).map { items.item(it) as org.w3c.dom.Element }.associate { it.getAttribute("quantity") to it.textContent }
+    }
+
     @Test
     fun everyLanguage_saysTheSameThings() {
         val card = StringsAndWiringTestSources.source("ui/panels/LineTimetableCard.kt")
         val arguments = Regex("""%\d\${'$'}[ds]""")
         val english = strings("values")
-        assertEquals(15, english.size)
+        // Decision 1986: the fifteenth text, the trains needed, is a plural.
+        assertEquals(14, english.size)
         // Its own file: no name is also in the shared one.
         assertTrue(english.keys.none { it in strings("values", "strings.xml") })
         for ((name, _) in english) assertTrue("$name is not shown", Regex("R\\.string\\.$name\\b").containsMatchIn(card))
@@ -287,6 +299,15 @@ class LineTimetableCardTest {
                 assertEquals("$folder/$name", arguments.findAll(english.getValue(name)).map { it.value }.sorted().toList(),
                     arguments.findAll(text).map { it.value }.sorted().toList())
             }
+        }
+        assertTrue(card.contains("pluralStringResource(R.plurals.timetable_edit_trains_fmt, row.trainsNeeded, row.trainsNeeded, plan.assignedTrains)"))
+        val needed = listOf("values", "values-zh-rTW", "values-ja").associateWith { trainsNeeded(it) }
+        assertEquals(listOf("one", "other"), needed.getValue("values").keys.toList())
+        for (folder in listOf("values-zh-rTW", "values-ja")) assertEquals(folder, listOf("other"), needed.getValue(folder).keys.toList())
+        assertTrue(needed.getValue("values").getValue("one").startsWith("Needs %1\$d train, "))
+        assertTrue(needed.getValue("values").getValue("other").startsWith("Needs %1\$d trains, "))
+        for ((folder, forms) in needed) for ((quantity, text) in forms) {
+            assertEquals("$folder/$quantity", listOf("%1\$d", "%2\$d"), arguments.findAll(text).map { it.value }.sorted().toList())
         }
         val chinese = strings("values-zh-rTW").values.joinToString("\n")
         assertTrue(chinese.contains("班距"))

@@ -296,6 +296,16 @@ final class Map3DPreviewDump: XCTestCase {
                            Float(c & 0xFF) / 255, Float((c >> 8) & 0xFF) / 255, Float((c >> 16) & 0xFF) / 255, v.u, v.v, v.layer]
             }
             indices += chunkIndices.map { $0 + base }
+            // Decision 1989: the landmarks drawn as instances of a shared
+            // mesh, each copied into place, near or as from afar.
+            let landmarks = Map3DLandmarkPrototypes.copies(of: chunk.landmarks, full: !detailFar)
+            let landmarkBase = UInt32(floats.count / 12)
+            for v in landmarks.vertices {
+                let c = v.color
+                floats += [v.x, v.y, v.z, v.nx, v.ny, v.nz,
+                           Float(c & 0xFF) / 255, Float((c >> 8) & 0xFF) / 255, Float((c >> 16) & 0xFF) / 255, v.u, v.v, v.layer]
+            }
+            indices += landmarks.indices.map { $0 + landmarkBase }
             // Decision 244: the street furniture, near, each instance's
             // model moved into place (the app draws them as instances).
             guard !detailFar else { continue }
@@ -402,7 +412,7 @@ final class Map3DPreviewDump: XCTestCase {
             for crossing in scene.levelCrossings {
                 print("MAP3D_BOOMS crossing at x \(crossing.point.x) z \(crossing.point.z) along \(crossing.along.x) \(crossing.along.z)")
             }
-            if let model = pack.index(of: Map3DCrossingGate.boomName) {
+            if let model = Map3DCrossingGate.boom(in: pack, distance: 0, region: scene.levelCrossings.first?.region ?? .japan)?.model {
                 for crossing in scene.levelCrossings {
                     for (end, foot) in crossing.gateFeet {
                         let transform = Map3DCrossingGate.boomTransform(at: foot, reach: crossing.across * end, facing: crossing.along * end, closed: closed,
@@ -510,11 +520,11 @@ final class Map3DPreviewDump: XCTestCase {
             camera.pitch = pitch
             views[name] = uniforms(camera)
             drawnInFull[name] = scene.chunks.filter { Map3DCamera.sees(minimum: $0.minimum, maximum: $0.maximum, through: camera.viewProjection) }
-                .reduce(0) { $0 + $1.mesh.triangleCount }
+                .reduce(0) { $0 + $1.triangleCount }
             drawn[name] = scene.chunks.filter { Map3DCamera.sees(minimum: $0.minimum, maximum: $0.maximum, through: camera.viewProjection) }
                 .reduce(0) { total, chunk in
                     total + (camera.wantsDetail(minimum: chunk.minimum, maximum: chunk.maximum)
-                        ? chunk.mesh.triangleCount : chunk.baseIndexCount / 3 + chunk.farTriangleCount)
+                        ? chunk.triangleCount : chunk.baseIndexCount / 3 + chunk.farTriangleCount)
                         + (camera.wantsClose(minimum: chunk.minimum, maximum: chunk.maximum) ? chunk.close.triangleCount : 0)
                 }
         }

@@ -105,7 +105,8 @@ final class Map3DLightRailCrossingTests: XCTestCase {
     // MARK: Real lines not bought
 
     /// A real line's track along the ground, 1.4 km across a road: a light
-    /// rail's crossing has nothing but paint, a railway's its barriers.
+    /// rail's crossing has nothing but paint, a railway's its barriers. On
+    /// Japan's map the paint is the white stop lines alone (decision 1960).
     func testARealLightRailsCrossingHasNoBarriersAndARealRailwaysHas() throws {
         let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 32.8, longitudeDegrees: 130.7)))
         let frame = try XCTUnwrap(RealWorldFrame(world: world)), metre = Double(WorldCoordinate.unitsPerMetre)
@@ -134,7 +135,8 @@ final class Map3DLightRailCrossingTests: XCTestCase {
             XCTAssertEqual(crossings.count, 1, system)
             XCTAssertTrue(crossings.allSatisfy { $0.isLightRail && $0.isFlush && $0.gateFeet.isEmpty }, system)
             XCTAssertTrue(colours.isDisjoint(with: gateColours), "\(system): a barrier's post")
-            XCTAssertTrue(colours.contains(Map3DPalette.crossingHatch), "\(system): the paint")
+            XCTAssertTrue(colours.contains(Map3DScene.Builder.stopWhite), "\(system): the paint")
+            XCTAssertFalse(colours.contains(Map3DPalette.crossingHatch), "\(system): Taiwan's hatching")
             assertSilent(crossings, system)
         }
         for system in ["tra_sched", "jrkyushu", "jrwest"] {
@@ -249,7 +251,7 @@ final class Map3DLightRailCrossingTests: XCTestCase {
         // Decision 1912: no post and no cabinet by a tram's.
         XCTAssertTrue(kit(tramScene.chunks.flatMap(\.props)).isEmpty)
         let standing = kit(railwayScene.chunks.flatMap(\.props))
-        XCTAssertEqual(standing[.post], railway.count * 2)
+        XCTAssertEqual(standing[.taiwanPost], railway.count * 2)
         XCTAssertGreaterThan(standing[.relayBox] ?? 0, 0)
         XCTAssertFalse(tram.isEmpty)
         XCTAssertTrue(tram.allSatisfy { $0.isLightRail && $0.gateFeet.isEmpty })
@@ -305,5 +307,51 @@ final class Map3DLightRailCrossingTests: XCTestCase {
         }
         XCTAssertTrue(try rings(.emu3000))
         XCTAssertFalse(try rings(.c))
+    }
+
+    /// Decision 1976: a train running past a road on the flat rings the bell
+    /// on every map but Hong Kong's, whose railways have no level crossings
+    /// (decisions 1936 and 1960); its points and its tunnels sound there as
+    /// anywhere.
+    func testARoadRingsNoCrossingBellInHongKong() throws {
+        let u = WorldCoordinate.unitsPerMetre
+        /// What a train driven from the west platform sounds: past a road
+        /// some 200 m on (`roads`), over the points at 500 m and into a
+        /// tunnel past them.
+        func cues(latitude: Double, longitude: Double, roads: Bool) throws -> [SoundCue] {
+            var world = GameWorld(bounds: try WorldBounds(width: 65_536, height: 65_536), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
+                                  clock: GameClock(now: GameTime(minutes: 600), speed: .x10))
+            world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude)))
+            // Three cells of road square, from 320 m to 512 m along the line's
+            // flat stretch.
+            if roads { world.enableRoads(towns: [PlanPoint(x: 416 * u, y: 512 * u)]) }
+            let a = try world.buildTrackNode(at: WorldCoordinate(x: 100 * u, y: 512 * u)), b = try world.buildTrackNode(at: WorldCoordinate(x: 600 * u, y: 512 * u))
+            let c = try world.buildTrackNode(at: WorldCoordinate(x: 950 * u, y: 512 * u)), side = try world.buildTrackNode(at: WorldCoordinate(x: 800 * u, y: 600 * u))
+            let flat = try world.buildTrackEdge(from: a, to: b)
+            _ = try world.buildTrackEdge(from: b, to: c, structure: .tunnel)
+            _ = try world.buildTrackEdge(from: b, to: side)
+            let id = try world.purchaseTrain(named: "One", as: .emu3000).id
+            try world.placeTrain(id, at: .onEdge(TrackTraversal(edge: flat, direction: .forward), offset: 180 * u))
+            let track = try XCTUnwrap(ManualDriveTrack(train: try XCTUnwrap(world.train(id: id)), in: world, remaining: 400 * u))
+            XCTAssertTrue(track.isOnSurface(at: 100))
+            var detector = RailEventDetector(), cues: [SoundCue] = []
+            for second in 0..<40 {
+                let manual = RailEventDetector.ManualState(track: track, distance: Double(second * 10), speedKMH: 36, phase: .driving)
+                cues += detector.step(world: world, followedTrainID: id, isMap3DOpen: true, inCab: false, manual: manual, at: Double(second), compressorRoll: { 1 })
+            }
+            return cues
+        }
+        for (name, latitude, longitude, bell) in [
+            ("Taichung", 24.1618, 120.6469, true), ("Fukuoka", 33.5906, 130.3989, true), ("Rovaniemi", 66.4978, 25.7056, true),
+            ("Hong Kong", 22.4442, 114.1701, false),
+        ] {
+            let heard = try cues(latitude: latitude, longitude: longitude, roads: true)
+            XCTAssertEqual(heard.filter { $0 == .levelCrossingBell }.count, bell ? 1 : 0, "\(name): \(heard)")
+            XCTAssertTrue(heard.contains(.turnoutCross(variant: 0)), "\(name): the points, \(heard)")
+            XCTAssertTrue(heard.contains(.tunnelEntry), "\(name): the tunnel, \(heard)")
+            // With no road there is nothing to ring for: the bell above is
+            // the road's, not one of Taiwan's official crossings.
+            XCTAssertFalse(try cues(latitude: latitude, longitude: longitude, roads: false).contains(.levelCrossingBell), "\(name): no road")
+        }
     }
 }

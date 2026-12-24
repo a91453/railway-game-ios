@@ -355,7 +355,7 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
         case .ballast:
             break
         case .slab, .thirdRail, .wiredMetro:
-            mesh.addRibbon(along: line, width: slabWidth, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour)
+            mesh.addRibbon(along: line, width: slabWidth, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour, beat: .slabs)
             for side in [Float(-1), 1] {
                 mesh.addRibbon(along: line, width: fasteningWidth, offset: side * railOffset, lift: slabTop + 0.02, top: fastening)
             }
@@ -367,7 +367,8 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             addPosts(along: line, every: bracketSpacing, offset: thirdRailOffset + 0.08, across: 0.1, bottom: -bedDrop, top: coverTop - 0.02,
                      colour: insulator, into: &mesh)
         case .rubber:
-            mesh.addRibbon(along: line, width: 2 * guideOffset + 0.4, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour)
+            mesh.addRibbon(along: line, width: 2 * guideOffset + 0.4, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour,
+                           beat: .slabs)
             for side in [Float(-1), 1] {
                 mesh.addRibbon(along: line, width: 0.06, offset: side * guideOffset, lift: guideTop, depth: guideTop - guideBottom,
                                top: Map3DPalette.railTop, side: Map3DPalette.steel)

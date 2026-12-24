@@ -41,6 +41,22 @@ class StringsAndWiringTest {
         return out
     }
 
+    /** Decision 1988: the texts that change with a count, each by its quantities. */
+    private fun plurals(folder: String): Map<String, Map<String, String>> {
+        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File(mainDir(), "res/$folder/strings.xml")).getElementsByTagName("plurals")
+        val out = LinkedHashMap<String, Map<String, String>>()
+        for (index in 0 until nodes.length) {
+            val plural = nodes.item(index) as org.w3c.dom.Element
+            val items = plural.getElementsByTagName("item")
+            val name = plural.getAttribute("name")
+            assertFalse("$folder names $name twice", out.containsKey(name))
+            out[name] = (0 until items.length).map { items.item(it) as org.w3c.dom.Element }
+                .associate { it.getAttribute("quantity") to it.textContent }
+        }
+        return out
+    }
+
     private val argument = Regex("""%(\d+)\$[sdf]|%(\d+)\$\.\d+f""")
 
     private fun arguments(text: String): List<String> =
@@ -69,6 +85,41 @@ class StringsAndWiringTest {
                 assertEquals("$folder/$name takes other arguments", arguments(text), arguments(translated))
             }
         }
+    }
+
+    /**
+     * Decision 1988: English says one and many apart, Chinese and Japanese have one
+     * form; each takes the same arguments, and each is asked for by its count.
+     */
+    @Test
+    fun pluralTexts_areSaidInEveryLanguage_andAskedForByTheirCount() {
+        val english = plurals("values")
+        assertEquals(24, english.size)
+        assertTrue(english.keys.none { it in strings("values") })
+        for ((name, forms) in english) {
+            assertEquals(name, listOf("one", "other"), forms.keys.toList())
+            assertTrue("$name says one as it says many", forms.getValue("one") != forms.getValue("other"))
+            assertEquals(name, arguments(forms.getValue("other")), arguments(forms.getValue("one")))
+        }
+        for (folder in languages.drop(1)) {
+            val other = plurals(folder)
+            assertEquals(folder, english.keys.toList(), other.keys.toList())
+            for ((name, forms) in other) {
+                assertEquals("$folder/$name", listOf("other"), forms.keys.toList())
+                val text = forms.getValue("other")
+                assertTrue("$folder/$name", text.isNotBlank() && text != english.getValue(name).getValue("other"))
+                assertEquals("$folder/$name", arguments(english.getValue(name).getValue("other")), arguments(text))
+            }
+        }
+        val sources = File(mainDir(), "kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        for (name in english.keys) {
+            assertTrue("$name is not shown", Regex("""pluralStringResource\(\s*R\.plurals\.$name,""").containsMatchIn(sources))
+            assertFalse("$name is asked for as a string", Regex("""R\.string\.$name\b""").containsMatchIn(sources))
+        }
+        // A sentence with several counts takes each as a text of its own.
+        assertEquals("1 line", english.getValue("finance_network_lines_fmt").getValue("one").format(1))
+        assertEquals("%1\$s · %2\$s · %3\$s · %4\$s", strings("values").getValue("finance_network_assets_fmt"))
+        assertEquals("+2 transfers", english.getValue("line_stop_transfer_fmt").getValue("other").format(2))
     }
 
     @Test
@@ -178,11 +229,18 @@ class StringsAndWiringTest {
         // decision 1853 the station cutaway's 32;
         // decision 1862 the air routes' 19 and the timetable card's 11;
         // decision 1867 the problem report by email's 4;
-        // decision 1907 the current place's TalkBack line.
-        assertEquals(628, english.size)
+        // decision 1907 the current place's TalkBack line;
+        // decision 1950 the network overview's three layers and their keys (19);
+        // decision 1962 the fleet's status filters' 12;
+        // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7);
+        // decision 1983 the northern Taiwan landmarks pack's name;
+        // decision 1988 took away 5 nothing showed, and made 15 plurals (pluralTexts_…);
+        // decision 2006 the 3D map's compass;
+        // decision 2007 the storage tab's map downloads and why one failed (20, and a plural).
+        assertEquals(670, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 628, table.size)
+            assertEquals("$folder: how many strings", 670, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -215,14 +273,14 @@ class StringsAndWiringTest {
     fun decision1717_savesHealthAndStorageTab_areSaidInEveryLanguage_andWired() {
         val needed = listOf(
             "settings_tab_storage",
-            "save_health_healthy_fmt", "save_health_attention_title", "save_health_recovery_title",
+            "save_health_attention_title", "save_health_recovery_title",
             "save_health_issue_damaged_fmt", "save_health_issue_paused_lines_fmt", "save_health_issue_interrupted_fmt",
             "save_health_issue_failed_launch", "save_health_backup_present", "save_health_backup_missing",
             "save_health_recovery_hint",
             "storage_device_heading", "storage_free_fmt", "storage_unavailable",
             "storage_tier_comfortable", "storage_tier_low", "storage_tier_critical",
             "storage_saves_fmt", "storage_packs_heading", "storage_pack_usage_fmt",
-            "storage_region_taipei", "storage_region_taiwan_south", "storage_region_kansai",
+            "storage_region_taipei", "storage_region_taipei_north", "storage_region_taiwan_south", "storage_region_kansai",
             "storage_region_kyushu", "storage_region_hong_kong", "storage_region_rovaniemi",
             "storage_status_bundled", "storage_status_installed", "storage_status_not_installed",
             "storage_status_damaged", "storage_status_partial",
@@ -320,6 +378,84 @@ class StringsAndWiringTest {
         assertTrue(leaf.contains("MapPackStorageAdvisor.inspectCombined("))
         assertTrue(leaf.contains("MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir))"))
         assertTrue(screen.contains("storageCombined = storage.combined,"))
+    }
+
+    @Test
+    fun decision2007_mapDownloads_areSaidInEveryLanguage_andWired() {
+        val shown = listOf(
+            "storage_download_2d_action", "storage_download_3d_action", "storage_download_2d_fmt", "storage_download_3d_fmt",
+            "storage_download_preparing", "storage_download_progress_fmt", "storage_download_progress_unknown_fmt",
+            "storage_download_part_fmt", "storage_download_verifying", "storage_download_done", "storage_download_cancelled",
+        )
+        val errors = listOf(
+            "storage_download_error_space_fmt", "storage_download_error_connection", "storage_download_error_link",
+            "storage_download_error_check", "storage_download_error_busy", "storage_download_error_write",
+            "storage_download_error_not_offered", "storage_download_error_built_in", "storage_download_error_running",
+        )
+        val needed = shown + errors
+        val english = strings("values")
+        assertEquals(needed.toSet(), english.keys.filter { it.startsWith("storage_download_") }.toSet())
+        // What the player reads names no file, folder, address, check or program.
+        val technical = listOf(
+            "pmtiles", "m3da", ".part", ".json", "assetpacks", "mappack", "scene3d", "statfs", "maplibre", "filament", "manifest", "sha",
+            "checksum", "http", "url", "redirect", "server", "cdn", "byte", "folder", "file", "清單", "檔", "資料夾", "伺服器", "網址", "轉址",
+            "校驗", "雜湊", "ファイル", "フォルダ", "サーバ", "リダイレクト", "ハッシュ",
+        )
+        for (folder in languages) {
+            val table = strings(folder)
+            val texts = needed.associateWith { table.getValue(it) } + plurals(folder).getValue("storage_download_partial_fmt")
+            for ((name, text) in texts) {
+                assertTrue("$folder/$name", text.isNotBlank())
+                for (word in technical) assertFalse("$folder/$name says $word", text.lowercase().contains(word))
+                assertFalse("$folder/$name says a status", Regex("""\b[1-5]\d\d\b""").containsMatchIn(text))
+            }
+            for (name in listOf("storage_download_progress_fmt", "storage_download_part_fmt", "storage_download_error_space_fmt")) {
+                assertEquals("$folder/$name", 2, arguments(table.getValue(name)).size)
+            }
+        }
+        for (folder in languages.drop(1)) {
+            val table = strings(folder)
+            for (name in needed) assertTrue("$folder/$name is the English", table.getValue(name) != english.getValue(name))
+        }
+
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in shown) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        val hub = source("MapPackDownloadHub.kt")
+        for (name in errors) assertTrue("$name is not shown", hub.contains("R.string.$name"))
+        // No download, no rows: the tab stays as it was, for a caller that gives none too.
+        assertTrue(panel.contains("packDownloads: MapPackDownloadControls? = null,"))
+        assertTrue(panel.contains("if (downloads != null) RegionDownloadRows("))
+        val rows = panel.substring(panel.indexOf("private fun RegionDownloadRows("), panel.indexOf("private fun downloadStatusText("))
+        assertTrue(rows.contains("state.isUnderWay -> R.string.action_cancel"))
+        assertTrue(rows.contains("state.isRetryable -> R.string.action_retry"))
+        assertTrue(rows.contains("if (action != null) {"))
+        assertFalse("a button that does nothing", rows.contains("enabled ="))
+        val section = panel.substring(panel.indexOf("private fun CombinedStorageSection("), panel.indexOf("private fun CombinedRegionRow("))
+        assertTrue(section.contains("if (!isDownloading) {"))
+
+        // One hub, with no address yet; its tokens reach the 3D map, the storage tab and the new game's maps.
+        val screen = source("GameScreen.kt")
+        assertEquals(2, screen.split("MapPackDownloadHub(\n").size)
+        assertTrue(screen.contains("sceneManifestUrl = null,") && screen.contains("basemapManifestUrl = null,"))
+        val map = screen.substring(screen.indexOf("                    FilamentMap3D(\n"), screen.indexOf("SpeedLinesOverlay(speedLines"))
+        assertTrue(map.contains("externalRegionalReloadToken = regionalPackReloadToken,"))
+        assertTrue(screen.contains("val regionalPackReloadToken = packDownloadHub?.scene3DReloadToken?."))
+        val regions = screen.substring(screen.indexOf("val availableRegionIds by produceState("), screen.indexOf("val regionEntitlement = "))
+        assertTrue(regions.contains("packStorageRefreshToken,"))
+        val leaf = screen.substring(screen.indexOf("private fun SettingsPanelLeaf("), screen.indexOf("private fun bundledAssetSize("))
+        assertTrue(leaf.contains("packDownloadHub?.takeIf { it.isDownloadEnabled }"))
+        assertTrue(leaf.contains("LaunchedEffect(storageRevision, downloadedRevision, downloadHub) {"))
+        assertTrue(leaf.indexOf("downloadHub?.awaitWritten()") in 0 until leaf.indexOf("MapPackStorageAdvisor.cleanupRemnants("))
+        assertTrue(screen.contains("packDownloads = storage.packDownloads,"))
+
+        // Both what reads the region's trains and what reads its landmarks begin again with the token.
+        val filament = source("FilamentMap3D.kt")
+        assertTrue(filament.contains("externalRegionalReloadToken: Int = 0,"))
+        val reload = "LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {"
+        val effects = filament.split(reload).drop(1)
+        assertEquals(2, effects.size)
+        assertTrue(effects[0].contains("RegionalM3daRuntimeResolver.loadTrainMeshes("))
+        assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)"))
     }
 
     @Test
@@ -532,8 +668,8 @@ class StringsAndWiringTest {
         assertTrue(panel.contains("openExternalUrl(context, PRIVACY_POLICY_URL)"))
         assertTrue(panel.contains("openExternalUrl(context, SUPPORT_URL)"))
         val opener = panel.substring(panel.indexOf("private fun openExternalUrl("), panel.indexOf("private fun SourcesPrivacyTabContent("))
-        assertTrue(opener.contains("runCatching {"))
-        assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, Uri.parse(url))"))
+        assertTrue(opener.contains("} catch (_: Exception) {"))
+        assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, url.toUri())"))
         assertTrue(panel.contains("SourcesPrivacyTabContent(activeRegionId = activeRegionId)"))
 
         // The 3D map's credit opens that tab, and it and the station pins are mounted with the 3D map only.
@@ -681,7 +817,6 @@ class StringsAndWiringTest {
             "advisor_disruption_turnback_both" to Triple("Turnback at both ends", "雙端折返", "両端で折り返し"),
             "advisor_diagram_pill_bunching" to Triple("Bunching", "串車", "団子運転"),
             "advisor_diagram_pill_turnaround" to Triple("Turnaround squeeze", "折返不足", "折り返し不足"),
-            "advisor_diagram_healthy_fmt" to Triple("No anomalies · %1\$d trains checked", "無異常 · 已檢查 %1\$d 列", "異常なし・%1\$d本を確認"),
         )
         val en = strings("values")
         val zh = strings("values-zh-rTW")
@@ -692,7 +827,8 @@ class StringsAndWiringTest {
             assertEquals(name, words.third, ja.getValue(name))
         }
         val added = en.keys.filter { it.startsWith("advisor_") }
-        assertEquals(24, added.size)
+        // Decision 1988: two more, the trains checked and the anomalies, are plurals.
+        assertEquals(22, added.size)
         for (name in added) {
             for (table in listOf(zh, ja)) {
                 assertTrue("$name is the English", table.getValue(name) != en.getValue(name))
@@ -742,7 +878,6 @@ class StringsAndWiringTest {
                 "站內股道未知：以兩股正線估算。",
                 "配線が不明なため、本線2線として試算しています。",
             ),
-            "traction_fleet_count_fmt" to Triple("%1\$d trains", "%1\$d 列", "%1\$d編成"),
             "traction_crossings_heading" to Triple("Power boundaries", "供電交界", "電源切替区間"),
         )
         val en = strings("values")
@@ -754,7 +889,7 @@ class StringsAndWiringTest {
             assertEquals(name, words.third, ja.getValue(name))
         }
         val added = en.keys.filter { it.startsWith("board_led_") || it.startsWith("overtake_") || it.startsWith("traction_") }
-        assertEquals(13, added.size)
+        assertEquals(12, added.size)
         for (name in added) {
             assertEquals(name, arguments(en.getValue(name)), arguments(zh.getValue(name)))
             assertEquals(name, arguments(en.getValue(name)), arguments(ja.getValue(name)))
@@ -814,11 +949,6 @@ class StringsAndWiringTest {
             "hsr_air_heading" to Triple("Rail against air fares", "高鐵與飛機票價競爭", "高速鉄道と航空の運賃競争"),
             "hsr_air_badge_over" to Triple("Over limit", "超過上限", "上限超過"),
             "hsr_air_air_share" to Triple("Planes", "飛機分擔", "航空のシェア"),
-            "turnaround_cars_assumed_fmt" to Triple(
-                "No train on the map: %1\$d cars assumed.",
-                "地圖上沒有列車：以 %1\$d 輛編組估算。",
-                "地図上に列車がないため、%1\$d両編成として試算しています。",
-            ),
             "turnaround_platform_assumed" to Triple(
                 "Platform length not known: assumed to fit the train.",
                 "月台長度未知：假設容得下列車。",
@@ -836,7 +966,7 @@ class StringsAndWiringTest {
             assertEquals(name, words.third, ja.getValue(name))
         }
         val added = en.keys.filter { it.startsWith("hsr_air_") || it.startsWith("turnaround_") || it.startsWith("holiday_ops_") }
-        assertEquals(17, added.size)
+        assertEquals(16, added.size)
         for (name in added) {
             assertTrue(name, zh.containsKey(name) && ja.containsKey(name))
             assertEquals(name, arguments(en.getValue(name)), arguments(zh.getValue(name)))
@@ -892,7 +1022,8 @@ class StringsAndWiringTest {
     fun decision1842_networkOverview_isSaidInEveryLanguage_andShown() {
         val en = strings("values")
         val names = en.keys.filter { it.startsWith("network_overview_") }
-        assertEquals(12, names.size)
+        // Decision 1950: the three layers' 19; decision 1970: a line shown alone, 5.
+        assertEquals(36, names.size)
         val shown = source("ui/panels/NetworkOverviewPanel.kt") + source("ui/components/MiniMap3DOverlay.kt")
         for (name in names) {
             assertTrue("$name is not shown", shown.contains("R.string.$name"))
@@ -902,6 +1033,74 @@ class StringsAndWiringTest {
                 assertEquals("$folder/$name takes other arguments", arguments(en.getValue(name)), arguments(text!!))
                 assertTrue("$folder/$name is the English", text != en.getValue(name))
             }
+        }
+    }
+
+    @Test
+    fun decision1970_railLevelAndTheOverviewsWayToALinesPage_areSaidInEveryLanguage_andWired() {
+        val said = mapOf(
+            "follow_rail_level" to listOf("Rail-Level", "貼軌", "レール目線"),
+            "follow_rail_level_a11y" to listOf("Low rail-level view", "低位貼軌視角", "レールすれすれの低い視点"),
+            "network_overview_line_details" to listOf("Details", "詳情", "詳細"),
+            "line_show_on_overview" to listOf("Show on Network Overview", "在路網全覽看這條線", "路線網マップでこの路線を見る"),
+        )
+        for ((name, texts) in said) assertEquals(name, texts, languages.map { strings(it)[name] })
+        // What TalkBack says names the line.
+        for (name in listOf("network_overview_line_details_a11y_fmt", "network_overview_map_line_a11y_fmt", "line_show_on_overview_a11y_fmt")) {
+            for (folder in languages) assertEquals("$folder/$name", listOf("%1\$s"), arguments(strings(folder).getValue(name)))
+        }
+        // The same name for the overview as its own title.
+        for (folder in languages.drop(1)) {
+            assertTrue(strings(folder).getValue("line_show_on_overview").contains(strings(folder).getValue("network_overview_title")))
+        }
+
+        val overview = source("ui/panels/NetworkOverviewPanel.kt")
+        val chips = overview.substring(overview.indexOf("private fun FocusedLineChips("))
+        assertTrue(chips.contains("stringResource(R.string.network_overview_line_details_a11y_fmt"))
+        val lines = source("ui/panels/OperationalPanels.kt")
+        val row = lines.substring(lines.indexOf("private fun ShowOnOverviewRow("))
+        assertTrue(row.contains("stringResource(R.string.line_show_on_overview_a11y_fmt"))
+        assertTrue(lines.contains("NetworkOverviewLineLink.shows("))
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("networkLineBridge().overviewOpenedAt("))
+        assertTrue(screen.contains("networkLineBridge().detailsOpened("))
+    }
+
+    @Test
+    fun decision2006_compass_isSaidInEveryLanguage_andWired() {
+        assertEquals(
+            listOf("Reset to north", "重置朝北", "北を上にする"),
+            languages.map { strings(it)["map3d_compass_reset_north"] },
+        )
+        val overlay = source("ui/components/Map3DCompassOverlay.kt")
+        assertTrue(overlay.contains("stringResource(R.string.map3d_compass_reset_north)"))
+        assertTrue(overlay.contains(".semantics { contentDescription = description }"))
+        assertTrue(overlay.contains("onClick = onResetNorth,"))
+
+        // In the 3D map's own branch, after the 2D map's; gone with the HUD and under what covers the map.
+        val screen = source("GameScreen.kt")
+        val call = screen.indexOf("                    Map3DCompassHudSlot(\n")
+        assertTrue(call > screen.indexOf("} else if (!recreating3DEngine) {"))
+        assertTrue(call < screen.indexOf("                MiniMap3DHudSlot(\n"))
+        val slot = screen.substring(call, screen.indexOf("                    )\n", call))
+        for (part in listOf(
+            "orbitFlow = cameraOrbitFlow,", "hudHidden = hudHidden,", "isFollowingTrain = isFollowingTrain,",
+            "covered = networkOverviewFull || stationCutawayOpen,", "onResetNorth = { cameraBridge.resetNorth() },",
+        )) assertTrue(part, slot.contains(part))
+        // The turning camera is read by the compass alone: the slot only hands its flow on.
+        val body = screen.substring(screen.indexOf("private fun Map3DCompassHudSlot("), screen.indexOf("/** Decision 1907: the place pill's most,"))
+        assertFalse(body.contains("collectAsState"))
+        assertTrue(body.contains("hasBlockingSheet = covered || !placement.visible,"))
+
+        // The tap reaches the camera; a finger on the map or another place to look at takes over from the turn.
+        val map = source("FilamentMap3D.kt")
+        assertTrue(map.contains("controller::focusKeepingOrbit, controller::turnNorth)"))
+        val turn = map.substring(map.indexOf("    fun turnNorth() {"), map.indexOf("    private fun stopNorthTurn() {"))
+        assertTrue(turn.contains("if (currentPreset == CameraPreset3D.LIVE_TRAIN || railLevelEye != null) return"))
+        assertTrue(turn.contains("if (!ValueAnimator.areAnimatorsEnabled()) {"))
+        for (kept in listOf("targetX =", "targetY =", "targetZ =", "distance =", "tilt =", "pitchDeg =")) assertFalse(kept, turn.contains(kept))
+        for (taker in listOf("fun applyPreset(", "MotionEvent.ACTION_DOWN ->", "fun destroy() {")) {
+            assertTrue(taker, map.substring(map.indexOf(taker)).lines().take(5).any { it.trim() == "stopNorthTurn()" })
         }
     }
 
@@ -916,8 +1115,9 @@ class StringsAndWiringTest {
         val zh = strings("values-zh-rTW")
         val ja = strings("values-ja")
         val added = en.keys.filter { name -> prefixes.any { name.startsWith(it) } }
-        // Decision 1842 added the way from the settings to the lines, and the note on a line's page.
-        assertEquals(88, added.size)
+        // Decision 1842 added the way from the settings to the lines, and the note on a line's page;
+        // decision 1988 made the cars assumed for a stop a plural.
+        assertEquals(87, added.size)
         for (name in added) {
             for ((folder, table) in listOf("values-zh-rTW" to zh, "values-ja" to ja)) {
                 val text = table[name]
@@ -1145,7 +1345,7 @@ class StringsAndWiringTest {
         assertTrue(panel.contains("onClick = { openProblemReport(context) }"))
         val opener = panel.substring(panel.indexOf("private fun openProblemReport("), panel.indexOf("private fun SourcesPrivacyTabContent("))
         // Only a mail app takes it; without one the support page opens, so the button always does something.
-        assertTrue(opener.contains("Intent(Intent.ACTION_SENDTO, Uri.parse(mail.uri()))"))
+        assertTrue(opener.contains("Intent(Intent.ACTION_SENDTO, mail.uri().toUri())"))
         assertTrue(opener.contains("if (opened.isFailure) openExternalUrl(context, SUPPORT_URL)"))
     }
 
@@ -1424,7 +1624,8 @@ class StringsAndWiringTest {
             operational.indexOf("private fun FilterPill("),
             operational.indexOf("private fun MicroTag("),
         )
-        assertTrue(filterPill.contains("role = Role.RadioButton,"))
+        // Decision 1962: a pill of no group (selected is null) is a plain button.
+        assertTrue(filterPill.contains("role = if (selected != null) Role.RadioButton else Role.Button,"))
         assertTrue(filterPill.contains("this.selected = selected"))
 
         // DataSourceCreditSections: decorative chevron cleared, expand/collapse & browser action labels, bodyCompact links.

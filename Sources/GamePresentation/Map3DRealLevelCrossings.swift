@@ -55,6 +55,13 @@ extension Map3DScene.Builder {
     /// (``Map3DLevelCrossing/isLightRail``). Where a railway's track runs
     /// beside it on the same deck, the railway's.
     ///
+    /// Decision 1960: none over a real railway's track in Hong Kong, whose
+    /// heavy railways have no public level crossing
+    /// (``Map3DStreetRegion/hasRailwayCrossings``): a road and a real line
+    /// meeting on the level there is the map's data, not a crossing. A
+    /// light rail's are laid as anywhere, and over the player's own track
+    /// the deck alone (decision 1936), or the road would run through it.
+    ///
     /// Decision 1092: on Taiwan real-world maps, calibrates procedural hits
     /// against ``TraOfficialCrossings`` (384 official TRA crossings) to
     /// eliminate nearby duplicate hits, calibrate multi-track spread, and fill
@@ -68,7 +75,7 @@ extension Map3DScene.Builder {
             for (p, q) in zip(line, line.dropFirst()) { segments.append((p, q)) }
         }
         for line in own where !lightRail.contains(line.offset) { add(line.element.points) }
-        state.realTrains.realSurfaceLines.forEach(add)
+        if look.streets.hasRailwayCrossings { state.realTrains.realSurfaceLines.forEach(add) }
         let railways = segments.count
         for line in own where lightRail.contains(line.offset) { add(line.element.points) }
         state.realTrains.realLightRailLines.forEach(add)
@@ -158,8 +165,12 @@ extension Map3DScene.Builder {
         let start = state.streets.crossings.count
         state.streets.crossings += found
         registerLevelCrossings(state.streets.crossings[start...])
-        for number in start..<state.streets.crossings.count { state.streets.crossings[number].gateFeet = addLevelCrossing(state.streets.crossings[number]) }
+        for number in start..<state.streets.crossings.count {
+            state.streets.crossings[number].region = look.streets
+            state.streets.crossings[number].gateFeet = addLevelCrossing(state.streets.crossings[number])
+        }
         addRelayBoxes(Array(state.streets.crossings[start...]))
+        addCrossingSigns(Array(state.streets.crossings[start...]))
         streetLife.lift(over: found)
     }
 

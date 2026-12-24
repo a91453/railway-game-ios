@@ -22,7 +22,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     case greatHarborBridge, kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
     // Decision 457: central Taipei's palace-style landmarks and old gates.
     case chiangKaiShekMemorialHall, libertySquareGate, nationalTheater, nationalConcertHall, presidentialOffice, ximenRedHouse
-    case sunYatSenMemorialHall, grandHotel, northGate, eastGate, southGate, smallSouthGate
+    case sunYatSenMemorialHall, grandHotel, eastGate, southGate, smallSouthGate
 
     /// Where the landmark's middle stands (`placement.json`), and how far
     /// it is turned about the up axis, degrees east of north as the
@@ -47,7 +47,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 25.0420801
         case .sunYatSenMemorialHall: 25.0400042
         case .grandHotel: 25.0785629
-        case .northGate: 25.0477291
         case .eastGate: 25.0390241
         case .southGate: 25.0351268
         case .smallSouthGate: 25.0369095
@@ -73,7 +72,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 121.5065053
         case .sunYatSenMemorialHall: 121.5602918
         case .grandHotel: 121.5262637
-        case .northGate: 121.5112235
         case .eastGate: 121.5176769
         case .southGate: 121.5150213
         case .smallSouthGate: 121.5080853
@@ -99,7 +97,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 165
         case .sunYatSenMemorialHall: 358
         case .grandHotel: 338
-        case .northGate: 165
         case .eastGate: 75
         case .southGate: 352
         case .smallSouthGate: 335
@@ -179,7 +176,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.5, 25.5)
         case .sunYatSenMemorialHall: (62.5, 64.5)
         case .grandHotel: (57.5, 39)
-        case .northGate: (8.1, 6.2)
         case .eastGate: (9.4, 7.3)
         case .southGate: (17.4, 10.3)
         case .smallSouthGate: (7.3, 6.8)
@@ -224,7 +220,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.1, 24.1)
         case .sunYatSenMemorialHall: (60.8, 63)
         case .grandHotel: (55, 38.5)
-        case .northGate: (7.6, 5.7)
         case .eastGate: (8.9, 6.8)
         case .southGate: (16.9, 9.8)
         case .smallSouthGate: (6.8, 6.3)
@@ -241,7 +236,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         "canopyGrass": 0xCFE0C8, "canopyLawn": 0xDCE8D6,
         // Decision 457: marble and blue tile, gold tile, brick and slate,
         // gate stone, in the same pale look.
-        "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6, "blueRidge": 0x86A0C6, "opening": 0xADAAA6,
+        "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6, "blueRidge": 0x86A0C6,
         "vermilion": 0xDC968A, "goldTile": 0xEACB80, "hallWall": 0xF0E8DD,
         "brick": 0xDDA996, "brickTrim": 0xF6F3EC, "slate": 0xAEB5BD,
         "column": 0xB5B6B2, "gateStone": 0xD9D2C6, "greenRidge": 0x98C4AE, "bracket": 0x70A09A, "doorway": 0x5E676D,
@@ -275,10 +270,9 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: mesh = studioModel(full: full)
         case .sunYatSenMemorialHall: mesh = studioModel(full: full)
         case .grandHotel: mesh = studioModel(full: full)
-        case .northGate: mesh.cityGate(7.55, 5.7, base: 7, top: 15.2, closed: true, double: false)
-        case .eastGate: mesh.cityGate(8.85, 6.75, base: 7, top: 16.5, closed: false, double: true)
-        case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, closed: false, double: true)
-        case .smallSouthGate: mesh.cityGate(6.75, 6.25, base: 6.5, top: 14.5, closed: false, double: false)
+        case .eastGate: mesh.cityGate(8.85, 6.75, base: 7, top: 16.5, double: true)
+        case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, double: true)
+        case .smallSouthGate: mesh.cityGate(6.75, 6.25, base: 6.5, top: 14.5, double: false)
         }
         return mesh
     }

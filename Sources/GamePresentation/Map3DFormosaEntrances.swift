@@ -84,35 +84,49 @@ extension Map3DFormosaEntrances {
 }
 
 extension Map3DScene.Builder {
-    /// Decision 1884: the outline of the ground each of 美麗島's entrances
-    /// takes, where it stands in the scene, at height 0.
-    func formosaOutlines(frame: RealWorldFrame) -> [[Map3DPoint]] {
-        Map3DFormosaEntrances.models(full: false).enumerated().map { exit, model in
-            let centre = formosaCentre(exit, frame: frame)
-            return (model.footOutline()?.ring ?? []).map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) }
+    /// Decision 1998: the 64 m cells the entrances stand on, which keep no
+    /// city lot, as a station building's do: the game's own houses along the
+    /// roads would stand in them and hide them. The real buildings round them
+    /// stay (``underRailway(_:)`` leaves out only those in them).
+    var formosaCells: Set<Map3DScene.ChunkKey> {
+        Set(state.stations.formosaOutlines.flatMap { cells(under: StationOutline($0, margin: Self.stationOutlineMargin).corners) })
+    }
+
+    /// The exits (0 to 3) whose middles are in the region: each is drawn whole
+    /// in its middle's chunk, whichever blocks of the map are built.
+    private func formosaExits(frame: RealWorldFrame) -> [Int] {
+        Map3DFormosaEntrances.middles.indices.filter { exit in
+            let world = formosaPlace(exit, frame: frame)
+            return contains(x: world.x, y: world.y)
         }
     }
 
-    private func formosaCentre(_ exit: Int, frame: RealWorldFrame) -> Map3DPoint {
+    private func formosaPlace(_ exit: Int, frame: RealWorldFrame) -> (x: Double, y: Double) {
         let middle = Map3DFormosaEntrances.middles[exit], back = Map3DFormosaEntrances.setBacks[exit]
         let place = Map3DFormosaEntrances.place(of: (middle.x + back.x, middle.y + back.y))
-        let world = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
-        return point(x: world.x, y: world.y, height: 0)
+        return frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
     }
 
-    /// Decision 1884: 美麗島's four entrances where the real ones stand, once
-    /// for the lines' stations there, each on the highest drawn ground under
-    /// its own outline with a granite base down to the lowest (the ground
-    /// falls round the roundabout); not one the open track or a platform
-    /// comes by. No real building, street light or tree stands in them.
+    /// Decision 1884: 美麗島's four entrances where the real ones stand, each
+    /// on the highest drawn ground under its own outline with a granite base
+    /// down to the lowest (the ground falls round the roundabout); not one the
+    /// open track or a platform comes by. No real building, street light or
+    /// tree stands in them.
+    /// Decision 1998: a landmark of the city, there before any line is bought.
+    /// The lines' stations there ask for them again (``addStations(_:frame:shops:drawnElsewhere:)``),
+    /// and nothing is laid twice.
     mutating func addFormosaEntrances(frame: RealWorldFrame) {
         guard state.stations.formosaOutlines.isEmpty else { return }
-        let outlines = formosaOutlines(frame: frame)
+        let exits = formosaExits(frame: frame)
+        // The models are not decoded for the rest of the map.
+        guard !exits.isEmpty else { return }
         let near = Map3DFormosaEntrances.models(full: true), far = Map3DFormosaEntrances.models(full: false)
-        guard near.count == outlines.count, far.count == outlines.count else { return }
-        for (exit, outline) in outlines.enumerated() where outline.count >= 3 && isClearOfOpenTrack(outline) {
-            let centre = formosaCentre(exit, frame: frame)
-            guard let yard = yard(under: near[exit], colour: Map3DFormosaEntrances.baseColour, centre: centre, rotation: 0) else { continue }
+        guard near.count == Map3DFormosaEntrances.middles.count, far.count == near.count else { return }
+        for exit in exits {
+            let place = formosaPlace(exit, frame: frame), centre = point(x: place.x, y: place.y, height: 0)
+            let outline = (far[exit].footOutline()?.ring ?? []).map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) }
+            guard outline.count >= 3, isClearOfOpenTrack(outline), !onPlacedGround(outline),
+                  let yard = yard(under: near[exit], colour: Map3DFormosaEntrances.baseColour, centre: centre, rotation: 0) else { continue }
             let based = yard.top - yard.bottom - LandmarkMesh.plinthTuck >= Map3DTaipeiLandmark.partLeast
             let key = key(of: centre)
             for full in [true, false] where !full || !isCoarse(key) {

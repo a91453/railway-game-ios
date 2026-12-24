@@ -478,6 +478,180 @@ final class Phase5ABridgeTests: XCTestCase {
         XCTAssertEqual(worldTrainFollow(nil, 1, &follow, 16), 0)
     }
 
+    // MARK: - The turnouts a followed train crosses (decision 1980)
+
+    /// West to east, one track of four edges: a and b meet at a plain joint,
+    /// so do c and d; between b and c a siding leaves the track, a turnout.
+    /// The first train stands at the west end and runs to the east end; the
+    /// second stands on the siding.
+    private func turnoutWorld() throws -> (world: GameWorld, edges: [TrackEdgeID], runner: TrainID, other: TrainID) {
+        let one = Money(1)
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 16_384, height: 8_192),
+            economy: GameEconomy(balance: Money(1_000_000), costs: ConstructionCosts(track: one, station: one, train: one, car: one)),
+            clock: GameClock(speed: .x10)
+        )
+        var nodes: [TrackNodeID] = []
+        for x in [1_024, 3_072, 5_120, 7_168, 9_216] as [Int64] {
+            nodes.append(try world.buildTrackNode(at: WorldCoordinate(x: x, y: 4_096)))
+        }
+        var edges: [TrackEdgeID] = []
+        for (from, to) in zip(nodes, nodes.dropFirst()) {
+            edges.append(try world.buildTrackEdge(from: from, to: to))
+        }
+        let end = try world.buildTrackNode(at: WorldCoordinate(x: 7_168, y: 4_864))
+        let siding = try world.buildTrackEdge(
+            from: nodes[2], to: end, curve: .cubic(PlanPoint(x: 6_144, y: 4_096), PlanPoint(x: 6_144, y: 4_864))
+        )
+        XCTAssertEqual(nodes.map { world.network.node($0)?.ends.count }, [1, 2, 3, 2, 1])
+
+        let runner = try world.purchaseTrain(named: "Runner").id
+        try world.placeTrain(runner, at: .onEdge(TrackTraversal(edge: edges[0], direction: .forward), offset: 1_600))
+        try world.setTrainMovementRate(runner, to: 12_000)
+        try world.setTrainContinuation(runner, along: edges.dropFirst().map { TrackTraversal(edge: $0, direction: .forward) })
+        let other = try world.purchaseTrain(named: "Other").id
+        try world.placeTrain(other, at: .onEdge(TrackTraversal(edge: siding, direction: .forward), offset: 1_600))
+        return (world, edges, runner, other)
+    }
+
+    /// The turnouts `train` has crossed, read as the followed train.
+    private func turnouts(_ handle: UnsafeMutableRawPointer, _ train: TrainID, file: StaticString = #filePath, line: UInt = #line) -> Int {
+        var fields = [Double](repeating: -9, count: trainFollowCountedStride)
+        let written = worldTrainFollow(handle, Int64(train.rawValue), &fields, Int32(trainFollowCountedStride))
+        XCTAssertEqual(Int(written), trainFollowCountedStride, file: file, line: line)
+        return Int(fields[16])
+    }
+
+    /// Advances both until the train's head is on `edge`, looking at it as
+    /// the followed train each tick unless `looks` is off; gives the counts
+    /// seen.
+    @discardableResult
+    private func run(
+        _ handle: UnsafeMutableRawPointer, _ world: inout GameWorld, _ train: TrainID, to edge: TrackEdgeID, looks: Bool = true
+    ) throws -> [Int] {
+        var seen: [Int] = []
+        for _ in 0..<2_000 {
+            if case .onEdge(let traversal, _)? = world.train(id: train)?.position, traversal.edge == edge { return seen }
+            XCTAssertEqual(worldAdvance(handle, 1), 1)
+            try world.advance(ticks: 1)
+            if looks { seen.append(turnouts(handle, train)) }
+        }
+        XCTFail("the train never reached edge \(edge)")
+        return seen
+    }
+
+    func testAFollowedTrainCountsATurnoutAndNoPlainJoint() throws {
+        var (world, edges, runner, _) = try turnoutWorld()
+        let handle = try load(JSONEncoder().encode(SavedGame(world: world)))
+        defer { worldFree(handle) }
+        let before = save(handle)
+
+        XCTAssertEqual(turnouts(handle, runner), 0, "the first look only takes where it is")
+        XCTAssertEqual(turnouts(handle, runner), 0, "looking again counts nothing")
+        XCTAssertEqual(save(handle), before, "the count is no part of the save")
+
+        XCTAssertEqual(Set(try run(handle, &world, runner, to: edges[1])), [0], "a joint of two edges")
+        try run(handle, &world, runner, to: edges[2])
+        XCTAssertEqual(turnouts(handle, runner), 1, "the turnout, once")
+        XCTAssertEqual(turnouts(handle, runner), 1)
+        XCTAssertEqual(Set(try run(handle, &world, runner, to: edges[3])), [1], "a joint of two edges after it")
+
+        // Another reader's shorter call has the same first fields and no count.
+        var counted = [Double](repeating: -9, count: trainFollowCountedStride), short = counted
+        XCTAssertEqual(worldTrainFollow(handle, Int64(runner.rawValue), &counted, Int32(trainFollowCountedStride)), 17)
+        XCTAssertEqual(worldTrainFollow(handle, Int64(runner.rawValue), &short, Int32(trainFollowStride)), 16)
+        XCTAssertEqual(Array(counted.prefix(16)), Array(short.prefix(16)))
+        XCTAssertEqual(short[16], -9)
+    }
+
+    func testAnotherTrainStartsTheCountAgain() throws {
+        var (world, edges, runner, other) = try turnoutWorld()
+        let handle = try load(JSONEncoder().encode(SavedGame(world: world)))
+        defer { worldFree(handle) }
+        XCTAssertEqual(turnouts(handle, runner), 0)
+        try run(handle, &world, runner, to: edges[2])
+        XCTAssertEqual(turnouts(handle, runner), 1)
+
+        XCTAssertEqual(turnouts(handle, other), 0, "on an edge at the turnout, but it crossed nothing")
+        XCTAssertEqual(turnouts(handle, other), 0)
+        XCTAssertEqual(turnouts(handle, runner), 0, "back to the first, from 0")
+    }
+
+    func testReadingOtherTrainsLeavesTheFollowedTrainsCountAlone() throws {
+        var (world, edges, runner, other) = try turnoutWorld()
+        let handle = try load(JSONEncoder().encode(SavedGame(world: world)))
+        defer { worldFree(handle) }
+        XCTAssertEqual(turnouts(handle, runner), 0)
+        // As the app asks each train's line and lateness between two looks.
+        func readEveryTrain() {
+            var fields = [Double](repeating: 0, count: trainFollowStride)
+            for id in [runner, other] {
+                XCTAssertEqual(worldTrainFollow(handle, Int64(id.rawValue), &fields, Int32(trainFollowStride)), 16)
+            }
+            XCTAssertEqual(worldTrainFollow(handle, 999_999, &fields, Int32(trainFollowStride)), 0)
+        }
+        readEveryTrain()
+        try run(handle, &world, runner, to: edges[1])
+        try run(handle, &world, runner, to: edges[2], looks: false)
+        readEveryTrain()
+        XCTAssertEqual(turnouts(handle, runner), 1)
+    }
+
+    func testStoppingToFollowEndsTheCount() throws {
+        var (world, edges, runner, _) = try turnoutWorld()
+        let handle = try load(JSONEncoder().encode(SavedGame(world: world)))
+        defer { worldFree(handle) }
+        XCTAssertEqual(turnouts(handle, runner), 0)
+        try run(handle, &world, runner, to: edges[1])
+        var fields = [Double](repeating: 0, count: trainFollowCountedStride)
+        XCTAssertEqual(worldTrainFollow(handle, -1, &fields, Int32(trainFollowCountedStride)), 0)
+        // It crosses the turnout with no one following it.
+        try run(handle, &world, runner, to: edges[2], looks: false)
+        XCTAssertEqual(turnouts(handle, runner), 0, "followed anew from where it is now")
+        XCTAssertEqual(Set(try run(handle, &world, runner, to: edges[3])), [0])
+    }
+
+    /// The count grows on the very ticks iOS's detector hears a turnout, on
+    /// a real line: one train is followed until it has crossed one at speed
+    /// (or for a quarter of an hour), then the next.
+    func testTheCountGrowsWhereTheIOSDetectorHearsATurnout() throws {
+        let data = try fixture()
+        var world = try JSONDecoder().decode(SavedGame.self, from: data).world
+        let handle = try load(data)
+        defer { worldFree(handle) }
+        XCTAssertEqual(worldSetSpeed(handle, 60), 1)
+        world.setSpeed(.x60)
+        var detector = RailEventDetector()
+        var time = 0.0, heard = 0
+        for train in world.trains.filter({ $0.position != nil }).map(\.id) where heard < 3 {
+            var last = 0
+            for _ in 0..<150 {
+                XCTAssertEqual(worldAdvance(handle, 1), 1)
+                try world.advance(ticks: 1)
+                // Ten seconds a tick, so no cue is held back by its cooldown.
+                time += 10
+                guard world.train(id: train)?.position != nil else { break }
+                let cues = detector.step(
+                    world: world, followedTrainID: train, isMap3DOpen: true, inCab: false, at: time, compressorRoll: { 1 }
+                )
+                let hears = cues.contains { if case .turnoutCross = $0 { true } else { false } }
+                let now = turnouts(handle, train)
+                if world.trainSpeedKMH(of: train) >= RailEventDetector.turnoutMinSpeedKMH {
+                    XCTAssertEqual(now - last, hears ? 1 : 0, "train \(train)")
+                } else {
+                    XCTAssertFalse(hears)
+                    XCTAssertTrue((0...1).contains(now - last))
+                }
+                last = now
+                if hears {
+                    heard += 1
+                    break
+                }
+            }
+        }
+        XCTAssertEqual(heard, 3, "three trains cross a turnout at speed")
+    }
+
     // MARK: - The world's region
 
     private func region(_ handle: UnsafeMutableRawPointer?) -> (fields: [Int64], id: String) {

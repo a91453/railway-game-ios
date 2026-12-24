@@ -242,11 +242,11 @@ extension GameSession {
         updateFollowSounds()
     }
 
-    /// Decision 686: moves the handle a step towards power (`up`) or
-    /// towards the brake.
-    public func moveManualDriveNotch(up: Bool) {
+    /// Decision 686: moves the handle a step towards power or towards the
+    /// brake, whichever way up the lever is (decision 1964).
+    public func moveManualDriveNotch(towardsPower: Bool) {
         guard let notch = manualDriveRun?.driving?.drive.notch else { return }
-        setManualDriveNotch(up ? notch.raised : notch.lowered)
+        setManualDriveNotch(towardsPower ? notch.raised : notch.lowered)
     }
 
     /// Decision 710: turns the stopping assist on or off for the run

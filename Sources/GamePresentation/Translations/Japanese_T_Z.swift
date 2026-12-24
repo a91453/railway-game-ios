@@ -87,7 +87,9 @@ Take back the last stop	最後の停留所を取り消す
 Take off a train	列車を1本外す
 Take on	引き受ける
 Take on the city's requests for a reward.	都市の依頼を引き受けて報酬を得ます。
+Take the Reins	そりを操縦
 Take the railway on to Seaview Point	鉄道を望海岬まで延ばす
+Take the reins of Santa's sleigh over the 3D map until 6 January, and see his team fly low over the city all through Christmas Day.	1月6日まで3Dマップでサンタのそりを操縦でき、クリスマス当日は一日中、街の上空を低空飛行します。
 Take the train off its line	列車を路線から外す
 Take the train off the track	列車を線路から外す
 Take this cable car down?	このロープウェイを撤去しますか？
@@ -103,9 +105,11 @@ Takes a photo of the airport to save or share.	空港の写真を撮って保存
 Takes a photo of the boats to save or share.	船の写真を撮って保存・共有できます。
 Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って保存・共有できます。
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
+Takes a seat behind Santa and looks ahead over the reindeer.	サンタの後ろに座り、トナカイ越しに前を眺めます。
 Takes back the last edit, refunding what it cost. Only until game time moves on.	直前の編集を取り消し、費用を返金します。ゲーム時間が進むまで使えます。
 Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
+Takes you flying over the city in Santa's sleigh.	サンタのそりに乗って、街の上空を自分で飛びます。
 Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
@@ -127,6 +131,7 @@ Tap Build, the hammer: the track tools open with Network chosen. Tap the track's
 Tap Build, then Buildings	「建設」→「建物」の順にタップ
 Tap Build, then Buildings.	「建設」→「建物」の順にタップしてください。
 Tap Buy … and Start Service	「…本購入して運行開始」をタップ
+Tap Cab on any 3D train tag to hop in, drag two fingers up to look over the skyline, and see your view cone on the network overview.	3D列車のタグから運転台へ直接乗り込め、2本指の上スワイプで地平線を望め、路線網オーバービューには視野の扇形も表示されます。
 Tap Data at the bottom and choose Borrow in the Loan section, just under Today. Each tap borrows one step, up to a limit, and the loan pays daily interest. Repay from the same place when you have cash. Only a managed company (not Free Play) can borrow.	下の「データ」をタップし、「今日」のすぐ下にある「借入金」の欄で「借り入れ」を選びます。1回タップするごとに一定額を上限まで借りられ、借入金には毎日利息がかかります。現金ができたら同じ場所から返済します。借り入れできるのは経営モードの会社だけです（フリープレイは不可）。
 Tap Data at the bottom and look at the Fares section: choose a flat fare, or a distance-based fare. People find the standard fare fair; raise it and fewer ride, lower it and more ride but each pays less. Try small changes and watch the day's income.	下の「データ」をタップし、「運賃」の欄を見ます。均一運賃か距離制運賃を選べます。標準の運賃なら乗客は妥当だと感じます。上げると乗る人が減り、下げると乗る人は増えますが1人あたりの支払いは減ります。少しずつ変えて、その日の収入を見てみましょう。
 Tap Depot	「車両基地」をタップ
@@ -170,6 +175,7 @@ Tap a stretch of track, then Make double track.	線路の区間をタップし�
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
 Tap again or confirm to build	もう一度タップするか確定して建設
+Tap again to leave the cab and go back to the view before.	もう一度タップすると運転台を出て、元の視点に戻ります。
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
 Tap an existing track to place a station	既存の線路をタップして駅を置きます
 Tap another station	別の駅をタップ
@@ -343,6 +349,7 @@ The 2D and 3D maps now show the nearest station, street or place name under the 
 The 3D buildings of Osaka, Shin-Osaka, Kyoto, Hankyu’s Osaka-umeda, Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations.	大阪駅、新大阪駅、京都駅、阪急大阪梅田駅、関西空港駅、南海なんば駅、新今宮駅、天王寺駅の3D駅舎。
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
+The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
@@ -490,6 +497,8 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with Abeno Harukas or the Kintetsu Group.	本ゲームはあべのハルカスおよび近鉄グループとは関係ありません。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
+The game is not affiliated with the museum, the dome, Kawasaki Heavy Industries, Kyocera Corporation or the ORIX Buffaloes.	このゲームは、博物館、ドーム、川崎重工業、京セラ株式会社、オリックス・バファローズとは関係ありません。
+The game is not affiliated with the stadium, the Hanshin Tigers or Hanshin Electric Railway.	このゲームは、球場、阪神タイガース、阪神電気鉄道とは関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
@@ -529,6 +538,7 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map ends here. Turn around.	マップはここまでです。向きを変えてください。
 The map of {0} failed to download. Tap here to try again.	{0}の地図をダウンロードできませんでした。ここをタップして再試行してください。
 The map of {0} has downloaded. Go back to the start screen and tap Continue to play.	{0}の地図のダウンロードが終わりました。タイトルに戻って「続ける」をタップすると遊べます。
 The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
@@ -863,6 +873,9 @@ Total cost	総工費
 Total liabilities and equity	負債・純資産合計
 Total {0}	合計 {0}
 Total {0}, feels like {1}	合計 {0}、体感{1}
+Touch and hold to fly higher.	押したままにすると、高く上がります。
+Touch and hold to fly lower.	押したままにすると、低く下がります。
+Touch and hold: the sleigh leans into the turn.	押したままにすると、そりが傾いて曲がります。
 Touch the small map, or drag a finger across it: the main map goes where your finger is. The box on it is what the screen shows now.	小さな地図に触れるか、指でなぞると、メインの地図が指の位置へ移動します。小さな地図の枠は、いま画面に映っている範囲です。
 Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
@@ -1009,7 +1022,9 @@ Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッド
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
+Turn Left	左に曲がる
 Turn On Roads and Buses	道路とバスをオンにする
+Turn Right	右に曲がる
 Turn a small railway into a great company: {0} of profit in a year, and a company worth {1}.	小さな鉄道を大企業に育てましょう。目標は年間利益{0}、会社の価値{1}です。
 Turn back at {0} · {1} of {2} trainsets · {3} round trips per hour	{0}で折り返し・{2}編成のうち{1}編成を配分・毎時{3}往復
 Turn down	断る
@@ -1088,6 +1103,7 @@ Unserved station	孤立した駅
 Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
 Unsupported voltage · {0} V	電圧 {0} V に非対応
 Unused credit	借入可能額
+Up	上げる
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園空港MRT・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
@@ -1148,6 +1164,7 @@ W	西
 Wagons {0} t · Single-loco rating {1} t	貨車総重量 {0} t · 単機のけん引定数 {1} t
 Wait for your first fares	初めての運賃収入を待つ
 Wait here for the faster train	この駅で後続の速い列車を待避
+Wait in the Air	空中で止まる
 Waited too long and left	待ちきれず去った
 Waited too long and left, at its stops	待ちきれず立ち去った乗客（各停車駅）
 Waiting	待ち
@@ -1167,6 +1184,7 @@ Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
 Waiting {0} · Arriving per hour {1}	待機中 {0}人・毎時さらに {1}人が到着する見込み
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
+Waits in the air while you take pictures.	写真を撮る間、そりは空中で待っています。
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Walking at the airport	空港での乗り換え徒歩
@@ -1205,6 +1223,7 @@ Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
 West	西
 West Depot	西車両基地
+Westernmost station	最西端の駅
 Wharf	波止場
 What are building materials?	建材とは？
 What are holidays, weather and typhoons?	祝日、天気、台風とは？
@@ -1291,6 +1310,7 @@ Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。�
 Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント：「{0}」達成。クリスマス塗装をずっと使えます。
 Wisteria Violet	ウィステリアバイオレット
 With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
+With Santa	そりの上
 With Traffic control on, a train takes its whole route before it leaves, so two trains never share a track at once. Trains may wait for the route ahead to clear, and a busy line carries fewer trains. Turn it on or off under Whole network at the top of the Lines panel.	「運行管理」がオンだと、列車は発車前に経路全体を確保するので、2本の列車が同時に同じ線路に入ることはありません。前方の経路が空くまで列車が待つことがあり、混んだ路線では走れる本数が減ります。オンとオフは「路線」パネル上部の「路線網全体」で切り替えます。
 With a change	乗り換え
 With a passing loop	待避線1か所付き
@@ -1361,6 +1381,7 @@ You can't change it later. New games in other regions need {0}. Your saved games
 You don't own this land yet: buy the tile with Expand Map first.	この土地はまだ所有していません：先に「地図を拡張」でこの区画を購入してください。
 You drive when it leaves the stop.	発車後はあなたが運転します。
 You fly it	運航中
+You fly the sleigh on from where it is.	今の位置から、自分でそりを操縦します。
 You get {0} now and pay {1} in one sum on {2}. Repaying before then costs an early fee.	今{0}を受け取り、{2}に{1}を一括で支払います。期日前の返済には繰上手数料がかかります。
 You haven't chosen a free region yet. Other regions need {0}.	無料地域はまだ選ばれていません。ほかの地域には「{0}」が必要です。
 You need {0} to start a new game here. Tap to see.	ここで新しいゲームを始めるには「{0}」が必要です。タップして確認できます。

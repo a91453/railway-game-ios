@@ -225,17 +225,8 @@ struct TrainShowcaseScreen: View {
                 .accessibilityLabel(Text(verbatim: language.text("Train Story", "名車故事")))
                 .accessibilityIdentifier("trainShowcase.storyBadge")
             }
+            // Decision 1941: the badge is the bar's one story button.
             Spacer(minLength: 4)
-            if exhibit == nil {
-                Button(action: toggleStory) {
-                    Image(systemName: storyExpanded ? "book.fill" : "book.closed")
-                        .font(.headline)
-                        .frame(width: 44, height: 44)
-                        .glassBackground(in: Circle(), interactive: true)
-                }
-                .accessibilityLabel(Text(verbatim: language.text("Train Story", "名車故事")))
-                .accessibilityIdentifier("trainShowcase.story")
-            }
             Button(action: takePhoto) {
                 Image(systemName: "camera.fill")
                     .font(.headline)
@@ -358,9 +349,12 @@ struct TrainShowcaseScreen: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(
-                            Capsule().fill(selected ? Color.accentColor : Color.primary.opacity(0.08))
+                            Capsule().fill(selected ? Theme.primary : Color.primary.opacity(0.08))
                         )
-                        .foregroundStyle(selected ? Color.white : Color.primary)
+                        .foregroundStyle(selected ? Theme.onPrimary : Color.primary)
+                        // Decision 1941: drawn as before, touched over 44.
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -368,6 +362,9 @@ struct TrainShowcaseScreen: View {
                 }
             }
         }
+        // The touch area reaches 8 points into the card's margin (12) and
+        // into the space over the light picker (10), so the card is no taller.
+        .padding(.vertical, -8)
         .accessibilityIdentifier("trainShowcase.dioramaStrip")
     }
 
@@ -432,9 +429,12 @@ struct TrainShowcaseScreen: View {
                         }
                         .font(.subheadline)
                         .lineLimit(1)
-                        .frame(minHeight: 36)
+                        // As tall as the bordered buttons beside it.
+                        .frame(minHeight: 50)
                     }
-                    .buttonStyle(.borderedProminent)
+                    // Decision 1941: the system's prominent style is white
+                    // on the dark appearance's light teal (1.85:1).
+                    .buttonStyle(ThemeProminentButtonStyle())
                     .accessibilityHint(Text(verbatim: language.text("Chooses the trains shown and their cars.", "選要展示的列車與節數。")))
                     .accessibilityIdentifier("trainShowcase.pick")
                 }

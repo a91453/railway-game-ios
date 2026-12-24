@@ -218,7 +218,7 @@ final class Map3DWinterLightsTests: XCTestCase {
         // relay cabinet, each with its version from afar.
         let crossings = Map3DCrossingGate.drawn.map(\.name)
         let firstCrossings = firstJapanStreet + japanStreet.count + bicycles.count
-        XCTAssertEqual(crossings.count, 6)
+        XCTAssertEqual(crossings.count, 16, "decision 1936: Taiwan's and Finland's own too")
         XCTAssertEqual(Array(names[firstCrossings..<firstCrossings + crossings.count]), crossings)
         // Decision 949: then the bicycle rack and shed.
         let parking = Map3DBikeParking.Unit.allCases.map(\.rawValue)

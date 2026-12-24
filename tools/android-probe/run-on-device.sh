@@ -33,10 +33,13 @@ adb push "$here/mkroot.sh" /data/local/tmp/mkroot.sh >/dev/null
 adb shell sh /data/local/tmp/mkroot.sh "$root"
 
 # The fixtures and sources the tests read, at their host paths.
+# Exclude unpacked CI build artifacts (android-probe.tar, android-libs/) so the
+# tarball pushed to the emulator's /data/local/tmp stays small (~170 MB) even
+# after GamePresentationTests splits into two test-runner binaries (Decision 1967).
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 (cd "$checkout" && { git ls-files; git ls-files --others --exclude-standard; } \
-  | grep -v -E '^(RailwayGameApp/|Web/|docs/|website/|\.github/)' \
+  | grep -v -E '^(RailwayGameApp/|Web/|docs/|website/|\.github/|android-libs/|android-probe\.tar$)' \
   | COPYFILE_DISABLE=1 tar -cf "$work/tree.tar" -T -)
 adb push "$work/tree.tar" /data/local/tmp/tree.tar >/dev/null
 # COPYFILE_DISABLE keeps macOS tar from adding ._ files the fixture tests

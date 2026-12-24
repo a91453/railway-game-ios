@@ -214,6 +214,9 @@ public enum Map3DTrains {
         public var steamLocomotives: [Map3DSteamRods.Locomotive] = []
         /// Decision 1189: cross-platform steam exhaust puffs drawn this frame.
         public var steamPuffs: [Map3DSteamExhaust.Puff] = []
+        /// Decision 1971: the marker posts ahead of the train followed
+        /// (``Map3DOpticalFlow``), drawn from its cab.
+        public var flowPosts: [Map3DSpeedSense.FlowPost] = []
 
         public init() {}
 
@@ -285,6 +288,9 @@ public enum Map3DTrains {
         /// clockwise / right) estimated across the leading cars for smooth
         /// follow-camera curve lean.
         public var curvature: Float?
+        /// Decision 1966: the fastest it runs, metres a second, set for the
+        /// train the camera follows (``Map3DFollow/Pose/maxSpeed``).
+        public var maxSpeed: Float?
         /// Decision 1355: per-car 3D rail segments from ``QuadVehiclePose``
         /// when the train runs through the quad-pose pipeline; empty for all
         /// existing non-quad trains (D0 zero-diff).
@@ -306,7 +312,8 @@ public enum Map3DTrains {
 
         /// What the follow camera reads of it (``Map3DFollow/Pose``).
         public var pose: Map3DFollow.Pose {
-            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant, curvature: curvature)
+            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant, curvature: curvature,
+                             maxSpeed: maxSpeed)
         }
     }
 

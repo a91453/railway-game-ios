@@ -300,8 +300,10 @@ extension Map3DScene.Builder {
         }
         // Decision 610: built in full, the street fronts by the streets;
         // decision 610 續: none where they are never drawn.
-        state.facades.facadeStreets = isFar || !state.facades.buildsFacades ? nil : facadeStreetCells()
-        defer { state.facades.facadeStreets = nil }
+        // Decision 2000: Taiwan's shops face the streets either way.
+        state.facades.facadeStreets = isFar || !(state.facades.buildsFacades || look.buildings == .taiwan) ? nil : facadeStreetCells()
+        state.facades.mainStreets = isFar || look.buildings != .taiwan ? nil : facadeStreetCells(main: true)
+        defer { (state.facades.facadeStreets, state.facades.mainStreets) = (nil, nil) }
         // Decision 699: the halls behind the airports' piers, found once.
         if !state.airfields.terminalSpots.isEmpty, !state.airfields.terminalsJoined {
             state.airfields.terminalsJoined = true
@@ -329,7 +331,10 @@ extension Map3DScene.Builder {
             // Cleared for a building of the player's: its cells still keep
             // no city lot.
             // Decision 791: nor on a landmark's ground (it draws the building).
-            let drawn = !onPlacedGround(rings[0]) && !underLandmark(point(x: middle.x, y: middle.y, height: 0)) && !underLandmark(outline: rings[0])
+            // Decision 1928: but one the landmark stands in the middle of.
+            let drawn = !onPlacedGround(rings[0])
+                && (keptByLandmark(outline: rings[0])
+                    || !underLandmark(point(x: middle.x, y: middle.y, height: 0)) && !underLandmark(outline: rings[0]))
             // Decision 879: nor where a model stands in its place, though
             // it counts as built.
             let spot = point(x: middle.x, y: middle.y, height: 0)

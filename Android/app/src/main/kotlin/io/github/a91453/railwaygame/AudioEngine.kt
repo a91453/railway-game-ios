@@ -1,3 +1,8 @@
+// Decision 1986: this lint check comes with MapLibre's own Timber, and asks an app
+// that logs with Timber not to mix in Log. The app plants no Timber tree, so a
+// line sent there would be lost.
+@file:Suppress("LogNotTimber")
+
 package io.github.a91453.railwaygame
 
 import android.content.Context
@@ -8,6 +13,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +28,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.math.roundToInt
 
-/** Decision 1868: the player's music switch and volume, kept on the device and never in a save. */
+/** Decision 1868: the player's switch and volume of the music, or of the trains' sounds (decision 1972); kept on the device and never in a save. */
 data class MusicSettings(val on: Boolean = true, val volume: Float = 1f) {
     /** [level] in whole hundredths from 0 to 1; not a number is 1, as on iOS (`SoundVolumes`). */
     fun withVolume(level: Float): MusicSettings =
@@ -53,6 +59,17 @@ data class MusicState(
 
     val plays: Boolean get() = wantsToPlay && (focus == MusicFocus.HELD || focus == MusicFocus.DUCKED)
 
+    /**
+     * Decision 1972: how loudly the trains' sounds play with [sounds] set: 0 away
+     * from the game, switched off, or while a call or another app has the sound.
+     * They never ask for the sound themselves: with the game's music off, the
+     * player's own goes on under them.
+     */
+    fun trainGain(sounds: MusicSettings): Float {
+        val isHeard = inFront && sounds.on && focus != MusicFocus.WAITING && focus != MusicFocus.LOST
+        return if (isHeard) TRAIN_GAIN * sounds.volume * (if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f) else 0f
+    }
+
     val gain: Float get() = MUSIC_GAIN * settings.volume * if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f
 
     /** The system's word on [AudioManager]'s focus; one that comes after the game gave it up says nothing. */
@@ -68,6 +85,9 @@ data class MusicState(
         /** The music's place in the game's mix: iOS's `GameAudio.musicVolume`. */
         const val MUSIC_GAIN = 0.45f
         const val DUCK_GAIN = 0.3f
+
+        /** The trains' place in it: iOS's `GameAudio.speedAcousticVolume`. */
+        const val TRAIN_GAIN = 0.35f
     }
 }
 
@@ -90,11 +110,17 @@ interface MusicOutput {
  * front, the switch is on and the system gives it the sound; it stops at once
  * otherwise and goes on from the same place. The activity holds it and tells
  * it about its lifecycle. Main thread only.
+ *
+ * Decision 1972: and how the followed train sounds ([ride]), under the same
+ * rules with a switch and a volume of its own.
  */
 class AudioEngine(
     initial: MusicSettings,
     private val save: (MusicSettings) -> Unit,
     private val output: MusicOutput,
+    initialTrainSounds: MusicSettings = MusicSettings(),
+    private val saveTrainSounds: (MusicSettings) -> Unit = {},
+    private val trainOutput: TrainSoundOutput? = null,
     focusSource: ((Int) -> Unit) -> MusicFocusSource,
 ) {
     private val focus = focusSource { change -> update(state.focusChanged(change)) }
@@ -102,6 +128,25 @@ class AudioEngine(
     private var released = false
     private val _settings = MutableStateFlow(initial)
     val settings: StateFlow<MusicSettings> = _settings.asStateFlow()
+
+    private val _trainSounds = MutableStateFlow(initialTrainSounds)
+    val trainSounds: StateFlow<MusicSettings> = _trainSounds.asStateFlow()
+    private var running: RunningAcoustics? = null
+
+    fun setTrainSoundsOn(on: Boolean) = changeTrainSounds(_trainSounds.value.copy(on = on))
+
+    fun setTrainVolume(level: Float) = changeTrainSounds(_trainSounds.value.withVolume(level))
+
+    /** What the followed train sounds like now; `null` when none is followed, or the map is not seen. */
+    fun ride(sound: RideSound?) {
+        if (released) return
+        running = sound?.running
+        playTrain()
+        if (sound == null || state.trainGain(_trainSounds.value) <= 0f) return
+        sound.blast?.let { trainOutput?.strikeBlast(it) }
+        if (sound.portal > 0) trainOutput?.strikePortal(sound.portal)
+        if (sound.turnoutGap) trainOutput?.strikeGap()
+    }
 
     fun setMusicOn(on: Boolean) = change(state.settings.copy(on = on))
 
@@ -115,6 +160,7 @@ class AudioEngine(
         update(state.copy(inFront = false))
         released = true
         output.release()
+        trainOutput?.release()
     }
 
     private fun change(settings: MusicSettings) {
@@ -136,6 +182,25 @@ class AudioEngine(
         }
         output.setGain(state.gain)
         if (state.plays) output.play() else output.pause()
+        playTrain()
+    }
+
+    private fun changeTrainSounds(sounds: MusicSettings) {
+        if (released || sounds == _trainSounds.value) return
+        _trainSounds.value = sounds
+        saveTrainSounds(sounds)
+        playTrain()
+    }
+
+    private fun playTrain() {
+        val train = trainOutput ?: return
+        val gain = state.trainGain(_trainSounds.value)
+        val heard = running
+        when {
+            gain <= 0f -> train.silence()
+            heard == null -> train.play(SpeedAcousticMix.SILENT)
+            else -> train.play(SpeedAcousticMix.of(heard, gain.toDouble()))
+        }
     }
 
     companion object {
@@ -148,6 +213,12 @@ class AudioEngine(
                 initial = preferences.loadMusicSettings(),
                 save = preferences::saveMusicSettings,
                 output = LoopingMusicTrack { app.assets.open(MUSIC_ASSET) },
+                initialTrainSounds = preferences.loadTrainSoundSettings(),
+                saveTrainSounds = preferences::saveTrainSoundSettings,
+                trainOutput = TrainSoundVoice(
+                    open = ::TrainSoundTrack,
+                    failed = { Log.w("AudioEngine", "The train's sound stopped", it) },
+                ),
                 focusSource = { changed -> SystemMusicFocus(app, changed) },
             )
         }
@@ -157,11 +228,12 @@ class AudioEngine(
 /** The activity's music, for the settings; `null` in previews. */
 val LocalAudioEngine = staticCompositionLocalOf<AudioEngine?> { null }
 
-private val musicAttributes: AudioAttributes
-    get() = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_GAME)
-        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-        .build()
+private val musicAttributes: AudioAttributes get() = gameAttributes(AudioAttributes.CONTENT_TYPE_MUSIC)
+
+private fun gameAttributes(content: Int): AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_GAME)
+    .setContentType(content)
+    .build()
 
 private class SystemMusicFocus(context: Context, changed: (Int) -> Unit) : MusicFocusSource {
     private val manager = context.getSystemService(AudioManager::class.java)
@@ -331,5 +403,58 @@ private class LoopingMusicTrack(private val open: () -> InputStream) : MusicOutp
     private companion object {
         const val TAG = "AudioEngine"
         const val REFILL_MILLIS = 200L
+    }
+}
+
+/** Decision 1972: the device's own way out for [TrainSoundVoice], made, written and closed on the voice's thread. */
+private class TrainSoundTrack : TrainSoundSink {
+    private val track: AudioTrack
+
+    override val sampleRate: Int
+
+    init {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+        val native = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
+        // More than the ear hears would only be worked out for nothing.
+        sampleRate = if (native in 22_050..48_000) native else 48_000
+        val least = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val bytes = maxOf(least, sampleRate * 2 / 1_000 * BUFFER_MILLIS)
+        track = AudioTrack.Builder()
+            .setAudioAttributes(gameAttributes(AudioAttributes.CONTENT_TYPE_SONIFICATION))
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            )
+            .setBufferSizeInBytes(bytes)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        try {
+            track.play()
+        } catch (error: RuntimeException) {
+            track.release()
+            throw error
+        }
+    }
+
+    override fun write(samples: ShortArray) {
+        val wrote = track.write(samples, 0, samples.size)
+        if (wrote < 0) throw IOException("AudioTrack.write answered $wrote")
+    }
+
+    override fun close() {
+        // What still waits in the buffer is thrown away, not played out.
+        try {
+            track.pause()
+            track.flush()
+        } finally {
+            track.release()
+        }
+    }
+
+    private companion object {
+        const val BUFFER_MILLIS = 80
     }
 }

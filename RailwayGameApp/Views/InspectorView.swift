@@ -184,6 +184,7 @@ struct InspectorView: View {
             .foregroundStyle(Theme.textPrimary)
             .clipShape(Capsule())
             .fixedSize()
+            .frame(minHeight: Self.chipRow)
         }
         .buttonStyle(Self.chipStyle)
         .accessibilityIdentifier(id)
@@ -210,15 +211,17 @@ struct InspectorView: View {
             .foregroundStyle(following ? Theme.primary : Theme.textPrimary)
             .clipShape(Capsule())
             .fixedSize()
+            .frame(minHeight: Self.chipRow)
         }
         .buttonStyle(Self.chipStyle)
         .accessibilityIdentifier("inspector.train.follow")
     }
 
-    /// The card's capsules, about 21 points high, touched past their edge
-    /// by half the 6 between them: wrapped rows stand closer than 44
-    /// points allow, and two areas never meet.
-    private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21), reach: 3)
+    /// The card's capsules, about 21 points high, each in a row 38 high and
+    /// touched past it by half the 6 between them (decision 1944): 44
+    /// points, and wrapped rows' areas meet without sharing any.
+    private static let chipRow: CGFloat = 38
+    private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: chipRow), reach: 3)
 
     /// A chip for each of `lines` that opens the line's details; with
     /// `opens`, its name says so in words (decision 383).
@@ -243,15 +246,19 @@ struct InspectorView: View {
                                     .accessibilityHidden(true)
                             }
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                        .buttonStyle(InspectorButtonStyle())
                         .accessibilityLabel(Text(verbatim: TrackHoldHint.openTitle(line.name, in: session.language)))
                         .accessibilityIdentifier("inspector.line.\(id.rawValue)")
                     }
                 }
             }
+            // The scroll view takes no touch outside itself: it is as high
+            // as its buttons' touch, and laid out as high as they are drawn.
+            .padding(.vertical, 3)
         }
+        .padding(.vertical, -3)
     }
 
     private var networkInspector: some View {
@@ -395,9 +402,9 @@ struct InspectorView: View {
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                        .buttonStyle(InspectorButtonStyle())
                         .accessibilityLabel(Text(verbatim: session.language.text("Sell", "出售")))
                         .accessibilityHint(Text(verbatim: session.language.text("Opens the building tool's sale of this building, with the price it would bring.", "在建築工具開啟這棟建物的出售，並顯示它能賣的價錢。")))
                     }
@@ -417,9 +424,9 @@ struct InspectorView: View {
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                        .buttonStyle(InspectorButtonStyle())
                         .accessibilityLabel(Text(verbatim: session.language.text("Exhibits", "館藏")))
                         .accessibilityHint(Text(verbatim: session.language.text("Opens the museum's exhibits, one type of train at a time.", "打開博物館的館藏，一種列車一種列車地看。")))
                         .accessibilityIdentifier("inspector.museum")
@@ -441,9 +448,9 @@ struct InspectorView: View {
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: screen.panel == .station))
+                        .buttonStyle(InspectorButtonStyle(isActive: screen.panel == .station))
                         .accessibilityLabel(Text(verbatim: session.language.text("Station…", "車站…")))
                         .accessibilityHint(Text(verbatim: session.language.text("Opens the station panel: its platforms, shops, transfers, riders, depot and more.", "打開車站面板：月台、商店、轉乘、客源、機廠等。")))
                         .accessibilityIdentifier("inspector.ridership")
@@ -894,6 +901,30 @@ private struct TrackClosureControls: View {
     }
 }
 
+/// Decision 1944: the inspector's outlined buttons: ``ThemeSelectableButtonStyle``'s
+/// look, 38 points high, touched over 44; the 3 more above and below are in
+/// the 8 between the card's rows. Written out, as a style made inside
+/// another's body does not read Reduce Motion.
+private struct InspectorButtonStyle: ButtonStyle {
+    var isActive = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        configuration.label
+            .padding(.vertical, 4)
+            .foregroundStyle(isActive ? Theme.onPrimary : Theme.textPrimary)
+            .background(isActive ? Theme.primary : Color.clear, in: shape)
+            .overlay(shape.strokeBorder(isActive ? Color.clear : Theme.panelBorder, lineWidth: 1))
+            // Decision 253: with Reduce Motion it only dims.
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1.0)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: configuration.isPressed)
+            .touchTarget(around: CGSize(width: 44, height: 38), reach: 3)
+            .pressSound(.uiToggle, isPressed: configuration.isPressed)
+    }
+}
+
 /// A button of the track card. At a large text size its words take as many
 /// lines as they need, the button growing with them (decision 1904: a
 /// fixed height cut them off).
@@ -917,7 +948,7 @@ private struct TrackCardButton: View {
             .padding(.horizontal, 8)
             .frame(minHeight: 30)
         }
-        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+        .buttonStyle(InspectorButtonStyle())
         .accessibilityIdentifier(id)
     }
 }

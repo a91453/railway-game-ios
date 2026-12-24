@@ -140,6 +140,7 @@ extension TranslationTable {
 , new offers	、新しい依頼あり
 , next stop {0}	、次は{0}
 , not shown	、未表示
+, over the limit	、速度超過
 , passed after {0}	、{0}でクリア
 , pulling down {0} city building{1}	（市内の建物を{0}棟解体）
 , shown {0}	、表示 {0}
@@ -177,6 +178,7 @@ extension TranslationTable {
 1 of them is too far from a station to be built.	そのうち1マスは駅から遠すぎるため、建物が建ちません。
 1 platform, {0}	ホーム1面、{0}
 1 resident.	住民 1人。
+1 rider	1人
 1 save from your other device is downloading.	別の端末のセーブ1件をダウンロード中です。
 1 save from your other device needs a newer version of the game: update the app to get it.	別の端末のセーブ1件は新しいバージョンのゲームが必要です。アプリをアップデートすると同期できます。
 1 save is waiting to go up to iCloud; it goes when you are online.	1件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。
@@ -426,6 +428,7 @@ extension TranslationTable {
 {0} jobs	雇用{0}人
 {0} km	{0} km
 {0} km and more	{0} km以上
+{0} km in a straight line	直線距離 {0} km
 {0} km · {1} min a flight · {2} a passenger · {3} seats a day	{0} km · 1便{1}分 · 1人{2} · 1日{3}席
 {0} km/h · {1} s · single track up to {2} pairs/h	{0} km/h・通過に{1}秒・単線で毎時最大{2}往復
 {0} km² ({1} × {2} km)	{0} km²（{1} × {2} km）
@@ -442,6 +445,7 @@ extension TranslationTable {
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m up	地上{0} m
 {0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} main tracks, {1} side tracks, platform track {2} m	本線 {0} 本、側線 {1} 本、ホーム線の有効長 {2} m
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}
@@ -758,6 +762,10 @@ extension TranslationTable {
 {0}: {1}.	{0}：{1}。
 {0}; joins {1} of road already there, free	{0}、既存の道路{1}に接続（無料）
 {0}; other way: {1}	{0}、逆方向は{1}
+{0}° E	東経{0}°
+{0}° N	北緯{0}°
+{0}° S	南緯{0}°
+{0}° W	西経{0}°
 {0}–{1} to {2}: {3} riders / capacity {4}{5}	{0}–{1} {2}方面：{3}人／定員{4}{5}
 {0}’s platform now takes {1} ({2}).	{0}のホームは{1}（{2}）対応になりました。
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。

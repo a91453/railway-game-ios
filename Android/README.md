@@ -2,7 +2,7 @@
 
 一個 Jetpack Compose 的 App：支援在 **2D（MapLibre Android）** 與 **3D（Google Filament 1.82.0，Vulkan／GLES 3.0 雙後端）** 之間即時切換，載入同一份存檔並讓 GameCore（Swift）持續推進時間。背景音樂見決策 1868；存檔同步、上架仍不在這裡。
 
-**硬體門檻（決策 1876）**：Android 13（`minSdk = 33`）以上，manifest 要求 Vulkan 1.3（`0x00403000`）與 OpenGL ES 3.0，兩者都是 `required="true"`；不符合的裝置在 Google Play 看不到、裝不了。這只是商店的篩選，側載不受限；裝得了但 Vulkan 驅動出錯的機器，App 內仍會改用 OpenGL ES 3.0，再不行才回 2D（決策 1814）。
+**硬體門檻（決策 1876）**：Android 13（`minSdk = 33`）以上，manifest 要求 Vulkan 1.3（`0x00403000`）與 OpenGL ES 3.0，兩者都是 `required="true"`；不符合的裝置在 Google Play 看不到、裝不了。合併後的 manifest 由 `verify<Variant>MergedManifestFeatures` 守著，不照這個門檻就建不出來（決策 1938）。這只是商店的篩選，側載不受限；裝得了但 Vulkan 驅動出錯的機器，App 內仍會改用 OpenGL ES 3.0，再不行才回 2D（決策 1814）。
 
 ## 怎麼接
 
@@ -23,7 +23,9 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
 - 3D 場景（決策 1184／1185）：
   - 材質：`Android/materials/map3d_vertex.mat` 以 Filament 1.82.0 的 `matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo` 預編譯為 `app/src/main/assets/materials/map3d_vertex.filamat`（同時含 Vulkan SPIR-V 與 OpenGL ES 3.0 shader，支援幕牆格線、樓層線、屋瓦肋條、4 波動態水面波紋與天空 Fresnel、夜間亮窗與台北 101 漸層照明、道路黃光路燈暈，並依遊戲時鐘連動日夜色溫與曝光後線性自發光）。
   - 單站剖視檢視器（決策 1853）：材質 `Android/materials/map3d_cutaway.mat` 用同一組 `matc` 參數預編譯為 `app/src/main/assets/materials/map3d_cutaway.filamat`。車站網格在建置時由 `Android/cutaway/pack_station_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DMinquanWestMesh.swift` 打包進 APK，repo 裡不放第二份。
+  - 聖誕雪橇（決策 1973）：12/24 到 1/6 由 `ChristmasSleighEngine.kt` 決定何時飛、飛到哪。網格在建置時由 `Android/sleigh/pack_sleigh_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DReindeerMesh.swift` 打包進 APK，repo 裡不放第二份。
   - 目前地名（決策 1907）：鄉鎮市區的名稱與界線在建置時由 `Android/places/pack_townships.py`（只要 `python3`）從 iOS 的 `taiwan_place_names.json` 取出，不含村里與聚落。
+  - 人口格網（決策 1950）：路網全覽的人口與服務範圍圖層用的居民與工作，在建置時由 `Android/population/pack_population.py`（只要 `python3`）從 iOS 五張地圖的 `*population.json` 打包，每張地圖一個檔，repo 裡不放第二份。
   - 地標與車輛：`app/src/main/assets/scene3d/taipei_pack.m3da`（`M3DA` v2，36-byte 頂點）由 `GamePresentation` 的 `AndroidScene3DPack` 打包 14 座真實台北地標（`Map3DTaipeiLandmark`）與工作室車輛（`Map3DTaoyuanAirport` 1000/2000、`Map3DEMU3000`），保留 `u/v` 公尺紋理座標與表面分類／地標種子（`RGVertexSurface`），由 `AndroidScene3DPackTests` 鎖住；更新模型後可用 `ANDROID_SCENE3D_WRITE=1 swift test --filter AndroidScene3DPackTests` 重寫。
   - 地形、高架箱梁／橋墩、軌道、藍頂月台與台北低面數建築由 `GameCoreC` 即時依 `GameWorld` 建置為 36-byte Filament 頂點緩衝（`POSITION` + `TANGENTS` + `COLOR` + `UV0` + `CUSTOM0` 表面分類與種子）。
   - 測試啟動參數：`adb shell am start -n io.github.a91453.railwaygame/.MainActivity --es view 3d --es preset taipei`（`preset` 可選 `overview` / `taipei` / `101` / `train`，台灣以外的地圖 `taipei`、`101` 是該地圖的核心車站與代表地標（決策 1838）；`--ez opengl3d true` 強制驗證 OpenGL ES 3.0 後端；`--ei speed 600` 以每 tick 60 遊戲秒測試日夜交替；`--ef focusX <m> --ef focusZ <m> --ef focusDistance <m>` 可將鏡頭對準指定 3D 座標，例如 `-1480`、`80` 看淡水河；`--ez demo true` 不接續存檔、直接開內建示範局，也不寫自動存檔）。

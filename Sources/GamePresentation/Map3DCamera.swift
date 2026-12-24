@@ -50,6 +50,11 @@ public struct Map3DCamera: Hashable, Sendable {
     /// middle; the lens and the eye do not change. ``CameraFramingShift/none``
     /// (the default) is the picture as before.
     public var framingShift: CameraFramingShift = .none
+    /// Decision 1954: how much farther than its distance alone gives the
+    /// view draws, in metres: following an aircraft high up
+    /// (``Map3DFollow/Pose/skyReach``), whose ground is farther off than a
+    /// near camera's ``depthRange`` reaches. 0 (the default) everywhere else.
+    public var skyReach: Float = 0
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -91,7 +96,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
-            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift
+            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift && a.skyReach == b.skyReach
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -105,6 +110,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(lean)
         hasher.combine(roll)
         hasher.combine(framingShift)
+        hasher.combine(skyReach)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -196,9 +202,9 @@ public struct Map3DCamera: Hashable, Sendable {
     /// is left as it is, and so is a tilt set outright (``pitch``). A
     /// height that is not a number holds nothing back.
     ///
-    /// For the lean gesture to pass its camera through; it reads the
-    /// ground at some 90 places at most, and only the eye's place counts,
-    /// not what stands between it and the target.
+    /// ``Map3DLeanHold`` passes each frame's camera through it (decision
+    /// 1923); it reads the ground at some 90 places at most, and only the
+    /// eye's place counts, not what stands between it and the target.
     public func leanedClear(of ground: (_ x: Float, _ z: Float) -> Float, clearance: Float = leanClearance) -> Map3DCamera {
         guard lean > 0, leanRoom != nil else { return self }
         func isClear(_ camera: Map3DCamera) -> Bool {
@@ -297,7 +303,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     /// The nearest and farthest the view draws, in metres from the eye.
     public var depthRange: (near: Float, far: Float) {
-        (max(1, distance * 0.02), distance * 6 + 4_000)
+        (max(1, distance * 0.02), distance * 6 + 4_000 + skyReach)
     }
 
     /// Decision 342: the depth runs the other way, 1 at the near plane
@@ -444,7 +450,10 @@ public struct Map3DCamera: Hashable, Sendable {
         var camera = self
         camera.target.x = min(max(target.x, ground.x.lowerBound), ground.x.upperBound)
         camera.target.z = min(max(target.z, ground.z.lowerBound), ground.z.upperBound)
-        if camera.pitch == nil { camera.roll = 0 }
+        if camera.pitch == nil {
+            camera.roll = 0
+            camera.skyReach = 0
+        }
         return camera
     }
 
@@ -495,6 +504,41 @@ public struct Map3DCamera: Hashable, Sendable {
         let t = min(max(progress, 0), 1)
         camera.heading = t >= 1 ? 0 : Self.turnFromNorth(start) * (1 - t) * (1 - t)
         return camera
+    }
+}
+
+// MARK: - Decision 1923: the lean held over the ground
+
+/// Decision 1923: the free camera's lean, held back while the ground under
+/// its eye is in the way (``Map3DCamera/leanedClear(of:clearance:)``) and
+/// given back once it is not: a map leaned over and then moved, turned or
+/// pinched past a hill stands up over it and leans again behind it. One
+/// frame at a time, whatever moved the camera.
+public struct Map3DLeanHold: Equatable, Sendable {
+    /// The lean two fingers (or a saved view) gave.
+    private var wanted: Float = 0
+    /// The lean last left on the camera: another on the next one is the
+    /// fingers' (or a new view's), so a drag starts from what is seen, with
+    /// no slack to take up first.
+    private var shown: Float = 0
+
+    public init() {}
+
+    /// `camera` with as much of its lean as clears `ground` (the height at
+    /// a scene x and z). As it is, and what was held back forgotten, with
+    /// no lean, with a tilt set outright (``Map3DCamera/pitch``: a followed
+    /// train, a flight, a photo spot) and before there is a ground (`nil`).
+    public mutating func held(_ camera: Map3DCamera, over ground: ((_ x: Float, _ z: Float) -> Float)?) -> Map3DCamera {
+        guard let ground, camera.pitch == nil, camera.lean > 0 else {
+            self = Self()
+            return camera
+        }
+        if camera.lean != shown { wanted = camera.lean }
+        var held = camera
+        held.lean = wanted
+        held = held.leanedClear(of: ground)
+        shown = held.lean
+        return held
     }
 }
 

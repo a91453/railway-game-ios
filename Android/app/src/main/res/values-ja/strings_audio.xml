@@ -7,4 +7,7 @@
     <string name="audio_music_volume">音楽の音量</string>
     <string name="audio_volume_percent_fmt">%1$d%%</string>
     <string name="audio_music_credit">テーマ曲はゲームのためのオリジナル曲です。楽器サンプル：Alexander HolmのSalamander Grand Piano V3（github.com/sfzinstruments/SalamanderGrandPiano）、CC BY 3.0（creativecommons.org/licenses/by/3.0）、改変あり（マイク1本、音量と音色）。Versilian StudiosのVS Chamber Orchestra: Community Edition、CC0 1.0。</string>
+    <string name="audio_trains_title">列車の音</string>
+    <string name="audio_trains_sub">列車を追いかけている間、モーターやレール、風の音が聞こえます。</string>
+    <string name="audio_trains_volume">列車の音の音量</string>
 </resources>

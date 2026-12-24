@@ -6,9 +6,10 @@
 //
 // Rules and data only, in whole numbers: metres (`m`), centimetres (`cm`),
 // curve radius in metres and speed in km/h. Nothing here draws a mesh or
-// adds a model: the viaducts of decision 407 (Map3DViaducts.swift), the
-// tunnel portals (Map3DTunnels.swift) and the overhead line's 40 m masts
-// (Map3DOverheadLine.swift) are untouched and do not read this file yet.
+// adds a model. Decision 1937: the viaducts draw the barrier matrix's
+// barriers up to 2.4 m (Map3DViaductBarriers.swift) and the overhead line's
+// masts stand `baseSpanM` apart (Map3DOverheadLine.swift); the tunnel
+// portals (Map3DTunnels.swift) do not read the hoods yet.
 // The engine is Map3DViaductBarrierCatenaryEngine.swift;
 // tools/map3d-preview/viaduct_barrier_catenary_audit.py recomputes the
 // sixteen standard cases from this file with the same integer formulas.

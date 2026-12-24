@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-lugang-longshan-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-lugang-longshan-temple" : {
+      "hash" : "638f6ab0972cb1ef",
+      "triangles" : 5574
+    },
+    "tw-landmark-lugang-longshan-temple-far" : {
+      "hash" : "44f70cf25d48a75f",
+      "triangles" : 2026
+    }
+  }
+}

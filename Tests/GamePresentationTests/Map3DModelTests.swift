@@ -229,7 +229,7 @@ final class Map3DModelTests: XCTestCase {
         let first = try XCTUnwrap(all.boxes.vertices.first?.position)
         var near = Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: pack, eye: first + Map3DPoint(0, 100, 0))
         // Decision 941: the level crossings' booms beside them, not cars.
-        let booms = [Map3DCrossingGate.Unit.boom.rawValue, Map3DCrossingGate.Unit.boom.farName].map { pack.index(of: $0) }
+        let booms = [Map3DCrossingGate.Unit.boom, .taiwanBoom].flatMap { [$0.rawValue, $0.farName] }.map { pack.index(of: $0) }
         near.instances.removeAll { booms.contains($0.model) }
         XCTAssertEqual(near.instances.count, cars, "a four-car train within reach")
         XCTAssertTrue(near.boxes.isEmpty)

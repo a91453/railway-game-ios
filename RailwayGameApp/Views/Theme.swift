@@ -4,11 +4,13 @@ import UIKit
 
 /// The interface colours, in the app icon's style: flat, rounded, teal track,
 /// navy buildings, warm lights and a pale blue-grey ground. Each colour has a
-/// light and a dark variant; the dark ones follow the dark icon.
+/// light and a dark variant. Decision 1945: the dark ones are the Slate
+/// Cockpit's, token for token ``AlongColors``' (`ThemeContrastTests` holds
+/// the two together), so a screen that uses both shows one dark palette.
 ///
 /// The icon's own colours (both PNGs and their SVG sources) are teal
 /// #12A08F (dark #45D3C0) with a #BDEFE7 (dark #D4FAF4) centre line, navy
-/// #262C57 (the dark icon's ground; its buildings are #ECEEF6), warm #FFC86B
+/// #262C57 (the dark icon's ground, no longer the interface's), warm #FFC86B
 /// and ground #ECEEF6. The icon's light teal is too pale for text on the
 /// light ground (2.8:1), so ``primary`` darkens it along the same hue.
 ///
@@ -23,61 +25,64 @@ import UIKit
 enum Theme {
     /// Teal: the app's tint and its main colour (the `AccentColor` asset,
     /// #0D766A light, #45D3C0 dark), for controls, icons and selection.
-    /// 4.75:1 on the light background, 6.03:1 on the dark panel.
+    /// 4.75:1 on the light background, 9.02:1 on the dark panel.
     static let primary = Color("AccentColor")
-    /// Text and icons on ``primary`` (5.50:1 light, 7.17:1 dark).
-    static let onPrimary = dynamic(light: 0xFFFFFF, dark: 0x262C57)
+    /// Text and icons on ``primary`` (5.50:1 light, 10.17:1 dark), and on
+    /// ``success`` and ``warning``.
+    static let onPrimary = dynamic(light: 0xFFFFFF, dark: 0x0A121A)
     /// The icon's warm light and station: highlights and badges, with
     /// ``onAccent`` on top. Not for text, nor alone on the light background.
     static let accent = dynamic(light: 0xFFC86B, dark: 0xFFC86B)
-    /// Text and icons on ``accent`` (8.69:1).
+    /// Text and icons on ``accent`` (8.69:1): the icon's navy in both
+    /// appearances, as ``AlongColors/badgeStationInk``.
     static let onAccent = dynamic(light: 0x262C57, dark: 0x262C57)
 
-    /// The screen's ground: the light icon's ground, the dark icon's navy.
-    static let background = dynamic(light: 0xECEEF6, dark: 0x262C57)
+    /// The screen's ground: the light icon's ground, the Slate Cockpit's
+    /// canvas.
+    static let background = dynamic(light: 0xECEEF6, dark: 0x0A121A)
     /// Cards, chips and panels over the background or the map.
-    static let panel = dynamic(light: 0xFFFFFF, dark: 0x30376A)
+    static let panel = dynamic(light: 0xFFFFFF, dark: 0x111F2C)
     /// The edge of a ``panel``.
-    static let panelBorder = dynamic(light: 0x262C57, dark: 0xECEEF6, lightAlpha: 0.14, darkAlpha: 0.16)
+    static let panelBorder = dynamic(light: 0x262C57, dark: 0x465565, lightAlpha: 0.14, darkAlpha: 0.6)
     /// A faint fill for chips and icon tiles on a ``panel`` or glass; never
     /// under text that needs more than its own contrast with the panel.
     static let chip = dynamic(light: 0x262C57, dark: 0xECEEF6, lightAlpha: 0.06, darkAlpha: 0.08)
 
-    /// Body text: the icon's buildings (11.47:1 light, 9.64:1 dark).
-    static let textPrimary = dynamic(light: 0x262C57, dark: 0xECEEF6)
-    /// Secondary text (5.16:1 light, 5.79:1 dark).
-    static let textSecondary = dynamic(light: 0x5B6189, dark: 0xB4B9D9)
+    /// Body text: the icon's buildings (11.47:1 light, 16.72:1 dark).
+    static let textPrimary = dynamic(light: 0x262C57, dark: 0xFFFFFF)
+    /// Secondary text (5.16:1 light, 12.26:1 dark).
+    static let textSecondary = dynamic(light: 0x5B6189, dark: 0xD3DEE9)
 
-    /// Good news: a positive balance, a finished action (5.10:1, 6.10:1).
-    static let success = dynamic(light: 0x1E7334, dark: 0x5FD68A)
-    /// Needs attention: paused, short of something (5.06:1, 6.33:1).
-    static let warning = dynamic(light: 0x8A5B0F, dark: 0xFFB454)
+    /// Good news: a positive balance, a finished action (5.10:1, 9.71:1).
+    static let success = dynamic(light: 0x1E7334, dark: 0x60DC99)
+    /// Needs attention: paused, short of something (5.06:1, 10.05:1).
+    static let warning = dynamic(light: 0x8A5B0F, dark: 0xFEBB7E)
     /// Something is wrong: a negative balance, a failed action (4.85:1,
-    /// 5.54:1).
-    static let error = dynamic(light: 0xC62828, dark: 0xFF9B9B)
-    /// Text and icons on ``error`` (5.62:1 light, 6.59:1 dark).
-    static let onError = dynamic(light: 0xFFFFFF, dark: 0x262C57)
+    /// 6.89:1).
+    static let error = dynamic(light: 0xC62828, dark: 0xFF8080)
+    /// Text and icons on ``error`` (5.62:1 light, 7.76:1 dark).
+    static let onError = dynamic(light: 0xFFFFFF, dark: 0x0A121A)
 
     // The finance charts' series (the dataviz categorical slots 1 to 3):
     // marks, never text, each at least 3:1 on ``panel`` (WCAG 1.4.11).
-    /// Fares and passengers (4.42:1 light, 3.07:1 dark).
+    /// Fares and passengers (4.42:1 light, 4.59:1 dark).
     static let chartBlue = dynamic(light: 0x2A78D6, dark: 0x3987E5)
-    /// Freight (3.20:1, 3.49:1).
+    /// Freight (3.20:1, 5.22:1).
     static let chartOrange = dynamic(light: 0xEB6834, dark: 0xEB6834)
-    /// Rent (3.33:1, 3.28:1).
+    /// Rent (3.33:1, 4.91:1).
     static let chartAqua = dynamic(light: 0x18A070, dark: 0x199E70)
     // Decision 480: slots 4 to 8, for the income and cost donuts. Below 3:1
-    // on ``panel`` (yellow and magenta light, magenta and green dark), so
+    // on the light ``panel`` (yellow and magenta), so
     // every slice also has its name, amount and share written beside it.
-    /// Slot 4 (2.17:1, 3.64:1).
+    /// Slot 4 (2.17:1, 5.44:1).
     static let chartYellow = dynamic(light: 0xEDA100, dark: 0xC98500)
-    /// Slot 5 (2.69:1, 2.83:1).
+    /// Slot 5 (2.69:1, 4.24:1).
     static let chartMagenta = dynamic(light: 0xE87BA4, dark: 0xD55181)
-    /// Slot 6 (4.95:1, 2.26:1).
+    /// Slot 6 (4.95:1, 3.38:1).
     static let chartGreen = dynamic(light: 0x008300, dark: 0x008300)
-    /// Slot 7 (5.77:1, 3.57:1).
+    /// Slot 7 (5.77:1, 5.35:1).
     static let chartViolet = dynamic(light: 0x6250D6, dark: 0x9085E9)
-    /// Slot 8 (3.95:1, 3.46:1).
+    /// Slot 8 (3.95:1, 5.17:1).
     static let chartRed = dynamic(light: 0xE34948, dark: 0xE66767)
 
     /// Decision 771: the flight window's sky, top and horizon, by day and

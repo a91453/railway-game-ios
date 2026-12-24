@@ -105,6 +105,10 @@ def tokens(line):
     return set(WORD.findall(line)) | {f"{a}.{b}" for a, b in DOTTED.findall(line)}
 
 
+# GamePresentation's test modules (decision 1967; swift-shards.sh names them too).
+PRESENTATION_MODULES = ("GamePresentationStandaloneTests", "GamePresentationTests")
+
+
 class Unfollowed(Exception):
     pass
 
@@ -545,8 +549,8 @@ def app_plans(paths, repo):
     """swift-shards.sh path_plan's line for each app file (decision 1269),
     as "<path>\t<tier>[ <test>...]": the GamePresentation test classes that
     read it (presentation), full when a test of another module does, none
-    when no test does, and every GamePresentation test when its readers
-    cannot be followed."""
+    when no test does, and every GamePresentation test (both modules) when
+    its readers cannot be followed."""
     def quiet(message):
         pass
 
@@ -556,10 +560,10 @@ def app_plans(paths, repo):
         try:
             classes = plan([path], repo, quiet)
         except Unfollowed:
-            line = "presentation GamePresentationTests.*"
+            line = "presentation " + " ".join(f"{m}.*" for m in PRESENTATION_MODULES)
         else:
             modules = {repo.all_classes[c].module for c in classes if c in repo.all_classes}
-            if modules - {"GamePresentationTests"}:
+            if modules - set(PRESENTATION_MODULES):
                 line = "full"
             elif classes:
                 line = "presentation " + " ".join(sorted(classes))

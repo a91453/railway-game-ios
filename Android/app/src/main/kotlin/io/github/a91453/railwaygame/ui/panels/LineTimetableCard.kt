@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -379,7 +380,10 @@ private fun HeadwayPeriodRow(
                 HeadwayCaption(stringResource(R.string.timetable_edit_limit_fmt, row.headwayMinutes), c.statusOrange)
             }
             if (row.trainsNeeded != null && row.trainsNeeded > plan.assignedTrains) {
-                HeadwayCaption(stringResource(R.string.timetable_edit_trains_fmt, row.trainsNeeded, plan.assignedTrains), c.statusOrange)
+                HeadwayCaption(
+                    pluralStringResource(R.plurals.timetable_edit_trains_fmt, row.trainsNeeded, row.trainsNeeded, plan.assignedTrains),
+                    c.statusOrange,
+                )
             }
         }
         if (HeadwayEditor.canReset(plan, state, row.period)) {

@@ -16,10 +16,20 @@ import kotlin.math.sin
  * all of it shows up to 1.2 km away, none from 2.4 km, so pinching out goes back
  * to the camera's own angle and pinching in again finds the lean where it was.
  * With no lean the camera is as it was before this decision, to the bit.
+ *
+ * Decision 1973: from 2.4 km out the camera's own angle rises to a plan of the
+ * city, [PLAN_PITCH] from 3.6 km, as iOS's camera looks straight down from far
+ * away ([planShare]). Nearer than that nothing changes, and pinching in again
+ * finds the angle where it was.
  */
 internal data class Map3DTilt(val orbitPitchDeg: Double, val leanDeg: Double = 0.0) {
     /** The camera's angle above the horizon seen from [distance] metres. */
     fun pitchDeg(distance: Double): Double {
+        // An angle that is no number would leave the camera nowhere.
+        if (!orbitPitchDeg.isFinite()) return UNKNOWN_ORBIT
+        val plan = planShare(distance)
+        // No lean shows where the plan does: the one is gone where the other starts.
+        if (plan > 0.0) return orbitPitchDeg + max(PLAN_PITCH - orbitPitchDeg, 0.0) * plan
         if (!(leanDeg > 0.0)) return orbitPitchDeg
         val own = 90.0 - orbitPitchDeg
         return 90.0 - min(own + min(leanDeg, MOST_TILT) * leanShare(distance), max(own, MOST_TILT))
@@ -48,9 +58,18 @@ internal data class Map3DTilt(val orbitPitchDeg: Double, val leanDeg: Double = 0
      * One finger turned the view [degrees] toward straight down (negative:
      * toward the horizon). With no lean, the orbit as it always was. With one,
      * down takes the lean back first, so the view follows the finger at once.
+     * Decision 1973: where the plan shows, by the share that is still the
+     * orbit's, and nothing over the plan itself: a turn no one saw would else
+     * be there once pinched in.
      */
     fun orbited(degrees: Double, distance: Double): Map3DTilt {
         if (!degrees.isFinite()) return this
+        val plan = planShare(distance)
+        if (plan >= 1.0) return this
+        return if (plan > 0.0) turned(degrees * (1.0 - plan), distance) else turned(degrees, distance)
+    }
+
+    private fun turned(degrees: Double, distance: Double): Map3DTilt {
         if (!(leanDeg > 0.0)) return copy(orbitPitchDeg = (orbitPitchDeg + degrees).coerceIn(LOWEST_ORBIT, HIGHEST_ORBIT))
         val share = leanShare(distance)
         if (degrees > 0.0) {
@@ -102,6 +121,42 @@ internal data class Map3DTilt(val orbitPitchDeg: Double, val leanDeg: Double = 0
         return orbitPitchDeg
     }
 
+    /**
+     * Decision 1938: this tilt with no more lean than is seen from [distance]
+     * while the ground holds the view up at [seenPitchDeg] ([clearPitchDeg]).
+     */
+    private fun asSeen(seenPitchDeg: Double, distance: Double): Map3DTilt {
+        val share = leanShare(distance)
+        if (!(share > 0.0)) return this
+        return copy(leanDeg = ((orbitPitchDeg - seenPitchDeg) / share).coerceIn(0.0, leanDeg))
+    }
+
+    /** Whether the ground holds the view, seen at [seenPitchDeg], higher than this tilt asks for. */
+    private fun isHeld(seenPitchDeg: Double, distance: Double) = seenPitchDeg > pitchDeg(distance)
+
+    /**
+     * Decision 1938: [leaned], from the view the player sees ([seenPitchDeg]), as
+     * iOS's `Map3DLeanHold` (decision 1923). Where the ground holds the lean back,
+     * two fingers drawn down raise the view at once, with no slack to take up
+     * first; pushed up, they add to the lean that comes back past the hill.
+     */
+    fun leanedFrom(seenPitchDeg: Double, downDp: Double, distance: Double): Map3DTilt {
+        val from = if (downDp > 0.0 && isHeld(seenPitchDeg, distance)) asSeen(seenPitchDeg, distance) else this
+        return from.leaned(downDp, distance)
+    }
+
+    /**
+     * Decision 1938: [orbited], from the view the player sees ([seenPitchDeg]).
+     * Where the ground holds the lean back, one finger toward straight down raises
+     * the view at once; toward the horizon it does nothing, or the orbit's own
+     * angle, which the ground does not hold, would sink into the hill unseen.
+     */
+    fun orbitedFrom(seenPitchDeg: Double, degrees: Double, distance: Double): Map3DTilt = when {
+        !isHeld(seenPitchDeg, distance) -> orbited(degrees, distance)
+        degrees > 0.0 -> asSeen(seenPitchDeg, distance).orbited(degrees, distance)
+        else -> this
+    }
+
     companion object {
         /** The most two fingers lean the view over, from straight down (iOS `mostLean`). */
         const val MOST_TILT = 80.0
@@ -109,6 +164,19 @@ internal data class Map3DTilt(val orbitPitchDeg: Double, val leanDeg: Double = 0
         /** All of the lean shows up to here, none from there out, metres (iOS `leanHoldsTo`, `leanGoneFrom`). */
         const val LEAN_HOLDS_TO = 1_200.0
         const val LEAN_GONE_FROM = 2_400.0
+
+        /**
+         * Decision 1973: the camera's own angle all the way to [LEAN_GONE_FROM],
+         * the plan from [PLAN_FROM] out, metres. The overview preset (2.2 km)
+         * is nearer than either and keeps its own.
+         */
+        const val PLAN_FROM = 3_600.0
+
+        /** The plan's angle above the horizon: as good as straight down, and the heading still turns the map. */
+        const val PLAN_PITCH = 88.0
+
+        /** What is drawn for an orbit's angle that is no number: the camera's angle as the map opens. */
+        const val UNKNOWN_ORBIT = 27.0
 
         /** Degrees for each dp two fingers drag (iOS and MapLibre: 0.5 a point). */
         const val LEAN_DEGREES_PER_DP = 0.5
@@ -122,9 +190,18 @@ internal data class Map3DTilt(val orbitPitchDeg: Double, val leanDeg: Double = 0
 
         /** How much of the lean shows from [distance]: a smoothstep between the two distances (iOS `leanShare`). */
         fun leanShare(distance: Double): Double {
-            if (distance.isNaN() || distance >= LEAN_GONE_FROM) return 0.0
+            // Decision 1973: nor from a distance that is none.
+            if (distance.isNaN() || distance < 0.0 || distance >= LEAN_GONE_FROM) return 0.0
             if (distance <= LEAN_HOLDS_TO) return 1.0
             val t = (LEAN_GONE_FROM - distance) / (LEAN_GONE_FROM - LEAN_HOLDS_TO)
+            return t * t * (3 - 2 * t)
+        }
+
+        /** Decision 1973: how much of the plan shows from [distance]: a smoothstep from [LEAN_GONE_FROM] to [PLAN_FROM]. */
+        fun planShare(distance: Double): Double {
+            if (distance.isNaN() || distance <= LEAN_GONE_FROM) return 0.0
+            if (distance >= PLAN_FROM) return 1.0
+            val t = (distance - LEAN_GONE_FROM) / (PLAN_FROM - LEAN_GONE_FROM)
             return t * t * (3 - 2 * t)
         }
     }

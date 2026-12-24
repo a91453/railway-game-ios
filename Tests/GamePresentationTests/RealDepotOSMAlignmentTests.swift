@@ -47,7 +47,8 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         // Decision 1730: and one beside the line measured no worse under
         // either rules, named here (docs/decisions/1730.md).
         // Decision 1754: the Wenhu Line's two and Danhai's.
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠"])
+        // Decision 1990: Kumamoto General's at Tomiai.
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠", "熊本綜合車輛所"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
@@ -231,8 +232,10 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     /// tunnel as far under); the lead leaving the line within 50 m of the
     /// real switch; and the placement audit's rules of grade and of
     /// floating or buried platforms.
-    static func assertStandsOnItsRealTracks(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        let bought = try Self.bought(name, file: file, line: line)
+    /// `already`, checked as it was bought there instead of with every
+    /// depot of its line on its real tracks.
+    static func assertStandsOnItsRealTracks(_ name: String, bought already: Bought? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
+        let bought = try already ?? Self.bought(name, file: file, line: line)
         let world = bought.world, frame = bought.frame
         let trace = try XCTUnwrap(bought.site.traced, "\(name) has a trace", file: file, line: line)
         let units = Double(WorldCoordinate.unitsPerMetre)

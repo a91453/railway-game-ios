@@ -332,6 +332,15 @@ extension Map3DRealTrains {
         return Map3DFollow.Pose(forward: forward, nose: a, rail: (a + b) * 0.5, middle: middle,
                                 length: Float(length * 1_000), speed: speed,
                                 cabVariant: Map3DCabModels.variant(forModelKey: formation.key),
-                                curvature: curvature)
+                                curvature: curvature,
+                                maxSpeed: Self.topSpeed(formation: formation.key, system: line.system, line: line.line.id))
+    }
+
+    /// Decision 1966: the fastest a real train runs, metres a second: its
+    /// set's where the game sells it, else the kind its line runs; `nil`
+    /// for neither.
+    static func topSpeed(formation: String, system: String, line: String) -> Float? {
+        let type = TrainType(rawValue: formation) ?? DemoRealLines.trainType(ofLine: "\(system)|\(line)", system: system)
+        return type?.performance.map { Float($0.topSpeed) / 3.6 }
     }
 }

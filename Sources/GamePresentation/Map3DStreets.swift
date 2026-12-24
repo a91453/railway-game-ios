@@ -145,6 +145,19 @@ struct Map3DLevelCrossing: Sendable {
     /// on the deck over them where they stand on a bed of their own.
     var isLightRail = false
     var isFlush = false
+    /// Decision 1936: whose map it is on, for its lamps
+    /// (``Map3DCrossingBooms``).
+    var region = Map3DStreetRegion.taiwan
+    /// Decision 1936: whether it has the railway's posts, booms, cabinet
+    /// and paint: not a light rail's (decision 1901), and none in Hong
+    /// Kong, where only the deck is laid, so a road the player's track
+    /// cuts does not run through its bed.
+    var isGated: Bool { !isLightRail && region.hasRailwayCrossings }
+    /// Decision 1960: whether the yellow cross-hatching (網狀線) is painted
+    /// on it: Taiwan's own marking, on a railway's crossing and a light
+    /// rail's alike. Japan's, Finland's and Hong Kong's keep the road's
+    /// colour, their panels and their white stop lines.
+    var isHatched: Bool { region == .taiwan && (isGated || isLightRail) }
 
     /// Across the street, to its left.
     var across: Map3DPoint { Map3DPoint(-along.z, 0, along.x) }
@@ -474,9 +487,13 @@ extension Map3DScene.Builder {
         flush()
         var taken = Set<Map3DScene.ChunkKey>()
         addRoads(roads, taking: &taken)
-        for index in state.streets.crossings.indices { state.streets.crossings[index].gateFeet = addLevelCrossing(state.streets.crossings[index]) }
+        for index in state.streets.crossings.indices {
+            state.streets.crossings[index].region = look.streets
+            state.streets.crossings[index].gateFeet = addLevelCrossing(state.streets.crossings[index])
+        }
         registerLevelCrossings(state.streets.crossings[...])
         addRelayBoxes(state.streets.crossings)
+        addCrossingSigns(state.streets.crossings)
     }
 
     /// Decision 438: on a real-world map, the player's own roads, which the
@@ -589,7 +606,7 @@ extension Map3DScene.Builder {
         target = .near
         var feet: [Float: Map3DPoint] = [:]
         var gates: [(end: Float, foot: Map3DPoint)] = []
-        for end: Float in [-1, 1] where !crossing.isLightRail {
+        for end: Float in [-1, 1] where crossing.isGated {
             // Decision 267: 3.8 m from the track's middle across the track
             // (clear of its bed at any angle), at the carriageway's edge on
             // the right of the way in; on the deck or its ramp where it
@@ -606,9 +623,11 @@ extension Map3DScene.Builder {
             }
         }
         // Decision 941: the yellow cross-hatching on the deck and its
-        // ramps, from barrier to barrier, on the road's surface.
+        // ramps, from barrier to barrier, on the road's surface; decision
+        // 1960: in Taiwan.
         let roadLift = Self.lift(of: crossing.kind)
-        let surface: [[Map3DPoint]] = Map3DLevelCrossingDeck.hatch(crossing).map { piece in
+        let isPainted = crossing.isGated || crossing.isLightRail
+        let surface: [[Map3DPoint]] = (crossing.isHatched ? Map3DLevelCrossingDeck.hatch(crossing) : []).map { piece in
             Map3DLevelCrossingDeck.raised(piece, lift: Map3DLevelCrossingDeck.paintLift) { x, z in
                 let road = roadGround(at: Map3DBaseMap.Point(x: Double(x), z: Double(z)), onDeck: false) + roadLift
                 // Decision 1901: on the wider street the rails lie in,
@@ -620,6 +639,7 @@ extension Map3DScene.Builder {
         // Decision 1901: no stop line of its own in the middle of the
         // street a tram runs along, whose junction has its own.
         let stopEnds = [Float(-1), 1].filter { end in
+            guard isPainted else { return false }
             let line = middle + along * (end * (crossing.rampEnd + 1))
             return !crossing.isLightRail || !isInCrossStreet(Map3DBaseMap.Point(x: Double(line.x), z: Double(line.z)), along: along)
         }

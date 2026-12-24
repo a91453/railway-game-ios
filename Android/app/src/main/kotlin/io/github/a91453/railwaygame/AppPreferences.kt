@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * 3D Filament rendering performance tier persisted in [AppPreferencesStore]
@@ -49,7 +50,7 @@ const val CLAY_OVERVIEW_DEFAULT = false
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview, the first five minutes' coach steps already done, and
- * the music's switch and volume.
+ * the music's and the trains' sounds' switches and volumes.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -59,7 +60,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         parseThemePreference(prefs.getString(KEY_THEME, null))
 
     fun saveThemePreference(preference: ThemePreference) {
-        prefs.edit().putString(KEY_THEME, themePreferenceToStorageKey(preference)).apply()
+        prefs.edit { putString(KEY_THEME, themePreferenceToStorageKey(preference)) }
     }
 
     fun loadRenderTier3D(defaultTier: RenderTier3D = RenderTier3D.AUTO): RenderTier3D {
@@ -68,14 +69,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     }
 
     fun saveRenderTier3D(tier: RenderTier3D) {
-        prefs.edit().putString(KEY_RENDER_TIER, renderTierToStorageKey(tier)).apply()
+        prefs.edit { putString(KEY_RENDER_TIER, renderTierToStorageKey(tier)) }
     }
 
     fun loadShowDevTelemetry(defaultValue: Boolean = false): Boolean =
         prefs.getBoolean(KEY_DEV_TELEMETRY, defaultValue)
 
     fun saveShowDevTelemetry(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_DEV_TELEMETRY, enabled).apply()
+        prefs.edit { putBoolean(KEY_DEV_TELEMETRY, enabled) }
     }
 
     /** Decision 1672: whether the 3D map's corner small map is open (open on first launch). */
@@ -83,7 +84,15 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_MINI_MAP_3D_EXPANDED, defaultValue)
 
     fun saveMiniMap3DExpanded(expanded: Boolean) {
-        prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
+        prefs.edit { putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded) }
+    }
+
+    /** Decision 1950: the network overview's layer, by [NetworkOverviewLayer.key]; none on first launch. */
+    fun loadNetworkOverviewLayer(): NetworkOverviewLayer? =
+        NetworkOverviewLayer.fromKey(prefs.getString(KEY_NETWORK_OVERVIEW_LAYER, null))
+
+    fun saveNetworkOverviewLayer(layer: NetworkOverviewLayer?) {
+        prefs.edit { putString(KEY_NETWORK_OVERVIEW_LAYER, layer?.key) }
     }
 
     /** Decision 1712 (YEO-4): whether the 3D map shows the clay overview (off on first launch). */
@@ -91,7 +100,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_CLAY_OVERVIEW, defaultValue)
 
     fun saveClayOverview(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_CLAY_OVERVIEW, enabled).apply()
+        prefs.edit { putBoolean(KEY_CLAY_OVERVIEW, enabled) }
     }
 
     /**
@@ -102,14 +111,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     fun loadStarterFreeMap(): IapRegion? = NewRegionPicker.parseFreeMap(prefs.getString(KEY_STARTER_FREE_MAP, null))
 
     fun saveStarterFreeMap(region: IapRegion) {
-        prefs.edit().putString(KEY_STARTER_FREE_MAP, region.rawValue).apply()
+        prefs.edit { putString(KEY_STARTER_FREE_MAP, region.rawValue) }
     }
 
     /** Decision 1748: the first five minutes' coach steps already done or dismissed. */
     fun loadCoachStepsDone(): Set<CoachStep> = FirstFiveMinCoach.parse(prefs.getString(KEY_COACH_STEPS_DONE, null))
 
     fun saveCoachStepsDone(done: Set<CoachStep>) {
-        prefs.edit().putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)).apply()
+        prefs.edit { putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)) }
     }
 
     /** Decision 1814 (A2): whether 3D Compatibility Mode (OpenGL ES 3.0) is enabled. */
@@ -117,14 +126,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_PREFER_OPENGL_3D, defaultValue)
 
     override fun savePreferOpenGL3D(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_PREFER_OPENGL_3D, enabled).apply()
+        prefs.edit { putBoolean(KEY_PREFER_OPENGL_3D, enabled) }
     }
 
     /** Decision 1829: open on the 2D map, until the player switches back to 3D. */
     override fun loadStartIn2D(): Boolean = prefs.getBoolean(KEY_START_IN_2D_AFTER_CRASH, false)
 
     override fun saveStartIn2D(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled).apply()
+        prefs.edit { putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled) }
     }
 
     /**
@@ -156,7 +165,21 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         MusicSettings(on = prefs.getBoolean(KEY_MUSIC_ON, true)).withVolume(prefs.getFloat(KEY_MUSIC_VOLUME, 1f))
 
     fun saveMusicSettings(settings: MusicSettings) {
-        prefs.edit().putBoolean(KEY_MUSIC_ON, settings.on).putFloat(KEY_MUSIC_VOLUME, settings.volume).apply()
+        prefs.edit {
+            putBoolean(KEY_MUSIC_ON, settings.on)
+            putFloat(KEY_MUSIC_VOLUME, settings.volume)
+        }
+    }
+
+    /** Decision 1972: the trains' sounds' switch and volume (on and full on first launch). */
+    fun loadTrainSoundSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_TRAIN_SOUNDS_ON, true)).withVolume(prefs.getFloat(KEY_TRAIN_SOUNDS_VOLUME, 1f))
+
+    fun saveTrainSoundSettings(settings: MusicSettings) {
+        prefs.edit {
+            putBoolean(KEY_TRAIN_SOUNDS_ON, settings.on)
+            putFloat(KEY_TRAIN_SOUNDS_VOLUME, settings.volume)
+        }
     }
 
     private companion object {
@@ -165,6 +188,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_RENDER_TIER = "render_tier_3d"
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
+        const val KEY_NETWORK_OVERVIEW_LAYER = "network_overview_layer"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
@@ -173,6 +197,8 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"
         const val KEY_MUSIC_ON = "music_on"
         const val KEY_MUSIC_VOLUME = "music_volume"
+        const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
+        const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }

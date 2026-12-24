@@ -166,7 +166,7 @@ extension GameWorld {
     /// (decision 297) and sent into a depot though its own run left first.
     func holdsItsApproach(_ train: Train, memo: inout DirectionMemo) -> Bool {
         guard blockSections, let (held, envelopes) = authority(of: train, memo: &memo),
-              let limit = approachLimit(of: train, holding: held, envelopes) else { return false }
+              let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths) else { return false }
         return held >= limit
     }
 
@@ -177,7 +177,7 @@ extension GameWorld {
         if let (held, envelopes) = authority(of: train, memo: &memo) {
             // Decision 1125: a long leg's train that holds all its approach
             // lets it hold yet (decisions 294, 1125) waits for nothing.
-            if blockSections, let limit = approachLimit(of: train, holding: held, envelopes), held >= limit { return nil }
+            if blockSections, let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths), held >= limit { return nil }
             // Stage U2: a train following others waits for the rest of its
             // route. Decision 1199: test via `followingCover` rather than
             // materializing thousands of spans before finding a holder.
@@ -213,7 +213,7 @@ extension GameWorld {
         guard isTrafficControlEnabled, train.position != nil else { return nil }
         if currentTrafficWait(train, plan: plan, memo: &memo) != nil { return nil }
         if let (held, envelopes) = authority(of: train, memo: &memo) {
-            if blockSections, let limit = approachLimit(of: train, holding: held, envelopes), held >= limit { return nil }
+            if blockSections, let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths), held >= limit { return nil }
             let route = followingCover(of: train, envelopes, memo: &memo)
             return holder(of: route, except: train.id, holders: trackHolders(memo: &memo)) != nil ? route : nil
         }

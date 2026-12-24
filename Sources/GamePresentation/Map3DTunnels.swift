@@ -391,9 +391,13 @@ extension Map3DScene.Builder {
                 func strip(_ p: (Float, Float?), _ q: (Float, Float?), facing: Map3DPoint, color: UInt32, paint: Map3DPaint? = nil,
                            levels: [Float] = []) {
                     func y(_ height: Float?, _ end: Int) -> Float { height ?? levels[end] }
+                    let first = mesh.vertices.count
                     Self.face(&mesh, [at(ends[0], side * p.0, y(p.1, 0)), at(ends[0], side * q.0, y(q.1, 0)), at(ends[1], side * q.0, y(q.1, 1)),
                                       at(ends[1], side * p.0, y(p.1, 1))],
                               facing: facing, color: color, paint: paint)
+                    // Decision 1966: its rings, by the metres along the bore.
+                    let along = Map3DPoint(b.x - a.x, 0, b.z - a.z)
+                    mesh.markRings(from: first) { ($0 - a).dot(along) > step * step / 2 ? travelled + step : travelled }
                 }
                 let floorLevels = ends.map { floors[$0] }, crownLevels = ends.map { crowns[$0] }
                 if let far = reach.max() {

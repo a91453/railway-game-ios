@@ -284,3 +284,99 @@ extension Map3DScene.Builder {
         mesh.addQuad(corners[1], corners[0], up[0], up[1], color: Map3DColor.shaded(front, 0.92))
     }
 }
+
+// MARK: - Taiwan's walls (decision 2000)
+
+/// Decision 2000: what Taiwan's ordinary buildings are faced in. White,
+/// cream, pale grey and pale terracotta tile make up nearly nine walls in
+/// ten; red brick, an old town's, one in eleven; a cool grey or a sage
+/// green tile the rest. Every colour is a slot the palette already has.
+/// The other maps keep ``Map3DPalette/houseWalls``.
+///
+/// The share of brick is that of a public Taipei scene's rebalance (8.7% of
+/// lots): hebe13579/slop-taipei, a Taiwan version of mrdoob/slop-newyork
+/// (MIT, Copyright (c) 2026 Mr.doob). Figures only; no code of it is here.
+public enum Map3DTaiwanWalls {
+    /// What a wall reads as from the street.
+    public enum Family: CaseIterable, Sendable {
+        /// White, cream, pale grey or pale terracotta tile.
+        case paleTile
+        /// Red brick.
+        case redBrick
+        /// A cool grey or a sage green tile.
+        case tinted
+    }
+
+    /// Homes', shophouses' and blocks of flats' walls, by weight.
+    static let homes: [(color: UInt32, weight: Float, family: Family)] = [
+        (Map3DPalette.houseWalls[0].color, 24, .paleTile), // white
+        (Map3DPalette.houseWalls[1].color, 18, .paleTile), // cream
+        (Map3DPalette.houseWalls[4].color, 13, .paleTile), // sand
+        (Map3DPalette.cityConcreteWalls[4], 13, .paleTile), // pale grey
+        (Map3DPalette.houseWalls[2].color, 9, .paleTile), // rose grey
+        (Map3DPalette.houseWalls[6].color, 6, .paleTile), // pale terracotta
+        (Map3DPalette.houseWalls[3].color, 5, .paleTile), // tan
+        (Map3DPalette.redBrick, 9, .redBrick),
+        (Map3DPalette.houseWalls[5].color, 2, .tinted), // cool grey
+        (Map3DPalette.houseWalls[7].color, 1, .tinted), // sage
+    ]
+
+    /// Big halls' (``Map3DPalette/hallWalls``, a fifth of them brick until
+    /// now), by weight.
+    static let halls: [(color: UInt32, weight: Float, family: Family)] = [
+        (Map3DPalette.hallWalls[0], 34, .paleTile), (Map3DPalette.hallWalls[1], 24, .paleTile), (Map3DPalette.hallWalls[2], 18, .paleTile),
+        (Map3DPalette.hallWalls[4], 15, .paleTile), (Map3DPalette.hallWalls[3], 9, .redBrick),
+    ]
+
+    /// The wall of `walls` at `share` (0 up to 1) of their weights.
+    static func pick(_ walls: [(color: UInt32, weight: Float, family: Family)], _ share: Float) -> UInt32 {
+        var roll = min(max(share, 0), 0.999_9) * walls.reduce(0) { $0 + $1.weight }
+        for wall in walls {
+            if roll < wall.weight { return wall.color }
+            roll -= wall.weight
+        }
+        return walls[0].color
+    }
+
+    /// The walls that keep the painted grilles and balconies of
+    /// ``Map3DSurface/homeWindows`` and ``Map3DSurface/homeBalcony``: those
+    /// two and ``Map3DSurface/flatWindows`` are drawn six tenths of the way
+    /// to the glass's pale blue (``Map3DReflection/glass(_:)`` over 0.6),
+    /// which suits a grey wall and hides every other colour.
+    static let coolWalls: Set<UInt32> = [Map3DPalette.cityConcreteWalls[4], Map3DPalette.houseWalls[5].color]
+
+    /// `paint` on a home's wall of colour `wall`: its windows the ones that
+    /// leave the wall its colour, in bays of their own width.
+    static func windows(_ paint: Map3DPaint, wall: UInt32) -> Map3DPaint {
+        guard !coolWalls.contains(wall), case let .bays(bay, floors) = paint.fit else { return paint }
+        return switch paint.surface {
+        case .homeWindows: .bays(.hkWindows, bay: 3, floors: floors).on(paint.detail)
+        case .homeBalcony: .bays(.flatBalconies, bay: 3.6, floors: floors).on(paint.detail)
+        case .flatWindows: .bays(.hkWindows, bay: bay, floors: floors).on(paint.detail)
+        default: paint
+        }
+    }
+}
+
+extension Map3DScene.Builder {
+    /// Decision 2000: a home's wall by where it stands: Taiwan's own mix on
+    /// a map with Taiwan's `buildings`, ``pickWall(_:)``'s elsewhere. The
+    /// same number chooses either, near and far.
+    static func homeWall(_ seed: (Int32, Int32), on buildings: Map3DRegionLook.Buildings) -> UInt32 {
+        guard buildings == .taiwan else { return pickWall(seed) }
+        return Map3DTaiwanWalls.pick(Map3DTaiwanWalls.homes, map3DRandom(seed.0, seed.1, salt: 7))
+    }
+
+    /// Decision 2000: a home's windows on its wall of colour `wall`:
+    /// ``Map3DTaiwanWalls/windows(_:wall:)`` on a map with Taiwan's
+    /// `buildings`, `paint` elsewhere.
+    static func homeWindows(_ paint: Map3DPaint, wall: UInt32, on buildings: Map3DRegionLook.Buildings) -> Map3DPaint {
+        buildings == .taiwan ? Map3DTaiwanWalls.windows(paint, wall: wall) : paint
+    }
+
+    /// Decision 2000: a big hall's wall by where it stands, likewise.
+    static func hallWall(_ seed: (Int32, Int32), on buildings: Map3DRegionLook.Buildings) -> UInt32 {
+        guard buildings == .taiwan else { return pick(Map3DPalette.hallWalls, seed) }
+        return Map3DTaiwanWalls.pick(Map3DTaiwanWalls.halls, map3DRandom(seed.0, seed.1, salt: 9))
+    }
+}

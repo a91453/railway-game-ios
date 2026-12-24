@@ -64,6 +64,49 @@ class FilamentShaderContractTest {
         assertEquals(Map3DShaderContract.PARAMETERS.toSet(), set)
     }
 
+    // Decision 1982: the numbers of the track's rhythm are one in the material, here and in iOS.
+    @Test fun theTracksRhythmIsIosDecision1966s() {
+        val contract = Map3DShaderContract
+        for (line in listOf(
+            "{ type : float4, name : trackSpeed }",
+            "const vec3 TRACK_BEAT_PERIODS = vec3(${contract.TRACK_BEAT_SLEEPERS}, ${contract.TRACK_BEAT_SLABS}, ${contract.TRACK_BEAT_RINGS});",
+            "const float TRACK_BEAT_STRENGTH = ${contract.TRACK_BEAT_STRENGTH};",
+            "const vec2 TRACK_BEAT_FADE = vec2(${contract.TRACK_BEAT_FADE_FROM}, ${contract.TRACK_BEAT_FADE_TO});",
+            "const vec2 TRACK_SHUTTER_HOLDS = vec2(${contract.TRACK_SHUTTER_HOLDS_FROM}, ${contract.TRACK_SHUTTER_HOLDS_TO});",
+            "const vec4 SLEEPER_HARMONICS = vec4(0.8, 0.2, 0.0, 0.0);",
+            "const vec4 JOINT_HARMONICS = vec4(0.34, 0.28, 0.22, 0.16);",
+            // The metres along a track in 32 bits: the default in a phone's fragment shader is 16.
+            "highp vec2 uv = getUV0();",
+            "highp vec2 duv = fwidth(uv);",
+            "int beat = int(floor(meta.z * 255.0 + 0.5));",
+            "beat > 0 && materialParams.trackSpeed.z > 0.0",
+        )) assertTrue(line, materialSource.contains(line))
+        // On the face's colour, before the night's light is laid on it.
+        val beat = materialSource.indexOf("srgb *= trackBeat(")
+        assertTrue(beat in 1 until materialSource.indexOf("vec3 lin = srgbToLinear(srgb);"))
+
+        val sense = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DSpeedSense.swift").readText()
+        fun swift(name: String) = Regex("(?:let|case) $name(?:: \\S+)? = (.+)").find(sense)!!.groupValues[1]
+        assertEquals(contract.TRACK_BEAT_SLEEPERS, swift("sleepers").toFloat(), 0f)
+        assertEquals(contract.TRACK_BEAT_SLABS, swift("slabs").toFloat(), 0f)
+        assertEquals(contract.TRACK_BEAT_RINGS, swift("rings").toFloat(), 0f)
+        assertEquals(contract.TRACK_BEAT_STRENGTH, swift("beatStrength").toFloat(), 0f)
+        assertEquals(contract.TRACK_BEAT_RAIL_LEVEL, swift("lowCabBeat").toFloat(), 0f)
+        assertEquals(contract.TRACK_BEAT_FAR, swift("farBeat").toFloat(), 0f)
+        assertEquals("1 / 45", swift("shutter"))
+        assertEquals(1f / 45f, contract.TRACK_SHUTTER_SECONDS, 0f)
+        assertEquals("${contract.TRACK_SHUTTER_HOLDS_FROM}...${contract.TRACK_SHUTTER_HOLDS_TO}", swift("shutterHolds"))
+        val metal = StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Views/Map3D/Map3DShaders.metal").readText()
+        for (line in listOf(
+            "constant float2 trackBeatFade = {${contract.TRACK_BEAT_FADE_FROM}, ${contract.TRACK_BEAT_FADE_TO}};",
+            "constant float4 sleeperHarmonics = {0.8, 0.2, 0.0, 0.0};",
+            "constant float4 jointHarmonics = {0.34, 0.28, 0.22, 0.16};",
+        )) assertTrue(line, metal.contains(line))
+        // The mesh's marks, in the periods' order.
+        val scene = StringsAndWiringTestSources.repositoryFile("Sources/GameCoreC/Scene3D.swift").readText()
+        for (line in listOf("case sleepers = 1", "case slabs = 2", "case rings = 3")) assertTrue(line, scene.contains(line))
+    }
+
     @Test fun litGlassGlowsAndCabGlassStaysDark() {
         assertTrue(materialSource.contains("const vec3 SALOON_LIN = vec3(1.0, 0.846873, 0.539479);"))
         assertTrue(materialSource.contains("emissive += pane * (1.3 * lights);"))

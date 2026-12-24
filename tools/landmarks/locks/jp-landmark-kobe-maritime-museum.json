@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kobe-maritime-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kobe-maritime-museum" : {
+      "hash" : "8621a130e1318ea4",
+      "triangles" : 2994
+    },
+    "jp-landmark-kobe-maritime-museum-far" : {
+      "hash" : "48b8f05d4ad0cdc7",
+      "triangles" : 1296
+    }
+  }
+}

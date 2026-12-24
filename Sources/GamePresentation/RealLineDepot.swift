@@ -1073,9 +1073,12 @@ struct RealLineDepotSite: Sendable {
     /// Danhai's. Decision 1754: those three too, a purchase they are
     /// refused with laid with the line's own yards instead
     /// (``RealLineLaying/laysRealDepots``; docs/decisions/1754.md).
+    /// Decision 1990: and Kumamoto General's at Tomiai, measured no worse
+    /// under either rules without Sendai Sidings' real tracks beside it
+    /// (docs/decisions/1990.md).
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
-        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
+        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,
     ]
 
     /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the

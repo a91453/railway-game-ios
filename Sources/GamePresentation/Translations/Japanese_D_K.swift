@@ -113,6 +113,8 @@ Deputy General Manager	副社長
 Deselect All	すべて選択解除
 Destination	目的地
 Detail	細部
+Details	詳細
+Details of {0}	{0}の詳細
 Developed independently; not affiliated with, authorized by, or endorsed by any railway company, airline, or government agency.	本作は個人開発のシミュレーションゲームであり、登場する鉄道会社・航空会社・行政機関とは一切関係がなく、公認や許諾を受けたものでもありません。
 Did not reach the stop in time	停止位置に間に合わず
 Did you know this station was taken down at the old Yangmei station on the main line and put back up here in 1930? With more people coming by train, the shops out front are getting busier too.	この駅舎、もとは本線の楊梅駅にあったのを解体して、1930年にここへ建て直したって知ってました？列車で来る人が増えて、駅前の店もにぎやかになってきましたよ。
@@ -178,6 +180,7 @@ Drag across the chart, or use the slider, to read the height and grade anywhere 
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
+Drag down for power and up for the brake, or tap above or below the handle for one step.	下にドラッグで力行、上でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
 Drag one finger to draw. Use two to zoom and turn the map.	1本指のドラッグで描き、2本指で地図を拡大・回転します。
 Drag sideways to move it	左右にドラッグで時刻を移動
 Drag up for power and down for the brake, or tap above or below the handle for one step.	上にドラッグで力行、下でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
@@ -196,6 +199,7 @@ Drive this train to its next stop yourself.	この列車を次の停車駅まで
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
+Driving by hand, the lever now follows local convention: pull down for power in Taiwan, Japan and Hong Kong, push up in Finland, or pick in Settings.	手動運転のマスコン方向が各地の方式に準拠（台湾・日本・香港は手前で加速、フィンランドは奥で加速）し、設定で変更もできます。
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
 Due	期日
@@ -248,6 +252,7 @@ East	東
 East Asian buildings	東アジア建物データ
 East Depot	東車両基地
 Easter	イースター
+Easternmost station	最東端の駅
 Easy	やさしい
 Easy starts with {0} and no holidays or weather; Standard with {1} and light ones; Expert with {2} and all of them in full. Open New Game options on the start screen to change each rule separately, and to type a map seed to share a map.	「やさしい」は{0}から始まり、祝日や天気の影響はありません。「標準」は{1}で影響は軽め、「エキスパート」は{2}で影響はすべてフルです。スタート画面の「ニューゲームの設定」を開くと、ルールを1つずつ変えたり、地図のシードを入力して地図を共有したりできます。
 Easy to reach + {0}	交通の便 + {0}
@@ -370,6 +375,7 @@ Fares do not cover upkeep.	運賃収入で維持費を賄えません。
 Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
+Farthest apart	最も離れた2駅
 Fast trains' tracks	急行線
 Faster route calculation on full Kansai networks, smoother 3D on blank maps, and higher iOS memory headroom.	関西の全路線購入後の経路計算と買収見積もりを高速化し、白紙マップの3D表示を軽快に、iOSの拡張メモリ上限も有効化しました。
 Feeder bus {0}	フィーダーバス{0}系統
@@ -466,11 +472,13 @@ Follow any train from inside a 3D cab with six train-matched interiors, raindrop
 Follow in 3D	3Dで追従
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
+Following a departing plane in 3D, the camera now stays with it as it climbs away instead of stopping partway up.	3Dマップで離陸する飛行機を追従した際、途中で止まらず上昇に合わせてカメラが追い続けるようになりました。
 Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.	1倍速で列車を追従するとき、普通の列車の速度でもカメラが近づくようになりました（未購入の時刻表列車も同様）。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
 Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
 Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
 Following a train in 3D lets go of the scenery left behind out of sight, and towns full of schools, clinics and factories use far less memory up close, so there is less stutter.	3Dで列車を追うとき後方の見えない景色を解放し、学校や診療所、工場の多い街の近景もメモリを大幅に節約するため、カクつきが減りました。
+Following a train on a sideways phone, the top row is no longer cut off or shifting, places show clearly, and Taiwan High Speed Rail's badge reads HSR.	横向き画面での列車追従時に上部バーが切れたり揺れたりする問題を修正し、現在地表示と台湾高鉄のHSRバッジを整えました。
 Following a train, tap Window again to look out of the other side.	列車を追いかけているとき、「車窓」をもう一度タップすると反対側の車窓に切り替わります。
 Following {0}	{0}に続行
 Follows one of your trains. Tap again for the next one.	あなたの列車の1本を追います。もう一度タップで次の列車へ。
@@ -481,6 +489,7 @@ Follows the train from above and behind.	列車を後ろ上方から追います
 Follows the train from behind.	列車を後ろから追います。
 Follows this train in 3D.	この列車を3Dで追いかけます。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
+For driving a train by hand. Local convention: in Taiwan, Japan and Hong Kong, pull down for power and push up to brake; in Finland, push up for power and pull down to brake.	列車を手動運転するときの設定です。各地域の方式：台湾・日本・香港では下げて力行、上げてブレーキ。フィンランドでは上げて力行、下げてブレーキ。
 For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
 Formosa Star sightseeing train	環島之星
@@ -517,6 +526,7 @@ From a soy-sauce-factory town to home of a railway giant. It took you a while, b
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。
+From the cab, speed now feels like speed: dynamic FOV, streaming sleepers, Rail-Level view, trackside posts, passing wind and railway acoustics.	運転台からのスピード感が大幅に向上し、動的視野やレール目線、沿線の距離標、気流ラインに加え、すれ違い風圧やジョイント音も響きます。
 From {0} to {1}	{0}から{1}まで
 From {0} to {1} planned trips a day within {2} days.	{2}日以内に、1日の予定旅客数を{0}から{1}にしてください。
 From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏の住民を{0}人から{1}人に増やしてください。
@@ -670,6 +680,7 @@ Hanshin 1000 series	阪神 1000系
 Hanshin 5700 series	阪神 5700系
 Hanshin 8000 series	阪神 8000系
 Hanshin Electric Railway	阪神電気鉄道
+Hanshin Koshien Stadium	阪神甲子園球場
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
@@ -688,6 +699,7 @@ Height and steep slopes	標高と急斜面
 Height {0} m	標高 {0} m
 Height: {0}	高さ：{0}
 Height: {0} to {1}	高さ：{0}から{1}
+Heights: made by processing Hyogo Prefecture’s 1 m surface model (兵庫県_全域DSM（2010年度～2018年度）、兵庫県), CC BY 4.0.	高さ：兵庫県の1mメッシュ数値表層モデル（兵庫県_全域DSM（2010年度～2018年度）、兵庫県）を加工して作成。CC BY 4.0。
 Help	ヘルプ
 Helper locomotive required	補機の連結が必要
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
@@ -845,6 +857,7 @@ Hsinchu is a big city, and plenty of people ride from the first day; only past Z
 Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
 Hualien Airport	花蓮空港
 Hualien Depot	花蓮機務段
+Hyogo Prefecture: elevation data	兵庫県：標高データ
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
 I met a schoolkid on the train today who used to see his friends in the next town only on weekends. Now he just hops on after class.	今日、列車で中学生に会ったの。前は隣町の友達に週末しか会えなかったのに、今は放課後にひょいと乗って会いに行けるんだって。
 I never dreamed it would happen so fast: three towns that feel like one city. This old mayor can rest easy now.	こんなに早く実現するとは夢にも思わなかった。3つの町がまるで1つの都市のようだ。これでこの老いぼれ町長も安心だよ。
@@ -1015,6 +1028,7 @@ Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
 Japan Post postal data	日本郵便 郵便番号データ
+Japan on the 3D map: Hanshin Koshien Stadium in Kansai with its brick walls, silver roof and floodlights, plus a new Fukuoka Tower.	日本の3Dマップに関西の阪神甲子園球場（赤レンガ外壁・銀傘・照明塔4基）が加わり、福岡タワーも新モデルになりました。
 Japan · Kansai	日本・京阪神
 Japan · Kyushu	日本・九州
 Japan · Tokyo	日本・東京圏
@@ -1144,6 +1158,7 @@ Kitakyushu Monorail	北九州モノレール
 Kitakyushu Monorail 1000 series	北九州モノレール 1000形
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
+Kobe Maritime Museum and Kyocera Dome Osaka	神戸海洋博物館と京セラドーム大阪
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
 Kumamoto	熊本

@@ -157,9 +157,14 @@ object RegionalBasemapPackLocator {
      * hill shading when the pack has it (none otherwise, as iOS draws no
      * shading then) and its installed parts; Taiwan's bundled ones for
      * Taiwan, a blank map, any other region, or a map whose base map is not
-     * (yet) whole on the disk.
+     * (yet) whole on the disk. [address] writes a file's address.
      */
-    fun resolve(regionId: String?, managedRoot: File?, externalRoots: Map<String, File> = emptyMap()): ResolvedBasemapSources {
+    fun resolve(
+        regionId: String?,
+        managedRoot: File?,
+        externalRoots: Map<String, File> = emptyMap(),
+        address: (File) -> String = ::pmtilesFileUrl,
+    ): ResolvedBasemapSources {
         val bundled = ResolvedBasemapSources(regionId)
         val map = RegionalBasemapMap.of(regionId) ?: return bundled
         val main = map.main ?: return bundled
@@ -168,10 +173,63 @@ object RegionalBasemapPackLocator {
         val parts = map.parts.mapNotNull { resolveFile(it, BASEMAP_FILE, managedRoot, externalRoots) }
         return ResolvedBasemapSources(
             regionId = regionId,
-            basemapUrl = pmtilesFileUrl(basemap),
-            terrainUrl = terrain?.let(::pmtilesFileUrl),
-            partUrls = parts.map(::pmtilesFileUrl),
+            basemapUrl = address(basemap),
+            terrainUrl = terrain?.let(address),
+            partUrls = parts.map(address),
         )
+    }
+
+    /**
+     * Decision 2012: [resolve] for a map that stays open while files are
+     * downloaded or taken away. Equal answers mean the very same files, so
+     * nothing need be drawn again; a file put in another's place has another
+     * address ([pmtilesVersionUrl]). Taiwan's bundled tiles for anything that
+     * goes wrong.
+     */
+    fun resolveLive(regionId: String?, managedRoot: File?, externalRoots: Map<String, File> = emptyMap()): ResolvedBasemapSources =
+        runCatching { resolve(regionId, managedRoot, externalRoots, ::pmtilesVersionUrl) }.getOrElse { ResolvedBasemapSources(regionId) }
+
+    /**
+     * Decision 2012: the whole base map files [regionId]'s own map is drawn
+     * from, its main folder's and then its parts'; none without the main one,
+     * and none for Taiwan, whose is in the APK.
+     */
+    fun basemapFiles(regionId: String?, managedRoot: File?, externalRoots: Map<String, File> = emptyMap()): List<File> {
+        val map = RegionalBasemapMap.of(regionId) ?: return emptyList()
+        val main = map.main?.let { resolveFile(it, BASEMAP_FILE, managedRoot, externalRoots) } ?: return emptyList()
+        return listOf(main) + map.parts.mapNotNull { resolveFile(it, BASEMAP_FILE, managedRoot, externalRoots) }
+    }
+
+    /**
+     * Decision 2012: [pmtilesFileUrl] of the file as it is now. MapLibre keeps
+     * an archive's index by its address for as long as the app runs, and would
+     * read a file put in the same place by the old one's. So which letters and
+     * digits are percent-encoded tells the file's size and time: MapLibre
+     * decodes them all to the same path.
+     */
+    fun pmtilesVersionUrl(file: File): String {
+        val plain = pmtilesFileUrl(file)
+        var version = runCatching { (file.lastModified() * 31 + file.length()).hashCode() }.getOrDefault(0)
+        val start = plain.lastIndexOf("://") + 3
+        val out = ArrayList<String>()
+        var at = plain.length - 1
+        while (at >= start) {
+            val isEncoded = at - 2 >= start && plain[at - 2] == '%'
+            if (isEncoded) {
+                out.add(plain.substring(at - 2, at + 1))
+                at -= 3
+                continue
+            }
+            val ch = plain[at]
+            if (ch.isLetterOrDigit()) {
+                out.add(if (version and 1 == 0) "$ch" else "%${HEX[ch.code shr 4]}${HEX[ch.code and 0xF]}")
+                version = version ushr 1
+            } else {
+                out.add("$ch")
+            }
+            at -= 1
+        }
+        return plain.substring(0, start) + out.asReversed().joinToString("")
     }
 
     /**
