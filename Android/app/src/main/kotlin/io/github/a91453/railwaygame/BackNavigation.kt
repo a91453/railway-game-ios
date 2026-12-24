@@ -5,6 +5,9 @@ enum class HudPanel {
 
     /** Decision 1842: the network overview, the corner small map opened out. */
     NETWORK,
+
+    /** Decision 2034: the network's records, and the postcard of it. */
+    RECORDS, POSTCARD,
 }
 
 /** Low-frequency UI state only. A dialog takes window focus away from the game. */
@@ -21,6 +24,8 @@ internal data class BackNavigationState(
     val selectedStationIndex: Int? = null,
     /** Decision 1862: the lines panel shows its air routes page. */
     val airRoutesOpen: Boolean = false,
+    /** Decision 2034: the records were opened from the postcard. */
+    val recordsOverPostcard: Boolean = false,
 )
 
 internal enum class BackAction {
@@ -31,6 +36,7 @@ internal enum class BackAction {
     CLOSE_LINE_DETAIL,
     CLOSE_AIR_ROUTES,
     CLOSE_STATION_DETAIL,
+    BACK_TO_POSTCARD,
     CLOSE_PANEL,
 }
 
@@ -46,6 +52,7 @@ internal fun resolveBackAction(state: BackNavigationState): BackAction? = with(s
         activePanel == HudPanel.LINES && selectedLineIndex != null -> BackAction.CLOSE_LINE_DETAIL
         activePanel == HudPanel.LINES && airRoutesOpen -> BackAction.CLOSE_AIR_ROUTES
         activePanel == HudPanel.STATIONS && selectedStationIndex != null -> BackAction.CLOSE_STATION_DETAIL
+        activePanel == HudPanel.RECORDS && recordsOverPostcard -> BackAction.BACK_TO_POSTCARD
         activePanel != HudPanel.NONE -> BackAction.CLOSE_PANEL
         else -> null
     }

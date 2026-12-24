@@ -511,10 +511,14 @@ extension RealLineDepotSite {
     /// Decision 1809: `throatTurnout: true` so the single real turnout 194.8 m
     /// north of Yilan's 307.8 m real-length station loop (`71546.9 m`, Decision
     /// 1781) is not rejected by synthetic wye-crossover `marks` (`+270 m`).
-    /// Decision 1978: behind the switch (``onRealTracks``): with no crossover
-    /// by that turnout, an empty run out toward Toucheng goes up the other
-    /// way's track and meets the trains from Badu head-on, and the whole
-    /// line stands from the first morning (docs/decisions/1978.md).
+    /// Decision 1978: with no crossover by that turnout, an empty run out
+    /// toward Toucheng went up the other way's track and met the trains from
+    /// Badu head-on, and the whole line stood from the first morning.
+    /// Decision 1991: it has one, and no two trains meet there; still behind
+    /// the switch (``onRealTracks``): its lead opens north only, and the
+    /// dispatcher sends a train from another depot to the stops south of it
+    /// sooner than one that has to turn back at Sicheng, so with block
+    /// sections one of a day's 173 runs is not sent (docs/decisions/1991.md).
     static let yilanDepotOnRealTracks = RealLineDepotSite(
         line: RealBranchLine.yilanLine, english: "Yilan Yard", chinese: "宜蘭機務分段",
         junction: (24.758501, 121.759841),
@@ -534,6 +538,9 @@ extension RealLineDepotSite {
     /// Decision 1978: behind the switch (``onRealTracks``): laid alone, with
     /// block sections two of a day's 173 runs are not sent, for none, and
     /// empty runs meet trains head-on by Xinma (docs/decisions/1978.md).
+    /// Decision 1991: with the crossover by its turnout too: the empty run
+    /// from Yilan that meets them runs up the other way's track from there,
+    /// for want of a crossover north of Su'aoxin (docs/decisions/1991.md).
     static let yilanSuaoxinOnRealTracks = RealLineDepotSite(
         line: RealBranchLine.yilanLine, english: "Su'aoxin Yard", chinese: "蘇澳新調車場",
         junction: (24.605659, 121.830494),

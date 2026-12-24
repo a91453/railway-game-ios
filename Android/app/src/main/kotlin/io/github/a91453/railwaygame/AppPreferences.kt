@@ -53,7 +53,8 @@ const val FESTIVE_DECORATIONS_DEFAULT = true
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview, the festive decorations, the first five minutes' coach
- * steps already done, and the music's and the trains' sounds' switches and volumes.
+ * steps already done, the music's and the trains' sounds' switches and volumes,
+ * and the name on the postcard.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -193,6 +194,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         }
     }
 
+    /** Decision 2034: the company's name the player last wrote on the postcard, as on iOS (`postcard.companyName`). */
+    fun loadPostcardCompanyName(): String = prefs.getString(KEY_POSTCARD_COMPANY_NAME, null).orEmpty()
+
+    fun savePostcardCompanyName(name: String) {
+        prefs.edit { putString(KEY_POSTCARD_COMPANY_NAME, name) }
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -211,6 +219,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_MUSIC_VOLUME = "music_volume"
         const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
         const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
+        const val KEY_POSTCARD_COMPANY_NAME = "postcard_company_name"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }
