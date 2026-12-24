@@ -235,6 +235,11 @@ final class Map3DMetalView: MTKView {
     private var memoryWatch = Map3DMemoryWatch()
     private var level: Map3DLoadLevel? { quality.tier(device: deviceTier) == nil ? nil : load.level }
     private var drawsFewerPixels = false
+    /// Decision 2001: the tier of the views that follow something, and what
+    /// waits for the train to stand at a station.
+    private var ride = Map3DRideAdaptiveQuality(base: .standard)
+    /// The pixels' cap ``ride``'s tier had when the view was last laid out.
+    private var rideScale: Double?
     /// Decision 610: whether the real buildings' street fronts are drawn
     /// (``Map3DRealFacade/draws(quality:lowPower:heat:tier:)``).
     private var drawsFacades = false
@@ -254,6 +259,8 @@ final class Map3DMetalView: MTKView {
         didSet {
             guard quality != oldValue else { return }
             startClimbing()
+            ride.choose(quality)
+            rememberRide()
             applyQuality()
             setNeedsLayout()
         }
@@ -1228,7 +1235,25 @@ final class Map3DMetalView: MTKView {
             self?.updateScaleAndViewport()
             self?.setNeedsLayout()
         }
+        ride = Map3DRideAdaptiveQuality(base: .base(device: deviceTier, isPad: UIDevice.current.userInterfaceIdiom == .pad), quality: quality,
+                                        stored: UserDefaults.standard.string(forKey: Map3DRideAdaptiveQuality.key),
+                                        system: UIDevice.current.systemVersion)
         startClimbing()
+        applyQuality()
+    }
+
+    /// Decision 2001: keeps the ride's tier on the device (not in the save).
+    private func rememberRide() {
+        UserDefaults.standard.set(ride.stored(system: UIDevice.current.systemVersion), forKey: Map3DRideAdaptiveQuality.key)
+    }
+
+    /// Decision 2001: what the camera follows is on its way, stands at a
+    /// station, or nothing is followed (``Map3DFollow/rideMotion(_:in:)``).
+    /// Called at every game tick; only a change does anything.
+    func setRideMotion(_ motion: Map3DRideAdaptiveQuality.Motion) {
+        let kept = ride.kept
+        guard ride.move(motion, at: Date().timeIntervalSince1970) else { return }
+        if ride.kept != kept { rememberRide() }
         applyQuality()
     }
 
@@ -1419,7 +1444,7 @@ final class Map3DMetalView: MTKView {
                     if shelters, Map3DFoliage.models[run.model] != nil { continue }
                     var drawnModel = run.model
                     if let propLOD {
-                        guard let lod = propLOD.drawn(model: run.model, chunkDistance: chunkDistance) else { continue }
+                        guard let lod = propLOD.drawn(model: run.model, chunkDistance: chunkDistance, tier: ride.tier) else { continue }
                         drawnModel = lod
                     }
                     guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
@@ -1681,13 +1706,20 @@ final class Map3DMetalView: MTKView {
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
         load.highest = Map3DLoadGovernor.highest(heat: heat)
-        sunPlan = Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels,
-                                     finest: keepsFinestShadows)
-        trainMaterials = Map3DReflection.trainStrength(quality, lowPower: process.isLowPowerModeEnabled, heat: heat)
         let fewer = plan.fewerPixels || load.level.drawing.fewerPixels
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)
-        drawsGlows = Map3DGlow.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier,
-                                     overBudget: load.level.drawing.fewerPixels)
+        // Decision 2001: what changes the light of the whole picture waits,
+        // while a train is followed, until it stands at a station.
+        let lighting = ride.settle(Map3DRideAdaptiveQuality.Lighting(
+            sun: Map3DSunShadow.plan(quality, lowPower: process.isLowPowerModeEnabled, heat: heat, overBudget: load.level.drawing.fewerPixels,
+                                     finest: keepsFinestShadows),
+            drawsGlows: Map3DGlow.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier,
+                                        overBudget: load.level.drawing.fewerPixels),
+            trainMaterials: Map3DReflection.trainStrength(quality, lowPower: process.isLowPowerModeEnabled, heat: heat)
+        ), heat: heat)
+        sunPlan = lighting.sun
+        drawsGlows = lighting.drawsGlows
+        trainMaterials = lighting.trainMaterials
         microAnimBudget = Map3DMicroAnim.budget(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier,
                                                 overBudget: load.level.drawing.fewerPixels,
                                                 reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled)
@@ -1695,8 +1727,9 @@ final class Map3DMetalView: MTKView {
             drawsFacades = facades
             if !facades { releaseFacades() }
         }
-        if fewer != drawsFewerPixels || scaleChanged {
+        if fewer != drawsFewerPixels || scaleChanged || rideScale != ride.tier?.mostScale {
             drawsFewerPixels = fewer
+            rideScale = ride.tier?.mostScale
             setNeedsLayout()
         }
     }
@@ -1876,7 +1909,7 @@ final class Map3DMetalView: MTKView {
             // Decision 1893: at most two by two, fewer on a hot phone; a
             // picture asked for keeps the pixels it had.
             let most = Map3DThermalPacer.effectiveContentScale(nativeScale: displayScale, thermalState: pacing.heat, powerSaver: pacing.powerSaver,
-                                                               sharpest: quality == .high)
+                                                               sharpest: quality == .high, ride: ride.tier)
             let scale = CGFloat(captures.isEmpty ? min(own, most) : own)
             if scale > 0, contentScaleFactor != scale { contentScaleFactor = scale }
         }
@@ -2744,7 +2777,7 @@ final class Map3DMetalView: MTKView {
                     // reach and swap detailed studio species trees/shrubs to closed low-poly far LODs at range.
                     var drawnModel = drawn
                     if let propLOD {
-                        guard let lod = propLOD.drawn(model: drawn, chunkDistance: chunkDistance) else { continue }
+                        guard let lod = propLOD.drawn(model: drawn, chunkDistance: chunkDistance, tier: ride.tier) else { continue }
                         drawnModel = lod
                     }
                     guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
@@ -2936,7 +2969,7 @@ final class Map3DMetalView: MTKView {
         if sunRegion.drawn == nil {
             activeChunkPipeline = sunPlan == nil ? specialized.chunkNoShadowLite : specialized.chunkNoShadow
             activeLandmarkPipeline = sunPlan == nil ? specialized.streetLifeLite : specialized.trainHeroNoShadow
-        } else if sunPlan?.taps == 1 || (quality == .automatic && load.level.drawing.fewerPixels) {
+        } else if sunPlan?.taps == 1 {
             activeChunkPipeline = specialized.chunkFull1Tap
             activeLandmarkPipeline = landmarkOneTapPipeline ?? specialized.trainHero
         } else {
@@ -3909,11 +3942,16 @@ final class Map3DMetalView: MTKView {
         // chunks yet): the frames are slow for the build, not the look.
         // Decision 1893: nor while the map rests, saves power or is hot; while
         // the frames lag, against the rate they lag behind.
-        if load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(governorAim ?? preferredFramesPerSecond),
-                                                cpuMilliseconds: stats.cpuMilliseconds, gpuMilliseconds: stats.gpuMilliseconds,
-                                                drawingStreets: lastLife.people + lastLife.vehicles > 0),
-                       chunks: chunks.count, framePacingThrottled: governorAim == nil) {
+        let sample = Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(governorAim ?? preferredFramesPerSecond),
+                                              cpuMilliseconds: stats.cpuMilliseconds, gpuMilliseconds: stats.gpuMilliseconds,
+                                              drawingStreets: lastLife.people + lastLife.vehicles > 0)
+        if load.record(sample, chunks: chunks.count, framePacingThrottled: governorAim == nil) {
             rememberRung()
+        }
+        // Decision 2001: and what lasts, a tier of the views that follow.
+        if ride.record(Map3DLoadGovernor.shouldSample(chunks: chunks.count, framePacingThrottled: governorAim == nil) ? sample : nil,
+                       heat: pacing.heat, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, at: Date().timeIntervalSince1970) {
+            rememberRide()
         }
         // Decision 460: a step down when little memory is left, before the
         // system's warning.
