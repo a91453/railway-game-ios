@@ -69,6 +69,7 @@ import io.github.a91453.railwaygame.ApronAirport
 import io.github.a91453.railwaygame.BuildCatalogFilter
 import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
+import io.github.a91453.railwaygame.FESTIVE_DECORATIONS_DEFAULT
 import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
@@ -829,6 +830,9 @@ fun SettingsSavesPanelContent(
     /** Decision 1712 (YEO-4): the 3D map's clay overview, under the 3D display choices. */
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
+    /** Decision 2017: the festive decorations, under the clay overview. */
+    festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    onFestiveDecorationsChange: (Boolean) -> Unit = {},
     saveHealth: SaveHealthReport? = null,
     storageSnapshot: MapPackStorageSnapshot? = null,
     /** Decision 1745: the five launch maps' 2D and 3D packs; `null` keeps the 3D list alone. */
@@ -962,6 +966,14 @@ fun SettingsSavesPanelContent(
                     pillText = if (clayOverview) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = clayOverview,
                     onToggle = { onClayOverviewChange(!clayOverview) },
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                InteractiveSwitchRow(
+                    title = stringResource(R.string.setting_festive_decorations_title),
+                    subtitle = stringResource(R.string.setting_festive_decorations_sub),
+                    pillText = if (festiveDecorations) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    isOn = festiveDecorations,
+                    onToggle = { onFestiveDecorationsChange(!festiveDecorations) },
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                 InteractiveSwitchRow(

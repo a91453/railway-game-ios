@@ -251,6 +251,9 @@ private class OperationalHudProps(
     /** Decision 1712 (YEO-4): the 3D map's clay overview and its switch (Camera and Settings panels). */
     val clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     val onClayOverviewChange: (Boolean) -> Unit = {},
+    /** Decision 2017: the festive decorations' switch (Settings panel). */
+    val festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    val onFestiveDecorationsChange: (Boolean) -> Unit = {},
     /** Decision 1734: the train look picker (decision 1732's choices), on each line's page since decision 1842. */
     val trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     val onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
@@ -493,6 +496,12 @@ fun GameScreen(
     val setClayOverview: (Boolean) -> Unit = { enabled ->
         clayOverview = enabled
         miniMapPrefs?.saveClayOverview(enabled)
+    }
+    // Decision 2017: the festive decorations, kept across launches, on at first.
+    var festiveDecorations by remember { mutableStateOf(miniMapPrefs?.loadFestiveDecorations() ?: FESTIVE_DECORATIONS_DEFAULT) }
+    val setFestiveDecorations: (Boolean) -> Unit = { enabled ->
+        festiveDecorations = enabled
+        miniMapPrefs?.saveFestiveDecorations(enabled)
     }
     // Decision 1734: the player's train look per line (decision 1732), kept on the device and
     // never in a save; a choice is written at once and the 3D map draws it on its next frame.
@@ -1042,6 +1051,8 @@ fun GameScreen(
                         showDevTelemetry = showDevTelemetry,
                         clayOverview = clayOverview,
                         onClayOverviewChange = setClayOverview,
+                        festiveDecorations = festiveDecorations,
+                        onFestiveDecorationsChange = setFestiveDecorations,
                         trainLiveryChoices = trainLiveryChoices,
                         onChooseTrainLivery = chooseTrainLivery,
                         onResetTrainLiveries = resetTrainLiveries,
@@ -1937,6 +1948,8 @@ fun GameHudOverlay(
     renderTier: RenderTier3D = if (lowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
+    festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    onFestiveDecorationsChange: (Boolean) -> Unit = {},
     // Decision 1734: the train look picker, on each line's page since decision 1842.
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
@@ -2048,6 +2061,8 @@ fun GameHudOverlay(
         onDismissFeedback = onDismissFeedback,
         clayOverview = clayOverview,
         onClayOverviewChange = onClayOverviewChange,
+        festiveDecorations = festiveDecorations,
+        onFestiveDecorationsChange = onFestiveDecorationsChange,
         trainLiveryChoices = trainLiveryChoices,
         onChooseTrainLivery = onChooseTrainLivery,
         onResetTrainLiveries = onResetTrainLiveries,
@@ -3921,6 +3936,8 @@ private fun PanelBody(
                 showDevTelemetry = showDevTelemetry,
                 clayOverview = ops.clayOverview,
                 onClayOverviewChange = ops.onClayOverviewChange,
+                festiveDecorations = ops.festiveDecorations,
+                onFestiveDecorationsChange = ops.onFestiveDecorationsChange,
                 legacy2DEnabled = mode == ViewMode.MAP_2D,
                 showKeyboardHints = showKeyboardHints,
                 saveSlotsFlow = ops.saveSlotsFlow,

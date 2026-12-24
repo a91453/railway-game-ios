@@ -1,5 +1,8 @@
 package io.github.a91453.railwaygame
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import io.github.a91453.railwaygame.ui.panels.ProblemReportMail
 import io.github.a91453.railwaygame.ui.panels.SUPPORT_EMAIL
 import io.github.a91453.railwaygame.ui.panels.shownPartToggles
@@ -8,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.lang.reflect.Proxy
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -236,11 +240,12 @@ class StringsAndWiringTest {
         // decision 1983 the northern Taiwan landmarks pack's name;
         // decision 1988 took away 5 nothing showed, and made 15 plurals (pluralTexts_…);
         // decision 2006 the 3D map's compass;
-        // decision 2007 the storage tab's map downloads and why one failed (20, and a plural).
-        assertEquals(670, english.size)
+        // decision 2007 the storage tab's map downloads and why one failed (20, and a plural);
+        // decision 2017 the festive decorations' switch (2).
+        assertEquals(672, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 670, table.size)
+            assertEquals("$folder: how many strings", 672, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -734,6 +739,75 @@ class StringsAndWiringTest {
         val claySwitch = panels.indexOf("R.string.setting_clay_overview_title", settings)
         assertTrue("under the 3D display choices in Settings", tierHeading in settings until claySwitch)
         assertTrue(panels.contains("onToggle = { onClayOverviewChange(!clayOverview) },"))
+    }
+
+    /** A device's preferences, kept in [kept]: only the booleans [AppPreferencesStore] reads and writes. */
+    private fun device(kept: MutableMap<String, Boolean>, files: MutableSet<String>): Context {
+        lateinit var editor: SharedPreferences.Editor
+        editor = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SharedPreferences.Editor::class.java)) { _, method, args ->
+            when (method.name) {
+                "putBoolean" -> editor.also { kept[args[0] as String] = args[1] as Boolean }
+                "apply" -> null
+                else -> error("not kept here: ${method.name}")
+            }
+        } as SharedPreferences.Editor
+        val preferences = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(SharedPreferences::class.java)) { _, method, args ->
+            when (method.name) {
+                "getBoolean" -> kept[args[0] as String] ?: args[1]
+                "edit" -> editor
+                else -> error("not kept here: ${method.name}")
+            }
+        } as SharedPreferences
+        return object : ContextWrapper(null) {
+            override fun getApplicationContext(): Context = this
+            override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = preferences.also { files += name }
+        }
+    }
+
+    @Test
+    fun festiveDecorations_areOnUntilTurnedOff_andTheChoiceIsKeptOnTheDevice() {
+        // Decision 2017: the store itself, opened again as after a launch.
+        assertTrue(FESTIVE_DECORATIONS_DEFAULT)
+        val kept = mutableMapOf<String, Boolean>()
+        val files = mutableSetOf<String>()
+        fun opened() = AppPreferencesStore(device(kept, files))
+        assertTrue("on at first", opened().loadFestiveDecorations())
+        assertFalse(opened().loadFestiveDecorations(defaultValue = false))
+        assertTrue("reading writes nothing", kept.isEmpty())
+        opened().saveFestiveDecorations(false)
+        assertFalse(opened().loadFestiveDecorations())
+        assertFalse("the choice, not the default", opened().loadFestiveDecorations(defaultValue = true))
+        opened().saveFestiveDecorations(true)
+        assertTrue(opened().loadFestiveDecorations(defaultValue = false))
+        assertEquals("nothing else is touched", mapOf("festive_decorations" to true), kept)
+        assertEquals(setOf("along_the_line_prefs"), files)
+        assertFalse(opened().loadClayOverview())
+    }
+
+    @Test
+    fun festiveDecorations_saidInThreeLanguages_andSwitchedInSettingsUnderTheClayOverview() {
+        val titles = mapOf("values" to "Festive Decorations", "values-zh-rTW" to "節慶裝飾", "values-ja" to "季節の飾りつけ")
+        for ((folder, title) in titles) {
+            assertEquals(title, strings(folder).getValue("setting_festive_decorations_title"))
+            assertTrue(strings(folder).getValue("setting_festive_decorations_sub").isNotBlank())
+        }
+
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("miniMapPrefs?.loadFestiveDecorations() ?: FESTIVE_DECORATIONS_DEFAULT"))
+        assertTrue(screen.contains("miniMapPrefs?.saveFestiveDecorations(enabled)"))
+        for (way in listOf(
+            "festiveDecorations = festiveDecorations,", "onFestiveDecorationsChange = setFestiveDecorations,",
+            "onFestiveDecorationsChange = onFestiveDecorationsChange,",
+            "festiveDecorations = ops.festiveDecorations,", "onFestiveDecorationsChange = ops.onFestiveDecorationsChange,",
+        )) assertTrue(way, screen.contains(way))
+
+        val panels = source("ui/panels/InteractivePanels.kt")
+        val settings = panels.indexOf("fun SettingsSavesPanelContent(")
+        val clay = panels.indexOf("R.string.setting_clay_overview_title", settings)
+        val festive = panels.indexOf("R.string.setting_festive_decorations_title", settings)
+        val telemetry = panels.indexOf("R.string.setting_telemetry_title", settings)
+        assertTrue("$clay, $festive, $telemetry", clay in 0 until festive && festive < telemetry)
+        assertTrue(panels.contains("onToggle = { onFestiveDecorationsChange(!festiveDecorations) },"))
     }
 
     @Test
