@@ -103,6 +103,16 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // courts and the residence's main floor are clear of it
         // (`Map3DEternalGoldenCastleTests`).
         "tpe-temple-huiji", "tw-landmark-british-consulate-takow",
+        // Decision 1965, Rovaniemi's five (`sink` 1.05 to 15.7 m): this
+        // measure takes the ground at their middle for their floor. Arktikum,
+        // the Aalto Center and Korundi lean with their ground, their floors
+        // with them; Pilke's lower lobby is under its street, whose entrance
+        // is on the ground; the ski jumps climb their hill from the judges'
+        // tower, the ground 13 m higher at the large hill's. As the map draws
+        // it, the ground is over none of their entrances or floors but that
+        // lobby's (`Map3DRovaniemiLandmarksTests`).
+        "rovaniemi-glass-gallery", "fi-landmark-rovaniemi-aalto-center", "fi-landmark-rovaniemi-pilke",
+        "fi-landmark-rovaniemi-korundi", "fi-landmark-rovaniemi-ounasvaara-ski-jump",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
