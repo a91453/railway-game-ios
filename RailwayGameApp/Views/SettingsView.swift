@@ -1206,7 +1206,7 @@ struct SettingsView: View {
                                     if seen {
                                         Image(systemName: "checkmark")
                                             .font(.system(size: 10, weight: .bold))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(ContrastingMark.isDark(on: Int(livery.hexRGB)) ? Color.black : Color.white)
                                     } else {
                                         Circle()
                                             .strokeBorder(livery.swiftUIColor.opacity(0.45), style: StrokeStyle(lineWidth: 1.25, dash: [3, 2]))

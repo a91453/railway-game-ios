@@ -382,6 +382,7 @@ Request given up: {0}. The city trusts you a star less.	依頼を断念しまし
 Request taken on: {0}.	依頼を引き受けました：{0}。
 Request turned down: {0}.	依頼を断りました：{0}。
 Reserved	保留地
+Reset	リセット
 Resets the camera to face north.	カメラを真北向きに戻します。
 Residential	住宅
 Residential Building	住宅建物
@@ -560,8 +561,8 @@ Saved the game.	保存しました。
 Saved to Photos	写真に保存しました
 Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
-Saves the 3D view as a picture to share. Hold for Photo Mode.	3Dの画面を共有用の写真として保存します。長押しで撮影モードを開けます。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
+Saves the 3D view as a picture to share. Hold for Photo Mode.	3Dの画面を共有用の写真として保存します。長押しで撮影モードを開けます。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.	ゲームの保存、ファイルへの書き出し、チュートリアルや設定を開く、タイトルに戻るができます。
 Saves to review · {0} of {1}	要確認 {0} 件（全 {1} 件）
