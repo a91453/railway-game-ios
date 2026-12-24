@@ -65,6 +65,9 @@ internal sealed interface RegionalManifestResult {
  *
  * [onPackInstalled] is told of each pack once it is in its place and its state
  * says so, on the thread that installed it; what it throws is [scope]'s to handle.
+ *
+ * Decision 2005: with the [ledger] [RegionalBasemapPackCoordinator] has, each
+ * leaves room for the other's downloads too.
  */
 internal class RegionalM3daPackCoordinator(
     private val manifestUrl: String,
@@ -73,15 +76,12 @@ internal class RegionalM3daPackCoordinator(
     private val space: StorageSpaceProbe = StatFsStorageSpaceProbe(packRoot),
     private val transport: PackHttpTransport = RegionalPackTransport(),
     private val headroomBytes: Long = HEADROOM_BYTES,
+    private val ledger: PackSpaceReservationLedger = PackSpaceReservationLedger(),
     private val onPackInstalled: (RegionalM3daPack) -> Unit = {},
 ) {
     /** One download. */
-    private class Run {
+    private class Run(val share: PackSpaceReservationLedger.Share) {
         lateinit var job: Job
-
-        /** What it has still to write, as far as its manifest tells. */
-        @Volatile
-        var bytesToCome = 0L
     }
 
     private val installer = RegionalM3daPackInstaller(packRoot, transport)
@@ -90,9 +90,6 @@ internal class RegionalM3daPackCoordinator(
 
     /** The downloads under way. Holding it, a download's end and its last state are one step. */
     private val running = EnumMap<RegionalM3daPack, Run>(RegionalM3daPack::class.java)
-
-    /** Held while the free space is read and a download's share of it is set aside. */
-    private val spaceLock = Any()
 
     private val loadedManifest = MutableStateFlow<RegionalM3daManifest?>(null)
 
@@ -122,7 +119,7 @@ internal class RegionalM3daPackCoordinator(
      * when it is already under way.
      */
     fun startInstall(pack: RegionalM3daPack): Boolean {
-        val run = Run()
+        val run = Run(ledger.Share())
         synchronized(running) {
             if (running.putIfAbsent(pack, run) != null) return false
             run.job = scope.launch(Dispatchers.IO, CoroutineStart.LAZY) {
@@ -155,7 +152,10 @@ internal class RegionalM3daPackCoordinator(
     private fun finish(pack: RegionalM3daPack, run: Run, end: RegionalPackState) {
         // Its place may already be another's.
         synchronized(running) {
-            if (running.remove(pack, run)) states.getValue(pack).value = end
+            if (running.remove(pack, run)) {
+                run.share.release()
+                states.getValue(pack).value = end
+            }
         }
     }
 
@@ -166,13 +166,13 @@ internal class RegionalM3daPackCoordinator(
 
         val state = states.getValue(pack)
         val sizes = listOfNotNull(entry.file, entry.anchors).map { it.byteCount }
-        val planned = run.bytesToCome
+        val planned = run.share.bytesToCome
         state.value = RegionalPackState.Downloading(0L, if (null in sizes) -1L else planned)
         val result = installer.install(
             entry,
             isCancelled,
             onProgress = { bytes, total ->
-                run.bytesToCome = (planned - bytes).coerceAtLeast(0L)
+                run.share.bytesToCome = (planned - bytes).coerceAtLeast(0L)
                 state.value = RegionalPackState.Downloading(bytes, total)
             },
             onVerifying = { state.value = RegionalPackState.Verifying },
@@ -185,29 +185,22 @@ internal class RegionalM3daPackCoordinator(
 
     /**
      * Why there is too little room for [entry]: its bytes, what the other
-     * downloads have still to write, and [headroomBytes], which the saves and
-     * the system are left. A size the manifest does not tell counts as none:
-     * [HEADROOM_BYTES] is more than the largest pack. `null` when there is room,
-     * which is then set aside for [run], and when the device would not say: a
-     * full disk then ends it as [RegionalPackInstallProblem.STORAGE].
+     * downloads have still to write, and [headroomBytes]. A size the manifest
+     * does not tell counts as none: [HEADROOM_BYTES] is more than the largest
+     * pack. `null` when there is room, which is then set aside for [run], and
+     * when the device would not say: a full disk then ends it as
+     * [RegionalPackInstallProblem.STORAGE].
      */
-    private fun shortOfSpace(entry: RegionalM3daPackEntry, run: Run): RegionalPackState.Failed? = synchronized(spaceLock) {
+    private fun shortOfSpace(entry: RegionalM3daPackEntry, run: Run): RegionalPackState.Failed? {
         // Past its limit a size is the installer's to refuse, whatever the space.
         val needed = (entry.file.byteCount ?: 0L).coerceAtMost(RegionalM3daPackInstaller.MAX_PACK_BYTES) +
             (entry.anchors?.byteCount ?: 0L).coerceAtMost(MAX_ANCHORS_FILE_BYTES)
-        // Before the free space, so that what they write meanwhile is counted twice, not left out.
-        val others = synchronized(running) { running.values.sumOf { it.bytesToCome } }
-        val required = needed + others + headroomBytes
-        val available = runCatching { space.availableBytes() }.getOrDefault(-1L)
-        if (available in 0L until required) {
-            return RegionalPackState.Failed(
-                RegionalPackInstallProblem.INSUFFICIENT_SPACE,
-                requiredBytes = required,
-                availableBytes = available,
-            )
-        }
-        run.bytesToCome = needed
-        return null
+        val short = run.share.setAside(needed, headroomBytes, space) ?: return null
+        return RegionalPackState.Failed(
+            RegionalPackInstallProblem.INSUFFICIENT_SPACE,
+            requiredBytes = short.requiredBytes,
+            availableBytes = short.availableBytes,
+        )
     }
 
     companion object {
