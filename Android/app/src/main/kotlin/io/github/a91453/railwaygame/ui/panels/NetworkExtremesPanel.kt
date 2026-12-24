@@ -1,37 +1,49 @@
 package io.github.a91453.railwaygame.ui.panels
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.AdvisorText
+import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.NetworkExtremes
 import io.github.a91453.railwaygame.NetworkExtremesEngine
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.ui.components.AlongActionButton
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
+import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
+import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 
 // Decision 2028: the network's records (decision 2023) in words and on a
 // panel, in the words of iOS decision 2011 (`NetworkExtremes.sections(in:)`,
-// `NetworkExtremesView`). The words are pure Kotlin, JVM-testable. No screen
-// opens the panel yet.
+// `NetworkExtremesView`). The words are pure Kotlin, JVM-testable.
+// `NetworkRecordsPanels.kt` opens the panel (decision 2034).
 
 /** The languages the records are told in: the game's three. */
 typealias ExtremesLanguage = AdvisorLanguage
@@ -56,7 +68,17 @@ data class NetworkExtremesPresentation(
         val holder: String,
         /** With what; `null` when there is nothing more to say. */
         val detail: String?,
+        /** Decision 2034: who holds it, to go to on the map: one, or the two stations of the span. */
+        val targets: List<Target> = emptyList(),
     )
+
+    /** A station or a line that holds a record, by the ID the engine was given. */
+    sealed interface Target {
+        val name: String
+
+        data class Station(val stationId: Long, override val name: String) : Target
+        data class Line(val lineId: Long, override val name: String) : Target
+    }
 
     data class Guide(val title: String, val text: String)
 }
@@ -107,22 +129,23 @@ private fun rows(
                 label = directionTitle(direction, language),
                 holder = station.name,
                 detail = station.coordinate?.let { NetworkExtremesEngine.coordinateText(it, language) },
+                targets = targets(station),
             )
         }
     }
-    NetworkExtremesPresentation.Kind.SPAN -> only(extremes.span) { span ->
+    NetworkExtremesPresentation.Kind.SPAN -> only(extremes.span, { targets(it.from, it.to) }) { span ->
         val apart = spanText(span.metres, language)
         "${span.from.name} ↔ ${span.to.name}" to
             language.pick("$apart in a straight line", "直線距離 $apart", "直線距離 $apart")
     }
-    NetworkExtremesPresentation.Kind.HUB -> only(extremes.hub) { hub ->
+    NetworkExtremesPresentation.Kind.HUB -> only(extremes.hub, { targets(it.station) }) { hub ->
         hub.station.name to
             language.pick("Change between ${hub.lines} lines", "可轉乘 ${hub.lines} 條路線", "${hub.lines}路線を乗り換え可能")
     }
-    NetworkExtremesPresentation.Kind.LONGEST_LINE -> only(extremes.longestLine) { line ->
+    NetworkExtremesPresentation.Kind.LONGEST_LINE -> only(extremes.longestLine, ::targets) { line ->
         line.name to NetworkExtremesEngine.distanceText(line.figure, language)
     }
-    NetworkExtremesPresentation.Kind.MOST_STATIONS -> only(extremes.mostStations) { line ->
+    NetworkExtremesPresentation.Kind.MOST_STATIONS -> only(extremes.mostStations, ::targets) { line ->
         val count = AdvisorText.grouped(line.figure)
         line.name to language.pick("$count stations", "$count 座車站", "${count}駅")
     }
@@ -132,13 +155,25 @@ private fun rows(
             label = language.pick("Rank $place", "第 $place 名", "${place}位"),
             holder = line.name,
             detail = ridersText(line.figure, language),
+            targets = targets(line),
         )
     }
 }
 
 /** The one row of a record its block's heading names, as who holds it and with what; none where nobody does. */
-private fun <Record : Any> only(record: Record?, say: (Record) -> Pair<String, String>): List<NetworkExtremesPresentation.Row> =
-    listOfNotNull(record?.let(say)?.let { (holder, detail) -> NetworkExtremesPresentation.Row(null, holder, detail) })
+private fun <Record : Any> only(
+    record: Record?,
+    targets: (Record) -> List<NetworkExtremesPresentation.Target>,
+    say: (Record) -> Pair<String, String>,
+): List<NetworkExtremesPresentation.Row> = listOfNotNull(
+    record?.let { held -> say(held).let { (holder, detail) -> NetworkExtremesPresentation.Row(null, holder, detail, targets(held)) } },
+)
+
+private fun targets(vararg stations: NetworkExtremes.StationRecord): List<NetworkExtremesPresentation.Target> =
+    stations.map { NetworkExtremesPresentation.Target.Station(it.stationId, it.name) }
+
+private fun targets(line: NetworkExtremes.LineRecord): List<NetworkExtremesPresentation.Target> =
+    listOf(NetworkExtremesPresentation.Target.Line(line.lineId, line.name))
 
 private fun directionTitle(direction: NetworkExtremes.Direction, language: ExtremesLanguage): String = when (direction) {
     NetworkExtremes.Direction.NORTH -> language.pick("Northernmost station", "最北端車站", "最北端の駅")
@@ -164,6 +199,10 @@ private fun spanText(metres: Long, language: ExtremesLanguage): String =
  * The network's records, a card for each kind. Where the height is limited
  * the title stays and the cards scroll under it; inside a host that already
  * scrolls, as the HUD's panels are, it is as tall as its cards.
+ *
+ * Decision 2034: with [onLocate] a record is pressed to go to who holds it, the
+ * span's two stations each by a button of its own; a line's own colour
+ * ([lineColors], by its ID) stands beside its name, as on iOS.
  */
 @Suppress("ModifierParameter") // The order the task fixed; callers name what they pass.
 @Composable
@@ -171,6 +210,8 @@ fun NetworkExtremesPanel(
     presentation: NetworkExtremesPresentation,
     onClose: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    lineColors: Map<Long, Int> = emptyMap(),
+    onLocate: ((NetworkExtremesPresentation.Target) -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // One scroller inside another of the same direction is measured without a limit, which Compose refuses.
@@ -182,14 +223,14 @@ fun NetworkExtremesPanel(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 presentation.guide?.let { ExtremesGuide(it) }
-                for (block in presentation.blocks) ExtremesBlockCard(block)
+                for (block in presentation.blocks) ExtremesBlockCard(block, lineColors, onLocate)
             }
         }
     }
 }
 
 @Composable
-private fun ExtremesHeader(title: String, onClose: (() -> Unit)?) {
+internal fun ExtremesHeader(title: String, onClose: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
@@ -225,7 +266,11 @@ private fun ExtremesGuide(guide: NetworkExtremesPresentation.Guide) {
 }
 
 @Composable
-private fun ExtremesBlockCard(block: NetworkExtremesPresentation.Block) {
+private fun ExtremesBlockCard(
+    block: NetworkExtremesPresentation.Block,
+    lineColors: Map<Long, Int>,
+    onLocate: ((NetworkExtremesPresentation.Target) -> Unit)?,
+) {
     val c = AlongTheme.colors
     AdvisorCardSurface(accent = c.borderStrong) {
         Text(
@@ -236,35 +281,67 @@ private fun ExtremesBlockCard(block: NetworkExtremesPresentation.Block) {
         )
         block.rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = c.divider)
-            ExtremesRow(row)
+            ExtremesRow(row, lineColors, onLocate)
         }
     }
 }
 
 /** One record, read out as one; the figure goes under the name where the two do not fit side by side. */
 @Composable
-private fun ExtremesRow(row: NetworkExtremesPresentation.Row) {
+private fun ExtremesRow(
+    row: NetworkExtremesPresentation.Row,
+    lineColors: Map<Long, Int>,
+    onLocate: ((NetworkExtremesPresentation.Target) -> Unit)?,
+) {
     val c = AlongTheme.colors
-    Column(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+    val only = row.targets.singleOrNull()
+    val showOnMap = stringResource(
+        if (only is NetworkExtremesPresentation.Target.Line) R.string.network_overview_show_line else R.string.network_overview_fly_here,
+    )
+    val press = if (only != null && onLocate != null) {
+        Modifier.heightIn(min = MIN_TOUCH_TARGET_DP).clickable(onClickLabel = showOnMap, role = Role.Button) { onLocate(only) }
+    } else {
+        Modifier
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().then(press).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        row.label?.let { Text(text = it, color = c.textTertiary, style = AlongTheme.typography.chipLabel) }
-        // Names and figures are read whole: never cut short.
-        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = row.holder,
-                color = c.textPrimary,
-                style = AlongTheme.typography.metricValue,
-                modifier = Modifier.padding(end = 12.dp).align(Alignment.CenterVertically),
-            )
-            row.detail?.let {
-                Text(
-                    text = it,
-                    color = c.textSecondary,
-                    style = AlongTheme.typography.bodyCompact,
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            row.label?.let { Text(text = it, color = c.textTertiary, style = AlongTheme.typography.chipLabel) }
+            // Names and figures are read whole: never cut short.
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(
+                    modifier = Modifier.padding(end = 12.dp).align(Alignment.CenterVertically),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    (only as? NetworkExtremesPresentation.Target.Line)?.let { lineColors[it.lineId] }?.let { rgb ->
+                        Box(Modifier.size(width = 6.dp, height = 16.dp).background(Color(0xFF000000.toInt() or rgb), RoundedCornerShape(2.dp)))
+                    }
+                    Text(text = row.holder, color = c.textPrimary, style = AlongTheme.typography.metricValue)
+                }
+                row.detail?.let {
+                    Text(
+                        text = it,
+                        color = c.textSecondary,
+                        style = AlongTheme.typography.bodyCompact,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+            }
+        }
+        if (only != null && onLocate != null) AlongGlyphIcon(glyph = AlongGlyph.ChevronRight, tint = c.accentTeal, size = 14.dp)
+    }
+    if (row.targets.size > 1 && onLocate != null) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (target in row.targets) {
+                AlongActionButton(text = target.name, style = CtaStyle.SECONDARY, leadingGlyph = AlongGlyph.MapPin) { onLocate(target) }
             }
         }
     }

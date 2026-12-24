@@ -194,7 +194,7 @@ class WorldFrame(
 )
 
 /** Static 3D scene mesh built by GameCoreC around ([centerX], [centerZ]), ready for Filament. */
-class Scene3DMeshData(
+class Scene3DMeshData internal constructor(
     val vertexCount: Int,
     val indexCount: Int,
     val vertices: ByteBuffer,
@@ -202,6 +202,8 @@ class Scene3DMeshData(
     val centerX: Float,
     val centerZ: Float,
     val buildNanos: Long,
+    /** Decision 2035: the platforms with screen doors in the world it was built of, as they are now. */
+    internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
 )
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
@@ -281,6 +283,9 @@ class GameSession(
     private val realLineCardPause = RealLineCardPause()
     private val _scene3d = MutableStateFlow<Scene3DMeshData?>(null)
     val scene3d: StateFlow<Scene3DMeshData?> = _scene3d
+
+    /** Decision 2035: told with each [scene3d], a moment after it. Read anew only when a line is built or a world opens. */
+    private val screenDoors = MutableStateFlow(ScreenDoorPlan.EMPTY)
     private val _economy = MutableStateFlow<WorldEconomySummary?>(null)
     val economy: StateFlow<WorldEconomySummary?> = _economy
     private val _lines = MutableStateFlow<List<LineSummary>>(emptyList())
@@ -334,6 +339,10 @@ class GameSession(
     /** Decision 1842: every line's stops, by line id, as [requestNetworkLineStops] last read them; empty until it is asked. */
     private val _networkLineStops = MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap())
     val networkLineStops: StateFlow<Map<Long, MiniMapLineStops>> = _networkLineStops
+
+    /** Decision 2034: the network as [requestNetworkSnapshot] last read it; `null` until it is asked, and while it is read. */
+    private val _networkSnapshot = MutableStateFlow<NetworkSnapshot?>(null)
+    val networkSnapshot: StateFlow<NetworkSnapshot?> = _networkSnapshot
 
     /** Decision 1950: what the network overview's layers read from the running game, while one of them is shown. */
     private val _networkAnalysis = MutableStateFlow(NetworkAnalysis())
@@ -520,6 +529,23 @@ class GameSession(
         }
     }
 
+    /** Decision 2034: reads the whole network once, as the records or the postcard open; what was read before goes at once. */
+    fun requestNetworkSnapshot() {
+        _networkSnapshot.value = null
+        enqueueCommand { ctx ->
+            val map = (_state.value as? SessionState.Running)?.map ?: return@enqueueCommand
+            _networkSnapshot.value = NetworkSnapshot.read(
+                map = map,
+                region = _region.value,
+                seconds = GameCoreNative.seconds(ctx.world),
+                economy = readEconomySummary(ctx.world),
+                lines = readLineSummaries(ctx.world),
+                stopsOf = { GameCoreNative.lineStops(ctx.world, it) },
+                capacityOf = { GameCoreNative.lineCapacityJson(ctx.world, it) },
+            )
+        }
+    }
+
     /** Decision 1950: reads for [layer] from now on, a little every tick; `null` stops it. */
     fun setNetworkAnalysisLayer(layer: NetworkOverviewLayer?) {
         networkAnalysisLayer = layer
@@ -556,6 +582,7 @@ class GameSession(
                 GameCoreNative.STATUS_OK -> {
                     rebuildWorldGeometry(ctx)
                     refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+                    readScreenDoors(ctx.world)
                     emitFeedback(FeedbackKind.LINE_BUILT, FeedbackTone.SUCCESS, subject = displayName, amountCents = spent)
                     if (lineIdx >= 0) onBuiltLineIndex?.invoke(lineIdx)
                 }
@@ -949,14 +976,17 @@ class GameSession(
         trainLinesDue = true
         if (trainServiceDirectory.clear()) _trainServices.value = emptyMap()
         _networkLineStops.value = emptyMap()
+        _networkSnapshot.value = null
         ctx.analysis.clear()
         _networkAnalysis.value = NetworkAnalysis()
         _selectedLineDetail.value = null
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null
         ctx.lastSceneRequest = Scene3DRequest(0f, 0f, 6500f)
+        screenDoors.value = ScreenDoorPlan.EMPTY
         rebuildWorldGeometry(ctx)
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        readScreenDoors(ctx.world)
     }
 
     private fun run() {
@@ -1017,6 +1047,7 @@ class GameSession(
             }
 
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            readScreenDoors(ctx.world)
             operationalDirty = false
 
             var capacity = 64
@@ -1189,7 +1220,15 @@ class GameSession(
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
         val elapsed = System.nanoTime() - t0
-        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed)
+        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors)
+    }
+
+    /** Decision 2035: after [refreshCatalogLines], whose names tell the lines built from the catalog. */
+    private fun readScreenDoors(world: Long) {
+        screenDoors.value = if (_lines.value.isEmpty()) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
+            GameCoreNative.saveWorld(world),
+            _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
+        )
     }
 
     private fun stations(world: Long): List<StationPlace> {

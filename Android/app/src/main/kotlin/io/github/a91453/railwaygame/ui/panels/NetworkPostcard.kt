@@ -42,8 +42,8 @@ import java.util.Locale
 
 // Decision 2030: the network postcard, after iOS decision 215
 // (`NetworkPostcard`, `PostcardView`): what it says is pure Kotlin,
-// JVM-testable; the card only lays it out. It draws no map, and no screen
-// shows it yet.
+// JVM-testable; the card only lays it out. It draws no map.
+// `NetworkRecordsPanels.kt` shows it and shares its picture (decision 2034).
 
 /** What a postcard is written from. A figure that is none, or cannot be one, is left off the card. */
 data class NetworkPostcardInput(
@@ -330,6 +330,10 @@ internal data class PostcardPaper(
 /**
  * The postcard, and under it the buttons it was given something to do for;
  * with neither, only the card, as a picture of it needs.
+ *
+ * Decision 2034: the card is light or [dark] whatever the panel round it is;
+ * [face] is the card's alone, for its picture, and [controls] stand between it
+ * and the buttons, as on iOS.
  */
 @Composable
 fun NetworkPostcardCard(
@@ -337,11 +341,16 @@ fun NetworkPostcardCard(
     modifier: Modifier = Modifier,
     onOpenExtremes: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
+    canShare: Boolean = true,
+    dark: Boolean = AlongTheme.colors.isDark,
+    face: Modifier = Modifier,
+    controls: @Composable () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PostcardFace(model)
+        AlongTheme(darkTheme = dark) { PostcardFace(model, face) }
+        controls()
         if (onShare != null) {
-            AlongActionButton(text = model.shareLabel, modifier = Modifier.fillMaxWidth(), onClick = onShare)
+            AlongActionButton(text = model.shareLabel, modifier = Modifier.fillMaxWidth(), enabled = canShare, onClick = onShare)
         }
         if (onOpenExtremes != null) {
             AlongActionButton(
@@ -355,13 +364,13 @@ fun NetworkPostcardCard(
 }
 
 @Composable
-private fun PostcardFace(model: NetworkPostcardModel) {
+private fun PostcardFace(model: NetworkPostcardModel, modifier: Modifier) {
     val paper = if (AlongTheme.colors.isDark) PostcardPaper.Dark else PostcardPaper.Light
     val type = AlongTheme.typography
     val policy = rememberPanelLayoutPolicy()
     Surface(
         // Read out as one, as on iOS: it is a picture of the network.
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = model.spokenText
             heading()
         },

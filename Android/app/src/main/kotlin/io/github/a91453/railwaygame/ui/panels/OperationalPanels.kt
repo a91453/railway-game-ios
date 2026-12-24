@@ -287,6 +287,9 @@ fun FinancePanelLeaf(
     linesFlow: StateFlow<List<LineSummary>> = EmptyDispatchFlows.lines,
     lineDetailFlow: StateFlow<LineDetail?> = EmptyDispatchFlows.lineDetail,
     stations: List<StationPlace> = emptyList(),
+    // Decision 2034: the network's records and its postcard, under what the network counts.
+    onOpenRecords: (() -> Unit)? = null,
+    onOpenPostcard: (() -> Unit)? = null,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val financeLines by linesFlow.collectAsStateWithLifecycle()
@@ -424,6 +427,25 @@ fun FinancePanelLeaf(
                     style = AlongTheme.typography.chipLabel,
                 )
             }
+        }
+
+        onOpenRecords?.let {
+            AlongActionButton(
+                text = stringResource(R.string.network_records_title),
+                style = CtaStyle.SECONDARY,
+                leadingGlyph = AlongGlyph.Target,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = it,
+            )
+        }
+        onOpenPostcard?.let {
+            AlongActionButton(
+                text = stringResource(R.string.postcard_make),
+                style = CtaStyle.SECONDARY,
+                leadingGlyph = AlongGlyph.Camera3D,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = it,
+            )
         }
 
         if (onOpenBuild != null) {
