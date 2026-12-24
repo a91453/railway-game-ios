@@ -2620,3 +2620,51 @@ fragment half4 map3dSteamPuffFragment(Map3DSteamPuffOut in [[stage_in]],
     half alpha = density * in.colourOpacity.a * (1.0h - fog * 0.85h);
     return half4(clamp(colour, 0.0h, 1.0h), clamp(alpha, 0.0h, 1.0h));
 }
+
+// Decision 2013 (Map3DNewYearFireworks): the fireworks' stars, each an
+// instance of a small spindle of eight triangles, long the way it flies,
+// bright at its tip and clear at its tail, laid over what is behind it (the
+// pipeline tests the depth and writes none). Laid out as Map3DNewYearFireworks.Star.floats
+// writes it: its middle and half its width; from its middle to its tip and
+// how bright; its colour.
+struct Map3DFireworkStar {
+    float4 middle;
+    float4 along;
+    float4 colour;
+};
+
+struct Map3DFireworkOut {
+    float4 position [[position]];
+    half4 colour;
+};
+
+vertex Map3DFireworkOut map3dFireworkVertex(uint vertexID [[vertex_id]], uint instance [[instance_id]],
+                                            const device Map3DFireworkStar *stars [[buffer(0)]],
+                                            constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    Map3DFireworkStar star = stars[instance];
+    // Triangle 0 to 3 round the tip, 4 to 7 round the tail; its corner 0 is
+    // the end, 1 and 2 two neighbours of the four round the middle.
+    uint triangle = vertexID / 3u, corner = vertexID % 3u;
+    float end = triangle < 4u ? 1.0 : -1.0;
+    float3 ahead = normalize(star.along.xyz);
+    float3 aside = normalize(cross(ahead, abs(ahead.y) < 0.9 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)));
+    float3 across = cross(ahead, aside);
+    uint side = (triangle + corner) % 4u;
+    float3 rim = side == 1u ? aside : side == 2u ? across : side == 3u ? -aside : -across;
+    float3 world = star.middle.xyz + (corner == 0u ? star.along.xyz * end : rim * star.middle.w + star.along.xyz * 0.45);
+    float far = distance(world, uniforms.eye.xyz);
+    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
+    float bright = corner == 0u && end < 0.0 ? 0.0 : 1.0;
+    Map3DFireworkOut out;
+    out.position = map3dClip(uniforms, world);
+    // Never cut by the far plane (0): at its nearest side, behind all else.
+    out.position.z = max(out.position.z, out.position.w * 1e-7);
+    // Laid over the picture, not added to it: the night sky would turn a
+    // gold star green.
+    out.colour = half4(half3(star.colour.rgb), 0.85h) * half(star.along.w * bright * (1.0 - fog * 0.5));
+    return out;
+}
+
+fragment half4 map3dFireworkFragment(Map3DFireworkOut in [[stage_in]]) {
+    return in.colour;
+}

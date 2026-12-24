@@ -1,0 +1,2 @@
+en: Santa's sleigh turns, climbs and stops as soon as you ask, and it follows the game's pause and speed.
+zh: 駕馭雪橇更跟手：按下就轉、放開就停；遊戲暫停時它會停住，調快倍速時也飛得更快。

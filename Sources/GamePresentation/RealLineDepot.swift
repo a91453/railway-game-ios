@@ -1076,6 +1076,10 @@ struct RealLineDepotSite: Sendable {
     /// Decision 1990: and Kumamoto General's at Tomiai, measured no worse
     /// under either rules without Sendai Sidings' real tracks beside it
     /// (docs/decisions/1990.md).
+    /// Decision 1985: seven more of Taiwan's measured again, none added:
+    /// the Red Line's two, the light rail's and Shisizhang run worse under
+    /// either rules; the High Speed Rail's three run fewer trains late, but
+    /// one more waits for another at once (docs/decisions/1985.md).
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,

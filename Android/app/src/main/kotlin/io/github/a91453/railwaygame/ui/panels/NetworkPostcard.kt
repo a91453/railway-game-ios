@@ -1,0 +1,490 @@
+package io.github.a91453.railwaygame.ui.panels
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.a91453.railwaygame.AdvisorLanguage
+import io.github.a91453.railwaygame.AdvisorText
+import io.github.a91453.railwaygame.NetworkExtremes
+import io.github.a91453.railwaygame.NetworkExtremesEngine
+import io.github.a91453.railwaygame.ui.components.AlongActionButton
+import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
+import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.CtaStyle
+import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
+import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import java.text.BreakIterator
+import java.util.Locale
+
+// Decision 2030: the network postcard, after iOS decision 215
+// (`NetworkPostcard`, `PostcardView`): what it says is pure Kotlin,
+// JVM-testable; the card only lays it out. It draws no map, and no screen
+// shows it yet.
+
+/** What a postcard is written from. A figure that is none, or cannot be one, is left off the card. */
+data class NetworkPostcardInput(
+    /** As the player wrote it; the game's default where blank. */
+    val companyName: String = "",
+    /** The map's name in the player's language; none on the postmark where blank. */
+    val mapName: String = "",
+    /** The game's day as its clock shows it, the first being 1. */
+    val day: Long = 0,
+    val yesterdayRiders: Long = 0,
+    val totalRiders: Long = 0,
+    val trackMetres: Double = 0.0,
+    /** Without the depots, as iOS counts them. */
+    val stations: Long = 0,
+    val trains: Long = 0,
+    /** The lines to name, the first ones first. */
+    val lines: List<Line> = emptyList(),
+    /** Every line there is, where [lines] is only some of them. */
+    val lineCount: Long = lines.size.toLong(),
+    val extremes: NetworkExtremes? = null,
+    /** The game's name in the player's language, which signs the card. */
+    val gameName: String = "",
+    /** The credit the names or a map on it need, or blank. */
+    val credit: String = "",
+) {
+    /** [colorRgb] as `LineSummary` has it: below 0 for a line with none. */
+    data class Line(val id: Long, val name: String, val code: String = "", val colorRgb: Int = -1)
+}
+
+/** What a postcard says, ready to lay out. */
+data class NetworkPostcardModel(
+    val language: AdvisorLanguage,
+    /** The company's name. */
+    val title: String,
+    /** "Network Postcard". */
+    val subtitle: String,
+    /** `null` with neither a map nor a day to mark. */
+    val postmark: Postmark?,
+    /** In iOS's order, none of them 0. */
+    val figures: List<Figure>,
+    /** What to do first, on a network with nothing to show. */
+    val emptyNote: String?,
+    val badges: List<Badge>,
+    /** "+4" for the lines without a badge; `null` when all have one. */
+    val moreLines: String?,
+    val highlightsTitle: String,
+    /** The records worth a line here; empty with none. */
+    val highlights: List<Highlight>,
+    val credit: String,
+    /** The game's name, small in the corner. */
+    val signature: String,
+    val shareLabel: String,
+) {
+    data class Postmark(val place: String?, val day: String?)
+
+    /** [value] over [label] on the card, and both as one [sentence] where they are read or sent. */
+    data class Figure(val value: String, val label: String, val sentence: String)
+
+    /** One of [code] and [name] may be blank, never both; [colorRgb] is `null` for a line with none. */
+    data class Badge(val code: String, val name: String, val colorRgb: Int?)
+
+    data class Highlight(val title: String, val holder: String, val detail: String)
+
+    /** The card in words for a screen reader. */
+    val spokenText: String
+        get() = (
+            listOfNotNull(title, subtitle, postmark?.place, postmark?.day) + figures.map { it.sentence } +
+                listOfNotNull(emptyNote) + badges.map { "${it.code} ${it.name}".trim() } + listOfNotNull(moreLines) +
+                highlights.map(::sentence) + listOf(credit, signature).filter { it.isNotEmpty() }
+            ).joinToString(language.pick(", ", "，", "、"))
+
+    /** The card as plain text to send along with it: a few short lines, none of them blank. */
+    fun shareCaption(): String = (
+        listOf(
+            "$title · $subtitle",
+            listOfNotNull(postmark?.place, postmark?.day).joinToString(" · "),
+            figures.joinToString(" · ") { it.sentence },
+        ) + highlights.map(::sentence) + listOf(credit, signature)
+        ).filter { it.isNotEmpty() }.joinToString("\n")
+
+    private fun sentence(highlight: Highlight): String = language.pick(
+        "${highlight.title}: ${highlight.holder} (${highlight.detail})",
+        "${highlight.title}：${highlight.holder}（${highlight.detail}）",
+        "${highlight.title}：${highlight.holder}（${highlight.detail}）",
+    )
+
+    companion object {
+        /** iOS `NetworkPostcard.nameLimit`, in characters. */
+        const val COMPANY_NAME_LIMIT = 16
+        const val NAME_LIMIT = 24
+        const val CODE_LIMIT = 6
+
+        /** The badges on a card, "+N" being the last of them where not every line has one. */
+        const val BADGE_LIMIT = 6
+        const val HIGHLIGHT_LIMIT = 3
+
+        /** A count past this is told as this and "+", so no figure outgrows its place. */
+        const val COUNT_LIMIT = 999_999_999_999L
+
+        /** Two and a half thousand years: a day past it is not one. */
+        const val DAY_LIMIT = 999_999L
+
+        /** What reads as 0.0 km is no length, nor is a million kilometres. */
+        val LENGTH_METRES = 50.0..<1_000_000_000.0
+    }
+}
+
+/** What the postcard of [input] says in [language]. */
+fun buildNetworkPostcardModel(input: NetworkPostcardInput, language: AdvisorLanguage): NetworkPostcardModel {
+    val place = cleanName(input.mapName).ifEmpty { null }
+    val day = input.day.takeIf { it in 1..NetworkPostcardModel.DAY_LIMIT }?.let { language.pick("Day $it", "第 $it 天", "${it}日目") }
+    val badges = input.lines.mapNotNull(::badge)
+    // At least the lines named, whatever the count says.
+    val lineCount = maxOf(input.lineCount, badges.size.toLong())
+    val shown = if (lineCount > NetworkPostcardModel.BADGE_LIMIT) badges.take(NetworkPostcardModel.BADGE_LIMIT - 1) else badges
+    val figures = figures(input, lineCount, language)
+    return NetworkPostcardModel(
+        language = language,
+        title = cleanName(input.companyName, NetworkPostcardModel.COMPANY_NAME_LIMIT, cutMark = "")
+            .ifEmpty { language.pick("My Railway", "我的鐵道", "マイ鉄道") },
+        subtitle = language.pick("Network Postcard", "路網明信片", "路線網ポストカード"),
+        postmark = if (place == null && day == null) null else NetworkPostcardModel.Postmark(place, day),
+        figures = figures,
+        emptyNote = if (figures.isNotEmpty()) {
+            null
+        } else {
+            language.pick(
+                "Run your first passenger line to set your network's records.",
+                "開通第一條載客路線，就會有路網紀錄。",
+                "最初の旅客路線を開業すると、路線網の記録が表示されます。",
+            )
+        },
+        badges = shown,
+        moreLines = (lineCount - shown.size).takeIf { it > 0 && shown.isNotEmpty() }?.let { "+${countText(it)}" },
+        highlightsTitle = language.pick("Network Records", "路網之最", "路線網の記録"),
+        highlights = input.extremes?.let { highlights(it, language) }.orEmpty(),
+        credit = cleanName(input.credit, limit = Int.MAX_VALUE),
+        // iOS `GameBrand.neutral`, the name of a build no other was put into.
+        signature = cleanName(input.gameName).ifEmpty { language.pick("Railway Game", "鐵道遊戲", "鉄道ゲーム") },
+        shareLabel = language.pick("Share Postcard", "分享明信片", "ポストカードを共有"),
+    )
+}
+
+/** iOS's figures in its order, and the two it has not: every rider so far, after yesterday's, and the trains, last. */
+private fun figures(input: NetworkPostcardInput, lineCount: Long, language: AdvisorLanguage): List<NetworkPostcardModel.Figure> {
+    fun count(number: Long, say: (String) -> Pair<String, String>): NetworkPostcardModel.Figure? {
+        if (number <= 0) return null
+        val value = countText(number)
+        val (label, sentence) = say(value)
+        return NetworkPostcardModel.Figure(value, label, sentence)
+    }
+    return listOfNotNull(
+        count(input.yesterdayRiders) {
+            language.pick("riders yesterday", "昨日旅客", "昨日の利用者") to
+                language.pick(if (input.yesterdayRiders == 1L) "1 rider yesterday" else "$it riders yesterday", "昨日旅客 $it 人次", "昨日の利用者 ${it}人")
+        },
+        count(input.totalRiders) {
+            language.pick("riders in total", "累計旅客", "累計の利用者") to
+                language.pick(if (input.totalRiders == 1L) "1 rider in total" else "$it riders in total", "累計旅客 $it 人次", "累計の利用者 ${it}人")
+        },
+        // NaN and the infinities are in no range. iOS writes "km" on the card in every language.
+        input.trackMetres.takeIf { it in NetworkPostcardModel.LENGTH_METRES }?.let { metres ->
+            val value = NetworkExtremesEngine.distanceText(metres.toLong(), AdvisorLanguage.ENGLISH)
+            NetworkPostcardModel.Figure(
+                value,
+                language.pick("of track", "路網長度", "線路延長"),
+                language.pick("$value of track", "路網長度 $value", "線路延長 $value"),
+            )
+        },
+        count(input.stations) {
+            val english = if (input.stations == 1L) "station" else "stations"
+            language.pick(english, "座車站", "駅") to language.pick("$it $english", "$it 座車站", "${it}駅")
+        },
+        count(lineCount) {
+            val english = if (lineCount == 1L) "line" else "lines"
+            language.pick(english, "條路線", "路線") to language.pick("$it $english", "$it 條路線", "${it}路線")
+        },
+        count(input.trains) {
+            val english = if (input.trains == 1L) "train" else "trains"
+            language.pick(english, "列車", "列車") to language.pick("$it $english", "$it 列車", "列車${it}本")
+        },
+    )
+}
+
+/** A line's code (its number where it has none, as on the app's other badges) and name; `null` where neither can be read. */
+private fun badge(line: NetworkPostcardInput.Line): NetworkPostcardModel.Badge? {
+    val code = cleanName(line.code, NetworkPostcardModel.CODE_LIMIT, cutMark = "")
+        .ifEmpty { "L${line.id}".takeIf { line.id > 0 && it.length <= NetworkPostcardModel.CODE_LIMIT }.orEmpty() }
+    val name = cleanName(line.name)
+    if (code.isEmpty() && name.isEmpty()) return null
+    return NetworkPostcardModel.Badge(code, name, line.colorRgb.takeIf { it in 0..0xFFFFFF })
+}
+
+/** The records that make one line each, the first [NetworkPostcardModel.HIGHLIGHT_LIMIT] there are, in iOS decision 2011's words. */
+private fun highlights(extremes: NetworkExtremes, language: AdvisorLanguage): List<NetworkPostcardModel.Highlight> {
+    fun length(metres: Long) =
+        metres.takeIf { it.toDouble() in NetworkPostcardModel.LENGTH_METRES }?.let { NetworkExtremesEngine.distanceText(it, language) }
+
+    fun highlight(title: String, holders: List<String>, detail: String?): NetworkPostcardModel.Highlight? {
+        val names = holders.map { cleanName(it) }
+        if (detail == null || names.any { it.isEmpty() }) return null
+        return NetworkPostcardModel.Highlight(title, names.joinToString(" ↔ "), detail)
+    }
+    return listOfNotNull(
+        extremes.longestLine?.let {
+            highlight(language.pick("Longest line", "最長的路線", "最長の路線"), listOf(it.name), length(it.figure))
+        },
+        extremes.span?.let { span ->
+            highlight(
+                language.pick("Farthest apart", "相距最遠的兩站", "最も離れた2駅"),
+                listOf(span.from.name, span.to.name),
+                length(span.metres)?.let { language.pick("$it in a straight line", "直線距離 $it", "直線距離 $it") },
+            )
+        },
+        extremes.hub?.let { hub ->
+            highlight(
+                language.pick("Busiest interchange", "最多路線交會的車站", "最も多くの路線が集まる駅"),
+                listOf(hub.station.name),
+                hub.lines.takeIf { it >= 2 }?.let { language.pick("Change between $it lines", "可轉乘 $it 條路線", "${it}路線を乗り換え可能") },
+            )
+        },
+        extremes.mostStations?.let { line ->
+            highlight(
+                language.pick("Line with the most stations", "車站最多的路線", "駅が最も多い路線"),
+                listOf(line.name),
+                line.figure.takeIf { it >= 2 }?.let(::countText)?.let { language.pick("$it stations", "$it 座車站", "${it}駅") },
+            )
+        },
+    ).take(NetworkPostcardModel.HIGHLIGHT_LIMIT)
+}
+
+private fun countText(count: Long): String =
+    if (count > NetworkPostcardModel.COUNT_LIMIT) AdvisorText.grouped(NetworkPostcardModel.COUNT_LIMIT) + "+" else AdvisorText.grouped(count)
+
+/**
+ * [name] on one line, without what does not show, no longer than [limit]
+ * characters as a reader counts them; empty where nothing is left to read.
+ */
+private fun cleanName(name: String, limit: Int = NetworkPostcardModel.NAME_LIMIT, cutMark: String = "…"): String {
+    val line = buildString {
+        for (char in name) {
+            when {
+                char.isISOControl() || char.isWhitespace() -> if (isNotEmpty() && last() != ' ') append(' ')
+                char != '\u200B' && char != '\uFEFF' -> append(char)
+            }
+        }
+    }.trimEnd()
+    if (line.length <= limit) return line
+    val characters = BreakIterator.getCharacterInstance(Locale.ROOT).apply { setText(line) }
+    val end = characters.next(limit)
+    return if (end == BreakIterator.DONE || end == line.length) line else line.substring(0, end).trimEnd() + cutMark
+}
+
+/** The card's own paper and inks, a light card and a dark one as on iOS; every ink reads on both of its papers. */
+@Immutable
+internal data class PostcardPaper(
+    val paper: Color,
+    val inset: Color,
+    val edge: Color,
+    val ink: Color,
+    val inkSoft: Color,
+    val stamp: Color,
+) {
+    companion object {
+        val Light = PostcardPaper(
+            paper = Color(0xFFFAF2E0),
+            inset = Color(0xFFF1E5CB),
+            edge = Color(0xFFCDB88F),
+            ink = Color(0xFF262C57),
+            inkSoft = Color(0xFF5B4B3A),
+            stamp = Color(0xFF9E2F24),
+        )
+        val Dark = PostcardPaper(
+            paper = Color(0xFF2C261E),
+            inset = Color(0xFF3A3227),
+            edge = Color(0xFF7A684E),
+            ink = Color(0xFFF7EBD3),
+            inkSoft = Color(0xFFD6C4A4),
+            stamp = Color(0xFFFFA08B),
+        )
+    }
+}
+
+/**
+ * The postcard, and under it the buttons it was given something to do for;
+ * with neither, only the card, as a picture of it needs.
+ */
+@Composable
+fun NetworkPostcardCard(
+    model: NetworkPostcardModel,
+    modifier: Modifier = Modifier,
+    onOpenExtremes: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PostcardFace(model)
+        if (onShare != null) {
+            AlongActionButton(text = model.shareLabel, modifier = Modifier.fillMaxWidth(), onClick = onShare)
+        }
+        if (onOpenExtremes != null) {
+            AlongActionButton(
+                text = model.highlightsTitle,
+                modifier = Modifier.fillMaxWidth(),
+                style = CtaStyle.SECONDARY,
+                onClick = onOpenExtremes,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PostcardFace(model: NetworkPostcardModel) {
+    val paper = if (AlongTheme.colors.isDark) PostcardPaper.Dark else PostcardPaper.Light
+    val type = AlongTheme.typography
+    val policy = rememberPanelLayoutPolicy()
+    Surface(
+        // Read out as one, as on iOS: it is a picture of the network.
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = model.spokenText
+            heading()
+        },
+        shape = RoundedCornerShape(AlongTheme.dimens.cornerCard),
+        color = paper.paper,
+        border = BorderStroke(2.dp, paper.edge),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AlongAdaptiveRow(
+                stacked = policy.stackTrailingContent,
+                leading = { sized ->
+                    Column(modifier = sized, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(text = model.title, color = paper.ink, style = type.metricValueLarge)
+                        Text(text = model.subtitle, color = paper.inkSoft, style = type.bodyCompact)
+                    }
+                },
+                trailing = { model.postmark?.let { PostcardPostmark(it, paper) } },
+            )
+            HorizontalDivider(color = paper.edge)
+            model.emptyNote?.let { Text(text = it, color = paper.inkSoft, style = type.bodyCompact) }
+            if (model.figures.isNotEmpty()) PostcardFigures(model.figures, policy.metricColumns, paper)
+            if (model.badges.isNotEmpty()) PostcardBadges(model.badges, model.moreLines, paper)
+            if (model.highlights.isNotEmpty()) PostcardHighlights(model.highlightsTitle, model.highlights, paper)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(text = model.credit, color = paper.inkSoft, style = type.microLabel, modifier = Modifier.weight(1f))
+                Text(
+                    text = model.signature,
+                    color = paper.stamp,
+                    style = type.chipLabel.copy(fontWeight = FontWeight.ExtraBold),
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
+    }
+}
+
+/** Two rings round the map's name and the day, growing with the text. */
+@Composable
+private fun PostcardPostmark(postmark: NetworkPostcardModel.Postmark, paper: PostcardPaper) {
+    val ring = RoundedCornerShape(percent = 50)
+    Column(
+        modifier = Modifier
+            .widthIn(min = 84.dp, max = 160.dp)
+            .border(2.dp, paper.stamp, ring)
+            .padding(4.dp)
+            .border(1.dp, paper.stamp, ring)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        postmark.place?.let {
+            Text(text = it, color = paper.stamp, style = AlongTheme.typography.cardTitle, textAlign = TextAlign.Center)
+        }
+        postmark.day?.let {
+            Text(text = it, color = paper.stamp, style = AlongTheme.typography.chipLabel, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun PostcardFigures(figures: List<NetworkPostcardModel.Figure>, columns: Int, paper: PostcardPaper) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (row in figures.chunked(columns)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (figure in row) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(paper.inset, RoundedCornerShape(AlongTheme.dimens.cornerChip))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                    ) {
+                        // Never cut short: a figure with its end missing is another figure.
+                        Text(text = figure.value, color = paper.ink, style = AlongTheme.typography.metricValueLarge)
+                        Text(text = figure.label, color = paper.inkSoft, style = AlongTheme.typography.chipLabel)
+                    }
+                }
+                // The last row's tiles stay as wide as the others.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostcardBadges(badges: List<NetworkPostcardModel.Badge>, more: String?, paper: PostcardPaper) {
+    val type = AlongTheme.typography
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (badge in badges) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (badge.code.isNotEmpty()) {
+                    val fill = badge.colorRgb?.let { Color(0xFF000000.toInt() or it) } ?: paper.inkSoft
+                    AlongLineBadge(code = badge.code, color = fill, compact = true)
+                }
+                if (badge.name.isNotEmpty()) {
+                    Text(text = badge.name, color = paper.ink, style = type.bodyCompact, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        more?.let { Text(text = it, color = paper.inkSoft, style = type.chipLabel) }
+    }
+}
+
+@Composable
+private fun PostcardHighlights(title: String, highlights: List<NetworkPostcardModel.Highlight>, paper: PostcardPaper) {
+    val type = AlongTheme.typography
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalDivider(color = paper.edge)
+        Text(text = title, color = paper.stamp, style = type.cardTitle)
+        for (highlight in highlights) {
+            Column {
+                Text(text = highlight.title, color = paper.inkSoft, style = type.chipLabel)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = highlight.holder, color = paper.ink, style = type.metricValue)
+                    Text(text = highlight.detail, color = paper.inkSoft, style = type.bodyCompact)
+                }
+            }
+        }
+    }
+}

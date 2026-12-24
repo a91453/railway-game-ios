@@ -48,7 +48,7 @@ internal const val LOW_RAM_REGIONAL_LANDMARKS = MAX_REGIONAL_LANDMARKS / 2
 internal val BUNDLED_TAIPEI_LANDMARKS: Set<String> = setOf(
     "taipeiMainStation", "shinKongLifeTower", "tw-landmark-taipei-north-gate", "presidentialOffice",
     "ximenRedHouse", "chiangKaiShekMemorialHall", "libertySquareGate", "nationalTheater",
-    "nationalConcertHall", "eastGate", "tw-landmark-taipei-south-gate", "smallSouthGate", "taipei101", "sunYatSenMemorialHall",
+    "nationalConcertHall", "tw-landmark-taipei-east-gate", "tw-landmark-taipei-south-gate", "smallSouthGate", "taipei101", "sunYatSenMemorialHall",
 )
 
 /**
