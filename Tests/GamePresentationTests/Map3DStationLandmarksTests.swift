@@ -42,6 +42,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-aso",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
             "tw-station-kaohsiung-c11-love-pier",
+            // Decision 2003: Kaohsiung Main Station's canopy (Map3DKaohsiungNewStationTests).
+            "tw-landmark-kaohsiung-new-station",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
