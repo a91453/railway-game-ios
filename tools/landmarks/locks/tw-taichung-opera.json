@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tw-taichung-opera: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-taichung-opera" : {
-      "hash" : "554a707a39850f2b",
-      "triangles" : 2848
+      "hash" : "0388839a2bef5a32",
+      "triangles" : 5468
     },
     "tw-taichung-opera-far" : {
-      "hash" : "54215034d4d979b8",
-      "triangles" : 1150
+      "hash" : "67f3bfdd33ce009e",
+      "triangles" : 2110
     }
   }
 }
