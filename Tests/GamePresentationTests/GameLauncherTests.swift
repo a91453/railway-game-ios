@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import GamePresentation
+import Observation
 import XCTest
 
 /// Stage C4: the start screen's actions. New game, the demo map, continue,
@@ -122,6 +123,39 @@ final class GameLauncherTests: XCTestCase {
         XCTAssertFalse(launcher.isLoadingSave)
         XCTAssertNil(launcher.realWorldLoading)
         XCTAssertEqual(launcher.session?.world, DemoWorld.make(in: .english))
+    }
+
+    /// Decision 1939: a save read before the loading screen was due opens
+    /// without it. The game was still opening when the screen came due,
+    /// which then stayed over the game: Continue led to a map no touch
+    /// reached.
+    @MainActor
+    func testNoLoadingScreenIsPutUpOverTheGameBeingOpened() async throws {
+        // Due while the save's file is taken in turn, then while the game
+        // itself opens: the main thread is held past it at each.
+        try await checkNoLoadingScreenStays(holdingBefore: { _ = $0.isLoadingSave })
+        try await checkNoLoadingScreenStays(holdingBefore: { _ = $0.session })
+    }
+
+    /// Continues a game, the main thread held until the loading screen is
+    /// due just before what `value` reads next changes.
+    @MainActor
+    private func checkNoLoadingScreenStays(
+        holdingBefore value: (GameLauncher) -> Void, file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .english)
+        launcher.startNewGame()
+        launcher.returnToStart()
+        let continuing = try XCTUnwrap(launcher.continueGame(), file: file, line: line)
+        withObservationTracking {
+            value(launcher)
+        } onChange: {
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        await continuing.value
+        XCTAssertNotNil(launcher.session, "the game opened", file: file, line: line)
+        XCTAssertFalse(launcher.isLoadingSave, file: file, line: line)
+        XCTAssertNil(launcher.realWorldLoading, "no loading screen over the game", file: file, line: line)
     }
 
     /// Decision 419: a game begun while a save is read stays; the save

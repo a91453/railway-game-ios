@@ -984,6 +984,10 @@ public final class GameLauncher {
             self.loading = loading
         }
 
+        /// Whether every step has finished: the game is opening, and a
+        /// screen put up now would have nothing left to end it.
+        var isDone: Bool { loading.done == loading.steps.count }
+
         /// How often the share of a step done is looked at while it runs.
         nonisolated static let meterInterval: Duration = .milliseconds(250)
 
@@ -2337,7 +2341,11 @@ public final class GameLauncher {
         }
         Task { [weak self] in
             try? await Task.sleep(for: Self.loadingScreenDelay)
-            guard let self, self.isLoadingSave, self.savesOpened == opened, self.realWorldLoading == nil, !run.meter.isCancelled else { return }
+            // Decision 1939: nor once the save is read. ``isLoadingSave`` is
+            // true again while the game it holds opens (decision 1677), and
+            // the screen, ended with the last step, would stay over it.
+            guard let self, self.isLoadingSave, self.savesOpened == opened, self.realWorldLoading == nil,
+                  !run.meter.isCancelled, !run.isDone else { return }
             self.show(run)
             self.showsSaveLoading = true
         }
