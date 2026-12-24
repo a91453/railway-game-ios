@@ -133,6 +133,21 @@ class ClosedBetaPreflightTest {
         assertTrue("Vulkan 1.3 (0x00403000) required feature missing in AndroidManifest.xml", vulkan13Feature.containsMatchIn(manifest))
     }
 
+    /** Decision 1938: what the build wrote of each merged manifest, the one packed and the one Google Play reads. */
+    @Test
+    fun everyMergedManifestRequiresVulkan13AndGles30() {
+        val reports = File(mainDir().absoluteFile, "../../build/reports/manifestFeatures").canonicalFile
+        for (variant in listOf("debug", "release")) {
+            val features = File(reports, "$variant.txt").readLines()
+            assertEquals(
+                variant,
+                listOf("android.hardware.vulkan.version version=0x00403000 required=true"),
+                features.filter { it.contains("vulkan") },
+            )
+            assertEquals(variant, listOf("glEsVersion=0x00030000 required=true"), features.filter { it.contains("glEsVersion") })
+        }
+    }
+
     @Test
     fun settingsDisplayTabMountsAudioSettingsSection() {
         val panels = File(mainDir(), "kotlin/io/github/a91453/railwaygame/ui/panels/InteractivePanels.kt").readText()

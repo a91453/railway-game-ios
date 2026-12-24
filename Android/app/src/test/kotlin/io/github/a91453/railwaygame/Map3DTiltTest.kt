@@ -172,6 +172,92 @@ class Map3DTiltTest {
         assertEquals(leaned.pitchDeg(580.0), leaned.clearPitchDeg(50_000.0, 12.0, 0.0, 0.0, 580.0, hill(250f)), 0.0)
     }
 
+    /** The view as the map draws it, over [ground] from a target at the middle. */
+    private fun Map3DTilt.seen(ground: TerrainHeights3D, distance: Double = 580.0) =
+        clearPitchDeg(0.0, 12.0, 0.0, 0.0, distance, ground)
+
+    @Test fun drawnDownBeforeAHill_theViewRisesAtOnce_withNoSlack() {
+        val ridge = hill(250f)
+        val leaned = leanedFully(64.0, 580.0)
+        val held = leaned.seen(ridge)
+        assertTrue(held > leaned.pitchDeg(580.0) + 5.0)
+        // 2 dp down is one degree up, from what was seen and not from the 80° asked for.
+        assertEquals(held + 1.0, leaned.leanedFrom(held, 2.0, 580.0).seen(ridge), 0.05)
+        assertEquals(held + 1.0, leaned.orbitedFrom(held, 1.0, 580.0).seen(ridge), 0.05)
+        // Where the lean fades, by the share of it that shows.
+        val far = leanedFully(64.0, 1_800.0)
+        val high = TerrainHeights3D.of(mesh { _, z -> if (z > 600f) 1_300f else 6f }, VERTICES)!!
+        val farHeld = far.seen(high, 1_800.0)
+        assertTrue(farHeld > far.pitchDeg(1_800.0) + 1.0 && farHeld < 64.0)
+        assertEquals(farHeld + 0.5, far.leanedFrom(farHeld, 2.0, 1_800.0).pitchDeg(1_800.0), 0.05)
+    }
+
+    @Test fun pushedUpBeforeAHill_theLeanIsKeptForPastIt() {
+        val ridge = hill(250f)
+        var tilt = Map3DTilt(64.0)
+        repeat(40) { tilt = tilt.leanedFrom(tilt.seen(ridge), -4.0, 580.0) }
+        assertTrue(tilt.seen(ridge) > 20.0)
+        assertEquals(10.0, tilt.seen(hill(6f)), 1e-9)
+        // One finger toward the horizon does not sink the orbit's own angle into the hill.
+        assertEquals(tilt, tilt.orbitedFrom(tilt.seen(ridge), -20.0, 580.0))
+        assertEquals(tilt, tilt.orbitedFrom(tilt.seen(ridge), Double.NaN, 580.0))
+    }
+
+    @Test fun whereNothingHoldsTheView_bothGesturesAreAsTheyWere() {
+        for (orbit in orbits) for (distance in distances) for (by in listOf(-30.0, -1.0, 0.0, 1.0, 30.0)) {
+            for (tilt in listOf(Map3DTilt(orbit), Map3DTilt(orbit, 20.0), Map3DTilt(orbit, 80.0))) {
+                val seen = tilt.pitchDeg(distance)
+                assertEquals(tilt.leaned(by, distance), tilt.leanedFrom(seen, by, distance))
+                assertEquals(tilt.orbited(by, distance), tilt.orbitedFrom(seen, by, distance))
+            }
+        }
+    }
+
+    @Test fun leanedTo80OverHills_theEyeNeverGoesUnder_howeverItMoves() {
+        // Hills 0 to 240 m high, the camera's target on the ground as at a station or a train.
+        val ground = TerrainHeights3D.of(
+            mesh { x, z -> (120.0 + 70.0 * sin(x / 310.0) + 50.0 * cos(z / 230.0)).toFloat() }, VERTICES,
+        )!!
+        var tilt = Map3DTilt(64.0)
+        var held = 0
+        for (frame in 0 until 3_000) {
+            val x = -1_500.0 + frame
+            val z = 600.0 * sin(frame / 200.0)
+            val yaw = frame * 0.7
+            val distance = 110.0 + 1_090.0 * (0.5 + 0.5 * sin(frame / 170.0))
+            val y = ground.heightAt(x, z)
+            val seen = tilt.clearPitchDeg(x, y, z, yaw, distance, ground)
+            if (seen > tilt.pitchDeg(distance)) held += 1
+            val pitch = Math.toRadians(seen)
+            val back = distance * cos(pitch)
+            val under = ground.heightAt(x - back * sin(Math.toRadians(yaw)), z + back * cos(Math.toRadians(yaw)))
+            assertTrue("frame $frame", y + distance * sin(pitch) >= under + Map3DTilt.CLEARANCE - 1e-6)
+            tilt = tilt.leanedFrom(seen, -6.0, distance)
+        }
+        assertTrue("the hills held the view in $held frames", held > 300)
+    }
+
+    /** Decision 1938: a square is drawn as two triangles, cut from north-west to south-east. */
+    @Test fun theGroundIsTheTrianglesDrawn_notTheirCornersAveraged() {
+        fun inSquare(x: Float, z: Float, column: Int, row: Int) = x == column * 120f && z == row * 120f
+        // Only the square's north-west and south-east corners are high: the cut between them is a ridge.
+        val ridge = TerrainHeights3D.of(mesh { x, z -> if (inSquare(x, z, 0, 0) || inSquare(x, z, 1, 1)) 100f else 0f }, VERTICES)!!
+        assertEquals(100.0, ridge.heightAt(60.0, 60.0), 1e-3)
+        assertEquals(50.0, ridge.heightAt(30.0, 90.0), 1e-3)
+        assertEquals(50.0, ridge.heightAt(90.0, 30.0), 1e-3)
+        // The corners are themselves, and squares meet without a step.
+        assertEquals(100.0, ridge.heightAt(0.0, 0.0), 1e-3)
+        assertEquals(0.0, ridge.heightAt(120.0, 0.0), 1e-3)
+        assertEquals(ridge.heightAt(120.0 - 1e-6, 70.0), ridge.heightAt(120.0 + 1e-6, 70.0), 1e-3)
+        val scene = StringsAndWiringTestSources.repositoryFile("Sources/GameCoreC/Scene3D.swift").readText()
+        assertTrue(
+            Regex(
+                "indices\\.append\\(base\\)\\s+indices\\.append\\(base \\+ 1\\)\\s+indices\\.append\\(base \\+ 2\\)\\s+" +
+                    "indices\\.append\\(base\\)\\s+indices\\.append\\(base \\+ 2\\)\\s+indices\\.append\\(base \\+ 3\\)",
+            ).containsMatchIn(scene),
+        )
+    }
+
     @Test fun theGroundIsReadFromTheMeshGameCoreMade() {
         val slope = TerrainHeights3D.of(mesh { x, z -> x / 10 + z / 20 }, VERTICES)!!
         assertEquals(100.0 / 10 + 250.0 / 20, slope.heightAt(100.0, 250.0), 1e-3)
@@ -242,7 +328,9 @@ class Map3DTiltTest {
         assertTrue(map.contains("pitchDeg = tilt.clearPitchDeg(targetX, targetY, targetZ, yawDeg, distance, ground)"))
         assertTrue(map.contains("        refreshPitch()\n        framePacer.observeCamera("))
         assertTrue(map.contains("        refreshPitch()\n        val yawRad = Math.toRadians(yawDeg)"))
-        assertTrue(map.contains("tilt = tilt.orbited(dy * 0.24, distance)"))
+        // Decision 1938: both gestures go on from the angle seen, asked of the ground as it is now.
+        assertTrue(map.contains("refreshPitch()\n                            tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)"))
+        assertTrue(map.contains("refreshPitch()\n        tilt = tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)"))
         assertTrue(map.contains("if (!leansWithTwoFingers(ev, density) && pointerCount >= 2) {"))
         assertTrue(map.contains("shadowFar = Map3DShaderContract.SHADOW_FAR"))
         assertTrue(map.contains("ground = TerrainHeights3D.of(data.vertices, data.vertexCount)"))

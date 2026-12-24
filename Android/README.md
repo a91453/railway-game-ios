@@ -2,7 +2,7 @@
 
 一個 Jetpack Compose 的 App：支援在 **2D（MapLibre Android）** 與 **3D（Google Filament 1.82.0，Vulkan／GLES 3.0 雙後端）** 之間即時切換，載入同一份存檔並讓 GameCore（Swift）持續推進時間。背景音樂見決策 1868；存檔同步、上架仍不在這裡。
 
-**硬體門檻（決策 1876）**：Android 13（`minSdk = 33`）以上，manifest 要求 Vulkan 1.3（`0x00403000`）與 OpenGL ES 3.0，兩者都是 `required="true"`；不符合的裝置在 Google Play 看不到、裝不了。這只是商店的篩選，側載不受限；裝得了但 Vulkan 驅動出錯的機器，App 內仍會改用 OpenGL ES 3.0，再不行才回 2D（決策 1814）。
+**硬體門檻（決策 1876）**：Android 13（`minSdk = 33`）以上，manifest 要求 Vulkan 1.3（`0x00403000`）與 OpenGL ES 3.0，兩者都是 `required="true"`；不符合的裝置在 Google Play 看不到、裝不了。合併後的 manifest 由 `verify<Variant>MergedManifestFeatures` 守著，不照這個門檻就建不出來（決策 1938）。這只是商店的篩選，側載不受限；裝得了但 Vulkan 驅動出錯的機器，App 內仍會改用 OpenGL ES 3.0，再不行才回 2D（決策 1814）。
 
 ## 怎麼接
 

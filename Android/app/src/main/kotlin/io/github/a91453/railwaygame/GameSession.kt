@@ -277,6 +277,8 @@ class GameSession(
     val frame: StateFlow<WorldFrame?> = _frame
     private val _speed = MutableStateFlow(initialSpeed)
     val speed: StateFlow<Speed> = _speed
+    /** Decision 1938: kept here and not by the screen, so that no redrawn screen forgets a pause. Main thread. */
+    private val realLineCardPause = RealLineCardPause()
     private val _scene3d = MutableStateFlow<Scene3DMeshData?>(null)
     val scene3d: StateFlow<Scene3DMeshData?> = _scene3d
     private val _economy = MutableStateFlow<WorldEconomySummary?>(null)
@@ -429,8 +431,16 @@ class GameSession(
         }
     }
 
+    /** The player's choice of speed. */
     fun setSpeed(speed: Speed) {
+        realLineCardPause.playerChoseSpeed()
         _speed.value = speed
+        wakeLoop()
+    }
+
+    /** Decision 1938: pauses the game while the real lines' prices are open, and gives back the speed it ran at. */
+    fun setRealLineCardOpen(open: Boolean) {
+        _speed.value = realLineCardPause.cardChanged(open, _speed.value)
         wakeLoop()
     }
 
