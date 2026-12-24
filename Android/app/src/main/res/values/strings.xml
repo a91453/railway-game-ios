@@ -779,4 +779,6 @@
     <string name="network_overview_map_line_a11y_fmt">Line shown alone: %1$s.</string>
     <string name="line_show_on_overview">Show on Network Overview</string>
     <string name="line_show_on_overview_a11y_fmt">Show %1$s on the network overview</string>
+    <!-- Decision 2006: the 3D map's compass. -->
+    <string name="map3d_compass_reset_north">Reset to north</string>
 </resources>
