@@ -100,4 +100,22 @@ class ReleaseBundleWiringTest {
         // No checkout keeps its token.
         assertEquals(Regex("""actions/checkout@""").findAll(text).count(), Regex("""persist-credentials: false""").findAll(text).count())
     }
+
+    @Test
+    fun theReleaseWorkflowBuildsAndSummarizesRegional3DPacks() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        val jobStart = text.indexOf("\n  regional-3d-packs:\n")
+        val nextJob = text.indexOf("\n  bundle-release:\n")
+        assertTrue("regional-3d-packs job missing", jobStart >= 0 && nextJob > jobStart)
+        val job = text.substring(jobStart, nextJob)
+        assertTrue(job.contains("container: ghcr.io/a91453/railway-game-swift:6.4.4-noble"))
+        assertTrue(job.contains("""ANDROID_SCENE3D_REGIONAL_WRITE="${'$'}PWD/regional-scene3d-packs" swift test --filter AndroidScene3DRegionalPacksTests"""))
+        for (region in listOf("taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi")) {
+            assertTrue("regional-3d-packs checks $region", job.contains(region))
+        }
+        assertTrue(job.contains("test \"\$count\" -eq 10"))
+        assertTrue(job.contains("GITHUB_STEP_SUMMARY"))
+        assertTrue(job.contains("name: android-release-regional-3d-packs"))
+        assertTrue(job.contains("if-no-files-found: error"))
+    }
 }
