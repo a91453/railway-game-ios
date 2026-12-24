@@ -140,8 +140,8 @@
     <string name="lines_empty_state">此存檔尚無營運路線</string>
     <string name="lines_back_to_list">全部路線</string>
     <string name="line_status_on_time">準點運行</string>
-    <string name="line_status_minor_delay">輕微延誤</string>
-    <string name="line_status_delayed">顯著延誤</string>
+    <string name="line_status_minor_delay">輕微誤點</string>
+    <string name="line_status_delayed">顯著誤點</string>
     <string name="line_status_suspended">非營運時段</string>
     <string name="line_tag_ring">環狀線</string>
     <string name="line_tag_hsr">高速鐵路</string>
@@ -182,7 +182,7 @@
     <string name="station_pids_heading">即時進站資訊（PIDS）</string>
     <string name="station_pids_empty">目前無即將進站列車</string>
     <string name="station_pids_at_platform">進站／停靠中</string>
-    <string name="station_pids_delayed_fmt">延誤 +%1$d 分</string>
+    <string name="station_pids_delayed_fmt">誤點 +%1$d 分</string>
     <string name="station_pids_cars_fmt">%1$d 輛編組 · 載客率 %2$d%%</string>
     <string name="station_pids_to_fmt">往 %1$s</string>
     <string name="station_facility_heading">車站設施與日旅運量</string>
@@ -274,7 +274,7 @@
     <string name="saves_default_slot_name_fmt">路網 第%1$d日</string>
     <string name="saves_autosave_label">自動存檔</string>
     <string name="saves_autosave_previous_label">前一份</string>
-    <string name="saves_empty_state">尚無本機存檔，點擊上方按鈕即可隨時保存路網進度。</string>
+    <string name="saves_empty_state">尚無本機存檔，點一下上方按鈕即可隨時儲存路網進度。</string>
     <string name="saves_slot_meta_fmt">第 %1$d 日 · %2$s · %3$d 線 · %4$d 站</string>
     <string name="saves_load_action">載入</string>
     <string name="saves_delete_action">刪除</string>
@@ -295,7 +295,7 @@
     <!-- Decision 1703: the settings' sources and privacy tab, and the 3D map's OpenStreetMap credit. -->
     <string name="settings_tab_sources">來源與授權</string>
     <string name="sources_privacy_heading">隱私與資料安全</string>
-    <string name="sources_privacy_body">本遊戲不蒐集任何個人資料：不需要帳號、沒有廣告，也不追蹤你；存檔只保存在這台裝置上。</string>
+    <string name="sources_privacy_body">本遊戲不蒐集任何個人資料：不需要帳號、沒有廣告，也不追蹤你；存檔只儲存在這台裝置上。</string>
     <string name="sources_privacy_policy_action">隱私權政策</string>
     <string name="sources_support_action">支援與常見問題</string>
     <!-- Decision 1867: the problem report by email. -->
@@ -337,6 +337,19 @@
     <string name="fleet_line_unknown">未配屬路線</string>
     <string name="fleet_line_no_trains">沒有列車</string>
     <string name="fleet_filter_empty">沒有符合的列車。</string>
+    <!-- Decision 1962: the fleet's status filters (iOS decision 1952). -->
+    <string name="fleet_status_all">全部</string>
+    <string name="fleet_status_running">運行中</string>
+    <string name="fleet_status_delayed">誤點</string>
+    <string name="fleet_status_depot">機廠待命中</string>
+    <string name="fleet_status_count_fmt">%1$s (%2$s)</string>
+    <string name="fleet_empty_all">目前還沒有列車。</string>
+    <string name="fleet_empty_running">目前沒有運行中的列車。</string>
+    <string name="fleet_empty_delayed">目前沒有誤點的列車。</string>
+    <string name="fleet_empty_depot">目前沒有在機廠待命的列車。</string>
+    <string name="fleet_show_all">顯示全部列車</string>
+    <string name="fleet_train_late_fmt">誤點 %1$d 分</string>
+    <string name="fleet_off_track_fmt">未上軌（機廠待命中）：%1$d 列</string>
     <string name="line_tab_overview">總覽</string>
     <string name="line_tab_diagram">運行圖</string>
     <string name="diagram_now">現在</string>
@@ -595,6 +608,25 @@
     <string name="network_overview_open_line">開啟路線詳情</string>
     <string name="network_overview_fly_here">飛過去並選取</string>
     <string name="network_overview_open_station">開啟車站詳情</string>
+    <string name="network_overview_layer_population">人口</string>
+    <string name="network_overview_layer_load">載客量</string>
+    <string name="network_overview_layer_coverage">服務範圍</string>
+    <string name="network_overview_layer_population_a11y">人口圖層：哪裡住了多少人</string>
+    <string name="network_overview_layer_load_a11y">載客量圖層：各路段的列車有多擠</string>
+    <string name="network_overview_layer_coverage_a11y">服務範圍圖層：哪些人附近有車站、哪些人沒有</string>
+    <string name="network_overview_map_layer_a11y_fmt">目前圖層：%1$s。</string>
+    <string name="network_overview_population_key">約 1 公里見方內的居民人數</string>
+    <string name="network_overview_no_population">這張地圖沒有人口資料。</string>
+    <string name="network_overview_load_key">過去一小時各路段往返列車的擁擠程度</string>
+    <string name="network_overview_load_none">還沒有載客列車的資料，列車行駛後會逐段顯示。</string>
+    <string name="network_overview_load_empty">空</string>
+    <string name="network_overview_load_full">滿載</string>
+    <string name="network_overview_load_over">超過運能</string>
+    <string name="network_overview_coverage_share_fmt">車站 800 公尺內的居民與工作：%1$s（直線範圍的估算）</string>
+    <string name="network_overview_under_one_percent">不到 1%</string>
+    <string name="network_overview_covered">車站 800 公尺內</string>
+    <string name="network_overview_covered_empty">800 公尺內、沒有人</string>
+    <string name="network_overview_uncovered">有人但沒有車站涵蓋</string>
     <string name="station_cutaway_title">車站剖視</string>
     <string name="station_cutaway_station">民權西路站</string>
     <string name="station_cutaway_open">看這座車站的內部</string>
@@ -659,4 +691,14 @@
     <string name="line_timetable_runs">每天班次（雙向合計）</string>
     <string name="line_timetable_round_trip">來回一趟</string>
     <string name="line_timetable_minutes_fmt">約 %1$d 分</string>
+    <!-- Decision 1970: the low rail-level view on the follow card; a line alone on the network overview and its page. -->
+    <string name="follow_rail_level">貼軌</string>
+    <string name="follow_rail_level_a11y">低位貼軌視角</string>
+    <string name="network_overview_show_line">在地圖上看這條線</string>
+    <string name="network_overview_show_every_line">重新顯示所有路線</string>
+    <string name="network_overview_line_details">詳情</string>
+    <string name="network_overview_line_details_a11y_fmt">%1$s 的詳情</string>
+    <string name="network_overview_map_line_a11y_fmt">目前單獨顯示：%1$s。</string>
+    <string name="line_show_on_overview">在路網全覽看這條線</string>
+    <string name="line_show_on_overview_a11y_fmt">在路網全覽看 %1$s</string>
 </resources>

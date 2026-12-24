@@ -112,6 +112,14 @@ final class Map3DMetalView: MTKView {
     /// which the next frame turns on from; and how far in the eye is.
     private var followOpen: Map3DCamera?
     private var followEnclosure: Float?
+    /// Decision 1966: what of the followed train's sense of speed lasts
+    /// from frame to frame.
+    private var speedSense = Map3DSpeedSenseState()
+    /// Decision 1971: the marker posts beside its track, in the sun's
+    /// shadows and without them; and the air past the picture's edges, over
+    /// everything but the cab's interior.
+    private var flowPostDrawing: (shadowed: MTLRenderPipelineState, plain: MTLRenderPipelineState)?
+    private var airDrawing: (pipeline: MTLRenderPipelineState, depth: MTLDepthStencilState)?
     /// Where the cabin followed is seen through (decision 342's supplement); set with the camera each frame.
     private var followedSeeThrough: Map3DPoint?
     /// Decision 334: a flight asked for, its goal worked out at the next
@@ -1061,6 +1069,30 @@ final class Map3DMetalView: MTKView {
                 view.rainPipeline = (rainPipeline, depth)
             }
         }
+        // Decision 1971: the air past the picture's edges, blended over
+        // whatever is there; and the marker posts, drawn as the track is.
+        if let airFragment = library.makeFunction(name: "map3dAirFragment") {
+            descriptor.vertexFunction = skyVertex
+            descriptor.fragmentFunction = airFragment
+            descriptor.vertexDescriptor = nil
+            let airDepth = MTLDepthStencilDescriptor()
+            airDepth.depthCompareFunction = .always
+            airDepth.isDepthWriteEnabled = false
+            if let airPipeline = try? device.makeRenderPipelineState(descriptor: descriptor), let depth = device.makeDepthStencilState(descriptor: airDepth) {
+                view.airDrawing = (airPipeline, depth)
+            }
+        }
+        if let postVertex = library.makeFunction(name: "map3dFlowPostVertex") {
+            func posts(shadowed: Bool) -> MTLRenderPipelineState? {
+                makeSpecializedPipeline(
+                    vertex: postVertex, fragmentName: "map3dOpaqueFragment",
+                    constants: Map3DShaderConstants(enableSunShadow: shadowed, shadowSingleTap: true, enableReflections: false,
+                                                    enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
+                    vertexLayout: nil
+                )
+            }
+            if let shadowed = posts(shadowed: true), let plain = posts(shadowed: false) { view.flowPostDrawing = (shadowed, plain) }
+        }
         view.cabDrawing = Map3DCabDrawing.make(device: device, library: library, vertexDescriptor: vertexDescriptor,
                                                opaqueDepth: depthState, samples: samples)
         // Decision 1189: cross-platform steam locomotive exhaust puffs
@@ -1797,7 +1829,8 @@ final class Map3DMetalView: MTKView {
         }
         // Decision 1142: the window view turned to the other side flies
         // there as a change of view does.
-        if current.view == follow.view, current.lookScale == follow.lookScale, current.windowSide == follow.windowSide {
+        if current.view == follow.view, current.lookScale == follow.lookScale, current.windowSide == follow.windowSide,
+           current.lowCab == follow.lowCab {
             // Decision 403 (續): from the station, flying on to the next
             // stop's platform; staying on the one it left until it is
             // well past, and on one the train is still running to while
@@ -1812,6 +1845,7 @@ final class Map3DMetalView: MTKView {
         following?.lookout = follow.lookout
         following?.lookScale = follow.lookScale
         following?.windowSide = follow.windowSide
+        following?.lowCab = follow.lowCab
         flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: rule), nil)
     }
 
@@ -1890,6 +1924,7 @@ final class Map3DMetalView: MTKView {
             followedCabVariant = nil
             followOpen = nil
             followEnclosure = nil
+            speedSense = Map3DSpeedSenseState()
             // Decision 714: free, the target stays over the map.
             if flying == nil, let ground { camera = camera.held(over: ground) }
             return
@@ -1939,6 +1974,9 @@ final class Map3DMetalView: MTKView {
         let stillCamera = reduceMotion || UIAccessibility.isReduceMotionEnabled
         let elapsed = lastFollowStep.map { now - $0 } ?? 0
         lastFollowStep = now
+        // Decision 1966: the cab's push, tremble and knocks, laid on the
+        // camera last and never read back into the next frame's.
+        let sense = speedSense.advance(pose, follow: following, elapsed: elapsed, reduceMotion: stillCamera)
         // Decision 1233: by a tunnel the eye is drawn into the bore, by how
         // near a portal the train's front is; a flight lands there at once.
         let wanted = following.guardsTunnels ? Map3DFollow.enclosure(head: pose, openings: openings) : 0
@@ -1946,7 +1984,7 @@ final class Map3DMetalView: MTKView {
             let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera)
             followOpen = open
             followEnclosure = wanted
-            camera = flight.camera(toward: following.guarded(open, head: pose, enclosure: wanted), at: now)
+            camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)
             if flight.isOver(at: now) { flying = nil }
         } else {
             let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)
@@ -1955,11 +1993,13 @@ final class Map3DMetalView: MTKView {
             if let followOpen, let followEnclosure, followEnclosure > 0 {
                 from = followOpen
                 from.viewport = camera.viewport
+            } else if following.view == .cab, let followOpen {
+                from.roll = followOpen.roll
             }
             let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera)
             followOpen = open
             followEnclosure = share
-            camera = following.guarded(open, head: pose, enclosure: share)
+            camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)
         }
     }
 
@@ -2362,7 +2402,9 @@ final class Map3DMetalView: MTKView {
         // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
         // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
         // dedicated to the close-range cab, windshield glass and animated wipers.
-        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && (flying == nil || camera.tilt > 1.35))
+        // Decision 1966: not round an eye low over the rails, which would
+        // look out from inside the desk.
+        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && following?.standsLow != true && (flying == nil || camera.tilt > 1.35))
             ? followedCabVariant : nil
         let matrix = cabVariant != nil
             ? camera.scaledProjection(depthScale: Map3DCabViewMode.worldDepthScale) * camera.view
@@ -3136,6 +3178,20 @@ final class Map3DMetalView: MTKView {
             }
             encoder.setCullMode(.none)
         }
+        // Decision 1971: the marker posts ahead of the train whose cab this is,
+        // one draw. Their floats go with the commands: 16 of 32 bytes at most.
+        if following?.view == .cab, !stillTrees, !showsClayOverview, let flowPostDrawing, let posts = frame?.flowPosts, !posts.isEmpty {
+            encoder.setRenderPipelineState(sunRegion.drawn != nil ? flowPostDrawing.shadowed : flowPostDrawing.plain)
+            encoder.setCullMode(.back)
+            Map3DSpeedSense.flowPostFloats(posts).withUnsafeBytes { bytes in
+                guard let base = bytes.baseAddress else { return }
+                encoder.setVertexBytes(base, length: bytes.count, index: 2)
+            }
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: Map3DSpeedSense.flowPostVertices, instanceCount: posts.count)
+            encoder.setCullMode(.none)
+            drawCalls += 1
+            triangles += posts.count * Map3DSpeedSense.flowPostVertices / 3
+        }
         // Decision 244 + Decision 1212: street furniture drawn 1 DC per model via
         // the three-slot `propBatch` ring buffer (zero allocations after warmup).
         if let models, let activePropBatch {
@@ -3423,10 +3479,27 @@ final class Map3DMetalView: MTKView {
                 triangles += 2 * instances
             }
         }
+        // Decision 1971: the air past the picture's edges, behind the cab's own
+        // window posts; not while the camera is still flying to the cab.
+        if flying == nil, !showsClayOverview, let airDrawing,
+           let air = Map3DSpeedSense.airRows(strength: Map3DSpeedSense.airStrength(speed: speedSense.speed, follow: following, reduceMotion: stillTrees),
+                                             metres: speedSense.metres, camera: camera, pixelsTall: Float(drawableSize.height),
+                                             sky: shown.skyLight, night: below ? 1 : shown.night) {
+            encoder.setRenderPipelineState(airDrawing.pipeline)
+            encoder.setDepthStencilState(airDrawing.depth)
+            encoder.setCullMode(.none)
+            air.withUnsafeBytes { bytes in
+                guard let base = bytes.baseAddress else { return }
+                encoder.setFragmentBytes(base, length: bytes.count, index: 3)
+            }
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            drawCalls += 1
+            triangles += 1
+        }
         if let cabVariant, let cabDrawing {
             let drawnCab = cabDrawing.draw(variant: cabVariant, encoder: encoder, camera: camera, lighting: shown,
                                            rain: rain, underground: below, reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled,
-                                           at: start)
+                                           shift: speedSense.cabShift, at: start)
             drawCalls += drawnCab.drawCalls
             triangles += drawnCab.triangles
         }
@@ -3611,6 +3684,7 @@ final class Map3DMetalView: MTKView {
             + [relative.wrapped.x, relative.wrapped.z, edge.toTarget.x, edge.toTarget.y]
             + inkUniformValues()
             + clayUniformValues()
+            + trackUniformValues()
             + Map3DCamera.nearTreeRow(height: nil)
     }
 
@@ -3623,6 +3697,12 @@ final class Map3DMetalView: MTKView {
 
     private func clayUniformValues() -> [Float] {
         clayOverviewConfig.uniformFloats(enabled: showsClayOverview)
+    }
+
+    /// Decision 1966: the track's rhythm under the followed train.
+    private func trackUniformValues() -> [Float] {
+        Map3DSpeedSense.trackRow(follow: following, speed: speedSense.speed, clayOverview: showsClayOverview,
+                                 reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled)
     }
 
     /// Decision 485: watches the main run loop while the view is in a
@@ -3867,7 +3947,7 @@ private final class Map3DCabDrawing {
     }
 
     func draw(variant: Map3DCabVariant, encoder: MTLRenderCommandEncoder, camera: Map3DCamera, lighting: Map3DLighting,
-              rain: Map3DRain, underground: Bool, reduceMotion: Bool, at now: CFTimeInterval) -> (drawCalls: Int, triangles: Int) {
+              rain: Map3DRain, underground: Bool, reduceMotion: Bool, shift: Map3DSpeedSense.CabShift, at now: CFTimeInterval) -> (drawCalls: Int, triangles: Int) {
         guard let mesh = meshBuffer(for: variant) else { return (0, 0) }
         let spec = variant.spec
         let state = Map3DCabWindshieldState(
@@ -3880,7 +3960,10 @@ private final class Map3DCabDrawing {
         let packedWipers = Map3DCabWindshieldGeometry.shaderWipers(for: spec, state: state)
         let wiperVertices = Map3DCabWindshieldGeometry.wiperVertices(for: spec, state: state)
 
-        let heading = camera.heading
+        // Decision 1971: the cab a few millimetres off its place round the
+        // eye, its glass and wipers with it.
+        let heading = camera.heading + shift.turn
+        let eye = shift.eye(spec.eyeOffset)
         let forward = SIMD3<Float>(sinf(heading), 0, -cosf(heading))
         let left = SIMD3<Float>(-cosf(heading), 0, -sinf(heading))
         let nightMix = max(lighting.night, underground ? 1.0 : 0.0)
@@ -3890,7 +3973,7 @@ private final class Map3DCabDrawing {
         var uniformFloats: [Float] = camera.cabViewProjection().columns
         uniformFloats += [forward.x, forward.y, forward.z, nightMix]
         uniformFloats += [left.x, left.y, left.z, state.activeRainIntensity]
-        uniformFloats += [spec.eyeOffset.x, spec.eyeOffset.y, spec.eyeOffset.z, Float(now.truncatingRemainder(dividingBy: 3_600.0))]
+        uniformFloats += [eye.x, eye.y, eye.z, Float(now.truncatingRemainder(dividingBy: 3_600.0))]
         uniformFloats += [lighting.sunDirection.x, lighting.sunDirection.y, lighting.sunDirection.z, state.wipersAreActive ? 1.0 : 0.0]
         uniformFloats += [lighting.sunLight.x, lighting.sunLight.y, lighting.sunLight.z, 1.0]
         uniformFloats += [lighting.skyLight.x, lighting.skyLight.y, lighting.skyLight.z, 1.0]

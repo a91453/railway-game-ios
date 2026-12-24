@@ -52,6 +52,19 @@ val stationCutawayMesh = tasks.register<Exec>("stationCutawayMesh") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 1973: Santa's sleigh, from the one copy of the studio's model in the
+// repository. Needs python3, nothing else.
+val sleighAssets = layout.buildDirectory.dir("generated/santaSleigh").get().asFile
+val santaSleighMesh = tasks.register<Exec>("santaSleighMesh") {
+    val tool = rootDir.resolve("sleigh/pack_sleigh_mesh.py")
+    val source = repository.resolve("Sources/Map3DMeshData/Map3DReindeerMesh.swift")
+    val target = sleighAssets.resolve("sleigh/santa_sleigh.bin")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // Decision 1868: the iOS app's looping music as a WAV, which Android plays,
 // from the one copy of it in the repository. Needs python3, nothing else.
 val musicAssets = layout.buildDirectory.dir("generated/gameMusic").get().asFile
@@ -76,6 +89,27 @@ val taiwanTownships = tasks.register<Exec>("taiwanTownships") {
     outputs.file(target)
     doFirst { target.parentFile.mkdirs() }
     commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
+// Decision 1950: where each map's people live and work, from the iOS app's one
+// copy of the grids, for the network overview's layers. Needs python3, nothing else.
+val populationAssets = layout.buildDirectory.dir("generated/population").get().asFile
+val populationGrids = tasks.register<Exec>("populationGrids") {
+    val tool = rootDir.resolve("population/pack_population.py")
+    val resources = repository.resolve("RailwayGameApp/Resources")
+    // By the region ids GameCore gives (NewRegionPicker.kt).
+    val grids = mapOf(
+        "taiwan" to resources.resolve("RealWorld/taiwan_population.json"),
+        "hongKong" to resources.resolve("MapPacks/hongkong/population.json"),
+        "fukuoka" to resources.resolve("MapPacks/fukuoka/population.json"),
+        "jp-kansai" to resources.resolve("MapPacks/kansai/population.json"),
+        "rovaniemi" to resources.resolve("MapPacks/rovaniemi/population.json"),
+    )
+    val target = populationAssets.resolve("population")
+    inputs.files(grids.values, tool)
+    outputs.dir(target)
+    doFirst { target.mkdirs() }
+    commandLine(listOf("python3", "-I", tool.path, target.path) + grids.map { (region, file) -> "$region=${file.path}" })
 }
 
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
@@ -198,8 +232,10 @@ android {
             assets.srcDir(gameAssets)
             assets.srcDir(gameTiles)
             assets.srcDir(cutawayAssets)
+            assets.srcDir(sleighAssets)
             assets.srcDir(musicAssets)
             assets.srcDir(placeAssets)
+            assets.srcDir(populationAssets)
         }
     }
     androidResources {
@@ -260,6 +296,60 @@ abstract class VerifyMergedManifestPermissions : DefaultTask() {
     }
 }
 
+// Decision 1938: the hardware floor of decision 1876 as Google Play reads it, in
+// the merged manifest: a library's own manifest could lower it or make it
+// optional, and the app's source file would not show it. Every variant's
+// assemble and bundle, and the JVM tests, fail when it is not there as written.
+abstract class VerifyMergedManifestFeatures : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val text = mergedManifest.get().asFile.readText()
+        val problems = problems(text)
+        check(problems.isEmpty()) {
+            "The merged manifest ${mergedManifest.get().asFile} does not keep the hardware floor of decision 1876: ${problems.joinToString("; ")}."
+        }
+        report.get().asFile.writeText(features(text).joinToString("\n", postfix = "\n"))
+    }
+
+    companion object {
+        private const val ANDROID = "http://schemas.android.com/apk/res/android"
+        const val VULKAN = "android.hardware.vulkan.version version=0x00403000 required=true"
+        const val GLES = "glEsVersion=0x00030000 required=true"
+
+        /** Each `<uses-feature>` in one line, as declared; Android takes one with no `required` for required. */
+        fun features(manifest: String): List<String> {
+            val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            val nodes = factory.newDocumentBuilder().parse(manifest.byteInputStream()).getElementsByTagName("uses-feature")
+            return (0 until nodes.length).map { index ->
+                val node = nodes.item(index) as org.w3c.dom.Element
+                fun value(name: String) = node.getAttributeNS(ANDROID, name)
+                listOfNotNull(
+                    value("name").ifEmpty { null },
+                    value("glEsVersion").ifEmpty { null }?.let { "glEsVersion=$it" },
+                    value("version").ifEmpty { null }?.let { "version=$it" },
+                    "required=${value("required").ifEmpty { "true" }}",
+                ).joinToString(" ")
+            }
+        }
+
+        /** What is wrong with the floor: Vulkan 1.3 and OpenGL ES 3.0, each declared once, required, at that version. */
+        fun problems(manifest: String): List<String> {
+            val all = features(manifest)
+            return listOf("android.hardware.vulkan.version" to VULKAN, "glEsVersion=" to GLES).mapNotNull { (start, wanted) ->
+                val found = all.filter { it.startsWith(start) }
+                if (found == listOf(wanted)) null else "expected \"$wanted\", found $found"
+            }
+        }
+    }
+}
+
 val forbiddenPermissions = listOf(
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
@@ -271,6 +361,7 @@ val allowedBasePermissions = setOf(
     "android.permission.ACCESS_NETWORK_STATE",
 )
 val verifyManifestTasks = mutableListOf<TaskProvider<VerifyMergedManifestPermissions>>()
+val verifyFeatureTasks = mutableListOf<TaskProvider<VerifyMergedManifestFeatures>>()
 androidComponents {
     onVariants { variant ->
         val suffix = variant.name.replaceFirstChar { it.uppercase() }
@@ -286,8 +377,15 @@ androidComponents {
             report.set(layout.buildDirectory.file("reports/manifestPermissions/${variant.name}.txt"))
         }
         verifyManifestTasks += verify
+        val verifyFeatures = tasks.register<VerifyMergedManifestFeatures>("verify${suffix}MergedManifestFeatures") {
+            group = "verification"
+            description = "Fails when the ${variant.name} merged manifest does not require Vulkan 1.3 and OpenGL ES 3.0 (decision 1876, 1938)."
+            mergedManifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
+            report.set(layout.buildDirectory.file("reports/manifestFeatures/${variant.name}.txt"))
+        }
+        verifyFeatureTasks += verifyFeatures
         tasks.matching { it.name == "assemble$suffix" || it.name == "bundle$suffix" || it.name == "check" }
-            .configureEach { dependsOn(verify) }
+            .configureEach { dependsOn(verify, verifyFeatures) }
     }
 }
 
@@ -320,8 +418,33 @@ val verifyManifestPermissionGuard = tasks.register("verifyManifestPermissionGuar
 }
 tasks.named("check") { dependsOn(verifyManifestPermissionGuard) }
 
+// Decision 1938: and that the hardware floor guard refuses a floor that is
+// missing, optional, lower, or declared a second time.
+val verifyManifestFeatureGuard = tasks.register("verifyManifestFeatureGuard") {
+    group = "verification"
+    description = "Checks that the merged-manifest hardware floor guard refuses a weaker floor (decision 1938)."
+    doLast {
+        val vulkan = "<uses-feature android:name=\"android.hardware.vulkan.version\" android:required=\"true\" android:version=\"0x00403000\" />"
+        val gles = "<uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\" />"
+        fun isRefused(features: String) = VerifyMergedManifestFeatures.problems(
+            "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">$features</manifest>",
+        ).isNotEmpty()
+        check(!isRefused(vulkan + gles)) { "hardware floor guard refused the floor itself" }
+        val weaker = mapOf(
+            "no Vulkan" to gles,
+            "no OpenGL ES" to vulkan,
+            "Vulkan only in a comment" to "<!-- $vulkan -->$gles",
+            "optional Vulkan" to vulkan.replace("true", "false") + gles,
+            "Vulkan 1.1" to vulkan.replace("0x00403000", "0x00401000") + gles,
+            "a second Vulkan" to vulkan + vulkan.replace("0x00403000", "0x00401000") + gles,
+        )
+        for ((name, features) in weaker) check(isRefused(features)) { "hardware floor guard accepted $name" }
+    }
+}
+tasks.named("check") { dependsOn(verifyManifestFeatureGuard) }
+
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, gameMusic, taiwanTownships, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -349,19 +472,28 @@ tasks.withType<Test>().configureEach {
         // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
+        repository.resolve("RailwayGameApp/Resources/Licenses/MIT-notices.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
+        // Decision 1973: DataSourceCreditsParityTest compares Android's credits with iOS's.
+        fileTree(repository.resolve("Sources/GamePresentation")) { include("DataSourceCredits*.swift") },
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),
         rootDir.resolve("materials"),
         repository.resolve("Sources/GamePresentation/Map3DStationCutaway.swift"),
         repository.resolve("Sources/GamePresentation/Map3DMinquanWestStation.swift"),
         cutawayAssets.resolve("cutaway/minquan_west.bin"),
+        // Decision 1973: ChristmasSleighEngineTest reads the packed sleigh and iOS's rules for it.
+        sleighAssets.resolve("sleigh/santa_sleigh.bin"),
+        repository.resolve("Sources/GamePresentation/SantaFlight.swift"),
+        repository.resolve("Sources/GamePresentation/Map3DReindeer.swift"),
         // Decision 1868: AudioEngineTest reads these.
         rootDir.resolve("audio/caf_to_wav.py"),
         repository.resolve("tools/audio/manifest.json"),
         musicAssets.resolve("audio/music-loop.wav"),
         // Decision 1907: CurrentPlaceNameTest reads this.
         placeAssets.resolve("places/taiwan_townships.txt"),
+        // Decision 1950: PopulationGridTest reads these.
+        fileTree(populationAssets) { include("population/*.bin") },
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -371,6 +503,12 @@ tasks.withType<Test>().configureEach {
     dependsOn(verifyManifestPermissionGuard)
     inputs.files(provider { verifyManifestTasks.map { task -> task.flatMap { it.report } } })
         .withPropertyName("mergedManifestPermissions")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Decision 1938: ClosedBetaPreflightTest reads every variant's merged hardware floor.
+    dependsOn(verifyFeatureTasks)
+    dependsOn(verifyManifestFeatureGuard)
+    inputs.files(provider { verifyFeatureTasks.map { task -> task.flatMap { it.report } } })
+        .withPropertyName("mergedManifestFeatures")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

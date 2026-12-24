@@ -148,10 +148,17 @@ struct StationMasterCorner: View {
     }()
     /// The avatar's side.
     static let avatarSize: CGFloat = 44
-    /// How tall the avatar stands with the title under it (the title's
-    /// least height, 28, less the 3 they overlap): the height of a phone's
-    /// bottom row, which what floats over the map keeps above.
-    static let standingHeight: CGFloat = avatarSize + 28 - 3
+    /// The title's least height.
+    private static let titleHeight: CGFloat = 32
+    /// How far below the title its touch area reaches, to a finger's 44
+    /// points (decision 1945): on the 2D map into the 10 points under the
+    /// bottom row and the 6 above the credits, on the 3D map into the 8 over
+    /// the dock and the dock's own 4 of padding, so it meets no other
+    /// button. The avatar, a button too, stands right above it.
+    private static let titleReach: CGFloat = 12
+    /// How tall the avatar stands with the title under it: the height of a
+    /// phone's bottom row, which what floats over the map keeps above.
+    static let standingHeight: CGFloat = avatarSize + titleHeight
 
     // Decision 379: timed for the frame readout.
     var body: some View { timed(.stationMasterBody) { timedBody } }
@@ -227,7 +234,9 @@ struct StationMasterCorner: View {
     private var corner: some View {
         HStack(alignment: .bottom, spacing: 8) {
             // Decision 224 (6C): the company's title under the avatar.
-            VStack(spacing: -3) {
+            // Decision 1945: not over its foot, which took 3 of the
+            // avatar's 44 points.
+            VStack(spacing: 0) {
             Button {
                 if storyBeat != nil {
                     finishBeat()
@@ -538,10 +547,9 @@ struct StationMasterCorner: View {
                     .overlay(Capsule().strokeBorder(Palette.ink, lineWidth: 1))
                     .frame(width: 40, height: 5)
             }
-            .frame(minWidth: 44, minHeight: 28)
-            .contentShape(Rectangle())
+            .frame(minWidth: 44, minHeight: Self.titleHeight)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TouchBelowButtonStyle(reach: Self.titleReach))
         .accessibilityLabel(Text(verbatim: titleText))
         .accessibilityHint(Text(verbatim: language.text("Opens your company's rank.", "打開公司評等。")))
         .accessibilityShowsLargeContentViewer {
@@ -674,5 +682,23 @@ struct StationMasterCorner: View {
                 .strokeBorder(worry ? Theme.warning.opacity(0.6) : Theme.panelBorder, lineWidth: 1)
         )
         .hudFrameMark("stationMaster.bubble")
+    }
+}
+
+/// A plain button touched over `reach` points more below it than it is laid
+/// out at (``TouchTargetButtonStyle`` reaches the same on every side): for
+/// one with another button right above it.
+private struct TouchBelowButtonStyle: ButtonStyle {
+    let reach: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .padding(.bottom, reach)
+            .contentShape(.interaction, Rectangle())
+            .padding(.bottom, -reach)
+            // To VoiceOver as big as it is laid out: its foot stays on the
+            // bottom row's line (``HUDMargins``).
+            .contentShape(.accessibility, Rectangle())
     }
 }

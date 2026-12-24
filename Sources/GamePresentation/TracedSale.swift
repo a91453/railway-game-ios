@@ -224,12 +224,17 @@ extension GameSession {
 
     /// Opens the purchase card of the line for sale the trace runs along
     /// (``offerRealLine(_:)``), at once with the offer the hint priced
-    /// where it is still the world's. The trace stays drawn.
+    /// where it is still the world's. The trace stays drawn. Decision
+    /// 1932: a game running with the tool out is paused first, which lays
+    /// the offer out again, on the world the card holds still.
     public func offerTracedSaleLine() {
         guard let line = networkPreview(now: true)?.forSale else { return }
+        pauseForRealLineCard()
         if let quote = currentTracedSaleQuote(of: realLineBundle(of: line)) {
-            closeRealLineOffer()
+            realLineOfferTask?.cancel()
+            realLineOfferTask = nil
             shownRealLineOffer = quote.offer
+            preparingRealLine = nil
         } else {
             offerRealLine(line)
         }

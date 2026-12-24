@@ -123,6 +123,10 @@ final class Map3DTrainFeed {
     /// (``GameAudio/setSleighBells(_:)``).
     private var santaSky = SantaFlight.Sky()
     private var santaDrawn: Map3DAircraft.Drawn?
+    /// Decision 1954 (SANTA-DRONE): the sleigh the player flies; and the
+    /// pass flying meanwhile, which is not drawn again after it.
+    let santaDrone = Map3DSantaDroneControl()
+    private var santaPassed: Map3DAircraft.FlightID?
     var sleighBells: ((SantaFlight.Sound?) -> Void)?
     /// Decision 1180: triggers when an opposing train sweeps past the followed train at speed.
     var onPassingTrain: (@MainActor () -> Void)?
@@ -135,6 +139,11 @@ final class Map3DTrainFeed {
     private var lastSteamTravel: [Int: Double] = [:]
     private var allowsTrainSimAudio = false
     private var manualDriveSpeedMPS: Float?
+    /// Decision 1966: the followed train's top speed, m/s, and at 1× its
+    /// speed by its own running curve, read with the tick.
+    private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?)?
+    /// Decision 1971: the marker posts beside the followed train's track.
+    private var opticalFlow = Map3DOpticalFlow()
     private var isCabAudio = false
     private var cachedPlatformCount: Int?
     private var cachedFirstPlatformPoint: Map3DPoint?
@@ -181,6 +190,10 @@ final class Map3DTrainFeed {
         labels = Map3DTrainLabels(world: world)
         allowsTrainSimAudio = !world.clock.isPaused && world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
+        followedReading = followedTrain.flatMap { world.train(id: $0) }.map { train in
+            (train.id, Float(train.performance.topSpeed) / 3.6,
+             world.clock.speed == .x1 ? Float(world.trainSpeedKMH(of: train.id)) / 3.6 : nil)
+        }
         isCabAudio = session.isCabView
         if cutawaySession !== session { cutawayReading = nil }
         cutawaySession = session
@@ -264,7 +277,7 @@ final class Map3DTrainFeed {
         let trucks = Map3DGarbageTruck.frame(in: scene.streetLife, camera: camera, clock: busClock, glides: busGlides, now: now,
                                              still: UIAccessibility.isReduceMotionEnabled, budget: budget)
         garbageTruckSound?(Map3DGarbageTruck.sound(of: trucks, camera: camera))
-        sleighBells?(SantaFlight.sound(of: santaDrawn, camera: camera))
+        sleighBells?(santaDrone.isFlying ? santaDrone.bells : SantaFlight.sound(of: santaDrawn, camera: camera))
         if allowsTrainSimAudio {
             nearbyStationAmbience?(PlatformAmbienceSound.ofCamera(
                 camera,
@@ -318,6 +331,21 @@ final class Map3DTrainFeed {
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
         }
+        // Decision 1966: how fast the train followed runs and can run. One
+        // driven by hand is laid where it is with no glide, so its drawn
+        // speed was 0 however fast it went; and at 1× a glide's length over
+        // the second it took wavers by the tick, which a camera would show.
+        if let followedTrain, let head = frame.heads.firstIndex(where: { $0.train == followedTrain }) {
+            if let reading = followedReading, reading.train == followedTrain {
+                frame.heads[head].maxSpeed = reading.maxSpeed
+                if let speed = reading.speed, frame.heads[head].speed > 0 { frame.heads[head].speed = speed }
+            }
+            if driven?.track.train == followedTrain, let live = cutawaySession?.manualDriveLiveSpeedKMH {
+                frame.heads[head].speed = Float(live) / 3.6
+            }
+        }
+        frame.flowPosts = opticalFlow.posts(ahead: followedTrain.flatMap { id in frame.heads.first { $0.train == id } }, in: scene,
+                                            streamed: streamedPlatforms)
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
         // Decision 339: and the real timetables' trains, on their own track.
@@ -402,8 +430,12 @@ final class Map3DTrainFeed {
             let switchedOn = UserDefaults.standard.object(forKey: WinterEvent.decorationsKey) as? Bool ?? true
             scene.winterLights.add(to: &frame, pack: models, eye: eye, reach: reach.farModel, at: Date(), switchedOn: switchedOn)
         }
-        // Decision 840: and the Santa Claus village's reindeer, all year.
-        if let models { scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel) }
+        // Decision 840: and the Santa Claus village's reindeer, all year;
+        // walking by the player's clock, still with Reduce Motion (1954).
+        if let models {
+            scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel,
+                                   second: UIAccessibility.isReduceMotionEnabled ? nil : now)
+        }
         // Decision 1109: and Ocean Park's cable car, its cabins on the wall
         // clock, still with Reduce Motion.
         if let models {
@@ -574,12 +606,53 @@ final class Map3DTrainFeed {
     /// Decision 831: Santa's sleigh now, on a real-world map on Christmas
     /// Eve, and now and then on the event's other days, flying home; a
     /// pass that begins now flies over `target`.
+    ///
+    /// Decision 1954: or the one the player flies, in place of the passes.
     private func santa(in scene: Map3DScene, target: Map3DPoint) -> Map3DAircraft.Drawn? {
-        guard let world = busWorld, world.geoAnchor != nil else { return nil }
-        return santaSky.sleigh(at: Date(), origin: (scene.originX, scene.originY), switchedOn: Self.festive,
-                               still: UIAccessibility.isReduceMotionEnabled) { home in
+        guard let world = busWorld else { return nil }
+        let date = Date()
+        if santaDrone.isFlying {
+            if SantaSleighDrone.isOffered(at: date, festive: Self.festive, still: false) {
+                santaPassed = SantaFlight.moment(at: date, switchedOn: Self.festive).map { Map3DAircraft.FlightID(santa: $0.pass, home: $0.home) }
+                return santaDrone.step(to: date.timeIntervalSinceReferenceDate, in: scene, world: world, still: UIAccessibility.isReduceMotionEnabled)
+            }
+            // The event is over, or its decorations were switched off.
+            santaDrone.end()
+            let tell = aircraftChanged
+            Task { @MainActor in tell?(nil, SantaSleighDrone.flight) }
+        }
+        guard world.geoAnchor != nil else { return nil }
+        let drawn = santaSky.sleigh(at: date, origin: (scene.originX, scene.originY), switchedOn: Self.festive,
+                                    still: UIAccessibility.isReduceMotionEnabled) { home in
             SantaFlight.track(world: world, scene: scene, over: target, home: home)
         }
+        return drawn?.flight == santaPassed ? nil : drawn
+    }
+
+    /// Decision 1954: the player takes the sleigh of `flight` over where it
+    /// is in the air; false when it is not drawn now.
+    func takeSantaReins(of flight: Map3DAircraft.FlightID, in scene: Map3DScene) -> Bool {
+        guard let world = busWorld, !santaDrone.isFlying, flight.santa != nil, let drawn = santaDrawn, drawn.flight == flight else { return false }
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        santaDrone.fly(SantaSleighDrone(
+            takingOver: Double(drawn.ground.x) + scene.originX / metre, z: Double(drawn.ground.z) + scene.originY / metre,
+            y: Double(drawn.ground.y + drawn.height),
+            ground: Double(scene.drawnGround.height(x: drawn.ground.x, z: drawn.ground.z, world: world)),
+            heading: Double(atan2f(drawn.forward.x, -drawn.forward.z)), pitch: Double(drawn.pitch)
+        ))
+        return true
+    }
+
+    /// Decision 1954: calls the sleigh up over the place `camera` looks at,
+    /// facing the way it does.
+    func launchSantaDrone(from camera: Map3DCamera, in scene: Map3DScene) -> Bool {
+        guard let world = busWorld, !santaDrone.isFlying else { return false }
+        let metre = Double(WorldCoordinate.unitsPerMetre), target = camera.target
+        santaDrone.fly(SantaSleighDrone(
+            x: Double(target.x) + scene.originX / metre, z: Double(target.z) + scene.originY / metre,
+            ground: Double(scene.drawnGround.height(x: target.x, z: target.z, world: world)), heading: Double(camera.heading)
+        ))
+        return true
     }
 
     /// Decision 702 (FOLLOW-AIR): the aircraft of flight `id` now, while
@@ -598,6 +671,8 @@ final class Map3DTrainFeed {
     /// (the camera stays where it is). ``aircraftChanged`` is told what
     /// it is doing when that changes, after this frame.
     func aircraftPose(_ id: Map3DAircraft.FlightID, in scene: Map3DScene) -> Map3DFollow.Pose? {
+        // Decision 1954: the sleigh the player flies places its own camera.
+        if id == SantaSleighDrone.flight { return santaDrone.pose }
         let found = aircraftFollowed(id, in: scene)
         // Decision 713: while the airfields are laid again (the scene was
         // built anew round another place), it is not gone: the camera
@@ -615,8 +690,10 @@ final class Map3DTrainFeed {
     /// the finger at (`x`, `y`), if any.
     func aircraft(atX x: Float, y: Float, camera: Map3DCamera, in scene: Map3DScene, tight: Bool = false) -> Map3DAircraft.Followed? {
         // Decision 831: Santa's sleigh first: there is one, in the sky.
-        if let santa = santaSky.followable(atX: x, y: y, camera: camera, at: Date(), switchedOn: Self.festive,
-                                           still: UIAccessibility.isReduceMotionEnabled, within: Map3DBuses.tapReach) {
+        if !santaDrone.isFlying,
+           let santa = santaSky.followable(atX: x, y: y, camera: camera, at: Date(), switchedOn: Self.festive,
+                                           still: UIAccessibility.isReduceMotionEnabled, within: Map3DBuses.tapReach),
+           santa.flight != santaPassed {
             return santa
         }
         guard let second = cableSecond(at: Date().timeIntervalSinceReferenceDate), let laid = laidAircraft(in: scene, second: second) else { return nil }

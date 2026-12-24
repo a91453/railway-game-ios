@@ -163,6 +163,8 @@ struct Map3DPreviewScreen: View {
     @State private var outsideCab: Map3DFollow.View = .back
     /// Decision 1142: the side of a train the window view looks out of.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 1966: whether the cab view of a train is the low one.
+    @AppStorage(Map3DFollow.lowCabKey) private var lowCab = false
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements speak while following a train.
@@ -289,6 +291,7 @@ struct Map3DPreviewScreen: View {
                       },
                       onStats: { statsState.update($0) })
                 .ignoresSafeArea()
+                .modifier(Map3DViewVoiceOver(currentPlace: currentPlace, language: language))
                 .accessibilityIdentifier("map3D.view")
             Map3DOverlaysStack(
                 session: session,
@@ -398,6 +401,8 @@ struct Map3DPreviewScreen: View {
                     followView: $followView,
                     trainView: $followView[leavingCabTo: outsideCab],
                     reduceMotion: reduceMotion,
+                    santaDrone: feed.santaDrone,
+                    takeSantaReins: takeSantaReins,
                     aircraftCard: { aircraftCard(language: language) },
                     dock: { dock(language: language) },
                     takePhoto: takePhoto,
@@ -661,6 +666,7 @@ struct Map3DPreviewScreen: View {
                 )
             }
         }
+        .modifier(Map3DSkyFollowWatch(session: session, santaDrone: feed.santaDrone, photoModeOpen: photoMode.isOpen, letGo: comeDownToTheMap))
         #if DEBUG
         .task { await followAircraftForScreenshot() }
         .task(id: built != nil) {
@@ -982,11 +988,13 @@ struct Map3DPreviewScreen: View {
 
     /// The photo mode, the camera spots and the Spotter TV.
     @ViewBuilder
-    private func lookButtons(language: DisplayLanguage) -> some View {
+    private func lookButtons(language: DisplayLanguage, sleigh: Bool = true) -> some View {
         Map3DPhotoModeButton(language: language, open: openPhotoMode)
         // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
         // spots for this map; hidden in clean screenshots.
         if !Self.screenshotClean {
+            // Decision 1954: in the winter event, Santa's sleigh to fly.
+            if sleigh { Map3DSantaDroneButton(language: language, launch: launchSantaDrone) }
             CameraSpotsButton(
                 count: cameraSpots.count,
                 language: language,
@@ -1200,6 +1208,40 @@ struct Map3DPreviewScreen: View {
         }
         if !canManage { return nil }
         return { @MainActor camera, point in tapped(camera, at: point) }
+    }
+
+    /// Decision 1954 (SANTA-DRONE): Santa's sleigh called up over the place
+    /// looked at, for the player to fly.
+    private func launchSantaDrone() {
+        guard let scene, let camera = cameraLink.camera, feed.launchSantaDrone(from: camera, in: scene) else { return }
+        flySantaDrone()
+    }
+
+    /// Decision 1954: the player takes over the sleigh the camera follows.
+    private func takeSantaReins() {
+        guard let scene, let flight = session.followedAircraftID, feed.takeSantaReins(of: flight, in: scene) else { return }
+        flySantaDrone()
+    }
+
+    private func flySantaDrone() {
+        stopSpotterTV(stopFollow: false)
+        tappedAircraftCard = nil
+        unfoldedTool = nil
+        session.followAircraft(SantaSleighDrone.state)
+    }
+
+    /// Decision 1954: let go of high in the air, the camera comes down over
+    /// the same place to the map's own view.
+    private func comeDownToTheMap() {
+        guard let scene, let view = cameraLink.view else { return }
+        let ground = Self.ground(of: scene, in: session.map3DWorld)
+        view.fly(reduceMotion: reduceMotion) { camera in
+            if let down = Map3DAircraft.cameraLettingGo(from: camera, ground: ground(camera.target.x, camera.target.z)) { return down }
+            var free = camera
+            free.pitch = nil
+            free.lens = nil
+            return free
+        }
     }
 
     private func openPhotoMode() {
@@ -1461,6 +1503,9 @@ struct Map3DPreviewScreen: View {
             var follow = Map3DFollow(train: train.id, view: view)
             follow.lookScale = lookScale
             follow.windowSide = windowSide
+            // Decision 1966: from the driver's seat while driving by hand,
+            // where the follow bar and its button are away.
+            follow.lowCab = lowCab && ambient == nil && session.manualDrivePhase == nil
             return follow
         }
         if let bus = session.followedBusID, session.busFollowBar != nil { return Map3DFollow(bus: bus, view: view == .station ? .back : view) }
@@ -1470,6 +1515,12 @@ struct Map3DPreviewScreen: View {
         if let boat = session.followedFerryBoatID, session.ferryFollowBar != nil { return Map3DFollow(ferry: boat, view: view) }
         // Decision 702 (FOLLOW-AIR): an aircraft, from behind, beside or its cabin's window.
         if let flight = session.followedAircraftID, let bar = session.aircraftFollowBar {
+            // Decision 1954: the one the player flies, from its own places.
+            if flight == SantaSleighDrone.flight {
+                var follow = Map3DFollow(aircraft: flight, view: feed.santaDrone.view.follow, length: SantaFlight.Model.length)
+                follow.scale = 1
+                return follow
+            }
             // Decision 831: Santa's sleigh, from behind or beside.
             if flight.santa != nil { return Map3DFollow(aircraft: flight, view: SantaFlight.view(view), length: SantaFlight.Model.length) }
             return Map3DFollow(aircraft: flight, view: view, length: Map3DAircraftStudies.dimensions(bar.state.kind).length)
@@ -2225,6 +2276,7 @@ struct Map3DPreviewScreen: View {
             GamePanelContent(panel: panel, session: session, launcher: launcher, audio: audio, screen: map3DScreen)
                 .environment(\.onMap3D, true)
                 .environment(overview)
+                .environment(miniMapCamera)
         }
     }
 
@@ -2347,8 +2399,23 @@ struct Map3DPreviewScreen: View {
             select: selectTool,
             startBuild: enterQuickBuild,
             cameraControls: {
-                lookButtons(language: language)
-                Map3DCompassButton(state: compass, language: language)
+                if hud.toolsInColumn {
+                    // Decision 1954: beside the column, not in it: one more
+                    // button would reach up to the clock on a phone on its
+                    // side.
+                    HStack(alignment: .bottom, spacing: 8) {
+                        if !Self.screenshotClean {
+                            Map3DSantaDroneButton(language: language, launch: launchSantaDrone)
+                        }
+                        VStack(spacing: 6) {
+                            lookButtons(language: language, sleigh: false)
+                            Map3DCompassButton(state: compass, language: language)
+                        }
+                    }
+                } else {
+                    lookButtons(language: language)
+                    Map3DCompassButton(state: compass, language: language)
+                }
             }
         )
     }
@@ -2567,6 +2634,19 @@ struct Map3DPreviewScreen: View {
     private func leave(to go: (Map3DHandoff.Plan) -> Void) {
         guard let scene, let camera = cameraLink.camera else { return close() }
         go(Map3DHandoff.plan(from: camera, in: scene))
+    }
+}
+
+/// Decision 1944: the 3D map's name for VoiceOver, with the place under the
+/// camera. A modifier of its own: a new place redraws this, not the screen
+/// (``Map3DCurrentPlaceState``).
+private struct Map3DViewVoiceOver: ViewModifier {
+    let currentPlace: Map3DCurrentPlaceState
+    let language: DisplayLanguage
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(Text(verbatim: Map3DFollow.mapLabel(place: currentPlace.place, in: language)))
     }
 }
 
@@ -2882,6 +2962,10 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     /// tapped again goes back out of the cab.
     @Binding var trainView: Map3DFollow.View
     let reduceMotion: Bool
+    /// Decision 1954: Santa's sleigh flown by the player, and its taking
+    /// over from the pass followed.
+    let santaDrone: Map3DSantaDroneControl
+    let takeSantaReins: () -> Void
     @ViewBuilder let aircraftCard: () -> AircraftCard
     @ViewBuilder let dock: () -> Dock
     let takePhoto: () -> Void
@@ -2981,8 +3065,13 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
             } else if let ferry = session.ferryFollowBar {
                 Map3DFerryFollowBar(facts: ferry, session: session, view: $followView, takePhoto: takePhoto)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+            } else if session.followedAircraftID == SantaSleighDrone.flight {
+                Map3DSantaDroneOverlay(control: santaDrone, language: language, openPhotoMode: openPhotoMode) {
+                    session.stopFollowingTrain()
+                }
+                .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else if let aircraft = session.aircraftFollowBar {
-                Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto) {
+                Map3DAircraftFollowBar(facts: aircraft, session: session, view: $followView, takePhoto: takePhoto, takeReins: takeSantaReins) {
                     stopSpotterTV()
                 }
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))

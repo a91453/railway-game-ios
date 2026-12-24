@@ -3261,6 +3261,31 @@ final class Map3DTransitMarkState {
     }
 }
 
+/// Decision 1946: the transit pins' sizes as drawn, so that of close pins,
+/// whose touch areas overlap, a tap chooses the nearest
+/// (``Map3DStationPinHitTest``) and not the one drawn last.
+@MainActor
+private final class Map3DPinSizes {
+    /// By their anchors' IDs.
+    var drawn: [String: CGSize] = [:]
+
+    /// The pin a tap at `point`, on the button of `pressed`, means.
+    func pin(
+        at point: CGPoint, pressing pressed: Map3DTransitMarks.Placed, among marks: [Map3DTransitMarks.Placed]
+    ) -> Map3DTransitMarks.Anchor {
+        let bodies = marks.map { mark in
+            let size = drawn[mark.id] ?? CGSize(
+                width: Map3DStationPinHitTest.leastDrawnWidth(named: mark.named), height: Map3DStationPinHitTest.drawnHeight
+            )
+            return Map3DStationPinHitTest.Body(
+                id: mark.id, footX: Double(mark.x), footY: Double(mark.y), width: size.width, height: size.height
+            )
+        }
+        let id = Map3DStationPinHitTest.pin(atX: point.x, y: point.y, among: bodies)
+        return (marks.first { $0.id == id } ?? pressed).anchor
+    }
+}
+
 /// Playable 3D (Step 2): unified tappable 3D transit stop pins covering railway
 /// stations (bird's-eye), bus stops, ferry piers, and cableway stations under a
 /// strict on-screen performance cap (≤ 16 simultaneous pins).
@@ -3269,6 +3294,10 @@ struct Map3DTransitMarksView: View {
     let world: GameWorld
     let language: DisplayLanguage
     let onSelect: (Map3DTransitMarks.Anchor) -> Void
+    /// Not read in the body, so a pin measured redraws nothing.
+    @State private var sizes = Map3DPinSizes()
+    /// The points the pins are laid out in.
+    private static let space = "map3D.transitPins"
 
     var body: some View {
         ZStack {
@@ -3303,13 +3332,31 @@ struct Map3DTransitMarksView: View {
                         .background(Capsule().fill(Color.black.opacity(0.16)).offset(y: 1.5))
                         .contentShape(Capsule())
                     }
-                    .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 32)))
+                    // Decision 1946: a pin without its name is drawn 24
+                    // by 24, so the style is told that, not more, or its
+                    // touch area stays under 44.
+                    .buttonStyle(TouchTargetButtonStyle(size: CGSize(
+                        width: Map3DStationPinHitTest.leastDrawnWidth(named: placed.named),
+                        height: Map3DStationPinHitTest.drawnHeight
+                    )))
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { sizes.drawn[placed.id] = $0 }
+                    // Decision 1946: a tap knows where it was, and so which
+                    // pin it means; VoiceOver, a keyboard and a long press
+                    // act through the button, on its own pin. Not a gesture
+                    // beside the button's: its action comes before that
+                    // gesture tells where the finger is.
+                    .highPriorityGesture(
+                        SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap in
+                            onSelect(sizes.pin(at: tap.location, pressing: placed, among: state.marks))
+                        }
+                    )
                     .accessibilityLabel(Text(verbatim: accessibilityTitle(for: placed.anchor)))
                     .accessibilityHint(Text(verbatim: language.text("Inspects this stop in 3D.", "在 3D 查看此站點。")))
                     .accessibilityIdentifier("map3D.transit.\(placed.anchor.id)")
                     .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(placed.x), y: CGFloat(placed.y)))
                 }
             }
+            .coordinateSpace(.named(Self.space))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
         }

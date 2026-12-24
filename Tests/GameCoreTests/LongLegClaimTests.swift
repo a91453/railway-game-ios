@@ -2,7 +2,8 @@
 import XCTest
 
 /// Decision 1822: without block sections, a high-speed line's train
-/// following another on a leg longer than 14 km, of a line with runs, claims
+/// (decision 1911: or one of any line with runs and no single track between
+/// its stops) following another on a leg longer than 14 km claims
 /// only its way as far as 14 km ahead of it, not all of it to its stop, so a train due out of the terminus leaves across the
 /// throat the follower is still far from.
 ///
@@ -46,8 +47,9 @@ final class LongLegClaimTests: XCTestCase {
         LineRunTime(arrival: minute * 60, departure: minute * 60)
     }
 
-    /// `highSpeed`: whether the line of the train through is a high-speed one.
-    private func makeScene(single: Bool = false, highSpeed: Bool = true, blockSections: Bool = false) throws -> Scene {
+    /// `highSpeed`: whether the line of the train through is a high-speed
+    /// one; `tails`: how long the tracks beyond J to N, Z and Zb are.
+    private func makeScene(single: Bool = false, highSpeed: Bool = true, blockSections: Bool = false, tails: Int64 = 64_000) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 2_097_152, height: 32_768), economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 595), speed: .normal)
@@ -58,10 +60,10 @@ final class LongLegClaimTests: XCTestCase {
         let west = try node(1_024, 18_432), y0 = try node(1_922_560, 20_480)
         let p2 = try world.buildTrackEdge(from: west, to: k)
         let main = try world.buildTrackEdge(from: k, to: j)
-        let toN = try world.buildTrackEdge(from: j, to: node(2_050_560, 16_384))
-        let toZ = try world.buildTrackEdge(from: j, to: node(2_050_560, 18_432))
+        let toN = try world.buildTrackEdge(from: j, to: node(1_986_560 + tails, 16_384))
+        let toZ = try world.buildTrackEdge(from: j, to: node(1_986_560 + tails, 18_432))
         let toY = try world.buildTrackEdge(from: j, to: y0)
-        let fromZb = try world.buildTrackEdge(from: node(2_050_560, 12_288), to: j)
+        let fromZb = try world.buildTrackEdge(from: node(1_986_560 + tails, 12_288), to: j)
         if !single {
             let back = try node(1_024, 24_576)
             _ = try world.buildTrackEdge(from: y0, to: back)
@@ -134,28 +136,36 @@ final class LongLegClaimTests: XCTestCase {
         XCTAssertEqual(arrived.deadlocked, [])
     }
 
-    /// On any other line the train through claims all its way, as before,
-    /// and B waits for it.
-    func testALineThatIsNotHighSpeedClaimsAllItsWay() throws {
-        var scene = try makeScene(highSpeed: false)
-        XCTAssertNil(try claimed(scene))
+    /// Decision 1911: so on any other line with no single track between its
+    /// stops. (Before, the train through claimed all its way there, and B
+    /// waited for it.)
+    func testSoOnALineThatIsNotHighSpeed() throws {
+        var scene = try makeScene(highSpeed: false, tails: 48_000)
+        XCTAssertEqual(try claimed(scene), try claimed(makeScene(tails: 48_000)))
         let arrived = try scene.play()
-        XCTAssertGreaterThan(try XCTUnwrap(arrived.b, "B reached Y"), try XCTUnwrap(arrived.stopping))
-    }
-
-    /// Over single track it claims all its way, so nothing comes at it: B
-    /// waits, and all three arrive when they do on a line the rule leaves
-    /// alone.
-    func testOverSingleTrackItClaimsAllItsWay() throws {
-        var scene = try makeScene(single: true)
-        XCTAssertNil(try claimed(scene))
-        let arrived = try scene.play()
+        XCTAssertLessThanOrEqual(try XCTUnwrap(arrived.b, "B reached Y"), 613)
         XCTAssertNotNil(arrived.stopping)
         XCTAssertNotNil(arrived.through)
-        XCTAssertNotNil(arrived.b)
-        var other = try makeScene(single: true, highSpeed: false)
-        XCTAssertNil(try claimed(other))
-        XCTAssertEqual(arrived, try other.play())
+        XCTAssertEqual(arrived.deadlocked, [])
+    }
+
+    /// Over single track nothing claims less than all its way, so nothing
+    /// comes at it: B waits, and all three arrive, without a deadlock.
+    /// Decision 1911: the train through no longer follows the stopping train
+    /// there, high-speed line or not: it leaves once that one is off the
+    /// single track.
+    func testOverSingleTrackItWaitsForTheTrainAhead() throws {
+        for highSpeed in [true, false] {
+            var scene = try makeScene(single: true, highSpeed: highSpeed)
+            var world = scene.world
+            for _ in 595..<606 { try world.advance(ticks: 1) }
+            XCTAssertEqual(world.stationsStoppedAt(by: scene.through).count, 1, "it waits at P")
+            let arrived = try scene.play()
+            XCTAssertNotNil(arrived.stopping)
+            XCTAssertNotNil(arrived.through)
+            XCTAssertNotNil(arrived.b)
+            XCTAssertEqual(arrived.deadlocked, [])
+        }
     }
 
     /// With block sections a following train claims nothing (decision 212).

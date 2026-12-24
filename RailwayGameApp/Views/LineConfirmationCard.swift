@@ -14,6 +14,9 @@ struct LineConfirmationCard: View {
     let session: GameSession
     /// Called after Confirm opened the line.
     var opened: () -> Void = {}
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Decision 1944: the lines this card opened, each felt once.
+    @State private var linesOpened = 0
 
     var body: some View {
         let language = session.language
@@ -66,6 +69,9 @@ struct LineConfirmationCard: View {
                 }
             }
         }
+        // Decision 1944: the only answer the opening gives by touch: no cue
+        // of a drawn line's opening taps the phone (``GameAudio``).
+        .sensoryFeedback(.success, trigger: linesOpened)
     }
 
     // MARK: - Sections
@@ -159,12 +165,14 @@ struct LineConfirmationCard: View {
                 title: language.text("First train", "首班車"),
                 time: preview?.firstTrain ?? "",
                 id: "line.confirm.first",
+                canMove: { card.canMoveOpen(by: $0) },
                 move: { minutes in session.updateLineConfirmation { $0.movingOpen(by: minutes) } }
             )
             clockRow(
                 title: language.text("Last train", "末班車"),
                 time: preview?.lastTrain ?? "",
                 id: "line.confirm.last",
+                canMove: { card.canMoveClose(by: $0) },
                 move: { minutes in session.updateLineConfirmation { $0.movingClose(by: minutes) } }
             )
         } header: {
@@ -172,15 +180,17 @@ struct LineConfirmationCard: View {
         }
     }
 
-    /// One clock time, 10 minutes back or on with the stepper.
-    private func clockRow(title: String, time: String, id: String, move: @escaping (Int) -> Void) -> some View {
-        Stepper(
-            onIncrement: { move(LineConfirmation.minuteStep) },
-            onDecrement: { move(-LineConfirmation.minuteStep) }
+    /// One clock time, 10 minutes back or on with the stepper, whose button
+    /// is off where the time can go no further (decision 1944).
+    private func clockRow(title: String, time: String, id: String, canMove: (Int) -> Bool, move: @escaping (Int) -> Void) -> some View {
+        let step = LineConfirmation.minuteStep
+        return Stepper(
+            onIncrement: canMove(step) ? { move(step) } : nil,
+            onDecrement: canMove(-step) ? { move(-step) } : nil
         ) {
-            HStack {
+            titleAndFigure {
                 Text(verbatim: title)
-                Spacer()
+            } figure: {
                 Text(verbatim: time)
                     .monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
@@ -189,17 +199,37 @@ struct LineConfirmationCard: View {
         .accessibilityIdentifier(id)
     }
 
+    /// Decision 1944: a stepper's name and its figure at the row's two ends;
+    /// at the accessibility sizes the figure goes under the name, as the two
+    /// cut each other short beside the stepper.
+    @ViewBuilder
+    private func titleAndFigure(@ViewBuilder title: () -> some View, @ViewBuilder figure: () -> some View) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                title()
+                figure()
+            }
+        } else {
+            HStack {
+                title()
+                Spacer()
+                figure()
+            }
+        }
+    }
+
     private func trainsSection(_ preview: LineConfirmationPreview, in language: DisplayLanguage) -> some View {
         Section {
             ForEach(preview.rows, id: \.period) { row in
+                // Decision 1944: a button that would change nothing is off.
                 Stepper(
-                    onIncrement: { session.updateLineConfirmation { $0.setting(row.period.level, to: row.trains + 1) } },
-                    onDecrement: { session.updateLineConfirmation { $0.setting(row.period.level, to: row.trains - 1) } }
+                    onIncrement: preview.canAddTrain(to: row) ? { set(row, to: row.trains + 1) } : nil,
+                    onDecrement: preview.canRemoveTrain(from: row) ? { set(row, to: row.trains - 1) } : nil
                 ) {
                     VStack(alignment: .leading, spacing: 1) {
-                        HStack {
+                        titleAndFigure {
                             Text(verbatim: row.period.title(in: language))
-                            Spacer()
+                        } figure: {
                             Text(verbatim: language.text(row.trains == 1 ? "1 train" : "\(row.trains) trains", "\(row.trains) 列"))
                                 .monospacedDigit()
                         }
@@ -227,6 +257,10 @@ struct LineConfirmationCard: View {
         }
     }
 
+    private func set(_ row: LineConfirmation.Row, to trains: Int) {
+        session.updateLineConfirmation { $0.setting(row.period.level, to: trains) }
+    }
+
     private func purchaseBar(_ preview: LineConfirmationPreview?, in language: DisplayLanguage) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let preview {
@@ -242,7 +276,10 @@ struct LineConfirmationCard: View {
             }
             Button {
                 session.confirmLine()
-                if session.lineConfirmation == nil { opened() }
+                if session.lineConfirmation == nil {
+                    linesOpened += 1
+                    opened()
+                }
             } label: {
                 Text(verbatim: language.text("Open Line", "開通路線"))
                     .font(.headline)

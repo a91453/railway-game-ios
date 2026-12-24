@@ -55,11 +55,64 @@ extension GameWorld {
     /// 3. mid: any other, and a line whose journey cannot be driven, of
     ///    which nothing can be told.
     func dispatchTier(of line: ServiceLine, memo: inout PathMemo) -> DispatchTier {
-        if let known = memo.dispatchTiers[line.id] { return known }
+        if let known = memo.lineShapes[line.id]?.tier { return known }
         let tier = workedOutDispatchTier(of: line, memo: &memo)
-        memo.dispatchTiers[line.id] = tier
+        memo.lineShapes[line.id, default: PathMemo.LineShape()].tier = tier
         return tier
     }
+
+    /// Decision 1911: between each stop of `line` and the next, whether
+    /// more than ``singleHopTrack`` of the way is single track
+    /// (``singleTrack(memo:)``), kept in `memo`; none is on a line whose
+    /// journey cannot be driven. A line may have double track for most of
+    /// its way and single track at one end, so it is asked hop by hop.
+    func singleHops(of line: ServiceLine, memo: inout PathMemo) -> [Bool] {
+        if let known = memo.lineShapes[line.id]?.singleHops { return known }
+        var hops = Array(repeating: false, count: max(0, line.stops.count - 1))
+        if let journey = journey(of: line, service: 0) {
+            let singles = singleTrack(memo: &memo)
+            for (hop, leg) in journey.legs.prefix(hops.count).enumerated() {
+                let alone = leg.path.traversals.reduce(Int64(0)) { sum, traversal in
+                    singles.contains(traversal.edge) ? sum + (network.edge(traversal.edge)?.length ?? 0) : sum
+                }
+                hops[hop] = alone > Self.singleHopTrack
+            }
+        }
+        memo.lineShapes[line.id, default: PathMemo.LineShape()].singleHops = hops
+        return hops
+    }
+
+    /// Decision 1911: whether the trains of `line` run far enough apart for
+    /// that decision's rules over double track, kept in `memo`: a line with
+    /// runs dispatched as a long one, or whose trains leave ten minutes
+    /// apart or more at the peak (``isSparseAtPeak(_:)``), but for a ring
+    /// and a high-speed line. The rules send a train out behind another
+    /// long before that one is out of the way. With trains every few
+    /// minutes they bunch so and fill the terminal: the Airport MRT dropped
+    /// seven more runs, and the Tung Chung Line's peak gap was three
+    /// minutes longer. A high-speed train is through 28 km in some six
+    /// minutes, no time for the terminal to clear: the Taiwan High Speed
+    /// Rail had one more run late out of a depot, and the Tokaido
+    /// Shinkansen stood deadlocked at Kyoto two minutes longer.
+    func isSpreadOut(_ line: ServiceLine, memo: inout PathMemo) -> Bool {
+        if let known = memo.lineShapes[line.id]?.isSpreadOut { return known }
+        let spread = line.hasRuns && !line.isRing && !line.isHighSpeed
+            && (dispatchTier(of: line, memo: &memo) == .long || isSparseAtPeak(line))
+        memo.lineShapes[line.id, default: PathMemo.LineShape()].isSpreadOut = spread
+        return spread
+    }
+
+    /// Decision 1911: whether `train` is one of a line whose trains run far
+    /// apart (``isSpreadOut(_:memo:)``).
+    func isOnASpreadOutLine(_ train: Train, memo: inout DirectionMemo) -> Bool {
+        guard let line = assignedLine(of: train.id, memo: &memo) else { return false }
+        return isSpreadOut(line, memo: &memo.paths)
+    }
+
+    /// Decision 1911: how much single track between two stops makes the
+    /// way between them single: more than 1 km, longer than a terminal's
+    /// throat or a station's crossovers.
+    static let singleHopTrack: Int64 = 1_000 * WorldCoordinate.unitsPerMetre
 
     /// ``dispatchTier(of:memo:)``, worked out.
     private func workedOutDispatchTier(of line: ServiceLine, memo: inout PathMemo) -> DispatchTier {

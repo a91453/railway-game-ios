@@ -63,6 +63,22 @@ fun resolveNetworkOverviewLayout(
     return NetworkOverviewLayout(stage, canResize, (inside - OVERVIEW_HEADER - tabs).coerceAtLeast(NETWORK_OVERVIEW_MIN_BODY_DP))
 }
 
+/** The gap between the overview's rows, and between its layers' buttons. */
+val NETWORK_OVERVIEW_GAP: Dp = 8.dp
+
+/**
+ * Decision 1950: whether the map takes the height its layers' buttons and
+ * their key leave of [bodyHeight]. Where that is less than
+ * [NETWORK_OVERVIEW_MIN_BODY_DP] (a phone on its side, very large text) the
+ * map is that tall and the panel scrolls. Decision 1970: the buttons are one
+ * row at every width and text size ([NetworkLayerLabels]).
+ */
+fun networkOverviewMapFills(bodyHeight: Dp, fontScale: Float): Boolean {
+    val buttons = MIN_TOUCH_TARGET_DP + NETWORK_OVERVIEW_GAP
+    val key = 64.dp * plannedFontScale(fontScale) + NETWORK_OVERVIEW_GAP
+    return bodyHeight >= NETWORK_OVERVIEW_MIN_BODY_DP + buttons + key
+}
+
 /** What a tap on the overview does. */
 data class NetworkOverviewStep(
     /** The overview after it: unchanged, or put away. */

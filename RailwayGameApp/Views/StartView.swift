@@ -15,23 +15,13 @@ import UniformTypeIdentifiers
 /// of the games but what it shows.
 struct StartView: View {
     let launcher: GameLauncher
-    @State private var showsSaves = false
-    /// Decision 316: the new game's page, blank or real-world.
-    @State private var choosesNewGame = false
-    /// Decision 266: the lessons, in place of the tutorial.
-    @State private var choosesLesson = false
-    @State private var choosesDemo = false
-    @State private var showsSettings = false
-    @State private var showsHelp = false
-    @State private var showsAchievements = false
-    /// Decision 415: the news of an update, once.
-    @State private var showsWhatsNew = false
+    /// Decision 1946: the page open over the start screen, one at a time.
+    @State private var activeSheet: StartSheet?
     /// How wide the start menu can be (decision 643).
     @State private var menuWidth: CGFloat = 0
     /// How tall the start screen and its menu are (IPAD-HOME-HALF).
     @State private var screenHeight: CGFloat = 0
     @State private var menuHeight: CGFloat = 0
-    @Environment(GameAudio.self) private var audio
     @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     /// Compact: a phone on its side.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -110,44 +100,7 @@ struct StartView: View {
             }
         }
         .background(Theme.background)
-        .sheet(isPresented: $showsSettings) {
-            SettingsView(audio: audio, launcher: launcher, lessons: launcher.lessonReport(in: .app))
-        }
-        .sheet(isPresented: $showsHelp) {
-            HelpView(language: launcher.language, launcher: launcher)
-        }
-        .sheet(isPresented: $choosesNewGame) {
-            NewGamePicker(launcher: launcher)
-        }
-        .sheet(isPresented: $showsAchievements) {
-            NavigationStack {
-                AchievementsView(
-                    language: launcher.language, records: launcher.achievements,
-                    stamps: launcher.stationStamps, railways: launcher.railways, placeNames: launcher.placeNames
-                )
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button {
-                                showsAchievements = false
-                            } label: {
-                                Text(verbatim: launcher.language.text("Done", "完成"))
-                            }
-                        }
-                    }
-            }
-        }
-        .sheet(isPresented: $showsSaves) {
-            SaveListView(launcher: launcher)
-        }
-        .sheet(isPresented: $choosesLesson) {
-            LessonPicker(launcher: launcher)
-        }
-        .sheet(isPresented: $choosesDemo) {
-            DemoPicker(launcher: launcher, loadingDetail: loadingDetail)
-        }
-        .sheet(isPresented: $showsWhatsNew, onDismiss: launcher.dismissWhatsNew) {
-            WhatsNewView(language: launcher.language)
-        }
+        .startSheets($activeSheet, launcher: launcher)
         .alert(
             Text(verbatim: MapUnlockCopy.legacyWelcomeTitle(in: launcher.language)),
             isPresented: Binding(
@@ -166,7 +119,9 @@ struct StartView: View {
         .onAppear {
             // Decision 497: read off the main thread; the list as it was meanwhile.
             launcher.refreshInBackground()
-            if launcher.showsWhatsNew { showsWhatsNew = true }
+            // Not in place of a page already open: the news then waits for
+            // the next time.
+            if launcher.showsWhatsNew, activeSheet == nil { activeSheet = .whatsNew }
         }
     }
 
@@ -244,7 +199,7 @@ struct StartView: View {
                 isPrimary: launcher.autosave == nil,
                 tone: .primary
             ) {
-                choosesNewGame = true
+                activeSheet = .newGame
             }
         case .lessons:
             // Decision 266: the lessons, where the tutorial was: its steps
@@ -261,7 +216,7 @@ struct StartView: View {
                 systemImage: "hand.point.up.left",
                 tone: .accent
             ) {
-                choosesLesson = true
+                activeSheet = .lessons
             }
         case .demoMap:
             if Self.showsAllDemosForUITesting {
@@ -273,7 +228,7 @@ struct StartView: View {
                     systemImage: "tram.fill",
                     tone: .accent
                 ) {
-                    choosesDemo = true
+                    activeSheet = .demos
                 }
             } else {
                 // Older demo maps are retired from the player-facing menu;
@@ -284,7 +239,7 @@ struct StartView: View {
                     detail: launcher.isOpeningHighSpeedDemo
                         ? String(localized: "Building the High Speed Rail…")
                         : launcher.isLoadingRealWorldData
-                        ? loadingDetail
+                        ? Self.loadingDetail(of: launcher)
                         : String(localized: "The Taiwan High Speed Rail from Nangang to Zuoying, built on its real alignment with its three stopping patterns running"),
                     systemImage: "bolt.fill",
                     tone: .accent
@@ -306,7 +261,7 @@ struct StartView: View {
                 systemImage: "tray.full",
                 tone: .plain
             ) {
-                showsSaves = true
+                activeSheet = .saves
             }
         case .achievements:
             // Decision 181: what the player has done across games.
@@ -322,7 +277,7 @@ struct StartView: View {
                 systemImage: "rosette",
                 tone: .plain
             ) {
-                showsAchievements = true
+                activeSheet = .achievements
             }
         }
     }
@@ -422,7 +377,7 @@ struct StartView: View {
     }
 
     /// What a real-world button says while the real-world data is read.
-    private var loadingDetail: String {
+    fileprivate static func loadingDetail(of launcher: GameLauncher) -> String {
         launcher.language.text("Reading the real-world data…", "正在讀取實景資料…")
     }
 
@@ -431,7 +386,7 @@ struct StartView: View {
     @ViewBuilder private var chips: some View {
         // Decision 177: the help guide, searchable.
         Button {
-            showsHelp = true
+            activeSheet = .help
         } label: {
             chip(Label {
                 Text(verbatim: launcher.language.text("Help", "說明"))
@@ -443,7 +398,7 @@ struct StartView: View {
         // The language, the music and sound effects; the game menu opens
         // the same settings.
         Button {
-            showsSettings = true
+            activeSheet = .settings
         } label: {
             chip(Label("Settings", systemImage: "gearshape"))
         }
@@ -468,6 +423,96 @@ struct StartView: View {
         guard let savedAt = entry.savedAt else { return summary }
         let ago = SaveLibrary.agoText(from: savedAt, to: Date(), in: launcher.language)
         return "\(summary)\n\(String(localized: "Saved \(savedAt.formatted(date: .abbreviated, time: .shortened))")) · \(ago)"
+    }
+}
+
+/// Decision 1946: the pages the start screen opens as sheets, and the New
+/// Game page over itself. Each of the two holds one of these and shows it
+/// with one `sheet(item:)` (``StartSheets``): with a modifier for each page,
+/// two asked for at once could leave one that never opens.
+private enum StartSheet: Identifiable {
+    // Over the start screen.
+    case settings
+    case help
+    /// Decision 316: the new game's page, blank or real-world.
+    case newGame
+    case achievements
+    case saves
+    /// Decision 266: the lessons, in place of the tutorial.
+    case lessons
+    case demos
+    /// Decision 415: the news of an update, once.
+    case whatsNew
+    // Over the New Game page, which stays under them: Cancel goes back to it.
+    case newGameOptions
+    /// Decision 312: the place picker.
+    case realWorld
+    case challenge
+
+    var id: Self { self }
+}
+
+/// The one sheet of the start screen, or of the New Game page.
+private struct StartSheets: ViewModifier {
+    @Binding var active: StartSheet?
+    let launcher: GameLauncher
+    @Environment(GameAudio.self) private var audio
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $active) { page($0) }
+            // However it is closed, the news has been read.
+            .onChange(of: active) { old, _ in
+                if old == .whatsNew { launcher.dismissWhatsNew() }
+            }
+    }
+
+    @ViewBuilder
+    private func page(_ sheet: StartSheet) -> some View {
+        switch sheet {
+        case .settings:
+            SettingsView(audio: audio, launcher: launcher, lessons: launcher.lessonReport(in: .app))
+        case .help:
+            HelpView(language: launcher.language, launcher: launcher)
+        case .newGame:
+            NewGamePicker(launcher: launcher)
+        case .achievements:
+            NavigationStack {
+                AchievementsView(
+                    language: launcher.language, records: launcher.achievements,
+                    stamps: launcher.stationStamps, railways: launcher.railways, placeNames: launcher.placeNames
+                )
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button {
+                                active = nil
+                            } label: {
+                                Text(verbatim: launcher.language.text("Done", "完成"))
+                            }
+                        }
+                    }
+            }
+        case .saves:
+            SaveListView(launcher: launcher)
+        case .lessons:
+            LessonPicker(launcher: launcher)
+        case .demos:
+            DemoPicker(launcher: launcher, loadingDetail: StartView.loadingDetail(of: launcher))
+        case .whatsNew:
+            WhatsNewView(language: launcher.language)
+        case .newGameOptions:
+            NewGameOptionsView(launcher: launcher)
+        case .realWorld:
+            RealWorldPicker(launcher: launcher)
+        case .challenge:
+            ChallengePicker(launcher: launcher)
+        }
+    }
+}
+
+private extension View {
+    func startSheets(_ active: Binding<StartSheet?>, launcher: GameLauncher) -> some View {
+        modifier(StartSheets(active: active, launcher: launcher))
     }
 }
 
@@ -582,9 +627,8 @@ private struct DemoPicker: View {
 /// were a start screen button of their own.
 private struct NewGamePicker: View {
     let launcher: GameLauncher
-    @State private var choosesPlace = false
-    @State private var choosesChallenge = false
-    @State private var showsOptions = false
+    /// Decision 1946: the page open over this one, one at a time.
+    @State private var activeSheet: StartSheet?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -609,7 +653,7 @@ private struct NewGamePicker: View {
                                 dismiss()
                                 launcher.startNewGame()
                             case .realWorld:
-                                choosesPlace = true
+                                activeSheet = .realWorld
                             }
                         }
                         .disabled(waits)
@@ -617,7 +661,7 @@ private struct NewGamePicker: View {
                     }
                     VStack(spacing: 2) {
                         Button {
-                            showsOptions = true
+                            activeSheet = .newGameOptions
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "slider.horizontal.3")
@@ -642,7 +686,7 @@ private struct NewGamePicker: View {
                         systemImage: "flag.checkered",
                         tone: .accent
                     ) {
-                        choosesChallenge = true
+                        activeSheet = .challenge
                     }
                     .padding(.top, 8)
                     .accessibilityIdentifier(NewGameChoice.challengesIdentifier)
@@ -662,15 +706,7 @@ private struct NewGamePicker: View {
                 }
             }
         }
-        .sheet(isPresented: $showsOptions) {
-            NewGameOptionsView(launcher: launcher)
-        }
-        .sheet(isPresented: $choosesPlace) {
-            RealWorldPicker(launcher: launcher)
-        }
-        .sheet(isPresented: $choosesChallenge) {
-            ChallengePicker(launcher: launcher)
-        }
+        .startSheets($activeSheet, launcher: launcher)
         // A challenge started from the picker above leaves the start
         // screen: this page closes with it.
         .onChange(of: launcher.session != nil) { _, isPlaying in

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -118,6 +119,8 @@ import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
+import io.github.a91453.railwaygame.ui.theme.tagInk
 import kotlinx.coroutines.flow.StateFlow
 import java.net.URLEncoder
 import java.util.Locale
@@ -899,7 +902,7 @@ fun SettingsSavesPanelContent(
                     subtitle = stringResource(R.string.theme_dark_sub),
                     swatchBg = Color(0xFF111F2C),
                     swatchSplitRight = null,
-                    swatchAccent = Color(0xFF38C6B4),
+                    swatchAccent = SlateCockpitDarkColors.accentTeal,
                     selected = themePreference == ThemePreference.DARK,
                     onClick = { onThemePreferenceChange(ThemePreference.DARK) },
                     modifier = tileModifier,
@@ -1127,7 +1130,7 @@ fun SettingsSavesPanelContent(
                                 AdaptiveActionPair(stacked = policy.stackActionButtons) { loadModifier, deleteModifier ->
                                     CompactActionPill(
                                         label = stringResource(R.string.saves_load_action),
-                                        accent = c.accentTeal,
+                                        accent = c.accentTealOnTint,
                                         bg = c.accentTeal.copy(alpha = 0.14f),
                                         onClick = {
                                             pendingDeleteId = null
@@ -1876,14 +1879,14 @@ private fun AdaptiveChoiceTiles(
 ) {
     if (columns <= 1) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content(Modifier.fillMaxWidth())
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content(Modifier.weight(1f))
@@ -1925,11 +1928,12 @@ private fun InteractiveFilterChip(
 
 @Composable
 private fun CompactTagPill(text: String, color: Color) {
-    val isDark = AlongTheme.colors.isDark
-    val fg = if (isDark) lerp(color, Color.White, 0.42f) else color
+    val c = AlongTheme.colors
+    val alpha = if (c.isDark) 0.24f else 0.14f
+    val fg = remember(color, c) { c.tagInk(color, alpha, ink = if (c.isDark) lerp(color, Color.White, 0.42f) else color) }
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = if (isDark) 0.24f else 0.14f), RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = alpha), RoundedCornerShape(6.dp))
             .border(1.dp, fg.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
@@ -2134,7 +2138,7 @@ private fun NewGameLauncherRow(
             if (enabled) {
                 CompactActionPill(
                     label = actionLabel,
-                    accent = c.accentTeal,
+                    accent = c.accentTealOnTint,
                     bg = c.accentTeal.copy(alpha = 0.14f),
                     onClick = onStart,
                     modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
@@ -2168,7 +2172,14 @@ private fun RenderTierTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            // Decision 1955: one of a group, said as chosen or not.
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2245,7 +2256,14 @@ private fun ThemeSwatchTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            // Decision 1955: one of a group, said as chosen or not.
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2378,7 +2396,7 @@ private fun InteractiveSwitchRow(
         ) {
             Text(
                 text = pillText,
-                color = if (isOn) c.accentTeal else c.textTertiary,
+                color = if (isOn) c.accentTealOnTint else c.textTertiary,
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
             )

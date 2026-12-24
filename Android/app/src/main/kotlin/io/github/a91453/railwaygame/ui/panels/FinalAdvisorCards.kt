@@ -67,7 +67,7 @@ private fun frequencyText(frequency: LineCapacityAdvisor.Frequency): String {
 @Composable
 fun LineCapacityCard(state: LineCapacityCardState, modifier: Modifier = Modifier) {
     val c = AlongTheme.colors
-    val accent = if (state.roomToAdd) c.accentTeal else c.accentAmber
+    val accent = if (state.roomToAdd) c.accentTeal else c.accentAmberText
     AdvisorCardSurface(accent = accent, modifier = modifier) {
         AdvisorHeading(stringResource(R.string.capacity_heading)) {
             AlongStatusBadge(
@@ -110,7 +110,7 @@ fun StationDwellCard(state: StationDwellCardState, modifier: Modifier = Modifier
     val c = AlongTheme.colors
     val comparison = state.comparison
     val saving = comparison.baselineSeconds - comparison.proposedSeconds
-    val accent = if (comparison.bottleneck == StationDwellAdvisor.Bottleneck.NONE) c.accentTeal else c.accentAmber
+    val accent = if (comparison.bottleneck == StationDwellAdvisor.Bottleneck.NONE) c.accentTeal else c.accentAmberText
     AdvisorCardSurface(accent = accent, modifier = modifier) {
         AdvisorHeading(stringResource(R.string.dwell_heading)) {
             AlongStatusBadge(
@@ -198,7 +198,7 @@ private fun BusOperatingCardContent(
         null, ClearanceCheck.Outcome.CLEAR ->
             Triple(stringResource(R.string.bus_ops_clearance_ok), StatusTone.ON_TIME, c.accentTeal)
         ClearanceCheck.Outcome.TIGHT_MARGIN ->
-            Triple(stringResource(R.string.bus_ops_clearance_tight), StatusTone.WARNING, c.accentAmber)
+            Triple(stringResource(R.string.bus_ops_clearance_tight), StatusTone.WARNING, c.accentAmberText)
         ClearanceCheck.Outcome.EXCEEDS_STATUTORY_LIMIT, ClearanceCheck.Outcome.EXCEEDS_STRUCTURE_CLEARANCE ->
             Triple(stringResource(R.string.bus_ops_clearance_over), StatusTone.DELAY, c.statusRed)
     }

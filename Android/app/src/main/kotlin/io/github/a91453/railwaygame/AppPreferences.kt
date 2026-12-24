@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * 3D Filament rendering performance tier persisted in [AppPreferencesStore]
@@ -49,7 +50,7 @@ const val CLAY_OVERVIEW_DEFAULT = false
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview, the first five minutes' coach steps already done, and
- * the music's switch and volume.
+ * the music's and the trains' sounds' switches and volumes.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -84,6 +85,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
 
     fun saveMiniMap3DExpanded(expanded: Boolean) {
         prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
+    }
+
+    /** Decision 1950: the network overview's layer, by [NetworkOverviewLayer.key]; none on first launch. */
+    fun loadNetworkOverviewLayer(): NetworkOverviewLayer? =
+        NetworkOverviewLayer.fromKey(prefs.getString(KEY_NETWORK_OVERVIEW_LAYER, null))
+
+    fun saveNetworkOverviewLayer(layer: NetworkOverviewLayer?) {
+        prefs.edit { putString(KEY_NETWORK_OVERVIEW_LAYER, layer?.key) }
     }
 
     /** Decision 1712 (YEO-4): whether the 3D map shows the clay overview (off on first launch). */
@@ -159,12 +168,21 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit().putBoolean(KEY_MUSIC_ON, settings.on).putFloat(KEY_MUSIC_VOLUME, settings.volume).apply()
     }
 
+    /** Decision 1972: the trains' sounds' switch and volume (on and full on first launch). */
+    fun loadTrainSoundSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_TRAIN_SOUNDS_ON, true)).withVolume(prefs.getFloat(KEY_TRAIN_SOUNDS_VOLUME, 1f))
+
+    fun saveTrainSoundSettings(settings: MusicSettings) {
+        prefs.edit().putBoolean(KEY_TRAIN_SOUNDS_ON, settings.on).putFloat(KEY_TRAIN_SOUNDS_VOLUME, settings.volume).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
         const val KEY_RENDER_TIER = "render_tier_3d"
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
+        const val KEY_NETWORK_OVERVIEW_LAYER = "network_overview_layer"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
@@ -173,6 +191,8 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"
         const val KEY_MUSIC_ON = "music_on"
         const val KEY_MUSIC_VOLUME = "music_volume"
+        const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
+        const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }

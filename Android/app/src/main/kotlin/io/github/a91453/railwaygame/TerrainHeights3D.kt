@@ -25,9 +25,18 @@ internal class TerrainHeights3D private constructor(
         val r = floor(row).toInt().coerceAtMost(CELLS - 1)
         val across = column - c
         val down = row - r
-        val north = heights[r * CORNERS + c] * (1 - across) + heights[r * CORNERS + c + 1] * across
-        val south = heights[(r + 1) * CORNERS + c] * (1 - across) + heights[(r + 1) * CORNERS + c + 1] * across
-        return north * (1 - down) + south * down
+        val northWest = heights[r * CORNERS + c].toDouble()
+        val southEast = heights[(r + 1) * CORNERS + c + 1].toDouble()
+        // Decision 1938: on the triangle that is drawn. A square is two, cut from its
+        // north-west corner to its south-east one; its four corners averaged lie
+        // under the drawn ground wherever that cut is a ridge.
+        return if (down >= across) {
+            val southWest = heights[(r + 1) * CORNERS + c]
+            northWest + (southWest - northWest) * down + (southEast - southWest) * across
+        } else {
+            val northEast = heights[r * CORNERS + c + 1]
+            northWest + (northEast - northWest) * across + (southEast - northEast) * down
+        }
     }
 
     companion object {

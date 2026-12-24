@@ -80,7 +80,7 @@ final class Map3DLevelCrossingDeckTests: XCTestCase {
         // Decision 1912: each post an instance at its foot, none of it (nor
         // its boom) in the meshes.
         XCTAssertFalse(scene.chunks.flatMap(\.mesh.vertices).contains { $0.color == Map3DScene.Builder.barrierBlack }, "a post or a boom baked")
-        let model = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.post])
+        let model = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.taiwanPost], "decision 1936: a map with no place is Taiwan's")
         let posts = scene.chunks.flatMap(\.props).filter { $0.model == model }.map { Map3DPoint($0.transform[12], $0.transform[13], $0.transform[14]) }
         XCTAssertEqual(posts.count, scene.levelCrossings.count * 2)
         for foot in scene.levelCrossings.flatMap(\.gateFeet).map(\.foot) {
@@ -167,7 +167,7 @@ final class Map3DLevelCrossingDeckTests: XCTestCase {
         var crossing = square
         crossing.gateFeet = [(-1, Map3DPoint(-5, 1, 4)), (1, Map3DPoint(5, 1, -4))]
         // Decision 1912: the near model close up, the one from afar further.
-        for (height, name) in [(Float(100), Map3DCrossingGate.boomName), (400, Map3DCrossingGate.Unit.boom.farName)] {
+        for (height, name) in [(Float(100), Map3DCrossingGate.Unit.taiwanBoom.rawValue), (400, Map3DCrossingGate.Unit.taiwanBoom.farName)] {
             let eye = Map3DPoint(0, height, 0)
             let booms = Map3DCrossingBooms.instances([crossing], heads: [], pack: pack, eye: eye)
             XCTAssertEqual(booms.map { pack.models[$0.model].name }, [name, name])

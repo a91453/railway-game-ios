@@ -38,6 +38,7 @@ struct MonthlyReportSheet: View {
 private struct MonthlyReportCard: View {
     let report: MonthlyReport
     let language: DisplayLanguage
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Form {
@@ -103,27 +104,46 @@ private struct MonthlyReportCard: View {
         let percent = figure.percent ?? 0
         let isGood = upIsGood ? percent > 0 : percent < 0
         let isBad = upIsGood ? percent < 0 : percent > 0
-        return LabeledContent {
+        return row(title) {
             HStack(spacing: 8) {
                 Text(verbatim: text(figure.value))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(verbatim: figure.arrowText)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(isGood ? Theme.success : isBad ? Theme.error : Theme.textSecondary)
+                    .lineLimit(1)
                     .frame(minWidth: 56, alignment: .trailing)
             }
-        } label: {
-            Text(verbatim: title)
+        }
+    }
+
+    /// A name and what it comes to: side by side, or at the accessibility
+    /// text sizes one under the other (decision 1956).
+    @ViewBuilder
+    private func row(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                content()
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            LabeledContent {
+                content()
+            } label: {
+                Text(verbatim: title)
+            }
         }
     }
 
     private func stationRow(_ change: StationTripChange) -> some View {
-        LabeledContent {
+        row(change.name) {
             Text(verbatim: change.delta > 0 ? "▲ +\(change.delta.groupedText)" : "▼ \((-change.delta).groupedText)")
                 .monospacedDigit()
                 .foregroundStyle(change.delta > 0 ? Theme.success : Theme.error)
-        } label: {
-            Text(verbatim: change.name)
         }
     }
 }

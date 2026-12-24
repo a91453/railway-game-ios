@@ -79,6 +79,7 @@ Laying the lines…	線路を敷設中…
 Laying…	敷設中…
 Laying… {0}/{1}	敷設中… {0}/{1}
 Lays the real railway lines with stations in view and starts their trains.	画面内の実在の鉄道を駅ごと敷き、列車の運行を始めます。
+Leaning the 3D map over from high up, the far edge of the land now fades into the sky instead of stopping at a hard line.	3Dマップを高所から傾けて見たとき、遠方の地表がくっきり切れず空へ滑らかに溶け込むようになりました。
 Leave Blueprint Mode	計画案モードを終了
 Leave Photo Mode	撮影モードを終了
 Leave Transfer Group	乗り換えグループから外れる
@@ -115,7 +116,9 @@ Lessons: {0}	レッスン：{0}
 Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
 Level	水平
+Level crossings, viaduct noise barriers, Taiwan concrete poles and platform screen doors now match each region, with no heavy-rail gates in Hong Kong.	踏切や高架の防音壁、台湾のコンクリート電柱、ホームドアが各地の実物に準拠し、香港の重量鉄道踏切の遮断機は表示されなくなりました。
 Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
+Lever Direction	マスコンの操作方向
 Liabilities and equity	負債・純資産
 Licence	ライセンス
 Licences	ライセンス
@@ -127,6 +130,8 @@ Light green	薄緑
 Light metro	小型地下鉄
 Light monorail	小型モノレール
 Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
+Light rail and tram street crossings no longer have railway barriers and bells, only their road markings.	LRTや路面電車の交差点から鉄道用遮断機と警報音を除き、路面標示のみにしました。
+Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Limited budget	予算不足
 Limited express	特急
@@ -154,6 +159,7 @@ Link all {0} towns by rail	全{0}町を鉄道で結ぶ
 Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
+List all trains	すべての列車を表示
 Lists what needs you.	対応が必要なことを一覧にします。
 Liu Mingchuan's Railway	劉銘伝の鉄道
 Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
@@ -175,6 +181,7 @@ Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than 
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
 Local	各駅停車
 Local Feeder	地域接続
+Local convention	各地域の方式
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
@@ -192,6 +199,7 @@ Look round it as it is. Nothing here is saved, and your own game is still there.
 Looking for a height that works…	敷ける高さを探しています…
 Looking out of the left window. Tap again for the right.	左側の窓の外を見ています。もう一度タップすると右側に切り替わります。
 Looking out of the right window. Tap again for the left.	右側の窓の外を見ています。もう一度タップすると左側に切り替わります。
+Looks ahead from 1 m above the rails, for a stronger sense of speed.	レールから1 mの高さで前方を見て、スピード感を高めます。
 Looks ahead from the bridge.	ブリッジから前方を見ます。
 Looks ahead from the driver's seat.	運転席から前方を見ます。
 Looks far over the town from low down. Tap again to turn a quarter turn.	低い位置から町を遠く見渡します。もう一度タップで90°回転します。
@@ -200,6 +208,7 @@ Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
 Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
+Low rail-level view	レールすれすれの低い視点
 Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
@@ -472,6 +481,7 @@ New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
 New Line…	新しい路線…
 New Station	新しい駅
+New Taipei 3D landmarks: Taipei Dome, Taipei Performing Arts Center, Taipei Music Center, Tao Zhu Yin Yuan, National Palace Museum and Taipei Arena.	台北の3D新ランドマーク：台北ドーム、台北パフォーミングアーツセンター、台北流行音楽センター、陶朱隠園、国立故宮博物院、台北アリーナ。
 New Taipei Metro	新北MRT
 New Taipei Metro Sanying line	新北MRT三鶯線
 New Taipei Metro operating statistics	新北MRTの営業統計
@@ -484,8 +494,12 @@ New Year	元日
 New Year's Eve countdown	年越しカウントダウン
 New best! {0}	新記録！{0}
 New borrowing	新規借入額
+New in Kaohsiung and Kenting: Weiwuying, 85 Sky Tower, Cruise Terminal, Exhibition Center, Dream Mall, Arena, Main Library, Takow Consulate, Eluanbi Lighthouse and Aquarium.	高雄・墾丁に新名所：衛武営、高雄85ビル、旅運中心、展覧館、夢時代、高雄アリーナ、市立図書館、打狗英国領事館、鵝鑾鼻灯台、海生館。
+New in Northern and Central Taiwan: National Taichung Theater, Shihsanhang Museum, Hsinchu East Gate, Lanyang Museum, Chung Tai Chan Monastery and Lugang Longshan Temple.	台湾北部・中部に新名所：台中国家歌劇院（屋上庭園と噴水付き）、十三行博物館、新竹迎曦門、蘭陽博物館、中台禅寺、鹿港龍山寺。
+New in Tainan and Chiayi: Confucius Temple, Judicial Museum, Chimei Museum, Anping Old Fort, Eternal Golden Castle, Tainan Art Museum 2, Hayashi Store and Palace Museum South.	台南・嘉義に新名所：台南孔子廟、司法博物館、奇美博物館、安平古堡、億載金城、台南市美術館2館、林百貨、故宮南院。
 New line	新しい路線
 New line from here	この駅から新しい路線
+New on Rovaniemi's 3D map: Arktikum rebuilt on both sides of the highway, plus Pilke, the Aalto Center, Korundi and the Ounasvaara ski jumps.	ロヴァニエミの3Dマップに一新されたアルクティクムのほか、ピルケ、アアルトセンター、コルンディ、オウナスヴァーラのジャンプ台が登場しました。
 New panels add a Shinkansen departure board, freight tonnage and shunting, airport apron turnaround, rail-replacement bus bridges, overtake loops, traction neutral sections, degraded signal advice, multi-line blueprints, and save health checks.	新幹線発車案内、貨物牽引・入換、空港エプロン折り返し、代行バス輸送、待避線、デッドセクション、代用閉塞、複数路線設計図、セーブ健全性の各案内パネルを追加しました。
 New track on the ground	新線路：地平
 New track {0} above the ground	新線路：地上{0}
@@ -644,7 +658,10 @@ No track yet	線路なし
 No track yet. Tap Lay, then where it starts and where it ends, then ✓.	まだ線路がありません。「敷く」をタップし、起点と終点をタップしてから✓を押してください。
 No train	列車なし
 No train in the next {0} min. Next at {1}.	{0}分以内に列車はありません。次は{1}。
+No train is delayed.	遅延している列車はありません。
 No train is due in the next three hours.	今後3時間に到着する列車はありません。
+No train is off the track.	線路外の列車はありません。
+No train is overloaded.	定員超過の列車はありません。
 No train is running yet.	まだ走っている列車がありません。
 No train is scheduled to depart in the next three hours.	今後3時間にこの駅を発車する列車はありません。
 No train matches.	該当する列車はありません。
@@ -754,6 +771,7 @@ Of which storage rent	うち保管料
 Off	オフ
 Off (Voice only)	オフ（音声のみ）
 Off one side, on the other	片側で降車、反対側で乗車
+Off track	線路外
 Off your map ({0})	地図外（{0}）
 Off, you play on the 2D map. The tutorial and lessons always use it.	オフにすると2D地図で遊びます。チュートリアルとレッスンは常に2D地図です。
 Off-Station Bus Feeders	駅外バス接続情報
@@ -786,6 +804,7 @@ On Hong Kong’s map, how many passengers and flights the airport has in a day, 
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
+On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.	京阪神の3Dマップにある阪神甲子園球場の形と高さです。
 On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.	京阪神の3Dマップで、あべのハルカスの形と建つ地面。
 On Kansai’s map, how many passengers and flights each of these airports has in a day, and where their flights go.	関西の地図で、これらの空港それぞれの1日の旅客数と便数、および就航先。
 On Kansai’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded.	京阪神の3D地図の建物の形と用途、および記録のある階数。
@@ -793,6 +812,7 @@ On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and pla
 On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
@@ -1017,6 +1037,7 @@ Over the limit for {0} s	{0}秒間速度超過
 Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
+Overloaded	定員超過
 Overnight stand shortage · {0}	夜間駐機は{0}機分不足
 Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図

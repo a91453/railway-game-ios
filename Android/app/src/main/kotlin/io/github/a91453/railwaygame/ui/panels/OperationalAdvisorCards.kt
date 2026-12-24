@@ -33,6 +33,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
@@ -71,6 +72,7 @@ import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.tagInk
 import java.util.Locale
 
 /**
@@ -319,7 +321,7 @@ private fun severityColor(severity: TimetableAnomalySeverity): Color {
     val c = AlongTheme.colors
     return when (severity) {
         TimetableAnomalySeverity.NORMAL -> c.statusGreen
-        TimetableAnomalySeverity.ADVISORY -> c.accentAmber
+        TimetableAnomalySeverity.ADVISORY -> c.accentAmberText
         TimetableAnomalySeverity.WARNING -> c.statusOrange
         TimetableAnomalySeverity.CRITICAL -> c.statusRed
     }
@@ -338,6 +340,7 @@ private fun pillLabel(kind: DiagramAnomalyPillKind): String = stringResource(
 
 @Composable
 private fun AnomalyPill(pill: DiagramAnomalyPill) {
+    val c = AlongTheme.colors
     val color = severityColor(pill.severity)
     val shape = RoundedCornerShape(999.dp)
     Row(
@@ -351,7 +354,7 @@ private fun AnomalyPill(pill: DiagramAnomalyPill) {
         Box(Modifier.size(6.dp).background(color, CircleShape))
         Text(
             text = "${pillLabel(pill.kind)} · ${pill.count}",
-            color = color,
+            color = remember(color, c) { c.tagInk(color, alpha = 0.14f) },
             style = AlongTheme.typography.chipLabel,
             maxLines = 1,
             softWrap = false,
@@ -436,7 +439,7 @@ fun StationLedDepartureBoardCard(
 ) {
     val c = AlongTheme.colors
     var direction by rememberSaveable(stationKey) { mutableStateOf(board.initialDirection) }
-    AdvisorCardSurface(accent = c.accentAmber, modifier = modifier) {
+    AdvisorCardSurface(accent = c.accentAmberText, modifier = modifier) {
         AdvisorHeading(board.title) {
             AlongStatusBadge(text = stringResource(R.string.board_led_live_tag), tone = StatusTone.ON_TIME)
         }
@@ -467,7 +470,7 @@ private fun BoardDirectionChip(text: String, label: String, selected: Boolean, m
         modifier = modifier
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .background(if (selected) c.accentAmber.copy(alpha = 0.2f) else c.surfaceChip, shape)
-            .border(1.dp, if (selected) c.accentAmber else c.divider, shape)
+            .border(1.dp, if (selected) c.accentAmberText else c.divider, shape)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics {
                 this.selected = selected
@@ -491,7 +494,7 @@ private fun boardStatusColor(status: BoardStatus): Color {
     val c = AlongTheme.colors
     return when (status) {
         BoardStatus.OnTime -> c.statusGreen
-        BoardStatus.Departing -> c.accentAmber
+        BoardStatus.Departing -> c.accentAmberText
         BoardStatus.Departed -> c.textTertiary
         is BoardStatus.Delayed -> if (status.minutes >= 5) c.statusRed else c.statusOrange
     }
@@ -525,7 +528,7 @@ private fun LedBoardRow(row: DepartureBoardRow, showClock: Boolean) {
                 ) {
                     Text(
                         text = if (showClock) row.departureHHMM else countdown,
-                        color = c.accentAmber,
+                        color = c.accentAmberText,
                         style = led,
                         maxLines = 1,
                         softWrap = false,
@@ -534,7 +537,7 @@ private fun LedBoardRow(row: DepartureBoardRow, showClock: Boolean) {
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = "${row.service} ${row.numberText}",
-                            color = c.accentAmber,
+                            color = c.accentAmberText,
                             style = led,
                             maxLines = policy.titleMaxLines,
                             overflow = TextOverflow.Ellipsis,
@@ -578,7 +581,7 @@ fun OvertakeLoopPriorityCard(report: OvertakeLoopPriorityReport, modifier: Modif
         OvertakeAction.ESCAPE_TO_NEXT_REFUGE ->
             Triple(stringResource(R.string.overtake_badge_escape), StatusTone.ON_TIME, c.statusGreen)
         OvertakeAction.PASS_THROUGH_REFUGE, OvertakeAction.TIMED_TRANSFER_REFUGE, OvertakeAction.SKIP_TO_NEXT_LONG_SIDING ->
-            Triple(stringResource(R.string.overtake_badge_refuge), StatusTone.WARNING, c.accentAmber)
+            Triple(stringResource(R.string.overtake_badge_refuge), StatusTone.WARNING, c.accentAmberText)
         OvertakeAction.HOLD_AT_UPSTREAM_STATION, OvertakeAction.REJECT_INPUT ->
             Triple(stringResource(R.string.overtake_badge_hold), StatusTone.DELAY, c.statusOrange)
     }
@@ -697,7 +700,7 @@ fun TimetableTurnaroundCard(state: TimetableTurnaroundCardState, modifier: Modif
     val summary = state.summary
     val (tone, accent) = when (summary.decision.statusCode) {
         TurnaroundStatusCode.ON_TIME -> StatusTone.ON_TIME to c.statusGreen
-        TurnaroundStatusCode.RECOVERED -> StatusTone.WARNING to c.accentAmber
+        TurnaroundStatusCode.RECOVERED -> StatusTone.WARNING to c.accentAmberText
         TurnaroundStatusCode.DELAYED_OUTBOUND -> StatusTone.DELAY to c.statusOrange
         TurnaroundStatusCode.RESERVE_SUBSTITUTED, TurnaroundStatusCode.RETURN_RUN_CANCELLED, TurnaroundStatusCode.REJECTED ->
             StatusTone.DELAY to c.statusRed
@@ -730,7 +733,7 @@ fun TimetableTurnaroundCard(state: TimetableTurnaroundCardState, modifier: Modif
 @Composable
 fun StationHolidayOpsCard(state: StationHolidayOpsCardState, modifier: Modifier = Modifier) {
     val c = AlongTheme.colors
-    val accent = if (state.daysAhead == 0L) c.accentAmber else c.accentTeal
+    val accent = if (state.daysAhead == 0L) c.accentAmberText else c.accentTeal
     AdvisorCardSurface(accent = accent, modifier = modifier) {
         AdvisorHeading(stringResource(R.string.holiday_ops_heading)) {
             AlongStatusBadge(

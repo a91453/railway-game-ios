@@ -337,6 +337,19 @@
     <string name="fleet_line_unknown">路線なし</string>
     <string name="fleet_line_no_trains">列車なし</string>
     <string name="fleet_filter_empty">該当する列車はありません。</string>
+    <!-- Decision 1962: the fleet's status filters (iOS decision 1952). -->
+    <string name="fleet_status_all">すべて</string>
+    <string name="fleet_status_running">運行中</string>
+    <string name="fleet_status_delayed">遅延</string>
+    <string name="fleet_status_depot">車両基地待機中</string>
+    <string name="fleet_status_count_fmt">%1$s (%2$s)</string>
+    <string name="fleet_empty_all">まだ列車がありません。</string>
+    <string name="fleet_empty_running">運行中の列車はありません。</string>
+    <string name="fleet_empty_delayed">遅延している列車はありません。</string>
+    <string name="fleet_empty_depot">車両基地で待機中の列車はありません。</string>
+    <string name="fleet_show_all">すべての列車を表示</string>
+    <string name="fleet_train_late_fmt">%1$d分遅れ</string>
+    <string name="fleet_off_track_fmt">線路外（車両基地待機中）：%1$d本</string>
     <string name="line_tab_overview">概要</string>
     <string name="line_tab_diagram">列車ダイヤ</string>
     <string name="diagram_now">現在</string>
@@ -595,6 +608,25 @@
     <string name="network_overview_open_line">路線の詳細を開く</string>
     <string name="network_overview_fly_here">移動して選択</string>
     <string name="network_overview_open_station">駅の詳細を開く</string>
+    <string name="network_overview_layer_population">人口</string>
+    <string name="network_overview_layer_load">輸送量</string>
+    <string name="network_overview_layer_coverage">カバー範囲</string>
+    <string name="network_overview_layer_population_a11y">人口レイヤー：人が住んでいる場所</string>
+    <string name="network_overview_layer_load_a11y">輸送量レイヤー：各区間の列車の混み具合</string>
+    <string name="network_overview_layer_coverage_a11y">カバー範囲レイヤー：近くに駅がある人とない人</string>
+    <string name="network_overview_map_layer_a11y_fmt">表示中のレイヤー：%1$s。</string>
+    <string name="network_overview_population_key">約1 km四方の住民数</string>
+    <string name="network_overview_no_population">このマップには人口データがありません。</string>
+    <string name="network_overview_load_key">直近1時間の列車の混み具合（方向別）</string>
+    <string name="network_overview_load_none">旅客列車のデータはまだありません。列車が走ると区間ごとに表示されます。</string>
+    <string name="network_overview_load_empty">空き</string>
+    <string name="network_overview_load_full">満員</string>
+    <string name="network_overview_load_over">定員超過</string>
+    <string name="network_overview_coverage_share_fmt">駅から800 m以内の住民と雇用：%1$s（直線距離による推定）</string>
+    <string name="network_overview_under_one_percent">1%未満</string>
+    <string name="network_overview_covered">駅から800 m以内</string>
+    <string name="network_overview_covered_empty">800 m以内・人なし</string>
+    <string name="network_overview_uncovered">駅が届いていない人</string>
     <string name="station_cutaway_title">駅の断面ビュー</string>
     <string name="station_cutaway_station">民權西路駅</string>
     <string name="station_cutaway_open">この駅の中を見る</string>
@@ -659,4 +691,14 @@
     <string name="line_timetable_runs">1日の本数（両方向）</string>
     <string name="line_timetable_round_trip">1往復</string>
     <string name="line_timetable_minutes_fmt">約%1$d分</string>
+    <!-- Decision 1970: the low rail-level view on the follow card; a line alone on the network overview and its page. -->
+    <string name="follow_rail_level">レール目線</string>
+    <string name="follow_rail_level_a11y">レールすれすれの低い視点</string>
+    <string name="network_overview_show_line">この路線をマップで見る</string>
+    <string name="network_overview_show_every_line">すべての路線をもう一度表示</string>
+    <string name="network_overview_line_details">詳細</string>
+    <string name="network_overview_line_details_a11y_fmt">%1$sの詳細</string>
+    <string name="network_overview_map_line_a11y_fmt">単独で表示中の路線：%1$s。</string>
+    <string name="line_show_on_overview">路線網マップでこの路線を見る</string>
+    <string name="line_show_on_overview_a11y_fmt">路線網マップで%1$sを見る</string>
 </resources>

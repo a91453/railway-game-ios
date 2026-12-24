@@ -58,13 +58,16 @@ final class LandmarkAlignmentDumpTests: XCTestCase {
     /// Whether the game leaves the footprint `ring` (metres east and north
     /// of the landmark's middle) undrawn for a landmark whose far model is
     /// `far`, stood at its middle unturned, replacing `replaces`.
-    static func leftOut(_ ring: [[Float]], far: LandmarkMesh, replaces: [(east: Float, north: Float)]) -> Bool {
+    static func leftOut(_ ring: [[Float]], far: LandmarkMesh, replaces: [(east: Float, north: Float)], keeps: [(east: Float, north: Float)] = []) -> Bool {
         let plan = LandmarkPlan(far.placed(origin: .zero, ground: 0, rotation: 0))
         let points = ring.map { Map3DPoint($0[0], 0, -$0[1]) }
         let middle = points.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(points.count))
         let reach = Map3DLandmarkRegistration.replacedReach
         let replaced = replaces.contains { abs(middle.x - $0.east) <= reach && abs(middle.z + $0.north) <= reach }
-        return plan.covers(middle) || points.filter(plan.covers).count * 3 >= points.count || replaced
+        // Decision 1927: one the landmark keeps, by a point inside it.
+        let outline = points.map { (x: Double($0.x), y: Double($0.z)) }
+        let kept = keeps.contains { Map3DOceanParkRides.contains(outline, x: Double($0.east), y: Double(-$0.north)) }
+        return !kept && (plan.covers(middle) || points.filter(plan.covers).count * 3 >= points.count) || replaced
     }
 
     /// How far round an item the game's footprints are read (metres).
@@ -158,7 +161,7 @@ final class LandmarkAlignmentDumpTests: XCTestCase {
         // The registry (decision 895): no turn; stations stand by their rails.
         let standings = Dictionary(try Map3DPlacementAuditLandmarksTests.standings.get().map { ($0.landmark.id, $0) }) { first, _ in first }
         let byDesign = Map3DLandmarkGroundTests.sunkByDesign
-        for landmark in Map3DLandmarkRegistry.landmarks where !landmark.drapes {
+        for landmark in Map3DLandmarkRegistry.landmarks where !landmark.drapes && Map3DPlacementAuditLandmarksTests.hasGround(landmark) {
             let ground = standings[landmark.id].map {
                 Ground(sunk: Self.round($0.sunk - max(landmark.sink, 0)), shown: Self.round($0.shown), based: $0.based,
                        byDesign: byDesign.contains(landmark.id), baseHeight: landmark.baseHeight, sink: landmark.sink)
@@ -222,7 +225,7 @@ final class LandmarkAlignmentDumpTests: XCTestCase {
             let id = items[index].id
             if let landmark = Map3DLandmarkRegistry.registration(id), landmark.station == nil {
                 let far = landmark.model(full: false)
-                items[index].footprintDrawn = found.map { !Self.leftOut($0.ring, far: far, replaces: landmark.replaces) }
+                items[index].footprintDrawn = found.map { !Self.leftOut($0.ring, far: far, replaces: landmark.replaces, keeps: landmark.keeps) }
             } else if items[index].kind == "hongkong", let landmark = Map3DHongKongLandmark(rawValue: id) {
                 let far = landmark.model(full: false)
                 items[index].footprintDrawn = found.map { !Self.leftOut($0.ring, far: far, replaces: []) }

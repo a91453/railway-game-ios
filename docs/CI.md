@@ -42,6 +42,11 @@ decision 185, `swift-shards.sh plan`; pushes since decision 413):
 | several of these | the union |
 | nothing the package builds or tests | the Swift jobs are skipped; the gate still reports |
 
+- **All the GamePresentation tests** are two test targets,
+  `GamePresentationTests` and `GamePresentationStandaloneTests` (decision 1967):
+  one entry point of 1,568 classes took 14 to 16 GB to compile on Linux. The
+  scripts always take the two together, and `swift-shards-selftest.sh` warns
+  from 1,000 classes in one target.
 - **Narrowing**: a pull request (not a push) then narrows the tier to the test
   classes its changed files reach by name, plus a smoke list of the core, when
   every file can be followed and the result is at most half the tier (decision

@@ -81,6 +81,16 @@ class Map3DEdgeFadeTest {
         assertTrue("$worst", worst > 0.99f)
     }
 
+    /** Decision 1973: pinched far out over the middle of the land, the plan shows no edge, or one that is the sky's. */
+    @Test fun overThePlan_noHardEdgeShows() {
+        for (orbit in listOf(12.0, 27.0, 64.0, 80.0)) for (distance in 2_400..5_200 step 200) for (viewport in viewports) {
+            val shot = Shot(Map3DTilt(orbit).pitchDeg(distance.toDouble()), distance.toDouble(), viewport, 0.0, 0.0)
+            for ((x, z) in shot.square(1.0)) if (shot.shows(x, z)) {
+                assertTrue("$orbit at $distance in $viewport: ${shot.fade(x, z)}", shot.fade(x, z) > 0.95f)
+            }
+        }
+    }
+
     @Test fun fromHighUp_theEdgeWasLeftWithItsOwnColour() {
         val shot = Shot(45.0, 5_200.0, 1080 to 2400, 0.0, 0.0)
         val ahead = 0.0 to -Map3DEdgeFade.BUILT_REACH.toDouble()

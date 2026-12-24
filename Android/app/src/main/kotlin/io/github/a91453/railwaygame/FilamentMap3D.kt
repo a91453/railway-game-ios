@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
@@ -29,7 +30,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -58,6 +62,7 @@ import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
+import io.github.a91453.railwaygame.ui.components.SpeedLinesState
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -71,6 +76,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /**
  * The 3D map's camera presets. The names are Taiwan's; on another map TAIPEI is
@@ -187,6 +193,8 @@ fun FilamentMap3D(
     trackedTrainId: Long? = null,
     /** [GameSession.followedTrain]: where that train is when its row is not in the frame. */
     followedTrainFlow: StateFlow<TrainFollowState?>? = null,
+    /** Decision 1970: a followed train is seen from low over its own rails, looking ahead, not from behind. */
+    railLevelView: Boolean = false,
     @Suppress("UNUSED_PARAMETER") dark: Boolean = false,
     preferOpenGL: Boolean = false,
     initialFocusX: Float? = null,
@@ -255,12 +263,21 @@ fun FilamentMap3D(
     on3DUnavailable: () -> Unit = {},
     /** Decision 1853: something covers the whole map (the station cutaway): it keeps its scene and draws nothing. */
     suspended: Boolean = false,
+    /** Decision 1972: the lines of air of each frame, for the overlay above the map. */
+    speedLines: SpeedLinesState? = null,
+    /**
+     * Decision 1972: what the followed train sounds like at each of GameCore's
+     * ticks ([AudioEngine.ride]); `null` when none is followed and whenever the
+     * map stops drawing or closes. Runs on the main thread.
+     */
+    onRideSound: ((RideSound?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
+    val latestOnRideSound by rememberUpdatedState(onRideSound)
     val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val latestSuspended by rememberUpdatedState(suspended)
@@ -281,6 +298,8 @@ fun FilamentMap3D(
                     onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
                     onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
                     onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
+                    speedLines = speedLines,
+                    onRideSound = { sound -> latestOnRideSound?.invoke(sound) },
                     runtimeGuard = runtimeGuard,
                     onGraphicsProbeChange = { backend -> latestOnGraphicsProbeChange(backend) },
                 )
@@ -304,7 +323,10 @@ fun FilamentMap3D(
         if (regionFlow == null) {
             controller.showTaipeiDecor(true) // Standalone demo without a session.
         } else {
-            regionFlow.collect { controller.showTaipeiDecor(RegionalM3daRuntimeResolver.showsTaipeiLandmarks(it)) }
+            regionFlow.collect {
+                controller.showTaipeiDecor(RegionalM3daRuntimeResolver.showsTaipeiLandmarks(it))
+                controller.keepSleighOver(it)
+            }
         }
     }
     // Decision 1721: the live region's own trains from its downloaded pack, read off
@@ -363,10 +385,39 @@ fun FilamentMap3D(
         }
     }
     LaunchedEffect(controller, sceneMesh) {
-        if (sceneMesh != null) controller.uploadCorridorMesh(sceneMesh)
+        if (sceneMesh != null) {
+            controller.uploadCorridorMesh(sceneMesh)
+            // Decision 1972: the rails in it, for the way ahead and the bridges.
+            controller.updateRails(withContext(Dispatchers.Default) { RailTracks3D.of(sceneMesh.vertices, sceneMesh.vertexCount) })
+        }
     }
     LaunchedEffect(controller, stations) {
         controller.updateStations(stations)
+    }
+    // Decision 1973: Santa's sleigh over Christmas. Out of season this sleeps, and nothing is loaded or drawn.
+    LaunchedEffect(controller, regionFlow, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                val zone = ZoneId.systemDefault()
+                val moment = ChristmasSleighEngine.moment(now, zone, !ValueAnimator.areAnimatorsEnabled())
+                if (moment != null && !controller.hasLand) {
+                    // The map has only just opened: a pass goes round the place looked at, over its ground.
+                    delay(2_000L)
+                    continue
+                }
+                if (moment != null && controller.mayFlySleigh()) {
+                    if (!controller.hasSleigh) {
+                        val mesh = withContext(Dispatchers.IO) {
+                            runCatching { context.assets.open(SantaSleighMesh.ASSET).use { SantaSleighMesh.decode(it.readBytes()) } }.getOrNull()
+                        }
+                        controller.loadSleigh(mesh)
+                    }
+                    controller.flySleigh(moment, if (regionFlow == null) BUNDLED_TAIPEI_REGION else regionFlow.value)
+                }
+                delay(ChristmasSleighEngine.millisUntilNextLook(System.currentTimeMillis(), zone))
+            }
+        }
     }
     LaunchedEffect(controller, renderTier, runtimeGuard) {
         if (runtimeGuard == null) {
@@ -414,6 +465,9 @@ fun FilamentMap3D(
             appliedInitialFocus[0] = true
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
         }
+    }
+    LaunchedEffect(controller, railLevelView) {
+        controller.setRailLevelView(railLevelView)
     }
     LaunchedEffect(controller, focusTarget) {
         if (focusTarget != null) {
@@ -490,6 +544,8 @@ private class FilamentTaipeiController(
     private val onStationTap: (Int) -> Unit,
     private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
     private val onCarPoseTrains: (IntArray) -> Unit = {},
+    private val speedLines: SpeedLinesState? = null,
+    private val onRideSound: (RideSound?) -> Unit = {},
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
     private val onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
 ) {
@@ -601,6 +657,34 @@ private class FilamentTaipeiController(
     // looked up in each frame; its row moves when trains are added or removed.
     private var trackedTrainId: Long? = null
     @Volatile private var followedTrain: TrainFollowState? = null
+    // Decision 1970: how fast the followed train feels, and the view low over its rails.
+    // [railLevelEye] is where that view stands now, `null` while the camera is the orbit's.
+    private val speedSense = SpeedSense3DState()
+    private val ride = RailLevelRide()
+    private var rideFrame: WorldFrame? = null
+    private var railLevelView = false
+    private var railLevelEye: SpeedSense3D.Eye? = null
+    // Decision 1972: the posts beside its way, the drawn rails they stand along, and how it sounds.
+    private var rails: RailTracks3D? = null
+    private val opticalFlow = OpticalFlow3D()
+    private var flowPosts = IntArray(0)
+    private var flowPostsShown = 0
+    private val flowPostMatrix = FloatArray(16)
+    private var motionReduced = false
+
+    // Decision 1973: Santa's sleigh, made the first time it flies; no way, no work.
+    private var sleighEntity = 0
+    private var sleighTrack: ChristmasSleighEngine.Track? = null
+    private var sleighStartNanos = 0L
+    private val sleighMatrix = FloatArray(16)
+    private var sleighMoment: ChristmasSleighEngine.Moment? = null
+    private var sleighRegion: WorldRegionInfo? = null
+    val hasSleigh: Boolean get() = sleighEntity != 0
+    val hasLand: Boolean get() = corridorEntity != 0
+    private val rideSound = RideSoundTracker()
+    private var lensDegrees = 0f
+    private var appliedLens = Float.NaN
+    private var appliedNear = Double.NaN
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var attachedDisplayId = Display.INVALID_DISPLAY
@@ -630,11 +714,10 @@ private class FilamentTaipeiController(
     private var prevPinchDist = 0f
     // Decision 1918: whether two fingers lean the map over, and the camera they touched.
     private var tiltDrag: TwoFingerTilt? = null
-    private var tiltDragFrom = tilt
     private var tiltDragStartX = 0.0
     private var tiltDragStartZ = 0.0
     private var tiltDragStartDistance = 0.0
-    private var tiltDragStartDp = 0f
+    private var tiltDragLastDp = 0f
     private var pointerCount = 0
     private var lastCameraFrameNanos = 0L
     private var tapDownX = 0f
@@ -1138,6 +1221,73 @@ private class FilamentTaipeiController(
 
     fun updateFrame(frame: WorldFrame?) {
         latestFrame = frame
+        stepRideSound(frame)
+    }
+
+    /** Decision 1972: the rails of the land last uploaded. */
+    fun updateRails(next: RailTracks3D) {
+        if (destroyed) return
+        next.ground = ground
+        next.stations = stationsSnapshot
+        rails = next
+        opticalFlow.wayChanged()
+    }
+
+    /** Decision 1972: how the followed train sounds at this tick, and what it meets. */
+    private fun stepRideSound(frame: WorldFrame?) {
+        val id = if (running && currentPreset == CameraPreset3D.LIVE_TRAIN) trackedTrainId else null
+        val state = followedTrain?.takeIf { it.trainId == id }
+        if (frame == null || id == null || state == null) {
+            silenceRide()
+            return
+        }
+        val rows = frame.trains3d
+        var me = PassingTrain(id, state.sceneX, state.sceneY, state.sceneZ, state.yawRadians, state.speedKmh / 3.6)
+        val row = trainIndexOf(rows, frame.train3dCount, id)
+        fun trainAt(index: Int, speed: Double?): PassingTrain {
+            val base = index * GameCoreNative.TRAIN_3D_STRIDE
+            return PassingTrain(
+                trainIdAt(rows, index), rows[base + 1].toDouble(), rows[base + 2].toDouble(), rows[base + 3].toDouble(),
+                rows[base + 4].toDouble(), speed,
+            )
+        }
+        if (row >= 0) me = trainAt(row, me.speed)
+        val others = ArrayList<PassingTrain>()
+        for (index in 0 until frame.train3dCount) {
+            if (index == row) continue
+            val base = index * GameCoreNative.TRAIN_3D_STRIDE
+            // Farther than this it cannot be met by the next tick, even at 60 times.
+            if (abs(rows[base + 1] - me.x) < MEETING_METRES && abs(rows[base + 3] - me.z) < MEETING_METRES) others += trainAt(index, null)
+        }
+        onRideSound(
+            rideSound.step(
+                me = me,
+                train = trainVariants.acousticsOf(id, state.cars, state),
+                section = sectionUnder(frame, me),
+                others = others,
+                inCab = railLevelView,
+                tenthsPerTick = frame.tenthsPerTick,
+                dayTime = frame.timeOfDaySeconds,
+                now = System.nanoTime() / 1e9,
+            ),
+        )
+    }
+
+    private fun silenceRide() {
+        rideSound.reset()
+        onRideSound(null)
+    }
+
+    /** What carries the track under train [me]'s nose: a tunnel by how much of its first car is hidden, the rest from the drawn land. */
+    private fun sectionUnder(frame: WorldFrame, me: PassingTrain): TrackSection {
+        if (rideSound.isNoseInTunnel(frame.carPoses?.posesFor(me.id)?.firstOrNull()?.visibility)) return TrackSection.TUNNEL
+        val place = TrackPoint(me.x, me.y, me.z, me.yaw)
+        val tracks = rails ?: return TrackSection.GROUND
+        return when {
+            tracks.isOnBridge(place) -> TrackSection.BRIDGE
+            tracks.isElevated(place) -> TrackSection.VIADUCT
+            else -> TrackSection.GROUND
+        }
     }
 
     /** Decision 1719: the lines, for each live train's model. */
@@ -1163,6 +1313,7 @@ private class FilamentTaipeiController(
 
     fun updateStations(stations: List<StationPlace>) {
         stationsSnapshot = stations
+        rails?.stations = stations
     }
 
     fun focusAt(x: Float, z: Float, dist: Float?, y: Float = 12f, exitFollow: Boolean = false) {
@@ -1193,10 +1344,9 @@ private class FilamentTaipeiController(
     private var lastOrbitPublishNanos = 0L
     private var publishedOrbit: CameraOrbitalState? = null
 
-    /** Decision 1672: hands the orbit to [onCameraOrbit] at most every 100 ms, and only when it changed. */
-    private fun publishCameraOrbit(frameTimeNanos: Long) {
-        if (frameTimeNanos - lastOrbitPublishNanos < 100_000_000L) return
-        val orbit = CameraOrbitalState(
+    /** The camera as it is drawn, for whoever projects with it: the orbit, or the one that looks as the rail-level view does. */
+    private fun seenOrbit(): CameraOrbitalState =
+        railLevelEye?.let { SpeedSense3D.orbitOf(it, ride.yaw, lensDegrees, viewportWidth, viewportHeight) } ?: CameraOrbitalState(
             targetX = targetX,
             targetY = targetY,
             targetZ = targetZ,
@@ -1205,7 +1355,13 @@ private class FilamentTaipeiController(
             distance = distance,
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
+            verticalFovDeg = lensDegrees.takeIf { it > 0f }?.toDouble(),
         )
+
+    /** Decision 1672: hands the orbit to [onCameraOrbit] at most every 100 ms, and only when it changed. */
+    private fun publishCameraOrbit(frameTimeNanos: Long) {
+        if (frameTimeNanos - lastOrbitPublishNanos < 100_000_000L) return
+        val orbit = seenOrbit()
         lastOrbitPublishNanos = frameTimeNanos
         if (orbit == publishedOrbit) return
         publishedOrbit = orbit
@@ -1361,6 +1517,7 @@ private class FilamentTaipeiController(
     fun zoomByFactor(factor: Double) {
         if (!factor.isFinite() || factor <= 0.0) return
         framePacer.noteTouch(System.nanoTime())
+        if (railLevelEye != null) return
         distance = (distance * factor).coerceIn(110.0, 5200.0)
     }
 
@@ -1370,7 +1527,6 @@ private class FilamentTaipeiController(
     }
 
     private fun beginTiltDrag(ev: MotionEvent, density: Float) {
-        tiltDragFrom = tilt
         tiltDragStartX = targetX
         tiltDragStartZ = targetZ
         tiltDragStartDistance = distance
@@ -1383,6 +1539,7 @@ private class FilamentTaipeiController(
 
     /** Leans the camera when that is what the two fingers do; `false`: they move and zoom it as before. */
     private fun leansWithTwoFingers(ev: MotionEvent, density: Float): Boolean {
+        if (railLevelEye != null) return false
         val drag = tiltDrag ?: return false
         if (ev.pointerCount != 2) return false
         val y0 = ev.getY(0) / density
@@ -1394,14 +1551,19 @@ private class FilamentTaipeiController(
             targetX = tiltDragStartX
             targetZ = tiltDragStartZ
             distance = tiltDragStartDistance
-            tiltDragStartDp = drag.drop(y0, y1)
+            tiltDragLastDp = drag.drop(y0, y1)
         }
-        tilt = tiltDragFrom.leaned((drag.drop(y0, y1) - tiltDragStartDp).toDouble(), distance)
+        // Decision 1938: each move from the angle seen, which the ground may hold up.
+        val drop = drag.drop(y0, y1)
+        refreshPitch()
+        tilt = tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)
+        tiltDragLastDp = drop
         refreshPitch()
         return true
     }
 
     private fun panByPixels(panX: Float, panY: Float) {
+        if (railLevelEye != null) return
         val scale = distance * 0.0014
         val rad = Math.toRadians(yawDeg)
         val rightX = cos(rad)
@@ -1427,12 +1589,224 @@ private class FilamentTaipeiController(
         viewportWidth = max(1, width)
         viewportHeight = max(1, height)
         view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
-        val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
-        val verticalFov = computeAdaptiveVerticalFovDegrees(aspect)
-        camera.setProjection(
-            verticalFov, aspect, Map3DShaderContract.CAMERA_NEAR, Map3DShaderContract.CAMERA_FAR, Camera.Fov.VERTICAL,
+        appliedLens = Float.NaN
+        if (lensDegrees <= 0f || railLevelEye == null) lensDegrees = stillLens()
+        applyLens()
+        Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} vFov=$lensDegrees")
+    }
+
+    private fun aspect(): Double = viewportWidth.toDouble() / viewportHeight.toDouble()
+
+    /** The orbit camera's lens at rest. */
+    private fun stillLens(): Float = computeAdaptiveVerticalFovDegrees(aspect()).toFloat()
+
+    /** Decision 1970: gives the camera [lensDegrees] and its view's near plane, only when either changed. */
+    private fun applyLens() {
+        val near = if (railLevelEye != null) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
+        if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear) return
+        appliedLens = lensDegrees
+        appliedNear = near
+        camera.setProjection(lensDegrees.toDouble(), aspect(), near, Map3DShaderContract.CAMERA_FAR, Camera.Fov.VERTICAL)
+    }
+
+    /** Decision 1970: sees the followed train's way from low over its rails, or goes back to the camera behind it. */
+    fun setRailLevelView(on: Boolean) {
+        if (railLevelView == on) return
+        railLevelView = on
+        framePacer.noteMotion(System.nanoTime())
+    }
+
+    /**
+     * Decision 1970: a frame of the followed train [id], for how fast it feels:
+     * where its nose is between two ticks ([ride]), what that does to the eye
+     * ([speedSense]), the lens, and where the rail-level view stands.
+     */
+    private fun followSpeed(frame: WorldFrame?, id: Long?, row: Int, elapsed: Float) {
+        val state = followedTrain?.takeIf { it.trainId == id }
+        val base = row * GameCoreNative.TRAIN_3D_STRIDE
+        if (frame == null || id == null || (row < 0 && state == null)) {
+            ride.reset()
+            speedSense.reset()
+            railLevelEye = null
+            lensDegrees = stillLens()
+            return
+        }
+        val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else state!!.yawRadians
+        // The front car's own way is smoother than the piece of track under its nose; not when it is no car of a train ahead.
+        val car = frame.carPoses?.posesFor(id)?.firstOrNull()?.yawRadians?.takeIf { cos(it - heading) > 0.9 }
+        ride.advance(
+            id = id,
+            headX = targetX,
+            headY = targetY,
+            headZ = targetZ,
+            heading = car ?: heading,
+            isNewTick = frame !== rideFrame,
+            elapsed = elapsed,
         )
-        Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} aspect=$aspect vFov=$verticalFov")
+        rideFrame = frame
+        val reduceMotion = !ValueAnimator.areAnimatorsEnabled()
+        motionReduced = reduceMotion
+        val topSpeed = trainVariants.topSpeedOf(id, state)
+        speedSense.advance(
+            id = id,
+            readSpeed = ((state?.speedKmh ?: 0.0) / 3.6).toFloat(),
+            maxSpeed = topSpeed,
+            curvature = ride.curvature,
+            elapsed = elapsed,
+            clock = frame.tenthsPerTick.toFloat(),
+            railLevel = railLevelView,
+            reduceMotion = reduceMotion,
+        )
+        railLevelEye = if (railLevelView) SpeedSense3D.railLevelEye(ride.x, ride.y, ride.z, ride.yaw) else null
+        lensDegrees = SpeedSense3D.lens(
+            base = if (railLevelView) SpeedSense3D.RAIL_LEVEL_LENS else stillLens(),
+            speed = speedSense.speed,
+            maxSpeed = topSpeed,
+            width = viewportWidth,
+            height = viewportHeight,
+            reduceMotion = reduceMotion,
+        )
+    }
+
+    /** Decision 1972: the posts beside the way and the lines of air of this frame, both only seen from the train. */
+    private fun showSpeed(frame: WorldFrame?) {
+        val inCab = railLevelEye != null && frame != null
+        val isFelt = inCab && frame.tenthsPerTick <= SpeedSense3D.FASTEST_CLOCK
+        val tracks = rails
+        val posts = if (isFelt && tracks != null && clayMode == 0f) {
+            opticalFlow.step(TrackPoint(ride.x, ride.y, ride.z, ride.yaw), motionReduced, tracks)
+        } else {
+            opticalFlow.reset()
+            emptyList()
+        }
+        placeFlowPosts(posts)
+
+        val lines = speedLines ?: return
+        val strength = SpeedSense3D.airStrength(speedSense.speed, inCab, motionReduced)
+        if (strength == 0f) {
+            lines.clear()
+            return
+        }
+        val night = frame?.lighting3d?.getOrNull(3)?.coerceIn(0f, 1f) ?: 0f
+        val halfLens = tan(Math.toRadians(lensDegrees / 2.0))
+        lines.show(
+            SpeedSense3D.airLines(
+                strength = strength * (1f - 0.55f * night),
+                metres = speedSense.metres,
+                vanishingX = currentShiftX,
+                vanishingY = currentShiftY + (tan(Math.toRadians(SpeedSense3D.RAIL_LEVEL_LOOK_DOWN.toDouble())) / halfLens).toFloat(),
+                into = lines.lines,
+            ),
+        )
+    }
+
+    private fun placeFlowPosts(posts: List<FlowAnchor>) {
+        if (posts.isEmpty() && flowPostsShown == 0) return
+        if (flowPosts.isEmpty()) {
+            // Made once, when the first is seen: all of them stand on one mesh.
+            val mesh = uploadPackedMesh(FlowPostMesh.build()).also(loadedMeshes::add)
+            flowPosts = IntArray(SpeedSense3D.MOST_FLOW_ANCHORS) {
+                val entity = EntityManager.get().create()
+                RenderableManager.Builder(1)
+                    .boundingBox(mesh.bounds)
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+                    .material(0, matCity)
+                    .castShadows(false)
+                    .receiveShadows(true)
+                    .culling(true)
+                    .build(engine, entity)
+                engine.transformManager.create(entity, 0, HIDDEN_MATRIX)
+                scene.addEntity(entity)
+                entity
+            }
+        }
+        val tm = engine.transformManager
+        val shown = min(posts.size, flowPosts.size)
+        for (index in 0 until shown) {
+            val post = posts[index]
+            val forwardX = cos(post.yaw).toFloat()
+            val forwardZ = sin(post.yaw).toFloat()
+            flowPostMatrix.fill(0f)
+            flowPostMatrix[0] = forwardX
+            flowPostMatrix[2] = forwardZ
+            // It sinks into the ground as it is farther, and grows out of it as the train comes.
+            flowPostMatrix[5] = max((post.top - post.foot) * post.strength, 0.001f)
+            flowPostMatrix[8] = -forwardZ
+            flowPostMatrix[10] = forwardX
+            flowPostMatrix[12] = post.x.toFloat()
+            flowPostMatrix[13] = post.y.toFloat() + post.foot
+            flowPostMatrix[14] = post.z.toFloat()
+            flowPostMatrix[15] = 1f
+            tm.setTransform(tm.getInstance(flowPosts[index]), flowPostMatrix)
+        }
+        for (index in shown until flowPostsShown) tm.setTransform(tm.getInstance(flowPosts[index]), HIDDEN_MATRIX)
+        flowPostsShown = shown
+    }
+
+    /** Decision 1973: not while the phone is hot, short of memory or saving power, nor on the low power tier. */
+    fun mayFlySleigh(): Boolean {
+        val guard = runtimeGuard?.state?.value
+        return !destroyed && !lowPowerMode && guard?.memoryDegraded != true &&
+            !Map3DFrameRates.isSavingPower(powerSaveMode, guard?.thermalLevel ?: ThermalLevel.NONE)
+    }
+
+    fun loadSleigh(packed: PackedMesh3D?) {
+        if (destroyed || packed == null || sleighEntity != 0) return
+        val mesh = uploadPackedMesh(packed).also(loadedMeshes::add)
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matCity)
+            .castShadows(false)
+            .receiveShadows(false)
+            .culling(true)
+            .build(engine, entity)
+        engine.transformManager.create(entity, 0, HIDDEN_MATRIX)
+        sleighEntity = entity
+    }
+
+    /** Begins [moment]'s pass, from as far into it as it is, round the place now looked at. */
+    fun flySleigh(moment: ChristmasSleighEngine.Moment, region: WorldRegionInfo?) {
+        if (destroyed || sleighEntity == 0 || region == null || moment.seconds > ChristmasSleighEngine.SECONDS) return
+        val start = System.nanoTime() - (moment.seconds * 1e9).toLong()
+        val flying = sleighMoment
+        if (sleighTrack != null && flying?.pass == moment.pass && flying.isShow == moment.isShow) {
+            // The same pass, the map only left and opened again: it goes on its own way.
+            sleighStartNanos = start
+            return
+        }
+        val land = ground
+        sleighTrack = ChristmasSleighEngine.track(
+            moment, targetX, targetZ, region.anchorLatitudeE7 / 1e7, region.anchorLongitudeE7 / 1e7, targetY,
+        ) { x, z -> land?.heightAt(x, z) ?: Double.NaN } ?: return
+        sleighMoment = moment
+        sleighRegion = region
+        sleighStartNanos = start
+        scene.addEntity(sleighEntity)
+    }
+
+    /** Another map has other ground: a sleigh over the last one is gone, and the next pass is this one's. */
+    fun keepSleighOver(region: WorldRegionInfo?) {
+        if (sleighTrack == null || region == sleighRegion) return
+        endSleigh()
+    }
+
+    private fun endSleigh() {
+        sleighTrack = null
+        if (!destroyed) scene.remove(sleighEntity)
+    }
+
+    private fun moveSleigh(frameTimeNanos: Long) {
+        val track = sleighTrack ?: return
+        val pose = if (ValueAnimator.areAnimatorsEnabled()) {
+            track.pose(max(0L, frameTimeNanos - sleighStartNanos) / 1e9)
+        } else {
+            null
+        }
+        if (pose == null) return endSleigh()
+        pose.matrix(sleighMatrix)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(sleighEntity), sleighMatrix)
     }
 
     private fun setupSurface() {
@@ -1557,9 +1931,10 @@ private class FilamentTaipeiController(
                                 (ev.metaState and (KeyEvent.META_SHIFT_ON or KeyEvent.META_ALT_ON or KeyEvent.META_CTRL_ON)) != 0
                         if (isPanDrag) {
                             panByPixels(dx, dy)
-                        } else {
+                        } else if (railLevelEye == null) {
                             yawDeg = (yawDeg + dx * 0.28) % 360.0
-                            tilt = tilt.orbited(dy * 0.24, distance)
+                            refreshPitch()
+                            tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)
                             refreshPitch()
                         }
                     } else if (ev.pointerCount >= 2) {
@@ -1588,18 +1963,7 @@ private class FilamentTaipeiController(
                     } else if (!tapDragExceeded && elapsed <= 320L && stationsSnapshot.isNotEmpty()) {
                         val shiftX = if (appliedShiftX.isFinite()) appliedShiftX else 0f
                         val shiftY = if (appliedShiftY.isFinite()) appliedShiftY else 0f
-                        val cameraState = CameraOrbitalState(
-                            targetX = targetX,
-                            targetY = targetY,
-                            targetZ = targetZ,
-                            yawDeg = yawDeg,
-                            pitchDeg = pitchDeg,
-                            distance = distance,
-                            viewportWidth = viewportWidth,
-                            viewportHeight = viewportHeight,
-                            shiftX = shiftX,
-                            shiftY = shiftY,
-                        )
+                        val cameraState = seenOrbit().copy(shiftX = shiftX, shiftY = shiftY)
                         pickNearestStationScreen(
                             stations = stationsSnapshot,
                             tapX = ev.x,
@@ -1655,6 +2019,8 @@ private class FilamentTaipeiController(
 
     fun pause() {
         running = false
+        silenceRide()
+        speedLines?.clear()
         choreographer.removeFrameCallback(frameCallback)
     }
 
@@ -1888,6 +2254,8 @@ private class FilamentTaipeiController(
             placeConsist(tm, showcaseConsists[1], xMrt, 16.2f, -55.8f, 0f, 20.5f)
         }
 
+        moveSleigh(frameTimeNanos)
+
         // 3. Position orbital camera + smoothly interpolate safe framing shift
         refreshPitch()
         val yawRad = Math.toRadians(yawDeg)
@@ -1896,11 +2264,17 @@ private class FilamentTaipeiController(
         val eyeX = targetX - horiz * sin(yawRad)
         val eyeY = targetY + distance * sin(pitchRad)
         val eyeZ = targetZ + horiz * cos(yawRad)
-        camera.lookAt(eyeX, eyeY, eyeZ, targetX, targetY, targetZ, 0.0, 1.0, 0.0)
-
-        val camDt = if (lastCameraFrameNanos == 0L) 0.016f
-        else ((frameTimeNanos - lastCameraFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.1f)
+        val sinceLast = if (lastCameraFrameNanos == 0L) 0.016f else (frameTimeNanos - lastCameraFrameNanos) / 1_000_000_000f
+        val camDt = sinceLast.coerceIn(0.001f, 0.1f)
         lastCameraFrameNanos = frameTimeNanos
+        followSpeed(frame, followedId, followedRow, sinceLast)
+        // Decision 1970: moved only as it is drawn, so nothing adds up from frame to frame.
+        val seen = SpeedSense3D.sensed(
+            railLevelEye ?: SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ), speedSense.motion, ride.yaw,
+        )
+        camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
+        applyLens()
+
         val alpha = 1f - exp(-camDt * 10f)
         val tx = targetShiftX
         val ty = targetShiftY
@@ -1911,6 +2285,7 @@ private class FilamentTaipeiController(
             appliedShiftY = currentShiftY
             camera.setShift(currentShiftX.toDouble(), currentShiftY.toDouble())
         }
+        showSpeed(frame)
     }
 
     private fun applyDayNightLighting(frame: WorldFrame?, frameTimeNanos: Long) {
@@ -2233,6 +2608,8 @@ private class FilamentTaipeiController(
         for (consist in showcaseConsists) {
             for (e in consist.entities) destroyEntityIfAlive(e)
         }
+        for (e in flowPosts) destroyEntityIfAlive(e)
+        destroyEntityIfAlive(sleighEntity)
         corridorGpuMesh?.let {
             engine.destroyVertexBuffer(it.vertexBuffer)
             engine.destroyIndexBuffer(it.indexBuffer)
@@ -2305,6 +2682,9 @@ private class FilamentTaipeiController(
 
     private companion object {
         const val TAG = "FilamentMap3D"
+
+        /** Decision 1972: how near a train is before it is watched for passing the followed one, metres. */
+        const val MEETING_METRES = 1_500.0
 
         /** Decision 1719: the sky before GameCore's first lighting, a clear midday. */
         val INITIAL_SKY = SkyboxPalette(

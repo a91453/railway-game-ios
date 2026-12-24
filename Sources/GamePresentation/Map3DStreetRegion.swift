@@ -154,6 +154,12 @@ public enum Map3DStreetRegion: Sendable, Equatable {
     /// left as they are.
     var paintsGiveWayLines: Bool { self == .finland }
 
+    /// Decision 1936: whether its railways have public level crossings.
+    /// Hong Kong's have none: the last on the East Rail line went with its
+    /// electrification in 1983, so its roads go over or under. (Light rail
+    /// has no barriers anywhere: decision 1901.)
+    var hasRailwayCrossings: Bool { self != .hongKong }
+
     /// Decision 846's third later note: whether a street name sign stands
     /// at the corner of its junctions (Finland's blue plate with white
     /// letters, from the base map's road names).

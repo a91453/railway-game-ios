@@ -1698,7 +1698,14 @@ final class MapInteractionTests: XCTestCase {
         settings.tap()
         let start = app.switches["settings.startIn3D"].firstMatch
         XCTAssertTrue(app.scrollSettings(to: start), "The settings have the switch")
-        start.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        // Decision 1920: one press, long enough to reach a busy app. A
+        // switch turns only if the app looks at the finger while it is
+        // down: `tap()` holds it 0.07 s, and with the game running a
+        // Simulator lost 1 in 4 of them. On the switch itself, not a point
+        // of its row, for which XCTest reads the screen during the press.
+        start.switches.firstMatch.press(forDuration: 1)
+        let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: start)
+        XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 15), .completed, "One press turns the switch off while the game runs")
         app.buttons["settings.done"].tap()
         XCTAssertTrue(top.disappears(within: 20), "Turned off, the game goes on on the 2D map")
         XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 10))

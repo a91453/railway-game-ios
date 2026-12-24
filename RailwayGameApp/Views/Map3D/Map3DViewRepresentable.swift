@@ -185,6 +185,8 @@ struct Map3DView: UIViewRepresentable {
         // Decision 358: the chunks ahead of the camera, built as it moves.
         context.coordinator.streamer.view = view
         view.onCamera = { [weak coordinator = context.coordinator] camera, time in
+            // Decision 1923: first, so the frame and all below see it held.
+            let camera = coordinator?.heldOverGround(camera) ?? camera
             coordinator?.streamer.step(camera, at: time)
             coordinator?.updateCurrentPlace(camera: camera, at: time)
             coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
@@ -287,7 +289,7 @@ struct Map3DView: UIViewRepresentable {
                 + feed.cabinStopsAhead(in: scene) + feed.ferryStopsAhead(in: scene)
             if context.coordinator.shownVersion != nil,
                view.following?.subject != follow?.subject || view.following?.view != follow?.view || view.following?.lookout != follow?.lookout
-                || view.following?.windowSide != follow?.windowSide {
+                || view.following?.windowSide != follow?.windowSide || view.following?.lowCab != follow?.lowCab {
                 view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
                 if follow == nil { context.coordinator.showHeading() }
             }
@@ -568,6 +570,8 @@ struct Map3DView: UIViewRepresentable {
         private var tiltDrag: Map3DTiltDrag?
         private var tiltStart: Map3DCamera?
         private var tiltDropped: Float = 0
+        /// Decision 1923: the lean held back over the hills.
+        private var leanHold = Map3DLeanHold()
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
         /// Decision 1859: what one finger draws; the last one kept, for a
@@ -658,6 +662,18 @@ struct Map3DView: UIViewRepresentable {
         func updateMiniMapCamera(camera: Map3DCamera, at time: Double, force: Bool = false) {
             guard let scene = placeContext?.scene else { return }
             miniMapCamera.update(camera: camera, in: scene, at: time, force: force)
+        }
+
+        /// Decision 1923: this frame's free camera, leaned no lower than the
+        /// ground under its eye allows (``Map3DLeanHold``), set on the view
+        /// before the frame is drawn. A followed camera is left as it is,
+        /// and so is any before there is a scene.
+        func heldOverGround(_ camera: Map3DCamera) -> Map3DCamera {
+            guard let view, view.following == nil, let placeContext else { return camera }
+            let grid = placeContext.scene.drawnGround, world = placeContext.world
+            let held = leanHold.held(camera, over: { x, z in grid.height(x: x, z: z, world: world) })
+            if held != camera { view.camera = held }
+            return held
         }
 
         /// Tells the compass the way the camera faces now.
@@ -812,7 +828,8 @@ struct Map3DView: UIViewRepresentable {
         /// turn, those act; once it leans, the camera's distance and
         /// heading go back to where the fingers touched down. The tilt
         /// follows the fingers, with no animation of its own, so Reduce
-        /// Motion leaves it as it is.
+        /// Motion leaves it as it is. How low it may lean over a hill is
+        /// decided as the frame is drawn (``heldOverGround(_:)``).
         @objc func tilt(_ recognizer: UIPanGestureRecognizer) {
             guard let view else { return }
             view.noteCameraInteraction()

@@ -31,8 +31,6 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in;
         // decision 1115's re-centring shifted them back.
         "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari", "fgs-big-buddha",
-        // Decision 1085: Zhinan Temple moved into Map3DLandmarkRegistry (its hillside falls > plinthMost, LANDMARK-PLINTH-B2).
-        "tpe-temple-zhinan",
         // Terukuni Shrine Haiden sits against Shiroyama hillside (falls > plinthMost, LANDMARK-PLINTH-B2).
         "kagoshima-terukuni-haiden",
         // Fenqihu's garage stands on a terrace cut into the hillside: the
@@ -81,8 +79,16 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let ground: Float, groundBefore: Float
     }
 
+    /// Decision 1928: whether the landmark's map is one with a pack to
+    /// read its ground from: Taiwan, or an open city's (as decision 1855's
+    /// tests of every open map). Tokyo's landmarks are measured here from
+    /// the day it opens.
+    static func hasGround(_ landmark: Map3DLandmarkRegistration) -> Bool {
+        landmark.map == "taiwan" || overseas[landmark.map] != nil
+    }
+
     static let standings = Result { () throws -> [Standing] in
-        try Map3DLandmarkRegistry.landmarks.filter { $0.station == nil }.map { landmark in
+        try Map3DLandmarkRegistry.landmarks.filter { $0.station == nil && hasGround($0) }.map { landmark in
             var (builder, _) = try scene(map: landmark.map, latitude: landmark.latitude, longitude: landmark.longitude, half: 300)
             let model = landmark.model(full: true)
             let foot = try XCTUnwrap(model.footOutline(), landmark.id)
@@ -110,7 +116,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let before = reached.filter { $0.sunkBefore >= Self.sunk }, after = reached.filter { $0.sunk >= Self.sunk }
         XCTAssertGreaterThanOrEqual(before.count, 40, "the measure: \(before.count) were sunk before")
         XCTAssertEqual(Set(after.map(\.landmark.id)), Self.stillSunk)
-        XCTAssertLessThanOrEqual(after.count, 14)
+        XCTAssertLessThanOrEqual(after.count, 13)
         for standing in reached {
             let id = standing.landmark.id
             if standing.based {
@@ -260,16 +266,22 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     static let templesSmaller = 850
 
     /// Taipei's own temples (now in `Map3DLandmarkRegistry`, decision 1085):
-    /// Huiji temple (5.6 m in the rock) on a base; Zhinan temple's ground
-    /// falls more than the tallest base, so it is LANDMARK-PLINTH-B2's.
+    /// Zhinan temple's ground falls more than the tallest base, so since
+    /// decision 1935 it stands on its own retaining wall, its back in the
+    /// hill; Huiji temple on its own terrace since decision 1943.
+    /// One with a `sink` of its own (Qingshui, decision 1929) has feet that
+    /// far under its floor, meant to be in the ground: it is measured from
+    /// where it is set down, not from its feet.
     func testTaipeisTemples() throws {
         let ids = Set(Map3DTaipeiTemples.registrations.map(\.id))
         let temples = try Self.standings.get().filter { ids.contains($0.landmark.id) }
         XCTAssertEqual(temples.count, 10)
-        let sunk = Set(temples.filter { $0.sunk >= Self.sunk }.map(\.landmark.id))
+        let sunk = Set(temples.filter { $0.sunk - $0.landmark.sink >= Self.sunk }.map(\.landmark.id))
         let based = Set(temples.filter(\.based).map(\.landmark.id))
         XCTAssertEqual(sunk, ["tpe-temple-zhinan"])
-        XCTAssertTrue(based.isSuperset(of: ["tpe-temple-zhinan", "tpe-temple-huiji"]), "\(based)")
+        // Decision 1943: set into its slope on a terrace of its own.
+        XCTAssertFalse(based.contains("tpe-temple-huiji"), "\(based)")
+        XCTAssertFalse(based.contains("tpe-temple-zhinan"), "\(based)")
     }
 
     /// The table behind the numbers above (`PLACEMENT_REPORT=1`).

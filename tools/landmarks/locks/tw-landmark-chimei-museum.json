@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-chimei-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-chimei-museum" : {
+      "hash" : "8249319b25acdcdd",
+      "triangles" : 5984
+    },
+    "tw-landmark-chimei-museum-far" : {
+      "hash" : "5d6f7d38506a0ce0",
+      "triangles" : 2600
+    }
+  }
+}

@@ -356,6 +356,8 @@ Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
 Already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.	購入済みの実在路線は、路線画面の「最新ダイヤに更新」から最新版ダイヤを一括適用できるようになりました。
+Always pull down for power	常に下げて力行
+Always push up for power	常に上げて力行
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
@@ -928,6 +930,7 @@ Contains data from the National Land Survey of Finland Topographic Database and 
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
 Continue · {0}	続きから · {0}
 Continues existing track	既存の線路を延長
+Continuing a saved game no longer sometimes leaves the loading screen up over the map.	セーブデータを再開した際、読み込み画面がマップ上に残ることがある不具合を修正しました。
 Contracts	契約
 Contracts and Borrowing…	契約と借入…
 Convenience store	コンビニ

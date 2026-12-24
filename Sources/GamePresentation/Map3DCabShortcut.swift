@@ -26,4 +26,12 @@ extension Map3DFollow.View {
         guard new == .cab, old != .cab else { return kept }
         return old == .station ? .back : old
     }
+
+    /// Decision 1944: what the view's button on a train's follow bar does,
+    /// for VoiceOver, while the train is followed from `selection`: the Cab
+    /// button says it goes back out while the camera is in the cab.
+    public func followBarHint(selection: Map3DFollow.View, in language: DisplayLanguage) -> String {
+        guard self == .cab, selection == .cab else { return hint(in: language) }
+        return language.text("Tap again to leave the cab and go back to the view before.", "再點一次離開駕駛室，回到原本的視角。")
+    }
 }
