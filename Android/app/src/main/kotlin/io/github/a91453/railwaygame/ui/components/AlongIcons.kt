@@ -46,6 +46,7 @@ enum class AlongGlyph {
     WholeView,
     Plus,
     Minus,
+    People,
 }
 
 @Composable
@@ -341,6 +342,20 @@ fun AlongGlyphIcon(
             }
             AlongGlyph.Minus -> {
                 drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), strokeWidth, StrokeCap.Round)
+            }
+            AlongGlyph.People -> {
+                // One person before another.
+                drawCircle(tint, radius = w * 0.13f, center = Offset(w * 0.39f, h * 0.33f), style = stroke)
+                val p = Path().apply {
+                    moveTo(w * 0.14f, h * 0.80f)
+                    cubicTo(w * 0.14f, h * 0.50f, w * 0.64f, h * 0.50f, w * 0.64f, h * 0.80f)
+                    close()
+                    moveTo(w * 0.62f, h * 0.22f)
+                    cubicTo(w * 0.77f, h * 0.24f, w * 0.77f, h * 0.43f, w * 0.62f, h * 0.45f)
+                    moveTo(w * 0.72f, h * 0.59f)
+                    cubicTo(w * 0.82f, h * 0.63f, w * 0.86f, h * 0.71f, w * 0.86f, h * 0.80f)
+                }
+                drawPath(p, tint, style = stroke)
             }
             AlongGlyph.Spark -> {
                 drawLine(tint, Offset(w * 0.50f, h * 0.14f), Offset(w * 0.50f, h * 0.86f), strokeWidth, StrokeCap.Round)

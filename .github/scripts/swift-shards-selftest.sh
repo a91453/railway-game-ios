@@ -14,7 +14,8 @@ mkdir "$work/bin"
 unset GITHUB_STEP_SUMMARY SWIFT_EXTRA_ARGS SWIFT_TEST_LIST_FILE
 
 # A package that names every class the campaign shards name, plus ordinary
-# ones, including a GamePresentation class with "PropertyTests" in its name.
+# ones, including a GamePresentation class with "PropertyTests" in its name
+# and GamePresentation's second test module (decision 1967).
 make_list() {
   local class
   {
@@ -25,6 +26,7 @@ make_list() {
     printf 'GamePresentationTests.SessionTests/testC\n'
     printf 'GamePresentationTests.TrainSessionPropertyTests/testD\n'
     printf 'GamePresentationTests.LayoutTests/testE\n'
+    printf 'GamePresentationStandaloneTests.PostcardTests/testF\n'
   } >"$1"
 }
 make_list "$work/list.txt"
@@ -706,7 +708,7 @@ WHY='GITHUB_REPOSITORY is not set' expect_full_run "" "no repository name: test 
 # through it, a class another reads a save fixture through, a class that is
 # not directly an XCTestCase, and one named only in another file's comments.
 tree="$work/tree"
-mkdir -p "$tree/Tests/GameCoreTests" "$tree/Tests/GamePresentationTests"
+mkdir -p "$tree/Tests/GameCoreTests" "$tree/Tests/GamePresentationTests" "$tree/Tests/GamePresentationStandaloneTests"
 cat >"$tree/Tests/GameCoreTests/PropertySupport.swift" <<'SWIFT'
 import XCTest
 
@@ -868,7 +870,8 @@ expect_plan() {
     failures=$((failures + 1))
   fi
 }
-present='GamePresentationTests.*'
+# Both of GamePresentation's test modules (decision 1967).
+present='GamePresentationStandaloneTests.* GamePresentationTests.*'
 # The pull requests of 2026-10-12, as they changed the files.
 pr398=(Sources/GameCore/Freight/Freight.swift Tests/GameCoreTests/FreightTests.swift docs/ARCHITECTURE.md)
 pr401=(Tests/GameCoreTests/FlexDispatchPropertyTests.swift)
@@ -911,6 +914,20 @@ expect_plan full "" "the package, the CI scripts and ci.yml" Package.resolved .g
 expect_plan presentation "$present" "a Map3DMeshData file" Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift
 expect_plan full "" "another test module" Tests/OtherTests/X.swift
 expect_plan presentation "$present" "a tool's file a GamePresentation test reads" tools/tourism-spots/taiwan_attractions.json
+# GamePresentation's second test module (decision 1967): its files, and a
+# tool's file only it reads, run both modules, as the first one's do.
+cat >"$tree/Tests/GamePresentationStandaloneTests/PostcardTests.swift" <<'SWIFT'
+import XCTest
+
+final class PostcardTests: XCTestCase {
+    func testTheCards() { _ = "tools/postcards/cards.json" }
+}
+SWIFT
+expect_plan presentation "$present" "a file of GamePresentation's second test module" Tests/GamePresentationStandaloneTests/PostcardTests.swift
+expect_plan presentation "$present" "a deleted file of the second test module" Tests/GamePresentationStandaloneTests/GoneTests.swift
+expect_plan presentation "$present" "a tool's file only the second test module reads" tools/postcards/cards.json
+expect_plan full "" "a campaign file beside the second test module" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift \
+  Tests/GamePresentationStandaloneTests/PostcardTests.swift
 expect_plan tests-only ServiceRepeatingPropertyTests "one campaign file" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift
 expect_plan full "" "a file of two campaigns, which one job cannot hold" Tests/GameCoreTests/ScheduledTrafficPropertyTests.swift
 expect_plan tests-only DeadlockPropertyTests "another campaign file" Tests/GameCoreTests/DeadlockPropertyTests.swift
@@ -970,6 +987,15 @@ expect_plan presentation "ShaderScanTests ViewsScanTests" "the Metal shaders onl
 expect_plan presentation SpeakerScanTests "an app file a test names from its folder" RailwayGameApp/App/Speaker.swift
 expect_plan presentation ProjectScanTests "the Xcode project only" RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj
 expect_plan presentation PackScanTests "an app file a test reads through an interpolated path" RailwayGameApp/AssetPacks/kansai.json
+# A reader in the second test module keeps the tier presentation, not full.
+cat >"$tree/Tests/GamePresentationStandaloneTests/IconScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class IconScanTests: XCTestCase {
+    func testTheIcon() { _ = "RailwayGameApp/App/AppIcon.icon" }
+}
+SWIFT
+expect_plan presentation IconScanTests "an app file the second test module reads (decision 1967)" RailwayGameApp/App/AppIcon.icon
 expect_plan none "" "an app file no test reads" RailwayGameApp/App/GameAudio.swift
 expect_plan none "" "unrelated docs" docs/foo.md
 expect_plan presentation "ShaderScanTests SpeakerScanTests ViewsScanTests" "app files and docs together" \
@@ -984,7 +1010,7 @@ for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreT
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml \
   .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
   Sources/GamePresentation/GameSession.swift Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift \
-  Tests/GamePresentationTests/FinanceHistoryTests.swift \
+  Tests/GamePresentationTests/FinanceHistoryTests.swift Tests/GamePresentationStandaloneTests/PostcardTests.swift \
   tools/tourism-spots/taiwan_attractions.json RailwayGameApp/Views/MapView.swift \
   RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj; do
   tier="$(cd "$tree" && echo "$path" | "$script" plan 2>/dev/null | sed -n 's/^tier=//p')"
@@ -1095,6 +1121,45 @@ fi
 SELECTED_TESTS='GoneTests' WHY='GoneTests has no tests' expect fail "a selected class that does not exist fails" "$script" run selected
 SELECTED_TESTS='UnitTests GamePresentationTests.*' expect pass "a selection runs exactly its tests" "$script" run selected
 SELECTED_TESTS='GamePresentationTests.*' SELECTED_PART=1/2 expect pass "a part of a selection runs exactly its tests" "$script" run selected
+# Decision 1967: the presentation tier's selection is both modules. Each runs,
+# neither name catches the other, the parts split the two exactly, and a
+# test of the second that does not run fails the job.
+SELECTED_TESTS="$present" expect pass "both GamePresentation test modules run exactly their tests" "$script" run selected
+SELECTED_TESTS='GamePresentationStandaloneTests.*' expect pass "the second GamePresentation test module runs alone" "$script" run selected
+FAKE_MODE=drop SELECTED_TESTS='GamePresentationStandaloneTests.*' WHY='not the tests the shard selects' \
+  expect fail "a test of the second module that does not run fails the selection" "$script" run selected
+grep -v '^GamePresentationStandaloneTests\.' "$work/list.txt" >"$work/one-module.txt"
+SWIFT_TEST_LIST_FILE="$work/one-module.txt" SELECTED_TESTS="$present" WHY='Module GamePresentationStandaloneTests has no tests' \
+  expect fail "the second module missing from the build fails the selection" "$script" run selected
+presentation_ids="$(grep -E '^GamePresentation(Standalone)?Tests\.' "$work/list.txt" | sort)"
+part_ids="$(for k in 1 2 3; do SELECTED_TESTS="$present" SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/list.txt" "$script" select selected; done | sort)"
+first_ids="$(SELECTED_TESTS='GamePresentationTests.*' SWIFT_TEST_LIST_FILE="$work/list.txt" "$script" select selected | sort)"
+rest_ids="$(SWIFT_TEST_LIST_FILE="$work/list.txt" "$script" select rest | grep -c '^GamePresentationStandaloneTests\.')"
+if [[ "$part_ids" == "$presentation_ids" && "$first_ids" == "$(grep '^GamePresentationTests\.' <<<"$presentation_ids")" && "$rest_ids" == 1 ]]; then
+  echo "ok   pass  parts split the two GamePresentation test modules exactly, and rest runs the second's classes"
+else
+  echo "FAIL parts of the two GamePresentation test modules: $(tr '\n' ' ' <<<"$part_ids"); the first alone: $(tr '\n' ' ' <<<"$first_ids"); of the second in rest: $rest_ids"
+  failures=$((failures + 1))
+fi
+# The real package: every GamePresentation test target of Package.swift is one
+# the two scripts know, so a third one cannot be left out of the tier.
+root="$(cd "$(dirname "$script")/../.." && pwd)"
+package_modules="$(sed -n -E 's/^ *\.testTarget\(name: "(GamePresentation[A-Za-z0-9]*)".*/\1/p' "$root/Package.swift" | sort | tr '\n' ' ')"
+shard_modules="$(sed -n -E 's/^PRESENTATION_MODULES=\((.*)\)$/\1/p' "$script" | tr ' ' '\n' | sort | tr '\n' ' ')"
+python_modules="$(sed -n -E 's/^PRESENTATION_MODULES = \((.*)\)$/\1/p' "$(dirname "$script")/affected-tests.py" | tr -d '", ' | sed 's/Tests/Tests\n/g' | sed '/^$/d' | sort | tr '\n' ' ')"
+if [[ -n "$package_modules" && "$package_modules" == "$shard_modules" && "$package_modules" == "$python_modules" ]]; then
+  echo "ok   says  the scripts name every GamePresentation test target ($package_modules)"
+else
+  echo "FAIL GamePresentation's test targets: Package.swift has '$package_modules', swift-shards.sh '$shard_modules', affected-tests.py '$python_modules'"
+  failures=$((failures + 1))
+fi
+# A warning, not a failure: a test target near the size whose
+# test_entry_point.swift no runner can type-check (decision 1967's table).
+target_classes() { grep -rhE '^(@[A-Za-z]+ +)*((public|open|final) +)*class +[A-Za-z0-9_]+ *: *XCTestCase' "$1" | wc -l | tr -d ' '; }
+for module in "$root"/Tests/*Tests; do
+  count="$(target_classes "$module")"
+  ((count < 1000)) || echo "::warning title=${module##*/} has $count test classes::Type-checking a test target's entry point on Linux takes about 2.7 GB at 800 classes, 6.4 at 1,200 and 14 to 16 at 1,568 (decision 1967). Put new test files in another target, or split this one."
+done
 FAKE_MODE=drop SELECTED_TESTS='UnitTests' WHY='not the tests the shard selects' expect fail "a selected test that does not run fails the selection" "$script" run selected
 
 # ci.yml's decision (decide): a push to main and a manual run are full
@@ -1127,7 +1192,7 @@ expect_decision() {
 }
 expect_decision true full full "a push to main of GameCore" EVENT=push LISTED=true -- Sources/GameCore/World/GameWorld.swift
 # A push to main runs the tier of its files, as a pull request does (decision 413).
-expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationTests.*","part":"20/20"}' \
+expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"20/20"}' \
   "a push to main of GamePresentation runs it in 20 parts" EVENT=push LISTED=true -- "${pr414[@]}"
 expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
   "a push to main of one test file runs its classes" EVENT=push LISTED=true -- "${pr401[@]}"
@@ -1138,7 +1203,7 @@ expect_decision true full full "a push to main whose files could not be listed" 
 expect_decision true full full "a manual run" EVENT=workflow_dispatch LISTED=false --
 expect_decision true full full "the nightly run" EVENT=schedule LISTED=false --
 expect_decision true full full "the nightly run, even with files listed" EVENT=schedule LISTED=true -- "${pr414[@]}"
-expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationTests.*","part":"20/20"}' \
+expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"20/20"}' \
   "a pull request of GamePresentation runs it in 20 parts" EVENT=pull_request LISTED=true -- "${pr414[@]}"
 expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
   "a pull request of one campaign file" EVENT=pull_request LISTED=true -- "${pr401[@]}"
@@ -1349,6 +1414,24 @@ expect_decision true affected "\"tests\":\"CatalogueTests $smoke TrainPackTests\
 expect_decision true affected "\"tests\":\"GoldenScenarioTests ReplayFixtureTests SavedGameTests SourceScanTests\"" \
   "a test that reads a source folder by its path runs when a file in it changes" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/Scan/Scanned.swift
+# Decision 1967: names are followed between GamePresentation's two test
+# modules' files and its sources alike, and the broad tier the selection is
+# weighed against is both modules.
+cat >"$tree/Tests/GamePresentationStandaloneTests/PackPostcardTests.swift" <<'SWIFT'
+@testable import GamePresentation
+import XCTest
+
+final class PackPostcardTests: XCTestCase {
+    func testTheCatalogue() { XCTAssertNotNil(Catalogue.self) }
+}
+SWIFT
+expect_decision true affected "\"tests\":\"GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests\"" \
+  "a changed file of the second GamePresentation test module runs its classes" \
+  EVENT=pull_request LISTED=true -- Tests/GamePresentationStandaloneTests/PackPostcardTests.swift
+expect_decision true affected "\"tests\":\"CatalogueTests GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests\"" \
+  "a source file reaches the tests that name it in both GamePresentation test modules" \
+  EVENT=pull_request LISTED=true -- Sources/GamePresentation/Catalogue.swift
+rm "$tree/Tests/GamePresentationStandaloneTests/PackPostcardTests.swift"
 # Decision 1012's later note (CIOPT-17 item 2): a full tier is not narrowed,
 # so a GameCore change runs every shard on its pull request, even when its
 # names reach only a few tests (here none but the smoke ones).

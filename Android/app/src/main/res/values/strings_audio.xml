@@ -7,4 +7,7 @@
     <string name="audio_music_volume">Music volume</string>
     <string name="audio_volume_percent_fmt">%1$d%%</string>
     <string name="audio_music_credit">The theme is an original composition for the game. Instrument samples: Salamander Grand Piano V3 by Alexander Holm (github.com/sfzinstruments/SalamanderGrandPiano), under CC BY 3.0 (creativecommons.org/licenses/by/3.0), changed (one microphone, levels and tone); VS Chamber Orchestra: Community Edition by Versilian Studios, under CC0 1.0.</string>
+    <string name="audio_trains_title">Train sounds</string>
+    <string name="audio_trains_sub">Motors, rails and wind, heard while you follow a train.</string>
+    <string name="audio_trains_volume">Train sound volume</string>
 </resources>

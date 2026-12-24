@@ -68,6 +68,12 @@ let package = Package(
         ),
         .testTarget(name: "GameCoreCTests", dependencies: ["GameCoreC", "GamePresentation"]),
         .testTarget(name: "GameCoreTests", dependencies: ["GameCore"], swiftSettings: coreTests),
+        // Decision 1967: GamePresentation's tests are two targets. On Linux
+        // SwiftPM writes one test_entry_point.swift a target, and type-checking
+        // it took 14 to 16 GB at 1,568 classes (about 2.7 GB at 800): keep each
+        // under 1,000 classes. A test file that uses no other test file's
+        // helpers goes in the second.
         .testTarget(name: "GamePresentationTests", dependencies: ["GamePresentation"]),
+        .testTarget(name: "GamePresentationStandaloneTests", dependencies: ["GamePresentation"]),
     ]
 )

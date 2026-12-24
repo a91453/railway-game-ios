@@ -63,28 +63,18 @@ class NetworkOverviewLayersTest {
     }
 
     @Test
-    fun theButtonsTakeAsManyRowsAsTheirNamesNeed() {
-        assertEquals(1, networkOverviewLayerRows(338.dp, 1f))
-        assertEquals(2, networkOverviewLayerRows(272.dp, 1f))
-        assertEquals(2, networkOverviewLayerRows(338.dp, 1.6f))
-        assertEquals(1, networkOverviewLayerRows(560.dp, 2f))
-        assertEquals(3, networkOverviewLayerRows(150.dp, 2f))
-        assertEquals(3, networkOverviewLayerRows(0.dp, 1f))
-    }
-
-    @Test
     fun theMapTakesTheRoomLeft_orKeepsItsLeastHeightWhereThereIsTooLittle() {
         // Its least height, one row of buttons and the key.
-        assertTrue(networkOverviewMapFills(288.dp, 360.dp, 1f))
-        assertFalse(networkOverviewMapFills(287.dp, 360.dp, 1f))
+        assertTrue(networkOverviewMapFills(288.dp, 1f))
+        assertFalse(networkOverviewMapFills(287.dp, 1f))
         // A phone on its side, and very large text in half a screen, scroll.
-        assertFalse(networkOverviewMapFills(NETWORK_OVERVIEW_MIN_BODY_DP, 320.dp, 1f))
-        assertFalse(networkOverviewMapFills(380.dp, 338.dp, 2f))
+        assertFalse(networkOverviewMapFills(NETWORK_OVERVIEW_MIN_BODY_DP, 1f))
+        assertFalse(networkOverviewMapFills(330.dp, 2f))
         // A phone's whole-screen overview keeps the map in it at the largest text the rules plan for.
         val full = resolveNetworkOverviewLayout(
             HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NETWORK, fullRequested = true, maxWidth = 393.dp, maxHeight = 851.dp, fontScale = 2f,
         )
-        assertTrue(networkOverviewMapFills(full.bodyHeight, 345.dp, 2f))
+        assertTrue(networkOverviewMapFills(full.bodyHeight, 2f))
     }
 
     @Test

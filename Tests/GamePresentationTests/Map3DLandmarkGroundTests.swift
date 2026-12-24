@@ -113,6 +113,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // lobby's (`Map3DRovaniemiLandmarksTests`).
         "rovaniemi-glass-gallery", "fi-landmark-rovaniemi-aalto-center", "fi-landmark-rovaniemi-pilke",
         "fi-landmark-rovaniemi-korundi", "fi-landmark-rovaniemi-ounasvaara-ski-jump",
+        // Decision 1963, Hanshin Koshien Stadium (`sink` 0.65 m): this
+        // measure reads the ground before it is levelled, which rises
+        // 0.69 m from its middle to its northern stands, and takes the
+        // ground at its middle for its floor. Its field is 0.4 m higher
+        // and, on the ground the map draws, clear of it everywhere
+        // (`Map3DHanshinKoshienStadiumTests`).
+        "jp-landmark-hanshin-koshien-stadium",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

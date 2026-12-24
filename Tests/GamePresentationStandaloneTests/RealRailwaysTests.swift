@@ -389,8 +389,9 @@ final class RealRailwaysTests: XCTestCase {
                 "fukuokaSubway", "kyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "kitakyushuMonorail", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports", "fukuokaPlaceNames",
                 // Decision 1278 (KANSAI-OPEN), 1280 (KANSAI-ROAD-LEVELS),
                 // 1262 (KANSAI-GROUND) & 1292 (ground sources): Kansai's.
-                // Decision 1444: Abeno Harukas's model, after the buildings.
-                "kansaiLines", "kansaiMap", "kansaiBuildings", "kansaiAbenoHarukas", "kansaiTerrain", "kansaiStreetLevels", "kansaiPopulation",
+                // Decision 1444: Abeno Harukas's model, after the buildings;
+                // 1963: Koshien Stadium's.
+                "kansaiLines", "kansaiMap", "kansaiBuildings", "kansaiAbenoHarukas", "kansaiKoshien", "kansaiTerrain", "kansaiStreetLevels", "kansaiPopulation",
                 // Decision 1287: its three airports.
                 "kansaiAirports",
                 "kansaiPlaceNames",
