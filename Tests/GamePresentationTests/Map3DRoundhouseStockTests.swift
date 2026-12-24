@@ -35,7 +35,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .kaohsiung85SkyTower: ((5964, "d8223e56820ce9bd"), (2500, "22702e4bfac67d78")),
         .shinKongLifeTower: ((3426, "a1d85dcdd0e8bfbe"), (1594, "3ea42e56510faf20")),
         .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
-        .greatHarborBridge: ((1190, "24d63acf20f009b9"), (466, "953685369d06f14f")),
         .kaohsiungMusicCenter: ((5484, "bffaefb3da22ae73"), (2498, "1b34bd3b9404db57")),
         .gushanFerryTerminal: ((774, "b5cc6f28be300997"), (268, "a81434fe3c8223b5")),
         .cijinFerryTerminal: ((1121, "2afe5b61589b3071"), (415, "f040db6e78aee5e6")),
@@ -47,7 +46,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .ximenRedHouse: ((2990, "13e62910ad5cbe10"), (1156, "5c2972fac1fd6df")),
         .sunYatSenMemorialHall: ((2988, "2556c7442ec3c01f"), (1400, "2e9db5df77148be")),
         .grandHotel: ((4988, "4003ea3a0fcd05bb"), (2180, "af41d6a391b6cd07")),
-        .southGate: ((914, "81227e1961eac32b"), (370, "9a0dc8b1e0f6b454")),
     ]
 
     /// The roundhouse (decision 1154) and its turntable (decision 441) are

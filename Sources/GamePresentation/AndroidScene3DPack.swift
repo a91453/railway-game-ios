@@ -172,8 +172,9 @@ public enum AndroidScene3DPack {
     }
 
     /// All central & eastern Taipei landmarks from Map3DTaipeiLandmark; the
-    /// North Gate, third, the East Gate, tenth, and the Small South Gate,
-    /// twelfth, are registered ones (decisions 1953, 2010 and 2033). Decision 1983:
+    /// North Gate, third, and the East, the South and the Small South Gate,
+    /// tenth to twelfth, are registered ones (decisions 1953, 2010, 2026 and
+    /// 2033). Decision 1983:
     /// the northern Taiwan pack (``AndroidScene3DRegionPack/taipeiNorth``)
     /// leaves out what is listed here.
     static let bundledTaipeiLandmarks: [BundledLandmark] = [
@@ -187,7 +188,7 @@ public enum AndroidScene3DPack {
         .older(.nationalTheater, full: false),
         .older(.nationalConcertHall, full: false),
         .registered(Map3DTaipeiEastGate.registration),
-        .older(.southGate, full: false),
+        .registered(Map3DTaipeiSouthGate.registration),
         .registered(Map3DTaipeiSmallSouthGate.registration),
         .older(.taipei101, full: true),
         .older(.sunYatSenMemorialHall, full: false),

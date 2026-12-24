@@ -19,7 +19,8 @@ import Map3DMeshData
 // 1910 the Sun Yat-sen Memorial Hall and Shin Kong Life Tower. The North
 // Gate (承恩門) is a registered landmark since decision 1953
 // (``Map3DTaipeiNorthGate``), the East Gate (景福門) since decision 2010
-// (``Map3DTaipeiEastGate``), the Small South Gate (重熙門) since decision
+// (``Map3DTaipeiEastGate``), the South Gate (麗正門) since decision 2026
+// (``Map3DTaipeiSouthGate``) and the Small South Gate (重熙門) since decision
 // 2033 (``Map3DTaipeiSmallSouthGate``).
 
 /// Decision 1900: a landmark of Taipei's or Kaohsiung's the local studio modelled on
@@ -275,8 +276,9 @@ extension LandmarkMesh {
 
     // MARK: The city gates
 
-    /// An old city gate on its stone base (南門: an open
-    /// pavilion of red columns under gold tile, with a double eave), to `top`.
+    /// An old city gate on its stone base (an open pavilion of red columns
+    /// under gold tile, with a `double` eave or not), to `top`. No landmark
+    /// uses it since decisions 2026 and 2033.
     mutating func cityGate(_ hx: Float, _ hy: Float, base: Float, top: Float, double: Bool) {
         let gateStone = colour("gateStone"), red = colour("vermilion"), gold = colour("goldTile"), green = colour("greenRidge")
         let passage = min(5.2, hx * 0.5)

@@ -290,6 +290,7 @@ extension Map3DLandmarkRegistry {
         Map3DTaoyuanMainLibrary.registration,
         Map3DLugangFolkArtsMuseum.registration,
         Map3DTaipeiNorthGate.registration,
+        Map3DTaipeiSouthGate.registration,
         Map3DTainanSouthGate.registration,
         Map3DBeigangChaotianTemple.registration,
         Map3DHsinchuCityGodTemple.registration,
@@ -298,10 +299,15 @@ extension Map3DLandmarkRegistry {
         Map3DKyoceraDomeOsaka.registration,
         Map3DKaohsiungNationalStadium.registration,
         Map3DNationalTaiwanMuseum.registration,
+        Map3DTaichungPrefecturalHall.registration,
+        Map3DGreatHarborBridge.registration,
         Map3DNagasakiSofukuji.registration,
         Map3DNagasakiSuwaShrine.registration,
+        Map3DShitennoji.registration,
         Map3DTaipeiEastGate.registration,
         Map3DTaipeiSmallSouthGate.registration,
         Map3DYasakaShrine.registration,
+        Map3DHikoneCastle.registration,
+        Map3DUmekojiRoundhouse.registration,
     ]
 }

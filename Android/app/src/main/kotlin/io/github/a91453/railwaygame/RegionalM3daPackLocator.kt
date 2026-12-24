@@ -77,7 +77,7 @@ object RegionalM3daPackLocator {
     private const val ASSETS_DIRECTORY = "assets"
 
     /** Taipei's bundled pack as decision 2033 measured it, for an APK whose asset size cannot be read. */
-    const val TAIPEI_BUNDLED_ESTIMATE_BYTES = 6_019_092L
+    const val TAIPEI_BUNDLED_ESTIMATE_BYTES = 6_454_452L
 
     /** More than any pack holds: a count past it is a damaged header, not a pack to walk. */
     private const val MAX_MESHES = 1_000_000

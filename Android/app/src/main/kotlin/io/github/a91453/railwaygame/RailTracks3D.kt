@@ -58,6 +58,23 @@ internal class RailTracks3D private constructor(
         return TrackPoint(place.x + rightX * middle, height, place.z + rightZ * middle, yaw)
     }
 
+    /** How far the middle of the next track is on either side, metres; infinite with none within [BESIDE_REACH]. */
+    class Beside(val left: Double, val right: Double)
+
+    /** Decision 2035: what runs beside the track at [place]; `null` when that track is not drawn (in a tunnel). */
+    fun tracksBeside(place: TrackPoint): Beside? {
+        val own = trackAt(place) ?: return null
+        var left = Double.POSITIVE_INFINITY
+        var right = Double.POSITIVE_INFINITY
+        rails.near(own, BESIDE_REACH) { aside, y, _ ->
+            // The nearer rail of its pair: its own two are a gauge's half out.
+            if (abs(y - own.y) <= SAME_LEVEL && abs(aside) > FARTHEST_RAIL) {
+                if (aside < 0) left = min(left, -aside + STANDARD_HALF) else right = min(right, aside + STANDARD_HALF)
+            }
+        }
+        return Beside(left, right)
+    }
+
     override fun ahead(from: TrackPoint, metres: Double): TrackPoint? {
         var at = trackAt(from) ?: return null
         var left = metres
@@ -217,6 +234,9 @@ internal class RailTracks3D private constructor(
 
         /** `addTracks`: a track this far over the land is drawn on a viaduct. */
         const val ELEVATED_METRES = 3.5
+
+        /** How far across a platform is looked for (iOS's `nearestTracks`). */
+        const val BESIDE_REACH = 15.0
 
         /** Half a platform (48 m), a car's length more on either side. */
         const val PLATFORM_METRES = 70.0
