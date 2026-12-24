@@ -339,6 +339,20 @@ python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/hineno.
 - 重量的指令：`DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=line DEPOT_RETURN_LINE=tra:屏東線 DEPOT_RETURN_REAL_DEPOTS=1`（簡易規則再加 `DEPOT_RETURN_SIMPLE=1 DEPOT_RETURN_CONTROLLED=1`），跑 `DepotReturnReportTests/testARealLineByItsID`。宜蘭線這樣會兩座一起開；一次開一座要暫時改 `RealLineDepotSite.bought(with:onRealTracks:blockSections:)`。
 - 和同一天量的 `main` 比，不要只看 `CheckupBudgets/`：那裡的上限比現況鬆，會放過退步。
 
+## 宜蘭、蘇澳新：道岔旁自動補一組渡線（決策 1991）
+
+只有一條引線的真實機廠（`RealLineDepotSite.throatTurnout`），引擎會在道岔旁、引線開口的那一側補一組渡線：靠道岔的一端離道岔 30 公尺、在引線接的那條軌，另一端再往外 100 公尺、在另一條軌（`Sources/GamePresentation/RealLineDepotThroatCrossover.swift`）。不用逐座設定；最後才放，車站、待避線、坡道、別的渡線占了位置就不放。
+
+| 機廠 | 補了嗎 |
+| --- | --- |
+| 宜蘭機務分段、蘇澳新調車場 | 有 |
+| 花蓮、臺東、左營 | 放不下，和以前一樣 |
+| 十四張 | 有第二引線，不需要 |
+
+- 效果：宜蘭單獨開、擬真規則從 173 班全沒發變成只差 1 班，51 小時沒有兩列車互擋。蘇澳新的車沒有用到這組渡線，15:02 的迎頭還在；兩座一起開仍整條停擺。
+- 兩座仍在 `onRealTracks`、不在 `boughtOnRealTracks`：體檢還有項目比 `main` 差，剩下的原因在 `RunDepot.swift` 的派車（要先折返的近機廠永遠排在直達的遠機廠後面），數字見 `docs/decisions/1991.md`。
+- 新增一座 `throatTurnout` 機廠後，跑 `RealLineDepotThroatCrossoverTests`：它會列出哪幾座有渡線，多一座就要量過再改名單。
+
 ## 檢修庫套件蓋在真實股道上（決策 1820）
 
 `depot_kit_sites.py` 離線算出 2 股／4 股檢修庫（`Map3DRealDepotKit`）在真實機廠的位置，寫成 `Sources/GamePresentation/RealDepotKitPlacements.swift`。股道讀遊戲自己的表（`RealLineDepotTraces.swift`），機廠範圍與沒鋪進遊戲的真實股道讀 `extract_real_depot_tracks.py` 的 JSON。真實座標不動，只移庫。
