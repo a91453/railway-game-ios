@@ -198,6 +198,7 @@ Drive this train to its next stop yourself.	この列車を次の停車駅まで
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
+Driving by hand, the lever now follows local convention: pull down for power in Taiwan, Japan and Hong Kong, push up in Finland, or pick in Settings.	手動運転のマスコン方向が各地の方式に準拠（台湾・日本・香港は手前で加速、フィンランドは奥で加速）し、設定で変更もできます。
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
 Due	期日
@@ -465,11 +466,13 @@ Follow any train from inside a 3D cab with six train-matched interiors, raindrop
 Follow in 3D	3Dで追従
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
+Following a departing plane in 3D, the camera now stays with it as it climbs away instead of stopping partway up.	3Dマップで離陸する飛行機を追従した際、途中で止まらず上昇に合わせてカメラが追い続けるようになりました。
 Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.	1倍速で列車を追従するとき、普通の列車の速度でもカメラが近づくようになりました（未購入の時刻表列車も同様）。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
 Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
 Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
 Following a train in 3D lets go of the scenery left behind out of sight, and towns full of schools, clinics and factories use far less memory up close, so there is less stutter.	3Dで列車を追うとき後方の見えない景色を解放し、学校や診療所、工場の多い街の近景もメモリを大幅に節約するため、カクつきが減りました。
+Following a train on a sideways phone, the top row is no longer cut off or shifting, places show clearly, and Taiwan High Speed Rail's badge reads HSR.	横向き画面での列車追従時に上部バーが切れたり揺れたりする問題を修正し、現在地表示と台湾高鉄のHSRバッジを整えました。
 Following a train, tap Window again to look out of the other side.	列車を追いかけているとき、「車窓」をもう一度タップすると反対側の車窓に切り替わります。
 Following {0}	{0}に続行
 Follows one of your trains. Tap again for the next one.	あなたの列車の1本を追います。もう一度タップで次の列車へ。
@@ -516,6 +519,7 @@ From a soy-sauce-factory town to home of a railway giant. It took you a while, b
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。
+From the cab, speed now feels like speed: dynamic FOV, streaming sleepers, Rail-Level view, trackside posts, passing wind and railway acoustics.	運転台からのスピード感が大幅に向上し、動的視野やレール目線、沿線の距離標、気流ラインに加え、すれ違い風圧やジョイント音も響きます。
 From {0} to {1}	{0}から{1}まで
 From {0} to {1} planned trips a day within {2} days.	{2}日以内に、1日の予定旅客数を{0}から{1}にしてください。
 From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏の住民を{0}人から{1}人に増やしてください。
@@ -1017,6 +1021,7 @@ Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
 Japan Post postal data	日本郵便 郵便番号データ
+Japan on the 3D map: Hanshin Koshien Stadium in Kansai with its brick walls, silver roof and floodlights, plus a new Fukuoka Tower.	日本の3Dマップに関西の阪神甲子園球場（赤レンガ外壁・銀傘・照明塔4基）が加わり、福岡タワーも新モデルになりました。
 Japan · Kansai	日本・京阪神
 Japan · Kyushu	日本・九州
 Japan · Tokyo	日本・東京圏

@@ -1,2 +1,0 @@
-en: Following a train on a sideways phone, the top row is no longer cut off or shifting and the view is clearer; places show as stations or districts, and Taiwan High Speed Rail's badge reads HSR.
-zh: 橫放手機跟車時，頂列不再被切掉或上下跳，畫面更清爽；目前位置統一顯示車站或鄉鎮市區；高鐵路線徽章改為 HSR。
