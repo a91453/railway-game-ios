@@ -60,7 +60,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         parseThemePreference(prefs.getString(KEY_THEME, null))
 
     fun saveThemePreference(preference: ThemePreference) {
-        prefs.edit().putString(KEY_THEME, themePreferenceToStorageKey(preference)).apply()
+        prefs.edit { putString(KEY_THEME, themePreferenceToStorageKey(preference)) }
     }
 
     fun loadRenderTier3D(defaultTier: RenderTier3D = RenderTier3D.AUTO): RenderTier3D {
@@ -69,14 +69,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     }
 
     fun saveRenderTier3D(tier: RenderTier3D) {
-        prefs.edit().putString(KEY_RENDER_TIER, renderTierToStorageKey(tier)).apply()
+        prefs.edit { putString(KEY_RENDER_TIER, renderTierToStorageKey(tier)) }
     }
 
     fun loadShowDevTelemetry(defaultValue: Boolean = false): Boolean =
         prefs.getBoolean(KEY_DEV_TELEMETRY, defaultValue)
 
     fun saveShowDevTelemetry(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_DEV_TELEMETRY, enabled).apply()
+        prefs.edit { putBoolean(KEY_DEV_TELEMETRY, enabled) }
     }
 
     /** Decision 1672: whether the 3D map's corner small map is open (open on first launch). */
@@ -84,7 +84,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_MINI_MAP_3D_EXPANDED, defaultValue)
 
     fun saveMiniMap3DExpanded(expanded: Boolean) {
-        prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
+        prefs.edit { putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded) }
     }
 
     /** Decision 1950: the network overview's layer, by [NetworkOverviewLayer.key]; none on first launch. */
@@ -100,7 +100,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_CLAY_OVERVIEW, defaultValue)
 
     fun saveClayOverview(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_CLAY_OVERVIEW, enabled).apply()
+        prefs.edit { putBoolean(KEY_CLAY_OVERVIEW, enabled) }
     }
 
     /**
@@ -111,14 +111,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     fun loadStarterFreeMap(): IapRegion? = NewRegionPicker.parseFreeMap(prefs.getString(KEY_STARTER_FREE_MAP, null))
 
     fun saveStarterFreeMap(region: IapRegion) {
-        prefs.edit().putString(KEY_STARTER_FREE_MAP, region.rawValue).apply()
+        prefs.edit { putString(KEY_STARTER_FREE_MAP, region.rawValue) }
     }
 
     /** Decision 1748: the first five minutes' coach steps already done or dismissed. */
     fun loadCoachStepsDone(): Set<CoachStep> = FirstFiveMinCoach.parse(prefs.getString(KEY_COACH_STEPS_DONE, null))
 
     fun saveCoachStepsDone(done: Set<CoachStep>) {
-        prefs.edit().putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)).apply()
+        prefs.edit { putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)) }
     }
 
     /** Decision 1814 (A2): whether 3D Compatibility Mode (OpenGL ES 3.0) is enabled. */
@@ -126,14 +126,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_PREFER_OPENGL_3D, defaultValue)
 
     override fun savePreferOpenGL3D(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_PREFER_OPENGL_3D, enabled).apply()
+        prefs.edit { putBoolean(KEY_PREFER_OPENGL_3D, enabled) }
     }
 
     /** Decision 1829: open on the 2D map, until the player switches back to 3D. */
     override fun loadStartIn2D(): Boolean = prefs.getBoolean(KEY_START_IN_2D_AFTER_CRASH, false)
 
     override fun saveStartIn2D(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled).apply()
+        prefs.edit { putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled) }
     }
 
     /**
@@ -165,7 +165,10 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         MusicSettings(on = prefs.getBoolean(KEY_MUSIC_ON, true)).withVolume(prefs.getFloat(KEY_MUSIC_VOLUME, 1f))
 
     fun saveMusicSettings(settings: MusicSettings) {
-        prefs.edit().putBoolean(KEY_MUSIC_ON, settings.on).putFloat(KEY_MUSIC_VOLUME, settings.volume).apply()
+        prefs.edit {
+            putBoolean(KEY_MUSIC_ON, settings.on)
+            putFloat(KEY_MUSIC_VOLUME, settings.volume)
+        }
     }
 
     /** Decision 1972: the trains' sounds' switch and volume (on and full on first launch). */
@@ -173,7 +176,10 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         MusicSettings(on = prefs.getBoolean(KEY_TRAIN_SOUNDS_ON, true)).withVolume(prefs.getFloat(KEY_TRAIN_SOUNDS_VOLUME, 1f))
 
     fun saveTrainSoundSettings(settings: MusicSettings) {
-        prefs.edit().putBoolean(KEY_TRAIN_SOUNDS_ON, settings.on).putFloat(KEY_TRAIN_SOUNDS_VOLUME, settings.volume).apply()
+        prefs.edit {
+            putBoolean(KEY_TRAIN_SOUNDS_ON, settings.on)
+            putFloat(KEY_TRAIN_SOUNDS_VOLUME, settings.volume)
+        }
     }
 
     private companion object {

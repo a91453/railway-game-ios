@@ -14,7 +14,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,8 +66,8 @@ fun TrainMap(
     map: WorldMap,
     frameFlow: StateFlow<WorldFrame?>,
     dark: Boolean,
-    onStationTap: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onStationTap: ((Int) -> Unit)? = null,
     onViewportChanged: ((MiniMap2DViewport) -> Unit)? = null,
     cameraRequests: Flow<MiniMap2DCameraRequest>? = null,
     regionId: String? = null,
@@ -81,6 +83,8 @@ fun TrainMap(
     var stationSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestMap by rememberUpdatedState(map)
+    // Decision 1986: read at each tap, so a display size changed while the map is open counts.
+    val latestDensity by rememberUpdatedState(LocalDensity.current.density)
     val latestOnViewport by rememberUpdatedState(onViewportChanged)
     var cameraMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var clickListener by remember { mutableStateOf<MapLibreMap.OnMapClickListener?>(null) }
@@ -196,11 +200,11 @@ fun TrainMap(
                 )
 
                 bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
-                val tapRadiusPx = 44f * context.resources.displayMetrics.density.coerceAtLeast(1f)
                 // Decision 1744: one tap listener per map, however often the style is set.
                 clickListener?.let { mapLibre.removeOnMapClickListener(it) }
                 val onClick = MapLibreMap.OnMapClickListener { clickedLatLng ->
                     val tapHandler = latestOnStationTap ?: return@OnMapClickListener false
+                    val tapRadiusPx = 44f * latestDensity.coerceAtLeast(1f)
                     val projection = mapLibre.projection
                     val tapScreen = projection.toScreenLocation(clickedLatLng)
                     var bestIdx: Int? = null
@@ -317,14 +321,14 @@ private class MapColors(
 ) {
     companion object {
         val light = MapColors(
-            track = Color.parseColor("#262C57"), trackCasing = Color.parseColor("#ECEEF6"), station = Color.WHITE,
-            text = Color.parseColor("#262C57"), halo = Color.parseColor("#ECEEF6"),
-            trainMoving = Color.parseColor("#E8503A"), trainStanding = Color.parseColor("#F2A93B"), trainEmpty = Color.parseColor("#8D95BA"),
+            track = "#262C57".toColorInt(), trackCasing = "#ECEEF6".toColorInt(), station = Color.WHITE,
+            text = "#262C57".toColorInt(), halo = "#ECEEF6".toColorInt(),
+            trainMoving = "#E8503A".toColorInt(), trainStanding = "#F2A93B".toColorInt(), trainEmpty = "#8D95BA".toColorInt(),
         )
         val dark = MapColors(
-            track = Color.parseColor("#ECEEF6"), trackCasing = Color.parseColor("#171B3D"), station = Color.parseColor("#262C57"),
-            text = Color.parseColor("#ECEEF6"), halo = Color.parseColor("#262C57"),
-            trainMoving = Color.parseColor("#FF7A62"), trainStanding = Color.parseColor("#F2A93B"), trainEmpty = Color.parseColor("#8D95BA"),
+            track = "#ECEEF6".toColorInt(), trackCasing = "#171B3D".toColorInt(), station = "#262C57".toColorInt(),
+            text = "#ECEEF6".toColorInt(), halo = "#262C57".toColorInt(),
+            trainMoving = "#FF7A62".toColorInt(), trainStanding = "#F2A93B".toColorInt(), trainEmpty = "#8D95BA".toColorInt(),
         )
     }
 }

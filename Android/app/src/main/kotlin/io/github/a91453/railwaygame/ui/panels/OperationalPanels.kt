@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -777,7 +778,7 @@ private fun LineDetailContent(
     val (statusLabel, statusTone) = lineHealthBadge(line)
     val policy = rememberPanelLayoutPolicy()
     // Decision 1715: Overview (what was here) or the train diagram; each line opens on Overview.
-    var lineTab by rememberSaveable(line.index) { mutableStateOf(LINE_TAB_OVERVIEW) }
+    var lineTab by rememberSaveable(line.index) { mutableIntStateOf(LINE_TAB_OVERVIEW) }
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         // Navigation back chip + Close button

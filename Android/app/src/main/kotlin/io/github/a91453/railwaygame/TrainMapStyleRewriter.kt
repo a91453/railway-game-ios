@@ -267,7 +267,7 @@ internal object StyleJson {
             if (atEnd || text[position] !in '0'..'9') fail("Bad number")
             while (!atEnd && text[position] in "0123456789.eE+-") position++
             val raw = text.substring(start, position)
-            raw.toDoubleOrNull() ?: fail("Bad number")
+            if (raw.toDoubleOrNull() == null) fail("Bad number")
             return StyleJsonNumber(raw)
         }
     }
