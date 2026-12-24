@@ -16,7 +16,9 @@ import Map3DMeshData
 // are the local studio's models (``Map3DTaipeiStudioModel``), no longer
 // built here; since decision 1902 so are the National Theater, the
 // National Concert Hall and Kaohsiung 85 Sky Tower, and since decision
-// 1910 the Sun Yat-sen Memorial Hall and Shin Kong Life Tower.
+// 1910 the Sun Yat-sen Memorial Hall and Shin Kong Life Tower. The North
+// Gate (承恩門) is a registered landmark since decision 1953
+// (``Map3DTaipeiNorthGate``).
 
 /// Decision 1900: a landmark of Taipei's or Kaohsiung's the local studio modelled on
 /// OpenStreetMap's outline (ODbL) and photographs, written into the game by
@@ -271,30 +273,15 @@ extension LandmarkMesh {
 
     // MARK: The city gates
 
-    /// An old city gate on its stone base (北門 closed under a single
-    /// slate roof; 東門, 南門, 小南門 an open pavilion of red columns under
-    /// gold tile, the first two with a double eave), to `top`.
-    mutating func cityGate(_ hx: Float, _ hy: Float, base: Float, top: Float, closed: Bool, double: Bool) {
+    /// An old city gate on its stone base (東門, 南門, 小南門: an open
+    /// pavilion of red columns under gold tile, the first two with a double
+    /// eave), to `top`.
+    mutating func cityGate(_ hx: Float, _ hy: Float, base: Float, top: Float, double: Bool) {
         let gateStone = colour("gateStone"), red = colour("vermilion"), gold = colour("goldTile"), green = colour("greenRidge")
         let passage = min(5.2, hx * 0.5)
         gateBase(hx, hy, height: base, passage: passage, spring: base * 0.55, gateStone)
         if full {
             box(-hx - 0.25, -hy - 0.25, base - 0.6, hx + 0.25, hy + 0.25, base, colour("plinth"), Self.plain)
-        }
-        if closed {
-            // 北門: a closed house of stone, small dark windows, a slate
-            // hip-and-gable.
-            let wx = hx - 1.2, wy = hy - 1.2
-            box(-wx, -wy, base, wx, wy, top - 4, gateStone, Self.plain)
-            if full {
-                for x in [-wx * 0.5, 0, wx * 0.5] {
-                    box(x - 0.7, -wy - 0.08, base + 1.6, x + 0.7, -wy, base + 3.2, colour("opening"), Self.plain)
-                    box(x - 0.7, wy, base + 1.6, x + 0.7, wy + 0.08, base + 3.2, colour("opening"), Self.plain)
-                }
-            }
-            palaceRoof(wx, wy, eaves: top - 4, over: 0.9, rise: 4, sweep: 0.5, kind: .hipGable, tile: colour("slate"),
-                       ridge: colour("brickTrim"), gable: gateStone, underside: gateStone)
-            return
         }
         let wx = hx - 2.4, wy = hy - 2.4
         let body: Float = double ? 4.6 : 4.2

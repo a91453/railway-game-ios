@@ -47,7 +47,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .ximenRedHouse: ((2990, "13e62910ad5cbe10"), (1156, "5c2972fac1fd6df")),
         .sunYatSenMemorialHall: ((2988, "2556c7442ec3c01f"), (1400, "2e9db5df77148be")),
         .grandHotel: ((4988, "4003ea3a0fcd05bb"), (2180, "af41d6a391b6cd07")),
-        .northGate: ((550, "45c021b0f214875"), (254, "b19de8210b88fc3e")),
         .eastGate: ((770, "d0ac19154df5c17f"), (370, "e66997502e61b288")),
         .southGate: ((914, "81227e1961eac32b"), (370, "9a0dc8b1e0f6b454")),
         .smallSouthGate: ((582, "381dd7e14f101bd"), (262, "aa78cdf67928014e")),

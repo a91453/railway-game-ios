@@ -172,28 +172,34 @@ public enum AndroidScene3DPack {
         let originY = Double(world.stations.first?.point.y ?? world.bounds.height / 2)
         let upm = Double(WorldCoordinate.unitsPerMetre)
 
-        // All central & eastern Taipei landmarks from Map3DTaipeiLandmark.
-        let taipeiLandmarks: [(Map3DTaipeiLandmark, Bool)] = [
-            (.taipeiMainStation, true),
-            (.shinKongLifeTower, true),
-            (.northGate, true),
-            (.presidentialOffice, false),
-            (.ximenRedHouse, false),
-            (.chiangKaiShekMemorialHall, false),
-            (.libertySquareGate, false),
-            (.nationalTheater, false),
-            (.nationalConcertHall, false),
-            (.eastGate, false),
-            (.southGate, false),
-            (.smallSouthGate, false),
-            (.taipei101, true),
-            (.sunYatSenMemorialHall, false),
+        func placed(_ landmark: Map3DTaipeiLandmark, full: Bool)
+            -> (latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh) {
+            (landmark.latitude, landmark.longitude, landmark.rotation, 0, landmark.model(full: full))
+        }
+        // All central & eastern Taipei landmarks from Map3DTaipeiLandmark; the
+        // North Gate, third, is a registered one (decision 1953).
+        let gate = Map3DTaipeiNorthGate.registration
+        let stood: [(latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh)] = [
+            placed(.taipeiMainStation, full: true),
+            placed(.shinKongLifeTower, full: true),
+            (gate.latitude, gate.longitude, 0, gate.sink, gate.model(full: true)),
+            placed(.presidentialOffice, full: false),
+            placed(.ximenRedHouse, full: false),
+            placed(.chiangKaiShekMemorialHall, full: false),
+            placed(.libertySquareGate, full: false),
+            placed(.nationalTheater, full: false),
+            placed(.nationalConcertHall, full: false),
+            placed(.eastGate, full: false),
+            placed(.southGate, full: false),
+            placed(.smallSouthGate, full: false),
+            placed(.taipei101, full: true),
+            placed(.sunYatSenMemorialHall, full: false),
         ]
 
         var combinedVerts: [Map3DVertex] = []
         var combinedIndices: [UInt32] = []
         var combinedSeeds: [UInt8] = []
-        for (idx, (landmark, full)) in taipeiLandmarks.enumerated() {
+        for (idx, landmark) in stood.enumerated() {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             let sx = Float((place.x - originX) / upm)
             let sz = Float((place.y - originY) / upm)
@@ -204,8 +210,7 @@ public enum AndroidScene3DPack {
             } else {
                 groundY = 6.0
             }
-            let model = landmark.model(full: full)
-            let placed = model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY, rotation: landmark.rotation)
+            let placed = landmark.model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY - landmark.sink, rotation: landmark.rotation)
             let base = UInt32(combinedVerts.count)
             combinedVerts.append(contentsOf: placed.vertices)
             combinedIndices.append(contentsOf: placed.indices.map { $0 + base })
