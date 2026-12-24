@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2034: the only files another app may be given, one at a time: the
+     postcards' pictures in the app's cache. Never the saves. -->
+<paths>
+    <cache-path name="postcards" path="postcards/" />
+</paths>
