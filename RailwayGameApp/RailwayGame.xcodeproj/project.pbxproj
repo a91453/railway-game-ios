@@ -247,6 +247,7 @@
 		9CC22169A02628E88713776A /* tra_station_info.json in Resources */ = {isa = PBXBuildFile; fileRef = 150E696C9936773A65399191 /* tra_station_info.json */; };
 		9CFF258C474AEED670EA1048 /* rail-squeal-ext-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1C6C1FDA849A67753482B535 /* rail-squeal-ext-01.m4a */; };
 		9EA1EEFC5B90497C518B4A03 /* SharedNetworkViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEE960E35A07A7E3B307632 /* SharedNetworkViews.swift */; };
+		9ECCC5BA29DE6F4B7A3E463B /* NetworkOverviewBackdropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */; };
 		A0415FB5497BD4454486DF83 /* departure-d.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 4D96B133962987F25B9A5B38 /* departure-d.m4a */; };
 		A081D0BA7AD605EAA7BCC85A /* LineDraftSummaryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091835300676F4F4DE9D6CE3 /* LineDraftSummaryUITests.swift */; };
 		A1359F5DB8CC5D7464326976 /* Map3DTrainFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68F4584863C556480BEEDE8 /* Map3DTrainFeed.swift */; };
@@ -567,6 +568,7 @@
 		536AA1661B8D1E023E8B015C /* horn-diesel.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-diesel.wav"; sourceTree = "<group>"; };
 		5417A59A2D7B4DC4A5CEEF0C /* horn-highSpeed.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-highSpeed.wav"; sourceTree = "<group>"; };
 		545BF3B8583FFA46FF41A442 /* rail_dispatch.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rail_dispatch.json; sourceTree = "<group>"; };
+		557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkOverviewBackdropView.swift; sourceTree = "<group>"; };
 		56ABC6AFF31D91F9079F6044 /* trtc.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = trtc.json; sourceTree = "<group>"; };
 		56F262A277C901B58885215F /* thsr_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = thsr_ridership.json; sourceTree = "<group>"; };
 		571AB4781024661A3A3CF0B1 /* real_buses_ChiayiCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_ChiayiCounty.json; sourceTree = "<group>"; };
@@ -1040,6 +1042,7 @@
 				080B5EA4C72E50F138757E75 /* NetworkControls.swift */,
 				F124C2763D812BDC46B49132 /* NetworkFlowSheet.swift */,
 				3FC137C507F9A22C91174E71 /* NetworkOverview.swift */,
+				557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */,
 				6176ABC92A7FB39ABFE9BFB1 /* NewGameOptionsView.swift */,
 				DE2E4A53A2F134FC8BD9D4F7 /* NewsLogView.swift */,
 				F32833128D187CEF43A7B4B6 /* NewTrainArrivalCard.swift */,
@@ -1841,6 +1844,7 @@
 				622D1DA8B4621C37B231D926 /* NetworkControls.swift in Sources */,
 				97798F204464B6B8C8086DA7 /* NetworkFlowSheet.swift in Sources */,
 				72BB385B24C1703F13EF0B20 /* NetworkOverview.swift in Sources */,
+				9ECCC5BA29DE6F4B7A3E463B /* NetworkOverviewBackdropView.swift in Sources */,
 				AB37C6000B8F37326B3FBCD5 /* NewGameOptionsView.swift in Sources */,
 				D9912E6736BD79286A858D14 /* NewTrainArrivalCard.swift in Sources */,
 				FC698A6F5A2379335FC7CC65 /* NewsLogView.swift in Sources */,

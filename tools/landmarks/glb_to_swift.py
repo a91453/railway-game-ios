@@ -166,13 +166,16 @@ def primitives(path, gltf, nodes, only=None):
 
 
 def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 1), unsigned_z=True, centre=False, turn=0.0,
-           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None):
+           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None):
     """The GLB at `path` encoded; its vertex and triangle counts, and its
     bounds in metres. With `centre`, `mid` (centimetres east and north) is
     the shift to take off rather than this model's own footprint middle.
     With `south` (metres, the studio's own north before any turn), every
     part that reaches south of it is left out: a part is the triangles of
-    one material joined through their welded vertices."""
+    one material joined through their welded vertices. With `bases` (metres
+    down by the GLB's own height, in centimetres), the lowest corners of
+    every part whose lowest are at such a height go that much further down
+    (decision 1987)."""
     aliases = aliases or {}
     gltf, blob = read_glb(path)
     keys, points, triangles, norths = {}, [], [], []
@@ -220,6 +223,8 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
         index = {old: new for new, old in enumerate(used)}
         points = [points[i] for i in used]
         triangles = [(index[a], index[b], index[c], paint) for a, b, c, paint in triangles]
+    if bases:
+        points = with_deeper_bases(bases, round(lift * 100), points, triangles)
     if centre:
         # Put the middle of the model's footprint at the origin (the studio's
         # origin is its outline's centroid); the shift is printed.
@@ -264,6 +269,39 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
     low = [min(p[k] for p in points) / 100 for k in range(3)]
     high = [max(p[k] for p in points) / 100 for k in range(3)]
     return bytes(out), len(points), len(triangles), low, high
+
+
+def with_deeper_bases(bases, lift, points, triangles):
+    """`points` (raised `lift` centimetres) with the bases of the parts that
+    stand at one of `bases`' heights deeper (decision 1987: a terrace's
+    retaining wall down a hillside the game's 64 m ground leaves lower than
+    the survey does). A part is the triangles joined through shared
+    vertices, whatever their materials."""
+    parent = list(range(len(points)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for a, b, c, _ in triangles:
+        parent[root(b)] = root(a)
+        parent[root(c)] = root(a)
+    low = {}
+    for i, p in enumerate(points):
+        low[root(i)] = min(low.get(root(i), p[2]), p[2])
+    out, moved = [], {height: 0 for height in bases}
+    for i, (x, y, z) in enumerate(points):
+        height = z - lift
+        if height in bases and low[root(i)] == z:
+            moved[height] += 1
+            z -= round(bases[height] * 100)
+        out.append((x, y, z))
+    for height, count in moved.items():
+        if not count:
+            raise SystemExit(f"--deeper-bases: no part stands at {height / 100} m")
+    return out
 
 
 def without_parts_south_of(south, points, norths, triangles):
@@ -435,6 +473,9 @@ def main():
                              "and --centre): decision 1109's Ocean Park coaster; prints the registration's sink:")
     parser.add_argument("--feet-deeper", dest="deeper", type=float, default=0.0, metavar="METRES",
                         help="with --slope, its feet this much further down, into the ground the slope does not follow")
+    parser.add_argument("--deeper-bases", dest="bases", metavar="HEIGHT:METRES,...",
+                        help="the parts whose lowest corners are at HEIGHT (metres, the GLB's own, before --raise) reach METRES "
+                             "further down, into ground the game draws lower than the survey (write --deeper-bases=-7.7:4)")
     parser.add_argument("--allow-ground-plate", action="store_true", help="a level plate beyond the body belongs to the model")
     parser.add_argument("--far-keeps-outlying", dest="outlying", type=int, metavar="TRIANGLES",
                         help="give each later (far) model the first (near) model's parts of this many triangles or more that "
@@ -473,12 +514,13 @@ def main():
     mid = None
     slope = tuple(map(float, a.slope.split(","))) if a.slope else None
     floor = [None]
+    bases = {round(float(height) * 100): float(more) for height, more in (item.split(":") for item in a.bases.split(","))} if a.bases else None
     for path in a.glbs:
         if a.centre and mid is None:
             _, _, _, low, high = encode(path, materials, nodes=a.nodes, turn=a.turn, lift=a.lift, south=a.south, only=a.only)
             mid = tuple((round(high[k] * 100) + round(low[k] * 100)) // 2 for k in (0, 1))
         data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south,
-                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor)
+                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases)
         name = os.path.splitext(os.path.basename(path))[0]
         if a.outlying is not None and models:
             data, v, t, parts, more = with_outlying_parts(data, models[0][1], a.outlying)

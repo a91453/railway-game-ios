@@ -431,6 +431,30 @@
     <string name="storage_store_managed_hint">由應用程式商店管理的地圖要從商店移除，這裡不會刪除。</string>
     <string name="storage_pressure_low">空間不多了。移除不玩的地圖可以騰出空間。</string>
     <string name="storage_pressure_critical">空間幾乎用完了，存檔與下載地圖可能會失敗。</string>
+    <!-- Decision 2007: downloading a map from the storage tab. -->
+    <string name="storage_download_2d_action">下載 2D 地圖</string>
+    <string name="storage_download_3d_action">下載 3D 地圖</string>
+    <string name="storage_download_2d_fmt">2D 地圖：%1$s</string>
+    <string name="storage_download_3d_fmt">3D 地圖：%1$s</string>
+    <string name="storage_download_preparing">正在準備下載…</string>
+    <string name="storage_download_progress_fmt">已下載 %1$s，共 %2$s</string>
+    <string name="storage_download_progress_unknown_fmt">已下載 %1$s</string>
+    <string name="storage_download_part_fmt">第 %1$d 部分，共 %2$d 部分</string>
+    <string name="storage_download_verifying">快好了，正在檢查地圖…</string>
+    <string name="storage_download_done">下載完成。</string>
+    <string name="storage_download_cancelled">已取消下載。</string>
+    <string name="storage_download_error_space_fmt">空間不足：需要 %1$s，目前可用 %2$s。請先騰出空間再試一次。</string>
+    <string name="storage_download_error_connection">網路連線中斷。請檢查網路後再試一次。</string>
+    <string name="storage_download_error_link">目前無法下載這張地圖。請稍後再試。</string>
+    <string name="storage_download_error_check">地圖沒有完整下載，所以沒有安裝。請重新下載。</string>
+    <string name="storage_download_error_busy">下載服務忙碌中。請過一會兒再試。</string>
+    <string name="storage_download_error_write">無法把地圖存到這台裝置。請檢查可用空間後再試一次。</string>
+    <string name="storage_download_error_not_offered">這張地圖還不能下載。</string>
+    <string name="storage_download_error_built_in">這張地圖已經內建了。</string>
+    <string name="storage_download_error_running">這張地圖已經在下載了。</string>
+    <plurals name="storage_download_partial_fmt">
+        <item quantity="other">可以玩了，但還缺 %1$d 個部分。</item>
+    </plurals>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">電子票證清分</string>
     <string name="advisor_clearing_estimate_tag">試算</string>
@@ -751,4 +775,6 @@
     <string name="network_overview_map_line_a11y_fmt">目前單獨顯示：%1$s。</string>
     <string name="line_show_on_overview">在路網全覽看這條線</string>
     <string name="line_show_on_overview_a11y_fmt">在路網全覽看 %1$s</string>
+    <!-- Decision 2006: the 3D map's compass. -->
+    <string name="map3d_compass_reset_north">重置朝北</string>
 </resources>

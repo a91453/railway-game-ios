@@ -213,7 +213,8 @@ extension Map3DScene.Builder {
                 let centre = anchor
                 let body = landmark.registration?.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
                     ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models[true]!), origin: centre, rotation: 0)
-                guard isClearOfTrack(body) else { continue }
+                // Decision 1987: nor one whose terraces were not cut.
+                guard isClearOfTrack(body), state.terraces.stands[landmark.id] ?? true else { continue }
                 let footing = landmarkFooting(of: models[true]!, body: body, centre: centre, baseHeight: landmark.baseHeight,
                                               sink: landmark.sink, deck: landmark.deck, registration: landmark.registration)
                 if let plinth = footing.plinth {
@@ -248,7 +249,9 @@ extension Map3DScene.Builder {
             let saved = target
             for (level, full) in [(Target.near, true), (.far, false)] {
                 target = level
-                let mesh = meshes[full]!
+                var mesh = meshes[full]!
+                // Decision 1987: the walls round its terraces' cuts.
+                if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
                 keptColours.formUnion(mesh.vertices.map(\.color))
                 // In the chunk of its real middle, whether or not it was
                 // moved, as every block puts it.

@@ -365,7 +365,7 @@ final class Map3DSunShadowTests: XCTestCase {
         let sunBody = view[sunStart.lowerBound...]
         XCTAssertTrue(sunBody.contains("Map3DFarBoxBatch.shadowGroup("))
         XCTAssertTrue(sunBody.contains("frameBuffers.buffer(.farBoxShadow"))
-        XCTAssertTrue(sunBody.contains("propLOD.drawn(model: run.model, chunkDistance: chunkDistance)"))
+        XCTAssertTrue(sunBody.contains("propLOD.drawn(model: run.model, chunkDistance: chunkDistance, tier: ride.tier)"))
         XCTAssertTrue(sunBody.contains("Map3DPropBatch(shadowRuns)"))
         XCTAssertTrue(sunBody.contains("frameBuffers.buffer(.propShadowBatch"))
     }

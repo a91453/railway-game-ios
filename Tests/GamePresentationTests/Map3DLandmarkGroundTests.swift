@@ -126,6 +126,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 1987, Sofukuji and Suwa Shrine in Nagasaki: nine terraces
+        // and a 230 m approach up two hillsides. Where the ground lies over
+        // their paving the map cuts it away (`terraces`), which this measure
+        // does not read (`Map3DNagasakiTemplesTests`).
+        "jp-landmark-sofukuji-nagasaki", "jp-landmark-chinzei-suwa-shrine",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
