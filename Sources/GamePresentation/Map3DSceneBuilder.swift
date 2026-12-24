@@ -410,7 +410,7 @@ extension Map3DScene {
         /// (``Map3DLevelledGround``), the corners of `snapshot`'s track
         /// kept as the world's; called before anything reads the ground.
         mutating func levelGround(under snapshot: RailwaySnapshot) {
-            guard RealWorldFrame(world: world) != nil else { return }
+            guard let frame = RealWorldFrame(world: world) else { return }
             let cell = Double(Land.cellLength), bounds = world.bounds
             // The whole network's cells, so regions built apart hold the
             // same corners. Decision 876: sampled once for the scene.
@@ -426,7 +426,7 @@ extension Map3DScene {
             corners = CornerHeights(region: region)
             state.water.banks = CornerHeights(region: region)
             levelling = Map3DLevelledGround(
-                held: held, rows: firstRow...lastRow, columns: firstColumn...lastColumn,
+                held: held, terraced: terracedCells(frame: frame), rows: firstRow...lastRow, columns: firstColumn...lastColumn,
                 lastRow: Int((Double(bounds.height) / cell).rounded(.down)), lastColumn: Int((Double(bounds.width) / cell).rounded(.down)),
                 raw: { Self.steadyCorner(row: $0, column: $1, world: world, file: file) },
                 water: { waterLevels.isWet(row: $0, column: $1, of: waterSource) }

@@ -14,6 +14,7 @@ extension Map3DScene.Builder {
         var trackKinds = TrackKindState()
         var platforms = PlatformState()
         var underground = UndergroundState()
+        var terraces = LandmarkTerraceState()
         var stations = StationState()
         var nameBoards = NameBoardState()
         var stationCrossings = StationCrossingState()
