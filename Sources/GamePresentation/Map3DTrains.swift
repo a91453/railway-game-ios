@@ -214,6 +214,9 @@ public enum Map3DTrains {
         public var steamLocomotives: [Map3DSteamRods.Locomotive] = []
         /// Decision 1189: cross-platform steam exhaust puffs drawn this frame.
         public var steamPuffs: [Map3DSteamExhaust.Puff] = []
+        /// Decision 1971: the marker posts ahead of the train followed
+        /// (``Map3DOpticalFlow``), drawn from its cab.
+        public var flowPosts: [Map3DSpeedSense.FlowPost] = []
 
         public init() {}
 

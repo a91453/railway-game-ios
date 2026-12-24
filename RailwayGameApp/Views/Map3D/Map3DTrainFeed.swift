@@ -142,6 +142,8 @@ final class Map3DTrainFeed {
     /// Decision 1966: the followed train's top speed, m/s, and at 1× its
     /// speed by its own running curve, read with the tick.
     private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?)?
+    /// Decision 1971: the marker posts beside the followed train's track.
+    private var opticalFlow = Map3DOpticalFlow()
     private var isCabAudio = false
     private var cachedPlatformCount: Int?
     private var cachedFirstPlatformPoint: Map3DPoint?
@@ -342,6 +344,8 @@ final class Map3DTrainFeed {
                 frame.heads[head].speed = Float(live) / 3.6
             }
         }
+        frame.flowPosts = opticalFlow.posts(ahead: followedTrain.flatMap { id in frame.heads.first { $0.train == id } }, in: scene,
+                                            streamed: streamedPlatforms)
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
         // Decision 339: and the real timetables' trains, on their own track.
