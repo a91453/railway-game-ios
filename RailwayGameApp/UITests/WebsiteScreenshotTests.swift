@@ -844,7 +844,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     }
 
     /// Decision 1954 (SANTA-DRONE): Santa's sleigh called up by its button
-    /// on the 3D map and flown over Taipei: its three views, a turn, and
+    /// among the 3D map's camera buttons and flown over Taipei: its three views, a turn, and
     /// back to the map. The button is there during the winter event only
     /// (1 December to 6 January by the device's own clock).
     func testSantaDrone() {
@@ -857,10 +857,14 @@ final class WebsiteScreenshotTests: XCTestCase {
         open3D.tap()
         XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
         XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
-        settle(seconds: 6)
-        keep("santa-drone-00-map", app)
+        waitForPicture(timeout: 90)
+        // A company's 3D map keeps it with the camera's buttons.
+        let camera = app.buttons["map3D.manage.camera"]
+        XCTAssertTrue(camera.becomesHittable(within: 20), "The camera's tool is on the map")
+        camera.tap()
         let launchButton = app.buttons["map3D.santaDrone.launch"]
-        XCTAssertTrue(launchButton.becomesHittable(within: 20), "The sleigh's button is on the map")
+        XCTAssertTrue(launchButton.becomesHittable(within: 20), "The sleigh's button is with the camera's")
+        keep("santa-drone-00-map", app)
         launchButton.tap()
         let end = app.buttons["map3D.santaDrone.end"]
         XCTAssertTrue(end.appears(within: 20), "The sleigh is flown")
@@ -876,7 +880,7 @@ final class WebsiteScreenshotTests: XCTestCase {
             keep("santa-drone-\(view)", app)
         }
         end.tap()
-        XCTAssertTrue(launchButton.appears(within: 20), "Back at the map")
+        XCTAssertTrue(end.disappears(within: 20), "Back at the map")
         settle(seconds: 3)
         keep("santa-drone-09-back", app)
     }

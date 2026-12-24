@@ -986,13 +986,13 @@ struct Map3DPreviewScreen: View {
 
     /// The photo mode, the camera spots and the Spotter TV.
     @ViewBuilder
-    private func lookButtons(language: DisplayLanguage) -> some View {
+    private func lookButtons(language: DisplayLanguage, sleigh: Bool = true) -> some View {
         Map3DPhotoModeButton(language: language, open: openPhotoMode)
         // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
         // spots for this map; hidden in clean screenshots.
         if !Self.screenshotClean {
             // Decision 1954: in the winter event, Santa's sleigh to fly.
-            Map3DSantaDroneButton(language: language, launch: launchSantaDrone)
+            if sleigh { Map3DSantaDroneButton(language: language, launch: launchSantaDrone) }
             CameraSpotsButton(
                 count: cameraSpots.count,
                 language: language,
@@ -2393,8 +2393,23 @@ struct Map3DPreviewScreen: View {
             select: selectTool,
             startBuild: enterQuickBuild,
             cameraControls: {
-                lookButtons(language: language)
-                Map3DCompassButton(state: compass, language: language)
+                if hud.toolsInColumn {
+                    // Decision 1954: beside the column, not in it: one more
+                    // button would reach up to the clock on a phone on its
+                    // side.
+                    HStack(alignment: .bottom, spacing: 8) {
+                        if !Self.screenshotClean {
+                            Map3DSantaDroneButton(language: language, launch: launchSantaDrone)
+                        }
+                        VStack(spacing: 6) {
+                            lookButtons(language: language, sleigh: false)
+                            Map3DCompassButton(state: compass, language: language)
+                        }
+                    }
+                } else {
+                    lookButtons(language: language)
+                    Map3DCompassButton(state: compass, language: language)
+                }
             }
         )
     }
