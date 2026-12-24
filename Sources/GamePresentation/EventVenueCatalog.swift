@@ -2,7 +2,7 @@ import GameCore
 
 // The real venues concerts, matches and exhibitions are held at (decision
 // 768, EVENT-VENUES): Taiwan's and Hong Kong's stadiums, arenas, concert
-// halls and exhibition halls. The places come from OpenStreetMap (ODbL
+// halls and exhibition halls, and Osaka's dome (decision 1975). The places come from OpenStreetMap (ODbL
 // 1.0), looked up by name by `tools/event-venues/build_event_venues.py`,
 // which writes `tools/event-venues/event_venues.json`;
 // `EventVenueCatalogTests` checks this table against that file. The seats
@@ -66,6 +66,8 @@ public enum EventVenueCatalog {
         Venue("hk05", "伊利沙伯體育館", "Queen Elizabeth Stadium", .arena, 3_500, 22.275155, 114.178899),
         Venue("hk06", "香港會議展覽中心", "Hong Kong Convention and Exhibition Centre", .exhibitionHall, 20_000, 22.282636, 114.172466),
         Venue("hk07", "亞洲國際博覽館", "AsiaWorld-Expo", .exhibitionHall, 14_000, 22.321438, 113.943248),
+        // Decision 1975: Kansai's first.
+        Venue("jp01", "京瓷巨蛋大阪", "Kyocera Dome Osaka", .stadium, 55_000, 34.669302, 135.476093),
     ]
 
     /// The venue of key `id`, or `nil`.

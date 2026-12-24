@@ -293,5 +293,7 @@ extension Map3DLandmarkRegistry {
         Map3DBeigangChaotianTemple.registration,
         Map3DHsinchuCityGodTemple.registration,
         Map3DDajiaJennLannTemple.registration,
+        Map3DKobeMaritimeMuseum.registration,
+        Map3DKyoceraDomeOsaka.registration,
     ]
 }

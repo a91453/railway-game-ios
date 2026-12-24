@@ -497,6 +497,7 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with Abeno Harukas or the Kintetsu Group.	本ゲームはあべのハルカスおよび近鉄グループとは関係ありません。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
+The game is not affiliated with the museum, the dome, Kawasaki Heavy Industries, Kyocera Corporation or the ORIX Buffaloes.	このゲームは、博物館、ドーム、川崎重工業、京セラ株式会社、オリックス・バファローズとは関係ありません。
 The game is not affiliated with the stadium, the Hanshin Tigers or Hanshin Electric Railway.	このゲームは、球場、阪神タイガース、阪神電気鉄道とは関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
