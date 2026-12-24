@@ -911,7 +911,7 @@ extension GameWorld {
             // minutes on, before it could have come.
             if let line = assignedLine(of: id, memo: &memo), line.hasRuns {
                 guard !line.isRing, call == line.stops.first || call == line.stops.last,
-                      !line.depots.contains(where: { depotHasRoom($0, for: other) })
+                      !line.depots.contains(where: { depotHasRoom($0, for: other, paths: &memo.paths) })
                 else { return nil }
                 let starts = pendingRunStarts(of: line, from: call, paths: &memo.paths)
                 var due = candidate.scheduledArrival(of: stop, cycle: cycle).seconds
