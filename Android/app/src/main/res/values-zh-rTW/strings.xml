@@ -691,4 +691,14 @@
     <string name="line_timetable_runs">每天班次（雙向合計）</string>
     <string name="line_timetable_round_trip">來回一趟</string>
     <string name="line_timetable_minutes_fmt">約 %1$d 分</string>
+    <!-- Decision 1970: the low rail-level view on the follow card; a line alone on the network overview and its page. -->
+    <string name="follow_rail_level">貼軌</string>
+    <string name="follow_rail_level_a11y">低位貼軌視角</string>
+    <string name="network_overview_show_line">在地圖上看這條線</string>
+    <string name="network_overview_show_every_line">重新顯示所有路線</string>
+    <string name="network_overview_line_details">詳情</string>
+    <string name="network_overview_line_details_a11y_fmt">%1$s 的詳情</string>
+    <string name="network_overview_map_line_a11y_fmt">目前單獨顯示：%1$s。</string>
+    <string name="line_show_on_overview">在路網全覽看這條線</string>
+    <string name="line_show_on_overview_a11y_fmt">在路網全覽看 %1$s</string>
 </resources>

@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
@@ -187,6 +188,8 @@ fun FilamentMap3D(
     trackedTrainId: Long? = null,
     /** [GameSession.followedTrain]: where that train is when its row is not in the frame. */
     followedTrainFlow: StateFlow<TrainFollowState?>? = null,
+    /** Decision 1970: a followed train is seen from low over its own rails, looking ahead, not from behind. */
+    railLevelView: Boolean = false,
     @Suppress("UNUSED_PARAMETER") dark: Boolean = false,
     preferOpenGL: Boolean = false,
     initialFocusX: Float? = null,
@@ -415,6 +418,9 @@ fun FilamentMap3D(
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
         }
     }
+    LaunchedEffect(controller, railLevelView) {
+        controller.setRailLevelView(railLevelView)
+    }
     LaunchedEffect(controller, focusTarget) {
         if (focusTarget != null) {
             controller.focusAt(
@@ -601,6 +607,16 @@ private class FilamentTaipeiController(
     // looked up in each frame; its row moves when trains are added or removed.
     private var trackedTrainId: Long? = null
     @Volatile private var followedTrain: TrainFollowState? = null
+    // Decision 1970: how fast the followed train feels, and the view low over its rails.
+    // [railLevelEye] is where that view stands now, `null` while the camera is the orbit's.
+    private val speedSense = SpeedSense3DState()
+    private val ride = RailLevelRide()
+    private var rideFrame: WorldFrame? = null
+    private var railLevelView = false
+    private var railLevelEye: SpeedSense3D.Eye? = null
+    private var lensDegrees = 0f
+    private var appliedLens = Float.NaN
+    private var appliedNear = Double.NaN
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var attachedDisplayId = Display.INVALID_DISPLAY
@@ -1192,10 +1208,9 @@ private class FilamentTaipeiController(
     private var lastOrbitPublishNanos = 0L
     private var publishedOrbit: CameraOrbitalState? = null
 
-    /** Decision 1672: hands the orbit to [onCameraOrbit] at most every 100 ms, and only when it changed. */
-    private fun publishCameraOrbit(frameTimeNanos: Long) {
-        if (frameTimeNanos - lastOrbitPublishNanos < 100_000_000L) return
-        val orbit = CameraOrbitalState(
+    /** The camera as it is drawn, for whoever projects with it: the orbit, or the one that looks as the rail-level view does. */
+    private fun seenOrbit(): CameraOrbitalState =
+        railLevelEye?.let { SpeedSense3D.orbitOf(it, ride.yaw, lensDegrees, viewportWidth, viewportHeight) } ?: CameraOrbitalState(
             targetX = targetX,
             targetY = targetY,
             targetZ = targetZ,
@@ -1204,7 +1219,13 @@ private class FilamentTaipeiController(
             distance = distance,
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
+            verticalFovDeg = lensDegrees.takeIf { it > 0f }?.toDouble(),
         )
+
+    /** Decision 1672: hands the orbit to [onCameraOrbit] at most every 100 ms, and only when it changed. */
+    private fun publishCameraOrbit(frameTimeNanos: Long) {
+        if (frameTimeNanos - lastOrbitPublishNanos < 100_000_000L) return
+        val orbit = seenOrbit()
         lastOrbitPublishNanos = frameTimeNanos
         if (orbit == publishedOrbit) return
         publishedOrbit = orbit
@@ -1360,6 +1381,7 @@ private class FilamentTaipeiController(
     fun zoomByFactor(factor: Double) {
         if (!factor.isFinite() || factor <= 0.0) return
         framePacer.noteTouch(System.nanoTime())
+        if (railLevelEye != null) return
         distance = (distance * factor).coerceIn(110.0, 5200.0)
     }
 
@@ -1381,6 +1403,7 @@ private class FilamentTaipeiController(
 
     /** Leans the camera when that is what the two fingers do; `false`: they move and zoom it as before. */
     private fun leansWithTwoFingers(ev: MotionEvent, density: Float): Boolean {
+        if (railLevelEye != null) return false
         val drag = tiltDrag ?: return false
         if (ev.pointerCount != 2) return false
         val y0 = ev.getY(0) / density
@@ -1404,6 +1427,7 @@ private class FilamentTaipeiController(
     }
 
     private fun panByPixels(panX: Float, panY: Float) {
+        if (railLevelEye != null) return
         val scale = distance * 0.0014
         val rad = Math.toRadians(yawDeg)
         val rightX = cos(rad)
@@ -1429,12 +1453,82 @@ private class FilamentTaipeiController(
         viewportWidth = max(1, width)
         viewportHeight = max(1, height)
         view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
-        val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
-        val verticalFov = computeAdaptiveVerticalFovDegrees(aspect)
-        camera.setProjection(
-            verticalFov, aspect, Map3DShaderContract.CAMERA_NEAR, Map3DShaderContract.CAMERA_FAR, Camera.Fov.VERTICAL,
+        appliedLens = Float.NaN
+        if (lensDegrees <= 0f || railLevelEye == null) lensDegrees = stillLens()
+        applyLens()
+        Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} vFov=$lensDegrees")
+    }
+
+    private fun aspect(): Double = viewportWidth.toDouble() / viewportHeight.toDouble()
+
+    /** The orbit camera's lens at rest. */
+    private fun stillLens(): Float = computeAdaptiveVerticalFovDegrees(aspect()).toFloat()
+
+    /** Decision 1970: gives the camera [lensDegrees] and its view's near plane, only when either changed. */
+    private fun applyLens() {
+        val near = if (railLevelEye != null) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
+        if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear) return
+        appliedLens = lensDegrees
+        appliedNear = near
+        camera.setProjection(lensDegrees.toDouble(), aspect(), near, Map3DShaderContract.CAMERA_FAR, Camera.Fov.VERTICAL)
+    }
+
+    /** Decision 1970: sees the followed train's way from low over its rails, or goes back to the camera behind it. */
+    fun setRailLevelView(on: Boolean) {
+        if (railLevelView == on) return
+        railLevelView = on
+        framePacer.noteMotion(System.nanoTime())
+    }
+
+    /**
+     * Decision 1970: a frame of the followed train [id], for how fast it feels:
+     * where its nose is between two ticks ([ride]), what that does to the eye
+     * ([speedSense]), the lens, and where the rail-level view stands.
+     */
+    private fun followSpeed(frame: WorldFrame?, id: Long?, row: Int, elapsed: Float) {
+        val state = followedTrain?.takeIf { it.trainId == id }
+        val base = row * GameCoreNative.TRAIN_3D_STRIDE
+        if (frame == null || id == null || (row < 0 && state == null)) {
+            ride.reset()
+            speedSense.reset()
+            railLevelEye = null
+            lensDegrees = stillLens()
+            return
+        }
+        val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else state!!.yawRadians
+        // The front car's own way is smoother than the piece of track under its nose; not when it is no car of a train ahead.
+        val car = frame.carPoses?.posesFor(id)?.firstOrNull()?.yawRadians?.takeIf { cos(it - heading) > 0.9 }
+        ride.advance(
+            id = id,
+            headX = targetX,
+            headY = targetY,
+            headZ = targetZ,
+            heading = car ?: heading,
+            isNewTick = frame !== rideFrame,
+            elapsed = elapsed,
         )
-        Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} aspect=$aspect vFov=$verticalFov")
+        rideFrame = frame
+        val reduceMotion = !ValueAnimator.areAnimatorsEnabled()
+        val topSpeed = trainVariants.topSpeedOf(id, state)
+        speedSense.advance(
+            id = id,
+            readSpeed = ((state?.speedKmh ?: 0.0) / 3.6).toFloat(),
+            maxSpeed = topSpeed,
+            curvature = ride.curvature,
+            elapsed = elapsed,
+            clock = frame.tenthsPerTick.toFloat(),
+            railLevel = railLevelView,
+            reduceMotion = reduceMotion,
+        )
+        railLevelEye = if (railLevelView) SpeedSense3D.railLevelEye(ride.x, ride.y, ride.z, ride.yaw) else null
+        lensDegrees = SpeedSense3D.lens(
+            base = if (railLevelView) SpeedSense3D.RAIL_LEVEL_LENS else stillLens(),
+            speed = speedSense.speed,
+            maxSpeed = topSpeed,
+            width = viewportWidth,
+            height = viewportHeight,
+            reduceMotion = reduceMotion,
+        )
     }
 
     private fun setupSurface() {
@@ -1559,7 +1653,7 @@ private class FilamentTaipeiController(
                                 (ev.metaState and (KeyEvent.META_SHIFT_ON or KeyEvent.META_ALT_ON or KeyEvent.META_CTRL_ON)) != 0
                         if (isPanDrag) {
                             panByPixels(dx, dy)
-                        } else {
+                        } else if (railLevelEye == null) {
                             yawDeg = (yawDeg + dx * 0.28) % 360.0
                             refreshPitch()
                             tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)
@@ -1591,18 +1685,7 @@ private class FilamentTaipeiController(
                     } else if (!tapDragExceeded && elapsed <= 320L && stationsSnapshot.isNotEmpty()) {
                         val shiftX = if (appliedShiftX.isFinite()) appliedShiftX else 0f
                         val shiftY = if (appliedShiftY.isFinite()) appliedShiftY else 0f
-                        val cameraState = CameraOrbitalState(
-                            targetX = targetX,
-                            targetY = targetY,
-                            targetZ = targetZ,
-                            yawDeg = yawDeg,
-                            pitchDeg = pitchDeg,
-                            distance = distance,
-                            viewportWidth = viewportWidth,
-                            viewportHeight = viewportHeight,
-                            shiftX = shiftX,
-                            shiftY = shiftY,
-                        )
+                        val cameraState = seenOrbit().copy(shiftX = shiftX, shiftY = shiftY)
                         pickNearestStationScreen(
                             stations = stationsSnapshot,
                             tapX = ev.x,
@@ -1899,11 +1982,17 @@ private class FilamentTaipeiController(
         val eyeX = targetX - horiz * sin(yawRad)
         val eyeY = targetY + distance * sin(pitchRad)
         val eyeZ = targetZ + horiz * cos(yawRad)
-        camera.lookAt(eyeX, eyeY, eyeZ, targetX, targetY, targetZ, 0.0, 1.0, 0.0)
-
-        val camDt = if (lastCameraFrameNanos == 0L) 0.016f
-        else ((frameTimeNanos - lastCameraFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.1f)
+        val sinceLast = if (lastCameraFrameNanos == 0L) 0.016f else (frameTimeNanos - lastCameraFrameNanos) / 1_000_000_000f
+        val camDt = sinceLast.coerceIn(0.001f, 0.1f)
         lastCameraFrameNanos = frameTimeNanos
+        followSpeed(frame, followedId, followedRow, sinceLast)
+        // Decision 1970: moved only as it is drawn, so nothing adds up from frame to frame.
+        val seen = SpeedSense3D.sensed(
+            railLevelEye ?: SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ), speedSense.motion, ride.yaw,
+        )
+        camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
+        applyLens()
+
         val alpha = 1f - exp(-camDt * 10f)
         val tx = targetShiftX
         val ty = targetShiftY
