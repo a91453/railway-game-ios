@@ -30,6 +30,9 @@ struct LinesPanel: View {
     /// Decision 1848: over the 3D map a new line's stations are picked with
     /// this panel put away, the map's draft bar in its place.
     @Environment(\.onMap3D) private var onMap3D
+    /// Decision 1947: the 3D map's network overview, which a line's page
+    /// opens at its line; `nil` on the 2D map, which has none.
+    @Environment(NetworkOverviewState.self) private var overview: NetworkOverviewState?
     @State private var patternFirst = 0
     @State private var patternLast = 1
     @State private var patternExpress = false
@@ -765,6 +768,23 @@ struct LinesPanel: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("line.summary.serviceHours")
+            if let overview, NetworkOverviewLineLink.shows(line.id, on: overview.map) {
+                Button {
+                    overview.open(on: screen, line: line.id)
+                } label: {
+                    Label {
+                        Text(verbatim: NetworkOverviewLineLink.overviewTitle(in: session.language))
+                    } icon: {
+                        Image(systemName: "map")
+                    }
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: NetworkOverviewLineLink.overviewLabel(line: line.name, in: session.language)))
+                .accessibilityIdentifier("line.summary.networkOverview")
+            }
             if let metrics {
                 lineMetrics(metrics)
             }

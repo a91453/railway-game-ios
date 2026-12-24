@@ -112,6 +112,8 @@ Deputy General Manager	副社長
 Deselect All	すべて選択解除
 Destination	目的地
 Detail	細部
+Details	詳細
+Details of {0}	{0}の詳細
 Developed independently; not affiliated with, authorized by, or endorsed by any railway company, airline, or government agency.	本作は個人開発のシミュレーションゲームであり、登場する鉄道会社・航空会社・行政機関とは一切関係がなく、公認や許諾を受けたものでもありません。
 Did not reach the stop in time	停止位置に間に合わず
 Did you know this station was taken down at the old Yangmei station on the main line and put back up here in 1930? With more people coming by train, the shops out front are getting busier too.	この駅舎、もとは本線の楊梅駅にあったのを解体して、1930年にここへ建て直したって知ってました？列車で来る人が増えて、駅前の店もにぎやかになってきましたよ。

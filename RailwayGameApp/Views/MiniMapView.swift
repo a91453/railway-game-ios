@@ -765,13 +765,9 @@ private struct NetworkOverviewMapPage: View {
             if buys {
                 NetworkOverviewLandBar(session: session)
             } else {
-                HStack(spacing: 8) {
-                    ForEach(NetworkOverviewLayers.offered, id: \.self) { offered in
-                        layerButton(offered, isOn: mode == offered)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                layerRow(shown: mode)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
             }
             NetworkOverviewMap(
                 map: map, track: track?.segments ?? map.track, session: session, state: state, mode: mode, layer: layer,
@@ -788,7 +784,34 @@ private struct NetworkOverviewMapPage: View {
         }
     }
 
-    private func layerButton(_ mode: PopTravelMode, isOn: Bool) -> some View {
+    /// Decision 1947: the names whole, at the player's text size or the
+    /// largest below it that fits (the panel beside the map on a phone on
+    /// its side is narrow), and the pictures alone where none does.
+    @ViewBuilder private func layerRow(shown: PopTravelMode?) -> some View {
+        // The largest text has room for the pictures alone.
+        if typeSize.isAccessibilitySize {
+            layerButtons(shown: shown, named: false)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                layerButtons(shown: shown, named: true)
+                layerButtons(shown: shown, named: true).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                layerButtons(shown: shown, named: true).dynamicTypeSize(...DynamicTypeSize.large)
+                layerButtons(shown: shown, named: false)
+            }
+        }
+    }
+
+    /// One by one: a `ForEach`'s closure in a `ViewThatFits` may be called
+    /// off the main thread (CRASH101).
+    private func layerButtons(shown: PopTravelMode?, named: Bool) -> some View {
+        HStack(spacing: 8) {
+            layerButton(.population, isOn: shown == .population, named: named)
+            layerButton(.sectionFlow, isOn: shown == .sectionFlow, named: named)
+            layerButton(.coverage, isOn: shown == .coverage, named: named)
+        }
+    }
+
+    private func layerButton(_ mode: PopTravelMode, isOn: Bool, named: Bool) -> some View {
         let title = NetworkOverviewLayers.title(of: mode, in: session.language)
         let symbol = NetworkOverviewLayers.symbolName(of: mode)
         return Button {
@@ -798,12 +821,10 @@ private struct NetworkOverviewMapPage: View {
                 Image(systemName: symbol)
                     .font(.subheadline)
                     .frame(height: 18)
-                // The largest text has room for the pictures alone.
-                if !typeSize.isAccessibilitySize {
+                if named {
                     Text(verbatim: title)
                         .font(.caption)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .fixedSize()
                 }
             }
             .fontWeight(.semibold)
@@ -961,6 +982,8 @@ private struct NetworkOverviewMap: View {
                     NetworkOverviewLandCanvas(land: land, region: projection.region, projection: projection, language: session.language)
                         .allowsHitTesting(false)
                 }
+                NetworkOverviewCamera(projection: projection)
+                    .allowsHitTesting(false)
                 NetworkOverviewTrainsCanvas(
                     trains: trains, selected: map.stationMarks.first { $0.id == session.selectedStationID },
                     projection: projection, map: map, lineColours: colours
@@ -1095,29 +1118,58 @@ private struct NetworkOverviewMap: View {
         mode.map { screen.popTravelOpacity ?? PopTravel.baseOpacity(for: $0, compactWidth: sizeClass == .compact) } ?? 1
     }
 
-    /// The line shown alone, and the way back to all of them.
+    /// The line shown alone: the way back to all of them, and (decision
+    /// 1947) to its page; one under the other where a row has no room.
     @ViewBuilder private var focusedLine: some View {
         if let line = state.line, let name = map.lineNames[line] {
-            Button {
-                state.line = nil
-            } label: {
-                HStack(spacing: 6) {
-                    Text(verbatim: name)
-                        .lineLimit(1)
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .glassBackground(in: Capsule(), interactive: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { focusedLineButtons(line, name: name) }
+                VStack(alignment: .leading, spacing: 8) { focusedLineButtons(line, name: name) }
             }
-            .buttonStyle(.plain)
             .padding(8)
-            .accessibilityHint(Text(verbatim: session.language.text("Shows every line again.", "重新顯示所有路線。")))
-            .accessibilityIdentifier("networkOverview.focusedLine")
+            // Clear of the zoom buttons.
+            .padding(.trailing, 52)
         }
+    }
+
+    @ViewBuilder private func focusedLineButtons(_ line: LineID, name: String) -> some View {
+        allLinesButton(name)
+        if session.opensLinePages { detailsButton(line, name: name) }
+    }
+
+    private func allLinesButton(_ name: String) -> some View {
+        Button {
+            state.line = nil
+        } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: name)
+                    .lineLimit(1)
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .modifier(FocusedLineCapsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(verbatim: session.language.text("Shows every line again.", "重新顯示所有路線。")))
+        .accessibilityIdentifier("networkOverview.focusedLine")
+    }
+
+    private func detailsButton(_ line: LineID, name: String) -> some View {
+        Button {
+            if session.openLineFromOverview(line) { screen.panel = .lines }
+        } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: NetworkOverviewLineLink.detailsTitle(in: session.language))
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .modifier(FocusedLineCapsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: NetworkOverviewLineLink.detailsLabel(line: name, in: session.language)))
+        .accessibilityIdentifier("networkOverview.focusedLine.details")
     }
 
     @ViewBuilder private var legend: some View {
@@ -1176,6 +1228,45 @@ private struct NetworkOverviewMap: View {
         .disabled(!isOn)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityIdentifier("networkOverview.zoom.\(id)")
+    }
+}
+
+/// The glass capsule of the buttons over the overview's map.
+private struct FocusedLineCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+    }
+}
+
+/// Decision 1947: where the 3D map's camera is and which way it looks, as
+/// the corner map shows it. A view of its own, so the camera moving draws
+/// only it; nothing where there is no 3D camera to read.
+private struct NetworkOverviewCamera: View {
+    let projection: NetworkOverviewProjection
+    @Environment(Map3DMiniMapState.self) private var camera: Map3DMiniMapState?
+    @Environment(GameScreenState.self) private var screen
+
+    var body: some View {
+        ZStack {
+            if let pose = camera?.pose, let cone = projection.cameraCone(for: pose) {
+                MiniMapCameraConeOverlay(cone: cone)
+            }
+        }
+        // The corner map makes way for the overview and, going, turns the
+        // camera's pose off, perhaps after this shows: on again within a
+        // second. Not once the overview is closing: by then the corner map
+        // is back and says itself whether it is folded.
+        .task {
+            while !Task.isCancelled {
+                if screen.panel == .networkOverview { camera?.setActive(true) }
+                try? await Task.sleep(for: NetworkOverviewTrains.refreshInterval)
+            }
+        }
     }
 }
 
