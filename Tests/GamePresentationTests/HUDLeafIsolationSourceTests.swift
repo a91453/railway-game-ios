@@ -72,6 +72,13 @@ final class HUDLeafIsolationSourceTests: XCTestCase {
         let menu = try type("struct GameMenu: View, Equatable {", in: text, file: "HUDView.swift")
         XCTAssertFalse(menu.contains(") -> Void"), "a closure: ask GameMenuPrompts instead")
         XCTAssertFalse(menu.contains("@Environment"), "read it in GameMenuRows or GameMenuLabel")
+        // A flag before a reference leaves padding between them, whose bytes
+        // are of no value and differ from pass to pass.
+        let fields = menu.components(separatedBy: "\n").filter { $0.hasPrefix("    let ") }.map { $0.trimmingCharacters(in: .whitespaces) }
+        XCTAssertEqual(fields, [
+            "let session: GameSession", "let launcher: GameLauncher", "let screen: GameScreenState", "let prompts: GameMenuPrompts",
+            "let showsGoals: Bool", "let showsTourism: Bool", "let language: DisplayLanguage",
+        ], "references first, then the one-byte values")
         let rows = try type("private struct GameMenuRows: View {", in: text, file: "HUDView.swift")
         XCTAssertFalse(rows.contains("alongTheme"), "the theme is GameMenuLabel's, so it does not rebuild the open menu")
     }

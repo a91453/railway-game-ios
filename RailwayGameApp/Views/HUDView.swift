@@ -97,12 +97,12 @@ struct HUDView: View {
             session: session,
             launcher: launcher,
             screen: screen,
+            prompts: prompts,
             // Decision 377: as the session keeps them, not read from the
             // world, so a tick leaves the bar as it was.
             showsGoals: session.screenFacts.showsGoals,
             showsTourism: session.screenFacts.showsTourism,
-            language: session.language,
-            prompts: prompts
+            language: session.language
         )
         .equatable()
     }
@@ -267,10 +267,10 @@ struct Map3DCompanyBar: View {
                 session: session,
                 launcher: launcher,
                 screen: screen,
+                prompts: prompts,
                 showsGoals: session.screenFacts.showsGoals,
                 showsTourism: session.screenFacts.showsTourism,
-                language: session.language,
-                prompts: prompts
+                language: session.language
             )
             .equatable()
         }
@@ -637,16 +637,18 @@ struct GameMenu: View, Equatable {
     let session: GameSession
     let launcher: GameLauncher
     let screen: GameScreenState
+    /// Asks the name of a save (decision 184), which autosave to go back to
+    /// (decision 192), and for a problem report (TestFlight 54.1: a player
+    /// found it only in the settings).
+    let prompts: GameMenuPrompts
+    // The references first: a one-byte value before one of them would leave
+    // bytes of no value between the two, which differ from pass to pass.
     /// Decision 86: a game with a challenge shows its goals; decision 183:
     /// and one with the city's requests.
     let showsGoals: Bool
     /// Decision 174: a game with sights shows them.
     let showsTourism: Bool
     let language: DisplayLanguage
-    /// Asks the name of a save (decision 184), which autosave to go back to
-    /// (decision 192), and for a problem report (TestFlight 54.1: a player
-    /// found it only in the settings).
-    let prompts: GameMenuPrompts
 
     nonisolated static func == (lhs: GameMenu, rhs: GameMenu) -> Bool {
         lhs.session === rhs.session
@@ -662,8 +664,8 @@ struct GameMenu: View, Equatable {
         let _ = Self._printChanges() // TEMPORARY PROBE
         let _ = fflush(nil)
         GameMenuRows(
-            session: session, launcher: launcher, screen: screen,
-            showsGoals: showsGoals, showsTourism: showsTourism, language: language, prompts: prompts
+            session: session, launcher: launcher, screen: screen, prompts: prompts,
+            showsGoals: showsGoals, showsTourism: showsTourism, language: language
         )
     }
 }
@@ -695,10 +697,10 @@ private struct GameMenuRows: View {
     let session: GameSession
     let launcher: GameLauncher
     let screen: GameScreenState
+    let prompts: GameMenuPrompts
     let showsGoals: Bool
     let showsTourism: Bool
     let language: DisplayLanguage
-    let prompts: GameMenuPrompts
     /// Compact height: a phone, held on its side, where the rows side by
     /// side show icons alone (decision 498).
     @Environment(\.verticalSizeClass) private var verticalSizeClass
