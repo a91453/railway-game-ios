@@ -2557,15 +2557,7 @@ struct Map3DPreviewScreen: View {
     /// middle of the view, once there is one (a finger cannot be put on
     /// a moving aircraft by a test).
     /// Decision 771: `-screenshot-3d-follow-air-route`, a company route's.
-    /// Decision 1954: `-screenshot-3d-santa-drone` calls Santa's sleigh up.
     private func followAircraftForScreenshot() async {
-        if ProcessInfo.processInfo.arguments.contains("-screenshot-3d-santa-drone") {
-            while !Task.isCancelled, !session.isFollowingAircraft {
-                launchSantaDrone()
-                try? await Task.sleep(for: .milliseconds(500))
-            }
-            return
-        }
         let route = ProcessInfo.processInfo.arguments.contains("-screenshot-3d-follow-air-route")
         guard route || ProcessInfo.processInfo.arguments.contains("-screenshot-3d-follow-aircraft") else { return }
         while !Task.isCancelled, !session.isFollowingAircraft {
