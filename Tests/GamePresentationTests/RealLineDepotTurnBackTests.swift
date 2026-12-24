@@ -78,8 +78,8 @@ final class RealLineDepotTurnBackTests: XCTestCase {
         return Line(site: site, pieces: pieces + laid.pieces, depot: laid.depot, firstDepotPiece: pieces.count, zones: zones)
     }
 
-    /// The line built in a world of its own, one train on each of the first
-    /// `trains` of the depot's platforms, and `runs`.
+    /// The line built in a world of its own, one train on each of the last
+    /// `trains` of the depot's platforms, the inside ones, and `runs`.
     private static func built(_ line: Line, trains: Int, runs: [LineRun], blockSections: Bool) throws -> GameWorld {
         var world = try GameWorld(
             bounds: WorldBounds(width: 1_048_576, height: 262_144),
@@ -88,7 +88,7 @@ final class RealLineDepotTurnBackTests: XCTestCase {
         world.setKeepLeft(true)
         try world.setTrafficControl(true)
         world.setBlockSections(blockSections)
-        let names = ["A", "B", "C", "D"]
+        let names = ["A", "B", "C"]
         let acquisition = RealLineAcquisition(
             realLine: "test:N", pieces: line.pieces,
             stops: line.site.stations.enumerated().map {
@@ -98,7 +98,7 @@ final class RealLineDepotTurnBackTests: XCTestCase {
                 [0, 1].map { .init(stop: stop, at: .init(piece: $0, distance: zone.lowerBound), length: line.site.platform) }
             },
             lineName: "Turn back", color: nil, runs: runs,
-            trains: line.depot.platforms.prefix(trains).enumerated().map { .init(name: "Train \($0.offset + 1)", at: $0.element, forward: true) },
+            trains: line.depot.platforms.suffix(trains).enumerated().map { .init(name: "Train \($0.offset + 1)", at: $0.element, forward: true) },
             cars: 2, dailyRiders: 0, tiles: nil, depot: line.depot
         )
         _ = try RealLineQuadTrackTests.laying(in: world).build(acquisition, in: &world)
@@ -131,7 +131,7 @@ final class RealLineDepotTurnBackTests: XCTestCase {
             Trace.Berth(way: 4, nodes: [0, 1, 2, 3, 4, 5, 6, 11, 12, 13, 15, 16, 17], turnsBackAt: turnsBackAt),
         ]
         return Site(
-            path: path, stations: [400, 2_400, 4_600, 6_400], junction: 3_000, platform: Int64(48 * metre),
+            path: path, stations: [1_800, 4_600, 6_400], junction: 3_000, platform: Int64(48 * metre),
             trace: Trace(root: 1, nodes: points.map { _ in .init(0, 0, .surface) }, berths: Array(berths.prefix(2 + inside))),
             real: points.map { path.point(at: $0.0 * metre) + path.tangent(at: $0.0 * metre).normal * ($0.1 * metre) }
         )
@@ -156,7 +156,7 @@ final class RealLineDepotTurnBackTests: XCTestCase {
             XCTAssertLessThan(away / metre, 1)
         }
 
-        let world = try Self.built(line, trains: 2, runs: [], blockSections: true)
+        let world = try Self.built(line, trains: 2, runs: Self.service(line.site, every: 12), blockSections: true)
         let (depot, yard) = try Self.yard(world)
         let sidings = world.network.platforms(of: depot).map(\.edge)
         XCTAssertEqual(yard.turns.count, 2)
@@ -179,7 +179,9 @@ final class RealLineDepotTurnBackTests: XCTestCase {
     /// The nodes of the real tracks (© OpenStreetMap contributors, ODbL;
     /// Kyushu extract of 2026-12-24): the lead off the Nanakuma Line at node
     /// 3002090757, the three tracks it runs on to at the south end, and
-    /// seven of those that leave two of these backwards, up the yard.
+    /// seven of those that leave one of these backwards, up the yard. Three
+    /// of them leave another over the other half of a scissors crossover
+    /// too, which the game does not lay: its two halves cross at no node.
     private static let hashimotoNodes: [(Double, Double)] = [
         (33.5545271, 130.3217931), (33.5544424, 130.3218830), (33.5543531, 130.3219810), (33.5542717, 130.3220851),
         (33.5541228, 130.3222741), (33.5540181, 130.3223884), (33.5538169, 130.3226754), (33.5534548, 130.3232038),
@@ -204,7 +206,7 @@ final class RealLineDepotTurnBackTests: XCTestCase {
     private static let hashimotoLead = Array(0...21)
     private static let hashimotoBerths: [Trace.Berth] = {
         let by190 = hashimotoLead + [25, 26, 27, 28], north = [32, 33, 34, 35, 36, 37, 38, 39]
-        let by184 = hashimotoLead + [22], over = [25, 55, 56, 57, 58, 59, 60, 61, 62]
+        let over = hashimotoLead + [25, 26, 55, 56, 57, 58, 59, 60, 61, 62]
         return [
             .init(way: 168_923_184, nodes: hashimotoLead + [22, 23, 24]),
             .init(way: 168_923_190, nodes: by190 + [29]),
@@ -213,9 +215,9 @@ final class RealLineDepotTurnBackTests: XCTestCase {
             .init(way: 168_923_695, nodes: by190 + north + [40, 41, 45, 46, 47], turnsBackAt: 25),
             .init(way: 168_923_705, nodes: by190 + north + [48, 49, 50, 51], turnsBackAt: 25),
             .init(way: 168_923_710, nodes: by190 + north + [48, 52, 53, 54], turnsBackAt: 25),
-            .init(way: 168_923_187, nodes: by184 + over + [63, 64, 65, 66], turnsBackAt: 22),
-            .init(way: 168_923_183, nodes: by184 + over + [67, 68, 69], turnsBackAt: 22),
-            .init(way: 168_923_181, nodes: by184 + over + [67, 70, 71, 72], turnsBackAt: 22),
+            .init(way: 168_923_187, nodes: over + [63, 64, 65, 66], turnsBackAt: 23),
+            .init(way: 168_923_183, nodes: over + [67, 68, 69], turnsBackAt: 23),
+            .init(way: 168_923_181, nodes: over + [67, 70, 71, 72], turnsBackAt: 23),
         ]
     }()
     /// The Nanakuma Line from that node on, towards Hashimoto.
@@ -229,11 +231,11 @@ final class RealLineDepotTurnBackTests: XCTestCase {
         (33.5517638, 130.3328986), (33.5515190, 130.3338723),
     ]
 
-    /// Hashimoto's tracks, `ways` of them, off the real line, made straight
+    /// Hashimoto's tracks off the real line, made straight
     /// 1,300 m before the lead's turnout and 5 km after the last node: the
     /// real line ends just past it, inside the terminal's own points
     /// (P1-E2), where the game lays no lead yet.
-    private static func hashimoto(_ berths: [Trace.Berth] = hashimotoBerths) -> Site {
+    private static func hashimoto() -> Site {
         let root = hashimotoNodes[0]
         func at(_ point: (Double, Double)) -> WorldVector {
             let scale = 111_320 * metre
@@ -244,14 +246,88 @@ final class RealLineDepotTurnBackTests: XCTestCase {
         let on = nanakuma.map(at), before = (on[0] - on[1]).unit, after = (on[on.count - 1] - on[on.count - 2]).unit
         let path = WorldPath([on[0] + before * (1_300 * metre)] + on + [on[on.count - 1] + after * (5_000 * metre)])
         return Site(
-            path: path, stations: [300, 900, 2_800, 5_000], junction: 1_300, platform: Int64(48 * metre), tandem: true,
-            trace: Trace(root: 3_002_090_757, nodes: hashimotoNodes.map { .init($0.0, $0.1, .surface) }, berths: berths), real: hashimotoNodes.map(at)
+            path: path, stations: [300, 2_800, 5_000], junction: 1_300, platform: Int64(48 * metre), tandem: true,
+            trace: Trace(root: 3_002_090_757, nodes: hashimotoNodes.map { .init($0.0, $0.1, .surface) }, berths: hashimotoBerths), real: hashimotoNodes.map(at)
         )
     }
 
-    func testProbe() throws {
-        for n in 1...Self.hashimotoBerths.count {
-            print("PROBE", n, try Self.line(Self.hashimoto(Array(Self.hashimotoBerths.prefix(n)))).map { "\($0.depot.platforms.count)" } ?? "nil")
+    /// Runs each way between the ends every `every` minutes from 6:00 to
+    /// 22:00, twice as many from 7:00 to 9:00 and from 17:00 to 19:00.
+    private static func service(_ site: Site, every: Int64) -> [LineRun] {
+        let last = site.stations.count - 1
+        func run(_ from: Int, _ to: Int, at minute: Int64) -> LineRun {
+            LineRun(from: from, to: to, times: stride(from: from, through: to, by: to > from ? 1 : -1).map { stop in
+                // A kilometre in two minutes.
+                let arrival = minute * 60 + Int64(abs(site.stations[stop] - site.stations[from]) / 1_000 * 120)
+                return LineRunTime(arrival: arrival, departure: stop == from || stop == to ? arrival : arrival + 40)
+            })
         }
+        let all = stride(from: Int64(360), through: 1_320, by: Int(every)).flatMap { minute -> [Int64] in
+            (420..<540).contains(minute) || (1_020..<1_140).contains(minute) ? [minute, minute + every / 2] : [minute]
+        }
+        return all.flatMap { [run(0, last, at: $0), run(last, 0, at: $0 + 2)] }
+    }
+
+    /// All ten tracks are laid where they really are, and the yard read off
+    /// them: seven reached by turning round on one headshunt, the other two
+    /// straight from the lead.
+    func testHashimotosRealTracksAreLaid() throws {
+        let site = Self.hashimoto(), line = try XCTUnwrap(try Self.line(site))
+        XCTAssertEqual(line.depot.platforms.count, 10)
+        var furthest = 0.0
+        for (number, berth) in site.trace.berths.enumerated() {
+            let real = WorldPath(berth.nodes.map { site.real[$0] })
+            for node in line.pieces[line.firstDepotPiece + number].nodes.dropFirst() {
+                furthest = max(furthest, real.nearest(WorldVector(node.plan)).away / Self.metre)
+            }
+        }
+        XCTAssertLessThan(furthest, 3, "metres off the real tracks")
+        let yard = try Self.yard(try Self.built(line, trains: 1, runs: Self.service(site, every: 12), blockSections: true)).yard
+        XCTAssertEqual(yard.turns.count, 7)
+        XCTAssertEqual(yard.headshunts.count, 1)
+        XCTAssertEqual(yard.cutOff, [])
+    }
+
+    // MARK: - Days of service
+
+    /// Two days with a train on each of the line's inside tracks at first:
+    /// every run is sent, none late, and no train waits for another. Those
+    /// inside come forward over the headshunt for their runs, and are put
+    /// away again as the peaks end and at night.
+    private func checkTwoDays(_ site: Site, blockSections: Bool, file: StaticString = #filePath, line: UInt = #line) throws {
+        let laid = try XCTUnwrap(try Self.line(site), file: file, line: line)
+        let inside = site.trace.berths.count { $0.turnsBackAt != nil }
+        var world = try Self.built(laid, trains: inside, runs: Self.service(site, every: 12), blockSections: blockSections)
+        let (depot, yard) = try Self.yard(world)
+        var sent = 0, forward = 0, putAway = 0, before: [TrainID: [ScheduledStop]] = [:]
+        for minute in 1...2_880 {
+            try world.advance(ticks: 1)
+            XCTAssertEqual(world.deadlockedTrains(), [], "minute \(minute)", file: file, line: line)
+            for train in world.trains where train.timetable != before[train.id, default: []] {
+                before[train.id] = train.timetable
+                guard train.execution != nil else { continue }
+                if world.yard(ofRun: train) != nil {
+                    if train.timetable[1].reverses { forward += 1 } else { putAway += 1 }
+                } else if !train.isDeadheading {
+                    sent += 1
+                    XCTAssertLessThan(world.clock.now.seconds - train.timetable[0].departure.seconds, 5 * 60, "minute \(minute)", file: file, line: line)
+                }
+            }
+            if minute % 1_440 == 180 {
+                XCTAssertEqual(world.trains.count { world.isStopped($0, at: depot) }, inside, "all in for the night", file: file, line: line)
+            }
+        }
+        XCTAssertEqual(sent, 2 * world.lines[0].runs.count, file: file, line: line)
+        XCTAssertGreaterThan(forward, 0, file: file, line: line)
+        XCTAssertGreaterThan(putAway, 0, file: file, line: line)
+        XCTAssertEqual(yard.turns.count, inside, file: file, line: line)
+    }
+
+    func testTwoDaysAtTheMadeUpYard() throws {
+        for blocks in [true, false] { try checkTwoDays(Self.madeUp(inside: 2), blockSections: blocks) }
+    }
+
+    func testTwoDaysAtHashimoto() throws {
+        for blocks in [true, false] { try checkTwoDays(Self.hashimoto(), blockSections: blocks) }
     }
 }
