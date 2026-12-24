@@ -125,6 +125,7 @@ import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.tagInk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
@@ -2138,6 +2139,7 @@ private fun FilterPill(
 
 @Composable
 private fun MicroTag(text: String, color: Color) {
+    val c = AlongTheme.colors
     Box(
         modifier = Modifier
             .background(color.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
@@ -2146,7 +2148,7 @@ private fun MicroTag(text: String, color: Color) {
     ) {
         Text(
             text = text,
-            color = color,
+            color = remember(color, c) { c.tagInk(color, alpha = 0.14f) },
             style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
         )

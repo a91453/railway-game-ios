@@ -178,11 +178,12 @@ class StringsAndWiringTest {
         // decision 1853 the station cutaway's 32;
         // decision 1862 the air routes' 19 and the timetable card's 11;
         // decision 1867 the problem report by email's 4;
-        // decision 1907 the current place's TalkBack line.
-        assertEquals(628, english.size)
+        // decision 1907 the current place's TalkBack line;
+        // decision 1950 the network overview's three layers and their keys (19).
+        assertEquals(647, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 628, table.size)
+            assertEquals("$folder: how many strings", 647, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -892,7 +893,8 @@ class StringsAndWiringTest {
     fun decision1842_networkOverview_isSaidInEveryLanguage_andShown() {
         val en = strings("values")
         val names = en.keys.filter { it.startsWith("network_overview_") }
-        assertEquals(12, names.size)
+        // Decision 1950: the three layers' 19.
+        assertEquals(31, names.size)
         val shown = source("ui/panels/NetworkOverviewPanel.kt") + source("ui/components/MiniMap3DOverlay.kt")
         for (name in names) {
             assertTrue("$name is not shown", shown.contains("R.string.$name"))

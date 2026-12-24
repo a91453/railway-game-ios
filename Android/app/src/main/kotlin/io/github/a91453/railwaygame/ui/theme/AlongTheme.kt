@@ -15,12 +15,15 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Color tokens bridging a deep slate cockpit hierarchy (#0A121A-#182B3E)
- * with AlongTheLine's signature railway identity (navy #262C57, teal #0D766A/#38C6B4,
+ * with AlongTheLine's signature railway identity (navy #262C57, teal #0D766A/#45D3C0,
  * warm station gold #FFC86B, and warm daylight paper #EEF1F6/#FAFBFD).
  *
  * Semantic discipline:
  * - Gold (accentGoldCta): strictly primary action CTAs and active construction mode.
  * - Railway Teal (accentTeal): selected states, active tab underlines, and focused toggles.
+ *
+ * Decision 1950: the teal, the red and the faintest text are the iOS app's (decision 1945), so
+ * text of every token reads at WCAG AA on the surfaces it is drawn on (AlongThemeContrastTest).
  */
 @Immutable
 data class AlongColors(
@@ -64,8 +67,8 @@ val SlateCockpitDarkColors = AlongColors(
     divider = Color(0x66465565),
     textPrimary = Color(0xFFFFFFFF),
     textSecondary = Color(0xFFD3DEE9),
-    textTertiary = Color(0xFF8192A5),
-    accentTeal = Color(0xFF38C6B4),
+    textTertiary = Color(0xFF92A3B5),
+    accentTeal = Color(0xFF45D3C0),
     onAccentTeal = Color(0xFF0A121A),
     accentAmber = Color(0xFFFFC86B),
     onAccentAmber = Color(0xFF111F2C),
@@ -73,7 +76,7 @@ val SlateCockpitDarkColors = AlongColors(
     onAccentGoldCta = Color(0xFF0D1822),
     statusGreen = Color(0xFF60DC99),
     statusGreenBg = Color(0xFF105B33),
-    statusRed = Color(0xFFFF6E6E),
+    statusRed = Color(0xFFFF8080),
     statusRedBg = Color(0xFF6B1E22),
     statusOrange = Color(0xFFFEBB7E),
     statusOrangeBg = Color(0xFF5A3718),
@@ -93,7 +96,7 @@ val DaylightTransitLightColors = AlongColors(
     divider = Color(0xFFE0E6EE),
     textPrimary = Color(0xFF262C57),
     textSecondary = Color(0xFF4A517B),
-    textTertiary = Color(0xFF676F98),
+    textTertiary = Color(0xFF5F6790),
     accentTeal = Color(0xFF0D766A),
     onAccentTeal = Color(0xFFFFFFFF),
     accentAmber = Color(0xFFFFC86B),
@@ -118,7 +121,7 @@ object TransitLineColors {
     val SongshanGreen = Color(0xFF008659)
     val TraNavy = Color(0xFF2A589C)
     val ThsrOrange = Color(0xFFEB6834)
-    val TrackTealDark = Color(0xFF38C6B4)
+    val TrackTealDark = Color(0xFF45D3C0)
     val TrackTealLight = Color(0xFF0D766A)
 }
 

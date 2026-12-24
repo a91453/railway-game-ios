@@ -118,6 +118,8 @@ import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
+import io.github.a91453.railwaygame.ui.theme.tagInk
 import kotlinx.coroutines.flow.StateFlow
 import java.net.URLEncoder
 import java.util.Locale
@@ -899,7 +901,7 @@ fun SettingsSavesPanelContent(
                     subtitle = stringResource(R.string.theme_dark_sub),
                     swatchBg = Color(0xFF111F2C),
                     swatchSplitRight = null,
-                    swatchAccent = Color(0xFF38C6B4),
+                    swatchAccent = SlateCockpitDarkColors.accentTeal,
                     selected = themePreference == ThemePreference.DARK,
                     onClick = { onThemePreferenceChange(ThemePreference.DARK) },
                     modifier = tileModifier,
@@ -1925,11 +1927,12 @@ private fun InteractiveFilterChip(
 
 @Composable
 private fun CompactTagPill(text: String, color: Color) {
-    val isDark = AlongTheme.colors.isDark
-    val fg = if (isDark) lerp(color, Color.White, 0.42f) else color
+    val c = AlongTheme.colors
+    val alpha = if (c.isDark) 0.24f else 0.14f
+    val fg = remember(color, c) { c.tagInk(color, alpha, ink = if (c.isDark) lerp(color, Color.White, 0.42f) else color) }
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = if (isDark) 0.24f else 0.14f), RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = alpha), RoundedCornerShape(6.dp))
             .border(1.dp, fg.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {

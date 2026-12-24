@@ -437,6 +437,8 @@ fun GameScreen(
     var networkOverviewFullRequested by remember { mutableStateOf(false) }
     var networkOverviewStage by remember { mutableStateOf(NetworkOverviewStage.CORNER) }
     val networkOverviewFull = networkOverviewStage == NetworkOverviewStage.FULL
+    // Decision 1950: its layer, kept across launches, none at first.
+    var networkOverviewLayer by remember { mutableStateOf(miniMapPrefs?.loadNetworkOverviewLayer()) }
     val creditLanguage = rememberCreditLanguage()
     // Decision 1712 (YEO-4): the 3D map's clay overview, kept across launches, off at first.
     var clayOverview by remember { mutableStateOf(miniMapPrefs?.loadClayOverview() ?: CLAY_OVERVIEW_DEFAULT) }
@@ -916,7 +918,9 @@ fun GameScreen(
                 // Decision 1894: a camera riding a train stands still under the whole-screen overview; no mark
                 // rather than one left behind (the train itself is marked).
                 val overviewOrbitFlow = if (networkOverviewFull && isFollowingTrain) noCameraOrbitFlow else cameraOrbitFlow
-                val networkOverview = remember(current.map, session, networkOverviewFullRequested, mode, overviewOrbitFlow) {
+                val networkOverview = remember(
+                    current.map, session, networkOverviewFullRequested, mode, overviewOrbitFlow, networkOverviewLayer,
+                ) {
                     NetworkOverviewProps(
                         map = current.map,
                         regionFlow = session.region,
@@ -926,6 +930,13 @@ fun GameScreen(
                         fullRequested = networkOverviewFullRequested,
                         onFullChange = { full -> networkOverviewFullRequested = full },
                         onRequestLineStops = { session.requestNetworkLineStops() },
+                        layer = networkOverviewLayer,
+                        onLayerChange = { layer ->
+                            networkOverviewLayer = layer
+                            miniMapPrefs?.saveNetworkOverviewLayer(layer)
+                        },
+                        analysisFlow = session.networkAnalysis,
+                        onReadLayer = { layer -> session.setNetworkAnalysisLayer(layer) },
                     )
                 }
                 CompositionLocalProvider(
@@ -4007,7 +4018,7 @@ private fun CameraPanelContent(
                         )
                         Text(
                             text = desc,
-                            color = c.textTertiary,
+                            color = if (active) c.textSecondary else c.textTertiary,
                             style = AlongTheme.typography.microLabel,
                             maxLines = policy.bodyMaxLines,
                             overflow = TextOverflow.Ellipsis,
@@ -4246,7 +4257,7 @@ private fun TrainListRow(
                 )
                 Text(
                     text = stringResource(R.string.train_cars_elevation, info.cars, info.elevationMeters),
-                    color = c.textTertiary,
+                    color = if (isFollowed) c.textSecondary else c.textTertiary,
                     style = AlongTheme.typography.microLabel,
                     maxLines = 1,
                 )

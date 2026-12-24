@@ -67,6 +67,7 @@ import io.github.a91453.railwaygame.actionLabelMaxLines
 import io.github.a91453.railwaygame.isLargeFontScale
 import io.github.a91453.railwaygame.touchTargetFor
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.inkOn
 
 /**
  * Protects edge-floating HUD layers from Android system bars and display cutouts
@@ -431,7 +432,7 @@ fun AlongHudIconTile(
             ) {
                 Text(
                     text = badgeCount.toString(),
-                    color = Color.White,
+                    color = inkOn(c.statusRed),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -503,7 +504,7 @@ fun AlongLineBadge(
     ) {
         Text(
             text = code,
-            color = Color.White,
+            color = inkOn(color),
             style = AlongTheme.typography.chipLabel.copy(
                 fontSize = if (compact) 10.sp else 11.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -813,7 +814,7 @@ fun AlongTrainConsistDiagram(
                 ) {
                     Text(
                         text = kind,
-                        color = if (isCab) Color.White else c.textSecondary,
+                        color = if (isCab) inkOn(accentColor) else c.textSecondary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
