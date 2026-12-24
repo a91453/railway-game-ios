@@ -324,6 +324,12 @@ class GameSession(
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
+    /**
+     * Decision 1962: each train on the track's service, by the train's number
+     * ([TrainServiceDirectory]); read only while a screen collects it.
+     */
+    private val _trainServices = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val trainServices: StateFlow<Map<Long, Int>> = _trainServices
 
     /** Decision 1842: every line's stops, by line id, as [requestNetworkLineStops] last read them; empty until it is asked. */
     private val _networkLineStops = MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap())
@@ -337,6 +343,7 @@ class GameSession(
     @Volatile
     private var networkAnalysisLayer: NetworkOverviewLayer? = null
     private val trainLineDirectory = TrainLineDirectory()
+    private val trainServiceDirectory = TrainServiceDirectory()
     @Volatile private var trainLinesDue = true
     /** Decision 1421: the saves a cold start marks while it reads them; none for a look at the bundled game. */
     private val launchGuard: SaveSlotRepository? get() = saveRepository.takeIf { continueSavedGame }
@@ -940,6 +947,7 @@ class GameSession(
         unsaved.worldOpened(fresh)
         if (trainLineDirectory.clear()) _trainLines.value = emptyMap()
         trainLinesDue = true
+        if (trainServiceDirectory.clear()) _trainServices.value = emptyMap()
         _networkLineStops.value = emptyMap()
         ctx.analysis.clear()
         _networkAnalysis.value = NetworkAnalysis()
@@ -1025,6 +1033,14 @@ class GameSession(
                     null
                 }
             }
+            // Decision 1962: how late a train runs is field 12, -1 for a train without a service.
+            val serviceOfTrain: (Long) -> Int? = { id ->
+                if (GameCoreNative.trainFollow(ctx.world, id, trainLineBuf) > TRAIN_FOLLOW_LATENESS_FIELD) {
+                    FleetStatusMath.lateMinutes(trainLineBuf[TRAIN_FOLLOW_LATENESS_FIELD])
+                } else {
+                    null
+                }
+            }
             var telemetryTicks = 0
             var next = System.nanoTime()
             while (!closed) {
@@ -1097,6 +1113,13 @@ class GameSession(
                         _trainLines.value = trainLineDirectory.snapshot()
                     }
                 }
+                // Decision 1962: only while the train panel is open, a few trains each tick.
+                val servicesChanged = if (_trainServices.subscriptionCount.value > 0) {
+                    trainServiceDirectory.update(trains3d, safe3d, serviceOfTrain)
+                } else {
+                    trainServiceDirectory.clear()
+                }
+                if (servicesChanged) _trainServices.value = trainServiceDirectory.snapshot()
                 if (operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {
                     val includeCatalog = operationalDirty
                     operationalDirty = false
@@ -1439,6 +1462,8 @@ class GameSession(
         const val MAX_STATION_ARRIVALS = 8
         /** Where [GameCoreNative.trainFollow] writes the train's line index. */
         const val TRAIN_FOLLOW_LINE_FIELD = 8
+        /** Where [GameCoreNative.trainFollow] writes how late the train runs, in seconds. */
+        const val TRAIN_FOLLOW_LATENESS_FIELD = 12
         /** Decision 1950: how long a tick reads for the network overview's layer, past its last question. */
         const val ANALYSIS_NANOS = 3_000_000L
         /** Decision 1950: how many of a station's trains it reads; the most the C interface gives. */

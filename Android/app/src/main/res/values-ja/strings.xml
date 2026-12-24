@@ -337,6 +337,19 @@
     <string name="fleet_line_unknown">路線なし</string>
     <string name="fleet_line_no_trains">列車なし</string>
     <string name="fleet_filter_empty">該当する列車はありません。</string>
+    <!-- Decision 1962: the fleet's status filters (iOS decision 1952). -->
+    <string name="fleet_status_all">すべて</string>
+    <string name="fleet_status_running">運行中</string>
+    <string name="fleet_status_delayed">遅延</string>
+    <string name="fleet_status_depot">車両基地待機中</string>
+    <string name="fleet_status_count_fmt">%1$s (%2$s)</string>
+    <string name="fleet_empty_all">まだ列車がありません。</string>
+    <string name="fleet_empty_running">運行中の列車はありません。</string>
+    <string name="fleet_empty_delayed">遅延している列車はありません。</string>
+    <string name="fleet_empty_depot">車両基地で待機中の列車はありません。</string>
+    <string name="fleet_show_all">すべての列車を表示</string>
+    <string name="fleet_train_late_fmt">%1$d分遅れ</string>
+    <string name="fleet_off_track_fmt">線路外（車両基地待機中）：%1$d本</string>
     <string name="line_tab_overview">概要</string>
     <string name="line_tab_diagram">列車ダイヤ</string>
     <string name="diagram_now">現在</string>

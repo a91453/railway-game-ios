@@ -71,6 +71,8 @@ import io.github.a91453.railwaygame.FinanceClearingPresenter
 import io.github.a91453.railwaygame.FleetLineSummary
 import io.github.a91453.railwaygame.FleetOverview
 import io.github.a91453.railwaygame.FleetOverviewMath
+import io.github.a91453.railwaygame.FleetStatusCounts
+import io.github.a91453.railwaygame.FleetStatusFilter
 import io.github.a91453.railwaygame.FrameTrainRows
 import io.github.a91453.railwaygame.HsrAirPricingPresenter
 import io.github.a91453.railwaygame.InteractiveActionFeedback
@@ -1851,11 +1853,15 @@ private fun StationDetailContent(
  * the network's fleet size, trains in service, the share moving and the lines
  * with trains, then a card per line. Tapping a card lists that line's trains;
  * Follow follows its first moving train.
+ *
+ * Decision 1962: the figures are the status filters' own ([statusCounts]), the
+ * trains off the track with them, so a figure and the pill over it never differ.
  */
 @Composable
 internal fun FleetOverviewContent(
     overview: FleetOverview,
     lines: List<LineSummary>,
+    statusCounts: FleetStatusCounts,
     onShowLineTrains: (Int) -> Unit,
     onFollowTrain: (Long) -> Unit,
     // Decision 1727: the frame for each formation's length, and the map's region; none follows Taiwan's.
@@ -1870,12 +1876,12 @@ internal fun FleetOverviewContent(
         MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.fleet_size),
-                value = formatIntegerCount(overview.totalTrains.toLong(), locale),
+                value = formatIntegerCount(statusCounts.all.toLong(), locale),
                 modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.fleet_in_service),
-                value = "${overview.movingTrains} / ${overview.totalTrains}",
+                value = "${statusCounts.running} / ${statusCounts.all}",
                 valueColor = c.statusGreen,
                 modifier = tileModifier,
             )
@@ -1883,8 +1889,8 @@ internal fun FleetOverviewContent(
         MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.fleet_utilization),
-                value = "${overview.utilizationPercent}%",
-                progress = overview.utilization,
+                value = "${FleetOverviewMath.percent(statusCounts.running, statusCounts.all)}%",
+                progress = FleetOverviewMath.utilization(statusCounts.running, statusCounts.all),
                 modifier = tileModifier,
             )
             AlongMetricTile(
@@ -2072,6 +2078,91 @@ internal fun TrainListLineFilter(
     }
 }
 
+/** Decision 1962: what a status filter is called. */
+@Composable
+private fun fleetStatusLabel(filter: FleetStatusFilter): String = stringResource(
+    when (filter) {
+        FleetStatusFilter.ALL -> R.string.fleet_status_all
+        FleetStatusFilter.RUNNING -> R.string.fleet_status_running
+        FleetStatusFilter.DELAYED -> R.string.fleet_status_delayed
+        FleetStatusFilter.DEPOT -> R.string.fleet_status_depot
+    },
+)
+
+/**
+ * Decision 1962 (iOS decision 1952): the status filters, each with how many
+ * trains it shows. With [selected] they are one choice of four, and TalkBack
+ * says which is chosen; with `null` (over the Fleet Overview, which they do
+ * not narrow) each is a button that opens its list.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FleetStatusFilterRow(
+    counts: FleetStatusCounts,
+    selected: FleetStatusFilter?,
+    onSelect: (FleetStatusFilter) -> Unit,
+) {
+    val locale = rememberUiLocale()
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (selected != null) Modifier.selectableGroup() else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FleetStatusFilter.entries.forEach { filter ->
+            FilterPill(
+                label = stringResource(
+                    R.string.fleet_status_count_fmt,
+                    fleetStatusLabel(filter),
+                    formatIntegerCount(counts[filter].toLong(), locale),
+                ),
+                selected = selected?.let { it == filter },
+                onClick = { onSelect(filter) },
+            )
+        }
+    }
+}
+
+/**
+ * Decision 1962: why the train list is empty: no train has the status, or
+ * none of this line's has ([narrowedByLine]); [onShowAll], when a filter is
+ * on, takes every filter off.
+ */
+@Composable
+internal fun FleetStatusEmpty(
+    filter: FleetStatusFilter,
+    narrowedByLine: Boolean,
+    onShowAll: (() -> Unit)?,
+) {
+    val c = AlongTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(
+                if (narrowedByLine) {
+                    R.string.fleet_filter_empty
+                } else {
+                    when (filter) {
+                        FleetStatusFilter.ALL -> R.string.fleet_empty_all
+                        FleetStatusFilter.RUNNING -> R.string.fleet_empty_running
+                        FleetStatusFilter.DELAYED -> R.string.fleet_empty_delayed
+                        FleetStatusFilter.DEPOT -> R.string.fleet_empty_depot
+                    }
+                },
+            ),
+            color = c.textSecondary,
+            style = AlongTheme.typography.bodyCompact,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
+        if (onShowAll != null) {
+            AlongActionButton(
+                text = stringResource(R.string.fleet_show_all),
+                style = CtaStyle.SECONDARY,
+                onClick = onShowAll,
+            )
+        }
+    }
+}
+
 @Composable
 private fun BackChip(
     label: String,
@@ -2111,30 +2202,32 @@ private fun BackChip(
     }
 }
 
+/** One choice of a group, or with [selected] `null` a plain button (decision 1962). */
 @Composable
 private fun FilterPill(
     label: String,
-    selected: Boolean,
+    selected: Boolean?,
     onClick: () -> Unit,
 ) {
     val c = AlongTheme.colors
+    val chosen = selected == true
     val shape = RoundedCornerShape(8.dp)
     // Decision 1406: the compact pill is drawn inside a 48 dp touch target.
     AlongTouchTargetBox(
         onClick = onClick,
-        role = Role.RadioButton,
-        modifier = Modifier.semantics { this.selected = selected },
+        role = if (selected != null) Role.RadioButton else Role.Button,
+        modifier = if (selected != null) Modifier.semantics { this.selected = selected } else Modifier,
     ) {
         Box(
             modifier = Modifier
                 .clip(shape)
-                .background(if (selected) c.accentTeal else c.surfaceInset, shape)
-                .border(1.dp, if (selected) c.accentTeal else c.divider, shape)
+                .background(if (chosen) c.accentTeal else c.surfaceInset, shape)
+                .border(1.dp, if (chosen) c.accentTeal else c.divider, shape)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {
             Text(
                 text = label,
-                color = if (selected) c.onAccentTeal else c.textSecondary,
+                color = if (chosen) c.onAccentTeal else c.textSecondary,
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
                 softWrap = false,

@@ -337,6 +337,19 @@
     <string name="fleet_line_unknown">No line</string>
     <string name="fleet_line_no_trains">No trains</string>
     <string name="fleet_filter_empty">No train matches.</string>
+    <!-- Decision 1962: the fleet's status filters (iOS decision 1952). -->
+    <string name="fleet_status_all">All</string>
+    <string name="fleet_status_running">Running</string>
+    <string name="fleet_status_delayed">Delayed</string>
+    <string name="fleet_status_depot">In depot</string>
+    <string name="fleet_status_count_fmt">%1$s (%2$s)</string>
+    <string name="fleet_empty_all">No trains yet.</string>
+    <string name="fleet_empty_running">No train is running right now.</string>
+    <string name="fleet_empty_delayed">No train is delayed.</string>
+    <string name="fleet_empty_depot">No train is waiting in a depot.</string>
+    <string name="fleet_show_all">List all trains</string>
+    <string name="fleet_train_late_fmt">%1$d min late</string>
+    <string name="fleet_off_track_fmt">Off the track, in depot: %1$d</string>
     <string name="line_tab_overview">Overview</string>
     <string name="line_tab_diagram">Train diagram</string>
     <string name="diagram_now">Now</string>
