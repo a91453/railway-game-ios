@@ -79,6 +79,18 @@ internal object TrainVariantResolver {
     fun fromLine(line: LineSummary?): TrainModelVariant? =
         line?.let { fromLine(it.name, it.code, it.isHighSpeed, it.isFreight) }
 
+    /** Whether a line called [name], [code] says one of [script] anywhere or one of [latin] as a whole word (decision 1972, for its sound). */
+    fun mentions(name: String, code: String, script: List<String>, latin: List<String>): Boolean {
+        val text = "$name $code".lowercase(Locale.ROOT)
+        return names(text, wordsOf(text), script, latin)
+    }
+
+    /** Step 3's words: a stopping service. */
+    fun isStopping(name: String, code: String): Boolean = mentions(name, code, STOPPING_SCRIPT, STOPPING_WORDS)
+
+    /** Step 5's words: a metro, subway, light rail or tram. */
+    fun isMetro(name: String, code: String): Boolean = mentions(name, code, METRO_SCRIPT, METRO_WORDS)
+
     /** Step 6: by the train's length alone; 0 or fewer cars (not known) is the commuter model. */
     fun fromCars(cars: Int): TrainModelVariant =
         if (cars >= INTERCITY_MIN_CARS) TrainModelVariant.INTERCITY else TrainModelVariant.COMMUTER
@@ -243,11 +255,17 @@ internal class TrainVariantTable {
      * speed feels: 300 km/h on a high-speed line; `null` (not known) on any
      * other, as GameCore's interface does not say a train's own.
      */
-    fun topSpeedOf(trainId: Long, followed: TrainFollowState?): Float? {
+    fun topSpeedOf(trainId: Long, followed: TrainFollowState?): Float? =
+        if (lineOf(trainId, followed)?.isHighSpeed == true) SpeedSense3D.REFERENCE_TOP_SPEED else null
+
+    /** Decision 1972: how train [trainId] of [cars] cars sounds, by its line ([TrainAcoustics.of]). */
+    fun acousticsOf(trainId: Long, cars: Int, followed: TrainFollowState?): TrainAcoustics =
+        TrainAcoustics.of(lineOf(trainId, followed), cars)
+
+    private fun lineOf(trainId: Long, followed: TrainFollowState?): LineSummary? {
         val lineIndex = TrainLineBadgeResolver.lineIndexOf(trainId, followed, trainLines) ?: return null
         val current = lines
-        val line = current.getOrNull(lineIndex)?.takeIf { it.index == lineIndex } ?: current.firstOrNull { it.index == lineIndex }
-        return if (line?.isHighSpeed == true) SpeedSense3D.REFERENCE_TOP_SPEED else null
+        return current.getOrNull(lineIndex)?.takeIf { it.index == lineIndex } ?: current.firstOrNull { it.index == lineIndex }
     }
 
     private fun sameKind(a: LineSummary, b: LineSummary): Boolean =
