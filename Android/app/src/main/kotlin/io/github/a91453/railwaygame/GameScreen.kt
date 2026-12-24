@@ -1966,6 +1966,8 @@ fun GameHudOverlay(
                     contentDescription = stringResource(R.string.tool_show_hud),
                     circular = true,
                     isActive = true,
+                    // Lit so that it is found; it is no choice to be read as chosen.
+                    saysSelection = false,
                     tileSize = 38.dp,
                     onClick = onShowHud,
                     modifier = Modifier
@@ -3106,13 +3108,13 @@ private fun DockButton(
         ) {
             AlongGlyphIcon(
                 glyph = glyph,
-                tint = if (active || hovered) c.accentTeal else c.textPrimary,
+                tint = if (active || hovered) c.accentTealOnTint else c.textPrimary,
                 size = 17.dp,
             )
             if (showLabel) {
                 Text(
                     text = label,
-                    color = if (active || hovered) c.accentTeal else c.textSecondary,
+                    color = if (active || hovered) c.accentTealOnTint else c.textSecondary,
                     style = AlongTheme.typography.microLabel.copy(
                         fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                     ),
@@ -3275,7 +3277,7 @@ private fun SpeedChipsRow(
                         text = if (choice == Speed.PAUSED) stringResource(R.string.pause) else "${choice.tenthsPerTick}×",
                         color = when {
                             active -> c.onAccentTeal
-                            hovered -> c.accentTeal
+                            hovered -> c.accentTealOnTint
                             else -> c.textSecondary
                         },
                         style = AlongTheme.typography.chipLabel,
@@ -3340,7 +3342,7 @@ private fun CameraViewModesPill(
                     ) {
                         Text(
                             text = label,
-                            color = if (active || hovered) c.accentTeal else c.textSecondary,
+                            color = if (active || hovered) c.accentTealOnTint else c.textSecondary,
                             style = AlongTheme.typography.chipLabel.copy(
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                             ),
@@ -3591,7 +3593,7 @@ private fun TrainFollowMiniCardLeaf(
                             ) {
                                 Text(
                                     text = stringResource(R.string.train_next_action),
-                                    color = if (nextHovered) c.accentTeal else c.textPrimary,
+                                    color = if (nextHovered) c.accentTealOnTint else c.textPrimary,
                                     style = AlongTheme.typography.chipLabel,
                                     maxLines = 1,
                                 )
@@ -3618,7 +3620,7 @@ private fun TrainFollowMiniCardLeaf(
                                 .border(1.dp, if (closeHovered) c.accentTeal else c.divider, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            AlongGlyphIcon(glyph = AlongGlyph.Close, tint = if (closeHovered) c.accentTeal else c.textSecondary, size = 12.dp)
+                            AlongGlyphIcon(glyph = AlongGlyph.Close, tint = if (closeHovered) c.accentTealOnTint else c.textSecondary, size = 12.dp)
                         }
                     }
                 }
@@ -4011,7 +4013,7 @@ private fun CameraPanelContent(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = title,
-                            color = if (active || hovered) c.accentTeal else c.textPrimary,
+                            color = if (active || hovered) c.accentTealOnTint else c.textPrimary,
                             style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
                             maxLines = policy.titleMaxLines,
                             overflow = TextOverflow.Ellipsis,
@@ -4025,7 +4027,7 @@ private fun CameraPanelContent(
                         )
                     }
                     if (active) {
-                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.accentTeal, size = 15.dp)
+                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.accentTealOnTint, size = 15.dp)
                     }
                 }
             }
@@ -4231,6 +4233,7 @@ private fun TrainListRow(
             .background(bg, shape)
             .border(if (isFollowed || hovered) 1.5.dp else 1.dp, border, shape)
             .alongPointerHover(interactionSource)
+            .semantics { selected = isFollowed }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -4251,7 +4254,7 @@ private fun TrainListRow(
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = stringResource(R.string.train_item_label, info.id),
-                    color = if (hovered && !isFollowed) c.accentTeal else c.textPrimary,
+                    color = if (hovered && !isFollowed) c.accentTealOnTint else c.textPrimary,
                     style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
                     maxLines = 1,
                 )
@@ -4336,7 +4339,7 @@ private fun SettingsSwitchRow(
         ) {
             Text(
                 text = pillText,
-                color = if (isOn) c.accentTeal else c.textTertiary,
+                color = if (isOn) c.accentTealOnTint else c.textTertiary,
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
             )

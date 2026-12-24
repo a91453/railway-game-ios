@@ -202,13 +202,19 @@ fun FinanceStatusPillLeaf(
     }
     val cashColor = when {
         economy == null -> c.textSecondary
-        economy!!.unlimitedFunds -> c.accentTeal
+        economy!!.unlimitedFunds -> if (active || hovered) c.accentTealOnTint else c.accentTeal
         economy!!.balanceCents >= 0L -> c.statusGreen
         else -> c.statusRed
     }
+    // Decision 1955: a sum alone does not say what the button is.
+    val networkText = economy?.takeIf { !compact }?.let {
+        stringResource(R.string.finance_capsule_summary_fmt, it.lineCount, it.passengerStationCount)
+    }
+    val description = listOfNotNull(stringResource(R.string.tool_finance), cashText, networkText).joinToString(", ")
     val shape = RoundedCornerShape(AlongTheme.dimens.cornerControl)
     val bg = when {
-        active -> c.accentTeal.copy(alpha = 0.16f).compositeOver(c.surfaceHud)
+        // Lighter by day, so that a debt's red still reads on it.
+        active -> c.accentTeal.copy(alpha = if (c.isDark) 0.16f else 0.12f).compositeOver(c.surfaceHud)
         hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceHud)
         else -> c.surfaceHud
     }
@@ -224,6 +230,10 @@ fun FinanceStatusPillLeaf(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
+            .semantics {
+                contentDescription = description
+                selected = active
+            }
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         backgroundColor = bg,
         borderColor = border,
@@ -246,14 +256,10 @@ fun FinanceStatusPillLeaf(
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!compact && economy != null) {
+            if (networkText != null) {
                 Box(Modifier.size(1.dp, 13.dp).background(c.divider))
                 Text(
-                    text = stringResource(
-                        R.string.finance_capsule_summary_fmt,
-                        economy!!.lineCount,
-                        economy!!.passengerStationCount,
-                    ),
+                    text = networkText,
                     color = c.textSecondary,
                     style = AlongTheme.typography.microLabel,
                     maxLines = 1,
@@ -1100,7 +1106,7 @@ private fun LineDetailContent(
                                 )
                                 Text(
                                     text = etaText,
-                                    color = if (hasTrain) c.accentGoldCta else c.statusGreen,
+                                    color = if (hasTrain) c.accentGoldText else c.statusGreen,
                                     style = AlongTheme.typography.chipLabel,
                                     maxLines = 1,
                                     softWrap = false,
@@ -1768,7 +1774,7 @@ private fun StationDetailContent(
                                 }
                                 Text(
                                     text = etaText,
-                                    color = if (arr.isAtStation) c.accentGoldCta else c.statusGreen,
+                                    color = if (arr.isAtStation) c.accentGoldText else c.statusGreen,
                                     style = AlongTheme.typography.chipLabel,
                                     maxLines = 1,
                                     softWrap = false,
@@ -2095,7 +2101,7 @@ private fun BackChip(
         ) {
             Text(
                 text = "‹ $label",
-                color = c.accentTeal,
+                color = if (hovered) c.accentTealOnTint else c.accentTeal,
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
                 softWrap = false,

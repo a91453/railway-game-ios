@@ -135,7 +135,7 @@ private fun MusicSwitchRow(on: Boolean, titleStyle: TextStyle, onChange: (Boolea
         }
         Text(
             text = stringResource(if (on) R.string.toggle_on else R.string.toggle_off),
-            color = if (on) c.accentTeal else c.textTertiary,
+            color = if (on) c.accentTealOnTint else c.textTertiary,
             style = AlongTheme.typography.chipLabel,
             modifier = Modifier
                 .background(if (on) c.accentTeal.copy(alpha = 0.20f) else c.surfaceCard, shape)

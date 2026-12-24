@@ -274,7 +274,7 @@
     <string name="saves_default_slot_name_fmt">路網 第%1$d日</string>
     <string name="saves_autosave_label">自動存檔</string>
     <string name="saves_autosave_previous_label">前一份</string>
-    <string name="saves_empty_state">尚無本機存檔，點擊上方按鈕即可隨時保存路網進度。</string>
+    <string name="saves_empty_state">尚無本機存檔，點一下上方按鈕即可隨時儲存路網進度。</string>
     <string name="saves_slot_meta_fmt">第 %1$d 日 · %2$s · %3$d 線 · %4$d 站</string>
     <string name="saves_load_action">載入</string>
     <string name="saves_delete_action">刪除</string>
@@ -295,7 +295,7 @@
     <!-- Decision 1703: the settings' sources and privacy tab, and the 3D map's OpenStreetMap credit. -->
     <string name="settings_tab_sources">來源與授權</string>
     <string name="sources_privacy_heading">隱私與資料安全</string>
-    <string name="sources_privacy_body">本遊戲不蒐集任何個人資料：不需要帳號、沒有廣告，也不追蹤你；存檔只保存在這台裝置上。</string>
+    <string name="sources_privacy_body">本遊戲不蒐集任何個人資料：不需要帳號、沒有廣告，也不追蹤你；存檔只儲存在這台裝置上。</string>
     <string name="sources_privacy_policy_action">隱私權政策</string>
     <string name="sources_support_action">支援與常見問題</string>
     <!-- Decision 1867: the problem report by email. -->

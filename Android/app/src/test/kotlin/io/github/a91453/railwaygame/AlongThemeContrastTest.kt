@@ -14,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Decision 1950: every text of the theme on what it is drawn on, at WCAG AA (4.5) in both themes. */
+/** Decisions 1950 and 1955: every text of the theme on what it is drawn on, at WCAG AA (4.5) in both themes. */
 class AlongThemeContrastTest {
     private val palettes = listOf(SlateCockpitDarkColors, DaylightTransitLightColors)
 
@@ -53,6 +53,7 @@ class AlongThemeContrastTest {
             val inks = listOf(
                 "primary" to c.textPrimary, "secondary" to c.textSecondary, "tertiary" to c.textTertiary, "teal" to c.accentTeal,
                 "red" to c.statusRed, "green" to c.statusGreen, "orange" to c.statusOrange,
+                "amber" to c.accentAmberText, "gold" to c.accentGoldText, "teal for tints" to c.accentTealOnTint,
             )
             for ((text, ink) in inks) assertReads("${name(c)}: $text on the $surface", ink, ground)
         }
@@ -79,11 +80,73 @@ class AlongThemeContrastTest {
             assertReads("${name(c)}: secondary", c.textSecondary, tinted)
             assertReads("${name(c)}: primary", c.textPrimary, tinted)
         }
-        // Teal on its own tint, the switches' and the dock's strongest, in the dark theme.
-        val c = SlateCockpitDarkColors
-        for (ground in listOf(c.surfaceCard, c.surfaceInset)) {
-            assertReads("dark: teal on teal", c.accentTeal, c.accentTeal.copy(alpha = 0.20f).compositeOver(ground.copy(alpha = 1f)))
+        // Teal on its own tint, the switches' and the dock's strongest.
+        for (c in palettes) for ((surface, ground) in surfaces(c).take(3)) {
+            for (alpha in listOf(0.08f, 0.14f, 0.16f, 0.18f, 0.20f)) {
+                val tinted = c.accentTeal.copy(alpha = alpha).compositeOver(ground)
+                assertReads("${name(c)}: teal at $alpha on the $surface", c.accentTealOnTint, tinted)
+            }
         }
+    }
+
+    /** Decision 1955: the light theme's amber, gold and tinted teal, and the dark theme's as they were. */
+    @Test
+    fun theLightThemesAmberGoldAndTintedTeal_areDeepened_andTheDarkOnesKept() {
+        val dark = SlateCockpitDarkColors
+        assertEquals(dark.accentAmber, dark.accentAmberText)
+        assertEquals(dark.accentGoldCta, dark.accentGoldText)
+        assertEquals(dark.accentTeal, dark.accentTealOnTint)
+
+        val light = DaylightTransitLightColors
+        assertEquals("the fills stay as they were", Color(0xFFFFC86B), light.accentAmber)
+        assertEquals("the fills stay as they were", Color(0xFFD49B00), light.accentGoldCta)
+        for (ink in listOf(light.accentAmberText, light.accentGoldText)) {
+            assertTrue("still warm: $ink", ink.red > ink.green && ink.green > ink.blue + 0.3f)
+        }
+        // The LED board's chosen direction: its text on the amber tint.
+        for (c in palettes) for ((surface, ground) in surfaces(c)) {
+            val chosen = c.accentAmber.copy(alpha = 0.2f).compositeOver(ground)
+            assertReads("${name(c)}: chosen direction on the $surface", c.textPrimary, chosen)
+        }
+    }
+
+    @Test
+    fun theFinancePill_isRead_whileItsPanelIsOpen() {
+        for (c in palettes) {
+            val hud = c.surfaceHud.copy(alpha = 1f)
+            for (alpha in listOf(0.08f, if (c.isDark) 0.16f else 0.12f)) {
+                val pill = c.accentTeal.copy(alpha = alpha).compositeOver(hud)
+                val inks = listOf(
+                    "unlimited" to c.accentTealOnTint, "in the black" to c.statusGreen,
+                    "in the red" to c.statusRed, "lines and stations" to c.textSecondary,
+                )
+                for ((text, ink) in inks) assertReads("${name(c)}: $text at $alpha", ink, pill)
+            }
+        }
+    }
+
+    /** Amber and gold are fills: as the colour of a text or a glyph they do not read on the light surfaces. */
+    @Test
+    fun noTextIsInTheAmberOrGoldOfAFill() {
+        val ui = StringsAndWiringTestSources.mainDir().resolve("kotlin/io/github/a91453/railwaygame")
+        val offenders = ui.walkTopDown()
+            .filter { it.extension == "kt" && !it.path.contains("/mockups/") }
+            .flatMap { file -> file.readLines().mapIndexed { i, line -> Triple(file.name, i + 1, line.trim()) } }
+            .filter { (_, _, line) -> Regex("""\bc\.(accentAmber|accentGoldCta)\b""").containsMatchIn(line) }
+            .map { "${it.first}: ${it.third}" }
+            .toList()
+        val fills = setOf(
+            // The station cutaway's lamps, the board's chosen direction, a train's dot on the line, the CTA.
+            "StationCutawayScreen.kt: light = c.accentAmber.toArgb() and 0xFFFFFF,",
+            "OperationalAdvisorCards.kt: .background(if (selected) c.accentAmber.copy(alpha = 0.2f) else c.surfaceChip, shape)",
+            "OperationalPanels.kt: color = if (hasTrain) c.accentGoldCta else accent,",
+            "AlongComponents.kt: CtaStyle.GOLD -> Triple(c.accentGoldCta, c.onAccentGoldCta, c.accentGoldCta)",
+            // The hub's ring among the leader pins, and the preview backdrop's drawing.
+            "LeaderPins3DOverlay.kt: val hubRing = c.accentGoldCta",
+            "TaiwanMapBackdrop.kt: drawCircle(c.accentGoldCta, radius = 10f, center = pStart)",
+            "TaiwanMapBackdrop.kt: drawLine(c.accentAmber, Offset(tx, h * 0.25f), Offset(tx, h * 0.19f), 3f)",
+        )
+        assertEquals("use accentAmberText or accentGoldText", fills.sorted(), offenders.sorted())
     }
 
     @Test
