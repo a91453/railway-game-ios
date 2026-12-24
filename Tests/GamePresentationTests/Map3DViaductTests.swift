@@ -131,7 +131,8 @@ final class Map3DViaductTests: XCTestCase {
         XCTAssertFalse(high.isEmpty, "the truss's top")
         XCTAssertFalse(mesh.vertices.contains { abs($0.z - middle) < 1 && $0.y > rail + 1 && $0.y < rail + 5 && abs($0.x) < 150 }, "no side between the tracks")
         let (dry, dryRail, _) = try pair("tra_sched", apart: 36)
-        XCTAssertFalse(dry.vertices.contains { $0.y > dryRail + 2 }, "no truss over dry land")
+        // Decision 1937: its barriers and their posts reach 2.45 m.
+        XCTAssertFalse(dry.vertices.contains { $0.y > dryRail + 2.5 }, "no truss over dry land")
     }
 
     /// The player's track over the water (a bridge) is a truss too.

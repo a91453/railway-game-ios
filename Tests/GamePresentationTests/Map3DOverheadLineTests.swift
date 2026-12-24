@@ -10,9 +10,10 @@ final class Map3DOverheadLineTests: XCTestCase {
     /// A builder with `tracks` (their z) straight along x from −200 to
     /// 200 m, and `platforms` (their offset to the right, +z, of the
     /// track at z 0, 3.2 m wide).
-    private func builder(tracks: [Float] = [0], kind: TrackSectionKind = .surface, platforms: [Float] = []) -> Builder {
+    private func builder(tracks: [Float] = [0], kind: TrackSectionKind = .surface, platforms: [Float] = [],
+                         world: GameWorld = GameWorld.newGame()) -> Builder {
         var builder = Builder(originX: 0, originY: 0, region: WorldRegion(minX: -64_000, minY: -64_000, maxX: 64_000, maxY: 64_000),
-                              world: GameWorld.newGame())
+                              world: world)
         builder.state.track.trackLines = tracks.map { (line($0), kind) }
         builder.state.platforms.laidPlatforms = platforms.map {
             Builder.LaidPlatform(station: StationID(rawValue: 1), line: line(0), offset: $0, width: 3.2, structure: .surface)
@@ -25,10 +26,11 @@ final class Map3DOverheadLineTests: XCTestCase {
     }
 
     /// Where each mast stands: the middle of its top, ``Builder/mastTop``
-    /// above the rails.
-    private func mastTops(_ meshes: [Map3DScene.ChunkKey: Map3DMesh]) -> [Map3DPoint] {
+    /// above the rails, of steel or (decision 1937) concrete.
+    private func mastTops(_ meshes: [Map3DScene.ChunkKey: Map3DMesh], top: Float = Builder.mastTop,
+                          colors: Set<UInt32> = [Map3DPalette.mastSteel, Map3DPalette.concrete]) -> [Map3DPoint] {
         let tops = meshes.values.flatMap(\.vertices)
-            .filter { $0.color == Map3DPalette.mastSteel && abs($0.y - (Map3DScene.railLift + Builder.mastTop)) < 0.01 }
+            .filter { colors.contains($0.color) && $0.ny > 0.9 && abs($0.y - (Map3DScene.railLift + top)) < 0.01 }
         var groups: [[Map3DPoint]] = []
         for top in tops.map({ Map3DPoint($0.x, $0.y, $0.z) }) {
             if let index = groups.firstIndex(where: { ($0[0] - top).length < 0.5 }) { groups[index].append(top) } else { groups.append([top]) }
@@ -40,12 +42,12 @@ final class Map3DOverheadLineTests: XCTestCase {
         meshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.overheadWire }
     }
 
-    func testMastsStandBesideOneTrackAtMostFortyMetresApartCloseUpOnly() {
+    func testMastsStandBesideOneTrackAtMostFiftyMetresApartCloseUpOnly() {
         var b = builder()
         b.addOverheadLine()
         let masts = mastTops(b.closeMeshes)
-        XCTAssertEqual(masts.count, 11, "400 m: a mast every 40 m, one at each end")
-        for (a, c) in zip(masts, masts.dropFirst()) { XCTAssertLessThanOrEqual(c.x - a.x, 40.01) }
+        XCTAssertEqual(masts.count, 9, "400 m: a mast every 50 m, one at each end")
+        for (a, c) in zip(masts, masts.dropFirst()) { XCTAssertLessThanOrEqual(c.x - a.x, 50.01) }
         XCTAssertTrue(masts.allSatisfy { abs(abs($0.z) - Builder.mastOffset) < 0.01 }, "beside the track, all on one side")
         XCTAssertEqual(Set(masts.map { $0.z > 0 }).count, 1)
         // The wires over the track: the contact wire zigzagging, the
@@ -58,7 +60,7 @@ final class Map3DOverheadLineTests: XCTestCase {
         for meshes in [b.meshes, b.nearMeshes, b.farMeshes] { XCTAssertTrue(mastTops(meshes).isEmpty && wires(meshes).isEmpty) }
     }
 
-    /// No mast in the street at a level crossing: the 40 m spacing put
+    /// No mast in the street at a level crossing: the spacing put
     /// one at x 0, where a street crosses the track, and its traffic drove
     /// through it. The wire spans over the street to the masts either side.
     func testNoMastStandsInTheStreetAtALevelCrossing() {
@@ -81,7 +83,7 @@ final class Map3DOverheadLineTests: XCTestCase {
         XCTAssertGreaterThan(b.closeMeshes.count, 4)
         for mesh in b.closeMeshes.values {
             let xs = mesh.vertices.map(\.x)
-            XCTAssertLessThanOrEqual((xs.max() ?? 0) - (xs.min() ?? 0), Map3DScene.chunkSize + Builder.mastSpacing)
+            XCTAssertLessThanOrEqual((xs.max() ?? 0) - (xs.min() ?? 0), Map3DScene.chunkSize + Map3DOverheadLook.spacing(.railway))
         }
     }
 
@@ -129,7 +131,7 @@ final class Map3DOverheadLineTests: XCTestCase {
         XCTAssertTrue(onPlatform.allSatisfy { abs($0.z - (3.2 + 1.6 - Builder.mastFenceInset)) < 0.01 })
         // The footings' tops (their sides are shaded), a quarter of a metre
         // above the platform.
-        let footings = boxed.closeMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.concrete && $0.z > 2 }
+        let footings = boxed.closeMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.concrete && $0.z > 2 && $0.y < 3 }
         XCTAssertFalse(footings.isEmpty)
         XCTAssertTrue(footings.allSatisfy { abs($0.y - (Map3DScene.railLift + Builder.platformHeight + 0.25)) < 0.01 })
     }
@@ -148,7 +150,7 @@ final class Map3DOverheadLineTests: XCTestCase {
         let onIsland = mastTops(island.closeMeshes).filter { $0.z > 1 && $0.z < 10 }
         XCTAssertFalse(onIsland.isEmpty)
         XCTAssertTrue(onIsland.allSatisfy { abs($0.z - 5.5) < 0.01 }, "on the island's middle line")
-        XCTAssertEqual(onIsland.count, Builder.wireSupports(Map3DStreetLife.Path(line(0))!).count, "one mast for both tracks")
+        XCTAssertEqual(onIsland.count, Builder.wireSupports(Map3DStreetLife.Path(line(0))!, spacing: Map3DOverheadLook.spacing(.railway)).count, "one mast for both tracks")
     }
 
     /// Decision 395: in a tunnel, no mast; the wires hang from brackets
@@ -178,8 +180,7 @@ final class Map3DOverheadLineTests: XCTestCase {
     /// tunnel's starts where the open line's ends.
     func testTheWireRunsOnThroughThePortal() {
         var b = builder()
-        // 200 m in the open (supports at 0, 40, … 200 m: the last's wire
-        // swung the other way from a first's), then 200 m in the tunnel.
+        // 200 m in the open (supports at 0, 50, … 200 m), then 200 m in the tunnel.
         b.state.track.trackLines = [(stride(from: Float(-200), through: 0, by: 16).map { Map3DPoint($0, Map3DScene.railLift, 0) } + [Map3DPoint(0, Map3DScene.railLift, 0)], .surface),
                         (stride(from: Float(0), through: 200, by: 16).map { Map3DPoint($0, Map3DScene.railLift, 0) }, .tunnel)]
         b.addOverheadLine()
@@ -230,11 +231,11 @@ final class Map3DOverheadLineTests: XCTestCase {
         var wired = builder()
         wired.state.overhead.realLines = [(line(1), true), (line(8), false)]
         wired.addOverheadLine()
-        XCTAssertEqual(mastTops(wired.closeMeshes).count, 11)
+        XCTAssertEqual(mastTops(wired.closeMeshes).count, 9)
         var away = builder()
         away.state.overhead.realLines = [(line(100), false)]
         away.addOverheadLine()
-        XCTAssertEqual(mastTops(away.closeMeshes).count, 11)
+        XCTAssertEqual(mastTops(away.closeMeshes).count, 9)
     }
 
     func testTheRealLinesWithoutAnOverheadLine() throws {
@@ -302,20 +303,20 @@ final class Map3DOverheadLineTests: XCTestCase {
             b.addOverheadLine()
             let half = viaduct.look().deckWidth / 2
             let masts = mastTops(b.closeMeshes)
-            XCTAssertEqual(masts.count, 11, "\(viaduct): as many masts as on the ground")
+            XCTAssertEqual(masts.count, 9, "\(viaduct): as many masts as on the ground")
             XCTAssertTrue(masts.allSatisfy { abs(abs($0.z) - offset) < 0.001 }, "\(viaduct): \(masts.map(\.z))")
             let parts = mastParts(b)
             XCTAssertFalse(parts.isEmpty)
             XCTAssertLessThanOrEqual(parts.map { abs($0.z) }.max() ?? .infinity, half + 0.001, "\(viaduct): nothing of a mast past the deck's edge")
             // Its plinth within the parapet, its top just over the
             // parapet's.
-            let plinth = parts.filter { $0.color == Map3DPalette.concrete }
+            let plinth = parts.filter { $0.color == Map3DPalette.concrete && $0.y < Map3DScene.railLift + 2 }
             let deck = Map3DScene.railLift - Builder.bedDrop
-            XCTAssertEqual(plinth.count, 11 * 4, "each plinth's top")
+            XCTAssertEqual(plinth.count, 9 * 4, "each plinth's top")
             XCTAssertTrue(plinth.allSatisfy { abs($0.y - (deck + Map3DViaduct.parapetHeight + Builder.mastPlinthCap)) < 0.001 })
             XCTAssertGreaterThanOrEqual(plinth.map { abs($0.z) }.min() ?? 0, half - Map3DViaduct.parapetWidth - 0.001, "inside the parapet")
             // What the audit reads says the same.
-            XCTAssertEqual(b.state.overhead.masts.count, 11)
+            XCTAssertEqual(b.state.overhead.masts.count, 9)
             XCTAssertTrue(b.state.overhead.masts.allSatisfy { $0.deck == half && $0.reach <= half && abs($0.foot.y - deck) < 0.001 })
             // The wires where they were.
             XCTAssertTrue(wires(b.closeMeshes).allSatisfy { abs($0.z) < Builder.wireStagger + 0.1 })
@@ -331,7 +332,7 @@ final class Map3DOverheadLineTests: XCTestCase {
             b.state.overhead.viaducts[0] = viaduct
             b.addOverheadLine()
             let masts = mastTops(b.closeMeshes)
-            XCTAssertEqual(masts.count, 11)
+            XCTAssertEqual(masts.count, 9)
             XCTAssertTrue(masts.allSatisfy { abs(abs($0.z) - Builder.mastOffset) < 0.001 }, "\(viaduct) over \(kind): \(masts.map(\.z))")
             let reach = Builder.deckReach(viaduct, over: kind)
             XCTAssertLessThanOrEqual(mastParts(b).map { abs($0.z) }.max() ?? .infinity, reach + 0.001)
@@ -346,9 +347,9 @@ final class Map3DOverheadLineTests: XCTestCase {
     func testOnTheGroundAMastIsOnNoDeck() {
         var b = builder()
         b.addOverheadLine()
-        XCTAssertEqual(b.state.overhead.masts.count, 11)
+        XCTAssertEqual(b.state.overhead.masts.count, 9)
         XCTAssertTrue(b.state.overhead.masts.allSatisfy { $0.deck == nil && abs($0.reach - (Builder.mastOffset + 0.3)) < 0.001 })
-        XCTAssertEqual(b.state.overhead.wires.count, 30, "ten spans: a contact wire and the messenger's two halves each")
+        XCTAssertEqual(b.state.overhead.wires.count, 24, "eight spans: a contact wire and the messenger's two halves each")
     }
 
     /// The supports under a road bridge (the placement audit's O5): one
@@ -447,7 +448,7 @@ final class Map3DOverheadLineTests: XCTestCase {
         }
         XCTAssertGreaterThan(under, 0, "the wires run on under the bridge")
         XCTAssertTrue(b.state.overhead.masts.allSatisfy { abs($0.rails.x - 512) > half }, "no mast under the bridge")
-        XCTAssertGreaterThan(b.state.overhead.masts.count, 20)
+        XCTAssertGreaterThan(b.state.overhead.masts.count, 16)
         // A bracket under the girder at each edge (the deck comes down
         // along its road from over the track's middle, so a little under
         // its height there), the contact wire 0.3 m under the girder.
@@ -469,5 +470,106 @@ final class Map3DOverheadLineTests: XCTestCase {
         XCTAssertNil(open.roadSoffit(over: Map3DPoint(512, rails, 512)))
         XCTAssertEqual(wires(open.closeMeshes).map(\.y).max() ?? 0, rails + Builder.messengerHeight + Builder.wireThickness / 2, accuracy: 0.05)
         XCTAssertTrue(open.state.overhead.wires.allSatisfy { $0.from.y >= rails + Builder.contactHeight - 0.5 })
+    }
+
+    // MARK: - Decision 1937: each region's masts and wires
+
+    private func world(at latitude: Double, _ longitude: Double) throws -> GameWorld {
+        GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude)))
+    }
+
+    /// Taiwan's poles are round and of concrete, their arms of steel; the
+    /// wires where they were.
+    func testTaiwansPolesAreRoundConcrete() throws {
+        for taiwan in [GameWorld.newGame(), try world(at: 25.0478, 121.5170)] {
+            var b = builder(world: taiwan)
+            b.addOverheadLine()
+            XCTAssertEqual(mastTops(b.closeMeshes, colors: [Map3DPalette.concrete]).count, 9)
+            XCTAssertTrue(mastTops(b.closeMeshes, colors: [Map3DPalette.mastSteel]).isEmpty, "no steel mast")
+            let vertices = b.closeMeshes.values.flatMap(\.vertices)
+            XCTAssertTrue(vertices.contains { $0.color == Map3DPalette.mastSteel }, "the arm is steel")
+            XCTAssertEqual(wires(b.closeMeshes).map(\.y).max() ?? 0, Map3DScene.railLift + Builder.messengerHeight, accuracy: 0.05)
+            // Round: its top's corners all as far from its middle.
+            let mast = try XCTUnwrap(b.state.overhead.masts.first)
+            let rim = vertices.filter { $0.ny > 0.9 && abs($0.y - mast.top) < 0.01 && abs($0.x - mast.rails.x) < 1 }
+            XCTAssertEqual(rim.count, Map3DOverheadLook.poleSides)
+            let middle = rim.reduce(Map3DPoint(0, 0, 0)) { $0 + Map3DPoint($1.x, $1.y, $1.z) } * (1 / Float(rim.count))
+            for corner in rim { XCTAssertEqual((Map3DPoint(corner.x, corner.y, corner.z) - middle).length, Map3DOverheadLook.poleRadius, accuracy: 0.002) }
+        }
+        // Within the plinth that holds it in a parapet.
+        XCTAssertLessThan(Map3DOverheadLook.poleRadius * 2, Builder.mastPlinthWidth)
+    }
+
+    /// On a railway's steel truss, and along a tram's line, steel ones in
+    /// Taiwan too; the tram's as far apart as before.
+    func testTaiwansTrussesAndTramsKeepSteelMasts() {
+        var truss = builder(kind: .bridge)
+        truss.state.overhead.viaducts[0] = .railway
+        truss.addOverheadLine()
+        XCTAssertEqual(mastTops(truss.closeMeshes, colors: [Map3DPalette.mastSteel]).count, 9)
+        XCTAssertTrue(mastTops(truss.closeMeshes, colors: [Map3DPalette.concrete]).isEmpty)
+        var tram = builder()
+        tram.state.track.lightRailTrackLines = [0]
+        tram.addOverheadLine()
+        XCTAssertEqual(mastTops(tram.closeMeshes, colors: [Map3DPalette.mastSteel]).count, 11, "every 40 m")
+        XCTAssertTrue(mastTops(tram.closeMeshes, colors: [Map3DPalette.concrete]).isEmpty)
+    }
+
+    /// Japan's three maps and Hong Kong keep their steel masts and heights.
+    func testJapanAndHongKongKeepSteelMasts() throws {
+        for (latitude, longitude) in [(33.5902, 130.4017), (34.6937, 135.5023), (35.6812, 139.7671), (22.3027, 114.1772)] {
+            var b = builder(world: try world(at: latitude, longitude))
+            b.addOverheadLine()
+            XCTAssertEqual(mastTops(b.closeMeshes, colors: [Map3DPalette.mastSteel]).count, 9)
+            XCTAssertTrue(mastTops(b.closeMeshes, colors: [Map3DPalette.concrete]).isEmpty)
+            let contacts = b.state.overhead.wires.flatMap { [$0.from.y, $0.to.y] }.min() ?? 0
+            XCTAssertEqual(contacts, Map3DScene.railLift + 5.2, accuracy: 0.001)
+        }
+    }
+
+    /// Finland's contact wire hangs 6.1 m over the rails, the arm and the
+    /// mast as far over it as elsewhere; into a tunnel it comes down to the
+    /// wire under the bore's roof.
+    func testFinlandsContactWireIsSixPointOneMetresUp() throws {
+        let finland = try world(at: 66.5039, 25.7294)
+        var b = builder(world: finland)
+        b.addOverheadLine()
+        let look = Map3DOverheadLook.finland
+        XCTAssertEqual(look.contact, 6.1)
+        XCTAssertEqual(look.top - look.contact, Map3DOverheadLook.steel.top - Map3DOverheadLook.steel.contact, accuracy: 0.001)
+        XCTAssertEqual(look.messenger - look.contact, Map3DOverheadLook.steel.messenger - Map3DOverheadLook.steel.contact, accuracy: 0.001)
+        XCTAssertEqual(mastTops(b.closeMeshes, top: look.top, colors: [Map3DPalette.mastSteel]).count, 9)
+        XCTAssertTrue(mastTops(b.closeMeshes).isEmpty, "none at the other maps' height")
+        let heights = b.state.overhead.wires.flatMap { [$0.from.y, $0.to.y] }
+        XCTAssertEqual(heights.min() ?? 0, Map3DScene.railLift + 6.1, accuracy: 0.001)
+        XCTAssertEqual(heights.max() ?? 0, Map3DScene.railLift + 6.8, accuracy: 0.001)
+
+        var portal = builder(world: finland)
+        portal.state.track.trackLines = [
+            (stride(from: Float(-200), through: 0, by: 20).map { Map3DPoint($0, Map3DScene.railLift, 0) }, .surface),
+            (stride(from: Float(0), through: 200, by: 20).map { Map3DPoint($0, Map3DScene.railLift, 0) }, .tunnel),
+        ]
+        portal.addOverheadLine()
+        let atPortal = portal.state.overhead.wires.flatMap { [$0.from, $0.to] }.filter { abs($0.x) < 0.1 }.map(\.y)
+        XCTAssertEqual(atPortal.min() ?? 0, Map3DScene.railLift + Builder.contactHeight, accuracy: 0.001)
+        XCTAssertEqual(atPortal.max() ?? 0, Map3DScene.railLift + Builder.messengerHeight, accuracy: 0.001)
+        XCTAssertEqual(portal.state.overhead.wires.map(\.from.y).max() ?? 0, Map3DScene.railLift + 6.8, accuracy: 0.001, "up again in the open")
+    }
+
+    /// The masts' spans are decision 1530's by the kind of line, and the
+    /// wire strays no farther from the track than its limit.
+    func testTheSpansAreDecision1530s() {
+        XCTAssertEqual(Map3DOverheadLook.spacing(.railway), 50)
+        XCTAssertEqual(Map3DOverheadLook.spacing(.highSpeed), 55)
+        XCTAssertEqual(Map3DOverheadLook.spacing(.metro), 50)
+        XCTAssertEqual(Builder.wireStray, Float(Map3DViaductBarrierCatenaryRegistry.constant("maxStaggerDevCm")) / 100)
+        for (viaduct, count) in [(Map3DViaduct.railway, 9), (.metro, 9), (.highSpeed, 9)] {
+            var b = builder(kind: .viaduct)
+            b.state.overhead.viaducts[0] = viaduct
+            b.addOverheadLine()
+            let masts = b.state.overhead.masts.map(\.rails.x).sorted()
+            XCTAssertEqual(masts.count, count)
+            XCTAssertEqual(masts[1] - masts[0], Map3DOverheadLook.spacing(viaduct), accuracy: 0.01)
+        }
     }
 }

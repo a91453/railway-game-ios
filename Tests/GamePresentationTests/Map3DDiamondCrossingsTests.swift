@@ -138,7 +138,7 @@ final class Map3DDiamondCrossingsTests: XCTestCase {
             b.addOverheadLine()
             let diamond = try XCTUnwrap(b.state.track.diamonds.first)
             let tops = b.closeMeshes.values.flatMap(\.vertices)
-                .filter { $0.color == Map3DPalette.mastSteel && abs($0.y - (Map3DScene.railLift + Builder.mastTop)) < 0.01 }
+                .filter { $0.color == Map3DPalette.concrete && abs($0.y - (Map3DScene.railLift + Builder.mastTop)) < 0.01 }
                 .map { Map3DPoint($0.x - node.x, 0, $0.z - node.z) }
             XCTAssertFalse(tops.isEmpty)
             for top in tops {
