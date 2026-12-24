@@ -97,15 +97,12 @@ struct HUDView: View {
             session: session,
             launcher: launcher,
             screen: screen,
+            prompts: prompts,
             // Decision 377: as the session keeps them, not read from the
             // world, so a tick leaves the bar as it was.
             showsGoals: session.screenFacts.showsGoals,
             showsTourism: session.screenFacts.showsTourism,
-            language: session.language,
-            askSaveName: { prompts.askSaveName() },
-            askGoBack: { prompts.askGoBack(in: session, launcher: launcher) },
-            reportProblem: { prompts.reportingProblem = true },
-            startIdleMode: { AmbientMode.start(session: session, screen: screen) }
+            language: session.language
         )
         .equatable()
     }
@@ -128,6 +125,9 @@ final class GameMenuPrompts {
     /// Whether the problem report is open from the game menu (decisions
     /// 127 and 193; TestFlight 54.1).
     var reportingProblem = false
+    /// Starts the idle mode (decision 414) where it is not the map's own
+    /// screen that shows it: the 3D map's (``Map3DCompanyBar``).
+    @ObservationIgnored fileprivate var startIdleMode: (@MainActor () -> Void)?
 
     /// Whether one of them is on screen.
     var isAsking: Bool { namingSave || choosingGoBack || reportingProblem }
@@ -265,16 +265,15 @@ struct Map3DCompanyBar: View {
                 session: session,
                 launcher: launcher,
                 screen: screen,
+                prompts: prompts,
                 showsGoals: session.screenFacts.showsGoals,
                 showsTourism: session.screenFacts.showsTourism,
-                language: session.language,
-                askSaveName: { prompts.askSaveName() },
-                askGoBack: { prompts.askGoBack(in: session, launcher: launcher) },
-                reportProblem: { prompts.reportingProblem = true },
-                startIdleMode: startIdleMode
+                language: session.language
             )
             .equatable()
         }
+        // Kept in the prompts, not handed to the menu (``GameMenu``).
+        .onChange(of: ObjectIdentifier(session), initial: true) { prompts.startIdleMode = startIdleMode }
         .environment(screen)
         .environment(\.onMap3D, true)
         .font(.subheadline.weight(.semibold))
@@ -624,30 +623,30 @@ struct HUDNewsBell: View {
 /// to its top and can drop the tap (TestFlight 54.1: Back to Start could
 /// not be reached). So it is an equatable view of what it shows, and never
 /// reads the world: the export takes the game when it is shared.
+///
+/// Decision 1920: and it holds nothing but references, flags and the
+/// language. SwiftUI works out how to compare a kind of view on a
+/// low-priority queue, and compares its bytes until then: a closure made
+/// anew on each pass, or an `@Environment` value not read yet, made every
+/// pass a change, `==` or not, and the menu open on the 3D map blinked and
+/// could not be tapped. What the menu does is asked of `prompts`; what it
+/// reads of the environment is in ``GameMenuRows`` and ``GameMenuLabel``.
 struct GameMenu: View, Equatable {
     let session: GameSession
     let launcher: GameLauncher
     let screen: GameScreenState
+    /// Asks the name of a save (decision 184), which autosave to go back to
+    /// (decision 192), and for a problem report (TestFlight 54.1: a player
+    /// found it only in the settings).
+    let prompts: GameMenuPrompts
+    // The references first: a one-byte value before one of them would leave
+    // bytes of no value between the two, which differ from pass to pass.
     /// Decision 86: a game with a challenge shows its goals; decision 183:
     /// and one with the city's requests.
     let showsGoals: Bool
     /// Decision 174: a game with sights shows them.
     let showsTourism: Bool
     let language: DisplayLanguage
-    /// Asks the name of a save (decision 184), in the HUD's alert.
-    let askSaveName: @MainActor () -> Void
-    /// Asks which autosave to go back to (decision 192), in the HUD's
-    /// dialog.
-    let askGoBack: @MainActor () -> Void
-    /// Opens the problem report (TestFlight 54.1: a player found it only in
-    /// the settings), in the HUD's sheet.
-    let reportProblem: @MainActor () -> Void
-    /// Starts the idle mode (decision 414) on the map in sight.
-    let startIdleMode: @MainActor () -> Void
-    /// Compact height: a phone, held on its side, where the rows side by
-    /// side show icons alone (decision 498).
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @Environment(\.alongTheme) private var theme
 
     nonisolated static func == (lhs: GameMenu, rhs: GameMenu) -> Bool {
         lhs.session === rhs.session
@@ -656,7 +655,49 @@ struct GameMenu: View, Equatable {
             && lhs.showsGoals == rhs.showsGoals
             && lhs.showsTourism == rhs.showsTourism
             && lhs.language == rhs.language
+            && lhs.prompts === rhs.prompts
     }
+
+    var body: some View {
+        GameMenuRows(
+            session: session, launcher: launcher, screen: screen, prompts: prompts,
+            showsGoals: showsGoals, showsTourism: showsTourism, language: language
+        )
+    }
+}
+
+/// ``GameMenu``'s button. A view of its own, so that a change of the theme
+/// draws it again and not the open menu.
+private struct GameMenuLabel: View {
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        Image(systemName: "line.3.horizontal")
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(theme.colors.accentTeal)
+            .frame(width: 38, height: 32)
+            // Touched over 44 by 44 points: a menu is touched over its
+            // label's own frame, not a larger content shape (run
+            // 38335812150), so the label is that large and the
+            // negative padding below keeps the 38 by 32 the pill lays
+            // out (``touchTarget(around:)``).
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+/// ``GameMenu``'s rows, under its button.
+private struct GameMenuRows: View {
+    let session: GameSession
+    let launcher: GameLauncher
+    let screen: GameScreenState
+    let prompts: GameMenuPrompts
+    let showsGoals: Bool
+    let showsTourism: Bool
+    let language: DisplayLanguage
+    /// Compact height: a phone, held on its side, where the rows side by
+    /// side show icons alone (decision 498).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
         let layout = GameMenuLayout(showsGoals: showsGoals, showsTourism: showsTourism)
@@ -672,17 +713,7 @@ struct GameMenu: View, Equatable {
                 }
             }
         } label: {
-            Image(systemName: "line.3.horizontal")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(theme.colors.accentTeal)
-                .frame(width: 38, height: 32)
-                // Touched over 44 by 44 points: a menu is touched over its
-                // label's own frame, not a larger content shape (run
-                // 38335812150), so the label is that large and the
-                // negative padding below keeps the 38 by 32 the pill lays
-                // out (``touchTarget(around:)``).
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            GameMenuLabel()
         }
         .padding(.horizontal, -3)
         .padding(.vertical, -6)
@@ -711,7 +742,7 @@ struct GameMenu: View, Equatable {
             // on its side a longer menu put Back to Start out of reach.
             Menu {
                 Button {
-                    askSaveName()
+                    prompts.askSaveName()
                 } label: {
                     Label {
                         Text(verbatim: language.text("Save As…", "另存新檔…"))
@@ -726,7 +757,7 @@ struct GameMenu: View, Equatable {
                 // Decision 192: back to the game of some minutes before,
                 // in this row too, so the menu keeps its length.
                 Button {
-                    askGoBack()
+                    prompts.askGoBack(in: session, launcher: launcher)
                 } label: {
                     Label {
                         Text(verbatim: language.text("Go Back to an Autosave…", "回到之前的自動存檔…"))
@@ -793,7 +824,7 @@ struct GameMenu: View, Equatable {
         switch item {
         case .ambient:
             Button {
-                startIdleMode()
+                if let start = prompts.startIdleMode { start() } else { AmbientMode.start(session: session, screen: screen) }
             } label: {
                 Label {
                     Text(verbatim: language.text("Idle Mode", "放空模式"))
@@ -1004,7 +1035,7 @@ struct GameMenu: View, Equatable {
     /// TestFlight 54.1: where to send a note, from the game.
     private var reportButton: some View {
         Button {
-            reportProblem()
+            prompts.reportingProblem = true
         } label: {
             Label {
                 Text(verbatim: language.text("Report a Problem", "回報問題"))
