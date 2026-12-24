@@ -885,6 +885,27 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("santa-drone-09-back", app)
     }
 
+    /// Decision 2013: the New Year's fireworks over Taipei 101 by night, the
+    /// clock put on New Year's Eve (`-screenshot-new-year`): six pictures a few
+    /// seconds apart, a salvo coming every 8 to 12.
+    func testNewYearFireworks() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "1500,0,76",
+                                 "-screenshot-3d-at", "25.03367,121.56481", "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-new-year"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 20))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        waitForPicture(timeout: 90)
+        for shot in 1...6 {
+            keep("new-year-fireworks-\(shot)", app)
+            settle(seconds: 2)
+        }
+    }
+
     /// Decision 771 (AIR-A4): a company route's aircraft. Songshan's route
     /// to Penghu bought, its jet lined up 20 seconds before its roll: the
     /// camera follows it as it takes off, climbs and turns towards
