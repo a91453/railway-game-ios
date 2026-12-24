@@ -1199,9 +1199,11 @@ extension RealLineDepotSite {
     /// tracks are about 4 m apart, which is as near as the game lets two
     /// trains stand, so not every one is taken. Trains reach it only
     /// through Chaozhou, as the real ones do: one from Fangliao turns
-    /// round at Chaozhou to take the lead. An empty run cannot turn round
-    /// on its way yet, so the line is bought with ``chaozhou`` until one
-    /// can (``onRealTracks``).
+    /// round at Chaozhou to take the lead (decision 1701). Decision 1978:
+    /// still behind the switch (``onRealTracks``), the line bought with
+    /// ``chaozhou``: without block sections 82 of a day's 239 runs are not
+    /// sent, for 25; with them the day is better but for the most trains
+    /// in a deadlock at once, 4 for 3 (docs/decisions/1978.md).
     ///
     /// Kept in `RealLineDepotTraces.swift` (outside `RealLineDepot.swift`)
     /// so `taiwan_contracts.py` only sees the active default depots in
