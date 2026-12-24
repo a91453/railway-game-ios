@@ -400,6 +400,78 @@ class SpeedAcousticEngineTest {
         assertEquals(0, sound(1, me(-5.0))!!.running!!.speedKmh)
     }
 
+    /** Decision 1984: whether train [id], which has crossed [crossed] turnouts by [now], is heard running over one. */
+    private fun RideSoundTracker.gap(crossed: Int, now: Double, kmh: Double = 45.0, id: Long = 1, clock: Int = 1): Boolean? =
+        step(
+            PassingTrain(id, 0.0, 10.0, 0.0, 0.0, kmh / 3.6), metro, TrackSection.GROUND, emptyList(), false, clock, now, now,
+            turnoutsCrossed = crossed,
+        )?.turnoutGap
+
+    @Test
+    fun aTurnoutTheTrainRunsOver_isHeardOnce_from10Kmh_andTheFirstLookOnlyCounts() {
+        val tracker = RideSoundTracker()
+        assertEquals("the first look", false, tracker.gap(7, 10.0))
+        assertEquals("none crossed", false, tracker.gap(7, 10.1))
+        assertEquals(true, tracker.gap(8, 10.2))
+        assertEquals("only once", false, tracker.gap(8, 10.3))
+        assertEquals("9 km/h", false, tracker.gap(9, 20.0, kmh = 9.0))
+        assertEquals("not made up for", false, tracker.gap(9, 20.1))
+        assertEquals("10 km/h", true, tracker.gap(10, 20.2, kmh = 10.0))
+        // A caller that tells no count hears none.
+        assertFalse(tracker.step(me(), metro, TrackSection.GROUND, emptyList(), false, 1, 30.0, 30.0)!!.turnoutGap)
+    }
+
+    @Test
+    fun twoTurnouts_within1200Milliseconds_areHeardAsOne() {
+        val tracker = RideSoundTracker()
+        tracker.gap(0, 9.9)
+        assertEquals(true, tracker.gap(1, 10.0))
+        assertEquals("1.1 s later", false, tracker.gap(2, 11.1))
+        assertEquals("not made up for", false, tracker.gap(2, 11.3))
+        assertEquals("the rest runs from the last one heard", true, tracker.gap(3, 11.4))
+        assertEquals("1.2 s later", true, tracker.gap(4, 12.6))
+    }
+
+    @Test
+    fun turnoutsCrossedUnheard_areNotMadeUpFor() {
+        val unheard = mapOf<String, RideSoundTracker.(Double) -> Unit>(
+            "paused" to { now -> assertNull(gap(5, now, clock = 0)) },
+            "past 60 times" to { now -> assertNull(gap(5, now, clock = 120)) },
+            "backwards" to { now -> assertNull(gap(5, now, clock = -1)) },
+            "no train" to { now ->
+                assertNull(step(null, metro, TrackSection.GROUND, emptyList(), false, 1, now, now, turnoutsCrossed = 5))
+            },
+            "the map closed" to { reset() },
+        )
+        for ((why, happens) in unheard) {
+            val tracker = RideSoundTracker()
+            tracker.gap(3, 10.0)
+            assertEquals(why, true, tracker.gap(4, 10.1))
+            tracker.happens(20.0)
+            assertEquals("$why, then heard again", false, tracker.gap(6, 30.0))
+            assertEquals(why, false, tracker.gap(6, 30.1))
+            assertEquals("$why, and the next one", true, tracker.gap(7, 30.2))
+        }
+    }
+
+    @Test
+    fun theRestBetweenTwoTurnouts_runsOnWhicheverTrainIsFollowed() {
+        val tracker = RideSoundTracker()
+        tracker.gap(0, 9.9)
+        assertEquals(true, tracker.gap(1, 10.0))
+        assertEquals("another train", false, tracker.gap(30, 10.4, id = 2))
+        assertEquals("0.5 s after the other's", false, tracker.gap(31, 10.5, id = 2))
+        assertEquals("not made up for", false, tracker.gap(31, 11.3, id = 2))
+        assertEquals("1.4 s after it", true, tracker.gap(32, 11.4, id = 2))
+
+        // Nor does letting go of the train, or a pause, cut it short.
+        tracker.reset()
+        assertNull(tracker.gap(32, 11.5, id = 2, clock = 0))
+        assertEquals(false, tracker.gap(32, 11.6, id = 2))
+        assertEquals("0.3 s", false, tracker.gap(33, 11.7, id = 2))
+        assertEquals("1.2 s", true, tracker.gap(34, 12.6, id = 2))
+    }
+
     // endregion
     // region The samples
 
@@ -596,10 +668,42 @@ class SpeedAcousticEngineTest {
         assertEquals(2, opened.get())
     }
 
+    @Test
+    fun aTurnout_reachesTheThread_andSoundsOnce() {
+        val sink = Sink()
+        val voice = TrainSoundVoice(open = { sink })
+        voice.strikeGap()
+        assertEquals("nothing plays, nothing starts", 0, threads())
+        // The joints alone, on welded rail: not a sound but the turnout's.
+        val rolling = SpeedAcousticMix(speedKmh = 45.0, joints = RailJointKind.WELDED, volume = 1.0)
+        fun isQuiet(chunk: ShortArray) = chunk.all { it.toInt() == 0 }
+        fun next(count: Int) = List(count) {
+            voice.play(rolling)
+            sink.chunks.poll(10, TimeUnit.SECONDS)!!
+        }
+        try {
+            assertTrue("welded rail", next(50).all(::isQuiet))
+            repeat(2) {
+                sink.chunks.clear()
+                voice.strikeGap()
+                val written = sink.chunks.size
+                val heard = next(written + 200)
+                val struck = heard.indexOfFirst { !isQuiet(it) }
+                assertTrue("in the next chunk: $struck of $written", struck in 0..written + 2)
+                assertTrue("a thud", heard.maxOf { chunk -> chunk.maxOf { abs(it.toInt()) } } > 300)
+                assertTrue("and only one", heard.drop(struck + 60).all(::isQuiet))
+            }
+        } finally {
+            voice.release()
+        }
+        waitFor("released") { threads() == 0 }
+    }
+
     private class Train : TrainSoundOutput {
         var mix: SpeedAcousticMix? = null
         var blasts = 0
         var portals = 0
+        var gaps = 0
         var releases = 0
         val volume: Double get() = mix?.volume ?: 0.0
         override fun play(mix: SpeedAcousticMix) {
@@ -610,6 +714,9 @@ class SpeedAcousticEngineTest {
         }
         override fun strikePortal(strength: Double) {
             portals += 1
+        }
+        override fun strikeGap() {
+            gaps += 1
         }
         override fun silence() {
             mix = null
@@ -697,6 +804,39 @@ class SpeedAcousticEngineTest {
     }
 
     @Test
+    fun aTurnout_isToldToTheVoice_onlyWhileTheTrainIsHeard() {
+        val audio = audio()
+        val crossing = riding.copy(turnoutGap = true)
+        audio.ride(crossing)
+        assertEquals("not in front", 0, train.gaps)
+        audio.setInFront(true)
+        audio.ride(crossing)
+        assertEquals(1, train.gaps)
+        audio.ride(riding)
+        audio.ride(null)
+        assertEquals("none crossed", 1, train.gaps)
+        audio.setInFront(false)
+        audio.ride(crossing)
+        audio.setInFront(true)
+        audio.setTrainSoundsOn(false)
+        audio.ride(crossing)
+        audio.setTrainSoundsOn(true)
+        audio.setTrainVolume(0f)
+        audio.ride(crossing)
+        audio.setTrainVolume(1f)
+        focusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        audio.ride(crossing)
+        focusChanged(AudioManager.AUDIOFOCUS_GAIN)
+        audio.ride(riding)
+        assertEquals("in the background, switched off, at no volume, in a call: never, nor later", 1, train.gaps)
+        audio.ride(crossing)
+        assertEquals(2, train.gaps)
+        audio.release()
+        audio.ride(crossing)
+        assertEquals("released", 2, train.gaps)
+    }
+
+    @Test
     fun withTheMusicOff_theTrainIsHeard_andThePlayersOwnMusicIsNotStopped() {
         val audio = audio(MusicSettings(on = false))
         audio.setInFront(true)
@@ -711,6 +851,12 @@ class SpeedAcousticEngineTest {
         assertTrue(map.substringAfter("    fun pause() {").substringBefore("\n    }\n").contains("silenceRide()"))
         assertTrue(map.substringAfter("private fun silenceRide() {").substringBefore("\n    }\n").contains("onRideSound(null)"))
         assertTrue(map.substringAfter("fun updateFrame(").substringBefore("\n    }\n").contains("stepRideSound(frame)"))
+        // Decision 1984: the turnouts it crossed, and none owed once it is not heard.
+        val step = map.substringAfter("private fun stepRideSound(").substringBefore("\n    }\n")
+        assertTrue(step.substringAfter("rideSound.step(").contains("turnoutsCrossed = state.turnoutsCrossed,"))
+        assertTrue(step.substringBefore("rideSound.step(").contains("silenceRide()"))
+        assertTrue(map.substringAfter("private fun silenceRide() {").substringBefore("\n    }\n").contains("rideSound.reset()"))
+        assertTrue(map.substringAfter("    fun destroy() {").substringBefore("\n    }\n").contains("pause()"))
         assertTrue(StringsAndWiringTestSources.source("GameScreen.kt").contains("onRideSound = { sound -> audio?.ride(sound) }"))
         for (file in listOf("SpeedAcousticEngine.kt", "TrainSoundVoice.kt", "SpeedSense3D.kt", "RailTracks3D.kt")) {
             assertFalse(file, StringsAndWiringTestSources.source(file).contains(Regex("""^import (android|androidx|com\.google)\.""", RegexOption.MULTILINE)))

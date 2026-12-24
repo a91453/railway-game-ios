@@ -1417,6 +1417,7 @@ private class FilamentTaipeiController(
                 tenthsPerTick = frame.tenthsPerTick,
                 dayTime = frame.timeOfDaySeconds,
                 now = System.nanoTime() / 1e9,
+                turnoutsCrossed = state.turnoutsCrossed,
             ),
         )
     }
