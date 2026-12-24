@@ -13,7 +13,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Decision 1721: the live world's region picks its 3D pack (the six live
+ * Decision 1721: the live world's region picks its 3D pack (the live
  * regions only, Taiwan split at 24.5° N), a downloaded pack's trains stand in
  * for the bundled ones only when the pack is whole, and the live line flows
  * reach the train models end to end.
@@ -68,11 +68,59 @@ class RegionalM3daRuntimeResolverTest {
         assertEquals(RegionalM3daPack.KYUSHU, RegionalM3daRuntimeResolver.packFor(region("kyushu", 335_900_000, 1_304_200_000)))
         assertEquals(RegionalM3daPack.HONG_KONG, RegionalM3daRuntimeResolver.packFor(region("hongKong", 223_000_000, 1_141_700_000)))
         assertEquals(RegionalM3daPack.ROVANIEMI, RegionalM3daRuntimeResolver.packFor(region("rovaniemi", 664_980_000, 257_190_000)))
-        // Every live pack is reachable from some region.
-        val reached = (north.map { region("taiwan", it.first, it.second) } + south.map { region("taiwan", it.first, it.second) } +
+        // Every live pack is some region's own or drawn beside it (decision 1983).
+        val regions = (north.map { region("taiwan", it.first, it.second) } + south.map { region("taiwan", it.first, it.second) } +
             listOf("jp-kansai", "fukuoka", "hongKong", "rovaniemi").map { region(it, 1, 1) })
-            .mapNotNull(RegionalM3daRuntimeResolver::packFor).toSet()
-        assertEquals(RegionalM3daPack.entries.toSet(), reached)
+        val own = regions.mapNotNull(RegionalM3daRuntimeResolver::packFor).toSet()
+        val beside = regions.mapNotNull(RegionalM3daRuntimeResolver::supplementaryPackFor).toSet()
+        assertEquals(setOf(RegionalM3daPack.TAIPEI_NORTH), beside)
+        assertEquals(RegionalM3daPack.entries.toSet() - beside, own)
+    }
+
+    @Test
+    fun northernTaiwan_drawsItsOtherLandmarksBesideTheBundledPack_neverInItsPlace() {
+        for ((lat, lon) in listOf(250_470_000L to 1_215_170_000L, 248_040_000L to 1_209_670_000L, 245_000_000L to 1_208_000_000L)) {
+            val north = region("taiwan", lat, lon)
+            assertEquals("$lat", RegionalM3daPack.TAIPEI, RegionalM3daRuntimeResolver.packFor(north))
+            assertEquals("$lat", RegionalM3daPack.TAIPEI_NORTH, RegionalM3daRuntimeResolver.supplementaryPackFor(north))
+        }
+        for (r in listOf(
+            null,
+            region(null, 250_470_000, 1_215_170_000),
+            region("taiwan", 0, 0), // a blank map
+            region("taiwan", 244_999_999, 1_208_000_000),
+            region("taiwan", 226_300_000, 1_203_000_000),
+            region("jp-kansai", 346_930_000, 1_355_020_000),
+            region("fukuoka", 335_900_000, 1_304_200_000),
+            region("hongKong", 223_000_000, 1_141_700_000),
+            region("rovaniemi", 664_980_000, 257_190_000),
+            region("tokyo", 356_800_000, 1_397_600_000),
+        )) {
+            assertNull("${r?.regionId}", RegionalM3daRuntimeResolver.supplementaryPackFor(r))
+            assertNull("${r?.regionId}", RegionalM3daRuntimeResolver.supplementarySourceFor(r, packRoot()))
+        }
+
+        // Read from the disk only when whole, the external root first; the bundled pack is the same throughout.
+        val taipei = region("taiwan", 250_470_000, 1_215_170_000)
+        val root = packRoot()
+        val bundled = RegionalPackSource.Bundled(RegionalM3daPack.TAIPEI, Scene3DAsset.TAIPEI_PACK_PATH)
+        val missing = RegionalPackSource.Unavailable(RegionalM3daPack.TAIPEI_NORTH)
+        assertEquals(missing, RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, null))
+        assertEquals(missing, RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, root))
+        assertEquals(bundled, RegionalM3daRuntimeResolver.sourceFor(taipei, root))
+        val whole = M3daTestPacks.encode(listOf(mesh("grandHotel"), mesh("set-emu900Far-head"), mesh("set-emu900Far-car")))
+        val local = File(root, RegionalM3daPack.TAIPEI_NORTH.fileName).apply { writeBytes(whole) }
+        assertEquals(
+            RegionalPackSource.OnDisk(RegionalM3daPack.TAIPEI_NORTH, local),
+            RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, root),
+        )
+        val pad = tempDir.newFolder("pad-taipei-north")
+        val external = File(pad, RegionalM3daPack.TAIPEI_NORTH.fileName).apply { writeBytes(whole) }
+        assertEquals(
+            RegionalPackSource.OnDisk(RegionalM3daPack.TAIPEI_NORTH, external),
+            RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, root) { if (it == RegionalM3daPack.TAIPEI_NORTH) pad else null },
+        )
+        assertEquals(bundled, RegionalM3daRuntimeResolver.sourceFor(taipei, root))
     }
 
     @Test
@@ -122,7 +170,7 @@ class RegionalM3daRuntimeResolverTest {
         assertEquals(taipei, RegionalM3daRuntimeResolver.sourceFor(RegionalM3daPack.TAIPEI, root))
 
         val others = RegionalM3daPack.entries.filter { !it.isBundledInApk }
-        assertEquals(5, others.size)
+        assertEquals(6, others.size)
         for (pack in others) {
             // No pack root, nothing downloaded.
             assertEquals(RegionalPackSource.Unavailable(pack), RegionalM3daRuntimeResolver.sourceFor(pack, null))
@@ -185,6 +233,7 @@ class RegionalM3daRuntimeResolverTest {
     @Test
     fun everyDownloadablePack_offersEveryKind_fromDecision1716sTrains() {
         val trainKeys = mapOf(
+            RegionalM3daPack.TAIPEI_NORTH to setOf("highSpeed", "puyuma", "emu3000", "emu900"),
             RegionalM3daPack.TAIWAN_SOUTH to setOf("highSpeed", "puyuma", "emu900", "kaohsiung", "taichungGreen", "klrtCAF"),
             RegionalM3daPack.KANSAI to setOf("jrWest323", "osakaMetro30000", "n700s", "hankyu2300"),
             RegionalM3daPack.KYUSHU to setOf("n700sKamome", "kyushu883", "kyushu885", "kyushu787", "fukuokaKaizukaLine"),

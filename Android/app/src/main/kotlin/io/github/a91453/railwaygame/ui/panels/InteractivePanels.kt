@@ -1532,7 +1532,7 @@ private fun SaveHealthBanner(report: SaveHealthReport) {
 }
 
 /**
- * Decision 1717: the device's free space with its tier, the six live
+ * Decision 1717: the device's free space with its tier, the live
  * regions' 3D maps with their status and size, and a cleanup of damaged and
  * unfinished map files when there is something to free.
  */
@@ -1819,6 +1819,7 @@ private fun launchRegionNameRes(region: LaunchStorageRegion): Int = when (region
 
 private fun regionNameRes(pack: RegionalM3daPack): Int = when (pack) {
     RegionalM3daPack.TAIPEI -> R.string.storage_region_taipei
+    RegionalM3daPack.TAIPEI_NORTH -> R.string.storage_region_taipei_north
     RegionalM3daPack.TAIWAN_SOUTH -> R.string.storage_region_taiwan_south
     RegionalM3daPack.KANSAI -> R.string.storage_region_kansai
     RegionalM3daPack.KYUSHU -> R.string.storage_region_kyushu

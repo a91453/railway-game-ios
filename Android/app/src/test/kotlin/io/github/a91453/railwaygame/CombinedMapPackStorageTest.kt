@@ -66,8 +66,23 @@ class CombinedMapPackStorageTest {
         val launchKeys = listOf("taiwan", "taipei", "hong", "fukuoka", "kyushu", "kansai", "rovaniemi")
         for (name in names) assertTrue(name, launchKeys.any { name.lowercase().contains(it) })
         assertEquals("scene3d_hong_kong", RegionalM3daPack.HONG_KONG.padPackName)
+        assertEquals("scene3d_taipei_north", RegionalM3daPack.TAIPEI_NORTH.padPackName)
         assertEquals("scene3d_taiwan_south", RegionalM3daPack.TAIWAN_SOUTH.padPackName)
         for (pack in RegionalM3daPack.entries) assertTrue(pack.padPackName.matches(Regex("[a-z0-9_]+")))
+    }
+
+    /** Decision 1983: northern Taiwan's download is Taiwan's, counted and removed apart from the bundled pack. */
+    @Test
+    fun northernTaiwansDownload_isInTaiwansRow_andOnlyItIsRemoved() {
+        val scene = sceneRoot()
+        val file = write(File(scene, "taipeiNorth_pack.m3da"), M3daTestPacks.valid())
+        val report = MapPackStorageAdvisor.inspectCombined(scene, basemapRoot(), FakeProbe(2 * gib), bundledAssetSize = ::bundled)
+        val taiwan = report.rows.single { it.region == LaunchStorageRegion.TAIWAN }
+        assertEquals(RegionalPackStatus.BUNDLED, taiwan.sceneStatus)
+        assertEquals(3_000L + file.length(), taiwan.sceneBytes)
+        val plan = MapPackStorageAdvisor.planCombinedCleanup(scene, basemapRoot(), removeRegions = setOf(LaunchStorageRegion.TAIWAN))
+        assertEquals(listOf(file.canonicalFile), plan.localFilesToDelete.map { it.canonicalFile })
+        assertEquals(emptyList<String>(), plan.padPacksToRemove)
     }
 
     @Test

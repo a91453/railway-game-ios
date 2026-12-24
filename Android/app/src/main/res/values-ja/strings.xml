@@ -379,6 +379,7 @@
     <string name="storage_packs_heading">地域別の3D地図</string>
     <string name="storage_pack_usage_fmt">内蔵 %1$s・ダウンロード済み %2$s</string>
     <string name="storage_region_taipei">台湾北部</string>
+    <string name="storage_region_taipei_north">台湾北部の追加ランドマーク</string>
     <string name="storage_region_taiwan_south">台湾南部</string>
     <string name="storage_region_kansai">日本・京阪神</string>
     <string name="storage_region_kyushu">日本・九州</string>

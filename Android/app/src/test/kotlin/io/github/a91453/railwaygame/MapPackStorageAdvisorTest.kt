@@ -64,7 +64,8 @@ class MapPackStorageAdvisorTest {
         assertEquals(RegionalM3daPack.entries.toList(), snapshot.entries.map { it.pack })
         assertEquals(
             listOf(
-                RegionalPackStatus.BUNDLED, RegionalPackStatus.NOT_INSTALLED, RegionalPackStatus.INSTALLED,
+                RegionalPackStatus.BUNDLED, RegionalPackStatus.NOT_INSTALLED, RegionalPackStatus.NOT_INSTALLED,
+                RegionalPackStatus.INSTALLED,
                 RegionalPackStatus.DAMAGED, RegionalPackStatus.PARTIAL, RegionalPackStatus.NOT_INSTALLED,
             ),
             snapshot.entries.map { it.status },

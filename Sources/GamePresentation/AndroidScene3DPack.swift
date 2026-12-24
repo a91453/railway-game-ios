@@ -164,6 +164,34 @@ public enum AndroidScene3DPack {
         taipeiEntries(for: world).map(encode) ?? Data()
     }
 
+    /// A landmark the bundled Taipei pack carries: one of
+    /// ``Map3DTaipeiLandmark``'s, near or far model, or a registered one.
+    enum BundledLandmark {
+        case older(Map3DTaipeiLandmark, full: Bool)
+        case registered(Map3DLandmarkRegistration)
+    }
+
+    /// All central & eastern Taipei landmarks from Map3DTaipeiLandmark; the
+    /// North Gate, third, is a registered one (decision 1953). Decision 1983:
+    /// the northern Taiwan pack (``AndroidScene3DRegionPack/taipeiNorth``)
+    /// leaves out what is listed here.
+    static let bundledTaipeiLandmarks: [BundledLandmark] = [
+        .older(.taipeiMainStation, full: true),
+        .older(.shinKongLifeTower, full: true),
+        .registered(Map3DTaipeiNorthGate.registration),
+        .older(.presidentialOffice, full: false),
+        .older(.ximenRedHouse, full: false),
+        .older(.chiangKaiShekMemorialHall, full: false),
+        .older(.libertySquareGate, full: false),
+        .older(.nationalTheater, full: false),
+        .older(.nationalConcertHall, full: false),
+        .older(.eastGate, full: false),
+        .older(.southGate, full: false),
+        .older(.smallSouthGate, full: false),
+        .older(.taipei101, full: true),
+        .older(.sunYatSenMemorialHall, full: false),
+    ]
+
     /// Decision 1716: the Taipei pack's meshes, in its order, before they
     /// are encoded; `nil` when `world` has no real-world frame.
     static func taipeiEntries(for world: GameWorld) -> [Entry]? {
@@ -172,29 +200,15 @@ public enum AndroidScene3DPack {
         let originY = Double(world.stations.first?.point.y ?? world.bounds.height / 2)
         let upm = Double(WorldCoordinate.unitsPerMetre)
 
-        func placed(_ landmark: Map3DTaipeiLandmark, full: Bool)
-            -> (latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh) {
-            (landmark.latitude, landmark.longitude, landmark.rotation, 0, landmark.model(full: full))
+        let stood = bundledTaipeiLandmarks.map {
+            entry -> (latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh) in
+            switch entry {
+            case .older(let landmark, let full):
+                (landmark.latitude, landmark.longitude, landmark.rotation, 0, landmark.model(full: full))
+            case .registered(let landmark):
+                (landmark.latitude, landmark.longitude, 0, landmark.sink, landmark.model(full: true))
+            }
         }
-        // All central & eastern Taipei landmarks from Map3DTaipeiLandmark; the
-        // North Gate, third, is a registered one (decision 1953).
-        let gate = Map3DTaipeiNorthGate.registration
-        let stood: [(latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh)] = [
-            placed(.taipeiMainStation, full: true),
-            placed(.shinKongLifeTower, full: true),
-            (gate.latitude, gate.longitude, 0, gate.sink, gate.model(full: true)),
-            placed(.presidentialOffice, full: false),
-            placed(.ximenRedHouse, full: false),
-            placed(.chiangKaiShekMemorialHall, full: false),
-            placed(.libertySquareGate, full: false),
-            placed(.nationalTheater, full: false),
-            placed(.nationalConcertHall, full: false),
-            placed(.eastGate, full: false),
-            placed(.southGate, full: false),
-            placed(.smallSouthGate, full: false),
-            placed(.taipei101, full: true),
-            placed(.sunYatSenMemorialHall, full: false),
-        ]
 
         var combinedVerts: [Map3DVertex] = []
         var combinedIndices: [UInt32] = []
