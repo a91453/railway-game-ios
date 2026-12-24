@@ -9,7 +9,6 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.net.URL
 import java.net.URLConnection
-import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -113,11 +112,15 @@ private fun hexOf(bytes: ByteArray): String = buildString(bytes.size * 2) {
     }
 }
 
-/** What a host answered: [body] only with status 200; [contentLength] is negative when it did not say. */
+/**
+ * What a host answered: [body] only with status 200; [contentLength] is negative
+ * when it did not say; [location] is where a redirect says to go, as written.
+ */
 internal class PackHttpResponse(
     val status: Int,
     val contentLength: Long,
     val body: InputStream?,
+    val location: String? = null,
     private val onClose: () -> Unit = {},
 ) : Closeable {
     override fun close() = onClose()
@@ -131,7 +134,8 @@ internal fun interface PackHttpTransport {
 
 /**
  * [PackHttpTransport] by [HttpURLConnection]. A redirect is not followed: it is
- * an answer other than 200. [connect] is given only to answer from a test's own server.
+ * an answer other than 200, for [RegionalPackTransport] to look at. [connect] is
+ * given only to answer from a test's own server.
  */
 internal class HttpsPackTransport(
     private val connect: (URL) -> URLConnection = { it.openConnection() },
@@ -149,7 +153,7 @@ internal class HttpsPackTransport(
             connection.setRequestProperty("User-Agent", "AlongTheLine")
             val status = connection.responseCode
             val body = if (status == HttpURLConnection.HTTP_OK) connection.inputStream else null
-            return PackHttpResponse(status, connection.contentLengthLong, body, connection::disconnect)
+            return PackHttpResponse(status, connection.contentLengthLong, body, connection.getHeaderField("Location"), connection::disconnect)
         } catch (e: IOException) {
             connection.disconnect()
             throw e
@@ -173,8 +177,14 @@ internal enum class RegionalPackInstallProblem {
     CANCELLED,
     /** No connection, or one that broke off. */
     NETWORK,
-    /** An answer other than 200, a redirect among them. */
+    /** An answer other than 200, a redirect among them when none is followed. */
     HTTP_STATUS,
+    /** More of them than [RegionalPackTransport.MAX_REDIRECTS]. */
+    TOO_MANY_REDIRECTS,
+    /** Back to an address already asked. */
+    REDIRECT_LOOP,
+    /** To nowhere, or to an address [isAllowedPackUrl] does not allow: `http`, say. */
+    REDIRECT_NOT_ALLOWED,
     /** Past the most a pack or an anchors file may be. */
     TOO_LARGE,
     /** Not as many bytes as were told. */
@@ -186,6 +196,12 @@ internal enum class RegionalPackInstallProblem {
     BAD_ANCHORS,
     /** The disk is full, or a file could not be written or put in its place. */
     STORAGE,
+    /** [RegionalM3daPackCoordinator]'s: too little free space to begin. */
+    INSUFFICIENT_SPACE,
+    /** [RegionalM3daPackCoordinator]'s: no manifest is loaded, or it does not offer the pack. */
+    NOT_IN_MANIFEST,
+    /** [RegionalM3daPackCoordinator]'s: what the host gave is no manifest ([RegionalM3daManifest.parse]). */
+    BAD_MANIFEST,
 }
 
 /** What [RegionalM3daPackInstaller.install] did. */
@@ -198,7 +214,7 @@ internal sealed interface RegionalPackInstallResult {
     data class Failed(
         override val pack: RegionalM3daPack,
         val problem: RegionalPackInstallProblem,
-        /** With [RegionalPackInstallProblem.HTTP_STATUS]. */
+        /** With [RegionalPackInstallProblem.HTTP_STATUS] and the redirects refused. */
         val httpStatus: Int? = null,
         /** With [RegionalPackInstallProblem.BAD_PACK]. */
         val headerProblem: M3daHeaderProblem? = null,
@@ -219,7 +235,7 @@ internal sealed interface RegionalPackInstallResult {
  */
 internal class RegionalM3daPackInstaller(
     private val packRoot: File,
-    private val transport: PackHttpTransport = HttpsPackTransport(),
+    private val transport: PackHttpTransport = RegionalPackTransport(),
     private val maxPackBytes: Long = MAX_PACK_BYTES,
 ) {
     /**
@@ -227,12 +243,14 @@ internal class RegionalM3daPackInstaller(
      * the main thread. [isCancelled] is asked before each piece is read and
      * once more before the files are put in place. [onProgress] is told, for the
      * two files together, the bytes so far and all there will be (negative while
-     * that is not known). Throws only what those two throw.
+     * that is not known); [onVerifying] once, when all of them are here and only
+     * the last checks are left. Throws only what those three throw.
      */
     fun install(
         entry: RegionalM3daPackEntry,
         isCancelled: () -> Boolean = { false },
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
+        onVerifying: () -> Unit = {},
     ): RegionalPackInstallResult {
         val pack = entry.pack
         if (pack.isBundledInApk) return failed(pack, RegionalPackInstallProblem.BUNDLED_IN_APK)
@@ -246,7 +264,7 @@ internal class RegionalM3daPackInstaller(
         val key = runCatching { target.canonicalPath }.getOrDefault(target.absolutePath)
         if (!INSTALLING.add(key)) return failed(pack, RegionalPackInstallProblem.ALREADY_INSTALLING)
         try {
-            return Installation(entry, target, isCancelled, onProgress).run()
+            return Installation(entry, target, isCancelled, onProgress, onVerifying).run()
         } finally {
             INSTALLING.remove(key)
         }
@@ -257,11 +275,14 @@ internal class RegionalM3daPackInstaller(
         private val target: File,
         private val isCancelled: () -> Boolean,
         private val onProgress: (Long, Long) -> Unit,
+        private val onVerifying: () -> Unit,
     ) {
         private val pack = entry.pack
         private val part = File(packRoot, pack.partFileName)
         private val anchors = File(packRoot, anchorsFileName(pack.regionKey))
         private val anchorsPart = File(packRoot, anchors.name + RegionalM3daPackLocator.PART_SUFFIX)
+
+        private val lastPart = if (entry.anchors == null) part else anchorsPart
 
         /** The old anchors while the new ones are put in place; a `.part`, so a cleanup knows it for one. */
         private val oldAnchors = File(packRoot, "${anchors.name}.old${RegionalM3daPackLocator.PART_SUFFIX}")
@@ -272,8 +293,8 @@ internal class RegionalM3daPackInstaller(
             for (file in parts) Files.deleteIfExists(file.toPath())
             Files.createDirectories(packRoot.toPath())
             fetchAndPlace()
-        } catch (_: NetworkException) {
-            failed(pack, RegionalPackInstallProblem.NETWORK)
+        } catch (e: PackFetchException) {
+            failed(pack, e.problem, e.httpStatus)
         } catch (_: IOException) {
             failed(pack, RegionalPackInstallProblem.STORAGE)
         } finally {
@@ -303,8 +324,7 @@ internal class RegionalM3daPackInstaller(
 
         /**
          * Reads [remote] into [into], which must not be there yet; `null` when it
-         * is there whole, with the bytes and the SHA-256 told. Nothing past
-         * [limit] or the bytes told is written.
+         * is there whole, with the bytes and the SHA-256 told ([fetchInto]).
          */
         private fun fetch(
             remote: RegionalM3daRemoteFile,
@@ -312,39 +332,11 @@ internal class RegionalM3daPackInstaller(
             limit: Long,
             onBytes: (bytes: Long, total: Long) -> Unit,
         ): RegionalPackInstallResult.Failed? {
-            if (isCancelled()) return failed(pack, RegionalPackInstallProblem.CANCELLED)
-            if ((remote.byteCount ?: 0L) > limit) return failed(pack, RegionalPackInstallProblem.TOO_LARGE)
             val digest = MessageDigest.getInstance("SHA-256")
-            fromNetwork { transport.open(remote.url) }.use { response ->
-                val body = response.body
-                if (response.status != HttpURLConnection.HTTP_OK || body == null) {
-                    return failed(pack, RegionalPackInstallProblem.HTTP_STATUS, httpStatus = response.status)
-                }
-                val told = response.contentLength.takeIf { it >= 0L }
-                if (told != null && told > limit) return failed(pack, RegionalPackInstallProblem.TOO_LARGE)
-                val expected = remote.byteCount ?: told
-                if (told != null && told != expected) return failed(pack, RegionalPackInstallProblem.WRONG_SIZE)
-
-                var bytes = 0L
-                FileChannel.open(into.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { output ->
-                    val buffer = ByteArray(BUFFER_BYTES)
-                    while (true) {
-                        if (isCancelled()) return failed(pack, RegionalPackInstallProblem.CANCELLED)
-                        val read = fromNetwork { body.read(buffer) }
-                        if (read < 0) break
-                        bytes += read
-                        if (bytes > limit) return failed(pack, RegionalPackInstallProblem.TOO_LARGE)
-                        if (expected != null && bytes > expected) return failed(pack, RegionalPackInstallProblem.WRONG_SIZE)
-                        digest.update(buffer, 0, read)
-                        val piece = ByteBuffer.wrap(buffer, 0, read)
-                        while (piece.hasRemaining()) output.write(piece)
-                        onBytes(bytes, expected ?: UNKNOWN)
-                    }
-                    // On the disk before it takes an installed file's place.
-                    output.force(true)
-                }
-                if (expected != null && bytes != expected) return failed(pack, RegionalPackInstallProblem.WRONG_SIZE)
+            transport.fetchInto(remote.url, limit, remote.byteCount, digest, isCancelled, onBytes) {
+                FileChannel.open(into.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
             }
+            if (into == lastPart) onVerifying()
             if (hexOf(digest.digest()) != normalizedSha256(remote.sha256)) return failed(pack, RegionalPackInstallProblem.WRONG_SHA256)
             return null
         }
@@ -378,16 +370,6 @@ internal class RegionalM3daPackInstaller(
         }
     }
 
-    /** An [IOException] of the connection, told apart from the disk's. */
-    private class NetworkException(cause: IOException) : IOException(cause)
-
-    private inline fun <T> fromNetwork(read: () -> T): T =
-        try {
-            read()
-        } catch (e: IOException) {
-            throw NetworkException(e)
-        }
-
     private fun failed(
         pack: RegionalM3daPack,
         problem: RegionalPackInstallProblem,
@@ -398,7 +380,6 @@ internal class RegionalM3daPackInstaller(
     companion object {
         /** The most a region's pack may be, as decision 1716's encoder is held to. */
         const val MAX_PACK_BYTES = 50L shl 20
-        private const val BUFFER_BYTES = 1 shl 16
         private const val UNKNOWN = -1L
 
         /** The packs being installed now, by whichever installer. */

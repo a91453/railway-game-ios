@@ -751,4 +751,6 @@
     <string name="network_overview_map_line_a11y_fmt">目前單獨顯示：%1$s。</string>
     <string name="line_show_on_overview">在路網全覽看這條線</string>
     <string name="line_show_on_overview_a11y_fmt">在路網全覽看 %1$s</string>
+    <!-- Decision 2006: the 3D map's compass. -->
+    <string name="map3d_compass_reset_north">重置朝北</string>
 </resources>

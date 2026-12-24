@@ -46,5 +46,7 @@ extension Map3DScene.Builder {
         var cityKits = CityKitState()
         var farCanopy = FarCanopyState()
         var hongKongWalkways = HongKongWalkwayState()
+        /// Decision 1989: the repeated landmarks laid as instances (``SharedLandmarkState``).
+        var sharedLandmarks = SharedLandmarkState()
     }
 }

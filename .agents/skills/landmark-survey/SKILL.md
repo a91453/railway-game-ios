@@ -44,14 +44,20 @@ python3 -I tools/landmark-survey/survey.py --pbf kyushu.pbf \
 
 自然景點（瀑布、峽谷、梯田）也是同一套：`--dem` 給地形，OSM 給水道、步道、觀景台；標高資料把瀑布、窄溪、石階抹平成斜坡是常態，要從照片補落差與寬度，標「示意」。
 
-## 4. 交件前自動檢查（`tools/landmark-survey/landmark_check.py`）
+## 4. 交件前自動檢查（`tools/landmark-survey/landmark_check.py`，v2.0 強化門檻）
 
 ```sh
 uv run --with numpy python -I tools/landmark-survey/landmark_check.py model.glb \
     --survey work/kokura-castle/survey.json --md model-check.md
 ```
 
-查：離地 1 m 外框對實測 L×W（±5 %）、總高對有來源的高度（±5 %）、從正上方看沒有看到背面或圍起來的空洞（每一層封頂）、異色共面與近共面（`port_check.py` 同一套）、退化面、三角形上限、沒有自帶地坪、地面落差。一項不過不送審；表照抄進送審的 REQUEST.md，審查就不用自己重量這些，專心看照片像不像。故意開著的天井給 `--allow-open <m²>`，碼頭這類真的要地坪的給 `--allow-ground-plate`，並在 README 寫原因。
+查：離地 1 m 外框對實測 L×W（±5 %）、總高對有來源的高度（±5 %）、從正上方看沒有看到背面或圍起來的空洞（每一層封頂）、`--check-gamut building --max-custom-colors 0` 0 自訂色、異色共面與近共面（`port_check.py` 同一套）、退化面、三角形上限、沒有自帶地坪、地面落差。一項不過不送審；表照抄進送審的 REQUEST.md，審查就不用自己重量這些，專心看照片像不像。故意開著的天井給 `--allow-open <m²>`，碼頭這類真的要地坪的給 `--allow-ground-plate`，並在 README 寫原因。
+
+高規地標進階必測項目（v2.0，2026-12-25）：
+- **實照與 OSM 優先於文字摘要**：開工前以 OSM 輪廓、官方正射圖與多張晴天 CC 實照核實真實座標、朝向與造型（保留至少 1 張獨立實照作攝影測量外推驗證）；文字描述與實照衝突時以實照與 OSM 為準。
+- **園區切分與避讓**：明確區分園區內一體精雕之核心建物、境內參道／穿門步道（門洞須沿門軸雙向打穿透射線驗全高貫通）與園區外鄰棟／公道／鐵軌／水域（原始與取整公分皆 `0` 侵佔）。
+- **四組共面與雙版轉檔**：`tools/landmarks/coplanar_check.py` 預設與 `--cm` 對近／遠 GLB 四組皆須 `overlap 0 / flush 0`；雙版 `glb_to_swift.py` 皆通過語法檢查且解碼公分指紋一致。
+- **單行程反例自測**：`check_selftest.py` 必含具名殼體鎖定與逐殼刪除反測、局部驗色附「留同色鄰居、單拆目標構件」反測、`extras.glass` 附數字 `1` 冒充布林反測，且按 README 預設命令單一行程完整跑完 `0` 失敗。
 
 測試：`uv run --with numpy python -I tools/landmark-survey/test_landmark_survey.py`。
 

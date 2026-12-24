@@ -436,9 +436,11 @@ struct Map3DFollowFrameCount {
         let costs: [Map3DSceneBudget.Cost] = inViewAt.map { entry in
             let one = seen[entry.place], chunk = one.chunk, afar = chunk.farLevels[one.level]
             let ground = afar.base / 3
-            let simplified = ground + afar.far / 3 + afar.boxTriangles + afar.shadows / 3
+            // Decision 1989: and the landmarks drawn as instances.
+            let simplified = ground + afar.far / 3 + afar.boxTriangles + afar.shadows / 3 + Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: false)
             guard one.detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }
             var whole = chunk.mesh.indices.count / 3 + chunk.standIn.indices.count / 3 + chunk.shadows.indices.count / 3 + 2 * chunk.signs.count
+                + Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: true)
             for prop in chunk.props where prop.model < pack.models.count { whole += pack.models[prop.model].triangleCount }
             return Map3DSceneBudget.Cost(whole: whole, simplified: simplified, ground: ground)
         }
@@ -465,6 +467,9 @@ struct Map3DFollowFrameCount {
                 inFull += 1
                 add("in full: ground, track, roads", chunk.baseIndexCount / 3)
                 add("in full: city", (chunk.mesh.indices.count - chunk.baseIndexCount) / 3, draws: 0)
+                // Decision 1989: a draw a prototype a chunk.
+                add("in full: landmarks' instances", Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: true),
+                    draws: Set(chunk.landmarks.map(\.prototype)).count)
                 if one.closeUp {
                     add("in full: closest detail", chunk.close.indices.count / 3)
                     // Decision 1437: a draw a prototype, counted below.
@@ -485,6 +490,8 @@ struct Map3DFollowFrameCount {
                 add(one.share == .ground ? "ground alone: ground, track, roads" : "afar: ground, track, roads", afar.base / 3)
                 guard one.share < .ground else { continue }
                 add("afar: simplified city", afar.far / 3)
+                add("afar: landmarks' instances", Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: false),
+                    draws: Set(chunk.landmarks.map(\.prototype)).count)
                 add("afar: simplified city's boxes", afar.boxTriangles, draws: 0)
                 boxes += afar.boxes
                 add("afar: ground shadows", afar.shadows / 3)
@@ -507,6 +514,9 @@ struct Map3DFollowFrameCount {
                 sunDraws += draws
             }
             add(one.detailed ? chunk.mesh.indices.count / 3 : afar.base / 3)
+            if one.detailed || one.share < .ground {
+                add(Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: one.detailed), draws: Set(chunk.landmarks.map(\.prototype)).count)
+            }
             if one.detailed {
                 add(chunk.standIn.indices.count / 3)
                 let props = propTriangles(chunk, shadow: true)

@@ -126,6 +126,7 @@ import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
+import io.github.a91453.railwaygame.ui.components.Map3DCompassOverlay
 import io.github.a91453.railwaygame.ui.components.MiniMap2DBinding
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.SpeedLinesOverlay
@@ -938,6 +939,14 @@ fun GameScreen(
                         regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
                     )
+                    Map3DCompassHudSlot(
+                        orbitFlow = cameraOrbitFlow,
+                        activePanel = activePanel,
+                        hudHidden = hudHidden,
+                        isFollowingTrain = isFollowingTrain,
+                        covered = networkOverviewFull || stationCutawayOpen,
+                        onResetNorth = { cameraBridge.resetNorth() },
+                    )
                 }
                 // Decision 1672 / 1708: the corner small map over the 3D and the 2D
                 // map alike, opened or closed once for both.
@@ -1708,6 +1717,50 @@ private fun OsmAttribution3DHudSlot(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Decision 2006 (iOS decision 1997): the 3D map's compass ([Map3DCompassOverlay])
+ * where [resolveMap3DCompassPlacement] finds room for it in the HUD of the same
+ * window size, font scale and fold posture. [covered]: something covers the
+ * whole map.
+ */
+@Composable
+private fun Map3DCompassHudSlot(
+    orbitFlow: StateFlow<CameraOrbitalState?>,
+    activePanel: HudPanel,
+    hudHidden: Boolean,
+    isFollowingTrain: Boolean,
+    covered: Boolean,
+    onResetNorth: () -> Unit,
+) {
+    val foldPosture = rememberFoldPostureInfo()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val placement = resolveMap3DCompassPlacement(
+                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                activePanel = activePanel,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                fontScale = fontScale,
+                foldPosture = foldPosture,
+                isRtl = isRtl,
+            )
+            Map3DCompassOverlay(
+                orbitFlow = orbitFlow,
+                mode3D = true, // This slot stands in the 3D map's own branch.
+                isFollowingTrain = isFollowingTrain,
+                inspectionMode = hudHidden,
+                hasBlockingSheet = covered || !placement.visible,
+                onResetNorth = onResetNorth,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = placement.startMargin, top = placement.topMargin),
+            )
         }
     }
 }
