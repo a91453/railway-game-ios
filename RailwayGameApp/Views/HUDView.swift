@@ -258,12 +258,9 @@ struct Map3DCompanyBar: View {
 
     // TEMPORARY PROBE (decision 1920)
     var body: some View {
-        let _ = UITestTrace.action("probe bar drawn")
-        if ProcessInfo.processInfo.arguments.contains("-probe-bar-stable") {
-            TickStable(StableKey(ObjectIdentifier(session), ObjectIdentifier(launcher), ObjectIdentifier(screen))) { drawn }
-        } else {
-            drawn
-        }
+        let _ = Self._printChanges()
+        let _ = fflush(nil)
+        drawn
     }
 
     private var drawn: some View {
@@ -668,10 +665,20 @@ struct GameMenu: View, Equatable {
             && lhs.language == rhs.language
     }
 
+    // TEMPORARY PROBE (decision 1920)
     var body: some View {
+        let _ = Self._printChanges()
+        let _ = fflush(nil)
+        if ProcessInfo.processInfo.arguments.contains("-probe-still") {
+            GameMenuStill(menu: self, compact: verticalSizeClass == .compact, accent: theme.colors.accentTeal).equatable()
+        } else {
+            contents(compact: verticalSizeClass == .compact, accent: theme.colors.accentTeal)
+        }
+    }
+
+    fileprivate func contents(compact: Bool, accent: Color) -> some View {
         let layout = GameMenuLayout(showsGoals: showsGoals, showsTourism: showsTourism)
-        let _ = UITestTrace.action("probe menu drawn goals \(showsGoals) tourism \(showsTourism) size \(String(describing: verticalSizeClass)) screen \(ObjectIdentifier(screen).hashValue)") // TEMPORARY PROBE
-        Menu {
+        return Menu {
             // Decision 226, later (2026-10-16): the rows and their order
             // come from GamePresentation (``GameMenuLayout``).
             ForEach(Array(layout.sections.enumerated()), id: \.offset) { index, section in
@@ -679,13 +686,13 @@ struct GameMenu: View, Equatable {
                     Divider()
                 }
                 ForEach(section, id: \.self) { row in
-                    self.row(row, in: layout)
+                    self.row(row, in: layout, compact: compact)
                 }
             }
         } label: {
             Image(systemName: "line.3.horizontal")
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(theme.colors.accentTeal)
+                .foregroundStyle(accent)
                 .frame(width: 38, height: 32)
                 // Touched over 44 by 44 points: a menu is touched over its
                 // label's own frame, not a larger content shape (run
@@ -705,8 +712,8 @@ struct GameMenu: View, Equatable {
 
     /// One row of the menu's first level.
     @ViewBuilder
-    private func row(_ row: GameMenuLayout.Row, in layout: GameMenuLayout) -> some View {
-        let itemStyle = GameMenuLayout.itemStyle(compactHeight: verticalSizeClass == .compact)
+    private func row(_ row: GameMenuLayout.Row, in layout: GameMenuLayout, compact: Bool) -> some View {
+        let itemStyle = GameMenuLayout.itemStyle(compactHeight: compact)
         switch row {
         case .saveGame:
             Button {
@@ -1029,6 +1036,23 @@ struct GameMenu: View, Equatable {
 
 /// The next days' holidays, weather, typhoons and energy prices (decision
 /// 175), from GameCore's own queries.
+/// TEMPORARY PROBE (decision 1920)
+private struct GameMenuStill: View, Equatable {
+    let menu: GameMenu
+    let compact: Bool
+    let accent: Color
+
+    nonisolated static func == (lhs: GameMenuStill, rhs: GameMenuStill) -> Bool {
+        lhs.menu == rhs.menu && lhs.compact == rhs.compact && lhs.accent == rhs.accent
+    }
+
+    var body: some View {
+        let _ = Self._printChanges()
+        let _ = fflush(nil)
+        menu.contents(compact: compact, accent: accent)
+    }
+}
+
 private struct ForecastView: View {
     let session: GameSession
     @Environment(\.alongTheme) private var theme

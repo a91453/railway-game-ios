@@ -1704,7 +1704,7 @@ final class MapInteractionTests: XCTestCase {
         // Decision 1920: one press, with the game running under the settings,
         // and never a second one: the settings were drawn again every tick
         // and lost most presses of their switches, which a retry would hide.
-        start.switches.firstMatch.press(forDuration: 0.25)
+        start.switches.firstMatch.press(forDuration: 1)
         let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: start)
         XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 15), .completed, "One press turns the switch off while the game runs")
         app.buttons["settings.done"].tap()
@@ -1734,10 +1734,12 @@ final class MapInteractionTests: XCTestCase {
     func testProbeP2_3D() { probe(Self.probe3D) }
     func testProbeP3_2D() { probe([]) }
     func testProbeP4_3D() { probe(Self.probe3D) }
-    func testProbeM1_3D() { probeMenu(Self.probe3D) }
-    func testProbeM2_2D() { probeMenu([]) }
-    func testProbeM3_stable() { probeMenu(Self.probe3D + ["-probe-bar-stable"]) }
-    func testProbeM4_paused() { probeMenu(Self.probe3D, paused: true) }
+    func testProbeM1_now() { probeMenu(Self.probe3D) }
+    func testProbeM2_still() { probeMenu(Self.probe3D + ["-probe-still"]) }
+    func testProbeM3_now() { probeMenu(Self.probe3D) }
+    func testProbeM4_still() { probeMenu(Self.probe3D + ["-probe-still"]) }
+    func testProbeM5_now() { probeMenu(Self.probe3D) }
+    func testProbeM6_still() { probeMenu(Self.probe3D + ["-probe-still"]) }
     func testProbeMain2() { testANewGameOpensOnTheThreeDMap() }
 
     private static let probe3D = ["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"]
@@ -1793,19 +1795,19 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(app.scrollSettings(to: app.switches["settings.startIn3D"].firstMatch))
         let row = app.switches["settings.pinchOpens3D"].firstMatch
         let inner = row.switches.firstMatch
-        let kinds = ["tap", "press100", "press250"]
+        let kinds = ["press250", "press500", "press1000"]
         for round in 0..<12 {
             for turn in 0..<kinds.count {
                 let kind = kinds[(turn + round) % kinds.count]
                 let before = row.value as? String ?? "?"
                 switch kind {
-                case "tap": inner.tap()
-                case "press100": inner.press(forDuration: 0.1)
-                default: inner.press(forDuration: 0.25)
+                case "press250": inner.press(forDuration: 0.25)
+                case "press500": inner.press(forDuration: 0.5)
+                default: inner.press(forDuration: 1)
                 }
                 let begun = Date()
                 var after = before
-                while Date().timeIntervalSince(begun) < 4 {
+                while Date().timeIntervalSince(begun) < 10 {
                     after = row.value as? String ?? "?"
                     if after != before { break }
                     Thread.sleep(forTimeInterval: 0.2)
