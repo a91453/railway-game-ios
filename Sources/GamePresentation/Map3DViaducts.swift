@@ -136,7 +136,9 @@ enum Map3DViaduct: Sendable, Hashable {
     static let trussMember: Float = 0.45
     static let trussPanels = 8
     /// A parapet's height over the deck and its thickness (the site's
-    /// `PARAPET_H`, `PARAPET_W`).
+    /// `PARAPET_H`, `PARAPET_W`). Decision 1937: this high by a station
+    /// and by other track, else a noise barrier in its place
+    /// (``Map3DViaductBarrier``).
     static let parapetHeight: Float = 0.9
     static let parapetWidth: Float = 0.35
     /// The site's `NEIGHBOR_M`, widened for the High Speed Rail's 4.5 m:
@@ -609,6 +611,8 @@ extension Map3DScene.Builder {
         /// track's bridge, a quad-track deck, a road bridge clear of the
         /// ground), ``Map3DScene/Chunk/raisedDeck``.
         var deckChunks: Set<ChunkKey> = []
+        /// Decision 1937: the noise barriers laid along the viaducts.
+        var barriers: [Map3DViaductBarrier.Run] = []
     }
 
     /// Decision 1400: marks every chunk `line` (a raised deck's middle)
@@ -700,6 +704,7 @@ extension Map3DScene.Builder {
         let cells = laid.segmentCells()
         let deckLayers = laid.deckLayers(cells: cells)
         let openings = state.platforms.openings
+        let surroundings = barrierSurroundings()
         for (number, piece) in laid.pieces.enumerated() {
             let line = piece.line, look = piece.viaduct.look(over: piece.kind)
             let across = Map3DMesh.acrossDirections(line)
@@ -760,6 +765,20 @@ extension Map3DScene.Builder {
                     mesh.makeNightLit(from: start) // Decision 721: as the ballast is.
                 }
             }
+            // Decision 1937: each side's barriers, by their height; the
+            // parapet as it was where that is `nil`.
+            var sides: [[(line: [Map3DPoint], height: Float?)]] = [[], []]
+            if !truss {
+                for (slot, sign) in [Float(-1), 1].enumerated() {
+                    let heights = barrierHeights(number, of: laid, side: sign, across: across, cells: cells, clearOf: surroundings)
+                    for height in [nil] + Set(heights.compactMap { $0 }).sorted().map(Optional.some) {
+                        // Decision 1905: none through a low platform.
+                        sides[slot] += Self.runs(of: line, where: zip(beside[slot], heights).map { $0 == nil && $1 == height })
+                            .flatMap { Map3DLightRailStation.cut($0, side: sign, at: openings) }.map { ($0, height) }
+                    }
+                }
+            }
+            var barriers: [Map3DViaductBarrier.Run] = []
             // The parapets, or a truss's members, close up.
             target = .wires
             mesh(at: line[line.count / 2]) { mesh in
@@ -767,18 +786,24 @@ extension Map3DScene.Builder {
                     Self.addTrussMembers(&mesh, line: line, across: across, beside: beside, span: look.span)
                 } else {
                     for (slot, sign) in [Float(-1), 1].enumerated() {
-                        // Decision 1905: none through a low platform.
-                        for run in Self.runs(of: line, where: beside[slot].map { $0 == nil })
-                            .flatMap({ Map3DLightRailStation.cut($0, side: sign, at: openings) }) {
-                            mesh.addRibbon(along: run, width: Map3DViaduct.parapetWidth,
-                                           offset: sign * (look.deckWidth - Map3DViaduct.parapetWidth) / 2,
-                                           lift: -Self.bedDrop - deckDrop + Map3DViaduct.parapetHeight, depth: Map3DViaduct.parapetHeight,
-                                           top: concrete, side: concrete)
+                        let offset = sign * (look.deckWidth - Map3DViaduct.parapetWidth) / 2
+                        for (run, height) in sides[slot] {
+                            guard let height else {
+                                mesh.addRibbon(along: run, width: Map3DViaduct.parapetWidth, offset: offset,
+                                               lift: -Self.bedDrop - deckDrop + Map3DViaduct.parapetHeight, depth: Map3DViaduct.parapetHeight,
+                                               top: concrete, side: concrete)
+                                continue
+                            }
+                            let before = mesh.triangleCount
+                            mesh.addViaductBarrier(along: run, offset: offset, height: height, deck: Self.bedDrop, drop: deckDrop, concrete: concrete)
+                            barriers.append(.init(line: run, offset: offset, height: height, viaduct: piece.viaduct,
+                                                  triangles: mesh.triangleCount - before - 6 * (run.count - 1)))
                         }
                     }
                 }
             }
             target = saved
+            state.elevated.barriers += barriers
         }
         addPiers(laid.piers, of: laid.pieces)
     }

@@ -188,8 +188,9 @@ extension Map3DScene.Builder {
             // Decision 964: nor over a third rail or a rubber-tyred track.
             if guideway != nil || !effectiveTrack.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
             if guideway == nil, lightRail.contains(edge.id) { state.track.lightRailTrackLines.insert(lineIndex) }
-            // OHL-MAST-ON-DECK: what carries it, for its masts.
-            if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[lineIndex] = viaduct }
+            // OHL-MAST-ON-DECK: what carries it, for its masts; decision
+            // 1937: on the ground too, its kind of line for how far apart.
+            state.overhead.viaducts[lineIndex] = viaduct
             // Decision 1095 (FUSE-LINE-ERA): mark spans belonging to a
             // vintage-styled line so catenary masts, semaphores and fences switch.
             if state.track.vintageEdges.contains(edge.id) {

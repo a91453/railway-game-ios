@@ -29,12 +29,75 @@ import GameCore
 // Under one, the wires come down to hang from the girder
 // (``lowBridges(over:)``, ``wireSupports(_:under:)``), and no mast stands
 // under it.
+//
+// Decision 1937: what stands beside the track in the modern look differs by
+// where the map is (``Map3DOverheadLook``): Taiwan's round concrete poles,
+// Finland's wire at 6.1 m; Japan's and Hong Kong's steel masts as they were.
+// And how far apart by the kind of line: decision 1530's spans
+// (``Map3DOverheadLook/spacing(_:)``), closer on a curve as before. The
+// vintage masts, the trams' and the four-track gantries are untouched.
 
 extension Map3DPalette {
     /// Decision 326: the masts' steel and the wires (the rail-3d viaduct
     /// scene's `mastSteel` #b9bcb6 and `wire` #4c4a46).
     static let mastSteel = Map3DColor.rgb(0xB9BCB6)
     static let overheadWire = Map3DColor.rgb(0x4C4A46)
+}
+
+/// Decision 1937: an overhead line's heights over the rails, metres, and
+/// its poles, by where the map is.
+struct Map3DOverheadLook: Sendable, Equatable {
+    enum Pole: Sendable, Equatable {
+        /// A square steel mast.
+        case steel
+        /// A round one of spun concrete.
+        case concrete
+    }
+
+    let contact: Float
+    let messenger: Float
+    let arm: Float
+    let top: Float
+    var pole: Pole
+
+    /// Japan's and Hong Kong's, and every map's before decision 1937.
+    static let steel = Map3DOverheadLook(contact: 5.2, messenger: 5.9, arm: 5.95, top: 6.4, pole: .steel)
+    /// The Taiwan Railway's lines stand mostly on concrete poles; on its
+    /// steel bridges, steel ones.
+    static let taiwan = Map3DOverheadLook(contact: steel.contact, messenger: steel.messenger, arm: steel.arm, top: steel.top, pole: .concrete)
+    /// Finland's 1,524 mm lines: the contact wire 6.1 m over the rails
+    /// (Regulation (EU) 1301/2014, annex 4.2.9.1: 6.0 to 6.3 m on that
+    /// gauge), the rest as far over it as elsewhere.
+    static let finland = Map3DOverheadLook(contact: 6.1, messenger: 6.8, arm: 6.85, top: 7.3, pole: .steel)
+
+    /// The look of `streets`' maps.
+    init(_ streets: Map3DStreetRegion) {
+        switch streets {
+        case .taiwan: self = .taiwan
+        case .finland: self = .finland
+        case .hongKong, .japan: self = .steel
+        }
+    }
+
+    init(contact: Float, messenger: Float, arm: Float, top: Float, pole: Pole) {
+        self.contact = contact
+        self.messenger = messenger
+        self.arm = arm
+        self.top = top
+        self.pole = pole
+    }
+
+    /// A concrete pole's radius, metres (within the plinth that holds it in
+    /// a parapet), and its faces.
+    static let poleRadius: Float = 0.14
+    static let poleSides = 8
+
+    /// The farthest apart the masts of a line on `viaduct`'s kind of
+    /// railway stand on the straight, metres (decision 1530's
+    /// `baseSpanM`).
+    static func spacing(_ viaduct: Map3DViaduct) -> Float {
+        Map3DViaductBarrierCatenaryRegistry.lineClassRule(viaduct.lineClass).map { Float($0.baseSpanM) } ?? Map3DScene.Builder.mastSpacing
+    }
 }
 
 extension Map3DScene {
@@ -78,7 +141,8 @@ extension Map3DScene.Builder {
         var realLines: [(points: [Map3DPoint], wired: Bool)] = []
         /// OHL-MAST-ON-DECK: the viaduct each of the track's lines
         /// (``TrackState/trackLines``, by its place there) on a viaduct or
-        /// a bridge is laid on.
+        /// a bridge is laid on. Decision 1937: and the one a line on the
+        /// ground would be, for how far apart its masts stand.
         var viaducts: [Int: Map3DViaduct] = [:]
         /// OHL-MAST-ON-DECK: every mast stood and every wire hung, for the
         /// placement audit (`Map3DPlacementAuditOverheadLineTests`).
@@ -130,9 +194,18 @@ extension Map3DScene.Builder {
     /// there, and what holds them.
     struct WireSupport: Equatable {
         var distance: Float
-        var contact = Map3DScene.Builder.contactHeight
-        var messenger = Map3DScene.Builder.messengerHeight
+        /// The line's heights in the open.
+        var look = Map3DOverheadLook.steel
+        var contact: Float
+        var messenger: Float
         var hold = Hold.mast
+
+        init(distance: Float, look: Map3DOverheadLook = .steel) {
+            self.distance = distance
+            self.look = look
+            contact = look.contact
+            messenger = look.messenger
+        }
 
         enum Hold: Equatable {
             /// A mast beside the track (in a tunnel, the bore's bracket).
@@ -145,7 +218,7 @@ extension Map3DScene.Builder {
             case cut
         }
         /// Whether the wires are lower here than in the open.
-        var lowered: Bool { contact != Map3DScene.Builder.contactHeight || messenger != Map3DScene.Builder.messengerHeight }
+        var lowered: Bool { contact != look.contact || messenger != look.messenger }
     }
 
     /// Decision 326: `railways`' lines round the scene, in scene metres,
@@ -202,21 +275,23 @@ extension Map3DScene.Builder {
     /// Decision 326 (`rails.js`, metres): masts at most this far apart,
     /// this far to the side of the track's middle and this tall above the
     /// rails; the arm, the contact wire and the messenger wire this high
-    /// above the rails.
+    /// above the rails. Decision 1937: this far apart in a tunnel and for
+    /// a tram or a vintage line, else by the line's kind; these heights
+    /// are ``Map3DOverheadLook/steel``'s.
     static let mastSpacing: Float = 40
     static let mastOffset: Float = 2.45
     /// Decision 888: how far a mast's foot stands clear of other track's
     /// middle: outside its rails and their sleepers' ends.
     static let mastClearOfTrack: Float = 2
-    static let mastTop: Float = 6.4
+    static let mastTop = Map3DOverheadLook.steel.top
     /// A mast on a side platform stands this far in from its back; one
     /// within ``sharedMast`` of another (an island's two tracks) is that
     /// one, with a second arm.
     static let mastFenceInset: Float = 0.4
     static let sharedMast: Float = 2.5
-    static let armHeight: Float = 5.95
-    static let contactHeight: Float = 5.2
-    static let messengerHeight: Float = 5.9
+    static let armHeight = Map3DOverheadLook.steel.arm
+    static let contactHeight = Map3DOverheadLook.steel.contact
+    static let messengerHeight = Map3DOverheadLook.steel.messenger
     /// How far the contact wire swings either side of the track's middle
     /// from one mast to the next, so it wears the pantograph evenly, and
     /// the most the track may stray from the straight wire between two
@@ -277,13 +352,13 @@ extension Map3DScene.Builder {
     }
 
     /// The supports of `path`'s wire, as distances along it: its start,
-    /// then each as far on as ``mastSpacing`` allows with the track no
+    /// then each as far on as `spacing` allows with the track no
     /// more than ``wireStray`` from the straight line to it, and its end.
-    static func wireSupports(_ path: Map3DStreetLife.Path) -> [Float] {
+    static func wireSupports(_ path: Map3DStreetLife.Path, spacing: Float = mastSpacing) -> [Float] {
         var supports: [Float] = [0]
         while let last = supports.last, path.length - last > 0.5 {
             let from = path.at(last).point
-            var candidate = min(last + mastSpacing, path.length)
+            var candidate = min(last + spacing, path.length)
             while candidate - last > 4 {
                 let to = path.at(candidate).point
                 guard let along = Map3DPoint(to.x - from.x, 0, to.z - from.z).normalized else { break }
@@ -306,8 +381,10 @@ extension Map3DScene.Builder {
     /// ``bridgeApproach`` metres out; none of `regular` within 2 m of
     /// those. Under one too low for the wire, none: it ends at the
     /// bridge's faces.
-    static func wireSupports(_ regular: [Float], under bridges: [LowBridge]) -> [WireSupport] {
-        guard !bridges.isEmpty, let first = regular.first, let last = regular.last else { return regular.map { WireSupport(distance: $0) } }
+    static func wireSupports(_ regular: [Float], under bridges: [LowBridge], look: Map3DOverheadLook = .steel) -> [WireSupport] {
+        guard !bridges.isEmpty, let first = regular.first, let last = regular.last else {
+            return regular.map { WireSupport(distance: $0, look: look) }
+        }
         var edges: [Float] = []
         for bridge in bridges {
             // Short of the faces of one too low, and one under its middle
@@ -317,7 +394,7 @@ extension Map3DScene.Builder {
         }
         let kept = regular.filter { distance in distance == first || distance == last || !edges.contains { abs($0 - distance) < 2 } }
         return (kept + edges).sorted().map { distance in
-            var support = WireSupport(distance: distance)
+            var support = WireSupport(distance: distance, look: look)
             for bridge in bridges {
                 let gap = max(bridge.from - distance, distance - bridge.to, 0)
                 guard gap < bridgeApproach else { continue }
@@ -327,9 +404,9 @@ extension Map3DScene.Builder {
                     support.hold = .anchor
                 }
                 let share = gap / bridgeApproach
-                if bridge.contact < contactHeight { support.contact = min(support.contact, bridge.contact + (contactHeight - bridge.contact) * share) }
-                if bridge.messenger < messengerHeight {
-                    support.messenger = min(support.messenger, bridge.messenger + (messengerHeight - bridge.messenger) * share)
+                if bridge.contact < look.contact { support.contact = min(support.contact, bridge.contact + (look.contact - bridge.contact) * share) }
+                if bridge.messenger < look.messenger {
+                    support.messenger = min(support.messenger, bridge.messenger + (look.messenger - bridge.messenger) * share)
                 }
             }
             return support
@@ -360,13 +437,13 @@ extension Map3DScene.Builder {
     }
 
     /// OHL-MAST-ON-DECK: the road bridges over `path`'s track whose
-    /// girders come within ``bridgeClear`` of a mast's top, each from its
+    /// girders come within ``bridgeClear`` of a mast's `top`, each from its
     /// one edge to its other along the path (to a quarter of a metre).
-    mutating func lowBridges(over path: Map3DStreetLife.Path) -> [LowBridge] {
+    mutating func lowBridges(over path: Map3DStreetLife.Path, top: Float = mastTop) -> [LowBridge] {
         guard !state.roadBridges.pieces.isEmpty else { return [] }
         func room(_ distance: Float) -> Float? {
             let p = path.at(distance).point
-            guard let soffit = roadSoffit(over: p), soffit - p.y < Self.mastTop + Self.bridgeClear else { return nil }
+            guard let soffit = roadSoffit(over: p), soffit - p.y < top + Self.bridgeClear else { return nil }
             return soffit - p.y
         }
         /// The bridge's edge between `out` (clear of it) and `under` it.
@@ -426,6 +503,8 @@ extension Map3DScene.Builder {
         func cell(_ p: Map3DPoint) -> Cell { Cell(x: Int((p.x / 32).rounded(.down)), z: Int((p.z / 32).rounded(.down))) }
         var pieces: [Cell: [(line: Int, a: Map3DPoint, b: Map3DPoint)]] = [:]
         var ends: [Cell: [(line: Int, point: Map3DPoint)]] = [:]
+        // Decision 1937: and the tunnels' ends.
+        var portals: [Cell: [Map3DPoint]] = [:]
         for line in lines {
             for (a, b) in zip(line.path.points, line.path.points.dropFirst()) {
                 let low = cell(Map3DPoint(min(a.x, b.x), 0, min(a.z, b.z))), high = cell(Map3DPoint(max(a.x, b.x), 0, max(a.z, b.z)))
@@ -436,6 +515,9 @@ extension Map3DScene.Builder {
             // Decision 395 rule 7 (review H5): not a tunnel's: out of one,
             // the mast outside holds the portal's point.
             if line.kind != .tunnel, let last = line.path.points.last { ends[cell(last), default: []].append((line.index, last)) }
+            if line.kind == .tunnel {
+                for end in [line.path.points.first, line.path.points.last].compactMap({ $0 }) { portals[cell(end), default: []].append(end) }
+            }
         }
         func around(_ p: Map3DPoint) -> [Cell] {
             let c = cell(p)
@@ -550,12 +632,21 @@ extension Map3DScene.Builder {
                     lineVintageStyle = hasParallel ? .lattice : .wood
                 }
             }
+            // Decision 1937: its poles and heights by the map, but a
+            // tunnel's wires under its roof and a vintage line's as they
+            // were; its masts as far apart as its kind of line's, a
+            // tram's, a vintage line's and a tunnel's brackets as before.
+            let isTram = state.track.lightRailTrackLines.contains(line.index)
+            var look = inTunnel || lineVintageStyle != nil ? Map3DOverheadLook.steel : Map3DOverheadLook(self.look.streets)
+            let viaduct = state.overhead.viaducts[line.index] ?? .railway
+            if isTram || (line.kind == .bridge && viaduct == .railway) { look.pole = .steel }
+            let spacing = inTunnel || isTram || lineVintageStyle != nil ? Self.mastSpacing : Map3DOverheadLook.spacing(viaduct)
             // OHL-MAST-ON-DECK: with the road bridges over it too low for
             // its masts, where any of it runs under a wire.
-            let regular = Self.wireSupports(line.path)
+            let regular = Self.wireSupports(line.path, spacing: spacing)
             let bridges = inTunnel || !(state.overhead.realLines.isEmpty || regular.contains { isWired(line.path.at($0).point) })
-                ? [] : lowBridges(over: line.path)
-            let supports = Self.wireSupports(regular, under: bridges)
+                ? [] : lowBridges(over: line.path, top: look.top)
+            let supports = Self.wireSupports(regular, under: bridges, look: look)
             var wires: [(contact: Map3DPoint, messenger: Map3DPoint, lowered: Bool)?] = []
             for (order, planned) in supports.enumerated() {
                 var support = planned
@@ -585,11 +676,18 @@ extension Map3DScene.Builder {
                     wires.append(nil)
                     continue
                 }
+                // Decision 1937: at a portal, no higher than the wires
+                // under the bore's roof, which run on from these.
+                let isEnd = order == 0 || order == supports.count - 1
+                if isEnd, !inTunnel, look.messenger > Self.messengerHeight,
+                   around(p).contains(where: { (portals[$0] ?? []).contains { ($0 - p).length < 1.5 } }) {
+                    support.contact = min(support.contact, Self.contactHeight)
+                    support.messenger = min(support.messenger, Self.messengerHeight)
+                }
                 let stagger: Float = order.isMultiple(of: 2) ? Self.wireStagger : -Self.wireStagger
                 var contact = p + right * stagger + Map3DPoint(0, support.contact, 0)
                 // Decision 395: at a portal, on from the wire on the other
                 // side of it.
-                let isEnd = order == 0 || order == supports.count - 1
                 if isEnd {
                     let wanted = contact
                     let others = around(p).flatMap { wireEnds[$0] ?? [] }
@@ -635,7 +733,7 @@ extension Map3DScene.Builder {
                 // OHL-MAST-ON-DECK: nor on a side where a road's bridge is
                 // over the mast, lower than its top.
                 let clear = state.roadBridges.pieces.isEmpty ? open : open.filter {
-                    roadSoffit(over: p + right * ($0 * Self.mastOffset)).map { $0 >= p.y + Self.mastTop + Self.bridgeClear } ?? true
+                    roadSoffit(over: p + right * ($0 * Self.mastOffset)).map { $0 >= p.y + look.top + Self.bridgeClear } ?? true
                 }
                 guard let side = clear.first(where: { platform(at: p, side: $0) == nil }) ?? clear.first else { continue }
                 // None in a street crossing the track: the wire spans over
@@ -654,7 +752,7 @@ extension Map3DScene.Builder {
                     foot = standing.tramStop ? p.y - Self.bedDrop : p.y + Self.platformHeight
                 } else if line.kind == .viaduct || line.kind == .bridge {
                     // OHL-MAST-ON-DECK: on the deck, however narrow.
-                    let reach = Self.deckReach(state.overhead.viaducts[line.index] ?? .railway, over: line.kind)
+                    let reach = Self.deckReach(viaduct, over: line.kind)
                     offset = Self.mastOffset(onDeck: reach)
                     foot = p.y - Self.bedDrop
                     deck = reach
@@ -669,11 +767,11 @@ extension Map3DScene.Builder {
                 // else its footing.
                 let inParapet = deck != nil && offset != Self.mastOffset
                 let vintage = lineVintageStyle
-                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, pole: !shared, inParapet: inParapet,
-                        vintage: vintage)
+                addMast(at: p, along: along, right: right * side, offset: offset, foot: foot, contact: contact, look: look,
+                        pole: !shared, inParapet: inParapet, vintage: vintage)
                 if !shared {
                     let useVintage = vintage != nil && !inParapet && abs(offset - Self.mastOffset) < 0.05
-                    let mastTop = useVintage ? (vintage?.mastTop ?? Self.mastTop) : Self.mastTop
+                    let mastTop = useVintage ? (vintage?.mastTop ?? Self.mastTop) : look.top
                     let half = (inParapet ? Self.mastPlinthWidth : Self.mastFooting) / 2
                     state.overhead.masts.append(.init(line: line.index, rails: p, foot: Map3DPoint(base.x, foot, base.z), top: p.y + mastTop,
                                                       reach: offset + half, deck: deck))
@@ -847,11 +945,14 @@ extension Map3DScene.Builder {
     /// height `foot` on a concrete footing, its arm reaching back over the
     /// track to the wire's `contact` point. When `vintage` is set on a
     /// standard-offset standalone mast, stamps the studio's wooden or
-    /// steel-lattice catenary mast (`FUSE-LINE-ERA`).
+    /// steel-lattice catenary mast (`FUSE-LINE-ERA`). Decision 1937: at
+    /// `look`'s heights and on its kind of pole; without `pole`, its arm
+    /// alone, on the mast already there.
     mutating func addMast(at p: Map3DPoint, along: Map3DPoint, right out: Map3DPoint, offset: Float, foot: Float, contact: Map3DPoint,
-                          pole: Bool = true, inParapet: Bool = false, vintage: Map3DVintageLineAccessories.MastStyle? = nil) {
+                          look: Map3DOverheadLook = .steel, pole: Bool = true, inParapet: Bool = false,
+                          vintage: Map3DVintageLineAccessories.MastStyle? = nil) {
         let base = Map3DPoint(p.x, foot, p.z) + out * offset
-        let top = p.y + Self.mastTop
+        let top = p.y + look.top
         mesh(at: base) { mesh in
             if let vintage, pole, !inParapet, abs(offset - Self.mastOffset) < 0.05 {
                 let railBase = Map3DPoint(base.x, p.y, base.z)
@@ -885,19 +986,25 @@ extension Map3DScene.Builder {
                     mesh.addBox(base: base, forward: along, length: 0.6, width: 0.6, height: 0.25,
                                 top: Map3DPalette.concrete, side: Map3DPalette.concrete)
                 }
-                mesh.addBox(base: base, forward: along, length: 0.22, width: 0.22, height: top - foot,
-                            top: Map3DPalette.mastSteel, side: Map3DPalette.mastSteel)
+                switch look.pole {
+                case .steel:
+                    mesh.addBox(base: base, forward: along, length: 0.22, width: 0.22, height: top - foot,
+                                top: Map3DPalette.mastSteel, side: Map3DPalette.mastSteel)
+                case .concrete:
+                    mesh.addCylinder(base: base, radius: Map3DOverheadLook.poleRadius, height: top - foot, sides: Map3DOverheadLook.poleSides,
+                                     top: Map3DPalette.concrete, side: Map3DPalette.concrete)
+                }
             }
             // The arm, from the mast to a little past the wire.
-            let armFrom = Map3DPoint(base.x, p.y + Self.armHeight, base.z), armTo = Map3DPoint(contact.x, p.y + Self.armHeight, contact.z) - out * 0.3
+            let armFrom = Map3DPoint(base.x, p.y + look.arm, base.z), armTo = Map3DPoint(contact.x, p.y + look.arm, contact.z) - out * 0.3
             mesh.addWire(from: armFrom, to: armTo, thickness: 0.11, color: Map3DPalette.mastSteel)
             // Its brace from lower on the mast, and its white insulator by
             // the mast.
-            mesh.addWire(from: Map3DPoint(base.x, p.y + Self.contactHeight - 0.4, base.z), to: armFrom + (armTo - armFrom) * 0.45,
+            mesh.addWire(from: Map3DPoint(base.x, p.y + look.contact - 0.4, base.z), to: armFrom + (armTo - armFrom) * 0.45,
                          thickness: 0.07, color: Map3DPalette.mastSteel)
             mesh.addWire(from: armFrom + (armTo - armFrom) * 0.08, to: armFrom + (armTo - armFrom) * 0.2, thickness: 0.16, color: Map3DPalette.tileWhite)
             // The drop arm holding the contact wire.
-            mesh.addWire(from: Map3DPoint(contact.x, p.y + Self.armHeight, contact.z), to: contact, thickness: 0.06, color: Map3DPalette.mastSteel)
+            mesh.addWire(from: Map3DPoint(contact.x, p.y + look.arm, contact.z), to: contact, thickness: 0.06, color: Map3DPalette.mastSteel)
         }
     }
 }
