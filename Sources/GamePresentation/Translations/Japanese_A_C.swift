@@ -631,7 +631,9 @@ Buses bring riders from the stops to this station. Their fares and costs are cou
 Buses can run different headways at the peaks, off-peak and at night, or stop overnight, and rural and rail-feeder routes get a subsidy toward their losses.	バスはピーク・オフピーク・夜間で運転間隔を分けられ、夜間運休もできます。過疎地や鉄道接続の路線は赤字の一部に補助金が出ます。
 Buses: {0}	バス：{0}台
 Busiest	最混雑区間
+Busiest Lines Yesterday	昨日の利用者数トップ路線
 Busiest door of one train	列車で最も混むドア
+Busiest interchange	最も多くの路線が集まる駅
 Busiest sections and unmet demand	最混雑区間と未充足の需要
 Busiest trips: {0} a day	旅客が最も多い区間：{0}（1日）
 Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
@@ -758,6 +760,7 @@ Challenge complete: {0}! The line runs on: keep it going.	チャレンジ達成�
 Challenges	チャレンジ
 Change	改造
 Change Route	路線を変更
+Change between {0} lines	{0}路線を乗り換え可能
 Change the aircraft?	機材を変更しますか？
 Change the crossing or elevation on {0}, section {1}.	{0}の第{1}区間の横断方法か高さを変更してください。
 Change the line's trains to {0}	路線の列車を{0}に変更

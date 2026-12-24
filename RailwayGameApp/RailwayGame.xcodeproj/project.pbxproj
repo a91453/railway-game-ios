@@ -297,6 +297,7 @@
 		BE41DB10A6A5AB058B7E63F6 /* env-harbor-accent-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7A0C54468719892E2E5553D4 /* env-harbor-accent-01.m4a */; };
 		BEBB2783BA3545789D23FB6D /* run-motor-power-06.caf in Resources */ = {isa = PBXBuildFile; fileRef = 85C660F5FC39121ECAADFC4B /* run-motor-power-06.caf */; };
 		BEF6C6FD0A62EBDEDD8E4244 /* MapConstructionHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BB64062D209FDE3EC54BAE7 /* MapConstructionHUD.swift */; };
+		BFCE649158F874BD16DA20BA /* NetworkExtremesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */; };
 		C067788F4EEC569365740088 /* ICloudSaveFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F535381372C4F02DE0EF39B /* ICloudSaveFolder.swift */; };
 		C1EFF57A2944814982E3D1E7 /* TickStable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66DEEFE5F63CD7DD3B715B3B /* TickStable.swift */; };
 		C29371FA964765D9223DAFCC /* earcut-ISC.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6B859EE8AAD89B6E40E56C55 /* earcut-ISC.txt */; };
@@ -742,6 +743,7 @@
 		C62D692418E3696D40D8E57C /* MelodyWorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MelodyWorkshopView.swift; sourceTree = "<group>"; };
 		C639F6C2DB822D36E3F0AB8A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C672FB058D7EDDE7177AF07E /* MapCoverageButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapCoverageButton.swift; sourceTree = "<group>"; };
+		C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkExtremesView.swift; sourceTree = "<group>"; };
 		C9BEC5EA8A60EBE76A1B2C84 /* RegionStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionStyle.swift; sourceTree = "<group>"; };
 		CA0564DD4E124696BBA0C328 /* melody-piano-82.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-piano-82.wav"; sourceTree = "<group>"; };
 		CB6CFDE772AE458BC8B1AD89 /* build-done.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "build-done.wav"; sourceTree = "<group>"; };
@@ -1040,6 +1042,7 @@
 				81D550FDBEF9E69496D0BF4D /* MiniMapView.swift */,
 				FFC0DA778E9B720DF0A4177A /* MonthlyReport.swift */,
 				080B5EA4C72E50F138757E75 /* NetworkControls.swift */,
+				C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */,
 				F124C2763D812BDC46B49132 /* NetworkFlowSheet.swift */,
 				3FC137C507F9A22C91174E71 /* NetworkOverview.swift */,
 				557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */,
@@ -1842,6 +1845,7 @@
 				EB5F149F1C5ED00E96A4BDB5 /* MiniMapView.swift in Sources */,
 				B8B325969899BBA81E72BD3B /* MonthlyReport.swift in Sources */,
 				622D1DA8B4621C37B231D926 /* NetworkControls.swift in Sources */,
+				BFCE649158F874BD16DA20BA /* NetworkExtremesView.swift in Sources */,
 				97798F204464B6B8C8086DA7 /* NetworkFlowSheet.swift in Sources */,
 				72BB385B24C1703F13EF0B20 /* NetworkOverview.swift in Sources */,
 				9ECCC5BA29DE6F4B7A3E463B /* NetworkOverviewBackdropView.swift in Sources */,
