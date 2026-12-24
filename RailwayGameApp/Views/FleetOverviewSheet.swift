@@ -11,6 +11,12 @@ struct FleetOverviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// Decision 1840: over the 3D map a row follows its train there.
     @Environment(\.onMap3D) private var onMap3D
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(GameScreenState.self) private var screen
+    /// Decision 1942: the train off the track whose row was tapped over the
+    /// 3D map, and the lines it can be given as they were then, so the
+    /// choice does not change under the finger.
+    @State private var assigning: Assignment?
     /// The train a sale is being confirmed for (decision 180).
     @State private var sellingTrain: Train?
     /// Decision 179: how the roster is ordered.
@@ -26,6 +32,12 @@ struct FleetOverviewSheet: View {
     @State private var showsRoster = false
     /// Decision 915: the train types, only to look at.
     @State private var showsCatalog = false
+
+    /// A train to give a line, and the lines that can take it.
+    private struct Assignment {
+        let train: Train
+        let lines: [(id: LineID, name: String)]
+    }
 
     /// Sorts the roster by ``sort`` as the trains are now, and keeps that
     /// order.
@@ -135,9 +147,32 @@ struct FleetOverviewSheet: View {
                     .accessibilityIdentifier("fleet.done")
                 }
             }
+            // Decision 1942: a train given a line or sold here says how that
+            // went here, not only on the map under the sheet.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                StatusBanner(session: session, announces: false)
+            }
         }
         .gameSheetDetents()
         .presentationDragIndicator(.visible)
+        // Decision 1942: a row tapped over the 3D map whose train has no
+        // line yet: the same choice as its Assign button.
+        .confirmationDialog(
+            Text(verbatim: assigning?.train.name ?? ""),
+            isPresented: Binding(get: { assigning != nil }, set: { if !$0 { assigning = nil } }),
+            titleVisibility: .visible,
+            presenting: assigning
+        ) { assignment in
+            ForEach(assignment.lines, id: \.id) { line in
+                Button {
+                    session.assignUnplacedTrain(assignment.train.id, to: line.id)
+                } label: {
+                    Text(verbatim: line.name)
+                }
+            }
+        } message: { _ in
+            Text(verbatim: session.language.text("Assign to line…", "配屬到路線…"))
+        }
         .confirmationDialog(
             Text(verbatim: sellingTrain.map {
                 session.language.text("Sell \($0.name)?", "出售 \($0.name)？")
@@ -194,8 +229,9 @@ struct FleetOverviewSheet: View {
                 .background(Theme.chip)
                 .foregroundStyle(Theme.textPrimary)
                 .clipShape(Capsule())
+                .frame(minWidth: 44, minHeight: 44)
             }
-            .buttonStyle(Self.chipStyle)
+            .buttonStyle(Self.sellStyle)
             .accessibilityIdentifier("fleet.sell.\(train.name)")
         }
     }
@@ -225,7 +261,7 @@ struct FleetOverviewSheet: View {
                         .background(Theme.primary.opacity(0.14))
                         .foregroundStyle(Theme.primary)
                         .clipShape(Capsule())
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("fleet.assign.\(train.name)")
@@ -239,8 +275,15 @@ struct FleetOverviewSheet: View {
         // Trains on the track only: one in the depot is not in service.
         let fleetLoad = session.world.fleetLoadInfo()
 
+        // Decision 1942: three figures side by side cut their words at the
+        // accessibility sizes, so they stand under one another there.
+        let stacks = dynamicTypeSize.isAccessibilitySize
+        let figures = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 12))
+
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            figures {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.language.text("Fleet Size", "車隊規模"))
                         .font(.caption2)
@@ -249,8 +292,10 @@ struct FleetOverviewSheet: View {
                         .font(.headline.weight(.bold).monospacedDigit())
                 }
 
-                Divider()
-                    .frame(height: 28)
+                if !stacks {
+                    Divider()
+                        .frame(height: 28)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.language.text("In Service", "運轉中"))
@@ -261,8 +306,10 @@ struct FleetOverviewSheet: View {
                         .foregroundStyle(Theme.primary)
                 }
 
-                Divider()
-                    .frame(height: 28)
+                if !stacks {
+                    Divider()
+                        .frame(height: 28)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.language.text("Avg Load", "平均滿載率"))
@@ -274,36 +321,10 @@ struct FleetOverviewSheet: View {
                 }
             }
 
-            HStack(spacing: 8) {
-                // Decision 223: what each train did today, trip by trip.
-                if !trains.isEmpty {
-                    Button {
-                        showsRoster = true
-                    } label: {
-                        Label {
-                            Text(verbatim: session.language.text("Train roster", "列車運用表"))
-                        } icon: {
-                            Image(systemName: "chart.bar.doc.horizontal")
-                        }
-                        .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("fleet.roster")
-                }
-                // Decision 915: the train types, only to look at, at any
-                // time.
-                Button {
-                    showsCatalog = true
-                } label: {
-                    Label {
-                        Text(verbatim: session.language.text("Train types", "車種型錄"))
-                    } icon: {
-                        Image(systemName: "tram.circle")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("fleet.catalog")
+            // Side by side where both fit on one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { summaryButtons }
+                VStack(alignment: .leading, spacing: 8) { summaryButtons }
             }
         }
         .padding(14)
@@ -317,17 +338,79 @@ struct FleetOverviewSheet: View {
         .padding(.vertical, 8)
     }
 
-    /// Sell and Follow, about 21 points high, touched over 44: a tap just
-    /// off one selects the train and closes the sheet. Each is the only
-    /// button at its end of the row.
-    private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21))
+    @ViewBuilder
+    private var summaryButtons: some View {
+        // Decision 223: what each train did today, trip by trip.
+        if !session.world.trains.isEmpty {
+            Button {
+                showsRoster = true
+            } label: {
+                Label {
+                    Text(verbatim: session.language.text("Train roster", "列車運用表"))
+                } icon: {
+                    Image(systemName: "chart.bar.doc.horizontal")
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("fleet.roster")
+        }
+        // Decision 915: the train types, only to look at, at any time.
+        Button {
+            showsCatalog = true
+        } label: {
+            Label {
+                Text(verbatim: session.language.text("Train types", "車種型錄"))
+            } icon: {
+                Image(systemName: "tram.circle")
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("fleet.catalog")
+    }
+
+    /// Follow, about 21 points high, touched over 44: a tap just off it
+    /// picks the train instead. The only button on its line of the row;
+    /// its touch reaches 11.5 points over and under it, and no further.
+    private static let followStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21), reach: 11.5)
+
+    /// Decision 1942: Sell stands beside Assign, so its 44 by 44 points are
+    /// laid out in its label, as Assign's are, and nothing reaches past
+    /// them: the space between the two belongs to neither.
+    private static let sellStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 44), reach: 0)
+
+    /// The space between Assign and Sell, in points.
+    private static let chipSpacing: CGFloat = 12
 
     /// A row tapped: its train picked, and over the 3D map followed there
-    /// when it is on the track (decision 1840).
+    /// when it is on the track (decision 1840); one off the track leads to
+    /// what puts it to work (decision 1942, ``FleetRowTap``).
     private func open(_ train: Train) {
+        let tap = session.fleetRowTap(on: train.id, onMap3D: onMap3D)
         session.selectTrain(train.id)
-        if onMap3D, train.position != nil { session.followTrain(train.id) }
-        dismiss()
+        switch tap {
+        case .showOnMap:
+            if onMap3D, train.position != nil { session.followTrain(train.id) }
+            dismiss()
+        case .openLine(let line):
+            session.openLine(line)
+            screen.panel = .lines
+        case .chooseLine:
+            assigning = Assignment(train: train, lines: session.assignToLineChoices(for: train.id).map { ($0.id, $0.name) })
+        case .openLines:
+            session.closeLineDetails()
+            screen.panel = .lines
+        }
+    }
+
+    /// Why a train off the track is not running: its line, or that it has
+    /// none yet.
+    private func offTrackText(_ train: Train) -> String {
+        let language = session.language
+        let line = session.world.assignedServiceName(of: train.id, in: language)
+            ?? language.text("Not assigned to a line", "未配屬路線")
+        return "\(language.text("In depot / off track", "未上軌（機廠待命中）")) · \(line)"
     }
 
     private func trainRow(_ train: Train) -> some View {
@@ -375,7 +458,7 @@ struct FleetOverviewSheet: View {
                         .foregroundStyle(isFollowing ? Theme.primary : Theme.textPrimary)
                         .clipShape(Capsule())
                     }
-                    .buttonStyle(Self.chipStyle)
+                    .buttonStyle(Self.followStyle)
                     .accessibilityIdentifier("fleet.follow.\(train.name)")
                 }
             }
@@ -424,13 +507,23 @@ struct FleetOverviewSheet: View {
                     }
                 }
             } else {
-                HStack {
-                    Text(verbatim: language.text("In depot / off track", "未上軌（機廠待命中）"))
-                        .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                    Spacer()
-                    assignMenu(train)
-                    sellButton(train)
+                let status = Text(verbatim: offTrackText(train))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) {
+                        status
+                        assignMenu(train)
+                        sellButton(train)
+                    }
+                } else {
+                    HStack(spacing: Self.chipSpacing) {
+                        status
+                        Spacer(minLength: 0)
+                        assignMenu(train)
+                        sellButton(train)
+                    }
                 }
             }
         }
