@@ -18,11 +18,12 @@ import GameCore
 /// y back, z up, its middle at the origin), then stood where it is.
 enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     case taipei101, taipeiMainStation, kaohsiungMainStation, kaohsiung85SkyTower, shinKongLifeTower, changhuaRoundhouse
-    // Decision 592: Kaohsiung Harbor's swing bridge, music center and ferry terminals.
-    case greatHarborBridge, kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
+    // Decision 592: Kaohsiung Harbor's music center and ferry terminals (its
+    // swing bridge is ``Map3DGreatHarborBridge`` since decision 2002).
+    case kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
     // Decision 457: central Taipei's palace-style landmarks and old gates.
     case chiangKaiShekMemorialHall, libertySquareGate, nationalTheater, nationalConcertHall, presidentialOffice, ximenRedHouse
-    case sunYatSenMemorialHall, grandHotel, eastGate, southGate, smallSouthGate
+    case sunYatSenMemorialHall, grandHotel, southGate, smallSouthGate
 
     /// Where the landmark's middle stands (`placement.json`), and how far
     /// it is turned about the up axis, degrees east of north as the
@@ -35,7 +36,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: 22.611616109117193
         case .shinKongLifeTower: 25.04598631427511
         case .changhuaRoundhouse: 24.0858608
-        case .greatHarborBridge: 22.6178422
         case .kaohsiungMusicCenter: 22.6180431
         case .gushanFerryTerminal: 22.6198008
         case .cijinFerryTerminal: 22.6139938
@@ -47,7 +47,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 25.0420801
         case .sunYatSenMemorialHall: 25.0400042
         case .grandHotel: 25.0785629
-        case .eastGate: 25.0390241
         case .southGate: 25.0351268
         case .smallSouthGate: 25.0369095
         }
@@ -60,7 +59,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: 120.3001601108381
         case .shinKongLifeTower: 121.51531117744537
         case .changhuaRoundhouse: 120.5401168
-        case .greatHarborBridge: 120.2838734
         case .kaohsiungMusicCenter: 120.2888741
         case .gushanFerryTerminal: 120.2700518
         case .cijinFerryTerminal: 120.2697235
@@ -72,7 +70,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 121.5065053
         case .sunYatSenMemorialHall: 121.5602918
         case .grandHotel: 121.5262637
-        case .eastGate: 121.5176769
         case .southGate: 121.5150213
         case .smallSouthGate: 121.5080853
         }
@@ -85,7 +82,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: 108.5
         case .shinKongLifeTower: 90.5
         case .changhuaRoundhouse: 0
-        case .greatHarborBridge: 63.0
         case .kaohsiungMusicCenter: 51.1
         case .gushanFerryTerminal: 2.5
         case .cijinFerryTerminal: 303.7
@@ -97,7 +93,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 165
         case .sunYatSenMemorialHall: 358
         case .grandHotel: 338
-        case .eastGate: 75
         case .southGate: 352
         case .smallSouthGate: 335
         }
@@ -161,7 +156,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: (78, 40)
         case .shinKongLifeTower: (48, 25)
         case .changhuaRoundhouse: (48, 30)
-        case .greatHarborBridge: (68, 12)
         case .kaohsiungMusicCenter: (98, 55)
         case .gushanFerryTerminal: (22, 33)
         case .cijinFerryTerminal: (42, 22)
@@ -173,7 +167,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.5, 25.5)
         case .sunYatSenMemorialHall: (62.5, 64.5)
         case .grandHotel: (57.5, 39)
-        case .eastGate: (9.4, 7.3)
         case .southGate: (17.4, 10.3)
         case .smallSouthGate: (7.3, 6.8)
         }
@@ -212,7 +205,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: (71.7, 33.9)
         case .shinKongLifeTower: (42.5, 20.2)
         case .changhuaRoundhouse: (43, 28)
-        case .greatHarborBridge: (64.5, 8.8)
         case .kaohsiungMusicCenter: (93.5, 51.0)
         case .gushanFerryTerminal: (19.0, 29.8)
         case .cijinFerryTerminal: (38.0, 18.5)
@@ -224,7 +216,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.1, 24.1)
         case .sunYatSenMemorialHall: (60.8, 63)
         case .grandHotel: (55, 38.5)
-        case .eastGate: (8.9, 6.8)
         case .southGate: (16.9, 9.8)
         case .smallSouthGate: (6.8, 6.3)
         }
@@ -261,7 +252,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: mesh = studioModel(full: full)
         case .shinKongLifeTower: mesh = studioModel(full: full)
         case .changhuaRoundhouse: mesh = Map3DChanghuaRoundhouse.model(full: full)
-        case .greatHarborBridge: mesh.greatHarborBridge()
         case .kaohsiungMusicCenter: mesh = Map3DKaohsiungMusicCenter.model(full: full)
         case .gushanFerryTerminal: mesh.gushanFerryTerminal()
         case .cijinFerryTerminal: mesh.cijinFerryTerminal()
@@ -273,7 +263,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: mesh = studioModel(full: full)
         case .sunYatSenMemorialHall: mesh = studioModel(full: full)
         case .grandHotel: mesh = studioModel(full: full)
-        case .eastGate: mesh.cityGate(8.85, 6.75, base: 7, top: 16.5, double: true)
         case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, double: true)
         case .smallSouthGate: mesh.cityGate(6.75, 6.25, base: 6.5, top: 14.5, double: false)
         }
@@ -479,222 +468,6 @@ struct LandmarkMesh {
                 }
             }
             if !clipped { break }
-        }
-    }
-
-    private mutating func ringCap(_ inner: [P2], _ outer: [P2], _ z: Float, _ color: UInt32, _ layer: Float = Self.plain) {
-        for k in outer.indices {
-            let j = (k + 1) % outer.count
-            quad((inner[k].x, inner[k].y, z), (outer[k].x, outer[k].y, z), (outer[j].x, outer[j].y, z), (inner[j].x, inner[j].y, z), color, layer)
-        }
-    }
-
-    private mutating func tube3D(_ a: P3, _ b: P3, radius: Float, sides: Int, _ color: UInt32, _ layer: Float) {
-        let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z
-        let len = max(0.001, (dx * dx + dy * dy + dz * dz).squareRoot())
-        let ux = dx / len, uy = dy / len, uz = dz / len
-        let (hx, hy, hz): P3 = abs(uz) < 0.9 ? (-uy, ux, 0) : (0, -uz, uy)
-        let hlen = max(0.001, (hx * hx + hy * hy + hz * hz).squareRoot())
-        let vx = hx / hlen, vy = hy / hlen, vz = hz / hlen
-        let wx = uy * vz - uz * vy, wy = uz * vx - ux * vz, wz = ux * vy - uy * vx
-        var ringA: [P3] = [], ringB: [P3] = []
-        for k in 0..<sides {
-            let ang = Float(k) * 2 * .pi / Float(sides)
-            let ca = cos(ang) * radius, sa = sin(ang) * radius
-            let ox = vx * ca + wx * sa, oy = vy * ca + wy * sa, oz = vz * ca + wz * sa
-            ringA.append((a.x + ox, a.y + oy, a.z + oz))
-            ringB.append((b.x + ox, b.y + oy, b.z + oz))
-        }
-        for k in 0..<sides {
-            let j = (k + 1) % sides
-            quad(ringA[k], ringA[j], ringB[j], ringB[k], color, layer)
-        }
-    }
-
-    /// Decision 592: Kaohsiung Great Harbor Bridge (大港橋, OSM relation
-    /// 15430334, bridge outline way 1137765107: 126.44 m × 15.38 m with
-    /// 110.0 m horizontal swing span way 840552016 across Pier-2 Basin No. 3;
-    /// elevated whale-back observation deck at 6.95 m, sweeping asymmetric
-    /// white shell arch canopy at 11.20 m, and inclined central steel mast
-    /// with fan-arranged stay cables reaching 36.00 m).
-    mutating func greatHarborBridge() {
-        let hallWhite = colour("hallWhite")
-        let trim = colour("trim")
-        let frame = colour("frame")
-        let stone = colour("stone")
-        let podium = colour("podium")
-        let podiumRoof = colour("podiumRoof")
-        let gateStone = colour("gateStone")
-        let soffit = colour("soffit")
-        let brick = colour("brick")
-        let glass = colour("glass")
-        let spire = colour("spire")
-        let ornament = colour("ornament")
-        let vermilion = colour("vermilion")
-        let floodlit = Map3DVertex.floodlit
-        let glowing = Map3DVertex.glowing
-
-        // 1. Exact OSM way 1137765107 bridge deck outline (18 vertices, CCW)
-        let osmCW: [P2] = [
-            ( 63.22,  7.47), ( 62.38,  2.78), ( 62.93, -4.03), ( 53.06, -1.60),
-            ( 46.19, -1.96), ( 24.12, -3.61), (  6.85, -7.69), ( -7.79, -6.88),
-            (-25.67, -3.72), (-40.32, -2.60), (-63.22, -3.84), (-63.19,  4.54),
-            (-22.90,  5.99), ( -7.51,  7.69), ( 17.32,  7.24), ( 24.23,  6.02),
-            ( 46.48,  4.56), ( 53.82,  3.97),
-        ]
-        let deckRing: [P2] = Array(osmCW.reversed())
-        let hullRing: [P2] = deckRing.map { ($0.x * 0.97, $0.y * 0.82) }
-
-        // Shore abutments (Dayi NW at x = -63.22..-53.50, Penglai SE at x = 53.06..63.22)
-        let nwAbut: [P2] = [(-63.22, -3.84), (-53.50, -3.10), (-53.50, 4.54), (-63.19, 4.54)]
-        wallBand(nwAbut, 0.00, nwAbut, 3.40, gateStone, Self.plain)
-        cap(nwAbut, 3.40, podium, Self.plain)
-
-        let seAbut: [P2] = [(53.06, -1.60), (62.93, -4.03), (63.22, 7.47), (53.82, 3.97)]
-        wallBand(seAbut, 0.00, seAbut, 3.40, gateStone, Self.plain)
-        cap(seAbut, 3.40, podium, Self.plain)
-
-        // Central circular pivot caisson & turntable pier in Basin No. 3 (reaching y = ±7.69 m at ground)
-        let fenderSides = full ? 16 : 8
-        let fenderRing = polyRing(0, 0, 7.69, sides: fenderSides)
-        let pierRing = polyRing(0, 0, 5.60, sides: fenderSides)
-        let collarRing = polyRing(0, 0, 4.80, sides: fenderSides)
-        wallBand(fenderRing, 0.00, fenderRing, 1.20, gateStone, Self.plain)
-        cap(fenderRing, 1.20, podium, Self.plain)
-        wallBand(pierRing, 1.20, pierRing, 2.20, stone, floodlit)
-        cap(pierRing, 2.20, stone, floodlit)
-        wallBand(collarRing, 2.20, collarRing, 3.40, hallWhite, floodlit)
-
-        // Streamlined white steel bridge hull underside (z = 2.50..3.55 m) & main deck fascia (z = 3.55..4.30 m)
-        // Warm wooden pedestrian promenade strip occupies the inner deck (walkRing), surrounded by white deck (podiumRoof)
-        let walkRing: [P2] = deckRing.map { ($0.x * 0.985, $0.y * 0.65) }
-        polyCap(hullRing, 2.50, soffit, Self.plain, up: false)
-        wallBand(hullRing, 2.50, deckRing, 3.55, hallWhite, floodlit)
-        wallBand(deckRing, 3.55, deckRing, 4.30, trim, floodlit)
-        ringCap(walkRing, deckRing, 4.30, podiumRoof, Self.plain)
-        wallBand(walkRing, 4.30, walkRing, 4.38, brick, Self.plain)
-        polyCap(walkRing, 4.38, brick, Self.plain)
-
-        if full {
-            // Glass balustrades & stainless top rail along both edges of the deck
-            let railIn: [P2] = deckRing.map { ($0.x * 0.99, $0.y * 0.90) }
-            wallBand(deckRing, 4.30, deckRing, 5.35, glass, Self.curtain)
-            wallBand(Array(railIn.reversed()), 4.30, Array(railIn.reversed()), 5.45, glass, Self.curtain)
-            wallBand(deckRing, 5.35, deckRing, 5.45, spire, floodlit)
-            ringCap(railIn, deckRing, 5.45, spire, floodlit)
-            // Swing-span entry safety gates at both shore approaches
-            for gx: Float in [-54.5, 54.5] {
-                box(gx - 0.35, -2.6, 4.30, gx + 0.35, -1.8, 5.80, ornament, floodlit, top: vermilion)
-                box(gx - 0.35,  2.2, 4.30, gx + 0.35,  3.0, 5.80, ornament, floodlit, top: vermilion)
-            }
-        }
-
-        // 2. Elevated Whale-Back Observation Deck (z = 6.20..6.95 m) & Curved Spiral Ramp
-        let obsRing: [P2] = [
-            (-16.5, -3.2), (-6.0, -5.2), (6.5, -5.2), (16.5, -2.6),
-            (18.0,   1.2), (14.0,  5.0), (0.0,  6.2), (-13.5, 4.8), (-17.5, 0.8),
-        ]
-        let obsUnder: [P2] = obsRing.map { ($0.x * 0.92, $0.y * 0.86) }
-        polyCap(obsUnder, 6.20, soffit, Self.plain, up: false)
-        wallBand(obsUnder, 6.20, obsRing, 6.65, hallWhite, floodlit)
-        wallBand(obsRing, 6.65, obsRing, 6.95, trim, floodlit)
-        polyCap(obsRing, 6.95, brick, Self.plain)
-
-        if full {
-            wallBand(obsRing, 6.95, obsRing, 7.95, glass, Self.curtain)
-            let rampSteps = 8
-            for s in 0..<rampSteps {
-                let t0 = Float(s) / Float(rampSteps), t1 = Float(s + 1) / Float(rampSteps)
-                let a0 = -0.75 * Float.pi + t0 * 0.95 * Float.pi
-                let a1 = -0.75 * Float.pi + t1 * 0.95 * Float.pi
-                let p0: P2 = (11.5 * cos(a0), 5.0 * sin(a0))
-                let p1: P2 = (11.5 * cos(a1), 5.0 * sin(a1))
-                let dx = p1.x - p0.x, dy = p1.y - p0.y
-                let l = max(0.001, (dx * dx + dy * dy).squareRoot())
-                let nx = -dy / l * 1.15, ny = dx / l * 1.15
-                let rRing: [P2] = [(p0.x - nx, p0.y - ny), (p1.x - nx, p1.y - ny), (p1.x + nx, p1.y + ny), (p0.x + nx, p0.y + ny)]
-                let z0 = 4.35 + t0 * 2.45, z1 = 4.35 + t1 * 2.45
-                band(rRing, [z0, z1, z1, z0], rRing, [z0 + 0.35, z1 + 0.35, z1 + 0.35, z0 + 0.35], hallWhite, floodlit)
-                quad((rRing[0].x, rRing[0].y, z0 + 0.35), (rRing[1].x, rRing[1].y, z1 + 0.35),
-                     (rRing[2].x, rRing[2].y, z1 + 0.35), (rRing[3].x, rRing[3].y, z0 + 0.35), brick, Self.plain)
-            }
-        }
-
-        // 3. Sweeping Asymmetric White Shell / Sail Arch Canopy (peaking at z = 11.20 m)
-        let shellSlices = full ? 12 : 6
-        for s in 0..<shellSlices {
-            let t0 = Float(s) / Float(shellSlices), t1 = Float(s + 1) / Float(shellSlices)
-            let x0 = -25.0 + t0 * 50.0, x1 = -25.0 + t1 * 50.0
-            let c0 = max(0, cos((t0 - 0.5) * Float.pi)), c1 = max(0, cos((t1 - 0.5) * Float.pi))
-            let zTop0 = 4.80 + 6.40 * pow(c0, 1.3), zTop1 = 4.80 + 6.40 * pow(c1, 1.3)
-            let w0 = 1.60 + 4.80 * c0, w1 = 1.60 + 4.80 * c1
-            let pA: P3 = (x0, -w0, zTop0 - 1.4 * c0)
-            let pB: P3 = (x1, -w1, zTop1 - 1.4 * c1)
-            let pC: P3 = (x1,  0.4, zTop1)
-            let pD: P3 = (x0,  0.4, zTop0)
-            let pE: P3 = (x1,  w1, zTop1 - 0.9 * c1)
-            let pF: P3 = (x0,  w0, zTop0 - 0.9 * c0)
-            quad(pA, pB, pC, pD, hallWhite, floodlit)
-            quad(pD, pC, pE, pF, trim, floodlit)
-            let th: Float = 0.42
-            quad((pD.x, pD.y, pD.z - th), (pC.x, pC.y, pC.z - th), (pB.x, pB.y, pB.z - th), (pA.x, pA.y, pA.z - th), soffit, Self.plain)
-            quad((pF.x, pF.y, pF.z - th), (pE.x, pE.y, pE.z - th), (pC.x, pC.y, pC.z - th), (pD.x, pD.y, pD.z - th), soffit, Self.plain)
-            quad((pA.x, pA.y, pA.z - th), (pB.x, pB.y, pB.z - th), pB, pA, hallWhite, floodlit)
-            quad(pF, pE, (pE.x, pE.y, pE.z - th), (pF.x, pF.y, pF.z - th), hallWhite, floodlit)
-            if full {
-                let ribRing: [P2] = [(x0, 0.15), (x1, 0.15), (x1, 0.65), (x0, 0.65)]
-                band(ribRing, [zTop0 - 0.1, zTop1 - 0.1, zTop1 - 0.1, zTop0 - 0.1],
-                     ribRing, [zTop0 + 0.22, zTop1 + 0.22, zTop1 + 0.22, zTop0 + 0.22], frame, floodlit)
-                quad((x0, 0.15, zTop0 + 0.22), (x1, 0.15, zTop1 + 0.22), (x1, 0.65, zTop1 + 0.22), (x0, 0.65, zTop0 + 0.22), frame, floodlit)
-            }
-        }
-
-        if full {
-            for sx: Float in [-18.0, -10.0, -3.0, 4.0, 11.0, 18.0] {
-                let ct = max(0, cos((sx / 50.0) * Float.pi))
-                let zt = 4.60 + 6.40 * pow(ct, 1.3)
-                let wy = 1.60 + 4.80 * ct
-                tube3D((sx, -wy * 0.85, 4.30), (sx, -0.2, zt - 0.3), radius: 0.18, sides: 4, spire, floodlit)
-                tube3D((sx,  wy * 0.85, 4.30), (sx,  0.6, zt - 0.3), radius: 0.18, sides: 4, spire, floodlit)
-            }
-        }
-
-        // 4. Central Inclined White Steel Mast & Spire (z = 4.30..36.00 m)
-        let mastTiers: [(z: Float, cx: Float, cy: Float, rx: Float, ry: Float)] = [
-            ( 4.30,  0.0, 1.20, 1.45, 1.10),
-            (11.20, -0.4, 0.85, 1.20, 0.95),
-            (19.50, -0.9, 0.45, 0.90, 0.72),
-            (27.50, -1.3, 0.15, 0.62, 0.50),
-            (32.80, -1.5, 0.00, 0.34, 0.30),
-        ]
-        for k in 0..<(mastTiers.count - 1) {
-            let t0 = mastTiers[k], t1 = mastTiers[k + 1]
-            let r0: [P2] = [(t0.cx - t0.rx, t0.cy), (t0.cx, t0.cy - t0.ry), (t0.cx + t0.rx, t0.cy), (t0.cx, t0.cy + t0.ry)]
-            let r1: [P2] = [(t1.cx - t1.rx, t1.cy), (t1.cx, t1.cy - t1.ry), (t1.cx + t1.rx, t1.cy), (t1.cx, t1.cy + t1.ry)]
-            wallBand(r0, t0.z, r1, t1.z, hallWhite, floodlit)
-        }
-        let topM = mastTiers.last!
-        let topRing: [P2] = [(topM.cx - topM.rx, topM.cy), (topM.cx, topM.cy - topM.ry), (topM.cx + topM.rx, topM.cy), (topM.cx, topM.cy + topM.ry)]
-        cap(topRing, topM.z, frame, floodlit)
-
-        let spireSides = full ? 6 : 4
-        let spireRing = polyRing(-1.5, 0.0, 0.14, sides: spireSides)
-        let beaconRing = polyRing(-1.5, 0.0, 0.22, sides: spireSides)
-        wallBand(spireRing, 32.80, spireRing, 35.65, spire, floodlit)
-        wallBand(beaconRing, 35.65, beaconRing, 36.00, vermilion, glowing)
-        cap(beaconRing, 36.00, vermilion, glowing)
-
-        // 5. Fan-Arranged Stay Cables radiating from the mast to both bridge spans
-        let cableAnchors: [Float] = full ? [-50.0, -41.0, -32.0, -23.0, 23.0, 32.0, 41.0, 50.0] : [-46.0, -28.0, 28.0, 46.0]
-        for (idx, ax) in cableAnchors.enumerated() {
-            let mz: Float = 24.5 + Float(idx % 4) * 2.1
-            let mcx: Float = -1.1 - (mz - 20.0) * 0.03
-            let mcy: Float = 0.35 * (1.0 - (mz - 20.0) / 14.0)
-            let ay: Float = ax < 0 ? -1.8 : -1.5
-            tube3D((mcx, mcy, mz), (ax, ay, 4.45), radius: 0.075, sides: 3, spire, floodlit)
-            if full {
-                tube3D((mcx, mcy, mz), (ax, 2.8, 4.45), radius: 0.065, sides: 3, spire, floodlit)
-            }
         }
     }
 
