@@ -448,7 +448,16 @@ fun FilamentMap3D(
         if (sceneMesh != null) {
             controller.uploadCorridorMesh(sceneMesh)
             // Decision 1972: the rails in it, for the way ahead and the bridges.
-            controller.updateRails(withContext(Dispatchers.Default) { RailTracks3D.of(sceneMesh.vertices, sceneMesh.vertexCount) })
+            val rails = withContext(Dispatchers.Default) { RailTracks3D.of(sceneMesh.vertices, sceneMesh.vertexCount) }
+            controller.updateRails(rails)
+            // Decision 2035: the bought lines' platform screen doors on that land.
+            val paving = withContext(Dispatchers.Default) { DrawnPaving.of(sceneMesh.vertices, sceneMesh.vertexCount) }
+            sceneMesh.screenDoors.collectLatest { plan ->
+                val sites = withContext(Dispatchers.Default) { ScreenDoorSite.of(plan, paving, rails) }
+                if (controller.hasScreenDoors(sites)) return@collectLatest
+                val meshes = withContext(Dispatchers.Default) { ScreenDoorSite.meshes(sites, sceneMesh.centerX, sceneMesh.centerZ) }
+                controller.standScreenDoors(sites, meshes)
+            }
         }
     }
     LaunchedEffect(controller, stations) {
@@ -880,6 +889,11 @@ private class FilamentTaipeiController(
     private val regionalLandmarks = HashMap<String, RegionalLandmark>()
     private var regionalLandmarkTriangles: Int = 0
     private var regionalLandmarksNeeded = false
+
+    /** Decision 2035: some stations' platform screen doors, in one mesh. */
+    private class ScreenDoorPart(val entity: Int, val mesh: GpuMesh)
+
+    private val screenDoors = ScreenDoorLayer(upload = ::makeScreenDoors, drop = ::dropScreenDoors)
 
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
@@ -1626,6 +1640,56 @@ private class FilamentTaipeiController(
         next.stations = stationsSnapshot
         rails = next
         opticalFlow.wayChanged()
+    }
+
+    // Decision 2035: the platform screen doors.
+
+    fun hasScreenDoors(sites: List<ScreenDoorSite>): Boolean = destroyed || screenDoors.isStanding(sites)
+
+    /** [sites] in place of the doors there are; [meshes] is what [ScreenDoorSite.meshes] made of them. */
+    fun standScreenDoors(sites: List<ScreenDoorSite>, meshes: List<PackedMesh3D>) {
+        if (destroyed) return
+        try {
+            screenDoors.stand(sites, meshes)
+        } catch (e: Exception) {
+            Log.w(TAG, "Platform screen doors could not be uploaded; none drawn", e)
+        }
+        showNearScreenDoors()
+        Log.i(TAG, "Platform screen doors: ${sites.size} platforms, ${screenDoors.parts.size} meshes, ${screenDoors.parts.sumOf { it.mesh.triangles }} tris")
+    }
+
+    private fun makeScreenDoors(packed: PackedMesh3D): ScreenDoorPart {
+        val mesh = uploadPackedMesh(packed)
+        val part = ScreenDoorPart(EntityManager.get().create(), mesh)
+        try {
+            RenderableManager.Builder(1)
+                .boundingBox(mesh.bounds)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+                .material(0, matCity)
+                .castShadows(false)
+                .receiveShadows(true)
+                .culling(true)
+                .build(engine, part.entity)
+        } catch (e: Exception) {
+            dropScreenDoors(part)
+            throw e
+        }
+        scene.addEntity(part.entity)
+        return part
+    }
+
+    /** The entity before the buffers it draws. */
+    private fun dropScreenDoors(part: ScreenDoorPart) {
+        destroyEntityIfAlive(part.entity)
+        engine.destroyVertexBuffer(part.mesh.vertexBuffer)
+        engine.destroyIndexBuffer(part.mesh.indexBuffer)
+    }
+
+    /** Takes them out of the scene while the camera is too far to see them. */
+    private fun showNearScreenDoors() {
+        val eye = eyeSeen ?: return
+        if (!screenDoors.look(eye.x, eye.y, eye.z)) return
+        for (part in screenDoors.parts) if (screenDoors.isShown) scene.addEntity(part.entity) else scene.remove(part.entity)
     }
 
     /** Decision 1972: how the followed train sounds at this tick, and what it meets. */
@@ -2702,7 +2766,8 @@ private class FilamentTaipeiController(
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
-                regionalLandmarkTriangles + fireworkTriangles
+                regionalLandmarkTriangles + fireworkTriangles +
+                (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0)
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
             rideQuality.record(
@@ -2713,6 +2778,7 @@ private class FilamentTaipeiController(
             )
             applyLook()
             showFarLandmarks()
+            showNearScreenDoors()
             val effectiveTier = guardSnap?.effectiveTier ?: hostTier
             val stats = Stats3D(
                 backend = backendLabel,
@@ -3236,6 +3302,7 @@ private class FilamentTaipeiController(
         // Decision 1721: the regional trains' buffers, their models already gone above.
         destroyRegionalTrainBuffers()
         destroyRegionalLandmarks()
+        screenDoors.clear()
         engine.destroyMaterialInstance(matCity)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
