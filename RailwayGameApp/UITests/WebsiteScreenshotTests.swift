@@ -845,7 +845,8 @@ final class WebsiteScreenshotTests: XCTestCase {
 
     /// Decision 1954 (SANTA-DRONE): Santa's sleigh called up by its button
     /// among the 3D map's camera buttons and flown over Taipei: its three views, a turn, and
-    /// back to the map. The button is there during the winter event only
+    /// back to the map. Decision 2016: it waits while the game is paused, as
+    /// the scene opens. The button is there during the winter event only
     /// (1 December to 6 January by the device's own clock).
     func testSantaDrone() {
         executionTimeAllowance = 600
@@ -868,8 +869,19 @@ final class WebsiteScreenshotTests: XCTestCase {
         launchButton.tap()
         let end = app.buttons["map3D.santaDrone.end"]
         XCTAssertTrue(end.appears(within: 20), "The sleigh is flown")
+        let pause = app.descendants(matching: .any)["map3D.speed"].buttons.element(boundBy: 0)
+        XCTAssertTrue(pause.becomesHittable(within: 10), "The game's pause is in reach as it flies")
+        let height = app.descendants(matching: .any)["map3D.santaDrone.height"].firstMatch
+        let paused = height.label
+        app.descendants(matching: .any)["map3D.santaDrone.up"].firstMatch.press(forDuration: 2)
+        XCTAssertEqual(height.label, paused, "Paused, it waits")
+        pause.tap()
         settle(seconds: 6)
         keep("santa-drone-01-chase", app)
+        XCTAssertNotEqual(height.label, paused, "The game runs, and it rises")
+        let risen = height.label
+        app.descendants(matching: .any)["map3D.santaDrone.up"].firstMatch.press(forDuration: 2)
+        XCTAssertNotEqual(height.label, risen, "Up takes it higher")
         app.descendants(matching: .any)["map3D.santaDrone.right"].firstMatch.press(forDuration: 2)
         keep("santa-drone-02-turn", app)
         for view in ["sleighSeat", "side"] {
@@ -883,6 +895,27 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCTAssertTrue(end.disappears(within: 20), "Back at the map")
         settle(seconds: 3)
         keep("santa-drone-09-back", app)
+    }
+
+    /// Decision 2013: the New Year's fireworks over Taipei 101 by night, the
+    /// clock put on New Year's Eve (`-screenshot-new-year`): six pictures a few
+    /// seconds apart, a salvo coming every 8 to 12.
+    func testNewYearFireworks() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "1500,0,76",
+                                 "-screenshot-3d-at", "25.03367,121.56481", "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-new-year"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 20))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        waitForPicture(timeout: 90)
+        for shot in 1...6 {
+            keep("new-year-fireworks-\(shot)", app)
+            settle(seconds: 2)
+        }
     }
 
     /// Decision 771 (AIR-A4): a company route's aircraft. Songshan's route

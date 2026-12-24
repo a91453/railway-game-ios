@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -296,6 +297,17 @@ fun FilamentMap3D(
      * landmarks are then read anew, with no need to close the map.
      */
     externalRegionalReloadToken: Int = 0,
+    /**
+     * Decision 2027: the player's "Festive Decorations" switch (decision 2017).
+     * Off, Santa's sleigh and the New Year fireworks are gone at once.
+     */
+    festiveDecorationsEnabled: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    /**
+     * Decision 2027: a New Year shell that has just opened
+     * ([AudioEngine.playFireworkBoom]); `null` once the fireworks are switched
+     * off, and when the map stops drawing or closes. Runs on the main thread.
+     */
+    onFireworkBoom: ((FireworkBoom?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -303,6 +315,7 @@ fun FilamentMap3D(
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
     val latestOnRideSound by rememberUpdatedState(onRideSound)
+    val latestOnFireworkBoom by rememberUpdatedState(onFireworkBoom)
     val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val latestSuspended by rememberUpdatedState(suspended)
@@ -325,6 +338,7 @@ fun FilamentMap3D(
                     onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
                     speedLines = speedLines,
                     onRideSound = { sound -> latestOnRideSound?.invoke(sound) },
+                    onFireworkBoom = { boom -> latestOnFireworkBoom?.invoke(boom) },
                     runtimeGuard = runtimeGuard,
                     onGraphicsProbeChange = { backend -> latestOnGraphicsProbeChange(backend) },
                 )
@@ -441,7 +455,10 @@ fun FilamentMap3D(
         controller.updateStations(stations)
     }
     // Decision 1973: Santa's sleigh over Christmas. Out of season this sleeps, and nothing is loaded or drawn.
-    LaunchedEffect(controller, regionFlow, lifecycle) {
+    LaunchedEffect(controller, regionFlow, lifecycle, festiveDecorationsEnabled) {
+        // Decision 2027: switched off, the sleigh on its way and the fireworks go now.
+        controller.setFestiveDecorations(festiveDecorationsEnabled)
+        if (!festiveDecorationsEnabled) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val now = System.currentTimeMillis()
@@ -541,6 +558,10 @@ fun FilamentMap3D(
         }
         if (mayLoad()) controller.applyRegionalLandmarks(spots, meshes) else controller.markRegionalLandmarksNeeded()
     }
+    // Decision 2027: the New Year fireworks' places on that land. After the upload too, for its ground.
+    LaunchedEffect(controller, sceneMesh, presetRegion, landmarkFrame?.originKey) {
+        controller.placeFireworks(CameraMapRegion.of(presetRegion?.regionId), landmarkFrame)
+    }
     LaunchedEffect(controller, railLevelView) {
         controller.setRailLevelView(railLevelView)
     }
@@ -610,6 +631,97 @@ private class FilamentEngineUnavailableException(
     openGLError: Throwable,
 ) : IllegalStateException("Filament 3D engine unavailable on Vulkan and OpenGL ES 3.0", openGLError)
 
+/** Decision 2027: how a shell of [this] pattern sounds. No pattern is a string of small shells, so none is `RAPID`. */
+internal val FireworkPattern.boomStyle: FireworkBoomStyle
+    get() = when (this) {
+        FireworkPattern.PEONY, FireworkPattern.RING -> FireworkBoomStyle.PEONY
+        FireworkPattern.WILLOW -> FireworkBoomStyle.WILLOW
+        FireworkPattern.TOWER_CASCADE -> FireworkBoomStyle.TOWER_CASCADE
+    }
+
+/**
+ * Decision 2027: whether the map shows the New Year fireworks on this frame,
+ * with what, and which booms it gives. No Filament in it, so the JVM tests walk
+ * it. Whether there are any at all is asked once a second; the rest of the year
+ * a frame costs that comparison and no buffer is made.
+ */
+internal class NewYearFireworkMapShow(
+    private val zoneNow: () -> ZoneId = ZoneId::systemDefault,
+    private val onBoom: (FireworkBoom?) -> Unit,
+) {
+    private var stages: List<FireworkStage> = emptyList()
+    private var batch: NewYearFireworkScene3DBatch? = null
+    private var askedSecond = NEVER
+    private var zone: ZoneId = ZoneOffset.UTC
+    private var conditions = FireworkConditions(festiveDecorationsEnabled = false, reduceMotion = false, isNight = false)
+    private var isOn = false
+
+    /** Whether a boom was given since the last hush, so may still be on its way. */
+    private var mayBeHeard = false
+
+    /** The shows of the land now drawn; another map's are heard no more. */
+    fun place(next: List<FireworkStage>) {
+        if (next.map { it.show } != stages.map { it.show }) hush()
+        stages = next
+    }
+
+    /**
+     * What to draw of the fireworks seen from [camera] at [epochMillis], which is
+     * [clockSec] by [FireworkBoom.clockSeconds]; `null` for nothing. [lights] and
+     * [gameSeconds] are the world's own, [mayDraw] whether the phone has the
+     * strength to spare. The shells that opened are told to [onBoom], once each.
+     */
+    fun step(
+        festiveDecorationsEnabled: Boolean, reduceMotion: Boolean, clayOverview: Boolean, mayDraw: Boolean,
+        epochMillis: Long, clockSec: Double, lights: Float, gameSeconds: Long?,
+        camera: SpeedSense3D.Eye, tier: Map3DRideTier?,
+    ): NewYearFireworkScene3DBatch? {
+        if (!festiveDecorationsEnabled || reduceMotion || clayOverview || !mayDraw) {
+            hush()
+            return null
+        }
+        if (stages.isEmpty()) return null
+        ask(epochMillis, lights, gameSeconds)
+        if (!isOn) return null
+        val drawn = batch ?: NewYearFireworkScene3DBatch().also { batch = it }
+        drawn.update(epochMillis, clockSec, zone, conditions, stages, camera, tier)
+        // Decision 2020 §5: these, and not decision 2014's own cues as well, or each shell would boom twice.
+        for (index in 0 until drawn.cueCount) {
+            val cue = drawn.cue(index)
+            mayBeHeard = true
+            onBoom(FireworkBoom(cue.pattern.boomStyle, cue.triggerTimeSec, cue.distanceMetres, cue.pan, cue.intensity))
+        }
+        return drawn.takeIf { it.indexCount > 0 }
+    }
+
+    /** The fireworks are out of sight for another reason than their end: what is on its way is not heard. */
+    fun hush() {
+        askedSecond = NEVER
+        isOn = false
+        if (!mayBeHeard) return
+        mayBeHeard = false
+        onBoom(null)
+    }
+
+    private fun ask(epochMillis: Long, lights: Float, gameSeconds: Long?) {
+        val second = Math.floorDiv(epochMillis, 1_000L)
+        if (second == askedSecond) return
+        askedSecond = second
+        zone = zoneNow()
+        conditions = FireworkConditions(
+            festiveDecorationsEnabled = true,
+            reduceMotion = false,
+            isNight = Map3DNewYearFireworks.isNight(lights),
+            gameSeconds = gameSeconds,
+        )
+        isOn = Map3DNewYearFireworks.mode(epochMillis, zone, conditions) != FireworkMode.OFF
+    }
+
+    private companion object {
+        const val NEVER = Long.MIN_VALUE
+    }
+}
+
 /** The 3D map's surface. A tap on it is told as a click ([performClick]), so accessibility services hear of it. */
 private class MapTextureView(context: Context) : TextureView(context) {
     override fun performClick(): Boolean = super.performClick()
@@ -626,6 +738,7 @@ private class FilamentTaipeiController(
     private val onCarPoseTrains: (IntArray) -> Unit = {},
     private val speedLines: SpeedLinesState? = null,
     private val onRideSound: (RideSound?) -> Unit = {},
+    private val onFireworkBoom: (FireworkBoom?) -> Unit = {},
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
     private val onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
 ) {
@@ -779,6 +892,15 @@ private class FilamentTaipeiController(
     private var sleighMoment: ChristmasSleighEngine.Moment? = null
     private var sleighRegion: WorldRegionInfo? = null
     val hasSleigh: Boolean get() = sleighEntity != 0
+
+    // Decision 2027: the New Year fireworks: one mesh, made the first time a spark is
+    // seen and written anew each frame. The switch is told before the first is drawn.
+    private var festiveDecorations = false
+    private val fireworks = NewYearFireworkMapShow(onBoom = onFireworkBoom)
+    private var fireworkEntity = 0
+    private var fireworkMesh: GpuMesh? = null
+    private val fireworkBox = Box()
+    private var fireworkTriangles = 0
     val hasLand: Boolean get() = corridorEntity != 0
     private val rideSound = RideSoundTracker()
     private var lensDegrees = 0f
@@ -2173,6 +2295,85 @@ private class FilamentTaipeiController(
         uiHelper.attachTo(surfaceView)
     }
 
+    /** Decision 2027: the player's switch. Off, the sleigh and the fireworks go now, not at the next look. */
+    fun setFestiveDecorations(on: Boolean) {
+        if (destroyed) return
+        festiveDecorations = on
+        if (on) return
+        if (sleighTrack != null) endSleigh()
+        fireworks.hush()
+        hideFireworks()
+    }
+
+    /** Decision 2027: sets the fireworks of the map [region] on the land last uploaded; none before there is any. */
+    fun placeFireworks(region: CameraMapRegion, frame: SceneGeoFrame?) {
+        if (destroyed) return
+        val land = ground
+        fireworks.place(
+            if (land == null) emptyList() else Map3DNewYearFireworks.stages(region, frame, UNMAPPED_GROUND, land::heightAt),
+        )
+    }
+
+    /** Decision 2027: this frame's sparks as [eye] sees them, under the same limits as the sleigh ([mayFlySleigh]). */
+    private fun showFireworks(frame: WorldFrame?, eye: SpeedSense3D.Eye, frameTimeNanos: Long) {
+        val batch = fireworks.step(
+            festiveDecorationsEnabled = festiveDecorations,
+            reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+            clayOverview = clayMode != 0f,
+            mayDraw = mayFlySleigh(),
+            epochMillis = System.currentTimeMillis(),
+            clockSec = FireworkBoom.clockSeconds(),
+            lights = frame?.lighting3d?.getOrNull(3) ?: 0f,
+            gameSeconds = frame?.seconds,
+            camera = eye,
+            tier = rideQuality.tier,
+        ) ?: return hideFireworks()
+        fireworkBox.set(
+            0.5f * (batch.minX + batch.maxX), 0.5f * (batch.minY + batch.maxY), 0.5f * (batch.minZ + batch.maxZ),
+            0.5f * (batch.maxX - batch.minX), 0.5f * (batch.maxY - batch.minY), 0.5f * (batch.maxZ - batch.minZ),
+        )
+        val mesh = fireworkMesh ?: makeFireworks(batch.indices)
+        mesh.vertexBuffer.setBufferAt(engine, 0, batch.vertices)
+        val rm = engine.renderableManager
+        val instance = rm.getInstance(fireworkEntity)
+        rm.setGeometryAt(
+            instance, 0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, batch.indexCount,
+        )
+        rm.setAxisAlignedBoundingBox(instance, fireworkBox)
+        if (fireworkTriangles == 0) scene.addEntity(fireworkEntity)
+        fireworkTriangles = batch.indexCount / 3
+        // The sky moves though the camera rests; a panel, heat and power saving still hold the rate down.
+        framePacer.noteMotion(frameTimeNanos)
+    }
+
+    /** Made once, with room for the most sparks; its buffers go with [loadedMeshes]. */
+    private fun makeFireworks(indices: ByteBuffer): GpuMesh {
+        val vb = buildVertexBuffer(NewYearFireworkScene3DBatch.MOST_VERTICES)
+        val ib = IndexBuffer.Builder()
+            .indexCount(NewYearFireworkScene3DBatch.MOST_INDICES)
+            .bufferType(IndexBuffer.Builder.IndexType.UINT)
+            .build(engine)
+        ib.setBuffer(engine, indices)
+        val mesh = GpuMesh(vb, ib, fireworkBox, NewYearFireworkScene3DBatch.MOST_INDICES / 3).also(loadedMeshes::add)
+        fireworkMesh = mesh
+        fireworkEntity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(fireworkBox)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib)
+            .material(0, matCity)
+            .castShadows(false)
+            .receiveShadows(false)
+            .culling(true)
+            .build(engine, fireworkEntity)
+        return mesh
+    }
+
+    private fun hideFireworks() {
+        if (fireworkTriangles == 0) return
+        fireworkTriangles = 0
+        scene.remove(fireworkEntity)
+    }
+
     private fun setupInputGestures() {
         val ctx = surfaceView.context
         val grabIcon = PointerIcon.getSystemIcon(ctx, PointerIcon.TYPE_GRAB)
@@ -2355,6 +2556,7 @@ private class FilamentTaipeiController(
     fun pause() {
         running = false
         silenceRide()
+        fireworks.hush()
         speedLines?.clear()
         choreographer.removeFrameCallback(frameCallback)
     }
@@ -2434,7 +2636,7 @@ private class FilamentTaipeiController(
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
-                regionalLandmarkTriangles
+                regionalLandmarkTriangles + fireworkTriangles
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
             rideQuality.record(
@@ -2617,6 +2819,7 @@ private class FilamentTaipeiController(
         )
         eyeSeen = seen
         camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
+        showFireworks(frame, seen, frameTimeNanos)
         applyLens()
 
         val alpha = 1f - exp(-camDt * 10f)
@@ -2955,6 +3158,7 @@ private class FilamentTaipeiController(
         }
         for (e in flowPosts) destroyEntityIfAlive(e)
         destroyEntityIfAlive(sleighEntity)
+        destroyEntityIfAlive(fireworkEntity)
         corridorGpuMesh?.let {
             engine.destroyVertexBuffer(it.vertexBuffer)
             engine.destroyIndexBuffer(it.indexBuffer)
@@ -3031,6 +3235,9 @@ private class FilamentTaipeiController(
 
         /** Decision 1972: how near a train is before it is watched for passing the followed one, metres. */
         const val MEETING_METRES = 1_500.0
+
+        /** Decision 2027: GameCoreC's ground height where the ground is not mapped, metres. */
+        const val UNMAPPED_GROUND = 6.0
 
         /** Decision 2018: how many of the last frames' GPU times are read, twice a second. */
         const val GPU_FRAMES_READ = 15
