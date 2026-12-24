@@ -114,6 +114,24 @@ internal object KansaiCredits {
                 ),
             ),
             DataSourceCreditEntry(
+                "kansaiMuseumAndDome",
+                CreditText("Kobe Maritime Museum and Kyocera Dome Osaka", "神戶海洋博物館與京瓷巨蛋大阪", "神戸海洋博物館と京セラドーム大阪"),
+                CreditText(
+                    "On Kansai’s 3D map, the shapes of the Kobe Maritime Museum and Kyocera Dome Osaka and the ground they stand on.",
+                    "京阪神的 3D 地圖上，神戶海洋博物館與京瓷巨蛋大阪的外形與它們所在的地面。",
+                    "京阪神の3Dマップにある神戸海洋博物館と京セラドーム大阪の形と、建っている地面です。",
+                ),
+                CreditText(
+                    "Outlines: © OpenStreetMap contributors, ODbL 1.0. Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成). The game is not affiliated with the museum, the dome, Kawasaki Heavy Industries, Kyocera Corporation or the ORIX Buffaloes.",
+                    "外框：© OpenStreetMap 貢獻者，ODbL 1.0。 地面：国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。 本遊戲與博物館、巨蛋、川崎重工業、京瓷公司、歐力士猛牛隊沒有任何關係。",
+                    "外形：© OpenStreetMap contributors、ODbL 1.0。 地面：国土地理院の標高タイルを加工して作成。 このゲームは、博物館、ドーム、川崎重工業、京セラ株式会社、オリックス・バファローズとは関係ありません。",
+                ),
+                listOf(
+                    osmCopyright,
+                    gsiTerms,
+                ),
+            ),
+            DataSourceCreditEntry(
                 "kansaiTerrain",
                 CreditText("Kansai’s terrain", "京阪神的地形", "京阪神の地形"),
                 CreditText(

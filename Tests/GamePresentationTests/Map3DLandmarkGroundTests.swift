@@ -120,6 +120,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
+        // reads the ground before it is levelled, 1.6 m higher under its
+        // southern edge than at its middle, which it takes for its floor.
+        // As the map draws it the ground is 0.6 m over that at most, on the
+        // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
+        "jp-landmark-kyocera-dome-osaka",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
