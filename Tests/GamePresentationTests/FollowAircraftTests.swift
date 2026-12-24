@@ -60,7 +60,7 @@ final class FollowAircraftTests: XCTestCase {
 
     /// A landing is followed from its approach to its stand, where the
     /// camera lets go; a take-off from its push back until it has climbed
-    /// 3.6 km out; and neither while it stands at its stand.
+    /// to its cruising height (decision 1954; at some 570 m before); and neither while it stands at its stand.
     func testFollowedWhileItMovesAndLetGoAtItsStandAndInTheAir() throws {
         let field = field(), laid = Map3DAircraft.Laid(fields: [field]), traffic = traffic(landings: 1, takeOffs: 1)
         let stand = try XCTUnwrap(field.rotation.first)
@@ -68,7 +68,7 @@ final class FollowAircraftTests: XCTestCase {
             let flights = Map3DAircraft.Laid.flights(of: field, day: 0, hour: 10, traffic: traffic).filter { $0.landing == landing }
             let flight = try XCTUnwrap(flights.first)
             XCTAssertNotNil(flight.stand, "\(stand)")
-            var phases: [Map3DAircraft.Phase] = [], followed: [Bool] = []
+            var phases: [Map3DAircraft.Phase] = [], followed: [Bool] = [], highest: Float = 0
             for second in stride(from: flight.time - 4_000, through: flight.time + 4_000, by: 2) {
                 guard let aircraft = laid.aircraft(of: flight.id, second: second, traffic: traffic) else { continue }
                 let phase = try XCTUnwrap(aircraft.phase)
@@ -77,14 +77,109 @@ final class FollowAircraftTests: XCTestCase {
                 XCTAssertEqual(follows, Map3DAircraft.canFollow(aircraft))
                 if phase == .parked { XCTAssertFalse(follows) }
                 if phase != .parked, phase != .climb { XCTAssertTrue(follows, "\(phase)") }
-                if phase == .climb { XCTAssertEqual(follows, Double(aircraft.height) < Map3DAircraft.followedOut * Map3DAircraft.climb) }
+                if phase == .climb {
+                    XCTAssertEqual(follows, Double(aircraft.height) < Map3DAircraft.cruiseHeight)
+                    if follows { highest = max(highest, aircraft.height) }
+                }
                 if followed.last != follows { followed.append(follows) }
             }
             XCTAssertEqual(phases, landing ? [.approach, .landingRoll, .taxiIn, .parked] : [.parked, .pushBack, .taxiOut, .lineUp, .takeOffRoll, .climb])
-            // Once: followed, then let go (a landing), or the other way and
-            // let go again in the air.
-            XCTAssertEqual(followed, landing ? [true, false] : [false, true, false])
+            if !landing { XCTAssertGreaterThan(highest, 2_900, "followed far past 600 m") }
+            // Once: followed, then let go (a landing), or the other way
+            // until it is gone from the sky.
+            XCTAssertEqual(followed, landing ? [true, false] : [false, true])
         }
+    }
+
+    // MARK: - Decision 1954: high up
+
+    /// An airline's take-off is followed past 600 m, and past the distance
+    /// other aircraft are drawn within, without a break; the one followed
+    /// is drawn at any distance from the eye.
+    func testATakeOffIsFollowedFarPastSixHundredMetres() throws {
+        let laid = Map3DAircraft.Laid(fields: [field()]), traffic = traffic(landings: 0, takeOffs: 2)
+        let flight = try XCTUnwrap(Map3DAircraft.Laid.flights(of: laid.fields[0], day: 0, hour: 10, traffic: traffic).first)
+        let pack = Map3DModelPack(models: Map3DAircraft.drawn)
+        var heights: [Float] = [], last: Map3DAircraft.Drawn?
+        for second in stride(from: flight.time, through: flight.time + 600, by: 0.5) {
+            guard let followed = laid.followed(flight.id, second: second, traffic: traffic) else {
+                XCTAssertGreaterThan(heights.last ?? 0, 2_900, "let go only at its cruise's start")
+                break
+            }
+            let drawn = followed.drawn
+            if let last {
+                XCTAssertLessThan((drawn.ground - last.ground).length, 150, "no jump at \(second)")
+                XCTAssertLessThan(abs(drawn.height - last.height), 25)
+            }
+            last = drawn
+            heights.append(drawn.height)
+            guard second.truncatingRemainder(dividingBy: 10) < 0.5 else { continue }
+            // Seen from the field, however far off it is.
+            var frame = Map3DTrains.Frame()
+            laid.add(to: &frame, pack: pack, second: second, traffic: traffic, eye: Map3DPoint(0, 30, 0), following: flight.id, blink: 0)
+            let near = try XCTUnwrap(pack.index(of: Map3DAircraft.name(drawn.kind)))
+            XCTAssertTrue(frame.instances.contains { $0.model == near && abs($0.transform[12] - drawn.ground.x) < 1 }, "\(drawn.height) m up")
+        }
+        XCTAssertGreaterThan(heights.last ?? 0, 2_900)
+        XCTAssertGreaterThan(try XCTUnwrap(last).ground.length, Map3DAircraft.farReach * 2)
+    }
+
+    /// Past the map's edge it is followed a little further as it climbs
+    /// away, then let go; one landing is not.
+    func testAClimbingAircraftIsLetGoPastTheMapsEdge() throws {
+        var laid = Map3DAircraft.Laid(fields: [field()])
+        laid.edges = (-4_000...4_000, -4_000...4_000)
+        func at(_ x: Float, _ phase: Map3DAircraft.Phase) -> Map3DAircraft.Drawn {
+            Map3DAircraft.Drawn(ground: Map3DPoint(x, 5, 200), height: 500, forward: Map3DPoint(1, 0, 0), pitch: 0, kind: .narrowJet, livery: 0,
+                                flying: true, flight: .init(field: 7, hours: 9, landing: false, index: 0), phase: phase)
+        }
+        XCTAssertTrue(laid.isInFollowReach(at(3_900, .climb)))
+        XCTAssertTrue(laid.isInFollowReach(at(4_000 + Map3DAircraft.climbPastEdge - 1, .climb)))
+        XCTAssertFalse(laid.isInFollowReach(at(4_000 + Map3DAircraft.climbPastEdge + 1, .climb)))
+        XCTAssertFalse(laid.isInFollowReach(at(4_100, .approach)))
+        XCTAssertFalse(laid.isInFollowReach(at(-4_100, .landingRoll)))
+    }
+
+    /// The higher it is, the further down the camera behind it looks, and
+    /// the further it draws: the city under it stays in the view.
+    func testHighUpTheCameraLooksDownAtTheCity() throws {
+        XCTAssertEqual(Map3DAircraft.lookDown(atHeight: 0), 5 * .pi / 180, accuracy: 0.0001)
+        XCTAssertEqual(Map3DAircraft.lookDown(atHeight: 400), 20 * .pi / 180, accuracy: 0.0001)
+        XCTAssertEqual(Map3DAircraft.lookDown(atHeight: 3_000), 30 * .pi / 180, accuracy: 0.0001)
+        var last = Map3DAircraft.lookDown(atHeight: 0)
+        for height in stride(from: Float(5), through: 4_000, by: 5) {
+            let now = Map3DAircraft.lookDown(atHeight: height)
+            XCTAssertGreaterThanOrEqual(now, last)
+            XCTAssertLessThan(now - last, 0.01, "smooth at \(height)")
+            last = now
+        }
+        XCTAssertEqual(Map3DAircraft.lookDown(atHeight: .nan), 5 * .pi / 180, accuracy: 0.0001)
+        for height: Float in [600, 1_500, 2_900] {
+            let aircraft = drawn(phase: .climb, height: height), pose = Map3DAircraft.pose(of: aircraft)
+            let start = Map3DCamera(target: pose.rail, distance: 300, viewport: (844, 390))
+            let camera = Map3DFollow(aircraft: try XCTUnwrap(aircraft.flight), view: .back, length: 40)
+                .camera(following: pose, from: start, elapsed: 0, turnsAtOnce: true)
+            // The bottom of the view meets the ground before the far plane.
+            let down = Map3DAircraft.lookDown(atHeight: height) + camera.fieldOfViewTall / 2
+            XCTAssertLessThan((camera.eye.y - 5) / sinf(down), camera.depthRange.far, "\(height) m up")
+            XCTAssertGreaterThan(camera.skyReach, 0)
+        }
+    }
+
+    /// Let go of high up, the camera comes down over the same place to the
+    /// map's own view; low down it only turns back, as before.
+    func testLetGoHighUpTheCameraComesDownToTheMap() throws {
+        var camera = Map3DCamera(target: Map3DPoint(100, 2_000, -300), distance: 120, viewport: (844, 390))
+        camera.pitch = 1.2
+        camera.skyReach = 4_000
+        let down = try XCTUnwrap(Map3DAircraft.cameraLettingGo(from: camera, ground: 12))
+        XCTAssertEqual(down.target, Map3DPoint(100, 12, -300))
+        XCTAssertNil(down.pitch)
+        XCTAssertEqual(down.skyReach, 0)
+        XCTAssertGreaterThan(down.distance, 1_500)
+        XCTAssertLessThanOrEqual(down.distance, Map3DCamera.farthest)
+        camera.target.y = 40
+        XCTAssertNil(Map3DAircraft.cameraLettingGo(from: camera, ground: 12))
     }
 
     /// With Reduce Motion nothing moves, so nothing is followed; nor with

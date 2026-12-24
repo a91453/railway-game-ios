@@ -153,6 +153,7 @@ Link all {0} towns by rail	全{0}町を鉄道で結ぶ
 Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
+List all trains	すべての列車を表示
 Lists what needs you.	対応が必要なことを一覧にします。
 Liu Mingchuan's Railway	劉銘伝の鉄道
 Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
@@ -191,6 +192,7 @@ Look round it as it is. Nothing here is saved, and your own game is still there.
 Looking for a height that works…	敷ける高さを探しています…
 Looking out of the left window. Tap again for the right.	左側の窓の外を見ています。もう一度タップすると右側に切り替わります。
 Looking out of the right window. Tap again for the left.	右側の窓の外を見ています。もう一度タップすると左側に切り替わります。
+Looks ahead from 1 m above the rails, for a stronger sense of speed.	レールから1 mの高さで前方を見て、スピード感を高めます。
 Looks ahead from the bridge.	ブリッジから前方を見ます。
 Looks ahead from the driver's seat.	運転席から前方を見ます。
 Looks far over the town from low down. Tap again to turn a quarter turn.	低い位置から町を遠く見渡します。もう一度タップで90°回転します。
@@ -199,6 +201,7 @@ Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
 Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
+Low rail-level view	レールすれすれの低い視点
 Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
@@ -640,7 +643,10 @@ No track yet	線路なし
 No track yet. Tap Lay, then where it starts and where it ends, then ✓.	まだ線路がありません。「敷く」をタップし、起点と終点をタップしてから✓を押してください。
 No train	列車なし
 No train in the next {0} min. Next at {1}.	{0}分以内に列車はありません。次は{1}。
+No train is delayed.	遅延している列車はありません。
 No train is due in the next three hours.	今後3時間に到着する列車はありません。
+No train is off the track.	線路外の列車はありません。
+No train is overloaded.	定員超過の列車はありません。
 No train is running yet.	まだ走っている列車がありません。
 No train is scheduled to depart in the next three hours.	今後3時間にこの駅を発車する列車はありません。
 No train matches.	該当する列車はありません。
@@ -749,6 +755,7 @@ Of which storage rent	うち保管料
 Off	オフ
 Off (Voice only)	オフ（音声のみ）
 Off one side, on the other	片側で降車、反対側で乗車
+Off track	線路外
 Off your map ({0})	地図外（{0}）
 Off, you play on the 2D map. The tutorial and lessons always use it.	オフにすると2D地図で遊びます。チュートリアルとレッスンは常に2D地図です。
 Off-Station Bus Feeders	駅外バス接続情報
@@ -781,6 +788,7 @@ On Hong Kong’s map, how many passengers and flights the airport has in a day, 
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
+On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.	京阪神の3Dマップにある阪神甲子園球場の形と高さです。
 On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.	京阪神の3Dマップで、あべのハルカスの形と建つ地面。
 On Kansai’s map, how many passengers and flights each of these airports has in a day, and where their flights go.	関西の地図で、これらの空港それぞれの1日の旅客数と便数、および就航先。
 On Kansai’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded.	京阪神の3D地図の建物の形と用途、および記録のある階数。
@@ -1011,6 +1019,7 @@ Over the limit for {0} s	{0}秒間速度超過
 Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
+Overloaded	定員超過
 Overnight stand shortage · {0}	夜間駐機は{0}機分不足
 Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図

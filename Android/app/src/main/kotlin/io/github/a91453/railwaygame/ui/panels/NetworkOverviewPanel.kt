@@ -29,9 +29,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,12 +69,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,7 +104,9 @@ import io.github.a91453.railwaygame.NetworkAnalysis
 import io.github.a91453.railwaygame.NetworkOverviewHit
 import io.github.a91453.railwaygame.NetworkOverviewHitTest
 import io.github.a91453.railwaygame.NetworkOverviewLayer
+import io.github.a91453.railwaygame.NetworkLayerLabels
 import io.github.a91453.railwaygame.NetworkOverviewLayout
+import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.NetworkOverviewMap
 import io.github.a91453.railwaygame.NetworkOverviewStage
 import io.github.a91453.railwaygame.NetworkOverviewStation
@@ -132,7 +140,6 @@ import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
-import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.drawCameraCone
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
@@ -162,6 +169,11 @@ class NetworkOverviewProps(
     /** What the running game says for the layer, and which layer to read for (`null`: none). */
     val analysisFlow: StateFlow<NetworkAnalysis>,
     val onReadLayer: (NetworkOverviewLayer?) -> Unit,
+    /** Decision 1970: the line shown alone, by its own id, `null` for all of them. */
+    val focusedLineId: Long? = null,
+    val onFocusLine: (Long?) -> Unit = {},
+    /** Opens the page of the line shown alone. */
+    val onOpenFocusedLine: () -> Unit = {},
 )
 
 private const val TAB_MAP = 0
@@ -178,6 +190,9 @@ private val WATER_DARK = Color(0xFF1A1F45)
 private const val LOAD_WIDTH_DP = 3.0
 private const val LOAD_OVER_WIDTH_DP = 4.5
 private const val LOAD_OFFSET_DP = 2.6
+
+/** Decision 1970: how much of the other lines shows beside the one shown alone (iOS's). */
+private const val UNFOCUSED_ALPHA = 0.3f
 
 /** Below this zoom the track and the water are drawn thinned; from it on, as they are. */
 private const val DETAIL_FROM_ZOOM = 4.0
@@ -268,7 +283,7 @@ internal fun NetworkOverviewPanelLeaf(
     LaunchedEffect(readFor) { onReadLayer(readFor) }
     DisposableEffect(Unit) { onDispose { onReadLayer(null) } }
     val population = rememberPopulation(drawn, region, wanted = props.layer?.needsPopulation == true)
-    val fills = networkOverviewMapFills(layout.bodyHeight, LocalPanelContentWidth.current, LocalDensity.current.fontScale)
+    val fills = networkOverviewMapFills(layout.bodyHeight, LocalDensity.current.fontScale)
     val stage = layout.stage
     val places = remember(map) { map.stations.filter { !it.isDepot } }
     val onPickStation: (StationPlace) -> Unit = { station ->
@@ -285,6 +300,15 @@ internal fun NetworkOverviewPanelLeaf(
     val view = remember(extent) {
         extent?.let { mutableStateOf(NetworkOverviewViewport.fit(it, MiniMapSize(0.0, 0.0))) }
     }
+    // Decision 1970: the line [view] was last framed for, so coming back from a list does not undo a pan.
+    val framedFor = remember(extent) { mutableStateOf<Long?>(null) }
+    val linesState = linesFlow.collectAsStateWithLifecycle()
+    val stopsState = props.lineStopsFlow.collectAsStateWithLifecycle()
+    val linePaths = remember(map) {
+        derivedStateOf { buildMiniMapLinePaths(linesState.value, stopsState.value, map.stations) }
+    }
+    // Opened from a line's page, or a line picked in the list: on the map.
+    LaunchedEffect(props.focusedLineId) { if (props.focusedLineId != null) tab = TAB_MAP }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NetworkOverviewHeader(
@@ -309,7 +333,17 @@ internal fun NetworkOverviewPanelLeaf(
         ) {
             val content = Modifier.fillMaxWidth().then(if (fixed) Modifier.weight(1f) else Modifier.height(NETWORK_OVERVIEW_MIN_BODY_DP))
             when (tab) {
-                TAB_LINES -> NetworkLineList(linesFlow, onOpenLine, content)
+                TAB_LINES -> NetworkLineList(
+                    linesFlow = linesFlow,
+                    linePaths = linePaths.value,
+                    focusedLineId = props.focusedLineId,
+                    onFocusLine = { id ->
+                        props.onFocusLine(id)
+                        tab = TAB_MAP
+                    },
+                    onOpenLine = onOpenLine,
+                    modifier = content,
+                )
                 TAB_STATIONS -> NetworkStationList(places, selectedStationIndex, onPickStation, content)
                 else -> {
                     val shown = drawn
@@ -326,6 +360,8 @@ internal fun NetworkOverviewPanelLeaf(
                         NetworkMapView(
                             drawn = shown,
                             view = view,
+                            framedFor = framedFor,
+                            linePathsState = linePaths,
                             props = props,
                             onStep = onStep,
                             stage = stage,
@@ -397,6 +433,8 @@ private fun NetworkOverviewHeader(
 private fun NetworkMapView(
     drawn: DrawnNetwork,
     view: MutableState<NetworkOverviewViewport>,
+    framedFor: MutableState<Long?>,
+    linePathsState: State<List<MiniMapLinePath>>,
     props: NetworkOverviewProps,
     onStep: (NetworkOverviewStep) -> Unit,
     stage: NetworkOverviewStage,
@@ -414,16 +452,19 @@ private fun NetworkMapView(
     val c = AlongTheme.colors
     val network = drawn.network
     val linesState = linesFlow.collectAsStateWithLifecycle()
-    val stopsState = props.lineStopsFlow.collectAsStateWithLifecycle()
-    val linePaths by remember(props.map) {
-        derivedStateOf { buildMiniMapLinePaths(linesState.value, stopsState.value, props.map.stations) }
-    }
+    val linePaths by linePathsState
     val lineCount by remember { derivedStateOf { linesState.value.size } }
+    // Decision 1970: the line shown alone, once its stops are read; none for one that is gone or has fewer than two.
+    val focusedPath = props.focusedLineId?.let { id -> linePaths.firstOrNull { it.lineId == id } }
+    val focusedName by remember(props.focusedLineId) {
+        derivedStateOf { linesState.value.firstOrNull { it.id == props.focusedLineId }?.name }
+    }
     val latestStage by rememberUpdatedState(stage)
     val latestStep by rememberUpdatedState(onStep)
     val description = listOfNotNull(
         stringResource(R.string.network_overview_map_a11y_fmt, lineCount, network.stations.size),
         props.layer?.let { stringResource(R.string.network_overview_map_layer_a11y_fmt, stringResource(layerName(it))) },
+        focusedName?.takeIf { focusedPath != null }?.let { stringResource(R.string.network_overview_map_line_a11y_fmt, it) },
     ).joinToString(" ")
     val shape = RoundedCornerShape(12.dp)
 
@@ -436,13 +477,24 @@ private fun NetworkMapView(
         val room = MiniMapSize(maxWidth.value.toDouble(), maxHeight.value.toDouble())
         // Read only while drawing and by the finger: a pan recomposes nothing.
         val shown = remember(view, room) { derivedStateOf { view.value.resized(room) } }
+        val focusedBounds = remember(focusedPath) { NetworkOverviewLineLink.bounds(focusedPath) }
+        LaunchedEffect(props.focusedLineId, focusedBounds == null, view) {
+            if (framedFor.value == props.focusedLineId) return@LaunchedEffect
+            // Its stops may still be on their way; every line again is the whole network.
+            view.value = if (props.focusedLineId == null) {
+                NetworkOverviewViewport.fit(network.region, room)
+            } else {
+                shown.value.showing(focusedBounds ?: return@LaunchedEffect)
+            }
+            framedFor.value = props.focusedLineId
+        }
 
         NetworkGroundLayer(drawn) { shown.value }
         val layer = props.layer
         if (population != null && layer?.needsPopulation == true) {
             NetworkTileLayer(population, layer, reached.orEmpty()) { shown.value }
         }
-        NetworkStillLayer(drawn, linePaths, loads.takeIf { layer == NetworkOverviewLayer.PASSENGER_LOAD }) { shown.value }
+        NetworkStillLayer(drawn, linePaths, loads.takeIf { layer == NetworkOverviewLayer.PASSENGER_LOAD }, focusedPath?.lineId) { shown.value }
         NetworkLiveLayer(
             drawn = drawn,
             props = props,
@@ -514,14 +566,24 @@ private fun NetworkMapView(
                 },
         )
         // The land and the track are OpenStreetMap's; the whole-screen overview covers the 3D map's own credit.
-        Text(
-            text = DataSourceCreditsCatalog.map3DCorner(regionId, rememberCreditLanguage()),
-            color = c.textTertiary,
-            style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.TopStart).padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        Column(modifier = Modifier.align(Alignment.TopStart)) {
+            Text(
+                text = DataSourceCreditsCatalog.map3DCorner(regionId, rememberCreditLanguage()),
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+            val name = focusedName
+            if (focusedPath != null && name != null) {
+                FocusedLineChips(
+                    name = name,
+                    onShowAll = { props.onFocusLine(null) },
+                    onDetails = props.onOpenFocusedLine,
+                )
+            }
+        }
         Row(modifier = Modifier.align(Alignment.BottomEnd)) {
             AlongHudIconTile(
                 glyph = AlongGlyph.WholeView,
@@ -544,6 +606,56 @@ private fun NetworkMapView(
                 tileSize = 36.dp,
                 onClick = { view.value = shown.value.zoomed(NETWORK_OVERVIEW_ZOOM_STEP) },
             )
+        }
+    }
+}
+
+/**
+ * Decision 1970: the line shown alone. Its name is the way back to every line,
+ * "Details" the way to its page; one under the other where a row has no room.
+ */
+@Composable
+private fun FocusedLineChips(name: String, onShowAll: () -> Unit, onDetails: () -> Unit) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(999.dp)
+    val capsule = Modifier
+        .clip(shape)
+        .background(c.surfaceHud, shape)
+        .border(1.dp, c.borderStrong, shape)
+        .padding(horizontal = 12.dp, vertical = 7.dp)
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(NETWORK_OVERVIEW_GAP),
+    ) {
+        AlongTouchTargetBox(onClick = onShowAll, onClickLabel = stringResource(R.string.network_overview_show_every_line)) {
+            Row(modifier = capsule, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = name,
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.chipLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                AlongGlyphIcon(glyph = AlongGlyph.Close, tint = c.textSecondary, size = 10.dp)
+            }
+        }
+        val details = stringResource(R.string.network_overview_line_details_a11y_fmt, name)
+        AlongTouchTargetBox(
+            onClick = onDetails,
+            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = details },
+        ) {
+            Row(modifier = capsule, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.network_overview_line_details),
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.chipLabel,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+                AlongGlyphIcon(glyph = AlongGlyph.ChevronRight, tint = c.textSecondary, size = 12.dp)
+            }
         }
     }
 }
@@ -579,13 +691,15 @@ private fun NetworkGroundLayer(drawn: DrawnNetwork, shown: () -> NetworkOverview
  * The track, lines and stations: drawn again only when the view or the
  * network changes, never by a train. With [loads] (decision 1950) the lines
  * step back and each stretch has the colour of how full its trains are, the
- * two ways side by side.
+ * two ways side by side. Line [focused] (decision 1970) is over the others,
+ * which are faint.
  */
 @Composable
 private fun NetworkStillLayer(
     drawn: DrawnNetwork,
     linePaths: List<MiniMapLinePath>,
     loads: List<SectionLoad>?,
+    focused: Long?,
     shown: () -> NetworkOverviewViewport,
 ) {
     val c = AlongTheme.colors
@@ -595,9 +709,11 @@ private fun NetworkStillLayer(
             line.points.forEachIndexed { i, p ->
                 if (i == 0) route.moveTo(p.x.toFloat(), p.y.toFloat()) else route.lineTo(p.x.toFloat(), p.y.toFloat())
             }
-            route to lineColor(line.colorRgb, c.isDark, c.accentTeal)
+            Triple(line.lineId, route, lineColor(line.colorRgb, c.isDark, c.accentTeal))
         }
     }
+    val alone = routes.firstOrNull { it.first == focused }
+    val rest = if (alone == null) 1f else UNFOCUSED_ALPHA
     val places = remember(drawn) { drawn.network.stations.associateBy { it.stationIndex } }
     // A layer of its own, so the trains over it do not draw it again.
     Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
@@ -615,10 +731,14 @@ private fun NetworkStillLayer(
                 drawPath(drawn.coarseTrack, c.textTertiary, style = stroke(1.4f))
             }
             if (loads == null) {
-                for ((route, _) in routes) drawPath(route, c.surfaceHud, alpha = 0.85f, style = stroke(4f))
-                for ((route, colour) in routes) drawPath(route, colour, style = stroke(2.4f))
+                for ((_, route, _) in routes) drawPath(route, c.surfaceHud, alpha = 0.85f * rest, style = stroke(4f))
+                for ((_, route, colour) in routes) drawPath(route, colour, alpha = rest, style = stroke(2.4f))
             } else {
-                for ((route, _) in routes) drawPath(route, c.textTertiary, style = stroke(1.4f))
+                for ((_, route, _) in routes) drawPath(route, c.textTertiary, style = stroke(1.4f))
+            }
+            alone?.let { (_, route, colour) ->
+                drawPath(route, c.surfaceHud, style = stroke(5.4f))
+                drawPath(route, colour, style = stroke(3.4f))
             }
         }
         if (loads != null) drawLoads(loads, places, view, casing = c.textSecondary)
@@ -838,36 +958,78 @@ private fun layerDescription(layer: NetworkOverviewLayer): Int = when (layer) {
     NetworkOverviewLayer.COVERAGE -> R.string.network_overview_layer_coverage_a11y
 }
 
-/** The three layers, one shown at a time; its button again puts it away. A name that does not fit the row goes to the next, whole. */
+private fun layerGlyph(layer: NetworkOverviewLayer): AlongGlyph = when (layer) {
+    NetworkOverviewLayer.POPULATION -> AlongGlyph.People
+    NetworkOverviewLayer.PASSENGER_LOAD -> AlongGlyph.Train
+    NetworkOverviewLayer.COVERAGE -> AlongGlyph.Target
+}
+
+/** [this] with its text at [scale]; as it is at its own, where large text may not grow evenly. */
+private fun Density.atFontScale(scale: Float): Density = if (scale == fontScale) this else Density(density, scale)
+
+/** Decision 1970: the largest names that fit whole in the panel's row, measured as they are drawn; else the pictures. */
+@Composable
+private fun rememberLayerLabels(room: Dp): NetworkLayerLabels {
+    val names = NetworkOverviewLayer.entries.map { stringResource(layerName(it)) }
+    val density = LocalDensity.current
+    val style = AlongTheme.typography.chipLabel
+    val measurer = rememberTextMeasurer()
+    return remember(names, density, style, measurer, room) {
+        NetworkLayerLabels.fitting(room, density.fontScale) { scale ->
+            val at = density.atFontScale(scale)
+            names.map { name ->
+                with(at) { measurer.measure(name, style, softWrap = false, maxLines = 1, density = at).size.width.toDp() }
+            }
+        }
+    }
+}
+
+/**
+ * The three layers, one shown at a time; its button again puts it away. In one
+ * row: the names whole, a little smaller where the panel is narrow, or the
+ * pictures alone (decision 1970); TalkBack says each layer in full either way.
+ */
 @Composable
 private fun NetworkLayerButtons(shown: NetworkOverviewLayer?, onLayerChange: (NetworkOverviewLayer?) -> Unit) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(NETWORK_OVERVIEW_GAP),
-    ) {
-        for (layer in NetworkOverviewLayer.entries) {
-            val on = layer == shown
-            val description = stringResource(layerDescription(layer))
-            AlongTouchTargetBox(
-                onClick = { onLayerChange(NetworkOverviewLayer.pressing(layer, shown)) },
-                modifier = Modifier.semantics {
-                    selected = on
-                    contentDescription = description
-                },
-            ) {
-                Text(
-                    text = stringResource(layerName(layer)),
-                    color = if (on) c.onAccentTeal else c.textPrimary,
-                    style = AlongTheme.typography.chipLabel,
-                    softWrap = false,
-                    modifier = Modifier
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val labels = rememberLayerLabels(maxWidth)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(NETWORK_OVERVIEW_GAP),
+        ) {
+            for (layer in NetworkOverviewLayer.entries) {
+                val on = layer == shown
+                val description = stringResource(layerDescription(layer))
+                AlongTouchTargetBox(
+                    onClick = { onLayerChange(NetworkOverviewLayer.pressing(layer, shown)) },
+                    modifier = Modifier.semantics {
+                        selected = on
+                        contentDescription = description
+                    },
+                ) {
+                    val ink = if (on) c.onAccentTeal else c.textPrimary
+                    val face = Modifier
                         .clip(shape)
                         .background(if (on) c.accentTeal else c.surfaceChip, shape)
                         .border(1.dp, if (on) c.accentTeal else c.borderStrong, shape)
-                        .padding(horizontal = 11.dp, vertical = 8.dp),
-                )
+                        .padding(horizontal = 11.dp, vertical = 8.dp)
+                    when (labels) {
+                        is NetworkLayerLabels.Names -> CompositionLocalProvider(
+                            LocalDensity provides LocalDensity.current.atFontScale(labels.fontScale),
+                        ) {
+                            Text(
+                                text = stringResource(layerName(layer)),
+                                color = ink,
+                                style = AlongTheme.typography.chipLabel,
+                                softWrap = false,
+                                modifier = face,
+                            )
+                        }
+                        NetworkLayerLabels.Icons -> Box(face) { AlongGlyphIcon(glyph = layerGlyph(layer), tint = ink, size = 20.dp) }
+                    }
+                }
             }
         }
     }
@@ -965,6 +1127,9 @@ private fun KeyEntry(rgb: Int, text: String) {
 @Composable
 private fun NetworkLineList(
     linesFlow: StateFlow<List<LineSummary>>,
+    linePaths: List<MiniMapLinePath>,
+    focusedLineId: Long?,
+    onFocusLine: (Long) -> Unit,
     onOpenLine: (Int) -> Unit,
     modifier: Modifier,
 ) {
@@ -975,9 +1140,16 @@ private fun NetworkLineList(
         NetworkEmptyText(stringResource(R.string.lines_empty_state), modifier)
         return
     }
+    val drawnLines = remember(linePaths) { linePaths.mapTo(HashSet()) { it.lineId } }
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         items(lines, key = { it.index }) { line ->
-            NetworkRow(selected = false, clickLabel = stringResource(R.string.network_overview_open_line), onClick = { onOpenLine(line.index) }) {
+            // Decision 1970: a line is shown alone on the map, and its page is one tap from there; one the map has not, its page.
+            val onMap = line.id in drawnLines
+            NetworkRow(
+                selected = onMap && line.id == focusedLineId,
+                clickLabel = stringResource(if (onMap) R.string.network_overview_show_line else R.string.network_overview_open_line),
+                onClick = { if (onMap) onFocusLine(line.id) else onOpenLine(line.index) },
+            ) {
                 AlongLineBadge(
                     code = lineCodeLabel(line),
                     color = if (line.colorRgb >= 0) Color(0xFF000000L or line.colorRgb.toLong()) else c.accentTeal,

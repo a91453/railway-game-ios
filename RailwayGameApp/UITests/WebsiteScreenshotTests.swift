@@ -843,6 +843,48 @@ final class WebsiteScreenshotTests: XCTestCase {
         }
     }
 
+    /// Decision 1954 (SANTA-DRONE): Santa's sleigh called up by its button
+    /// among the 3D map's camera buttons and flown over Taipei: its three views, a turn, and
+    /// back to the map. The button is there during the winter event only
+    /// (1 December to 6 January by the device's own clock).
+    func testSantaDrone() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "900,0,45",
+                                 "-screenshot-3d-at", "25.0478,121.5170", "-map3D.quality", "high", "-screenshot-device-tier", "1"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 20))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        waitForPicture(timeout: 90)
+        // A company's 3D map keeps it with the camera's buttons.
+        let camera = app.buttons["map3D.manage.camera"]
+        XCTAssertTrue(camera.becomesHittable(within: 20), "The camera's tool is on the map")
+        camera.tap()
+        let launchButton = app.buttons["map3D.santaDrone.launch"]
+        XCTAssertTrue(launchButton.becomesHittable(within: 20), "The sleigh's button is with the camera's")
+        keep("santa-drone-00-map", app)
+        launchButton.tap()
+        let end = app.buttons["map3D.santaDrone.end"]
+        XCTAssertTrue(end.appears(within: 20), "The sleigh is flown")
+        settle(seconds: 6)
+        keep("santa-drone-01-chase", app)
+        app.descendants(matching: .any)["map3D.santaDrone.right"].firstMatch.press(forDuration: 2)
+        keep("santa-drone-02-turn", app)
+        for view in ["sleighSeat", "side"] {
+            let choice = app.buttons["map3D.santaDrone.view.\(view)"]
+            XCTAssertTrue(choice.becomesHittable(within: 10), "The view \(view) can be chosen")
+            choice.tap()
+            settle(seconds: 4)
+            keep("santa-drone-\(view)", app)
+        }
+        end.tap()
+        XCTAssertTrue(end.disappears(within: 20), "Back at the map")
+        settle(seconds: 3)
+        keep("santa-drone-09-back", app)
+    }
+
     /// Decision 771 (AIR-A4): a company route's aircraft. Songshan's route
     /// to Penghu bought, its jet lined up 20 seconds before its roll: the
     /// camera follows it as it takes off, climbs and turns towards
