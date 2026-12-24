@@ -140,6 +140,7 @@ extension TranslationTable {
 , new offers	、新しい依頼あり
 , next stop {0}	、次は{0}
 , not shown	、未表示
+, over the limit	、速度超過
 , passed after {0}	、{0}でクリア
 , pulling down {0} city building{1}	（市内の建物を{0}棟解体）
 , shown {0}	、表示 {0}

@@ -626,7 +626,7 @@ struct Map3DDrivePanel: View {
 
     /// The speed, the largest figure on the screen, over its unit and the
     /// way's limit when it has one.
-    private func speed(_ reading: ManualDrive.Reading) -> some View {
+    private func speed(_ reading: ManualDrive.Reading, language: DisplayLanguage) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(verbatim: "\(reading.speed)")
                 .font(.largeTitle.weight(.heavy))
@@ -648,7 +648,10 @@ struct Map3DDrivePanel: View {
         .monospacedDigit()
         .frame(minWidth: 64, alignment: .trailing)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(reading.speed) km/h"))
+        // Decision 1944: the limit's sign and the red of going over it too.
+        .accessibilityLabel(Text(verbatim: ManualDrive.Reading.speedTitle(in: language)))
+        .accessibilityValue(Text(verbatim: reading.speedValue(in: language)))
+        .accessibilityAddTraits(.updatesFrequently)
         .accessibilityIdentifier("map3D.drive.speed")
     }
 
@@ -664,7 +667,7 @@ struct Map3DDrivePanel: View {
         let pitch: CGFloat = verticalSizeClass == .compact ? 12 : 18
         let ink = colours(reading.notch)
         return HStack(alignment: .center, spacing: 8) {
-            speed(reading)
+            speed(reading, language: language)
             VStack(spacing: 8) {
                 Text(verbatim: reading.notch.mark)
                     .font(.title2.weight(.heavy))

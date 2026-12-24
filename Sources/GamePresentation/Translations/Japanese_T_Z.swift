@@ -170,6 +170,7 @@ Tap a stretch of track, then Make double track.	線路の区間をタップし�
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
 Tap again or confirm to build	もう一度タップするか確定して建設
+Tap again to leave the cab and go back to the view before.	もう一度タップすると運転台を出て、元の視点に戻ります。
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
 Tap an existing track to place a station	既存の線路をタップして駅を置きます
 Tap another station	別の駅をタップ

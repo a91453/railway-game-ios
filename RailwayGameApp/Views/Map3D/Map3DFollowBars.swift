@@ -118,6 +118,9 @@ private struct Map3DFollowChoice: View {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): a train's window side; tapping
     /// the chosen window button again turns to the other side.
     var windowSide: Binding<Map3DFollow.WindowSide>?
+    /// Decision 1944: a train's bar, whose Cab button tapped in the cab goes
+    /// back out of it (decision 1890), and says so.
+    var leavesCab = false
     @Environment(\.alongTheme) private var theme
 
     /// The window side this button shows and turns, when it is the chosen
@@ -162,7 +165,9 @@ private struct Map3DFollowChoice: View {
         .buttonStyle(Map3DFollowChoiceStyle())
         .disabled(blocked)
         .accessibilityHint(Text(verbatim: unavailable ?? side.map { $0.wrappedValue.hint(in: language) } ?? (santa ? SantaFlight.hint(option, in: language) : aircraft ? option.aircraftHint(in: language)
-                                                          : ferry ? option.ferryHint(in: language) : option.hint(in: language))))
+                                                          : ferry ? option.ferryHint(in: language)
+                                                          : leavesCab ? option.followBarHint(selection: selection, in: language)
+                                                          : option.hint(in: language))))
         .accessibilityAddTraits(selection == option ? .isSelected : [])
         .accessibilityIdentifier("map3D.follow.\(option.rawValue)")
     }
@@ -191,8 +196,46 @@ struct Map3DFollowBar: View {
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): quick mute toggle for in-train announcements.
     @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
     @Environment(\.alongTheme) private var theme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Decision 1944: the bar's width, for ``Map3DFollowBarLayout``.
+    @State private var barWidth: CGFloat = 0
 
     var body: some View {
+        Group {
+            if Map3DFollowBarLayout.buttonsTakeOwnRow(compactWidth: horizontalSizeClass == .compact,
+                                                      compactHeight: verticalSizeClass == .compact, barWidth: Double(barWidth)) {
+                narrow
+            } else {
+                wide
+            }
+        }
+        .modifier(Map3DFollowBarCard(identifier: "map3D.followBar", language: session.language))
+        .onGeometryChange(for: CGFloat.self) {
+            CGFloat(MapStageHUD.quantizedLength(Double($0.size.width)))
+        } action: { barWidth = $0 }
+    }
+
+    /// Decision 1944: in a narrow upright window the name has its row to
+    /// itself but for the stop, the buttons the next, the views the last;
+    /// what a row does not hold wraps, rather than runs past the bar.
+    private var narrow: some View {
+        HStack(spacing: Self.spacing) {
+            speed
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Self.spacing) {
+                    title
+                    Spacer(minLength: 0)
+                    stop
+                }
+                ChipFlow(spacing: Self.spacing) { actions }
+                ChipFlow(spacing: Self.spacing) { choices }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var wide: some View {
         // Decision 403 (續): five views; where they do not fit beside the
         // name in one row, they take a row of their own under it.
         ViewThatFits(in: .horizontal) {
@@ -219,7 +262,6 @@ struct Map3DFollowBar: View {
             // goes on at both its sides.
             .frame(maxWidth: gauge == nil ? .infinity : 600)
         }
-        .modifier(Map3DFollowBarCard(identifier: "map3D.followBar", language: session.language))
     }
 
     /// Between the bar's parts; each button has room of its own round it.
@@ -260,7 +302,8 @@ struct Map3DFollowBar: View {
         // renderer may measure, and build, off the main thread (CRASH101).
         return ForEach(Map3DFollow.View.allCases, id: \.self) { @Sendable option in
             Map3DFollowChoice(option: option, selection: selection, language: language,
-                              unavailable: option == .station && !stationOffered ? tooFar : nil, windowSide: side)
+                              unavailable: option == .station && !stationOffered ? tooFar : nil, windowSide: side,
+                              leavesCab: true)
         }
     }
 
@@ -873,6 +916,13 @@ struct Map3DSpotterTVButton: View {
     }
 }
 
+/// Decision 1944: the flight card's and the waiting pill's close button:
+/// drawn as before, touched over 44 by 44, the 6 points more on each side in
+/// the card's margins and the space before its next row.
+private enum Map3DFlightCardClose {
+    static let style = TouchTargetButtonStyle(size: CGSize(width: 32, height: 32), reach: 6)
+}
+
 /// Compact flight card shown both when tapping an aircraft on the 3D map
 /// (with a one-tap Follow action) and in the corner during Airport TV Spotter
 /// mode (with Next Flight and Stop TV actions).
@@ -924,9 +974,8 @@ struct Map3DAircraftFlightCardView: View {
                         .font(.body)
                         .foregroundStyle(Theme.textSecondary)
                         .frame(minWidth: 32, minHeight: 32)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(Map3DFlightCardClose.style)
                 .accessibilityLabel(Text(verbatim: isSpotterTV
                     ? language.text("Stop Spotter TV", "關閉賞機 TV")
                     : language.text("Dismiss flight card", "收起航班卡")))
@@ -984,7 +1033,7 @@ struct Map3DAircraftFlightCardView: View {
                     }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.onPrimary)
-                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(Theme.primary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -998,7 +1047,7 @@ struct Map3DAircraftFlightCardView: View {
                     }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
-                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(Theme.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -1043,9 +1092,8 @@ struct Map3DSpotterTVWaitingPill: View {
                     .font(.body)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(minWidth: 32, minHeight: 32)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(Map3DFlightCardClose.style)
             .accessibilityLabel(Text(verbatim: language.text("Stop Spotter TV", "關閉賞機 TV")))
             .accessibilityIdentifier("map3D.spotterTV.stop")
         }
