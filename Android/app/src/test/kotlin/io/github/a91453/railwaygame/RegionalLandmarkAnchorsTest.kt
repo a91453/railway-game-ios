@@ -420,16 +420,62 @@ class RegionalLandmarkAnchorsTest {
         assertEquals(3, selectBeside(pack, 0).size)
     }
 
-    /** On iOS it is laid on the hillside tree by tree; at one height most of its trees are in the air. The temple itself stands. */
+    // MARK: The woods that are not drawn (decisions 1988 and 1992)
+
+    /** The landmarks with woods of their own, by the pack they are in; the woods are the same name with `-grove`. */
+    private val wooded = mapOf(
+        RegionalM3daPack.TAIPEI_NORTH to listOf("tpe-temple-zhinan"),
+        RegionalM3daPack.TAIWAN_SOUTH to listOf("tw-cien-pagoda", "tw-wenwu-main-hall"),
+        RegionalM3daPack.KYUSHU to listOf(
+            "jp-shrines-yutoku-inari", "oita-usa-jingu", "yamaguchi-rurikoji-pagoda", "jp-castles-karatsu", "jp-shrines-munakata",
+        ),
+    )
+
+    /** On iOS they are laid on the hillside tree by tree; at one height some of their trees are in the air. What they stand round is drawn. */
     @Test
-    fun zhinanTemplesWoods_areNotDrawn_andTheTempleIs() {
+    fun theWoodsLaidTreeByTree_areNotDrawn_andWhatTheyStandRoundIs() {
         val root = packRoot()
-        writeTaipeiNorth(root, listOf("tpe-temple-zhinan", "tpe-temple-zhinan-grove"))
-        assertEquals(listOf("tpe-temple-zhinan"), selectBeside(loadRegionalLandmarks(taipei, root, memoryDegraded = false)!!, bundledTriangles).names())
-        val groves = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DLandmarkGroves.swift").readText()
-        for (name in LANDMARKS_NOT_DRAWN) {
-            assertTrue(name, groves.substringAfter("id: \"$name\"", "").substringBefore("\n}").contains("drapes: true"))
+        for ((region, landmarks) in wooded) {
+            val names = landmarks + landmarks.map { "$it-grove" }
+            File(root, region.fileName).writeBytes(M3daTestPacks.encode(names.map { M3daTestPacks.Mesh(it, 4, 6) }))
+            File(root, anchorsFileName(region.regionKey)).writeText(
+                // The woods nearest, so that nothing but their names keeps them out.
+                names.reversed().withIndex().joinToString(",", "[", "]") { (i, name) ->
+                    """{"baseHeight":0,"latitude":${frame.latitude(i * 10.0)},"longitude":${frame.longitude(0.0)},"name":"$name"}"""
+                },
+            )
+            val pack = loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(region, root))!!
+            assertEquals(names.toSet(), pack.meshTriangles.keys)
+            for (guard in listOf(null, GuardSnapshot(deviceMemoryTier = DeviceMemoryTier.LOW_RAM_4GB))) {
+                val chosen = selectRegionalLandmarksForRender(
+                    pack.anchors, pack.meshTriangles, frame, 0.0, 0.0, guard, pack.besideBundled(bundledTriangles),
+                )
+                assertEquals(region.name, landmarks.toSet(), chosen.names().toSet())
+                assertEquals(region.name, landmarks.size, chosen.size)
+            }
         }
+        assertEquals(wooded.values.flatten().map { "$it-grove" }.toSet(), LANDMARKS_NOT_DRAWN)
+    }
+
+    /** iOS's own list, so one added there and not here is found; and each in the pack its place puts it in. */
+    @Test
+    fun theWoodsNotDrawn_areThoseIosLaysTreeByTree() {
+        val sources = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation").listFiles { file -> file.extension == "swift" }!!
+        val texts = sources.map { it.readText() }
+        assertEquals(LANDMARKS_NOT_DRAWN.size, texts.sumOf { text -> Regex("""drapes: true""").findAll(text).count() })
+        val groves = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DLandmarkGroves.swift").readText()
+        val found = groves.split("static let registration = Map3DLandmarkRegistration(").drop(1).filter { "drapes: true" in it }.associate { text ->
+            fun first(pattern: String) = Regex(pattern).find(text)!!.groupValues[1]
+            first("""id: "([^"]+)"""") to when (first("""map: "(\w+)"""")) {
+                "fukuoka" -> RegionalM3daPack.KYUSHU
+                "taiwan" -> if (first("""latitude: ([\d.]+)""").toDouble() >= 24.5) RegionalM3daPack.TAIPEI_NORTH else RegionalM3daPack.TAIWAN_SOUTH
+                else -> null
+            }
+        }
+        assertEquals(LANDMARKS_NOT_DRAWN, found.keys)
+        assertEquals(wooded.flatMap { (region, names) -> names.map { "$it-grove" to region } }.toMap(), found)
+        // What they stand round is registered by the name the test above draws it by.
+        for (name in wooded.values.flatten()) assertEquals(name, 1, texts.count { "id: \"$name\"" in it })
     }
 
     @Test

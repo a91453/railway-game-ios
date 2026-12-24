@@ -63,11 +63,22 @@ internal data class BundledLandmarkShare(val triangles: Int, val names: Set<Stri
 }
 
 /**
- * Decision 1988: not drawn here. Zhinan Temple's woods are laid on the map's
- * hillside tree by tree on iOS (`Map3DLandmarkRegistration.drapes`); an anchor
- * stands them at one height, with most of their trees in the air.
+ * Not drawn here: the woods round eight landmarks, by the names their packs give
+ * them. iOS lays each on the map's hillside tree by tree
+ * (`Map3DLandmarkRegistration.drapes`); an anchor stands all its trees at one
+ * height, so on a slope some are in the air and others in the hill. Decision
+ * 1988 left out Zhinan Temple's, decision 1992 the other seven. The landmark
+ * each stands round is another mesh, its name without `-grove`, and is drawn.
  */
-internal val LANDMARKS_NOT_DRAWN: Set<String> = setOf("tpe-temple-zhinan-grove")
+internal val LANDMARKS_NOT_DRAWN: Set<String> = setOf(
+    // taipeiNorth: Zhinan Temple.
+    "tpe-temple-zhinan-grove",
+    // taiwanSouth: Ci'en Pagoda and Wenwu Temple at Sun Moon Lake.
+    "tw-cien-pagoda-grove", "tw-wenwu-main-hall-grove",
+    // kyushu: Yūtoku Inari, Usa Jingū, Rurikō-ji's pagoda, Karatsu Castle, Munakata Taisha.
+    "jp-shrines-yutoku-inari-grove", "oita-usa-jingu-grove", "yamaguchi-rurikoji-pagoda-grove",
+    "jp-castles-karatsu-grove", "jp-shrines-munakata-grove",
+)
 
 /** From the middle of the built land to its edge: past it there is no ground to stand on. */
 internal const val REGIONAL_LANDMARK_REACH_METRES: Double =
@@ -77,7 +88,7 @@ internal const val REGIONAL_LANDMARK_REACH_METRES: Double =
 private const val TRAIN_MESH_PREFIX = "set-"
 
 /** Far more than any region's file (about 15 KB): a longer one is not an anchors file. */
-private const val MAX_ANCHORS_FILE_BYTES = 1L shl 20
+internal const val MAX_ANCHORS_FILE_BYTES = 1L shl 20
 
 fun anchorsFileName(regionKey: String): String = "${regionKey}_anchors.json"
 
