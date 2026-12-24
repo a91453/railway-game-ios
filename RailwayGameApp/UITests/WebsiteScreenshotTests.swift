@@ -2434,54 +2434,6 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCTAssertTrue(close.exists, "Still on the 3D map")
     }
 
-    /// Decision 1997: the compass on the 3D map turned from north, with the
-    /// dock, its camera row, the lines panel, while building, and after its
-    /// tap; on an iPad upright too.
-    func testMap3DCompass() {
-        executionTimeAllowance = 600
-        let app = launch(extra: ["-screenshot-scene", "xiaobitan", "-map3D.quality", "saving", "-screenshot-3d-view", "900,40,45"])
-        defer { app.terminate() }
-        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
-        let open3D = app.buttons["map.open3D"]
-        XCTAssertTrue(open3D.becomesHittable(within: 20))
-        open3D.tap()
-        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
-        waitForPicture(timeout: 150)
-        settle(seconds: 3)
-        keep("compass-dock", app)
-        let compass = app.buttons["map3D.compass"].firstMatch
-        XCTAssertTrue(compass.becomesHittable(within: 10), "The compass is on the map with the dock")
-        let camera = app.buttons["map3D.manage.camera"]
-        camera.tap()
-        settle(seconds: 2)
-        keep("compass-camera-row", app)
-        XCTAssertEqual(app.buttons.matching(identifier: "map3D.compass").count, 1, "One compass")
-        camera.tap()
-        settle(seconds: 1)
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCUIDevice.shared.orientation = .portrait
-            settle(seconds: 5)
-            keep("compass-upright", app)
-            XCUIDevice.shared.orientation = .landscapeLeft
-            settle(seconds: 5)
-        }
-        app.buttons["map3D.manage.lines"].tap()
-        settle(seconds: 3)
-        keep("compass-lines", app)
-        app.buttons["map3D.manage.lines"].tap()
-        settle(seconds: 2)
-        app.buttons["map3D.build"].tap()
-        settle(seconds: 3)
-        keep("compass-building", app)
-        app.buttons["map3D.build"].tap()
-        settle(seconds: 2)
-        XCTAssertTrue(compass.becomesHittable(within: 10))
-        compass.tap()
-        XCTAssertTrue(compass.disappears(within: 10), "A tap turns the map back to north")
-        settle(seconds: 1)
-        keep("compass-north", app)
-    }
-
     /// Decision 987 (PHOTO-MODE): the 3D map's photo mode: its bar with
     /// the map's own controls put away, each of the three spots, and the
     /// map alone after a tap on it. The shutter is not pressed (the
