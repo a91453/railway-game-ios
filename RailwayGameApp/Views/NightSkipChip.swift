@@ -39,6 +39,9 @@ struct NightSkipChip: View {
                 .transition(.pop(reduceMotion: reduceMotion))
             }
         }
+        // Decision 1945: grows with the player's text size, to the largest
+        // the row under the status pill has room for, as its neighbours.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         // Decision 253: a small thing that appears by the speed; the row
         // beside it makes room as a change in place.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: run != nil)
@@ -70,7 +73,7 @@ struct NightSkipChip: View {
 
     private func icon(_ symbol: String) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.primary)
     }
 
