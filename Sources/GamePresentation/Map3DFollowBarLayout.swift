@@ -9,6 +9,8 @@ public enum Map3DFollowBarLayout {
     public static let button = 44.0
     /// The room of the Drive button, its words in it.
     static let driveButton = 80.0
+    /// Decision 1966: the room of the cab's rail-level button, its words in it.
+    static let lowCabButton = 80.0
     /// The bar's margins, both sides, and the space between its parts.
     static let margins = 24.0
     static let spacing = 6.0
@@ -17,12 +19,12 @@ public enum Map3DFollowBarLayout {
     static let leastTitle = 130.0
 
     /// The narrowest bar whose name keeps ``leastTitle`` beside every button
-    /// a train's bar can have: Drive, the cab's look, the announcements, the
-    /// horn, the photo and the stop.
+    /// a train's bar can have: Drive, the cab's look and its rail-level
+    /// view, the announcements, the horn, the photo and the stop.
     ///
     /// Of all of them, whichever show now: the bar does not change its rows,
     /// and move under the finger, as the view changes or a run is offered.
-    public static let leastSharedWidth = margins + leastTitle + driveButton + 5 * button + 8 * spacing
+    public static let leastSharedWidth = margins + leastTitle + driveButton + lowCabButton + 5 * button + 9 * spacing
 
     /// Whether the buttons take a row of their own under the name (all of
     /// them still one tap away) rather than stand beside it: in a narrow

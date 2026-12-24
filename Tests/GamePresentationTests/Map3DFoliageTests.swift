@@ -383,7 +383,7 @@ final class Map3DFoliageTests: XCTestCase {
             offsets[field] = floats
             floats += field.hasPrefix("float4x4") ? 16 : field.contains("[16]") ? 64 : 4
         }
-        XCTAssertEqual(floats, 184)
+        XCTAssertEqual(floats, 188)
         XCTAssertEqual(offsets["float4 sunShadow;"], 140)
         XCTAssertEqual(offsets["float4 surface;"], Map3DSurfaceWeather.uniformOffset)
         XCTAssertEqual(offsets["float4 foliage;"], Map3DFoliage.uniformOffset)
@@ -392,7 +392,8 @@ final class Map3DFoliageTests: XCTestCase {
         XCTAssertEqual(offsets["float4 inkOutline;"], 168)
         XCTAssertEqual(offsets["float4 inkColour;"], 172)
         XCTAssertEqual(offsets["float4 clayOverview;"], Map3DClayOverviewConfig.uniformOffset)
-        XCTAssertEqual(offsets["float4 nearTree;"], 180)
+        XCTAssertEqual(offsets["float4 trackSpeed;"], Map3DSpeedSense.uniformOffset)
+        XCTAssertEqual(offsets["float4 nearTree;"], 184)
         XCTAssertEqual(Map3DSurfaceWeather.uniformOffset + 4, Map3DFoliage.uniformOffset)
         XCTAssertEqual(Map3DSurfaceWeather().rows(mapDrawn: false).count, 12)
         // What the view writes before them comes to the same count.

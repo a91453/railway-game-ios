@@ -112,6 +112,9 @@ final class Map3DMetalView: MTKView {
     /// which the next frame turns on from; and how far in the eye is.
     private var followOpen: Map3DCamera?
     private var followEnclosure: Float?
+    /// Decision 1966: what of the followed train's sense of speed lasts
+    /// from frame to frame.
+    private var speedSense = Map3DSpeedSenseState()
     /// Where the cabin followed is seen through (decision 342's supplement); set with the camera each frame.
     private var followedSeeThrough: Map3DPoint?
     /// Decision 334: a flight asked for, its goal worked out at the next
@@ -1797,7 +1800,8 @@ final class Map3DMetalView: MTKView {
         }
         // Decision 1142: the window view turned to the other side flies
         // there as a change of view does.
-        if current.view == follow.view, current.lookScale == follow.lookScale, current.windowSide == follow.windowSide {
+        if current.view == follow.view, current.lookScale == follow.lookScale, current.windowSide == follow.windowSide,
+           current.lowCab == follow.lowCab {
             // Decision 403 (續): from the station, flying on to the next
             // stop's platform; staying on the one it left until it is
             // well past, and on one the train is still running to while
@@ -1812,6 +1816,7 @@ final class Map3DMetalView: MTKView {
         following?.lookout = follow.lookout
         following?.lookScale = follow.lookScale
         following?.windowSide = follow.windowSide
+        following?.lowCab = follow.lowCab
         flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: rule), nil)
     }
 
@@ -1890,6 +1895,7 @@ final class Map3DMetalView: MTKView {
             followedCabVariant = nil
             followOpen = nil
             followEnclosure = nil
+            speedSense = Map3DSpeedSenseState()
             // Decision 714: free, the target stays over the map.
             if flying == nil, let ground { camera = camera.held(over: ground) }
             return
@@ -1939,6 +1945,9 @@ final class Map3DMetalView: MTKView {
         let stillCamera = reduceMotion || UIAccessibility.isReduceMotionEnabled
         let elapsed = lastFollowStep.map { now - $0 } ?? 0
         lastFollowStep = now
+        // Decision 1966: the cab's push, tremble and knocks, laid on the
+        // camera last and never read back into the next frame's.
+        let sense = speedSense.advance(pose, follow: following, elapsed: elapsed, reduceMotion: stillCamera)
         // Decision 1233: by a tunnel the eye is drawn into the bore, by how
         // near a portal the train's front is; a flight lands there at once.
         let wanted = following.guardsTunnels ? Map3DFollow.enclosure(head: pose, openings: openings) : 0
@@ -1946,7 +1955,7 @@ final class Map3DMetalView: MTKView {
             let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera)
             followOpen = open
             followEnclosure = wanted
-            camera = flight.camera(toward: following.guarded(open, head: pose, enclosure: wanted), at: now)
+            camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)
             if flight.isOver(at: now) { flying = nil }
         } else {
             let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)
@@ -1955,11 +1964,13 @@ final class Map3DMetalView: MTKView {
             if let followOpen, let followEnclosure, followEnclosure > 0 {
                 from = followOpen
                 from.viewport = camera.viewport
+            } else if following.view == .cab, let followOpen {
+                from.roll = followOpen.roll
             }
             let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera)
             followOpen = open
             followEnclosure = share
-            camera = following.guarded(open, head: pose, enclosure: share)
+            camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)
         }
     }
 
@@ -2362,7 +2373,9 @@ final class Map3DMetalView: MTKView {
         // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
         // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
         // dedicated to the close-range cab, windshield glass and animated wipers.
-        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && (flying == nil || camera.tilt > 1.35))
+        // Decision 1966: not round an eye low over the rails, which would
+        // look out from inside the desk.
+        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && following?.standsLow != true && (flying == nil || camera.tilt > 1.35))
             ? followedCabVariant : nil
         let matrix = cabVariant != nil
             ? camera.scaledProjection(depthScale: Map3DCabViewMode.worldDepthScale) * camera.view
@@ -3611,6 +3624,7 @@ final class Map3DMetalView: MTKView {
             + [relative.wrapped.x, relative.wrapped.z, edge.toTarget.x, edge.toTarget.y]
             + inkUniformValues()
             + clayUniformValues()
+            + trackUniformValues()
             + Map3DCamera.nearTreeRow(height: nil)
     }
 
@@ -3623,6 +3637,12 @@ final class Map3DMetalView: MTKView {
 
     private func clayUniformValues() -> [Float] {
         clayOverviewConfig.uniformFloats(enabled: showsClayOverview)
+    }
+
+    /// Decision 1966: the track's rhythm under the followed train.
+    private func trackUniformValues() -> [Float] {
+        Map3DSpeedSense.trackRow(follow: following, speed: speedSense.speed, clayOverview: showsClayOverview,
+                                 reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled)
     }
 
     /// Decision 485: watches the main run loop while the view is in a

@@ -555,6 +555,12 @@ public struct Map3DMesh: Sendable {
         for index in start..<vertices.count { vertices[index].color = colour(index - start, vertices[index].position) }
     }
 
+    /// Decision 1966: marks the corners from `start` on with the metres
+    /// along their tunnel, as `metres` gives them by where each stands.
+    mutating func markRings(from start: Int, metres: (Map3DPoint) -> Float) {
+        for index in start..<vertices.count { vertices[index].markRing(at: metres(vertices[index].position)) }
+    }
+
     mutating func restyleVertices(_ change: (inout Map3DVertex) -> Void) {
         for index in vertices.indices { change(&vertices[index]) }
     }
@@ -788,10 +794,12 @@ public struct Map3DMesh: Sendable {
     /// point of `line` in place of `depth` (a platform's walls, down to
     /// the ground under each edge); the side's paint stays where `depth`
     /// alone would put it and runs on below.
+    /// Decision 1966: `beat`, what repeats along an unpainted top
+    /// (``Map3DSpeedSense/TrackBeat/mark``), for the shader to draw.
     public mutating func addRibbon(
         along line: [Map3DPoint], width: Float, offset: Float = 0, lift: Float = 0, depth: Float = 0, top: UInt32, side: UInt32? = nil,
         topPaint: Map3DPaint? = nil, sidePaint: Map3DPaint? = nil, widths: [Float]? = nil, offsets: [Float]? = nil,
-        drops: (left: [Float], right: [Float])? = nil
+        drops: (left: [Float], right: [Float])? = nil, beat: Map3DSpeedSense.TrackBeat? = nil
     ) {
         guard line.count > 1 else { return }
         let across = Self.acrossDirections(line)
@@ -824,6 +832,9 @@ public struct Map3DMesh: Sendable {
                     let low = 0.5 - half / size.across, high = 0.5 + half / size.across
                     let start = travelled[index] / size.along, end = travelled[index + 1] / size.along
                     texture = [(low, start), (high, start), (high, end), (low, end)]
+                } else if let beat {
+                    let start = travelled[index], end = travelled[index + 1]
+                    texture = [(beat.mark, start), (beat.mark, start), (beat.mark, end), (beat.mark, end)]
                 }
                 addQuad(corners, normal: normal, color: top, layer: topLayer, texture: texture)
             }

@@ -163,6 +163,8 @@ struct Map3DPreviewScreen: View {
     @State private var outsideCab: Map3DFollow.View = .back
     /// Decision 1142: the side of a train the window view looks out of.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 1966: whether the cab view of a train is the low one.
+    @AppStorage(Map3DFollow.lowCabKey) private var lowCab = false
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements speak while following a train.
@@ -1501,6 +1503,9 @@ struct Map3DPreviewScreen: View {
             var follow = Map3DFollow(train: train.id, view: view)
             follow.lookScale = lookScale
             follow.windowSide = windowSide
+            // Decision 1966: from the driver's seat while driving by hand,
+            // where the follow bar and its button are away.
+            follow.lowCab = lowCab && ambient == nil && session.manualDrivePhase == nil
             return follow
         }
         if let bus = session.followedBusID, session.busFollowBar != nil { return Map3DFollow(bus: bus, view: view == .station ? .back : view) }
@@ -2271,6 +2276,7 @@ struct Map3DPreviewScreen: View {
             GamePanelContent(panel: panel, session: session, launcher: launcher, audio: audio, screen: map3DScreen)
                 .environment(\.onMap3D, true)
                 .environment(overview)
+                .environment(miniMapCamera)
         }
     }
 
