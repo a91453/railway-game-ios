@@ -12,6 +12,8 @@ struct FleetOverviewSheet: View {
     /// Decision 1840: over the 3D map a row follows its train there.
     @Environment(\.onMap3D) private var onMap3D
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(GameScreenState.self) private var screen
     /// Decision 1942: the train off the track whose row was tapped over the
     /// 3D map, and the lines it can be given as they were then, so the
@@ -23,6 +25,8 @@ struct FleetOverviewSheet: View {
     @State private var sort: FleetSort = .name
     /// Decision 184: a train's name, or its line's, to find it by.
     @State private var search = ListSearch()
+    /// Decision 1952: only the late, the over full or those off the track.
+    @State private var status: FleetStatusFilter = .all
     /// The order the roster was sorted in when it opened, the sort key
     /// changed or the player asked (decision 184, later): kept while the
     /// game runs, so a list by load or lateness does not move under the
@@ -47,60 +51,76 @@ struct FleetOverviewSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    summaryCard
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-
-                Section {
-                    if session.world.trains.isEmpty {
-                        // Decision 122, later: the empty state's picture over its words.
-                        VStack(spacing: 8) {
-                            Image("EmptyTrains")
-                                .resizable()
-                                .frame(width: 96, height: 96)
-                                .accessibilityHidden(true)
-                            Text(verbatim: session.language.text("No trains in fleet yet. Purchase a train to begin operations.", "車隊中尚無列車。購買列車後即可開始營運。"))
-                                .font(.footnote)
-                                .foregroundStyle(Theme.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                    } else {
-                        if session.world.trains.count >= ListSearchField.minimumRows {
-                            ListSearchField(
-                                search: $search,
-                                prompt: session.language.text("Search trains or lines", "搜尋列車或路線"),
-                                identifier: "fleet.search",
-                                language: session.language
-                            )
-                        }
-                        let sorted = order.map { session.world.fleet(keeping: $0) } ?? session.world.fleet(sortedBy: sort, in: session.language)
-                        let shown = session.world.trains(sorted, matching: session.world.trains.count >= ListSearchField.minimumRows ? search : ListSearch())
-                        if shown.isEmpty {
-                            ListSearchEmpty(text: session.language.text("No train matches.", "沒有符合的列車。"))
-                        }
-                        ForEach(shown) { train in
-                            trainRow(train)
-                        }
-                    }
-                } header: {
-                    Text(verbatim: session.language.text("Trains (\(session.world.trains.count))", "列車清單（\(session.world.trains.count)）"))
-                }
-
-                // Decision 1644: keep the traction advisor below the train roster
-                // so Train 1 stays visible immediately in landscape iPhone sheets.
-                if !session.world.trains.isEmpty {
+            ScrollViewReader { proxy in
+                List {
                     Section {
-                        FleetTractionCard(session: session)
-                            .listRowBackground(Theme.panel)
+                        summaryCard
                     }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+
+                    Section {
+                        if session.world.trains.isEmpty {
+                            // Decision 122, later: the empty state's picture over its words.
+                            VStack(spacing: 8) {
+                                Image("EmptyTrains")
+                                    .resizable()
+                                    .frame(width: 96, height: 96)
+                                    .accessibilityHidden(true)
+                                Text(verbatim: session.language.text("No trains in fleet yet. Purchase a train to begin operations.", "車隊中尚無列車。購買列車後即可開始營運。"))
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            if session.world.trains.count >= ListSearchField.minimumRows {
+                                ListSearchField(
+                                    search: $search,
+                                    prompt: session.language.text("Search trains or lines", "搜尋列車或路線"),
+                                    identifier: "fleet.search",
+                                    language: session.language
+                                )
+                            }
+                            let sorted = order.map { session.world.fleet(keeping: $0) } ?? session.world.fleet(sortedBy: sort, in: session.language)
+                            let asked = session.world.trains.count >= ListSearchField.minimumRows ? search : ListSearch()
+                            let found = session.world.trains(sorted, matching: asked)
+                            let shown = session.world.fleet(found, matching: status, in: session.language)
+                            if shown.isEmpty {
+                                // A search that finds nothing by itself says so,
+                                // whatever the filter.
+                                ListSearchEmpty(text: (asked.isActive ? FleetStatusFilter.all : status).emptyText(in: session.language))
+                                if status != .all {
+                                    showAllButton
+                                }
+                            }
+                            ForEach(shown) { train in
+                                trainRow(train)
+                            }
+                        }
+                    } header: {
+                        rosterHeader
+                            .id(Self.rosterAnchor)
+                    }
+
+                    // Decision 1644: keep the traction advisor below the train roster
+                    // so Train 1 stays visible immediately in landscape iPhone sheets.
+                    if !session.world.trains.isEmpty {
+                        Section {
+                            FleetTractionCard(session: session)
+                                .listRowBackground(Theme.panel)
+                        }
+                    }
+                }
+                .onAppear { sortNow() }
+                .onChange(of: sort) { sortNow() }
+                // Decision 1952: a phone on its side shows the summary and
+                // little of the roster, so a filter brings its trains up.
+                .onChange(of: status) {
+                    guard verticalSizeClass == .compact else { return }
+                    withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { proxy.scrollTo(Self.rosterAnchor, anchor: Self.rosterPlace) }
                 }
             }
-            .onAppear { sortNow() }
-            .onChange(of: sort) { sortNow() }
             .navigationTitle(Text(verbatim: session.language.text("Fleet Overview", "車隊總覽")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -208,6 +228,81 @@ struct FleetOverviewSheet: View {
             RollingStockCatalogView(browsing: session)
                 .coversTheMap(session)
         }
+    }
+
+    private static let rosterAnchor = "fleet.roster.top"
+    /// Where a filter brings the roster's title: clear of the bar, which
+    /// covers the top fifth of the list on a phone on its side.
+    private static let rosterPlace = UnitPoint(x: 0, y: 0.25)
+
+    /// The roster's title with the quick filters beside it (decision 1952):
+    /// a row of their own pushed the first train off a phone on its side.
+    /// Under it at the accessibility sizes, where a line holds only one.
+    @ViewBuilder
+    private var rosterHeader: some View {
+        let count = session.world.trains.count
+        let title = Text(verbatim: session.language.text("Trains (\(count))", "列車清單（\(count)）"))
+        if count == 0 {
+            title
+        } else if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                statusFilters
+            }
+        } else {
+            HStack(spacing: 12) {
+                title.fixedSize()
+                statusFilters
+            }
+        }
+    }
+
+    /// Decision 1952: the quick filters, each with how many trains it
+    /// shows, in one row that scrolls sideways where the words are too
+    /// long for the screen.
+    private var statusFilters: some View {
+        let language = session.language
+        let counts = session.world.fleetStatusCounts(in: language)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(FleetStatusFilter.allCases, id: \.self) { filter in
+                    let isSelected = filter == status
+                    Button {
+                        status = filter
+                    } label: {
+                        Text(verbatim: filter.title(count: counts[filter], in: language))
+                            .font(.footnote.weight(isSelected ? .bold : .medium))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(isSelected ? Theme.primary : Theme.chip, in: Capsule())
+                            .foregroundStyle(isSelected ? Theme.onPrimary : Theme.textPrimary)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(Self.filterStyle)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("fleet.filter.\(filter.rawValue)")
+                }
+            }
+        }
+    }
+
+    /// Back to every train from an empty list: the filter, and the search
+    /// with it, or the list could stay empty.
+    private var showAllButton: some View {
+        Button {
+            status = .all
+            search = ListSearch()
+        } label: {
+            Text(verbatim: session.language.text("List all trains", "顯示全部列車"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(Self.filterStyle)
+        .accessibilityIdentifier("fleet.filter.reset")
     }
 
     /// Decision 180: a train on no line is sold back at 70 % of its books;
@@ -379,6 +474,10 @@ struct FleetOverviewSheet: View {
     /// laid out in its label, as Assign's are, and nothing reaches past
     /// them: the space between the two belongs to neither.
     private static let sellStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 44), reach: 0)
+
+    /// Decision 1952: the quick filters' 44 points are in their labels too,
+    /// and neighbours share none.
+    private static let filterStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 44), reach: 0)
 
     /// The space between Assign and Sell, in points.
     private static let chipSpacing: CGFloat = 12
