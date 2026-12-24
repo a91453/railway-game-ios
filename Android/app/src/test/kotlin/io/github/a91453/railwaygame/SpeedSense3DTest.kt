@@ -399,6 +399,210 @@ class SpeedSense3DTest {
     }
 
     // endregion
+    // region Posts along the way (decision 1972)
+
+    private fun posts(x: Double, z: Double = 7.0, yaw: Double = 0.0, reduceMotion: Boolean = false) =
+        SpeedSense3D.opticalFlowAnchors(x, 12.0, z, yaw, reduceMotion)
+
+    private fun FlowAnchor.place() = listOf(x, y, z)
+
+    @Test
+    fun postsArePairs_every45Metres_within300_andAtMostSixteen() {
+        for (yaw in listOf(0.0, 0.7, PI, -2.0)) for (x in 0..90) {
+            val posts = posts(1_000.0 + x, yaw = yaw)
+            assertTrue(posts.size in 12..SpeedSense3D.MOST_FLOW_ANCHORS && posts.size % 2 == 0)
+            for ((left, right) in posts.chunked(2)) {
+                assertEquals(5.4, hypot(left.x - right.x, left.z - right.z), 1e-6)
+                assertEquals(left.metresAhead, right.metresAhead, 0.0)
+                assertTrue(left.metresAhead in 0.0..300.0)
+            }
+            for ((near, far) in posts.chunked(2).zipWithNext()) assertEquals(45.0, far[0].metresAhead - near[0].metresAhead, 1e-6)
+        }
+    }
+
+    @Test
+    fun tenMetresOn_noPostHasMoved_onlyComeNearer() {
+        val before = posts(1_001.0)
+        val after = posts(1_011.0).associateBy { it.place() }
+        val kept = before.filter { it.metresAhead >= 10 }
+        assertEquals(before.size, kept.size)
+        for (post in kept) assertEquals(post.metresAhead - 10, after.getValue(post.place()).metresAhead, 1e-9)
+
+        // And so for one that lays them as it goes, frame by frame.
+        val flow = OpticalFlow3D()
+        val seen = HashMap<Long, Set<List<Double>>>()
+        for (frame in 0..3_000) {
+            val x = 1_000.0 + frame * 0.37
+            for (post in flow.step(TrackPoint(x, 12.0, 7.0, 0.0), false, StraightWay)) {
+                assertEquals("on the world's own grid", 0.0, abs(Math.IEEEremainder(post.x, 45.0)), 1e-6)
+                seen.merge(Math.round(post.x), setOf(post.place())) { a, b -> a + b }
+            }
+        }
+        assertTrue(seen.size > 25)
+        assertTrue("two places for one pair", seen.values.all { it.size == 2 })
+    }
+
+    @Test
+    fun aPost_growsOutOfTheDistance_andIsGoneAt300() {
+        assertEquals(1f, SpeedSense3D.flowStrength(0.0), 0f)
+        assertEquals(1f, SpeedSense3D.flowStrength(210.0), 0f)
+        assertEquals(0.5f, SpeedSense3D.flowStrength(255.0), 1e-5f)
+        for (gone in listOf(300.0, 400.0, -1.0, Double.NaN)) assertEquals(0f, SpeedSense3D.flowStrength(gone), 0f)
+        for (metres in 0..299) assertTrue(SpeedSense3D.flowStrength(metres + 1.0) <= SpeedSense3D.flowStrength(metres.toDouble()))
+        assertTrue(posts(0.0).all { it.strength > 0f })
+    }
+
+    @Test
+    fun onACurve_thePostsKeepToTheTrack_andAJumpLaysThemAnew() {
+        // A circle of 600 m round (0, 600): the way turns as it goes.
+        val circle = object : TrackWay {
+            override fun ahead(from: TrackPoint, metres: Double) = at(from.yaw + metres / 600)
+            override fun postsAt(place: TrackPoint) = FlowPosts.GROUND
+            fun at(yaw: Double) = TrackPoint(600 * sin(yaw), 0.0, 600 - 600 * cos(yaw), yaw)
+        }
+        val flow = OpticalFlow3D()
+        val places = HashSet<List<Long>>()
+        for (metre in 0..900) {
+            val posts = flow.step(circle.at(metre / 600.0), false, circle)
+            assertTrue(posts.size in 10..16)
+            for (post in posts) {
+                assertEquals(2.7, abs(hypot(post.x, post.z - 600) - 600), 1e-6)
+                places += listOf(post.x, post.z).map { Math.round(it * 1_000) }
+            }
+        }
+        assertTrue("each stays where it was laid: ${places.size}", places.size <= 2 * (900 + 300) / 45 + 2)
+        val far = flow.step(TrackPoint(90_000.0, 0.0, 0.0, 0.0), false, StraightWay)
+        assertTrue(far.size >= 12 && far.all { it.x > 90_000 })
+    }
+
+    @Test
+    fun postsEndWhereTheWayDoes_andAreNoneBesideAPlatform() {
+        val short = object : TrackWay by StraightWay {
+            override fun ahead(from: TrackPoint, metres: Double) = StraightWay.ahead(from, metres).takeIf { it.x < 150 }
+            override fun postsAt(place: TrackPoint) = if (place.x < 60) null else FlowPosts.GROUND
+        }
+        val posts = OpticalFlow3D().step(TrackPoint(1.0, 0.0, 0.0, 0.0), false, short)
+        assertEquals(listOf(90.0, 135.0), posts.map { it.x }.distinct())
+        assertEquals(emptyList<FlowAnchor>(), OpticalFlow3D().step(TrackPoint(200.0, 0.0, 0.0, 0.0), false, short))
+        assertEquals(emptyList<FlowAnchor>(), OpticalFlow3D().step(TrackPoint(Double.NaN, 0.0, 0.0, 0.0), false, StraightWay))
+    }
+
+    // endregion
+    // region Lines of air (decision 1972)
+
+    private val airLines = FloatArray(SpeedSense3D.AIR_LINES * SpeedSense3D.AIR_LINE_FLOATS)
+
+    @Test
+    fun upTo120_thereIsNoAirAtAll_andNeverMoreThan14Percent() {
+        for (speed in listOf(0f, 60f, 119.9f, 120f)) assertEquals(0f, SpeedSense3D.airStrength(kmh(speed), true, false), 0f)
+        assertEquals(0f, SpeedSense3D.airStrength(33.33f, true, false), 0f)
+        assertTrue(SpeedSense3D.airStrength(kmh(140f), true, false) > 0f)
+        var last = 0f
+        for (speed in 120..400) {
+            val now = SpeedSense3D.airStrength(kmh(speed.toFloat()), true, false)
+            assertTrue(now >= last && now <= 0.14f)
+            last = now
+        }
+        assertEquals(0.14f, SpeedSense3D.airStrength(kmh(300f), true, false), 1e-6f)
+        for (wrong in listOf(Float.NaN, Float.POSITIVE_INFINITY, -90f)) assertEquals(0f, SpeedSense3D.airStrength(wrong, true, false), 0f)
+        // Only from the train itself.
+        assertEquals(0f, SpeedSense3D.airStrength(kmh(300f), false, false), 0f)
+        for (metres in 0..200) assertEquals(0, SpeedSense3D.airLines(0f, metres.toDouble(), 0f, 0f, airLines))
+    }
+
+    @Test
+    fun theMiddle72PercentIsClear_whereverThePictureIsMoved() {
+        for (radius in listOf(0f, 0.5f, 0.71f, 0.72f, Float.NaN)) assertEquals(0f, SpeedSense3D.airAlpha(0.14f, radius), 0f)
+        assertEquals(0.14f, SpeedSense3D.airAlpha(0.14f, 1.2f), 0f)
+        assertEquals(0.14f, SpeedSense3D.airAlpha(9f, 1.2f), 0f)
+        var most = 0
+        for ((x, y) in listOf(0f to 0f, 0f to 0.02f, 0.3f to 0f, -0.2f to 0.3f)) for (step in 0..400) {
+            val count = SpeedSense3D.airLines(0.14f, step * 0.7, x, y, airLines)
+            most = maxOf(most, count)
+            for (line in 0 until count) {
+                val (x0, y0, x1, y1, alpha) = airLines.drop(line * 5).take(5)
+                assertTrue(alpha > 0f && alpha <= 0.14f)
+                for (share in 0..20) {
+                    val px = x0 + (x1 - x0) * share / 20
+                    val py = y0 + (y1 - y0) * share / 20
+                    assertTrue(hypot(px, py) >= 0.72f && hypot(px - x, py - y) >= 0.72f)
+                }
+            }
+        }
+        assertTrue("some are seen: $most", most in 8..SpeedSense3D.AIR_LINES)
+        assertEquals("the way vanishes out of the middle", 0, SpeedSense3D.airLines(0.14f, 5.0, 0.8f, 0f, airLines))
+        assertEquals(0, SpeedSense3D.airLines(0.14f, Double.NaN, 0f, 0f, airLines))
+    }
+
+    @Test
+    fun theAir_runsOutward_andStandsWhenTheTrainDoes() {
+        fun ends(metres: Double): Map<Int, Float> {
+            val count = SpeedSense3D.airLines(0.14f, metres, 0f, 0f, airLines)
+            return (0 until count).associate { line ->
+                val at = line * 5
+                Math.round(Math.toDegrees(kotlin.math.atan2(airLines[at + 3], airLines[at + 2]).toDouble()) * 10).toInt() to
+                    hypot(airLines[at + 2], airLines[at + 3])
+            }
+        }
+        val before = ends(100.0)
+        val after = ends(101.0)
+        assertEquals(before, ends(100.0))
+        val both = before.keys.intersect(after.keys)
+        assertTrue(both.size >= 6)
+        for (line in both) assertTrue(after.getValue(line) > before.getValue(line))
+    }
+
+    // endregion
+    // region The cab's window frame (decision 1972)
+
+    private fun frame(
+        speed: Float = 30f, acceleration: Float = 0f, lean: Float = 0f, strength: Float = 0f, seconds: Double = 0.0,
+        inCab: Boolean = true, lowCab: Boolean = false, reduceMotion: Boolean = false,
+    ) = SpeedSense3D.cabFrameParallax(speed, acceleration, lean, strength, seconds, inCab, lowCab, reduceMotion)
+
+    @Test
+    fun theFrame_swaysUnderSixMillimetres_theRightWay_andNotAtAllAtAStand() {
+        val still = SpeedSense3D.Motion.STILL
+        assertEquals(still, frame(speed = 0f, acceleration = 1.5f, lean = 2f, strength = 1f, seconds = 3.3))
+        assertEquals(still, frame(inCab = false, acceleration = 1f))
+        assertEquals(still, frame(lowCab = true, acceleration = 1f))
+        assertEquals(still, frame(speed = Float.NaN))
+        assertEquals(still, frame(acceleration = Float.NaN))
+        assertTrue("drawing away it comes back and sits down", frame(acceleration = 1f).let { it.forward < 0 && it.up < 0 })
+        assertTrue("braking the other way", frame(acceleration = -1f).let { it.forward > 0 && it.up > 0 })
+        assertTrue("a curve to the right throws it left", frame(lean = 1f).right < 0)
+        for (a in listOf(-9f, -1f, 0f, 1f, 9f)) for (lean in listOf(-5f, -1f, 0f, 2f)) for (tick in 0..200) {
+            val sway = frame(acceleration = a, lean = lean, strength = 1f, seconds = tick / 60.0)
+            assertTrue(sqrt(sway.forward * sway.forward + sway.right * sway.right + sway.up * sway.up) <= 0.006f)
+            assertTrue(abs(sway.roll) <= 0.15f && sway.lift == 0f)
+        }
+    }
+
+    @Test
+    fun withReducedMotion_noneOfItIsThere() {
+        assertEquals(emptyList<FlowAnchor>(), posts(0.0, reduceMotion = true))
+        assertEquals(0f, SpeedSense3D.airStrength(kmh(300f), true, true), 0f)
+        assertEquals(SpeedSense3D.Motion.STILL, frame(acceleration = 1.5f, lean = 2f, strength = 1f, seconds = 1.0, reduceMotion = true))
+        val flow = OpticalFlow3D()
+        assertTrue(flow.step(TrackPoint(0.0, 0.0, 0.0, 0.0), false, StraightWay).isNotEmpty())
+        assertTrue(flow.step(TrackPoint(1.0, 0.0, 0.0, 0.0), true, StraightWay).isEmpty())
+    }
+
+    @Test
+    fun theLinesLieOverTheMap_underTheHud_andTakeNoTouch() {
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        val map = screen.indexOf("FilamentMap3D(\n")
+        val lines = screen.indexOf("SpeedLinesOverlay(speedLines, Modifier.fillMaxSize())")
+        assertTrue(map in 1 until lines && lines < screen.indexOf("LeaderPins3DHudSlot(\n", map))
+        val overlay = StringsAndWiringTestSources.source("ui/components/SpeedLinesOverlay.kt")
+        for (touch in listOf("pointerInput", "clickable", "semantics {")) assertFalse(touch, overlay.contains(touch))
+        val controller = StringsAndWiringTestSources.source("FilamentMap3D.kt")
+        assertTrue(controller.contains("opticalFlow.step(TrackPoint(ride.x, ride.y, ride.z, ride.yaw), motionReduced, tracks)"))
+        assertTrue(controller.contains("SpeedSense3D.airStrength(speedSense.speed, inCab, motionReduced)"))
+        assertTrue(controller.substringAfter("    fun pause() {").substringBefore("\n    }\n").contains("speedLines?.clear()"))
+    }
+
+    // endregion
 
     @Test
     fun theMapAndTheFollowCard_useThem() {

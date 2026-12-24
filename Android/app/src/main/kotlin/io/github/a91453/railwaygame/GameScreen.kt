@@ -121,6 +121,8 @@ import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
 import io.github.a91453.railwaygame.ui.components.MiniMap2DBinding
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
+import io.github.a91453.railwaygame.ui.components.SpeedLinesOverlay
+import io.github.a91453.railwaygame.ui.components.SpeedLinesState
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
@@ -865,6 +867,8 @@ fun GameScreen(
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
+                    val audio = LocalAudioEngine.current
+                    val speedLines = remember { SpeedLinesState() }
                     FilamentMap3D(
                         regionFlow = session.region,
                         frameFlow = session.frame,
@@ -901,10 +905,14 @@ fun GameScreen(
                         runtimeGuard = runtimeGuard,
                         onGraphicsProbeChange = onGraphicsProbeChange,
                         on3DUnavailable = handle3DUnavailable,
+                        speedLines = speedLines,
+                        onRideSound = { sound -> audio?.ride(sound) },
                         // Decision 1894: nor is there a map to see under the whole-screen network overview.
                         suspended = stationCutawayOpen || networkOverviewFull,
                         trainLiveryChoices = trainLiveryChoices,
                     )
+                    // Decision 1972: over the map, under everything on it.
+                    SpeedLinesOverlay(speedLines, Modifier.fillMaxSize())
                     LeaderPins3DHudSlot(
                         map = current.map,
                         orbitFlow = cameraOrbitFlow,

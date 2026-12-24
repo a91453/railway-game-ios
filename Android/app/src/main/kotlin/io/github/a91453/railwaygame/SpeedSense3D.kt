@@ -7,9 +7,11 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlin.math.tanh
 
@@ -19,7 +21,9 @@ import kotlin.math.tanh
  * drawing away and braking, the fine tremble, the knock over a set of points and
  * the lean through a curve. Numbers and formulas alone, no Android and no
  * Filament; [SpeedSense3DState] keeps what lasts from frame to frame.
- * With reduced motion none of it moves.
+ * With reduced motion none of it moves. Decision 1972 adds, as iOS decision 1971:
+ * the posts along the way ([OpticalFlow3D]), the lines of air at the picture's
+ * edge and how a cab's window frame sways.
  *
  * Speeds are metres a second, lengths metres, angles degrees.
  */
@@ -285,6 +289,146 @@ internal object SpeedSense3D {
         verticalFovDeg = lens.toDouble(),
     )
 
+    // Posts along the way (decision 1972)
+
+    /** How far apart along the track, how far ahead they reach and from where they sink into the distance, metres. */
+    const val FLOW_SPACING = 45.0
+    const val FLOW_REACH = 300.0
+    const val FLOW_FADE_FROM = 210.0
+
+    /** The most of them, both sides counted. */
+    const val MOST_FLOW_ANCHORS = 16
+
+    /** How much of its height a post [metres] ahead has: whole up to [FLOW_FADE_FROM], none from [FLOW_REACH] on or behind. */
+    fun flowStrength(metres: Double): Float =
+        if (!(metres >= 0.0)) 0f else 1f - smoothstep(FLOW_FADE_FROM.toFloat(), FLOW_REACH.toFloat(), metres.toFloat())
+
+    /** The posts a train at ([x], [y], [z]) heading [yaw] sees on a straight track; on a real one, [OpticalFlow3D] with its rails. */
+    fun opticalFlowAnchors(x: Double, y: Double, z: Double, yaw: Double, reduceMotion: Boolean): List<FlowAnchor> =
+        OpticalFlow3D().step(TrackPoint(x, y, z, yaw), reduceMotion, StraightWay)
+
+    // Lines of air (decision 1972)
+
+    /** Up to this speed (120 km/h) there are none; at 300 km/h all there will be. */
+    const val AIR_START_SPEED = 120f / 3.6f
+
+    /** The most of a line's colour ever laid over the picture. */
+    const val MOST_AIR = 0.14f
+
+    /** From the picture's centre (its edge is 1) nothing within the first, all of it from the second. */
+    const val AIR_CLEAR_RADIUS = 0.72f
+    const val AIR_FULL_RADIUS = 1.15f
+
+    /** How many ways the air may run round the picture, and the metres the train runs while a line crosses it. */
+    const val AIR_LINES = 28
+    const val AIR_PERIOD = 25.0
+
+    /** The numbers of one line in [airLines]'s list: from x, y, to x, y (the picture's middle 0, its edges 1, y up), and its alpha. */
+    const val AIR_LINE_FLOATS = 5
+    private const val AIR_LENGTH = 0.2f
+    private const val AIR_NEAREST = 0.45f
+    private const val AIR_FARTHEST = 1.9f
+
+    /** How strong the lines are at [speed]: 0 to [MOST_AIR]; [inCab]: seen from the train, the rail-level view too. */
+    fun airStrength(speed: Float, inCab: Boolean, reduceMotion: Boolean): Float {
+        if (!inCab || reduceMotion || !speed.isFinite() || speed <= AIR_START_SPEED) return 0f
+        return MOST_AIR * smoothstep(AIR_START_SPEED, REFERENCE_TOP_SPEED, speed)
+    }
+
+    /** The alpha at [radius] from the picture's centre of lines of [strength]. */
+    fun airAlpha(strength: Float, radius: Float): Float {
+        if (!(strength > 0f) || !(radius > AIR_CLEAR_RADIUS)) return 0f
+        return min(strength, MOST_AIR) * smoothstep(AIR_CLEAR_RADIUS, AIR_FULL_RADIUS, radius)
+    }
+
+    /**
+     * Writes into [into] the lines of air a train sees [metres] into its ride,
+     * running out from where its way vanishes ([vanishingX], [vanishingY]);
+     * answers how many. No end of one is nearer than [AIR_CLEAR_RADIUS] to the
+     * picture's centre or to that point: signals and boards stand there.
+     */
+    fun airLines(strength: Float, metres: Double, vanishingX: Float, vanishingY: Float, into: FloatArray): Int {
+        if (!(strength > 0f) || !metres.isFinite() || !(hypot(vanishingX, vanishingY) < AIR_CLEAR_RADIUS)) return 0
+        var count = 0
+        for (line in 0 until min(AIR_LINES, into.size / AIR_LINE_FLOATS)) {
+            // Spread round the picture, no two alike: the golden ratio's multiples.
+            val angle = 2 * PI.toFloat() * (line + 0.7f * share(line * 0.618034)) / AIR_LINES
+            val gone = share(line * 0.381966 + metres / (AIR_PERIOD * (1 + 0.5 * share(line * 0.754878))))
+            val dx = cos(angle)
+            val dy = sin(angle)
+            // Nearer the eye they part faster, as everything beside a train does.
+            fun reach(at: Float) = AIR_NEAREST * exp(at * AIR_LOG)
+            val from = max(reach(gone), clearOf(vanishingX, vanishingY, dx, dy))
+            val to = reach(gone + AIR_LENGTH)
+            if (!(to > from)) continue
+            val x0 = vanishingX + dx * from
+            val y0 = vanishingY + dy * from
+            val x1 = vanishingX + dx * to
+            val y1 = vanishingY + dy * to
+            val middle = min(hypot(x0 + x1, y0 + y1), from + to) / 2
+            val alpha = airAlpha(strength, middle) * smoothstep(0f, 0.2f, gone) * (1f - smoothstep(0.75f, 1f, gone))
+            if (!(alpha > 0.002f)) continue
+            val at = count * AIR_LINE_FLOATS
+            into[at] = x0
+            into[at + 1] = y0
+            into[at + 2] = x1
+            into[at + 3] = y1
+            into[at + 4] = alpha
+            count += 1
+        }
+        return count
+    }
+
+    private val AIR_LOG = ln(AIR_FARTHEST / AIR_NEAREST)
+
+    private fun share(value: Double): Float = (value - floor(value)).toFloat()
+
+    /** How far from ([x], [y]) along ([dx], [dy]) both it and the picture's centre are [AIR_CLEAR_RADIUS] behind, and a hair more. */
+    private fun clearOf(x: Float, y: Float, dx: Float, dy: Float): Float {
+        val along = x * dx + y * dy
+        val out = -along + sqrt(max(along * along - (x * x + y * y) + AIR_CLEAR_RADIUS * AIR_CLEAR_RADIUS, 0f))
+        return max(out, AIR_CLEAR_RADIUS) + 0.0005f
+    }
+
+    // The cab's window frame (decision 1972)
+
+    /** The most a cab's frame sways past the eye, metres (under 3 dp on a phone's window post), and turns, degrees. */
+    const val MOST_FRAME_SHIFT = 0.0052f
+    const val MOST_FRAME_TURN = 0.1f
+
+    /**
+     * How the cab stands about the driver's eye: drawing away it comes back and
+     * sits down, in a curve it swings outward ([lean] as [curveLean] gives it,
+     * better eased over 0.55 s), and at speed it trembles finely ([strength],
+     * 0 to 1). Nothing at a stand, in the rail-level view, which has no cab, or
+     * with reduced motion. The 3D map has no cab to draw yet, so nothing calls this.
+     */
+    fun cabFrameParallax(
+        speed: Float,
+        acceleration: Float,
+        lean: Float,
+        strength: Float,
+        seconds: Double,
+        inCab: Boolean,
+        lowCab: Boolean,
+        reduceMotion: Boolean,
+    ): Motion {
+        if (!inCab || lowCab || reduceMotion || !speed.isFinite() || !acceleration.isFinite() || !lean.isFinite()) return Motion.STILL
+        val moving = smoothstep(PUSH_FROM, PUSH_WHOLE, speed)
+        if (moving == 0f) return Motion.STILL
+        val a = acceleration.coerceIn(-MOST_BRAKING, MOST_DRAWING_AWAY)
+        val pull = if (a > 0f) a / MOST_DRAWING_AWAY else a / MOST_BRAKING
+        val out = (lean / MOST_CURVE_LEAN).coerceIn(-1f, 1f)
+        val fine = if (strength.isFinite() && seconds.isFinite()) strength.coerceIn(0f, 1f) else 0f
+        fun wave(hertz: Double, phase: Double): Float = if (fine == 0f) 0f else sin(2 * PI * share(seconds * hertz) + phase).toFloat()
+        val forward = -0.0045f * pull
+        val right = -0.0048f * out + 0.0008f * fine * wave(2.6, 0.4)
+        val up = -0.003f * pull + 0.0012f * fine * wave(3.7, 0.0)
+        val size = sqrt(forward * forward + right * right + up * up)
+        val held = moving * min(1f, MOST_FRAME_SHIFT / max(size, 1e-9f))
+        return Motion(forward = forward * held, right = right * held, up = up * held, roll = -MOST_FRAME_TURN * out * moving)
+    }
+
     fun smoothstep(low: Float, high: Float, x: Float): Float {
         if (!(high > low)) return if (x < low) 0f else 1f
         val t = ((x - low) / (high - low)).coerceIn(0f, 1f)
@@ -303,7 +447,10 @@ internal class SpeedSense3DState {
     private var changeLasted = 0f
     private var heldAcceleration = 0f
     private var seconds = 0.0
-    private var metres = 0.0
+
+    /** How far the train has run since it was followed, metres. */
+    var metres = 0.0
+        private set
     private var settledCurvature: Float? = null
     private var sinceKnock = Float.POSITIVE_INFINITY
     private var knockSide = 0f
@@ -556,5 +703,122 @@ internal class RailLevelRide {
 
         /** The way run over which the track's turning is measured, metres. */
         const val CURVATURE_METRES = 5.0
+    }
+}
+
+/** A place on a track, scene metres, and the way it goes there (+x toward +z). */
+internal data class TrackPoint(val x: Double, val y: Double, val z: Double, val yaw: Double)
+
+/** Where the posts stand at one place of the way: metres to the left and right of the track, their feet and their tops over the rails. */
+internal data class FlowPosts(val left: Double, val right: Double, val foot: Float, val top: Float) {
+    companion object {
+        /** On open ground, clear of the train: iOS's. */
+        val GROUND = FlowPosts(2.7, 2.7, -1.5f, 0.95f)
+    }
+}
+
+/** The way ahead of a train. */
+internal interface TrackWay {
+    /** The place [metres] on along the track from [from]; `null` where it cannot be told (a tunnel, the end of the line). */
+    fun ahead(from: TrackPoint, metres: Double): TrackPoint?
+
+    /** Where posts may stand at [place]; `null` for nowhere (beside a platform). */
+    fun postsAt(place: TrackPoint): FlowPosts?
+}
+
+/** Straight on for ever. */
+internal object StraightWay : TrackWay {
+    override fun ahead(from: TrackPoint, metres: Double) =
+        TrackPoint(from.x + cos(from.yaw) * metres, from.y, from.z + sin(from.yaw) * metres, from.yaw)
+
+    override fun postsAt(place: TrackPoint): FlowPosts? = FlowPosts.GROUND
+}
+
+/** One post beside the way: where it stands, its foot and top over the rails, and how much of its height shows, 0 to 1. */
+internal data class FlowAnchor(
+    val x: Double, val y: Double, val z: Double, val yaw: Double,
+    val foot: Float, val top: Float,
+    val metresAhead: Double,
+    val strength: Float,
+)
+
+/**
+ * Decision 1972: the posts beside a followed train's way, a pair every
+ * [SpeedSense3D.FLOW_SPACING] metres up to [SpeedSense3D.FLOW_REACH] ahead (iOS
+ * decision 1971). They are the world's: the first is laid at the next multiple
+ * of the spacing in world metres, each further one that far along the track from
+ * the last, and once laid none moves until the train has passed it.
+ */
+internal class OpticalFlow3D {
+    private class Laid(val place: TrackPoint, val posts: FlowPosts?)
+
+    private val laid = ArrayDeque<Laid>()
+    private var ended = false
+
+    fun reset() {
+        laid.clear()
+        ended = false
+    }
+
+    /** The way may be told farther than before (its rails were drawn anew). */
+    fun wayChanged() {
+        ended = false
+    }
+
+    /** The posts to show with the train's nose at [nose] on [way]; none with reduced motion. */
+    fun step(nose: TrackPoint, reduceMotion: Boolean, way: TrackWay): List<FlowAnchor> {
+        if (reduceMotion || !nose.x.isFinite() || !nose.y.isFinite() || !nose.z.isFinite() || !nose.yaw.isFinite()) {
+            reset()
+            return emptyList()
+        }
+        val forwardX = cos(nose.yaw)
+        val forwardZ = sin(nose.yaw)
+        fun ahead(place: TrackPoint) = (place.x - nose.x) * forwardX + (place.z - nose.z) * forwardZ
+        while (laid.isNotEmpty() && ahead(laid.first().place) < 0.0) {
+            laid.removeFirst()
+            // The way that could not be told from there may be now.
+            ended = false
+        }
+        laid.firstOrNull()?.let { first ->
+            val aside = (first.place.z - nose.z) * forwardX - (first.place.x - nose.x) * forwardZ
+            // Another branch, another train or a jump: laid anew.
+            if (ahead(first.place) > 2 * SpeedSense3D.FLOW_SPACING || abs(aside) > SpeedSense3D.FLOW_SPACING / 2) reset()
+        }
+        if (laid.isEmpty()) {
+            val along = nose.x * forwardX + nose.z * forwardZ
+            val step = SpeedSense3D.FLOW_SPACING
+            lay(way.ahead(nose, (floor(along / step) + 1) * step - along), way)
+        }
+        // Along the track, which a curve makes a little longer than the straight line to the nose.
+        var reached = laid.firstOrNull()?.let { hypot(it.place.x - nose.x, it.place.z - nose.z) } ?: return emptyList()
+        val first = reached
+        while (!ended && first + laid.size * SpeedSense3D.FLOW_SPACING < SpeedSense3D.FLOW_REACH &&
+            laid.size < SpeedSense3D.MOST_FLOW_ANCHORS / 2
+        ) {
+            if (!lay(way.ahead(laid.last().place, SpeedSense3D.FLOW_SPACING), way)) ended = true
+        }
+        val anchors = ArrayList<FlowAnchor>(laid.size * 2)
+        for (one in laid) {
+            val strength = SpeedSense3D.flowStrength(reached)
+            val posts = one.posts
+            if (posts != null && strength > 0f) {
+                val rightX = -sin(one.place.yaw)
+                val rightZ = cos(one.place.yaw)
+                for (side in doubleArrayOf(-posts.left, posts.right)) {
+                    anchors += FlowAnchor(
+                        one.place.x + rightX * side, one.place.y, one.place.z + rightZ * side, one.place.yaw,
+                        posts.foot, posts.top, reached, strength,
+                    )
+                }
+            }
+            reached += SpeedSense3D.FLOW_SPACING
+        }
+        return anchors
+    }
+
+    private fun lay(place: TrackPoint?, way: TrackWay): Boolean {
+        if (place == null) return false
+        laid.addLast(Laid(place, way.postsAt(place)))
+        return true
     }
 }
