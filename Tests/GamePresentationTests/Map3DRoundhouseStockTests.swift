@@ -48,7 +48,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .sunYatSenMemorialHall: ((2988, "2556c7442ec3c01f"), (1400, "2e9db5df77148be")),
         .grandHotel: ((4988, "4003ea3a0fcd05bb"), (2180, "af41d6a391b6cd07")),
         .southGate: ((914, "81227e1961eac32b"), (370, "9a0dc8b1e0f6b454")),
-        .smallSouthGate: ((582, "381dd7e14f101bd"), (262, "aa78cdf67928014e")),
     ]
 
     /// The roundhouse (decision 1154) and its turntable (decision 441) are

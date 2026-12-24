@@ -139,6 +139,11 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// of one model (Fo Guang Shan's eight pagodas); `nil` for one with a
     /// model of its own, copied into its chunk.
     let sharedMesh: String?
+    /// Decision 2033: whether the trees and street furniture the map puts
+    /// out keep off it (``Map3DScene/Builder/removePropsOnLandmarks()``),
+    /// for one on ground the map plants: Taipei's Small South Gate, on a
+    /// roundabout mapped as a wood, the pavement of a street over its edge.
+    let clearsProps: Bool
 
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
@@ -146,11 +151,11 @@ public struct Map3DLandmarkRegistration: Sendable {
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-         sharedMesh: String? = nil) {
+         sharedMesh: String? = nil, clearsProps: Bool = false) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
-                  terraces: terraces, sharedMesh: sharedMesh)
+                  terraces: terraces, sharedMesh: sharedMesh, clearsProps: clearsProps)
     }
 
     /// Decision 1785: a landmark whose models come from `source`.
@@ -160,11 +165,12 @@ public struct Map3DLandmarkRegistration: Sendable {
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-         sharedMesh: String? = nil) {
+         sharedMesh: String? = nil, clearsProps: Bool = false) {
         self.turning = turning
         self.drapes = drapes
         self.terraces = terraces
         self.sharedMesh = sharedMesh
+        self.clearsProps = clearsProps
         self.replaces = replaces
         self.keeps = keeps
         self.plinth = plinth

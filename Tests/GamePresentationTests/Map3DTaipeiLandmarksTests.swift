@@ -152,7 +152,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .ximenRedHouse: 15.4
             case .grandHotel: 87
             case .southGate: 19
-            case .smallSouthGate: 14.5
             }
             for model in [full, far] {
                 let top = model.vertices.map(\.z).max() ?? 0
@@ -187,7 +186,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .gushanFerryTerminal, .cijinFerryTerminal:
                 [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines, Map3DVertex.floodlit, Map3DVertex.glowing]
-            case .southGate, .smallSouthGate:
+            case .southGate:
                 [Map3DVertex.plain, Map3DVertex.roofTiles]
             // Decision 1902's and 1910's models: their doors and panes, and
             // the walls behind their columns.
@@ -287,7 +286,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             .sunYatSenMemorialHall: (108.7, 112.5), // way 189788192
             .grandHotel: (109.8, 74.2), // way 25202548
             .southGate: (33.8, 19.6), // way 245993047
-            .smallSouthGate: (13.5, 12.5), // way 246651384
         ]
         for (landmark, plan) in plans {
             for model in [landmark.model(full: true), landmark.model(full: false)] {
@@ -315,7 +313,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             .nationalTheater: (25.03532, 121.51822), .nationalConcertHall: (25.03700, 121.51922),
             .presidentialOffice: (25.03999, 121.51198), .ximenRedHouse: (25.04208, 121.50651),
             .sunYatSenMemorialHall: (25.04000, 121.56029), .grandHotel: (25.07856, 121.52626),
-            .southGate: (25.03513, 121.51502), .smallSouthGate: (25.03691, 121.50809),
+            .southGate: (25.03513, 121.51502),
         ]
         XCTAssertEqual(Set(middles.keys), Set(plans.keys))
         for (landmark, (latitude, longitude)) in middles {

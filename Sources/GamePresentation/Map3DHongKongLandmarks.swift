@@ -140,6 +140,9 @@ extension Map3DScene.Builder {
         /// OLD-PORT-AUDIT: the ground each of the cities' landmarks
         /// covers (``LandmarkPlan``), where no footprint is drawn.
         var landmarkPlans: [LandmarkPlan] = []
+        /// Decision 2033: of those, the ones no tree or street furniture of
+        /// the map's stands on (``Map3DLandmarkRegistration/clearsProps``).
+        var propFreePlans: [LandmarkPlan] = []
         /// Decision 879: the squares a model stands on in the place of one
         /// real building (the Wenwu temple's middle hall): the footprint
         /// whose middle is within one is not drawn again, but counts as
@@ -268,6 +271,7 @@ extension Map3DScene.Builder {
             // Decision 1165: a grove stands in no building's place (its
             // trees keep clear of every outline the map has).
             if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
+            if landmark.registration?.clearsProps == true { state.landmarks.propFreePlans.append(LandmarkPlan(meshes[false]!)) }
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach
@@ -415,6 +419,12 @@ struct LandmarkPlan: Sendable, Equatable {
                 }
             }
         }
+    }
+
+    /// Decision 2033: whether the model stands over `point`'s own cell.
+    func holds(_ point: Map3DPoint) -> Bool {
+        let column = Int(((point.x - minX) / Self.cell).rounded(.down)), row = Int(((point.z - minZ) / Self.cell).rounded(.down))
+        return column >= 0 && column < columns && row >= 0 && row < rows && covered[row * columns + column]
     }
 
     /// Whether the model stands over `point`'s cell or one beside it.
