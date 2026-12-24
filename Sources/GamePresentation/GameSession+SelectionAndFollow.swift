@@ -262,7 +262,9 @@ extension GameSession {
     /// they changed: after a step, and when following starts or stops.
     func updateFollowSounds() {
         if let runningSound {
-            let sound = RunningSound.of(following: followedTrain, in: world, driven: manualDriveSound, onBridge: manualDriveOnBridge)
+            let sound = RunningSound.of(
+                following: followedTrain, in: world, driven: manualDriveSound, onBridge: manualDriveOnBridge, inCab: isCabView
+            )
             if sound != lastRunningSound {
                 lastRunningSound = sound
                 runningSound(sound)
