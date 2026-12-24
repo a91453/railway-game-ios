@@ -7,6 +7,7 @@ package io.github.a91453.railwaygame
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -19,6 +20,7 @@ import android.view.PointerIcon
 import android.view.Surface
 import android.view.TextureView
 import android.view.View as AndroidViewWidget
+import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -475,7 +477,7 @@ fun FilamentMap3D(
         val guard = runtimeGuard ?: return@LaunchedEffect
         var lastHandledTrimSeq = guard.state.value.filamentCacheReleaseSeq
         guard.state.collect { snapshot ->
-            controller.setRenderTier(snapshot.effectiveTier, snapshot.shadowCascades)
+            controller.applyLook()
             // Decision 1979: memory may run short with no trim from the system.
             if (snapshot.memoryDegraded) controller.releaseRegionalLandmarks()
             if (snapshot.filamentCacheReleaseSeq > lastHandledTrimSeq) {
@@ -688,7 +690,16 @@ private class FilamentTaipeiController(
     val bundledLandmarkTriangles: Int get() = landmarkTriangles
 
     /** Decision 1979: a downloaded region's landmark on the land; [box] is its mesh's own, about its middle. */
-    private class RegionalLandmark(val entity: Int, val mesh: GpuMesh, val box: LandmarkBox)
+    private class RegionalLandmark(val entity: Int, val mesh: GpuMesh, val box: LandmarkBox) {
+        /** Decision 2018: how far across it is the longest way, metres. */
+        val metres: Float = 2f * max(mesh.bounds.halfExtentX, max(mesh.bounds.halfExtentY, mesh.bounds.halfExtentZ))
+        var x = 0.0
+        var y = 0.0
+        var z = 0.0
+
+        /** Whether it is in the scene; not while it is too small to be seen ([showFarLandmarks]). */
+        var isDrawn = true
+    }
 
     private val regionalLandmarks = HashMap<String, RegionalLandmark>()
     private var regionalLandmarkTriangles: Int = 0
@@ -783,9 +794,23 @@ private class FilamentTaipeiController(
     private var appliedShiftX = Float.NaN
     private var appliedShiftY = Float.NaN
     @Volatile private var lowPowerMode = false
-    private var appliedRenderTier: RenderTier3D? = null
+    // Decision 2018: the look drawn, and what steps it down while a train is followed.
+    private var appliedLook: Map3DFilamentLook? = null
+    private var hostTier = RenderTier3D.AUTO
     private var appliedShadowCascades: Int =
         runtimeGuard?.state?.value?.shadowCascades ?: RuntimeMemoryThermalGuard.SHADOW_CASCADES_STANDARD
+    private var appliedShadowMapSize = Map3DFilamentLook.SHADOW_MAP_SIZE
+    private val rideQuality = Map3DRideAdaptiveQuality(
+        base = rideBaseTier(context),
+        quality = runtimeGuard?.state?.value?.requestedTier ?: RenderTier3D.AUTO,
+        store = SharedPreferencesMap3DRideQualityStore(context),
+        system = Build.FINGERPRINT,
+    )
+    private val rideWindow = Map3DRideWindow()
+    // Filament writes into these: an empty place would be passed over.
+    private val frameInfos = Array(GPU_FRAMES_READ) { Renderer.FrameInfo() }
+    private val gpuNanos = LongArray(GPU_FRAMES_READ)
+    private var eyeSeen: SpeedSense3D.Eye? = null
     private var regionalReloadNeeded = false
     // Decision 1883: which display refreshes are drawn, and when the sun's light turns.
     private val framePacer = Map3DFramePacer()
@@ -1138,6 +1163,9 @@ private class FilamentTaipeiController(
                 val landmark = regionalLandmarks[name] ?: makeRegionalLandmark(meshes.getValue(name))
                 val tm = engine.transformManager
                 tm.setTransform(tm.getInstance(landmark.entity), matrix)
+                landmark.x = spot.sceneX
+                landmark.y = floor.toDouble()
+                landmark.z = spot.sceneZ
             }
             regionalLandmarksNeeded = false
         } catch (e: Exception) {
@@ -1582,7 +1610,7 @@ private class FilamentTaipeiController(
 
     private fun buildSunShadowOptions(cascades: Int): LightManager.ShadowOptions =
         LightManager.ShadowOptions().apply {
-            mapSize = 2048
+            mapSize = appliedShadowMapSize
             shadowCascades = cascades.coerceIn(1, 4)
             stable = true
             shadowFar = Map3DShaderContract.SHADOW_FAR
@@ -1590,48 +1618,126 @@ private class FilamentTaipeiController(
             normalBias = 0.8f
         }
 
-    fun setRenderTier(
-        tier: RenderTier3D,
-        shadowCascades: Int = appliedShadowCascades,
-    ) {
+    /** The player's [tier], where no guard of decision 1769 has it. */
+    fun setRenderTier(tier: RenderTier3D) {
+        hostTier = tier
+        applyLook()
+    }
+
+    /** Decision 2018: where this device starts the views that follow a train. */
+    private fun rideBaseTier(context: Context): Map3DRideTier {
+        val display = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val smallestDp = min(display.width(), display.height()) / context.resources.displayMetrics.density
+        return Map3DRideTier.base(
+            Map3DDeviceTier.of(
+                runtimeGuard?.state?.value?.deviceMemoryTier ?: DeviceMemoryTier.UNKNOWN,
+                Build.VERSION.MEDIA_PERFORMANCE_CLASS,
+            ),
+            Map3DDeviceTier.isTablet(
+                smallestDp.toInt(),
+                hasHinge = context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE),
+            ),
+        )
+    }
+
+    /**
+     * Decision 2018: works out the look anew ([Map3DFilamentLook.of]: the player's
+     * choice, the guard's tier, the ride's) and tells Filament what changed of it.
+     */
+    fun applyLook() {
         if (destroyed) return
-        val clampedCascades = shadowCascades.coerceIn(1, 4)
-        if (appliedRenderTier == tier && appliedShadowCascades == clampedCascades) return
-        val eco = tier == RenderTier3D.LOW_POWER
-        val balanced = tier == RenderTier3D.BALANCED
-        lowPowerMode = eco
-        view.isShadowingEnabled = !eco
-        view.antiAliasing = if (eco) View.AntiAliasing.NONE else View.AntiAliasing.FXAA
-        view.dithering = if (eco) View.Dithering.NONE else View.Dithering.TEMPORAL
-        view.multiSampleAntiAliasingOptions = View.MultiSampleAntiAliasingOptions().apply {
-            this.enabled = false
-            sampleCount = 1
-        }
-        val scale = when (tier) {
-            RenderTier3D.AUTO -> 1.0f
-            RenderTier3D.BALANCED -> 0.85f
-            RenderTier3D.LOW_POWER -> 0.72f
-        }
-        view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
-            this.enabled = eco || balanced
-            minScale = scale
-            maxScale = scale
-            homogeneousScaling = true
-            quality = if (eco) View.QualityLevel.LOW else View.QualityLevel.MEDIUM
-        }
-        renderer.frameRateOptions = renderer.frameRateOptions.apply {
-            interval = if (eco) 2 else 1
-        }
-        if (clampedCascades != appliedShadowCascades) {
-            val lm = engine.lightManager
-            val li = lm.getInstance(sunEntity)
-            if (li != 0) {
-                lm.setShadowOptions(li, buildSunShadowOptions(clampedCascades))
+        val guard = runtimeGuard?.state?.value
+        val look = Map3DFilamentLook.of(
+            ride = rideQuality,
+            chosen = guard?.requestedTier ?: hostTier,
+            effective = guard?.effectiveTier ?: hostTier,
+            cascades = guard?.shadowCascades ?: RuntimeMemoryThermalGuard.SHADOW_CASCADES_STANDARD,
+            thermal = guard?.thermalLevel ?: ThermalLevel.NONE,
+            density = surfaceView.resources.displayMetrics.density,
+        )
+        val last = appliedLook
+        if (look == last) return
+        appliedLook = look
+        val eco = look.tier == RenderTier3D.LOW_POWER
+        if (look.tier != last?.tier) {
+            lowPowerMode = eco
+            view.antiAliasing = if (eco) View.AntiAliasing.NONE else View.AntiAliasing.FXAA
+            view.dithering = if (eco) View.Dithering.NONE else View.Dithering.TEMPORAL
+            view.multiSampleAntiAliasingOptions = View.MultiSampleAntiAliasingOptions().apply {
+                this.enabled = false
+                sampleCount = 1
             }
-            appliedShadowCascades = clampedCascades
+            renderer.frameRateOptions = renderer.frameRateOptions.apply {
+                interval = if (eco) 2 else 1
+            }
         }
-        appliedRenderTier = tier
-        Log.i(TAG, "3D render tier=$tier (shadows=${!eco}, cascades=$appliedShadowCascades, aa=${view.antiAliasing}, scale=$scale, interval=${if (eco) 2 else 1})")
+        if (look.tier != last?.tier || look.resolutionScale != last.resolutionScale) {
+            view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
+                this.enabled = look.resolutionScale < 1f
+                minScale = look.resolutionScale
+                maxScale = look.resolutionScale
+                homogeneousScaling = true
+                quality = if (eco) View.QualityLevel.LOW else View.QualityLevel.MEDIUM
+            }
+        }
+        if (last == null || look.sun != last.sun) applySunShadows(look.sun)
+        if (look.leastLandmarkDp != last?.leastLandmarkDp) showFarLandmarks()
+        Log.i(TAG, "3D render tier=${look.tier} ride=${rideQuality.tier} (shadows=${look.sun != null}, cascades=$appliedShadowCascades, map=$appliedShadowMapSize, aa=${view.antiAliasing}, scale=${look.resolutionScale}, interval=${if (eco) 2 else 1})")
+    }
+
+    /** Only for what [Map3DRideAdaptiveQuality.settle] let through: it is seen all over the picture at once. */
+    private fun applySunShadows(sun: Map3DSunShadowPlan?) {
+        view.isShadowingEnabled = sun != null
+        if (sun == null) return
+        val clampedCascades = sun.cascades
+        if (clampedCascades == appliedShadowCascades && sun.mapSize == appliedShadowMapSize) return
+        appliedShadowCascades = clampedCascades
+        appliedShadowMapSize = sun.mapSize
+        val lm = engine.lightManager
+        val li = lm.getInstance(sunEntity)
+        if (li != 0) lm.setShadowOptions(li, buildSunShadowOptions(clampedCascades))
+    }
+
+    /** Decision 2018: leaves out the landmarks too small to be seen from the train ([Map3DRideTier.leastLandmarkDp]). */
+    private fun showFarLandmarks() {
+        if (regionalLandmarks.isEmpty()) return
+        val leastDp = appliedLook?.leastLandmarkDp ?: 0f
+        val dpPerRadian = Map3DFarLandmark.dpPerRadian(viewportHeight, surfaceView.resources.displayMetrics.density, lensDegrees)
+        val eye = eyeSeen
+        for (landmark in regionalLandmarks.values) {
+            val away = if (eye == null) 0.0 else {
+                val dx = landmark.x - eye.x
+                val dy = landmark.y - eye.y
+                val dz = landmark.z - eye.z
+                sqrt(dx * dx + dy * dy + dz * dz)
+            }
+            val drawn = Map3DFarLandmark.isDrawn(landmark.isDrawn, landmark.metres, away, dpPerRadian, leastDp)
+            if (drawn == landmark.isDrawn) continue
+            landmark.isDrawn = drawn
+            if (drawn) scene.addEntity(landmark.entity) else scene.remove(landmark.entity)
+        }
+    }
+
+    /** Decision 2018: a new half second begins, for how well the phone keeps up. */
+    private fun startMeasuring() {
+        frameCounter = 0
+        fpsWindowStartNanos = System.nanoTime()
+        rideWindow.restart()
+    }
+
+    /** A frame's time on the GPU, of the last few; negative where the phone does not tell it. */
+    private fun gpuFrameNanos(): Long {
+        gpuNanos.fill(-1L)
+        val count = renderer.getFrameInfoHistory(frameInfos)
+        for (index in 0 until min(count, frameInfos.size)) gpuNanos[index] = frameInfos[index].gpuFrameDuration
+        return Map3DRideLoad.medianGpuNanos(gpuNanos)
+    }
+
+    /** Decision 2018: whether a train is followed, and stands at a station. Asked at every frame; only a change does anything. */
+    private fun updateRideMotion() {
+        val id = if (currentPreset == CameraPreset3D.LIVE_TRAIN) trackedTrainId else null
+        val motion = Map3DRideAdaptiveQuality.rideMotion(isFollowing = id != null, trainId = id, train = followedTrain)
+        if (rideQuality.move(motion, System.currentTimeMillis())) applyLook()
     }
 
     /** [shot]: where [preset] looks on the live map ([CameraPresets3D.shot]); `null` for [CameraPreset3D.LIVE_TRAIN]. */
@@ -2240,8 +2346,7 @@ private class FilamentTaipeiController(
     fun resume() {
         if (destroyed || running) return
         running = true
-        fpsWindowStartNanos = System.nanoTime()
-        frameCounter = 0
+        startMeasuring()
         framePacer.noteMotion(fpsWindowStartNanos)
         samplePowerAndRefresh()
         choreographer.postFrameCallback(frameCallback)
@@ -2272,7 +2377,7 @@ private class FilamentTaipeiController(
         if (shiftX != currentShiftX || shiftY != currentShiftY) framePacer.noteMotion(frameTimeNanos)
         refreshPitch()
         framePacer.observeCamera(frameTimeNanos, targetX, targetY, targetZ, yawDeg, pitchDeg, distance)
-        return framePacer.isFrameDue(
+        val isDue = framePacer.isFrameDue(
             frameTimeNanos = frameTimeNanos,
             refreshHz = displayRefreshHz,
             following = currentPreset == CameraPreset3D.LIVE_TRAIN && trackedTrainId != null,
@@ -2284,6 +2389,8 @@ private class FilamentTaipeiController(
             ),
             lowPowerTier = lowPowerMode,
         )
+        rideWindow.aimed(framePacer.targetFps)
+        return isDue
     }
 
     private fun renderFrame(frameTimeNanos: Long) {
@@ -2304,6 +2411,7 @@ private class FilamentTaipeiController(
 
         val cpuStart = System.nanoTime()
         updateTrainsAndCamera(frameTimeNanos)
+        updateRideMotion()
         publishCameraOrbit(frameTimeNanos)
         applyDayNightLighting(latestFrame, frameTimeNanos)
 
@@ -2329,10 +2437,15 @@ private class FilamentTaipeiController(
                 regionalLandmarkTriangles
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
-            if (guardSnap != null && (guardSnap.effectiveTier != appliedRenderTier || guardSnap.shadowCascades != appliedShadowCascades)) {
-                setRenderTier(guardSnap.effectiveTier, guardSnap.shadowCascades)
-            }
-            val effectiveTier = guardSnap?.effectiveTier ?: appliedRenderTier ?: if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO
+            rideQuality.record(
+                load = rideWindow.load(frameCounter, elapsed, gpuFrameNanos(), hasLand),
+                thermal = guardSnap?.thermalLevel ?: ThermalLevel.NONE,
+                powerSave = powerSaveMode,
+                nowMillis = System.currentTimeMillis(),
+            )
+            applyLook()
+            showFarLandmarks()
+            val effectiveTier = guardSnap?.effectiveTier ?: hostTier
             val stats = Stats3D(
                 backend = backendLabel,
                 fps = fps,
@@ -2350,14 +2463,13 @@ private class FilamentTaipeiController(
             if (fpsWindowStartNanos > 0L) {
                 Log.i(
                     TAG,
-                    "stats: $backendLabel fps=$fps/${framePacer.targetFps} tier=$effectiveTier lowPower=$lowPowerMode " +
+                    "stats: $backendLabel fps=$fps/${framePacer.targetFps} tier=$effectiveTier ride=${rideQuality.tier} lowPower=$lowPowerMode " +
                         "cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} " +
                         "tris=$totalTris pss=${stats.pssMb}MB nat=${stats.nativeHeapMb}MB avail=${stats.availMb}MB " +
                         "thermal=${stats.thermalStatus} trim=${stats.trimCount} drew=$drew",
                 )
             }
-            frameCounter = 0
-            fpsWindowStartNanos = System.nanoTime()
+            startMeasuring()
         }
     }
 
@@ -2503,6 +2615,7 @@ private class FilamentTaipeiController(
         val seen = SpeedSense3D.sensed(
             railLevelEye ?: SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ), speedSense.motion, ride.yaw,
         )
+        eyeSeen = seen
         camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
         applyLens()
 
@@ -2918,6 +3031,9 @@ private class FilamentTaipeiController(
 
         /** Decision 1972: how near a train is before it is watched for passing the followed one, metres. */
         const val MEETING_METRES = 1_500.0
+
+        /** Decision 2018: how many of the last frames' GPU times are read, twice a second. */
+        const val GPU_FRAMES_READ = 15
 
         /** Decision 1719: the sky before GameCore's first lighting, a clear midday. */
         val INITIAL_SKY = SkyboxPalette(
