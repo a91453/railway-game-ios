@@ -238,6 +238,18 @@ internal class TrainVariantTable {
         return TrainVariantResolver.withOverride(chosen, preferred, available)
     }
 
+    /**
+     * Decision 1970: the most train [trainId] runs at, m/s, for how fast its
+     * speed feels: 300 km/h on a high-speed line; `null` (not known) on any
+     * other, as GameCore's interface does not say a train's own.
+     */
+    fun topSpeedOf(trainId: Long, followed: TrainFollowState?): Float? {
+        val lineIndex = TrainLineBadgeResolver.lineIndexOf(trainId, followed, trainLines) ?: return null
+        val current = lines
+        val line = current.getOrNull(lineIndex)?.takeIf { it.index == lineIndex } ?: current.firstOrNull { it.index == lineIndex }
+        return if (line?.isHighSpeed == true) SpeedSense3D.REFERENCE_TOP_SPEED else null
+    }
+
     private fun sameKind(a: LineSummary, b: LineSummary): Boolean =
         a.index == b.index && a.name == b.name && a.code == b.code &&
             a.isHighSpeed == b.isHighSpeed && a.isFreight == b.isFreight

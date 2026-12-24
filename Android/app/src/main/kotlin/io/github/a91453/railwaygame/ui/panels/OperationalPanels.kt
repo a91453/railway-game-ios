@@ -88,6 +88,7 @@ import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
 import io.github.a91453.railwaygame.OvertakeLoopPriorityPresenter
 import io.github.a91453.railwaygame.PanelHeader
+import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
 import io.github.a91453.railwaygame.StationDetail
@@ -548,6 +549,8 @@ fun LinesPanelLeaf(
     // Decision 1862: the air routes page, opened from the bottom of the list.
     airRoutesOpen: Boolean = false,
     onAirRoutesOpenChange: (Boolean) -> Unit = {},
+    // Decision 1970: shows a line alone on the network overview; without it its page offers none.
+    onShowLineOnOverview: ((LineSummary) -> Unit)? = null,
 ) {
     val lines by linesFlow.collectAsStateWithLifecycle()
     val detail by lineDetailFlow.collectAsStateWithLifecycle()
@@ -574,6 +577,7 @@ fun LinesPanelLeaf(
             lines = lines,
             liveryChoices = liveryChoices,
             onChooseTrainLivery = onChooseTrainLivery,
+            onShowOnOverview = onShowLineOnOverview,
         )
         return
     }
@@ -764,6 +768,7 @@ private fun LineDetailContent(
     lines: List<LineSummary> = emptyList(),
     liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
+    onShowOnOverview: ((LineSummary) -> Unit)? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -850,6 +855,14 @@ private fun LineDetailContent(
                 lines = lines,
             )
         } else {
+            // Decision 1970: where this line runs, on the network overview, when it has a line to draw there.
+            val drawable = remember(detail.stops, stations) {
+                NetworkOverviewLineLink.shows(detail.stops.map { it.stationIndex }, stations)
+            }
+            if (onShowOnOverview != null && drawable) {
+                ShowOnOverviewRow(lineName = line.name, onClick = { onShowOnOverview(line) })
+            }
+
             // 2x2 Key Metrics Grid (clean sizing inside <= 380dp side panels)
             val headwayText = if (line.headwayMinutes > 0L) {
                 stringResource(R.string.line_headway_mins_fmt, line.headwayMinutes.toInt())
@@ -2160,6 +2173,39 @@ internal fun FleetStatusEmpty(
                 onClick = onShowAll,
             )
         }
+    }
+}
+
+/** Decision 1970: the way from a line's page to the network overview, framing that line alone. */
+@Composable
+private fun ShowOnOverviewRow(lineName: String, onClick: () -> Unit) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val description = stringResource(R.string.line_show_on_overview_a11y_fmt, lineName)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
+            .clip(shape)
+            .background(c.surfaceInset, shape)
+            .border(1.dp, if (hovered) c.accentTeal else c.divider, shape)
+            .alongPointerHover(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AlongGlyphIcon(glyph = AlongGlyph.WholeView, tint = c.accentTeal, size = 16.dp)
+        Text(
+            text = stringResource(R.string.line_show_on_overview),
+            color = c.textPrimary,
+            style = AlongTheme.typography.chipLabel,
+            modifier = Modifier.weight(1f).clearAndSetSemantics {},
+        )
+        AlongGlyphIcon(glyph = AlongGlyph.ChevronRight, tint = c.textTertiary, size = 14.dp)
     }
 }
 
