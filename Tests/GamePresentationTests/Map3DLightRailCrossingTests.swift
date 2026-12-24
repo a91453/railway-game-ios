@@ -105,7 +105,8 @@ final class Map3DLightRailCrossingTests: XCTestCase {
     // MARK: Real lines not bought
 
     /// A real line's track along the ground, 1.4 km across a road: a light
-    /// rail's crossing has nothing but paint, a railway's its barriers.
+    /// rail's crossing has nothing but paint, a railway's its barriers. On
+    /// Japan's map the paint is the white stop lines alone (decision 1960).
     func testARealLightRailsCrossingHasNoBarriersAndARealRailwaysHas() throws {
         let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 32.8, longitudeDegrees: 130.7)))
         let frame = try XCTUnwrap(RealWorldFrame(world: world)), metre = Double(WorldCoordinate.unitsPerMetre)
@@ -134,7 +135,8 @@ final class Map3DLightRailCrossingTests: XCTestCase {
             XCTAssertEqual(crossings.count, 1, system)
             XCTAssertTrue(crossings.allSatisfy { $0.isLightRail && $0.isFlush && $0.gateFeet.isEmpty }, system)
             XCTAssertTrue(colours.isDisjoint(with: gateColours), "\(system): a barrier's post")
-            XCTAssertTrue(colours.contains(Map3DPalette.crossingHatch), "\(system): the paint")
+            XCTAssertTrue(colours.contains(Map3DScene.Builder.stopWhite), "\(system): the paint")
+            XCTAssertFalse(colours.contains(Map3DPalette.crossingHatch), "\(system): Taiwan's hatching")
             assertSilent(crossings, system)
         }
         for system in ["tra_sched", "jrkyushu", "jrwest"] {
