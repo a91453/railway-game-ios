@@ -779,4 +779,15 @@
     <string name="line_show_on_overview_a11y_fmt">在路網全覽看 %1$s</string>
     <!-- Decision 2006: the 3D map's compass. -->
     <string name="map3d_compass_reset_north">重置朝北</string>
+    <!-- Decision 2034: the network's records and its postcard. -->
+    <string name="network_records_title">路網之最</string>
+    <string name="network_records_waiting">正在整理你的路網</string>
+    <string name="postcard_make">做明信片</string>
+    <string name="postcard_title">路網明信片</string>
+    <string name="postcard_company_name">公司名稱</string>
+    <string name="postcard_company_name_default">我的鐵道</string>
+    <string name="postcard_appearance">外觀</string>
+    <string name="postcard_light">淺色</string>
+    <string name="postcard_dark">深色</string>
+    <string name="postcard_share_failed">明信片沒有分享出去，請再試一次。</string>
 </resources>

@@ -335,6 +335,10 @@ class GameSession(
     private val _networkLineStops = MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap())
     val networkLineStops: StateFlow<Map<Long, MiniMapLineStops>> = _networkLineStops
 
+    /** Decision 2034: the network as [requestNetworkSnapshot] last read it; `null` until it is asked, and while it is read. */
+    private val _networkSnapshot = MutableStateFlow<NetworkSnapshot?>(null)
+    val networkSnapshot: StateFlow<NetworkSnapshot?> = _networkSnapshot
+
     /** Decision 1950: what the network overview's layers read from the running game, while one of them is shown. */
     private val _networkAnalysis = MutableStateFlow(NetworkAnalysis())
     val networkAnalysis: StateFlow<NetworkAnalysis> = _networkAnalysis
@@ -517,6 +521,23 @@ class GameSession(
     fun requestNetworkLineStops() = enqueueCommand { ctx ->
         _networkLineStops.value = _lines.value.fold(emptyMap()) { known, line ->
             withMiniMapLineStops(known, readLineDetail(ctx.world, line))
+        }
+    }
+
+    /** Decision 2034: reads the whole network once, as the records or the postcard open; what was read before goes at once. */
+    fun requestNetworkSnapshot() {
+        _networkSnapshot.value = null
+        enqueueCommand { ctx ->
+            val map = (_state.value as? SessionState.Running)?.map ?: return@enqueueCommand
+            _networkSnapshot.value = NetworkSnapshot.read(
+                map = map,
+                region = _region.value,
+                seconds = GameCoreNative.seconds(ctx.world),
+                economy = readEconomySummary(ctx.world),
+                lines = readLineSummaries(ctx.world),
+                stopsOf = { GameCoreNative.lineStops(ctx.world, it) },
+                capacityOf = { GameCoreNative.lineCapacityJson(ctx.world, it) },
+            )
         }
     }
 
@@ -949,6 +970,7 @@ class GameSession(
         trainLinesDue = true
         if (trainServiceDirectory.clear()) _trainServices.value = emptyMap()
         _networkLineStops.value = emptyMap()
+        _networkSnapshot.value = null
         ctx.analysis.clear()
         _networkAnalysis.value = NetworkAnalysis()
         _selectedLineDetail.value = null
