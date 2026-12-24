@@ -122,6 +122,78 @@ final class Map3DRealLevelCrossingTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(roadTop(crossing.point.x, 602, in: meshes(builder), kind: .tertiary)), crossing.deckTop, accuracy: 0.05)
     }
 
+    // MARK: Whose map it is (decision 1936)
+
+    /// Hong Kong's railways have no public level crossing: a road cutting
+    /// the player's track there keeps its deck, so its traffic does not run
+    /// through the bed, with no post, boom, cabinet or paint; the same
+    /// ground in Finland, Japan and Taiwan has each its own post.
+    func testHongKongsRailwaysHaveNoLevelCrossings() throws {
+        let places: [(region: Map3DStreetRegion, latitude: Double, longitude: Double)] = [
+            (.hongKong, 22.4442, 114.1701), (.taiwan, 23.7117, 120.5413), (.finland, 66.4978, 25.7056), (.japan, 33.5906, 130.3989),
+        ]
+        for place in places {
+            var world = try flatWorld(lines: [510, 514])
+            world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: place.latitude, longitudeDegrees: place.longitude)))
+            let builder = built(world, roads: [road([(500, 300), (500, 724)])]), message = "\(place.region)"
+            XCTAssertEqual(builder.state.streets.crossings.count, 1, message)
+            let crossing = try XCTUnwrap(builder.state.streets.crossings.first, message)
+            XCTAssertEqual(crossing.region, place.region)
+            let units = Dictionary(uniqueKeysWithValues: Map3DScene.Builder.crossingGateModels.map { ($0.value, $0.key) })
+            let standing = builder.props.values.joined().compactMap { units[$0.model] }
+            let painted = meshes(builder).flatMap(\.vertices).contains { $0.color == Map3DPalette.crossingHatch || $0.color == Map3DScene.Builder.barrierRed }
+            XCTAssertEqual(try XCTUnwrap(roadTop(500, 512, in: meshes(builder)), message), crossing.deckTop, accuracy: 0.05, message)
+            if place.region == .hongKong {
+                XCTAssertTrue(crossing.gateFeet.isEmpty && standing.isEmpty, message)
+                XCTAssertFalse(painted, message)
+                XCTAssertFalse(crossing.isGated)
+            } else {
+                XCTAssertEqual(crossing.gateFeet.count, 2, message)
+                XCTAssertEqual(standing.filter { $0 == .post(in: place.region) }.count, 2, message)
+                XCTAssertEqual(standing.filter { $0 == .taiwanSign }.count, place.region == .taiwan ? 2 : 0, message)
+                XCTAssertEqual(standing.filter { $0 == .relayBox }.count, 1, message)
+                XCTAssertTrue(painted, message)
+            }
+        }
+    }
+
+    /// Taiwan's sign stands beside each post on every kind of road, square
+    /// on and at a slant: off the lanes and the pavement, clear of the
+    /// tracks, the post and the cabinet, on the traffic's side of the post
+    /// and facing it.
+    func testTaiwansSignStandsBesideThePost() throws {
+        let model = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.taiwanSign])
+        for lines: [Int64] in [[512], [510, 514]] {
+            let world = try flatWorld(lines: lines)
+            for kind in Map3DBaseMap.RoadKind.allCases where kind != .motorway {
+                for lean in [-150.0, 0, 150] {
+                    let builder = built(world, roads: [road([(500 - lean, 300), (500 + lean, 724)], kind: kind)]), message = "\(kind), \(lean), \(lines.count) tracks"
+                    let crossing = try XCTUnwrap(builder.state.streets.crossings.first, message)
+                    let signs = builder.props.values.joined().filter { $0.model == model }
+                    XCTAssertEqual(signs.count, 2, message)
+                    let cabinet = try relayBoxes(builder).map { Map3DPoint($0.transform[12], 0, $0.transform[14]) }
+                    for sign in signs {
+                        let m = sign.transform, foot = Map3DPoint(m[12], 0, m[14]), from = foot - Map3DPoint(crossing.point.x, 0, crossing.point.z)
+                        XCTAssertEqual(m[13], 20, accuracy: 0.3, "\(message): on the ground")
+                        for x: Float in [-0.5, 0.5] {
+                            let edge = from + Map3DPoint(m[0], 0, m[2]) * x
+                            XCTAssertGreaterThanOrEqual(abs(edge.dot(crossing.across)), crossing.halfWidth, "\(message): off the pavement")
+                        }
+                        for z in lines { XCTAssertGreaterThan(abs(foot.z - Float(z)), 3.5, message) }
+                        // A road at a slant: the nearer post, not the way along it.
+                        let (end, post) = try XCTUnwrap(crossing.gateFeet.min { (Map3DPoint($0.foot.x, 0, $0.foot.z) - foot).length
+                                < (Map3DPoint($1.foot.x, 0, $1.foot.z) - foot).length })
+                        XCTAssertGreaterThan((foot - Map3DPoint(post.x, 0, post.z)).length, 1, message)
+                        XCTAssertGreaterThan(abs(foot.z - 512), abs(post.z - 512), "\(message): before the post")
+                        for box in cabinet { XCTAssertGreaterThan((foot - box).length, 1.5, message) }
+                        // Its +y, the faces', away from the track.
+                        XCTAssertGreaterThan(Map3DPoint(m[4], 0, m[6]).dot(crossing.along) * end, 0.9, message)
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: The relay cabinet (decision 1912)
 
     private func relayBoxes(_ builder: Map3DScene.Builder) throws -> [Map3DInstance] {
@@ -162,7 +234,7 @@ final class Map3DRealLevelCrossingTests: XCTestCase {
                     }
                     // Its door, +y, away from the track.
                     XCTAssertGreaterThan(box.transform[6] * (middle.z - 512), 0.99, message)
-                    let post = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.post])
+                    let post = try XCTUnwrap(Map3DScene.Builder.crossingGateModels[.taiwanPost])
                     builder.removeProps(on: Set((0..<16).flatMap { row in (0..<16).map { Map3DScene.ChunkKey(column: $0, row: row) } }))
                     XCTAssertEqual(try relayBoxes(builder).count, 1, message)
                     XCTAssertEqual(builder.props.values.joined().filter { $0.model == post }.count, 2, message)
