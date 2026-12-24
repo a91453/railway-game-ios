@@ -257,8 +257,6 @@ struct Map3DCompanyBar: View {
     let startIdleMode: @MainActor () -> Void
 
     var body: some View {
-        let _ = Self._printChanges() // TEMPORARY PROBE
-        let _ = fflush(nil)
         HStack(spacing: 10) {
             HUDCash(session: session)
             HUDRequestsButton(session: session)
@@ -661,8 +659,6 @@ struct GameMenu: View, Equatable {
     }
 
     var body: some View {
-        let _ = Self._printChanges() // TEMPORARY PROBE
-        let _ = fflush(nil)
         GameMenuRows(
             session: session, launcher: launcher, screen: screen, prompts: prompts,
             showsGoals: showsGoals, showsTourism: showsTourism, language: language
@@ -676,8 +672,6 @@ private struct GameMenuLabel: View {
     @Environment(\.alongTheme) private var theme
 
     var body: some View {
-        let _ = Self._printChanges() // TEMPORARY PROBE
-        let _ = fflush(nil)
         Image(systemName: "line.3.horizontal")
             .font(.subheadline.weight(.bold))
             .foregroundStyle(theme.colors.accentTeal)
@@ -706,8 +700,6 @@ private struct GameMenuRows: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        let _ = Self._printChanges() // TEMPORARY PROBE
-        let _ = fflush(nil)
         let layout = GameMenuLayout(showsGoals: showsGoals, showsTourism: showsTourism)
         Menu {
             // Decision 226, later (2026-10-16): the rows and their order

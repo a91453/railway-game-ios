@@ -1727,58 +1727,6 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertFalse(app.buttons["map3D.close"].exists)
     }
 
-    // TEMPORARY (decision 1920): how often a finger-length press turns a
-    // settings switch, and what redraws the open game menu.
-    func testProbeM1() { probeMenu(Self.probe3D) }
-    func testProbeM2() { probeMenu(Self.probe3D) }
-    func testProbeM3() { probeMenu(Self.probe3D) }
-    func testProbeM4() { probeMenu(Self.probe3D) }
-    func testProbeM5() { probeMenu(Self.probe3D) }
-    func testProbeMain2() { testANewGameOpensOnTheThreeDMap() }
-    func testProbeMain3() { testANewGameOpensOnTheThreeDMap() }
-
-    private static let probe3D = ["-stage-3d", "-ui-test-3d-models-first", "-map3D.quality", "saving"]
-
-    private func probeGame(_ more: [String]) -> (XCUIApplication, XCUIElement) {
-        continueAfterFailure = true
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + more
-        app.launch()
-        let newGame = app.buttons["start.newGame"]
-        XCTAssertTrue(newGame.appears(within: 15))
-        app.bringStartButtonIntoView(newGame)
-        newGame.tap()
-        app.chooseBlankMap()
-        guard more.contains("-stage-3d") else { return (app, app.buttons["hud.menu"].firstMatch) }
-        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60))
-        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 120))
-        return (app, app.descendants(matching: .any)["map3D.company"].firstMatch.buttons["hud.menu"].firstMatch)
-    }
-
-    private func probeMenu(_ more: [String], paused: Bool = false) {
-        let (app, menu) = probeGame(more)
-        defer { app.terminate() }
-        if paused {
-            app.buttons.matching(NSPredicate(format: "label == 'Pause'")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
-        }
-        for round in 0..<2 {
-            XCTAssertTrue(menu.becomesHittable(within: 20))
-            menu.tap()
-            let settings = app.menuItems("menu.settings", label: "Settings").firstMatch
-            XCTAssertTrue(settings.appears(within: 30))
-            Thread.sleep(forTimeInterval: 8)
-            let begun = Date()
-            settings.tap()
-            print("PROBEMENU \(name) #\(round) settings tapped in \(Int(Date().timeIntervalSince(begun) * 1000)) ms")
-            let done = app.buttons["settings.done"]
-            XCTAssertTrue(done.appears(within: 20))
-            done.tap()
-            XCTAssertTrue(done.disappears(within: 20))
-        }
-        XCTFail("PROBEMENU keeps the recording")
-    }
-
     private func attach(_ app: XCUIApplication, named name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
