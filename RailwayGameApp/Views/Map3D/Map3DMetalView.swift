@@ -98,6 +98,11 @@ final class Map3DMetalView: MTKView {
     /// Decision 333: the train the camera follows, from behind
     /// (``Map3DFollow``); set with ``follow(_:reduceMotion:)``.
     private(set) var following: Map3DFollow?
+    /// Decision 1976: whether the followed train's marker posts are drawn
+    /// now, so the feed works them out only then.
+    var wantsMarkerPosts: Bool {
+        following?.wantsMarkerPosts(reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled) ?? false
+    }
     /// Decision 714 (MAP3D-FAR): the map from above (scene x and z), which
     /// a drag cannot take the camera's target off; `nil` before a scene
     /// is shown.
@@ -1977,11 +1982,17 @@ final class Map3DMetalView: MTKView {
         // Decision 1966: the cab's push, tremble and knocks, laid on the
         // camera last and never read back into the next frame's.
         let sense = speedSense.advance(pose, follow: following, elapsed: elapsed, reduceMotion: stillCamera)
+        // Decision 1976: a timetabled train's speed is read once a second,
+        // so the cab's lens takes the eased one and does not step with it.
+        // One driven by hand (`pacing.isDriving`: a drive is on, and the
+        // train driven is the one followed) is read at every frame: its
+        // lens answers the handle at once.
+        let lensSpeed: Float? = pacing.isDriving ? nil : speedSense.speed
         // Decision 1233: by a tunnel the eye is drawn into the bore, by how
         // near a portal the train's front is; a flight lands there at once.
         let wanted = following.guardsTunnels ? Map3DFollow.enclosure(head: pose, openings: openings) : 0
         if let flight = flying?.flight {
-            let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera)
+            let open = following.camera(following: pose, from: camera, elapsed: 0, turnsAtOnce: true, reduceMotion: stillCamera, lensSpeed: lensSpeed)
             followOpen = open
             followEnclosure = wanted
             camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)
@@ -1996,7 +2007,7 @@ final class Map3DMetalView: MTKView {
             } else if following.view == .cab, let followOpen {
                 from.roll = followOpen.roll
             }
-            let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera)
+            let open = following.camera(following: pose, from: from, elapsed: elapsed, reduceMotion: stillCamera, lensSpeed: lensSpeed)
             followOpen = open
             followEnclosure = share
             camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)

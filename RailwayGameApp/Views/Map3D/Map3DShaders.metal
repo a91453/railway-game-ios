@@ -2346,7 +2346,7 @@ fragment half4 map3dAirFragment(Map3DSkyOut in [[stage_in]], constant Map3DAirUn
     float turn = (atan2(at.y, at.x) / (2.0 * M_PI_F) + 0.5) * airWays;
     float way = min(floor(turn), airWays - 1.0);
     // What runs past goes outward: the same line is farther out later.
-    float run = air.flow.y - log(reach) / airTurn + hash12(float2(way, 3.7));
+    float run = air.flow.y - log(max(reach, 1e-4)) / airTurn + hash12(float2(way, 3.7));
     float cell = floor(run), along = run - cell;
     cell -= airCells * floor(cell / airCells);
     float on = step(1.0 - airShare, hash12(float2(way + 11.3, cell)));

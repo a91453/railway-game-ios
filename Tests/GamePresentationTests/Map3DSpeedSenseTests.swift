@@ -72,6 +72,57 @@ final class Map3DSpeedSenseTests: XCTestCase {
         XCTAssertEqual(bus.lens, Map3DFollow.cabLens)
     }
 
+    /// Decision 1976: the cab's lens opens by the speed it is given, an eased
+    /// one, not the pose's; by the pose's with none; and never with Reduce
+    /// Motion. Nothing else of the camera reads it.
+    func testTheLensTakesTheSpeedItIsGiven() {
+        let camera = Map3DCamera(viewport: landscape)
+        func seen(_ view: Map3DFollow.View = .cab, speed: Float, lensSpeed: Float?, reduceMotion: Bool = false) -> Map3DCamera {
+            follow(view).camera(following: pose(speed: speed, curvature: 1 / 600), from: camera, elapsed: 0.016, reduceMotion: reduceMotion, lensSpeed: lensSpeed)
+        }
+        func lens(_ speed: Float) -> Float { Sense.cabLens(speed: speed, maxSpeed: highSpeed, viewport: landscape, reduceMotion: false) }
+        XCTAssertEqual(seen(speed: kmh(100), lensSpeed: kmh(200)).lens, lens(kmh(200)))
+        XCTAssertEqual(seen(speed: kmh(200), lensSpeed: kmh(100)).lens, lens(kmh(100)))
+        XCTAssertEqual(seen(speed: kmh(200), lensSpeed: 0).lens, Map3DFollow.cabLens)
+        XCTAssertGreaterThan(lens(kmh(200)), lens(kmh(100)))
+        // As before with none, given or left out.
+        let before = follow().camera(following: pose(speed: kmh(200), curvature: 1 / 600), from: camera, elapsed: 0.016)
+        XCTAssertEqual(before.lens, lens(kmh(200)))
+        XCTAssertEqual(seen(speed: kmh(200), lensSpeed: nil), before)
+        // The lean on a curve goes by the train's own speed.
+        XCTAssertNotEqual(before.roll, 0)
+        XCTAssertEqual(seen(speed: kmh(200), lensSpeed: kmh(100)).roll, before.roll)
+        for given in [nil, Float(0), kmh(120), highSpeed] {
+            XCTAssertEqual(seen(speed: kmh(200), lensSpeed: given, reduceMotion: true).lens, Map3DFollow.cabLens)
+        }
+        // Nor do the views from outside heed it.
+        for view in [Map3DFollow.View.back, .aboveBack, .side, .window] {
+            XCTAssertEqual(seen(view, speed: kmh(200), lensSpeed: 0), seen(view, speed: kmh(200), lensSpeed: nil), "\(view)")
+        }
+    }
+
+    /// Decision 1976: a timetabled train's speed read once a second steps the
+    /// lens at that frame; the eased speed spreads the step over many.
+    func testTheEasedSpeedTakesTheSecondsStepOutOfTheLens() {
+        var state = Map3DSpeedSenseState(), metres: Float = 0
+        var camera = Map3DCamera(viewport: landscape), eased: [Float] = [], stepped: [Float] = []
+        let frame: Float = 1 / 60
+        for index in 0..<600 {
+            // Drawing away at 0.6 m/s², read at each whole second.
+            let speed = kmh(100) + Float(index / 60) * 0.6
+            metres += speed * frame
+            let pose = pose(at: metres, speed: speed)
+            state.advance(pose, follow: follow(), elapsed: Double(frame), reduceMotion: false)
+            stepped.append(follow().camera(following: pose, from: camera, elapsed: Double(frame)).lens ?? 0)
+            camera = follow().camera(following: pose, from: camera, elapsed: Double(frame), lensSpeed: state.speed)
+            eased.append(camera.lens ?? 0)
+        }
+        func most(_ lenses: [Float]) -> Float { zip(lenses.dropFirst(), lenses).map { abs($0 - $1) }.max() ?? 0 }
+        XCTAssertGreaterThan(most(stepped), 0)
+        XCTAssertLessThan(most(eased), most(stepped) / 10)
+        XCTAssertEqual(eased.last ?? 0, stepped.last ?? 1, accuracy: most(stepped) / 10, "and it gets there")
+    }
+
     func testAnOrdinaryTrainIsBriskWhereAHighSpeedTrainIsCalm() {
         let start = Sense.lensStartSpeed
         let ordinary = Sense.blended(speed: kmh(90), maxSpeed: local, from: start)
@@ -471,6 +522,17 @@ final class Map3DSpeedSenseTests: XCTestCase {
 
     // MARK: The air (decision 1971)
 
+    /// Decision 1976: worked out from a train's cab alone, not with Reduce
+    /// Motion; asked for no train, the posts put up are let go of at once.
+    func testThePostsAreWorkedOutFromTheCabAlone() {
+        for view in [Map3DFollow.View.cab, .back, .aboveBack, .side, .window, .station] {
+            XCTAssertEqual(follow(view).wantsMarkerPosts(reduceMotion: false), view == .cab, "\(view)")
+            XCTAssertFalse(follow(view).wantsMarkerPosts(reduceMotion: true), "\(view)")
+        }
+        XCTAssertTrue(follow(low: true).wantsMarkerPosts(reduceMotion: false), "low over the rails too")
+        XCTAssertFalse(Map3DFollow(bus: BusID(route: BusRouteID(rawValue: 1), run: 1), view: .cab).wantsMarkerPosts(reduceMotion: false))
+    }
+
     func testTheAirIsFaintAtTheEdgesAndNoneTo120() {
         for speed in stride(from: Float(0), through: 120, by: 1) { XCTAssertEqual(Sense.airStrength(speed: kmh(speed), follow: follow(), reduceMotion: false), 0) }
         var last: Float = 0
@@ -633,6 +695,10 @@ final class Map3DSpeedSenseTests: XCTestCase {
         XCTAssertTrue(view.contains("+ trackUniformValues()\n            + Map3DCamera.nearTreeRow(height: nil)"))
         XCTAssertTrue(view.contains("current.lowCab == follow.lowCab {"))
         XCTAssertTrue(view.contains("speedSense.advance(pose, follow: following, elapsed: elapsed, reduceMotion: stillCamera)"))
+        // Decision 1976: the lens by the eased speed, on a flight and after
+        // it, but for a train driven by hand.
+        XCTAssertTrue(view.contains("let lensSpeed: Float? = pacing.isDriving ? nil : speedSense.speed"))
+        XCTAssertEqual(view.components(separatedBy: "reduceMotion: stillCamera, lensSpeed: lensSpeed)").count - 1, 2)
         XCTAssertTrue(try source("Map3DViewRepresentable.swift").contains("view.following?.lowCab != follow?.lowCab"))
         // A train driven by hand is drawn with no glide: its speed is the drive's.
         let feed = try source("Map3DTrainFeed.swift")
@@ -671,6 +737,13 @@ final class Map3DSpeedSenseTests: XCTestCase {
         // The air over the scene, the cab's window posts over the air.
         let air = try XCTUnwrap(view.range(of: "setRenderPipelineState(airDrawing.pipeline)")), cab = try XCTUnwrap(view.range(of: "cabDrawing.draw(variant:"))
         XCTAssertLessThan(air.lowerBound, cab.lowerBound)
-        XCTAssertTrue(try source("Map3DTrainFeed.swift").contains("frame.flowPosts = opticalFlow.posts(ahead:"))
+        XCTAssertTrue(try source("Map3DTrainFeed.swift").contains("frame.flowPosts = opticalFlow.posts(ahead: postsAhead"))
+        // Decision 1976: worked out only where they are drawn; and the air's
+        // logarithm never of nothing.
+        XCTAssertTrue(try source("Map3DTrainFeed.swift").contains("let postsAhead = markerPosts ? followedTrain.flatMap"))
+        XCTAssertTrue(try source("Map3DViewRepresentable.swift").contains("markerPosts: view?.wantsMarkerPosts ?? false)"))
+        XCTAssertTrue(view.contains("following?.wantsMarkerPosts(reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled) ?? false"))
+        XCTAssertTrue(shader.contains("log(max(reach, 1e-4))"))
+        XCTAssertFalse(shader.contains("log(reach)"))
     }
 }

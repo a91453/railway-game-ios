@@ -100,6 +100,9 @@ public struct RailJointCadenceTracker: Hashable, Sendable {
         guard let last = distanceMetres, distance >= last, distance - last <= Self.longestStepMetres else {
             distanceMetres = distance
             nextBeat = firstBeat(after: distance)
+            // Decision 1976: a gap marked before the train was moved is not
+            // where it is now.
+            gapAhead = false
             return
         }
         distanceMetres = distance
