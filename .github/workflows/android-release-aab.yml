@@ -12,10 +12,11 @@ name: Android release bundle
 # (check-apk-16kb.py --require-debug-symbols), and the unstripped libraries
 # are zipped as Play Console takes native debug symbols by hand. Decision
 # 1758: the base module's compressed size is held under Play's limits
-# (check-aab-size.py). Decision 1981: the five downloadable regional 3D M3DA
-# packs and their landmark anchor JSONs are generated in parallel in the pinned
-# Swift Linux container (never committed to git), verified, summarized in the
-# job summary, and uploaded as an artifact ready for Play Asset Delivery.
+# (check-aab-size.py). Decision 1981: the six downloadable regional 3D M3DA
+# packs (five until decision 1983 added northern Taiwan's) and their landmark
+# anchor JSONs are generated in parallel in the pinned Swift Linux container
+# (never committed to git), verified, summarized in the job summary, and
+# uploaded as an artifact ready for Play Asset Delivery.
 on:
   workflow_dispatch:
     inputs:
@@ -25,10 +26,9 @@ on:
         required: true
         default: '1.0.0'
       version_code:
-        description: 'versionCode (a whole number of 1 or more, higher than any upload before)'
+        description: 'versionCode (a whole number of 2 or more, higher than any upload before)'
         type: string
         required: true
-        default: '1'
       require_signing:
         description: 'Fail unless the release key secrets are set'
         type: boolean
@@ -91,7 +91,7 @@ jobs:
     name: Regional 3D scene packs (M3DA + anchors)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    # Decision 1665 / 1981: pinned GHCR Swift image builds the five downloadable
+    # Decision 1665 / 1981: pinned GHCR Swift image builds the six downloadable
     # regional 3D packs and landmark anchors outside git.
     container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
@@ -106,9 +106,9 @@ jobs:
         run: |
           set -eu
           dir=regional-scene3d-packs
-          regions="taiwanSouth kansai kyushu hongKong rovaniemi"
+          regions="taipeiNorth taiwanSouth kansai kyushu hongKong rovaniemi"
           count=$(find "$dir" -maxdepth 1 -type f | wc -l | tr -d ' ')
-          test "$count" -eq 10 || { echo "::error::Expected 10 files in $dir, got $count"; ls -la "$dir"; exit 1; }
+          test "$count" -eq 12 || { echo "::error::Expected 12 files in $dir, got $count"; ls -la "$dir"; exit 1; }
           total_m3da=0
           total_anchors=0
           {
@@ -178,8 +178,9 @@ jobs:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
-            echo "::error::version_code must be a whole number from 1 to 2100000000"
+          # Decision 1986: 1 is what a build given no version has, and is not signed.
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE < 2 || VERSION_CODE > 2100000000 )); then
+            echo "::error::version_code must be a whole number from 2 to 2100000000"
             exit 1
           fi
           if ! [[ "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,49}$ ]]; then
@@ -187,6 +188,31 @@ jobs:
             exit 1
           fi
           echo "versionCode $VERSION_CODE, versionName $VERSION_NAME"
+      - name: Cache Gradle packages
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Self-test the tile tool the build runs
+        run: python3 -I tools/basemap/sea_box.py --selftest
+      - name: Run the app's JVM unit tests (neutral brand)
+        working-directory: Android
+        run: |
+          # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
+          if ! ./gradlew --no-daemon :app:testDebugUnitTest; then
+            echo "::warning::Gradle testDebugUnitTest failed; sleeping 30s and retrying with --refresh-dependencies"
+            sleep 30
+            ./gradlew --no-daemon --refresh-dependencies :app:testDebugUnitTest
+          fi
+      # Decision 1988: only after the JVM tests. ANDROID_KEYSTORE_PATH reaches
+      # every later step, and build.gradle.kts stops a build that sees it
+      # without the other three, which only the bundle's own step is given.
       - name: Release key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -215,28 +241,6 @@ jobs:
           else
             echo "SIGNED=false" >> "$GITHUB_ENV"
             echo "::warning::No release key secrets: building an unsigned bundle to check, not to upload."
-          fi
-      - name: Cache Gradle packages
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
-      - name: Self-test the tile tool the build runs
-        run: python3 -I tools/basemap/sea_box.py --selftest
-      - name: Run the app's JVM unit tests (neutral brand)
-        working-directory: Android
-        run: |
-          # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
-          if ! ./gradlew --no-daemon :app:testDebugUnitTest; then
-            echo "::warning::Gradle testDebugUnitTest failed; sleeping 30s and retrying with --refresh-dependencies"
-            sleep 30
-            ./gradlew --no-daemon --refresh-dependencies :app:testDebugUnitTest
           fi
       # Decision 1811: inject the released launcher app_name into the working
       # copy before packaging the AAB (never committed to git; required when

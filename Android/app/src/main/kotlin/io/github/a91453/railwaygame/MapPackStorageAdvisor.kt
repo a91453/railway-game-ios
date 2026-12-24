@@ -84,7 +84,7 @@ data class CleanupResult(
 
 /**
  * Decision 1717 (Android counterpart of iOS decision 1619): the device's free
- * space, the six live regions' 3D packs and what a cleanup could free. Reading
+ * space, the live regions' 3D packs and what a cleanup could free. Reading
  * never changes a file; [cleanupRemnants] removes only `.part` files and
  * damaged `.m3da` files lying directly in the pack folder.
  */
@@ -176,14 +176,14 @@ object MapPackStorageAdvisor {
 /**
  * Decision 1745: a launch map as the storage tab lists it, with its 2D base
  * map ([RegionalBasemapMap], decision 1744) and its 3D packs
- * ([RegionalM3daPack], decision 1717; Taiwan has two).
+ * ([RegionalM3daPack], decision 1717; Taiwan has three, only Taipei's bundled).
  */
 enum class LaunchStorageRegion(
     val regionId: String,
     val basemap: RegionalBasemapMap,
     val scenePacks: List<RegionalM3daPack>,
 ) {
-    TAIWAN("taiwan", RegionalBasemapMap.TAIWAN, listOf(RegionalM3daPack.TAIPEI, RegionalM3daPack.TAIWAN_SOUTH)),
+    TAIWAN("taiwan", RegionalBasemapMap.TAIWAN, listOf(RegionalM3daPack.TAIPEI, RegionalM3daPack.TAIPEI_NORTH, RegionalM3daPack.TAIWAN_SOUTH)),
     HONG_KONG("hongKong", RegionalBasemapMap.HONG_KONG, listOf(RegionalM3daPack.HONG_KONG)),
     FUKUOKA("fukuoka", RegionalBasemapMap.KYUSHU, listOf(RegionalM3daPack.KYUSHU)),
     KANSAI("jp-kansai", RegionalBasemapMap.KANSAI, listOf(RegionalM3daPack.KANSAI)),

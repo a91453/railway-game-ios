@@ -41,6 +41,22 @@ class StringsAndWiringTest {
         return out
     }
 
+    /** Decision 1988: the texts that change with a count, each by its quantities. */
+    private fun plurals(folder: String): Map<String, Map<String, String>> {
+        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File(mainDir(), "res/$folder/strings.xml")).getElementsByTagName("plurals")
+        val out = LinkedHashMap<String, Map<String, String>>()
+        for (index in 0 until nodes.length) {
+            val plural = nodes.item(index) as org.w3c.dom.Element
+            val items = plural.getElementsByTagName("item")
+            val name = plural.getAttribute("name")
+            assertFalse("$folder names $name twice", out.containsKey(name))
+            out[name] = (0 until items.length).map { items.item(it) as org.w3c.dom.Element }
+                .associate { it.getAttribute("quantity") to it.textContent }
+        }
+        return out
+    }
+
     private val argument = Regex("""%(\d+)\$[sdf]|%(\d+)\$\.\d+f""")
 
     private fun arguments(text: String): List<String> =
@@ -69,6 +85,41 @@ class StringsAndWiringTest {
                 assertEquals("$folder/$name takes other arguments", arguments(text), arguments(translated))
             }
         }
+    }
+
+    /**
+     * Decision 1988: English says one and many apart, Chinese and Japanese have one
+     * form; each takes the same arguments, and each is asked for by its count.
+     */
+    @Test
+    fun pluralTexts_areSaidInEveryLanguage_andAskedForByTheirCount() {
+        val english = plurals("values")
+        assertEquals(23, english.size)
+        assertTrue(english.keys.none { it in strings("values") })
+        for ((name, forms) in english) {
+            assertEquals(name, listOf("one", "other"), forms.keys.toList())
+            assertTrue("$name says one as it says many", forms.getValue("one") != forms.getValue("other"))
+            assertEquals(name, arguments(forms.getValue("other")), arguments(forms.getValue("one")))
+        }
+        for (folder in languages.drop(1)) {
+            val other = plurals(folder)
+            assertEquals(folder, english.keys.toList(), other.keys.toList())
+            for ((name, forms) in other) {
+                assertEquals("$folder/$name", listOf("other"), forms.keys.toList())
+                val text = forms.getValue("other")
+                assertTrue("$folder/$name", text.isNotBlank() && text != english.getValue(name).getValue("other"))
+                assertEquals("$folder/$name", arguments(english.getValue(name).getValue("other")), arguments(text))
+            }
+        }
+        val sources = File(mainDir(), "kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        for (name in english.keys) {
+            assertTrue("$name is not shown", Regex("""pluralStringResource\(\s*R\.plurals\.$name,""").containsMatchIn(sources))
+            assertFalse("$name is asked for as a string", Regex("""R\.string\.$name\b""").containsMatchIn(sources))
+        }
+        // A sentence with several counts takes each as a text of its own.
+        assertEquals("1 line", english.getValue("finance_network_lines_fmt").getValue("one").format(1))
+        assertEquals("%1\$s · %2\$s · %3\$s · %4\$s", strings("values").getValue("finance_network_assets_fmt"))
+        assertEquals("+2 transfers", english.getValue("line_stop_transfer_fmt").getValue("other").format(2))
     }
 
     @Test
@@ -181,11 +232,13 @@ class StringsAndWiringTest {
         // decision 1907 the current place's TalkBack line;
         // decision 1950 the network overview's three layers and their keys (19);
         // decision 1962 the fleet's status filters' 12;
-        // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7).
-        assertEquals(668, english.size)
+        // decision 1970 the rail-level view's 2 and the network overview's and a line page's way to each other (7);
+        // decision 1983 the northern Taiwan landmarks pack's name;
+        // decision 1988 took away 5 nothing showed, and made 15 plurals (pluralTexts_…).
+        assertEquals(649, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 668, table.size)
+            assertEquals("$folder: how many strings", 649, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -218,14 +271,14 @@ class StringsAndWiringTest {
     fun decision1717_savesHealthAndStorageTab_areSaidInEveryLanguage_andWired() {
         val needed = listOf(
             "settings_tab_storage",
-            "save_health_healthy_fmt", "save_health_attention_title", "save_health_recovery_title",
+            "save_health_attention_title", "save_health_recovery_title",
             "save_health_issue_damaged_fmt", "save_health_issue_paused_lines_fmt", "save_health_issue_interrupted_fmt",
             "save_health_issue_failed_launch", "save_health_backup_present", "save_health_backup_missing",
             "save_health_recovery_hint",
             "storage_device_heading", "storage_free_fmt", "storage_unavailable",
             "storage_tier_comfortable", "storage_tier_low", "storage_tier_critical",
             "storage_saves_fmt", "storage_packs_heading", "storage_pack_usage_fmt",
-            "storage_region_taipei", "storage_region_taiwan_south", "storage_region_kansai",
+            "storage_region_taipei", "storage_region_taipei_north", "storage_region_taiwan_south", "storage_region_kansai",
             "storage_region_kyushu", "storage_region_hong_kong", "storage_region_rovaniemi",
             "storage_status_bundled", "storage_status_installed", "storage_status_not_installed",
             "storage_status_damaged", "storage_status_partial",
@@ -535,8 +588,8 @@ class StringsAndWiringTest {
         assertTrue(panel.contains("openExternalUrl(context, PRIVACY_POLICY_URL)"))
         assertTrue(panel.contains("openExternalUrl(context, SUPPORT_URL)"))
         val opener = panel.substring(panel.indexOf("private fun openExternalUrl("), panel.indexOf("private fun SourcesPrivacyTabContent("))
-        assertTrue(opener.contains("runCatching {"))
-        assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, Uri.parse(url))"))
+        assertTrue(opener.contains("} catch (_: Exception) {"))
+        assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, url.toUri())"))
         assertTrue(panel.contains("SourcesPrivacyTabContent(activeRegionId = activeRegionId)"))
 
         // The 3D map's credit opens that tab, and it and the station pins are mounted with the 3D map only.
@@ -684,7 +737,6 @@ class StringsAndWiringTest {
             "advisor_disruption_turnback_both" to Triple("Turnback at both ends", "雙端折返", "両端で折り返し"),
             "advisor_diagram_pill_bunching" to Triple("Bunching", "串車", "団子運転"),
             "advisor_diagram_pill_turnaround" to Triple("Turnaround squeeze", "折返不足", "折り返し不足"),
-            "advisor_diagram_healthy_fmt" to Triple("No anomalies · %1\$d trains checked", "無異常 · 已檢查 %1\$d 列", "異常なし・%1\$d本を確認"),
         )
         val en = strings("values")
         val zh = strings("values-zh-rTW")
@@ -695,7 +747,8 @@ class StringsAndWiringTest {
             assertEquals(name, words.third, ja.getValue(name))
         }
         val added = en.keys.filter { it.startsWith("advisor_") }
-        assertEquals(24, added.size)
+        // Decision 1988: two more, the trains checked and the anomalies, are plurals.
+        assertEquals(22, added.size)
         for (name in added) {
             for (table in listOf(zh, ja)) {
                 assertTrue("$name is the English", table.getValue(name) != en.getValue(name))
@@ -745,7 +798,6 @@ class StringsAndWiringTest {
                 "站內股道未知：以兩股正線估算。",
                 "配線が不明なため、本線2線として試算しています。",
             ),
-            "traction_fleet_count_fmt" to Triple("%1\$d trains", "%1\$d 列", "%1\$d編成"),
             "traction_crossings_heading" to Triple("Power boundaries", "供電交界", "電源切替区間"),
         )
         val en = strings("values")
@@ -757,7 +809,7 @@ class StringsAndWiringTest {
             assertEquals(name, words.third, ja.getValue(name))
         }
         val added = en.keys.filter { it.startsWith("board_led_") || it.startsWith("overtake_") || it.startsWith("traction_") }
-        assertEquals(13, added.size)
+        assertEquals(12, added.size)
         for (name in added) {
             assertEquals(name, arguments(en.getValue(name)), arguments(zh.getValue(name)))
             assertEquals(name, arguments(en.getValue(name)), arguments(ja.getValue(name)))
@@ -817,11 +869,6 @@ class StringsAndWiringTest {
             "hsr_air_heading" to Triple("Rail against air fares", "高鐵與飛機票價競爭", "高速鉄道と航空の運賃競争"),
             "hsr_air_badge_over" to Triple("Over limit", "超過上限", "上限超過"),
             "hsr_air_air_share" to Triple("Planes", "飛機分擔", "航空のシェア"),
-            "turnaround_cars_assumed_fmt" to Triple(
-                "No train on the map: %1\$d cars assumed.",
-                "地圖上沒有列車：以 %1\$d 輛編組估算。",
-                "地図上に列車がないため、%1\$d両編成として試算しています。",
-            ),
             "turnaround_platform_assumed" to Triple(
                 "Platform length not known: assumed to fit the train.",
                 "月台長度未知：假設容得下列車。",
@@ -839,7 +886,7 @@ class StringsAndWiringTest {
             assertEquals(name, words.third, ja.getValue(name))
         }
         val added = en.keys.filter { it.startsWith("hsr_air_") || it.startsWith("turnaround_") || it.startsWith("holiday_ops_") }
-        assertEquals(17, added.size)
+        assertEquals(16, added.size)
         for (name in added) {
             assertTrue(name, zh.containsKey(name) && ja.containsKey(name))
             assertEquals(name, arguments(en.getValue(name)), arguments(zh.getValue(name)))
@@ -950,8 +997,9 @@ class StringsAndWiringTest {
         val zh = strings("values-zh-rTW")
         val ja = strings("values-ja")
         val added = en.keys.filter { name -> prefixes.any { name.startsWith(it) } }
-        // Decision 1842 added the way from the settings to the lines, and the note on a line's page.
-        assertEquals(88, added.size)
+        // Decision 1842 added the way from the settings to the lines, and the note on a line's page;
+        // decision 1988 made the cars assumed for a stop a plural.
+        assertEquals(87, added.size)
         for (name in added) {
             for ((folder, table) in listOf("values-zh-rTW" to zh, "values-ja" to ja)) {
                 val text = table[name]
@@ -1179,7 +1227,7 @@ class StringsAndWiringTest {
         assertTrue(panel.contains("onClick = { openProblemReport(context) }"))
         val opener = panel.substring(panel.indexOf("private fun openProblemReport("), panel.indexOf("private fun SourcesPrivacyTabContent("))
         // Only a mail app takes it; without one the support page opens, so the button always does something.
-        assertTrue(opener.contains("Intent(Intent.ACTION_SENDTO, Uri.parse(mail.uri()))"))
+        assertTrue(opener.contains("Intent(Intent.ACTION_SENDTO, mail.uri().toUri())"))
         assertTrue(opener.contains("if (opened.isFailure) openExternalUrl(context, SUPPORT_URL)"))
     }
 

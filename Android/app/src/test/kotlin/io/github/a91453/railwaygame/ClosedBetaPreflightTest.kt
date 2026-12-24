@@ -60,7 +60,7 @@ class ClosedBetaPreflightTest {
         assertTrue(manifest.contains("""android:roundIcon="@mipmap/ic_launcher_round""""))
 
         val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        for (iconFile in listOf("mipmap-anydpi-v26/ic_launcher.xml", "mipmap-anydpi-v26/ic_launcher_round.xml")) {
+        for (iconFile in listOf("mipmap-anydpi/ic_launcher.xml", "mipmap-anydpi/ic_launcher_round.xml")) {
             val file = File(mainDir(), "res/$iconFile")
             assertTrue("$iconFile missing", file.isFile)
             val doc = parser.parse(file)
@@ -261,6 +261,9 @@ class ClosedBetaPreflightTest {
         val available = LaunchRegions.availableIds(emptyBasemapRoot, emptyM3daRoot)
         assertEquals(setOf("taiwan"), available)
         assertEquals(LaunchRegions.BUNDLED_IDS, available)
+        // Decision 1983: Taiwan opens on its bundled pack; northern Taiwan's other landmarks are not waited for.
+        assertEquals(RegionalM3daPack.TAIPEI, LaunchRegions.primaryM3daPackOf("taiwan"))
+        assertEquals(setOf("taiwan"), LaunchRegions.availableIds(null, null))
 
         val state = NewRegionPicker.state(LaunchRegions.FALLBACK, RegionEntitlement(), available)
         assertEquals(listOf("taiwan"), state.rows.map { it.regionId })

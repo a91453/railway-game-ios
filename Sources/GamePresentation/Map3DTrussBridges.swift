@@ -137,6 +137,8 @@ extension Map3DScene.Builder {
     /// Decision 1033: the truss bridges' pieces the scene holds, each
     /// where no track or platform but a tunnel's runs within it; in full
     /// close by, the far model from afar. Returns how many were built.
+    /// Decision 1989: each drawn as an instance of its model's shared
+    /// mesh (``addSharedLandmark(_:foot:turn:at:)``).
     @discardableResult
     mutating func addTrussBridges(frame: RealWorldFrame) -> Int {
         var built = 0
@@ -162,13 +164,14 @@ extension Map3DScene.Builder {
                     ground = foot
                 }
                 let anchor = Map3DPoint(centre.x, 0, centre.z)
+                let shared = addSharedLandmark(piece.model, foot: Map3DPoint(centre.x, foot, centre.z), turn: turn, at: anchor)
                 let saved = target
                 var far: Map3DMesh?
                 for (level, full) in [(Target.near, true), (.far, false)] {
                     target = level
                     let mesh = model[full]!.placed(origin: centre, ground: foot, rotation: turn)
                     keptColours.formUnion(mesh.vertices.map(\.color))
-                    self.mesh(at: anchor) { $0.append(mesh) }
+                    if !shared { self.mesh(at: anchor) { $0.append(mesh) } }
                     if !full { far = mesh }
                 }
                 target = saved

@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.util.Locale
 
 /**
@@ -160,9 +161,7 @@ internal class SharedPreferencesTrainLiveryPreferenceStore(context: Context) : T
 
     override fun save(overrides: Map<String, TrainModelVariant>) {
         val text = TrainLiveryOverride.encode(overrides)
-        val editor = prefs.edit()
-        if (text.isEmpty()) editor.remove(KEY_OVERRIDES) else editor.putString(KEY_OVERRIDES, text)
-        editor.apply()
+        prefs.edit { if (text.isEmpty()) remove(KEY_OVERRIDES) else putString(KEY_OVERRIDES, text) }
     }
 
     private companion object {

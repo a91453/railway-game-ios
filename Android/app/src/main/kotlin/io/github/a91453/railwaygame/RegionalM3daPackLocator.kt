@@ -5,10 +5,12 @@ import java.io.IOException
 import java.io.RandomAccessFile
 
 /**
- * Decision 1717: the 3D packs of the six regions open to play, as decision
+ * Decision 1717: the 3D packs of the regions open to play, as decision
  * 1716's encoder names them (`<regionKey>_pack.m3da`). Only Taipei's is in the
  * APK; the others are to come as downloads into [RegionalM3daPackLocator.packRoot].
- * [mapRegionId] is the map the pack belongs to (both Taiwan packs are the Taiwan map).
+ * [mapRegionId] is the map the pack belongs to (all three Taiwan packs are the
+ * Taiwan map: decision 1983's [TAIPEI_NORTH] adds northern Taiwan's other
+ * landmarks to the bundled [TAIPEI]).
  */
 enum class RegionalM3daPack(
     val regionKey: String,
@@ -16,6 +18,7 @@ enum class RegionalM3daPack(
     val isBundledInApk: Boolean,
 ) {
     TAIPEI("taipei", "taiwan", isBundledInApk = true),
+    TAIPEI_NORTH("taipeiNorth", "taiwan", isBundledInApk = false),
     TAIWAN_SOUTH("taiwanSouth", "taiwan", isBundledInApk = false),
     KANSAI("kansai", "kansai", isBundledInApk = false),
     KYUSHU("kyushu", "kyushu", isBundledInApk = false),

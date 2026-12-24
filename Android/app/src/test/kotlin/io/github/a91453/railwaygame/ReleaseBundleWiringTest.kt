@@ -101,6 +101,38 @@ class ReleaseBundleWiringTest {
         assertEquals(Regex("""actions/checkout@""").findAll(text).count(), Regex("""persist-credentials: false""").findAll(text).count())
     }
 
+    /**
+     * Decision 1988: GITHUB_ENV reaches every later step, and Gradle stops when it
+     * sees some of the four key variables without the rest: no Gradle runs between
+     * the key's step and the one that is given all four.
+     */
+    @Test
+    fun theReleaseKeyIsReadOnlyAfterTheUnitTests_andGradleNeverSeesHalfOfIt() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        val steps = text.substringAfter("\n  bundle-release:\n").split("\n      - ").drop(1)
+        fun step(name: String) = steps.indexOfFirst { it.startsWith("name: $name\n") }.also { assertTrue("no step $name", it >= 0) }
+        val key = step("Release key")
+        val build = step("Build the release bundle")
+        assertTrue(step("Run the app's JVM unit tests (neutral brand)") < key)
+        assertTrue(key < build)
+        assertTrue(steps[key].contains("echo \"ANDROID_KEYSTORE_PATH=\$RUNNER_TEMP/release.keystore\" >> \"\$GITHUB_ENV\""))
+        assertEquals(listOf(build), steps.indices.filter { it > key && steps[it].contains("./gradlew") })
+        for (name in keyVariables - "ANDROID_KEYSTORE_PATH") {
+            assertTrue("$name is not given to the build", steps[build].contains("          $name: \${{"))
+        }
+        for (before in steps.take(key)) assertFalse(before.lineSequence().first(), before.contains("ANDROID_KEYSTORE_PATH:") || before.contains("secrets."))
+    }
+
+    /** Decision 1988: `verifyReleaseVersionForPlay` signs no version code of 1, so the form offers none and refuses it at once. */
+    @Test
+    fun theReleaseWorkflowAsksForAVersionCode_ofTwoOrMore() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        val input = text.substringAfter("\n      version_code:\n").substringBefore("\n      require_signing:\n")
+        assertTrue(input.contains("required: true"))
+        assertFalse(input.contains("default:"))
+        assertTrue(text.contains("(( VERSION_CODE < 2 || VERSION_CODE > 2100000000 ))"))
+    }
+
     @Test
     fun theReleaseWorkflowBuildsAndSummarizesRegional3DPacks() {
         val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
@@ -110,10 +142,13 @@ class ReleaseBundleWiringTest {
         val job = text.substring(jobStart, nextJob)
         assertTrue(job.contains("container: ghcr.io/a91453/railway-game-swift:6.4.4-noble"))
         assertTrue(job.contains("""ANDROID_SCENE3D_REGIONAL_WRITE="${'$'}PWD/regional-scene3d-packs" swift test --filter AndroidScene3DRegionalPacksTests"""))
-        for (region in listOf("taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi")) {
+        for (region in listOf("taipeiNorth", "taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi")) {
             assertTrue("regional-3d-packs checks $region", job.contains(region))
         }
-        assertTrue(job.contains("test \"\$count\" -eq 10"))
+        // Every pack the APK does not carry, in the locator's order.
+        val regions = RegionalM3daPack.entries.filter { !it.isBundledInApk }.joinToString(" ") { it.regionKey }
+        assertTrue(job.contains("regions=\"$regions\""))
+        assertTrue(job.contains("test \"\$count\" -eq 12"))
         assertTrue(job.contains("GITHUB_STEP_SUMMARY"))
         assertTrue(job.contains("name: android-release-regional-3d-packs"))
         assertTrue(job.contains("if-no-files-found: error"))

@@ -1,3 +1,8 @@
+// Decision 1986: this lint check comes with MapLibre's own Timber, and asks an app
+// that logs with Timber not to mix in Log. The app plants no Timber tree, so a
+// line sent there would be lost.
+@file:Suppress("LogNotTimber")
+
 package io.github.a91453.railwaygame
 
 import android.content.res.AssetManager
@@ -55,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,6 +92,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -351,7 +358,7 @@ fun GameScreen(
     // Decision 1970: a followed train seen from low over its rails; off at the start of every ride.
     var railLevelView by remember { mutableStateOf(false) }
     var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
-    var focusNonce by remember { mutableStateOf(0L) }
+    var focusNonce by remember { mutableLongStateOf(0L) }
     var lastActiveSpeed by remember {
         mutableStateOf(if (speed == Speed.PAUSED) Speed.X10 else speed)
     }
@@ -3599,7 +3606,7 @@ private fun TrainFollowMiniCardLeaf(
                         )
                         if (trainInfo != null) {
                             Text(
-                                text = stringResource(R.string.train_cars_elevation, trainInfo.cars, trainInfo.elevationMeters),
+                                text = pluralStringResource(R.plurals.train_cars_elevation, trainInfo.cars, trainInfo.cars, trainInfo.elevationMeters),
                                 color = c.textTertiary,
                                 style = AlongTheme.typography.microLabel,
                                 maxLines = 1,
@@ -4401,7 +4408,7 @@ private fun TrainListRow(
                     maxLines = 1,
                 )
                 Text(
-                    text = stringResource(R.string.train_cars_elevation, info.cars, info.elevationMeters),
+                    text = pluralStringResource(R.plurals.train_cars_elevation, info.cars, info.cars, info.elevationMeters),
                     color = if (isFollowed) c.textSecondary else c.textTertiary,
                     style = AlongTheme.typography.microLabel,
                     maxLines = 1,
@@ -4545,9 +4552,9 @@ private fun formatClock(frame: WorldFrame?): String {
 
 @Composable
 private fun formatTrainsCompact(frame: WorldFrame?): String {
-    if (frame == null) return stringResource(R.string.trains_compact, 0, 0)
+    if (frame == null) return pluralStringResource(R.plurals.trains_compact, 0, 0, 0)
     val moving = (0 until frame.trainCount).count {
         frame.trains[it * GameCoreNative.TRAIN_STRIDE + 4].toInt() and 1 == 1
     }
-    return stringResource(R.string.trains_compact, frame.trainCount, moving)
+    return pluralStringResource(R.plurals.trains_compact, frame.trainCount, frame.trainCount, moving)
 }

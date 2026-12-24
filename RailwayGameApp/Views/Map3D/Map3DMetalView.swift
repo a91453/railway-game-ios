@@ -305,6 +305,18 @@ final class Map3DMetalView: MTKView {
     private var cityKitPrototypes: [Int: IndexedMesh] = [:]
     private var cityKitBatchCache = Map3DPropBatch.RingCache<ObjectIdentifier>()
     private var cityKitBatchSources: [[MTLBuffer]] = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
+    /// Decision 1989: the repeated landmarks' shared meshes on the GPU
+    /// (``Map3DLandmarkPrototypes``), one near and one far each, made the
+    /// first time a chunk that holds one is drawn and kept.
+    private var landmarkPrototypes: [Int: (near: IndexedMesh, far: IndexedMesh)] = [:]
+    /// Decision 1989: the fragment stages the chunks take and no other
+    /// instanced model does (the sun's map in one tap, decision 342's
+    /// cones, a streamed chunk's reveal) behind the instanced vertex
+    /// stage, so a landmark drawn as an instance looks as its copy in the
+    /// chunk's mesh did.
+    private var landmarkOneTapPipeline: MTLRenderPipelineState?
+    private var landmarkSeeThroughPipeline: MTLRenderPipelineState?
+    private var landmarkRevealPipeline: MTLRenderPipelineState?
     /// Decision 1666: Wave B1 street vehicle prototypes uploaded lazily on
     /// first draw (`0..<Map3DStreetVehiclesWaveB1.prototypes.count`).
     private var waveB1VehiclePrototypes: [Int: (vertices: MTLBuffer, vertexCount: Int)] = [:]
@@ -412,6 +424,10 @@ final class Map3DMetalView: MTKView {
         for index in chunks.indices { total += chunks[index].bytes }
         // Decision 1437: the kit layouts' prototypes, once for every chunk.
         for prototype in cityKitPrototypes.values { total += prototype.vertices.length + prototype.indices.length }
+        // Decision 1989: and the repeated landmarks' shared meshes.
+        for prototype in landmarkPrototypes.values {
+            total += prototype.near.vertices.length + prototype.near.indices.length + prototype.far.vertices.length + prototype.far.indices.length
+        }
         // Decision 1666: Wave B1 street vehicle prototypes, once per prototype.
         for prototype in waveB1VehiclePrototypes.values { total += prototype.vertices.length }
         return total
@@ -466,6 +482,11 @@ final class Map3DMetalView: MTKView {
         /// a shared prototype (``Map3DCityKitRuns``), drawn when ``close``
         /// is; `nil` with none.
         let cityKits: (instances: MTLBuffer, runs: [Map3DCityKitRuns.Run])?
+        /// Decision 1989: its landmarks made of a shared mesh, an instance
+        /// each (``Map3DLandmarkRuns``), drawn in full with its city and
+        /// from afar with its ``far``, and the triangles of each; `nil`
+        /// with none.
+        var landmarks: (instances: MTLBuffer, runs: [Map3DCityKitRuns.Run], near: Int, far: Int)?
         var closeUp = false
         /// Decision 445: whether it is near enough for the pedestrian
         /// signals, as close up but whether or not it has a closest detail.
@@ -514,7 +535,7 @@ final class Map3DMetalView: MTKView {
         var revealedAt: CFTimeInterval? = nil
 
         var allBuffers: [MTLBuffer] {
-            [vertices, indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices, cityKits?.instances,
+            [vertices, indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices, cityKits?.instances, landmarks?.instances,
              standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances,
              facade?.vertices, facade?.indices].compactMap { $0 }
         }
@@ -539,10 +560,13 @@ final class Map3DMetalView: MTKView {
             let afar = farLevels[level], shadow = (shadows?.indexCount ?? 0) / 3
             let ground = afar.base / 3
             // Decision 1418: and its tree clumps, when the frame draws them.
-            let simplified = ground + (far == nil ? 0 : afar.far / 3) + (farBoxes == nil ? 0 : afar.boxTriangles + Map3DFarCanopy.triangles(afar, quality: quality))
+            var simplified = ground + (far == nil ? 0 : afar.far / 3) + (farBoxes == nil ? 0 : afar.boxTriangles + Map3DFarCanopy.triangles(afar, quality: quality))
                 + (shadows == nil ? 0 : afar.shadows / 3)
+            // Decision 1989: and its landmarks drawn as instances.
+            simplified += landmarks?.far ?? 0
             guard detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }
             var whole = indexCount / 3 + (standIn?.indexCount ?? 0) / 3 + shadow + 2 * (signs?.count ?? 0)
+            whole += landmarks?.near ?? 0
             if let pack, let props {
                 for run in props.runs where run.model < pack.models.count { whole += pack.models[run.model].triangleCount * run.count }
             }
@@ -967,6 +991,28 @@ final class Map3DMetalView: MTKView {
                                             enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false,
                                             enableRevealDither: true),
             vertexLayout: nil
+        )
+        // Decision 1989: the chunks' own fragment stages for the landmarks
+        // drawn as instances (plain colours: no surface's texture).
+        view.landmarkOneTapPipeline = makeSpecializedPipeline(
+            vertex: instancedFunction, fragmentName: "map3dOpaqueFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                            enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false),
+            vertexLayout: packedVertexDescriptor
+        )
+        view.landmarkSeeThroughPipeline = makeSpecializedPipeline(
+            vertex: instancedFunction, fragmentName: "map3dSeeThroughFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
+                                            enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false,
+                                            enableSeeThrough: true),
+            vertexLayout: packedVertexDescriptor, alphaToCoverage: true
+        )
+        view.landmarkRevealPipeline = makeSpecializedPipeline(
+            vertex: instancedFunction, fragmentName: "map3dRevealFragment",
+            constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
+                                            enableDetailTex: false, enableSurfaceArray: false, enableAlphaDiscard: false,
+                                            enableRevealDither: true),
+            vertexLayout: packedVertexDescriptor
         )
         #if !targetEnvironment(simulator)
         if let archiveURL, !archiveDescriptors.isEmpty, !loadedArchive || archiveHitFailed {
@@ -1436,7 +1482,44 @@ final class Map3DMetalView: MTKView {
                 }
             }
         }
+        // Decision 1989: and the landmarks made of a shared mesh, in full
+        // or from afar as their chunk's city.
+        if seen.contains(where: { $0.landmarks != nil }) {
+            encoder.setRenderPipelineState(sunDrawing.instanced)
+            for chunk in seen where chunk.detailed || chunk.share < .ground {
+                drawLandmarks(of: chunk, encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
+            }
+        }
         encoder.endEncoding()
+    }
+
+    /// Decision 1989: landmark prototype `index`'s buffers, near and far
+    /// (``Map3DLandmarkPrototypes/all``), made the first time it is asked
+    /// for; `nil` for none, or with no device.
+    private func landmarkPrototype(_ index: Int) -> (near: IndexedMesh, far: IndexedMesh)? {
+        if let made = landmarkPrototypes[index] { return made }
+        guard let device, Map3DLandmarkPrototypes.all.indices.contains(index),
+              let near = Self.makeIndexedMesh(Map3DLandmarkPrototypes.all[index].near, device: device),
+              let far = Self.makeIndexedMesh(Map3DLandmarkPrototypes.all[index].far, device: device) else { return nil }
+        landmarkPrototypes[index] = (near, far)
+        return (near, far)
+    }
+
+    /// Decision 1989: draws `chunk`'s landmarks made of a shared mesh, in
+    /// full where the chunk is, else from afar, a draw a prototype, under
+    /// the instanced pipeline `encoder` holds (its instances at buffer 2).
+    private func drawLandmarks(of chunk: Chunk, encoder: MTLRenderCommandEncoder, drawCalls: inout Int, triangles: inout Int) {
+        guard let landmarks = chunk.landmarks else { return }
+        for run in landmarks.runs {
+            guard let prototype = landmarkPrototype(run.prototype) else { continue }
+            let mesh = chunk.detailed ? prototype.near : prototype.far
+            encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
+            encoder.setVertexBuffer(landmarks.instances, offset: run.first * Self.instanceStride, index: 2)
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount, indexType: mesh.indexType,
+                                          indexBuffer: mesh.indices, indexBufferOffset: 0, instanceCount: run.count)
+            drawCalls += 1
+            triangles += mesh.indexCount / 3 * run.count
+        }
     }
 
     /// Decision 1437: prototype `index`'s buffers (``Map3DCityKitPrototypes/all``),
@@ -2284,6 +2367,11 @@ final class Map3DMetalView: MTKView {
         // Decision 1437: the kit layouts' instances, sorted by prototype.
         let kitRuns = Map3DCityKitRuns(chunk.cityKits)
         let cityKits = buffer(kitRuns.instances).map { (instances: $0, runs: kitRuns.runs) }
+        // Decision 1989: and the repeated landmarks'.
+        let landmarkRuns = Map3DLandmarkRuns(chunk.landmarks)
+        let landmarks = buffer(landmarkRuns.instances).map {
+            (instances: $0, runs: landmarkRuns.runs, near: landmarkRuns.nearTriangles, far: landmarkRuns.farTriangles)
+        }
         let standIn = makeIndexedMesh(chunk.standIn, device: device)
         var props: (instances: MTLBuffer, runs: [Map3DPropRuns.Run], shapes: [Map3DPropRuns.Run])?
         let sorted = Map3DPropRuns(chunk.props)
@@ -2297,8 +2385,9 @@ final class Map3DMetalView: MTKView {
                      props: props, signs: signs, minimum: chunk.minimum, maximum: chunk.maximum,
                      column: chunk.column, row: chunk.row, cityTops: chunk.cityTops, coarse: chunk.coarse, facadeMesh: chunk.facade)
         let buffers: [MTLBuffer?] = [main.vertices, main.indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices,
-                                     cityKits?.instances, standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
+                                     cityKits?.instances, landmarks?.instances, standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
         made.bytes = buffers.reduce(0) { $0 + ($1?.length ?? 0) }
+        made.landmarks = landmarks
         made.raisedDeck = chunk.raisedDeck
         made.stationNearRange = chunk.stationNearRange
         made.stationFarRange = chunk.stationFarRange
@@ -2841,12 +2930,18 @@ final class Map3DMetalView: MTKView {
             return
         }
         let activeChunkPipeline: MTLRenderPipelineState
+        // Decision 1989: and the same fragment stage behind the instanced
+        // vertex stage, for the landmarks drawn as instances.
+        let activeLandmarkPipeline: MTLRenderPipelineState
         if sunRegion.drawn == nil {
             activeChunkPipeline = sunPlan == nil ? specialized.chunkNoShadowLite : specialized.chunkNoShadow
+            activeLandmarkPipeline = sunPlan == nil ? specialized.streetLifeLite : specialized.trainHeroNoShadow
         } else if sunPlan?.taps == 1 || (quality == .automatic && load.level.drawing.fewerPixels) {
             activeChunkPipeline = specialized.chunkFull1Tap
+            activeLandmarkPipeline = landmarkOneTapPipeline ?? specialized.trainHero
         } else {
             activeChunkPipeline = specialized.chunkFull
+            activeLandmarkPipeline = specialized.trainHero
         }
         let activeBoxPipeline = sunRegion.drawn != nil ? specialized.farBoxShadow : specialized.farBoxNoShadow
         encoder.setRenderPipelineState(activeChunkPipeline)
@@ -2968,6 +3063,10 @@ final class Map3DMetalView: MTKView {
         // ones (the depth test and alpha to coverage keep the picture
         // whatever the order).
         var seenChunks: [(chunk: Chunk, afar: Map3DFarDetail.Counts)] = []
+        // Decision 1989: the chunks whose landmarks made of a shared mesh
+        // show, drawn after the loop as they are solid, seen through or
+        // being revealed, as their city is.
+        var landmarkChunks: [(chunk: Chunk, seen: Bool, reveal: Float)] = []
         var usingRevealPipeline = false
         var nearIndex = 0
         for chunk in visibleNearest {
@@ -3020,6 +3119,7 @@ final class Map3DMetalView: MTKView {
                 triangles += facade.indexCount / 3
             }
             if seen { seenChunks.append((chunk, afar)) } else { drawCity(chunk, afar: afar, detailed: detailed, seen: false) }
+            if chunk.landmarks != nil, detailed || chunk.share < .ground { landmarkChunks.append((chunk, seen, reveal)) }
         }
         if usingRevealPipeline {
             encoder.setRenderPipelineState(activeChunkPipeline)
@@ -3030,6 +3130,24 @@ final class Map3DMetalView: MTKView {
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
         setFragmentClayPreserved(false)
+        // Decision 1989: the landmarks made of a shared mesh, each chunk's
+        // under the fragment stage the rest of its city took.
+        if !landmarkChunks.isEmpty {
+            encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+            for (chunk, seen, reveal) in landmarkChunks {
+                if seen, let landmarkSeeThroughPipeline {
+                    encoder.setRenderPipelineState(landmarkSeeThroughPipeline)
+                } else if !seen, reveal < 0.999, let landmarkRevealPipeline {
+                    encoder.setRenderPipelineState(landmarkRevealPipeline)
+                    var r = reveal
+                    encoder.setFragmentBytes(&r, length: MemoryLayout<Float>.stride, index: 3)
+                } else {
+                    encoder.setRenderPipelineState(activeLandmarkPipeline)
+                }
+                drawLandmarks(of: chunk, encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
+            }
+            encoder.setRenderPipelineState(activeChunkPipeline)
+        }
         // Decision 455 + Phase 2b + Decision 1212: merge distant city boxes
         // across chunks into `.farBoxSolid` (1 DC) and `.farBoxSeeThrough` (1 DC)
         // with outward CCW backface culling, keeping transient revealing chunks

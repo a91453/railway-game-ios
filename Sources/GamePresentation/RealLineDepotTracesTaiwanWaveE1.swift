@@ -511,6 +511,10 @@ extension RealLineDepotSite {
     /// Decision 1809: `throatTurnout: true` so the single real turnout 194.8 m
     /// north of Yilan's 307.8 m real-length station loop (`71546.9 m`, Decision
     /// 1781) is not rejected by synthetic wye-crossover `marks` (`+270 m`).
+    /// Decision 1978: behind the switch (``onRealTracks``): with no crossover
+    /// by that turnout, an empty run out toward Toucheng goes up the other
+    /// way's track and meets the trains from Badu head-on, and the whole
+    /// line stands from the first morning (docs/decisions/1978.md).
     static let yilanDepotOnRealTracks = RealLineDepotSite(
         line: RealBranchLine.yilanLine, english: "Yilan Yard", chinese: "宜蘭機務分段",
         junction: (24.758501, 121.759841),
@@ -527,6 +531,9 @@ extension RealLineDepotSite {
     /// 1342590463, 1342590465 and 1342590466; ways 1342590462 and 1342590464 sit
     /// within GameCore's 4.0 m spacing of the station loop / adjacent sidings),
     /// holding Su'aoxin's overnight eight-car sets in tandem.
+    /// Decision 1978: behind the switch (``onRealTracks``): laid alone, with
+    /// block sections two of a day's 173 runs are not sent, for none, and
+    /// empty runs meet trains head-on by Xinma (docs/decisions/1978.md).
     static let yilanSuaoxinOnRealTracks = RealLineDepotSite(
         line: RealBranchLine.yilanLine, english: "Su'aoxin Yard", chinese: "蘇澳新調車場",
         junction: (24.605659, 121.830494),
