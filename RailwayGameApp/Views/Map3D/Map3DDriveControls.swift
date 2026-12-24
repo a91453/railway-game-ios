@@ -588,6 +588,8 @@ struct Map3DDrivePanel: View {
     /// The drag on now: where it began and the notch the handle stood on
     /// then (review L19, P3-15: a cancelled drag's is not carried on).
     @State private var dragStart: ManualDrive.Lever.Drag?
+    /// Decision 1964: which way the handle goes for power (the settings).
+    @AppStorage(ManualDrive.LeverDirectionMode.key) private var directionMode: ManualDrive.LeverDirectionMode = .regional
 
     var body: some View {
         let language = session.language
@@ -657,7 +659,8 @@ struct Map3DDrivePanel: View {
 
     /// Decision 704: the handle as one lever on its glass at the trailing
     /// edge: the speed, then the notch it stands on in large beside the
-    /// track, the emergency brake under it. Dragging along the track moves the
+    /// track, the emergency brake at the track's brake end (decision 1964:
+    /// over the notch when that is the top). Dragging along the track moves the
     /// handle a notch at a time from where it stood (``ManualDrive/Lever``)
     /// and letting go leaves it there; a tap above or below the handle
     /// moves it one notch, as the two buttons of decision 686 did (and
@@ -665,34 +668,22 @@ struct Map3DDrivePanel: View {
     private func lever(_ reading: ManualDrive.Reading, language: DisplayLanguage) -> some View {
         let waits = reading.phase != .driving
         let pitch: CGFloat = verticalSizeClass == .compact ? 12 : 18
-        let ink = colours(reading.notch)
+        let direction = directionMode.resolved(for: session.mapRegion)
         return HStack(alignment: .center, spacing: 8) {
             speed(reading, language: language)
             VStack(spacing: 8) {
-                Text(verbatim: reading.notch.mark)
-                    .font(.title2.weight(.heavy))
-                    .foregroundStyle(ink.ink)
-                    .frame(minWidth: 52, minHeight: 44)
-                    .background(ink.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .accessibilityLabel(Text(verbatim: reading.notch.label(in: language)))
-                    .accessibilityIdentifier("map3D.drive.notch")
-                Spacer(minLength: 0)
-                Button {
-                    session.setManualDriveNotch(.emergency)
-                } label: {
-                    Text(verbatim: ManualDrive.Notch.emergency.mark)
-                        .font(.subheadline.weight(.heavy))
-                        .foregroundStyle(Theme.onError)
-                        .frame(minWidth: 52, minHeight: 44)
-                        .background(Theme.error, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .contentShape(Rectangle())
+                switch direction {
+                case .pullForPower:
+                    emergencyKey(reading, waits: waits, language: language)
+                    Spacer(minLength: 0)
+                    notchMark(reading, language: language)
+                case .pushForPower:
+                    notchMark(reading, language: language)
+                    Spacer(minLength: 0)
+                    emergencyKey(reading, waits: waits, language: language)
                 }
-                .buttonStyle(.plain)
-                .disabled(waits || reading.notch.isEmergency)
-                .accessibilityLabel(Text(verbatim: ManualDrive.emergencyText(in: language)))
-                .accessibilityIdentifier("map3D.drive.emergency")
             }
-            track(reading, pitch: pitch, waits: waits, language: language)
+            track(reading, direction: direction, pitch: pitch, waits: waits, language: language)
         }
         .fixedSize()
         // As tall as its track, which does not grow with the text.
@@ -702,23 +693,53 @@ struct Map3DDrivePanel: View {
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .opacity(waits ? 0.6 : 1)
         .accessibilityElement(children: .contain)
-        .accessibilityHint(Text(verbatim: ManualDrive.leverHint(in: language)))
+        .accessibilityHint(Text(verbatim: ManualDrive.leverHint(direction: direction, in: language)))
         .hudFrameMark("map3D.drive.handle")
     }
 
-    /// The lever's track: a tick a notch from full power at the top to
-    /// the last brake notch (the emergency brake one notch further, where
-    /// the handle turns red), the handle on the one it stands on.
-    private func track(_ reading: ManualDrive.Reading, pitch: CGFloat, waits: Bool, language: DisplayLanguage) -> some View {
-        let notches = ManualDrive.Notch.all.reversed().filter { !$0.isEmergency }
+    /// The notch the handle stands on, in large.
+    private func notchMark(_ reading: ManualDrive.Reading, language: DisplayLanguage) -> some View {
+        let ink = colours(reading.notch)
+        return Text(verbatim: reading.notch.mark)
+            .font(.title2.weight(.heavy))
+            .foregroundStyle(ink.ink)
+            .frame(minWidth: 52, minHeight: 44)
+            .background(ink.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityLabel(Text(verbatim: reading.notch.label(in: language)))
+            .accessibilityIdentifier("map3D.drive.notch")
+    }
+
+    /// The emergency brake's own key.
+    private func emergencyKey(_ reading: ManualDrive.Reading, waits: Bool, language: DisplayLanguage) -> some View {
+        Button {
+            session.setManualDriveNotch(.emergency)
+        } label: {
+            Text(verbatim: ManualDrive.Notch.emergency.mark)
+                .font(.subheadline.weight(.heavy))
+                .foregroundStyle(Theme.onError)
+                .frame(minWidth: 52, minHeight: 44)
+                .background(Theme.error, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(waits || reading.notch.isEmergency)
+        .accessibilityLabel(Text(verbatim: ManualDrive.emergencyText(in: language)))
+        .accessibilityIdentifier("map3D.drive.emergency")
+    }
+
+    /// The lever's track: a tick a notch between full power and the last
+    /// brake notch (the emergency brake one notch further, where the
+    /// handle turns red), the handle on the one it stands on. Decision
+    /// 1964: full power is at the bottom or at the top, by `direction`.
+    private func track(_ reading: ManualDrive.Reading, direction: ManualDrive.LeverDirection, pitch: CGFloat, waits: Bool,
+                       language: DisplayLanguage) -> some View {
+        let notches = ManualDrive.Lever.ticks(direction: direction)
         let height = pitch * CGFloat(notches.count)
         let steps = CGFloat(ManualDrive.Notch.all.count - 1)
-        // The emergency brake has no tick: the handle stays on the last one.
-        let row = min(CGFloat(ManualDrive.Lever.fraction(of: reading.notch)) * steps, CGFloat(notches.count - 1))
-        let centre = pitch / 2 + row * pitch
+        let centre = pitch / 2 + CGFloat(ManualDrive.Lever.tick(of: reading.notch, direction: direction)) * pitch
         // Review L19 (P2-2): the two halves meet at the handle's middle,
-        // wherever it stands, so a tap above it is always towards power
-        // and one below it towards the brake. (Kept 44 points from each
+        // wherever it stands, so a tap on either side of it is always
+        // towards that side's end. (Kept 44 points from each
         // end, the split left the handle behind at the ends: a tap just
         // above it on B7 was the brake's, and went into the emergency
         // brake.)
@@ -734,14 +755,18 @@ struct Map3DDrivePanel: View {
             }
             .accessibilityHidden(true)
             VStack(spacing: 0) {
-                half(ManualDrive.powerText(in: language), identifier: "map3D.drive.power", up: true)
-                    .frame(height: split)
-                    .disabled(waits || reading.notch == .fullPower)
-                half(ManualDrive.brakeText(in: language), identifier: "map3D.drive.brake", up: false)
-                    .frame(height: height - split)
-                    // A tap never goes into the emergency brake: that is
-                    // its own key, or a drag past the last notch.
-                    .disabled(waits || reading.notch == .fullBrake || reading.notch == .emergency)
+                switch direction {
+                case .pullForPower:
+                    brakeHalf(reading, waits: waits, language: language)
+                        .frame(height: split)
+                    powerHalf(reading, waits: waits, language: language)
+                        .frame(height: height - split)
+                case .pushForPower:
+                    powerHalf(reading, waits: waits, language: language)
+                        .frame(height: split)
+                    brakeHalf(reading, waits: waits, language: language)
+                        .frame(height: height - split)
+                }
             }
             Capsule()
                 .fill(reading.notch.isEmergency ? Theme.error : Theme.textPrimary)
@@ -770,7 +795,8 @@ struct Map3DDrivePanel: View {
                     let start = ManualDrive.Lever.Drag.began(atX: Double(drag.startLocation.x), y: Double(drag.startLocation.y),
                                                              on: reading.notch, held: dragStart)
                     if dragStart != start { dragStart = start }
-                    let notch = ManualDrive.Lever.notch(from: start.notch, dragged: Double(drag.translation.height / (pitch * steps)))
+                    let notch = ManualDrive.Lever.notch(from: start.notch, dragged: Double(drag.translation.height / (pitch * steps)),
+                                                        direction: direction)
                     if notch != reading.notch { session.setManualDriveNotch(notch) }
                 }
                 .onEnded { _ in dragStart = nil }
@@ -796,11 +822,24 @@ struct Map3DDrivePanel: View {
         .padding(.leading, 4)
     }
 
+    /// The track on the handle's power side.
+    private func powerHalf(_ reading: ManualDrive.Reading, waits: Bool, language: DisplayLanguage) -> some View {
+        half(ManualDrive.powerText(in: language), identifier: "map3D.drive.power", towardsPower: true)
+            .disabled(waits || reading.notch == .fullPower)
+    }
+
+    /// The track on its brake side. A tap never goes into the emergency
+    /// brake: that is its own key, or a drag past the last notch.
+    private func brakeHalf(_ reading: ManualDrive.Reading, waits: Bool, language: DisplayLanguage) -> some View {
+        half(ManualDrive.brakeText(in: language), identifier: "map3D.drive.brake", towardsPower: false)
+            .disabled(waits || reading.notch == .fullBrake || reading.notch == .emergency)
+    }
+
     /// The track above the handle, or below it: a step towards power or
     /// the brake at each tap.
-    private func half(_ title: String, identifier: String, up: Bool) -> some View {
+    private func half(_ title: String, identifier: String, towardsPower: Bool) -> some View {
         Button {
-            session.moveManualDriveNotch(up: up)
+            session.moveManualDriveNotch(towardsPower: towardsPower)
         } label: {
             Color.clear
                 .contentShape(Rectangle())

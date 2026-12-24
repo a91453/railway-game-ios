@@ -1,0 +1,2 @@
+en: Driving by hand, the lever now follows local convention: in Taiwan, Japan and Hong Kong, pull down for power and push up to brake; in Finland, push up for power. You can choose the direction in Settings.
+zh: 手動駕駛的主控桿改依當地慣例：台、日、港下拉加速、上推煞車，芬蘭上推加速；可到設定更改方向。

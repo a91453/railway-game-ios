@@ -94,6 +94,8 @@ struct SettingsView: View {
     @AppStorage(MapAmbienceSettings.cabInteriorKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcements while following a train.
     @AppStorage(MapAmbienceSettings.cabAnnouncerKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
+    /// Decision 1964: which way the driving lever goes for power, on the device.
+    @AppStorage(ManualDrive.LeverDirectionMode.key) private var leverDirectionMode: ManualDrive.LeverDirectionMode = .regional
     /// Decision 216: the lines' colours, on the device.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
     /// Decision 1079 (LOCAL-CURRENCY): show local map currency automatically
@@ -178,6 +180,7 @@ struct SettingsView: View {
                 currencySection
                 soundSection
                 mapSection
+                drivingSection
                 lineColoursSection
                 if let session {
                     eventsSection(session)
@@ -574,6 +577,29 @@ struct SettingsView: View {
             Text("Map")
         } footer: {
             Text("Day and night: the map gets dark at night, and stations, trains and windows light up. Weather effects: rain and lightning on rainy and stormy days, and a typhoon sign at the stations a typhoon hits. Real trains: on a real-world map, the real lines' trains run faintly by their timetables; they carry none of your passengers and never get in your trains' way. Frame rate: the flat map shows how smoothly it draws; tap the number to see what takes the time.")
+        }
+    }
+
+    /// Decision 1964: which way the lever goes for power when the player
+    /// drives a train by hand: the map's own region's, or always one.
+    private var drivingSection: some View {
+        let language = session?.language ?? DisplayLanguage.app
+        return Section {
+            Picker(selection: $leverDirectionMode) {
+                ForEach(ManualDrive.LeverDirectionMode.allCases, id: \.self) { mode in
+                    Text(verbatim: mode.title(in: language)).tag(mode)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: ManualDrive.LeverDirectionMode.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "arrow.up.and.down")
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("settings.leverDirection")
+        } footer: {
+            Text(verbatim: ManualDrive.LeverDirectionMode.settingFooter(in: language))
         }
     }
 

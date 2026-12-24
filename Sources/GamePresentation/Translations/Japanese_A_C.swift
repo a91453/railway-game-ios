@@ -353,6 +353,8 @@ Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
 Already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.	購入済みの実在路線は、路線画面の「最新ダイヤに更新」から最新版ダイヤを一括適用できるようになりました。
+Always pull down for power	常に下げて力行
+Always push up for power	常に上げて力行
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
