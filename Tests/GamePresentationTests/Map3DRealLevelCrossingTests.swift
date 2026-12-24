@@ -32,9 +32,9 @@ final class Map3DRealLevelCrossingTests: XCTestCase {
     }
 
     /// `roads` laid on `world` as a real map's are, with its track (and
-    /// `real`, a real line's track on the ground), and the level crossings
-    /// as the scene lays them.
-    private func built(_ world: GameWorld, roads: [Map3DBaseMap.Road], real: [[Map3DPoint]] = []) -> Map3DScene.Builder {
+    /// `real`, a real line's track on the ground, and `lightRail`, a light
+    /// rail's), and the level crossings as the scene lays them.
+    private func built(_ world: GameWorld, roads: [Map3DBaseMap.Road], real: [[Map3DPoint]] = [], lightRail: [[Map3DPoint]] = []) -> Map3DScene.Builder {
         let snapshot = world.railwaySnapshot()
         var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
         builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
@@ -42,6 +42,7 @@ final class Map3DRealLevelCrossingTests: XCTestCase {
         _ = builder.addBaseMap(Map3DBaseMap(roads: roads))
         _ = builder.addTrack(snapshot)
         builder.state.realTrains.realSurfaceLines = real
+        builder.state.realTrains.realLightRailLines = lightRail
         builder.addRealLevelCrossings()
         return builder
     }
@@ -141,19 +142,46 @@ final class Map3DRealLevelCrossingTests: XCTestCase {
             XCTAssertEqual(crossing.region, place.region)
             let units = Dictionary(uniqueKeysWithValues: Map3DScene.Builder.crossingGateModels.map { ($0.value, $0.key) })
             let standing = builder.props.values.joined().compactMap { units[$0.model] }
-            let painted = meshes(builder).flatMap(\.vertices).contains { $0.color == Map3DPalette.crossingHatch || $0.color == Map3DScene.Builder.barrierRed }
+            let colours = Set(meshes(builder).flatMap(\.vertices).map(\.color))
+            // Decision 1960: the yellow hatching is Taiwan's own; the others
+            // keep the rubber panels and, where gated, the white stop lines.
+            XCTAssertEqual(colours.contains(Map3DPalette.crossingHatch), place.region == .taiwan, "\(message): the hatching")
+            XCTAssertEqual(crossing.isHatched, place.region == .taiwan, message)
+            XCTAssertTrue(colours.contains(Map3DScene.Builder.crossingDeck), "\(message): the panels")
+            XCTAssertFalse(colours.contains(Map3DScene.Builder.barrierRed), "\(message): a barrier in the meshes")
+            let stopLines = builder.nearMeshes.values.flatMap(\.vertices).contains {
+                $0.color == Map3DScene.Builder.stopWhite && abs(abs($0.position.z - 512) - (crossing.rampEnd + 1)) < 0.5 && abs($0.position.x - 500) < 12
+            }
+            XCTAssertEqual(stopLines, place.region != .hongKong, "\(message): the stop lines")
             XCTAssertEqual(try XCTUnwrap(roadTop(500, 512, in: meshes(builder)), message), crossing.deckTop, accuracy: 0.05, message)
             if place.region == .hongKong {
                 XCTAssertTrue(crossing.gateFeet.isEmpty && standing.isEmpty, message)
-                XCTAssertFalse(painted, message)
                 XCTAssertFalse(crossing.isGated)
             } else {
                 XCTAssertEqual(crossing.gateFeet.count, 2, message)
                 XCTAssertEqual(standing.filter { $0 == .post(in: place.region) }.count, 2, message)
                 XCTAssertEqual(standing.filter { $0 == .taiwanSign }.count, place.region == .taiwan ? 2 : 0, message)
                 XCTAssertEqual(standing.filter { $0 == .relayBox }.count, 1, message)
-                XCTAssertTrue(painted, message)
             }
+        }
+    }
+
+    /// Decision 1960: a real line's heavy railway across a road on the
+    /// level: none laid in Hong Kong, one in each of the others; a light
+    /// rail's open one laid in all.
+    func testARealRailwayInHongKongGetsNoLevelCrossing() throws {
+        let rails = Float(20) + Map3DScene.railLift, line = [[Map3DPoint(64, rails, 600), Map3DPoint(960, rails, 600)]]
+        for (region, latitude, longitude) in [(Map3DStreetRegion.hongKong, 22.4442, 114.1701), (.taiwan, 23.9, 121.0), (.finland, 66.4978, 25.7056),
+                                              (.japan, 33.5906, 130.3989)] {
+            var world = try flatWorld(lines: [])
+            world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude)))
+            let street = [road([(500, 300), (500, 724)])]
+            let railway = built(world, roads: street, real: line).state.streets.crossings
+            XCTAssertEqual(railway.count, region == .hongKong ? 0 : 1, "\(region)")
+            XCTAssertTrue(railway.allSatisfy { $0.region == region && $0.gateFeet.count == 2 }, "\(region)")
+            let tram = built(world, roads: street, lightRail: line).state.streets.crossings
+            XCTAssertEqual(tram.count, 1, "\(region)")
+            XCTAssertTrue(tram.allSatisfy { $0.isLightRail && $0.gateFeet.isEmpty }, "\(region)")
         }
     }
 
