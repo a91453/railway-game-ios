@@ -5546,6 +5546,32 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("settings-rules", app)
     }
 
+    /// Decision 2011: the network's records on the freight scene's second
+    /// morning, when a day has been: opened from the postcard sheet's bar,
+    /// from the top and scrolled to the end. For the screenshot review of
+    /// the pull request that added them, not the website.
+    func testNetworkRecords() {
+        let app = launch(extra: ["-screenshot-scene", "freight"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle()
+        openFromGameMenu("menu.postcard", in: app)
+        let records = app.buttons["postcard.records"]
+        XCTAssertTrue(records.appears(within: 30), "The postcard opens")
+        records.waitUntilSettled()
+        settle(seconds: 2)
+        keep("network-records-entry", app)
+        records.tap()
+        XCTAssertTrue(app.buttons["records.done"].appears(within: 10), "The records open")
+        settle(seconds: 4)
+        keep("network-records-top", app)
+        for part in ["middle", "end"] {
+            app.swipeUp()
+            settle(seconds: 1)
+            keep("network-records-\(part)", app)
+        }
+    }
+
     /// Decision 573: a depot laid near two lines with none offers each on
     /// the banner, and the game menu's Report a Problem says where to
     /// send it. For the screenshot review of the pull request that added

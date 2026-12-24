@@ -264,6 +264,7 @@ Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
 Range	範囲
+Rank {0}	{0}位
 Rapid	快速
 Raster Grids on Land Utilization	Raster Grids on Land Utilization
 Rate a year	年利
@@ -504,6 +505,7 @@ Run the simulation again before undoing.	取り消しの前にもう一度試算
 Run the train's timetable	列車を時刻表どおり運行
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
+Run your first passenger line to set your network's records.	最初の旅客路線を開業すると、路線網の記録が表示されます。
 Run {0} by hand	手動運転 {0}回目
 Run {0} by hand · best {1} points	手動運転 {0}回目 · ベスト{1}点
 Run {0} every {1} min? Its trains already reach; each departure costs its running cost.	{0}を{1}分間隔にしますか？今の列車で足ります。発車ごとに運行費がかかります。
@@ -864,6 +866,7 @@ Source: Tourism Administration, Ministry of Transportation and Communications, m
 Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m, 08/2023（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
 South-Link Line	南廻線
+Southernmost station	最南端の駅
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
 Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}
