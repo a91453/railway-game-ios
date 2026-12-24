@@ -60,6 +60,10 @@ import java.io.File
  * then [basemapPackRoot]); Taiwan, a blank map or a pack not yet installed
  * draws Taiwan's bundled tiles. Another region or another pack reloads the
  * style, the game's track, stations and trains added over it again.
+ *
+ * Decision 2012: a change of [basemapReloadToken] looks at the region's files
+ * again. Only when they are others (downloaded, replaced or gone) is the style
+ * set anew, the camera staying where the player has it ([TrainMapFraming]).
  */
 @Composable
 fun TrainMap(
@@ -73,6 +77,8 @@ fun TrainMap(
     regionId: String? = null,
     basemapPackRoot: File? = null,
     basemapExternalRoots: Map<String, File> = emptyMap(),
+    /** Decision 2012: goes up when 2D base maps came to the disk or left it ([MapPackDownloadHub.basemapReloadToken]). */
+    basemapReloadToken: Int = 0,
     /** Decision 1769: forwards memory pressure trim signals to [MapView.onLowMemory] safely. */
     runtimeGuard: RuntimeMemoryThermalController? = null,
 ) {
@@ -90,11 +96,10 @@ fun TrainMap(
     var clickListener by remember { mutableStateOf<MapLibreMap.OnMapClickListener?>(null) }
     // Decision 1744: the sources resolved off the main thread (a few header
     // reads); `null` until then, so the style is set once, with the right tiles.
-    val basemapSources by produceState<ResolvedBasemapSources?>(null, regionId, basemapPackRoot, basemapExternalRoots) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { RegionalBasemapPackLocator.resolve(regionId, basemapPackRoot, basemapExternalRoots) }
-                .getOrElse { ResolvedBasemapSources(regionId) }
-        }
+    // Decision 2012: read again with the token; the old answer stands until the new
+    // one, and an equal one changes nothing below.
+    val basemapSources by produceState<ResolvedBasemapSources?>(null, regionId, basemapPackRoot, basemapExternalRoots, basemapReloadToken) {
+        value = withContext(Dispatchers.IO) { RegionalBasemapPackLocator.resolveLive(regionId, basemapPackRoot, basemapExternalRoots) }
     }
 
     val view = remember {
@@ -102,6 +107,7 @@ fun TrainMap(
         MapView(context).apply { onCreate(null) }
     }
     val viewDestroyed = remember(view) { booleanArrayOf(false) }
+    val framing = remember(view) { TrainMapFraming() }
 
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
@@ -199,7 +205,9 @@ fun TrainMap(
                     ),
                 )
 
-                bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
+                if (framing.isDue(styleKey.regionId)) {
+                    bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
+                }
                 // Decision 1744: one tap listener per map, however often the style is set.
                 clickListener?.let { mapLibre.removeOnMapClickListener(it) }
                 val onClick = MapLibreMap.OnMapClickListener { clickedLatLng ->
@@ -294,6 +302,23 @@ fun TrainMap(
     }
 
     AndroidView({ view }, modifier)
+}
+
+/**
+ * Decision 2012: when the 2D map is framed on the whole network: once for each
+ * region it opens on. A style set again for the same one (new tiles, light or
+ * dark) leaves the camera alone.
+ */
+internal class TrainMapFraming {
+    private var isFramed = false
+    private var framedRegion: String? = null
+
+    fun isDue(regionId: String?): Boolean {
+        if (isFramed && framedRegion == regionId) return false
+        isFramed = true
+        framedRegion = regionId
+        return true
+    }
 }
 
 /** How long a tap on the small map flies the 2D camera there (as the 3D one, decision 1672). */
