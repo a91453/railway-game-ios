@@ -241,6 +241,25 @@ final class RealDepotPhase2g2iAlignmentTests: XCTestCase {
         )
     }
 
+    /// Decision 1990: what a purchase lays by default, under either rules:
+    /// Kumamoto General Depot on its real tracks, Sendai Sidings beside it
+    /// still the game's own yard (its real lead, open toward Sendai only,
+    /// leaves the day's runs unsent; docs/decisions/1990.md).
+    func testTheKyushuShinkansenIsBoughtWithTomiaiOnItsRealTracks() throws {
+        for (label, rules) in [("simple", NewGameRules.simple), ("realistic", .realistic)] {
+            let entry = (
+                site: RealLineDepotSite.tomiaiOnRealTracks,
+                game: { @MainActor () throws -> GameSession in try TimetableCheckupAllBoughtTests.fukuoka(rules: rules) },
+                lines: ["kyushushinkansen:KS"]
+            )
+            let bought = try RealDepotOSMAlignmentTests.bought(entry, onRealTracks: false)
+            XCTAssertEqual(bought.world.blockSections, rules == .realistic, label)
+            try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("tomiai", bought: bought)
+            let laid = RealLineDepotSite.bought(with: "kyushushinkansen:KS", onRealTracks: false, blockSections: bought.world.blockSections)
+            XCTAssertEqual(laid.filter { $0.traced != nil }.map(\.chinese), ["熊本綜合車輛所", "博多綜合車輛所"], label)
+        }
+    }
+
     func testSendaiStandsOnItsRealTracksWithinFifteenMetres() throws {
         try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("sendai")
 
@@ -300,7 +319,6 @@ final class RealDepotPhase2g2iAlignmentTests: XCTestCase {
         for (line, chinese) in [
             ("tymc:A", "青埔機廠"),
             ("tymc:A", "蘆竹機廠"),
-            ("kyushushinkansen:KS", "熊本綜合車輛所"),
             ("kyushushinkansen:KS", "川內留置線"),
         ] {
             XCTAssertTrue(RealLineDepotSite.onRealTracks.contains { $0.line == line && $0.chinese == chinese }, chinese)
