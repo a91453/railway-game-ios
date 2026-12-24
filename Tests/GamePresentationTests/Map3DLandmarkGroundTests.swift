@@ -89,6 +89,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`Map3DHsinchuEastGateTests`). No `plinth`: that would fill the
         // plaza its walls open round.
         "tw-landmark-shihsanhang-museum",
+        // Decision 1940, the Lanyang Museum (`sink` 8.49 m) and Eluanbi
+        // Lighthouse (`sink` 4.33 m), both leaning with their ground: this
+        // measure takes the ground at their middle for their floor, and
+        // the museum's western end and the fort's north-eastern corner
+        // stand higher than that, their floors with them. The ground is
+        // not over their doors (`Map3DLanyangMuseumTests`).
+        "tw-landmark-lanyang-museum", "tw-landmark-eluanbi-lighthouse",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

@@ -273,5 +273,8 @@ extension Map3DLandmarkRegistry {
         Map3DHsinchuEastGate.registration,
         Map3DKaohsiungGrandHotel.registration,
         Map3DShihsanhangMuseum.registration,
+        Map3DLanyangMuseum.registration,
+        Map3DEluanbiLighthouse.registration,
+        Map3DNmmbaAquarium.registration,
     ]
 }
