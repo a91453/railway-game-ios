@@ -44,15 +44,77 @@ class DataSourceCreditsCatalogTest {
             }
         }
         val ids = catalog.sections.flatMap { it.credits }.map { it.id }
-        // Kyushu and Kansai share Japan's national sources; nothing else twice.
-        val japan = catalog.section(CreditSectionId.KYUSHU).credits.map { it.id }.toSet() intersect
-            catalog.section(CreditSectionId.KANSAI).credits.map { it.id }.toSet()
-        assertEquals(ids.size - japan.size, ids.toSet().size)
+        assertEquals("an id twice", ids.size, ids.toSet().size)
         val global = catalog.section(CreditSectionId.GLOBAL).credits.map { it.id }
-        assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover"), global)
+        assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover", "meshy"), global)
         val libraries = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
         assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx", "mitNotices"), libraries)
         assertTrue(catalog.section(CreditSectionId.OPEN_SOURCE).credits.all { it.licenses.isNotEmpty() })
+    }
+
+    /** Decision 1973: how many credits each section has; a source dropped by accident turns this red. */
+    @Test
+    fun everySection_hasAllItsCredits_andEveryLinkIsWhole() {
+        val counts = mapOf(
+            CreditSectionId.GLOBAL to 7,
+            CreditSectionId.TAIWAN to 10,
+            CreditSectionId.HONG_KONG to 12,
+            CreditSectionId.KYUSHU to 19,
+            CreditSectionId.KANSAI to 11,
+            CreditSectionId.ROVANIEMI to 8,
+            CreditSectionId.SOUNDS to 2,
+            CreditSectionId.OPEN_SOURCE to 7,
+        )
+        assertEquals(counts, catalog.sections.associate { it.id to it.credits.size })
+        for (credit in catalog.sections.flatMap { it.credits }) {
+            assertEquals("${credit.id} links twice to one page", credit.links.size, credit.links.map { it.url }.toSet().size)
+            for (link in credit.links) {
+                val address = java.net.URI(link.url)
+                assertEquals(link.url, "https", address.scheme)
+                assertTrue(link.url, address.host.contains('.') && link.url.none { it.isWhitespace() })
+                assertTrue("${credit.id}: ${link.url} has no name", link.title.all.all { it.isNotBlank() })
+            }
+        }
+    }
+
+    /** Decision 1973: Koshien's heights, the Saigō statue's photograph and the motor's recordings, each under its own terms. */
+    @Test
+    fun theCreditsAndroidLacked_nameTheirSourceAndLicence() {
+        val credits = catalog.sections.flatMap { it.credits }.associateBy { it.id }
+        val koshien = credits.getValue("kansaiKoshien")
+        for (notice in koshien.notice.all) {
+            assertTrue(notice, notice.contains("兵庫県_全域DSM（2010年度～2018年度）、兵庫県"))
+            assertTrue(notice, notice.contains("CC BY 4.0"))
+        }
+        val addresses = koshien.links.map { it.url }
+        assertTrue("https://www.geospatial.jp/ckan/dataset/2010-2018-hyogo-geo-potal" in addresses)
+        assertTrue("https://creativecommons.org/licenses/by/4.0/" in addresses)
+
+        val statue = credits.getValue("meshy")
+        for (notice in statue.notice.all) for (phrase in listOf("Bakkai", "CC BY 3.0", "Wikimedia Commons")) assertTrue(notice, notice.contains(phrase))
+        val motor = credits.getValue("motorSound")
+        for (notice in motor.notice.all) for (phrase in listOf("てつおん素材", "GAPAN 月本國", "https://gepponkoku.nation.jp")) assertTrue(notice, notice.contains(phrase))
+        for (notice in credits.getValue("music").notice.all) {
+            for (phrase in listOf("Alexander Holm", "Salamander Grand Piano V3", "CC BY 3.0", "CC0 1.0")) assertTrue(notice, notice.contains(phrase))
+        }
+        // The ODbL: where the files made from its data can be had.
+        val offers = credits.getValue("openStreetMap").notice
+        assertTrue(offers.en.contains("a complete machine-readable copy under the same licence"))
+        assertTrue(offers.zh.contains("相同授權") && offers.ja.contains("同じライセンス"))
+    }
+
+    /** Decision 1973: Japan's PDL 1.0 asks who processed the data, under both Japanese maps and drawn on the page. */
+    @Test
+    fun theJapaneseMaps_sayWhoProcessedTheData() {
+        for (section in catalog.sections) {
+            val japanese = section.id == CreditSectionId.KYUSHU || section.id == CreditSectionId.KANSAI
+            assertEquals(section.id.name, if (japanese) DataSourceCreditsCatalog.JAPAN_PROCESSING_NOTE else null, section.footer)
+        }
+        for (text in DataSourceCreditsCatalog.JAPAN_PROCESSING_NOTE.all) assertTrue(text, text.contains("「…を加工して作成」"))
+        assertEquals(3, DataSourceCreditsCatalog.JAPAN_PROCESSING_NOTE.all.toSet().size)
+        val page = StringsAndWiringTestSources.source("ui/panels/DataSourceCreditSections.kt")
+        assertTrue(page.contains("section.footer?.let { footer ->"))
+        assertTrue(page.contains("text = footer.of(language)"))
     }
 
     @Test
@@ -61,7 +123,10 @@ class DataSourceCreditsCatalogTest {
         inEveryLanguage(CreditSectionId.TAIWAN, "Open Government Data License")
         anyNotice(CreditSectionId.TAIWAN, "政府資料開放授權條款")
         anyNotice(CreditSectionId.TAIWAN, "（此開放資料依政府資料開放授權條款（Open Government Data License）第 1 版進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。）")
-        assertTrue(catalog.section(CreditSectionId.TAIWAN).credits.all { credit -> credit.links.any { it.url == "https://data.gov.tw/license" } })
+        for (credit in catalog.section(CreditSectionId.TAIWAN).credits) {
+            if ("Open Government Data License" !in credit.notice.en) continue
+            assertTrue(credit.id, credit.links.any { it.url == "https://data.gov.tw/license" })
+        }
         inEveryLanguage(CreditSectionId.TAIWAN, "TDX")
         // The Copernicus DEM statement, one text in every language.
         val copernicus = catalog.section(CreditSectionId.GLOBAL).credits.single { it.id == "copernicusDem" }.notice
@@ -70,7 +135,8 @@ class DataSourceCreditsCatalogTest {
             assertTrue(text.contains("© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."))
         }
         // Finland: Digitraffic's line and MML 10 m / 2 m release months (decision 1799).
-        inEveryLanguage(CreditSectionId.ROVANIEMI, "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY")
+        assertEquals("Source: Fintraffic / digitraffic.fi, license CC 4.0 BY", DataSourceCreditsCatalog.DIGITRAFFIC_SOURCE_LINE)
+        inEveryLanguage(CreditSectionId.ROVANIEMI, DataSourceCreditsCatalog.DIGITRAFFIC_SOURCE_LINE)
         anyNotice(CreditSectionId.ROVANIEMI, "National Land Survey of Finland")
         anyNotice(CreditSectionId.ROVANIEMI, "Maanmittauslaitos")
         anyNotice(CreditSectionId.ROVANIEMI, "Elevation model 10 m, 08/2023")
@@ -84,9 +150,14 @@ class DataSourceCreditsCatalogTest {
             inEveryLanguage(id, DataSourceCreditsCatalog.MLIT_RAILWAY_LINE)
             inEveryLanguage(id, DataSourceCreditsCatalog.GSI_ELEVATION_LINE)
             inEveryLanguage(id, DataSourceCreditsCatalog.ESTAT_LINE)
-            inEveryLanguage(id, DataSourceCreditsCatalog.PLATEAU_LINE)
-            anyNotice(id, "PDL 1.0")
+            assertTrue(id.name, catalog.section(id).credits.flatMap { it.links }.any { "PDL 1.0" in it.title.en })
         }
+        inEveryLanguage(CreditSectionId.KYUSHU, DataSourceCreditsCatalog.PLATEAU_LINE)
+        val cities = mapOf(
+            CreditSectionId.KYUSHU to listOf("北九州市（2020）", "久留米市（2020）", "武雄市（2022）", "鳥栖市（2025）", "佐世保市（2022）"),
+            CreditSectionId.KANSAI to listOf("大阪市（2025）", "京都市（2025）"),
+        )
+        for ((id, names) in cities) for (city in names) inEveryLanguage(id, "3D都市モデル（Project PLATEAU）$city（国土交通省／${city.substringBefore('（')}）")
         anyNotice(CreditSectionId.KYUSHU, "CC BY 2.1 JP")
         // Hong Kong: DATA.GOV.HK and the CSDI Portal, with their terms.
         inEveryLanguage(CreditSectionId.HONG_KONG, "DATA.GOV.HK")
@@ -187,7 +258,8 @@ class DataSourceCreditsCatalogTest {
             val zh = text.zh.removeSuffix(statutory.zh)
             assertNotEquals("$what falls back to English in Japanese", text.en, text.ja)
             assertNotEquals("$what falls back to English in Chinese", text.en, text.zh)
-            assertTrue("$what has no Japanese: $ja", kana.containsMatchIn(ja))
+            // Decision 1973: iOS's line of nouns, Japanese with no kana in it.
+            if (what != "taoyuanMetro.notice") assertTrue("$what has no Japanese: $ja", kana.containsMatchIn(ja))
             assertTrue("$what has no Chinese: $zh", han.containsMatchIn(zh))
         }
         for (section in catalog.sections) {
@@ -202,7 +274,7 @@ class DataSourceCreditsCatalogTest {
         }
         // The titles left in English are proper names.
         val properNames = setOf(
-            "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "digitraffic",
+            "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "hongKongMTR",
             "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices",
         )
         val english = catalog.sections.flatMap { it.credits }.filter { it.title.ja == it.title.en || it.title.zh == it.title.en }
@@ -211,8 +283,10 @@ class DataSourceCreditsCatalogTest {
         // Rovaniemi's: the provider, the dataset, its date and the licence, in Japanese.
         val rovaniemi = catalog.section(CreditSectionId.ROVANIEMI).credits.associateBy { it.id }
         val expected = mapOf(
-            "mml" to listOf("フィンランド国土調査局", "Maanmittauslaitos", "2022年", "標高モデル 10 m（2023年8月）", "標高モデル 2 m（2023年8月）", "表示 4.0"),
-            "statisticsFinland" to listOf("フィンランド統計局", "Statistics Finland", "Paavo", "Väylävirasto", "Digiroad（CC BY 4.0）", "表示 4.0"),
+            "rovaniemiBuildings" to listOf("フィンランド国立土地測量局", "Maanmittauslaitos", "3D建物（2022年）", "表示 4.0"),
+            "rovaniemiTerrain" to listOf("フィンランド国立土地測量局", "Maanmittauslaitos", "標高モデル 10 m（2023年8月）", "表示 4.0"),
+            "rovaniemiStreetLevels" to listOf("Väylävirasto", "Digiroad（CC BY 4.0）", "Elevation model 2 m, 08/2023（CC BY 4.0）"),
+            "rovaniemiPopulation" to listOf("Statistics Finland", "Paavo", "Creative Commons Attribution 4.0"),
         )
         for ((id, phrases) in expected) {
             val notice = rovaniemi.getValue(id).notice.ja
