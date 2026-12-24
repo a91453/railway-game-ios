@@ -182,9 +182,10 @@ public struct Map3DThermalPacer: Equatable, Sendable {
     public static let hotScale = 1.5
 
     /// The most pixels a point to draw on a screen of `nativeScale`.
-    /// `sharpest`: the player asked for High Quality.
+    /// `sharpest`: the player asked for High Quality. `ride`: the tier of a
+    /// view that follows something (decision 2001), which may draw fewer.
     public static func effectiveContentScale(nativeScale: Double, thermalState: Map3DQuality.Heat, powerSaver: Bool,
-                                             sharpest: Bool = false) -> Double {
+                                             sharpest: Bool = false, ride: Map3DRideTier? = nil) -> Double {
         let most: Double
         if thermalState >= .serious {
             most = hotScale
@@ -193,7 +194,7 @@ public struct Map3DThermalPacer: Equatable, Sendable {
         } else {
             most = mostScale
         }
-        return min(nativeScale, most)
+        return min(nativeScale, most, ride?.mostScale ?? most)
     }
 
     // MARK: - The sun's shadow map
