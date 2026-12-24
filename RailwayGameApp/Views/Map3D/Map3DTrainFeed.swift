@@ -127,6 +127,8 @@ final class Map3DTrainFeed {
     /// pass flying meanwhile, which is not drawn again after it.
     let santaDrone = Map3DSantaDroneControl()
     private var santaPassed: Map3DAircraft.FlightID?
+    /// Decision 2016: the event's dates, read once a second as it flies.
+    private var santaEvent = SantaSleighDrone.Event()
     var sleighBells: ((SantaFlight.Sound?) -> Void)?
     /// Decision 1180: triggers when an opposing train sweeps past the followed train at speed.
     var onPassingTrain: (@MainActor () -> Void)?
@@ -615,9 +617,14 @@ final class Map3DTrainFeed {
         guard let world = busWorld else { return nil }
         let date = Date()
         if santaDrone.isFlying {
-            if SantaSleighDrone.isOffered(at: date, festive: Self.festive, still: false) {
-                santaPassed = SantaFlight.moment(at: date, switchedOn: Self.festive).map { Map3DAircraft.FlightID(santa: $0.pass, home: $0.home) }
-                return santaDrone.step(to: date.timeIntervalSinceReferenceDate, in: scene, world: world, still: UIAccessibility.isReduceMotionEnabled)
+            santaEvent.look(at: date, festive: Self.festive)
+            if santaEvent.isOffered {
+                santaPassed = santaEvent.pass
+                // Decision 2016: it waits while the game is paused, by the
+                // speed just chosen though a tick still holds it.
+                let speed = (cutawaySession?.shownClock ?? world.clock).speed
+                return santaDrone.step(to: date.timeIntervalSinceReferenceDate, at: speed, in: scene, world: world,
+                                       still: UIAccessibility.isReduceMotionEnabled)
             }
             // The event is over, or its decorations were switched off.
             santaDrone.end()
