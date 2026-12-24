@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-hikone-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-hikone-castle" : {
+      "hash" : "e7a152221797caf5",
+      "triangles" : 4594
+    },
+    "jp-landmark-hikone-castle-far" : {
+      "hash" : "627941e24a6b26db",
+      "triangles" : 1700
+    }
+  }
+}
