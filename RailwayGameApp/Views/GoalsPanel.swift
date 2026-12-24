@@ -832,18 +832,17 @@ struct LessonResultCard: View {
     @State private var lit = 0
 
     var body: some View {
-        Group {
-            if back == nil {
-                card
-            } else {
-                // One button more: it scrolls where the card is taller than
-                // the sheet (a phone on its side, the largest text).
-                ScrollView {
-                    card.frame(maxWidth: .infinity)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-            }
+        // Decision 1942: it scrolls where the card is taller than the sheet
+        // (a phone on its side, the largest text), however many buttons it
+        // has, and stands in the middle where it is not.
+        ScrollView {
+            card.frame(maxWidth: .infinity)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(.center, for: .alignment)
+        // A light tap as each star lights; one for them all with Reduce
+        // Motion, none without a star.
+        .sensoryFeedback(.impact(weight: .light), trigger: lit)
         .task {
             guard !reduceMotion else {
                 lit = result.stars

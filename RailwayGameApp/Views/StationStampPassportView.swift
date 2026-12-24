@@ -20,6 +20,7 @@ struct StationStampPassportView: View {
     /// The active game world (decision 1098), for live exploration mission
     /// progress and region prioritization; `nil` when opened from the start screen.
     var world: GameWorld? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var total: Int?
     /// Decision 353: pages by date, or the list by county.
     @State private var arrangement = StationStampPassport.Arrangement.date
@@ -114,7 +115,7 @@ struct StationStampPassportView: View {
         let activeRegion = ExplorationBountyRegion.detect(for: world)
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
                     showsMissions.toggle()
                 }
             } label: {
@@ -149,7 +150,7 @@ struct StationStampPassportView: View {
                     }
                     if !partitioned.otherRegions.isEmpty {
                         Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
+                            withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
                                 showsOtherRegions.toggle()
                             }
                         } label: {
