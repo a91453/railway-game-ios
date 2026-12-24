@@ -319,3 +319,58 @@ extension Map3DNatureTrees {
         Map3DMeshData.Map3DNatureTreesMesh.encoded.merging(Map3DMeshData.Map3DBanyanTreeMesh.encoded) { first, _ in first }
     }
 }
+
+// MARK: - Young, grown and old (decision 2000)
+
+extension Map3DNatureTrees {
+    /// Decision 2000: one size of a planting: how many of its plants, and
+    /// how large they stand against the model.
+    struct SizeClass: Equatable, Sendable {
+        let share: Float
+        let scale: ClosedRange<Float>
+    }
+
+    /// Young, grown and old trees. The sizes keep apart (nothing between
+    /// 0.62 and 0.85, or 1.05 and 1.25), so a street shows three heights
+    /// where one even run of sizes read as one. The shares are those of
+    /// hebe13579/slop-taipei (MIT, Copyright (c) 2026 Mr.doob, from
+    /// mrdoob/slop-newyork); the sizes are ours, its old trees being 1.75.
+    static let treeSizes = [
+        SizeClass(share: 0.12, scale: 0.50...0.62),
+        SizeClass(share: 0.63, scale: 0.85...1.05),
+        SizeClass(share: 0.25, scale: 1.25...1.42),
+    ]
+
+    /// Low, middling and full shrubs, likewise.
+    static let shrubSizes = [
+        SizeClass(share: 0.25, scale: 0.50...0.65),
+        SizeClass(share: 0.55, scale: 0.80...1.05),
+        SizeClass(share: 0.20, scale: 1.25...1.50),
+    ]
+
+    /// Whether a map's plants stand in three sizes: Taiwan's.
+    static func sizesTrees(_ look: Map3DRegionLook) -> Bool { look.streets == .taiwan && !look.snow }
+
+    /// The scale at `share` (0 up to 1) of `sizes`: which size it falls in,
+    /// and how far along that size's range. One number, already seeded where
+    /// the plant stands, so the plant is the same whenever it is built.
+    static func scale(_ share: Float, of sizes: [SizeClass]) -> Float {
+        var rest = min(max(share, 0), 1)
+        for size in sizes {
+            if rest < size.share { return size.scale.lowerBound + (size.scale.upperBound - size.scale.lowerBound) * (rest / size.share) }
+            rest -= size.share
+        }
+        return sizes.last?.scale.upperBound ?? 1
+    }
+
+    /// A tree's scale by its number `share`: of the three sizes, `times`
+    /// larger for a wood's, when `sized`; else `otherwise`.
+    static func treeScale(_ share: Float, sized: Bool, times: Float = 1, else otherwise: Float) -> Float {
+        sized ? scale(share, of: treeSizes) * times : otherwise
+    }
+
+    /// A shrub's scale, likewise.
+    static func shrubScale(_ share: Float, sized: Bool, else otherwise: Float) -> Float {
+        sized ? scale(share, of: shrubSizes) : otherwise
+    }
+}
