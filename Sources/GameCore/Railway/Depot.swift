@@ -45,8 +45,13 @@ extension GameWorld {
     /// (``hasTandemSidings(_:length:)``), slot 0 of its empty sidings, and
     /// only when it has none the slot behind the trains standing on a
     /// siding (``tandemBerths(_:for:)``).
-    func freeDepotBerths(_ station: StationID, for train: Train) -> Set<Berth>? {
+    ///
+    /// Decision 1994: at a depot where some sidings are reached only by
+    /// turning back inside it, those the train may run in to, or be put
+    /// away on (``yardBerths(_:_:for:)``).
+    func freeDepotBerths(_ station: StationID, for train: Train, paths: inout PathMemo) -> Set<Berth>? {
         guard self.station(id: station)?.isDepot == true else { return nil }
+        if let yard = depotYard(station, length: train.length, paths: &paths) { return yardBerths(station, yard, for: train) }
         if hasTandemSidings(station, length: train.length) {
             let berths = tandemBerths(station, for: train)
             let free = berths.empty.isEmpty ? berths.behind : berths.empty
@@ -80,9 +85,13 @@ extension GameWorld {
     ///
     /// Decision 1725: at a depot with a siding for two such trains, more
     /// sidings have a berth for it now (``tandemBerths(_:for:)``) than
-    /// trains bound there have no siding yet (``depotSidingsLeft(_:for:)``).
-    func depotHasRoom(_ station: StationID, for train: Train) -> Bool {
-        if hasTandemSidings(station, length: train.length) { return depotSidingsLeft(station, for: train) > 0 }
+    /// trains bound there have no siding yet (``depotSidingsLeft(_:for:paths:)``).
+    ///
+    /// Decision 1994: at a depot where some sidings are reached only by
+    /// turning back inside it, whether one it may run in to is left now.
+    func depotHasRoom(_ station: StationID, for train: Train, paths: inout PathMemo) -> Bool {
+        if let yard = depotYard(station, length: train.length, paths: &paths) { return yardBerths(station, yard, for: train) != nil }
+        if hasTandemSidings(station, length: train.length) { return tandemBerths(station, for: train).left > 0 }
         let sidings = Set(berths(of: station, length: train.length).map(\.traversal.edge))
         var taken: Set<TrackEdgeID> = []
         var coming = 0
@@ -242,12 +251,24 @@ extension GameWorld {
         return other.movement.remainingEdges.contains { edges.contains($0) }
     }
 
+    /// ``depotHasRoom(_:for:paths:)`` for one question.
+    func depotHasRoom(_ station: StationID, for train: Train) -> Bool {
+        var paths = PathMemo()
+        return depotHasRoom(station, for: train, paths: &paths)
+    }
+
+    /// ``freeDepotBerths(_:for:paths:)`` for one question.
+    func freeDepotBerths(_ station: StationID, for train: Train) -> Set<Berth>? {
+        var paths = PathMemo()
+        return freeDepotBerths(station, for: train, paths: &paths)
+    }
+
     /// The way from `start` into one of depot `station`'s free sidings for
     /// `train` (decision 221), keeping left as any other way does
     /// (decision 202); `nil` when `station` is not a depot, none is free
     /// or none is reached.
     func pathIntoDepot(_ station: StationID, from start: TrainPosition, for train: Train, memo: inout PathMemo) -> TrainPath? {
-        guard let free = freeDepotBerths(station, for: train) else { return nil }
+        guard let free = freeDepotBerths(station, for: train, paths: &memo) else { return nil }
         // Decision 228: with traffic control off, a train of real runs
         // keeps off the track where other trains stand on its way, as a
         // depot beyond a station's platforms is reached through one of them.
@@ -663,7 +684,7 @@ extension GameWorld {
         for index in depotEntryCandidates(of: line, stream, memo: &memo) {
             guard let trip = emptyRun(of: line, for: trains[index], to: line.depots) else { continue }
             // Decision 280: under traffic control, only with a siding for it.
-            if isTrafficControlEnabled, let depot = trip.deadhead?.to, !depotHasRoom(depot, for: trains[index]) { continue }
+            if isTrafficControlEnabled, let depot = trip.deadhead?.to, !depotHasRoom(depot, for: trains[index], paths: &memo.directions.paths) { continue }
             if isTrafficControlEnabled, let leaving = firstDeparture(of: trains[index], on: trip, calling: line.stops),
                case .held = reservingDeparture(leaving, memo: &memo.directions) {
                 continue
