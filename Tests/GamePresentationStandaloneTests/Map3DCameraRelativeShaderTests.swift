@@ -120,16 +120,17 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let end = try XCTUnwrap(source.range(of: "};", range: start.upperBound..<source.endIndex))
         let fields = source[start.upperBound..<end.lowerBound].split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("float4") }
-        XCTAssertEqual(Array(fields.suffix(7)), [
+        XCTAssertEqual(Array(fields.suffix(8)), [
             "float4 colourGrade;", "float4 cameraOrigin;", "float4 patternOrigin;",
-            "float4 inkOutline;", "float4 inkColour;", "float4 clayOverview;", "float4 nearTree;",
+            "float4 inkOutline;", "float4 inkColour;", "float4 clayOverview;", "float4 trackSpeed;", "float4 nearTree;",
         ])
         XCTAssertEqual(fields.first, "float4x4 viewProjection;")
-        // 2 matrices, the night windows' 16 rows and 21 rows more (decision
+        // 2 matrices, the night windows' 16 rows and 22 rows more (decision
         // 1285 added the surfaces' and the trees' two; decision 1605 added the
-        // isometric ink filter's two; decision 1651 added clayOverview): 184 floats.
+        // isometric ink filter's two; decision 1651 added clayOverview; decision 1966 trackSpeed): 188
+        // floats.
         let floats = fields.reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.contains("[16]") ? 64 : 4) }
-        XCTAssertEqual(floats, 184)
+        XCTAssertEqual(floats, 188)
         let view = try metalView()
         XCTAssertTrue(view.contains("let relative = camera.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)"))
         XCTAssertTrue(view.contains("let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn)"))
@@ -140,6 +141,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
                     + [relative.wrapped.x, relative.wrapped.z, edge.toTarget.x, edge.toTarget.y]
                     + inkUniformValues()
                     + clayUniformValues()
+                    + trackUniformValues()
                     + Map3DCamera.nearTreeRow(height: nil)
         """))
         XCTAssertEqual(Map3DCamera.nearTreeRow(height: nil), [0, 0, 0, 0], "no draw clears trees unless it says so")
@@ -209,8 +211,8 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let view = try metalView()
         XCTAssertTrue(view.contains("let wanted = following.guardsTunnels ? Map3DFollow.enclosure(head: pose, openings: openings) : 0"))
         XCTAssertTrue(view.contains("let share = Map3DFollow.enclosure(followEnclosure, toward: wanted, elapsed: elapsed)"))
-        XCTAssertTrue(view.contains("camera = following.guarded(open, head: pose, enclosure: share)"))
-        XCTAssertTrue(view.contains("camera = flight.camera(toward: following.guarded(open, head: pose, enclosure: wanted), at: now)"))
+        XCTAssertTrue(view.contains("camera = following.sensed(following.guarded(open, head: pose, enclosure: share), motion: sense)"))
+        XCTAssertTrue(view.contains("camera = flight.camera(toward: following.sensed(following.guarded(open, head: pose, enclosure: wanted), motion: sense), at: now)"))
         XCTAssertTrue(view.contains("from = followOpen"))
     }
 }

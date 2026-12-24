@@ -761,7 +761,8 @@ extension Map3DScene.Builder {
                 target = .near
                 mesh(at: line[line.count / 2]) { mesh in
                     let start = mesh.vertices.count
-                    mesh.addRibbon(along: line, width: 2.6, lift: -0.2 - bedDrop, depth: 0.15 + deckDrop, top: Map3DPalette.ballast, side: Map3DPalette.ballast)
+                    mesh.addRibbon(along: line, width: 2.6, lift: -0.2 - bedDrop, depth: 0.15 + deckDrop, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                                   beat: .slabs)
                     mesh.makeNightLit(from: start) // Decision 721: as the ballast is.
                 }
             }

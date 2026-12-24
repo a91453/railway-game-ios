@@ -2206,10 +2206,13 @@ push_base() {
 #                 the CI scripts and ci.yml, any other Sources/ or Tests/
 #                 directory, a deleted or renamed test file, and a GameCore
 #                 test file that other test files use (single_owner_classes).
-#   presentation  every GamePresentationTests test: Sources/GamePresentation,
-#                 Tests/GamePresentationTests, and RailwayGameApp/Resources
-#                 (the app's bundled data, which only those tests read). No
-#                 GameCore test can see GamePresentation.
+#   presentation  every GamePresentation test, both modules of them
+#                 (PRESENTATION_MODULES): Sources/GamePresentation,
+#                 Tests/GamePresentationTests,
+#                 Tests/GamePresentationStandaloneTests, and
+#                 RailwayGameApp/Resources (the app's bundled data, which
+#                 only those tests read). No GameCore test can see
+#                 GamePresentation.
 #   fixtures      the test classes that read GoldenScenarios/, SaveFixtures/
 #                 or ReplayFixtures/ (fixture_readers), for a change there.
 #                 A file of the app outside RailwayGameApp/Resources (its
@@ -2248,6 +2251,13 @@ push_base() {
 # take it, so the broad tier on main catches what the names missed.
 
 TIERS=(none tests-only fixtures presentation full)
+
+# GamePresentation's test modules, two since decision 1967: on Linux SwiftPM
+# writes one test_entry_point.swift for each test target, and type-checking
+# the one of 1,568 classes took 14 to 16 GB, all a runner has. Every rule
+# below takes the two together. affected-tests.py names them too.
+PRESENTATION_MODULES=(GamePresentationStandaloneTests GamePresentationTests)
+PRESENTATION_TESTS="${PRESENTATION_MODULES[*]/%/.*}"
 
 tier_rank() {
   local i
@@ -2505,25 +2515,25 @@ fixture_readers() {
 # The tier of one changed path, and the tests it selects below full:
 # prints "<tier>[ <test>...]".
 path_plan() {
-  local path="$1" classes dir
+  local path="$1" classes dir readers
   case "$path" in
     Package.swift | Package.resolved | Sources/GameCore/* | .github/scripts/* | .github/workflows/ci.yml)
       echo full ;;
-    Sources/GamePresentation/* | Sources/Map3DMeshData/* | Tests/GamePresentationTests/*)
-      echo "presentation GamePresentationTests.*" ;;
+    Sources/GamePresentation/* | Sources/Map3DMeshData/* | Tests/GamePresentationTests/* | Tests/GamePresentationStandaloneTests/*)
+      echo "presentation $PRESENTATION_TESTS" ;;
     RailwayGameApp/Resources/*)
       # Only the GamePresentation tests read the app's bundled data; if a
       # GameCore test ever does, this is full.
       if grep -l -F 'RailwayGameApp' Tests/GameCoreTests/*.swift 2>/dev/null | while read -r f; do code_lines "$f"; done | grep -q -F 'RailwayGameApp'; then
         echo full
       else
-        echo "presentation GamePresentationTests.*"
+        echo "presentation $PRESENTATION_TESTS"
       fi ;;
     RailwayGameApp/*)
       # The app's code, shaders and project (decision 1269): the test
       # classes that read it as text, as app_plans found them; every
       # GamePresentation test when that could not be worked out.
-      echo "${APP_PLANS[$path]:-presentation GamePresentationTests.*}" ;;
+      echo "${APP_PLANS[$path]:-presentation $PRESENTATION_TESTS}" ;;
     GoldenScenarios/* | SaveFixtures/* | ReplayFixtures/*)
       dir="${path%%/*}"
       if [[ -z "${FIXTURE_PLANS[$dir]:-}" ]]; then
@@ -2548,10 +2558,11 @@ path_plan() {
       # Most of tools/ is only run by hand, but a test may read a tool's
       # file (TourismSessionTests the tourism catalogue, RealRailwaysTests
       # the railways' OSM exceptions): those tests' module then runs.
-      if grep -rlF -- "$path" Tests 2>/dev/null | grep -qv '^Tests/GamePresentationTests/'; then
+      readers="$(grep -rlF -- "$path" Tests 2>/dev/null || true)"
+      if grep -qvE '^(Tests/GamePresentation(Standalone)?Tests/|$)' <<<"$readers"; then
         echo full
-      elif grep -rqF -- "$path" Tests/GamePresentationTests 2>/dev/null; then
-        echo "presentation GamePresentationTests.*"
+      elif [[ -n "$readers" ]]; then
+        echo "presentation $PRESENTATION_TESTS"
       else
         echo none
       fi ;;

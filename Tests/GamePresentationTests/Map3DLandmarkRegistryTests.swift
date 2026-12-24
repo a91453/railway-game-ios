@@ -196,6 +196,11 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Miyazaki, and Beppu stations) took the Japan map's whole-map landmark
     /// GPU mesh total to 36.90 MB across eight prefectures and Yamaguchi
     /// (a game builds only the land tiles it owns, decision 969).
+    /// Decision 1943: 60 MB, once Lugang Longshan Temple, the Eternal
+    /// Golden Castle and the British consul's residence at Takow took
+    /// Taiwan's to 43.49 MB, with room for the Taiwan landmarks that come
+    /// next. The square's 120,000 triangles, which bound what one screen
+    /// draws, stay.
     func testTheBudgets() {
         let square = 8_192.0
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
@@ -230,7 +235,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 }
             }
             XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
-            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 42_000_000, "\(map): every landmark's meshes, near and far")
+            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 60_000_000, "\(map): every landmark's meshes, near and far")
         }
     }
 

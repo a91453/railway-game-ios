@@ -173,6 +173,35 @@ private struct Map3DFollowChoice: View {
     }
 }
 
+/// Decision 1966: takes the cab view down to the rails and back up; on, in
+/// the colour of what is chosen.
+private struct Map3DLowCabButton: View {
+    @Binding var isOn: Bool
+    let language: DisplayLanguage
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+        } label: {
+            Text(verbatim: Map3DFollow.lowCabText(in: language))
+                .font(.caption.weight(.bold))
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(minHeight: 26)
+                .background(isOn ? theme.colors.accentTeal : theme.colors.surfaceChip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .foregroundStyle(isOn ? theme.colors.onAccentTeal : theme.colors.textPrimary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(Map3DFollowChoiceStyle())
+        .accessibilityLabel(Text(verbatim: Map3DFollow.lowCabLabel(in: language)))
+        .accessibilityHint(Text(verbatim: Map3DFollow.lowCabHint(in: language)))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("map3D.follow.lowCab")
+    }
+}
+
 /// Decision 333: at the foot of the 3D map while the camera follows a
 /// train (``GameSession/followedTrain``): the train's line badge and name,
 /// the places to follow it from (Mini Tokyo 3D's back and top back; the
@@ -193,6 +222,8 @@ struct Map3DFollowBar: View {
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior or clean view.
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
+    /// Decision 1966: whether the cab view is the low one, kept.
+    @AppStorage(Map3DFollow.lowCabKey) private var lowCab = false
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): quick mute toggle for in-train announcements.
     @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
     @Environment(\.alongTheme) private var theme
@@ -356,6 +387,7 @@ struct Map3DFollowBar: View {
             .accessibilityValue(Text(verbatim: Map3DCabViewMode.modeLabel(showsCab: showsCabInterior, in: session.language)))
             .accessibilityHint(Text(verbatim: Map3DCabViewMode.statusText(showsCab: showsCabInterior, in: session.language)))
             .accessibilityIdentifier("map3D.follow.cabInterior")
+            Map3DLowCabButton(isOn: $lowCab, language: session.language)
         }
         if CabAnnouncerMode.allows(view: view) {
             Button {
@@ -793,6 +825,9 @@ struct Map3DAircraftFollowBar: View {
     let session: GameSession
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
+    /// Decision 1954: hands Santa's sleigh over to the player; `nil` when
+    /// what is followed cannot be flown.
+    var takeReins: (() -> Void)? = nil
     var onStop: (() -> Void)? = nil
     @Environment(\.alongTheme) private var theme
 
@@ -801,6 +836,7 @@ struct Map3DAircraftFollowBar: View {
             HStack(spacing: 9) {
                 title
                 choices
+                reins
                 actions
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -809,10 +845,32 @@ struct Map3DAircraftFollowBar: View {
                     Spacer(minLength: 0)
                     actions
                 }
-                HStack(spacing: 9) { choices }
+                HStack(spacing: 9) {
+                    choices
+                    reins
+                }
             }
         }
         .modifier(Map3DFollowBarCard(identifier: "map3D.aircraftFollowBar", language: session.language))
+    }
+
+    @ViewBuilder private var reins: some View {
+        if santa, let takeReins {
+            Button(action: takeReins) {
+                Text(verbatim: session.language.text("Take the Reins", "駕馭雪橇"))
+                    .font(.caption.weight(.bold))
+                    .fixedSize()
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 28)
+                    .background(theme.colors.accentTeal, in: Capsule())
+                    .foregroundStyle(theme.colors.onAccentTeal)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(verbatim: session.language.text("You fly the sleigh on from where it is.", "從現在的位置接手，自己駕駛。")))
+            .accessibilityIdentifier("map3D.follow.takeReins")
+        }
     }
 
     private var title: some View {

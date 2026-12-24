@@ -1,26 +1,31 @@
 import Map3DMeshData
 
-/// Decision 928: the National Kaohsiung Center for the Arts (衛武營): one
-/// white roof that rolls over four halls, the open plaza under it between
-/// them, and the outdoor theatre where the roof comes down to the lawn.
-/// Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/tw-landmark-weiwuying-2026-11/revision-3`,
-/// #296; lessons in `docs/studio/lessons/tw-weiwuying.md`), already turned
-/// as OpenStreetMap's outline stands (its long side bearing 110°), and
-/// written here by `tools/landmarks/glb_to_swift.py` (``encoded``).
+/// The National Kaohsiung Center for the Arts (衛武營, decision 928), since
+/// decision 1948 the local studio's revision 4.1: one white roof that rolls
+/// over four halls, its crests measured on photographs, three light wells
+/// open right through it and 62 skylights, the plaza under it between the
+/// halls, and the outdoor theatre's eight curved tiers in the lawn where the
+/// roof comes down in the middle of its long south side. Its plan is
+/// OpenStreetMap's (way 203360692, ODbL), its long side bearing 110°, and it
+/// is written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25`
+/// (``encoded``).
 enum Map3DWeiwuying {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-weiwuying", map: "taiwan",
-        // OpenStreetMap's outline's middle (way 203360692).
+        // OpenStreetMap's outline's middle.
         latitude: 22.6229169, longitude: 120.3423926,
         // roofWhite, ceilingGrey (under the roof), hallWall, glazing,
         // opening, lawn, seatWhite (the outdoor theatre), warm_lit.
-        palette: [Map3DPalette.tileWhite, Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.shadedGlass,
-                  Map3DPalette.mtrCharcoal, Map3DPalette.park, Map3DPalette.sidewalk, Map3DPalette.tunnelLamp],
+        palette: [Map3DPalette.ground, Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.signBracket,
+                  Map3DPalette.slateRoofTile, Map3DPalette.park, Map3DPalette.terrazzo, Map3DPalette.tunnelLamp],
+        glass: [3],
         encoded: encoded,
-        // The turned roof, 264.5 m by 226 m; its highest crest 39.5 m.
-        size: (264.48, 226.04, 39.5))
+        // The map's ground is near level under it, but for its edges, up to
+        // 1.1 m lower: on its highest, over a base of its paving's concrete.
+        plinth: Map3DPalette.concrete,
+        // The turned roof, 264.5 m by 226 m; its highest crest 39.5 m over
+        // its plaza.
+        size: (264.48, 226.04, 39.75))
 }
 
 extension Map3DPalette {

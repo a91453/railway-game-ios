@@ -162,7 +162,8 @@ private struct CompositionRing: View {
         let selected = selected
         let identifier = identifier
         let pinned = $pinned
-        return VStack(alignment: .leading, spacing: 6) {
+        // No room between: each row is 44 points to the finger (decision 1956).
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(ring.slices) { @Sendable slice in
                 CompositionSliceRow(ring: ring, slice: slice, language: language, isSelected: selected == slice,
                                     pinned: pinned, identifier: identifier)
@@ -198,8 +199,14 @@ private struct CompositionSliceRow: View {
     let isSelected: Bool
     @Binding var pinned: FinanceComposition.Category?
     let identifier: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // Decision 1956: at the accessibility sizes the amount goes under
+        // the name, so neither breaks inside a word or a number.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         Button {
             pinned = pinned == slice.category ? nil : slice.category
         } label: {
@@ -207,15 +214,18 @@ private struct CompositionSliceRow: View {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
                     .fill(FinanceCompositionChart.color(slice.category))
                     .frame(width: 10, height: 10)
-                Text(verbatim: slice.category.displayName(in: language))
-                    .foregroundStyle(Theme.textPrimary)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                Spacer(minLength: 8)
-                Text(verbatim: "\(slice.amount.moneyText) · \(ring.percentText(of: slice))")
-                    .foregroundStyle(Theme.textSecondary)
-                    .monospacedDigit()
+                layout {
+                    Text(verbatim: slice.category.displayName(in: language))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: "\(slice.amount.moneyText) · \(ring.percentText(of: slice))")
+                        .foregroundStyle(Theme.textSecondary)
+                        .monospacedDigit()
+                }
             }
             .font(.caption)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

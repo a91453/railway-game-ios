@@ -115,14 +115,14 @@ final class Map3DYeouidoShaderTests: XCTestCase {
     }
 
     func testClayOverviewWriteUniformsPatchesOnlyClaySlotInPlace() {
-        let base = (0..<184).map { Float($0) + 0.25 }
+        let base = (0..<188).map { Float($0) + 0.25 }
         var scratch: [Float] = []
         let activeRow = Map3DClayOverviewConfig.standard.uniformRow(enabled: true)
         Map3DClayOverviewConfig.writeUniforms(into: &scratch, base: base, clayOverview: activeRow)
-        XCTAssertEqual(scratch.count, 184)
+        XCTAssertEqual(scratch.count, 188)
         XCTAssertEqual(Array(scratch[..<176]), Array(base[..<176]))
         XCTAssertEqual(Array(scratch[176..<180]), [activeRow.x, activeRow.y, activeRow.z, activeRow.w])
-        XCTAssertEqual(Array(scratch[180..<184]), Array(base[180..<184]), "nearTree stays untouched")
+        XCTAssertEqual(Array(scratch[180..<188]), Array(base[180..<188]), "trackSpeed and nearTree stay untouched")
 
         let capacity = scratch.capacity
         Map3DClayOverviewConfig.writeUniforms(into: &scratch, base: base, clayOverview: .zero)
