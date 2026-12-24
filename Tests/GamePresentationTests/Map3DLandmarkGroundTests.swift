@@ -82,6 +82,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the floor there is higher too, and none of its paving is under it
         // (`Map3DChungTaiChanMonasteryTests`).
         "tw-landmark-chung-tai-chan-monastery",
+        // Decision 1934, the Shihsanhang Museum (`sink` 0.8 m): this
+        // measure takes the ground at its middle for its floor, and the map
+        // rises 0.63 m over that at the foot of its roof steps, south. Its
+        // floor is 0.2 m higher, so 0.43 m of the lowest step is covered
+        // (`Map3DHsinchuEastGateTests`). No `plinth`: that would fill the
+        // plaza its walls open round.
+        "tw-landmark-shihsanhang-museum",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

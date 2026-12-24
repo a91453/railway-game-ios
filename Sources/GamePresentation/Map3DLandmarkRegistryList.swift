@@ -268,5 +268,8 @@ extension Map3DLandmarkRegistry {
         Map3DTaoZhuYinYuan.registration,
         Map3DChungTaiChanMonastery.registration,
         Map3DTokyoTower.registration,
+        Map3DHsinchuEastGate.registration,
+        Map3DKaohsiungGrandHotel.registration,
+        Map3DShihsanhangMuseum.registration,
     ]
 }
