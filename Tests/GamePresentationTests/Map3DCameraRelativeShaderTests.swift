@@ -88,7 +88,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertEqual(source.components(separatedBy: "uniforms.viewProjection").count - 1, 1, "only in the helper")
         let world = functions("vertex", in: source).filter { $0.signature.contains("constant Map3DUniforms &uniforms") }
         XCTAssertEqual(world.map(\.name).sorted(), [
-            "map3dBoxVertex", "map3dGlowVertex", "map3dInstancedVertex", "map3dPackedShadowVertex", "map3dPackedVertex",
+            "map3dBoxVertex", "map3dFlowPostVertex", "map3dGlowVertex", "map3dInstancedVertex", "map3dPackedShadowVertex", "map3dPackedVertex",
             "map3dRainVertex", "map3dShadowVertex", "map3dSignGlowVertex", "map3dSignVertex", "map3dSteamPuffVertex", "map3dVertex",
             "map3dXRayVertex",
         ])
@@ -172,7 +172,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertTrue(source.contains("constant float patternWrap = \(Int(Map3DCamera.patternWrap)).0;"), "the shader's wrap is the camera's")
         XCTAssertTrue(source.contains("    float3 world;\n    float2 surfaceAt;\n"), "the varying is added after these, which other tests pin")
         XCTAssertTrue(source.contains("    float2 wrapped;\n    float layer [[flat]];"))
-        XCTAssertEqual(source.components(separatedBy: "out.wrapped = map3dWrapped(uniforms, ").count - 1, 4)
+        XCTAssertEqual(source.components(separatedBy: "out.wrapped = map3dWrapped(uniforms, ").count - 1, 5)
         for vertex in functions("vertex", in: source) where vertex.signature.hasPrefix("Map3DVertexOut ") {
             XCTAssertTrue(vertex.body.contains("out.wrapped = map3dWrapped(uniforms, "), vertex.name)
         }

@@ -3,7 +3,7 @@ import GameCore
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1966: the sense of speed at 1×. One class for all of it.
+/// Decisions 1966 and 1971: the sense of speed at 1×. One class for all of it.
 final class Map3DSpeedSenseTests: XCTestCase {
     private typealias Sense = Map3DSpeedSense
     private let landscape: (width: Float, height: Float) = (844, 390)
@@ -330,6 +330,259 @@ final class Map3DSpeedSenseTests: XCTestCase {
         XCTAssertTrue(slab.vertices.contains { $0.u == Sense.TrackBeat.slabs.mark && $0.ny > 0.9 })
     }
 
+    // MARK: Marker posts (decision 1971)
+
+    /// A track through `points`, at the rails' height, a piece between each two.
+    private func cover(_ lines: [[Map3DPoint]], tunnel: Bool = false, viaduct: Bool = false, deck: Float? = 5) -> Map3DTrackCover {
+        Map3DTrackCover(pieces: lines.flatMap { line in
+            zip(line, line.dropFirst()).enumerated().map { index, ends in
+                var piece = Map3DTrackCover.Piece(a: ends.0, b: ends.1, groundA: 0, groundB: 0, opensBefore: index == 0,
+                                                  opensAfter: index == line.count - 2, isTunnel: tunnel)
+                piece.isViaduct = viaduct
+                piece.markerDeck = deck
+                return piece
+            }
+        })
+    }
+
+    /// A curve of `radius` to the right from the origin, going north, in
+    /// steps of 7 m, and the place and way `metres` along it.
+    private func curve(radius: Float, length: Float = 900) -> (line: [Map3DPoint], at: (Float) -> (point: Map3DPoint, way: Map3DPoint)) {
+        func at(_ metres: Float) -> (point: Map3DPoint, way: Map3DPoint) {
+            let turn = metres / radius
+            return (Map3DPoint(radius * (1 - cosf(turn)), 10, -radius * sinf(turn)), Map3DPoint(sinf(turn), 0, -cosf(turn)))
+        }
+        return (stride(from: Float(0), through: length, by: 7).map { at($0).point }, at)
+    }
+
+    private func head(_ place: (point: Map3DPoint, way: Map3DPoint), speed: Float = 40, train: Int = 1) -> Map3DTrains.Head {
+        var head = Map3DTrains.Head(train: TrainID(rawValue: train), point: place.point, forward: place.way, nose: place.point)
+        head.speed = speed
+        return head
+    }
+
+    func testThePlacesAheadStayWhereTheyStandInTheWorld() {
+        for (nose, heading) in [(Map3DPoint(12, 5, -7), Float(0)), (Map3DPoint(-212_340, 40, 187_655), 0.7), (Map3DPoint(3, 0, 9), -2.4)] {
+            let forward = Map3DPoint(sinf(heading), 0, -cosf(heading))
+            let before = Sense.opticalFlowAnchors(aheadOf: nose, heading: heading, speed: 40)
+            XCTAssertTrue((6...7).contains(before.count), "\(before.count) in 300 m")
+            XCTAssertLessThanOrEqual(before.count * 2, Sense.mostFlowPosts)
+            for (a, b) in zip(before, before.dropFirst()) { XCTAssertEqual((b.point - a.point).length, 45, accuracy: 0.05) }
+            for anchor in before {
+                XCTAssertTrue((0...300).contains(anchor.metres))
+                XCTAssertEqual((anchor.point - nose).dot(forward), anchor.metres, accuracy: 0.05)
+            }
+            // Ten metres on: worked out afresh, with nothing remembered, the
+            // same places in the world, each ten metres nearer.
+            let after = Sense.opticalFlowAnchors(aheadOf: nose + forward * 10, heading: heading, speed: 40)
+            let kept = before.filter { $0.metres > 10.1 }
+            XCTAssertGreaterThanOrEqual(kept.count, 5)
+            for anchor in kept {
+                let same = after.min { ($0.point - anchor.point).length < ($1.point - anchor.point).length }
+                XCTAssertLessThan(((same?.point ?? .zero) - anchor.point).length, 0.1, "on the ground, not on the train")
+                XCTAssertEqual(anchor.metres - (same?.metres ?? 0), 10, accuracy: 0.1)
+            }
+            // And handed on from frame to frame, not a millimetre.
+            let handed = Sense.opticalFlowAnchors(aheadOf: nose + forward * 10, heading: heading, speed: 40, standing: before)
+            XCTAssertEqual(handed.prefix(kept.count).map(\.point), kept.map(\.point))
+        }
+        XCTAssertTrue(Sense.opticalFlowAnchors(aheadOf: Map3DPoint(.nan, 0, 0), heading: 0, speed: 40).isEmpty)
+        XCTAssertTrue(Sense.opticalFlowAnchors(aheadOf: .zero, heading: .infinity, speed: 40).isEmpty)
+    }
+
+    func testAPostGrowsOutOfTheDistance() {
+        XCTAssertEqual(Sense.flowStrength(metres: 300, speed: 0), 0)
+        XCTAssertEqual(Sense.flowStrength(metres: 5_000, speed: 0), 0)
+        XCTAssertEqual(Sense.flowStrength(metres: 210, speed: 0), 1)
+        XCTAssertEqual(Sense.flowStrength(metres: 20, speed: 0), 1, "there at a stand too: it is a thing on the ground")
+        var last: Float = 1
+        for metres in stride(from: Float(210), through: 300, by: 5) {
+            let strength = Sense.flowStrength(metres: metres, speed: 40)
+            XCTAssertLessThanOrEqual(strength, last)
+            last = strength
+        }
+        XCTAssertGreaterThan(Sense.flowStrength(metres: 50, speed: highSpeed), 0.99)
+        XCTAssertEqual(Sense.flowStrength(metres: 50, speed: highSpeed * 60), 0, "the clock running fast")
+    }
+
+    func testThePostsFollowTheRailsRoundACurve() throws {
+        let bend = curve(radius: 600), track = cover([bend.line])
+        var flow = Map3DOpticalFlow(), seen: [Map3DPoint] = []
+        // 500 m at 40 m/s, sixty times a second.
+        for step in 0..<750 {
+            let place = bend.at(Float(step) * 40 / 60)
+            let posts = flow.posts(ahead: head(place), cover: track)
+            XCTAssertLessThanOrEqual(posts.count, Sense.mostFlowPosts)
+            XCTAssertGreaterThanOrEqual(posts.count, 12)
+            for post in posts where !seen.contains(post.foot) { seen.append(post.foot) }
+        }
+        // Not one moved: 500 m and the 300 ahead are 18 pairs at most, each
+        // at one place of its own beside the rails.
+        XCTAssertTrue((32...36).contains(seen.count), "\(seen.count)")
+        for foot in seen {
+            let out = abs((foot - Map3DPoint(600, foot.y, 0)).length - 600)
+            XCTAssertEqual(out, 2.7, accuracy: 0.1, "beside the curve, not straight on from the nose")
+        }
+        for (a, b) in zip(seen, seen.dropFirst(2)) { XCTAssertEqual((b - a).length, 45, accuracy: 0.4) }
+        // The end of the line, another train, none.
+        XCTAssertLessThan(flow.posts(ahead: head(bend.at(800)), cover: track).count, 7)
+        XCTAssertFalse(flow.posts(ahead: head(bend.at(100), train: 2), cover: track).isEmpty)
+        XCTAssertTrue(flow.posts(ahead: nil, cover: track).isEmpty)
+        XCTAssertTrue(flow.posts(ahead: head((Map3DPoint(50, 10, 0), Map3DPoint(0, 0, -1))), cover: track).isEmpty, "off the rails")
+        // Turned round at the end, they stand the other way.
+        let back = bend.at(500)
+        let posts = flow.posts(ahead: head((back.point, -back.way)), cover: track)
+        XCTAssertGreaterThanOrEqual(posts.count, 12)
+        XCTAssertTrue(posts.allSatisfy { ($0.foot - back.point).dot(back.way) < 0 && $0.way.dot(back.way) < 0 })
+    }
+
+    func testThePostsStandWhereNothingElseDoes() throws {
+        func line(_ x: Float) -> [Map3DPoint] { [Map3DPoint(x, 10, 20), Map3DPoint(x, 10, -150), Map3DPoint(x, 10, -600)] }
+        func posts(_ track: Map3DTrackCover, crossings: [(point: Map3DPoint, spread: Float)] = [], platforms: [Map3DScene.PlatformGuide] = []) -> [Sense.FlowPost] {
+            var flow = Map3DOpticalFlow()
+            return flow.posts(ahead: head((Map3DPoint(0, 10, 0), Map3DPoint(0, 0, -1))), cover: track, crossings: { crossings }, platforms: { platforms })
+        }
+        func across(_ posts: [Sense.FlowPost]) -> Set<Int> { Set(posts.map { Int(($0.foot.x * 100).rounded()) }) }
+        let ground = posts(cover([line(0)]))
+        XCTAssertEqual(ground.count, 12)
+        XCTAssertEqual(across(ground), [-270, 270])
+        let top = try XCTUnwrap(ground.first.map { $0.foot.y + $0.height - 10 })
+        XCTAssertLessThan(top, Map3DScene.Builder.platformHeight)
+        XCTAssertLessThan(top, Map3DFollow.lowCabEyeHeight, "never over the low view's eye")
+        // Past the other track of a pair, not between the two; the same on
+        // the parapets and on a tunnel's walls.
+        XCTAssertEqual(across(posts(cover([line(0), line(4)]))), [-270, 670])
+        XCTAssertEqual(across(posts(cover([line(0), line(4)], viaduct: true))), [-233, 633])
+        XCTAssertEqual(across(posts(cover([line(0)], viaduct: true, deck: 8.5))), [-407, 407])
+        XCTAssertEqual(across(posts(cover([line(0)], tunnel: true))), [-317, 317])
+        // Neither beside a beam or in a street, nor on a crossing or a platform.
+        XCTAssertTrue(posts(cover([line(0)], deck: nil)).isEmpty)
+        let crossed = posts(cover([line(0)]), crossings: [(Map3DPoint(0, 10, -92), 0)])
+        XCTAssertEqual(crossed.count, 10)
+        XCTAssertFalse(crossed.contains { abs($0.foot.z + 92) < 8 })
+        let platform = Map3DScene.PlatformGuide(station: StationID(rawValue: 1), edge: .edge(1),
+                                                line: [Map3DPoint(0, 10, -80), Map3DPoint(0, 10, -190)], offset: 1.6)
+        XCTAssertFalse(posts(cover([line(0)], viaduct: true), platforms: [platform]).contains { (-190 ... -80).contains($0.foot.z) })
+        // What the GPU is handed: under 4 KB, 400 triangles.
+        XCTAssertEqual(Sense.flowPostFloats(ground).count, 12 * 8)
+        XCTAssertLessThan(Sense.mostFlowPosts * Sense.flowPostVertices / 3, 400)
+        XCTAssertLessThanOrEqual(Sense.flowPostFloats(ground + ground).count, Sense.mostFlowPosts * 8)
+    }
+
+    // MARK: The air (decision 1971)
+
+    func testTheAirIsFaintAtTheEdgesAndNoneTo120() {
+        for speed in stride(from: Float(0), through: 120, by: 1) { XCTAssertEqual(Sense.airStrength(speed: kmh(speed), follow: follow(), reduceMotion: false), 0) }
+        var last: Float = 0
+        for speed in stride(from: Float(122), through: 300, by: 2) {
+            let strength = Sense.airStrength(speed: kmh(speed), follow: follow(low: speed > 200), reduceMotion: false)
+            XCTAssertGreaterThan(strength, last)
+            last = strength
+        }
+        XCTAssertGreaterThan(last, 0.13)
+        for speed in stride(from: Float(300), through: 30_000, by: 50) {
+            XCTAssertLessThanOrEqual(Sense.airStrength(speed: kmh(speed), follow: follow(), reduceMotion: false), 0.14)
+        }
+        XCTAssertEqual(Sense.airStrength(speed: highSpeed * 60, follow: follow(), reduceMotion: false), 0, "the clock running fast")
+        XCTAssertEqual(Sense.airStrength(speed: .nan, follow: follow(), reduceMotion: false), 0)
+        // From a train's cab alone.
+        for view in Map3DFollow.View.allCases where view != .cab { XCTAssertEqual(Sense.airStrength(speed: highSpeed, follow: follow(view), reduceMotion: false), 0) }
+        XCTAssertEqual(Sense.airStrength(speed: highSpeed, follow: nil, reduceMotion: false), 0)
+        XCTAssertEqual(Sense.airStrength(speed: highSpeed, follow: Map3DFollow(bus: BusID(route: BusRouteID(rawValue: 1), run: 1), view: .cab), reduceMotion: false), 0)
+        // The middle of the picture is clear, for the signals.
+        for radius in stride(from: Float(0), through: 0.72, by: 0.01) { XCTAssertEqual(Sense.airShare(radius: radius), 0) }
+        XCTAssertGreaterThan(Sense.airShare(radius: 1), 0.5)
+
+        let camera = follow().camera(following: pose(speed: highSpeed), from: Map3DCamera(viewport: landscape), elapsed: 0.016)
+        let rows = Sense.airRows(strength: 0.14, metres: 1_000_000, camera: camera, pixelsTall: 1_170, sky: SIMD3(0.5, 0.6, 0.8), night: 0) ?? []
+        XCTAssertEqual(rows.count, 12)
+        XCTAssertEqual(rows[0], 0.14)
+        XCTAssertTrue((0..<64).contains(rows[1]))
+        XCTAssertEqual(rows[2], 844 / 390, accuracy: 1e-4)
+        // Where the lines come from is where level track ahead vanishes.
+        let ahead = camera.viewProjection.project(camera.eye + Map3DPoint(0, 0, -5_000))
+        XCTAssertEqual(rows[4], ahead?.x ?? 9, accuracy: 0.01)
+        XCTAssertEqual(rows[5], ahead?.y ?? 9, accuracy: 0.01)
+        XCTAssertEqual(rows[6], 0.72)
+        XCTAssertNil(Sense.airRows(strength: 0, metres: 5, camera: camera, pixelsTall: 1_170, sky: .zero, night: 0), "no pass at all")
+        let dark = Sense.airRows(strength: 0.14, metres: 5, camera: camera, pixelsTall: 1_170, sky: .zero, night: 1) ?? rows
+        XCTAssertLessThan(dark[8], rows[8] / 2 + 0.05)
+    }
+
+    // MARK: The cab round the driver (decision 1971)
+
+    /// How far a window post 0.8 m ahead and 0.6 m aside moves on a phone's
+    /// screen held on its side, in points.
+    private func points(_ shift: Sense.CabShift) -> Float {
+        let scale = (landscape.height / 2) / tanf(Map3DFollow.cabLens / 2)
+        let x = 0.6 + shift.right + 0.8 * shift.turn, y = 0.2 + shift.up, z = 0.8 + shift.forward
+        let dx = (x / z - 0.6 / 0.8) * scale, dy = (y / z - 0.2 / 0.8) * scale
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
+    func testTheCabMovesAFewMillimetresRoundTheDriver() {
+        typealias Shift = Sense.CabShift
+        func size(_ s: Shift) -> Float { (s.forward * s.forward + s.right * s.right + s.up * s.up).squareRoot() }
+        XCTAssertEqual(Sense.cabShift(acceleration: 1.5, swing: 1, tremble: 1, seconds: 3, speed: 0), .none)
+        for a in stride(from: Float(-4), through: 4, by: 0.5) {
+            for swing in [Float(-2), -1, -0.3, 0, 0.3, 1, 2] {
+                for tick in 0..<40 {
+                    let shift = Sense.cabShift(acceleration: a, swing: swing, tremble: 1.15, seconds: Double(tick) * 0.13, speed: highSpeed)
+                    XCTAssertLessThanOrEqual(size(shift), 0.0053)
+                    XCTAssertLessThan(size(shift), 0.008)
+                    XCTAssertLessThan(degrees(abs(shift.turn)), 0.15)
+                    XCTAssertLessThanOrEqual(points(shift), 3)
+                }
+            }
+        }
+        // Drawing away, braking and a curve each show: 2 to 3 points.
+        let away = Sense.cabShift(acceleration: 1.5, swing: 0, tremble: 0, seconds: 0, speed: 20)
+        let brake = Sense.cabShift(acceleration: -2, swing: 0, tremble: 0, seconds: 0, speed: 20)
+        let right = Sense.cabShift(acceleration: 0, swing: 1, tremble: 0, seconds: 0, speed: 20)
+        let left = Sense.cabShift(acceleration: 0, swing: -1, tremble: 0, seconds: 0, speed: 20)
+        for shift in [away, brake, right, left] { XCTAssertTrue((1.8...3).contains(points(shift)), "\(points(shift))") }
+        XCTAssertGreaterThan(away.forward, 0)
+        XCTAssertLessThan(brake.forward, 0)
+        XCTAssertLessThan(right.right, 0, "swung out")
+        XCTAssertLessThan(right.turn, 0, "and turned in late")
+        XCTAssertEqual(left.right, -right.right, accuracy: 1e-6)
+        XCTAssertEqual(right.eye(Map3DPoint(8, 0.5, 2.5)).y, 0.5 + right.right, accuracy: 1e-6, "the cab's left is up its y")
+        XCTAssertEqual(away.eye(Map3DPoint(8, 0.5, 2.5)).x, 8 - away.forward, accuracy: 1e-5)
+
+        // Through a ride: eased in, no jump, none at a stand.
+        var state = Map3DSpeedSenseState(), metres: Float = 0, last = Shift.none
+        XCTAssertEqual(state.cabShift, .none)
+        for frame in 0..<600 {
+            let now = Double(frame) / 60
+            metres += 25 / 60
+            state.advance(pose(at: metres, speed: 25, curvature: now > 2 ? 1 / 500 : 0), follow: follow(), elapsed: 1 / 60, reduceMotion: false)
+            let step = Shift(forward: state.cabShift.forward - last.forward, right: state.cabShift.right - last.right, up: state.cabShift.up - last.up, turn: 0)
+            XCTAssertLessThan(size(step), 0.0005)
+            last = state.cabShift
+        }
+        XCTAssertLessThan(last.right, -0.003)
+        state.advance(pose(at: metres + 1, speed: 0), follow: follow(), elapsed: 1 / 60, reduceMotion: false)
+        XCTAssertEqual(state.cabShift, .none)
+    }
+
+    func testReduceMotionStillsTheAirAndTheCab() {
+        for speed in [kmh(130), highSpeed, highSpeed * 2] {
+            XCTAssertEqual(Sense.airStrength(speed: speed, follow: follow(), reduceMotion: true), 0)
+            XCTAssertEqual(Sense.airStrength(speed: speed, follow: follow(low: true), reduceMotion: true), 0)
+        }
+        var state = Map3DSpeedSenseState(), metres: Float = 0
+        run(&state, seconds: 3, from: &metres, curvature: { _ in 1 / 400 }) { 20 + Float($0) }
+        XCTAssertNotEqual(state.cabShift, .none)
+        state.advance(pose(at: metres + 1, speed: 23), follow: follow(), elapsed: 1 / 60, reduceMotion: true)
+        XCTAssertEqual(state.cabShift, .none)
+        for _ in 0..<60 {
+            metres += 1
+            state.advance(pose(at: metres, speed: 23, curvature: 1 / 400), follow: follow(), elapsed: 1 / 60, reduceMotion: true)
+            XCTAssertEqual(state.cabShift, .none)
+            XCTAssertEqual(state.motion, .still)
+        }
+    }
+
     // MARK: The shader and the views
 
     private func source(_ path: String) throws -> String {
@@ -388,5 +641,36 @@ final class Map3DSpeedSenseTests: XCTestCase {
         let bars = try source("Map3DFollowBars.swift")
         XCTAssertEqual(bars.components(separatedBy: ".accessibilityIdentifier(\"map3D.follow.lowCab\")").count - 1, 1)
         XCTAssertEqual(bars.components(separatedBy: "Map3DLowCabButton(isOn: $lowCab").count - 1, 1)
+    }
+
+    /// Decision 1971: the shader's rows and numbers are the ones above, and
+    /// the cab's own are laid out as they were.
+    func testTheShaderDrawsThePostsAndTheAir() throws {
+        let shader = try source("Map3DShaders.metal")
+        func floats(in name: String) throws -> Int {
+            let start = try XCTUnwrap(shader.range(of: "struct \(name) {")), end = try XCTUnwrap(shader.range(of: "};", range: start.upperBound..<shader.endIndex))
+            return shader[start.upperBound..<end.lowerBound].split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.hasPrefix("float4 ") ? 4 : 0) }
+        }
+        XCTAssertEqual(try floats(in: "Map3DFlowPost"), 8)
+        XCTAssertEqual(try floats(in: "Map3DAirUniforms"), 12)
+        XCTAssertEqual(try floats(in: "Map3DCabUniforms"), 68, "the cab moves by its eye and heading, with no row more")
+        for line in [
+            "constant float2 flowPostHalf = {\(Sense.postAcross / 2), \(Sense.postAlong / 2)};",
+            "constant float airCells = \(Sense.airCells);",
+            "if (mask <= 0.0) { return half4(0.0h); }",
+            "smoothstep(air.centre.z, air.centre.w, min(length(in.screen), length(from)))",
+            "half(min(air.flow.x * mask * on * streak, air.flow.x))",
+        ] { XCTAssertTrue(shader.contains(line), line) }
+
+        let view = try source("Map3DMetalView.swift")
+        XCTAssertTrue(view.contains("if following?.view == .cab, !stillTrees, !showsClayOverview, let flowPostDrawing"), "no posts with Reduce Motion")
+        XCTAssertTrue(view.contains("airStrength(speed: speedSense.speed, follow: following, reduceMotion: stillTrees)"))
+        XCTAssertTrue(view.contains("let heading = camera.heading + shift.turn"))
+        XCTAssertTrue(view.contains("uniformFloats += [eye.x, eye.y, eye.z, Float(now"))
+        // The air over the scene, the cab's window posts over the air.
+        let air = try XCTUnwrap(view.range(of: "setRenderPipelineState(airDrawing.pipeline)")), cab = try XCTUnwrap(view.range(of: "cabDrawing.draw(variant:"))
+        XCTAssertLessThan(air.lowerBound, cab.lowerBound)
+        XCTAssertTrue(try source("Map3DTrainFeed.swift").contains("frame.flowPosts = opticalFlow.posts(ahead:"))
     }
 }

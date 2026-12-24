@@ -38,6 +38,10 @@ public struct Map3DTrackCover: Sendable {
         /// tram's), whose rails lie in a street's surface where it runs
         /// along one (``Map3DScene/Builder/streetRail(at:along:within:)``).
         var isEmbedded = false
+        /// Decision 1971: how wide the deck it is laid on is, metres, for
+        /// the marker posts in a viaduct's parapet; `nil` where none stand
+        /// beside it (a guideway's beam, a street's rails).
+        var markerDeck: Float? = Map3DScene.Builder.deckWidth
 
         /// Decision 391: how far under its bed a road passing under keeps
         /// its surface: the girder, then Taiwan's 4.6 m for a road.
@@ -190,15 +194,35 @@ public struct Map3DTrackCover: Sendable {
                     }
                 }
                 if span.kind == .tunnel { bores += Self.boreCuts(line, grounds: grounds) }
+                // Decision 1971: the viaduct as the scene draws it.
+                let drawn: Map3DViaduct = viaduct == .railway && kinds[alignment.edge.id]?.ridesMetroViaduct == true ? .metro : viaduct
+                let markerDeck: Float? = guided[alignment.edge.id] != nil || kinds[alignment.edge.id] == .embedded ? nil : drawn.look(over: span.kind).deckWidth
                 for index in 1..<line.count {
                     pieces.append(Piece(a: line[index - 1], b: line[index], groundA: grounds[index - 1], groundB: grounds[index],
                                         opensBefore: index == 1, opensAfter: index == line.count - 1, isTunnel: span.kind == .tunnel,
                                         isViaduct: span.kind == .viaduct || span.kind == .bridge,
                                         girderDepth: max(viaduct.look(over: span.kind).girderDepth, Map3DScene.Builder.girderDepth),
-                                        isEmbedded: kinds[alignment.edge.id] == .embedded))
+                                        isEmbedded: kinds[alignment.edge.id] == .embedded, markerDeck: markerDeck))
                 }
             }
         }
+        self.pieces = pieces
+        cells = Self.cells(of: pieces)
+        trenches = Self.trenches(trenchLines, bores: bores, builder: &builder)
+        openings = builder.portalEnds(snapshot).map(\.point)
+    }
+
+    /// `pieces` alone, no tunnel's opening nor trench among them.
+    init(pieces: [Piece]) {
+        self.pieces = pieces
+        cells = Self.cells(of: pieces)
+        trenches = Map3DTrenches()
+        openings = []
+        shared = Map3DSharedBuild()
+    }
+
+    /// ``cells`` for `pieces`.
+    private static func cells(of pieces: [Piece]) -> [Map3DScene.ChunkKey: [Int]] {
         var cells: [Map3DScene.ChunkKey: [Int]] = [:]
         for (index, piece) in pieces.enumerated() {
             let pad = Self.reach
@@ -208,10 +232,7 @@ public struct Map3DTrackCover: Sendable {
                 for column in low.column...high.column { cells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(index) }
             }
         }
-        self.pieces = pieces
-        self.cells = cells
-        trenches = Self.trenches(trenchLines, bores: bores, builder: &builder)
-        openings = builder.portalEnds(snapshot).map(\.point)
+        return cells
     }
 
     static func key(x: Float, z: Float) -> Map3DScene.ChunkKey {
