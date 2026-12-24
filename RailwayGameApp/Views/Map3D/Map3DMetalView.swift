@@ -180,6 +180,12 @@ final class Map3DMetalView: MTKView {
     /// Decision 1189: cross-platform steam exhaust plume pipeline (alpha-blended
     /// billboards, reversed-Z depth test, no depth write).
     private var steamPuffDrawing: (pipeline: MTLRenderPipelineState, depth: MTLDepthStencilState)?
+    /// Decision 2013: the New Year's fireworks' pipeline (laid over, reversed-Z
+    /// depth test, no depth write), and this frame's stars as the shader
+    /// reads them (``Map3DNewYearFireworks``), seen by the camera in the
+    /// light given, fewer with `true`.
+    private var fireworkDrawing: (pipeline: MTLRenderPipelineState, depth: MTLDepthStencilState)?
+    var fireworks: (@MainActor (Map3DCamera, Map3DLighting, Bool) -> [Float])?
     /// This frame's light: the hour's, under the weather as far as it has
     /// turned.
     private var shown = Map3DLighting(minute: 12 * 60)
@@ -1176,6 +1182,28 @@ final class Map3DMetalView: MTKView {
             if let steamPipeline = try? device.makeRenderPipelineState(descriptor: steam),
                let depth = device.makeDepthStencilState(descriptor: steamDepth) {
                 view.steamPuffDrawing = (steamPipeline, depth)
+            }
+        }
+        // Decision 2013: the New Year's fireworks, laid over the picture.
+        if let starVertex = library.makeFunction(name: "map3dFireworkVertex"), let starFragment = library.makeFunction(name: "map3dFireworkFragment") {
+            let stars = MTLRenderPipelineDescriptor()
+            stars.vertexFunction = starVertex
+            stars.fragmentFunction = starFragment
+            stars.colorAttachments[0].pixelFormat = .bgra8Unorm
+            stars.colorAttachments[0].isBlendingEnabled = true
+            stars.colorAttachments[0].rgbBlendOperation = .add
+            stars.colorAttachments[0].alphaBlendOperation = .add
+            stars.colorAttachments[0].sourceRGBBlendFactor = .one
+            stars.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+            stars.colorAttachments[0].sourceAlphaBlendFactor = .zero
+            stars.colorAttachments[0].destinationAlphaBlendFactor = .one
+            stars.depthAttachmentPixelFormat = .depth32Float
+            stars.rasterSampleCount = samples
+            let starDepth = MTLDepthStencilDescriptor()
+            starDepth.depthCompareFunction = .greater
+            starDepth.isDepthWriteEnabled = false
+            if let starPipeline = try? device.makeRenderPipelineState(descriptor: stars), let depth = device.makeDepthStencilState(descriptor: starDepth) {
+                view.fireworkDrawing = (starPipeline, depth)
             }
         }
         return view
@@ -2712,6 +2740,10 @@ final class Map3DMetalView: MTKView {
                 + frame!.lamps).flatMap(\.floats) : []
         // Decision 1189: cross-platform steam exhaust puffs placed this frame.
         let steamPuffFloats = !below && steamPuffDrawing != nil ? (frame?.steamPuffs.flatMap(\.floats) ?? []) : []
+        // Decision 2013: the New Year's fireworks this frame, over the lit
+        // night only; not in the clay overview.
+        let fireworkFloats = !below && !stillTrees && !showsClayOverview && fireworkDrawing != nil && shown.night > 0
+            ? (fireworks?(camera, shown, Map3DNewYearFireworks.isLight(ride: ride.tier, tier: level?.tier, fewerPixels: drawsFewerPixels)) ?? []) : []
         // Decision 672: seeing underground, over the map only; the cars in
         // the tunnels this frame.
         let drawsXRay = xrayDrawing != nil && Map3DXRay.draws(switchOn: xray != nil, following: following != nil)
@@ -2824,7 +2856,7 @@ final class Map3DMetalView: MTKView {
 
         let hasMainFarBoxBatch = !farBoxPlan.solid.isEmpty || !farBoxPlan.seeThrough.isEmpty
         let fills = boxMesh != nil || drawsDynamicShadows || !carsSorted.isEmpty || !lifeSorted.isEmpty || !glassVertices.isEmpty
-            || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || xrayCarMesh != nil
+            || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || !fireworkFloats.isEmpty || xrayCarMesh != nil
             || sunRegion.redraw != nil || !propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty || !kitRuns.isEmpty
         if fills {
             let waiting = CACurrentMediaTime()
@@ -2923,6 +2955,7 @@ final class Map3DMetalView: MTKView {
         if let buffer = fill(.glass, glassVertices) { glassBuffer = (buffer, glassVertices.count) }
         let trainGlows = fill(.glows, trainGlowFloats)
         let steamPuffsBuffer = fill(.steamPuffs, steamPuffFloats)
+        let fireworksBuffer = fill(.fireworks, fireworkFloats)
         // Decision 617: the runs of instances whose models glow, as they
         // are drawn: the instances' buffer and offset, the model, how many.
         var glowRuns: [(instances: MTLBuffer, offset: Int, model: Int, count: Int)] = []
@@ -3606,6 +3639,17 @@ final class Map3DMetalView: MTKView {
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: puffs * Map3DSteamExhaust.verticesAPuff)
             drawCalls += 1
             triangles += 2 * puffs
+        }
+        // Decision 2013: the New Year's fireworks, behind what stands before them.
+        if let fireworkDrawing, let fireworksBuffer, !fireworkFloats.isEmpty {
+            let stars = fireworkFloats.count / Map3DNewYearFireworks.floatsAStar
+            encoder.setRenderPipelineState(fireworkDrawing.pipeline)
+            encoder.setDepthStencilState(fireworkDrawing.depth)
+            encoder.setCullMode(.none)
+            encoder.setVertexBuffer(fireworksBuffer, offset: 0, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: Map3DNewYearFireworks.verticesAStar, instanceCount: stars)
+            drawCalls += 1
+            triangles += Map3DNewYearFireworks.verticesAStar / 3 * stars
         }
         // PERF_3D_RAIN (2026-10-30): decision 320's rain over everything,
         // from seeds made once (``Map3DRainDrawing``) and this frame's 16

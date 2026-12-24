@@ -950,6 +950,9 @@ fun GameScreen(
                         on3DUnavailable = handle3DUnavailable,
                         speedLines = speedLines,
                         onRideSound = { sound -> audio?.ride(sound) },
+                        // Decision 2027: the settings' switch of decision 2017, at work on the map.
+                        festiveDecorationsEnabled = festiveDecorations,
+                        onFireworkBoom = { boom -> audio?.playFireworkBoom(boom) },
                         // Decision 1894: nor is there a map to see under the whole-screen network overview.
                         suspended = stationCutawayOpen || networkOverviewFull,
                         trainLiveryChoices = trainLiveryChoices,
