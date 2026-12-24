@@ -1,5 +1,7 @@
 package io.github.a91453.railwaygame
 
+import kotlin.math.tan
+
 /**
  * Decision 2009, after iOS's decision 2001: following a train for a long time
  * heats a phone until the frames drop. The views that follow something have
@@ -79,11 +81,16 @@ internal enum class Map3DRideTier(
      * detailed models. They turn simple sooner, never go sooner. Changes at once.
      */
     val vegetationReach: Float,
+    /**
+     * Decision 2018: a far landmark that looks smaller than this, in dp, is not
+     * drawn; 0: every one is. Too small to be seen going. Changes at once.
+     */
+    val leastLandmarkDp: Float,
 ) {
-    LIGHT(1.5f, 0.45f),
-    STANDARD(2f, 0.7f),
-    HIGH(2f, 0.85f),
-    ULTRA(2f, 1f),
+    LIGHT(1.5f, 0.45f, 3f),
+    STANDARD(2f, 0.7f, 1.5f),
+    HIGH(2f, 0.85f, 1f),
+    ULTRA(2f, 1f, 0f),
     ;
 
     /** How far a tree keeps its detailed model, in metres. */
@@ -155,6 +162,16 @@ internal data class Map3DRideLoad(
         fun measured(framesPerSecond: Double, targetFps: Int, gpuFrameNanos: Long): Map3DRideLoad? =
             if (targetFps < Map3DFrameRates.FULL_FPS) null
             else Map3DRideLoad(framesPerSecond, targetFps, gpuFrameNanos.coerceAtLeast(0L) / 1_000_000.0)
+
+        /**
+         * The middle one of the GPU times known among [nanos], one a frame
+         * (Filament gives a negative one for a frame not measured, or not yet);
+         * -1 when none is.
+         */
+        fun medianGpuNanos(nanos: LongArray): Long {
+            val known = nanos.filter { it > 0L }.sorted()
+            return if (known.isEmpty()) -1L else known[known.size / 2]
+        }
     }
 }
 
@@ -389,5 +406,130 @@ internal class Map3DRideAdaptiveQuality(
             trainId != null && train?.trainId == trainId && train.isWaitingAtStation -> Motion.STOPPED_AT_STATION
             else -> Motion.MOVING
         }
+    }
+}
+
+/**
+ * Decision 2018: everything the 3D map tells Filament of its look, worked out
+ * in one place without Filament. [sun] has been through
+ * [Map3DRideAdaptiveQuality.settle], so it never changes while a followed
+ * train is on its way; the rest changes at once.
+ */
+internal data class Map3DFilamentLook(
+    /** The tier the guard of decision 1769 lets the map draw: its smoothing, dithering and frame rate. */
+    val tier: RenderTier3D,
+    /** The share of the screen's pixels each way. */
+    val resolutionScale: Float,
+    /** [Map3DRideTier.leastLandmarkDp]; 0 while nothing is followed. */
+    val leastLandmarkDp: Float,
+    /** `null`: no sun shadows. */
+    val sun: Map3DSunShadowPlan?,
+) {
+    companion object {
+        /** Texels a side of the shadow map the map itself draws. */
+        const val SHADOW_MAP_SIZE = 2_048
+
+        /**
+         * The look now. [chosen] is the player's own choice and [effective] what
+         * the guard makes of it on a hot phone or one short of memory, with
+         * [cascades] of shadow. Tells [ride] of a new choice.
+         */
+        fun of(
+            ride: Map3DRideAdaptiveQuality,
+            chosen: RenderTier3D,
+            effective: RenderTier3D,
+            cascades: Int,
+            thermal: ThermalLevel,
+            density: Float,
+        ): Map3DFilamentLook {
+            ride.choose(chosen)
+            // What it draws of what a tier may lower. The map has no switch for its
+            // glows and always mirrors whole, so neither ever changes.
+            val lighting = ride.settle(
+                Map3DRideAdaptiveQuality.Lighting(ownSun(effective, cascades), drawsGlows = true, trainMirror = 1f),
+                thermal,
+            )
+            val own = ownScale(effective)
+            return Map3DFilamentLook(
+                tier = effective,
+                resolutionScale = ride.tier?.resolutionScale(tierDensity(density), own) ?: own,
+                leastLandmarkDp = ride.tier?.leastLandmarkDp ?: 0f,
+                sun = lighting.sun,
+            )
+        }
+
+        /**
+         * Filament redraws its shadow map every frame, and its Java interface has
+         * no setting for the compares a pixel takes; no street furniture is drawn.
+         */
+        private fun ownSun(tier: RenderTier3D, cascades: Int): Map3DSunShadowPlan? =
+            if (tier == RenderTier3D.LOW_POWER) null
+            else Map3DSunShadowPlan(
+                mapSize = SHADOW_MAP_SIZE,
+                cascades = cascades.coerceIn(1, 4),
+                intervalSeconds = 0.0,
+                taps = Map3DSunShadowPlan.LOWERED_TAPS,
+                streetFurnitureCasts = false,
+            )
+
+        private fun ownScale(tier: RenderTier3D): Float = when (tier) {
+            RenderTier3D.AUTO -> 1f
+            RenderTier3D.BALANCED -> 0.85f
+            RenderTier3D.LOW_POWER -> 0.72f
+        }
+
+        /**
+         * On iOS the map never draws more than 2 pixels a point, so only
+         * [Map3DRideTier.LIGHT] draws fewer. This map draws all a screen has, 3 a
+         * dp or more: the tiers are measured as if that were 2, or the picture
+         * would turn softer as soon as a train is followed.
+         */
+        private fun tierDensity(density: Float): Float =
+            if (density.isFinite() && density > 0f) minOf(density, Map3DRideTier.ULTRA.mostPixelsPerDp) else 1f
+    }
+}
+
+/** Decision 2018: which far landmarks a [Map3DRideTier] leaves out. */
+internal object Map3DFarLandmark {
+    /** One left out comes back only this much larger, so it does not flicker at the edge. */
+    const val RETURN_SHARE = 1.1f
+
+    /** How many dp something 1 m wide at 1 m takes on a view [heightPx] high through a lens of [lensDegrees] up and down. */
+    fun dpPerRadian(heightPx: Int, density: Float, lensDegrees: Float): Float =
+        (heightPx / density / (2.0 * tan(Math.toRadians(lensDegrees / 2.0)))).toFloat()
+
+    /**
+     * Whether to draw one [metres] across, [away] metres from the eye, where
+     * [leastDp] is the least that is drawn. Drawn whenever that cannot be told.
+     */
+    fun isDrawn(wasDrawn: Boolean, metres: Float, away: Double, dpPerRadian: Float, leastDp: Float): Boolean {
+        if (leastDp <= 0f || !(away > 0.0)) return true
+        val dp = metres * dpPerRadian / away
+        if (!dp.isFinite()) return true
+        return dp >= if (wasDrawn) leastDp else leastDp * RETURN_SHARE
+    }
+}
+
+/**
+ * Decision 2018: the half second of frames [Map3DRideAdaptiveQuality.record]
+ * judges. Frames at two rates in one would read as frames that cannot keep up,
+ * so the lowest rate aimed for counts. Main thread only.
+ */
+internal class Map3DRideWindow {
+    private var lowestTargetFps = Int.MAX_VALUE
+
+    /** A display refresh came while the map aimed for [targetFps], drawn or not. */
+    fun aimed(targetFps: Int) {
+        lowestTargetFps = minOf(lowestTargetFps, targetFps)
+    }
+
+    fun restart() {
+        lowestTargetFps = Int.MAX_VALUE
+    }
+
+    /** What [frames] drawn in [elapsedNanos] say; `null`: nothing (see [Map3DRideLoad.measured]), or there is no land yet. */
+    fun load(frames: Int, elapsedNanos: Long, gpuFrameNanos: Long, hasLand: Boolean): Map3DRideLoad? {
+        if (!hasLand || elapsedNanos <= 0L || lowestTargetFps == Int.MAX_VALUE) return null
+        return Map3DRideLoad.measured(frames * 1_000_000_000.0 / elapsedNanos, lowestTargetFps, gpuFrameNanos)
     }
 }
