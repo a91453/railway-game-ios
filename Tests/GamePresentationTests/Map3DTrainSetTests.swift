@@ -307,6 +307,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 930: the night train's restaurant car a single-deck one, 3.97 m.
                     : name == set.pantographName && set.key.hasPrefix("finlandNight") ? 3.9...4.0
                     : name != set.headName && set.key.hasPrefix("finland") ? 5.1...5.3
+                    // Decision 1951: their locomotives, the back pantograph raised to the 6.1 m wire.
+                    : set.key.hasPrefix("finland") ? 6.08...6.12
                     // Decision 930: a straddling car with the skirts that reach
                     // down beside its beam, 5.08 m, and a suspended car with its
                     // bogies' housing on its roof, 4.72 m, each standing on the rail.
