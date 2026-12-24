@@ -21,6 +21,10 @@
 //   decision 1651.
 // Decision 1918: the last fifth of the built land dissolves into the sky
 // (edgeFade), as Map3DShaders.metal's map3dEdgeFade (decision 1909).
+// Decision 1982: the rhythm of the track running past a followed train
+// (trackSpeed), as Map3DShaders.metal's map3dTrackBeat (decision 1966). A track
+// bed's top says in custom0.z what repeats along it and in uv0.x the metres
+// along the track.
 material {
     name : Map3DVertex,
     shadingModel : lit,
@@ -48,7 +52,8 @@ material {
         { type : float4, name : colourGrade },
         { type : float4, name : horizonFade },
         { type : float4, name : edgeFade },
-        { type : float,  name : clayMode }
+        { type : float,  name : clayMode },
+        { type : float4, name : trackSpeed }
     ]
 }
 
@@ -102,6 +107,19 @@ fragment {
     const float EDGE_START = 0.80;
     const vec2 EDGE_EYE = vec2(800.0, 1700.0);
     const vec2 EDGE_SLOPE = vec2(0.72, 0.86);
+
+    // Decision 1982 (Map3DShaderContract; change both together), the numbers of
+    // Map3DShaders.metal: every how many metres a sleeper, a slab's joint and a
+    // tunnel's ring come (custom0.z 1, 2, 3); how much lighter and darker they
+    // make the track; from how far off they fade (metres); where the shutter's
+    // smear eases out (repeats); the shares of each harmonic, a sleeper's soft
+    // band and a joint's thin line.
+    const vec3 TRACK_BEAT_PERIODS = vec3(0.6, 5.0, 6.0);
+    const float TRACK_BEAT_STRENGTH = 0.08;
+    const vec2 TRACK_BEAT_FADE = vec2(18.0, 45.0);
+    const vec2 TRACK_SHUTTER_HOLDS = vec2(0.45, 0.667);
+    const vec4 SLEEPER_HARMONICS = vec4(0.8, 0.2, 0.0, 0.0);
+    const vec4 JOINT_HARMONICS = vec4(0.34, 0.28, 0.22, 0.16);
 
     vec3 srgbToLinear(vec3 c) {
         return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
@@ -199,11 +217,43 @@ fragment {
         return warmLinear * (brightness * lights * 1.25);
     }
 
+    // How much of each wave is left when `cycles` of it run past while the
+    // shutter is open: sinc, what a box that long leaves of it; and nothing from
+    // where a 60 Hz screen's own frames would show it running backwards.
+    highp vec4 trackShutter(highp vec4 cycles) {
+        highp vec4 u = max(abs(cycles), vec4(1e-4));
+        highp vec4 x = 3.14159265 * u;
+        return sin(x) / x * (1.0 - smoothstep(vec4(TRACK_SHUTTER_HOLDS.x), vec4(TRACK_SHUTTER_HOLDS.y), u));
+    }
+
+    // Decision 1982: how bright a track bed is here for its rhythm (1: as it
+    // was). `beat` what repeats along it, `along` the metres along the track,
+    // `foot` how many of them a pixel covers (each wave goes before a pixel
+    // holds a whole one, so it never crawls far off), `away` the metres from the
+    // eye. trackSpeed: x the train's speed (m/s), y how long the shutter is open
+    // (s), z how strong the rhythm is, w how much stronger low over the rails.
+    float trackBeat(int beat, highp float along, highp float foot, highp float away) {
+        float fade = 1.0 - smoothstep(TRACK_BEAT_FADE.x, TRACK_BEAT_FADE.y, away);
+        if (fade <= 0.0) { return 1.0; }
+        bool sleepers = beat == 1;
+        highp float period = sleepers ? TRACK_BEAT_PERIODS.x : (beat == 2 ? TRACK_BEAT_PERIODS.y : TRACK_BEAT_PERIODS.z);
+        const highp vec4 n = vec4(1.0, 2.0, 3.0, 4.0);
+        highp vec4 waves = cos(6.2831853 * n * fract(along / period))
+            * trackShutter(n * (materialParams.trackSpeed.x * materialParams.trackSpeed.y / period))
+            * (1.0 - smoothstep(vec4(0.25), vec4(0.75), n * (foot / period)));
+        float wave = dot(sleepers ? SLEEPER_HARMONICS : JOINT_HARMONICS, waves);
+        // A sleeper is lighter than its ballast, a joint darker than its slab.
+        return 1.0 + (sleepers ? wave : -wave) * TRACK_BEAT_STRENGTH
+            * (1.0 + materialParams.trackSpeed.w) * materialParams.trackSpeed.z * fade;
+    }
+
     void material(inout MaterialInputs material) {
         vec3 wp = getWorldPosition();
-        vec2 uv = getUV0();
+        // Decision 1982: in 32 bits. A phone's 16 would tell the metres along a
+        // track only to the nearest 8 from 8 km on.
+        highp vec2 uv = getUV0();
         // Precompute screen-space derivatives unconditionally before branching.
-        vec2 duv = fwidth(uv);
+        highp vec2 duv = fwidth(uv);
         // Decision 1702: fold world x, z into whole PATTERN_WRAP repeats before
         // any pattern reads them (precision 300 km out).
         vec2 wrappedXZ = mod(wp.xz, PATTERN_WRAP);
@@ -356,6 +406,13 @@ fragment {
             float luma = clamp(dot(srgb, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
             srgb = mix(srgb, CLAY_SRGB * mix(range.x, range.y, luma), clayShare);
             refl = mix(refl, 0.30, clayShare);
+        }
+
+        // Decision 1982: the track's rhythm under a followed train. A slab bed is
+        // SURF_CONCRETE; no other concrete has a beat.
+        int beat = int(floor(meta.z * 255.0 + 0.5));
+        if ((surf == SURF_NIGHT_LIT || surf == SURF_CONCRETE) && beat > 0 && materialParams.trackSpeed.z > 0.0) {
+            srgb *= trackBeat(beat, uv.x, duv.x, distance(getWorldPosition(), getWorldCameraPosition()));
         }
 
         vec3 lin = srgbToLinear(srgb);

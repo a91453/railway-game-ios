@@ -51,6 +51,20 @@ public enum RGVertexSurface: UInt8, Sendable {
     case ice = 17
 }
 
+/// Decision 1982: what repeats along a track bed's top, in `RGVertex3D.meta`
+/// byte 2 (`custom0.z` in `map3d_vertex.mat`, `Map3DSpeedSense.TrackBeat` on
+/// iOS). Such a face's `u` is the metres along its track and its `v` the metres
+/// across; every other face is ``none`` and keeps its own.
+public enum RGTrackBeat: UInt8, Sendable {
+    case none = 0
+    /// Sleepers in ballast, every 0.6 m.
+    case sleepers = 1
+    /// The joints of a slab or a viaduct's deck, every 5 m.
+    case slabs = 2
+    /// The rings of a tunnel's lining, every 6 m. No tunnel is drawn here yet.
+    case rings = 3
+}
+
 /// One Filament-ready vertex: 36 bytes, zero padding, matching `RGVertex3D`
 /// in `Sources/GameCoreJNI/include/GameCoreC.h`.
 /// - offset  0 (12 B): `x, y, z` (`FLOAT3`) — metres (x east, y up, z south)
@@ -308,12 +322,14 @@ public struct Scene3DMesh: Sendable {
     }
 
     /// Extruded beam along a 3D segment `(ax,ay,az) -> (bx,by,bz)` with flat
-    /// top at `yTop` and bottom at `yBot` and total width `width`.
+    /// top at `yTop` and bottom at `yBot` and total width `width`. With a
+    /// `topBeat`, `along` is how many metres along the track it starts.
     mutating func addBeam(
         ax: Float, az: Float, ayTop: Float, ayBot: Float,
         bx: Float, bz: Float, byTop: Float, byBot: Float,
         halfWidth: Float, topColor: UInt32, sideColor: UInt32,
-        topSurface: RGVertexSurface = .plain, sideSurface: RGVertexSurface = .plain
+        topSurface: RGVertexSurface = .plain, sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none, along: Float = 0
     ) {
         let dx = bx - ax, dz = bz - az
         let segLen = (dx * dx + dz * dz).squareRoot()
@@ -327,12 +343,18 @@ public struct Scene3DMesh: Sendable {
         let blx = bx - rx, blz = bz - rz
         let brx = bx + rx, brz = bz + rz
 
-        let topMeta = RGVertex3D.packMeta(surface: topSurface)
+        let topMeta = RGVertex3D.packMeta(surface: topSurface, param: topBeat.rawValue)
         let sideMeta = RGVertex3D.packMeta(surface: sideSurface)
 
         // Top (+Y): al -> ar -> br -> bl
-        addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
-                u0: alx, v0: alz, u1: arx, v1: arz, u2: brx, v2: brz, u3: blx, v3: blz, meta: topMeta)
+        if topBeat == .none {
+            addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
+                    u0: alx, v0: alz, u1: arx, v1: arz, u2: brx, v2: brz, u3: blx, v3: blz, meta: topMeta)
+        } else {
+            let end = along + segLen
+            addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
+                    u0: along, v0: -halfWidth, u1: along, v1: halfWidth, u2: end, v2: halfWidth, u3: end, v3: -halfWidth, meta: topMeta)
+        }
         // Right side (+R): arBot -> brBot -> brTop -> arTop
         addQuad(arx, ayBot, arz, brx, byBot, brz, brx, byTop, brz, arx, ayTop, arz, color: sideColor,
                 u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, byTop - byBot), u3: 0, v3: max(0, ayTop - ayBot), meta: sideMeta)
@@ -343,20 +365,26 @@ public struct Scene3DMesh: Sendable {
 
     /// Decision 1366: variable-width ribbon along precomputed left/right
     /// cross-sections (used for co-structured quad decks, paired girders,
-    /// outer barriers, rails, and explicit island/side platform slabs).
+    /// outer barriers, rails, and explicit island/side platform slabs). With a
+    /// `topBeat`, the top's `u` is the metres along the middle from the first.
     mutating func addQuadRibbon(
         sections: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)],
         topColor: UInt32,
         sideColor: UInt32,
         topSurface: RGVertexSurface = .plain,
         sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none,
         capStart: Bool = false,
         capEnd: Bool = false,
         capColor: UInt32? = nil
     ) {
         guard sections.count >= 2 else { return }
-        let topMeta = RGVertex3D.packMeta(surface: topSurface)
+        let topMeta = RGVertex3D.packMeta(surface: topSurface, param: topBeat.rawValue)
         let sideMeta = RGVertex3D.packMeta(surface: sideSurface)
+        func halfWidth(_ s: (lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)) -> Float {
+            0.5 * ((s.rx - s.lx) * (s.rx - s.lx) + (s.rz - s.lz) * (s.rz - s.lz)).squareRoot()
+        }
+        var along: Float = 0
         for idx in 0..<(sections.count - 1) {
             let a = sections[idx]
             let b = sections[idx + 1]
@@ -365,15 +393,29 @@ public struct Scene3DMesh: Sendable {
             let segLen = ((midBx - midAx) * (midBx - midAx) + (midBz - midAz) * (midBz - midAz)).squareRoot()
             guard segLen > 1e-4 else { continue }
             // Top (+Y): al -> ar -> br -> bl
-            addQuad(
-                a.lx, a.yTop, a.lz,
-                a.rx, a.yTop, a.rz,
-                b.rx, b.yTop, b.rz,
-                b.lx, b.yTop, b.lz,
-                color: topColor,
-                u0: a.lx, v0: a.lz, u1: a.rx, v1: a.rz, u2: b.rx, v2: b.rz, u3: b.lx, v3: b.lz,
-                meta: topMeta
-            )
+            if topBeat == .none {
+                addQuad(
+                    a.lx, a.yTop, a.lz,
+                    a.rx, a.yTop, a.rz,
+                    b.rx, b.yTop, b.rz,
+                    b.lx, b.yTop, b.lz,
+                    color: topColor,
+                    u0: a.lx, v0: a.lz, u1: a.rx, v1: a.rz, u2: b.rx, v2: b.rz, u3: b.lx, v3: b.lz,
+                    meta: topMeta
+                )
+            } else {
+                let start = along, halfA = halfWidth(a), halfB = halfWidth(b)
+                along += segLen
+                addQuad(
+                    a.lx, a.yTop, a.lz,
+                    a.rx, a.yTop, a.rz,
+                    b.rx, b.yTop, b.rz,
+                    b.lx, b.yTop, b.lz,
+                    color: topColor,
+                    u0: start, v0: -halfA, u1: start, v1: halfA, u2: along, v2: halfB, u3: along, v3: -halfB,
+                    meta: topMeta
+                )
+            }
             // Right side (+R): arBot -> brBot -> brTop -> arTop
             if a.yTop - a.yBot > 1e-4 || b.yTop - b.yBot > 1e-4 {
                 addQuad(
@@ -435,6 +477,7 @@ public struct Scene3DMesh: Sendable {
         sideColor: UInt32,
         topSurface: RGVertexSurface = .plain,
         sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none,
         capStart: Bool = false,
         capEnd: Bool = false,
         capColor: UInt32? = nil
@@ -474,6 +517,7 @@ public struct Scene3DMesh: Sendable {
             sideColor: sideColor,
             topSurface: topSurface,
             sideSurface: sideSurface,
+            topBeat: topBeat,
             capStart: capStart,
             capEnd: capEnd,
             capColor: capColor
@@ -490,6 +534,7 @@ public struct Scene3DMesh: Sendable {
         sideColor: UInt32,
         topSurface: RGVertexSurface = .plain,
         sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none,
         capStart: Bool = false,
         capEnd: Bool = false,
         capColor: UInt32? = nil
@@ -504,6 +549,7 @@ public struct Scene3DMesh: Sendable {
             sideColor: sideColor,
             topSurface: topSurface,
             sideSurface: sideSurface,
+            topBeat: topBeat,
             capStart: capStart,
             capEnd: capEnd,
             capColor: capColor
@@ -855,6 +901,8 @@ public enum Scene3DBuilder {
             var prevIdx = 0
             var pierAccum: Float = 18.0
             var nonQuadTrackLine: [QuadSceneVec3] = []
+            // Decision 1982: how far along the edge a segment ends, in metres.
+            var alongEnd: Float = 0
             for idx in 1..<pts.count {
                 let isEnd = idx == pts.count - 1
                 let dStep = Float(Double(dists[idx] - dists[prevIdx]) / unitsPerMetre)
@@ -869,6 +917,8 @@ public enum Scene3DBuilder {
                 let midDist = (dists[prevIdx] + dists[idx]) / 2
                 let kind = sectionKind(at: midDist)
                 prevIdx = idx
+                let along = alongEnd
+                alongEnd += ((bx - ax) * (bx - ax) + (bz - az) * (bz - az)).squareRoot()
 
                 // Skip underground tunnels so they do not poke through Taipei streets.
                 if kind == .tunnel { continue }
@@ -895,7 +945,8 @@ public enum Scene3DBuilder {
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: ay - 1.95,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: by - 1.95,
                         halfWidth: 2.8, topColor: Scene3DPalette.ballast, sideColor: deckColor,
-                        topSurface: .nightLit, sideSurface: kind == .bridge ? .plain : .concrete
+                        topSurface: .nightLit, sideSurface: kind == .bridge ? .plain : .concrete,
+                        topBeat: .slabs, along: along
                     )
                     // Left & right low parapet walls
                     let dx = bx - ax, dz = bz - az
@@ -936,7 +987,8 @@ public enum Scene3DBuilder {
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: botA,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: botB,
                         halfWidth: 2.5, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.embankment,
-                        topSurface: .nightLit, sideSurface: .plain
+                        topSurface: .nightLit, sideSurface: .plain,
+                        topBeat: .sleepers, along: along
                     )
                 }
 
@@ -997,7 +1049,8 @@ public enum Scene3DBuilder {
                     ax: ax, az: zLine, ayTop: yRail - 0.15, ayBot: yRail - 2.1,
                     bx: bx, bz: zLine, byTop: yRail - 0.15, byBot: yRail - 2.1,
                     halfWidth: 5.4, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.concrete,
-                    topSurface: .nightLit, sideSurface: .concrete
+                    topSurface: .nightLit, sideSurface: .concrete,
+                    topBeat: .slabs, along: ax - xs[0]
                 )
                 for side: Float in [-5.1, 5.1] {
                     mesh.addBeam(
@@ -1063,6 +1116,7 @@ public enum Scene3DBuilder {
         let quadBallastTop = Float(Map3DTrackLayout.quadBallastLiftMetres)
         let quadBallastBot = Float(Map3DTrackLayout.quadBallastLiftMetres - Map3DTrackLayout.quadBallastDepthMetres)
         let isSlab = spec.isSlab(edge: edge.id)
+        let bedBeat: RGTrackBeat = isSlab ? .slabs : .sleepers
 
         for span in activeSpans {
             guard span.kind != .tunnel else { continue }
@@ -1095,7 +1149,8 @@ public enum Scene3DBuilder {
                     topColor: bedTopColor,
                     sideColor: bedTopColor,
                     topSurface: bedSurface,
-                    sideSurface: .concrete
+                    sideSurface: .concrete,
+                    topBeat: bedBeat
                 )
                 if let slotIndex {
                     let grounds = pts.map { pt -> Float in
@@ -1124,7 +1179,8 @@ public enum Scene3DBuilder {
                     topColor: bedTopColor,
                     sideColor: bedSideColor,
                     topSurface: isSlab ? .concrete : .nightLit,
-                    sideSurface: .plain
+                    sideSurface: .plain,
+                    topBeat: bedBeat
                 )
             }
 

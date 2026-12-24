@@ -23,7 +23,8 @@ import kotlin.math.tanh
  * Filament; [SpeedSense3DState] keeps what lasts from frame to frame.
  * With reduced motion none of it moves. Decision 1972 adds, as iOS decision 1971:
  * the posts along the way ([OpticalFlow3D]), the lines of air at the picture's
- * edge and how a cab's window frame sways.
+ * edge and how a cab's window frame sways. Decision 1982 adds the rhythm of the
+ * track under the camera's shutter, which the 3D material draws.
  *
  * Speeds are metres a second, lengths metres, angles degrees.
  */
@@ -306,6 +307,64 @@ internal object SpeedSense3D {
     /** The posts a train at ([x], [y], [z]) heading [yaw] sees on a straight track; on a real one, [OpticalFlow3D] with its rails. */
     fun opticalFlowAnchors(x: Double, y: Double, z: Double, yaw: Double, reduceMotion: Boolean): List<FlowAnchor> =
         OpticalFlow3D().step(TrackPoint(x, y, z, yaw), reduceMotion, StraightWay)
+
+    // The track's rhythm (decision 1982)
+
+    /** How the camera sees the followed train's track. */
+    enum class TrackView {
+        /** Low over its rails. */
+        RAIL_LEVEL,
+
+        /** Behind the train and low (iOS's `back`). */
+        CHASE,
+
+        /** From any other side, or higher up. */
+        AROUND,
+    }
+
+    /** The highest look down (degrees) that is still [TrackView.CHASE]: halfway between iOS's views from behind (5°) and from above and behind (30°). */
+    const val CHASE_LOOK_DOWN = 17.5
+
+    /**
+     * The view of an orbit camera looking down by [pitchDeg] and round by [yawDeg]
+     * ([CameraOrbitalState]'s, 0 to the north) at a train heading [trainYaw]
+     * radians (+x toward +z): a chase within 60° of the train's own way.
+     */
+    fun orbitTrackView(pitchDeg: Double, yawDeg: Double, trainYaw: Double): TrackView {
+        val look = Math.toRadians(yawDeg)
+        val ahead = sin(look) * cos(trainYaw) - cos(look) * sin(trainYaw)
+        return if (pitchDeg <= CHASE_LOOK_DOWN && ahead >= 0.5) TrackView.CHASE else TrackView.AROUND
+    }
+
+    /**
+     * How much of something repeating every [period] metres is left when it runs
+     * past at [speed] under the shutter: what a box as long as the way run leaves
+     * of a wave (`sinc`), and nothing from where a 60 Hz screen's own frames would
+     * show it running backwards. The shader's `trackShutter`.
+     */
+    fun shutterShare(speed: Float, period: Float): Float {
+        if (!speed.isFinite() || !(period > 0f)) return 0f
+        val u = abs(speed) * Map3DShaderContract.TRACK_SHUTTER_SECONDS / period
+        val turn = PI.toFloat() * u
+        val sinc = if (u < 1e-4f) 1f else sin(turn) / turn
+        return sinc * (1f - smoothstep(Map3DShaderContract.TRACK_SHUTTER_HOLDS_FROM, Map3DShaderContract.TRACK_SHUTTER_HOLDS_TO, u))
+    }
+
+    /**
+     * The shader's `trackSpeed`: the train's speed, the shutter, how strong the
+     * rhythm is and how much stronger low over the rails. All 0 (the track as it
+     * was) with no train followed ([view] `null`), in the clay overview, with
+     * reduced motion, and with the game's [clock] past [FASTEST_CLOCK].
+     */
+    fun trackRow(view: TrackView?, speed: Float, clock: Float, clayOverview: Boolean, reduceMotion: Boolean): FloatArray {
+        if (view == null || clayOverview || reduceMotion || !speed.isFinite() || !(clock <= FASTEST_CLOCK)) return FloatArray(4)
+        return floatArrayOf(
+            max(speed, 0f),
+            Map3DShaderContract.TRACK_SHUTTER_SECONDS,
+            if (view == TrackView.AROUND) Map3DShaderContract.TRACK_BEAT_FAR else 1f,
+            if (view == TrackView.RAIL_LEVEL) Map3DShaderContract.TRACK_BEAT_RAIL_LEVEL else 0f,
+        )
+    }
 
     // Lines of air (decision 1972)
 

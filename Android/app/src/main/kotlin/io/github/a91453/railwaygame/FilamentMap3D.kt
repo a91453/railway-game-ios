@@ -1294,6 +1294,7 @@ private class FilamentTaipeiController(
             setParameter("horizonFade", Map3DShaderContract.HORIZON_FADE_INNER, Map3DShaderContract.HORIZON_FADE_OUTER, 0f, 1f)
             setParameter("edgeFade", 0f, 0f, 0f, 1f)
             setParameter("clayMode", 0f)
+            setParameter("trackSpeed", 0f, 0f, 0f, 0f)
         }
 
     private fun uploadPackedMesh(mesh: PackedMesh3D): GpuMesh {
@@ -1776,6 +1777,7 @@ private class FilamentTaipeiController(
             speedSense.reset()
             railLevelEye = null
             lensDegrees = stillLens()
+            showTrackBeat(null, 0f)
             return
         }
         val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else state!!.yawRadians
@@ -1813,6 +1815,18 @@ private class FilamentTaipeiController(
             height = viewportHeight,
             reduceMotion = reduceMotion,
         )
+        val view = if (railLevelView) SpeedSense3D.TrackView.RAIL_LEVEL else SpeedSense3D.orbitTrackView(pitchDeg, yawDeg, ride.yaw)
+        showTrackBeat(view, frame.tenthsPerTick.toFloat())
+    }
+
+    /** Decision 1982: the rhythm of the track under the followed train seen as [view] (`null`: none followed), its speed eased. */
+    private fun showTrackBeat(view: SpeedSense3D.TrackView?, clock: Float) {
+        val row = SpeedSense3D.trackRow(view, speedSense.speed, clock, clayOverview = clayMode != 0f, reduceMotion = motionReduced)
+        fun update(inst: MaterialInstance) {
+            inst.setParameter("trackSpeed", row[0], row[1], row[2], row[3])
+        }
+        update(matCity)
+        update(matTrain)
     }
 
     /** Decision 1972: the posts beside the way and the lines of air of this frame, both only seen from the train. */
@@ -2894,10 +2908,34 @@ internal object Map3DShaderContract {
     const val FOG_MAX_OPACITY_DAY = 0.92f
     const val FOG_MAX_OPACITY_NIGHT = 0.96f
 
+    /**
+     * Decision 1982, iOS's `Map3DSpeedSense` (decision 1966): every how many metres
+     * a sleeper, a slab's joint and a tunnel's ring come. GameCore's mesh says which
+     * in `meta` byte 2 (`RGTrackBeat`: 1, 2, 3).
+     */
+    const val TRACK_BEAT_SLEEPERS = 0.6f
+    const val TRACK_BEAT_SLABS = 5f
+    const val TRACK_BEAT_RINGS = 6f
+
+    /** How much lighter and darker they make the track, how much more low over the rails, and the share of it from farther off. */
+    const val TRACK_BEAT_STRENGTH = 0.08f
+    const val TRACK_BEAT_RAIL_LEVEL = 0.25f
+    const val TRACK_BEAT_FAR = 0.6f
+
+    /** From how far off they fade, and where they are gone (metres). */
+    const val TRACK_BEAT_FADE_FROM = 18f
+    const val TRACK_BEAT_FADE_TO = 45f
+
+    /** How long the shutter stands open (seconds), and the repeats run past in that time between which a wave eases out. */
+    const val TRACK_SHUTTER_SECONDS = 1f / 45f
+    const val TRACK_SHUTTER_HOLDS_FROM = 0.45f
+    const val TRACK_SHUTTER_HOLDS_TO = 0.667f
+
     /** Every material parameter the controller sets. */
     val PARAMETERS = listOf(
         "roughness", "metallic", "reflectance", "time", "lights", "mirrorStrength",
         "skyHorizon", "skyZenith", "sunDir", "sunTint", "colourGrade", "horizonFade", "edgeFade", "clayMode",
+        "trackSpeed",
     )
 }
 
