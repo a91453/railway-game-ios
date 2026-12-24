@@ -219,6 +219,110 @@ final class DepotTurnBackTests: XCTestCase {
         }
     }
 
+    /// A train sent inside from its headshunt just as another runs in from
+    /// the line waits for its way. It took the nearest berth of the depot
+    /// free of the other's way instead, the one it stood on, and was there
+    /// already: it stood on the headshunt for good, and a depot of eight
+    /// trains with a service every eight minutes locked up for a night.
+    func testATrainKeptFromItsSidingInsideWaitsAndIsNotLeftWhereItStands() throws {
+        for blocks in [true, false] {
+            var yard = try makeYard(headshunts: 2, runs: [Self.run(0, at: 540), Self.run(1, at: 570)], blockSections: blocks)
+            let platform = try XCTUnwrap(yard.world.berths(of: yard.b, length: 1_024).first { $0.traversal.direction == .backward })
+            let coming = try stand("T1", in: &yard, on: platform.traversal.edge, offset: platform.offset, backward: true)
+            let leaving = try stable("T2", in: &yard, on: yard.headshunts[0])
+            var together = false
+            for _ in 0..<20 {
+                try yard.world.advance(ticks: 1)
+                let first = try XCTUnwrap(yard.world.train(id: coming)), second = try XCTUnwrap(yard.world.train(id: leaving))
+                if first.execution != nil, second.execution != nil { together = true }
+                if second.execution == nil, yard.world.yard(ofRun: second) != nil {
+                    XCTAssertTrue(yard.inside.contains { $0 == yard.siding(of: leaving) }, state(yard))
+                }
+            }
+            XCTAssertTrue(together, "the two are on their way at once")
+            XCTAssertEqual(Set([coming, leaving].compactMap { yard.siding(of: $0) }), Set(yard.inside), state(yard))
+        }
+    }
+
+    // MARK: - Who may stand in whose way
+
+    /// With a train of line L inside and one of line `other` or L at B, on
+    /// the platform `nearest` the depot or the other, with nothing to do for
+    /// two hours and more: where the two stand after 45 minutes, and what
+    /// they were sent on in four hours.
+    private func withOneOutside(other: Bool, nearest: Bool, control: Bool) throws -> (yard: Yard, inside: TrainID, outside: TrainID, stood: [TrackEdgeID?], services: [TrainID], runs: [TrainID: Int]) {
+        var yard = try makeYard(inside: 1, runs: [Self.run(0, at: 780), Self.run(0, at: 800)], blockSections: control, control: control)
+        let second = try yard.world.createLine(named: "M", stops: [yard.b, yard.c]).id
+        try yard.world.setLineRuns(second, to: [Self.run(0, at: 540)])
+        try yard.world.setLineDepots(second, to: [yard.depot])
+        let first = try stable("T1", in: &yard, on: yard.inside[0])
+        // The straight track, built first, is the nearest.
+        let platforms = yard.world.berths(of: yard.b, length: 1_024).filter { $0.traversal.direction == .backward }.sorted { $0.traversal.edge < $1.traversal.edge }
+        XCTAssertEqual(platforms.count, 2)
+        let platform = platforms[nearest ? 0 : 1]
+        let last = try stand("T2", in: &yard, on: platform.traversal.edge, offset: platform.offset, backward: true, line: other ? second : yard.line)
+        var stood: [TrackEdgeID?] = [], services: [TrainID] = [], runs: [TrainID: Int] = [:], before: [TrainID: [ScheduledStop]] = [:]
+        for minute in 1...240 {
+            try yard.world.advance(ticks: 1)
+            if minute == 45 { stood = [first, last].map { yard.siding(of: $0) } }
+            for id in [first, last] {
+                let train = try XCTUnwrap(yard.world.train(id: id))
+                guard train.timetable != before[id, default: []] else { continue }
+                before[id] = train.timetable
+                if train.isDeadheading { runs[id, default: 0] += 1 } else { services.append(id) }
+            }
+        }
+        return (yard, first, last, stood, services, runs)
+    }
+
+    /// A second train of the line inside runs in to the one headshunt and
+    /// leaves first. One of another line is not sent in, where it would shut
+    /// the first in until its own next run.
+    func testOnlyATrainOfTheSameLineStandsBeforeOneInside() throws {
+        for control in [true, false] {
+            let same = try withOneOutside(other: false, nearest: true, control: control)
+            XCTAssertEqual(same.stood, [same.yard.inside[0], same.yard.headshunts[0]], state(same.yard))
+            XCTAssertEqual(same.services, [same.outside, same.inside], state(same.yard))
+            let other = try withOneOutside(other: true, nearest: false, control: control)
+            XCTAssertEqual(other.stood, [other.yard.inside[0], nil], state(other.yard))
+            XCTAssertEqual(other.services.first, other.inside, state(other.yard))
+        }
+    }
+
+    /// A train kept from its way out by one at B that wants in, and has no
+    /// siding to run in to, stays inside, as one of any depot does: it does
+    /// not run to the headshunt and back for as long as that one stands
+    /// there.
+    func testATrainWithNoWayOutStaysInside() throws {
+        let found = try withOneOutside(other: true, nearest: true, control: true)
+        XCTAssertEqual(found.services, [], state(found.yard))
+        XCTAssertEqual(found.runs, [:], state(found.yard))
+        XCTAssertEqual(found.yard.siding(of: found.inside), found.yard.inside[0], state(found.yard))
+    }
+
+    /// Two trains one behind the other on a siding inside: the one by the
+    /// points comes forward first, whichever has the lower ID, and back in
+    /// for the night both stand inside again.
+    func testOfTwoOnASidingInsideTheOneByThePointsComesForwardFirst() throws {
+        var yard = try makeYard(inside: 1, slots: 2, runs: [Self.run(0, at: 660), Self.run(0, at: 675), Self.run(1, at: 700), Self.run(1, at: 715)])
+        // The siding runs off east: the points are at its west end.
+        for slot in yard.world.depotStablingSlots(yard.depot, length: 1_024).filter({ $0.edge == yard.inside[0] && $0.direction == .forward }).sorted(by: { $0.end > $1.end }) {
+            try stand("T", in: &yard, on: yard.inside[0], offset: slot.end)
+        }
+        XCTAssertEqual(yard.trains.count, 2)
+        var sent: [TrainID] = []
+        for _ in 0..<200 {
+            try yard.world.advance(ticks: 1)
+            XCTAssertEqual(yard.world.deadlockedTrains(), [], state(yard))
+            for id in yard.trains where !sent.contains(id) {
+                let train = try XCTUnwrap(yard.world.train(id: id))
+                if case .travellingToStop? = train.execution, !train.isDeadheading { sent.append(id) }
+            }
+        }
+        XCTAssertEqual(sent, [yard.trains[1], yard.trains[0]], state(yard))
+        XCTAssertEqual(yard.trains.map { yard.siding(of: $0) }, [yard.inside[0], yard.inside[0]], state(yard))
+    }
+
     // MARK: - Days of service
 
     /// What two days with a full depot came to.
