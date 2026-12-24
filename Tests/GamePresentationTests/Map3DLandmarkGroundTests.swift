@@ -146,6 +146,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (decision 737): as drawn the ground is under all of its pitch
         // (`Map3DKaohsiungNationalStadiumTests`).
         "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
+        // Decision 2022, the Phoenix Hall of Byodoin (`sink` 1.3 m) on its
+        // island: this measure reads the ground before it is levelled,
+        // which rises 1.76 m from its middle towards the hill to the
+        // south-west. As the map draws it the ground is level, 0.44 m or
+        // more under the island's white sand
+        // (`Map3DByodoinPhoenixHallTests`).
+        "jp-landmark-byodoin-phoenix-hall",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
