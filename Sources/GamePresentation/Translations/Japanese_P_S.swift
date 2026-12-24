@@ -241,6 +241,7 @@ Quote updated: rate or terms changed. Refreshed to {0} at {1} (due {2}, {3} in a
 Quote updated: the date moved on. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：日付が進んだため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
 Radius {0} m	半径 {0} m
 Rail Discovery	鉄道巡礼
+Rail-Level	レール目線
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Station	鉄道駅

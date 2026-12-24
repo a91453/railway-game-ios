@@ -139,6 +139,9 @@ final class Map3DTrainFeed {
     private var lastSteamTravel: [Int: Double] = [:]
     private var allowsTrainSimAudio = false
     private var manualDriveSpeedMPS: Float?
+    /// Decision 1966: the followed train's top speed, m/s, and at 1× its
+    /// speed by its own running curve, read with the tick.
+    private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?)?
     private var isCabAudio = false
     private var cachedPlatformCount: Int?
     private var cachedFirstPlatformPoint: Map3DPoint?
@@ -185,6 +188,10 @@ final class Map3DTrainFeed {
         labels = Map3DTrainLabels(world: world)
         allowsTrainSimAudio = !world.clock.isPaused && world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
+        followedReading = followedTrain.flatMap { world.train(id: $0) }.map { train in
+            (train.id, Float(train.performance.topSpeed) / 3.6,
+             world.clock.speed == .x1 ? Float(world.trainSpeedKMH(of: train.id)) / 3.6 : nil)
+        }
         isCabAudio = session.isCabView
         if cutawaySession !== session { cutawayReading = nil }
         cutawaySession = session
@@ -321,6 +328,19 @@ final class Map3DTrainFeed {
                                       streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
+        }
+        // Decision 1966: how fast the train followed runs and can run. One
+        // driven by hand is laid where it is with no glide, so its drawn
+        // speed was 0 however fast it went; and at 1× a glide's length over
+        // the second it took wavers by the tick, which a camera would show.
+        if let followedTrain, let head = frame.heads.firstIndex(where: { $0.train == followedTrain }) {
+            if let reading = followedReading, reading.train == followedTrain {
+                frame.heads[head].maxSpeed = reading.maxSpeed
+                if let speed = reading.speed, frame.heads[head].speed > 0 { frame.heads[head].speed = speed }
+            }
+            if driven?.track.train == followedTrain, let live = cutawaySession?.manualDriveLiveSpeedKMH {
+                frame.heads[head].speed = Float(live) / 3.6
+            }
         }
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
