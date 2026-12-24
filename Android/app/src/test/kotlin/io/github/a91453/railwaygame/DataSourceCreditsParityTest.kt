@@ -65,7 +65,8 @@ class DataSourceCreditsParityTest {
 
     private data class SwiftCredit(val file: String, val id: String, val block: String) {
         /** The string literals with no `\(…)` in them, as the page shows them; not the addresses. */
-        val words: List<String> = Regex("\"((?:[^\"\\\\\\n]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }
+        // `++`: one step for a run of letters, or the long notices overflow the stack.
+        val words: List<String> = Regex("\"((?:[^\"\\\\\\n]++|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }
             .filter { "\\(" !in it && it.isNotBlank() }
             .map { it.replace("\\\"", "\"").replace("\\\\", "\\").trim() }
             .filter { !it.startsWith("https://") }
