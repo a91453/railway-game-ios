@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fi-landmark-rovaniemi-pilke: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fi-landmark-rovaniemi-pilke" : {
+      "hash" : "d2a4e54ad4b26599",
+      "triangles" : 4722
+    },
+    "fi-landmark-rovaniemi-pilke-far" : {
+      "hash" : "12b1b18447ddb334",
+      "triangles" : 2148
+    }
+  }
+}

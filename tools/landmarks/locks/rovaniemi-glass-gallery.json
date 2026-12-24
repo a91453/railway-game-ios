@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark rovaniemi-glass-gallery: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "rovaniemi-glass-gallery" : {
-      "hash" : "adefb1519247e7cc",
-      "triangles" : 1306
+      "hash" : "903ca83aa4e46423",
+      "triangles" : 5566
     },
     "rovaniemi-glass-gallery-far" : {
-      "hash" : "387bb9673946d7ea",
-      "triangles" : 250
+      "hash" : "527fad790fcd90ad",
+      "triangles" : 2186
     }
   }
 }
