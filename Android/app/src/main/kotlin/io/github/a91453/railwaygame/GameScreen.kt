@@ -1,3 +1,8 @@
+// Decision 1986: this lint check comes with MapLibre's own Timber, and asks an app
+// that logs with Timber not to mix in Log. The app plants no Timber tree, so a
+// line sent there would be lost.
+@file:Suppress("LogNotTimber")
+
 package io.github.a91453.railwaygame
 
 import android.content.res.AssetManager
@@ -55,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -351,7 +357,7 @@ fun GameScreen(
     // Decision 1970: a followed train seen from low over its rails; off at the start of every ride.
     var railLevelView by remember { mutableStateOf(false) }
     var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
-    var focusNonce by remember { mutableStateOf(0L) }
+    var focusNonce by remember { mutableLongStateOf(0L) }
     var lastActiveSpeed by remember {
         mutableStateOf(if (speed == Speed.PAUSED) Speed.X10 else speed)
     }

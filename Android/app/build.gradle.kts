@@ -229,18 +229,25 @@ android {
     }
     sourceSets {
         getByName("main") {
-            assets.srcDir(gameAssets)
-            assets.srcDir(gameTiles)
-            assets.srcDir(cutawayAssets)
-            assets.srcDir(sleighAssets)
-            assets.srcDir(musicAssets)
-            assets.srcDir(placeAssets)
-            assets.srcDir(populationAssets)
+            assets.directories.add(gameAssets.path)
+            assets.directories.add(gameTiles.path)
+            assets.directories.add(cutawayAssets.path)
+            assets.directories.add(sleighAssets.path)
+            assets.directories.add(musicAssets.path)
+            assets.directories.add(placeAssets.path)
+            assets.directories.add(populationAssets.path)
         }
     }
     androidResources {
         // MapLibre reads tiles at offsets inside the file: stored, not deflated.
         noCompress += "pmtiles"
+    }
+    // Decision 1986: an error stops the build, here and in a release's lintVital.
+    // AGP always writes the text, XML and HTML reports that list every warning
+    // (app/build/reports/lint-results-*); the switches for them are deprecated.
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
     }
     packaging {
         jniLibs {
@@ -350,6 +357,35 @@ abstract class VerifyMergedManifestFeatures : DefaultTask() {
     }
 }
 
+// Decision 1986: a signed release is one Google Play would take, so it must
+// carry a version meant for players: defaultConfig's "0.6.0-spike3" (1) is the
+// development build's. Read from the variant itself, after
+// -PandroidVersionCode, -PandroidVersionName and the environment.
+abstract class VerifyReleaseVersionForPlay : DefaultTask() {
+    @get:Input
+    abstract val versionCode: Property<Int>
+
+    @get:Input
+    abstract val versionName: Property<String>
+
+    @TaskAction
+    fun verify() {
+        val problems = problems(versionName.get(), versionCode.get())
+        check(problems.isEmpty()) {
+            "This version cannot go to Google Play: ${problems.joinToString("; ")}. Give the release's own with -PandroidVersionName=1.0.0 -PandroidVersionCode=2, or ANDROID_VERSION_NAME and ANDROID_VERSION_CODE (decision 1986)."
+        }
+    }
+
+    companion object {
+        /** What keeps this version from being a release's; empty when nothing does. */
+        fun problems(versionName: String, versionCode: Int): List<String> = listOfNotNull(
+            "versionName is blank".takeIf { versionName.isBlank() },
+            "versionName \"$versionName\" is a development build's (spike)".takeIf { versionName.contains("spike", ignoreCase = true) },
+            "versionCode $versionCode is not above 1, the development build's".takeIf { versionCode <= 1 },
+        )
+    }
+}
+
 val forbiddenPermissions = listOf(
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
@@ -386,6 +422,24 @@ androidComponents {
         verifyFeatureTasks += verifyFeatures
         tasks.matching { it.name == "assemble$suffix" || it.name == "bundle$suffix" || it.name == "check" }
             .configureEach { dependsOn(verify, verifyFeatures) }
+        if (variant.name == "release") {
+            val output = variant.outputs.single()
+            val verifyVersion = tasks.register<VerifyReleaseVersionForPlay>("verifyReleaseVersionForPlay") {
+                group = "verification"
+                description = "Fails when the release's version is the development build's (decision 1986)."
+                versionCode.set(output.versionCode.map { it ?: 0 })
+                versionName.set(output.versionName.map { it ?: "" })
+            }
+            // Only with the upload key: an unsigned release (decision 1704) cannot
+            // be uploaded and builds with any version. packageRelease and
+            // signReleaseBundle are what sign, so no signed file is ever written.
+            if (releaseKey != null) {
+                val signing = setOf("packageRelease", "signReleaseBundle", "assembleRelease", "bundleRelease")
+                tasks.matching { it.name in signing }.configureEach { dependsOn(verifyVersion) }
+                // Before anything is built: a wrong version is known in seconds.
+                tasks.named("preBuild") { mustRunAfter(verifyVersion) }
+            }
+        }
     }
 }
 
@@ -443,6 +497,27 @@ val verifyManifestFeatureGuard = tasks.register("verifyManifestFeatureGuard") {
 }
 tasks.named("check") { dependsOn(verifyManifestFeatureGuard) }
 
+// Decision 1986: what the release version guard says of sample versions, for
+// ReleaseVersionGuardTest: a build script's class cannot be called from a JVM test.
+val releaseVersionSamples = listOf(
+    "0.6.0-spike3" to 1, "0.6.0-spike3" to 42, "1.0.0-SPIKE" to 42, "1.0.0" to 1, "1.0.0" to 0, " " to 42,
+    "1.0.0" to 2, "1.0.0-beta1" to 7, "1.2.3" to 2_100_000_000,
+)
+val releaseVersionGuardReport = layout.buildDirectory.file("reports/releaseVersionGuard.txt")
+val verifyReleaseVersionGuard = tasks.register("verifyReleaseVersionGuard") {
+    group = "verification"
+    description = "Writes which sample versions the release version guard refuses (decision 1986)."
+    val samples = releaseVersionSamples
+    val report = releaseVersionGuardReport
+    inputs.property("samples", samples.map { (name, code) -> "$name|$code" })
+    outputs.file(report)
+    doLast {
+        report.get().asFile.writeText(samples.joinToString("\n", postfix = "\n") { (name, code) ->
+            "$name|$code|${VerifyReleaseVersionForPlay.problems(name, code).size}"
+        })
+    }
+}
+
 tasks.named("preBuild") {
     dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
 }
@@ -454,7 +529,7 @@ tasks.named("preBuild") {
 // wiring guards read as text.
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
+        fileTree("src/main/res") { include("values*/strings.xml", "values*/strings_audio.xml", "values*/strings_timetable.xml", "xml/*.xml", "mipmap-anydpi-v26/*.xml", "drawable/ic_launcher*.xml") },
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),
@@ -509,6 +584,10 @@ tasks.withType<Test>().configureEach {
     dependsOn(verifyManifestFeatureGuard)
     inputs.files(provider { verifyFeatureTasks.map { task -> task.flatMap { it.report } } })
         .withPropertyName("mergedManifestFeatures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Decision 1986: ReleaseVersionGuardTest reads what the version guard refuses.
+    inputs.files(verifyReleaseVersionGuard)
+        .withPropertyName("releaseVersionGuard")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
