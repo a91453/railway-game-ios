@@ -740,6 +740,13 @@ public final class GameSession {
         DisplayCurrency.forMap(of: storedWorld)
     }
 
+    /// Decision 1964: the region of this session's map, for the driving
+    /// lever's direction. Read without observing the world: a map never
+    /// moves to another region.
+    public var mapRegion: Map3DStreetRegion {
+        Map3DStreetRegion(world: storedWorld)
+    }
+
     /// Applies `mode` to both this session and the active display currency
     /// state so every formatted money string updates immediately.
     public func applyCurrencyDisplayMode(_ mode: CurrencyDisplayMode, persist: Bool = false) {

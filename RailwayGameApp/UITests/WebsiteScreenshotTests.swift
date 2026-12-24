@@ -1932,13 +1932,14 @@ final class WebsiteScreenshotTests: XCTestCase {
             for _ in 0..<3 { brake.tap() }
             settle(seconds: 1)
             XCTAssertFalse(brake.isEnabled, "A tap never puts the emergency brake on")
-            // Decision 704: the lever is dragged too: up from the brake
-            // to power, and it stays where it is let go.
+            // Decision 704: the lever is dragged too: from the brake
+            // towards power (decision 1964: down, on a map of Taiwan),
+            // and it stays where it is let go.
             let notch = app.descendants(matching: .any)["map3D.drive.notch"].firstMatch
             XCTAssertTrue(notch.appears(within: 5), "The notch the handle stands on is written beside it")
             let braking = notch.label
-            let grip = brake.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-            grip.press(forDuration: 0.2, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: -90)))
+            let grip = brake.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            grip.press(forDuration: 0.2, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: 90)))
             settle(seconds: 2)
             let dragged = notch.label
             XCTAssertNotEqual(dragged, braking, "Dragging the lever moves the handle")

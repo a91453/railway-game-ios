@@ -179,6 +179,7 @@ Drag across the chart, or use the slider, to read the height and grade anywhere 
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
+Drag down for power and up for the brake, or tap above or below the handle for one step.	下にドラッグで力行、上でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
 Drag one finger to draw. Use two to zoom and turn the map.	1本指のドラッグで描き、2本指で地図を拡大・回転します。
 Drag sideways to move it	左右にドラッグで時刻を移動
 Drag up for power and down for the brake, or tap above or below the handle for one step.	上にドラッグで力行、下でブレーキ。ハンドルの上下をタップすると1段ずつ動きます。
@@ -479,6 +480,7 @@ Follows the train from above and behind.	列車を後ろ上方から追います
 Follows the train from behind.	列車を後ろから追います。
 Follows this train in 3D.	この列車を3Dで追いかけます。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
+For driving a train by hand. Local convention: in Taiwan, Japan and Hong Kong, pull down for power and push up to brake; in Finland, push up for power and pull down to brake.	列車を手動運転するときの設定です。各地域の方式：台湾・日本・香港では下げて力行、上げてブレーキ。フィンランドでは上げて力行、下げてブレーキ。
 For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
 Formosa Star sightseeing train	環島之星

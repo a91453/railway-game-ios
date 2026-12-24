@@ -115,6 +115,7 @@ Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
 Level	水平
 Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
+Lever Direction	マスコンの操作方向
 Liabilities and equity	負債・純資産
 Licence	ライセンス
 Licences	ライセンス
@@ -175,6 +176,7 @@ Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than 
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
 Local	各駅停車
 Local Feeder	地域接続
+Local convention	各地域の方式
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
