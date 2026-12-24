@@ -260,3 +260,73 @@ internal object ChristmasSleighEngine {
 
     // endregion
 }
+
+/**
+ * Decision 2021: how far into its pass the sleigh is, by the game's pause and
+ * speed instead of the device's clock alone. [ChristmasSleighEngine.moment]
+ * still says when a pass begins; from there each frame steps this on.
+ *
+ * A value: [step] gives the next one and reads no clock, so the same frames
+ * give the same flight. [elapsedSeconds] is always a number from 0 to
+ * [ChristmasSleighEngine.SECONDS] and never goes back while it flies.
+ */
+internal class SleighFlightClock private constructor(
+    /** Seconds into the pass, as [ChristmasSleighEngine.Track.pose] takes them. */
+    val elapsedSeconds: Double,
+    /** Whether there is a sleigh to draw: also while paused, not once the pass is over or the decorations are off. */
+    val isFlying: Boolean,
+    /** The frame the next one is measured from; `null` before the first and while the game stands still. */
+    private val lastFrameNanos: Long?,
+) {
+    /**
+     * The clock at the frame of [frameTimeNanos] (the choreographer's time).
+     * [clockSpeedMultiplier] is the game's: 1 for 1×, 10 for 10×.
+     *
+     * The first frame, and the first after a pause however long, only sets what
+     * the next is measured from. A pass that is over stays over: the next one
+     * is a new [start].
+     */
+    fun step(
+        frameTimeNanos: Long, isPaused: Boolean, clockSpeedMultiplier: Double, festiveDecorationsEnabled: Boolean,
+    ): SleighFlightClock {
+        if (!festiveDecorationsEnabled) return GROUNDED
+        if (!isFlying) return this
+        val rate = flightRate(clockSpeedMultiplier)
+        if (isPaused || rate == 0.0) {
+            return if (lastFrameNanos == null) this else SleighFlightClock(elapsedSeconds, true, null)
+        }
+        val next = elapsedSeconds + frameSeconds(lastFrameNanos, frameTimeNanos) * rate
+        if (next >= ChristmasSleighEngine.SECONDS) return SleighFlightClock(ChristmasSleighEngine.SECONDS, false, null)
+        return SleighFlightClock(next, true, frameTimeNanos)
+    }
+
+    /** Where the sleigh is on [track]; `null` when there is none to draw. */
+    fun pose(track: ChristmasSleighEngine.Track): ChristmasSleighEngine.Pose? =
+        if (isFlying) track.pose(elapsedSeconds) else null
+
+    companion object {
+        /** The fastest it flies, however fast the game runs (iOS decision 2016): 100 m/s, or the city below could not keep up. */
+        const val MAX_SLEIGH_SPEED_MULTIPLIER = 2.5
+
+        /** The most one frame may add, before the speed: a stall is not made up for in one leap. */
+        const val MAX_FRAME_DT_SECONDS = 0.25
+
+        /** No sleigh. */
+        val GROUNDED = SleighFlightClock(0.0, false, null)
+
+        /** A pass begun [seconds] into it (a [ChristmasSleighEngine.Moment]'s); [GROUNDED] when that is outside the pass or no number. */
+        fun start(seconds: Double = 0.0): SleighFlightClock =
+            if (seconds >= 0.0 && seconds < ChristmasSleighEngine.SECONDS) SleighFlightClock(seconds, true, null) else GROUNDED
+
+        /** How many times its own speed the sleigh flies: the game's up to [MAX_SLEIGH_SPEED_MULTIPLIER]; 0 for none, less, and no finite number. */
+        fun flightRate(clockSpeedMultiplier: Double): Double =
+            if (clockSpeedMultiplier.isFinite() && clockSpeedMultiplier > 0.0) min(clockSpeedMultiplier, MAX_SLEIGH_SPEED_MULTIPLIER) else 0.0
+
+        private fun frameSeconds(last: Long?, now: Long): Double {
+            if (last == null || now <= last) return 0.0
+            val gap = now - last
+            // Less than nothing only when the two are too far apart for a Long.
+            return if (gap < 0) MAX_FRAME_DT_SECONDS else min(gap / 1e9, MAX_FRAME_DT_SECONDS)
+        }
+    }
+}

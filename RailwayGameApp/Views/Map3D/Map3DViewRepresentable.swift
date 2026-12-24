@@ -293,6 +293,8 @@ struct Map3DView: UIViewRepresentable {
                 view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
                 if follow == nil { context.coordinator.showHeading() }
             }
+            // Decision 2001: whether the train followed stands at a station.
+            view.setRideMotion(Map3DFollow.rideMotion(view.following, in: world))
             // Decision 334: once there is a scene to fly over.
             if let scene, context.coordinator.shownVersion != nil, let departure, context.coordinator.flownTo != departure {
                 context.coordinator.flownTo = departure

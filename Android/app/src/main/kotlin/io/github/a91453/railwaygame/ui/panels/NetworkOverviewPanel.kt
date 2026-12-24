@@ -1,5 +1,8 @@
 package io.github.a91453.railwaygame.ui.panels
 
+import android.app.UiModeManager
+import android.content.res.AssetManager
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,10 +65,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -75,6 +81,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +98,9 @@ import io.github.a91453.railwaygame.CoverageShare
 import io.github.a91453.railwaygame.GameCoreNative
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
+import io.github.a91453.railwaygame.MapTileId
 import io.github.a91453.railwaygame.MiniMap2DViewport
+import io.github.a91453.railwaygame.MiniMapBounds
 import io.github.a91453.railwaygame.MiniMapCameraPose
 import io.github.a91453.railwaygame.MiniMapLinePath
 import io.github.a91453.railwaygame.MiniMapLineStops
@@ -102,6 +112,9 @@ import io.github.a91453.railwaygame.NETWORK_OVERVIEW_MIN_BODY_DP
 import io.github.a91453.railwaygame.NETWORK_OVERVIEW_WATER_ASSET
 import io.github.a91453.railwaygame.NETWORK_OVERVIEW_ZOOM_STEP
 import io.github.a91453.railwaygame.NetworkAnalysis
+import io.github.a91453.railwaygame.NetworkOverviewBackdrop
+import io.github.a91453.railwaygame.NetworkOverviewBackdropStyle
+import io.github.a91453.railwaygame.NetworkOverviewBackdropTiles
 import io.github.a91453.railwaygame.NetworkOverviewHit
 import io.github.a91453.railwaygame.NetworkOverviewHitTest
 import io.github.a91453.railwaygame.NetworkOverviewLayer
@@ -109,16 +122,23 @@ import io.github.a91453.railwaygame.NetworkLayerLabels
 import io.github.a91453.railwaygame.NetworkOverviewLayout
 import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.NetworkOverviewMap
+import io.github.a91453.railwaygame.NetworkOverviewPlace
+import io.github.a91453.railwaygame.NetworkOverviewPlaceNames
 import io.github.a91453.railwaygame.NetworkOverviewStage
 import io.github.a91453.railwaygame.NetworkOverviewStation
 import io.github.a91453.railwaygame.NetworkOverviewStep
 import io.github.a91453.railwaygame.NetworkOverviewViewport
 import io.github.a91453.railwaygame.NetworkOverviewWater
+import io.github.a91453.railwaygame.OverviewRoad
 import io.github.a91453.railwaygame.PassengerLoadColors
 import io.github.a91453.railwaygame.PlacedPopulation
+import io.github.a91453.railwaygame.PmtilesArchive
 import io.github.a91453.railwaygame.PopulationColors
 import io.github.a91453.railwaygame.PopulationGrid
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.RegionalBasemapMap
+import io.github.a91453.railwaygame.RegionalBasemapPackLocator
+import io.github.a91453.railwaygame.RegionalBasemapStorage
 import io.github.a91453.railwaygame.SceneGeoFrame
 import io.github.a91453.railwaygame.SectionLoad
 import io.github.a91453.railwaygame.StationPlace
@@ -133,6 +153,7 @@ import io.github.a91453.railwaygame.miniMapLineDisplayRgb
 import io.github.a91453.railwaygame.networkOverviewMapFills
 import io.github.a91453.railwaygame.networkOverviewStep
 import io.github.a91453.railwaygame.networkOverviewTrains
+import io.github.a91453.railwaygame.plannedFontScale
 import io.github.a91453.railwaygame.thinnedPolyline
 import io.github.a91453.railwaygame.trainIdAt
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
@@ -144,10 +165,17 @@ import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.drawCameraCone
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import java.io.File
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
 /** Decision 1842: what the network overview reads and does beyond what every panel is given. */
@@ -175,17 +203,17 @@ class NetworkOverviewProps(
     val onFocusLine: (Long?) -> Unit = {},
     /** Opens the page of the line shown alone. */
     val onOpenFocusedLine: () -> Unit = {},
+    /** Decision 2012: where the downloaded base maps are, and a number that goes up when they change. */
+    val basemapPackRoot: File? = null,
+    val basemapReloadToken: Int = 0,
 )
 
 private const val TAB_MAP = 0
 private const val TAB_LINES = 1
 private const val TAB_STATIONS = 2
 
-/** The land and the water of the game's own 2D map (`assets/basemap/style-*.json`). */
-private val LAND_LIGHT = Color(0xFFECEEF6)
-private val LAND_DARK = Color(0xFF262C57)
-private val WATER_LIGHT = Color(0xFFC3CEEA)
-private val WATER_DARK = Color(0xFF1A1F45)
+/** The credit's letters in the map's top corner. */
+private const val CREDIT_SP = 9
 
 /** Decision 1950: a stretch of track in the passenger load layer, dp: its width, wider past full, and how far off the middle. */
 private const val LOAD_WIDTH_DP = 3.0
@@ -223,6 +251,51 @@ private class DrawnNetwork(val network: NetworkOverviewMap, val geo: SceneGeoFra
         }
     }
 }
+
+/** Decision 2012: a tile of the backdrop with its paths built, off the main thread, in the units of its own points. */
+private class DrawnTile(tile: NetworkOverviewBackdrop.Tile) {
+    val squares: List<Rect> = tile.squares.map { (left, top, side) -> Rect(left, top, left + side, top + side) }
+    val water: Path = path(tile.water, isClosed = true)
+    val coast: Path = path(tile.coast)
+    val rivers: Path = path(tile.rivers)
+    val roads: List<Pair<OverviewRoad, Path>> = OverviewRoad.entries.mapNotNull { road -> tile.roads[road]?.let { road to path(it) } }
+    val places: List<NetworkOverviewPlace> = tile.places
+
+    private fun path(lines: List<FloatArray>, isClosed: Boolean = false): Path = Path().apply {
+        for (line in lines) {
+            moveTo(line[0], line[1])
+            for (i in 2 until line.size step 2) lineTo(line[i], line[i + 1])
+            if (isClosed) close()
+        }
+    }
+}
+
+/** Decision 2012: the real place under the network, and what is read of it; read and drawn on the main thread, filled from others. */
+private class DrawnBackdrop(val backdrop: NetworkOverviewBackdrop) {
+    private val tiles = NetworkOverviewBackdropTiles<DrawnTile>(backdrop.wholeMap)
+
+    /** Goes up with each tile read, so what draws them draws again. */
+    private var revision by mutableIntStateOf(0)
+
+    /** Reads those of [wanted] not read yet; one begun is finished and kept, though the view has moved on. */
+    suspend fun read(wanted: List<MapTileId>) {
+        for (id in wanted) {
+            currentCoroutineContext().ensureActive()
+            if (tiles.has(id)) continue
+            val (tile, drawing) = withContext(NonCancellable + Dispatchers.Default) { backdrop.read(id).let { it to DrawnTile(it) } }
+            tiles.keep(tile, drawing, shown = wanted)
+            revision += 1
+        }
+    }
+
+    fun ground(view: NetworkOverviewViewport): DrawnGround {
+        val wanted = backdrop.tiles(view)
+        return DrawnGround(if (revision == 0) emptyList() else tiles.pieces(wanted), backdrop.holds(view) && tiles.covers(wanted))
+    }
+}
+
+/** What to draw of the backdrop in a view, and whether nothing else is needed under it. */
+private data class DrawnGround(val pieces: List<NetworkOverviewBackdropTiles.Piece<DrawnTile>>, val isWhole: Boolean)
 
 private fun Path.addPolyline(points: DoubleArray) {
     for (i in points.indices step 2) {
@@ -276,6 +349,8 @@ internal fun NetworkOverviewPanelLeaf(
         }
     }
     LaunchedEffect(map) { props.onRequestLineStops() }
+    val people = remember(drawn?.geo?.originKey, region?.regionId) { PopulationSource(assets, region?.regionId, drawn?.geo) }
+    val backdrop = rememberBackdrop(people, region, drawn?.network?.land, props.basemapPackRoot, props.basemapReloadToken)
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_MAP) }
     // Decision 1950: read only while the layer can be seen.
@@ -283,7 +358,7 @@ internal fun NetworkOverviewPanelLeaf(
     val onReadLayer by rememberUpdatedState(props.onReadLayer)
     LaunchedEffect(readFor) { onReadLayer(readFor) }
     DisposableEffect(Unit) { onDispose { onReadLayer(null) } }
-    val population = rememberPopulation(drawn, region, wanted = props.layer?.needsPopulation == true)
+    val population = rememberPopulation(drawn, people, wanted = props.layer?.needsPopulation == true)
     val fills = networkOverviewMapFills(layout.bodyHeight, LocalDensity.current.fontScale)
     val stage = layout.stage
     val places = remember(map) { map.stations.filter { !it.isDepot } }
@@ -373,6 +448,7 @@ internal fun NetworkOverviewPanelLeaf(
                             followedTrainId = followedTrainId,
                             selectedStationIndex = selectedStationIndex,
                             population = population?.placed,
+                            backdrop = backdrop,
                             reached = reached,
                             loads = analysis.loads,
                             modifier = content,
@@ -446,6 +522,7 @@ private fun NetworkMapView(
     followedTrainId: Long?,
     selectedStationIndex: Int?,
     population: PlacedPopulation?,
+    backdrop: DrawnBackdrop?,
     reached: List<MiniMapPoint>?,
     loads: List<SectionLoad>,
     modifier: Modifier,
@@ -494,10 +571,23 @@ private fun NetworkMapView(
             framedFor.value = props.focusedLineId
         }
 
-        NetworkGroundLayer(drawn) { shown.value }
         val layer = props.layer
+        val isStrong = rememberIsStrongContrast()
+        val style = remember(c.isDark, layer != null, isStrong) { NetworkOverviewBackdropStyle(c.isDark, isQuiet = layer != null, isStrong) }
+        // Decision 2012: the whole map's few tiles first, then those of each place looked at.
+        LaunchedEffect(backdrop, shown) {
+            if (backdrop == null) return@LaunchedEffect
+            backdrop.read(backdrop.backdrop.wholeMap)
+            snapshotFlow { backdrop.backdrop.tiles(shown.value) }.collectLatest { backdrop.read(it) }
+        }
+        // Read only while drawing; the same tiles are the same answer, so a pan sorts no names again.
+        val ground = remember(backdrop, shown) { derivedStateOf { backdrop?.ground(shown.value) } }
+        NetworkGroundLayer(drawn, backdrop?.backdrop, { ground.value }, style) { shown.value }
         if (population != null && layer?.needsPopulation == true) {
             NetworkTileLayer(population, layer, reached.orEmpty()) { shown.value }
+        }
+        if (backdrop != null) {
+            NetworkPlaceNamesLayer(backdrop.backdrop, ground, network.stations, style, isQuiet = layer != null) { shown.value }
         }
         NetworkStillLayer(drawn, linePaths, loads.takeIf { layer == NetworkOverviewLayer.PASSENGER_LOAD }, focusedPath?.lineId) { shown.value }
         NetworkLiveLayer(
@@ -573,9 +663,9 @@ private fun NetworkMapView(
         // The land and the track are OpenStreetMap's; the whole-screen overview covers the 3D map's own credit.
         Column(modifier = Modifier.align(Alignment.TopStart)) {
             Text(
-                text = DataSourceCreditsCatalog.map3DCorner(regionId, rememberCreditLanguage()),
+                text = DataSourceCreditsCatalog.networkOverviewCorner(regionId, rememberCreditLanguage(), hasBaseMap = backdrop != null),
                 color = c.textTertiary,
-                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp),
+                style = AlongTheme.typography.microLabel.copy(fontSize = CREDIT_SP.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -675,22 +765,194 @@ private inline fun DrawScope.inScene(view: NetworkOverviewViewport, draw: DrawSc
     }) { draw(pxPerMetre) }
 }
 
-/** The land and the water, under everything. */
+/**
+ * The land and the water, under everything: the app's own outline of the map
+ * and over it, decision 2012, the base map's tiles, with the main roads. The
+ * outline is left out where the tiles cover all there is to see.
+ */
 @Composable
-private fun NetworkGroundLayer(drawn: DrawnNetwork, shown: () -> NetworkOverviewViewport) {
-    val c = AlongTheme.colors
-    val land = if (c.isDark) LAND_DARK else LAND_LIGHT
-    val water = if (c.isDark) WATER_DARK else WATER_LIGHT
+private fun NetworkGroundLayer(
+    drawn: DrawnNetwork,
+    backdrop: NetworkOverviewBackdrop?,
+    ground: () -> DrawnGround?,
+    style: NetworkOverviewBackdropStyle,
+    shown: () -> NetworkOverviewViewport,
+) {
     Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
         val view = shown()
-        inScene(view) {
-            drawn.network.land?.let { box ->
-                drawRect(land, Offset(box.minX.toFloat(), box.minY.toFloat()), Size(box.width.toFloat(), box.height.toFloat()))
-                drawPath(if (view.zoom >= DETAIL_FROM_ZOOM) drawn.water else drawn.coarseWater, water)
+        val tiles = ground()
+        if (tiles?.isWhole != true) {
+            inScene(view) {
+                drawn.network.land?.let { box ->
+                    drawRect(rgbColor(style.land), Offset(box.minX.toFloat(), box.minY.toFloat()), Size(box.width.toFloat(), box.height.toFloat()))
+                    drawPath(if (view.zoom >= DETAIL_FROM_ZOOM) drawn.water else drawn.coarseWater, rgbColor(style.water))
+                }
+            }
+        }
+        if (backdrop != null && tiles != null) {
+            // Past where it is known the base map calls everything sea.
+            val from = view.screenPoint(backdrop.region.minX, backdrop.region.minY)
+            val to = view.screenPoint(backdrop.region.maxX, backdrop.region.maxY)
+            clipRect((from.x * density).toFloat(), (from.y * density).toFloat(), (to.x * density).toFloat(), (to.y * density).toFloat()) {
+                drawTiles(tiles.pieces, backdrop, style, view)
             }
         }
     }
 }
+
+/** Level by level, the largest tiles first; of one level each kind whole before the next, so no tile's land hides its neighbour's roads. */
+private fun DrawScope.drawTiles(
+    pieces: List<NetworkOverviewBackdropTiles.Piece<DrawnTile>>,
+    backdrop: NetworkOverviewBackdrop,
+    style: NetworkOverviewBackdropStyle,
+    view: NetworkOverviewViewport,
+) {
+    for ((zoom, level) in pieces.groupBy { it.id.zoom }) {
+        fun each(draw: DrawScope.(tile: DrawnTile, pxPerUnit: Float) -> Unit) {
+            for (piece in level) {
+                val area = backdrop.area(piece.id)
+                val corner = view.screenPoint(area.minX, area.minY).let { Offset((it.x * density).toFloat(), (it.y * density).toFloat()) }
+                val pxPerUnit = (area.width * view.scale * density / NetworkOverviewBackdrop.Tile.SIDE).toFloat()
+                withTransform({
+                    translate(corner.x, corner.y)
+                    scale(pxPerUnit, pxPerUnit, Offset.Zero)
+                }) { draw(piece.drawing, pxPerUnit) }
+            }
+        }
+        fun stroke(widthDp: Double, pxPerUnit: Float) =
+            Stroke((widthDp * density / pxPerUnit).toFloat(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        for (piece in level) {
+            val area = backdrop.area(piece.id)
+            val perUnit = area.width / NetworkOverviewBackdrop.Tile.SIDE
+            // Whole pixels, so neighbours neither overlap nor leave a line between them.
+            fun x(at: Float) = (view.screenPoint(area.minX + at * perUnit, 0.0).x * density).roundToInt().toFloat()
+            fun y(at: Float) = (view.screenPoint(0.0, area.minY + at * perUnit).y * density).roundToInt().toFloat()
+            for (square in piece.drawing.squares) {
+                val left = x(square.left)
+                val top = y(square.top)
+                drawRect(rgbColor(style.land), Offset(left, top), Size(x(square.right) - left, y(square.bottom) - top))
+            }
+        }
+        each { tile, _ -> drawPath(tile.water, rgbColor(style.water)) }
+        each { tile, px -> drawPath(tile.coast, rgbColor(style.coast), style = stroke(style.coastWidthDp, px)) }
+        each { tile, px -> drawPath(tile.rivers, rgbColor(style.water), style = stroke(NetworkOverviewBackdropStyle.riverWidthDp(zoom), px)) }
+        for (road in OverviewRoad.entries) {
+            each { tile, px ->
+                for ((kind, path) in tile.roads) {
+                    if (kind == road) drawPath(path, rgbColor(style.color(road)), style = stroke(NetworkOverviewBackdropStyle.widthDp(road, zoom), px))
+                }
+            }
+        }
+    }
+}
+
+/** Decision 2012: the towns' names, over the land and a layer and under the track. TalkBack has the stations' list for finding a place. */
+@Composable
+private fun NetworkPlaceNamesLayer(
+    backdrop: NetworkOverviewBackdrop,
+    ground: State<DrawnGround?>,
+    stations: List<NetworkOverviewStation>,
+    style: NetworkOverviewBackdropStyle,
+    isQuiet: Boolean,
+    shown: () -> NetworkOverviewViewport,
+) {
+    val language = rememberCreditLanguage()
+    val textScale = plannedFontScale(LocalDensity.current.fontScale).toDouble()
+    val ranked = remember(backdrop, ground) {
+        derivedStateOf { NetworkOverviewPlaceNames.ranked(ground.value?.pieces.orEmpty(), backdrop) { it.places } }
+    }
+    val measurer = rememberTextMeasurer(cacheSize = NAMES_MEASURED)
+    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
+        val view = shown()
+        // The credit's line: text on text can be read by no one.
+        val credit = MiniMapBounds(0.0, 0.0, view.size.width, CREDIT_SP * 1.4 * textScale + 8)
+        val labels = NetworkOverviewPlaceNames.labels(ranked.value, stations, view, isQuiet, language, textScale, listOf(credit))
+        for (label in labels) {
+            val isLarge = label.kind <= NetworkOverviewPlace.Kind.COUNTY
+            val text = measurer.measure(
+                label.name,
+                TextStyle(fontSize = label.size.dp.toSp(), fontWeight = if (isLarge) FontWeight.SemiBold else FontWeight.Normal),
+                softWrap = false,
+                maxLines = 1,
+            )
+            val middle = Offset((label.point.x * density).toFloat(), (label.point.y * density).toFloat())
+            drawText(text, rgbColor(style.name), middle - Offset(text.size.width / 2f, text.size.height / 2f))
+        }
+    }
+}
+
+/** How many names stay measured: those in view and as many again as a drag brings. */
+private const val NAMES_MEASURED = 64
+
+/** Whether the player has asked Android for more contrast; before Android 14 there is no such setting. */
+@Composable
+private fun rememberIsStrongContrast(): Boolean {
+    val context = LocalContext.current
+    return remember(context, LocalConfiguration.current) {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            NetworkOverviewBackdropStyle.isStrong(context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f)
+    }
+}
+
+/** The files a map's backdrop is read from. Equal ones are the very same: [addresses] tell a file from one put in its place. */
+private data class BackdropFiles(val isBundled: Boolean, val files: List<File>, val addresses: List<String>)
+
+/**
+ * Decision 2012: the real place under the network, from the 2D base map the
+ * device has of this very map; `null` until it is open, and for a map without
+ * one. Opened again only for another world or for other files.
+ */
+@Composable
+private fun rememberBackdrop(
+    people: PopulationSource,
+    region: WorldRegionInfo?,
+    /** Where the base map is known ([NetworkOverviewMap.land]). */
+    known: MiniMapBounds?,
+    packRoot: File?,
+    reloadToken: Int,
+): DrawnBackdrop? {
+    val assets = LocalContext.current.applicationContext.assets
+    val files by produceState<BackdropFiles?>(null, region?.regionId, packRoot, reloadToken) {
+        value = withContext(Dispatchers.IO) {
+            val found = RegionalBasemapPackLocator.basemapFiles(region?.regionId, packRoot)
+            BackdropFiles(
+                isBundled = RegionalBasemapMap.of(region?.regionId)?.isBundledInApk == true,
+                files = found,
+                addresses = found.map(RegionalBasemapPackLocator::pmtilesVersionUrl),
+            )
+        }
+    }
+    val opened = remember(people, files) { mutableStateOf<DrawnBackdrop?>(null) }
+    LaunchedEffect(opened) {
+        val from = files ?: return@LaunchedEffect
+        val geo = people.geo ?: return@LaunchedEffect
+        val within = known ?: return@LaunchedEffect
+        opened.value = withContext(Dispatchers.IO) {
+            val archives = if (from.isBundled) {
+                listOfNotNull(runCatching { assets.mapArchive(RegionalBasemapStorage.BUNDLED_BASEMAP_ASSET) }.getOrNull())
+            } else {
+                from.files.mapNotNull { runCatching { it.mapArchive() }.getOrNull() }
+            }
+            runCatching {
+                NetworkOverviewBackdrop.open(archives, geo, within) { at ->
+                    people.placed?.let { NetworkOverviewPlace.peopleNear(at, it) } ?: 0L
+                }
+            }.getOrNull()?.let(::DrawnBackdrop)
+        }
+    }
+    return opened.value
+}
+
+/** The archive, mapped read-only: a tile's bytes are read when it is, and a file replaced meanwhile stays whole for who has it open. */
+private fun File.mapArchive(): PmtilesArchive =
+    FileChannel.open(toPath(), StandardOpenOption.READ).use { PmtilesArchive(it.map(FileChannel.MapMode.READ_ONLY, 0, it.size())) }
+
+/** As [File.mapArchive], of an asset the APK stores as it is. */
+private fun AssetManager.mapArchive(path: String): PmtilesArchive =
+    openFd(path).use { asset ->
+        asset.createInputStream().use { PmtilesArchive(it.channel.map(FileChannel.MapMode.READ_ONLY, asset.startOffset, asset.length)) }
+    }
 
 /**
  * The track, lines and stations: drawn again only when the view or the
@@ -928,25 +1190,22 @@ private fun rgbColor(rgb: Int): Color = Color(0xFF000000L or rgb.toLong())
 /** The map's people as far as they are known: [placed] is `null` for a map without a grid. */
 private class PopulationState(val drawn: DrawnNetwork, val placed: PlacedPopulation?)
 
-/** The map's population grid, read the first time a layer is drawn from it; `null` until then. */
+/** One map's population grid, read once, the first time it is asked for; not on the main thread. */
+private class PopulationSource(assets: AssetManager, regionId: String?, val geo: SceneGeoFrame?) {
+    val placed: PlacedPopulation? by lazy {
+        val id = regionId ?: return@lazy null
+        val frame = geo ?: return@lazy null
+        runCatching { assets.open(PopulationGrid.assetPath(id)).use { PlacedPopulation(PopulationGrid.read(it), frame) } }.getOrNull()
+    }
+}
+
+/** The map's population grid, for a layer drawn from it; `null` until it is read. */
 @Composable
-private fun rememberPopulation(drawn: DrawnNetwork?, region: WorldRegionInfo?, wanted: Boolean): PopulationState? {
-    val assets = LocalContext.current.applicationContext.assets
+private fun rememberPopulation(drawn: DrawnNetwork?, people: PopulationSource, wanted: Boolean): PopulationState? {
     val state = remember { mutableStateOf<PopulationState?>(null) }
-    LaunchedEffect(drawn, region, wanted) {
+    LaunchedEffect(drawn, people, wanted) {
         if (drawn == null || !wanted || state.value?.drawn === drawn) return@LaunchedEffect
-        val placed = withContext(Dispatchers.IO) {
-            val regionId = region?.regionId
-            val geo = drawn.geo
-            if (regionId == null || geo == null) {
-                null
-            } else {
-                runCatching {
-                    assets.open(PopulationGrid.assetPath(regionId)).use { PlacedPopulation(PopulationGrid.read(it), geo) }
-                }.getOrNull()
-            }
-        }
-        state.value = PopulationState(drawn, placed)
+        state.value = PopulationState(drawn, withContext(Dispatchers.IO) { people.placed })
     }
     return state.value.takeIf { it?.drawn === drawn }
 }

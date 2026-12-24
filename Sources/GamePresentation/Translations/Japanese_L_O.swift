@@ -144,6 +144,7 @@ Line code {0}	路線記号 {0}
 Line name	路線名
 Line power and traction	路線の電力・牽引
 Line style	路線スタイル
+Line with the most stations	駅が最も多い路線
 Line {0} of {1}	路線{0}／{1}
 Line {0}, {1} riding of {2}	{0}線、乗車{1}／定員{2}
 Line's default	路線の既定
@@ -190,6 +191,7 @@ Long section	縦断面
 Long section and costs	縦断面と費用
 Long-haul wide-body jet	長距離大型ワイドボディ機
 Longer than the platforms at {0}, so its last car stops past the end: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームより長く、最後尾がホームからはみ出します：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
+Longest line	最長の路線
 Longest line {0}: about {1} km, run as {2}.	最長路線 {0}：約 {1} km、{2}として計算。
 Look	外観
 Look Out of the Left Window	左側の車窓を見る
@@ -468,6 +470,7 @@ Net worth	純資産
 Network	路線網
 Network Flow	路線網分析
 Network Postcard	路線網ポストカード
+Network Records	路線網の記録
 Network Status Wall	路線網状況表示盤
 Network example	路線網の例
 Network expansion	路線網の拡張
@@ -545,6 +548,7 @@ Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 Nishi-Kyushu Shinkansen N700S Kamome	西九州新幹線 N700S かもめ
 No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
+No Records Yet	記録はまだありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
 No Upcoming Departures	発車予定の列車はありません
@@ -700,6 +704,7 @@ Normal	通常
 Normal operation	通常運転
 North	北
 North-Link Line	北廻線
+Northernmost station	最北端の駅
 Nose	機首
 Not Now	今はしない
 Not a valid melody share code (expected ATL1:…).	有効なメロディ共有コードではありません（ATL1:…が必要です）。
@@ -856,6 +861,7 @@ On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hine
 On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.	京阪神の地図で京阪本線・鴨東線・中之島線と南海本線・空港線を買収でき、京橋、淀屋橋、難波、新今宮、関西空港で乗り換えられます。
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
+On the Kyushu 3D map: Nagasaki's Sofukuji Temple, with its red gates, and Suwa Shrine at the top of its long stone stairs, each on the terraces of its real hillside.	九州の3Dマップに長崎の崇福寺と諏訪神社が登場。朱塗りの門や長い石段が、実際の山の斜面に沿って段々に並びます。
 On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。
 On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.	九州マップで豊肥本線を先に購入していても、熊本市電A系統が交差高さ不足で買えなくなる問題を直しました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。

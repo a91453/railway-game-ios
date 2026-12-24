@@ -1221,6 +1221,7 @@ Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
 West	西
 West Depot	西車両基地
+Westernmost station	最西端の駅
 Wharf	波止場
 What are building materials?	建材とは？
 What are holidays, weather and typhoons?	祝日、天気、台風とは？

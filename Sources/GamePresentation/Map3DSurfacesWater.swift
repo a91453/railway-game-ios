@@ -318,7 +318,7 @@ extension Map3DScene.Builder {
     func bankCorner(row: Int, column: Int) -> Float {
         guard let levelling else { return steadyCorner(row: row, column: column) }
         let dry: (Int, Int) -> Bool = { _, _ in false }
-        guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, lastRow: levelling.lastRow,
+        guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, terraced: levelling.terraced, lastRow: levelling.lastRow,
                                          lastColumn: levelling.lastColumn, wet: dry) else { return steadyCorner(row: row, column: column) }
         return Map3DLevelledGround.levelled(row: row, column: column, fixed: Map3DFixedLevels(), raw: levelling.rawCorner, wet: dry)
     }

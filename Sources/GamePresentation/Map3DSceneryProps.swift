@@ -242,18 +242,19 @@ extension Map3DScene.Builder {
     /// studio shrubs on non-snow maps (decision 1204).
     private mutating func addBushClump(at foot: Map3DPoint, turn: Float, size: Float, large: Bool, bank: Bool = false, mix: Float = 0) {
         let angle = turn * 2 * Float.pi
-        let forward = Map3DPoint(cosf(angle), 0, sinf(angle))
+        let forward = Map3DPoint(cosf(angle), 0, sinf(angle)), sized = Map3DNatureTrees.sizesTrees(look)
         if let shrub = Map3DNatureTrees.shrubSpecies(bank: bank, snow: look.snow, random: mix),
            let model = Self.natureTreeModels[shrub] {
             let y = bank ? naturePlantFootY(x: foot.x, z: foot.z, radius: 1.0, maxTuck: 0.20) : drawnGround(x: foot.x, z: foot.z)
             let grounded = Map3DPoint(foot.x, y, foot.z)
             props[key(of: grounded), default: []].append(
-                .prop(model, at: grounded, forward: forward, scale: 0.85 + 0.30 * size, tint: Map3DNatureTrees.neutralTint)
+                .prop(model, at: grounded, forward: forward, scale: Map3DNatureTrees.shrubScale(size, sized: sized, else: 0.85 + 0.30 * size), tint: Map3DNatureTrees.neutralTint)
             )
             return
         }
         guard let model = Self.sceneryModels[large ? .bushesLarge : .bushes] else { return }
-        props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward, scale: 0.85 + 0.35 * size,
+        props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward,
+                                                    scale: Map3DNatureTrees.shrubScale(size, sized: sized, else: 0.85 + 0.35 * size),
                                                     tint: Self.pick(Map3DSceneryProp.bushGreens, size)))
     }
 
