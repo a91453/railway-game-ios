@@ -9,7 +9,7 @@ import io.github.a91453.railwaygame.RegionalBasemapMap
  * them. The notices a licence asks to be written as they are (Taiwan's Open
  * Government Data License sentence, the Copernicus DEM statement, Digitraffic's
  * source line, the Japanese 「…を加工して作成」 lines) are kept word for word;
- * a language with no translation of a notice shows the English one.
+ * every other notice is written in all three languages (decision 1957).
  *
  * Plain Kotlin, so the JVM tests read it with no device.
  */
@@ -99,6 +99,9 @@ object DataSourceCreditsCatalog {
     const val ANDROIDX_URL = "https://developer.android.com/jetpack/androidx"
     const val SWIFT_URL = "https://www.swift.org"
     const val LLVM_URL = "https://llvm.org"
+    const val MINI_TOKYO_3D_URL = "https://github.com/nagix/mini-tokyo-3d"
+    const val IMMERSIVE_MAP_URL = "https://github.com/artembobkin/ImmersiveMap"
+    const val SLOP_NEW_YORK_URL = "https://github.com/mrdoob/slop-newyork"
 
     /** The sentence the Open Government Data License, version 1.0, asks to follow the provider, year and dataset (its annex). */
     val TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION = CreditText(
@@ -129,6 +132,10 @@ object DataSourceCreditsCatalog {
     /** PLATEAU's required line. */
     const val PLATEAU_LINE = "「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成"
 
+    /** PLATEAU's required line for each city's model the game takes a station's or landmark's shape from. */
+    private const val PLATEAU_KYUSHU_LINES = "3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）を加工して作成. 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）を加工して作成. 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）を加工して作成. 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）を加工して作成. 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）を加工して作成"
+    private const val PLATEAU_KANSAI_LINES = "3D都市モデル（Project PLATEAU）大阪市（2025）（国土交通省／大阪市）を加工して作成. 3D都市モデル（Project PLATEAU）京都市（2025）（国土交通省／京都市）を加工して作成"
+
     /** e-Stat's required line. */
     const val ESTAT_LINE = "「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成"
 
@@ -139,8 +146,15 @@ object DataSourceCreditsCatalog {
     val SWIFT_RUNTIME_EXCEPTION = BundledLicense("swiftRuntime", "Apache License 2.0 with Runtime Library Exception (Swift)", "licenses/Swift-Runtime-Exception.txt")
     val LLVM_EXCEPTION = BundledLicense("llvmException", "Apache License 2.0 with LLVM Exceptions (libc++)", "licenses/LLVM-Exception.txt")
 
+    /** Decision 1957: the three MIT projects' copyright notices and the licence, the same file as iOS's (decision 1869). */
+    val MIT_NOTICES = BundledLicense("mitNotices", "Mini Tokyo 3D, ImmersiveMap, Slop New York", "licenses/MIT-notices.txt")
+
+    /** The copyright lines of [MIT_NOTICES], word for word. */
+    private const val MIT_COPYRIGHTS =
+        "Mini Tokyo 3D: Copyright (c) 2019-2026 Akihiko Kusanagi; ImmersiveMap: Copyright (c) 2025-2026 ImmersiveMap contributors, Copyright (c) 2025-2026 Artem Bobkin; Slop New York: Copyright (c) 2026 Mr.doob"
+
     /** Every licence text the app carries, each once. */
-    val bundledLicenses: List<BundledLicense> = listOf(MAPLIBRE_BSD, APACHE_2, NOTO_SANS_OFL, SWIFT_RUNTIME_EXCEPTION, LLVM_EXCEPTION)
+    val bundledLicenses: List<BundledLicense> = listOf(MAPLIBRE_BSD, APACHE_2, NOTO_SANS_OFL, SWIFT_RUNTIME_EXCEPTION, LLVM_EXCEPTION, MIT_NOTICES)
 
     private fun link(en: String, zh: String, ja: String, url: String) = CreditLink(CreditText(en, zh, ja), url)
 
@@ -200,6 +214,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, release $OVERTURE_BUILDINGS_RELEASE, under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
                     "© OpenStreetMap 貢獻者，Overture Maps Foundation（overturemaps.org）建物，$OVERTURE_BUILDINGS_RELEASE 版，依開放資料庫授權（ODbL）1.0 使用。外形來自 © OpenStreetMap 貢獻者（ODbL 1.0）、Microsoft ML Building Footprints（ODbL 1.0），OpenStreetMap 沒有的地方來自 Qian Shi 等人〈A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework〉，Zenodo，2023（CC BY 4.0）。",
+                    "© OpenStreetMap contributors、Overture Maps Foundation（overturemaps.org）buildings、リリース $OVERTURE_BUILDINGS_RELEASE、Open Database License（ODbL）1.0 に基づき利用。建物の形は © OpenStreetMap contributors（ODbL 1.0）、Microsoft ML Building Footprints（ODbL 1.0）、OpenStreetMap にない場所は Qian Shi et al.「A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework」、Zenodo、2023（CC BY 4.0）によります。",
                 ),
                 listOf(
                     CreditLink(CreditText("Overture Maps"), OVERTURE_URL),
@@ -219,6 +234,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "WorldPop (www.worldpop.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0).",
                     "WorldPop（www.worldpop.org），依創用 CC 姓名標示 4.0（CC BY 4.0）授權使用。",
+                    "WorldPop（www.worldpop.org）、クリエイティブ・コモンズ 表示 4.0 国際ライセンス（CC BY 4.0）に基づき利用。",
                 ),
                 listOf(CreditLink(CreditText("WorldPop"), WORLDPOP_URL), ccBy),
             ),
@@ -244,6 +260,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. ESA WorldCover 10 m 2021 v200, under CC BY 4.0. Simplified for the game.",
                     "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium。ESA WorldCover 10 m 2021 v200，依 CC BY 4.0 授權使用，為遊戲簡化過。",
+                    "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium。ESA WorldCover 10 m 2021 v200、CC BY 4.0 に基づき利用。ゲーム用に簡略化しています。",
                 ),
                 listOf(CreditLink(CreditText("ESA WorldCover"), WORLDCOVER_URL), ccBy),
             ),
@@ -265,7 +282,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     en = "Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: rail stations, lines, station order of lines, line shapes, travel times between stations, headways, station timetables, the High Speed Rail's daily timetable and its origin–destination fares; Taiwan Railway's live train delays, 20 November 2025 to 26 October 2026; city and county bus and highway bus routes, stops, shapes, schedules and fares. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.en,
                     zh = "交通部運輸資料流通服務平臺（TDX）2026 年軌道車站、路線、路線站序、路線線型、站間行駛時間、班距、車站時刻表、高鐵每日時刻表與高鐵起訖站票價；臺鐵列車即時誤點（2025 年 11 月 20 日至 2026 年 10 月 26 日）；市區與縣市公車、公路客運路線、路線站序、路線線型、班表與票價" + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.zh,
-                    ja = "Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: rail stations, lines, station order of lines, line shapes, travel times between stations, headways, station timetables, the High Speed Rail's daily timetable and its origin–destination fares; Taiwan Railway's live train delays, 20 November 2025 to 26 October 2026; city and county bus and highway bus routes, stops, shapes, schedules and fares. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
+                    ja = "台湾交通部 Transport Data eXchange（TDX）、2026年：鉄道の駅、路線、路線の駅順、路線形状、駅間所要時間、運転間隔、駅時刻表、高鉄の毎日の時刻表と区間運賃。台鉄の列車遅延のリアルタイム情報（2025年11月20日〜2026年10月26日）。市内・県内バスと公路客運の路線、停留所、路線形状、時刻表、運賃。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
                 ),
                 listOf(CreditLink(CreditText("TDX"), TDX_URL), openGovernmentLicense),
             ),
@@ -280,7 +297,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     en = "Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and their boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census and the 2021 Industry, Commerce and Service Census; Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026. Used under the Open Government Data License, version 1.0. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.en,
                     zh = "內政部統計處「統計區人口統計_最小統計區」（113 年 12 月）與「最小統計區圖」、內政部戶政司「村里戶數、單一年齡人口」（109 年 12 月）、行政院主計總處「109 年人口及住宅普查」與「110 年工業及服務業普查」、內政部地政司「不動產買賣實價登錄批次資料」（110 至 115 年的買賣），依「政府資料開放授權條款第 1 版」使用。" + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.zh,
-                    ja = "Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and their boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census and the 2021 Industry, Commerce and Service Census; Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026. Used under the Open Government Data License, version 1.0. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
+                    ja = "内政部統計処：基本統計区の人口（2024年12月）と境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査と2021年工業及服務業普査。内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。Open Government Data License, version 1.0 に基づき利用。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
                 ),
                 listOf(link("Statistical areas' population", "統計區人口統計", "統計区人口", "https://data.gov.tw/dataset/18681"), openGovernmentLicense),
             ),
@@ -295,7 +312,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     en = "Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.en,
                     zh = "內政部地政司 2026 年「2026年版全臺灣20公尺網格數值地形模型DTM資料」" + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.zh,
-                    ja = "Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
+                    ja = "台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
                 ),
                 listOf(link("The dataset", "資料集", "データセット", MOI_TERRAIN_URL), openGovernmentLicense),
             ),
@@ -317,6 +334,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "Track, station positions, platforms, station names, bridges, tunnels and line colours: © OpenStreetMap contributors, ODbL 1.0. Station names and order are checked against, and station codes come from, MTR Corporation Limited's open data on DATA.GOV.HK (MTR Lines and Stations), used under DATA.GOV.HK's Terms and Conditions of Use. Headways and running times: worked out from MTR's Next Train open data on DATA.GOV.HK, November 2026. The intellectual property rights in the MTR data belong to MTR Corporation Limited. The game is not affiliated with MTR Corporation Limited or the Hong Kong SAR Government.",
                     "軌道、車站位置、月台、站名、橋梁、隧道與路綫色：© OpenStreetMap 貢獻者，ODbL 1.0。站名與站序用香港鐵路有限公司在「資料一線通」（DATA.GOV.HK）公開的「港鐵路綫及車站」資料核對，車站代號取自該資料，依「資料一線通」的使用條款及條件使用。班距與行車時間：由港鐵在「資料一線通」公開的「下一班列車」資料（2026 年 11 月）算出。港鐵資料的知識產權屬香港鐵路有限公司所有。本遊戲與香港鐵路有限公司、香港特別行政區政府沒有任何關係。",
+                    "線路、駅の位置、ホーム、駅名、橋、トンネル、路線色：© OpenStreetMap contributors, ODbL 1.0。駅名と駅順は DATA.GOV.HK で公開されている MTR Corporation Limited のオープンデータ（MTR Lines and Stations）で照合し、駅コードもこれによります。DATA.GOV.HK の利用規約に基づき利用。運転間隔と所要時間：DATA.GOV.HK の MTR Next Train オープンデータ（2026年11月）から算出。MTRデータの知的財産権は MTR Corporation Limited に帰属します。本ゲームは MTR Corporation Limited および香港特別行政区政府とは関係ありません。",
                 ),
                 listOf(dataGovHkTerms, osmCopyright),
             ),
@@ -331,6 +349,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "Residents: 2021 Population Census, Census and Statistics Department. Jobs: Quarterly Survey of Employment and Vacancies, 2021, Census and Statistics Department. Tertiary Planning Units and land use: Planning Department. All Government of the Hong Kong SAR, via DATA.GOV.HK and the CSDI Portal (Common Spatial Data Infrastructure), used under their Terms and Conditions of Use. Spread over the homes and workplaces for the game.",
                     "住的人：2021 年人口普查，政府統計處。上班的人：2021 年就業及職位空缺按季統計調查，政府統計處。小規劃統計區與土地用途：規劃署。都是香港特別行政區政府的資料，經「資料一線通」（DATA.GOV.HK）與空間數據共享平台（CSDI）提供，依兩者的使用條款使用；為遊戲分配到住宅與工作的地方。",
+                    "居住者：2021年人口センサス、政府統計処。就業者：2021年 Quarterly Survey of Employment and Vacancies、政府統計処。小規劃統計区（TPU）と土地利用：規劃署。いずれも香港特別行政区政府のデータで、DATA.GOV.HK と CSDI Portal（Common Spatial Data Infrastructure）経由、それぞれの利用規約に基づき利用。ゲーム用に住宅と職場へ配分しています。",
                 ),
                 listOf(dataGovHkTerms, csdiTerms),
             ),
@@ -345,6 +364,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "Digital Terrain Model, Building data, 3D Visualisation Map, 3D Pedestrian Network and GeoInfo Place Name: Lands Department; 18 District Boundaries: Home Affairs Department. All Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal and DATA.GOV.HK Terms and Conditions of Use; the Government and the departments keep their intellectual property rights in the data.",
                     "數碼地形模型、建築物資料、三維視像化地圖、三維行人道路網與地方名稱：地政總署；地方行政區分界：民政事務總署。都是香港特別行政區政府的資料，經空間數據共享平台（CSDI）提供，依空間數據共享平台及「資料一線通」（DATA.GOV.HK）的使用條款及條件使用；資料的智慧財產權屬香港特別行政區政府與相關部門。",
+                    "Digital Terrain Model、Building data、3D Visualisation Map、3D Pedestrian Network、地名データ（GeoInfo Place Name）：地政総署。18区境界：民政事務総署。いずれも香港特別行政区政府のデータで、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および関係機関に帰属します。",
                 ),
                 listOf(csdiTerms, dataGovHkTerms),
             ),
@@ -432,7 +452,9 @@ object DataSourceCreditsCatalog {
                     "実測の建物の高さと、小倉・久留米・武雄温泉・鳥栖・佐世保駅の形。",
                 ),
                 CreditText(
-                    "$PLATEAU_LINE. 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）を加工して作成. 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）を加工して作成. 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）を加工して作成. 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）を加工して作成. 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）を加工して作成. Under the Public Data License 1.0 (PDL 1.0).",
+                    en = "$PLATEAU_LINE. $PLATEAU_KYUSHU_LINES. Under the Public Data License 1.0 (PDL 1.0).",
+                    zh = "$PLATEAU_LINE。${PLATEAU_KYUSHU_LINES.replace(". ", "。")}。依公共資料授權 1.0（PDL 1.0）使用。",
+                    ja = "$PLATEAU_LINE。${PLATEAU_KYUSHU_LINES.replace(". ", "。")}。公共データ利用規約 第1.0版（PDL1.0）に基づき利用。",
                 ),
                 listOf(plateauPolicy),
             ),
@@ -467,7 +489,9 @@ object DataSourceCreditsCatalog {
                     "大阪・京都の実測の建物の高さとランドマークの形。",
                 ),
                 CreditText(
-                    "$PLATEAU_LINE. 3D都市モデル（Project PLATEAU）大阪市（2025）（国土交通省／大阪市）を加工して作成. 3D都市モデル（Project PLATEAU）京都市（2025）（国土交通省／京都市）を加工して作成. Under the Public Data License 1.0 (PDL 1.0).",
+                    en = "$PLATEAU_LINE. $PLATEAU_KANSAI_LINES. Under the Public Data License 1.0 (PDL 1.0).",
+                    zh = "$PLATEAU_LINE。${PLATEAU_KANSAI_LINES.replace(". ", "。")}。依公共資料授權 1.0（PDL 1.0）使用。",
+                    ja = "$PLATEAU_LINE。${PLATEAU_KANSAI_LINES.replace(". ", "。")}。公共データ利用規約 第1.0版（PDL1.0）に基づき利用。",
                 ),
                 listOf(plateauPolicy),
             ),
@@ -504,6 +528,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), Elevation model 10 m, 08/2023 and Elevation model 2 m, 08/2023, under the Creative Commons Attribution 4.0 licence.",
                     "含芬蘭國土測量局（Maanmittauslaitos）地形資料庫與 3D 建物（2022）、10 公尺高程模型 2023 年 8 月與 2 公尺高程模型 2023 年 8 月的資料，依創用 CC 姓名標示 4.0 授權使用。",
+                    "フィンランド国土調査局（Maanmittauslaitos）の地形データベースと 3D 建物（2022年）、標高モデル 10 m（2023年8月）、標高モデル 2 m（2023年8月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。",
                 ),
                 listOf(mmlLicence, ccBy),
             ),
@@ -518,6 +543,7 @@ object DataSourceCreditsCatalog {
                 CreditText(
                     "Source: Statistics Finland, Population grid data 1 km × 1 km 2025 and Paavo – Open data by postal code area 2025, under the Creative Commons Attribution 4.0 licence; spread over the map's buildings. Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0). Smoothed along each street.",
                     "資料來源：芬蘭統計局（Statistics Finland）1 公里人口格網 2025 年、郵遞區開放統計 Paavo 2025 年，依創用 CC 姓名標示 4.0 授權使用；已依地圖上的建物細分。資料來源：芬蘭交通基礎設施局（Väylävirasto）／Digiroad（CC BY 4.0）。沿道路中心線平滑過。",
+                    "出典：フィンランド統計局（Statistics Finland）Population grid data 1 km × 1 km 2025 および Paavo – Open data by postal code area 2025、クリエイティブ・コモンズ 表示 4.0 国際ライセンスに基づき利用。地図上の建物に配分しています。出典：フィンランド運輸インフラ庁（Väylävirasto）／Digiroad（CC BY 4.0）。各道路に沿って平滑化しています。",
                 ),
                 listOf(CreditLink(CreditText("Digiroad"), DIGIROAD_URL), ccBy),
             ),
@@ -532,7 +558,11 @@ object DataSourceCreditsCatalog {
                 "maplibre",
                 CreditText("MapLibre Native Android"),
                 CreditText("Draws the 2D map.", "繪製 2D 地圖。", "2D 地図を描画。"),
-                CreditText("Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox, under the BSD 2-Clause License."),
+                CreditText(
+                    "Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox, under the BSD 2-Clause License.",
+                    "Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox，依 BSD 2-Clause License 授權使用。",
+                    "Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox、BSD 2-Clause License に基づき利用。",
+                ),
                 listOf(CreditLink(CreditText("MapLibre Native"), MAPLIBRE_URL)),
                 listOf(MAPLIBRE_BSD),
             ),
@@ -540,7 +570,11 @@ object DataSourceCreditsCatalog {
                 "filament",
                 CreditText("Google Filament"),
                 CreditText("Draws the 3D map.", "繪製 3D 地圖。", "3D 地図を描画。"),
-                CreditText("Copyright (C) Google LLC, under the Apache License 2.0."),
+                CreditText(
+                    "Copyright (C) Google LLC, under the Apache License 2.0.",
+                    "Copyright (C) Google LLC，依 Apache License 2.0 授權使用。",
+                    "Copyright (C) Google LLC、Apache License 2.0 に基づき利用。",
+                ),
                 listOf(CreditLink(CreditText("Filament"), FILAMENT_URL)),
                 listOf(APACHE_2),
             ),
@@ -548,15 +582,23 @@ object DataSourceCreditsCatalog {
                 "notoSans",
                 CreditText("Noto Sans"),
                 CreditText("The base map's labels.", "底圖的文字。", "ベースマップのラベル。"),
-                CreditText("© The Noto Project Authors, under the SIL Open Font License 1.1."),
+                CreditText(
+                    "© The Noto Project Authors, under the SIL Open Font License 1.1.",
+                    "© The Noto Project Authors，依 SIL Open Font License 1.1 授權使用。",
+                    "© The Noto Project Authors、SIL Open Font License 1.1 に基づき利用。",
+                ),
                 listOf(CreditLink(CreditText("Noto Sans"), NOTO_SANS_URL)),
                 listOf(NOTO_SANS_OFL),
             ),
             DataSourceCreditEntry(
                 "androidx",
-                CreditText("AndroidX, Jetpack Compose and Kotlin"),
+                CreditText("AndroidX, Jetpack Compose and Kotlin", "AndroidX、Jetpack Compose 與 Kotlin", "AndroidX、Jetpack Compose、Kotlin"),
                 CreditText("The app's screens and code.", "App 的畫面與程式。", "アプリの画面とコード。"),
-                CreditText("Copyright The Android Open Source Project and JetBrains s.r.o., under the Apache License 2.0."),
+                CreditText(
+                    "Copyright The Android Open Source Project and JetBrains s.r.o., under the Apache License 2.0.",
+                    "Copyright The Android Open Source Project and JetBrains s.r.o.，依 Apache License 2.0 授權使用。",
+                    "Copyright The Android Open Source Project and JetBrains s.r.o.、Apache License 2.0 に基づき利用。",
+                ),
                 listOf(CreditLink(CreditText("AndroidX"), ANDROIDX_URL)),
                 listOf(APACHE_2),
             ),
@@ -564,7 +606,11 @@ object DataSourceCreditsCatalog {
                 "swiftRuntime",
                 CreditText("Swift Runtime & FoundationEssentials"),
                 CreditText("Runs the game's rules.", "執行遊戲的規則。", "ゲームのルールを実行。"),
-                CreditText("Copyright (c) 2014 - 2026 Apple Inc. and the Swift project authors, under the Apache License 2.0 with Runtime Library Exception."),
+                CreditText(
+                    "Copyright (c) 2014 - 2026 Apple Inc. and the Swift project authors, under the Apache License 2.0 with Runtime Library Exception.",
+                    "Copyright (c) 2014 - 2026 Apple Inc. and the Swift project authors，依 Apache License 2.0 with Runtime Library Exception 授權使用。",
+                    "Copyright (c) 2014 - 2026 Apple Inc. and the Swift project authors、Apache License 2.0 with Runtime Library Exception に基づき利用。",
+                ),
                 listOf(CreditLink(CreditText("Swift"), SWIFT_URL)),
                 listOf(SWIFT_RUNTIME_EXCEPTION),
             ),
@@ -572,9 +618,34 @@ object DataSourceCreditsCatalog {
                 "libcxx",
                 CreditText("Android NDK libc++ (libc++_shared)"),
                 CreditText("The C++ library the native code runs on.", "原生程式使用的 C++ 函式庫。", "ネイティブコードの C++ ライブラリ。"),
-                CreditText("The LLVM Project, under the Apache License 2.0 with LLVM Exceptions."),
+                CreditText(
+                    "The LLVM Project, under the Apache License 2.0 with LLVM Exceptions.",
+                    "The LLVM Project，依 Apache License 2.0 with LLVM Exceptions 授權使用。",
+                    "The LLVM Project、Apache License 2.0 with LLVM Exceptions に基づき利用。",
+                ),
                 listOf(CreditLink(CreditText("LLVM"), LLVM_URL)),
                 listOf(LLVM_EXCEPTION),
+            ),
+            // Decision 1957: as iOS's bundledLicences lists them, one row and one text for the three.
+            DataSourceCreditEntry(
+                "mitNotices",
+                CreditText("Mini Tokyo 3D, ImmersiveMap, Slop New York"),
+                CreditText(
+                    "Parts of the game's 3D maps, train movement and stations are based on these projects.",
+                    "遊戲的 3D 地圖、列車行駛與車站，有一部分以這些專案為基礎。",
+                    "ゲームの 3D 地図、列車の動き、駅の一部は、これらのプロジェクトをもとにしています。",
+                ),
+                CreditText(
+                    "$MIT_COPYRIGHTS, each under the MIT License.",
+                    "$MIT_COPYRIGHTS，都依 MIT 授權使用。",
+                    "$MIT_COPYRIGHTS、いずれも MIT License に基づき利用。",
+                ),
+                listOf(
+                    CreditLink(CreditText("Mini Tokyo 3D"), MINI_TOKYO_3D_URL),
+                    CreditLink(CreditText("ImmersiveMap"), IMMERSIVE_MAP_URL),
+                    CreditLink(CreditText("Slop New York"), SLOP_NEW_YORK_URL),
+                ),
+                listOf(MIT_NOTICES),
             ),
         ),
     )
@@ -615,7 +686,7 @@ object DataSourceCreditsCatalog {
         else -> CreditText(
             "© OpenStreetMap · Overture Maps · MOI DTM · Copernicus DEM · © ESA WorldCover · MOTC TDX",
             "© OpenStreetMap · Overture Maps · 內政部 DTM · Copernicus DEM · © ESA WorldCover · 交通部 TDX",
-            "© OpenStreetMap · Overture Maps · MOI DTM · Copernicus DEM · © ESA WorldCover · MOTC TDX",
+            "© OpenStreetMap · Overture Maps · 内政部 DTM · Copernicus DEM · © ESA WorldCover · 交通部 TDX",
         )
     }.of(language)
 
