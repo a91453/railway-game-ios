@@ -623,9 +623,20 @@ final class Map3DSceneCache {
             return nil
         }
         let skyline = old.source.skyline
-        let changed = await Task.detached(priority: .utility) {
-            Map3DWeeklyRebuild.cityChanged(from: skyline, to: CitySkyline(world: world))
-        }.value
+        // Decision 1941: the screen's key changing, or the map closing,
+        // stops the comparison too; cut short it says unchanged, and the
+        // caller, cancelled itself, drops the old scene it is given.
+        let comparison = Task.detached(priority: .utility) { () -> Bool in
+            guard !Task.isCancelled else { return false }
+            let now = CitySkyline(world: world)
+            guard !Task.isCancelled else { return false }
+            return Map3DWeeklyRebuild.cityChanged(from: skyline, to: now)
+        }
+        let changed = await withTaskCancellationHandler {
+            await comparison.value
+        } onCancel: {
+            comparison.cancel()
+        }
         guard changed else { return old }
         // Nothing on screen to keep in its place: built now.
         guard base != nil else { return nil }
