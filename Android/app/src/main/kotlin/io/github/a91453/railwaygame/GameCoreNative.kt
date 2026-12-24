@@ -160,6 +160,13 @@ object GameCoreNative {
     const val SUSPENDED_OTHER_SAVE = -2
     /** How many doubles [trainFollow] writes: `RG_TRAIN_FOLLOW_STRIDE`. */
     const val TRAIN_FOLLOW_STRIDE = 16
+    /**
+     * Decision 1980: how many it writes for the followed train, with the turnouts it has
+     * crossed: `RG_TRAIN_FOLLOW_COUNTED_STRIDE`.
+     */
+    const val TRAIN_FOLLOW_COUNTED_STRIDE = 17
+    /** No train's number: [trainFollow] with it ends the followed train's count. */
+    const val NO_TRAIN = -1L
     /** How many longs [region] writes: `RG_REGION_INFO_STRIDE`. */
     const val REGION_INFO_STRIDE = 9
     /** How many doubles [regionPortal] writes: `RG_REGION_PORTAL_STRIDE`. */
@@ -188,6 +195,10 @@ object GameCoreNative {
     /**
      * Writes [TRAIN_FOLLOW_STRIDE] doubles of train [trainId] for a following camera
      * into [out] ([TrainFollowState.fromFields] reads them); 0 for no such placed train.
+     *
+     * Decision 1980: an [out] of [TRAIN_FOLLOW_COUNTED_STRIDE] is for the followed train
+     * alone. It counts the turnouts that train crosses from one call to the next, from 0
+     * when the train is another; a train that is not there ([NO_TRAIN]) ends the count.
      */
     @JvmStatic external fun trainFollow(world: Long, trainId: Long, out: DoubleArray): Int
 

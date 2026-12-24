@@ -517,11 +517,16 @@ static jboolean line_suspended(JNIEnv *env, jclass type, jlong world, jint line_
     return rg_world_line_suspended(world_of(world), line_index) != 0;
 }
 
+// Decision 1980: an array with room for the turnouts crossed follows the train
+// and counts them; a shorter one reads any train's state and counts nothing.
 static jint train_follow(JNIEnv *env, jclass type, jlong world, jlong train_id, jdoubleArray out) {
     (void)type;
-    if (out == NULL || (*env)->GetArrayLength(env, out) < RG_TRAIN_FOLLOW_STRIDE) return 0;
-    double raw[RG_TRAIN_FOLLOW_STRIDE] = {0};
-    int32_t n = rg_world_train_follow(world_of(world), train_id, raw, RG_TRAIN_FOLLOW_STRIDE);
+    if (out == NULL) return 0;
+    jsize room = (*env)->GetArrayLength(env, out);
+    if (room < RG_TRAIN_FOLLOW_STRIDE) return 0;
+    double raw[RG_TRAIN_FOLLOW_COUNTED_STRIDE] = {0};
+    int32_t count = room < RG_TRAIN_FOLLOW_COUNTED_STRIDE ? RG_TRAIN_FOLLOW_STRIDE : RG_TRAIN_FOLLOW_COUNTED_STRIDE;
+    int32_t n = rg_world_train_follow(world_of(world), train_id, raw, count);
     if (n > 0) (*env)->SetDoubleArrayRegion(env, out, 0, (jsize)n, raw);
     return n;
 }

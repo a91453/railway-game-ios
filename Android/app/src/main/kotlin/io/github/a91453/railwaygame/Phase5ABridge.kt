@@ -25,6 +25,12 @@ data class TrainFollowState(
     val cars: Int,
     val carPitchMetres: Double,
     val isWaitingAtStation: Boolean,
+    /**
+     * Decision 1980: how many turnouts it has crossed since it was followed. Only ever
+     * grows for one train, and starts at 0 again for another, or for the same one
+     * followed anew; 0 where it was not counted.
+     */
+    val turnoutsCrossed: Int = 0,
 ) {
     /** On its way to a station (bit 1 of [state]). */
     val isTravelling: Boolean get() = (state and 1) != 0
@@ -36,7 +42,23 @@ data class TrainFollowState(
         if (nextArrivalSeconds < 0) null else maxOf(0L, nextArrivalSeconds - now) / 60L
 
     companion object {
-        /** The state from the first [written] of [fields]; `null` when not all were written. */
+        /** Where [GameCoreNative.trainFollow] writes the turnouts crossed (decision 1980). */
+        private const val TURNOUTS_FIELD = 16
+
+        /**
+         * The count at [TURNOUTS_FIELD]: 0 when it was not written (a buffer of
+         * [GameCoreNative.TRAIN_FOLLOW_STRIDE]) or is no count.
+         */
+        private fun turnouts(fields: DoubleArray, written: Int): Int {
+            if (written <= TURNOUTS_FIELD || fields.size <= TURNOUTS_FIELD) return 0
+            val count = fields[TURNOUTS_FIELD]
+            return if (count >= 0.0 && count <= Int.MAX_VALUE.toDouble()) count.toInt() else 0
+        }
+
+        /**
+         * The state from the first [written] of [fields]; `null` when not all of
+         * [GameCoreNative.TRAIN_FOLLOW_STRIDE] were written.
+         */
         fun fromFields(fields: DoubleArray, written: Int = fields.size): TrainFollowState? {
             if (written < GameCoreNative.TRAIN_FOLLOW_STRIDE || fields.size < GameCoreNative.TRAIN_FOLLOW_STRIDE) return null
             return TrainFollowState(
@@ -56,6 +78,7 @@ data class TrainFollowState(
                 cars = fields[13].toInt(),
                 carPitchMetres = fields[14],
                 isWaitingAtStation = fields[15] != 0.0,
+                turnoutsCrossed = turnouts(fields, written),
             )
         }
     }

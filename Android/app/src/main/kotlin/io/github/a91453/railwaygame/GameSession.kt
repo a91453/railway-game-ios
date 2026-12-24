@@ -1023,7 +1023,10 @@ class GameSession(
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
             val lightingBuf = FloatArray(GameCoreNative.LIGHTING_3D_FLOATS)
-            val followBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
+            // Decision 1980: the followed train alone is read with its turnouts, which counts them;
+            // every other question (trainLineBuf, the analysis) keeps the shorter buffer.
+            val followBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE)
+            var countsTurnouts = false
             val trainLineBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
             // Decision 1421: a train's line index is field 8 of what trainFollow writes.
             val lineIndexOfTrain: (Long) -> Int? = { id ->
@@ -1099,7 +1102,14 @@ class GameSession(
                     carPoses = carPoses,
                 )
 
-                followTracker.followedTrainId?.let { id ->
+                val followedId = followTracker.followedTrainId
+                if (followedId == null && countsTurnouts) {
+                    // The same train followed again later is counted anew.
+                    GameCoreNative.trainFollow(ctx.world, GameCoreNative.NO_TRAIN, followBuf)
+                    countsTurnouts = false
+                }
+                followedId?.let { id ->
+                    countsTurnouts = true
                     val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
                     val snapshot = TrainFollowState.fromFields(followBuf, written)
                     followTracker.publishIfMatching(id, snapshot)
