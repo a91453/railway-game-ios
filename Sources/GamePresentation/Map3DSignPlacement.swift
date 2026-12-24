@@ -371,13 +371,15 @@ extension Map3DScene.Builder {
     /// Decision 352: the 4 m cells within reach of a road's carriageway or
     /// pavement round `areas` (scene points), for a wall to tell whether
     /// it looks onto a street (`placeSigns`' `facesStreet`).
-    func streetCells(within boxes: [(min: Map3DPoint, max: Map3DPoint)]) -> Set<Map3DScene.ChunkKey> {
+    /// Decision 2000: or, `main`, of the main streets alone.
+    func streetCells(within boxes: [(min: Map3DPoint, max: Map3DPoint)], main: Bool = false) -> Set<Map3DScene.ChunkKey> {
         var cells = Set<Map3DScene.ChunkKey>()
         guard !boxes.isEmpty else { return cells }
         func near(_ p: Map3DPoint) -> Bool {
             boxes.contains { p.x >= $0.min.x - 40 && p.x <= $0.max.x + 40 && p.z >= $0.min.z - 40 && p.z <= $0.max.z + 40 }
         }
-        for road in state.baseMap.roadLines {
+        for (index, road) in state.baseMap.roadLines.enumerated() {
+            if main, !(state.baseMap.roadKinds.indices.contains(index) && Self.isMainStreet(state.baseMap.roadKinds[index])) { continue }
             for (a, b) in zip(road.points, road.points.dropFirst()) where near(a) || near(b) {
                 let span = Map3DPoint(b.x - a.x, 0, b.z - a.z), steps = max(1, Int((span.length / 2).rounded(.up)))
                 let cell = Self.streetCell, reach = Int((road.half / cell).rounded(.down))

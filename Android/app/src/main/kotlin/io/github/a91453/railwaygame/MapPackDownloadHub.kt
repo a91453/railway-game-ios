@@ -236,7 +236,11 @@ class MapPackDownloadHub internal constructor(
     /** Goes up with each 3D pack put in its place: an open 3D map reads its trains and landmarks anew. */
     val scene3DReloadToken: StateFlow<Int> = sceneReloads.asStateFlow()
 
-    /** Goes up with each 2D download that put anything in its place. The 2D map does not follow it yet. */
+    /**
+     * Goes up with each 2D download that put anything in its place, whichever map's, and with
+     * [basemapFilesRemoved]: an open 2D map and the network overview look at their own files anew
+     * (decision 2012), and draw again only when those have changed.
+     */
     val basemapReloadToken: StateFlow<Int> = basemapReloads.asStateFlow()
 
     /** Goes up with either: what was read of the packs on the disk is old. */
@@ -276,6 +280,12 @@ class MapPackDownloadHub internal constructor(
             for (pack in RegionalM3daPack.entries) scenes?.state(pack)?.first { !it.isUnderWay }
             for (map in RegionalBasemapMap.entries) basemaps?.state(map)?.first { !it.isUnderWay }
         }
+    }
+
+    /** Decision 2012: 2D files were taken off the disk, by the storage tab's cleanup and not by a download. */
+    fun basemapFilesRemoved() {
+        basemapReloads.update { it + 1 }
+        storageRefreshes.update { it + 1 }
     }
 
     fun state(region: LaunchStorageRegion, layer: MapPackLayer): RegionDownloadUiState = states.value.getValue(region)[layer]

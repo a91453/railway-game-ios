@@ -467,6 +467,8 @@ fun GameScreen(
         }
     }
     val regionalPackReloadToken = packDownloadHub?.scene3DReloadToken?.collectAsStateWithLifecycle()?.value ?: 0
+    // Decision 2012: the open 2D map and the network overview follow the 2D base maps on the disk.
+    val basemapReloadToken = packDownloadHub?.basemapReloadToken?.collectAsStateWithLifecycle()?.value ?: 0
     val packStorageRefreshToken = packDownloadHub?.storageRefreshToken?.collectAsStateWithLifecycle()?.value ?: 0
     val miniMapPrefs = remember(context, inspectionMode) {
         if (inspectionMode) null else AppPreferencesStore(context)
@@ -893,6 +895,7 @@ fun GameScreen(
                         cameraRequests = map2DCameraRequests,
                         regionId = liveRegion?.regionId,
                         basemapPackRoot = basemapPackRoot,
+                        basemapReloadToken = basemapReloadToken,
                         runtimeGuard = runtimeGuard,
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
@@ -996,7 +999,7 @@ fun GameScreen(
                 val overviewOrbitFlow = if (networkOverviewFull && isFollowingTrain) noCameraOrbitFlow else cameraOrbitFlow
                 val networkOverview = remember(
                     current.map, session, networkOverviewFullRequested, mode, overviewOrbitFlow, networkOverviewLayer,
-                    overviewLineId,
+                    overviewLineId, basemapPackRoot, basemapReloadToken,
                 ) {
                     NetworkOverviewProps(
                         map = current.map,
@@ -1017,6 +1020,8 @@ fun GameScreen(
                         focusedLineId = overviewLineId,
                         onFocusLine = { id -> overviewLineId = networkLineBridge().focused(id).focusedLineId },
                         onOpenFocusedLine = { goAlongBridge(networkLineBridge().detailsOpened(session.lines.value)) },
+                        basemapPackRoot = basemapPackRoot,
+                        basemapReloadToken = basemapReloadToken,
                     )
                 }
                 CompositionLocalProvider(
@@ -4051,7 +4056,7 @@ private fun SettingsPanelLeaf(
             )
         }
     }
-    val onCleanup: () -> Unit = remember(filesDir, downloadHub) {
+    val onCleanup: () -> Unit = remember(filesDir, downloadHub, packDownloadHub) {
         {
             scope.launch {
                 // Decision 2007: what a download is writing looks unfinished, and is not to be taken away.
@@ -4062,6 +4067,8 @@ private fun SettingsPanelLeaf(
                 val basemapResult = withContext(Dispatchers.IO) {
                     runCatching { MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir)) }.getOrNull()
                 }
+                // Decision 2012: a map drawn from a file that is gone goes back to one that is there.
+                if (basemapResult != null && basemapResult.deletedCount > 0) packDownloadHub?.basemapFilesRemoved()
                 lastFreed = if (result == null && basemapResult == null) null else (result?.freedBytes ?: 0L) + (basemapResult?.freedBytes ?: 0L)
                 storageRevision += 1
             }

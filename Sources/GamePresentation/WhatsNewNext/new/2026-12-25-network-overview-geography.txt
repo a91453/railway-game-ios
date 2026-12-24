@@ -1,0 +1,2 @@
+en: On real maps, the network overview shows the coast, water, main roads and town names faintly under your lines, also with no connection.
+zh: 真實地圖的路網全覽底下多了淡淡的海岸、水域、主要道路和地名，沒有網路也看得到。

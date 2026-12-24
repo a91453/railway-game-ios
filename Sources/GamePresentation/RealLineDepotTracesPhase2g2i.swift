@@ -441,6 +441,10 @@ extension RealLineDepotSite {
     /// Kyushu Shinkansen at node 1992161849 and fans into ten 288–344 m stabling
     /// tracks at least 4.5 m apart (ways 188589153, 188589155 to 188589160,
     /// 188589162, 188589166 and 188589167).
+    /// Decision 1990: what every purchase lays (``boughtOnRealTracks``):
+    /// with Sendai Sidings still the game's own, no worse than the yard it
+    /// takes the place of under either rules, alone or with the Sanyo
+    /// Shinkansen (docs/decisions/1990.md).
     static let tomiaiOnRealTracks = RealLineDepotSite(
         line: "kyushushinkansen:KS", english: "Kumamoto General Depot", chinese: "熊本綜合車輛所",
         junction: (32.716890, 130.673863),
@@ -455,6 +459,9 @@ extension RealLineDepotSite {
     /// Sendai at node 5745275371 and fans into five real stabling tracks at least
     /// 7.3 m apart (ways 1436351409, 909794564, 909794565, 909794568 and
     /// 909794557), preserving ``stablesFor`` for Kagoshima-Chuo.
+    /// Decision 1990: still behind the switch: the lead opens toward Sendai
+    /// only, and two sets brought out in the morning stand at both of its
+    /// platforms with the line stopped either side (docs/decisions/1990.md).
     static let sendaiOnRealTracks = RealLineDepotSite(
         line: "kyushushinkansen:KS", english: "Sendai Sidings", chinese: "川內留置線",
         junction: (31.807888, 130.314118),
