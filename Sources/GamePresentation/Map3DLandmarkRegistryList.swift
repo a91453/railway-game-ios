@@ -287,5 +287,6 @@ extension Map3DLandmarkRegistry {
         Map3DHanshinKoshienStadium.registration,
         Map3DTaipeiMusicCenter.registration,
         Map3DTainanConfuciusTemple.registration,
+        Map3DTaoyuanMainLibrary.registration,
     ]
 }
