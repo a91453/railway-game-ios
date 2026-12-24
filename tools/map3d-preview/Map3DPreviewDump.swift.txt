@@ -402,7 +402,7 @@ final class Map3DPreviewDump: XCTestCase {
             for crossing in scene.levelCrossings {
                 print("MAP3D_BOOMS crossing at x \(crossing.point.x) z \(crossing.point.z) along \(crossing.along.x) \(crossing.along.z)")
             }
-            if let model = pack.index(of: Map3DCrossingGate.boomName) {
+            if let model = Map3DCrossingGate.boom(in: pack, distance: 0, region: scene.levelCrossings.first?.region ?? .japan)?.model {
                 for crossing in scene.levelCrossings {
                     for (end, foot) in crossing.gateFeet {
                         let transform = Map3DCrossingGate.boomTransform(at: foot, reach: crossing.across * end, facing: crossing.along * end, closed: closed,

@@ -249,7 +249,7 @@ final class Map3DLightRailCrossingTests: XCTestCase {
         // Decision 1912: no post and no cabinet by a tram's.
         XCTAssertTrue(kit(tramScene.chunks.flatMap(\.props)).isEmpty)
         let standing = kit(railwayScene.chunks.flatMap(\.props))
-        XCTAssertEqual(standing[.post], railway.count * 2)
+        XCTAssertEqual(standing[.taiwanPost], railway.count * 2)
         XCTAssertGreaterThan(standing[.relayBox] ?? 0, 0)
         XCTAssertFalse(tram.isEmpty)
         XCTAssertTrue(tram.allSatisfy { $0.isLightRail && $0.gateFeet.isEmpty })
