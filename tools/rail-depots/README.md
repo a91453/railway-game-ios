@@ -324,6 +324,21 @@ python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/hineno.
 - 森之宮支所（`jrwest:O`，用地 way `360576803`）：`RealLineRing.swift` 之 `ringOffer` 未支援 `traced`／`tandem`，且狹軌場內滿足 4.0 m 股距與實車長 8 節僅容 13–14 列（過夜需求 18 列），未納入。
 - 浦上車庫（`nagasakitram:1`）：南引線 node `2597607619`（way `253888925`）距 `浦上車庫` 電停保護區僅 7.3 m（小於 `throatAt` 30 m 淨空），且單走南引線 `tandem` 僅容 13 列、北引線 node `2597607626`（way `253888939`）僅容 4 列（過夜需求 14 列），須待短淨空咽喉道岔與雙引線機廠支援，未納入。
 
+## 潮州、宜蘭、蘇澳新重量：都還留在開關後（決策 1978）
+
+2026-12-24，基於 `main` `1df07a95e`。每格是第二天體檢的「沒發／誤點／出庫誤點／尖峰空檔多幾分」，再加 51 小時內同時互等最多幾列。
+
+| 機廠（一次開一座） | 簡易：`main` → 真實 | 擬真：`main` → 真實 |
+| --- | --- | --- |
+| 潮州基地 | 25／78／13／+18、4 列 → **82**／66／10／**+80**、**15 列** | 1／35／7／+21、3 列 → 1／29／6／+14、**4 列** |
+| 宜蘭機務分段 | 2／12／7／+7、0 列 → 1／**20**／**8**／+7、0 列 | 0／14／5／+2、1 列 → **173 班全沒發**、**25 列** |
+| 蘇澳新調車場 | 2／12／7／+7、0 列 → **4**／**29**／**14**／**+19**、**3 列** | 0／14／5／+2、1 列 → **2**／**17**／**7**／**+11**、**3 列** |
+
+- 宜蘭、蘇澳新：真實道岔只接一條正線、旁邊沒有渡線（`throatTurnout`），空車會走上對向的軌，和班次迎頭。要先在道岔附近補渡線，再重量。
+- 潮州：簡易規則第二天 15:01 起在枋寮端的單線互等，解不開。擬真規則只差互等多 1 列（一分鐘就解開）。
+- 重量的指令：`DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=line DEPOT_RETURN_LINE=tra:屏東線 DEPOT_RETURN_REAL_DEPOTS=1`（簡易規則再加 `DEPOT_RETURN_SIMPLE=1 DEPOT_RETURN_CONTROLLED=1`），跑 `DepotReturnReportTests/testARealLineByItsID`。宜蘭線這樣會兩座一起開；一次開一座要暫時改 `RealLineDepotSite.bought(with:onRealTracks:blockSections:)`。
+- 和同一天量的 `main` 比，不要只看 `CheckupBudgets/`：那裡的上限比現況鬆，會放過退步。
+
 ## 檢修庫套件蓋在真實股道上（決策 1820）
 
 `depot_kit_sites.py` 離線算出 2 股／4 股檢修庫（`Map3DRealDepotKit`）在真實機廠的位置，寫成 `Sources/GamePresentation/RealDepotKitPlacements.swift`。股道讀遊戲自己的表（`RealLineDepotTraces.swift`），機廠範圍與沒鋪進遊戲的真實股道讀 `extract_real_depot_tracks.py` 的 JSON。真實座標不動，只移庫。
