@@ -51,6 +51,9 @@ final class WorldBox {
     /// mutated since it was loaded; a paused lines' file is read only beside
     /// the unmutated save it was written with.
     var loadedSaveFingerprint: String?
+    /// Decision 1980: how many turnouts the followed train has crossed; the
+    /// bridge's own, never saved.
+    var followedTurnouts = FollowedTurnoutCounter()
 
     init(world: GameWorld) {
         self.world = world
