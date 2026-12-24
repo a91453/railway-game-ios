@@ -126,7 +126,9 @@ struct StationPairDrawer: View {
                     .frame(width: 32, height: 32)
                     .background(Theme.chip, in: Circle())
             }
-            .buttonStyle(.plain)
+            // 6 points round it, within the card's 10 above and below, the 8
+            // before it and the 14 after (decision 1946).
+            .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 32, height: 32)))
             .accessibilityLabel(Text(verbatim: isFolded ? language.text("Show the comparison", "展開比較") : language.text("Fold the comparison", "收起比較")))
             .accessibilityIdentifier("map.stationPair.fold")
         }
