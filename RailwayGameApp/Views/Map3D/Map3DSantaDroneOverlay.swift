@@ -3,11 +3,14 @@ import GameCore
 import GamePresentation
 import Observation
 import SwiftUI
+import UIKit
 
 /// Decision 1954 (SANTA-DRONE): Santa's sleigh while the player flies it
 /// over the 3D map (``SantaSleighDrone``): what is held of its controls,
 /// and the flight itself, stepped once a frame by ``Map3DTrainFeed``. Only
-/// what the controls show is observed, and only told when it changes.
+/// what the controls show is observed, and only told when it changes; the
+/// height, which changes all through a climb, apart from what the controls'
+/// layout reads (decision 2016).
 @MainActor
 @Observable
 final class Map3DSantaDroneControl {
@@ -19,18 +22,29 @@ final class Map3DSantaDroneControl {
     private(set) var isFlying = false
     private(set) var view = SantaSleighDrone.View.chase
     private(set) var reading: SantaSleighDrone.Reading?
+    /// Read by ``Map3DSantaDroneHeight`` alone.
+    private(set) var heightMetres = 0
 
     @ObservationIgnored private var drone: SantaSleighDrone?
     @ObservationIgnored private var drawn: Map3DAircraft.Drawn?
+    @ObservationIgnored private var heightShown = SantaSleighDrone.HeightShown(0)
     @ObservationIgnored private var held: Set<Pad> = []
+    /// Pressed since the last step, so a tap that began and ended between
+    /// two frames still steers for one.
+    @ObservationIgnored private var tapped: Set<Pad> = []
     @ObservationIgnored private var steppedAt: Double?
+    /// The game is paused, and the sleigh with it.
+    @ObservationIgnored private var isWaiting = false
     /// The speed gone back to as the photo mode closes.
     @ObservationIgnored private var speedBeforePhoto: SantaSleighDrone.Speed?
 
     func fly(_ drone: SantaSleighDrone) {
         self.drone = drone
         drawn = nil
+        heightShown = .init(drone.heightOverGround)
+        heightMetres = heightShown.metres
         held = []
+        tapped = []
         steppedAt = nil
         speedBeforePhoto = nil
         isFlying = true
@@ -42,6 +56,7 @@ final class Map3DSantaDroneControl {
         drone = nil
         drawn = nil
         held = []
+        tapped = []
         isFlying = false
         reading = nil
     }
@@ -49,7 +64,12 @@ final class Map3DSantaDroneControl {
     // MARK: The controls
 
     func hold(_ pad: Pad, _ isHeld: Bool) {
-        if isHeld { held.insert(pad) } else { held.remove(pad) }
+        guard isHeld else {
+            held.remove(pad)
+            return
+        }
+        held.insert(pad)
+        tapped.insert(pad)
     }
 
     /// One press by VoiceOver, which cannot hold.
@@ -79,6 +99,7 @@ final class Map3DSantaDroneControl {
         if isOpen {
             speedBeforePhoto = drone.speedAsked
             held = []
+            tapped = []
             choose(.hover)
         } else if let speedBeforePhoto {
             self.speedBeforePhoto = nil
@@ -89,19 +110,35 @@ final class Map3DSantaDroneControl {
     // MARK: The flight
 
     /// Flies on to `now` and says where the sleigh is drawn in `scene`.
-    func step(to now: Double, in scene: Map3DScene, world: GameWorld, still: Bool) -> Map3DAircraft.Drawn? {
+    /// Decision 2016: at the game's `speed` (``SantaSleighDrone/pace(at:)``);
+    /// while it is paused the sleigh stays as it is, and goes on from there.
+    func step(to now: Double, at speed: GameSpeed, in scene: Map3DScene, world: GameWorld, still: Bool) -> Map3DAircraft.Drawn? {
         guard var flown = drone else { return nil }
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let origin = (x: scene.originX / metre, z: scene.originY / metre)
-        let controls = SantaSleighDrone.Controls(turn: (held.contains(.right) ? 1 : 0) - (held.contains(.left) ? 1 : 0),
-                                                 climb: (held.contains(.up) ? 1 : 0) - (held.contains(.down) ? 1 : 0))
-        flown.step(elapsed: steppedAt.map { now - $0 } ?? 0, controls: controls,
+        let pace = SantaSleighDrone.pace(at: speed)
+        isWaiting = pace == 0
+        guard !isWaiting else {
+            // Not made up for as the game goes on, nor is a tap meanwhile.
+            steppedAt = nil
+            tapped = []
+            drawn = flown.drawn(originX: origin.x, originZ: origin.z, still: still)
+            return drawn
+        }
+        let pressed = held.union(tapped)
+        let controls = SantaSleighDrone.Controls(turn: (pressed.contains(.right) ? 1 : 0) - (pressed.contains(.left) ? 1 : 0),
+                                                 climb: (pressed.contains(.up) ? 1 : 0) - (pressed.contains(.down) ? 1 : 0))
+        flown.step(elapsed: steppedAt.map { now - $0 } ?? 0, controls: controls, pace: pace,
                    map: (0...Double(world.bounds.width) / metre, 0...Double(world.bounds.height) / metre), still: still) { x, z in
             Double(scene.drawnGround.height(x: Float(x - origin.x), z: Float(z - origin.z), world: world))
         }
+        // The first step only starts the clock: a tap waits for the next.
+        if steppedAt != nil { tapped = [] }
         steppedAt = now
         drone = flown
         tell()
+        heightShown.read(flown.heightOverGround, at: now)
+        if heightMetres != heightShown.metres { heightMetres = heightShown.metres }
         drawn = flown.drawn(originX: origin.x, originZ: origin.z, still: still)
         return drawn
     }
@@ -112,7 +149,7 @@ final class Map3DSantaDroneControl {
         return drone.pose(of: drawn)
     }
 
-    var bells: SantaFlight.Sound? { drone?.bells }
+    var bells: SantaFlight.Sound? { isWaiting ? nil : drone?.bells }
 
     private func tell() {
         guard let drone else { return }
@@ -165,7 +202,7 @@ struct Map3DSantaDroneOverlay: View {
                     Spacer(minLength: 0)
                     middle(reading) {
                         HStack(spacing: 8) {
-                            height(reading)
+                            height
                             speeds(reading)
                             divider
                             views(reading)
@@ -227,7 +264,7 @@ struct Map3DSantaDroneOverlay: View {
     private func middle(_ reading: SantaSleighDrone.Reading, @ViewBuilder bar: () -> some View) -> some View {
         VStack(spacing: 6) {
             if reading.isAtEdge {
-                Text(verbatim: reading.text(in: language))
+                Text(verbatim: SantaSleighDrone.Reading.edgeText(in: language))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(theme.colors.textPrimary)
                     .multilineTextAlignment(.center)
@@ -250,7 +287,7 @@ struct Map3DSantaDroneOverlay: View {
     private func rows(_ reading: SantaSleighDrone.Reading) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                height(reading)
+                height
                 views(reading)
             }
             HStack(spacing: 8) {
@@ -267,26 +304,8 @@ struct Map3DSantaDroneOverlay: View {
             .accessibilityHidden(true)
     }
 
-    /// As wide whatever it says, so the bar's layout, and a button held in
-    /// it, does not change as the sleigh climbs.
-    private func height(_ reading: SantaSleighDrone.Reading) -> some View {
-        var widest = reading
-        widest.height = 450
-        widest.isAtEdge = false
-        var shown = reading
-        shown.isAtEdge = false
-        return Text(verbatim: widest.text(in: language))
-            .hidden()
-            .overlay(alignment: .leading) {
-                Text(verbatim: shown.text(in: language))
-                    .foregroundStyle(theme.colors.textPrimary)
-            }
-            .font(.footnote.weight(.semibold).monospacedDigit())
-            .lineLimit(1)
-            .fixedSize()
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: shown.text(in: language)))
-            .accessibilityIdentifier("map3D.santaDrone.height")
+    private var height: some View {
+        Map3DSantaDroneHeight(control: control, language: language)
     }
 
     private func speeds(_ reading: SantaSleighDrone.Reading) -> some View {
@@ -350,6 +369,32 @@ struct Map3DSantaDroneOverlay: View {
     }
 }
 
+/// How high the sleigh is: a view of its own, so that the controls round it
+/// are not made and laid out again as it climbs (decision 2016).
+private struct Map3DSantaDroneHeight: View {
+    let control: Map3DSantaDroneControl
+    let language: DisplayLanguage
+    @Environment(\.alongTheme) private var theme
+
+    /// As wide whatever it says, so the bar's layout, and a button held in
+    /// it, does not change as the sleigh climbs.
+    var body: some View {
+        let shown = SantaSleighDrone.HeightShown.text(control.heightMetres, in: language)
+        Text(verbatim: SantaSleighDrone.HeightShown.text(450, in: language))
+            .hidden()
+            .overlay(alignment: .leading) {
+                Text(verbatim: shown)
+                    .foregroundStyle(theme.colors.textPrimary)
+            }
+            .font(.footnote.weight(.semibold).monospacedDigit())
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: shown))
+            .accessibilityIdentifier("map3D.santaDrone.height")
+    }
+}
+
 /// A button steered with while it is held.
 private struct Map3DSantaDronePad: View {
     let pad: Map3DSantaDroneControl.Pad
@@ -358,8 +403,8 @@ private struct Map3DSantaDronePad: View {
     let hint: String
     let identifier: String
     let control: Map3DSantaDroneControl
-    /// Goes back by itself when the touch ends or is taken away.
-    @GestureState private var isHeld = false
+    /// Only how it looks: the sleigh is told first (``Map3DHoldSurface``).
+    @State private var isHeld = false
     @Environment(\.alongTheme) private var theme
 
     var body: some View {
@@ -370,9 +415,13 @@ private struct Map3DSantaDronePad: View {
             .frame(width: 56, height: 56)
             .background { if isHeld { Circle().fill(theme.colors.accentTeal) } }
             .glassBackground(in: Circle())
-            .contentShape(Circle())
-            .gesture(DragGesture(minimumDistance: 0).updating($isHeld) { _, held, _ in held = true })
-            .onChange(of: isHeld) { _, held in control.hold(pad, held) }
+            .overlay {
+                Map3DHoldSurface { held in
+                    control.hold(pad, held)
+                    isHeld = held
+                }
+            }
+            // Laid out another way as the phone turns, or the flight ended.
             .onDisappear { control.hold(pad, false) }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
@@ -380,6 +429,77 @@ private struct Map3DSantaDronePad: View {
             .accessibilityHint(Text(verbatim: hint))
             .accessibilityAction { control.press(pad) }
             .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Decision 2016: tells a round button's holding as the touch itself comes
+/// and goes, in the same turn of the run loop. A SwiftUI gesture's state
+/// reached the sleigh by `onChange`, after the views were updated.
+private struct Map3DHoldSurface: UIViewRepresentable {
+    let hold: @MainActor (Bool) -> Void
+
+    func makeUIView(context: Context) -> Surface {
+        let surface = Surface()
+        surface.hold = hold
+        return surface
+    }
+
+    func updateUIView(_ surface: Surface, context: Context) {
+        surface.hold = hold
+    }
+
+    final class Surface: UIView {
+        var hold: (@MainActor (Bool) -> Void)?
+        /// The touches holding it; one slid far off holds it again as it
+        /// comes back.
+        private var touches: Set<UITouch> = []
+        private var isHeld = false
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            backgroundColor = .clear
+            isMultipleTouchEnabled = true
+            // The button round it speaks for it.
+            isAccessibilityElement = false
+            accessibilityElementsHidden = true
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            hypot(point.x - bounds.midX, point.y - bounds.midY) <= bounds.width / 2
+        }
+
+        override func touchesBegan(_ began: Set<UITouch>, with event: UIEvent?) {
+            touches.formUnion(began)
+            tell()
+        }
+
+        override func touchesMoved(_ moved: Set<UITouch>, with event: UIEvent?) {
+            tell()
+        }
+
+        override func touchesEnded(_ ended: Set<UITouch>, with event: UIEvent?) {
+            touches.subtract(ended)
+            tell()
+        }
+
+        override func touchesCancelled(_ cancelled: Set<UITouch>, with event: UIEvent?) {
+            touches.subtract(cancelled)
+            tell()
+        }
+
+        private func tell() {
+            let size = Double(bounds.width)
+            let held = touches.contains { touch in
+                let at = touch.location(in: self)
+                return SantaSleighDrone.holds(atX: Double(at.x), y: Double(at.y), size: size)
+            }
+            guard held != isHeld else { return }
+            isHeld = held
+            hold?(held)
+        }
     }
 }
 

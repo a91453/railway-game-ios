@@ -845,7 +845,8 @@ final class WebsiteScreenshotTests: XCTestCase {
 
     /// Decision 1954 (SANTA-DRONE): Santa's sleigh called up by its button
     /// among the 3D map's camera buttons and flown over Taipei: its three views, a turn, and
-    /// back to the map. The button is there during the winter event only
+    /// back to the map. Decision 2016: it waits while the game is paused, as
+    /// the scene opens. The button is there during the winter event only
     /// (1 December to 6 January by the device's own clock).
     func testSantaDrone() {
         executionTimeAllowance = 600
@@ -868,8 +869,19 @@ final class WebsiteScreenshotTests: XCTestCase {
         launchButton.tap()
         let end = app.buttons["map3D.santaDrone.end"]
         XCTAssertTrue(end.appears(within: 20), "The sleigh is flown")
+        let pause = app.descendants(matching: .any)["map3D.speed"].buttons.element(boundBy: 0)
+        XCTAssertTrue(pause.becomesHittable(within: 10), "The game's pause is in reach as it flies")
+        let height = app.descendants(matching: .any)["map3D.santaDrone.height"].firstMatch
+        let paused = height.label
+        app.descendants(matching: .any)["map3D.santaDrone.up"].firstMatch.press(forDuration: 2)
+        XCTAssertEqual(height.label, paused, "Paused, it waits")
+        pause.tap()
         settle(seconds: 6)
         keep("santa-drone-01-chase", app)
+        XCTAssertNotEqual(height.label, paused, "The game runs, and it rises")
+        let risen = height.label
+        app.descendants(matching: .any)["map3D.santaDrone.up"].firstMatch.press(forDuration: 2)
+        XCTAssertNotEqual(height.label, risen, "Up takes it higher")
         app.descendants(matching: .any)["map3D.santaDrone.right"].firstMatch.press(forDuration: 2)
         keep("santa-drone-02-turn", app)
         for view in ["sleighSeat", "side"] {

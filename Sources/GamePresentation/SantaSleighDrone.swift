@@ -15,6 +15,11 @@ import GameCore
 // aircraft (``flight``) and drawn with the studio's sleigh
 // (``SantaFlight/Model``). With Reduce Motion it is not offered; should
 // Reduce Motion be turned on while it flies, it neither leans nor sways.
+//
+// Decision 2016: it answers the hand at once. How soon it turns and how
+// slowly it leans are two things (``turnSeconds``, ``bankSeconds``), and the
+// ground's bumps are smoothed apart from the player's climbing
+// (``groundSeconds``), so neither is slowed for the other's sake.
 
 public struct SantaSleighDrone: Equatable, Sendable {
     // MARK: - What the player chooses
@@ -93,30 +98,50 @@ public struct SantaSleighDrone: Equatable, Sendable {
     public static let startHeight = Double(SantaFlight.cruise)
     /// How far inside the map's edge it is kept, metres.
     public static let edgeMargin = 150.0
-    /// The most it leans into a turn, radians, and how long it takes to
-    /// lean and to right itself (the time constant, seconds).
+    /// The most it leans into a turn, radians.
     public static let mostBank = 14 * Double.pi / 180
-    static let bankSeconds = 0.45
+    /// Decision 2016: how soon it turns as the button is held or let go,
+    /// and how long its lean, which only shows, takes to come and go (time
+    /// constants, seconds). One of 0.45 did both, and it swung on after
+    /// the button was let go.
+    static let turnSeconds = 0.12
+    static let bankSeconds = 0.3
     /// How fast it turns at its most, radians a second, at 45 km/h or less
     /// and at 200 km/h: slower when fast, so the city does not swing by.
     static let turnRates = (slow: 32 * Double.pi / 180, fast: 18 * Double.pi / 180)
     /// The most its nose goes up or down, radians: 10°.
     public static let mostPitch = 10 * Double.pi / 180
-    /// How fast it gathers speed and slows, m/s².
+    /// How fast it gathers speed and slows, m/s². From its fastest it
+    /// waits in the air 1.3 s after it is asked to (decision 2016: it took
+    /// 4 s, as if the button had not been pressed).
     static let gathering = 9.0
-    static let slowing = 14.0
+    static let slowing = 42.0
+    /// Decision 2016: how many times faster it flies as the game runs
+    /// faster, and how soon it comes to that (a time constant, seconds). No
+    /// more than 2.5, so that at the game's 10× it does not leave the map,
+    /// or the city built round it, behind; it turns and climbs as at 1×.
+    static let mostHurry = 2.5
+    static let hurrySeconds = 0.5
     /// How fast a held button moves the height asked for, and the fastest it
     /// goes up or down by itself, metres a second.
     static let climbAsked = 28.0
     static let climbMost = 24.0
+    /// Decision 2016: how soon it comes to the height asked for, how soon
+    /// its rise answers, and how soon it follows the ground's own ups and
+    /// downs (time constants, seconds). The second is under a quarter of the
+    /// first, so it comes to a height without going past it. The third is
+    /// slow, so it does not bob over every bump now that it climbs quickly.
+    static let climbSeconds = 0.35
+    static let riseSeconds = 0.085
+    static let groundSeconds = 0.6
     /// How far ahead it looks for rising ground, seconds of its flight.
     static let lookAhead: [Double] = [0.75, 1.5, 2.5, 4]
     /// The longest one step moves it on, seconds: a frame after the map was
     /// away is not made up for.
     static let longestStep = 0.1
-    /// How quickly the camera behind comes round after it, seconds: 0.3 of
+    /// How quickly the camera behind comes round after it, seconds: half of
     /// the way in a tenth of a second.
-    static let chaseSeconds = 0.28
+    static let chaseSeconds = 0.14
     /// Hanging in the air it rises and sinks a little.
     static let breath = (metres: 0.25, seconds: 4.0)
     /// One press of a button by VoiceOver turns it, or moves it up or down,
@@ -150,10 +175,17 @@ public struct SantaSleighDrone: Equatable, Sendable {
     public private(set) var heightAsked: Double
     public var view: View = .chase
 
-    /// How much of the most it turns by now, −1…1: the button's push, eased.
+    /// How much of the most it turns by now, −1…1: the button's push, eased;
+    /// and how much of the most it leans.
     private var turning = 0.0
+    private var leaning = 0.0
+    /// The ground's height under it, its bumps smoothed: what the height
+    /// asked for is measured from.
+    private var level: Double
     /// What is left of a nudge's turn, radians.
     private var nudged = 0.0
+    /// How many times faster it flies than ``speed``, by the game's speed.
+    private var hurry = 1.0
     private var seconds = 0.0
 
     /// Called up over (`x`, `z`), whose ground is at `ground`: low over it,
@@ -162,6 +194,7 @@ public struct SantaSleighDrone: Equatable, Sendable {
         self.x = x
         self.z = z
         heightOverGround = Self.heights.lowerBound
+        level = ground
         y = ground + Self.heights.lowerBound
         self.heading = Self.turned(heading)
         chaseHeading = self.heading
@@ -195,37 +228,51 @@ public struct SantaSleighDrone: Equatable, Sendable {
 
     // MARK: - A step
 
+    /// Decision 2016: how many times faster it flies at the game's `speed`;
+    /// 0 while the game is paused, and it is not stepped then.
+    public static func pace(at speed: GameSpeed) -> Double {
+        guard speed != .paused else { return 0 }
+        return min(Double(speed.tenthsPerTick) / Double(GameSpeed.x1.tenthsPerTick), mostHurry)
+    }
+
+    /// How fast it goes over the ground, metres a second.
+    public var groundSpeed: Double { speed * hurry }
+
     /// Flies on by `elapsed` seconds with `controls` held, over the ground
     /// at a place (metres east and south; not a number where there is
-    /// none), within `map` (its edges, the same way). `still` is Reduce
-    /// Motion.
-    public mutating func step(elapsed: Double, controls: Controls = .init(), map: (x: ClosedRange<Double>, z: ClosedRange<Double>)? = nil,
+    /// none), within `map` (its edges, the same way). `pace` is the game's
+    /// (``pace(at:)``); `still` is Reduce Motion.
+    public mutating func step(elapsed: Double, controls: Controls = .init(), pace: Double = 1, map: (x: ClosedRange<Double>, z: ClosedRange<Double>)? = nil,
                               still: Bool = false, ground: (Double, Double) -> Double) {
-        guard elapsed.isFinite, elapsed > 0 else { return }
+        guard elapsed.isFinite, elapsed > 0, pace > 0 else { return }
         let dt = min(elapsed, Self.longestStep)
         seconds = (seconds + dt).truncatingRemainder(dividingBy: Self.breath.seconds)
         func eased(_ value: Double, toward goal: Double, over constant: Double) -> Double {
             value + (goal - value) * (1 - exp(-dt / constant))
         }
 
-        // Turning: the push builds up and dies away, and the lean with it.
+        // Turning: the push builds up and dies away, and the lean after it.
         if controls.turn != 0 { nudged = 0 }
         let push = controls.turn != 0 ? Double(controls.turn.signum()) : Self.clamped(nudged / 0.25, -1...1)
-        turning = eased(turning, toward: push, over: Self.bankSeconds)
+        turning = eased(turning, toward: push, over: Self.turnSeconds)
+        leaning = eased(leaning, toward: push, over: Self.bankSeconds)
         if push == 0, abs(turning) < 0.001 { turning = 0 }
+        if push == 0, abs(leaning) < 0.001 { leaning = 0 }
         let fast = Self.clamped((speed - Speed.slow.metresPerSecond) / (Speed.dash.metresPerSecond - Speed.slow.metresPerSecond), 0...1)
         let turn = turning * (Self.turnRates.slow + (Self.turnRates.fast - Self.turnRates.slow) * fast) * dt
         heading = Self.turned(heading + turn)
         if nudged != 0 { nudged = nudged > 0 ? max(0, nudged - max(turn, 0)) : min(0, nudged - min(turn, 0)) }
-        bank = still ? 0 : turning * Self.mostBank
+        bank = still ? 0 : leaning * Self.mostBank
         chaseHeading = still ? heading : Self.turned(chaseHeading + Self.turned(heading - chaseHeading) * (1 - exp(-dt / Self.chaseSeconds)))
 
         // Along.
         let wanted = speedAsked.metresPerSecond
         speed = wanted > speed ? min(wanted, speed + Self.gathering * dt) : max(wanted, speed - Self.slowing * dt)
+        hurry = eased(hurry, toward: min(pace, Self.mostHurry), over: Self.hurrySeconds)
+        let along = groundSpeed
         let way = (x: sin(heading), z: -cos(heading))
-        x += way.x * speed * dt
-        z += way.z * speed * dt
+        x += way.x * along * dt
+        z += way.z * along * dt
         isAtEdge = false
         if let map {
             let kept = (x: Self.clamped(x, Self.inside(map.x)), z: Self.clamped(z, Self.inside(map.z)))
@@ -235,25 +282,44 @@ public struct SantaSleighDrone: Equatable, Sendable {
 
         // Up and down: at the height asked for over the ground, and in time
         // over any that rises ahead.
-        heightAsked = Self.clamped(heightAsked + Double(controls.climb.signum()) * Self.climbAsked * dt, Self.heights)
+        askHeight(Double(controls.climb.signum()), dt)
         let read = ground(x, z)
         let here = read.isFinite ? read : y - heightOverGround
         let floor = here + Self.heights.lowerBound
-        var goal = here + heightAsked, most = Self.climbMost
+        level = eased(level, toward: here, over: Self.groundSeconds)
+        var goal = max(level + heightAsked, floor), most = Self.climbMost
         for ahead in Self.lookAhead {
-            let there = ground(x + way.x * speed * ahead, z + way.z * speed * ahead)
+            let there = ground(x + way.x * along * ahead, z + way.z * along * ahead)
             guard there.isFinite else { continue }
             goal = max(goal, there + Self.heights.lowerBound)
             most = max(most, (there + Self.heights.lowerBound - y) / ahead)
         }
-        rise = eased(rise, toward: Self.clamped((goal - y) / 0.9, -Self.climbMost...most), over: 0.2)
+        rise = eased(rise, toward: Self.clamped((goal - y) / Self.climbSeconds, -Self.climbMost...most), over: Self.riseSeconds)
         y += rise * dt
         if y < floor {
             y = floor
             rise = max(rise, 0)
         }
         heightOverGround = y - here
-        pitch = still ? 0 : eased(pitch, toward: Self.clamped(atan2(rise, max(speed, 18)), -Self.mostPitch...Self.mostPitch), over: 0.3)
+        pitch = still ? 0 : eased(pitch, toward: Self.clamped(atan2(rise, max(along, 18)), -Self.mostPitch...Self.mostPitch), over: 0.3)
+    }
+
+    /// The height asked for as a button is held (`way` 1 up, −1 down) for
+    /// `dt` seconds. It goes from where the sleigh is when the height asked
+    /// for lies behind it, so a sleigh going up turns down at once; and no
+    /// farther ahead than the sleigh needs to go its fastest, so it stops
+    /// soon after the button is let go, however long that was held.
+    private mutating func askHeight(_ way: Double, _ dt: Double) {
+        guard way != 0 else { return }
+        let height = y - level, lead = Self.climbMost * Self.climbSeconds, moved = Self.climbAsked * dt
+        if way > 0 {
+            let from = max(heightAsked, height)
+            heightAsked = max(from, min(from + moved, height + lead))
+        } else {
+            let from = min(heightAsked, height)
+            heightAsked = min(from, max(from - moved, height - lead))
+        }
+        heightAsked = Self.clamped(heightAsked, Self.heights)
     }
 
     /// `range` less ``edgeMargin`` at both ends; its middle when it has no
@@ -325,7 +391,7 @@ public struct SantaSleighDrone: Equatable, Sendable {
                          heading: Float(Self.turned(view == .side ? facing - .pi / 2 : facing)), lookDown: rig.lookDown, lens: rig.lens,
                          zooms: view != .sleighSeat)
         pose.tightFollow = true
-        pose.speed = Float(speed)
+        pose.speed = Float(groundSpeed)
         pose.skyReach = Map3DAircraft.skyReach(atHeight: Float(heightOverGround))
         return pose
     }
@@ -340,23 +406,89 @@ public struct SantaSleighDrone: Equatable, Sendable {
 
     // MARK: - What the controls show
 
-    /// What the controls read of it: the same while nothing they show
-    /// changes, so they are not made again each frame.
+    /// What the controls' layout reads of it: the same while nothing it
+    /// shows changes. The height is told apart (``HeightShown``): it changes
+    /// all through a climb, and the controls are not laid out again for it
+    /// (decision 2016).
     public struct Reading: Equatable, Sendable {
         public var speedAsked: Speed
         public var view: View
-        /// To the nearest 5 m.
-        public var height: Int
         public var isAtEdge: Bool
 
-        /// The line over the controls: how high it is, or that the map ends.
-        public func text(in language: DisplayLanguage) -> String {
-            isAtEdge ? language.text("The map ends here. Turn around.", "地圖到這裡為止，請轉彎。")
-                : language.text("\(height) m up", "離地 \(height) m")
+        /// The line over the controls where the map ends.
+        public static func edgeText(in language: DisplayLanguage) -> String {
+            language.text("The map ends here. Turn around.", "地圖到這裡為止，請轉彎。")
         }
     }
 
     public var reading: Reading {
-        Reading(speedAsked: speedAsked, view: view, height: Int((heightOverGround / 5).rounded()) * 5, isAtEdge: isAtEdge)
+        Reading(speedAsked: speedAsked, view: view, isAtEdge: isAtEdge)
+    }
+
+    /// Decision 2016: the height the controls show, in steps of 5 m. It
+    /// changes only once the sleigh is well past the middle between two
+    /// steps, so it does not flicker there, and at most ten times a second.
+    public struct HeightShown: Equatable, Sendable {
+        static let step = 5
+        /// How far from the height shown the sleigh is before another is.
+        static let past = 3.5
+        /// The least time between two changes, seconds.
+        static let least = 0.1
+
+        public private(set) var metres: Int
+        private var changedAt = -Double.infinity
+
+        public init(_ height: Double) {
+            metres = Self.rounded(height)
+        }
+
+        /// Reads the sleigh's `height` at `now`, seconds on any clock.
+        public mutating func read(_ height: Double, at now: Double) {
+            guard height.isFinite, abs(height - Double(metres)) >= Self.past, abs(now - changedAt) >= Self.least else { return }
+            metres = Self.rounded(height)
+            changedAt = now
+        }
+
+        private static func rounded(_ height: Double) -> Int {
+            Int((height / Double(step)).rounded()) * step
+        }
+
+        public static func text(_ height: Int, in language: DisplayLanguage) -> String {
+            language.text("\(height) m up", "離地 \(height) m")
+        }
+    }
+
+    /// Decision 2016: whether a finger at (`x`, `y`) in a round button
+    /// `size` points across still holds it. A thumb slides as it holds, so
+    /// a little way outside does; farther off lets go.
+    public static func holds(atX x: Double, y: Double, size: Double) -> Bool {
+        hypot(x - size / 2, y - size / 2) <= size / 2 + holdSlack
+    }
+    static let holdSlack = 20.0
+
+    // MARK: - The event while it flies
+
+    /// Decision 2016: whether the event still offers the sleigh as it flies,
+    /// and which of Santa's passes flies meanwhile, read from the calendar
+    /// once a second, or at once when the decorations are switched, and not
+    /// for every frame.
+    public struct Event: Sendable {
+        static let every = 1.0
+
+        public private(set) var isOffered = false
+        /// The pass under way, not drawn beside the player's sleigh.
+        public private(set) var pass: Map3DAircraft.FlightID?
+        private var read: (at: Date, festive: Bool)?
+
+        public init() {}
+
+        /// `calendar` is made only when the event is read again.
+        public mutating func look(at date: Date, festive: Bool, calendar: @autoclosure () -> Calendar = WinterEvent.calendar()) {
+            if let read, read.festive == festive, abs(date.timeIntervalSince(read.at)) < Self.every { return }
+            read = (date, festive)
+            let calendar = calendar()
+            isOffered = SantaSleighDrone.isOffered(at: date, festive: festive, still: false, calendar: calendar)
+            pass = SantaFlight.moment(at: date, switchedOn: festive, calendar: calendar).map { Map3DAircraft.FlightID(santa: $0.pass, home: $0.home) }
+        }
     }
 }
