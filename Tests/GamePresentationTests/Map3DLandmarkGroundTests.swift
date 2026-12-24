@@ -126,6 +126,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 2019, the Umekoji roundhouse (`sink` 2.65 m): this measure
+        // reads the ground before it is levelled, which rises 1.45 m from its
+        // middle to the shed's north-eastern end. As the map draws it the
+        // ground is 0.37 m over the middle's at most, under the yard and the
+        // shed's sills (`Map3DUmekojiRoundhouseTests`).
+        "jp-landmark-umekoji-roundhouse",
         // Decision 1987, Sofukuji and Suwa Shrine in Nagasaki: nine terraces
         // and a 230 m approach up two hillsides. Where the ground lies over
         // their paving the map cuts it away (`terraces`), which this measure
