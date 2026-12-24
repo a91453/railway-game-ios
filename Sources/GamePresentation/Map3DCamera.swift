@@ -50,6 +50,11 @@ public struct Map3DCamera: Hashable, Sendable {
     /// middle; the lens and the eye do not change. ``CameraFramingShift/none``
     /// (the default) is the picture as before.
     public var framingShift: CameraFramingShift = .none
+    /// Decision 1954: how much farther than its distance alone gives the
+    /// view draws, in metres: following an aircraft high up
+    /// (``Map3DFollow/Pose/skyReach``), whose ground is farther off than a
+    /// near camera's ``depthRange`` reaches. 0 (the default) everywhere else.
+    public var skyReach: Float = 0
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -91,7 +96,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
-            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift
+            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift && a.skyReach == b.skyReach
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -105,6 +110,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(lean)
         hasher.combine(roll)
         hasher.combine(framingShift)
+        hasher.combine(skyReach)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -297,7 +303,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     /// The nearest and farthest the view draws, in metres from the eye.
     public var depthRange: (near: Float, far: Float) {
-        (max(1, distance * 0.02), distance * 6 + 4_000)
+        (max(1, distance * 0.02), distance * 6 + 4_000 + skyReach)
     }
 
     /// Decision 342: the depth runs the other way, 1 at the near plane
@@ -444,7 +450,10 @@ public struct Map3DCamera: Hashable, Sendable {
         var camera = self
         camera.target.x = min(max(target.x, ground.x.lowerBound), ground.x.upperBound)
         camera.target.z = min(max(target.z, ground.z.lowerBound), ground.z.upperBound)
-        if camera.pitch == nil { camera.roll = 0 }
+        if camera.pitch == nil {
+            camera.roll = 0
+            camera.skyReach = 0
+        }
         return camera
     }
 

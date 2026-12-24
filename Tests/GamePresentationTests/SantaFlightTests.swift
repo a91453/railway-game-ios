@@ -15,21 +15,24 @@ final class SantaFlightTests: XCTestCase {
         (calendar ?? taipei).date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: second))!
     }
 
-    func testItFliesFromSixOnChristmasEveToSixOnChristmasMorning() throws {
+    func testItFliesFromSixOnChristmasEveToTheEndOfChristmasDay() throws {
         // Before and after the night, only the passes flying home.
         XCTAssertEqual(SantaFlight.moment(at: date(12, 24, 17, 59, second: 59), calendar: taipei)?.home, true)
         XCTAssertEqual(SantaFlight.moment(at: date(12, 24, 18), calendar: taipei), .init(pass: 0, seconds: 0))
         // Every six minutes a pass: 19:00 is the eleventh's first second.
         XCTAssertEqual(SantaFlight.moment(at: date(12, 24, 19), calendar: taipei), .init(pass: 10, seconds: 0))
         XCTAssertEqual(SantaFlight.moment(at: date(12, 25, 0, 3), calendar: taipei), .init(pass: 60, seconds: 180))
-        let last = try XCTUnwrap(SantaFlight.moment(at: date(12, 25, 5, 59, second: 59), calendar: taipei))
-        XCTAssertEqual(last.pass, 119)
-        XCTAssertFalse(last.home)
-        XCTAssertEqual(SantaFlight.moment(at: date(12, 25, 6), calendar: taipei)?.home, true)
+        // Decision 1954: all Christmas Day too, to its last second; 180
+        // passes in its 18 hours more.
+        for hour in 6..<24 {
+            XCTAssertEqual(SantaFlight.moment(at: date(12, 25, hour), calendar: taipei), .init(pass: (hour + 6) * 10, seconds: 0))
+        }
+        let last = try XCTUnwrap(SantaFlight.moment(at: date(12, 25, 23, 59, second: 59), calendar: taipei))
+        XCTAssertEqual(last, .init(pass: 299, seconds: 359))
+        XCTAssertEqual(SantaFlight.moment(at: date(12, 26, 0), calendar: taipei), .init(pass: 0, seconds: 0, home: true))
         // Any other night of the event it flies home (below); the rest of
         // the year, nothing.
         XCTAssertEqual(SantaFlight.moment(at: date(12, 23, 20), calendar: taipei)?.home, true)
-        XCTAssertEqual(SantaFlight.moment(at: date(12, 25, 20), calendar: taipei)?.home, true)
         XCTAssertNil(SantaFlight.moment(at: date(6, 24, 20), calendar: taipei))
         // The player's own evening, wherever the device is: 20:00 in
         // Rovaniemi is 02:00 in Taipei the next day.
@@ -49,7 +52,8 @@ final class SantaFlightTests: XCTestCase {
         // Christmas Eve's evening is the night's: out from Rovaniemi.
         XCTAssertEqual(SantaFlight.moment(at: date(12, 24, 17, 59), calendar: taipei)?.home, true)
         XCTAssertEqual(SantaFlight.moment(at: date(12, 24, 18), calendar: taipei)?.home, false)
-        XCTAssertEqual(SantaFlight.moment(at: date(12, 25, 6), calendar: taipei), .init(pass: 18, seconds: 0, home: true))
+        XCTAssertEqual(SantaFlight.moment(at: date(12, 25, 6), calendar: taipei)?.home, false)
+        XCTAssertEqual(SantaFlight.moment(at: date(12, 26, 6), calendar: taipei), .init(pass: 18, seconds: 0, home: true))
         XCTAssertEqual(SantaFlight.moment(at: date(1, 6, 23, 59, year: 2027), calendar: taipei)?.home, true)
         XCTAssertNil(SantaFlight.moment(at: date(1, 7, 0, year: 2027), calendar: taipei))
         XCTAssertNil(SantaFlight.moment(at: date(12, 10, 14), switchedOn: false, calendar: taipei))
@@ -83,7 +87,7 @@ final class SantaFlightTests: XCTestCase {
         // From the town towards the threshold.
         XCTAssertEqual(track.forward.x, -town.x / away, accuracy: 0.01)
         XCTAssertEqual(track.forward.z, -town.z / away, accuracy: 0.01)
-        // Level over the town, 250 m up.
+        // Level over the town, 110 m up.
         let over = try XCTUnwrap(SantaFlight.drawn(pass: 5, on: track, seconds: Double(SantaFlight.reach / SantaFlight.speed), home: true))
         XCTAssertEqual(over.ground.x, town.x, accuracy: 0.5)
         XCTAssertEqual(over.height, SantaFlight.cruise)
@@ -120,11 +124,11 @@ final class SantaFlightTests: XCTestCase {
         XCTAssertEqual(track.length, 2 * SantaFlight.reach)
         XCTAssertEqual(track.level, SantaFlight.cruise)
         XCTAssertEqual(track.seconds, 180)
-        // Half way, it is right over the place, 250 m up, and level.
+        // Half way, it is right over the place, 110 m up, and level.
         let over = try XCTUnwrap(SantaFlight.drawn(pass: 3, on: track, seconds: 90))
         XCTAssertEqual(over.ground.x, anchor.x, accuracy: 0.01)
         XCTAssertEqual(over.ground.z, anchor.z, accuracy: 0.01)
-        XCTAssertEqual(over.ground.y + over.height, 260, accuracy: 0.01)
+        XCTAssertEqual(over.ground.y + over.height, 120, accuracy: 0.01)
         XCTAssertEqual(over.pitch, 0)
         XCTAssertEqual(over.flight, Map3DAircraft.FlightID(santa: 3))
         XCTAssertEqual(SantaFlight.stage(of: try XCTUnwrap(over.phase)), .flying)
@@ -170,7 +174,7 @@ final class SantaFlightTests: XCTestCase {
         XCTAssertEqual(rolling.height, 0)
         XCTAssertEqual(SantaFlight.stage(of: try XCTUnwrap(rolling.phase)), .takingOff)
         XCTAssertGreaterThan(rolling.pitch, 0)
-        // Up at 250 m after some 1.6 km, then level over the town.
+        // Up at 110 m after some 700 m, then level over the town.
         let up = try XCTUnwrap(SantaFlight.drawn(pass: 0, on: track, seconds: Double(away / SantaFlight.speed)))
         XCTAssertEqual(up.height, SantaFlight.cruise)
         XCTAssertEqual(up.ground.x, town.x, accuracy: 0.5)
@@ -181,6 +185,35 @@ final class SantaFlightTests: XCTestCase {
         XCTAssertEqual(far.forward.x, runway.to.x / 3_002.0, accuracy: 0.01)
         XCTAssertEqual(far.length, SantaFlight.reach)
         XCTAssertLessThan(far.seconds, SantaFlight.every)
+    }
+
+    /// Decision 1954: low over the city, but never under its clearance; off
+    /// the runway it noses over as it reaches its level, and home it flares
+    /// before it touches down: no corner in its way, its nose the way it
+    /// goes.
+    func testItClimbsAndComesDownWithoutACorner() throws {
+        XCTAssertEqual(SantaFlight.cruise, 110)
+        XCTAssertEqual(SantaFlight.clearance, 55)
+        let runway = (from: Map3DPoint(0, 100, 0), to: Map3DPoint(-1_500, 100, 2_600)), town = Map3DPoint(-2_000, 100, 3_500)
+        for home in [false, true] {
+            let track = SantaFlight.track(over: town, latitude: 66.4985, longitude: 25.7124, runway: runway, home: home) { _, _ in 100 }
+            var last = track.height(at: 0)
+            for s in stride(from: Float(2), through: track.length, by: 2) {
+                let now = track.height(at: s)
+                XCTAssertTrue((0...track.level).contains(now.height), "\(home) \(s)")
+                // The climb's 9°, a little more as the flare begins.
+                XCTAssertLessThanOrEqual(abs(now.pitch), 11 * .pi / 180, "\(home) \(s)")
+                if s > 2 {
+                    XCTAssertEqual((now.height - last.height) / 2, tan((now.pitch + last.pitch) / 2), accuracy: 0.012, "\(home) \(s): the way it faces")
+                    XCTAssertLessThan(abs(now.pitch - last.pitch), 0.012, "\(home) \(s): no corner")
+                }
+                last = now
+            }
+            if let landsAt = track.landsAt {
+                XCTAssertEqual(track.height(at: landsAt - 0.5).pitch, 0, accuracy: 0.02, "level at the runway")
+                XCTAssertEqual(track.height(at: landsAt).height, 0, accuracy: 0.05)
+            }
+        }
     }
 
     func testTheSkyKeepsAPassWhereItBeganAndForgetsItAfter() throws {
