@@ -402,7 +402,7 @@ extension Map3DScene.Builder {
                     }
                     state.roadside.frontage.houses[key, default: []].append(house)
                     let shops = lotShops || r(13) < shopShare
-                    let wall = Self.pickWall((seed.0 &+ salt, seed.1))
+                    let wall = Self.homeWall((seed.0 &+ salt, seed.1), on: look.buildings)
                     if let soldHere { sold.insert(soldHere.index) }
                     laid.houses.append((house, flats, shops, seed, salt, wall, soldHere?.house.storeys))
                     let from = piece.a + along * start + out * (piece.half + 0.3), to = piece.a + along * t + out * (piece.half + 0.3)
@@ -665,9 +665,9 @@ extension Map3DScene.Builder {
         let groundFloor: Float = flats ? 3.5 + r(3) * 0.6 : 3.8 + r(3) * 0.5
         let upper: Float = flats ? 3.0 + r(4) * 0.25 : 3.4 + r(4) * 0.3
         // Decision 764: its roof, and its walls a little lighter or darker.
-        let wall = Self.varied(wall, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
-        let windows = flats ? Map3DPaint.bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors))
-            : Map3DPaint.bays(r(8) >= 0.55 ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors))
+        let tiles = wall, wall = Self.varied(tiles, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
+        let windows = Self.homeWindows(flats ? .bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors))
+            : .bays(r(8) >= 0.55 ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors)), wall: tiles, on: look.buildings)
         mesh.addBox(base: middle, forward: front, length: depth, width: width - 0.1, height: groundFloor + upper * (floors - 1) + 0.7,
                     top: roof, side: wall, topPaint: Self.roofing, frontPaint: windows.on(Self.homeMaterial(r(12))),
                     flankPaint: Self.plaster)
@@ -698,7 +698,7 @@ extension Map3DScene.Builder {
         let groundFloor: Float = flats ? 3.5 + r(3) * 0.6 : 3.8 + r(3) * 0.5
         let upper: Float = flats ? 3.0 + r(4) * 0.25 : 3.4 + r(4) * 0.3
         // Decision 764: its roof, and its walls a little lighter or darker.
-        let wall = Self.varied(wall, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
+        let tiles = wall, wall = Self.varied(tiles, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
         let height = groundFloor + upper * (floors - 1)
         // FUKUOKA-STREETS: arcades and roof clutter only where they are
         // Taiwan's (Japan's houses fall through to here).
@@ -713,8 +713,8 @@ extension Map3DScene.Builder {
         // Decision 242: the house faced with tiles, grit or
         // paint, the floors above and the flanks alike.
         let facing = Self.homeMaterial(r(12))
-        let upperPaint = (flats ? Map3DPaint.bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors) - 1)
-            : Map3DPaint.bays(balconies ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors) - 1)).on(facing)
+        let upperPaint = Self.homeWindows(flats ? .bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors) - 1)
+            : .bays(balconies ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors) - 1), wall: tiles, on: look.buildings).on(facing)
         if arcade {
             // The ground floor set back (decision 447:
             // 3.64 m), dark; the floors above over the arcade.

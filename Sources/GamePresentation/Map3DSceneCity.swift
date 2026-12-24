@@ -145,7 +145,7 @@ extension Map3DScene.Builder {
                     addRowHouses(base: base, side: side, density: lot.density, shops: lot.use == .commercial, seed: seed,
                                  fronts: streetFronts(column: lot.column, row: lot.row), fill: lot.fill)
                 } else {
-                    addBlock(base: base, side: side, density: lot.density, walls: Self.pickWall(seed), facade: .flatWindows, seed: seed,
+                    addBlock(base: base, side: side, density: lot.density, walls: Self.homeWall(seed, on: look.buildings), facade: .flatWindows, seed: seed,
                              commercial: lot.use == .commercial)
                 }
             case .office:
@@ -326,7 +326,7 @@ extension Map3DScene.Builder {
                         number += 1
                         continue
                     }
-                    let wall = Self.pickWall((seed.0 &+ salt, seed.1))
+                    let wall = Self.homeWall((seed.0 &+ salt, seed.1), on: look.buildings)
                     let middleX = x + width / 2
                     let front = Map3DPoint(0, 0, facing) // the way the house faces
                     let rowMiddle = base + Map3DPoint(middleX, 0, facing * (frontAt(facing) - depth / 2))
@@ -368,16 +368,16 @@ extension Map3DScene.Builder {
                     for index in 0..<count {
                         let x = west + length * (Float(index) + 0.5 + (r(Int32(94 + index)) - 0.5) * 0.5) / Float(count)
                         let foot = base + Map3DPoint(x, 0, (yard.from + yard.to) / 2 + (r(Int32(98 + index)) - 0.5) * (yard.to - yard.from - 3))
-                        let sizeRandom = r(Int32(102 + index))
+                        let sizeRandom = r(Int32(102 + index)), sized = Map3DNatureTrees.sizesTrees(look)
                         if let species = Map3DNatureTrees.yardSpecies(region: look.streets, snow: look.snow, random: r(Int32(110 + index))),
                            let speciesModel = Self.natureTreeModels[species] {
                             props[key(of: foot), default: []].append(
                                 .prop(speciesModel, at: foot, forward: Map3DNatureTrees.forward(turn: r(Int32(114 + index))),
-                                      scale: 0.85 + 0.28 * sizeRandom, tint: Map3DNatureTrees.neutralTint)
+                                      scale: Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.85 + 0.28 * sizeRandom), tint: Map3DNatureTrees.neutralTint)
                             )
                         } else {
                             props[key(of: foot), default: []].append(
-                                .prop(tree, at: foot, forward: Map3DPoint(1, 0, 0), scale: 0.9 + 0.4 * sizeRandom,
+                                .prop(tree, at: foot, forward: Map3DPoint(1, 0, 0), scale: Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.9 + 0.4 * sizeRandom),
                                       tint: Self.pick(Map3DProp.greens, r(Int32(106 + index))))
                             )
                         }
@@ -416,7 +416,7 @@ extension Map3DScene.Builder {
         let hongKong = look.buildings == .hongKong
         let own = !hongKong ? walls : facade == .officeGlass ? Self.pick(Map3DHongKong.glass, r(1043))
             : Self.pick(density >= 4 ? Map3DHongKong.towerWalls : Map3DHongKong.tenementWalls, r(1043))
-        let walls = Self.varied(own, r(1041))
+        let walls = Self.varied(own, r(1041)), buildings = look.buildings
         let roof = hongKong ? Self.pick(Map3DHongKong.roofs, r(1040)) : Self.pickRoof(r(1040), low: false)
         let bay: Float = facade == .officeGlass ? 3 : 3.2
         // Flats' windows with or without blinds, and the podium's shop,
@@ -434,8 +434,11 @@ extension Map3DScene.Builder {
                                       hongKong: hongKong, nordic: false, solid: facade == .officeGlass && facing != nil, r: r)
             : nil
         func windows(_ floors: Float, high: Float? = nil, side: Bool = false) -> Map3DPaint {
-            if let towerLook, let high { return towerLook.paint(high: high, detail: facing, side: side) }
-            return Map3DPaint.bays(windowSurface, bay: bay, floors: Int(floors)).on(facing)
+            let paint = if let towerLook, let high { towerLook.paint(high: high, detail: facing, side: side) } else {
+                Map3DPaint.bays(windowSurface, bay: bay, floors: Int(floors)).on(facing)
+            }
+            // Decision 2000: a Taiwanese home's tiles keep their colour.
+            return facade == .officeGlass ? paint : Self.homeWindows(paint, wall: own, on: buildings)
         }
         let far = isFar
         mesh(at: base) { mesh in
