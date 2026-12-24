@@ -179,11 +179,12 @@ class StringsAndWiringTest {
         // decision 1862 the air routes' 19 and the timetable card's 11;
         // decision 1867 the problem report by email's 4;
         // decision 1907 the current place's TalkBack line;
-        // decision 1950 the network overview's three layers and their keys (19).
-        assertEquals(647, english.size)
+        // decision 1950 the network overview's three layers and their keys (19);
+        // decision 1962 the fleet's status filters' 12.
+        assertEquals(659, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 647, table.size)
+            assertEquals("$folder: how many strings", 659, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -1426,7 +1427,8 @@ class StringsAndWiringTest {
             operational.indexOf("private fun FilterPill("),
             operational.indexOf("private fun MicroTag("),
         )
-        assertTrue(filterPill.contains("role = Role.RadioButton,"))
+        // Decision 1962: a pill of no group (selected is null) is a plain button.
+        assertTrue(filterPill.contains("role = if (selected != null) Role.RadioButton else Role.Button,"))
         assertTrue(filterPill.contains("this.selected = selected"))
 
         // DataSourceCreditSections: decorative chevron cleared, expand/collapse & browser action labels, bodyCompact links.

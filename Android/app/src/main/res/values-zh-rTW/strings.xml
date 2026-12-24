@@ -140,8 +140,8 @@
     <string name="lines_empty_state">此存檔尚無營運路線</string>
     <string name="lines_back_to_list">全部路線</string>
     <string name="line_status_on_time">準點運行</string>
-    <string name="line_status_minor_delay">輕微延誤</string>
-    <string name="line_status_delayed">顯著延誤</string>
+    <string name="line_status_minor_delay">輕微誤點</string>
+    <string name="line_status_delayed">顯著誤點</string>
     <string name="line_status_suspended">非營運時段</string>
     <string name="line_tag_ring">環狀線</string>
     <string name="line_tag_hsr">高速鐵路</string>
@@ -182,7 +182,7 @@
     <string name="station_pids_heading">即時進站資訊（PIDS）</string>
     <string name="station_pids_empty">目前無即將進站列車</string>
     <string name="station_pids_at_platform">進站／停靠中</string>
-    <string name="station_pids_delayed_fmt">延誤 +%1$d 分</string>
+    <string name="station_pids_delayed_fmt">誤點 +%1$d 分</string>
     <string name="station_pids_cars_fmt">%1$d 輛編組 · 載客率 %2$d%%</string>
     <string name="station_pids_to_fmt">往 %1$s</string>
     <string name="station_facility_heading">車站設施與日旅運量</string>
@@ -337,6 +337,19 @@
     <string name="fleet_line_unknown">未配屬路線</string>
     <string name="fleet_line_no_trains">沒有列車</string>
     <string name="fleet_filter_empty">沒有符合的列車。</string>
+    <!-- Decision 1962: the fleet's status filters (iOS decision 1952). -->
+    <string name="fleet_status_all">全部</string>
+    <string name="fleet_status_running">運行中</string>
+    <string name="fleet_status_delayed">誤點</string>
+    <string name="fleet_status_depot">機廠待命中</string>
+    <string name="fleet_status_count_fmt">%1$s (%2$s)</string>
+    <string name="fleet_empty_all">目前還沒有列車。</string>
+    <string name="fleet_empty_running">目前沒有運行中的列車。</string>
+    <string name="fleet_empty_delayed">目前沒有誤點的列車。</string>
+    <string name="fleet_empty_depot">目前沒有在機廠待命的列車。</string>
+    <string name="fleet_show_all">顯示全部列車</string>
+    <string name="fleet_train_late_fmt">誤點 %1$d 分</string>
+    <string name="fleet_off_track_fmt">未上軌（機廠待命中）：%1$d 列</string>
     <string name="line_tab_overview">總覽</string>
     <string name="line_tab_diagram">運行圖</string>
     <string name="diagram_now">現在</string>

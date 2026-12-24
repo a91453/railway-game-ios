@@ -128,6 +128,8 @@ import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
+import io.github.a91453.railwaygame.ui.panels.FleetStatusEmpty
+import io.github.a91453.railwaygame.ui.panels.FleetStatusFilterRow
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
@@ -199,6 +201,7 @@ private object EmptyOperationalFlows {
     val actionFeedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
     val followedTrain: StateFlow<TrainFollowState?> = MutableStateFlow(null)
     val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
+    val trainServices: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
 }
 
 private class OperationalHudProps(
@@ -213,6 +216,7 @@ private class OperationalHudProps(
     val actionFeedbackFlow: StateFlow<InteractiveActionFeedback?>,
     val followedTrainFlow: StateFlow<TrainFollowState?>,
     val trainLinesFlow: StateFlow<Map<Long, Int>>,
+    val trainServicesFlow: StateFlow<Map<Long, Int>>,
     val selectedLineIndex: Int?,
     val selectedStationIndex: Int?,
     val settingsInitialTab: Int,
@@ -980,6 +984,7 @@ fun GameScreen(
                         actionFeedbackFlow = session.actionFeedback,
                         followedTrainFlow = session.followedTrain,
                         trainLinesFlow = session.trainLines,
+                        trainServicesFlow = session.trainServices,
                         selectedLineIndex = selectedLineIndex,
                         selectedStationIndex = selectedStationIndex,
                         settingsInitialTab = settingsInitialTab,
@@ -1795,6 +1800,8 @@ fun GameHudOverlay(
     followedTrainFlow: StateFlow<TrainFollowState?> = EmptyOperationalFlows.followedTrain,
     // Decision 1421: each train's line index by the train's number ([GameSession.trainLines]).
     trainLinesFlow: StateFlow<Map<Long, Int>> = EmptyOperationalFlows.trainLines,
+    // Decision 1962: each train's service by the train's number ([GameSession.trainServices]).
+    trainServicesFlow: StateFlow<Map<Long, Int>> = EmptyOperationalFlows.trainServices,
     selectedLineIndex: Int? = null,
     selectedStationIndex: Int? = null,
     settingsInitialTab: Int = 0,
@@ -1884,6 +1891,7 @@ fun GameHudOverlay(
         actionFeedbackFlow = actionFeedbackFlow,
         followedTrainFlow = followedTrainFlow,
         trainLinesFlow = trainLinesFlow,
+        trainServicesFlow = trainServicesFlow,
         selectedLineIndex = selectedLineIndex,
         selectedStationIndex = selectedStationIndex,
         settingsInitialTab = settingsInitialTab,
@@ -3711,6 +3719,9 @@ private fun PanelBody(
             frameFlow = frameFlow,
             linesFlow = ops.linesFlow,
             trainLinesFlow = ops.trainLinesFlow,
+            trainServicesFlow = ops.trainServicesFlow,
+            economyFlow = ops.economyFlow,
+            stations = ops.stations,
             followedTrainFlow = ops.followedTrainFlow,
             followedTrainId = if (mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN) followedTrainId else null,
             onFollowTrain = onFollowTrain,
@@ -4091,12 +4102,19 @@ private fun CameraPanelContent(
  * Decision 1421: each row's badge is the train's real line, asked of GameCore
  * by the train's number ([trainLinesFlow]); until a train's line is told, and
  * for a train on no line, the badge is the train's own number.
+ *
+ * Decision 1962: the status filters stand over both tabs with the whole
+ * fleet's counts. In the list they narrow it, with the line filter; in the
+ * Fleet Overview one opens the list it counts, as a line's card does.
  */
 @Composable
 private fun TrainListPanelLeaf(
     frameFlow: StateFlow<WorldFrame?>,
     linesFlow: StateFlow<List<LineSummary>>,
     trainLinesFlow: StateFlow<Map<Long, Int>>,
+    trainServicesFlow: StateFlow<Map<Long, Int>>,
+    economyFlow: StateFlow<WorldEconomySummary?>,
+    stations: List<StationPlace>,
     followedTrainFlow: StateFlow<TrainFollowState?>,
     followedTrainId: Long?,
     onFollowTrain: (Long?) -> Unit,
@@ -4112,6 +4130,9 @@ private fun TrainListPanelLeaf(
     // Decision 1715: the list (as before) or the Fleet Overview, and the line the list is narrowed to.
     var trainTab by rememberSaveable { mutableIntStateOf(TRAIN_TAB_LIST) }
     var lineFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    var statusFilter by rememberSaveable { mutableStateOf(FleetStatusFilter.ALL) }
+    val trainServices by trainServicesFlow.collectAsStateWithLifecycle()
+    val economy by economyFlow.collectAsStateWithLifecycle()
     val lineOf: (Long) -> Int? = { id -> TrainLineBadgeResolver.lineIndexOf(id, followed, trainLines) }
     val overview = remember(liveFrame, lines, trainLines, followed) {
         if (liveFrame == null) {
@@ -4120,6 +4141,11 @@ private fun TrainListPanelLeaf(
             FleetOverviewMath.summarize(lines, liveFrame.trains3d, liveFrame.train3dCount, lineOf)
         }
     }
+    val statuses = remember(liveFrame, trainServices, stations) {
+        if (liveFrame == null) emptyList() else FleetStatusMath.read(liveFrame.trains3d, count, trainServices, stations)
+    }
+    val offTrack = if (liveFrame == null) 0 else FleetStatusMath.offTrack(economy?.trainCount, statuses.size)
+    val statusCounts = remember(statuses, offTrack) { FleetStatusMath.counts(statuses, offTrack) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelHeader(
@@ -4136,17 +4162,31 @@ private fun TrainListPanelLeaf(
             selectedIndex = trainTab,
             onSelect = { trainTab = it },
         )
+        if (liveFrame != null) {
+            FleetStatusFilterRow(
+                counts = statusCounts,
+                selected = statusFilter.takeIf { trainTab == TRAIN_TAB_LIST },
+                onSelect = { filter ->
+                    // From the overview, the very trains the pill counts: those of every line.
+                    if (trainTab == TRAIN_TAB_FLEET) lineFilter = null
+                    statusFilter = filter
+                    trainTab = TRAIN_TAB_LIST
+                },
+            )
+        }
         if (trainTab == TRAIN_TAB_FLEET) {
             FleetOverviewContent(
                 overview = overview,
                 lines = lines,
+                statusCounts = statusCounts,
                 onShowLineTrains = { lineIndex ->
                     lineFilter = lineIndex
+                    statusFilter = FleetStatusFilter.ALL
                     trainTab = TRAIN_TAB_LIST
                 },
                 onFollowTrain = { id -> onFollowTrain(id) },
             )
-        } else if (liveFrame == null || count == 0) {
+        } else if (liveFrame == null) {
             Text(
                 text = stringResource(R.string.train_empty_list),
                 color = c.textTertiary,
@@ -4160,15 +4200,22 @@ private fun TrainListPanelLeaf(
                 onSelectLine = { lineFilter = it },
             )
             val knownLines = remember(lines) { lines.mapTo(HashSet()) { it.index } }
-            val rows = remember(liveFrame, lineFilter, trainLines, followed, knownLines) {
+            val lineRows = remember(liveFrame, lineFilter, trainLines, followed, knownLines) {
                 FleetOverviewMath.filterRows(liveFrame.trains3d, count, lineFilter, lineOf, knownLines)
             }
-            if (rows.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.fleet_filter_empty),
-                    color = c.textTertiary,
-                    style = AlongTheme.typography.bodyCompact,
-                    modifier = Modifier.padding(vertical = 8.dp),
+            val rows = remember(lineRows, statuses, statusFilter) {
+                FleetStatusMath.filterRows(lineRows, statuses, statusFilter)
+            }
+            val offTrackShown = FleetStatusMath.offTrackShown(offTrack, statusFilter, lineFilter)
+            if (rows.isEmpty() && offTrackShown == 0) {
+                FleetStatusEmpty(
+                    filter = statusFilter,
+                    // The status has trains, only not on this line.
+                    narrowedByLine = statusCounts[statusFilter] > 0,
+                    onShowAll = {
+                        statusFilter = FleetStatusFilter.ALL
+                        lineFilter = null
+                    }.takeIf { statusFilter != FleetStatusFilter.ALL || lineFilter != null },
                 )
             }
             // Its own bounded height: the panel around it scrolls too.
@@ -4190,10 +4237,18 @@ private fun TrainListPanelLeaf(
                             lineIndex = TrainLineBadgeResolver.lineIndexOf(info.id, followed, trainLines),
                             lines = lines,
                         ),
+                        status = statuses.getOrNull(rows[index]),
                         isFollowed = followedTrainId == info.id,
                         onFollow = { onFollowTrain(info.id) },
                     )
                 }
+            }
+            if (offTrackShown > 0) {
+                Text(
+                    text = stringResource(R.string.fleet_off_track_fmt, offTrackShown),
+                    color = c.textSecondary,
+                    style = AlongTheme.typography.bodyCompact,
+                )
             }
         }
     }
@@ -4207,6 +4262,7 @@ private const val TRAIN_TAB_FLEET = 1
 private fun TrainListRow(
     info: Train3DSnapshot,
     badge: TrainBadge,
+    status: FleetTrainStatus?,
     isFollowed: Boolean,
     onFollow: () -> Unit,
 ) {
@@ -4266,13 +4322,26 @@ private fun TrainListRow(
                 )
             }
         }
-        if (isFollowed) {
-            AlongStatusBadge(
-                text = stringResource(R.string.train_follow_active),
-                tone = StatusTone.ON_TIME,
-            )
-        } else {
-            TrainStateBadge(state = info.state)
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (isFollowed) {
+                AlongStatusBadge(
+                    text = stringResource(R.string.train_follow_active),
+                    tone = StatusTone.ON_TIME,
+                )
+            } else if (status?.inDepot == true) {
+                AlongStatusBadge(text = stringResource(R.string.fleet_status_depot), tone = StatusTone.WARNING)
+            } else {
+                TrainStateBadge(state = info.state)
+            }
+            if (status != null && status.lateMinutes > 0) {
+                AlongStatusBadge(
+                    text = stringResource(R.string.fleet_train_late_fmt, status.lateMinutes),
+                    tone = StatusTone.DELAY,
+                )
+            }
         }
     }
 }

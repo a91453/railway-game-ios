@@ -215,11 +215,11 @@ object ShinkansenBoardRules {
         return BoardTiming(hhmm(scheduled), delayMinutes, status)
     }
 
-    /** iOS `ShinkansenBoardStatus.badge(in:)`: "定刻", "延誤 5 分", "Departing"… */
+    /** iOS `ShinkansenBoardStatus.badge(in:)`: "定刻", "誤點 5 分", "Departing"… */
     fun badge(status: BoardStatus, language: AdvisorLanguage): String = when (status) {
         BoardStatus.OnTime -> language.pick("On time", "準點", "定刻")
         is BoardStatus.Delayed -> language.pick(
-            "Delayed ${status.minutes} min", "延誤 ${status.minutes} 分", "遅れ ${status.minutes}分",
+            "Delayed ${status.minutes} min", "誤點 ${status.minutes} 分", "遅れ ${status.minutes}分",
         )
         BoardStatus.Departing -> language.pick("Departing", "發車中", "まもなく発車")
         BoardStatus.Departed -> language.pick("Departed", "已發車", "発車済")
