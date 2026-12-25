@@ -78,7 +78,7 @@ class WorldSimAndSaveEnginesTest {
         val locks = linkedMapOf(
             "Railway/WorldDeparture.swift" to "c2a496da90bba0cc5f3919179b0020431e3bb61e58dde72cd7d7c3c84162a84e",
             "Railway/WorldDispatch.swift" to "12bf7d8a2b1e3588c6a9a2adec9595a39e101373af297a4bb58670171d94dc18",
-            "Railway/WorldMovement.swift" to "486faaf18911db6746db3aae517d2b8c191b9a51a39425d035147749e69d9fe3",
+            "Railway/WorldMovement.swift" to "9ec776e108a776b808a358e3e340048224baa58b93425678127e522afe8447b8",
             "World/LegacyGrid.swift" to "3f9ea3aa5f1ceb03fab3dc87a1e0e6ca2c4e7e39e40f8220a9fbfe512bd769bd",
             "World/MultiRegionContracts.swift" to "4769edef2f7aba42a0c3335d11ffaef0e4415c76156fd5aec955d18a7d7ecdf3",
             "World/SavedGame.swift" to "5d83fbaa80398ebb8ad5054bfcf9c684d256bae271036cf9e01a4e2e341db56d",
@@ -1530,7 +1530,7 @@ class WorldSimAndSaveEnginesTest {
         val maxWorld = WorldMovementEngine.MovementWorld(now = GameTime(Long.MAX_VALUE - 5L), network = net, trains = listOf(maxTrain))
         assertNull(WorldMovementEngine.nextServiceEvent(maxWorld, GameTime(Long.MAX_VALUE - 5L)))
 
-        // Parity with Swift `WorldMovement.swift:198`: spacingAllowances decrements even when train is already at end
+        // Decision 2205: a train that cannot move keeps its whole spacing allowance; one that comes to its end pays the way it went
         val stoppedTrain = WorldDepartureEngine.SimTrain(
             id = TrainID(1L),
             position = TrainCorePosition(TrackTraversal(TrackEdgeID.edge(1L), TrackEdgeDirection.FORWARD), 3_072L),
@@ -1550,7 +1550,16 @@ class WorldSimAndSaveEnginesTest {
             singleEdgeMovementOps(),
         )
         assertFalse(mvRes.moved)
-        assertEquals(400L, mvRes.world.spacingAllowances[TrainID(1L)]?.left)
+        assertEquals(500L, mvRes.world.spacingAllowances[TrainID(1L)]?.left)
+        val nearEnd = spWorld.copy(trains = listOf(stoppedTrain.copy(movement = stoppedTrain.movement.copy(end = 3_072L + 150L))))
+        fun moved(world: WorldMovementEngine.MovementWorld, second: Long, span: Long) = WorldMovementEngine.moveTrains(
+            world, GameTime(second), span, WorldMovementEngine.MovementMemo(Unit), singleEdgeMovementOps(),
+        ).world
+        val whole = moved(nearEnd, 0L, 60L)
+        assertEquals(3_222L, whole.trains[0].position?.offset)
+        assertEquals(350L, whole.spacingAllowances[TrainID(1L)]?.left)
+        val stepped = (0L until 60L).fold(nearEnd) { world, second -> moved(world, second, 1L) }
+        assertEquals(whole.spacingAllowances, stepped.spacingAllowances)
 
         // routeStretchesCover: fouling node via table bitmask and fallback, backward traversal, and span binary search
         val stretchFwd = TrackStretch(InterlockingTraversal(1L, InterlockingDirection.FORWARD), 500L, 2_000L)
