@@ -110,7 +110,7 @@ extension Map3DScene.Builder {
                     return
                 }
             }
-            collected.append((points, span.kind))
+            collected.append((points, isOnRailDeck(points) ? .bridge : span.kind))
         }
         if usedFlushed {
             for seg in trackCover.flushSegments {
@@ -196,7 +196,8 @@ extension Map3DScene.Builder {
             if state.track.vintageEdges.contains(edge.id) {
                 state.track.vintageTrackLines[lineIndex] = fast.contains(edge.id)
             }
-            state.track.trackLines.append((points, span.kind))
+            // Decision 2162: on a landmark's deck, the masts stand on that.
+            state.track.trackLines.append((points, isOnRailDeck(points) ? .bridge : span.kind))
             // Decision 1352: route enabled quad-track main spans into the
             // shared DC 1,500 V portal overhead builder.
             if let quadMember, guideway == nil, quadMember.group.overheadEnabled {
@@ -348,7 +349,29 @@ extension Map3DScene.Builder {
             addGuideway(line, kind: kind, guideway: guideway)
             return
         }
+        // Decision 2162: on a landmark's deck, the rails and sleepers alone:
+        // what is under them is the model's.
+        var isOnDeck = false
+        if kind != .tunnel, let parts = cutAtRailDecks(line) {
+            guard parts.count == 1 else {
+                for part in parts {
+                    addTrackPiece(part.line, kind: kind, viaduct: viaduct, railsNear: railsNear, from: along.map { $0 + part.start }, track: track, gauges: gauges,
+                                  flushInStreet: flushInStreet)
+                }
+                return
+            }
+            isOnDeck = true
+            markRaisedDeck(along: line)
+        }
         switch kind {
+        case _ where isOnDeck:
+            // Its sleepers in the model's ballast, as on the track either
+            // side of the bridge.
+            guard track == .ballast else { break }
+            mesh(at: middle) {
+                $0.addRibbon(along: line, width: Self.bedTop, lift: -PlacedRailDeck.bed, depth: 0.15, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                             topPaint: Self.ballast, sidePaint: Self.concrete)
+            }
         case .tunnel:
             // Decision 359 (續): its bore round its bed.
             var bore = Map3DMesh()

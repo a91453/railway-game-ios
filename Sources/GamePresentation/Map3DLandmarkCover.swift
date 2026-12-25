@@ -161,7 +161,8 @@ extension Map3DScene.Builder {
             return
         }
         let centre = point(x: place.x, y: place.y, height: 0)
-        guard snapshot.map({ isClearOfTrack(landmark, centre: centre, snapshot: $0) }) ?? true else { return }
+        // Decision 2162: the track runs on one with a rail deck.
+        guard landmark.railDeck != nil || snapshot.map({ isClearOfTrack(landmark, centre: centre, snapshot: $0) }) ?? true else { return }
         coverGround(under: landmark.model(full: true).placed(origin: centre, ground: 0, rotation: 0))
     }
 

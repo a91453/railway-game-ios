@@ -35,6 +35,9 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         "yamaguchi-kintai-bridge", "tw-bitan-bridge", "nagasaki-meganebashi", "jp-bridges-tsujun", "tw-guandu-bridge",
         "tw-pengwan-bridge", "jp-dazaifu-taiko-bridge", "miyazaki-takachiho-bridge-east", "miyazaki-takachiho-bridge-west",
         "nagasaki-dejima-omotemon", "kansai-kyoto-togetsukyo",
+        // Decision 2162: Ounaskosken silta stands on the river as surveyed,
+        // its four ends' ramps down in the banks 9 to 15 m over that.
+        "fi-landmark-ounaskosken-silta",
         // Set into their hillside (`sink`), the floor on the ground at the middle.
         "hk-ocean-park-theatre", "nagasaki-oura-church", "nagasaki-inasa-observatory", "yamaguchi-akama-shrine", "hk-peak-tower",
         "nagasaki-glover-house", "tw-wenwu-main-hall", "tw-wenwu-rear-hall", "tw-wenwu-front-hall", "oita-usa-jingu",

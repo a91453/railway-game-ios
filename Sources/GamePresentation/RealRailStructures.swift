@@ -29,6 +29,10 @@ public struct RealRailStructures: Sendable, Equatable {
         public let kind: Kind
         /// Along the track, at least two.
         public let points: [RealRailways.Coordinate]
+        /// Decision 2162: the height its track is laid at, metres over the
+        /// map's datum, where a landmark carries it
+        /// (``Map3DLandmarkRailDeck/trackLevel(ofWay:)``).
+        var rail: Double?
     }
 
     public let structures: [Structure]
@@ -47,6 +51,17 @@ public struct RealRailStructures: Sendable, Equatable {
                 let system: String
                 let kind: Kind
                 let points: [[Double]]
+                let way: Way?
+            }
+
+            /// OpenStreetMap's way: a number, or in Taiwan's file the
+            /// reference site's name for a piece of it, which none is.
+            struct Way: Decodable {
+                let id: Int?
+
+                init(from decoder: any Decoder) throws {
+                    id = try? decoder.singleValueContainer().decode(Int.self)
+                }
             }
 
             let structures: [Structure]
@@ -61,7 +76,7 @@ public struct RealRailStructures: Sendable, Equatable {
             guard points.count >= 2 else {
                 throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A structure has fewer than two points"))
             }
-            return Structure(system: structure.system, kind: structure.kind, points: points)
+            return Structure(system: structure.system, kind: structure.kind, points: points, rail: structure.way?.id.flatMap(Map3DLandmarkRailDeck.trackLevel(ofWay:)))
         }
     }
 
@@ -119,7 +134,7 @@ public struct RealRailStructures: Sendable, Equatable {
                 defer { run = []; length = 0 }
                 guard run.count >= 2, let start = run.min(), let end = run.max(), end - start >= Self.alongShare * length else { return }
                 guard (first == 0 && last == samples.count - 1) || end - start >= Self.shortestPart else { return }
-                found.append(TrackRise.Carried(range: start...end, kind: structure.kind, length: whole))
+                found.append(TrackRise.Carried(range: start...end, kind: structure.kind, length: whole, rail: structure.rail.map { $0 * RealWorldDemo.metre }))
             }
             if near == nil { near = WorldPath.Near(path, reach: reach) }
             for (index, sample) in samples.enumerated() {
@@ -136,10 +151,10 @@ public struct RealRailStructures: Sendable, Equatable {
         var merged: [TrackRise.Carried] = []
         for kind in [Kind.bridge, .tunnel] {
             for stretch in found.filter({ $0.kind == kind }).sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
-                if let last = merged.last, last.kind == kind, stretch.range.lowerBound <= last.range.upperBound {
+                if let last = merged.last, last.kind == kind, last.rail == stretch.rail, stretch.range.lowerBound <= last.range.upperBound {
                     merged[merged.count - 1] = TrackRise.Carried(
                         range: last.range.lowerBound...max(last.range.upperBound, stretch.range.upperBound), kind: kind,
-                        length: max(last.length, stretch.length)
+                        length: max(last.length, stretch.length), rail: last.rail
                     )
                 } else {
                     merged.append(stretch)

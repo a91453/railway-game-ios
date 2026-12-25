@@ -686,10 +686,15 @@ struct TrackRise {
         /// How long the real structure is, in world units: more than
         /// `range` where the path ends on it or in it (decision 513).
         let length: Double
+        /// Decision 2162: the height its track is laid at, level from end to
+        /// end, in world units over the map's datum, where a landmark carries
+        /// it (``Map3DLandmarkRailDeck``); `nil` for every other structure.
+        let rail: Double?
 
-        init(range: ClosedRange<Double>, kind: RealRailStructures.Kind, length: Double? = nil) {
+        init(range: ClosedRange<Double>, kind: RealRailStructures.Kind, length: Double? = nil, rail: Double? = nil) {
             self.range = range
             self.kind = kind
+            self.rail = rail
             self.length = max(length ?? 0, range.upperBound - range.lowerBound)
         }
 
@@ -734,6 +739,9 @@ struct TrackRise {
         let indices: ClosedRange<Int>
         let low: Double
         let high: Double
+        /// Decision 2162: the height it holds the track at instead, over the
+        /// map's datum (``Carried/rail``).
+        var rail: Double?
 
         /// Whether it keeps the track within ``surfaceBand`` of the
         /// ground, not on or in a structure.
@@ -899,6 +907,13 @@ struct TrackRise {
             while true {
                 var low = low, high = high
                 for bound in kept {
+                    if let rail = bound.rail {
+                        for index in bound.indices {
+                            low[index] = max(low[index], rail)
+                            high[index] = min(high[index], rail)
+                        }
+                        continue
+                    }
                     // Decision 1045: on or in a structure, from the
                     // envelopes (a viaduct over the ground's highest
                     // nearby, a tunnel under its lowest); beside them, from
@@ -991,30 +1006,35 @@ struct TrackRise {
         }
         let long = carried.filter(\.isLong)
         // What bounds each sample: low and high from the ground, or none.
-        let each = zip(distances, nearWater).map { distance, nearWater -> (low: Double, high: Double)? in
+        let each = zip(distances, nearWater).map { distance, nearWater -> (low: Double, high: Double, rail: Double?)? in
+            // Decision 2162: on a landmark's deck, from end to end, and to the
+            // next sample past each, so a node at an end is as high as it.
+            if let rail = carried.first(where: { stretch in
+                stretch.rail != nil && (stretch.range.lowerBound - spacing...stretch.range.upperBound + spacing).contains(distance)
+            })?.rail { return (-.infinity, .infinity, rail) }
             // Inside it, past its inset at each end: none of a long
             // structure's part along the path shorter than both insets.
             if let stretch = long.first(where: { $0.range.lowerBound + carriedInset <= distance && distance <= $0.range.upperBound - carriedInset }) {
                 switch stretch.kind {
-                case .bridge: return (carriedHeight, .infinity)
-                case .tunnel: return (-.infinity, -carriedDepth)
+                case .bridge: return (carriedHeight, .infinity, nil)
+                case .tunnel: return (-.infinity, -carriedDepth, nil)
                 }
             }
             let near = carried.contains { stretch in
                 let reach = stretch.isLong ? carriedApproach : carriedInset
                 return (stretch.range.lowerBound - reach...stretch.range.upperBound + reach).contains(distance)
             }
-            return near || nearWater || levels.contains(where: { $0.contains(distance) }) ? nil : surfaceBand
+            return near || nearWater || levels.contains(where: { $0.contains(distance) }) ? nil : (surfaceBand.low, surfaceBand.high, nil)
         }
         var bounds: [Bound] = []
         var start = 0
         for index in distances.indices {
             let last = index == distances.count - 1
-            let ends = last || each[index + 1]?.low != each[start]?.low || each[index + 1]?.high != each[start]?.high
+            let ends = last || each[index + 1]?.low != each[start]?.low || each[index + 1]?.high != each[start]?.high || each[index + 1]?.rail != each[start]?.rail
                 || distances[index + 1] - distances[start] > boundPiece
             guard ends else { continue }
             if let bound = each[start] {
-                bounds.append(Bound(indices: start...index, low: bound.low, high: bound.high))
+                bounds.append(Bound(indices: start...index, low: bound.low, high: bound.high, rail: bound.rail))
             }
             start = index + 1
         }
