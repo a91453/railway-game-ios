@@ -27,6 +27,7 @@ struct Map3DSurveyedGround: Sendable {
 enum Map3DSurveyedGrounds {
     static let grounds: [Map3DSurveyedGround] = [
         Map3DTofukuji.ground,
+        Map3DKyotoFushimiInari.ground,
         Map3DHKRailwayMuseum.ground,
     ]
 }
