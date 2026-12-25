@@ -12,15 +12,20 @@ DC {0} V overhead	直流 {0} V 架空線
 DC {0} V third rail	直流 {0} V 第三軌条
 DR1000 railcar	DR1000形気動車
 DR3100 diesel Tze-Chiang	DR3100 気動車自強号
+Dadaocheng	大稲埕・迪化街
+Daikanbo	大観峰
 Daily revenue	1日の収入
 Daily riders	1日の予想利用者数
 Daily upkeep	1日の維持費
+Dajia Jenn Lann Temple	大甲鎮瀾宮
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
 Danhai LRT Blue Coast Line	淡海ライトレール藍海線
 Danhai LRT Green Mountain Line	淡海ライトレール緑山線
 Danhai Light Rail	淡海ライトレール
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
+Danjiang Bridge	淡江大橋
+Dapeng Bay	大鵬湾
 Dark	ダーク
 Dark, easy on the eyes at night.	暗い配色。夜でも目にやさしい。
 Darker means a bigger change	濃いほど変化が大きい
@@ -32,6 +37,7 @@ Dataset	データセット
 Dataset (data.gov.tw)	データセット（data.gov.tw）
 Date	日付
 Dawn	夜明け
+Daxi Old Street	大渓老街
 Day	日付
 Day pass	1日乗車券
 Day pass sales	1日乗車券売上
@@ -45,6 +51,7 @@ Day {0} · {1}	{0}日目 · {1}
 Daylight Route Map	デイライト路線図
 Days {0}–{1}	{0}〜{1}日目
 Daytime	日中
+Dazaifu Tenmangu	太宰府天満宮
 Dazaifu Tenmangu's main hall and gate no longer sink into the slope.	太宰府天満宮の本殿と楼門が斜面に埋まらなくなりました。
 Deadlock	デッドロック
 Deadlocked with {0}	{0}と互いに動けません
@@ -57,6 +64,7 @@ Deep Navy	ディープネイビー
 Deep tunnel (−3)	大深度トンネル（−3）
 Default	標準
 Default (35°)	標準（35°）
+Dejima	出島
 Delay	遅延
 Delay on	遅延の発生先
 Delay: {0} min	遅延：{0}分
@@ -153,6 +161,11 @@ Done in {0} {1}.	{0}日でクリア。
 Done, but too few frames were timed.	完了しましたが、計測できたフレームが少なすぎます。
 Done. Tap Finish.	できました。「チュートリアル完了」をタップしてください。
 Done: badge earned.	達成：バッジを獲得しました。
+Dongdamen Night Market	東大門夜市
+Donglong Temple	東港東隆宮
+Dongpu Hot Springs	東埔温泉
+Dongshan River Water Park	冬山河親水公園
+Dongshi Fisherman's Wharf	東石漁人埠頭
 Doors a car	1両のドア数
 Doors closing	閉扉中
 Doors open	停車中（ドア開）
@@ -167,6 +180,8 @@ Double track, as the real railway is here.	実際の路線どおり複線です�
 Double, island	複線・島式
 Double, two islands	複線・島式2面
 Double, two sides	複線・相対式
+Douliu Baseball Stadium	斗六野球場
+Douliu Taiping Old Street	斗六太平老街
 Downbound	下り
 Downhill {0}‰	下り勾配 {0}‰
 Download	ダウンロード
@@ -210,9 +225,11 @@ Due	期日
 Due in {0}	到着まで {0}
 Due in {0} min	{0}分後に到着
 Due {0}; within {1} s at every stop	終点に{0}着、各駅の誤差は{1}秒以内
+Duoliang Station	多良駅
 Dusk	夕暮れ
 Dwell Time Estimate	停車時間の試算
 E	東
+E-DA World	義大世界
 E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
 E500 and Chu-Kuang coaches	E500と莒光号客車
 EMU100 Tze-Chiang	EMU100 自強号
@@ -262,6 +279,7 @@ Easternmost station	最東端の駅
 Easy	やさしい
 Easy starts with {0} and no holidays or weather; Standard with {1} and light ones; Expert with {2} and all of them in full. Open New Game options on the start screen to change each rule separately, and to type a map seed to share a map.	「やさしい」は{0}から始まり、祝日や天気の影響はありません。「標準」は{1}で影響は軽め、「エキスパート」は{2}で影響はすべてフルです。スタート画面の「ニューゲームの設定」を開くと、ルールを1つずつ変えたり、地図のシードを入力して地図を共有したりできます。
 Easy to reach + {0}	交通の便 + {0}
+Ebino Plateau	えびの高原
 Edit 1-bar cab chime…	1小節の車内チャイムを編集…
 Edit stop {0}, {1}	停車駅 {0}（{1}）を編集
 Edit {0}	「{0}」を編集
@@ -271,6 +289,7 @@ Eight landmarks now stand among their own woods: Yūtoku Inari, Usa Jingū, Ruri
 Eighth	8分音符
 Electric Bus	電気バス
 Electric train recordings	電車の録音
+Elephant Mountain	象山
 Elevated	高架
 Elevated +{0} m	高架 +{0} m
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
@@ -279,6 +298,7 @@ Elevated stations on lines you buy now stand at a real viaduct's height, about 1
 Elevation	高さ
 Elevation model 2 m	2m数値標高モデル
 Elsewhere	その他
+Eluanbi Lighthouse	鵝鑾鼻灯台
 Embankment (+1)	盛土（+1）
 Emergency brake	非常ブレーキ
 Emergency bus bridge drill	緊急時のバス代行輸送の試算
@@ -383,12 +403,16 @@ Fares do not cover upkeep.	運賃収入で維持費を賄えません。
 Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
+Farglory Ocean Park	遠雄海洋公園
 Farthest apart	最も離れた2駅
 Fast trains' tracks	急行線
 Faster route calculation on full Kansai networks, smoother 3D on blank maps, and higher iOS memory headroom.	関西の全路線購入後の経路計算と買収見積もりを高速化し、白紙マップの3D表示を軽快に、iOSの拡張メモリ上限も有効化しました。
 Feeder bus {0}	フィーダーバス{0}系統
 Felt Piano	フェルトピアノ
+Fengjia Night Market	逢甲夜市
 Fenglin	鳳林
+Fengyuan Miaodong Night Market	豊原廟東夜市
+Fenqihu	奮起湖
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
 Ferries up close	フェリーを間近で
@@ -472,6 +496,7 @@ Fly {0}	{0}にする
 Flying	飛行中
 Flying home to Rovaniemi	ロヴァニエミへ帰る
 Flying over the map	地図の上空を飛行
+Fo Guang Shan	仏光山
 Fold the comparison	比較を閉じる
 Fold the legend	凡例をたたむ
 Folded	折りたたみ
@@ -502,8 +527,11 @@ For a track of your own to call here, tap it with the network tool's Station mod
 For driving a train by hand. Local convention: in Taiwan, Japan and Hong Kong, pull down for power and push up to brake; in Finland, push up for power and pull down to brake.	列車を手動運転するときの設定です。各地域の方式：台湾・日本・香港では下げて力行、上げてブレーキ。フィンランドでは上げて力行、下げてブレーキ。
 For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
+Forestry Museum of Lapland	ラップランド森林博物館
 Formosa Star sightseeing train	環島之星
 Formosa Star's E500	環島之星のE500
+Formosan Aboriginal Culture Village	九族文化村
+Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
 Four-car metro	4両編成の地下鉄車両
 Free	空き
@@ -548,12 +576,20 @@ Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%�
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
 Fuel and power cost {0}% more for {1} days. A train or two fewer saves on energy.	燃料・電力費が{1}日間{0}%上がります。1〜2本減らせばエネルギー費を節約できます。
 Fuel and power {0}, {1} more day{2}	燃料・電力{0}、残り{1}日
+Fugang Old Street	富岡老街
+Fuguijiao Lighthouse	富貴角灯台
 Fujikawa phase break	富士川 切替セクション
 Fukuoka	福岡
 Fukuoka Airport	福岡空港
+Fukuoka Asian Art Museum	福岡アジア美術館
+Fukuoka Castle Ruins	福岡城跡
+Fukuoka City Museum	福岡市博物館
 Fukuoka City Subway	福岡市地下鉄
 Fukuoka City: Fukuoka Airport	福岡市：福岡空港について
+Fukuoka Dome	福岡ドーム
 Fukuoka Kaizuka line train	福岡市地下鉄貝塚線の車両
+Fukuoka Tower	福岡タワー
+Fukuoka Zoo and Botanical Garden	福岡市動植物園
 Fukuoka subway Airport line train	福岡市地下鉄空港線の車両
 Fukuoka subway Nanakuma line train	福岡市地下鉄七隈線の車両
 Fukuoka's Higashi Park now has the statue of the Retired Emperor Kameyama on its granite base, facing Hakata Bay.	福岡の東公園に、花崗岩の台座に立ち博多湾を望む亀山上皇像ができました。
@@ -579,10 +615,12 @@ Fullest train today {0}%	今日の最混雑列車 {0}%
 Fullest train yesterday {0}%	昨日の最混雑列車 {0}%
 Fullest {0}: {1} riders with no trains	最混雑{0}：{1}人、列車なし
 Fullest {0}: {1} riders, {2}% of the seats	最混雑{0}：{1}人、座席の{2}%
+Fulong Beach	福隆海水浴場
 Funds	資金
 Funicular	ケーブルカー
 Funicular {0}	ケーブルカー{0}
 Fushimi · Higashiyama and Tsurumai lines	伏見・東山線と鶴舞線
+Futsukaichi Onsen	二日市温泉
 GSI terms of use	国土地理院の利用規約
 Gain or loss on sale (realized)	売却損益（実現）
 Game Center achievements	Game Centerの実績
@@ -592,6 +630,8 @@ Game time cannot advance any further.	ゲーム時間をこれ以上進められ
 Game time {0}	ゲーム時間 {0}
 Game: {0}	ゲーム：{0}
 Games with unlimited funds do not count for achievements or the company rank.	資金無制限のゲームは実績と会社ランクの対象外です。
+Ganryujima	巌流島
+Gaomei Wetlands	高美湿地
 Garden	庭園
 Gauge	軌間
 Gave up	乗車をあきらめた
@@ -611,6 +651,7 @@ Give Up the Challenge	チャレンジをやめる
 Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
 Give up	あきらめる
 Give up this challenge?	このチャレンジをやめますか？
+Glover Garden	グラバー園
 Go	移動
 Go Back to an Autosave?	自動保存に戻りますか？
 Go Back to an Autosave…	自動保存に戻る…
@@ -633,10 +674,12 @@ Goes to it.	そこへ移動します。
 Goes to one of your stations. Tap again for the next one.	あなたの駅の1つへ移動します。もう一度タップで次の駅へ。
 Gold	金
 Gold within {0} days · silver {1} · bronze {2}	金は{0}日以内 · 銀{1} · 銅{2}
+Golden Bauhinia Square	金紫荊広場
 Golden Hour	ゴールデンアワー
 Golden Week	ゴールデンウィーク
 Gondola	ゴンドラ
 Gone elsewhere	他手段へ流出
+Gongbei Temple	汐止拱北殿
 Good	良い
 Good track. Now add a platform on it for a station.	いい線路です。次はホームを追加して駅を作りましょう。
 Goods	一般貨物
@@ -661,13 +704,20 @@ Ground: made by processing the Geospatial Information Authority of Japan’s ele
 Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
 Grow the town round {0}	{0}周辺の町を育てる
 Grown from {0} to {1} trips a day · {2} yesterday	1日{0}→{1}旅客に増加 · 昨日{2}
+Guanziling Hot Springs	関子嶺温泉
+Guguan Hot Springs	谷関温泉
 Guideway	軌道桁
 Guishan recording	亀山の録音
+Gukeng Huashan	古坑華山
+Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
+Hagi Castle Ruins	萩城跡
+Hagi Castle Town	萩城下町
 Hai-Feng sightseeing train	海風号
 Hakata's Shinkansen platforms have two tracks north to the Sanyo Shinkansen, and the Hakata General Depot keeps trains overnight.	博多の新幹線ホームから山陽新幹線方面へ北側が複線になり、夜間の列車は博多総合車両所に留置できるようになりました。
+Hakozaki Shrine	筥崎宮
 Half	2分音符
 Half an hour later or earlier, between the bands around it.	前後の時間帯の間で、30分ずつ前後に動かします。
 Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
@@ -700,6 +750,9 @@ Hanshin Series 1000	阪神1000系
 Hanshin Series 1000 / 5700 / 8000	阪神1000系／5700系／8000系
 Hanshin Series 5700	阪神5700系
 Hanshin Series 8000	阪神8000系
+Haowangjiao	好望角
+Harajiri Falls	原尻の滝
+Harazuru Onsen	原鶴温泉
 Harbour	港
 Hard braking	急ブレーキ
 Heading to {0}	{0}へ向かう
@@ -708,14 +761,18 @@ Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
 Heavy delays	大幅遅延
+Hehuanshan	合歓山
 Height above ground	地上からの高さ
 Height and steep slopes	標高と急斜面
 Height {0} m	標高 {0} m
 Height: {0}	高さ：{0}
 Height: {0} to {1}	高さ：{0}から{1}
 Heights: made by processing Hyogo Prefecture’s 1 m surface model (兵庫県_全域DSM（2010年度～2018年度）、兵庫県), CC BY 4.0.	高さ：兵庫県の1mメッシュ数値表層モデル（兵庫県_全域DSM（2010年度～2018年度）、兵庫県）を加工して作成。CC BY 4.0。
+Hells of Beppu	別府地獄めぐり
 Help	ヘルプ
 Helper locomotive required	補機の連結が必要
+Hengchun Old Town	恒春古城
+Heping Island	和平島
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
 Hide	非表示
 Hide Buttons	ボタンを隠す
@@ -748,6 +805,13 @@ High-speed rail sample	高速鉄道の試算例
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
+Hinoki Village	桧意森活村
+Hirado Castle	平戸城
+Hirado Xavier Memorial Church	平戸ザビエル記念教会
+Hiraodai	平尾台
+Hitoyoshi Castle Ruins	人吉城跡
+Hizen Nagoya Castle Ruins	名護屋城跡
+Hofu Tenmangu	防府天満宮
 Hohi Line	豊肥本線
 Hokkaido	北海道
 Hokuriku	北陸
@@ -771,15 +835,21 @@ Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
 Hong Kong Airport Express train	香港エアポート・エクスプレスの車両
+Hong Kong Coliseum	香港コロシアム
+Hong Kong Convention and Exhibition Centre	香港会議展覧中心
 Hong Kong East Rail line train	香港東鉄線の車両
 Hong Kong International Airport	香港国際空港
 Hong Kong International Airport's terminals and control tower now stand on Hong Kong's 3D map.	香港の3Dマップに、香港国際空港のターミナルビルと管制塔が登場しました。
+Hong Kong Observation Wheel	香港観覧車
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
+Hong Kong Palace Museum	香港故宮文化博物館
 Hong Kong South Island line train	香港南港島線の車両
 Hong Kong Space Museum's white geodesic dome and curved exhibition wing now stand along Tsim Sha Tsui's waterfront.	香港マップの尖沙咀ウォーターフロントに、白い半卵形ドームと弧を描く展示棟が特徴の香港太空館が加わりました。
+Hong Kong Stadium	香港スタジアム
 Hong Kong Tuen Ma line train	香港屯馬線の車両
 Hong Kong Tung Chung line train	香港東涌線の車両
+Hong Kong Wetland Park	香港湿地公園
 Hong Kong and Rovaniemi on the 3D map: Science Park's Golden Egg, Hong Kong Railway Museum, plus Kemijärvi's white church and 1774 bell tower.	香港・ロヴァニエミの3Dマップ：科学園「ゴールデン・エッグ」、香港鉄道博物館、ケミヤルヴィの白い教会と1774年木造鐘楼を追加しました。
 Hong Kong bay resort shuttle train	香港ベイリゾート連絡電車
 Hong Kong dollars	香港ドル
@@ -809,11 +879,14 @@ Hong Kong’s slopes	香港の斜面
 Hong Kong’s street levels	香港の道路の高さ
 Hong Kong’s terrain	香港の地形
 Hong Kong’s weather	香港の天気
+Hongmaogang Cultural Park	紅毛港文化園区
+Honmyo-ji	本妙寺
 Horn	警笛
 Hospital	病院
 Hospital · about {0} {1} here today and home again	病院 · 今日は通院・見舞いの約{0}人が往復
 Hot spring	温泉旅館
 Hotel	ホテル
+Houfeng Bikeway	后豊サイクリングロード
 Hour	時間帯
 Hour by hour	時間帯別
 Hourly net	1時間の純額
@@ -821,6 +894,7 @@ Hours	運行時間
 House	住宅
 House tax	家屋税
 House tax (annual)	家屋税（年次）
+Houtong Cat Village	猴硐猫村
 How It Runs	運行状況
 How can it be made to happen again?	どうすれば再現できますか？
 How dear land is in each place of a real-world map of Taiwan, against the rest of the country: what buying land for your buildings costs, what they let for, and what clearing homes and shops for a line costs.	台湾の実在の地図の各地で、土地が全国と比べてどれだけ高いか。建物用地の購入費、建物の賃料、路線のために住宅や店舗を立ち退かせる費用に使います。
@@ -867,11 +941,18 @@ How strongly public holidays, weather, typhoons and fuel prices change the numbe
 How the trips starting in each area rise or fall from the hour before.	各地域から出発する旅客数の、前の1時間からの増減です。
 How to Get There	行き方
 How trains leave: 	発車方式：
+Hsinchu Baseball Stadium	新竹市立野球場
+Hsinchu City God Temple	新竹城隍廟
 Hsinchu City usage permits	新竹市使用執照
 Hsinchu is a big city, and plenty of people ride from the first day; only past Zhuzhong does the line climb into the hills. A short train fills up fast here, so lengthen it or add another early, and keep fares kind enough that people along the line will ride.	新竹は大都市なので、初日から大勢が乗ります。線路が山へ登っていくのは竹中から先です。短い列車はすぐ満員になるので、早めに列車を長くするか増やしましょう。沿線の人が乗ってくれるよう、運賃は控えめに。
 Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
 Hualien Airport	花蓮空港
 Hualien Depot	花蓮機務段
+Huashan 1914	華山1914文創園区
+Huis Ten Bosch	ハウステンボス
+Hukou Old Street	湖口老街
+Hutoupi	虎頭埤
+Huwei Sugar Factory	虎尾製糖工場
 Hyogo Prefecture: elevation data	兵庫県：標高データ
 Hyogo, Shiga and Wakayama landmarks: Kobe, Maibara and Wakayamashi Stations, Hikone, Wakayama and Amagasaki Castles, Kobe Maritime Museum and three shrines.	兵庫・滋賀・和歌山：神戸駅・米原駅・和歌山市駅、彦根城・和歌山城・尼崎城、神戸海洋博物館、湊川神社・生田神社・西宮神社。
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
@@ -881,6 +962,7 @@ I saw photos of this back in Melbourne, and the train really does roll right dow
 I'll Do It Myself	自分でやる
 I'm back from Taipei for the weekend to help at home, and the little train out of Hsinchu is already passing Zhuzhong. The houses thin out and the hills come up, and I always feel I'm nearly home.	週末に台北から実家の手伝いに帰ってきました。新竹を出た小さな列車は、もう竹中を過ぎています。家がまばらになって山が見えてくると、もうすぐ家だなって感じるんです。
 I've already got tomorrow's front page: 'Rail Ties Three Towns Together — No More Bumpy Bus Rides.'	明日の1面はもう決まり。「鉄道が3つの町を結ぶ　揺れるバスはもう要らない」。
+Ibusuki Sand Bath	指宿砂むし温泉
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
 If an on-time direct high-speed line ran these {0} km, trains would carry about {1}% of travellers and planes {2}%.	定時運行の高速鉄道速達タイプがこの {0} km を走れば、鉄道が旅客の約 {1}%、飛行機が {2}% を運びます。
@@ -942,6 +1024,7 @@ Income tax paid	所得税の支払
 Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
 Increase	増加
 Independent Simulation	独立制作のシミュレーション
+Indigenous Peoples Cultural Park	台湾原住民族文化園区
 Indigo	藍
 Industrial	工業
 Industrial Building	工業施設
@@ -1000,7 +1083,9 @@ Its stops reach up to {0} trips a day, about {1} min door to station	停留所�
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its unsaved changes will be lost.	保存していない変更は失われます。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+Iwakuni Castle	岩国城
 Iwakuni Kintaikyo Airport	岩国錦帯橋空港
+Izumi Crane Museum	クレインパークいずみ
 JR Aso Station on Kyushu's map now has its charcoal timber Hohi Line hall and twin platforms.	九州マップの阿蘇駅に、豊肥本線の黒い切妻瓦屋根の木造駅舎と長い庇、相対式ホームが加わりました。
 JR Central 313 series	JR東海 313系
 JR Central 315 series	JR東海 315系
@@ -1042,6 +1127,7 @@ JR West 321 series	JR西日本 321系
 JR West 323 series	JR西日本 323系
 JR West 500 series 7000	JR西日本 500系7000番台
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
+Janfusun Fancyworld	剣湖山世界
 Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
 Japan Meteorological Agency: normals	気象庁：平年値
@@ -1064,19 +1150,32 @@ Japanese interface translations now reach 100% coverage across all screens, incl
 Japanese lines wire in real rolling stock including Kintetsu 5820, 9020, and 8A, Sanyo N700 and 500, and 7-car JR Kyushu 883.	日本の実在路線に近鉄5820・9020・8A系、山陽N700・500系、7両のJR九州883系を配備し、ゆふいんの森も刷新しました。
 Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.	日本マップの道路にトールワゴン軽自動車と軽トラックが走るようになりました。
 Japanese yen	日本円
+Jialeshui	佳楽水
+Jianshanpi	尖山埤
+Jiaobanshan	角板山
+Jiaoxi Hot Springs	礁渓温泉
 Jiji Line	集集線
 Jiji Line: Timber and Water	集集線：木材と水力
+Jiji Station	集集駅
+Jimmy Square	幾米広場
+Jingliao Old Street	菁寮老街
+Jingzaijiao Salt Field	井仔脚瓦盤塩田
+Jiufen	九份
+Jiuzhize Hot Springs	鳩之沢温泉
 Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
 Join your stations into a line	駅を結んで路線にする
 Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接続します（費用なし）。
 Joins track at both ends	両端で線路に接続
 Joins track at end	終点で線路に接続
+Juming Museum	朱銘美術館
 Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
 Just Look	見るだけ
 KTX recording	KTXの録音
 Kagoshima	鹿児島
 Kagoshima Airport	鹿児島空港
+Kagoshima Castle Ruins	鶴丸城跡
+Kagoshima City Aquarium	かごしま水族館
 Kagoshima City Tram	鹿児島市電
 Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500形
 Kagoshima City Tram 1000 type	鹿児島市電 1000形
@@ -1086,6 +1185,12 @@ Kagoshima City Tram 9500 type	鹿児島市電 9500形
 Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedule during the evening peak.	リアルルールの鹿児島市電2系統で、夕方ラッシュの郡元発便が遅れていた不具合を修正し、時刻表どおりの間隔にしました。
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
+Kai Tak Arena	啓徳アリーナ
+Kai Tak Stadium	啓徳スタジアム
+Kaikyo Yume Tower	海峡ゆめタワー
+Kaikyokan Aquarium	海響館
+Kamado Shrine	竈門神社
+Kanmon Bridge	関門橋
 Kansai	関西
 Kansai 3D trains now open animated side doors at stations.	関西の3D車両で停車時のドア開閉アニメーションを追加しました。
 Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations stand in 3D on the Kansai map.	京阪神マップの関西空港駅、南海なんば駅、新今宮駅、天王寺駅に実在の3D駅舎が登場しました。
@@ -1110,7 +1215,9 @@ Kansai’s station buildings	京阪神の駅舎
 Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kanto	関東
+Kaohsiung Arena	高雄アリーナ
 Kaohsiung Circular Light Rail	高雄ライトレール環状線
+Kaohsiung Exhibition Center	高雄展覧館
 Kaohsiung International Airport	高雄国際空港
 Kaohsiung Light Rail Citadis 305	高雄ライトレール Citadis 305
 Kaohsiung Light Rail Urbos 3	高雄ライトレール Urbos 3
@@ -1121,6 +1228,7 @@ Kaohsiung Metro Red Line	高雄MRTレッドライン
 Kaohsiung Metro Red and Orange lines	高雄MRTレッドライン・オレンジライン
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung Metro train	高雄MRT車両
+Kaohsiung Music Center	高雄流行音楽センター
 Kaohsiung North Depot	高雄MRT北車両基地
 Kaohsiung South Depot	高雄MRT南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
@@ -1128,8 +1236,12 @@ Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
 Kaohsiung on the 3D map: a new Music Center on the harbour, and Formosa Boulevard station's four praying-hands glass entrances.	3Dマップの高雄港に高雄流行音楽センターが登場し、美麗島駅の交差点にも4基の「祈り」ガラス出入口が並びます。
 Kaohsiung's old 1941 station, in front of the new one on the 3D map, is remade from photographs: crown-shaped tiled roof, curved gable and round windows.	3Dマップの高雄駅前に立つ1941年の旧駅舎を写真をもとに作り直しました。帝冠様式の瓦屋根、唐破風、丸窓が見られます。
+Karato Market	唐戸市場
+Karatsu Castle	唐津城
 Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
+Kawachi Wisteria Garden	河内藤園
 Kawasemi Yamasemi	かわせみ やませみ
+Keelung Miaokou Night Market	基隆廟口夜市
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。
 Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this story back in England and no one would believe me.	1年もたたずに基隆から新竹まで。おかげで騰雲号は有名になった。イギリスに帰ってこの話をしても、誰も信じないだろうな。
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
@@ -1151,15 +1263,19 @@ Keihan's seven-car 13000 series commuter train joins the garage, Main Line and N
 Keikyu 2100 series	京急 2100形
 Keikyu New 1000	京急新1000形
 Keio 5000 series	京王 5000系
+Kemijärvi Church	ケミヤルヴィ教会
 Kemijärvi Line	ケミヤルヴィ線
+Kenting Xiaowan	墾丁・小湾
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
 Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
+Keziliao Fishing Port	蚵仔寮漁港
 KiHa 185 series	キハ185系
 KiHa 200 series	キハ200系
 KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
 Kinosaki Onsen · end of electrification	城崎温泉・電化区間終端
+Kintai Bridge	錦帯橋
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Namba and Nara Line	近鉄難波線・奈良線
 Kintetsu Railway	近畿日本鉄道
@@ -1169,6 +1285,8 @@ Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
 Kintetsu Series 9020	近鉄9020系
+Kirishima Onsen	霧島温泉
+Kirishima Shrine	霧島神宮
 Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / 8000, Osaka Metro 30000	北大阪急行9000形・8000形、Osaka Metro 30000系
 Kita-Osaka 9000 series	北大阪急行9000形
@@ -1180,23 +1298,36 @@ Kitakyushu Monorail 1000 series	北九州モノレール 1000形
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
 Kobe Maritime Museum and Kyocera Dome Osaka	神戸海洋博物館と京セラドーム大阪
+Kokonoe Yume Suspension Bridge	九重「夢」大吊橋
+Kokura Castle	小倉城
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
+Korundi House of Culture	コルンディ文化館
+Kujukushima Islands	九十九島
+Kumamon Square	くまモンスクエア
 Kumamoto	熊本
+Kumamoto Castle	熊本城
 Kumamoto City Tram	熊本市電
 Kumamoto City Tram 1200 / 1350 type	熊本市電 1200・1350形
 Kumamoto City Tram GTFS data	熊本市電 GTFS データ
 Kumamoto City Tram low-floor tram	熊本市電 超低床電車
 Kumamoto City Tram stops now stand level with the tram doors, and a stop on the inside of a curve stands back from the trams.	熊本市電の電停が電車のドアと同じ高さになり、カーブの内側の電停は電車に当たらないよう後ろへ下がりました。
 Kumamoto City Tram trams added after buying the line now keep to 40 km/h like the others.	熊本市電を買ったあとで追加した電車も、ほかの電車と同じく最高40 km/hで走ります。
+Kumamoto City Zoo and Botanical Garden	熊本市動植物園
 Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto's trams can be bought after the Kyushu Shinkansen, and the Alishan Forest Railway on flat ground.	九州新幹線の後でも熊本市電を買収でき、平坦な地形でも阿里山林業鉄道を買収できるようになりました。
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iwakuni Kintaikyo, Oita and Miyazaki Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島・山口宇部・岩国錦帯橋・大分・宮崎空港
+Kurokawa Onsen	黒川温泉
 Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
+Kusasenri	草千里ヶ浜
+Kushida Shrine	櫛田神社
+Kyocera Dome Osaka	京セラドーム大阪
 Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
+Kyushu National Museum	九州国立博物館
+Kyushu Railway History Museum	九州鉄道記念館
 Kyushu Saga International Airport	九州佐賀国際空港
 Kyushu Shinkansen	九州新幹線
 Kyushu Shinkansen (Shin-Minamata)	九州新幹線（新水俣）

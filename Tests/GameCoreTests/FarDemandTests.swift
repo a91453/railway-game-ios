@@ -71,6 +71,89 @@ final class FarDemandTests: XCTestCase {
         XCTAssertEqual([muurola, kemijarvi].map { world.dailyDemand(from: rovaniemi, to: $0) }, [551, 969])
     }
 
+    // MARK: - With the outside connections (decision 2167)
+
+    private let town = StationID(rawValue: 1)
+    private let west = StationID(rawValue: 2)
+    private let near = StationID(rawValue: 3)
+    private let far = StationID(rawValue: 4)
+    private let east = StationID(rawValue: 5)
+
+    /// Town inside the map, sending 900 trips a day; West by the west edge,
+    /// 30.8 km from it; Near and Far, 10 km and 40 km east of Town, both
+    /// inside; East by the east edge, 81.9 km from West. Far demand and the
+    /// outside connections are on, demand by distance is off.
+    private func edges() throws -> GameWorld {
+        var world = try makeWorld(width: 5_300_000, height: 1_048_576, balance: 100_000)
+        for x: Int64 in [2_000_000, 30_000, 2_640_000, 4_560_000, 5_270_000] {
+            try world.buildStation(named: "S\(x)", at: PlanPoint(x: x, y: 524_288))
+        }
+        try world.setStationDemand(town, to: StationDemand(kind: .residential, dailyTrips: 900))
+        for station in [west, near, far, east] {
+            try world.setStationDemand(station, to: StationDemand(kind: .office, dailyTrips: 300))
+        }
+        world.setFarDemand(true)
+        world.setOutsideConnections(true)
+        XCTAssertEqual([town, west, near, far, east].map(world.isOutsideConnection), [false, true, false, false, true])
+        return world
+    }
+
+    /// Every weight of one origin is in the same unit, thousandths of the
+    /// attraction: a trip beyond the map draws by the whole of it.
+    func testATripBeyondTheMapDrawsByTheWholeAttraction() throws {
+        var world = try edges()
+        XCTAssertEqual(world.farWeight(300, from: town, to: near), 300_000, "10 km")
+        XCTAssertEqual(world.farWeight(300, from: town, to: far), 75_000, "40 km, a quarter")
+        XCTAssertEqual(world.farWeight(300, from: town, to: west), 300_000, "30.8 km, but beyond the map")
+        XCTAssertEqual(world.farWeight(300, from: west, to: town), 300_000, "the other way too")
+        XCTAssertEqual(world.farWeight(300, from: west, to: far), 300_000, "70.8 km, but beyond the map")
+        XCTAssertEqual(world.farWeight(300, from: west, to: east), 18_000, "400 ÷ 6703.5 = 0.0597, both outside")
+        XCTAssertEqual(world.farWeight(300, from: town, to: StationID(rawValue: 99)), 300_000, "no distance to go by")
+        XCTAssertEqual(world.farWeight(0, from: town, to: west), 0)
+
+        world.setFarDemand(false)
+        for destination in [west, near, far] {
+            XCTAssertEqual(world.farWeight(300, from: town, to: destination), 300, "off, the attraction itself")
+        }
+    }
+
+    /// GAMECORE-DISTANCE-DEMAND-FARWEIGHT-1000X: West drew Town's trips a
+    /// thousandth as strongly as Near, whose attraction is the same: 1 of
+    /// the 900 against Near's 719.
+    func testAnOutsideConnectionDrawsLikeANearStationOfTheSameAttraction() throws {
+        var world = try edges()
+        try world.createLine(named: "Across", stops: [west, town, near, far])
+        // 300,000 : 300,000 : 75,000 of 900.
+        XCTAssertEqual([west, near, far].map { world.dailyDemand(from: town, to: $0) }, [400, 400, 100])
+        XCTAssertEqual(world.dailyDemands(from: town), [west: 400, near: 400, far: 100])
+        // The plan releases what the queries give.
+        let plan = try XCTUnwrap(world.makePassengerPlan())
+        for (index, flow) in plan.flows.enumerated() {
+            let day = plan.hourly[index * 24..<(index + 1) * 24].reduce(0, +)
+            XCTAssertEqual(day, world.dailyDemand(from: flow.origin, to: flow.destination))
+        }
+    }
+
+    /// The other way: the outside's visitors went to the other outside
+    /// connection, 81.9 km off, rather than into the town.
+    func testTheOutsidesVisitorsGoIntoTheTown() throws {
+        var world = try edges()
+        try world.setStationDemand(west, to: StationDemand(kind: .residential, dailyTrips: 918))
+        try world.createLine(named: "Town", stops: [west, town])
+        try world.createLine(named: "Edge", stops: [west, east])
+        // Town 900 × 1,000 against East 300 × 60 of 918.
+        XCTAssertEqual([town, east].map { world.dailyDemand(from: west, to: $0) }, [900, 18])
+    }
+
+    /// The largest attraction, whole, shared among the largest day's trips
+    /// stays inside an `Int64`.
+    func testTheLargestWeightStaysWithinTheSharesBound() throws {
+        let world = try edges()
+        let largest = world.farWeight(StationDemand.maximumDailyTrips * 3_000, from: town, to: west)
+        XCTAssertEqual(largest, 3_000_000_000_000)
+        XCTAssertEqual(GameWorld.apportion(StationDemand.maximumDailyTrips, by: [largest, largest]), [500_000, 500_000])
+    }
+
     func testItSavesOnlyWhenOn() throws {
         var world = try lapland()
         XCTAssertFalse(String(decoding: try JSONEncoder().encode(world), as: UTF8.self).contains("farDemand"))
