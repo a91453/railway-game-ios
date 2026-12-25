@@ -3,18 +3,20 @@ import Map3DMeshData
 
 /// Decision 1294 (KANSAI-4-FLAGSHIP-TRAINS-INTEGRATE): Nankai's 50000
 /// series "Rapi:t", the Namba to Kansai Airport limited express in its
-/// six-car sets, the owner's old cars rebuilt to the real car's size and
-/// repainted from photographs by the local studio (the private assets
-/// repository's
-/// `game-art-previews/docs/art/jp-train-nankai-50000-2026-12/revision-3`,
-/// its `tools/build.py`; reviewed three rounds) and written here by
+/// six-car sets. Decision 2190: all four cars made again by the local
+/// studio, near and far, in the same size, doors and formation: a smooth
+/// helmet of a nose measured from photographs, its wide windscreen, three
+/// ribs a side with their lamps in deep cups, the gills and louvres over
+/// it, oval windows really set into the sides, and the studio's standard
+/// narrow-gauge bogies and pantographs. Written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
 ///
 /// The real cars' size: the cab cars 21.75 m and the others 20.50 m over
 /// their couplers, 2.85 m wide, on the 1,067 mm gauge, the round
-/// streamlined nose and oval windows, pantographs on cars 2 and 5; car 6
-/// the Super Seat car. Deep blue all over with silver window frames. No
-/// company mark, emblem, lettering, destination or number is drawn.
+/// streamlined nose and oval windows, two pantographs (raised to 4.95 m)
+/// each on cars 2 and 5; car 6 the Super Seat car. Deep blue all over with
+/// silver window frames. No company mark, emblem, lettering, destination
+/// or number is drawn.
 public enum Map3DNankai50000 {
     /// The cars the game draws, each with its cab (if it has one) at +x;
     /// a middle car's +x end the end towards car 1 unless turned.
@@ -39,19 +41,34 @@ public enum Map3DNankai50000 {
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: bodyBlue, door, silver,
-    /// steel, dark, glass, headlamp, taillamp. The studio matched each to
-    /// an existing colour from its photographs (its README): the player's
-    /// rim blue for the body and the doors, the MTR's roof silver, steel,
-    /// dark, the trains' glass and the game's two lamps: no new colour.
+    /// steel, dark, glass, headlamp, taillamp, rail, insulator, cab_glass.
+    /// The studio matched each to an existing colour from its photographs:
+    /// the player's rim blue for the body and the doors, the MTR's roof
+    /// silver, steel, dark, the trains' glass and the game's two lamps;
+    /// decision 2190: the rails' steel for the bogies' springs and the
+    /// pantographs' joints, concrete for the insulators and the trains'
+    /// glass again for the cab's: no new colour.
     static let meshPalette: [UInt32] = [
         Map3DPalette.playerRim, Map3DPalette.playerRim, Map3DPalette.mtrRoofSilver, Map3DPalette.steel,
         Map3DPalette.dark, Map3DTrainStyle.glass, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
-    /// windows the game lights at night (the crew doors' windows are dark,
-    /// past the cab's 2.8 m).
+    /// windows the game lights at night.
     static let glassIndex = 5
+
+    /// Decision 2190: the palette index of the windscreen's, the cab's side
+    /// windows' and the crew doors' glass: glass by day, dark at night
+    /// (``cabReach``).
+    static let cabGlassIndex = 10
+
+    /// How far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``): the crew doors are behind the
+    /// 4.9 m nose, their windows from 5.11 m ahead of the car's middle on,
+    /// the saloon's first window ending 4.20 m ahead of it. The line falls
+    /// between them, 4.675 m ahead (decision 2190).
+    static let cabReach: Float = 6.2
 
     /// `unit`'s car, its cab (if it has one) at +x; `far`, the light
     /// version drawn from 500 m out (decision 420). `nil` if its mesh does
@@ -59,12 +76,13 @@ public enum Map3DNankai50000 {
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                               cabGlass: cabGlassIndex)
     }
 
     /// Decision 782: its set, near and far, its showcase row (six cars)
-    /// and its cars' triangles (1,092 to 5,320) and lengths (20.50 and
-    /// 21.75 m).
+    /// and its cars' triangles (1,384 to 10,526, decision 2190) and
+    /// lengths (20.50 and 21.75 m).
     static let registration = Map3DTrainRegistration(
         id: "nankai50000",
         sets: [Map3DTrainSet.nankai50000(), .nankai50000(far: true)],
@@ -72,7 +90,7 @@ public enum Map3DNankai50000 {
             Map3DShowcase.Entry(key, "Nankai 50000 series Rapi:t", "南海 50000 系 Rapi:t", .japan, cars: cars, fixed: true,
                                 gauge: 1.067),
         ],
-        triangles: 1_050...5_400, length: 20.45...21.8)
+        triangles: 1_300...10_600, length: 20.45...21.8)
 }
 
 extension Map3DTrainSet {
