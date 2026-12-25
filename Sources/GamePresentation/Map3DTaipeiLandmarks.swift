@@ -23,7 +23,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     case kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
     // Decision 457: central Taipei's palace-style landmarks and old gates.
     case chiangKaiShekMemorialHall, libertySquareGate, nationalTheater, nationalConcertHall, presidentialOffice, ximenRedHouse
-    case sunYatSenMemorialHall, grandHotel, southGate, smallSouthGate
+    case sunYatSenMemorialHall, grandHotel, smallSouthGate
 
     /// Where the landmark's middle stands (`placement.json`), and how far
     /// it is turned about the up axis, degrees east of north as the
@@ -47,7 +47,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 25.0420801
         case .sunYatSenMemorialHall: 25.0400042
         case .grandHotel: 25.0785629
-        case .southGate: 25.0351268
         case .smallSouthGate: 25.0369095
         }
     }
@@ -70,7 +69,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 121.5065053
         case .sunYatSenMemorialHall: 121.5602918
         case .grandHotel: 121.5262637
-        case .southGate: 121.5150213
         case .smallSouthGate: 121.5080853
         }
     }
@@ -93,7 +91,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 165
         case .sunYatSenMemorialHall: 358
         case .grandHotel: 338
-        case .southGate: 352
         case .smallSouthGate: 335
         }
     }
@@ -121,13 +118,10 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     }
 
     /// Whether its ``yard`` is a base under each part of its foot rather
-    /// than one under the whole of it: Kaohsiung Main Station, whose
-    /// columns stand as far as 312 m east and west of its halls with the
-    /// city's blocks between its canopy's arms (``clearsOnlyUnderItself``);
-    /// one base under all of them would lie over those blocks.
+    /// than one under the whole of it: Kaohsiung Main Station, whose two
+    /// towers stand apart with its canopy's plazas between them
+    /// (decision 2003); one base under both would lie over those.
     var yardByPart: Bool { self == .kaohsiungMainStation }
-    /// How near each other (metres) two points of its foot are in one part.
-    static let partGap: Float = 6
     /// The least a base shows (metres) for it to be built at all: none on
     /// level ground.
     static let partLeast: Float = 0.05
@@ -170,16 +164,22 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.5, 25.5)
         case .sunYatSenMemorialHall: (62.5, 64.5)
         case .grandHotel: (57.5, 39)
-        case .southGate: (17.4, 10.3)
         case .smallSouthGate: (7.3, 6.8)
         }
     }
-    /// Whether it clears only the cells its model stands over or comes
-    /// within ``shapeMargin`` of, not the whole of ``clearing``: Kaohsiung
-    /// Main Station, whose canopy's arms reach 336 m east and west of a
-    /// middle some 200 m across, with the city's blocks between them (the
-    /// whole rectangle, 672 m by 340 m, left those blocks bare).
+    /// Whether it clears only the cells its model and its ``canopy`` stand
+    /// over or come within ``shapeMargin`` of, not the whole of
+    /// ``clearing``: Kaohsiung Main Station, whose canopy's arms reach
+    /// 327 m east and west of a middle some 200 m across, with the city's
+    /// blocks between them (the whole rectangle, 672 m by 340 m, left
+    /// those blocks bare).
     var clearsOnlyUnderItself: Bool { self == .kaohsiungMainStation }
+    /// Decision 2003: the registered landmark whose ground it clears with
+    /// its own: Kaohsiung Main Station's canopy, round these two towers.
+    /// A registered landmark clears no cell itself (decision 791), and the
+    /// roads run on under this one, 5 to 9 m up: the trees and the game's
+    /// own houses along them would stand up through it.
+    var canopy: Map3DLandmarkRegistration? { self == .kaohsiungMainStation ? Map3DKaohsiungNewStation.registration : nil }
     /// The station kit profile this landmark stands for, so the kit's
     /// own building gives way where the landmark stands (decision 370,
     /// KAOHSIUNG-KIT-OVERLAP).
@@ -197,7 +197,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         switch self {
         case .taipei101: (70.2, 73.4)
         case .taipeiMainStation: (78.7, 63.7)
-        case .kaohsiungMainStation: (162, 142)
+        case .kaohsiungMainStation: (88.3, 109.4)
         case .kaohsiung85SkyTower: (71.7, 33.9)
         case .shinKongLifeTower: (42.5, 20.2)
         case .changhuaRoundhouse: (43, 28)
@@ -212,19 +212,17 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.1, 24.1)
         case .sunYatSenMemorialHall: (60.8, 63)
         case .grandHotel: (55, 38.5)
-        case .southGate: (16.9, 9.8)
         case .smallSouthGate: (6.8, 6.3)
         }
     }
 
-    /// The README's colours (`PALETTES[1.0]`), and Decision 431's pale
-    /// canopy greens and Imperial Crown slate roof in the same look.
+    /// The README's colours (`PALETTES[1.0]`), and Decision 431's Imperial
+    /// Crown slate roof in the same look.
     static let palette: [String: UInt32] = [
         "podiumRoof": 0xEDEEF0, "glass": 0xC0DDEE, "frame": 0xF9F9F7,
         "spire": 0xDDE0E5, "ornament": 0xE9D6A6, "wall": 0xF5F1E9, "trim": 0xFBF9F4,
-        "skylight": 0xD8E2EA, "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
+        "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
         "soffit": 0xE9E4DB, "flatRoof": 0xE6E4E0,
-        "canopyGrass": 0xCFE0C8, "canopyLawn": 0xDCE8D6,
         // Decision 457: marble and blue tile, gold tile, brick and slate,
         // gate stone, in the same pale look.
         "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6, "blueRidge": 0x86A0C6,
@@ -260,7 +258,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: mesh = studioModel(full: full)
         case .sunYatSenMemorialHall: mesh = studioModel(full: full)
         case .grandHotel: mesh = studioModel(full: full)
-        case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, double: true)
         case .smallSouthGate: mesh.cityGate(6.75, 6.25, base: 6.5, top: 14.5, double: false)
         }
         return mesh
@@ -382,234 +379,12 @@ struct LandmarkMesh {
 
     // MARK: Kaohsiung Main Station
 
-    /// An ellipse's outline centred at `(cx, cy)` with radii `rx` and `ry`,
-    /// turned `angle` degrees counter-clockwise.
-    static func ovalRing(_ cx: Float, _ cy: Float, _ rx: Float, _ ry: Float, angle: Float = 0, segments: Int = 12) -> [P2] {
-        let a = angle * .pi / 180, ca = cos(a), sa = sin(a)
-        return (0..<segments).map { s in
-            let t = 2 * Float.pi * Float(s) / Float(segments)
-            let lx = rx * cos(t), ly = ry * sin(t)
-            return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
-        }
-    }
-
-    /// The undulating height of Kaohsiung Main Station's green canopy
-    /// (OSM relation 14940189, way 1298938821), peaking at 23 m over the
-    /// central plaza and sloping to 19.1-20.8 m along the arms.
-    static func canopyHeight(_ x: Float, _ y: Float) -> Float {
-        let dx = (x - 12) / 140, dy = (y + 2) / 135, r2 = dx * dx + dy * dy
-        let dome: Float = 3.4 / (1 + 0.85 * r2 + 0.36 * r2 * r2)
-        let wave: Float = 0.25 * cos(x / 55) * cos(y / 48)
-        return min(22.6, max(19.1, 19.25 + dome + wave))
-    }
-
-    /// A curved canopy arm or green bikeway wing along `spine`
-    /// (`(x, y, halfWidth)`), arched in cross-section with a planted top,
-    /// white soffit and white edge fascia.
-    mutating func canopyArm(_ spine: [(x: Float, y: Float, halfWidth: Float)], along: Int, across: Int) {
-        let m = spine.count - 1
-        let normals: [P2] = (0...m).map { k in
-            let prev = spine[max(0, k - 1)], next = spine[min(m, k + 1)]
-            let tx = next.x - prev.x, ty = next.y - prev.y
-            let length = (tx * tx + ty * ty).squareRoot()
-            return (-ty / length, tx / length)
-        }
-        var stations: [(top: [P3], bot: [P3])] = []
-        for i in 0...along {
-            let u = Float(i) / Float(along) * Float(m)
-            let k = min(m - 1, Int(u)), f = u - Float(k)
-            let x = spine[k].x + (spine[k + 1].x - spine[k].x) * f
-            let y = spine[k].y + (spine[k + 1].y - spine[k].y) * f
-            let hw = spine[k].halfWidth + (spine[k + 1].halfWidth - spine[k].halfWidth) * f
-            let rawNx = normals[k].x * (1 - f) + normals[k + 1].x * f
-            let rawNy = normals[k].y * (1 - f) + normals[k + 1].y * f
-            let nl = (rawNx * rawNx + rawNy * rawNy).squareRoot()
-            let nx = rawNx / nl, ny = rawNy / nl
-            var rowTop: [P3] = [], rowBot: [P3] = []
-            for j in 0...across {
-                let s = Float(j) / Float(across) * 2 - 1
-                let px = x + nx * hw * s, py = y + ny * hw * s
-                let baseZ = Self.canopyHeight(px, py), arch = 0.85 * (1 - s * s)
-                let zt = min(22.5, baseZ + arch * 0.35), zb = zt - (1.05 + 0.65 * (1 - s * s))
-                rowTop.append((px, py, zt))
-                rowBot.append((px, py, zb))
-            }
-            stations.append((rowTop, rowBot))
-        }
-        let grass = colour("canopyGrass"), lawn = colour("canopyLawn"), soffit = colour("soffit"), frame = colour("frame")
-        for i in 0..<along {
-            let (rt0, rb0) = stations[i], (rt1, rb1) = stations[i + 1]
-            for j in 0..<across {
-                let topColour = (across >= 4 && (j == 1 || j == 2)) ? lawn : grass
-                quad(rt0[j], rt1[j], rt1[j + 1], rt0[j + 1], topColour, Self.plain)
-                quad(rb0[j], rb0[j + 1], rb1[j + 1], rb1[j], soffit, Self.plain)
-            }
-            quad(rb0[0], rb1[0], rt1[0], rt0[0], frame, Self.plain)
-            quad(rb1[across], rb0[across], rt0[across], rt1[across], frame, Self.plain)
-        }
-        let (rtEnd, rbEnd) = stations[along]
-        for j in 0..<across {
-            quad(rbEnd[j], rbEnd[j + 1], rtEnd[j + 1], rtEnd[j], frame, Self.plain)
-        }
-    }
-
-    /// A white branching tree-column under the canopy, flaring into a
-    /// funnel capital where it meets the soffit.
-    mutating func treeColumn(_ cx: Float, _ cy: Float, top zTop: Float) {
-        let frame = colour("frame"), segs = full ? 6 : 4
-        let r0 = Self.ovalRing(cx, cy, 0.75, 0.75, segments: segs), zFork = zTop - 4.8
-        wallBand(r0, 0, r0, zFork, frame, Self.plain)
-        if full {
-            let rMid = Self.ovalRing(cx, cy, 1.7, 1.7, segments: segs)
-            let rCap = Self.ovalRing(cx, cy, 3.4, 3.4, segments: segs)
-            wallBand(r0, zFork, rMid, zTop - 2.0, frame, Self.plain)
-            wallBand(rMid, zTop - 2.0, rCap, zTop, frame, Self.plain)
-        } else {
-            let rCap = Self.ovalRing(cx, cy, 2.8, 2.8, segments: segs)
-            wallBand(r0, zFork, rCap, zTop, frame, Self.plain)
-        }
-    }
-
-    /// An elliptical skylight well (OSM relation 14940189 inner ways) or
-    /// raised rooftop glass pavilion (`building:part` ways).
-    mutating func skylightWell(_ cx: Float, _ cy: Float, _ rx: Float, _ ry: Float, angle: Float, base zBase: Float, pavilion: Bool) {
-        let segs = full ? 12 : 8
-        let rIn = Self.ovalRing(cx, cy, rx * 0.84, ry * 0.84, angle: angle, segments: segs)
-        let rOut = Self.ovalRing(cx, cy, rx, ry, angle: angle, segments: segs)
-        let frame = colour("frame"), sky = colour("skylight"), glass = colour("glass")
-        if pavilion {
-            let zb = min(20.8, zBase), zTop = zb + 1.8
-            wallBand(rOut, zb - 0.3, rOut, zb + 0.4, frame, Self.plain)
-            wallBand(rIn, zb + 0.4, rIn, zTop - 0.35, glass, Self.curtain)
-            wallBand(rOut, zTop - 0.35, rOut, zTop, frame, Self.plain)
-            cap(rOut, zTop, sky, Self.curtain)
-        } else {
-            let zRim = min(22.6, zBase + 0.35)
-            wallBand(rOut, zRim - 1.2, rOut, zRim, frame, Self.plain)
-            band(rOut, [Float](repeating: zRim, count: segs), rIn, [Float](repeating: zRim, count: segs), frame, Self.plain)
-            let revIn = Array(rIn.reversed())
-            wallBand(revIn, zRim - 0.4, revIn, zRim, frame, Self.plain)
-            cap(rIn, zRim - 0.4, sky, Self.curtain)
-        }
-    }
-
-    /// Decision 431: Kaohsiung Main Station — the curved green cloud canopy
-    /// and station halls (OSM relation 14940189, outer way 1298938821,
-    /// inner skylight ways and building:part pavilions). The preserved 1941
-    /// station on its south plaza is a landmark of its own
-    /// (``Map3DKaohsiungOldStation``, decision 1898).
+    /// Decision 431, 457: the two joint-development towers either side of
+    /// Kaohsiung Main Station's canopy. The canopy, its halls and columns
+    /// are the studio's, a landmark of their own since decision 2003
+    /// (``Map3DKaohsiungNewStation``), as is the preserved 1941 station on
+    /// its south plaza (``Map3DKaohsiungOldStation``, decision 1898).
     mutating func kaohsiungMainStation() {
-        let polarRadii: [(angle: Float, radius: Float)] = [
-            (-90, 104), (-75, 108), (-60, 96), (-45, 68), (-30, 46), (-15, 48),
-            (0, 72), (15, 88), (30, 82), (45, 78), (60, 92), (75, 98),
-            (90, 92), (105, 96), (120, 86), (135, 68), (150, 66), (165, 84),
-            (180, 76), (195, 48), (210, 42), (225, 58), (240, 88), (255, 106),
-        ]
-        let subdiv = full ? 2 : 1, nCtrl = polarRadii.count
-        var outerPts: [P2] = [], innerPts: [P2] = []
-        for k in 0..<nCtrl {
-            let r0 = polarRadii[(k + nCtrl - 1) % nCtrl].radius, r1 = polarRadii[k].radius
-            let r2 = polarRadii[(k + 1) % nCtrl].radius, r3 = polarRadii[(k + 2) % nCtrl].radius
-            let a1 = polarRadii[k].angle
-            for s in 0..<subdiv {
-                let t = Float(s) / Float(subdiv), t2 = t * t, t3 = t2 * t
-                let r = 0.5 * ((2 * r1) + (-r0 + r2) * t + (2 * r0 - 5 * r1 + 4 * r2 - r3) * t2 + (-r0 + 3 * r1 - 3 * r2 + r3) * t3)
-                let ang = (a1 + 15 * t) * .pi / 180, ca = cos(ang), sa = sin(ang)
-                outerPts.append((2.0 + r * ca, 2.0 + r * sa))
-                innerPts.append((2.0 + 16.5 * ca, 2.0 + 21.5 * sa))
-            }
-        }
-        let steps = full ? 6 : 3
-        var rings: [(points: [P2], top: [Float], bot: [Float])] = []
-        for s in 0...steps {
-            let t = Float(s) / Float(steps)
-            let archT = sin(t * .pi), dipInner = 2.4 * powf(t, 2.2)
-            var pts: [P2] = [], zTop: [Float] = [], zBot: [Float] = []
-            for k in outerPts.indices {
-                let x = outerPts[k].x * (1 - t) + innerPts[k].x * t
-                let y = outerPts[k].y * (1 - t) + innerPts[k].y * t
-                let zt = min(22.9, Self.canopyHeight(x, y) + 1.05 * archT - dipInner)
-                let zb = zt - (1.10 + 0.70 * archT)
-                pts.append((x, y))
-                zTop.append(zt)
-                zBot.append(zb)
-            }
-            if s == steps / 2, let maxIdx = zTop.indices.max(by: { zTop[$0] < zTop[$1] }) {
-                zTop[maxIdx] = 23.0
-            }
-            rings.append((pts, zTop, zBot))
-        }
-        let grass = colour("canopyGrass"), lawn = colour("canopyLawn"), soffit = colour("soffit"), frame = colour("frame")
-        for s in 0..<steps {
-            let topColour = (s == 2 || s == 3) ? lawn : grass
-            band(rings[s].points, rings[s].top, rings[s + 1].points, rings[s + 1].top, topColour, Self.plain)
-            band(rings[s + 1].points, rings[s + 1].bot, rings[s].points, rings[s].bot, soffit, Self.plain)
-        }
-        band(rings[0].points, rings[0].bot, rings[0].points, rings[0].top, frame, Self.plain)
-        let revIn = Array(rings[steps].points.reversed())
-        let revTop = Array(rings[steps].top.reversed()), revBot = Array(rings[steps].bot.reversed())
-        band(revIn, revBot, revIn, revTop, frame, Self.plain)
-
-        // Seven radial canopy arms and green corridor wings (OSM way 1298938821: 664.78 m × 333.87 m).
-        canopyArm([(72, 21, 23), (110, 19.5, 22), (150, 16, 20), (200, 11, 14), (260, 5, 8.2), (332.39, -1.3, 3.3)],
-                  along: full ? 9 : 4, across: full ? 4 : 2)
-        canopyArm([(-72, 26, 20), (-110, 34, 22), (-155, 38.5, 20.5), (-200, 42, 13.5), (-265, 46, 7.8), (-332.39, 49.3, 2.8)],
-                  along: full ? 9 : 4, across: full ? 4 : 2)
-        canopyArm([(28, 90, 14), (34, 116, 9.5), (38, 138, 11.5), (41, 156, 14.5), (39.5, 166.93, 6.0)],
-                  along: full ? 5 : 3, across: full ? 4 : 2)
-        canopyArm([(-32, 84, 10), (-48, 101, 7.5), (-60, 112, 9.5), (-64.5, 116.5, 4.5)],
-                  along: full ? 4 : 2, across: 2)
-        canopyArm([(-28, -96, 11), (-42, -124, 9), (-53, -148, 13.5), (-55, -159.5, 6.0)],
-                  along: full ? 4 : 2, across: full ? 4 : 2)
-        canopyArm([(26, -94, 11), (35, -124, 8.5), (41, -150, 12.5), (43, -166.93, 5.5)],
-                  along: full ? 4 : 2, across: full ? 4 : 2)
-        canopyArm([(38, -78, 8.5), (55, -92, 6.5), (68, -99, 8.0), (74.5, -101.5, 4.0)],
-                  along: full ? 3 : 2, across: 2)
-
-        // Skylight wells (OSM inner ways 1298938824, 1298938825, 1298938827, 1298938831, 1298938832).
-        for (cx, cy, rx, ry, ang) in [(Float(7.4), Float(70.0), Float(15.0), Float(11.5), Float(0)),
-                                      (58.0, 22.5, 13.5, 11.5, -10), (84.0, 21.5, 10.5, 9.0, 10),
-                                      (-0.5, -54.4, 7.6, 9.5, 15), (-39.8, 29.0, 6.5, 7.0, -20),
-                                      (-89.3, 28.8, 8.8, 6.1, -10)] {
-            skylightWell(cx, cy, rx, ry, angle: ang, base: Self.canopyHeight(cx, cy) + 0.4, pavilion: false)
-        }
-        // Rooftop glass pavilions (OSM building:part ways 1298938822, 1298938826, 1298938828, 1298938823, 1298938829).
-        for (cx, cy, rx, ry, ang) in [(Float(-146.1), Float(37.8), Float(12.8), Float(11.3), Float(0)),
-                                      (128.4, 18.0, 12.6, 11.6, 0), (-18.4, -74.2, 4.3, 4.3, 0),
-                                      (-107.9, 42.1, 4.2, 4.2, 0), (10.5, -37.9, 4.1, 4.1, 0)] where full || rx > 8 {
-            skylightWell(cx, cy, rx, ry, angle: ang, base: Self.canopyHeight(cx, cy) + 0.3, pavilion: true)
-        }
-
-        // Curved glass station concourse halls under the central canopy.
-        let plinth = colour("plinth"), wall = colour("wall"), groundGlass = colour("groundGlass")
-        let hallSegs = full ? 12 : 8
-        for (cx, cy, rx, ry, ang) in [(Float(-21), Float(12), Float(11.5), Float(28), Float(12)),
-                                      (25, 10, 12, 29, -12), (2, 46, 20, 9.5, 0)] {
-            let rPlinth = Self.ovalRing(cx, cy, rx + 0.8, ry + 0.8, angle: ang, segments: hallSegs)
-            let rHall = Self.ovalRing(cx, cy, rx, ry, angle: ang, segments: hallSegs)
-            wallBand(rPlinth, 0, rPlinth, 0.8, plinth, Self.plain)
-            cap(rPlinth, 0.8, plinth, Self.plain)
-            wallBand(rHall, 0.8, rHall, 5.2, groundGlass, Self.curtain)
-            wallBand(rHall, 5.2, rHall, 6.4, wall, Self.floors)
-            wallBand(rHall, 6.4, rHall, 11.2, groundGlass, Self.curtain)
-            wallBand(rHall, 11.2, rHall, 12.6, wall, Self.floors)
-            cap(rHall, 12.6, colour("flatRoof"), Self.plain)
-        }
-
-        // Supporting white tree-columns across the plaza, lobes and wings.
-        let columns: [P2] = [
-            (40.6, -162.1), (-54.0, -152.0), (-42.5, -137.8), (33.4, -139.2),
-            (26.2, -116.3), (-26.7, -107.7), (-3.8, -100.6), (68.0, -99.0),
-            (19.1, -93.4), (-18.2, -54.8), (11.9, -70.5), (89.2, 4.0),
-            (165.0, 12.0), (240.9, 5.0), (312.0, 0.0), (-115.6, 28.0),
-            (-168.6, 38.0), (-245.0, 45.0), (-312.0, 48.5), (-1.1, 51.2),
-            (-8.2, 74.1), (37.6, 88.4), (34.0, 118.0), (42.0, 148.0),
-            (-52.0, 106.0), (52.0, 42.6), (-46.9, 36.9), (112.1, 18.0),
-        ]
-        for (idx, col) in columns.enumerated() where full || idx.isMultiple(of: 2) {
-            treeColumn(col.x, col.y, top: Self.canopyHeight(col.x, col.y) - 1.1)
-        }
-
         // Decision 457 (later): the joint-development towers on OSM's plans
         // (way 1298938833 the offices, 1298938834 the hotel; OSM has no
         // height): 10 and 11 floors by the news, 3.5 m a floor (estimated).
@@ -1017,18 +792,22 @@ extension Map3DScene.Builder {
                 for base in footing.bases { model.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
                 let mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
                 if full { shape = mesh }
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: centre)
                 self.mesh(at: centre) { $0.append(mesh) }
                 // Decision 581, later: the roundhouse's parked locomotives.
                 if landmark == .changhuaRoundhouse {
                     let stock = Map3DRoundhouseStock.model(full: full).placed(origin: centre, ground: ground, rotation: landmark.rotation)
-                    keptColours.formUnion(stock.vertices.map(\.color))
+                    keepLandmarkColours(stock.vertices.lazy.map(\.color), at: centre)
                     self.mesh(at: centre) { $0.append(stock) }
                 }
             }
             target = saved
             // Kaohsiung's canopy: only the ground under it and beside it,
             // so the blocks between its arms keep their buildings.
+            if let canopy = landmark.canopy {
+                let place = frame.worldPosition(latitude: canopy.latitude, longitude: canopy.longitude)
+                shape.append(canopy.model(full: true).placed(origin: point(x: place.x, y: place.y, height: 0), ground: ground, rotation: 0))
+            }
             built[landmark] = landmark.clearsOnlyUnderItself
                 ? cells(under: clearing).intersection(cells(under: shape, margin: Map3DTaipeiLandmark.shapeMargin)) : cells(under: clearing)
         }
@@ -1064,7 +843,7 @@ extension Map3DScene.Builder {
             return (yard.ground, [(yard.ring, yard.top, yard.bottom, yard.colour)])
         }
         let parts: (rings: [[LandmarkMesh.P2]], z: Float)? = landmark.yardByPart
-            ? model.footParts(gap: Map3DTaipeiLandmark.partGap) : model.footOutline().map { ([$0.ring], $0.z) }
+            ? model.footConnectedParts() : model.footOutline().map { ([$0.ring], $0.z) }
         guard let foot = parts else { return (lowest, []) }
         let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
         let spans: [(ring: [LandmarkMesh.P2], low: Float, high: Float)] = foot.rings.compactMap { ring in

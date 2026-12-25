@@ -49,6 +49,7 @@ enum Map3DLevelledSites {
     static let sites: [Map3DLevelledSite] = [
         Map3DHKDreamPark.site,
         Map3DByodoinPhoenixHall.site,
+        Map3DWakayamaCastle.site,
     ]
 }
 
