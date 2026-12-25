@@ -38,6 +38,10 @@ struct Map3DLandmarkTerrace: Sendable {
         case water
         /// Stone paving: a path down from the ground to the model's.
         case stone
+        /// Decision 2122: the turf of an islet in such a pond, laid over
+        /// its water as low as the real one, not as high as the ground
+        /// round the pond.
+        case islet
         /// A wooded slope, the ground of the base map's woods.
         case bank
         /// A temple's gravel court, the pale ground of a town.
@@ -50,7 +54,7 @@ struct Map3DLandmarkTerrace: Sendable {
         var isNatural: Bool {
             switch self {
             case .bank, .gravel, .stream: true
-            case .water, .stone: false
+            case .water, .stone, .islet: false
             }
         }
     }
@@ -189,6 +193,7 @@ extension Map3DScene.Builder {
                     if terrace.surface == .water { walls.makeWater(from: start) }
                 }
                 addTerraceWalls(index, of: landmark.terraces, centre: centre, foot: foot, to: &walls)
+                addTerraceEdges(index, of: landmark.terraces, centre: centre, foot: foot, to: &walls)
             }
             state.terraces.walls[landmark.id] = walls
         }
@@ -200,6 +205,7 @@ extension Map3DScene.Builder {
         switch surface {
         case .water, .stream: Map3DPalette.cover(.water)
         case .stone: Map3DPalette.limestoneWarm
+        case .islet: Map3DPalette.cover(.grass)
         case .bank: Map3DPalette.cover(.wood)
         case .gravel: Map3DPalette.ground
         }
@@ -209,7 +215,7 @@ extension Map3DScene.Builder {
     /// rectangle round `landmark` (its ``Map3DLandmarkRegistration/body``,
     /// decision 2077, or the box round it), as ``isClearOfTrack(_:)`` asks
     /// once the track is laid.
-    private func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
+    func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
         let half = (x: landmark.size.x / 2, y: landmark.size.y / 2)
         let body = landmark.body ?? [(-half.x, -half.y), (half.x, -half.y), (half.x, half.y), (-half.x, half.y)]
         let sides = [(body[0], body[1]), (body[1], body[2])].map { Map3DPoint($1.x - $0.x, 0, $0.y - $1.y) }
@@ -390,6 +396,41 @@ extension Map3DScene.Builder {
                 face([corner(start, 0, topA), corner(end, 0, topB), corner(end, thick, topB), corner(start, thick, topA)], .up, Map3DPalette.limestoneWarm)
                 face([corner(start, 0, footA), corner(start, thick, footA), corner(start, thick, topA), corner(start, 0, topA)], along * -1, stone)
                 face([corner(end, 0, footB), corner(end, thick, footB), corner(end, thick, topB), corner(end, 0, topB)], along, stone)
+            }
+        }
+    }
+}
+
+extension Map3DScene.Builder {
+    /// Decision 2122: the stone edge of terrace `index` down into the pond
+    /// wherever its paving or turf ends over the water.
+    private func addTerraceEdges(_ index: Int, of terraces: [Map3DLandmarkTerrace], centre: Map3DPoint, foot: Float, to mesh: inout Map3DMesh) {
+        let terrace = terraces[index], ring = terrace.ring
+        guard let surface = terrace.surface, surface != .water, !surface.isNatural else { return }
+        let ponds = terraces.filter { $0.surface == .water }
+        guard !ponds.isEmpty else { return }
+        let others = terraces.indices.filter { $0 != index && terraces[$0].surface != .water }.map { terraces[$0] }
+        let middle = ring.reduce((x: Float(0), y: Float(0))) { ($0.x + $1.x / Float(ring.count), $0.y + $1.y / Float(ring.count)) }
+        for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
+            let length = Map3DPoint(b.x - a.x, b.y - a.y, 0).length
+            guard length > 0.05 else { continue }
+            var out = (x: (b.y - a.y) / length, y: -(b.x - a.x) / length)
+            if (middle.x - a.x) * out.x + (middle.y - a.y) * out.y > 0 { out = (-out.x, -out.y) }
+            let steps = max(1, Int(length.rounded(.up)))
+            for step in 0..<steps {
+                func at(_ t: Float) -> (x: Float, y: Float, z: Float) { (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t) }
+                let from = at(Float(step) / Float(steps)), to = at(Float(step + 1) / Float(steps))
+                let beside = (x: (from.x + to.x) / 2 + out.x * 0.3, y: (from.y + to.y) / 2 + out.y * 0.3)
+                guard let pond = ponds.first(where: { $0.holds(x: beside.x, y: beside.y) }),
+                      !others.contains(where: { $0.holds(x: beside.x, y: beside.y) }) else { continue }
+                let water = pond.floor(x: beside.x, y: beside.y) - Self.terraceTuck
+                guard min(from.z, to.z) > water else { continue }
+                func corner(_ p: (x: Float, y: Float, z: Float), _ height: Float) -> Map3DPoint {
+                    Map3DPoint(centre.x + p.x, foot + height, centre.z - p.y)
+                }
+                let face = [corner(from, water), corner(to, water), corner(to, to.z), corner(from, from.z)]
+                let turned = (face[1] - face[0]).cross(face[3] - face[0]).dot(Map3DPoint(out.x, 0, -out.y)) >= 0
+                mesh.addQuad(face[0], face[turned ? 1 : 3], face[2], face[turned ? 3 : 1], color: LandmarkMesh.plinthStone)
             }
         }
     }

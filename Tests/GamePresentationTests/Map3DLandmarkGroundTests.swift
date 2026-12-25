@@ -236,6 +236,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws it the ground is over no step of either
         // (`Map3DHeijoDaigokudenTests`).
         "jp-landmark-heijo-daigokuden",
+        // Decision 2122, Izumi Shrine in Suizenji Jojuen (`sink` 2.34 m):
+        // this measure reads the ground before its court is levelled at the
+        // surveyed 9.62 m, 0.63 m up from the water's cell at its middle to
+        // the north. As the map draws it the ground is over none of its
+        // paving, and cut away over its steps (`Map3DSuizenjiGardenTests`).
+        "suizenji-shrine",
         // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
         // 278 m): this measure reads the ground before it is levelled, up to
         // 0.77 m higher than at its middle, which it takes for its floor. On
