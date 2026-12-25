@@ -9,6 +9,7 @@ import GameCore
 //   A2 snow roof: every roof warm white, a string of warm bulbs along both roof edges, a wreath on the front
 //   A3:           A1's belt with A2's roof, bulbs and wreath (no ribbon)
 //   mix:          A2 with A1's ribbon and bow on the cab cars: the one chosen, drawn by the game's own Map3DChristmasLivery
+//   opening:      decision 2173's opening livery, drawn by the game's own Map3DOpeningLivery (only when asked for)
 // Each train plain, a1, a2, a3, mix; by day and by night (unlit faces darkened,
 // windows and lamps lit as decision 449 lights them; NAME-night-mask holds
 // only the lamps and bulbs, for the glow shoot-livery.mjs draws round it); as a pair
@@ -18,6 +19,7 @@ let directory=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
 try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
 let round=CommandLine.arguments.count>2 ? Int(CommandLine.arguments[2]) ?? 3 : 3
 let pack=Map3DModelPack.standard
+let chosen=CommandLine.arguments.count>3 ? CommandLine.arguments[3].split(separator:",").compactMap { Variant(rawValue:String($0)) } : [.plain,.a1,.a2,.a3,.mix]
 
 struct Tri { var a: Map3DPoint, b: Map3DPoint, c: Map3DPoint; var colour: UInt32; var lit=false
     /// Lit and a lamp (not a window): the game draws a glow round it (decision 617).
@@ -221,7 +223,7 @@ func snowed(_ tris: [Tri],wall: Float) -> [Tri] {
     }
 }
 
-enum Variant: String, CaseIterable { case plain,a1,a2,a3,mix }
+enum Variant: String, CaseIterable { case plain,a1,a2,a3,mix,opening }
 
 /// One car of the pack as the option draws it, in its own space.
 func car(_ index: Int,_ variant: Variant,nose: Float,night: Bool,line: UInt32) -> [Tri] {
@@ -244,7 +246,7 @@ func car(_ index: Int,_ variant: Variant,nose: Float,night: Bool,line: UInt32) -
         if ch[0]>max(ch[1],ch[2])*1.6 { red+=size }
     }
     var decoration=Decoration(tris,low:model.minimum,high:model.maximum,nose:nose,redBody:red>body*0.5)
-    if variant != .plain && variant != .a1 { tris=snowed(tris,wall:decoration.wall) }
+    if ![.plain,.a1,.opening].contains(variant) { tris=snowed(tris,wall:decoration.wall) }
     switch variant {
     case .plain: break
     case .a1:
@@ -264,6 +266,11 @@ func car(_ index: Int,_ variant: Variant,nose: Float,night: Bool,line: UInt32) -
         if let wear=pack.christmas[index] {
             tris=[]
             take(Map3DChristmasLivery.dressed(model.vertices,minimum:model.minimum,maximum:model.maximum,wear:wear))
+        }
+    case .opening:
+        if let wear=pack.christmas[index] {
+            tris=[]
+            take(Map3DOpeningLivery.dressed(model.vertices,minimum:model.minimum,maximum:model.maximum,wear:wear))
         }
     }
     tris+=decoration.out
@@ -368,7 +375,7 @@ for t in trains {
     let names=near.map { pack.models[$0.model].name },farNames=far.map { pack.models[$0.model].name }
     print(t.id,names.joined(separator:" "),"| far:",farNames==names ? "(none)" : farNames.joined(separator:" "))
     var added: [String: Int]=[:]
-    for variant in Variant.allCases {
+    for variant in chosen {
         for night in [false,true] {
             let whole=train(near,variant,night:night,line:t.line)
             try write(train(Array(near.prefix(2)),variant,night:night,line:t.line),named:"\(t.id)-\(variant.rawValue)-pair",night:night)
@@ -384,4 +391,4 @@ for t in trains {
                    "triangles":["plain":plain,"a1":(added["a1"] ?? plain)-plain,"a2":(added["a2"] ?? plain)-plain,"a3":(added["a3"] ?? plain)-plain,"mix":(added["mix"] ?? plain)-plain]])
     print("  added triangles (4 cars, both faces counted): a1 \((added["a1"] ?? plain)-plain)  a2 \((added["a2"] ?? plain)-plain)  a3 \((added["a3"] ?? plain)-plain)")
 }
-try JSONSerialization.data(withJSONObject:["round":round,"trains":listed,"variants":Variant.allCases.map(\.rawValue)],options:[.prettyPrinted,.sortedKeys]).write(to:directory.appendingPathComponent("options.json"))
+try JSONSerialization.data(withJSONObject:["round":round,"trains":listed,"variants":chosen.map(\.rawValue)],options:[.prettyPrinted,.sortedKeys]).write(to:directory.appendingPathComponent("options.json"))

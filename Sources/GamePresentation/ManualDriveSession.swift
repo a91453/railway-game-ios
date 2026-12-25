@@ -226,6 +226,8 @@ extension GameSession {
         manualDrivePhase = .waiting
         manualDriveHeading = ManualDrive.Heading(world.map3DDriverHUD(of: run.train, in: language))
         manualDriveSettlement = nil
+        // Decision 2173: an opening mission.
+        noteOpeningDeed(.drove)
         stepManualDrive(at: nil)
     }
 

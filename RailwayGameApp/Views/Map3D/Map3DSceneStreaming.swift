@@ -322,6 +322,8 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// Christmas livery, made once per model as they are first drawn (train
     /// and pedestrian liveries are applied dynamically on the GPU via `paintLUT`).
     private var liveried: [Int: MTLBuffer] = [:]
+    /// Decision 2173: and those in the opening livery, the same way.
+    private var openingLiveried: [Int: MTLBuffer] = [:]
     /// Decision 1759: every buffer that can be made again, with its bytes
     /// and the frame it was last drawn in.
     private var ledger = Map3DModelBufferLedger()
@@ -441,6 +443,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
         switch key {
         case .base(let index): if file != nil { buffers[index] = nil }
         case .liveried(let index): liveried[index] = nil
+        case .opening(let index): openingLiveried[index] = nil
         case .door(let index): doorBuffers[index] = nil
         }
     }
@@ -459,13 +462,16 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// per `model` from its base vertex buffer and reused across all paints via
     /// the GPU Paint LUT (`paintLUT` buffer(3)). Returns `nil` when `wear` is
     /// `nil` or the base buffer is not yet ready.
-    func dressed(_ index: Int, wear: Map3DChristmasLivery.Wear?, model: Map3DModelPack.Model) -> MTLBuffer? {
+    ///
+    /// Decision 2173: or in the opening livery (``Map3DOpeningLivery``).
+    func dressed(_ index: Int, in livery: Map3DCarLivery, wear: Map3DChristmasLivery.Wear?, model: Map3DModelPack.Model) -> MTLBuffer? {
         let stride = MemoryLayout<Map3DPackedVertex>.stride
-        guard let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
+        guard livery != .own, let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        if let buffer = liveried[index] {
-            ledger.touch(.liveried(index))
+        let key: Map3DModelBufferKey = livery == .opening ? .opening(index) : .liveried(index)
+        if let buffer = livery == .opening ? openingLiveried[index] : liveried[index] {
+            ledger.touch(key)
             return buffer
         }
         let packedPlain = UnsafeBufferPointer(
@@ -473,13 +479,15 @@ final class Map3DModelBuffers: @unchecked Sendable {
             count: model.vertexCount
         )
         let baseVertices = packedPlain.map(\.unpacked)
-        let dressedVertices = Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
+        let dressedVertices = livery == .opening
+            ? Map3DOpeningLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
+            : Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
         let packed = Map3DPackedVertex.pack(dressedVertices)
         let buffer = packed.withUnsafeBytes { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
-        liveried[index] = buffer
-        if let buffer { ledger.recordUpload(.liveried(index), bytes: buffer.length) }
+        if livery == .opening { openingLiveried[index] = buffer } else { liveried[index] = buffer }
+        if let buffer { ledger.recordUpload(key, bytes: buffer.length) }
         return buffer
     }
 }

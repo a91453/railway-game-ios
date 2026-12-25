@@ -448,6 +448,9 @@ public final class GameLauncher {
     /// The winter event's badges (decision 788), kept beside the
     /// achievements in a file that is not a save.
     public private(set) var winterEvent: WinterEventRecords
+    /// The opening festival's badges earned (decision 2173), beside the
+    /// save files.
+    public private(set) var openingEvent: OpeningEventRecords
 
     /// Whether the demo mode is on (decision 351): set by the app from its
     /// hidden switch, only in a test build (``DemoMode``). While on, every
@@ -493,6 +496,7 @@ public final class GameLauncher {
         achievements = AchievementRecords(file: library.directory.appendingPathComponent(AchievementRecords.fileName))
         stationStamps = StationStampRecords(file: library.directory.appendingPathComponent(StationStampRecords.fileName))
         winterEvent = WinterEventRecords(file: library.directory.appendingPathComponent(WinterEventRecords.fileName))
+        openingEvent = OpeningEventRecords(file: library.directory.appendingPathComponent(OpeningEventRecords.fileName))
         let read = LauncherPreferences.read(from: library.directory.appendingPathComponent(Self.preferencesFileName))
         isFirstLaunch = read == nil
         preferences = read ?? LauncherPreferences()
@@ -805,6 +809,11 @@ public final class GameLauncher {
             if let lines = preferences.christmasLiveries?[row] {
                 preferences.christmasLiveries?[row] = nil
                 preferences.christmasLiveries?[moved] = lines
+                savePreferences()
+            }
+            if let lines = preferences.openingLiveries?[row] {
+                preferences.openingLiveries?[row] = nil
+                preferences.openingLiveries?[moved] = lines
                 savePreferences()
             }
             // Decision 983: and its trains' paints.
@@ -1337,6 +1346,58 @@ public final class GameLauncher {
         all[row] = lines.isEmpty ? nil : lines
         guard all != preferences.christmasLiveries ?? [:] else { return }
         preferences.christmasLiveries = all.isEmpty ? nil : all
+        savePreferences()
+    }
+
+    /// Decision 2173: earns the opening festival's badges that `session`'s
+    /// network, the stamps in the passport and what the player just did
+    /// (`deed`) meet, by the device's date, each at once: said in the game,
+    /// with the fireworks. The demos, the tutorial, the lessons and a shared
+    /// network looked at earn none, as with the winter event's.
+    func checkOpeningEvent(of session: GameSession, deed: OpeningDeed? = nil, at date: Date = EventClock.now,
+                           calendar: Calendar = WinterEvent.calendar()) {
+        guard !openingEvent.hasAllBadges, OpeningEvent.isOn(at: date, calendar: calendar), !isLookingAtSharedNetwork,
+              !session.news.isDemo, session.tutorial == nil, session.lesson == nil else { return }
+        let facts = OpeningFacts(world: session.world, stamps: stationStamps.count, deed: deed)
+        let earned = openingEvent.earn(meeting: facts, at: date, calendar: calendar)
+        guard !earned.isEmpty else { return }
+        for mission in earned { session.noteOpeningBadge(mission) }
+        session.celebrateOpening()
+        session.openingLiveryAvailable = openingEvent.hasLivery
+        session.hasOpeningPostcardMark = openingEvent.hasPostcardMark
+    }
+
+    /// Decision 2173: gives `session` what the festival gave the player: the
+    /// lines `row` wore the opening livery on, whether it is unlocked and
+    /// the postcards' mark; keeps each change, and looks at the missions
+    /// when asked to.
+    func attachOpeningEvent(to session: GameSession, row: String?) {
+        session.openingLiveryAvailable = openingEvent.hasLivery
+        session.hasOpeningPostcardMark = openingEvent.hasPostcardMark
+        session.openingLiveryChosen = Set((row.flatMap { preferences.openingLiveries?[$0] } ?? []).map(LineID.init(rawValue:)))
+        session.openingLiveryChanged = { [weak self, weak session] _ in
+            guard let self, let session, self.session === session else { return }
+            self.keepOpeningLivery()
+        }
+        session.openingEventCheck = { [weak self, weak session] deed in
+            guard let self, let session, self.session === session else { return }
+            self.checkOpeningEvent(of: session, deed: deed)
+        }
+    }
+
+    /// Decision 2173: writes the game's opening livery under its row, as
+    /// ``keepChristmasLivery(at:)``.
+    func keepOpeningLivery(at date: Date = Date()) {
+        guard let session, !isLookingAtSharedNetwork else { return }
+        if gameRow == nil, !session.openingLiveryChosen.isEmpty {
+            gameRow = library.newRow(at: date)
+        }
+        guard let row = gameRow else { return }
+        var all = preferences.openingLiveries ?? [:]
+        let lines = session.openingLiveryChosen.map(\.rawValue).sorted()
+        all[row] = lines.isEmpty ? nil : lines
+        guard all != preferences.openingLiveries ?? [:] else { return }
+        preferences.openingLiveries = all.isEmpty ? nil : all
         savePreferences()
     }
 
@@ -2726,6 +2787,8 @@ public final class GameLauncher {
         keptForLesson = nil
         // Decision 795: the lines this game's row wore the livery on.
         attachChristmasLivery(to: started, row: row)
+        // Decision 2173: and the opening livery, with the festival's missions.
+        attachOpeningEvent(to: started, row: row)
         // Decision 983: and the paints its lines' trains wore.
         attachTrainPaints(to: started, row: row)
         // Decision 1834: and the appearances they were given.
@@ -3009,6 +3072,7 @@ public final class GameLauncher {
         let row = (name == nil ? gameRow : nil) ?? library.newRow(at: date, besides: [gameRow].compactMap { $0 })
         gameRow = row
         keepChristmasLivery()
+        keepOpeningLivery()
         keepTrainPaints()
         keepTrainAppearances()
         return write(session.worldToSave, news: session.news, as: .manual, at: date, named: name, row: row) { [weak self, weak session] result in

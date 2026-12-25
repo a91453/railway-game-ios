@@ -96,6 +96,8 @@ struct StationMasterCorner: View {
     /// Decision 884: the last winter week whose mission the station master
     /// told on this device.
     @AppStorage(WinterStationMaster.toldKey) private var winterMissionTold = ""
+    /// Decision 2173: the year of the last opening festival it told of.
+    @AppStorage(OpeningStationMaster.toldKey) private var openingTold = ""
     /// Decision 387: the challenge's story, told here, a beat at a time,
     /// in the bubble's place and with its speaker's face.
     @State private var teller = StoryTeller()
@@ -486,6 +488,11 @@ struct StationMasterCorner: View {
         ), !storyQueue.contains(winter.beat), storyBeat != winter.beat {
             storyQueue.append(winter.beat)
         }
+        // Decision 2173: that the opening festival began, once.
+        if let opening = OpeningStationMaster.announcement(at: EventClock.now, told: openingTold),
+           !storyQueue.contains(opening.beat), storyBeat != opening.beat {
+            storyQueue.append(opening.beat)
+        }
         tellNextBeat()
     }
 
@@ -514,6 +521,7 @@ struct StationMasterCorner: View {
         if case .winterWeek(let season, let week) = beat.moment {
             winterMissionTold = WinterStationMaster.key(season: season, week: week)
         }
+        if case .openingFestival(let year) = beat.moment { openingTold = String(year) }
     }
 
     /// Puts the card away; the next beat, else the advice waiting, follows.

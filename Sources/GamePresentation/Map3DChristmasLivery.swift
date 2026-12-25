@@ -207,8 +207,8 @@ struct Dresser {
     private var glass: [(first: Int32, forward: Float)] = []
     /// The triangles over each half metre of the car's length.
     private var bins: [[Int32]]
-    private let low: Map3DPoint, high: Map3DPoint
-    private let half: Float, top: Float, bottom: Float
+    let low: Map3DPoint, high: Map3DPoint
+    let half: Float, top: Float, bottom: Float
     /// How far behind the front a long nose's windscreen starts (``Map3DChristmasLivery/Wear/nose``).
     private let nose: Float
     /// A car whose sides are red wears green ribbons and a gold bow.
@@ -249,7 +249,7 @@ struct Dresser {
     /// The surface farthest along `axis` (0 x, 1 y, 2 z; `sign` its way)
     /// over the point (`u`, `v`) of the other two axes, in their order;
     /// nothing farther than `limit`.
-    private func surface(axis: Int, sign: Float, _ u: Float, _ v: Float, below limit: Float = .infinity) -> Float? {
+    func surface(axis: Int, sign: Float, _ u: Float, _ v: Float, below limit: Float = .infinity) -> Float? {
         var best: Float?
         func parts(_ p: Map3DPoint) -> (Float, Float, Float) { axis == 0 ? (p.y, p.z, p.x) : axis == 1 ? (p.x, p.z, p.y) : (p.x, p.y, p.z) }
         func look(_ first: Int) {
@@ -274,33 +274,34 @@ struct Dresser {
     }
 
     /// The side wall's distance from the middle at (`x`, `z`), on the left (`s` 1) or the right (-1).
-    private func side(_ x: Float, _ z: Float, _ s: Float) -> Float? {
+    func side(_ x: Float, _ z: Float, _ s: Float) -> Float? {
         guard let y = surface(axis: 1, sign: s, x, z), y > half * 0.45 else { return nil }
         return y
     }
 
     /// The roof's height at (`x`, `y`), under what stands on it.
-    private func roof(_ x: Float, _ y: Float) -> Float? { surface(axis: 2, sign: 1, x, y, below: top + 0.5) }
+    func roof(_ x: Float, _ y: Float) -> Float? { surface(axis: 2, sign: 1, x, y, below: top + 0.5) }
 
     // MARK: Triangles
 
-    /// A triangle seen from the side `outward` points to.
-    private mutating func tri(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false) {
+    /// A triangle seen from the side `outward` points to; `plain` in its
+    /// own colour whichever way it turns (decision 2173).
+    mutating func tri(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false, plain: Bool = false) {
         var n = (b - a).cross(c - a)
         guard n.length > 0 else { return }
         let turned = n.x * outward.x + n.y * outward.y + n.z * outward.z < 0
         if turned { n = n * -1 }
         n = n * (1 / n.length)
         // A face is shaded by the way it turns, as the pack's own are (decision 439); a bulb is not.
-        let shown = lit ? colour : Map3DColor.shaded(colour, 0.8 + 0.2 * max(0, n.z))
+        let shown = lit || plain ? colour : Map3DColor.shaded(colour, 0.8 + 0.2 * max(0, n.z))
         for p in turned ? [a, c, b] : [a, b, c] {
             out.append(Map3DVertex(p, normal: n, color: shown, layer: lit ? Map3DVertex.glowing : Map3DVertex.plain))
         }
     }
 
-    private mutating func quad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false) {
-        tri(a, b, c, colour, outward: outward, lit: lit)
-        tri(a, c, d, colour, outward: outward, lit: lit)
+    mutating func quad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false, plain: Bool = false) {
+        tri(a, b, c, colour, outward: outward, lit: lit, plain: plain)
+        tri(a, c, d, colour, outward: outward, lit: lit, plain: plain)
     }
 
     /// A triangle seen from both sides.
@@ -566,9 +567,9 @@ extension GameSession {
         guard christmasLiveryAvailable, world.lines.contains(where: { $0.id == line && !$0.isFreight }) else { return }
         var chosen = christmasLiveryChosen.filter { id in world.lines.contains { $0.id == id } }
         if on { chosen.insert(line) } else { chosen.remove(line) }
-        guard chosen != christmasLiveryChosen else { return }
-        christmasLiveryChosen = chosen
-        christmasLiveryChanged?(chosen)
+        // Decision 2173: one event's livery at a time.
+        if on { changeOpeningLivery(to: openingLiveryChosen.subtracting([line])) }
+        changeChristmasLivery(to: chosen)
     }
 
     /// Decision 795 (later): whether every passenger line wears the
@@ -585,8 +586,7 @@ extension GameSession {
     public func setChristmasLiveryOnAllPassengerLines(_ on: Bool) {
         guard christmasLiveryAvailable else { return }
         let chosen = on ? Set(world.lines.filter { !$0.isFreight }.map(\.id)) : []
-        guard chosen != christmasLiveryChosen else { return }
-        christmasLiveryChosen = chosen
-        christmasLiveryChanged?(chosen)
+        changeOpeningLivery(to: openingLiveryChosen.subtracting(chosen))
+        changeChristmasLivery(to: chosen)
     }
 }

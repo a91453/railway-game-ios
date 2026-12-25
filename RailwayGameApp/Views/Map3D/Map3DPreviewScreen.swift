@@ -578,6 +578,14 @@ struct Map3DPreviewScreen: View {
         .onChange(of: session.christmasLiveryLines) { _, _ in
             feed.update(session: session, palette: scenePalette)
         }
+        // Decision 2173: and the opening livery.
+        .onChange(of: session.openingLiveryLines) { _, _ in
+            feed.update(session: session, palette: scenePalette)
+        }
+        // Decision 2173: riding along with a train is an opening mission.
+        .onChange(of: session.followedTrain?.id, initial: true) { _, train in
+            if train != nil { session.noteOpeningDeed(.rode) }
+        }
         // Decision 983: and a line's trains repainted.
         .onChange(of: session.trainPaintChosen) { _, _ in
             feed.update(session: session, palette: scenePalette)
@@ -1184,8 +1192,10 @@ struct Map3DPreviewScreen: View {
         // A real-world map's data, written on the photo as the postcard
         // writes its credit (decision 215).
         let credit = DataSourceCredits.map3DPhoto(at: session.map3DWorld.geoAnchor, in: DisplayLanguage.app)
+        let camera = cameraLink.camera
         view.capture { image in
             guard let image else { return }
+            noteOpeningPhoto(from: camera)
             photo.snapshot = Map3DSnapshot(image: Self.credited(image, credit), title: title)
         }
     }
@@ -1372,8 +1382,10 @@ struct Map3DPreviewScreen: View {
         let title = session.followedTrain.map(\.name) ?? language.text("3D Map", "3D 地圖")
         let credit = DataSourceCredits.map3DPhoto(at: session.map3DWorld.geoAnchor, in: language)
         let photo = photo, photoMode = photoMode
+        let camera = cameraLink.camera
         view.capture { image in
             guard let image else { return }
+            noteOpeningPhoto(from: camera)
             let picture = Self.credited(image, credit)
             Map3DPhotoSaver.shared.save(picture) { saved in
                 if saved {
@@ -1383,6 +1395,16 @@ struct Map3DPreviewScreen: View {
                 }
             }
         }
+    }
+
+    /// Decision 2173: a photo just taken from `camera` that shows one of the
+    /// map's landmarks is an opening mission's.
+    private func noteOpeningPhoto(from camera: Map3DCamera?) {
+        guard OpeningEvent.isOn(at: EventClock.now), let camera, let scene else { return }
+        let world = session.map3DWorld
+        if OpeningLandmarkPhoto.showsLandmark(in: world, camera: camera, origin: (scene.originX, scene.originY), ground: { x, z in
+            scene.drawnGround.height(x: x, z: z, world: world)
+        }) { session.noteOpeningDeed(.photographedLandmark) }
     }
 
     /// Leaves the photo mode: a train it followed is let go, and the

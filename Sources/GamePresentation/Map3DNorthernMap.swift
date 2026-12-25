@@ -170,7 +170,7 @@ public enum Map3DSnowTrees {
                                        stripe: (channel(prop.stripe.0, 0), channel(prop.stripe.1, 8), channel(prop.stripe.2, 16)))
             snowed.group = prop.group
             snowed.lit = prop.lit
-            snowed.christmas = prop.christmas
+            snowed.livery = prop.livery
             return snowed
         }
     }

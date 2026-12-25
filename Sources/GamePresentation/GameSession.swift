@@ -1573,6 +1573,20 @@ public final class GameSession {
     /// Decision 795: told of the lines chosen each time the player changes
     /// them, for the launcher to keep.
     @ObservationIgnored var christmasLiveryChanged: ((Set<LineID>) -> Void)?
+    /// Decision 2173: the opening livery's, as the three above: the lines
+    /// chosen (``LauncherPreferences/openingLiveries``), whether it is
+    /// unlocked (``OpeningEventRecords/hasLivery``), and who keeps them.
+    public internal(set) var openingLiveryChosen: Set<LineID> = []
+    public internal(set) var openingLiveryAvailable = false
+    @ObservationIgnored var openingLiveryChanged: ((Set<LineID>) -> Void)?
+    /// Decision 2173: whether the player's postcards carry the opening's
+    /// mark (``OpeningEventRecords/hasPostcardMark``), from the launcher.
+    public internal(set) var hasOpeningPostcardMark = false
+    /// Decision 2173: looks whether the opening festival's missions are
+    /// done, with what the player just did, if anything; the launcher's.
+    @ObservationIgnored var openingEventCheck: ((OpeningDeed?) -> Void)?
+    /// Decision 2173: the opening's fireworks wait for the 3D map.
+    @ObservationIgnored var openingShowWaits = false
     /// Decision 983: the paint the player chose for each line's trains, by
     /// the model's family (``TrainPaintFamily/id``) and the paint's name
     /// (``TrainPaint/id``); a line or a family not here wears its own. From
