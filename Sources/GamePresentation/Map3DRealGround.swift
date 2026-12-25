@@ -1502,6 +1502,20 @@ extension Map3DScene.Builder {
             }
         }
     }
+
+    /// Decision 2033: no tree or street furniture on the landmarks that
+    /// keep them off (``Map3DLandmarkRegistration/clearsProps``), on the
+    /// ground of their own model alone.
+    mutating func removePropsOnLandmarks() {
+        let plans = state.landmarks.propFreePlans
+        guard !plans.isEmpty else { return }
+        for (key, instances) in props {
+            props[key] = instances.filter { instance in
+                let foot = Map3DPoint(instance.transform[12], 0, instance.transform[14])
+                return !plans.contains { $0.holds(foot) }
+            }
+        }
+    }
 }
 
 extension Map3DScene.Builder {

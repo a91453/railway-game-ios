@@ -332,6 +332,7 @@ extension Map3DScene {
         // where the track, a station or a landmark is are taken away.
         builder.addConifers(clearOf: builder.state.realTrains.realTrackCells)
         builder.removeProps(on: builtOn)
+        builder.removePropsOnLandmarks()
         // Decision 458: the bushes on the stations' plazas and the grass
         // beside the line.
         builder.addStationBushes()
