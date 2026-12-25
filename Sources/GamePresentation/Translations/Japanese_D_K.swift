@@ -30,6 +30,7 @@ Data	データ
 Data Sources and Licences	データ出典とライセンス
 Dataset	データセット
 Dataset (data.gov.tw)	データセット（data.gov.tw）
+Date	日付
 Dawn	夜明け
 Day	日付
 Day pass	1日乗車券
@@ -418,6 +419,9 @@ Finnish night train, double-deck sleepers (Sr2)	フィンランドの夜行列�
 Finnish night train, double-deck sleepers (Sr3)	フィンランドの夜行列車（2階建て寝台車・Sr3）
 Fireworks light up the 3D night map over Taipei 101, Victoria Harbour, Kobe and other landmarks, 26 December to 6 January.	12月26日〜1月6日、3D夜景マップの台北101やビクトリア・ハーバー、神戸港などのランドマーク上空に花火が上がり、大晦日が最も賑わいます。
 First Class	一等駅
+First double track	最初の複線
+First line	最初の路線
+First real line	初めての実在路線
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
 First train {0} · Last train {1}	始発 {0} · 終電 {1}
@@ -500,6 +504,7 @@ Free	空き
 Free play	フリープレイ
 Free play cannot become a managed company again. Start a new game to manage one.	フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。
 Free play cannot sign a term loan. The ones already signed can still be repaid early.	フリープレイでは定期借入を契約できません。契約済みの借入は繰上返済できます。
+Free play does not note when things were built, so there is no growth to play back.	フリープレイでは建設した日付が残らないため、成長の過程は再生できません。
 Free play has no fares or running costs, and you set each station's ridership. Building and buying cost nothing from then on, and achievements are no longer counted. It cannot become a managed company again.	フリープレイでは運賃も運行費用もなく、各駅の利用者を設定できます。以後の建設と購入は無料になり、実績も数えられなくなります。経営モードには戻せません。
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。

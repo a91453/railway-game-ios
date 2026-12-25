@@ -166,6 +166,9 @@ extension Map3DScene.Builder {
         /// it does, asked once of the whole network
         /// (``stationLandmarkPlace(_:snapshot:frame:)``).
         var stationPlaces: [String: StationLandmarkPlace] = [:]
+        /// Decision 2162: the rail decks of the landmarks that stand
+        /// (``railDecks(_:frame:)``), `nil` until asked.
+        var railDecks: [PlacedRailDeck]?
         /// Decision 1109: how high each registered landmark that is no
         /// station stands (its ``LandmarkFooting/ground``), by its id,
         /// for what is laid to it (Ocean Park's cable car's rope at its
@@ -251,7 +254,12 @@ extension Map3DScene.Builder {
                 let body = landmark.registration?.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
                     ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models.near), origin: centre, rotation: 0)
                 // Decision 1987: nor one whose terraces were not cut.
-                guard isClearOfTrack(body), state.terraces.stands[landmark.id] ?? true else { continue }
+                // Decision 2162: one the track runs on, where it does.
+                if landmark.registration?.railDeck != nil {
+                    guard railDecks(snapshot, frame: frame).contains(where: { $0.landmark == landmark.id }) else { continue }
+                } else {
+                    guard isClearOfTrack(body), state.terraces.stands[landmark.id] ?? true else { continue }
+                }
                 let footing = landmarkFooting(of: models.near, body: body, centre: centre, baseHeight: landmark.baseHeight,
                                               sink: landmark.sink, deck: landmark.deck, registration: landmark.registration)
                 if let plinth = footing.plinth {
@@ -342,6 +350,9 @@ extension Map3DScene.Builder {
         // On its podium where the ground is lower than its foot; one
         // sunk into a hillside (decision 913) with its floor on the
         // ground at its middle, its foot that far below.
+        // Decision 2162: one the track runs on where it was surveyed, as
+        // its track is.
+        if registration?.railDeck != nil { return LandmarkFooting(ground: baseHeight - sink, plinth: nil) }
         var found = sink > 0 ? drawnGround(x: centre.x, z: centre.z)
             : body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
         // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
@@ -394,7 +405,9 @@ extension Map3DScene.Builder {
     /// other).
     func landmarkDecks(frame: RealWorldFrame) -> [LandmarkPlan] {
         Map3DLandmarkRegistry.landmarks.compactMap { landmark in
-            guard landmark.deck != nil else { return nil }
+            // Decision 2162: and a railway's bridge with a road in it, where
+            // it stands.
+            guard landmark.deck != nil || state.landmarks.railDecks?.contains(where: { $0.landmark == landmark.id }) == true else { return nil }
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             guard contains(x: place.x, y: place.y) else { return nil }
             let centre = point(x: place.x, y: place.y, height: 0)

@@ -4973,8 +4973,11 @@ extension RealLineLaying {
         }()
         func mainPlan(rise: TrackRise) -> (plan: RealWorldDemo.TrackPlan, shortBridges: [ClosedRange<Double>]) {
             let shortBridges = RealLineAcquisition.shortBridges(carried, length: path.length, forced: forced, keepOut: zones + cutApproaches, rise: rise)
+            let ends = forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }
+            // Decision 2162: and on a landmark's deck.
+            let decks = RealLineAcquisition.railDeckNodes(carried, length: path.length, forced: ends, keepOut: zones, rise: rise)
             let plan = RealWorldDemo.TrackPlan(
-                path, forced: forced + shortBridges.flatMap { [$0.lowerBound, $0.upperBound] }, avoiding: zones, close: loopSpans.map { $0.a...$0.b } + besideFolds,
+                path, forced: ends + decks, avoiding: zones, close: loopSpans.map { $0.a...$0.b } + besideFolds,
                 start: joined.map { ($0.node.plan, $0.way) }, rise: rise, structure: .automatic, folds: folds
             )
             return (plan, shortBridges)

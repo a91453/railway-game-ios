@@ -135,6 +135,8 @@ extension Map3DScene {
                                 names: builder.look.streets.hasStreetNameSigns)
             // BRIDGE-LANDMARK-DECK: a landmark bridge's road on its own
             // deck, not the map's bridge too.
+            // Decision 2162: and a railway bridge's, where the track is on it.
+            _ = builder.railDecks(snapshot, frame: frame)
             real = real?.leavingOut(builder.landmarkDecks(frame: frame))
             // Decision 1110 (continued): a park's back lanes are its models' paths.
             real = real?.leavingOutServiceRoads(within: builder.levelledSiteSquares(frame: frame))
@@ -202,6 +204,9 @@ extension Map3DScene {
         var runways = Set<ChunkKey>()
         if let airfields, let worldFrame { runways = builder.addAirfields(airfields, frame: worldFrame) }
         builder.mark("airfields")
+        // Decision 2162: the track on a landmark's deck, asked before it is
+        // laid.
+        if let worldFrame { _ = builder.railDecks(snapshot, frame: worldFrame) }
         let cleared = builder.addTrack(snapshot)
         builder.addTrenches()
         if let lineBands { builder.addLineBands(lineBands, snapshot: snapshot) }
