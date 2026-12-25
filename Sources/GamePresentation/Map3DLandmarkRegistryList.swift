@@ -308,5 +308,6 @@ extension Map3DLandmarkRegistry {
         Map3DYasakaShrine.registration,
         Map3DHikoneCastle.registration,
         Map3DUmekojiRoundhouse.registration,
+        Map3DAmagasakiCastle.registration,
     ]
 }
