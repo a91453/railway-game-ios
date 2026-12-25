@@ -158,6 +158,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor; the floor there is higher too, and the ground the map draws
         // is over none of its court (`Map3DTaichungPrefecturalHallTests`).
         "tw-landmark-taichung-prefectural-hall",
+        // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
+        // 4 m deep): the map climbs from its middle to its northern end, and
+        // this measure takes the ground at its middle for its floor. Its
+        // main hall stands on a floor of its own as much higher, and the
+        // ground is over none of its paving or steps
+        // (`Map3DMinatogawaShrineTests`).
+        "jp-landmark-minatogawa-shrine",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
