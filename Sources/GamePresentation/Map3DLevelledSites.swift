@@ -36,6 +36,7 @@ struct Map3DLevelledSite: Sendable {
 enum Map3DLevelledSites {
     static let sites: [Map3DLevelledSite] = [
         Map3DHKDreamPark.site,
+        Map3DWakayamaCastle.site,
     ]
 }
 

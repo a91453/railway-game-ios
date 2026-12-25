@@ -144,6 +144,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is 2.45 m higher than that and its yard's 0.45 m; on the ground the
         // map draws both are clear of it (`Map3DTaoyuanMainLibraryTests`).
         "tw-fort-san-domingo",
+        // Decision 2031, Wakayama Castle's keep (`sink` 11 m) on
+        // Torafusuyama: this measure reads the ground before it is levelled, a ridge
+        // 0.77 m higher under one of its walls than at its middle, and takes
+        // the ground at its middle for its floor. As the map draws it the hilltop
+        // is level and all the paving is clear of it
+        // (`Map3DWakayamaCastleTests`).
+        "jp-landmark-wakayama-castle",
         // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
         // before the ground is levelled, it rises 0.7 m to its east wing,
         // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
