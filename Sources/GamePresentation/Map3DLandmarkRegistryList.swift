@@ -300,6 +300,7 @@ extension Map3DLandmarkRegistry {
         Map3DKobeMaritimeMuseum.registration,
         Map3DKobeStation.registration,
         Map3DKyoceraDomeOsaka.registration,
+        Map3DHirakataParkFerrisWheel.registration,
         Map3DByodoinPhoenixHall.registration,
         Map3DTodaijiDaibutsuden.registration,
         Map3DKaohsiungNationalStadium.registration,

@@ -164,6 +164,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is level and all the paving is clear of it
         // (`Map3DWakayamaCastleTests`).
         "jp-landmark-wakayama-castle",
+        // Decision 2086, the big wheel on its hill by Hirakata-koen (`sink`
+        // 4.4 m): its level square is cut into the hill to the south, where
+        // the ground is 4.8 m over it, and stands out of it to the north
+        // (`Map3DHirakataParkFerrisWheelTests`).
+        "jp-landmark-hirakata-park-ferris-wheel",
         // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
         // before the ground is levelled, it rises 0.7 m to its east wing,
         // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
