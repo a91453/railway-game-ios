@@ -167,8 +167,8 @@ final class Map3DRoundhouseStockTests: XCTestCase {
                        roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
                        roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.keptColours.contains(Map3DR200.navy))
-        XCTAssertTrue(builder.keptColours.contains(Map3DR200.white))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DR200.navy) })
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DR200.white) })
     }
 }
 

@@ -1011,12 +1011,12 @@ extension Map3DScene.Builder {
                 for base in footing.bases { model.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
                 let mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
                 if full { shape = mesh }
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: centre)
                 self.mesh(at: centre) { $0.append(mesh) }
                 // Decision 581, later: the roundhouse's parked locomotives.
                 if landmark == .changhuaRoundhouse {
                     let stock = Map3DRoundhouseStock.model(full: full).placed(origin: centre, ground: ground, rotation: landmark.rotation)
-                    keptColours.formUnion(stock.vertices.map(\.color))
+                    keepLandmarkColours(stock.vertices.lazy.map(\.color), at: centre)
                     self.mesh(at: centre) { $0.append(stock) }
                 }
             }
