@@ -578,4 +578,38 @@ final class TourismTests: XCTestCase {
         try kept.investInSouvenirShop(of: AttractionID(rawValue: 1))
         XCTAssertGreaterThan(kept.dailyDemand(from: ids[0], to: ids[3]), before)
     }
+
+    /// Decision 2176: `renameAttraction` updates every matching attraction
+    /// without force-unwrapping `tourism`, and leaves worlds with no tourism
+    /// or no matching sight unchanged.
+    func testRenameAttractionHandlesMissingSingleAndDuplicateMatches() throws {
+        var withoutTourism = try GameWorld(
+            bounds: WorldBounds(width: 12_288, height: 3_072),
+            economy: fixtureEconomy(balance: 100_000, costs: testCosts)
+        )
+        withoutTourism.renameAttraction("Old Street", name: "新街", englishName: "New Street")
+        XCTAssertNil(withoutTourism.tourism)
+
+        var world = try world()
+        let beforeMissing = world
+        world.renameAttraction("No Such Place", name: "新街", englishName: "New Street")
+        XCTAssertEqual(world, beforeMissing)
+
+        let id = AttractionID(rawValue: 1)
+        try world.investInSouvenirShop(of: id)
+        world.addAttractions([
+            Attraction(id: AttractionID(rawValue: 2), name: "港灣", englishName: "Harbour",
+                       point: PlanPoint(x: 9_000, y: 1_536), kind: .coast, baseStars: 400),
+            Attraction(id: AttractionID(rawValue: 3), name: "老街分館", englishName: "Old Street",
+                       point: PlanPoint(x: 10_000, y: 1_536), kind: .town, baseStars: 200),
+        ])
+        world.renameAttraction("Old Street", name: "歷史老街", englishName: "Historic Street")
+        let attractions = try XCTUnwrap(world.tourism?.attractions)
+        XCTAssertEqual(attractions.map(\.name), ["歷史老街", "港灣", "歷史老街"])
+        XCTAssertEqual(attractions.map(\.englishName), ["Historic Street", "Harbour", "Historic Street"])
+        XCTAssertEqual(attractions[0].id, id)
+        XCTAssertEqual(attractions[0].souvenir, 1)
+        XCTAssertEqual(attractions[1].id, AttractionID(rawValue: 2))
+        XCTAssertEqual(attractions[2].id, AttractionID(rawValue: 3))
+    }
 }

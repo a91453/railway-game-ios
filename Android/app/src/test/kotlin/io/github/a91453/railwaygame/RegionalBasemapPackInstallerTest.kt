@@ -253,7 +253,12 @@ class RegionalBasemapPackInstallerTest {
     @Test
     fun onlyAPlainHttpsAddress_isAllowed() {
         for (url in listOf(
-            "https://maps.example/a.pmtiles", "HTTPS://maps.example/a", "https://maps.example:8443/x/a..b/a?v=1&n=..", "https://[2001:db8::1]/a",
+            "https://maps.example/a.pmtiles",
+            "HTTPS://maps.example/a",
+            "https://maps.example:8443/x/a..b/a?v=1&n=..",
+            "https://github.com/a91453/railway-game-ios/releases/download/v1/a.pmtiles",
+            "https://objects.githubusercontent.com/a.pmtiles",
+            "https://www.alongthelinegame.com/maps/a.pmtiles",
         )) {
             assertTrue(url, RegionalBasemapPackInstaller.isAllowedUrl(url))
         }
@@ -264,6 +269,9 @@ class RegionalBasemapPackInstallerTest {
             "https://maps.example/%2e%2e/a", "https://maps.example/x%2F..%2Fa", "https://maps.example/./a", "https://maps.example/a b",
             " https://maps.example/a", "https://maps.example/a\n", "https://maps.example\\a", "https://maps.example/圖", "https://maps.example:99999/a",
             "https://maps.example:0/a",
+            "https://[2001:db8::1]/a", "https://localhost/a", "https://127.0.0.1/a", "https://10.0.0.1/a", "https://172.16.0.1/a",
+            "https://192.168.1.1/a", "https://169.254.169.254/latest/meta-data/", "https://[::1]/a", "https://[fc00::1]/a", "https://[fe80::1]/a",
+            "https://github.com@127.0.0.1/a", "https://evil.com/a",
         )) {
             assertFalse(url, RegionalBasemapPackInstaller.isAllowedUrl(url))
             assertEquals(url, 0, parse(record(basemap = fileText(url = StyleJson.write(url)))).size)
