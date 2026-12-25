@@ -41,6 +41,7 @@ enum Map3DSurveyedGrounds {
         Map3DRovaniemiArcticVillage.ground,
         Map3DKyotoKiyomizuDera.ground,
         Map3DHoryujiSaiin.ground,
+        Map3DIsahayaMeganebashi.ground,
     ]
 }
 

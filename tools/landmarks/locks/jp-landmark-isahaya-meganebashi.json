@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-isahaya-meganebashi: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-isahaya-meganebashi" : {
+      "hash" : "6d48408783dda08c",
+      "triangles" : 4416
+    },
+    "jp-landmark-isahaya-meganebashi-far" : {
+      "hash" : "a1e26e4c0e142618",
+      "triangles" : 1950
+    }
+  }
+}
