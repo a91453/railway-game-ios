@@ -6031,7 +6031,7 @@ extension RealLineLaying {
                 let trial = try work.trial(of: bought) { () throws(GameError) in
                     var probe = world.pricingCopy()
                     let price = try build(bought, in: &probe)
-                    return RealLineTrial(acquisition: bought, price: price, before: world, after: probe)
+                    return RealLineTrial(acquisition: bought, price: price, before: work.fingerprint(of: world), after: probe)
                 }
                 return (RealLineOffer(line: line, acquisition: bought, price: trial.price, problem: nil, trial: trial), false, nil)
             } catch {

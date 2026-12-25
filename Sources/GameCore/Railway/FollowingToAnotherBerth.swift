@@ -84,7 +84,7 @@ extension GameWorld {
     private func trainsBound(for station: StationID, besides candidate: TrainID) -> [Stopping] {
         trains.compactMap { other in
             guard other.id != candidate, other.position != nil, case .travellingToStop(let call, _)? = other.execution,
-                  other.timetable[call].station == station
+                  other.timetable.indices.contains(call), other.timetable[call].station == station
             else { return nil }
             return stopping(other)
         }

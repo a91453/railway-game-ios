@@ -77,8 +77,9 @@ public struct NetworkPostcard: Hashable, Sendable {
         // or OpenStreetMap's base map (they cannot be drawn into a picture),
         // so it owes only the railways' credit, on a real-world map, where
         // the stations and the traced lines come from TDX and OpenStreetMap
-        // (and v2's coast, from OpenStreetMap too).
-        credit = world.geoAnchor == nil ? "" : DataSourceCredits.mapCorner(baseMap: false, railways: true, in: language)
+        // (and v2's coast, from OpenStreetMap too). Decision 2065: on a map
+        // outside Taiwan, that map's own sources.
+        credit = world.geoAnchor == nil ? "" : DataSourceCredits.mapCorner(baseMap: false, railways: true, at: world.geoAnchor, in: language)
         region = Self.region(of: world)
     }
 

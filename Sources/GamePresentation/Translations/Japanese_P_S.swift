@@ -62,6 +62,7 @@ Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
 Penghu Airport	澎湖空港
+Penny's Bay Theme Park	竹篙湾テーマパーク
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口

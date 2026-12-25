@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kobe-mosaic-ferris-wheel: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kobe-mosaic-ferris-wheel" : {
+      "hash" : "a51d4e0c86ebec7b",
+      "triangles" : 2390
+    },
+    "jp-landmark-kobe-mosaic-ferris-wheel-far" : {
+      "hash" : "25f149d3f1b3d267",
+      "triangles" : 1050
+    }
+  }
+}
