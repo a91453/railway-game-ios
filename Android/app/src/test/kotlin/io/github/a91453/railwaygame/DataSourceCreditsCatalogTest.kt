@@ -59,7 +59,7 @@ class DataSourceCreditsCatalogTest {
             CreditSectionId.GLOBAL to 7,
             CreditSectionId.TAIWAN to 10,
             CreditSectionId.HONG_KONG to 12,
-            CreditSectionId.KYUSHU to 19,
+            CreditSectionId.KYUSHU to 20,
             CreditSectionId.KANSAI to 12,
             CreditSectionId.ROVANIEMI to 8,
             CreditSectionId.SOUNDS to 2,
