@@ -1382,6 +1382,8 @@ selected_pattern() {
 # (604, 555 and 374 s), times what decision 1889 left of each on one 4-core
 # machine (0.65, 0.67 and 0.85). MinquanWestLayoutTests (60-80 s) and
 # RealLineTerminalThroatDeadlockTests (66-75 s), new, had none.
+# Decision 2173 (2026-12-25): Map3DOpeningLiveryTests, new, 19-23 s on one
+# 4-core machine; OpeningEventTests and Map3DOpeningShowTests take under 1 s.
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
   Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:40 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:49
   DepotLadderSpacingTests:8 Map3DGroundTintTests:7 RoadLookRealTests:6 StationSecondNameTests:3
@@ -1398,7 +1400,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126
   Map3DHSRStudioStationTests:25 Map3DStreamingPaceTests:33 TrainPortraitTests:32 Map3DHKWestKowloonTests:11
   Map3DSuspensionBridgeTests:22 FukuokaRailwaysTests:89 RealUndergroundTests:63 TimetableCheckupTests:47
   TimetableCheckupTaiwanTests:44 HongKongDepotTests:102 RovaniemiRailwaysTests:23 HongKongBuildingsTests:64
-  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DWinterLightsTests:20 RovaniemiBuildingsTests:22
+  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DOpeningLiveryTests:24 Map3DWinterLightsTests:20 RovaniemiBuildingsTests:22
   TerminalPlatformWaitTests:12 HolderUpdateTests:13 Map3DCityPaletteTests:20 SpacingRingTests:8
   FerryFollowTests:15 HongKongAirportTests:19 TrafficMeetIndexTests:18 RoadJoinDrawRealMapTests:2
   HongKongTungChungDayTests:26 Map3DFarViewTests:950 HongKongEveryLineTests:44 HongKongMapTests:39

@@ -480,7 +480,8 @@ final class Map3DModelBuffers: @unchecked Sendable {
         )
         let baseVertices = packedPlain.map(\.unpacked)
         let dressedVertices = livery == .opening
-            ? Map3DOpeningLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
+            ? Map3DOpeningLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear,
+                                         keepsPaint: Map3DOpeningLivery.keepsPaint(model.name))
             : Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
         let packed = Map3DPackedVertex.pack(dressedVertices)
         let buffer = packed.withUnsafeBytes { bytes in

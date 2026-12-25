@@ -270,7 +270,7 @@ func car(_ index: Int,_ variant: Variant,nose: Float,night: Bool,line: UInt32) -
     case .opening:
         if let wear=pack.christmas[index] {
             tris=[]
-            take(Map3DOpeningLivery.dressed(model.vertices,minimum:model.minimum,maximum:model.maximum,wear:wear))
+            take(Map3DOpeningLivery.dressed(model.vertices,minimum:model.minimum,maximum:model.maximum,wear:wear,keepsPaint:Map3DOpeningLivery.keepsPaint(model.name)))
         }
     }
     tris+=decoration.out

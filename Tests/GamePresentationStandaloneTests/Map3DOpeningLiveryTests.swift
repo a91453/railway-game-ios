@@ -17,14 +17,15 @@ final class Map3DOpeningLiveryTests: XCTestCase {
     private func dressed(_ name: String) throws -> Dressed {
         let pack = Map3DModelPack.standard, index = try XCTUnwrap(pack.index(of: name), name)
         let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
-        let all = Livery.dressed(model.vertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
+        let all = Livery.dressed(model.vertices, minimum: model.minimum, maximum: model.maximum, wear: wear, keepsPaint: Livery.keepsPaint(name))
         return Dressed(model: model, wear: wear, shell: Array(all.prefix(model.vertices.count)), marks: Array(all.dropFirst(model.vertices.count)))
     }
 
-    /// Heads of every kind: long noses, flat fronts, a tram, a metro, a
-    /// charcoal express, a black and white one.
+    /// Heads of every kind: long noses, flat fronts, trams, a metro, a
+    /// charcoal express, black and white ones, dark grey ones.
     private static let heads = ["set-highSpeed-head", "set-puyuma-head", "set-emu500-head", "set-emu3000-head", "set-emu800-head",
-                                "set-wenhu370-head", "set-danhaiLRT-head", "set-mtrUrbanLine-head", "set-pushPull-head", "set-ALISHAN-head"]
+                                "set-wenhu370-head", "set-danhaiLRT-head", "set-mtrUrbanLine-head", "set-pushPull-head", "set-ALISHAN-head",
+                                "set-n700a-head", "set-greenTram-head"]
 
     private func isShade(_ colour: UInt32, of base: UInt32) -> Bool {
         let have = Map3DChristmasLivery.channels(colour), want = Map3DChristmasLivery.channels(base)
@@ -80,6 +81,75 @@ final class Map3DOpeningLiveryTests: XCTestCase {
                 XCTAssertLessThanOrEqual(v.x, model.maximum.x + 0.15, "\(name): not hung out in front")
             }
         }
+    }
+
+    /// A dark grey express (its body is as dark as glass) turns navy too:
+    /// the most of its walls, though they pass for glass by colour.
+    func testADarkBodyTurnsNavy() throws {
+        let car = try dressed("set-kyushu787-head"), model = car.model
+        let changed = stride(from: 0, to: model.vertices.count - 2, by: 3).filter { model.vertices[$0] != car.shell[$0] }
+        XCTAssertGreaterThan(changed.count, 100)
+        for first in changed { XCTAssertTrue(isShade(car.shell[first].color, of: Livery.navy)) }
+        let body = try XCTUnwrap(Livery.darkBody(of: model.vertices, minimum: model.minimum, maximum: model.maximum, top: car.wear.top))
+        XCTAssertTrue(body.isGlassColoured)
+        // Its windows are panes of their own, and stay.
+        XCTAssertTrue(changed.allSatisfy { ![Map3DVertex.trainGlass, Map3DVertex.trainGlassLit].contains(model.vertices[$0].layer) })
+    }
+
+    /// A long nose is the shell up to the full height of the roof, with no
+    /// piece of its own colour left on it; a flat front has none.
+    func testALongNoseIsPaintedWhole() throws {
+        for name in ["set-n700a-head", "set-highSpeed-head", "set-n700s-head"] {
+            let car = try dressed(name), model = car.model
+            let noses = Livery.noses(of: model.vertices, minimum: model.minimum, maximum: model.maximum, wear: car.wear)
+            XCTAssertLessThan(noses.front, model.maximum.x - 3, name)
+            XCTAssertGreaterThan(noses.front, 0, name)
+            var left: Float = 0, all: Float = 0
+            for first in stride(from: 0, to: model.vertices.count - 2, by: 3) {
+                let a = model.vertices[first], b = model.vertices[first + 1].position, c = model.vertices[first + 2].position
+                let middle = (a.position + b + c) * (1 / 3)
+                guard middle.x > noses.front, a.nz > 0.5, a.layer == Map3DVertex.plain, !a.glows, !Map3DTrainLights.isGlass(a.color),
+                      Map3DChristmasLivery.luminance(a.color) > 0.6 else { continue }
+                let area = (b - a.position).cross(c - a.position).length
+                all += area
+                if a == car.shell[first] { left += area }
+            }
+            XCTAssertGreaterThan(all, 0, name)
+            XCTAssertLessThan(left, all * 0.05, "\(name): what still shows its own colour")
+        }
+        // Nor has one whose roof is higher over its air conditioners.
+        for name in ["set-emu500-head", "set-jreastE235-head", "set-nagasakiTram5000-head", "set-keikyuNew1000-head"] {
+            let flat = try dressed(name)
+            XCTAssertEqual(Livery.noses(of: flat.model.vertices, minimum: flat.model.minimum, maximum: flat.model.maximum, wear: flat.wear).front, .infinity, name)
+        }
+    }
+
+    /// A tram's windscreen reaches low: the headmark is under the glass.
+    func testATramsHeadmarkIsClearOfItsGlass() throws {
+        for name in ["set-greenTram-head", "set-fiveSectionLRT-head", "set-sevenSectionLRT-head", "set-nagasakiTram3000-head", "set-nagasakiTram6000-head"] {
+            let car = try dressed(name), model = car.model
+            // The lowest corner of the panes on the front.
+            let panes = stride(from: 0, to: model.vertices.count - 2, by: 3).filter { first in
+                let a = model.vertices[first]
+                return [Map3DVertex.trainGlass, Map3DVertex.trainGlassLit].contains(a.layer) && a.nx > 0.5 && a.x > model.maximum.x - 1.5
+            }
+            let glass = try XCTUnwrap(panes.flatMap { model.vertices[$0..<$0 + 3].map(\.z) }.min(), name)
+            let face = car.marks.filter { $0.color == Livery.cream }
+            XCTAssertFalse(face.isEmpty, name)
+            for v in face { XCTAssertLessThanOrEqual(v.z, glass + 0.01, name) }
+        }
+    }
+
+    /// A black steam engine and its tender keep their own paint, with the
+    /// line and the headmark alone; every other car is painted.
+    func testABlackSteamEngineKeepsItsPaint() throws {
+        for name in ["set-SUMMER-head", "set-SUMMER-tender", "set-SUMMERFar-head"] {
+            XCTAssertTrue(Livery.keepsPaint(name), name)
+            let car = try dressed(name)
+            XCTAssertEqual(car.shell, car.model.vertices, name)
+        }
+        XCTAssertTrue(try dressed("set-SUMMER-head").marks.contains { $0.color == Livery.cream })
+        for name in Self.heads + ["set-SUMMER-car"] { XCTAssertFalse(Livery.keepsPaint(name), name) }
     }
 
     /// A far car has the shell and the line, no headmark, and few triangles.

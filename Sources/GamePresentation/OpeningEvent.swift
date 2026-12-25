@@ -176,6 +176,12 @@ public struct OpeningEventRecords: Sendable {
         self.file = file
         let stored = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Stored.self, from: $0) }
         earned = stored.flatMap { $0.version <= Self.version ? $0.earned : nil } ?? [:]
+        #if DEBUG
+        // For a screenshot: every badge earned, none written down.
+        if ProcessInfo.processInfo.arguments.contains("-screenshot-opening-badges") {
+            for mission in OpeningMission.all { earned[mission.id] = EventClock.now }
+        }
+        #endif
     }
 
     public func hasEarned(_ mission: OpeningMission) -> Bool { earned[mission.id] != nil }

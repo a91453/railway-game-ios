@@ -205,6 +205,9 @@ struct Dresser {
     /// floor (under it, a box coloured as glass): their first corners, and
     /// how far each faces forward (model +x).
     private var glass: [(first: Int32, forward: Float)] = []
+    /// Decision 2173: the lower edge of the glass at either end that reaches
+    /// nearly to the floor, a tram's windscreen, or `nil` where none does.
+    private(set) var lowGlass: Float?
     /// The triangles over each half metre of the car's length.
     private var bins: [[Int32]]
     let low: Map3DPoint, high: Map3DPoint
@@ -235,6 +238,9 @@ struct Dresser {
             if [Map3DVertex.trainGlass, Map3DVertex.trainGlassLit].contains(v.layer), abs(v.ny) < Map3DChristmasLivery.sideward,
                min(a.z, b.z, c.z) >= minimum.z + (maximum.z - minimum.z) * 0.3 {
                 glass.append((Int32(first), v.nx))
+            } else if v.layer == Map3DVertex.trainGlass || v.layer == Map3DVertex.trainGlassLit, abs(v.nx) > 0.5,
+                      case let edge = min(a.z, b.z, c.z), edge >= bottom, max(a.x, b.x, c.x) > maximum.x - 1.5 || min(a.x, b.x, c.x) < minimum.x + 1.5 {
+                lowGlass = min(lowGlass ?? edge, edge)
             }
             guard abs(v.ny) >= Map3DChristmasLivery.sideward, v.color >> 24 == 0xFF, !Map3DTrainLights.isGlass(v.color),
                   a.z >= bottom, a.z <= top else { continue }
@@ -379,6 +385,18 @@ struct Dresser {
         var x = nose > 0 ? high.x : low.x
         for _ in 0..<80 {
             if let z = roof(x, 0), z > top - 0.3 { break }
+            x -= nose * 0.25
+        }
+        return x
+    }
+
+    /// Decision 2173: where the roof behind a long nose at `nose` is as high
+    /// as over the car's middle.
+    func fullHeight(_ nose: Float) -> Float {
+        let level = (roof((low.x + high.x) / 2, 0) ?? top) - 0.12
+        var x = nose > 0 ? high.x : low.x
+        for _ in 0..<Int((high.x - low.x) * 2) {
+            if let z = roof(x, 0), z >= level { break }
             x -= nose * 0.25
         }
         return x

@@ -20,13 +20,17 @@ public enum Map3DOpeningLivery {
     /// Below this share of a car's height is its running gear, never painted.
     static let lowest: Float = 0.18
     static let lowestPale: Float = 0.05
-    static let pale: Float = 0.7
+    static let pale: Float = 0.6
     /// More saturated than this is the car's own strong colour.
     static let strong: Float = 0.32
     /// Darker than this and nearly grey is a window band, a frame or a
     /// skirt: left as it is.
     static let dark: Float = 0.2
     static let greyish: Float = 34
+    /// A roof that takes this long to rise to its full height from a car's
+    /// end, metres, is a long nose's even where no windscreen is found (the
+    /// N700A's is part of its body).
+    static let longSlope: Float = 6
     /// The waist line's height and how far under the side windows it lies,
     /// metres; how far it stands out of the wall; its corners' pitch; the
     /// shortest piece of it drawn.
@@ -39,18 +43,23 @@ public enum Map3DOpeningLivery {
     static let mark: Float = 0.45
     static let noseMark: Float = 0.38
     static let leastMark: Float = 0.32
+    /// The least under a tram's windscreen.
+    static let tramMark: Float = 0.25
     static let markSteps = 20
 
     /// `vertices` (a model's in the pack, three to a triangle) in the
     /// livery: its shell navy, then the waist line's and the headmarks'
-    /// own triangles.
+    /// own triangles. A car that keeps its paint (``keepsPaint(_:)``) has
+    /// only those.
     public static func dressed(
-        _ vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, wear: Map3DChristmasLivery.Wear
+        _ vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, wear: Map3DChristmasLivery.Wear, keepsPaint: Bool = false
     ) -> [Map3DVertex] {
+        guard !keepsPaint else { return vertices + marks(of: vertices, minimum: minimum, maximum: maximum, wear: wear) }
         var out = vertices
         let body = darkBody(of: vertices, minimum: minimum, maximum: maximum, top: wear.top)
+        let noses = noses(of: vertices, minimum: minimum, maximum: maximum, wear: wear)
         for first in stride(from: 0, to: out.count - 2, by: 3)
-        where isShell(vertices, first, minimum: minimum, maximum: maximum, top: wear.top, darkBody: body) {
+        where isShell(vertices, first, minimum: minimum, maximum: maximum, top: wear.top, darkBody: body, noses: noses) {
             // A band of the line's colour becomes the shell too: it has no
             // shade of its own (decision 439).
             let own = vertices[first].color
@@ -67,20 +76,56 @@ public enum Map3DOpeningLivery {
         return out + marks(of: vertices, minimum: minimum, maximum: maximum, wear: wear)
     }
 
+    /// Whether the model called `name` keeps its own paint, with the waist
+    /// line and the headmark alone: a black steam engine and its tender,
+    /// whose boiler, rods and wheels would come out half painted.
+    public static func keepsPaint(_ name: String) -> Bool {
+        ["SUMMER", "SUMMERFar"].contains { set in ["head", "tender"].contains { name == "set-\(set)-\($0)" } }
+    }
+
+    /// The parts of a car ahead of `front` and behind `back` slope down to
+    /// a long nose: what looks up there is the shell, not the roof.
+    struct Noses { var front = Float.infinity, back = -Float.infinity }
+
+    static func noses(of vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, wear: Map3DChristmasLivery.Wear) -> Noses {
+        var noses = Noses()
+        guard wear.front || wear.back else { return noses }
+        let dresser = Dresser(vertices, minimum: minimum, maximum: maximum, top: wear.top, nose: wear.nose)
+        func isLong(_ nose: Float, over slope: Float) -> Bool {
+            if dresser.longNose(nose) != nil { return true }
+            // Not a flat front whose roof steps up farther back, over its
+            // air conditioners.
+            guard slope > longSlope, dresser.windscreen(nose: nose, span: mark) == nil else { return false }
+            let x = nose > 0 ? maximum.x - longSlope / 2 : minimum.x + longSlope / 2
+            return dresser.surface(axis: 2, sign: 1, x, 0).map { $0 < wear.top - 0.4 } ?? false
+        }
+        let front = dresser.fullHeight(1), back = dresser.fullHeight(-1)
+        if wear.front, isLong(1, over: maximum.x - front) { noses.front = front }
+        if wear.back, isLong(-1, over: back - minimum.x) { noses.back = back }
+        return noses
+    }
+
     /// Whether the triangle at `first` is the car's painted shell: a side,
     /// the front or a nose, neither glass nor a lamp nor a dark frame.
-    static func isShell(_ vertices: [Map3DVertex], _ first: Int, minimum: Map3DPoint, maximum: Map3DPoint, top: Float, darkBody: Float? = nil) -> Bool {
+    static func isShell(
+        _ vertices: [Map3DVertex], _ first: Int, minimum: Map3DPoint, maximum: Map3DPoint, top: Float, darkBody: DarkBody? = nil, noses: Noses = Noses()
+    ) -> Bool {
         let a = vertices[first]
-        guard a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, a.nz > -0.5,
-              !Map3DTrainLights.isGlass(a.color), !Map3DTrainLights.lensColours.contains(a.color) else { return false }
-        let middle = (a.position + vertices[first + 1].position + vertices[first + 2].position) * (1 / 3)
+        guard a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel,
+              darkBody?.isGlassColoured == true || !Map3DTrainLights.isGlass(a.color), !Map3DTrainLights.lensColours.contains(a.color) else { return false }
+        // The middle of its box, not its own: the two halves of a square
+        // panel are then both painted or neither.
+        let middle = boxMiddle(a.position, vertices[first + 1].position, vertices[first + 2].position)
         let tall = maximum.z - minimum.z, up = (middle.z - minimum.z) / tall
-        let fromEnd = min(middle.x - minimum.x, maximum.x - middle.x)
+        let fromEnd = min(middle.x - minimum.x, maximum.x - middle.x), onNose = middle.x > noses.front || middle.x < noses.back
         let own = Map3DChristmasLivery.channels(a.color), light = Map3DChristmasLivery.luminance(a.color)
         let isBand = a.color >> 24 != 0xFF, isSide = abs(a.ny) >= Map3DChristmasLivery.sideward
         let isStrong = !isBand && Map3DGlow.saturation(a.color) > strong
+        // What looks down is the underside; on a nose some faces are wound
+        // the other way.
+        guard a.nz > -0.5 || (onNose && up > 0.35) else { return false }
         // A front's low yellow and black warning board stays.
-        if isStrong, !isSide, up < 0.4, own[0] > own[2], own[1] > own[0] * 0.6 { return false }
+        if isStrong, !isSide, up < 0.4, own[0] >= own[1], own[1] > own[2], own[1] > own[0] * 0.6 { return false }
         // The car's own strong colours (a red roof, a coloured hem or cab
         // hood) are painted wherever they are.
         let isBright = isStrong && light >= 0.08
@@ -92,37 +137,64 @@ public enum Map3DOpeningLivery {
             // What looks up near the top is the roof; lower, a nose or a
             // bonnet. What stands on the roof is not the shell, but at the
             // car's very ends the front's own upper edge.
-            guard middle.z <= top + (!isSide && fromEnd < 1 ? Map3DChristmasLivery.roofOver : 0.05) else { return false }
-            if a.nz >= Map3DChristmasLivery.upward, middle.z >= top - Map3DChristmasLivery.roofUnder { return false }
+            guard middle.z <= top + (onNose || (!isSide && fromEnd < 1) ? Map3DChristmasLivery.roofOver : 0.05) else { return false }
+            if !onNose, a.nz >= Map3DChristmasLivery.upward, middle.z >= top - Map3DChristmasLivery.roofUnder { return false }
         }
         // The outside of a side wall, not the seats and poles behind the glass.
-        if isSide {
+        if isSide, !onNose {
             let tapers = fromEnd < (maximum.x - minimum.x) * Map3DChristmasLivery.cabShare
             guard abs(middle.y) >= max(abs(minimum.y), abs(maximum.y)) * (tapers ? 0.4 : isBright ? 0.6 : 0.8) else { return false }
         }
         if isBand || light >= dark || (own.max() ?? 0) - (own.min() ?? 0) >= greyish { return true }
-        return darkBody.map { abs(light - $0) < 0.03 } ?? false
+        return darkBody?.has(light) ?? false
     }
 
-    /// How light the body of a car painted charcoal is (the Ming-Ri's
-    /// coaches, the 787's), or `nil`: one whose sides are mostly a dark grey
-    /// that would else be taken for frames.
-    static func darkBody(of vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, top: Float) -> Float? {
-        var areas: [UInt32: Float] = [:]
-        var painted: Float = 0, all: Float = 0
-        let half = max(abs(minimum.y), abs(maximum.y))
+    private static func boxMiddle(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint) -> Map3DPoint {
+        Map3DPoint(min(a.x, b.x, c.x) + max(a.x, b.x, c.x), min(a.y, b.y, c.y) + max(a.y, b.y, c.y), min(a.z, b.z, c.z) + max(a.z, b.z, c.z)) * 0.5
+    }
+
+    /// The body of a car painted charcoal or black (the 787's, the black
+    /// half of the Ibusuki no Tamatebako's), which would else be taken for
+    /// window frames.
+    struct DarkBody {
+        /// How light it is.
+        let light: Float
+        /// Whether its grey is one of the window glass's colours (the
+        /// 787's): the car's panes are told by their layer instead.
+        let isGlassColoured: Bool
+
+        func has(_ light: Float) -> Bool { abs(light - self.light) < 0.05 }
+    }
+
+    /// The dark body of a car, or `nil`: a dark grey that takes up over a
+    /// quarter of its walls, from top to bottom; a window band is high up
+    /// alone and an underframe low down alone.
+    static func darkBody(of vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, top: Float) -> DarkBody? {
+        let panes: Set<Float> = [Map3DVertex.trainGlass, Map3DVertex.trainGlassLit]
+        let half = max(abs(minimum.y), abs(maximum.y)), bottom = minimum.z + (maximum.z - minimum.z) * lowest, waist = (bottom + top) / 2
+        struct Face { let colour: UInt32, area: Float, isHigh: Bool, isGlassColoured: Bool, isPainted: Bool }
+        var faces: [Face] = [], hasPanes = false
         for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(vertices[first].ny) >= Map3DChristmasLivery.sideward {
             let a = vertices[first], b = vertices[first + 1].position, c = vertices[first + 2].position
             let middle = (a.position + b + c) * (1 / 3)
-            guard a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, !Map3DTrainLights.isGlass(a.color), abs(middle.y) >= half * 0.8,
-                  middle.z >= minimum.z + (maximum.z - minimum.z) * lowest, middle.z <= top + 0.05 else { continue }
-            let area = (b - a.position).cross(c - a.position).length / 2
-            all += area
-            if isShell(vertices, first, minimum: minimum, maximum: maximum, top: top) { painted += area } else { areas[a.color, default: 0] += area }
+            if panes.contains(a.layer) { hasPanes = true }
+            guard a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, abs(middle.y) >= half * 0.8,
+                  middle.z >= bottom, middle.z <= top + 0.05 else { continue }
+            faces.append(Face(colour: a.color, area: (b - a.position).cross(c - a.position).length / 2, isHigh: middle.z > waist,
+                              isGlassColoured: Map3DTrainLights.isGlass(a.color),
+                              isPainted: isShell(vertices, first, minimum: minimum, maximum: maximum, top: top)))
         }
-        guard painted < all * 0.35, let most = areas.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key < $1.key }),
-              most.value > all * 0.25 else { return nil }
-        return Map3DChristmasLivery.luminance(most.key)
+        func body(glassColoured: Bool, over share: Float) -> DarkBody? {
+            let walls = faces.filter { glassColoured || !$0.isGlassColoured }, all = walls.reduce(0) { $0 + $1.area }
+            var areas: [UInt32: Float] = [:]
+            for face in walls where !face.isPainted { areas[face.colour, default: 0] += face.area }
+            guard let most = areas.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key < $1.key }) else { return nil }
+            let found = DarkBody(light: Map3DChristmasLivery.luminance(most.key), isGlassColoured: glassColoured)
+            let like = walls.filter { !$0.isPainted && found.has(Map3DChristmasLivery.luminance($0.colour)) }
+            let area = like.reduce(0) { $0 + $1.area }, high = like.reduce(0) { $0 + ($1.isHigh ? $1.area : 0) }
+            return area > all * share && high > area * 0.08 && high < area * 0.8 ? found : nil
+        }
+        return (hasPanes ? body(glassColoured: true, over: 0.6) : nil) ?? body(glassColoured: false, over: 0.25)
     }
 
     /// The waist line's and the headmarks' triangles for a model's `vertices`.
@@ -215,12 +287,24 @@ extension Dresser {
     /// clear of it, a gold rim round a cream face with 「祝」 in red.
     mutating func addHeadmark(nose: Float) {
         let long = longNose(nose) != nil
-        let glass = (windscreen(nose: nose, span: Map3DOpeningLivery.mark)?.z ?? bottom + (top - bottom) * 0.6) - 0.08
+        let screen = windscreen(nose: nose, span: Map3DOpeningLivery.mark)?.z ?? bottom + (top - bottom) * 0.6
+        let glass = min(screen, lowGlass ?? screen) - 0.08
         func ahead(_ y: Float, _ z: Float) -> Float? { surface(axis: 0, sign: nose, y, z) }
         // No lower than the car's floor, no higher than the glass.
-        let floor = low.z + (high.z - low.z) * (long ? 0.24 : 0.32)
+        let tall = top - low.z
+        var floor = low.z + tall * (long ? 0.27 : 0.36)
         var radius = long ? Map3DOpeningLivery.noseMark : min(Map3DOpeningLivery.mark, half * 0.36)
-        radius = min(radius, max((glass - floor) / 2, Map3DOpeningLivery.leastMark))
+        // A tram's windscreen reaches low: under it still, a smaller mark,
+        // where no coupler stands out in front.
+        let lowest = low.z + min(tall * 0.14, 0.5)
+        var least = Map3DOpeningLivery.leastMark
+        if !long, glass - floor < radius * 2, glass - lowest >= Map3DOpeningLivery.tramMark * 2 {
+            let under = min(radius, (glass - lowest) / 2)
+            if let top = ahead(0, glass), let front = ahead(0, glass - under), let foot = ahead(0, glass - under * 2), max(front, foot) - top < 0.35 {
+                (floor, radius, least) = (glass - under * 2, under, Map3DOpeningLivery.tramMark)
+            }
+        }
+        radius = min(radius, max((glass - floor) / 2, least))
         // Little room under a deep windscreen: over its lower edge.
         var height = max(glass - radius, floor + radius)
         if long {

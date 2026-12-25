@@ -918,6 +918,81 @@ final class WebsiteScreenshotTests: XCTestCase {
         }
     }
 
+    /// Decision 2173: the opening festival by night, the clock put on
+    /// 15 January (`-screenshot-opening-event`): the station master's news,
+    /// the card in Goals with its three missions, then its button's
+    /// fireworks over Taipei 101 in the 3D map.
+    func testOpeningFestival() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "1500,0,70",
+                                 "-screenshot-3d-at", "25.03367,121.56481", "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-opening-event"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 5)
+        keep("opening-festival-01-map", app)
+        openFromGameMenu("menu.goals", in: app)
+        let greeting = app.descendants(matching: .any)["goals.opening.greeting"].firstMatch
+        XCTAssertTrue(greeting.appears(within: 20), "The festival's card is in Goals")
+        settle(seconds: 2)
+        keep("opening-festival-02-card", app)
+        let button = app.buttons["goals.opening.fireworks"]
+        XCTAssertTrue(scrollScreen(to: button, in: app, drags: 6), "The fireworks' button is on the card")
+        settle(seconds: 1)
+        keep("opening-festival-03-card-below", app)
+        button.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        for shot in 1...5 {
+            settle(seconds: 1)
+            keep("opening-festival-fireworks-\(shot)", app)
+        }
+    }
+
+    /// Decision 2173: the opening livery, its badges earned
+    /// (`-screenshot-opening-badges`): the switch on the line's Settings
+    /// page, then the line's train in it on the 3D map, from beside it and
+    /// from in front.
+    func testOpeningLivery() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "platformStop", "-screenshot-follow-train", "-screenshot-3d-view", "90,60,60",
+                                 "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-opening-event", "-screenshot-opening-badges"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 3)
+        tapButton("entry.lines", in: app)
+        app.openLinePage()
+        let page = app.showLinePage("Settings", "設定", trailing: true)
+        let livery = app.switches["line.openingLivery"].firstMatch
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(livery, in: page, below: app.navigationBars.firstMatch.frame.maxY), "The livery's switch shows")
+        livery.waitUntilSettled()
+        // The labelled row holds the control itself (MapInteractionTests).
+        let control = livery.switches.firstMatch
+        (control.exists ? control : livery).tap()
+        settle(seconds: 1)
+        XCTAssertEqual(livery.value as? String, "1", "The line wears the livery")
+        keep("opening-livery-01-switch", app)
+        let done = app.buttons[Self.shown("完成", "Done")].firstMatch
+        if done.exists, done.isHittable { done.tap() }
+        settle(seconds: 1)
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.trainsLoading"].firstMatch.disappears(within: 240), "The trains are drawn")
+        settle(seconds: 8)
+        keep("opening-livery-02-3d", app)
+        for view in ["side", "back"] {
+            let choice = app.buttons["map3D.follow.\(view)"]
+            guard choice.exists, choice.becomesHittable(within: 5) else { continue }
+            choice.tap()
+            settle(seconds: 5)
+            keep("opening-livery-03-\(view)", app)
+        }
+    }
+
     /// Decision 771 (AIR-A4): a company route's aircraft. Songshan's route
     /// to Penghu bought, its jet lined up 20 seconds before its roll: the
     /// camera follows it as it takes off, climbs and turns towards
