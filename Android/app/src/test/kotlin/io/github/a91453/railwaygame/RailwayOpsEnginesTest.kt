@@ -408,15 +408,15 @@ class RailwayOpsEnginesTest {
             lines += "SE_RAW|$raw|${decodeOutcome { StationExpansion.fromJson(raw) }}"
         }
 
-        // Bug #1 mirror: signal station returns CONCOURSE for nextStationExpansion, refuses with stationIsSignal on expand
-        val bugWorld = StationExpWorld(
+        // Decision 2194: a signal station has no next expansion, and expanding it is refused with stationIsSignal
+        val signalWorld = StationExpWorld(
             stations = listOf(StationExpStation(id = 1L, isSignal = true)),
             economy = GameEconomy(Money(100_000_000_000L)),
         )
-        val bugNext = StationExpansionEngine.nextStationExpansion(bugWorld, 1L)
-        val bugOutcome = StationExpansionEngine.expandStation(bugWorld, 1L) { _, _ -> 0L }
-        val bugErr = formatRefusal((bugOutcome as StationExpResult.Refused).reason)
-        lines += "SE_BUG1|${bugNext?.rawValue ?: -1}|$bugErr"
+        val signalNext = StationExpansionEngine.nextStationExpansion(signalWorld, 1L)
+        val signalOutcome = StationExpansionEngine.expandStation(signalWorld, 1L) { _, _ -> 0L }
+        val signalErr = formatRefusal((signalOutcome as StationExpResult.Refused).reason)
+        lines += "SE_BUG1|${signalNext?.rawValue ?: -1}|$signalErr"
 
         for (i in 0 until 400) {
             val day = rng.nextLong(20L)
@@ -508,7 +508,7 @@ class RailwayOpsEnginesTest {
 
         val text = lines.joinToString("\n") + "\n"
         assertEquals(410, lines.size)
-        assertEquals("eff95658b92183cc837d0e2a831c39e61238b15dac3139fdcb864fa89d04e3e0", sha256(text))
+        assertEquals("86041b30d6e4830cbdd9c77bb7d9efd22b70ddd5f1dcc6820a4cbc62d12d9ab8", sha256(text))
     }
 
     @Test
@@ -1310,6 +1310,7 @@ class RailwayOpsEnginesTest {
         assertEquals(1L, RealisticOperationEngine.secondsToScheduledArrival(w0, train, 0, 0L))
     }
 
+    /** Decision 2194: a train's platform is the one whose far end, the way it runs, its path ends at. */
     @Test
     fun stationExpansionRefusalOrderAndSignalQuirk() {
         val base = StationExpWorld(
@@ -1323,8 +1324,8 @@ class RailwayOpsEnginesTest {
             passengers = listOf(StationExpPassengers(1L, lastFullDay = 5L, fullDays = 0b0000_1111L)),
             economy = GameEconomy(Money(1_000_000_000L)),
         )
-        // Swift quirk #1: nextStationExpansion returns CONCOURSE for signal station, while expandStation refuses
-        assertEquals(StationExpansion.CONCOURSE, StationExpansionEngine.nextStationExpansion(base, 3L))
+        // Decision 2194: a signal station has no next expansion, as expandStation refuses it
+        assertNull(StationExpansionEngine.nextStationExpansion(base, 3L))
         assertEquals(
             StationExpResult.Refused(StationExpRefusal.StationIsSignal(3L)),
             StationExpansionEngine.expandStation(base, 3L) { _, _ -> 200_000L },

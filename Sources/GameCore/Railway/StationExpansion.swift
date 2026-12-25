@@ -120,9 +120,10 @@ extension GameWorld {
     }
 
     /// The expansion station `id` would get next, `nil` when it has had
-    /// both or is not a station that can be expanded.
+    /// both or is not a station that can be expanded (a depot, or a signal
+    /// station: decisions 1153 and 2194).
     public func nextStationExpansion(of id: StationID) -> StationExpansion? {
-        guard let station = station(id: id), !station.isDepot else { return nil }
+        guard let station = station(id: id), !station.isDepot, !station.isSignal else { return nil }
         guard let expansion = station.expansion else { return .first }
         return expansion.next
     }
