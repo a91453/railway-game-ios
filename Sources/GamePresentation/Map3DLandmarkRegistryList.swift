@@ -286,6 +286,7 @@ extension Map3DLandmarkRegistry {
         Map3DBritishConsulateTakow.registration,
         Map3DTainanJudicialMuseum.registration,
         Map3DHanshinKoshienStadium.registration,
+        Map3DAmagasakiCastle.registration,
         Map3DTaipeiMusicCenter.registration,
         Map3DTainanConfuciusTemple.registration,
         Map3DTaoyuanMainLibrary.registration,
@@ -316,7 +317,6 @@ extension Map3DLandmarkRegistry {
         Map3DHikoneCastle.registration,
         Map3DRinkuGateTower.registration,
         Map3DUmekojiRoundhouse.registration,
-        Map3DAmagasakiCastle.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
     ]
