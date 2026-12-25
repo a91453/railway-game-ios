@@ -125,6 +125,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 2116, the rugby stadium of Hanazono (`sink` 2.6 m): this
+        // measure reads the ground before it is levelled, which rises 1.8 m
+        // from its middle to its north-eastern corner, the bank its east
+        // stand is built on. As the map draws it the ground is 0.2 m over
+        // the middle's at most and under all of its paving and turf
+        // (`Map3DHanazonoRugbyStadiumTests`).
+        "jp-landmark-hanazono-rugby-stadium",
         // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
         // 4 m deep): the map climbs from its middle to its northern end, and
         // this measure takes the ground at its middle for its floor. Its
