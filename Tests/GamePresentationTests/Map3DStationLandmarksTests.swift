@@ -42,6 +42,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-aso",
             // Decision 2081: JR Maibara Station (Map3DMaibaraStationTests).
             "jp-station-maibara",
+            // Decision 2129: JR Tokuyama Station (Map3DTokuyamaStationTests).
+            "jp-station-tokuyama",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
             "tw-station-kaohsiung-c11-love-pier",
             // Decision 2003: Kaohsiung Main Station's canopy (Map3DKaohsiungNewStationTests).
@@ -75,13 +77,17 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DLovePierStation.registration.station?.maxShift, 0)
         // Its own platforms stay; every other station's are cut for the game's.
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["jp-station-maibara", "tw-station-kaohsiung-c11-love-pier"])
+                       ["jp-station-maibara", "jp-station-tokuyama", "tw-station-kaohsiung-c11-love-pier"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DMaibaraStation.registration.station?.railHeight, 5.75)
         XCTAssertEqual(Map3DMaibaraStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DMaibaraStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.railHeight, 18.5)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.keepsBelow, 6)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
@@ -116,6 +122,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
             "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso", "jp-station-maibara",
+            "jp-station-tokuyama",
             "tw-station-kaohsiung-c11-love-pier",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
@@ -728,6 +735,32 @@ final class Map3DStationLandmarksTests: XCTestCase {
                 let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
                 XCTAssertTrue(buildings.notice.contains("plateau-41203-tosu-shi-2025"), "\(language): PLATEAU Tosu 2025 credit")
                 XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025" })
+            }
+        }
+    }
+
+    /// Decision 2129: Tokuyama Station (`jp-station-tokuyama`) over the
+    /// Sanyo Shinkansen (`sanyoshinkansen:SY`): not moved, none of it cut
+    /// away, its own platforms in the place of the game's, and what is
+    /// below the JR lines' platforms at the height it was built, though
+    /// the game lays the rails lower than the real ones; and Project
+    /// PLATEAU Shunan City (2024) in Data Sources.
+    func testTokuyamaStandsOverTheSanyoShinkansen() throws {
+        let landmark = Map3DTokuyamaStation.registration
+        try verifyStationLandmark(landmark, stationName: "德山",
+                                  bundles: [[KyushuShinkansenTests.id], [SanyoShinkansenTests.id]]) { _, _, place in
+            XCTAssertLessThan(hypot(place.centre.x, place.centre.z), 0.05, "moved off its tracks")
+            XCTAssertEqual(place.intrusion, 0, "both tracks between its platforms")
+            let rails = try XCTUnwrap(place.rails)
+            XCTAssertEqual(rails.drawn, 15.33, accuracy: 0.1)
+            let model = landmark.model(full: true), stood = place.stood(model)
+            for (built, drawn) in zip(model.vertices, stood.vertices) where built.z <= 6 {
+                XCTAssertEqual(drawn.y - place.ground, built.z, accuracy: 0.001)
+            }
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+                XCTAssertTrue(buildings.notice.contains("plateau-35215-shunan-shi-2024"), "\(language): PLATEAU Shunan 2024 credit")
+                XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024" })
             }
         }
     }

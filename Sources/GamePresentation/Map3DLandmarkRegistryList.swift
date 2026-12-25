@@ -251,6 +251,7 @@ extension Map3DLandmarkRegistry {
         Map3DHyugashiStation.registration,
         Map3DAsoStation.registration,
         Map3DMaibaraStation.registration,
+        Map3DTokuyamaStation.registration,
         Map3DHKSpaceMuseum.registration,
         Map3DHKHungHomStation.registration,
         Map3DHKKaiTakStadium.registration,
