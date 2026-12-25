@@ -243,6 +243,25 @@ final class DepotPullOutFreeBerthTests: XCTestCase {
         }
     }
 
+    /// Decision 2091: a train on its way to a call its timetable no longer
+    /// has is bound for no station; one on its way to a call it has is.
+    func testATrainBoundForACallItsTimetableLacksIsBoundForNoStation() throws {
+        var scene = try makeScene(stopsBetween: [])
+        let first = try firstOut(&scene)
+        let other = try XCTUnwrap(scene.world.trains.first { $0.id != first.id })
+        let index = try XCTUnwrap(scene.world.trains.firstIndex { $0.id == first.id })
+        func isKept(in world: GameWorld) -> Bool {
+            var memo = GameWorld.DirectionMemo()
+            let route = world.envelopeCover(of: first, memo: &memo)
+            return world.isKeptByATrainBound(for: scene.east, other, along: route, memo: &memo)
+        }
+        XCTAssertTrue(isKept(in: scene.world))
+        for stop in [first.timetable.count, -1] {
+            scene.world.trains[index].execution = .travellingToStop(stop)
+            XCTAssertFalse(isKept(in: scene.world), "call \(stop)")
+        }
+    }
+
     /// Sent so, both trains out come to E, the world valid each minute and
     /// nothing deadlocked.
     func testBothTrainsOutReachTheirPlatforms() throws {
