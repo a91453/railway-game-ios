@@ -370,15 +370,17 @@ internal class PaxRouteSearches(val graph: PaxRouteCacheGraph) {
      * each ride takes, so once enough routes are found, a ride whose bound is
      * above the last of them that matters needs no search. And rides one after
      * another that every route in the time takes all or none of ([gaps]) find
-     * the same route: one search answers for them all.
+     * the same route: one search answers for them all. A limit below 1 asks for
+     * none (decision 2183).
      */
     fun routes(origin: Long, destination: Long, limit: Int, choicesOnly: Boolean): List<PaxRoute> {
+        if (limit < 1) return emptyList()
         val from = moves.slotOf[origin] ?: return emptyList()
         val to = moves.slotOf[destination] ?: return emptyList()
         val cheapest = first(from, to) ?: return emptyList()
         var chosen = Found(moves.route(cheapest), cheapest, emptyList(), 0)
         val selected = mutableListOf(chosen.route)
-        if (limit <= 1) return selected
+        if (limit == 1) return selected
         val toward = this.toward[to] ?: moves.secondsToward(to).also { this.toward[to] = it }
         var known = reach ?: moves.reach(from).also { reach = it }
         // A route's parts are each rounded up to whole minutes, so it costs at

@@ -69,7 +69,7 @@ class RailwayPrimitivesEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "EmptyRunWaits.swift" to "0c6121e3b83e23b4ccc11d0c0edc8e77b313d10ecc6c2b266ad9692f878eb78a",
+            "EmptyRunWaits.swift" to "5a68c4bb8160b32d45166923f6baba60579708582f65d91c8422af7a1a056d39",
             "TrainLength.swift" to "80e328e25cc567d8ecdc95cdda657a33a8699e38d89a855533ae9c129105130c",
             "CurveSpeedRuns.swift" to "b75edfddceb8d6877fa02524188c4a37951e29383e141e4bdc42bc75acba0cea",
             "TrainLineIndex.swift" to "40dea4c2aad7401bb02c0ccf1a06f368d8ec8d34caa71dd02c3a22171c9a9659",
@@ -275,7 +275,7 @@ class RailwayPrimitivesEnginesTest {
     }
 
     @Test
-    fun curveSpeedToggleCacheGenerationAndEmptyRunWaitsOverflow() {
+    fun curveSpeedToggleCacheGenerationAndEmptyRunWaitsAtTheEndOfTime() {
         val state0 = CurveSpeedRunState(curveSpeedLimits = false, cacheGeneration = 0L)
         val sameOff = CurveSpeedRunsEngine.setCurveSpeedLimits(state0, enabled = false)
         assertEquals(0L, sameOff.cacheGeneration)
@@ -288,7 +288,7 @@ class RailwayPrimitivesEnginesTest {
         assertFalse(turnedOff.curveSpeedLimits)
         assertEquals(2L, turnedOff.cacheGeneration)
 
-        // EmptyRunWaits traps near Long.MAX_VALUE when now + lead * 60 overflows, matching Swift
+        // Near Long.MAX_VALUE the seconds a run is due in stop at the most, where now + lead * 60 overflowed (decision 2183)
         val e1 = TrackEdgeID.edge(1)
         val e2 = TrackEdgeID.edge(2)
         val stopNet = StationStopNetwork(
@@ -309,11 +309,14 @@ class RailwayPrimitivesEnginesTest {
             clockNow = GameTime(Long.MAX_VALUE - 10L),
             stationStopWorld = StationStopWorld(stopNet, listOf(standing)),
         )
-        val line = EmptyRunWaitsLine(id = 1L, stops = listOf(1L, 2L))
+        val coming = EmptyRunWaitsRun(1, 0, listOf(EmptyRunWaitsRunTime(600L, 600L), EmptyRunWaitsRunTime(660L, 660L)))
+        val line = EmptyRunWaitsLine(id = 1L, stops = listOf(1L, 2L), runs = listOf(coming))
         val leaving = EmptyRunWaitsTrain(id = 1L, movementEdges = listOf(e2))
-        assertThrows(ArithmeticException::class.java) {
-            EmptyRunWaitsEngine.emptyRunWaits(world, leaving, line, lead = 20L, singleHops = { listOf(true) })
-        }
+        fun waits(now: Long, lead: Long) =
+            EmptyRunWaitsEngine.emptyRunWaits(world.copy(clockNow = GameTime(now)), leaving, line, lead, singleHops = { listOf(true) })
+        for (margin in listOf(0L, 10L, 1_199L, 1_200L)) assertFalse("no run fits so late", waits(Long.MAX_VALUE - margin, 20L))
+        assertFalse(waits(Long.MAX_VALUE, Long.MAX_VALUE))
+        assertTrue("however far the depot", waits(300L, Long.MAX_VALUE))
 
         // Verify EmptyRunWaits convenience overload wired to DispatchTierEngine.singleHops
         val dtNet = DispatchTierNetwork(
@@ -1366,7 +1369,7 @@ class RailwayPrimitivesEnginesTest {
             out += "ERW:DIR:$rf->$rt:${if (w) 1 else 0}"
         }
 
-        // Probe #1: today - 2 midnight rollover (Swift returns false)
+        // Probe #1: today - 2 midnight rollover (waits since decision 2183)
         run {
             val now2 = 2L * GameTime.SECONDS_PER_DAY + 120L
             val w2 = baseWorld.copy(clockNow = GameTime(now2))
@@ -1379,11 +1382,11 @@ class RailwayPrimitivesEnginesTest {
                 ),
             )
             val waits = EmptyRunWaitsEngine.emptyRunWaits(w2, leaving, line, 20L) { List(5) { true } }
-            assertFalse("mirrors Swift (today - 1)...(today + 1)", waits)
+            assertTrue("mirrors Swift (today - 2)...(today + 1)", waits)
             out += "ERW:PROBE_TODAY_MINUS_2:${if (waits) 1 else 0}"
         }
 
-        // Probe #2: shared platform boundary where lower-ID station is not on line (Swift returns false)
+        // Probe #2: shared platform boundary where lower-ID station is not on line (waits since decision 2183)
         run {
             val st3 = StationStopTrain(
                 id = 1L,
@@ -1402,7 +1405,7 @@ class RailwayPrimitivesEnginesTest {
             val stopped = StationStopEngine.stationsStoppedAt(w3.stationStopWorld, st3.id)
             val waits = EmptyRunWaitsEngine.emptyRunWaits(w3, lv3, line, 20L) { List(2) { true } }
             assertEquals(listOf(3L, 7L), stopped)
-            assertFalse("mirrors Swift stationsStoppedAt.first", waits)
+            assertTrue("the station the line calls at counts", waits)
             out += "ERW:PROBE_FIRST_STATION:$stopped:${if (waits) 1 else 0}"
         }
 
@@ -1439,6 +1442,6 @@ class RailwayPrimitivesEnginesTest {
         private const val GROUP4_LINES = 861
         private const val GROUP4_SHA256 = "51145f0568019786d703d807c19d674727340cfc4924626873b74f152c511d03"
         private const val GROUP5_LINES = 420
-        private const val GROUP5_SHA256 = "56e85cc68c2bb08633d2f36bbcce56ac89d7837a97000c6236caa48c1964b614"
+        private const val GROUP5_SHA256 = "270a1c10773562e4da323347e10fc0a585111ce48e4eb3309c824212bc100b7b"
     }
 }

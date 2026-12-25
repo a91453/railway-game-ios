@@ -46,6 +46,8 @@ class NetworkOverviewBackdrop private constructor(
     geo: SceneGeoFrame,
     /** Where the base map is known, in scene metres: past it its tiles call land sea, so nothing there is read or to be drawn. */
     val region: MiniMapBounds,
+    /** Decision 2186: whether the map is of Japan, whose places' own names are Japanese. */
+    private val isJapan: Boolean,
     private val people: (MiniMapPoint) -> Long,
 ) {
     /** How wide the Earth's square of tiles is, and where its north-west corner lies, in scene metres. */
@@ -225,7 +227,7 @@ class NetworkOverviewBackdrop private constructor(
             val at = feature.parts.firstOrNull()?.takeIf { it[0] in 0 until layer.extent && it[1] in 0 until layer.extent } ?: continue
             val point = placed(at, layer.extent)
             val here = MiniMapPoint(area.minX + point[0] / Tile.SIDE * area.width, area.minY + point[1] / Tile.SIDE * area.height)
-            NetworkOverviewPlace.of(feature, here, people)?.let(to.places::add)
+            NetworkOverviewPlace.of(feature, here, isJapan, people)?.let(to.places::add)
         }
     }
 
@@ -242,7 +244,8 @@ class NetworkOverviewBackdrop private constructor(
 
         /**
          * The geography [archives] have of [region], placed by [geo]; [people]
-         * says how many live round a place. `null` where they have none that
+         * says how many live round a place; [isJapan] whether the map is of
+         * Japan (`WorldRegionInfo.isJapan`). `null` where they have none that
          * can be read: the overview then keeps its plain ground. Never throws
          * for damaged tiles. Reads the whole map's few: call off the main thread.
          */
@@ -250,10 +253,11 @@ class NetworkOverviewBackdrop private constructor(
             archives: List<PmtilesArchive>,
             geo: SceneGeoFrame,
             region: MiniMapBounds,
+            isJapan: Boolean,
             people: (MiniMapPoint) -> Long = { 0L },
         ): NetworkOverviewBackdrop? {
             if (archives.isEmpty() || !region.isFinite) return null
-            val backdrop = NetworkOverviewBackdrop(archives, geo, region, people)
+            val backdrop = NetworkOverviewBackdrop(archives, geo, region, isJapan, people)
             val whole = backdrop.wholeMap.map(backdrop::read)
             if (whole.all { it.isEmpty }) return null
             backdrop.hasMotorways = whole.any { OverviewRoad.MOTORWAY in it.roads }
@@ -504,14 +508,17 @@ data class NetworkOverviewPlace(
         )
 
         /** The tiles' names in the order each language takes them: iOS's 2D map's own choice (`OpenStreetMapBase.labelText`). */
-        private fun nameKeys(language: CreditLanguage): List<String> = when (language) {
+        private fun nameKeys(language: CreditLanguage, isJapan: Boolean): List<String> = when (language) {
             CreditLanguage.ENGLISH -> listOf("name:en", "name_en", "name:latin", "name")
             CreditLanguage.CHINESE -> listOf("name:zh-Hant", "name:zh", "name")
-            CreditLanguage.JAPANESE -> listOf("name:ja", "name:en", "name_en", "name:latin", "name")
+            // Decision 2186: a map of Japan has its local names in Japanese already.
+            CreditLanguage.JAPANESE ->
+                if (isJapan) listOf("name:ja", "name", "name:en", "name_en", "name:latin")
+                else listOf("name:ja", "name:en", "name_en", "name:latin", "name")
         }
 
         /** `null` for a place of no use to find one's way by, or with no name. */
-        fun of(feature: VectorTile.Feature, at: MiniMapPoint, people: (MiniMapPoint) -> Long): NetworkOverviewPlace? {
+        fun of(feature: VectorTile.Feature, at: MiniMapPoint, isJapan: Boolean, people: (MiniMapPoint) -> Long): NetworkOverviewPlace? {
             val local = feature.string("name") ?: return null
             val seat = SEATS.indexOf(local)
             val kind = when (feature.string("class")) {
@@ -525,7 +532,7 @@ data class NetworkOverviewPlace(
             }
             // A Japanese county (郡) is a name on paper; a rock with a number is a rock.
             if (local.endsWith("郡") || local.any { it in '0'..'9' }) return null
-            val names = CreditLanguage.entries.associateWith { language -> nameKeys(language).firstNotNullOfOrNull(feature::string).orEmpty() }
+            val names = CreditLanguage.entries.associateWith { language -> nameKeys(language, isJapan).firstNotNullOfOrNull(feature::string).orEmpty() }
             return NetworkOverviewPlace(kind, at, if (seat >= 0) -seat.toLong() else people(at), names)
         }
 

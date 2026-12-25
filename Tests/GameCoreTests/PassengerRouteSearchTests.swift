@@ -49,6 +49,23 @@ final class PassengerRouteSearchTests: XCTestCase {
         return PassengerRouteGraph(paths: paths, walks: walks, closed: closed)
     }
 
+    /// Decision 2183: asked for no route or fewer, there is none; before it
+    /// the cheapest came back all the same.
+    func testALimitBelowOneAsksForNoRoute() {
+        let ids = (1...2).map { StationID(rawValue: $0) }
+        let graph = PassengerRouteGraph(paths: (1...4).map { line in
+            PassengerRouteGraph.ServicePath(
+                line: LineID(rawValue: line), pattern: nil, direction: .outbound, stations: ids, runSeconds: [Int64(line) * 60],
+                headway: 120, isRing: false, dwellSeconds: 30)
+        })
+        for choicesOnly in [false, true] {
+            var searches = PassengerRouteSearches(graph: graph)
+            for (limit, count) in [(0, 0), (-1, 0), (Int.min, 0), (1, 1), (2, 2)] {
+                XCTAssertEqual(searches.routes(from: ids[0], to: ids[1], limit: limit, choicesOnly: choicesOnly).count, count, "\(limit)")
+            }
+        }
+    }
+
     /// Every pair of stations of many random networks, asked as a plan
     /// asks them, one origin after another.
     func testEveryPairHasTheRoutesAPlainSearchFinds() {

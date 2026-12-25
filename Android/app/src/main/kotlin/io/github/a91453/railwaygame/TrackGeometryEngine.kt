@@ -184,7 +184,8 @@ internal data class TrackGeometry private constructor(
     /**
      * The centre line from [start] to [end] along the edge: the point at
      * [start], every sample strictly between and the point at [end], leaving
-     * out a point that falls on the one before it in plan;
+     * out a point that falls on the one before it in plan, so that no piece is
+     * without length, which the clearance rules divide by;
      * `0 <= start < end <= length`.
      */
     fun stretch(start: Long, end: Long): TrackGeometryStretch {
@@ -204,8 +205,15 @@ internal data class TrackGeometry private constructor(
         return TrackGeometryStretch(points, distances)
     }
 
-    /** The points of [stretch], for renderers, a platform or part of an edge (iOS `points(from:to:)`). */
-    fun points(start: Long, end: Long): List<WorldCoordinate> = stretch(start, end).points
+    /**
+     * The points of [stretch], for renderers, a platform or part of an edge
+     * (iOS `points(from:to:)`): always two or more, the two of a stretch too
+     * short to tell its ends apart being in one place in plan (decision 2183).
+     */
+    fun points(start: Long, end: Long): List<WorldCoordinate> {
+        val points = stretch(start, end).points
+        return if (points.size > 1) points else points + location(end).position
+    }
 
     companion object {
         /**

@@ -6,7 +6,9 @@ import XCTest
 /// Decision 1999: the real place under the network overview: that it lies
 /// where the game's own things do on all five real maps, at every zoom, that
 /// a map with no real place has none, and that it costs a bounded amount;
-/// decision 2175: that a map in parts is drawn whole as far as they reach.
+/// decision 2175: that a map in parts is drawn whole as far as they reach;
+/// decision 2186: that the first part alone has all of it from far out, and
+/// that Japan's places are in Japanese in a Japanese interface.
 final class NetworkOverviewBackdropTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     private static let resources = root.appendingPathComponent("RailwayGameApp/Resources")
@@ -148,20 +150,20 @@ final class NetworkOverviewBackdropTests: XCTestCase {
         }
     }
 
-    /// The first download of Kansai or Kyushu holds nothing drawn far out:
-    /// that is made of the closer tiles it has.
-    func testAMapWithOnlyItsFirstPartIsDrawnFarOutFromItsCloserTiles() throws {
-        for region in Self.regions where region.name == "Kansai" {
-            let backdrop = try Self.backdrop(region, onlyMain: true), place = try Self.place(region)
-            let tiles = backdrop.wholeMap.map(backdrop.read)
-            let sea = place.frame.worldPosition(latitude: 34.55, longitude: 135.25)
-            let land = place.frame.worldPosition(latitude: 34.7025, longitude: 135.4959)
-            XCTAssertTrue(isWet(sea.x, sea.y, in: tiles, of: backdrop))
-            XCTAssertFalse(isWet(land.x, land.y, in: tiles, of: backdrop))
+    /// With the first part, which has the far tiles, damaged: they are made
+    /// of the closer tiles of the others.
+    func testAMapWithoutItsFarTilesIsDrawnFarOutFromItsCloserOnes() throws {
+        let backdrop = try Self.backdrop(Self.regions[3], parts: Self.partFolders("kansai"), damaged: ["kansai"])
+        let tiles = backdrop.wholeMap.map(backdrop.read)
+        // Maizuru's bay and Kyoto.
+        for (at, wet) in [((35.60, 135.35), true), ((35.0116, 135.7681), false)] {
+            let point = backdrop.frame.worldPosition(latitude: at.0, longitude: at.1)
+            XCTAssertEqual(isWet(point.x, point.y, in: tiles, of: backdrop), wet, "\(at)")
         }
+        XCTAssertTrue(tiles.contains { $0.places.contains { $0.name(in: .traditionalChinese) == "京都市" } })
     }
 
-    // MARK: - A map in parts (decision 2175)
+    // MARK: - A map in parts (decisions 2175 and 2186)
 
     /// Cities far apart on the two maps that come in parts, with the sea or
     /// the lake beside each.
@@ -220,6 +222,69 @@ final class NetworkOverviewBackdropTests: XCTestCase {
         }
     }
 
+    /// The tiles `archive` lists, by their number along the curve.
+    private static func ids(in archive: PMTilesArchive) throws -> [UInt64] {
+        func ids(_ directory: [PMTilesArchive.Entry]) throws -> [UInt64] {
+            try directory.flatMap { entry in
+                entry.runLength > 0 ? (0..<UInt64(entry.runLength)).map { entry.tileID + $0 }
+                    : try ids(archive.entries(offset: archive.leafOffset + entry.offset, length: entry.length))
+            }
+        }
+        return try ids(archive.entries(offset: archive.rootOffset, length: archive.rootLength))
+    }
+
+    /// Every tile there is, not only those looked at: none in two packs, and
+    /// those of zooms 0 to 8 all in the one always downloaded.
+    func testTheFarTilesAreAllInTheFirstPartAndNoTileIsInTwo() throws {
+        let closer = PMTilesArchive.tileID(zoom: 9, x: 0, y: 0)
+        for (region, far) in [(Self.regions[3], 99), (Self.regions[2], 138)] {
+            let archives = try Self.backdrop(region).archives
+            var seen: Set<UInt64> = [], twice = 0
+            for (number, archive) in archives.enumerated() {
+                let ids = try Self.ids(in: archive)
+                for id in ids where !seen.insert(id).inserted { twice += 1 }
+                XCTAssertEqual(ids.count { $0 < closer }, number == 0 ? far : 0, "\(region.name) \(number)")
+                XCTAssertEqual(archive.minimumZoom, number == 0 ? 0 : 9, "\(region.name) \(number)")
+                XCTAssertEqual(archive.maximumZoom, 14)
+            }
+            XCTAssertEqual(twice, 0, region.name)
+        }
+    }
+
+    /// How every new game in Osaka or Fukuoka begins: the other prefectures
+    /// not downloaded.
+    func testTheFirstPartAloneShowsTheWholeMapFromFarOut() throws {
+        for region in Self.regions {
+            guard let cities = Self.cities[region.name] else { continue }
+            let alone = try Self.backdrop(region, onlyMain: true), whole = try Self.backdrop(region)
+            let base = try XCTUnwrap(alone.archives.first)
+            XCTAssertEqual(alone.archives.count, 1)
+            // MapLibre asks a file for no tile outside its bounds: the first
+            // part's reach over the whole map.
+            for city in cities {
+                XCTAssertTrue(base.covers(latitudeE7: Int64(city.1 * 1e7), longitudeE7: Int64(city.2 * 1e7)), city.0)
+            }
+            var ids = alone.wholeMap
+            while let zoom = ids.first?.zoom, zoom <= 8 {
+                for id in ids {
+                    XCTAssertNotNil(try base.tile(zoom: id.zoom, x: id.x, y: id.y), "\(region.name) \(id)")
+                    let (one, all) = (alone.read(id), whole.read(id))
+                    XCTAssertEqual(one.water, all.water, "\(id)")
+                    XCTAssertEqual(one.roads, all.roads, "\(id)")
+                    XCTAssertEqual(Set(one.places), Set(all.places), "\(id)")
+                }
+                ids = ids.flatMap(\.children).filter { alone.area(of: $0).intersects(alone.region) }
+            }
+            for size in Self.sizes + Self.iPads {
+                let view = NetworkOverviewProjection(region: alone.region, size: size)
+                let tiles = alone.tiles(for: view).map(alone.read)
+                XCTAssertTrue(tiles.allSatisfy { !$0.water.isEmpty }, "\(region.name) \(size): the sea or a lake on each")
+                XCTAssertEqual(try drawn(region, on: tiles, of: alone), Set(cities.map(\.0)), "\(region.name) \(size)")
+                assertNoPlaceTwice(tiles, "\(region.name) \(size)")
+            }
+        }
+    }
+
     /// What reading a tile from the first part that has it rests on.
     func testNoTileIsInTwoParts() throws {
         for region in Self.regions where Self.cities[region.name] != nil {
@@ -252,15 +317,15 @@ final class NetworkOverviewBackdropTests: XCTestCase {
         }
     }
 
-    /// With Shiga's part and not Kyoto's, which has the tile that Osaka,
-    /// Kyoto and Kobe are on, that tile was drawn from the smaller ones there
-    /// are and blank between them, though Shiga's has all of it one level out.
+    /// With Shiga's part and not Kyoto's: where only Kyoto's has the closer
+    /// tiles, the far ones (since decision 2186 all in the first part) are
+    /// drawn in their place.
     func testWhereAPartIsMissingTheLargerTileIsDrawn() throws {
         let region = Self.regions[3], backdrop = try Self.backdrop(region, parts: ["kansai-shiga"])
         for size in Self.sizes + Self.iPads {
             let view = NetworkOverviewProjection(region: backdrop.region, size: size)
             let tiles = backdrop.tiles(for: view).map(backdrop.read)
-            XCTAssertEqual(try drawn(region, on: tiles, of: backdrop).subtracting(["和歌山市"]), ["大阪市", "京都市", "神戶市", "奈良市", "大津市"], "\(size)")
+            XCTAssertEqual(try drawn(region, on: tiles, of: backdrop), ["大阪市", "京都市", "神戶市", "奈良市", "大津市", "和歌山市"], "\(size)")
             assertNoPlaceTwice(tiles, "\(size)")
             XCTAssertLessThanOrEqual(tiles.reduce(0) { $0 + $1.pointCount }, 40_000)
             // Maizuru's bay, on a tile of Kyoto's; Nara's hills, of Nara's.
@@ -512,6 +577,32 @@ final class NetworkOverviewBackdropTests: XCTestCase {
         XCTAssertTrue(names(.english).isSuperset(of: ["Osaka", "Kyoto", "Kobe"]), "\(names(.english))")
         XCTAssertFalse(ranked.contains { $0.name(in: .japanese).hasSuffix("郡") })
         for language in DisplayLanguage.allCases { XCTAssertLessThanOrEqual(names(language).count, NetworkOverviewPlaceNames.most) }
+    }
+
+    /// Decision 2186: the tiles of Japan have no `name:ja`, and 大阪市 was
+    /// Osaka in a Japanese interface.
+    func testAJapaneseInterfaceNamesJapansPlacesInJapaneseAndTheOthersAsBefore() throws {
+        func names(_ region: Region) throws -> [DisplayLanguage: Set<String>] {
+            let backdrop = try Self.backdrop(region)
+            let view = NetworkOverviewProjection(region: backdrop.region, size: Self.sizes[1])
+            let places = backdrop.tiles(for: view).map(backdrop.read).flatMap(\.places)
+            return Dictionary(uniqueKeysWithValues: DisplayLanguage.allCases.map { language in (language, Set(places.map { $0.name(in: language) })) })
+        }
+        for (region, japanese, english, chinese) in [
+            (Self.regions[3], ["大阪市", "京都市", "神戸市", "奈良市"], ["Osaka", "Kyoto", "Kobe", "Nara"], ["大阪市", "京都市", "神戶市", "奈良市"]),
+            (Self.regions[2], ["福岡市", "熊本市", "長崎市", "鹿児島市"], ["Fukuoka", "Kumamoto", "Nagasaki", "Kagoshima"], ["福岡市", "熊本市", "長崎市", "鹿兒島市"]),
+        ] {
+            let names = try names(region)
+            XCTAssertTrue(try XCTUnwrap(names[.japanese]).isSuperset(of: japanese), "\(region.name) \(names[.japanese] ?? [])")
+            XCTAssertTrue(try XCTUnwrap(names[.japanese]).isDisjoint(with: english), region.name)
+            XCTAssertTrue(try XCTUnwrap(names[.english]).isSuperset(of: english), "\(region.name) \(names[.english] ?? [])")
+            XCTAssertTrue(try XCTUnwrap(names[.traditionalChinese]).isSuperset(of: chinese), "\(region.name) \(names[.traditionalChinese] ?? [])")
+        }
+        for (region, name) in [(Self.regions[0], "Taipei"), (Self.regions[1], "Hong Kong"), (Self.regions[4], "Rovaniemi")] {
+            let names = try names(region)
+            XCTAssertTrue(try XCTUnwrap(names[.japanese]).contains(name), "\(region.name) \(names[.japanese] ?? [])")
+            XCTAssertEqual(names[.japanese], names[.english], "\(region.name): its tiles have no Japanese names")
+        }
     }
 
     // MARK: - The colours

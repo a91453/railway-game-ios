@@ -14,9 +14,13 @@ reads the three as one pack (`MapPack` lists a part's files in the city's
 a change to Kumamoto's tiles uploads Kumamoto's pack alone.
 
 What is cut is the two heavy files, `basemap.pmtiles` and
-`buildings.pmtiles` (nine tenths of the pack): every tile of every zoom
+`buildings.pmtiles` (nine tenths of the pack): every tile
 goes to the one part whose prefecture holds the tile's middle, so no two
-parts have the same tile and a reader takes the first that has it. A tile
+parts have the same tile and a reader takes the first that has it. Of the
+base map (not the buildings) the tiles of zooms 0 to 8, which show the
+whole map from far out, all go to the city's own part instead, the one a
+player always has (decision 2186): before the others are downloaded, the
+country round the city is there. A tile
 whose middle no prefecture of the four holds (the sea, and the corners of
 Oita, Yamaguchi, Kagoshima and Miyazaki the map's box reaches) goes to the
 nearest prefecture. Everything else (the railways, heights,
@@ -55,17 +59,28 @@ the pack changes.
 
     python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf \\
         RailwayGameApp/Resources/MapPacks --recut
+
+Parts cut before decision 2186, their far tiles moved to the city's own
+part: `--promote-overview`, with the last zoom to move, the packs' folder
+and the cities. Reads the parts and `pack.json` alone, no extract; no tile
+is lost, changed or in two parts, and done again it changes nothing.
+
+    python3 -I tools/fukuoka-map/split_prefectures.py --promote-overview 8 \\
+        RailwayGameApp/Resources/MapPacks kansai fukuoka
 """
 import gzip
 import hashlib
 import json
 import math
 import os
+import re
 import struct
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'basemap'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'map_pack_common'))
 import build_basemap  # noqa: E402
+import pack_manifest  # noqa: E402
 
 # The parts, in the order the game reads them: the city's own folder first.
 PARTS = (
@@ -236,32 +251,129 @@ def cut(path, lookup, folders):
     return cut_tiles(os.path.basename(path), header, metadata, tiles, lookup, folders)
 
 
-def cut_tiles(name, header, metadata, tiles, lookup, folders):
+def cut_tiles(name, header, metadata, tiles, lookup, folders, overview_max_zoom=pack_manifest.OVERVIEW_MAX_ZOOM):
     """Writes `tiles` {tile id: bytes} as `name` in each of `folders`, the
-    tiles of each the ones whose middle its part holds; [(bytes, tiles)]."""
-    compression, tile_type, min_zoom, max_zoom = header
-    shares = [[] for _ in folders]
+    tiles of each the ones whose middle its part holds, but the base map's
+    of zooms up to `overview_max_zoom` all in the first (decision 2186);
+    [(bytes, tiles)]."""
+    if name != pack_manifest.OVERVIEW_FILE:
+        overview_max_zoom = None
+    shares = [{} for _ in folders]
     for tile_id, blob in tiles.items():
         z, x, y = zxy(tile_id)
+        if overview_max_zoom is not None and z <= overview_max_zoom:
+            shares[0][tile_id] = blob
+            continue
         west, north = corner(z, x, y)
         east, south = corner(z, x + 1, y + 1)
-        shares[lookup.part((west + east) / 2, (north + south) / 2)].append((tile_id, blob))
-    written = []
-    for folder, share in zip(folders, shares):
+        shares[lookup.part((west + east) / 2, (north + south) / 2)][tile_id] = blob
+    for folder in folders:
         os.makedirs(folder, exist_ok=True)
-        boxes = [corner(*zxy(t)) + corner(zxy(t)[0], zxy(t)[1] + 1, zxy(t)[2] + 1) for t, _ in share if zxy(t)[0] == max_zoom]
-        west = min(b[0] for b in boxes)
-        north = max(b[1] for b in boxes)
-        east = max(b[2] for b in boxes)
-        south = min(b[3] for b in boxes)
-        center = ((west + east) / 2, (south + north) / 2, max(min_zoom, min(max_zoom, 10)))
-        meta = dict(metadata)
-        meta['bounds'] = [round(v, 6) for v in (west, south, east, north)]
-        out = os.path.join(folder, name)
-        build_basemap.write_pmtiles(out, list(share), meta, (west, south, east, north), center,
-                                    tile_type=tile_type, tile_compression=compression, zooms=(min_zoom, max_zoom))
-        written.append((os.path.getsize(out), len(share)))
+    return write_shares([os.path.join(folder, name) for folder in folders], header, [metadata] * len(folders), shares, overview_max_zoom)
+
+
+def box_of(tiles, zoom):
+    """(west, south, east, north) of the tiles of `zoom` among `tiles`."""
+    corners = [corner(z, x + dx, y + dy) for z, x, y in map(zxy, tiles) if z == zoom for dx, dy in ((0, 0), (1, 1))]
+    longitudes, latitudes = zip(*corners)
+    return min(longitudes), min(latitudes), max(longitudes), max(latitudes)
+
+
+def write_shares(paths, header, metadata, shares, overview_max_zoom):
+    """Writes each of `shares` {tile id: bytes} to its path; [(bytes, tiles)].
+
+    A share's zooms and bounds are what it holds: MapLibre asks a file for
+    no tile outside them. So with the far tiles (`overview_max_zoom`) the
+    first's bounds are the whole map's, and the others begin a zoom closer."""
+    compression, tile_type, min_zoom, max_zoom = header
+    has_overview = overview_max_zoom is not None and min_zoom <= overview_max_zoom
+    boxes = [box_of(share, max_zoom) for share in shares]
+    if has_overview:
+        west, south, east, north = zip(*boxes)
+        boxes[0] = min(west), min(south), max(east), max(north)
+    written = []
+    for number, (path, meta, share, box) in enumerate(zip(paths, metadata, shares, boxes)):
+        first = overview_max_zoom + 1 if has_overview and number else min_zoom
+        center = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, max(first, min(max_zoom, 10)))
+        build_basemap.write_pmtiles(path, list(share.items()), dict(meta, bounds=[round(v, 6) for v in box]), box, center,
+                                    tile_type=tile_type, tile_compression=compression, zooms=(first, max_zoom))
+        written.append((os.path.getsize(path), len(share)))
     return written
+
+
+def read_parts(paths):
+    """(header of the whole map, [metadata], [{tile id: bytes}]) of the
+    parts of one map; stops where a tile is in two of them."""
+    headers, metadata, shares = zip(*map(read_pmtiles, paths))
+    seen = set()
+    for path, header, share in zip(paths, headers, shares):
+        # Compression, kind and closest zoom; the first zoom is a part's own.
+        if header[:2] + header[3:] != headers[0][:2] + headers[0][3:]:
+            sys.exit(f'{path}: not cut from the same map as {paths[0]}')
+        twice = seen & share.keys()
+        if twice:
+            sys.exit(f'{path}: {len(twice)} tiles in two parts')
+        seen |= share.keys()
+    compression, tile_type, _, max_zoom = headers[0]
+    return (compression, tile_type, min(header[2] for header in headers), max_zoom), list(metadata), list(shares)
+
+
+def promote_overview(packs, city, overview_max_zoom=pack_manifest.OVERVIEW_MAX_ZOOM):
+    """The base map's tiles of zooms up to `overview_max_zoom` moved from
+    the parts of `city`'s map to its own folder, and `pack.json` with them
+    (decision 2186); the report `main` gives."""
+    name = pack_manifest.OVERVIEW_FILE
+    manifest_path = os.path.join(packs, city, 'pack.json')
+    with open(manifest_path, encoding='utf-8') as f:
+        text = f.read()
+    manifest = json.loads(text)
+    folders = [city] + list(manifest['parts'])
+    paths = [os.path.join(packs, folder, name) for folder in folders]
+    header, metadata, shares = read_parts(paths)
+    if not header[2] <= overview_max_zoom < header[3]:
+        sys.exit(f'{city}: no zoom {overview_max_zoom} to move, the map is of zooms {header[2]} to {header[3]}')
+    before = {tile_id: blob for share in shares for tile_id, blob in share.items()}
+    for share in shares[1:]:
+        for tile_id in [tile_id for tile_id in share if zxy(tile_id)[0] <= overview_max_zoom]:
+            shares[0][tile_id] = share.pop(tile_id)
+    # Beside the files, and in their place only once they are right.
+    drafts = [path + '.new' for path in paths]
+    try:
+        written = write_shares(drafts, header, metadata, shares, overview_max_zoom)
+        _, _, after = read_parts(drafts)
+        far = [sum(zxy(tile_id)[0] <= overview_max_zoom for tile_id in share) for share in after]
+        if {tile_id: blob for share in after for tile_id, blob in share.items()} != before or any(far[1:]):
+            sys.exit(f'{city}: tiles lost or changed on the way')
+        for draft, path in zip(drafts, paths):
+            os.replace(draft, path)
+    finally:
+        for draft in drafts:
+            if os.path.exists(draft):
+                os.remove(draft)
+    prefectures = [base_prefecture(manifest['files'][name]['sources'])] + list(manifest['parts'].values())
+    report = {}
+    for folder, prefecture, (size, count) in zip(folders, prefectures, written):
+        key = name if folder == city else f'{folder}/{name}'
+        entry = manifest['files'][key]
+        entry['bytes'] = size
+        entry['sources'] = pack_manifest.with_prefecture(key, entry['sources'], prefecture, overview_max_zoom)
+        report[key] = {'bytes': size, 'tiles': count, 'sha256': sha256(os.path.join(packs, folder, name))}
+        print(f'{key}: {count} tiles, {size} bytes')
+    print(f'{city}: {len(before)} tiles in {len(folders)} parts, {far[0]} of zooms {header[2]} to {overview_max_zoom} in {city}, none in two')
+    manifest['bytes'] = sum(entry['bytes'] for entry in manifest['files'].values())
+    with open(manifest_path, 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, separators=(',', ':'))
+        f.write(text[len(text.rstrip()):])
+    return report
+
+
+def base_prefecture(sources):
+    """The prefecture `pack.json` says the city's own share is cut by."""
+    for words in sources:
+        found = re.search(r'whose middle (.+) holds, or is nearest ', words)
+        if found:
+            return found.group(1)
+    sys.exit('pack.json does not say which prefecture the first part holds')
 
 
 def recut(extract, packs, manifest, manifest_path):
@@ -274,23 +386,14 @@ def recut(extract, packs, manifest, manifest_path):
     folders = [os.path.join(packs, folder) for folder, _ in PARTS]
     report = {}
     for name in FILES:
-        header, metadata, tiles = read_pmtiles(os.path.join(own, name))
-        for folder in before[1:]:
-            other, _, more = read_pmtiles(os.path.join(packs, folder, name))
-            if other != header:
-                sys.exit(f'{folder}/{name}: not cut from the same map as {PARTS[0][0]}/{name}')
-            twice = tiles.keys() & more.keys()
-            if twice:
-                sys.exit(f'{folder}/{name}: {len(twice)} tiles in two parts')
-            tiles.update(more)
+        header, (metadata, *_), shares = read_parts([os.path.join(packs, folder, name) for folder in before])
+        tiles = {tile_id: blob for share in shares for tile_id, blob in share.items()}
         print(f'{name}: {len(tiles)} tiles in {len(before)} parts')
         template = manifest['files'][name]
         written = cut_tiles(name, header, metadata, tiles, lookup, folders)
         for (folder, prefecture), (size, count) in zip(PARTS, written):
             key = name if folder == PARTS[0][0] else f'{folder}/{name}'
-            sources = {k: v for k, v in template['sources'].items() if not k.startswith('the tiles whose middle')}
-            sources[f'the tiles whose middle {prefecture} holds, or is nearest '
-                    '(tools/fukuoka-map/split_prefectures.py)'] = 'OpenStreetMap'
+            sources = pack_manifest.with_prefecture(key, template['sources'], prefecture)
             manifest['files'][key] = {'bytes': size, 'sources': sources}
             report[key] = {'bytes': size, 'tiles': count, 'sha256': sha256(os.path.join(packs, folder, name))}
             print(f'{key}: {count} tiles, {size / 1e6:.1f} MB')
@@ -334,9 +437,7 @@ def main(extract, packs, only=None):
             key = name if folder == PARTS[0][0] else f'{folder}/{name}'
             part = dict(entry)
             part['bytes'] = size
-            part['sources'] = dict(entry['sources'])
-            part['sources'][f'the tiles whose middle {prefecture} holds, or is nearest '
-                            '(tools/fukuoka-map/split_prefectures.py)'] = 'OpenStreetMap'
+            part['sources'] = pack_manifest.with_prefecture(key, entry['sources'], prefecture)
             manifest['files'][key] = part
             report[key] = {'bytes': size, 'tiles': count, 'sha256': sha256(os.path.join(packs, folder, name))}
             print(f'{key}: {count} tiles, {size / 1e6:.1f} MB')
@@ -368,9 +469,7 @@ def cut_again(extract, packs, name, manifest, manifest_path):
     report = {}
     for (folder, prefecture), (size, count) in zip(PARTS, written):
         key = name if folder == PARTS[0][0] else f'{folder}/{name}'
-        sources = dict(build_fukuoka_rail.SOURCES[name])
-        sources[f'the tiles whose middle {prefecture} holds, or is nearest '
-                '(tools/fukuoka-map/split_prefectures.py)'] = 'OpenStreetMap'
+        sources = pack_manifest.with_prefecture(key, build_fukuoka_rail.SOURCES[name], prefecture)
         manifest['files'][key] = {'bytes': size, 'sources': sources}
         report[key] = {'bytes': size, 'tiles': count, 'sha256': sha256(os.path.join(packs, folder, name))}
         print(f'{key}: {count} tiles, {size / 1e6:.1f} MB')
@@ -384,6 +483,10 @@ def cut_again(extract, packs, name, manifest, manifest_path):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 4 and sys.argv[1] == '--promote-overview':
+        for name_of_city in sys.argv[4:]:
+            promote_overview(sys.argv[3], name_of_city, int(sys.argv[2]))
+        sys.exit()
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
