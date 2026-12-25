@@ -244,6 +244,7 @@ extension Map3DLandmarkRegistry {
         Map3DMinatogawaShrine.registration,
         Map3DKyotoTogetsukyo.registration,
         Map3DKyotoTojiPagoda.registration,
+        Map3DYamazakiDistillery.registration,
         Map3DMiyazakiAirportStation.registration,
         Map3DShinShimonosekiStation.registration,
         Map3DShinTosuStation.registration,
@@ -255,6 +256,7 @@ extension Map3DLandmarkRegistry {
         Map3DTokuyamaStation.registration,
         Map3DHKSpaceMuseum.registration,
         Map3DHKHungHomStation.registration,
+        Map3DHKRailwayMuseum.registration,
         Map3DHKKaiTakStadium.registration,
         Map3DHKXiquCentre.registration,
         Map3DHongKongScienceParkGoldenEgg.registration,
@@ -325,6 +327,7 @@ extension Map3DLandmarkRegistry {
         Map3DTofukuji.registration,
         Map3DSumiyoshiTaisha.registration,
         Map3DHeijoDaigokuden.registration,
+        Map3DHoryujiSaiin.registration,
         Map3DTaipeiEastGate.registration,
         Map3DTaipeiSmallSouthGate.registration,
         Map3DYasakaShrine.registration,
@@ -338,7 +341,9 @@ extension Map3DLandmarkRegistry {
         Map3DHepFiveFerrisWheel.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
+        Map3DTsuiSingLau.registration,
         Map3DKemijarviChurch.registration,
         Map3DIsahayaMeganebashi.registration,
+        Map3DNakatsuCastle.registration,
     ]
 }

@@ -79,11 +79,13 @@ extension Map3DScene.Builder {
     /// Decision 2022: the cells of a site with a surveyed ``Map3DLevelledSite/height``
     /// are land whatever the world's water says, as a runway's are
     /// (``keepRunwaysDry(_:frame:under:)``): called after that and before
-    /// ``levelGround(under:)``, of every scene and block alike.
+    /// ``levelGround(under:)``, of every scene and block alike. Decision
+    /// 2155: so are the cells a surveyed ground lists (``Map3DSurveyedGround/land``).
     mutating func keepLevelledSitesDry(frame: RealWorldFrame, under snapshot: RailwaySnapshot) {
         let boxes = Map3DLevelledSites.sites.filter { $0.height != nil }.compactMap { worldBox(of: $0, frame: frame) }
-        guard !boxes.isEmpty else { return }
-        state.water.dry.formUnion(Set(boxes.flatMap(Self.cells)).subtracting(shared.samples(of: snapshot).cells))
+        let cells = Set(boxes.flatMap(Self.cells) + Map3DSurveyedGrounds.grounds.flatMap { surveyedLand(of: $0, frame: frame) })
+        guard !cells.isEmpty else { return }
+        state.water.dry.formUnion(cells.subtracting(shared.samples(of: snapshot).cells))
     }
 
     /// Decision 1110 (continued): fixes each site's cells (all the 64 m

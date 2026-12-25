@@ -337,6 +337,8 @@ Month {0} against the month before	{0}か月目と前月の比較
 Month {0} report: {1}	{0}か月目の月報：{1}
 Monthly report	月次レポート
 More	その他
+More Kansai landmarks: Kyocera Dome, Hanazono Rugby Stadium, Kyoto Racecourse, Shimamoto Distillery, Rinku Gate Tower and three big wheels.	京阪神の新名所：京セラドーム大阪、東大阪市花園ラグビー場、京都競馬場、島本町の赤レンガ蒸溜所、りんくうゲートタワー、3基の大観覧車。
+More Taiwan landmarks: Taichung Prefectural Hall, Dajia and Beigang temples, Lugang Folk Arts, Tainan Great South Gate, National Stadium and Great Harbor Bridge.	中南台湾の新ランドマーク：台中州庁、大甲鎮瀾宮、北港朝天宮、鹿港民俗文物館、台南大南門、高雄国家体育場、大港橋。
 More and more customers come into town by train to buy tea. Shouldn't the ones who ride further pay a bit more?	列車で町へ茶を買いに来るお客がどんどん増えている。遠くから乗る人には、少し多めに払ってもらってもいいんじゃないか？
 More options	その他のオプション
 More people are starting to take the train. Put stations where the people are, and right in the middle of town is best.	列車に乗る人が増えてきました。駅は人のいる所に置きましょう。町の真ん中がいちばんです。
@@ -469,6 +471,7 @@ Net profit {0} · equity {1}	純利益 {0} · 純資産 {1}
 Net worth	純資産
 Network	路線網
 Network Flow	路線網分析
+Network Overview shows faint coasts, roads and town names offline; Taiwan streets gain real awnings, and long 3D follow runs smoother.	路線網全体図にオフラインでも海岸線・幹線道路・地名を淡く表示。台湾の街並みに庇や浅色タイル壁を加え、長時間の3D追従も滑らかになりました。
 Network Postcard	路線網ポストカード
 Network Records	路線網の記録
 Network Status Wall	路線網状況表示盤
@@ -493,6 +496,7 @@ New Town	ニュータウン
 New Tze-Chiang	新自強号
 New Year	元日
 New Year's Eve countdown	年越しカウントダウン
+New and rebuilt Northern Taiwan landmarks: Taipei's four city gates, National Taiwan Museum, Taoyuan Main Library, Fort San Domingo and Hsinchu City God Temple.	北台湾の新ランドマーク：台北府城の4つの古城門、国立台湾博物館、桃園市立図書館新総館、淡水紅毛城、新竹都城隍廟。
 New best! {0}	新記録！{0}
 New borrowing	新規借入額
 New in Kaohsiung and Kenting: Weiwuying, 85 Sky Tower, Cruise Terminal, Exhibition Center, Dream Mall, Arena, Main Library, Takow Consulate, Eluanbi Lighthouse and Aquarium.	高雄・墾丁に新名所：衛武営、高雄85ビル、旅運中心、展覧館、夢時代、高雄アリーナ、市立図書館、打狗英国領事館、鵝鑾鼻灯台、海生館。
@@ -862,6 +866,7 @@ On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hine
 On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.	京阪神の地図で京阪本線・鴨東線・中之島線と南海本線・空港線を買収でき、京橋、淀屋橋、難波、新今宮、関西空港で乗り換えられます。
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
+On the Kansai map, the Nankai Airport Line you buy now stands beside the JR line at Rinku Town, across one shared platform.	京阪神マップで購入した南海空港線が、りんくうタウン駅でJR関西空港線と隣り合い、同じホームを共用するよう修正しました。
 On the Kyushu 3D map: Nagasaki's Sofukuji Temple, with its red gates, and Suwa Shrine at the top of its long stone stairs, each on the terraces of its real hillside.	九州の3Dマップに長崎の崇福寺と諏訪神社が登場。朱塗りの門や長い石段が、実際の山の斜面に沿って段々に並びます。
 On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。
 On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.	九州マップで豊肥本線を先に購入していても、熊本市電A系統が交差高さ不足で買えなくなる問題を直しました。
@@ -1008,6 +1013,7 @@ Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
 Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines, Kintetsu’s Namba and Nara Lines, Keihan’s Main, Oto and Nakanoshima Lines and Nankai’s Main and Airport Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線、京阪電鉄（京阪本線・鴨東線・中之島線）、南海電鉄（南海本線・空港線）の各路線と、中国語・英語・日本語の駅名。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
+Osaka and Nara landmarks: Todaiji, Heijo Suzakumon and Audience Hall, Shitennoji, Sumiyoshi Taisha, Central Public Hall and Kishiwada Castle.	大阪・奈良の史跡：東大寺大仏殿、平城宮跡朱雀門・第一次大極殿、四天王寺、住吉大社、大阪市中央公会堂、岸和田城。
 Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
