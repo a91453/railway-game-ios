@@ -140,6 +140,9 @@ extension Map3DScene.Builder {
         /// OLD-PORT-AUDIT: the ground each of the cities' landmarks
         /// covers (``LandmarkPlan``), where no footprint is drawn.
         var landmarkPlans: [LandmarkPlan] = []
+        /// Decision 2079: the ground the landmarks take from the houses
+        /// along the roads.
+        var cover = LandmarkCover()
         /// Decision 879: the squares a model stands on in the place of one
         /// real building (the Wenwu temple's middle hall): the footprint
         /// whose middle is within one is not drawn again, but counts as
@@ -214,7 +217,12 @@ extension Map3DScene.Builder {
         }
         for landmark in landmarks {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            guard contains(x: place.x, y: place.y) else { continue }
+            guard contains(x: place.x, y: place.y) else {
+                // Decision 2079: drawn by another block, but its ground may
+                // reach into this one.
+                if let registration = landmark.registration { coverGround(ofLandmarkBeyond: registration, snapshot: snapshot, frame: frame) }
+                continue
+            }
             var models = [true: landmark.model(true), false: landmark.model(false)]
             let anchor = point(x: place.x, y: place.y, height: 0)
             var meshes: [Bool: Map3DMesh] = [:]
@@ -286,6 +294,9 @@ extension Map3DScene.Builder {
             // Decision 1165: a grove stands in no building's place (its
             // trees keep clear of every outline the map has).
             if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
+            // Decision 2079: and the ground no house along a road is laid on,
+            // its near model's and a grove's too.
+            coverGround(under: meshes[true]!)
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach
