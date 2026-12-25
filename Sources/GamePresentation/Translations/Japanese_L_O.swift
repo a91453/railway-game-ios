@@ -876,6 +876,7 @@ On the Taiwan real-world map you can buy the South-Link Line from Fangliao to Ta
 On the card, turn on Freight line, then tap Open Line.	カードで「貨物路線」をオンにしてから、「路線を開業」をタップします。
 On the first of every month the city asks for up to three things. Take one on and meet it in time: the subsidy is paid on the first of the next month and the city trusts you a star more. Missing one costs a star, never money. Two stars of trust let you hold two at once, four stars three.	毎月1日に都市が最大3件の依頼を出します。引き受けて期限内に達成すると、翌月1日に補助金が入り、信頼が星1つ上がります。未達成なら星1つ下がるだけで、お金は取られません。星2つで2件、星4つで3件まで同時に引き受けられます。
 On the ground	地平
+On the map of Taiwan, buildings in 3D stand closer to their real heights.	台湾の地図で、3Dの建物が実際に近い高さになります。
 On the map, arrows on a line's colour show a track its trains take one way only.	地図上の路線色の矢印は、列車がその線路を一方向にしか通らないことを示します。
 On the mark	停止位置ぴったり
 On the real-world map of Taiwan you can buy the North-Link Line from Su'aoxin to Hualien, with its Hualien depot and real timetable. It shares Su'aoxin with the Yilan Line.	台湾の実在の地図で北廻線（蘇澳新〜花蓮）を花蓮機務段と実際の時刻表付きで買収できます。蘇澳新駅は宜蘭線と共用です。

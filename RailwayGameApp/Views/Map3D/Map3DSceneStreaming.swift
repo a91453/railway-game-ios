@@ -654,7 +654,8 @@ final class Map3DSceneCache {
     /// The key of `session`'s scene round `focus` as its world is now.
     private func sceneKey(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Map3DSceneKey {
         Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
-                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes)
+                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes,
+                      taiwanOverlayChanges: TaiwanOverlayPackStore.changes)
     }
 
     /// Decision 1863: whether `made` has the meshes of every chunk that a
