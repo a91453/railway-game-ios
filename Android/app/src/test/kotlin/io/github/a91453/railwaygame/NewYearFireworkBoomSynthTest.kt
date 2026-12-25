@@ -122,10 +122,17 @@ class NewYearFireworkBoomSynthTest {
     fun theFartherOff_theDullerAndSlower() {
         val near = boom(100.0)
         val far = boom(4_500.0)
-        fun risen(samples: FloatArray): Int = samples.indexOfFirst { abs(it) > 0.5f * peak(samples) }
-        assertTrue("${risen(near)} then ${risen(far)}", risen(far) > risen(near))
+        fun risen(samples: FloatArray): Int {
+            val threshold = 0.5f * peak(samples)
+            return samples.indexOfFirst { abs(it) > threshold }
+        }
+        val nearRise = risen(near)
+        val farRise = risen(far)
+        assertTrue("$nearRise then $farRise", farRise > nearRise)
         fun bright(samples: FloatArray) = share(spectrum(channel(samples, 0)), 200.0, 20_000.0)
-        assertTrue("${bright(near)} then ${bright(far)}", bright(far) < bright(near))
+        val nearBright = bright(near)
+        val farBright = bright(far)
+        assertTrue("$nearBright then $farBright", farBright < nearBright)
         val cuts = (0..6_000 step 500).map { NewYearFireworkBoomSynth.airHz(it.toDouble()) }
         assertTrue(cuts.zipWithNext().all { (a, b) -> a > b })
     }
@@ -290,7 +297,8 @@ class NewYearFireworkBoomSynthTest {
         val running = heardAs(FloatArray(2 * mono.size) { mono[it / 2] })
         for (style in FireworkBoomStyle.entries) {
             val near = boom(0.0, style = style, seconds = 3.0)
-            assertTrue("$style: ${heardAs(near)}, the train $running", heardAs(near) < running / 2)
+            val level = heardAs(near)
+            assertTrue("$style: $level, the train $running", level < running / 2)
             assertTrue("$style", peak(near) < MusicState.TRAIN_GAIN / 2)
         }
     }
@@ -325,11 +333,13 @@ class NewYearFireworkBoomSynthTest {
         /** How long it stays within a tenth of its loudest. */
         fun lasts(style: FireworkBoomStyle): Int {
             val heard = channel(boom(300.0, style = style), 0)
-            return heard.indexOfLast { abs(it) > peak(heard) / 10 }
+            val threshold = peak(heard) / 10
+            return heard.indexOfLast { abs(it) > threshold }
         }
-        assertTrue(lasts(FireworkBoomStyle.WILLOW) > lasts(FireworkBoomStyle.PEONY))
-        assertTrue(lasts(FireworkBoomStyle.TOWER_CASCADE) > lasts(FireworkBoomStyle.PEONY))
-        assertTrue(lasts(FireworkBoomStyle.RAPID) > lasts(FireworkBoomStyle.PEONY))
+        val peony = lasts(FireworkBoomStyle.PEONY)
+        assertTrue(lasts(FireworkBoomStyle.WILLOW) > peony)
+        assertTrue(lasts(FireworkBoomStyle.TOWER_CASCADE) > peony)
+        assertTrue(lasts(FireworkBoomStyle.RAPID) > peony)
         assertEquals(FireworkBoomStyle.entries.size, FireworkBoomStyle.entries.map { boom(300.0, style = it).contentHashCode() }.toSet().size)
     }
 
