@@ -297,6 +297,7 @@ extension Map3DLandmarkRegistry {
         Map3DHsinchuCityGodTemple.registration,
         Map3DDajiaJennLannTemple.registration,
         Map3DKobeMaritimeMuseum.registration,
+        Map3DKobeStation.registration,
         Map3DKyoceraDomeOsaka.registration,
         Map3DTodaijiDaibutsuden.registration,
         Map3DKaohsiungNationalStadium.registration,
