@@ -81,7 +81,7 @@ class RailwayCoreTypesEnginesTest {
             "Terminus.swift" to "362d0a2182689971f01e51bb11298662c36c272e0a24b646bbc555f5f4b11ad2",
             "Timetable.swift" to "b80bd74fee918bc235fb53237f64757830fe2b54e254cc23fb69fb2da00a7dc8",
             "TrackClosure.swift" to "5f5a21276c7f0172b524ad0acf23aa9cfaea5775385c8afef7d61e638ac6f5ba",
-            "TrackGauge.swift" to "3a1ee827d9257d154072c6694c77f7c5f6d4074419f5f9abd21478d1f55fdce0",
+            "TrackGauge.swift" to "5a96e9e39cdfe1217898cdfc96e5d13e2a36554c36c6bee1b12173d7693078e2",
             "TrackResources.swift" to "abd4d2b0055b7b838afe128f9e2290d2c855037c4b1f5f78cdee77cb527998a1",
             "TrackSections.swift" to "78709efad828f3374f55e53281a3a581ff4367b0c535aa20a36bf1510e0abe2d",
             "Train.swift" to "08f7aa92552f1592c50803c29bbe8889674469420a4bfffd983ec895675b5260",
@@ -1072,7 +1072,7 @@ class RailwayCoreTypesEnginesTest {
 
         assertEquals(299, out.size)
         assertEquals(
-            "87b0a5b99308243944598557b29f5838b7c280946eec002c382a02dd38f8286a",
+            "bab0580df4bb1c488df410abdfb35ae64e5b0a6dbfa440273fdba04949648272",
             sha256(out.joinToString("\n")),
         )
     }
