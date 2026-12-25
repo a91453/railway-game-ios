@@ -23,7 +23,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     case kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
     // Decision 457: central Taipei's palace-style landmarks and old gates.
     case chiangKaiShekMemorialHall, libertySquareGate, nationalTheater, nationalConcertHall, presidentialOffice, ximenRedHouse
-    case sunYatSenMemorialHall, grandHotel, southGate, smallSouthGate
+    case sunYatSenMemorialHall, grandHotel, smallSouthGate
 
     /// Where the landmark's middle stands (`placement.json`), and how far
     /// it is turned about the up axis, degrees east of north as the
@@ -47,7 +47,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 25.0420801
         case .sunYatSenMemorialHall: 25.0400042
         case .grandHotel: 25.0785629
-        case .southGate: 25.0351268
         case .smallSouthGate: 25.0369095
         }
     }
@@ -70,7 +69,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 121.5065053
         case .sunYatSenMemorialHall: 121.5602918
         case .grandHotel: 121.5262637
-        case .southGate: 121.5150213
         case .smallSouthGate: 121.5080853
         }
     }
@@ -93,7 +91,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: 165
         case .sunYatSenMemorialHall: 358
         case .grandHotel: 338
-        case .southGate: 352
         case .smallSouthGate: 335
         }
     }
@@ -167,7 +164,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.5, 25.5)
         case .sunYatSenMemorialHall: (62.5, 64.5)
         case .grandHotel: (57.5, 39)
-        case .southGate: (17.4, 10.3)
         case .smallSouthGate: (7.3, 6.8)
         }
     }
@@ -216,7 +212,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: (47.1, 24.1)
         case .sunYatSenMemorialHall: (60.8, 63)
         case .grandHotel: (55, 38.5)
-        case .southGate: (16.9, 9.8)
         case .smallSouthGate: (6.8, 6.3)
         }
     }
@@ -263,7 +258,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .ximenRedHouse: mesh = studioModel(full: full)
         case .sunYatSenMemorialHall: mesh = studioModel(full: full)
         case .grandHotel: mesh = studioModel(full: full)
-        case .southGate: mesh.cityGate(16.9, 9.8, base: 7.5, top: 19, double: true)
         case .smallSouthGate: mesh.cityGate(6.75, 6.25, base: 6.5, top: 14.5, double: false)
         }
         return mesh
