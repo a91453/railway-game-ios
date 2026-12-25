@@ -64,7 +64,8 @@ extension Map3DScene.Builder {
     /// ``parkSpacing`` from another; within ``parkTriangles``, and
     /// ``parkChunkTriangles`` a chunk. Returns the cells the scenes stand
     /// on, so no city lot goes there however little of a cell the park
-    /// covers (review D, #990).
+    /// covers (review D, #990). Decision 2160: none on the grounds a
+    /// landmark models itself.
     @discardableResult
     mutating func addParks(_ map: Map3DBaseMap, clearOf cleared: Set<Map3DScene.ChunkKey>) -> Set<Map3DScene.ChunkKey> {
         let middle = point(x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2, height: 0)
@@ -106,7 +107,7 @@ extension Map3DScene.Builder {
                         let footprint = Self.parkFootprint(model, centre: centre, facing: facing)
                         guard footprint.allSatisfy({ Self.within($0, park.bounds) && Self.inside($0, park.rings) }),
                               Self.inside(centre, park.rings), !(footprint + [centre]).contains(where: wet),
-                              cleared.isDisjoint(with: cells(under: footprint)), !onPlacedGround(footprint),
+                              cleared.isDisjoint(with: cells(under: footprint)), !onPlacedGround(footprint), !onOwnGrounds(footprint + [centre]),
                               isClear(footprint, facing: facing) else { continue }
                         // Decision 1171: on the highest drawn ground under
                         // it, so the map's ground is not drawn over its
@@ -133,6 +134,14 @@ extension Map3DScene.Builder {
             }
         }
         return standing
+    }
+
+    /// Decision 2160: whether any of `points` is on a landmark that keeps
+    /// trees and furniture off its ground
+    /// (``Map3DLandmarkRegistration/clearsProps``): a park modelled whole
+    /// has its own lawns and pond, and no playground on them.
+    private func onOwnGrounds(_ points: [Map3DPoint]) -> Bool {
+        points.contains { point in state.landmarks.propFreePlans.contains { $0.covers(point) } }
     }
 
     /// Decision 1171: the most the drawn ground may fall under a park
