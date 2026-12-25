@@ -26,8 +26,9 @@ struct Map3DSurveyedGround: Sendable {
 // Every place, one line each (a new one adds its line at the end).
 enum Map3DSurveyedGrounds {
     static let grounds: [Map3DSurveyedGround] = [
-        Map3DTofukuji.ground,
         Map3DIwashimizuHachimangu.ground,
+        Map3DTofukuji.ground,
+        Map3DKyotoFushimiInari.ground,
     ]
 }
 
