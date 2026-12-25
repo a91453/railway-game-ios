@@ -240,6 +240,7 @@ extension Map3DLandmarkRegistry {
         // Decision 1444: Abeno Harukas.
         Map3DOsakaAbenoHarukas.registration,
         Map3DOsakaUmedaSky.registration,
+        Map3DMinatogawaShrine.registration,
         Map3DKyotoTogetsukyo.registration,
         Map3DKyotoTojiPagoda.registration,
         Map3DMiyazakiAirportStation.registration,
