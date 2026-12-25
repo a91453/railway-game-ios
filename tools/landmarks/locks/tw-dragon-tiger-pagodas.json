@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tw-dragon-tiger-pagodas: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-dragon-tiger-pagodas" : {
-      "hash" : "ad02e732705b18ae",
-      "triangles" : 5660
+      "hash" : "4394912162a5261b",
+      "triangles" : 8990
     },
     "tw-dragon-tiger-pagodas-far" : {
-      "hash" : "5b7e42a5f9597c5e",
-      "triangles" : 1464
+      "hash" : "13affc1e55284fa6",
+      "triangles" : 3780
     }
   }
 }
