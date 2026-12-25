@@ -215,7 +215,7 @@ extension Map3DScene.Builder {
     /// rectangle round `landmark` (its ``Map3DLandmarkRegistration/body``,
     /// decision 2077, or the box round it), as ``isClearOfTrack(_:)`` asks
     /// once the track is laid.
-    private func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
+    func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
         let half = (x: landmark.size.x / 2, y: landmark.size.y / 2)
         let body = landmark.body ?? [(-half.x, -half.y), (half.x, -half.y), (half.x, half.y), (-half.x, half.y)]
         let sides = [(body[0], body[1]), (body[1], body[2])].map { Map3DPoint($1.x - $0.x, 0, $0.y - $1.y) }
