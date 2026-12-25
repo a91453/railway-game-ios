@@ -293,6 +293,7 @@ Entries	入場
 Entry length {0} / {1} m · Reserve {2} m at buffer stop	進入時の編成長 {0} / 有効長 {1} m · 車止めまで {2} m 確保
 Equity	純資産
 Equivalent Focal Length	35mm判換算焦点距離
+Erase	消去
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Est. every {0} min	約 {0} 分間隔
 Est. train weight {0} t · Equivalent ruling grade {1}‰	推定列車総重量 {0} t · 換算勾配 {1}‰
@@ -332,6 +333,7 @@ Every {0} min · {1} buses	{0} 分間隔・{1} 台
 Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2} 人
 Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
 Everyone gets this map this week. {0} The fewer days it takes, the better.	今週は全員が同じ地図で遊びます。{0}かかった日数が少ないほど高評価です。
+Everything connects.	すべてつながっています。
 Example · {0}	例 · {0}
 Exhibition	展示会
 Exhibits	展示
@@ -405,6 +407,7 @@ Finding a height…	高さを探しています…
 Finding routes…	経路を検索中…
 Fine adjust (±2 m)	微調整（±2 m）
 Finish	完了
+Finish Line · {0} stations	路線を完成 · {0}駅
 Finland	フィンランド
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
 Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
@@ -956,6 +959,7 @@ It doesn't join the stretch before it.	前の区間とつながりません。
 It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
 It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
+It has no platform on a track.	線路に面したホームがありません。
 It is now {0}'s depot: after the last train the line's trains run into it.	{0}の車両基地になりました：最終列車のあと、路線の列車はここに入ります。
 It leaves once it stops at {0}	{0}に停車してから発車します
 It shows the service day and the tracks each leg takes.	運行時間帯と、各区間で使う線路が表示されます。
@@ -979,6 +983,7 @@ Its stations, rope and cabins go. Nothing is refunded.	駅・索道・ゴンド�
 Its stops come down and its buses go. Nothing is refunded.	停留所は撤去され、バスもなくなります。返金はありません。
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
+Its unsaved changes will be lost.	保存していない変更は失われます。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
 Iwakuni Kintaikyo Airport	岩国錦帯橋空港
 JR Aso Station on Kyushu's map now has its charcoal timber Hohi Line hall and twin platforms.	九州マップの阿蘇駅に、豊肥本線の黒い切妻瓦屋根の木造駅舎と長い庇、相対式ホームが加わりました。

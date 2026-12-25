@@ -1830,6 +1830,9 @@ final class GameScreenState {
 
     var panel: Panel?
 
+    /// Blueprint mode on the 2D map and its plan (decision 1917).
+    var blueprint = BlueprintEditorState()
+
     /// What `old`, a panel just closed, showed has been seen: the report,
     /// the goals, the page the company's figures opened at.
     func panelDidClose(_ old: Panel?, in session: GameSession) {

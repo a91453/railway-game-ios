@@ -109,6 +109,9 @@ public enum PlayerCommand: Hashable, Sendable {
     /// Decision 761: a station's two side platforms rebuilt as an island
     /// from its panel (``GameSession/stationIslandOffer(for:)``).
     case rebuildStationAsIsland(StationIslandRebuild)
+    /// A whole blueprint (decision 1917, ``GameSession/buildBlueprint(_:)``):
+    /// every step of the plan in its order, all or none.
+    case buildBlueprint(BlueprintExecutionOrder)
 
     /// A stretch of track as the network tool lays it: a node for each new
     /// end (splitting an edge for an end on one), then the edge, with the
@@ -293,6 +296,7 @@ public enum PlayerCommand: Hashable, Sendable {
         case .buildStationLayout: "buildStationLayout"
         case .buildStationCrossovers: "buildStationCrossovers"
         case .rebuildStationAsIsland: "rebuildStationAsIsland"
+        case .buildBlueprint: "buildBlueprint"
         }
     }
 }
@@ -442,6 +446,8 @@ extension GameSession {
             outcome.number = crossovers.count
         case .rebuildStationAsIsland(let rebuild):
             outcome = try build(rebuild, in: &world)
+        case .buildBlueprint(let order):
+            try apply(order, to: &world)
         case .removeTrack(let id):
             guard let edge = world.network.edge(id) else { throw .unknownTrackEdge(id) }
             try world.removeTrackEdge(id)
@@ -565,6 +571,8 @@ extension PlayerCommand: Codable {
         /// `addPlatform`, then `addPlatformTrack`s, then `removeTrack`s.
         var layout: String?
         var steps: [PlayerCommand]?
+        /// Decision 1917: a blueprint's steps in the order built.
+        var blueprint: BlueprintExecutionOrder?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -808,6 +816,9 @@ extension PlayerCommand: Codable {
             self = .buildDoubleTrackChain(
                 main: try pieces(record.stretches), parallel: parallel, platforms: record.platforms ?? [], crossovers: try pieces(record.crossovers)
             )
+        case "buildBlueprint":
+            guard let order = record.blueprint else { throw invalid("needs its blueprint") }
+            self = .buildBlueprint(order)
         default:
             throw invalid("unknown command")
         }
@@ -930,6 +941,8 @@ extension PlayerCommand: Codable {
             record.steps = rebuild.unjoined.map(PlayerCommand.removeTrack) + [.addPlatformTrack(rebuild.track), .removePlatform(rebuild.moved)]
                 + rebuild.removed.map(PlayerCommand.removeTrack)
             record.crossovers = rebuild.crossovers.map(PlayerCommand.buildTrack)
+        case .buildBlueprint(let order):
+            record.blueprint = order
         }
         try record.encode(to: encoder)
     }
@@ -1005,6 +1018,8 @@ extension PlayerCommand {
             language.text("buy \(purchase.name) station", "收購\(purchase.name)站")
         case .extendPlatformLoop:
             language.text("lengthen the platforms", "加長月台")
+        case .buildBlueprint:
+            language.text("build this blueprint", "興建這份藍圖")
         case .removePlatform, .removeTrack, .extendPlatform:
             nil
         case .edit(let edit):
