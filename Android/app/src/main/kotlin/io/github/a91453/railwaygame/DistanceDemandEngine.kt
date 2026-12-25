@@ -275,13 +275,16 @@ internal object DistanceDemandEngine {
 
     /**
      * Decision 828: scales destination attraction [weight] by [farShare] while
-     * `farDemand` is on; unchanged when off, non-positive, or between an
-     * outside connection and an ordinary station.
+     * `farDemand` is on; unchanged when off or non-positive. Between an outside
+     * connection and an ordinary station the whole attraction draws, in the same
+     * thousandths as every other pair's (`weight * FULL_SHARE`, decision 2167).
      */
     fun farWeight(weight: Long, originId: Long, destinationId: Long, world: DistanceDemandWorld): Long {
         if (!world.config.farDemand || weight <= 0L) return weight
-        if (isOutsideConnection(originId, world) != isOutsideConnection(destinationId, world)) return weight
-        val squared = squaredDistance(originId, destinationId, world.stations) ?: return weight
+        val squared = squaredDistance(originId, destinationId, world.stations)
+        if (squared == null || isOutsideConnection(originId, world) != isOutsideConnection(destinationId, world)) {
+            return Math.multiplyExact(weight, FULL_SHARE)
+        }
         return Math.multiplyExact(weight, farShare(squared))
     }
 

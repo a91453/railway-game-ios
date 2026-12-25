@@ -460,6 +460,15 @@ class CatalogsAndRealLineDemoSpecTest {
     }
 
     @Test
+    fun everyVenueAndAttractionHasAJapaneseTranslationEntry() {
+        for (venue in EventVenueCatalog.venues) {
+            val expected = japanese[venue.englishName]
+            assertNotNull("Missing Japanese translation for venue ${venue.englishName}", expected)
+            assertEquals(expected, venue.japaneseName)
+        }
+    }
+
+    @Test
     fun everyIosCatalogTestIsHereByItsName() {
         val files = listOf(
             "GamePresentationStandaloneTests/EventVenueCatalogTests", "GamePresentationStandaloneTests/FestivalTextTests",
@@ -470,7 +479,7 @@ class CatalogsAndRealLineDemoSpecTest {
         val here = javaClass.methods.filter { it.isAnnotationPresent(Test::class.java) }.map { it.name.lowercase(Locale.ROOT) }.toSet()
         // `RealLineStock`'s names of the 3D map's sets, which Android does not have yet.
         assertEquals(listOf("theshinkansensetshavenames"), ios.filter { it !in here })
-        assertEquals(24, ios.size)
+        assertEquals(25, ios.size)
     }
 
     // endregion
