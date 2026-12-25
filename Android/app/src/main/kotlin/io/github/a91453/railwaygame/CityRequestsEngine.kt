@@ -1,7 +1,7 @@
 package io.github.a91453.railwaygame
 
 /*
- * Decision 2164 (iOS decisions 162, 174, 183, 499, 551 and 1107): the city's
+ * Decisions 2164 and 2172 (iOS decisions 162, 174, 183, 499, 551 and 1107): the city's
  * requests and subsidies. A 1:1 port of GameCore's `Economy/Requests.swift`:
  * errands with a deadline, a clear reward and no fine.
  *
@@ -475,6 +475,16 @@ internal object CityRequestsEngine {
         }
     }
 
+    /**
+     * The company is managed again, its accounts last open on the day of
+     * [lastOpened] (`null`: never). Free play has no midnight to read and
+     * clear the day's calls, so calls counted before today are forgotten.
+     */
+    fun forgetEarlierRequestCalls(world: CityRequestsWorld, lastOpened: GameTime?): CityRequestsWorld {
+        if (lastOpened != null && GameTime.floorDivide(lastOpened.seconds, GameTime.SECONDS_PER_DAY) == world.today) return world
+        return world.changing { if (it.callsToday.isEmpty()) it else it.copy(callsToday = emptyMap()) }
+    }
+
     /** [tons] of building materials were brought by rail to [station]. */
     fun countRequestMaterials(world: CityRequestsWorld, tons: Long, station: Long): CityRequestsWorld {
         if (tons <= 0L) return world
@@ -712,7 +722,6 @@ internal object CityRequestsEngine {
             return "The city offers at most three requests of different kinds, and keeps twenty results."
         }
         val ids = (offers + active).map { it.id }
-        // Swift builds the range 1..<nextID and traps on a next ID below 1; here that is refused as any other.
         if (ids.toSet().size != ids.size || !ids.all { it >= 1L && it < requests.nextID } ||
             active.zipWithNext().any { (a, b) -> a.id >= b.id }
         ) {
