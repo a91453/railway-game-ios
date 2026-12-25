@@ -1,0 +1,2 @@
+en: Blueprint mode on the 2D map lets you sketch tracks, stations and lines, check their budget and problems, and build everything at once.
+zh: 2D 地圖新增藍圖模式：先畫軌道、車站與路線、看分項預算與檢查提醒，再一次全部興建。
