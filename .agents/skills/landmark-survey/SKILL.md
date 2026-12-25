@@ -44,7 +44,7 @@ python3 -I tools/landmark-survey/survey.py --pbf kyushu.pbf \
 
 自然景點（瀑布、峽谷、梯田）也是同一套：`--dem` 給地形，OSM 給水道、步道、觀景台；標高資料把瀑布、窄溪、石階抹平成斜坡是常態，要從照片補落差與寬度，標「示意」。
 
-## 4. 交件前自動檢查（`tools/landmark-survey/landmark_check.py`，v2.0 強化門檻）
+## 4. 交件前自動檢查（`tools/landmark-survey/landmark_check.py`，v2.1 強化門檻）
 
 ```sh
 uv run --with numpy python -I tools/landmark-survey/landmark_check.py model.glb \
@@ -53,11 +53,14 @@ uv run --with numpy python -I tools/landmark-survey/landmark_check.py model.glb 
 
 查：離地 1 m 外框對實測 L×W（±5 %）、總高對有來源的高度（±5 %）、從正上方看沒有看到背面或圍起來的空洞（每一層封頂）、`--check-gamut building --max-custom-colors 0` 0 自訂色、異色共面與近共面（`port_check.py` 同一套）、退化面、三角形上限、沒有自帶地坪、地面落差。一項不過不送審；表照抄進送審的 REQUEST.md，審查就不用自己重量這些，專心看照片像不像。故意開著的天井給 `--allow-open <m²>`，碼頭這類真的要地坪的給 `--allow-ground-plate`，並在 README 寫原因。
 
-高規地標進階必測項目（v2.0，2026-12-25）：
-- **實照與 OSM 優先於文字摘要**：開工前以 OSM 輪廓、官方正射圖與多張晴天 CC 實照核實真實座標、朝向與造型（保留至少 1 張獨立實照作攝影測量外推驗證）；文字描述與實照衝突時以實照與 OSM 為準。
-- **園區切分與避讓**：明確區分園區內一體精雕之核心建物、境內參道／穿門步道（門洞須沿門軸雙向打穿透射線驗全高貫通）與園區外鄰棟／公道／鐵軌／水域（原始與取整公分皆 `0` 侵佔）。
-- **四組共面與雙版轉檔**：`tools/landmarks/coplanar_check.py` 預設與 `--cm` 對近／遠 GLB 四組皆須 `overlap 0 / flush 0`；雙版 `glb_to_swift.py` 皆通過語法檢查且解碼公分指紋一致。
-- **單行程反例自測**：`check_selftest.py` 必含具名殼體鎖定與逐殼刪除反測、局部驗色附「留同色鄰居、單拆目標構件」反測、`extras.glass` 附數字 `1` 冒充布林反測，且按 README 預設命令單一行程完整跑完 `0` 失敗。
+高規地標進階必測項目（v2.1，2026-12-25）：
+- **實照、公開尺寸、OSM 實測三方優先**：三方互相核對，優先於文字摘要與簡化底模。開工前以 OSM 輪廓、官方正射圖與多張晴天 CC 實照核實真實座標、朝向、屋頂重數與主色（素木或朱漆）；公開的城市 3D 底模平面準、屋頂常簡化偏矮，不能單獨拿來定高度。文字描述與三方衝突時改文字。
+- **多照反算、疊照與盲測**：沒有圖說時以多張不同角度的實照聯合反算相機與關鍵高度，邊做邊把線框疊回實照；保留 1–2 張獨立實照不參與擬合，最後拿來盲測。門廊、匾額、雨庇、石燈籠的前後深度至少用兩張不同距離的斜角或側面照反算，不憑單張正面照；柱、墩、脊飾的粗細另外量，訂上下限。
+- **高程**：日本優先用國土地理院 1 m 雷射 `dem1a_png`，沿石腳全周每 0.5 m 採樣，沒有 1 m 的地方以 `dem5a_png` 補。`survey.py --dem gsi` 只讀 5 m 與 10 m，1 m 圖磚用 `tools/map_pack_common/gsi_tiles.py` 取。台基底低於實測最低點 `> 1 m`；README 同時寫出地面低於與高於模型原點各多少。
+- **園區切分與避讓**：明確區分園區內一體精雕之核心建物、境內參道／穿門步道與園區外鄰棟／公道／鐵軌／水域（原始與取整公分皆 `0` 侵佔）。門洞沿門軸全高每 5 cm 雙向打穿透射線驗貫通，並附封口反例；淨空另查落進範圍的頂點，防細桿漏網。
+- **跨路鳥居與緊貼鄰棟**：跨鄰路的鳥居以笠木全長加道路半寬定尺，不只看兩柱的間距。離鄰棟 `< 0.5 m` 時，用遊戲的經緯度換算係數與當地真實緯度的係數各驗一次，兩次都要 `0` 侵佔。
+- **六組共面與雙版轉檔**：`tools/hk-landmarks/coplanar_check.py` 對近／遠 GLB 各查原始、`--cm`、`tools/landmarks/glb_to_swift.py`（含 `--turn`、`--raise`）實際轉檔後解碼，6 組皆須 `overlap 0 / flush 0`；`tools/landmarks/` 與 `tools/train-models/` 兩版 `glb_to_swift.py` 皆通過語法檢查且解碼公分指紋一致。
+- **單行程反例自測**：各案的反例自測必含具名殼體鎖定與逐殼實刪（真的刪三角形陣列再重新分殼）、局部驗色「留同色鄰居、單改目標構件」、`extras.glass` 以 `1`、`0`、`"true"`、`null` 冒充布林，且按 README 預設命令單一行程完整跑完 `0` 失敗。玻璃、glTF 預設值、出圖與 Blender 指令的規則見 [model-look §5](../model-look/SKILL.md)。
 
 測試：`uv run --with numpy python -I tools/landmark-survey/test_landmark_survey.py`。
 
