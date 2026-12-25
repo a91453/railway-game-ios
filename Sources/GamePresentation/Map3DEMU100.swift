@@ -7,7 +7,7 @@ import Map3DMeshData
 /// roof, on the 1,067 mm gauge): the cream body with the yellow-orange
 /// band under its windows, the orange cab end with its two lamps on the
 /// roof, the grey roof and the folded pantograph, one palette colour a
-/// triangle (`a91453/railway-assets-private-2`,
+/// triangle (the private assets repository,
 /// `game-art-previews/docs/art/tra-emu100-2026-11/revision-2`), written
 /// here by `tools/train-models/glb_to_swift.py` (``encoded``). No company
 /// mark, lettering or number is drawn.

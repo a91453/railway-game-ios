@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1099: the Taiwan Railway's DR3100 diesel Tze-Chiang (its
 /// DR3100 cab car and DR3150 power trailer) and the 45DR1000 branch-line
-/// railcar, built by the local studio (`railway-assets-private-2`
+/// railcar, built by the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tra-diesel-dr3100-dr1000-2026-12/revision-1/`,
 /// its `tools/build.py`) and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place

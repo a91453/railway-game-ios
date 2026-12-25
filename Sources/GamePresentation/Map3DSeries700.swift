@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 989: the 700 series in its own paint, the owner's old cars
-/// (SwiftRailMac's 7a188937, the cab car, ede98f53, the cab car of the
+/// (model 7a188937, the cab car, ede98f53, the cab car of the
 /// other end, e33da7fa, the middle car, and 48634371, the car with one
 /// door and wide windows: a long nose, a white body, a broad blue band
 /// and a thin blue line under the windows, grey skirts, two bogies and

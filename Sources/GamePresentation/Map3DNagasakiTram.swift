@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1116: Nagasaki Electric Tramway's three low-floor trams, the
 /// 3000, 5000 and 6000 types, as the local studio modelled them from
-/// photographs (`a91453/railway-assets-private-2`,
+/// photographs (the private assets repository,
 /// `game-art-previews/docs/art/nagasaki-tram-lowfloor-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/nagasaki-tram-lowfloor.md`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). They

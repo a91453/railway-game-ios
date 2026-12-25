@@ -179,7 +179,7 @@ final class SharedSingleTrackTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: world), [])
     }
 
-    /// Decision 288, a later fix (Codex's review of #823, R2): a save made
+    /// Decision 288, a later fix (the review of #823, R2): a save made
     /// in any second after the turn loads again. The doors open as at any
     /// arrival, so in the seconds before they have opened no exchange has
     /// started (a save checks that one never starts before the doors open).

@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 978: the Kyushu Shinkansen's 800 series (the "Tsubame"), the
-/// owner's old cars (SwiftRailMac's d7f7f5e4, the cab car, and 652fb052,
+/// owner's old cars (model d7f7f5e4, the cab car, and 652fb052,
 /// the middle car: a long nose under a black cab mask, a white body, a
 /// red roof, a thin red line under the windows, upright lamps on the
 /// nose's shoulders, two bogies and eight wheels), their texture cut into

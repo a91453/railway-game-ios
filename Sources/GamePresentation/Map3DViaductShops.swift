@@ -15,7 +15,7 @@ import Map3DMeshData
 /// span, and the wall that closes the space above it up to the girder.
 ///
 /// The owner's Meshy model rebuilt by the studio and passed by its review
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/viaduct-shops-2026-11/revision-2`; lessons
 /// in `docs/studio/lessons/viaduct-shops.md`). Written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``): 30 m along x (the

@@ -2,7 +2,7 @@
 // tramway from Kumamoto Castle on the Fukuoka map's south end: the 15-storey
 // cream-striped administrative tower (64.10 m with penthouse) joined to the
 // lower dark-brown assembly hall and south-east podium. Modelled by the local
-// studio from photographs and OSM way 331478319 (`a91453/railway-assets-private-2`
+// studio from photographs and OSM way 331478319 (the private assets repository's
 // `game-art-previews/docs/art/kumamoto-city-hall-2026-11/revision-2`; lessons
 // in `docs/studio/lessons/kumamoto-city-hall.md`), turned 126.8° clockwise
 // (+x along SW 216.8°, -y facing NW 306.8° toward the tramway and castle) and

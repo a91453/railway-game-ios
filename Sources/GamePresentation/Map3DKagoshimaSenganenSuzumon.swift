@@ -1,7 +1,7 @@
 // Sengan-en Suzumon (仙巖園錫門), the vermilion gate with silver-white tin-tiled
 // roofs standing 51 m south-west of the Goten residence on the Fukuoka map.
 // Modelled by the local studio from photographs and OSM way 400577223
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 3.1° anticlockwise (+x along 86.9°, -y facing south) and written by

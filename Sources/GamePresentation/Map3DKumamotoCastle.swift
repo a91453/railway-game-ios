@@ -2,7 +2,7 @@
 // the great and small keeps on their curving stone walls (musha-gaeshi),
 // and the Uto turret (宇土櫓), the three-storey turret that has stood
 // since the castle was built. Modelled by the local studio from
-// photographs (`a91453/railway-assets-private-2`
+// photographs (the private assets repository's
 // `game-art-previews/docs/art/kumamoto-castle-2026-11/revision-2`; lessons
 // in `docs/studio/lessons/kumamoto-castle.md`), turned 90° clockwise (the
 // studio's +x is south) and written here by

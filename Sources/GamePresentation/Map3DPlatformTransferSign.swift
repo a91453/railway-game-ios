@@ -6,7 +6,7 @@ import Map3DMeshData
 /// change across it (decision 912's "across the platform"): an arrow and
 /// a block in the line's colour for each side, hung under the canopy's
 /// end or on a post past it. The local studio's two models
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/platform-transfer-sign-2026-11/revision-2`,
 /// #269; lessons in `docs/studio/lessons/platform-transfer-sign.md`),
 /// written in with `tools/train-models/glb_to_swift.py` (``encoded``).

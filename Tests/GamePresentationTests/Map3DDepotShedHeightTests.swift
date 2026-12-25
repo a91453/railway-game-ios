@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Height-placement audit 2 (2026-11-29, `a91453/railway-assets-private-2`
+/// Height-placement audit 2 (2026-11-29, the private assets repository's
 /// `docs/audits/height-placement-2026-11-29/`): a depot's shed stands
 /// with its floor level with its sidings' track, on a concrete base down
 /// to the ground where the yard is raised, not on the drawn ground at

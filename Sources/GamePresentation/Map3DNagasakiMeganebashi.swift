@@ -4,7 +4,7 @@
 // Fukuoka map: its dark andesite spandrels, the projecting voussoir rings,
 // the pierced stone railings, the cutwater with its steps on the
 // upstream (north-east) side. Modelled by the local studio from
-// photographs and OSM way 496841322 (`a91453/railway-assets-private-2`
+// photographs and OSM way 496841322 (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-megane-dejima-2026-12/revision-2`,
 // #940; lessons in `docs/studio/lessons/nagasaki-landmarks-megane-dejima.md`),
 // its +x turned onto the way's line (309.8° east of north, the cutwater to

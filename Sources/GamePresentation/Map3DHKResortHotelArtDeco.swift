@@ -11,7 +11,7 @@
 // wings `B218421892801062G0` and `B217711891301062G0`, CSDI Terms and
 // Conditions of Use: https://portal.csdi.gov.hk/csdi-webpage/doc/TNC) and
 // checked against OpenStreetMap footprints (ODbL 1.0)
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/hk-resort-hotels-2026-12/revision-4`, #1149;
 // lessons in `docs/studio/lessons/hk-resort-hotels.md`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)

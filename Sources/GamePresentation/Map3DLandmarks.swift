@@ -1,7 +1,7 @@
 import Foundation
 import GameCore
 
-// Decision 331: landmarks from the Codex model kits, where the real ones
+// Decision 331: landmarks from the native model kits, where the real ones
 // stand. On a real-world map, Taiwan's temples (``RealTemples``) as the
 // civic kit's temples (#946's `Map3DCivicKit`, used as it is): a large one
 // for the hundred religious events' temples and the listed monuments, a

@@ -256,7 +256,7 @@ public enum Map3DPalette {
     /// Decision 764: the city's own buildings drawn in more colours than
     /// the kits' (which keep ``officeWalls`` and ``concreteWalls`` as they
     /// are). The added colours are the local studio's restyle set
-    /// (SwiftRailMac `tools/restyle/own.mjs`, 2026-11-13: walls, flat and
+    /// (2026-11-13: walls, flat and
     /// sloped roofs, accents) and a few seen on Taiwan's streets; the look
     /// (``Map3DLook``) draws them pale as it does every city colour.
     ///

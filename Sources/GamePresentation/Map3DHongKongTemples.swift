@@ -1,7 +1,7 @@
 // Decision 1018: three of Hong Kong's best-known temples on the Hong Kong
 // map: Wong Tai Sin Temple (黃大仙祠) with its entrance arch, Chi Lin
 // Nunnery (志蓮淨苑) and Che Kung Temple (車公廟) at Tai Wai. Modelled by
-// the local studio from photographs (`a91453/railway-assets-private-2`
+// the local studio from photographs (the private assets repository's
 // `game-art-previews/docs/art/hk-temples-2026-11/revision-2`; lessons in
 // `docs/studio/lessons/hk-temples.md`) with their fronts to the south, and
 // written here by `tools/landmarks/glb_to_swift.py --centre --turn`
