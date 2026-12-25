@@ -294,6 +294,7 @@ After the last train, they go there; before the first, they come out.	終電の�
 After you build two stations joined by track, Build offers their line in one tap; New Line in Lines starts picking stations at once.	線路でつながった駅を2つ建てると、「建設」からワンタップで路線を作れます。「路線」の「新しい路線」を押すとすぐに駅選びが始まります。
 Against flights this far: trains about {0}% of travellers, planes {1}%.	この距離での飛行機との比較：鉄道が旅客の約 {0}%、飛行機が {1}%。
 Against stop order	停車順と逆
+Agongdian Reservoir	阿公店ダム
 Ah-Kun's letter home	阿坤から家族への手紙
 Ah-Shui	阿水
 Ahead: {0}	前方：{0}
@@ -318,9 +319,14 @@ Airports and open land	空港と空地
 Airports now host a 100-seat regional jet and a long-haul wide-body jet, and all six civil aircraft feature sculpted noses with six-pane windshields.	空港に100席級リージョナルジェットと長距離ワイドボディ機が加わり、全6機種の機首と6枚窓コクピットを一新しました。
 Airports on the 3D map have flat ground: each runway lies on one level.	3D地図の空港の地面が平らになり、滑走路ごとに同じ高さになりました。
 Airports on this map	この地図の空港
+Akama Shrine	赤間神宮
+Akiyoshidai Plateau	秋吉台
+Akiyoshido Cave	秋芳洞
+Akizuki Castle Town	秋月城下町
 Alert	警告
 Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.	福岡市地下鉄七隈線の橋本車両基地を実測の西端線路に合わせ、基地付き購入時の接続を改善しました。
 Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline licences.	台湾13駅の実景駅舎を実在側へ統一し、データ出典に独立開発免責と完全なオフラインライセンス表記を追加しました。
+Alishan	阿里山
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
@@ -362,6 +368,7 @@ Always push up for power	常に上げて力行
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
+Amanoiwato Shrine	天岩戸神社
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
@@ -388,14 +395,19 @@ Announcements On	車内放送オン
 Another level from {0}	{0}と別の階
 Another level, {0} min	別の階へ {0}分
 Another year gone. Shiqiuling cost many lives to dig, so let's make this railway last: check this year's books and start with whichever stretch loses money.	また1年がたった。獅球嶺は多くの命を犠牲にして掘られたんだ。この鉄道を長く続けよう。今年の帳簿を確かめて、赤字の区間から手を付けてくれ。
+Anping Old Fort	安平古堡
 Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.	各駅ページから全画面発車標（パタパタ式／LED式切替、夜間高コントラスト発光・秒単位カウントダウン付き）を開けるようになりました。
+Aoi Aso Shrine	青井阿蘇神社
 Aonami 1000 series	あおなみ線 1000形
+Aoshima Shrine	青島神社
+Aowanda	奥万大
 Appearance	外観
 Apple Maps	Appleマップ
 Applied {0} to {1} {2}, {3} stations.	{0}を{1}路線の{3}駅に適用しました。
 Approach	進入中
 Approaching chime	到着予告チャイム
 Area	周辺
+Arktikum	アルクティクム
 Arrange	配置
 Arrival	到着進入
 Arrival bell	到着ベル
@@ -406,7 +418,9 @@ Arriving Soon	まもなく到着
 Articulated Bus	連節バス
 As real	実際どおり
 Asia	アジア
+AsiaWorld-Expo	アジアワールド・エキスポ
 Aso Kumamoto Airport	阿蘇くまもと空港
+Aso Shrine	阿蘇神社
 Assets	資産
 Assets written off	資産除却損
 Assign a Train…	列車を割り当て…
@@ -467,8 +481,8 @@ Back in the fifties I rode this line to work every morning, and the freight cars
 Back to 3D	3Dに戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
-Back to the Blueprint	計画案に戻る
 Back to Your Game	元のゲームに戻る
+Back to the Blueprint	計画案に戻る
 Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る
@@ -476,12 +490,18 @@ Back to {0}	{0}へ戻る
 Back up first, then migrate in stages · {0}	先にバックアップを取り、段階的に移行してください · {0}
 Background music now adapts across metro, coastal, countryside, mountain and Nordic chamber tracks with smooth crossfades, plus a mood picker in Settings.	都会・海辺・田園・山岳・北欧の5曲の室内楽BGMを追加し、風景や時間帯に応じて滑らかに切り替わります（設定で固定も可能）。
 Badge earned: {0}	バッジ獲得：{0}
+Badouzi	八斗子・潮境
 Badu → Qidu phase break	八堵 → 七堵 き電区分
+Baguashan Buddha	八卦山大仏
+Baiguoshan	百果山
+Baishawan Beach	白沙湾
 Balance sheet	貸借対照表
 Balance sheet at year end	年度末の貸借対照表
+Bali Old Street	八里渡船頭老街
 Bankrupt on day {0}: too long in the red	{0}日目に破産：赤字が長すぎました
 Bankruptcy in {0} day{1}	破産まであと{0}日
 Banqiao recording	板橋の録音
+Baolai Hot Springs	宝来温泉
 Bar 1 → Cab chime	1小節目を車内チャイムに
 Bar 1: {0}	1小節目: {0}
 Base {0}	基本 {0}
@@ -490,7 +510,10 @@ Battery Saver	省電力
 Because {0} was refunded, there's no free region to choose right now. Rovaniemi, blank maps, the tutorial and challenges stay free, and your saved games still open, play and save.	「{0}」が返金されたため、現在選べる無料地域はありません。ロヴァニエミ、白地図、チュートリアル、チャレンジは引き続き無料で遊べます。保存済みのゲームはこれまでどおり読み込み・プレイ・保存できます。
 Before that	それ以前
 Behind	後方
+Beigang Chaotian Temple	北港朝天宮
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
+Beipu Old Street	北埔老街
+Beitou Hot Springs	北投温泉
 Below ICAO C	ICAOコードC未満
 Best day's riders	1日最多利用者
 Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
@@ -502,6 +525,8 @@ Between 0% and 100% of riders can switch to scooters or cars.	バイクや車に
 Big maps run more smoothly: Hong Kong with everything bought at rush hour, and Taiwan with everything bought under realistic rules.	大きな地図が軽くなりました：香港をすべて買った後のラッシュ時と、台湾をすべて買ったリアルルールです。
 Bigger concourse	コンコース拡張
 Bilingual cabin announcements now speak official line and transfer names in each broadcast language, and Fangliao lays cleanly.	二言語車内放送が各放送言語に応じた正しい路線名・乗換案内を読み上げ、南廻線購入後に屏東線を枋寮で接続できない不具合も修正しました。
+Bitan	碧潭
+Bitou Cape	鼻頭角
 Black	黒
 Black face	黒い前面
 Blank Map	白紙の地図
@@ -569,6 +594,7 @@ Brings a far train close and stacks the scenery behind it.	遠くの列車を引
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶
+Budai Fishing Port	布袋漁港
 Build	建設
 Build All	すべて建設
 Build Cable Car	ロープウェイを建設
@@ -626,6 +652,7 @@ Built {0}: the line's trains go back to it at night from now on.	{0}を建設し
 Built {0}: {1}, {2}, for {3}{4}.	{0}を建設しました：{1}、{2}、費用{3}{4}。
 Built {0}{1}.	{0}を建てました{1}。
 Built-in data	内蔵データ
+Bungotakada Showa Town	豊後高田 昭和の町
 Bureau Director	局長
 Bus Stop	バス停
 Bus fares	バス運賃
@@ -724,6 +751,7 @@ Can't cross other track on the level	他の線路と平面交差できません
 Can't reach the App Store. Please try again later.	App Store に接続できません。しばらくしてからお試しください。
 Can't reach the App Store. Regions already open on this device stay open.	App Store に接続できません。この端末で開放済みの地域はそのまま遊べます。
 Can't trace this stretch	この区間はトレース不可
+Canal City Hakata	キャナルシティ博多
 Cancel	キャンセル
 Cancel Download	ダウンロードをキャンセル
 Cancel building site	建設予定地を取り消す
@@ -733,6 +761,11 @@ Cancel track draft	線路の下書きを取り消す
 Cannot build here	ここには建設できません
 Cannot coast through within the speed limit.	制限速度内では惰行で通過できません。
 Cannot run the line from here: check the track to {0}	ここから路線を運行できません：{0}までの線路を確認
+Caota Sand Dunes	草漯砂丘
+Cape Hado	波戸岬
+Cape Nagasakibana	長崎鼻
+Cape Sata	佐多岬
+Cape Toi	都井岬
 Care centre	医療介護センター
 Career Goal Reached	経営目標を達成しました
 Career goal	経営目標
@@ -783,6 +816,7 @@ Changed: {0}.	変更：{0}。
 Changes how this line's trains look in 3D. Their speed and capacity stay the same.	この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
+Changhua Roundhouse	彰化扇形車庫
 Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
 Changing feels {0} shorter than the direct train.	乗り換えは直通より体感で{0}短く感じます。
 Changing here from {0}: about {1} a day	{0}からの乗り換え：1日約{1}人
@@ -790,13 +824,26 @@ Changing lines here is quickest across one island platform. Pick each line's pla
 Changing {0}	{0}を変更中
 Chaozhou Depot	潮州基地
 Charge by distance from {0}	距離制運賃にする（{0}から）
+Che Kung Temple	車公廟
+Checheng	車埕
 Check the route and station layout.	経路と駅の配置を確認してください。
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
+Chengcing Lake	澄清湖
+Chengcing Lake Baseball Stadium	澄清湖野球場
+Chengtian Temple	承天禅寺
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
+Chi Lin Nunnery	志蓮浄苑
+Chiang Kai-shek Memorial Hall	中正紀念堂
 Chiayi Airport	嘉義空港
+Chiayi Wenhua Road Night Market	嘉義文化路夜市
 Chief Dispatcher	輸送指令長
+Chihkan Tower	赤崁楼
 Chime name	チャイム名
+Chimei Museum	奇美博物館
+Chiran Peace Museum	知覧特攻平和会館
+Chiran Samurai Residences	知覧武家屋敷
+Chishang Brown Avenue	池上伯朗大道
 Choose Draw to lay a road. Tap one of your roads to take it up.	「描く」に切り替えると道路を敷けます。自分で敷いた道路をタップすると撤去できます。
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択
@@ -827,7 +874,11 @@ Chu-Kuang, R100 diesel	莒光号（R100ディーゼル機関車）
 Chu-Kuang, R200 diesel	莒光号（R200ディーゼル機関車）
 Chubu	中部
 Chubu Centrair International Airport	中部国際空港
+Chulu Ranch	初鹿牧場
+Chung Tai Chan Monastery	中台禅寺
 Chuseok	チュソク
+Cihu	慈湖
+Cijin	旗津
 Circular Line	環状線
 Circular Line train	環状線車両
 Cities	都市

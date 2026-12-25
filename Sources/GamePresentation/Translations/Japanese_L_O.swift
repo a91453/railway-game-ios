@@ -8,8 +8,12 @@ extension TranslationTable {
     static let japaneseSource_L_O = #"""
 LED Board	LED表示
 Labour Day	労働節
+Ladies' Market	女人街
 Lagoon Teal	ラグーンティール
 Laid {0} real {1} with {2} stations; the trains are running.	実在の路線を{0}本、駅を{2}か所敷きました。列車が走り出しています。
+Lake Ikeda	池田湖
+Lalashan	拉拉山
+Lan Kwai Fong	蘭桂坊
 Land	土地
 Land nearby is worth more, so your buildings around it earn and sell for more.	周辺の地価が上がり、近くの自社建物の収入と売却額も上がります。
 Land prices	地価
@@ -33,13 +37,16 @@ Landmarks at night show tidy rows of lit windows instead of a patchwork of lit b
 Landmarks on sloping ground no longer sink into it: the Bungo-Mori and Changhua roundhouses, Taipei 101, Taipei and Kaohsiung stations, Hong Kong's convention centre and more, and civic buildings on slopes too.	斜面のランドマークが地面に埋もれなくなりました。豊後森・彰化の扇形車庫、台北101、台北駅と高雄駅、香港のコンベンションセンターなど。斜面の公共建物も同様です。
 Lands at {0}	{0}着予定
 Language	言語
+Lantan Lake	蘭潭
 Lantau, Hong Kong · opened 18 September 2006	香港・ランタオ島 · 2006年9月18日開業
 Lantern Festival	元宵節ランタン祭り
+Lanyang Museum	蘭陽博物館
 Lanyu Airport	蘭嶼空港
 Lap {0} · legs {1}	1周 {0} · 各区間 {1}
 Lapland’s hills and river valleys: how high the ground is where track is laid, and the hill shading of the map.	ラップランドの丘と川の谷：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Lapland’s place names	ラップランドの地名
 Lapland’s twenty-one municipalities and local settlement names for the current location label, station naming and city requests.	ラップランド21自治体と各地の集落名。現在地表示、駅名の設定、都市からの依頼に使います。
+Lappia Hall	ラッピア・ホール
 Large city	大都市
 Large expense: uses {0}% of your cash.	高額支出：現在の資金の{0}%を使用します。
 Large metro	大型地下鉄
@@ -109,6 +116,7 @@ Length	長さ
 Length: {0}	長さ：{0}
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
 Lens	レンズ
+Leofoo Village	六福村
 Lesson {0} passed	レッスン{0}クリア
 Lessons	レッスン
 Lessons · ★ {0}/{1}	レッスン · ★ {0}/{1}
@@ -133,8 +141,10 @@ Light or dark with your device.	端末のライト／ダーク設定に合わせ
 Light rail and tram street crossings no longer have railway barriers and bells, only their road markings.	LRTや路面電車の交差点から鉄道用遮断機と警報音を除き、路面標示のみにしました。
 Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
+Lihpao Racing Park	麗宝サーキット
 Limited budget	予算不足
 Limited express	特急
+Lin Family Garden	林本源園邸
 Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
@@ -160,13 +170,18 @@ Link all {0} towns by rail	全{0}町を鉄道で結ぶ
 Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
+Linkou Arena	林口アリーナ
+Lintianshan	林田山
 List all trains	すべての列車を表示
 Lists what needs you.	対応が必要なことを一覧にします。
 Liu Mingchuan's Railway	劉銘伝の鉄道
 Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
+Liuhe Night Market	六合夜市
 Liujia Line	六家線
+Liushidan Mountain	六十石山
 Live	リアルタイム
 Live Departure Board	発車案内板
+Liyu Lake	鯉魚潭
 Load	乗車率
 Load Factor	乗車率
 Load {0}%	乗車率 {0}%
@@ -194,6 +209,8 @@ Long-haul wide-body jet	長距離大型ワイドボディ機
 Longer than the platforms at {0}, so its last car stops past the end: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームより長く、最後尾がホームからはみ出します：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
 Longest line	最長の路線
 Longest line {0}: about {1} km, run as {2}.	最長路線 {0}：約 {1} km、{2}として計算。
+Longfeng Fishing Port	龍鳳漁港
+Longteng Bridge Ruins	龍騰断橋
 Look	外観
 Look Out of the Left Window	左側の車窓を見る
 Look Out of the Right Window	右側の車窓を見る
@@ -208,6 +225,7 @@ Looks far over the town from low down. Tap again to turn a quarter turn.	低い�
 Loop	待避線
 Losing money	赤字のみ
 Lost money yesterday	昨日赤字
+Lotus Pond	蓮池潭
 Low	閑散
 Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
 Low rail-level view	レールすれすれの低い視点
@@ -217,7 +235,14 @@ Lower 1 m	1 m下げる
 Lower track 8 m	線路を8 m下げる
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
+Luce Memorial Chapel	ルース記念教会
+Lukang Old Street	鹿港老街
+Lumberjack's Candle Bridge	ヤトカンキュンティラ橋
 Lunar New Year	春節
+Lungshan Temple	艋舺龍山寺
+Luodong Night Market	羅東夜市
+Luye Highland	鹿野高台
+M+	M+
 MIC municipal codes	総務省 地方公共団体コード
 MLIT: airport figures	国土交通省：空港管理状況
 MOI DTM	内政部 DTM
@@ -229,6 +254,7 @@ Made by processing the Geospatial Information Authority of Japan’s elevation t
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	国土地理院の標高タイルを加工して作成
 Made for mountain lines: it climbs track other trains cannot.	山岳路線専用：ほかの列車が登れない山の線路を走れます。
 Made the track double	複線化しました
+Madou Daitian Temple	麻豆代天府
 Maglev	リニア
 Maglev guideway	リニア用ガイドウェイ
 Maglev train	リニアモーターカー
@@ -249,14 +275,18 @@ Make {0} your free region?	{0}を無料地域にしますか？
 Makes again the edit Undo took back. Only until another edit or game time moves on.	取り消した編集をやり直します。別の編集をするかゲーム時間が進むまで使えます。
 Mall	ショッピングモール
 Mallard ducks and mute swan families now glide across lakes, park ponds and quiet harbours.	湖や公園の池、穏やかな港湾にマガモの群れやコブハクチョウの親子が浮かぶようになりました。
+Man Mo Temple	文武廟
 Man-made slopes on DATA.GOV.HK	DATA.GOV.HK の人工斜面データ
 Management	経営モード
 Manager Ye	葉店主
+Manda Pit	万田坑
 Manual cut-off	運転士が手動で遮断
 Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.	手動運転のノッチ音と空気ブレーキ排気音、鉄橋の響き、すれ違い風圧、戸閉め音、運転台の雨音、駅のざわめきを追加しました。
 Manual driving now models traction curves, drag and grades, rain/snow wheel slip, ATS-P speed protection and a predicted stop pointer.	手動運転に実車準拠の引張力・走行抵抗・勾配、雨雪での空転と滑走、ATS-P速度照査、停止位置予測ポインターを追加しました。
 Many	多
+Maokong	猫空
 Maokong Gondola	猫空ロープウェイ
+Maolin	茂林
 Map	地図
 Map Layers	地図レイヤー
 Map alerts tell of each problem once; tap one to go to its train, station or line and see how much money the fix still needs.	地図の通知は同じ問題を一度だけ知らせます。タップするとその列車・駅・路線へ移動し、対応にあといくら必要かがわかります。
@@ -270,6 +300,7 @@ Map: {0} of {1} tiles	地図：{0}／{1}マス
 Mapped stands {0} · Home fleet {1}	地図上のスポット数{0} · 配備機材{1}機
 Maps open again on the phones that could not read them after a map update.	地図の更新後に一部の端末で地図を読み込めなかった問題を直しました。
 Marina	マリーナ
+Marine World Uminonakamichi	マリンワールド海の中道
 Market	商店街
 Market square	市場広場
 Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
@@ -283,6 +314,9 @@ Medium metro	中型地下鉄
 Meet	行き違い
 Meets {0} station	{0}駅に接続
 Megalopolis	メガロポリス
+Megane Bridge	眼鏡橋
+Meihua Lake	梅花湖
+Meinong	美濃
 Meitetsu Series 2000 Mu-Sky	名鉄2000系 ミュースカイ
 Meitetsu Series 2200	名鉄2200系
 Meitetsu Series 3500	名鉄3500系
@@ -303,15 +337,18 @@ Metro	地下鉄
 Metropolis	大都会
 Mia	Mia
 Miaoli	苗栗
+Miaoli Railway Museum	苗栗鉄道文物展示館
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
 Midday off-peak is quiet here. Shops or leisure spots nearby can fill the daytime lull.	この駅は日中のオフピークが静かです。周辺に商業・レジャー施設を増やすと客流を補えます。
 Midosuji Line	御堂筋線
 Midsummer	夏至祭
 Midsummer Formosa steam train	仲夏宝島号
+Mifuneyama Rakuen	御船山楽園
 Milestones of your own games, kept on this device	あなたのゲームで達成したマイルストーン、この端末に記録
 Milestones: Shiqiuling, Twatutia, the Tamsui bridge, Hsinchu · steam trains only, 50 a car	マイルストーン：獅球嶺、大稲埕、淡水河の橋、新竹 · 蒸気列車のみ、1両50人
 Ming-Ri sightseeing train	鳴日号
+Mingde Reservoir	明徳ダム
 Minibus	小型バス
 Minimize Tutorial	チュートリアルを最小化
 Minimum entry {0} km/h · main breaker open for {1} m	最低進入速度 {0} km/h・主遮断器の開放距離 {1} m
@@ -322,11 +359,15 @@ Ministry of the Interior and Bureau of Cultural Heritage data under the Open Gov
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
 Minutes between trains	運転間隔（分）
+Misumi West Port	三角西港
 Mixed freight, R200 diesel	混載貨物列車（R200ディーゼル機関車）
+Miyahara	宮原眼科
 Miyazaki Airport	宮崎空港
+Miyazaki Prefectural Office	宮崎県庁
 Mizuho and Sakura through trains no longer get stuck at Kokura or Kagoshima-Chuo, and buying the Sanyo Shinkansen at any hour brings them.	「みずほ」「さくら」直通列車が小倉や鹿児島中央で立ち往生しなくなり、何時に山陽新幹線を買収しても直通運転が始まります。
 Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Shinkansen between Kumamoto and Kokura, stopping for two minutes at Hakata.	九州新幹線と山陽新幹線を買収すると、「みずほ」「さくら」直通列車が熊本〜小倉間を博多2分停車で直通運転します。
 Modern	現代
+Mojiko Retro	門司港レトロ
 Money	財務
 Mono	モノレール
 Monorail and maglev guideways can't join ordinary track or each other. Start this track somewhere else.	モノレールとリニアの軌道桁は、普通の線路や互いにつなげられません。別の場所から敷いてください。
@@ -359,6 +400,12 @@ Most of the time goes to riders getting off.	降りる客に最も時間がか�
 Most of the time goes to riders getting on.	乗る客に最も時間がかかっています。
 Most people this close walk or ride	この近さでは多くの人が徒歩や二輪で移動します
 Most the line holds	路線の上限
+Motonosumi Shrine	元乃隅神社
+Mount Aso	阿蘇山
+Mount Hinoyama Park	火の山公園
+Mount Inasa	稲佐山
+Mount Kaimon	開聞岳
+Mount Sarakura	皿倉山
 Mountain	山岳
 Move	移動
 Move Stops	停留所を変更
@@ -376,12 +423,14 @@ Mr Chou	周社長
 Mr Walsh	ウォルシュさん
 Multi-door metro	多扉地下鉄
 Multi-line blueprint planner	複数路線の建設計画シミュレーター
+Munakata Taisha	宗像大社
 Municipalities, designated-city wards and local district names across Kyushu and Yamaguchi for the current location label, station naming and city requests.	九州7県と山口県の市区町村、政令指定都市の行政区および各地名。現在地表示、駅名の設定、都市からの依頼に使います。
 Municipalities, designated-city wards and local district names across Shiga, Kyoto, Osaka, Hyogo, Nara and Wakayama for the current location label, station naming and city requests.	滋賀・京都・大阪・兵庫・奈良・和歌山の2府4県の市区町村、政令指定都市の行政区および各地名。現在地表示、駅名の設定、都市からの依頼に使います。
 Municipality and ward boundaries and locality centroids: made by processing 2020 Population Census small-area boundaries (Statistics Bureau, Ministry of Internal Affairs and Communications) from e-Stat (「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Municipal codes and readings: Ministry of Internal Affairs and Communications (PDL 1.0). Locality romanizations: Japan Post postal code data. Multilingual labels: Wikidata (CC0).	「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（市区町村・行政区境界および小地域重心）。地方公共団体コード・読み：総務省（PDL 1.0）。地名ローマ字：日本郵便 郵便番号データ。多言語ラベル：Wikidata（CC0）。
 Museum	博物館
 Museum Road	博物館前
 Museum exhibits	博物館の展示
+Museum of the Meiji Restoration	維新ふるさと館
 Music	音楽
 Music Volume	音楽の音量
 Music © 2026 {0}. All rights reserved. Instrument samples: Salamander Grand Piano V3 by Alexander Holm, under CC BY 3.0, changed (one microphone, levels and tone); VS Chamber Orchestra: Community Edition by Versilian Studios, under CC0 1.0; GeneralUser GS by S. Christian Collins, under the GeneralUser GS License v2.0.	音楽 © 2026 {0}. All rights reserved. 楽器サンプル：Alexander HolmのSalamander Grand Piano V3、CC BY 3.0、改変あり（マイク1本、音量と音色）。Versilian StudiosのVS Chamber Orchestra: Community Edition、CC0 1.0。S. Christian CollinsのGeneralUser GS、GeneralUser GS License v2.0。
@@ -405,9 +454,14 @@ NE	北東
 NEW	初目撃
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
 NW	北西
+Nabegataki Falls	鍋ヶ滝
 Nagasaki	長崎
 Nagasaki Airport	長崎空港
+Nagasaki Atomic Bomb Museum	長崎原爆資料館
 Nagasaki Electric Tramway	長崎電気軌道
+Nagasaki Peace Park	長崎平和公園
+Nagasaki Penguin Aquarium	長崎ペンギン水族館
+Nagasaki Suwa Shrine	長崎諏訪神社
 Nagasaki Tram 200 / 211 / 300 type	長崎電気軌道 200・211・300形
 Nagasaki Tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki Tram 3000 type	長崎電気軌道 3000形
@@ -419,13 +473,17 @@ Nagasaki tram 3000 type	長崎電気軌道 3000形
 Nagasaki tram 5000 type	長崎電気軌道 5000形
 Nagasaki tram 6000 type	長崎電気軌道 6000形
 Nagasaki's and Kagoshima's trams are now their own types, and the garage has three Kyushu sightseeing trains, ASO BOY! among them.	長崎と鹿児島の電車がそれぞれ自社の形式になり、車庫には「あそぼーい！」など九州の観光列車3本が加わりました。
+Nagato-Yumoto Onsen	長門湯本温泉
 Nagoya Municipal 2000	名古屋市営 2000形
 Nagoya Municipal 5050	名古屋市営 5050形
 Nagoya Municipal N1000	名古屋市営 N1000形
+Nakasu Yatai	中洲屋台
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
+Nanatsugama	七ツ釜
+Nanfang'ao	南方澳
 Nankai 12000 series	南海 12000系
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
 Nankai 8300 series	南海 8300系
@@ -436,15 +494,24 @@ Nankai Series 12000	南海12000系
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nankai Series 8300	南海8300系
 Nankai's four-car 12000 series express train joins the garage and Nankai Main Line runs, with opening doors.	列車展示と南海本線に南海12000系4両特急編成が加わり、ドアが開閉します。
+Nankunshen Daitian Temple	南鯤鯓代天府
+Nanliao Fishing Port	南寮漁港
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
+Nanzhuang Old Street	南庄老街
 Narrow-body jet	ナローボディ機
+National Center for Traditional Arts	国立伝統芸術センター
 National Cultural Heritage Database	国家文化資産網
 National Day	国慶日
 National Land Numerical Information: Railway Data	国土数値情報 鉄道データ
 National Land Survey open data licence	フィンランド国土調査局オープンデータライセンス
 National Land Surveying and Mapping Center	内政部国土測絵中心
 National Land Surveying and Mapping Center, Ministry of the Interior, 2026: Taiwan Railway, High Speed Railway and Mass Rapid Transit. 	台湾内政部国土測絵中心、2026年：台湾鉄路、高速鉄路、捷運。
+National Museum of Marine Biology and Aquarium	国立海洋生物博物館
+National Museum of Taiwan History	国立台湾歴史博物館
+National Palace Museum	国立故宮博物院
 National Religion Information Network	全国宗教資訊網
+National Stadium	国家体育場
+National Taichung Theater	台中国家歌劇院
 National Travel Survey	交通手段利用状況調査
 Nature Kit, City Kit (Industrial) and Car Kit by Kenney (kenney.nl), under CC0 1.0 (public domain dedication).	Kenney（kenney.nl）の Nature Kit、City Kit (Industrial)、Car Kit、CC0 1.0（パブリックドメイン提供）に基づき利用。
 Navy	紺
@@ -460,6 +527,7 @@ Needs attention: {0}	要注意：{0}
 Needs double track	複線が必要
 Neiwan Line	内湾線
 Neiwan Line: Into the Hakka Hills	内湾線：客家の山里へ
+Neiwan Old Street	内湾老街
 Neiwan! Have you eaten yet? Come in, I'll make you a bowl of rice noodles. This was a town for timber and coal once, then it went quiet. Now the old street fills up every weekend, and all of it arrives by train.	内湾だよ！ごはん食べた？入って入って、米粉を1杯作ってあげる。ここは昔、木材と石炭の町で、それから寂れてしまったの。今は週末になると老街がいっぱいで、みんな列車で来るのよ。
 Net change in cash	現金の増減額
 Net from financing	財務活動による純額
@@ -553,6 +621,8 @@ Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 Nishi-Kyushu Shinkansen	西九州新幹線
 Nishi-Kyushu Shinkansen N700S Kamome	西九州新幹線 N700S かもめ
+Nishi-Oyama Station	西大山駅
+Nita Pass	仁田峠
 No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
 No Records Yet	記録はまだありません
@@ -703,6 +773,7 @@ Nobody rides a freight line: its trains, {0} t a car, load and unload at the sta
 Nobody rides the lines yet.	まだ誰も乗っていません。
 Nobody rides this line yet.	この路線にはまだ乗客がいません。
 Node #{0}	ノード #{0}
+Nokonoshima Island Park	のこのしまアイランドパーク
 Non-stop 	直行 
 Non-stop Taiwan High Speed Rail expresses now stay on the through main tracks instead of swerving into passing loops or stalling at 0 km/h.	台湾高鉄の通過列車が待避線へ逸れたり0 km/hで停止したりせず、本線をまっすぐ通過するようになりました。
 None	なし
@@ -771,10 +842,14 @@ Now {0} flights each way a day.	1日片道{0}便になりました。
 Now · {0}, one side	現状・{0}、片側
 Now: 	現在：
 OK	OK
+Obama Onsen	小浜温泉
+Obi Castle Town	飫肥城下町
+Ocean Park	オーシャンパーク
 Ocean Park on the Hong Kong map now has its theatre, water slides, roller coaster, pirate ship and spinning rides, and its buildings wear the park's colours.	香港地図のオーシャンパークに、シアター、ウォータースライダー、ジェットコースター、海賊船、回転アトラクションが加わり、園内の建物はパークの配色になりました。
 Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.	香港マップにオーシャンパークが登場しました。タワー、水族館、ジェットコースター、回る観覧車、動くロープウェイがあります。
 Oceania and Africa	オセアニア・アフリカ
 Odakyu 5000 series	小田急 5000形
+Oe Church	大江天主堂
 Of which business tax	うち事業税
 Of which sold outside	うち域外販売収入
 Of which storage rent	うち保管料
@@ -794,7 +869,13 @@ Office workers ride your trains to it in the morning and home late in the evenin
 Offices	オフィス
 Official Melodies	公式発車メロディ
 Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
+Ogawa Falls	雄川の滝
+Ohana Villa	御花
+Ohori Park	大濠公園
 Oita Airport	大分空港
+Oka Castle Ruins	岡城跡
+Okawachiyama	大川内山
+Old Iron Bridge of Dashu	大樹旧鉄橋
 Old town	古い町並み
 Oldest first	古い順
 On	オン
@@ -1030,7 +1111,9 @@ Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
 Other airports	その他の空港
 Other regions unlock when flights begin. Rovaniemi is always available.	ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。
+Ounasvaara	オウナスヴァーラ
 Our investigation finds more and more people moving near the stations, and agents say land by the station is the hottest property in town.	取材の結果、駅の近くに引っ越す人がますます増えていることがわかりました。不動産業者によると、駅前の土地は町いちばんの人気物件だそうです。
+Oura Church	大浦天主堂
 Out of days	時間切れ
 Outbound	往路
 Outbound (To {0})	往路（{0}方面）
