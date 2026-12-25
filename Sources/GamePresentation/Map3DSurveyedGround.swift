@@ -38,6 +38,7 @@ enum Map3DSurveyedGrounds {
         Map3DYamazakiDistillery.ground,
         Map3DTsuiSingLau.ground,
         Map3DKyotoFushimiInari.ground,
+        Map3DRovaniemiArcticVillage.ground,
         Map3DKyotoKiyomizuDera.ground,
         Map3DHoryujiSaiin.ground,
     ]
