@@ -184,20 +184,27 @@ extension Map3DScene.Builder {
     /// (``reindeerHerd``): on a real-world map that holds its plaza, the
     /// nearest spot to the plaza's middle, ``Map3DReindeerHerd/nearest`` to
     /// ``Map3DReindeerHerd/farthest`` from it, with no road, track, station
-    /// building or landmark under the herd. None anywhere else. After the
-    /// winter decorations, so the herd keeps off the plaza's tree.
+    /// building or landmark under the herd, the plaza's tree clear of it and,
+    /// if there is such a spot, room for the sled's loop beside it (decision
+    /// 2147). None anywhere else. After the winter decorations, so the herd
+    /// keeps off the plaza's tree.
     mutating func addReindeerHerd(frame: RealWorldFrame?) {
         typealias Herd = Map3DReindeerHerd
         guard let frame, let plaza = Map3DWinterLights.plazas.first(where: { $0.name == "santa-claus-village" }) else { return }
         let place = frame.worldPosition(latitude: plaza.latitude, longitude: plaza.longitude)
         guard contains(x: place.x, y: place.y) else { return }
         let middle = point(x: place.x, y: place.y, height: 0)
-        guard let spot = Self.herdSpot(round: middle, isClear: { spot in
+        let trees = state.winter.winterDecor.filter { $0.decor != .lightString }.map(\.point)
+        func hasRoom(_ spot: Map3DPoint) -> Bool {
             let corners: [(Float, Float)] = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
             let footprint = corners.map { spot + Map3DPoint($0.0 * Herd.foot, 0, $0.1 * Herd.foot) }
             return !underLandmark(spot) && isClear(footprint, facing: Map3DPoint(1, 0, 0))
                 && isClearOfBuildings(spot, radius: Herd.foot)
-        }) else { return }
+                && trees.allSatisfy { Map3DPoint($0.x - spot.x, 0, $0.z - spot.z).length >= Herd.nearest }
+        }
+        // Decision 2147: where the sled has room to go round too, if anywhere.
+        guard let spot = Self.herdSpot(round: middle, isClear: { hasRoom($0) && sledLoop(beside: $0, plaza: middle) != nil })
+            ?? Self.herdSpot(round: middle, isClear: hasRoom) else { return }
         for member in Herd.members {
             let at = spot + Map3DPoint(member.x, 0, member.z)
             let angle = member.heading * Float.pi / 180

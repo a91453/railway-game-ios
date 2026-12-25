@@ -344,6 +344,7 @@ extension Map3DLandmarkRegistry {
         Map3DTsuiSingLau.registration,
         Map3DKemijarviChurch.registration,
         Map3DOunaskoskenSilta.registration,
+        Map3DIsahayaMeganebashi.registration,
         Map3DNakatsuCastle.registration,
     ]
 }

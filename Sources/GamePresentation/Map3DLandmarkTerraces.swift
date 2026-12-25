@@ -44,6 +44,8 @@ struct Map3DLandmarkTerrace: Sendable {
         case islet
         /// A wooded slope, the ground of the base map's woods.
         case bank
+        /// Decision 2158: a park's lawn, sloping down to a pond.
+        case lawn
         /// A temple's gravel court, the pale ground of a town.
         case gravel
         /// A stream over the bed of a ravine, which its banks cut.
@@ -53,7 +55,7 @@ struct Map3DLandmarkTerrace: Sendable {
         /// where the drawn ground meets it, with no walls.
         var isNatural: Bool {
             switch self {
-            case .bank, .gravel, .stream: true
+            case .bank, .lawn, .gravel, .stream: true
             case .water, .stone, .islet: false
             }
         }
@@ -207,6 +209,7 @@ extension Map3DScene.Builder {
         case .stone: Map3DPalette.limestoneWarm
         case .islet: Map3DPalette.cover(.grass)
         case .bank: Map3DPalette.cover(.wood)
+        case .lawn: Map3DPalette.cover(.park)
         case .gravel: Map3DPalette.ground
         }
     }
@@ -250,7 +253,7 @@ extension Map3DScene.Builder {
                 continue
             }
             let colour = Self.colour(of: bed.surface)
-            let paint = bed.surface == .bank ? Self.grass : nil
+            let paint = bed.surface == .bank || bed.surface == .lawn ? Self.grass : nil
             built.addFlat(bed.ring, triangles: fan, color: colour, paint: paint)
             // Its rim, a step over the ground beside it, down to that ground.
             for (a, b) in zip(bed.ring, bed.ring.dropFirst() + bed.ring.prefix(1)) {
