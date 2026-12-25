@@ -140,6 +140,26 @@ final class Map3DHeijoSuzakumonTests: XCTestCase {
         XCTAssertTrue(holds(stays, 38.9, -5.9), "the hut south of the eastern wall")
     }
 
+    /// The real Kintetsu Nara Line runs 100 m north of it: bought, its track
+    /// is laid clear of the gate and its walls, which stay standing.
+    @MainActor
+    func testItStandsBesideTheNaraLine() throws {
+        let session = try KansaiRailwaysTests.kansai(balance: KansaiEveryLineTests.everyLine, rules: .realistic)
+        _ = try SharedStationLayoutTests.buy(["kintetsu:A"], on: session)
+        let landmark = Self.landmark, world = session.world
+        let (builder, built) = try Map3DStationLandmarksTests.built(round: landmark, world: world, heights: session.heights, railways: session.railways)
+        let place = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let centre = builder.point(x: place.x, y: place.y, height: 0)
+        let points = Set(landmark.model(full: true).vertices.map { SIMD2($0.x, $0.y) }).map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) }
+        let track = builder.state.track.trackLines.filter { $0.kind != .tunnel }.flatMap { zip($0.points, $0.points.dropFirst()) }.map { a, b in
+            points.map { Map3DScene.Builder.distance($0, Map3DPoint(a.x, 0, a.z), Map3DPoint(b.x, 0, b.z)) }.min() ?? .infinity
+        }.min() ?? .infinity
+        print("DECISION-2045 the Nara Line bought: the nearest track \(track) m away")
+        XCTAssertTrue(built.contains(landmark.id))
+        XCTAssertGreaterThan(track, 50, "the line laid by the gate")
+        XCTAssertLessThan(track, 200, "the line that passes it")
+    }
+
     // MARK: -
 
     /// The scene round it, its middle at the scene's, its ground as the map
