@@ -6,7 +6,7 @@ import Map3DMeshData
 /// Blender from photographs (26.40 m between couplers, 3.20 m wide, 5.20 m
 /// tall its whole length, on the 1,524 mm gauge): the compartments' wide
 /// windows on one side, the corridor's narrow ones on the other, one
-/// palette colour a triangle (`a91453/railway-assets-private-2`,
+/// palette colour a triangle (the private assets repository,
 /// `game-art-previews/docs/art/finland-sleeper-double-deck-2026-11/revision-6`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// No company mark, lettering or the doors' pictures is drawn.

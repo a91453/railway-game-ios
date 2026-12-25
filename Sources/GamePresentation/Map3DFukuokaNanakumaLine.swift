@@ -6,7 +6,7 @@ import Map3DMeshData
 /// from photographs and the operator's dimensions (the cab car 16.75 m,
 /// the middle car 16.50 m, 2.49 m wide, 3.145 m high, the 1,435 mm
 /// gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-nanakuma-line-2026-11/revision-4`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 933: a small station in Hong Kong
 /// (``Map3DRegionLook/Buildings/hongKong``) is the local studio's
-/// new-town station of the East Rail line (`a91453/railway-assets-private-2`
+/// new-town station of the East Rail line (the private assets repository's
 /// `game-art-previews/docs/art/station-generic-hk-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/station-generic-hk.md`), not Taiwan's
 /// white-tiled one: pale painted concrete under a flat roof, a thick

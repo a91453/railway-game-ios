@@ -1,11 +1,9 @@
-// Decision 1018 (續 7): Kumamoto Castle's Nagabei (熊本城長塀), the 242.44 m
-// black-and-white plaster wall and curving stone wall (ishigaki) along the
-// north bank of the Tsuboi River on the Fukuoka map's south end. Modelled by
-// the local studio from photographs (`a91453/railway-assets-private-2`
-// `game-art-previews/docs/art/kumamoto-nagabei-2026-11/revision-1`; lessons
-// in `docs/studio/lessons/kumamoto-nagabei.md`), turned 21.3° anticlockwise
-// (+x along bearing 68.7° of OSM way 375783919) and written by
-// `tools/landmarks/glb_to_swift.py --centre --turn 21.3` (``encoded``).
+// Decision 2118: Kumamoto Castle's Nagabei (熊本城長塀), the 234 m wall of
+// white plaster and black boards on its stone wall (ishigaki) above the
+// north bank of the Tsuboi River, on Fukuoka's map. The local studio's
+// model, along OpenStreetMap's way 375783919; it takes the place of decision
+// 1018's (continued 7). Written by `tools/landmarks/glb_to_swift.py
+// --turn 0` (``encoded``; decision 2118 has the command).
 
 import Map3DMeshData
 
@@ -13,14 +11,26 @@ import Map3DMeshData
 enum Map3DKumamotoNagabei {
     static let registration = Map3DLandmarkRegistration(
         id: "kumamoto-nagabei", map: "fukuoka",
-        // Midpoint of OSM way 375783919 (west 32.803187, 130.705110 to east
-        // 32.803955, 130.707440; `--centre` shift 0.00 m). The 5 m stone wall
-        // stands at the river-side foot (sink 0), its north face buried into
-        // the higher castle terrain.
-        latitude: 32.803571, longitude: 130.706275,
-        palette: Map3DKumamotoCastleKeep.palette,
+        // The middle of the way, the studio's origin; the footprint's middle
+        // is 0.14 m from it.
+        latitude: 32.8035708, longitude: 130.7062753,
+        // Its base goes 8 m under the studio's 0. The map's smoothed ground
+        // rises and falls 6 m along it: set so that the plaster wall is in
+        // the ground nowhere.
+        sink: 5.50,
+        // plaster, plasterShade, boardBlack, tile, tileEdge, ridge, boardOld,
+        // boardGrey, stone.
+        palette: [
+            Map3DPalette.ground, Map3DPalette.paved, Map3DPalette.signBracket, Map3DPalette.slateRoofTile,
+            Map3DPalette.rail, Map3DPalette.steel, Map3DPalette.arcade, Map3DPalette.shopInterior, Map3DPalette.ballast,
+        ],
         encoded: encoded,
-        size: (227.50, 92.24, 7.16))
+        // The harness turret (馬具櫓) 2 m past its west end is drawn.
+        keeps: [(-123.4, -41.0)],
+        // The wall itself, 5 m wide on the slant, not the 90 m deep box
+        // round it, which reaches over the river to the tram.
+        body: [(-108.21, -45.17), (110.11, 40.28), (108.31, 44.88), (-110.01, -40.57)],
+        size: (220.06, 89.99, 13.40))
 }
 
 extension Map3DKumamotoNagabei {

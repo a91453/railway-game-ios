@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 929: the high-speed stations of Miaoli, Changhua, Yunlin and
 /// Chiayi, each the local studio's own model of it
-/// (`a91453/railway-assets-private-2` `game-art-previews/docs/art/`
+/// (the private assets repository's `game-art-previews/docs/art/`
 /// `tw-hsr-stations-miaoli-changhua-2026-11/revision-2`, #283, and
 /// `tw-hsr-stations-yunlin-chiayi-2026-11/revision-2`, #284; lessons in
 /// `docs/studio/lessons/tw-hsr-miaoli-changhua.md` and

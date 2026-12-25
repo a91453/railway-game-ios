@@ -62,6 +62,7 @@ Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
 Penghu Airport	澎湖空港
+Penny's Bay Theme Park	竹篙湾テーマパーク
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口
@@ -181,6 +182,7 @@ Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
 Project PLATEAU: Kyoto City (2025)	Project PLATEAU：京都市（2025）
 Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
+Project PLATEAU: Shunan City (2024)	Project PLATEAU：周南市（2024）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
 Promoted to Assistant Stationmaster.	助役に昇格しました。

@@ -13,7 +13,7 @@
 // （国土交通省／鳥栖市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）
 // を加工して作成`), checked against OpenStreetMap footprints and all 69
-// game + OSM railway corridors (`a91453/railway-assets-private-2`
+// game + OSM railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-tosu-2026-12/revision-1`).
 // Written here by `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``,
 // without `--centre`) so the model stays aligned to the PLATEAU origin

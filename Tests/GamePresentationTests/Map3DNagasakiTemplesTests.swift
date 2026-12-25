@@ -71,7 +71,9 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
         }
     }
 
-    /// Each terrace is a convex piece of one plane, inside the model's box.
+    /// Each terrace is a convex piece of one plane, inside the model's box
+    /// but for a pond, a path or ground of its own beside it (decisions 2041
+    /// and 2061).
     func testTheTerracesArePlanes() {
         for landmark in Map3DLandmarkRegistry.landmarks where !landmark.terraces.isEmpty {
             for (index, terrace) in landmark.terraces.enumerated() {
@@ -80,8 +82,11 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
                 XCTAssertTrue(terrace.open.allSatisfy(ring.indices.contains), name)
                 for corner in ring {
                     XCTAssertEqual(terrace.floor(x: corner.x, y: corner.y), corner.z, accuracy: 0.03, name)
-                    XCTAssertLessThan(abs(corner.x), landmark.size.x / 2 + 0.5, name)
-                    XCTAssertLessThan(abs(corner.y), landmark.size.y / 2 + 0.5, name)
+                    // Decision 2122: a garden's whole pond, 240 m long,
+                    // with the shrine at its north end.
+                    let beyond: Float = switch terrace.surface { case nil: 0.5; case .water, .islet: 240; default: 60 }
+                    XCTAssertLessThan(abs(corner.x), landmark.size.x / 2 + beyond, name)
+                    XCTAssertLessThan(abs(corner.y), landmark.size.y / 2 + beyond, name)
                     XCTAssertTrue((0...landmark.size.z).contains(corner.z), name)
                 }
                 let middle = ring.reduce(SIMD2<Float>.zero) { $0 + SIMD2($1.x, $1.y) / Float(ring.count) }
@@ -162,6 +167,28 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
         XCTAssertTrue(builder.state.terraces.walls.isEmpty)
         // And one whose ground was not cut is not set down on it.
         XCTAssertFalse(builder.addHongKongLandmarks(frame: frame).contains(real.id))
+        // Decision 2041: nor where the track runs through a pond of its own
+        // 50 m from it; a path there it may cross.
+        var crossed = 0
+        let ways: [(x: Float, y: Float)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        let corners: [(x: Float, y: Float)] = [(-5, -5), (5, -5), (5, 5), (-5, 5)]
+        for way in ways {
+            let metre = Double(WorldCoordinate.unitsPerMetre)
+            let spot = frame.coordinate(worldX: Double(rail.x) - Double(way.x) * 50 * metre, worldY: Double(rail.y) + Double(way.y) * 50 * metre)
+            let ring = corners.map { (x: way.x * 50 + $0.x, y: way.y * 50 + $0.y, z: Float(0)) }
+            func stands(_ surface: Map3DLandmarkTerrace.Surface) -> Bool? {
+                builder.state.terraces = .init()
+                builder.planLandmarkTerraces(world.railwaySnapshot(), frame: frame, of: [
+                    Map3DLandmarkRegistration(id: real.id, map: real.map, latitude: spot.latitude, longitude: spot.longitude, palette: [],
+                                              encoded: [:], size: (10, 10, 10), terraces: [.init(ring, surface: surface)]),
+                ])
+                return builder.state.terraces.stands[real.id]
+            }
+            XCTAssertEqual(stands(.water), false)
+            XCTAssertTrue(builder.state.terraces.ponds.isEmpty)
+            if stands(.stone) == true { crossed += 1 }
+        }
+        XCTAssertGreaterThan(crossed, 0)
     }
 
     /// Two chunks built apart, each holding a part of a landmark, cut the

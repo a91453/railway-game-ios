@@ -4645,7 +4645,9 @@ extension RealLineLaying {
         // and runs on along it, or takes the second track's ramp, to the
         // turnout. Where the real switch is not clear of the station, its
         // loops and the second track's ramps, the depot is not laid there.
-        var throatAt: [(site: RealLineDepotSite, trace: RealLineDepotTrace, real: [WorldVector], j: Double, onFirst: Bool)] = []
+        // Decision 1991: a crossover beside it where one fits, chosen below
+        // (`throatCrossovers`).
+        var throatAt: [(site: RealLineDepotSite, trace: RealLineDepotTrace, real: [WorldVector], j: Double, way: Double, onFirst: Bool)] = []
         if depot, !seconds.isEmpty {
             for site in midDepotSites where site.throatTurnout && !depotsAt.contains(where: { $0.site.chinese == site.chinese }) {
                 guard let trace = site.traced, let berth = trace.berths.first, let root = berth.nodes.first else { continue }
@@ -4658,7 +4660,7 @@ extension RealLineLaying {
                       !busy.contains(where: { $0.lowerBound - gap < j && j < $0.upperBound + gap }) else { continue }
                 forced.append(j)
                 taken.append((j - gap)...(j + gap))
-                throatAt.append((site, trace, real, j, bearing.side > 0))
+                throatAt.append((site, trace, real, j, bearing.way, bearing.side > 0))
             }
         }
         // Decision 1694: a depot laid on its real tracks, one turnout off
@@ -4777,6 +4779,24 @@ extension RealLineLaying {
             taken.append(turnout.reach)
             secondTurnouts.append((site.chinese, turnout))
         }
+        // Decision 1991: a crossover beside each throat turnout, where one
+        // fits past everything already chosen, for the trains whose own way
+        // is the track the lead does not leave. A depot whose second lead is
+        // laid has its way there over that one.
+        var throatCrossovers: [RealLineDepotLayout.ThroatCrossover] = []
+        for (site, _, _, j, way, onFirst) in throatAt where !secondTurnouts.contains(where: { $0.depot == site.chinese }) {
+            // The turnout's own room is the crossover's first edge.
+            let own = (j - gap)...(j + gap)
+            let busy = spans + taken.filter { $0 != own } + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b }
+            guard let crossover = RealLineDepotLayout.throatCrossover(
+                at: j, way: way, onFirst: onFirst, ramp: site.rampLength,
+                isDouble: { withinSecond($0.lowerBound, $0.upperBound) },
+                isClear: { reach in !busy.contains { $0.overlaps(reach) } }
+            ) else { continue }
+            forced += crossover.marks
+            taken.append(crossover.reach)
+            throatCrossovers.append(crossover)
+        }
         // Decision 1045: at each of its grades in turn, planned above the
         // sea (`taut`): a line within its bounds as straight as they let
         // it, rather than one that rises and falls with the ground; a
@@ -4787,7 +4807,7 @@ extension RealLineLaying {
         let depotTurnouts = depotsAt.map { depot in
             let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
-        } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach)
+        } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach) + throatCrossovers.map(\.reach)
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): the stretch the
         // line runs on another line's track, that line the company's: a
         // node of its own track at each end, at the height of the other
@@ -5235,6 +5255,18 @@ extension RealLineLaying {
                 RealLineAcquisition.NodeAt(piece: 0, node: a), secondB, true
             ))
         }
+        // Decision 1991: the crossover beside each throat turnout.
+        for crossover in throatCrossovers {
+            guard let a = mainNode(crossover.low), let b = mainNode(crossover.high), let secondA = onSecond(a), let secondB = onSecond(b), secondA.piece == secondB.piece
+            else { continue }
+            plans.append(crossover.fromFirst ? (
+                RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [0, -HighSpeedDemo.trackOffset]),
+                RealLineAcquisition.NodeAt(piece: 0, node: a), secondB, true
+            ) : (
+                RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [-HighSpeedDemo.trackOffset, 0]),
+                secondA, RealLineAcquisition.NodeAt(piece: 0, node: b), true
+            ))
+        }
         // Decision 1279 / 1301: the crossover on the run-on past an end both
         // tracks run on past: at stop 0 (Hakata) from `main(low)` to
         // `throat(high)` so northbound trains from 13–16 cross to the left-hand
@@ -5454,7 +5486,7 @@ extension RealLineLaying {
         }
         // Decision 1767: at an end station's throat, off the track on the
         // lead's side.
-        for (site, trace, real, j, onFirst) in throatAt {
+        for (site, trace, real, j, _, onFirst) in throatAt {
             guard let node = mainNode(j) else { continue }
             let off: RealLineAcquisition.NodeAt
             if onFirst {
@@ -5999,7 +6031,7 @@ extension RealLineLaying {
                 let trial = try work.trial(of: bought) { () throws(GameError) in
                     var probe = world.pricingCopy()
                     let price = try build(bought, in: &probe)
-                    return RealLineTrial(acquisition: bought, price: price, before: world, after: probe)
+                    return RealLineTrial(acquisition: bought, price: price, before: work.fingerprint(of: world), after: probe)
                 }
                 return (RealLineOffer(line: line, acquisition: bought, price: trial.price, problem: nil, trial: trial), false, nil)
             } catch {

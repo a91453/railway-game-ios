@@ -39,6 +39,70 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 181 (0.8.0 New Year & 5-Region Landmark Grand Slam): New Year fireworks 12/26-1/6 (2013); 3D compass (1997), sleigh responsiveness (2016), postcard Network Records (2011), offline Network Overview geography, Taiwan streetscape (2000), smoother long 3D ride adaptive quality (2001); Taiwan landmarks & stations: Kaohsiung Main Station cloud canopy (2003), Old Takao Station (2042), Formosa Boulevard always-on entrances (1998), Taipei 4 historic gates (1953/2010/2026/2033), National Taiwan Museum (1961), Taoyuan Main Library & Fort San Domingo (1974), Hsinchu City God & Dajia Jenn Lann (1958), Taichung Prefectural Hall (2004), Beigang Chaotian, Lugang Folk Arts, Tainan Great South Gate, National Stadium & Great Harbor Bridge (2002); Kansai Wave I 35+ landmarks & stations (Kiyomizu-dera, Fushimi Inari, Yasaka, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu, Umekoji Roundhouse, Todaiji, Heijo Suzakumon & Audience Hall, Shitennoji, Sumiyoshi, Osaka Central Public Hall, Kyocera Dome, Hanazono Rugby Stadium, Kishiwada, Kyoto Racecourse, Shimamoto Distillery, Rinku Gate Tower, Umeda/Hirakata/Kobe big wheels, Kobe/Maibara/Wakayamashi Stations, Hikone/Wakayama/Amagasaki Castles, Kobe Maritime Museum, Minatogawa/Ikuta/Nishinomiya Shrines); Kyushu/Yamaguchi: rebuilt Kumamoto Castle (2118) & Suizenji Garden (2122), Nagasaki Sofukuji & Suwa Shrine (1987), Tokuyama Station (2129); Hong Kong: Science Park Golden Egg (2146), Hong Kong Railway Museum (2133); Rovaniemi: Kemijärvi church & 1774 bell tower (2132); fixes: map-specific data-source credits (2065), Nankai Airport Line shared platform at Rinku Town.
+        Entry(
+            id: "2026-12-25-181",
+            items: [
+                Line(
+                    english: "Fireworks light up the 3D night map over Taipei 101, Victoria Harbour, Kobe and other landmarks, 26 December to 6 January.",
+                    chinese: "12/26 到 1/6，3D 夜景的台北 101、維多利亞港與神戶港等地標上空會放煙火，跨年夜最熱鬧。"
+                ),
+                Line(
+                    english: "A 3D compass sits right on the map to snap back north; Santa's sleigh responds faster, and Postcards add Network Records.",
+                    chinese: "3D 地圖常駐指北針一鍵回正北；聖誕雪橇更跟手並跟隨暫停倍速；明信片新增「路網之最」。"
+                ),
+                Line(
+                    english: "Network Overview shows faint coasts, roads and town names offline; Taiwan streets gain real awnings, and long 3D follow runs smoother.",
+                    chinese: "路網全覽離線顯示淡淡海岸、道路與地名；台灣街景換上彩色遮雨棚與淺磚外牆；3D 久跟車更順暢。"
+                ),
+                Line(
+                    english: "Kaohsiung Main Station gains its planted cloud canopy, old Takao Station joins Hamasen, and Formosa Boulevard's four domes always stand.",
+                    chinese: "高雄車站換上雲朵天棚與樹狀鋼柱、哈瑪星新增舊打狗驛，美麗島四座玻璃出入口未買線即見。"
+                ),
+                Line(
+                    english: "New and rebuilt Northern Taiwan landmarks: Taipei's four city gates, National Taiwan Museum, Taoyuan Main Library, Fort San Domingo and Hsinchu City God Temple.",
+                    chinese: "北台灣新地標：臺北府城四座古城門、國立臺灣博物館、桃園市立總圖、淡水紅毛城與新竹都城隍廟。"
+                ),
+                Line(
+                    english: "More Taiwan landmarks: Taichung Prefectural Hall, Dajia and Beigang temples, Lugang Folk Arts, Tainan Great South Gate, National Stadium and Great Harbor Bridge.",
+                    chinese: "中南台灣新地標：臺中州廳、大甲鎮瀾宮、北港朝天宮、鹿港民俗文物館、臺南大南門、世運主場館與大港橋。"
+                ),
+                Line(
+                    english: "Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.",
+                    chinese: "京都 3D 大滿貫：清水寺、伏見稻荷、八坂神社、東本願寺、三十三間堂、東福寺、平等院、石清水與梅小路扇形車庫。"
+                ),
+                Line(
+                    english: "Osaka and Nara landmarks: Todaiji, Heijo Suzakumon and Audience Hall, Shitennoji, Sumiyoshi Taisha, Central Public Hall and Kishiwada Castle.",
+                    chinese: "大阪與奈良古蹟：東大寺大佛殿、平城宮朱雀門與大極殿、四天王寺、住吉大社、中央公會堂與岸和田城。"
+                ),
+                Line(
+                    english: "More Kansai landmarks: Kyocera Dome, Hanazono Rugby Stadium, Kyoto Racecourse, Shimamoto Distillery, Rinku Gate Tower and three big wheels.",
+                    chinese: "京阪神新亮點：京瓷巨蛋、花園橄欖球場、京都競馬場、島本紅磚蒸餾廠、臨空門塔與梅田／枚方／神戶三座摩天輪。"
+                ),
+                Line(
+                    english: "Hyogo, Shiga and Wakayama landmarks: Kobe, Maibara and Wakayamashi Stations, Hikone, Wakayama and Amagasaki Castles, Kobe Maritime Museum and three shrines.",
+                    chinese: "兵庫滋賀和歌山：神戶／米原／和歌山市站、彥根／和歌山／尼崎城、神戶海洋博物館、湊川／生田／西宮神社。"
+                ),
+                Line(
+                    english: "Kyushu and Yamaguchi on the 3D map: rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji and Suwa Shrine, plus Tokuyama Station.",
+                    chinese: "九州與山口：熊本城與水前寺成趣園全套翻新、長崎崇福寺與諏訪神社，以及山口德山站與站前圖書館。"
+                ),
+                Line(
+                    english: "Hong Kong and Rovaniemi on the 3D map: Science Park's Golden Egg, Hong Kong Railway Museum, plus Kemijärvi's white church and 1774 bell tower.",
+                    chinese: "香港與羅瓦涅米：白石角科學園「金蛋」會議廳、香港鐵路博物館，以及凱米耶爾維教堂與 1774 古鐘樓。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "3D photos, network postcards and the map's corner now credit the data sources of the map you are playing.",
+                    chinese: "3D 照片、路網明信片與地圖角落的資料來源，改成標示你正在玩的那張地圖。"
+                ),
+                Line(
+                    english: "On the Kansai map, the Nankai Airport Line you buy now stands beside the JR line at Rinku Town, across one shared platform.",
+                    chinese: "京阪神地圖新買的南海空港線，在臨空城和 JR 關西機場線緊鄰，共用一座月台。"
+                ),
+            ]
+        ),
         // 180 (0.8.0 Christmas Eve Grand Slam): Santa sleigh drone & Christmas Day show + 3,000 m aircraft follow (1954); Rovaniemi 5 landmarks (1965); Hanshin Koshien Stadium (1963); 1x Speed Sense trilogy P1 (1966) + P2A acoustics (1968) + P2B visuals (1971); regional manual-drive lever direction (1964); regional level crossings & HK zero heavy-rail gates (1906, 1936, 1960), viaduct noise barriers & TW concrete poles (1937), regional platform screen doors (1959); light-rail station kit (1905) & Kaohsiung grass track (1908); 3D Cab jump & skyline tilt & minimap view cone (1913, 1918, 1947); Taiwan nationwide Wave B–F 40+ rebuilt/new landmarks (Taipei, Taichung Opera, Weiwuying, Tainan Confucius Temple & Judicial Museum, Kenting Eluanbi & Aquarium, Taipei Music Center, Fukuoka Tower); fixes for light-rail crossings (1901), landscape follow bar (1903), East/South single-track dispatch (1911), 3D horizon fade, continue loading overlay (1939), 3D game menu rebuilds (1920), UI dark contrast / VoiceOver / fleet status filter (1941–1952).
         Entry(
             id: "2026-12-24-180",

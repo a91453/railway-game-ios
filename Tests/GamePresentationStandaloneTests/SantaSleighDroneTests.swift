@@ -35,7 +35,8 @@ final class SantaSleighDroneTests: XCTestCase {
         for speed in Drone.Speed.allCases + Drone.Speed.allCases.reversed() {
             drone.speedAsked = speed
             drone = flown(drone, 8) { last, now in
-                XCTAssertLessThanOrEqual(abs(now.speed - last.speed), 0.25, "no jerk")
+                XCTAssertLessThanOrEqual(now.speed - last.speed, 0.25, "no jerk")
+                XCTAssertLessThanOrEqual(last.speed - now.speed, 0.75, "nor as it slows")
                 XCTAssertTrue((0...Drone.Speed.dash.metresPerSecond + 0.001).contains(now.speed))
             }
             XCTAssertEqual(drone.speed, speed.metresPerSecond, accuracy: 0.001, "\(speed)")
@@ -155,7 +156,7 @@ final class SantaSleighDroneTests: XCTestCase {
                 XCTAssertTrue(map.z.contains(now.z - Drone.edgeMargin) && map.z.contains(now.z + Drone.edgeMargin))
             }
             XCTAssertTrue(drone.isAtEdge)
-            XCTAssertEqual(drone.reading.text(in: .traditionalChinese), "地圖到這裡為止，請轉彎。")
+            XCTAssertTrue(drone.reading.isAtEdge)
             // Turned half round, it flies away from the edge again.
             var turned = drone
             turned.nudge(turn: .pi * 0.95)
@@ -290,7 +291,7 @@ final class SantaSleighDroneTests: XCTestCase {
         var drone = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 5)
         drone = flown(drone, 2, .init(turn: 1))
         XCTAssertGreaterThan(drone.heading - drone.chaseHeading, 0.05)
-        XCTAssertLessThan(drone.heading - drone.chaseHeading, 0.3)
+        XCTAssertLessThan(drone.heading - drone.chaseHeading, 0.1, "close behind")
         let after = flown(drone, 4)
         XCTAssertEqual(after.chaseHeading, after.heading, accuracy: 0.01)
     }
@@ -324,9 +325,235 @@ final class SantaSleighDroneTests: XCTestCase {
             XCTAssertEqual(Set(Drone.View.allCases.map { $0.text(in: language) }).count, 3)
             XCTAssertEqual(Set(Drone.View.allCases.map { $0.hint(in: language) }).count, 3)
         }
-        var readings: Set<Int> = []
-        let drone = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 12) { _, now in readings.insert(now.reading.height) }
-        XCTAssertLessThanOrEqual(readings.count, 17, "in steps of 5 m")
-        XCTAssertEqual(drone.reading.text(in: .traditionalChinese), "離地 110 m")
+        XCTAssertEqual(Drone.HeightShown.text(110, in: .traditionalChinese), "離地 110 m")
+        XCTAssertEqual(Drone.Reading.edgeText(in: .traditionalChinese), "地圖到這裡為止，請轉彎。")
+    }
+
+    // MARK: - Answering the hand (decision 2016)
+
+    /// The turn is at more than nine tenths of its rate a third of a second
+    /// after the button goes down, and all but over as soon after it is let
+    /// go: with one constant of 0.45 s it took over a second each way.
+    func testItTurnsAsSoonAsAskedAndStopsAsSoonAsLetGo() {
+        let level = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 12)
+        func rate(_ drone: Drone, _ controls: Drone.Controls) -> Double { (flown(drone, 1.0 / 60, controls).heading - drone.heading) * 60 }
+        let right = Drone.Controls(turn: 1)
+        let full = rate(flown(level, 3, right), right)
+        XCTAssertGreaterThan(rate(level, right), 0.1 * full, "it turns from the very first frame")
+        XCTAssertGreaterThan(rate(flown(level, 0.12, right), right), 0.6 * full)
+        XCTAssertGreaterThan(rate(flown(level, 0.3, right), right), 0.9 * full)
+        let held = flown(level, 1.5, right)
+        XCTAssertLessThan(rate(flown(held, 0.3), .init()), 0.1 * full)
+        XCTAssertLessThan(flown(held, 3).heading - held.heading, 5 * .pi / 180, "it does not drift on")
+        // From right to left at once.
+        XCTAssertLessThan(rate(flown(held, 0.12, .init(turn: -1)), .init(turn: -1)), 0)
+    }
+
+    /// The lean comes and goes more slowly than the turn, and never jumps:
+    /// under a degree a frame.
+    func testTheLeanFollowsTheTurnSmoothly() {
+        let level = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 12)
+        var drone = level
+        for turn in [1, -1, 0, 1, 0] {
+            drone = flown(drone, 0.5, .init(turn: turn)) { last, now in
+                XCTAssertLessThan(abs(now.bank - last.bank), 1.6 * .pi / 180)
+                XCTAssertLessThanOrEqual(abs(now.bank), Drone.mostBank)
+            }
+        }
+        let early = flown(level, 0.12, .init(turn: 1))
+        XCTAssertLessThan(early.bank, 0.45 * Drone.mostBank, "it still leans in as it already turns")
+        XCTAssertGreaterThan(flown(level, 1, .init(turn: 1)).bank, 0.95 * Drone.mostBank)
+        XCTAssertEqual(flown(flown(level, 1, .init(turn: 1)), 2.5).bank, 0, "and comes to rest level")
+    }
+
+    /// Up and down: soon at its fastest, soon still again however long the
+    /// button was held, and turned round at once.
+    func testItClimbsAsSoonAsAskedAndStopsSoonAfter() {
+        let level = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 12)
+        XCTAssertGreaterThan(flown(level, 0.5, .init(climb: 1)).rise, 20)
+        for held in [0.5, 2.0, 8.0] {
+            let up = flown(level, held, .init(climb: 1))
+            var last = up.y
+            let after = flown(up, 3) { _, now in
+                XCTAssertGreaterThanOrEqual(now.y, last - 0.0001, "it does not go past its height and back")
+                last = now.y
+            }
+            XCTAssertLessThan(after.y - up.y, 12, "held \(held) s")
+            XCTAssertLessThan(flown(up, 1.2).rise, 2, "held \(held) s")
+        }
+        // Going up as it was called, it comes down once asked to.
+        let called = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 1.5)
+        XCTAssertGreaterThan(called.rise, 20)
+        XCTAssertLessThan(flown(called, 0.5, .init(climb: -1)).rise, -10)
+        XCTAssertLessThan(flown(flown(level, 6, .init(climb: 1)), 0.5, .init(climb: -1)).rise, -10)
+        // Asked to go up as it goes up by itself, it goes no less high.
+        XCTAssertGreaterThanOrEqual(flown(flown(called, 0.2, .init(climb: 1)), 8).heightOverGround, 109.5)
+    }
+
+    /// Quick for the hand, it still takes up under a third of the ground's
+    /// small bumps, as it did when it climbed slowly, however long a frame.
+    func testItDoesNotBobOverSmallBumps() {
+        let bumps: (Double, Double) -> Double = { _, z in 20 + 3 * sin(z / 8) }
+        for frame in [1.0 / 60, 1.0 / 30, 0.1] {
+            var drone = Drone(x: 0, z: 0, ground: 20, heading: 0), least = Double.infinity, most = -Double.infinity
+            drone.speedAsked = .cruise
+            for step in 0..<Int(30 / frame) {
+                drone.step(elapsed: frame, ground: bumps)
+                guard Double(step) * frame > 15 else { continue }
+                least = min(least, drone.y)
+                most = max(most, drone.y)
+            }
+            XCTAssertLessThan(most - least, 2, "6 m bumps every 50 m at \(frame) s a frame")
+        }
+    }
+
+    /// Climbing from the lowest to the highest changes nothing the controls'
+    /// layout reads; the height shown changes in steps of 5 m, at most ten
+    /// times a second, and ends on the height it flies at.
+    func testAClimbDoesNotLayTheControlsOutAgain() {
+        let called = Drone(x: 0, z: 0, ground: 20, heading: 0)
+        var readings = 0, now = 0.0, shown = Drone.HeightShown(called.heightOverGround), changes: [Double] = [], heights = [shown.metres]
+        let top = flown(called, 40, .init(turn: 1, climb: 1)) { last, drone in
+            if last.reading != drone.reading { readings += 1 }
+            now += 1.0 / 60
+            let before = shown.metres
+            shown.read(drone.heightOverGround, at: now)
+            guard shown.metres != before else { return }
+            changes.append(now)
+            heights.append(shown.metres)
+        }
+        XCTAssertEqual(readings, 0)
+        XCTAssertEqual(shown.metres, 450)
+        XCTAssertEqual(heights.first, 35)
+        XCTAssertTrue(heights.allSatisfy { $0 % 5 == 0 })
+        XCTAssertEqual(heights, heights.sorted())
+        XCTAssertTrue(zip(changes, changes.dropFirst()).allSatisfy { $1 - $0 >= 0.099 })
+        // Hanging between two steps, it does not flicker.
+        for wobble in 0..<600 { shown.read(447.5 + sin(Double(wobble)), at: now + Double(wobble)) }
+        XCTAssertEqual(shown.metres, 450)
+        shown.read(.nan, at: now + 1_000)
+        XCTAssertEqual(shown.metres, 450)
+        // What the player chooses, and the map's edge, do change it.
+        var chosen = top
+        chosen.speedAsked = .hover
+        XCTAssertNotEqual(chosen.reading, top.reading)
+        chosen = top
+        chosen.view = .side
+        XCTAssertNotEqual(chosen.reading, top.reading)
+    }
+
+    /// The event is read once a second, not every frame, and at once when
+    /// the decorations are switched or the clock is set back; it says what
+    /// reading it each frame said.
+    func testTheEventIsReadOnceASecond() {
+        let start = taipei.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 20))!
+        var event = Drone.Event(), read = 0
+        func calendar() -> Calendar {
+            read += 1
+            return taipei
+        }
+        for frame in 0..<600 { event.look(at: start.addingTimeInterval(Double(frame) / 60), festive: true, calendar: calendar()) }
+        XCTAssertTrue((10...11).contains(read), "\(read)")
+        XCTAssertTrue(event.isOffered)
+        XCTAssertEqual(event.pass, SantaFlight.moment(at: start, calendar: taipei).map { Map3DAircraft.FlightID(santa: $0.pass, home: $0.home) })
+        let seconds = read
+        event.look(at: start.addingTimeInterval(10), festive: false, calendar: calendar())
+        XCTAssertEqual(read, seconds + 1)
+        XCTAssertFalse(event.isOffered)
+        XCTAssertNil(event.pass)
+        event.look(at: start.addingTimeInterval(-3_600), festive: true, calendar: calendar())
+        XCTAssertEqual(read, seconds + 2)
+        XCTAssertTrue(event.isOffered)
+        // Over at the midnight that ends the event.
+        let end = taipei.date(from: DateComponents(year: 2027, month: 1, day: 7))!
+        event.look(at: end.addingTimeInterval(-0.5), festive: true, calendar: calendar())
+        XCTAssertTrue(event.isOffered)
+        event.look(at: end.addingTimeInterval(0.6), festive: true, calendar: calendar())
+        XCTAssertFalse(event.isOffered)
+    }
+
+    /// Asked to wait in the air at its fastest, it does so within a second
+    /// and a half, at the game's 10× too.
+    func testItWaitsInTheAirSoonAfterItIsAskedTo() {
+        for pace in [1, Drone.pace(at: .x10)] {
+            var drone = Drone(x: 0, z: 0, ground: 20, heading: 0)
+            drone.speedAsked = .dash
+            for _ in 0..<720 { drone.step(elapsed: 1.0 / 60, pace: pace, ground: Ground.flat.at) }
+            XCTAssertEqual(drone.groundSpeed, Drone.Speed.dash.metresPerSecond * pace, accuracy: 0.01)
+            drone.speedAsked = .hover
+            for _ in 0..<90 { drone.step(elapsed: 1.0 / 60, pace: pace, ground: Ground.flat.at) }
+            XCTAssertEqual(drone.groundSpeed, 0)
+        }
+    }
+
+    /// The game paused, it stays as it is, and it goes on from there; at a
+    /// higher speed it comes smoothly to two and a half times its own, over
+    /// hills too, and no faster turned.
+    func testItKeepsToTheGamesPace() {
+        XCTAssertEqual(GameSpeed.allCases.map(Drone.pace(at:)), [0, 1, 2.5, 2.5, 2.5, 2.5, 2.5])
+        let flying = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 5, .init(turn: 1))
+        var paused = flying
+        for _ in 0..<120 { paused.step(elapsed: 1.0 / 60, controls: .init(turn: -1, climb: 1), pace: Drone.pace(at: .paused), ground: Ground.flat.at) }
+        XCTAssertEqual(paused, flying)
+
+        var drone = flown(Drone(x: 0, z: 0, ground: 20, heading: 0), 12), now = 0.0
+        let before = drone.groundSpeed
+        for frame in 0..<360 {
+            let last = drone.groundSpeed
+            drone.step(elapsed: 1.0 / 60, pace: frame < 180 ? 2.5 : 1, ground: Ground.flat.at)
+            now += 1.0 / 60
+            XCTAssertLessThan(abs(drone.groundSpeed - last), 0.05 * before, "no jump at \(now)")
+            if frame == 179 { XCTAssertEqual(drone.groundSpeed, 2.5 * before, accuracy: 0.02 * before) }
+        }
+        XCTAssertEqual(drone.groundSpeed, before, accuracy: 0.02 * before)
+
+        // Its fastest, over a mountain, with frames lost.
+        let mountain: (Double, Double) -> Double = { _, z in max(0, 900 - abs(z + 4_000) * 0.7) }
+        var over = Drone(x: 0, z: 0, ground: 0, heading: 0)
+        over.speedAsked = .dash
+        for step in 0..<3_600 {
+            over.step(elapsed: step % 90 == 0 ? 0.7 : 1.0 / 60, controls: .init(climb: -1), pace: 10, ground: mountain)
+            XCTAssertGreaterThanOrEqual(over.y - mountain(over.x, over.z), 34.999)
+        }
+        XCTAssertLessThan(over.z, -6_000)
+        XCTAssertLessThanOrEqual(over.groundSpeed, 2.5 * Drone.Speed.dash.metresPerSecond + 0.001)
+    }
+
+    /// Flown by hand it counts as a train driven by hand for the frame rate:
+    /// not slowed for warmth, a saver or a few late frames.
+    func testItsFramesAreNotSlowedDown() {
+        var pacer = Map3DThermalPacer()
+        let flying = Map3DThermalPacer.Conditions(isFollowing: true, isDriving: true, heat: .serious, powerSaver: true)
+        for frame in 0..<60 { pacer.noteFrame(work: 40, interval: 50, flying, at: Double(frame) / 20) }
+        XCTAssertNil(pacer.lagRate)
+        XCTAssertEqual(pacer.pace(flying, at: 3).framesPerSecond, Map3DThermalPacer.fullRate)
+        var followed = flying
+        followed.isDriving = false
+        XCTAssertEqual(pacer.pace(followed, at: 3).framesPerSecond, Map3DThermalPacer.restRate, "as it was")
+    }
+
+    /// A thumb that slides a little way off its button still holds it.
+    func testAThumbSlidingOffTheButtonLetsGo() {
+        XCTAssertTrue(Drone.holds(atX: 28, y: 28, size: 56))
+        XCTAssertTrue(Drone.holds(atX: 70, y: 28, size: 56))
+        XCTAssertFalse(Drone.holds(atX: 80, y: 28, size: 56))
+        XCTAssertFalse(Drone.holds(atX: 28, y: -40, size: 56))
+    }
+
+    /// Decision 2102: the controls are measured in a `ViewThatFits`, so
+    /// their buttons are written out, not in a `ForEach` (CRASH101); every
+    /// speed and view still has its own, in order.
+    func testEverySpeedAndViewHasItsButtonWrittenOut() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DSantaDroneOverlay.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertFalse(source.contains("ForEach("))
+        func written(_ helper: String) -> [String] {
+            source.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { $0.hasPrefix("\(helper)(.") }
+        }
+        XCTAssertEqual(written("speedChoice"), Drone.Speed.allCases.map { "speedChoice(.\($0), chosen: reading.speedAsked)" })
+        XCTAssertEqual(written("viewChoice"), Drone.View.allCases.map { "viewChoice(.\($0), chosen: reading.view)" })
     }
 }

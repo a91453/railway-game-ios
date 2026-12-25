@@ -36,7 +36,7 @@ extension GameWorld {
                 // Decision 221: out of a depot in time for a run, or into
                 // one when no run wants the train for a while.
                 let line = lines[index]
-                if let (ready, trip) = runTrainLeavingDepot(of: line, memo: &memo) ?? runTrainEnteringDepot(of: line, memo: &memo),
+                if let (ready, trip) = runDepotMove(of: line, memo: &memo),
                    let timetable = trip.timetable(calling: line.stops, sentOutAt: now) {
                     trains[ready].trafficVisits = []
                     trains[ready].timetable = timetable

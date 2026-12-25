@@ -1,7 +1,7 @@
 import GameCore
 
 // Decision 1037 (STREET-PEOPLE-POOL and SCOOTER-SHARE, the rules of
-// railway-assets-private-2 docs/handoff/STREET-TEMPLE-VIADUCT-TRAM-RULES.md
+// the private assets repository's docs/handoff/STREET-TEMPLE-VIADUCT-TRAM-RULES.md
 // §2): how many of a street's vehicles are scooters. Until then one
 // Taiwanese vehicle slot in two was a lone scooter and one in eight two
 // riding together, so with the ones riding beside a lone one some seven

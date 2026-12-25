@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-todaiji-daibutsuden: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-todaiji-daibutsuden" : {
+      "hash" : "6dfcec8c3e24cb63",
+      "triangles" : 4800
+    },
+    "jp-landmark-todaiji-daibutsuden-far" : {
+      "hash" : "1667947a555fd3ca",
+      "triangles" : 1856
+    }
+  }
+}

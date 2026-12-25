@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -296,6 +297,17 @@ fun FilamentMap3D(
      * landmarks are then read anew, with no need to close the map.
      */
     externalRegionalReloadToken: Int = 0,
+    /**
+     * Decision 2027: the player's "Festive Decorations" switch (decision 2017).
+     * Off, Santa's sleigh and the New Year fireworks are gone at once.
+     */
+    festiveDecorationsEnabled: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    /**
+     * Decision 2027: a New Year shell that has just opened
+     * ([AudioEngine.playFireworkBoom]); `null` once the fireworks are switched
+     * off, and when the map stops drawing or closes. Runs on the main thread.
+     */
+    onFireworkBoom: ((FireworkBoom?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -303,6 +315,7 @@ fun FilamentMap3D(
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
     val latestOnRideSound by rememberUpdatedState(onRideSound)
+    val latestOnFireworkBoom by rememberUpdatedState(onFireworkBoom)
     val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val latestSuspended by rememberUpdatedState(suspended)
@@ -325,6 +338,7 @@ fun FilamentMap3D(
                     onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
                     speedLines = speedLines,
                     onRideSound = { sound -> latestOnRideSound?.invoke(sound) },
+                    onFireworkBoom = { boom -> latestOnFireworkBoom?.invoke(boom) },
                     runtimeGuard = runtimeGuard,
                     onGraphicsProbeChange = { backend -> latestOnGraphicsProbeChange(backend) },
                 )
@@ -434,14 +448,26 @@ fun FilamentMap3D(
         if (sceneMesh != null) {
             controller.uploadCorridorMesh(sceneMesh)
             // Decision 1972: the rails in it, for the way ahead and the bridges.
-            controller.updateRails(withContext(Dispatchers.Default) { RailTracks3D.of(sceneMesh.vertices, sceneMesh.vertexCount) })
+            val rails = withContext(Dispatchers.Default) { RailTracks3D.of(sceneMesh.vertices, sceneMesh.vertexCount) }
+            controller.updateRails(rails)
+            // Decision 2035: the bought lines' platform screen doors on that land.
+            val paving = withContext(Dispatchers.Default) { DrawnPaving.of(sceneMesh.vertices, sceneMesh.vertexCount) }
+            sceneMesh.screenDoors.collectLatest { plan ->
+                val sites = withContext(Dispatchers.Default) { ScreenDoorSite.of(plan, paving, rails) }
+                if (controller.hasScreenDoors(sites)) return@collectLatest
+                val meshes = withContext(Dispatchers.Default) { ScreenDoorSite.meshes(sites, sceneMesh.centerX, sceneMesh.centerZ) }
+                controller.standScreenDoors(sites, meshes)
+            }
         }
     }
     LaunchedEffect(controller, stations) {
         controller.updateStations(stations)
     }
     // Decision 1973: Santa's sleigh over Christmas. Out of season this sleeps, and nothing is loaded or drawn.
-    LaunchedEffect(controller, regionFlow, lifecycle) {
+    LaunchedEffect(controller, regionFlow, lifecycle, festiveDecorationsEnabled) {
+        // Decision 2027: switched off, the sleigh on its way and the fireworks go now.
+        controller.setFestiveDecorations(festiveDecorationsEnabled)
+        if (!festiveDecorationsEnabled) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val now = System.currentTimeMillis()
@@ -453,13 +479,18 @@ fun FilamentMap3D(
                     continue
                 }
                 if (moment != null && controller.mayFlySleigh()) {
+                    if (controller.isSleighHeldBack(now, moment)) {
+                        // Decision 2032: none sets off in a paused game; this pass is still there once it runs.
+                        delay(2_000L)
+                        continue
+                    }
                     if (!controller.hasSleigh) {
                         val mesh = withContext(Dispatchers.IO) {
                             runCatching { context.assets.open(SantaSleighMesh.ASSET).use { SantaSleighMesh.decode(it.readBytes()) } }.getOrNull()
                         }
                         controller.loadSleigh(mesh)
                     }
-                    controller.flySleigh(moment, if (regionFlow == null) BUNDLED_TAIPEI_REGION else regionFlow.value)
+                    controller.flySleigh(now, moment, if (regionFlow == null) BUNDLED_TAIPEI_REGION else regionFlow.value)
                 }
                 delay(ChristmasSleighEngine.millisUntilNextLook(System.currentTimeMillis(), zone))
             }
@@ -541,6 +572,10 @@ fun FilamentMap3D(
         }
         if (mayLoad()) controller.applyRegionalLandmarks(spots, meshes) else controller.markRegionalLandmarksNeeded()
     }
+    // Decision 2027: the New Year fireworks' places on that land. After the upload too, for its ground.
+    LaunchedEffect(controller, sceneMesh, presetRegion, landmarkFrame?.originKey) {
+        controller.placeFireworks(CameraMapRegion.of(presetRegion?.regionId), landmarkFrame)
+    }
     LaunchedEffect(controller, railLevelView) {
         controller.setRailLevelView(railLevelView)
     }
@@ -610,6 +645,155 @@ private class FilamentEngineUnavailableException(
     openGLError: Throwable,
 ) : IllegalStateException("Filament 3D engine unavailable on Vulkan and OpenGL ES 3.0", openGLError)
 
+/** Decision 2027: how a shell of [this] pattern sounds. No pattern is a string of small shells, so none is `RAPID`. */
+internal val FireworkPattern.boomStyle: FireworkBoomStyle
+    get() = when (this) {
+        FireworkPattern.PEONY, FireworkPattern.RING -> FireworkBoomStyle.PEONY
+        FireworkPattern.WILLOW -> FireworkBoomStyle.WILLOW
+        FireworkPattern.TOWER_CASCADE -> FireworkBoomStyle.TOWER_CASCADE
+    }
+
+/**
+ * Decision 2027: whether the map shows the New Year fireworks on this frame,
+ * with what, and which booms it gives. No Filament in it, so the JVM tests walk
+ * it. Whether there are any at all is asked once a second; the rest of the year
+ * a frame costs that comparison and no buffer is made.
+ */
+internal class NewYearFireworkMapShow(
+    private val zoneNow: () -> ZoneId = ZoneId::systemDefault,
+    private val onBoom: (FireworkBoom?) -> Unit,
+) {
+    private var stages: List<FireworkStage> = emptyList()
+    private var batch: NewYearFireworkScene3DBatch? = null
+    private var askedSecond = NEVER
+    private var zone: ZoneId = ZoneOffset.UTC
+    private var conditions = FireworkConditions(festiveDecorationsEnabled = false, reduceMotion = false, isNight = false)
+    private var isOn = false
+
+    /** Whether a boom was given since the last hush, so may still be on its way. */
+    private var mayBeHeard = false
+
+    /** The shows of the land now drawn; another map's are heard no more. */
+    fun place(next: List<FireworkStage>) {
+        if (next.map { it.show } != stages.map { it.show }) hush()
+        stages = next
+    }
+
+    /**
+     * What to draw of the fireworks seen from [camera] at [epochMillis], which is
+     * [clockSec] by [FireworkBoom.clockSeconds]; `null` for nothing. [lights] and
+     * [gameSeconds] are the world's own, [mayDraw] whether the phone has the
+     * strength to spare. The shells that opened are told to [onBoom], once each.
+     */
+    fun step(
+        festiveDecorationsEnabled: Boolean, reduceMotion: Boolean, clayOverview: Boolean, mayDraw: Boolean,
+        epochMillis: Long, clockSec: Double, lights: Float, gameSeconds: Long?,
+        camera: SpeedSense3D.Eye, tier: Map3DRideTier?,
+    ): NewYearFireworkScene3DBatch? {
+        if (!festiveDecorationsEnabled || reduceMotion || clayOverview || !mayDraw) {
+            hush()
+            return null
+        }
+        if (stages.isEmpty()) return null
+        ask(epochMillis, lights, gameSeconds)
+        if (!isOn) return null
+        val drawn = batch ?: NewYearFireworkScene3DBatch().also { batch = it }
+        drawn.update(epochMillis, clockSec, zone, conditions, stages, camera, tier)
+        // Decision 2020 §5: these, and not decision 2014's own cues as well, or each shell would boom twice.
+        for (index in 0 until drawn.cueCount) {
+            val cue = drawn.cue(index)
+            mayBeHeard = true
+            onBoom(FireworkBoom(cue.pattern.boomStyle, cue.triggerTimeSec, cue.distanceMetres, cue.pan, cue.intensity))
+        }
+        return drawn.takeIf { it.indexCount > 0 }
+    }
+
+    /** The fireworks are out of sight for another reason than their end: what is on its way is not heard. */
+    fun hush() {
+        askedSecond = NEVER
+        isOn = false
+        if (!mayBeHeard) return
+        mayBeHeard = false
+        onBoom(null)
+    }
+
+    private fun ask(epochMillis: Long, lights: Float, gameSeconds: Long?) {
+        val second = Math.floorDiv(epochMillis, 1_000L)
+        if (second == askedSecond) return
+        askedSecond = second
+        zone = zoneNow()
+        conditions = FireworkConditions(
+            festiveDecorationsEnabled = true,
+            reduceMotion = false,
+            isNight = Map3DNewYearFireworks.isNight(lights),
+            gameSeconds = gameSeconds,
+        )
+        isOn = Map3DNewYearFireworks.mode(epochMillis, zone, conditions) != FireworkMode.OFF
+    }
+
+    private companion object {
+        const val NEVER = Long.MIN_VALUE
+    }
+}
+
+/**
+ * Decision 2032: the pass of Santa's sleigh the map shows, by [SleighFlightClock]:
+ * it stands still while the game is paused and flies faster in a faster one. No
+ * Filament in it, so the JVM tests walk it. The device's clock only says when a
+ * pass begins and how far into it the map was opened; a sleigh on its way never
+ * asks it again. `tenthsPerTick` is the world's own ([WorldFrame.tenthsPerTick]).
+ */
+internal class SleighMapFlight {
+    private var clock = SleighFlightClock.GROUNDED
+
+    /** When the pass last flown began, by the device's clock: none is flown twice, however soon it was over. */
+    private var lastBegan: Long? = null
+
+    val isFlying: Boolean get() = clock.isFlying
+
+    /** Whether [moment], as it is at [epochMillis], is a pass to fly: not with one still on its way, nor one flown already. */
+    private fun isDue(epochMillis: Long, moment: ChristmasSleighEngine.Moment): Boolean =
+        !isFlying && moment.seconds < ChristmasSleighEngine.SECONDS && beganAt(epochMillis, moment) != lastBegan
+
+    /** Whether only the pause keeps [moment]'s pass from setting off. */
+    fun isHeldBack(epochMillis: Long, moment: ChristmasSleighEngine.Moment, tenthsPerTick: Int): Boolean =
+        isStill(tenthsPerTick) && isDue(epochMillis, moment)
+
+    fun mayBegin(epochMillis: Long, moment: ChristmasSleighEngine.Moment, tenthsPerTick: Int): Boolean =
+        !isStill(tenthsPerTick) && isDue(epochMillis, moment)
+
+    /** Sets off on [moment]'s pass, from as far into it as it is; nothing unless it [mayBegin]. */
+    fun begin(epochMillis: Long, moment: ChristmasSleighEngine.Moment, tenthsPerTick: Int) {
+        if (!mayBegin(epochMillis, moment, tenthsPerTick)) return
+        clock = SleighFlightClock.start(moment.seconds)
+        lastBegan = beganAt(epochMillis, moment)
+    }
+
+    /** Where the sleigh is on [track] at this frame; `null` once there is none to draw. */
+    fun step(
+        track: ChristmasSleighEngine.Track, frameTimeNanos: Long, tenthsPerTick: Int,
+        festiveDecorationsEnabled: Boolean, reduceMotion: Boolean,
+    ): ChristmasSleighEngine.Pose? {
+        clock = clock.step(
+            frameTimeNanos = frameTimeNanos,
+            isPaused = isStill(tenthsPerTick),
+            clockSpeedMultiplier = tenthsPerTick.toDouble(),
+            festiveDecorationsEnabled = festiveDecorationsEnabled && !reduceMotion,
+        )
+        return clock.pose(track)
+    }
+
+    /** The sleigh is gone, and with it how far it was. */
+    fun end() {
+        clock = SleighFlightClock.GROUNDED
+    }
+
+    private fun isStill(tenthsPerTick: Int): Boolean = tenthsPerTick <= Speed.PAUSED.tenthsPerTick
+
+    private fun beganAt(epochMillis: Long, moment: ChristmasSleighEngine.Moment): Long =
+        epochMillis - Math.round(moment.seconds * 1_000.0)
+}
+
 /** The 3D map's surface. A tap on it is told as a click ([performClick]), so accessibility services hear of it. */
 private class MapTextureView(context: Context) : TextureView(context) {
     override fun performClick(): Boolean = super.performClick()
@@ -626,6 +810,7 @@ private class FilamentTaipeiController(
     private val onCarPoseTrains: (IntArray) -> Unit = {},
     private val speedLines: SpeedLinesState? = null,
     private val onRideSound: (RideSound?) -> Unit = {},
+    private val onFireworkBoom: (FireworkBoom?) -> Unit = {},
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
     private val onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
 ) {
@@ -705,6 +890,11 @@ private class FilamentTaipeiController(
     private var regionalLandmarkTriangles: Int = 0
     private var regionalLandmarksNeeded = false
 
+    /** Decision 2035: some stations' platform screen doors, in one mesh. */
+    private class ScreenDoorPart(val entity: Int, val mesh: GpuMesh)
+
+    private val screenDoors = ScreenDoorLayer(upload = ::makeScreenDoors, drop = ::dropScreenDoors)
+
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
     private var corridorTriangles: Int = 0
@@ -774,11 +964,19 @@ private class FilamentTaipeiController(
     // Decision 1973: Santa's sleigh, made the first time it flies; no way, no work.
     private var sleighEntity = 0
     private var sleighTrack: ChristmasSleighEngine.Track? = null
-    private var sleighStartNanos = 0L
+    private val sleighFlight = SleighMapFlight()
     private val sleighMatrix = FloatArray(16)
-    private var sleighMoment: ChristmasSleighEngine.Moment? = null
     private var sleighRegion: WorldRegionInfo? = null
     val hasSleigh: Boolean get() = sleighEntity != 0
+
+    // Decision 2027: the New Year fireworks: one mesh, made the first time a spark is
+    // seen and written anew each frame. The switch is told before the first is drawn.
+    private var festiveDecorations = false
+    private val fireworks = NewYearFireworkMapShow(onBoom = onFireworkBoom)
+    private var fireworkEntity = 0
+    private var fireworkMesh: GpuMesh? = null
+    private val fireworkBox = Box()
+    private var fireworkTriangles = 0
     val hasLand: Boolean get() = corridorEntity != 0
     private val rideSound = RideSoundTracker()
     private var lensDegrees = 0f
@@ -1444,6 +1642,56 @@ private class FilamentTaipeiController(
         opticalFlow.wayChanged()
     }
 
+    // Decision 2035: the platform screen doors.
+
+    fun hasScreenDoors(sites: List<ScreenDoorSite>): Boolean = destroyed || screenDoors.isStanding(sites)
+
+    /** [sites] in place of the doors there are; [meshes] is what [ScreenDoorSite.meshes] made of them. */
+    fun standScreenDoors(sites: List<ScreenDoorSite>, meshes: List<PackedMesh3D>) {
+        if (destroyed) return
+        try {
+            screenDoors.stand(sites, meshes)
+        } catch (e: Exception) {
+            Log.w(TAG, "Platform screen doors could not be uploaded; none drawn", e)
+        }
+        showNearScreenDoors()
+        Log.i(TAG, "Platform screen doors: ${sites.size} platforms, ${screenDoors.parts.size} meshes, ${screenDoors.parts.sumOf { it.mesh.triangles }} tris")
+    }
+
+    private fun makeScreenDoors(packed: PackedMesh3D): ScreenDoorPart {
+        val mesh = uploadPackedMesh(packed)
+        val part = ScreenDoorPart(EntityManager.get().create(), mesh)
+        try {
+            RenderableManager.Builder(1)
+                .boundingBox(mesh.bounds)
+                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+                .material(0, matCity)
+                .castShadows(false)
+                .receiveShadows(true)
+                .culling(true)
+                .build(engine, part.entity)
+        } catch (e: Exception) {
+            dropScreenDoors(part)
+            throw e
+        }
+        scene.addEntity(part.entity)
+        return part
+    }
+
+    /** The entity before the buffers it draws. */
+    private fun dropScreenDoors(part: ScreenDoorPart) {
+        destroyEntityIfAlive(part.entity)
+        engine.destroyVertexBuffer(part.mesh.vertexBuffer)
+        engine.destroyIndexBuffer(part.mesh.indexBuffer)
+    }
+
+    /** Takes them out of the scene while the camera is too far to see them. */
+    private fun showNearScreenDoors() {
+        val eye = eyeSeen ?: return
+        if (!screenDoors.look(eye.x, eye.y, eye.z)) return
+        for (part in screenDoors.parts) if (screenDoors.isShown) scene.addEntity(part.entity) else scene.remove(part.entity)
+    }
+
     /** Decision 1972: how the followed train sounds at this tick, and what it meets. */
     private fun stepRideSound(frame: WorldFrame?) {
         val id = if (running && currentPreset == CameraPreset3D.LIVE_TRAIN) trackedTrainId else null
@@ -2006,7 +2254,8 @@ private class FilamentTaipeiController(
         val isFelt = inCab && frame.tenthsPerTick <= SpeedSense3D.FASTEST_CLOCK
         val tracks = rails
         val posts = if (isFelt && tracks != null && clayMode == 0f) {
-            opticalFlow.step(TrackPoint(ride.x, ride.y, ride.z, ride.yaw), motionReduced, tracks)
+            val drawnSpeed = SpeedSense3D.drawnSpeed(speedSense.speed, frame.tenthsPerTick.toFloat())
+            opticalFlow.step(TrackPoint(ride.x, ride.y, ride.z, ride.yaw), drawnSpeed, motionReduced, tracks)
         } else {
             opticalFlow.reset()
             emptyList()
@@ -2098,23 +2347,27 @@ private class FilamentTaipeiController(
         sleighEntity = entity
     }
 
-    /** Begins [moment]'s pass, from as far into it as it is, round the place now looked at. */
-    fun flySleigh(moment: ChristmasSleighEngine.Moment, region: WorldRegionInfo?) {
-        if (destroyed || sleighEntity == 0 || region == null || moment.seconds > ChristmasSleighEngine.SECONDS) return
-        val start = System.nanoTime() - (moment.seconds * 1e9).toLong()
-        val flying = sleighMoment
-        if (sleighTrack != null && flying?.pass == moment.pass && flying.isShow == moment.isShow) {
-            // The same pass, the map only left and opened again: it goes on its own way.
-            sleighStartNanos = start
-            return
-        }
+    /** Decision 2032: the game's own speed; before the world's first frame it stands still. */
+    private val sleighTenthsPerTick: Int get() = latestFrame?.tenthsPerTick ?: Speed.PAUSED.tenthsPerTick
+
+    /** Decision 2032: whether [moment]'s pass waits for the paused game to run, so is worth asking after soon. */
+    fun isSleighHeldBack(epochMillis: Long, moment: ChristmasSleighEngine.Moment): Boolean =
+        !destroyed && sleighFlight.isHeldBack(epochMillis, moment, sleighTenthsPerTick)
+
+    /**
+     * Begins the pass of [moment], as it is at [epochMillis], from as far into it
+     * as it is, round the place now looked at. Decision 2032: not while the game
+     * is paused, and a sleigh on its way is left to its own clock.
+     */
+    fun flySleigh(epochMillis: Long, moment: ChristmasSleighEngine.Moment, region: WorldRegionInfo?) {
+        if (destroyed || sleighEntity == 0 || region == null) return
+        if (!sleighFlight.mayBegin(epochMillis, moment, sleighTenthsPerTick)) return
         val land = ground
         sleighTrack = ChristmasSleighEngine.track(
             moment, targetX, targetZ, region.anchorLatitudeE7 / 1e7, region.anchorLongitudeE7 / 1e7, targetY,
         ) { x, z -> land?.heightAt(x, z) ?: Double.NaN } ?: return
-        sleighMoment = moment
+        sleighFlight.begin(epochMillis, moment, sleighTenthsPerTick)
         sleighRegion = region
-        sleighStartNanos = start
         scene.addEntity(sleighEntity)
     }
 
@@ -2126,16 +2379,16 @@ private class FilamentTaipeiController(
 
     private fun endSleigh() {
         sleighTrack = null
+        sleighFlight.end()
         if (!destroyed) scene.remove(sleighEntity)
     }
 
     private fun moveSleigh(frameTimeNanos: Long) {
         val track = sleighTrack ?: return
-        val pose = if (ValueAnimator.areAnimatorsEnabled()) {
-            track.pose(max(0L, frameTimeNanos - sleighStartNanos) / 1e9)
-        } else {
-            null
-        }
+        val pose = sleighFlight.step(
+            track, frameTimeNanos, sleighTenthsPerTick,
+            festiveDecorationsEnabled = festiveDecorations, reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+        )
         if (pose == null) return endSleigh()
         pose.matrix(sleighMatrix)
         engine.transformManager.setTransform(engine.transformManager.getInstance(sleighEntity), sleighMatrix)
@@ -2171,6 +2424,85 @@ private class FilamentTaipeiController(
             }
         }
         uiHelper.attachTo(surfaceView)
+    }
+
+    /** Decision 2027: the player's switch. Off, the sleigh and the fireworks go now, not at the next look. */
+    fun setFestiveDecorations(on: Boolean) {
+        if (destroyed) return
+        festiveDecorations = on
+        if (on) return
+        if (sleighTrack != null) endSleigh()
+        fireworks.hush()
+        hideFireworks()
+    }
+
+    /** Decision 2027: sets the fireworks of the map [region] on the land last uploaded; none before there is any. */
+    fun placeFireworks(region: CameraMapRegion, frame: SceneGeoFrame?) {
+        if (destroyed) return
+        val land = ground
+        fireworks.place(
+            if (land == null) emptyList() else Map3DNewYearFireworks.stages(region, frame, UNMAPPED_GROUND, land::heightAt),
+        )
+    }
+
+    /** Decision 2027: this frame's sparks as [eye] sees them, under the same limits as the sleigh ([mayFlySleigh]). */
+    private fun showFireworks(frame: WorldFrame?, eye: SpeedSense3D.Eye, frameTimeNanos: Long) {
+        val batch = fireworks.step(
+            festiveDecorationsEnabled = festiveDecorations,
+            reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+            clayOverview = clayMode != 0f,
+            mayDraw = mayFlySleigh(),
+            epochMillis = System.currentTimeMillis(),
+            clockSec = FireworkBoom.clockSeconds(),
+            lights = frame?.lighting3d?.getOrNull(3) ?: 0f,
+            gameSeconds = frame?.seconds,
+            camera = eye,
+            tier = rideQuality.tier,
+        ) ?: return hideFireworks()
+        fireworkBox.set(
+            0.5f * (batch.minX + batch.maxX), 0.5f * (batch.minY + batch.maxY), 0.5f * (batch.minZ + batch.maxZ),
+            0.5f * (batch.maxX - batch.minX), 0.5f * (batch.maxY - batch.minY), 0.5f * (batch.maxZ - batch.minZ),
+        )
+        val mesh = fireworkMesh ?: makeFireworks(batch.indices)
+        mesh.vertexBuffer.setBufferAt(engine, 0, batch.vertices)
+        val rm = engine.renderableManager
+        val instance = rm.getInstance(fireworkEntity)
+        rm.setGeometryAt(
+            instance, 0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, batch.indexCount,
+        )
+        rm.setAxisAlignedBoundingBox(instance, fireworkBox)
+        if (fireworkTriangles == 0) scene.addEntity(fireworkEntity)
+        fireworkTriangles = batch.indexCount / 3
+        // The sky moves though the camera rests; a panel, heat and power saving still hold the rate down.
+        framePacer.noteMotion(frameTimeNanos)
+    }
+
+    /** Made once, with room for the most sparks; its buffers go with [loadedMeshes]. */
+    private fun makeFireworks(indices: ByteBuffer): GpuMesh {
+        val vb = buildVertexBuffer(NewYearFireworkScene3DBatch.MOST_VERTICES)
+        val ib = IndexBuffer.Builder()
+            .indexCount(NewYearFireworkScene3DBatch.MOST_INDICES)
+            .bufferType(IndexBuffer.Builder.IndexType.UINT)
+            .build(engine)
+        ib.setBuffer(engine, indices)
+        val mesh = GpuMesh(vb, ib, fireworkBox, NewYearFireworkScene3DBatch.MOST_INDICES / 3).also(loadedMeshes::add)
+        fireworkMesh = mesh
+        fireworkEntity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(fireworkBox)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib)
+            .material(0, matCity)
+            .castShadows(false)
+            .receiveShadows(false)
+            .culling(true)
+            .build(engine, fireworkEntity)
+        return mesh
+    }
+
+    private fun hideFireworks() {
+        if (fireworkTriangles == 0) return
+        fireworkTriangles = 0
+        scene.remove(fireworkEntity)
     }
 
     private fun setupInputGestures() {
@@ -2355,6 +2687,7 @@ private class FilamentTaipeiController(
     fun pause() {
         running = false
         silenceRide()
+        fireworks.hush()
         speedLines?.clear()
         choreographer.removeFrameCallback(frameCallback)
     }
@@ -2434,7 +2767,8 @@ private class FilamentTaipeiController(
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
-                regionalLandmarkTriangles
+                regionalLandmarkTriangles + fireworkTriangles +
+                (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0)
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
             rideQuality.record(
@@ -2445,6 +2779,7 @@ private class FilamentTaipeiController(
             )
             applyLook()
             showFarLandmarks()
+            showNearScreenDoors()
             val effectiveTier = guardSnap?.effectiveTier ?: hostTier
             val stats = Stats3D(
                 backend = backendLabel,
@@ -2617,6 +2952,7 @@ private class FilamentTaipeiController(
         )
         eyeSeen = seen
         camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
+        showFireworks(frame, seen, frameTimeNanos)
         applyLens()
 
         val alpha = 1f - exp(-camDt * 10f)
@@ -2955,6 +3291,7 @@ private class FilamentTaipeiController(
         }
         for (e in flowPosts) destroyEntityIfAlive(e)
         destroyEntityIfAlive(sleighEntity)
+        destroyEntityIfAlive(fireworkEntity)
         corridorGpuMesh?.let {
             engine.destroyVertexBuffer(it.vertexBuffer)
             engine.destroyIndexBuffer(it.indexBuffer)
@@ -2966,6 +3303,7 @@ private class FilamentTaipeiController(
         // Decision 1721: the regional trains' buffers, their models already gone above.
         destroyRegionalTrainBuffers()
         destroyRegionalLandmarks()
+        screenDoors.clear()
         engine.destroyMaterialInstance(matCity)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
@@ -3031,6 +3369,9 @@ private class FilamentTaipeiController(
 
         /** Decision 1972: how near a train is before it is watched for passing the followed one, metres. */
         const val MEETING_METRES = 1_500.0
+
+        /** Decision 2027: GameCoreC's ground height where the ground is not mapped, metres. */
+        const val UNMAPPED_GROUND = 6.0
 
         /** Decision 2018: how many of the last frames' GPU times are read, twice a second. */
         const val GPU_FRAMES_READ = 15

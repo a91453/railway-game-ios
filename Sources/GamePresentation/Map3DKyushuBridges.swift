@@ -3,7 +3,7 @@
 // and the Tenmon Bridge (天門橋, 1966), the first of the Amakusa Five
 // Bridges, a 502 m continuous steel truss over the strait. Modelled by the
 // local studio from photographs, the official sizes and OpenStreetMap
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-bridges-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-bridges.md`), each with its +x along its axis,
 // and written here by `tools/landmarks/glb_to_swift.py --centre --turn`

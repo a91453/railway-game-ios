@@ -234,7 +234,7 @@ extension Map3DGarbageTruck {
     // MARK: The models
 
     /// Their keys in ``encoded``. Decision 908: the local studio's rebuild
-    /// of the owner's Meshy models (`a91453/railway-assets-private-2`
+    /// of the owner's Meshy models (the private assets repository's
     /// `game-art-previews/docs/art/tw-garbage-trucks-2026-11/revision-3`,
     /// #229; lessons in `docs/studio/lessons/tw-garbage-trucks.md`),
     /// stored as palette-indexed Swift meshes since decision 1084

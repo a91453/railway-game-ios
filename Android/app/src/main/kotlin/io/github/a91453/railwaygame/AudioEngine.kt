@@ -65,9 +65,18 @@ data class MusicState(
      * They never ask for the sound themselves: with the game's music off, the
      * player's own goes on under them.
      */
-    fun trainGain(sounds: MusicSettings): Float {
+    fun trainGain(sounds: MusicSettings): Float = soundGain(sounds, TRAIN_GAIN)
+
+    /**
+     * Decision 2027: how loudly the New Year fireworks' booms play, under the
+     * trains' own rules. Their place in the mix is the synth's already
+     * ([NewYearFireworkBoomSynth]), so this is 1 at full volume.
+     */
+    fun fireworkGain(sounds: MusicSettings): Float = soundGain(sounds, 1f)
+
+    private fun soundGain(sounds: MusicSettings, place: Float): Float {
         val isHeard = inFront && sounds.on && focus != MusicFocus.WAITING && focus != MusicFocus.LOST
-        return if (isHeard) TRAIN_GAIN * sounds.volume * (if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f) else 0f
+        return if (isHeard) place * sounds.volume * (if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f) else 0f
     }
 
     val gain: Float get() = MUSIC_GAIN * settings.volume * if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f
@@ -113,6 +122,9 @@ interface MusicOutput {
  *
  * Decision 1972: and how the followed train sounds ([ride]), under the same
  * rules with a switch and a volume of its own.
+ *
+ * Decision 2027: and the New Year fireworks' far booms ([playFireworkBoom]),
+ * by the trains' switch and volume.
  */
 class AudioEngine(
     initial: MusicSettings,
@@ -121,6 +133,7 @@ class AudioEngine(
     initialTrainSounds: MusicSettings = MusicSettings(),
     private val saveTrainSounds: (MusicSettings) -> Unit = {},
     private val trainOutput: TrainSoundOutput? = null,
+    private val fireworkOutput: FireworkBoomOutput? = null,
     focusSource: ((Int) -> Unit) -> MusicFocusSource,
 ) {
     private val focus = focusSource { change -> update(state.focusChanged(change)) }
@@ -148,6 +161,16 @@ class AudioEngine(
         if (sound.turnoutGap) trainOutput?.strikeGap()
     }
 
+    /**
+     * Decision 2027: a shell has opened over the map; it is heard once its sound
+     * has come all the way. `null`: the fireworks are gone from the map, and so
+     * is every boom still on its way.
+     */
+    fun playFireworkBoom(boom: FireworkBoom?) {
+        if (released) return
+        if (boom == null) fireworkOutput?.silence() else fireworkOutput?.boom(boom)
+    }
+
     fun setMusicOn(on: Boolean) = change(state.settings.copy(on = on))
 
     fun setVolume(level: Float) = change(state.settings.withVolume(level))
@@ -161,6 +184,7 @@ class AudioEngine(
         released = true
         output.release()
         trainOutput?.release()
+        fireworkOutput?.release()
     }
 
     private fun change(settings: MusicSettings) {
@@ -182,14 +206,19 @@ class AudioEngine(
         }
         output.setGain(state.gain)
         if (state.plays) output.play() else output.pause()
-        playTrain()
+        playSounds()
     }
 
     private fun changeTrainSounds(sounds: MusicSettings) {
         if (released || sounds == _trainSounds.value) return
         _trainSounds.value = sounds
         saveTrainSounds(sounds)
+        playSounds()
+    }
+
+    private fun playSounds() {
         playTrain()
+        fireworkOutput?.setGain(state.fireworkGain(_trainSounds.value))
     }
 
     private fun playTrain() {
@@ -216,8 +245,12 @@ class AudioEngine(
                 initialTrainSounds = preferences.loadTrainSoundSettings(),
                 saveTrainSounds = preferences::saveTrainSoundSettings,
                 trainOutput = TrainSoundVoice(
-                    open = ::TrainSoundTrack,
+                    open = { SynthTrack(channels = 1) },
                     failed = { Log.w("AudioEngine", "The train's sound stopped", it) },
+                ),
+                fireworkOutput = FireworkBoomVoice(
+                    open = { SynthTrack(channels = 2) },
+                    failed = { Log.w("AudioEngine", "The fireworks' sound stopped", it) },
                 ),
                 focusSource = { changed -> SystemMusicFocus(app, changed) },
             )
@@ -406,8 +439,135 @@ private class LoopingMusicTrack(private val open: () -> InputStream) : MusicOutp
     }
 }
 
-/** Decision 1972: the device's own way out for [TrainSoundVoice], made, written and closed on the voice's thread. */
-private class TrainSoundTrack : TrainSoundSink {
+/**
+ * Decision 2027: a New Year shell that has just opened, for the ear.
+ * [triggerTimeSec] is when it opened, by [clockSeconds]; [distanceMetres] how far
+ * from the camera; [pan] the side it is on, -1 left to 1 right; [intensity] the
+ * shell's own strength, 0 to 1, before the distance takes any off.
+ */
+class FireworkBoom internal constructor(
+    internal val style: FireworkBoomStyle,
+    val triggerTimeSec: Double,
+    val distanceMetres: Double,
+    val pan: Float,
+    val intensity: Double = 1.0,
+) {
+    companion object {
+        /** The one clock, never going back, that a shell is timed and its boom made by. */
+        fun clockSeconds(): Double = System.nanoTime() / 1e9
+    }
+}
+
+/** Plays the New Year fireworks' booms (decision 2027). No call waits, and none throws. */
+interface FireworkBoomOutput {
+    fun boom(boom: FireworkBoom)
+
+    /** 0 to 1. At 0 nothing more is heard, not even what is on its way. */
+    fun setGain(gain: Float)
+
+    /** Forgets every boom, sounding or on its way. */
+    fun silence()
+    fun release()
+}
+
+/**
+ * Decision 2027: [NewYearFireworkBoomSynth] played on a thread of its own, as
+ * [TrainSoundVoice] plays the trains: it begins with the first boom, waits for
+ * its sound to come, and ends a second after the last has died away, when
+ * silenced, or when it cannot be played ([failed] is then told, and only the
+ * next silence lets it try again). [open] gives the device's own way out, which
+ * takes left and right in turn; a test's in the tests.
+ */
+internal class FireworkBoomVoice(
+    private val open: () -> TrainSoundSink,
+    private val failed: (Exception) -> Unit = {},
+    private val clockSeconds: () -> Double = FireworkBoom::clockSeconds,
+) : FireworkBoomOutput {
+    /** One thread's life. */
+    private class Turn {
+        var isOver = false
+    }
+
+    private val lock = ReentrantLock()
+    // All under [lock].
+    private var turn: Turn? = null
+    private var broken = false
+    private var gain = 0f
+    /** Told and not yet taken by the thread, which alone touches the synth. */
+    private val told = ArrayDeque<FireworkBoom>()
+
+    override fun boom(boom: FireworkBoom): Unit = lock.withLock {
+        if (gain <= 0f || broken || told.size >= NewYearFireworkBoomSynth.MOST_WAITING) return
+        told += boom
+        if (turn != null) return
+        val next = Turn()
+        turn = next
+        Thread({ run(next) }, THREAD_NAME).apply { isDaemon = true }.start()
+    }
+
+    override fun setGain(gain: Float) = lock.withLock {
+        this.gain = if (gain > 0f) gain else 0f
+        if (this.gain == 0f) stop(isBroken = false)
+    }
+
+    override fun silence() = lock.withLock { stop(isBroken = false) }
+
+    override fun release() = lock.withLock { stop(isBroken = true) }
+
+    private fun stop(isBroken: Boolean) {
+        told.clear()
+        turn?.isOver = true
+        turn = null
+        broken = isBroken
+    }
+
+    private fun run(mine: Turn) {
+        try {
+            open().use { stream(mine, it) }
+        } catch (error: Exception) {
+            val isMine = lock.withLock { (turn === mine).also { if (it) stop(isBroken = true) } }
+            if (isMine) failed(error)
+        } finally {
+            lock.withLock { if (turn === mine) turn = null }
+        }
+    }
+
+    private fun stream(mine: Turn, sink: TrainSoundSink) {
+        val synth = NewYearFireworkBoomSynth(sink.sampleRate)
+        val heard = FloatArray(2 * (sink.sampleRate / TrainSoundVoice.CHUNKS_PER_SECOND))
+        val samples = ShortArray(heard.size)
+        var silentChunks = 0
+        while (true) {
+            lock.withLock {
+                if (mine.isOver) return
+                synth.volume = gain.toDouble()
+                while (told.isNotEmpty()) {
+                    val boom = told.removeFirst()
+                    synth.enqueueCue(boom.triggerTimeSec, boom.distanceMetres, boom.pan.toDouble(), boom.intensity, boom.style)
+                }
+                silentChunks = if (synth.isSilent) silentChunks + 1 else 0
+                if (silentChunks > TrainSoundVoice.CHUNKS_PER_SECOND) {
+                    // Given up under the lock, so that the next boom starts another.
+                    turn = null
+                    return
+                }
+            }
+            synth.render(heard, clockSeconds())
+            for (index in samples.indices) samples[index] = (heard[index] * Short.MAX_VALUE).toInt().toShort()
+            sink.write(samples)
+        }
+    }
+
+    companion object {
+        const val THREAD_NAME = "FireworkSound"
+    }
+}
+
+/**
+ * Decision 1972: the device's own way out for [TrainSoundVoice] (one channel) and
+ * [FireworkBoomVoice] (two), made, written and closed on the voice's thread.
+ */
+private class SynthTrack(channels: Int) : TrainSoundSink {
     private val track: AudioTrack
 
     override val sampleRate: Int
@@ -417,15 +577,16 @@ private class TrainSoundTrack : TrainSoundSink {
         val native = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
         // More than the ear hears would only be worked out for nothing.
         sampleRate = if (native in 22_050..48_000) native else 48_000
-        val least = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val bytes = maxOf(least, sampleRate * 2 / 1_000 * BUFFER_MILLIS)
+        val mask = if (channels == 2) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO
+        val least = AudioTrack.getMinBufferSize(sampleRate, mask, AudioFormat.ENCODING_PCM_16BIT)
+        val bytes = maxOf(least, sampleRate * 2 * channels / 1_000 * BUFFER_MILLIS)
         track = AudioTrack.Builder()
             .setAudioAttributes(gameAttributes(AudioAttributes.CONTENT_TYPE_SONIFICATION))
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .setChannelMask(mask)
                     .build(),
             )
             .setBufferSizeInBytes(bytes)

@@ -105,6 +105,8 @@
     <string name="setting_telemetry_sub">レンダラー・FPS・三角形数を表示</string>
     <string name="setting_clay_overview_title">白模型俯瞰</string>
     <string name="setting_clay_overview_sub">街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。</string>
+    <string name="setting_festive_decorations_title">季節の飾りつけ</string>
+    <string name="setting_festive_decorations_sub">3Dマップに、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
     <string name="setting_legacy_2d_title">2D マップ表示（移行用）</string>
     <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>
@@ -777,4 +779,15 @@
     <string name="line_show_on_overview_a11y_fmt">路線網マップで%1$sを見る</string>
     <!-- Decision 2006: the 3D map's compass. -->
     <string name="map3d_compass_reset_north">北を上にする</string>
+    <!-- Decision 2034: the network's records and its postcard. -->
+    <string name="network_records_title">路線網の記録</string>
+    <string name="network_records_waiting">路線網を集計しています</string>
+    <string name="postcard_make">ポストカードを作る</string>
+    <string name="postcard_title">路線網ポストカード</string>
+    <string name="postcard_company_name">会社名</string>
+    <string name="postcard_company_name_default">マイ鉄道</string>
+    <string name="postcard_appearance">外観</string>
+    <string name="postcard_light">ライト</string>
+    <string name="postcard_dark">ダーク</string>
+    <string name="postcard_share_failed">ポストカードを共有できませんでした。もう一度お試しください。</string>
 </resources>

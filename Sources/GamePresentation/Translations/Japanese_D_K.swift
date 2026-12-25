@@ -414,6 +414,7 @@ Finnish intercity, Sr2 electric	フィンランドのインターシティ（Sr2
 Finnish intercity, Sr3 electric	フィンランドのインターシティ（Sr3電気機関車）
 Finnish night train, double-deck sleepers (Sr2)	フィンランドの夜行列車（2階建て寝台車・Sr2）
 Finnish night train, double-deck sleepers (Sr3)	フィンランドの夜行列車（2階建て寝台車・Sr3）
+Fireworks light up the 3D night map over Taipei 101, Victoria Harbour, Kobe and other landmarks, 26 December to 6 January.	12月26日〜1月6日、3D夜景マップの台北101やビクトリア・ハーバー、神戸港などのランドマーク上空に花火が上がり、大晦日が最も賑わいます。
 First Class	一等駅
 First double track	最初の複線
 First line	最初の路線
@@ -757,7 +758,6 @@ Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
 Hong Kong Airport Express train	香港エアポート・エクスプレスの車両
-Hong Kong Disneyland Resort line train	香港ディズニーランド・リゾート線の車両
 Hong Kong East Rail line train	香港東鉄線の車両
 Hong Kong International Airport	香港国際空港
 Hong Kong International Airport's terminals and control tower now stand on Hong Kong's 3D map.	香港の3Dマップに、香港国際空港のターミナルビルと管制塔が登場しました。
@@ -767,6 +767,8 @@ Hong Kong South Island line train	香港南港島線の車両
 Hong Kong Space Museum's white geodesic dome and curved exhibition wing now stand along Tsim Sha Tsui's waterfront.	香港マップの尖沙咀ウォーターフロントに、白い半卵形ドームと弧を描く展示棟が特徴の香港太空館が加わりました。
 Hong Kong Tuen Ma line train	香港屯馬線の車両
 Hong Kong Tung Chung line train	香港東涌線の車両
+Hong Kong and Rovaniemi on the 3D map: Science Park's Golden Egg, Hong Kong Railway Museum, plus Kemijärvi's white church and 1774 bell tower.	香港・ロヴァニエミの3Dマップ：科学園「ゴールデン・エッグ」、香港鉄道博物館、ケミヤルヴィの白い教会と1774年木造鐘楼を追加しました。
+Hong Kong bay resort shuttle train	香港ベイリゾート連絡電車
 Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
@@ -858,6 +860,7 @@ Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life 
 Hualien Airport	花蓮空港
 Hualien Depot	花蓮機務段
 Hyogo Prefecture: elevation data	兵庫県：標高データ
+Hyogo, Shiga and Wakayama landmarks: Kobe, Maibara and Wakayamashi Stations, Hikone, Wakayama and Amagasaki Castles, Kobe Maritime Museum and three shrines.	兵庫・滋賀・和歌山：神戸駅・米原駅・和歌山市駅、彦根城・和歌山城・尼崎城、神戸海洋博物館、湊川神社・生田神社・西宮神社。
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
 I met a schoolkid on the train today who used to see his friends in the next town only on weekends. Now he just hops on after class.	今日、列車で中学生に会ったの。前は隣町の友達に週末しか会えなかったのに、今は放課後にひょいと乗って会いに行けるんだって。
 I never dreamed it would happen so fast: three towns that feel like one city. This old mayor can rest easy now.	こんなに早く実現するとは夢にも思わなかった。3つの町がまるで1つの都市のようだ。これでこの老いぼれ町長も安心だよ。
@@ -1076,6 +1079,7 @@ Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
 Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
+Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.	京都3Dランドマーク大充実：清水寺、伏見稲荷大社、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫。
 Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
@@ -1095,6 +1099,7 @@ Kaohsiung Circular Light Rail	高雄ライトレール環状線
 Kaohsiung International Airport	高雄国際空港
 Kaohsiung Light Rail Citadis 305	高雄ライトレール Citadis 305
 Kaohsiung Light Rail Urbos 3	高雄ライトレール Urbos 3
+Kaohsiung Main Station gains its planted cloud canopy, old Takao Station joins Hamasen, and Formosa Boulevard's four domes always stand.	高雄駅に緑化クラウドキャノピーと樹状柱、哈瑪星に旧打狗駅を追加。美麗島駅の4つのガラス出入口も路線購入前から常時表示されます。
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄MRTオレンジライン
 Kaohsiung Metro Red Line	高雄MRTレッドライン
@@ -1183,6 +1188,7 @@ Kyushu Shinkansen 800 series	九州新幹線 800系
 Kyushu Shinkansen N700 series	九州新幹線 N700系
 Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, and Shin-Suizenji.	九州に新鳥栖・新下関・宮崎空港・日向市・新水前寺の5つの専用3D駅舎を追加しました。
 Kyushu and Yamaguchi	九州・山口
+Kyushu and Yamaguchi on the 3D map: rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji and Suwa Shrine, plus Tokuyama Station.	九州・山口の3Dマップ：熊本城と水前寺成趣園を全面刷新し、長崎の崇福寺と諏訪神社、山口の徳山駅と駅前図書館を追加しました。
 Kyushu and Yamaguchi place names	九州・山口の地名
 Kyushu's two-car Kawasemi Yamasemi and four-car 783 series trains join the garage and local runs, with opening doors.	九州に「かわせみ やませみ」2両編成と783系4両編成を追加し、客用ドア開閉にも対応しました。
 Kyushu’s weather	九州の天気

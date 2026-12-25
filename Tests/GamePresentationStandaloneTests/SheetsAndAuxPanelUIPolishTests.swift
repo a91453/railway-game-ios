@@ -113,9 +113,25 @@ final class SheetsAndAuxPanelUIPolishTests: XCTestCase {
         XCTAssertEqual(count(".sheet(", in: view), 1)
         XCTAssertEqual(count(".sheet(item: $activeSheet)", in: view), 1)
         XCTAssertTrue(view.contains("private enum SettingsSheet: Identifiable {"))
-        for page in ["help", "dataSources", "mapUnlock", "linkedPage(LinkedPage(url: url))", "soundHub"] {
+        for page in ["help", "dataSources", "mapUnlock(store)", "linkedPage(LinkedPage(url: url))", "soundHub(session)"] {
             XCTAssertEqual(count("activeSheet = .\(page)\n", in: view), 1, page)
         }
+    }
+
+    /// Decision 2102: a page that needs the store or the game is opened with
+    /// it, so no page can be an empty sheet; its identity is still its name.
+    func testNoSettingsPageCanBeEmpty() throws {
+        let view = try source("SettingsView.swift")
+        XCTAssertEqual(count("case mapUnlock(IAPStoreModel)\n", in: view), 1)
+        XCTAssertEqual(count("case soundHub(GameSession)\n", in: view), 1)
+        XCTAssertEqual(count("case .mapUnlock: \"mapUnlock\"\n", in: view), 1)
+        XCTAssertEqual(count("case .soundHub: \"soundHub\"\n", in: view), 1)
+        let start = try XCTUnwrap(view.range(of: "    private func sheetContent(_ sheet: SettingsSheet) -> some View {\n"))
+        let end = try XCTUnwrap(view.range(of: "\n    }\n", range: start.upperBound..<view.endIndex))
+        let pages = view[start.upperBound..<end.lowerBound]
+        XCTAssertTrue(pages.contains("case .mapUnlock(let store):"))
+        XCTAssertTrue(pages.contains("case .soundHub(let session):"))
+        for left in ["if ", "guard ", "EmptyView"] { XCTAssertFalse(pages.contains(left), left) }
     }
 
     // MARK: - 44 points in the panels beside the map

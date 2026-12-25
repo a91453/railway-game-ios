@@ -47,10 +47,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // Decision 1274, Kansai's three on their slopes (`sink`), measured
         // 2026-12-09: Osaka Castle's keep, whose stone base (17 m) takes
         // the 2.9 m its terrace rises to the south-east, the keep itself
-        // 8 m clear of it; Kiyomizu's main hall, its stage on stilts out
-        // over the valley, its back 4.1 m into the hill to the north, the
-        // floor 8.7 m over that; Fushimi Inari's gate, its torii rows
-        // climbing the hill east, the ground 1.2 m up at their far end.
+        // 8 m clear of it; Kiyomizu-dera (decision 2069), measured here on
+        // the ground before its corners are the surveyed ones and the ravine
+        // under its stage is cut (`Map3DKyotoKiyomizuDeraTests` looks at the
+        // ground it stands on); Fushimi Inari
+        // (decision 2076, `sink` 15.26 m), 412 m up its hill: this measure
+        // reads the ground before the surveyed one is laid and the courts
+        // are cut, and takes the ground at the middle for the floor of halls
+        // that stand 29 m apart in height. As the map draws it the ground is
+        // over none of its paving (`Map3DFushimiInariTests`).
         "kansai-osaka-castle-keep", "kansai-kiyomizu-dera", "kansai-fushimi-inari",
         // Decision 1444, Abeno Harukas (`sink` 3 m): the GSI DEM falls
         // 2.62 m across its 18,800 m² plan; its floor on the ground at its
@@ -120,17 +125,77 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 2116, the rugby stadium of Hanazono (`sink` 2.6 m): this
+        // measure reads the ground before it is levelled, which rises 1.8 m
+        // from its middle to its north-eastern corner, the bank its east
+        // stand is built on. As the map draws it the ground is 0.2 m over
+        // the middle's at most and under all of its paving and turf
+        // (`Map3DHanazonoRugbyStadiumTests`).
+        "jp-landmark-hanazono-rugby-stadium",
+        // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
+        // 4 m deep): the map climbs from its middle to its northern end, and
+        // this measure takes the ground at its middle for its floor. Its
+        // main hall stands on a floor of its own as much higher, and the
+        // ground is over none of its paving or steps
+        // (`Map3DMinatogawaShrineTests`).
+        "jp-landmark-minatogawa-shrine",
         // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
         // reads the ground before it is levelled, 1.6 m higher under its
         // southern edge than at its middle, which it takes for its floor.
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 2022, the Phoenix Hall of Byodoin (`sink` 1.3 m) on its
+        // island: this measure reads the ground before it is levelled,
+        // which rises 1.76 m from its middle towards the hill to the
+        // south-west. As the map draws it the ground is level, 0.44 m or
+        // more under the island's white sand
+        // (`Map3DByodoinPhoenixHallTests`).
+        "jp-landmark-byodoin-phoenix-hall",
+        // Decision 2025, Todaiji's Great Buddha Hall (`sink` 1.69 m), level
+        // on ground that climbs 3 m across it. Where that lies over its
+        // terrace, its steps and its approach the map cuts it away
+        // (`terraces`), which this measure does not read
+        // (`Map3DTodaijiDaibutsudenTests`).
+        "jp-landmark-todaiji-daibutsuden",
+        // Decision 2019, the Umekoji roundhouse (`sink` 2.65 m): this measure
+        // reads the ground before it is levelled, which rises 1.45 m from its
+        // middle to the shed's north-eastern end. As the map draws it the
+        // ground is 0.37 m over the middle's at most, under the yard and the
+        // shed's sills (`Map3DUmekojiRoundhouseTests`).
+        "jp-landmark-umekoji-roundhouse",
         // Decision 1987, Sofukuji and Suwa Shrine in Nagasaki: nine terraces
         // and a 230 m approach up two hillsides. Where the ground lies over
         // their paving the map cuts it away (`terraces`), which this measure
         // does not read (`Map3DNagasakiTemplesTests`).
         "jp-landmark-sofukuji-nagasaki", "jp-landmark-chinzei-suwa-shrine",
+        // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
+        // a ravine: this measure reads the ground before the surveyed one
+        // is laid and the ravine and courts are cut, and takes the ground at
+        // the middle for the floor of halls that stand 6 m apart in height.
+        // As the map draws it the ground is over none of their steps
+        // (`Map3DTofukujiTests`).
+        "jp-landmark-tofukuji",
+        // Decision 2112, the red brick distillery at Shimamoto (`sink`
+        // 5.60 m), 194 m up a levelled site between two hillsides: this
+        // measure reads the ground before the surveyed one is laid, a slope
+        // that rises up to 12.77 m over the model's floor. As the map
+        // draws it the ground is over none of its lawns, paving or windows
+        // (`Map3DYamazakiDistilleryTests`).
+        "jp-landmark-yamazaki-distillery",
+        // Decision 2088, Iwashimizu Hachimangu (`sink` 12.29 m), 300 m along
+        // the top of Mount Otoko: this measure reads the ground before the
+        // surveyed one is laid and the courts are cut, and takes the ground
+        // at the middle, on the approach, for the floor of halls that stand
+        // 7 m over it. As the map draws it the ground is over none of its
+        // paving (`Map3DIwashimizuHachimanguTests`).
+        "jp-landmark-iwashimizu-hachimangu",
+        // Decision 2155, Horyuji's western precinct (`sink` 1.69 m): this
+        // measure reads the ground before the surveyed one is laid and cut
+        // level, which rises 9 m from one corner of the court to the other.
+        // As the map draws it the ground is over none of its gravel, floors
+        // and steps (`Map3DHoryujiSaiinTests`).
+        "jp-landmark-horyuji-saiin",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
@@ -138,6 +203,26 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is 2.45 m higher than that and its yard's 0.45 m; on the ground the
         // map draws both are clear of it (`Map3DTaoyuanMainLibraryTests`).
         "tw-fort-san-domingo",
+        // Decision 2031, Wakayama Castle's keep (`sink` 11 m) on
+        // Torafusuyama: this measure reads the ground before it is levelled, a ridge
+        // 0.77 m higher under one of its walls than at its middle, and takes
+        // the ground at its middle for its floor. As the map draws it the hilltop
+        // is level and all the paving is clear of it
+        // (`Map3DWakayamaCastleTests`).
+        "jp-landmark-wakayama-castle",
+        // Decision 2118, Kumamoto Castle's keeps (`sink` 6.10 m), Uto turret
+        // (6.33 m) and long wall (5.50 m): the map slopes 2.8, 0.6 and 2.2 m
+        // up from their middles, and this measure takes the ground at their
+        // middle for their floor. What the ground covers there is the stone
+        // walls' feet: the keeps' entrance steps and gate, the turret's doors
+        // and the long wall's plaster are clear of it everywhere
+        // (`Map3DKumamotoCastleTests`).
+        "kumamoto-castle-keep", "kumamoto-castle-uto-yagura", "kumamoto-nagabei",
+        // Decision 2086, the big wheel on its hill by Hirakata-koen (`sink`
+        // 4.4 m): its level square is cut into the hill to the south, where
+        // the ground is 4.8 m over it, and stands out of it to the north
+        // (`Map3DHirakataParkFerrisWheelTests`).
+        "jp-landmark-hirakata-park-ferris-wheel",
         // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
         // before the ground is levelled, it rises 0.7 m to its east wing,
         // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
@@ -146,6 +231,59 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (decision 737): as drawn the ground is under all of its pitch
         // (`Map3DKaohsiungNationalStadiumTests`).
         "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
+        // Decision 2133, the Hong Kong Railway Museum (`sink` 7.75 m under a
+        // terrace at one height over the sea, `baseHeight`): this measure
+        // reads the ground before its corners are fixed at the surveyed
+        // heights (`Map3DHKRailwayMuseum.ground`), up to 1.65 m over that
+        // terrace. The ground the map draws is over none of it, before and
+        // after the line beside it is bought (`Map3DHKRailwayMuseumTests`).
+        "hk-landmark-railway-museum",
+        // Decision 2073, Ikuta Shrine in Kobe (`sink` 5.2 m, how deep its
+        // bases go): the map climbs 2.4 m from its middle to the north end
+        // of its wood, and this measure takes the ground at its middle for
+        // its floor. What stands there has its floor as much higher, and the
+        // ground is over none of its paving or steps (`Map3DIkutaShrineTests`).
+        "jp-landmark-ikuta-shrine",
+        // Decision 2004, the former Taichung Prefectural Hall (`sink` 1.24 m,
+        // leaning with its ground): the ground is 0.9 m higher at the north
+        // wing's end than at its middle, which this measure takes for its
+        // floor; the floor there is higher too, and the ground the map draws
+        // is over none of its court (`Map3DTaichungPrefecturalHallTests`).
+        "tw-landmark-taichung-prefectural-hall",
+        // Decision 2041, Sumiyoshi Taisha (`sink` 6.75 m, its bases 8 m deep):
+        // the map rises 1.8 m from its middle to its eastern end, and this
+        // measure takes the ground at its middle for its floor. Its court is
+        // 1.25 m higher and clear of the ground everywhere; where its
+        // approach goes down to the pond the map cuts the ground away
+        // (`Map3DSumiyoshiTaishaTests`).
+        "jp-landmark-sumiyoshi-taisha",
+        // Decision 2059, the Heijo Palace's Former Audience Hall and south
+        // gate (`sink` 5.63 m): this measure takes the ground at the middle
+        // of the two for their floor, and the hall stands 116 m north of it,
+        // where the ground is up to 2.4 m higher, its floor with it. As the map
+        // draws it the ground is over no step of either
+        // (`Map3DHeijoDaigokudenTests`).
+        "jp-landmark-heijo-daigokuden",
+        // Decision 2122, Izumi Shrine in Suizenji Jojuen (`sink` 2.34 m):
+        // this measure reads the ground before its court is levelled at the
+        // surveyed 9.62 m, 0.63 m up from the water's cell at its middle to
+        // the north. As the map draws it the ground is over none of its
+        // paving, and cut away over its steps (`Map3DSuizenjiGardenTests`).
+        "suizenji-shrine",
+        // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
+        // 278 m): this measure reads the ground before it is levelled, up to
+        // 0.77 m higher than at its middle, which it takes for its floor. On
+        // the ground the map draws, cut away in its sunken parade ring
+        // (`terraces`), none is over a step or a floor of it
+        // (`Map3DKyotoRacecourseTests`).
+        "jp-landmark-kyoto-racecourse",
+        // Decision 2132, Kemijärvi's church and bell tower (`sink` 4.35 m,
+        // leaning with their ground): this measure reads the ground before it
+        // is levelled, which rises 1.06 m from their middle to the church's
+        // western end, and takes the ground at the middle for their floor. The
+        // church's is higher too, and as the map draws it the ground is over
+        // none of their path, steps or doors (`Map3DKemijarviChurchTests`).
+        "fi-landmark-kemijarvi-church",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
@@ -283,23 +421,23 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         }
     }
 
-    /// Kaohsiung Main Station's bases are under its parts, not one under
-    /// the whole of it: the city's blocks between its canopy's arms are
-    /// not under a slab. Its halls, on the highest ground, take none.
+    /// Kaohsiung Main Station's bases are under its two towers, not one
+    /// under both: the canopy's plazas between them (decision 2003) are not
+    /// under a slab.
     func testKaohsiungMainStationsBasesAreUnderItsParts() throws {
         let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
         XCTAssertTrue(landmark.yardByPart)
-        let parts = try XCTUnwrap(landmark.model(full: true).footParts(gap: Map3DTaipeiLandmark.partGap))
-        XCTAssertGreaterThan(parts.rings.count, 20, "its halls, towers and columns")
+        let parts = try XCTUnwrap(landmark.model(full: true).footConnectedParts())
+        XCTAssertEqual(parts.rings.count, 2, "the offices and the hotel")
         var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
                                                                         longitude: landmark.longitude, half: 400)
         let footing = builder.taipeiFooting(landmark, centre: .zero)
-        XCTAssertGreaterThan(footing.bases.count, 5)
-        XCTAssertLessThan(footing.bases.count, parts.rings.count, "the parts on the highest ground need none")
+        XCTAssertFalse(footing.bases.isEmpty)
+        XCTAssertLessThanOrEqual(footing.bases.count, parts.rings.count)
         for base in footing.bases {
             let width = (base.ring.map(\.x).max() ?? 0) - (base.ring.map(\.x).min() ?? 0)
             let depth = (base.ring.map(\.y).max() ?? 0) - (base.ring.map(\.y).min() ?? 0)
-            XCTAssertLessThan(max(width, depth), 130, "a part's base, not the precinct's")
+            XCTAssertLessThan(max(width, depth), 110, "a tower's base, not the precinct's")
         }
         // The added faces are few beside the model's.
         var based = landmark.model(full: true)

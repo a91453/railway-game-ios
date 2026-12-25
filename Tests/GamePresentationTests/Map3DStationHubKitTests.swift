@@ -135,12 +135,13 @@ final class Map3DStationHubKitTests: XCTestCase {
     }
 
     /// None at Minquan West Road (no big station), in Hong Kong or in
-    /// Finland; nor at the two stations that are landmarks, though the
-    /// kit's building stands where the landmark does not.
+    /// Finland; nor at the two stations that are landmarks: at Taipei the
+    /// kit's building stands where the landmark does not, at Kaohsiung the
+    /// canopy stands over the platforms and there is none (decision 2003).
     func testNoneAtOtherStations() throws {
-        for (name, latitude, longitude) in [("Taipei", 25.0478, 121.5170), ("Kaohsiung", 22.6394, 120.3024)] {
+        for (name, latitude, longitude, kit) in [("Taipei", 25.0478, 121.5170, 1), ("Kaohsiung", 22.6394, 120.3024, 0)] {
             var landmark = try built(latitude, longitude)
-            XCTAssertEqual(landmark.state.stations.bigStations.count, 1, name)
+            XCTAssertEqual(landmark.state.stations.bigStations.count, kit, name)
             XCTAssertTrue(landmark.hubHouses(landmark.world.railwaySnapshot()).isEmpty, name)
         }
         for (name, latitude, longitude) in [("Minquan West Road", 25.0626, 121.5193), ("Hong Kong", 22.3030, 114.1810), ("Rovaniemi", 66.4980, 25.7080)] {

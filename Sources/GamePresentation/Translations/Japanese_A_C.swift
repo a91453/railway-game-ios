@@ -9,6 +9,7 @@ extension TranslationTable {
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
 A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市ショーケース：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームとは別の独立したシーンで、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
+A 3D compass sits right on the map to snap back north; Santa's sleigh responds faster, and Postcards add Network Records.	3Dマップ上に常駐するコンパスでワンタップ正北復帰。サンタのそりの操作が軽快になり、ポストカードに「路線網レコード」を追加しました。
 A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A Second Train	2本目の列車
@@ -915,6 +916,7 @@ Container freight, R200 diesel	コンテナ列車（R200ディーゼル機関車
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）標高モデル 10 m（2023年8月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.	フィンランド国立土地測量局（Maanmittauslaitos）地形データベースおよび3D建物（2022年）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。実測も記録もない階数は本ゲームの推定です。
+Contains data from the National Land Survey of Finland Topographic Database, Buildings 3D (2022) and Laser scanning data (2011 and 2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.	フィンランド国立土地測量局（Maanmittauslaitos）地形データベース、3D建物（2022年）およびレーザー計測データ（2011年・2022年）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
 Continue · {0}	続きから · {0}
 Continues existing track	既存の線路を延長

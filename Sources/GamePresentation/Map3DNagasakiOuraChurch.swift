@@ -3,7 +3,7 @@
 // Nagasaki end of the Fukuoka map: its white three-bay front, octagonal
 // copper-green belfry and cross at the north end, facing Nishizaka.
 // Modelled by the local studio from photographs and OSM way 243003159
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-oura-glover-2026-12/revision-3`,
 // #930; lessons in `docs/studio/lessons/nagasaki-landmarks-oura-glover.md`),
 // turned half round (the studio's front, -y, to the north) and written here

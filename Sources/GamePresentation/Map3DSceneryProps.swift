@@ -120,7 +120,7 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
     ]
 
     /// Decision 1084: studio Taiwan single-pole bus stop sign
-    /// (`a91453/railway-assets-private-2`
+    /// (the private assets repository's
     /// `game-art-previews/docs/art/tw-bus-stop-pole-2026-11/revision-1`;
     /// lessons in `docs/studio/lessons/tw-bus-stop-pole.md`), converted by
     /// `tools/train-models/glb_to_swift.py`.

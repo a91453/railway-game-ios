@@ -18,7 +18,7 @@
 // （国土交通省／佐世保市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）
 // を加工して作成`), checked against OpenStreetMap footprints and all 23
-// elevated railway corridors (`a91453/railway-assets-private-2`
+// elevated railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-sasebo-2026-12/revision-1`).
 // Written here by `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``,
 // without `--centre`) so the model stays aligned to the PLATEAU origin

@@ -1,27 +1,26 @@
-0.8.0 (180) 平安夜聖誕大更新測試重點
+0.8.0 (181) 聖誕跨年五區地標大滿貫測試重點
 
 這版新增：
-- 聖誕限定活動（至 1 月 6 日）：可在 3D 地圖親自駕馭聖誕老人的雪橇，聖誕節全天雪橇低空飛過城市；羅瓦涅米 3D 地圖全面升級五座 1:1 地標（Arktikum 重建、皮爾凱科學中心、阿爾托中心、科倫迪藝術之家、歐納斯山跳台）。
-- 駕駛室 1× 速度感三部曲全面上線：解析式道床枕木快門節奏、S 曲線動態視野（0–50 km/h 鎖定）、一鍵 1 m 貼軌視角、300 m 世界鎖定界標柱、>120 km/h 螢幕邊緣極淡氣流線與駕駛室窗框視差，並搭載 0.6 s 會車氣浪、25 m 相位鎖定軌縫、v² 風噪、VVVF 車型分級與隧道／橋梁共鳴聲學（完整尊重系統減少動態效果）。
-- 手動駕駛主控桿改依當地真實慣例自動切換（台日港下拉加速、芬蘭上推加速），並可在設定頁自由三選一；點 3D 列車標籤即可跳進駕駛室，雙指上推平視天際線，路網全覽同步顯示目前視野扇形。
-- 全線 3D 寫實設施與日本地標：京阪神新增 1:1 阪神甲子園球場、福岡塔換新；高雄輕軌內外圈鋪上綠草皮軌道與新版輕軌候車站；平交道、高架隔音牆、臺灣水泥電桿與月台門全面在地寫實化，香港重鐵路口不再出現柵欄、黃色網狀線僅繪於台灣。
-- 台灣全島 40+ 座 1:1 地標大滿貫到位：台北（臺北大巨蛋、北藝中心、臺北流行音樂中心、陶朱隱園、故宮、小巨蛋、兩廳院、國父紀念館、新光大樓、北美館、兒童新樂園與龍山寺等九座廟宇教堂）、北中（臺中國家歌劇院含屋頂花園噴水池、十三行、新竹迎曦門、蘭陽博物館、中台禪寺、鹿港龍山寺）、雲嘉南（臺南孔子廟、司法博物館、奇美博物館、安平古堡、億載金城、南美館二館、林百貨、故宮南院）、高屏（衛武營、85 大樓、旅運中心、展覽館、夢時代、高雄巨蛋、總圖、打狗領事官邸、鵝鑾鼻燈塔與海生館鯨魚廣場）。
+- 跨年夜景煙火秀（12/26–1/6）：3D 夜景的台北 101、維多利亞港、神戶港等各大指標地標上空綻放煙火，跨年夜最盛大；聖誕雪橇手感大幅升級（按下即轉、放開即停、跟隨遊戲暫停與倍速）。
+- 3D 體驗與路網圖升級：3D 地圖常駐指北針一鍵回正北；真實地圖「路網全覽」離線顯示淡淡海岸、水域、主幹道與地名；「做明信片」新增「路網之最」統計頁；台灣街景換上彩色遮雨棚、鐵捲門、淺色磁磚牆與多齡行道樹；3D 長時間跟車於舊機更順暢且陰影不跳變（設定中的畫質永遠優先）。
+- 台灣車站與全島新地標（15+ 座）：高雄車站換上雲朵天棚與樹狀鋼柱、哈瑪星新增舊打狗驛、美麗島四座玻璃出入口未買線即常駐；臺北府城北／東／南／小南門全套換新、國立臺灣博物館、桃園市立總圖、淡水紅毛城（含露台與院落）、新竹都城隍廟、臺中州廳、大甲鎮瀾宮、北港朝天宮、鹿港民俗文物館、臺南大南門、高雄世運主場館與高雄大港橋。
+- 京阪神 6 府縣 3D 大補水（35+ 座）：京都（清水寺、伏見稻荷、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫、京都競馬場）、大阪・奈良（東大寺大佛殿、平城宮朱雀門與第一次大極殿、四天王寺、住吉大社、大阪市中央公會堂、京瓷巨蛋、花園橄欖球場、岸和田城、臨空門塔、大阪島本紅磚蒸餾廠、梅田／枚方摩天輪）、兵庫・滋賀・和歌山（神戶／米原／和歌山市站、彥根／和歌山／尼崎城、神戶海洋博物館、神戶港摩天輪、湊川／生田／西宮神社）；京瓷巨蛋與甲子園亦可觸發球賽與演唱會活動。
+- 九州・山口、香港與羅瓦涅米新地標：熊本城三件組與水前寺成趣園全套翻新、長崎崇福寺與諏訪神社、山口德山站與站前圖書館；香港白石角科學園「金蛋」會議廳與香港鐵路博物館（舊大埔墟站園區）；羅瓦涅米凱米耶爾維教堂與 1774 年木造古鐘樓。
 
 修好了：
-- 修正 3D 遊戲選單開啟時反覆重建造成的卡頓，並強化深色模式對比、VoiceOver 標籤與車隊狀態篩選。
-- 輕軌與路面電車路口移除火車平交道柵欄與警鈴；橫放手機跟車頂列不再裁切跳動，高鐵徽章統一為 HSR；3D 高空斜視遠端自然融入天空。
-- 改善臺鐵北迴／南迴／宜蘭／臺東線單線端站等候與誤點；修正繼續遊戲偶發載入遮罩殘留，以及 3D 跟隨起飛飛機爬升至 3,000 m 不中斷。
+- 3D 照片、路網明信片與地圖角落的資料來源標示，修正為準確對應目前遊玩的地圖。
+- 京阪神地圖買下南海空港線後，於臨空城站與 JR 關西機場線緊鄰並共用同一座月台。
 
 請幫忙看：
-- 請體驗 3D 聖誕自駕雪橇與羅瓦涅米五座地標、駕駛室「貼軌」與高速下的速度感畫面＋會車／軌縫聲學、各國手駕主控桿方向、阪神甲子園與台灣各地新地標，以及 3D 遊戲選單與平交道表現。若遇任何問題歡迎用 TestFlight 截圖回饋！
+- 請於 12/26 起體驗 3D 夜景跨年煙火與更跟手的聖誕雪橇、3D 地圖指北針、離線路網全覽底圖、明信片「路網之最」、高雄車站雲朵天棚與台／關西／九州／香港／羅瓦涅米新上線的 50+ 座 1:1 地標。若遇任何問題歡迎用 TestFlight 截圖回饋！
 
-What's new in 0.8.0 (180) — Christmas Eve Update
-- Christmas Event (through Jan 6): Take the reins of Santa's sleigh over the 3D map, watch his team fly low all Christmas Day, and explore five rebuilt 1:1 Rovaniemi landmarks (Arktikum, Pilke, Aalto Center, Korundi, Ounasvaara ski jumps).
-- Complete 1x Cab Speed Sense Trilogy: analytic track-bed motion, S-curve dynamic FOV (steady at 0–50 km/h), 1 m Rail-Level view, 300 m world-locked trackside posts, restrained >120 km/h peripheral airflow lines, cab frame micro-parallax, plus 0.6 s passing air-blast, 25 m phase-locked rail joints, v² wind rush, VVVF profiles and tunnel/bridge acoustics (all honoring Reduce Motion).
-- Regional Manual Drive Lever Direction: automatically follows local convention (pull down for power in Taiwan/Japan/Hong Kong, push up in Finland) with a 3-way override in Settings; tap Cab on any 3D train tag to jump in, drag two fingers up for skyline view, and see your view cone on Network Overview.
-- Realistic Regional Rail & Japan Landmarks: new 1:1 Hanshin Koshien Stadium and rebuilt Fukuoka Tower; green grass tracks and new stops for Kaohsiung Light Rail; region-accurate level crossings (no heavy-rail gates in Hong Kong, yellow box markings in Taiwan only), viaduct noise barriers, Taiwan concrete poles and platform screen doors.
-- 40+ New & Rebuilt 1:1 Taiwan Landmarks nationwide: Taipei Dome, TPAC, Taipei Music Center, Tao Zhu Yin Yuan, National Palace Museum, Taipei Arena, National Theater & Concert Hall, nine historic temples, National Taichung Theater, Weiwuying, Tainan Confucius Temple & Judicial Museum, Chimei Museum, Anping Old Fort, Eternal Golden Castle, 85 Sky Tower, Takow Consulate, Eluanbi Lighthouse and Aquarium Whale Plaza.
+What's new in 0.8.0 (181) — New Year & 5-Region Landmark Grand Slam
+- New Year 3D Fireworks (Dec 26–Jan 6): Night-time fireworks light up Taipei 101, Victoria Harbour, Kobe Harbour and other landmarks (biggest on New Year's Eve); Santa's sleigh responds immediately and respects pause and game speed.
+- 3D Map & Overview Upgrades: On-map 3D compass snaps back north in one tap; Network Overview now shows faint coasts, water, main roads and town names offline; Postcards gain Network Records; Taiwan streetscape gets coloured awnings, shutters, pale tiled facades and varied trees; long 3D train-follow stays smoother on older devices without shadow jumps.
+- New Taiwan Stations & 15+ Landmarks: Kaohsiung Main Station's planted cloud canopy, Old Takao Station in Hamasen, Formosa Boulevard's four glass entrances always visible; rebuilt Taipei North/East/South/Small South Gates, National Taiwan Museum, Taoyuan Main Library, Fort San Domingo, Hsinchu City God Temple, Taichung Prefectural Hall, Dajia & Beigang temples, Lugang Folk Arts Museum, Tainan Great South Gate, National Stadium and rebuilt Great Harbor Bridge.
+- Massive Kansai 3D Wave (35+ Landmarks & Stations): Kyoto (full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu, Umekoji Roundhouse, Kyoto Racecourse), Osaka & Nara (Todaiji, Heijo Suzakumon & Audience Hall, Shitennoji, Sumiyoshi Taisha, Osaka Central Public Hall, Kyocera Dome, Hanazono Rugby Stadium, Kishiwada Castle, Rinku Gate Tower, Shimamoto Distillery, Umeda & Hirakata wheels), Hyogo/Shiga/Wakayama (Kobe, Maibara & Wakayamashi Stations, Hikone/Wakayama/Amagasaki Castles, Kobe Maritime Museum, Kobe Harbour wheel, Minatogawa/Ikuta/Nishinomiya Shrines), plus stadium events at Kyocera Dome and Koshien.
+- Kyushu/Yamaguchi, Hong Kong & Rovaniemi: Rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji & Suwa Shrine, Tokuyama Station; Hong Kong Science Park Golden Egg and Hong Kong Railway Museum; Kemijärvi's white church and 1774 wooden bell tower.
 Fixed:
-- Fixed 3D game menu stutter from repeated rebuilds, polished dark-mode contrast and VoiceOver labels, and added fleet status filters.
-- Removed railway barriers/bells from light-rail crossings, fixed landscape follow-bar clipping (HSR badge), added smooth 3D horizon sky fade, improved Taiwan East/South single-track dispatching, fixed stuck Continue loading overlay, and extended 3D departing-plane follow to 3,000 m.
-Please test Santa's sleigh, Rovaniemi landmarks, Cab & Rail-Level speed sense visuals/acoustics, regional lever direction, Koshien and Taiwan landmarks, and 3D menu smoothness. Share feedback via TestFlight screenshots!
+- 3D photos, network postcards and map-corner attributions now accurately credit the active map's data sources.
+- On the Kansai map, buying the Nankai Airport Line now aligns beside the JR Airport Line across one shared platform at Rinku Town.
+Please test the New Year fireworks (from Dec 26), sleigh controls, 3D compass, offline Network Overview geography, Network Records postcards, Kaohsiung Station cloud canopy, and the 50+ new 1:1 landmarks across all five regions!

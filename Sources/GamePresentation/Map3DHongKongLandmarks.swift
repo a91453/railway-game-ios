@@ -140,6 +140,12 @@ extension Map3DScene.Builder {
         /// OLD-PORT-AUDIT: the ground each of the cities' landmarks
         /// covers (``LandmarkPlan``), where no footprint is drawn.
         var landmarkPlans: [LandmarkPlan] = []
+        /// Decision 2033: of those, the ones no tree or street furniture of
+        /// the map's stands on (``Map3DLandmarkRegistration/clearsProps``).
+        var propFreePlans: [LandmarkPlan] = []
+        /// Decision 2079: the ground the landmarks take from the houses
+        /// along the roads.
+        var cover = LandmarkCover()
         /// Decision 879: the squares a model stands on in the place of one
         /// real building (the Wenwu temple's middle hall): the footprint
         /// whose middle is within one is not drawn again, but counts as
@@ -161,6 +167,24 @@ extension Map3DScene.Builder {
         /// Decision 1113: Ocean Park's grounds, world points, whose own
         /// buildings are drawn in its colours (``Map3DOceanParkRides/grounds``).
         var oceanParkGrounds: [[(x: Double, y: Double)]] = []
+        /// Decision 2054: the colours each landmark keeps out of the model
+        /// look, by the one chunk it stands in, not in
+        /// ``Map3DScene/Builder/keptColours``: a chunk built without the
+        /// landmark's would draw them otherwise than the whole scene.
+        var keptColours: [ChunkKey: Set<UInt32>] = [:]
+    }
+
+    /// Decision 2054: keeps `colours` out of the model look in the chunk
+    /// `scene` is in only: that of a landmark standing there.
+    mutating func keepLandmarkColours(_ colours: some Sequence<UInt32>, at scene: Map3DPoint) {
+        state.landmarks.keptColours[key(of: scene), default: []].formUnion(colours)
+    }
+
+    /// Decision 2054: the colours the look leaves as they are in chunk
+    /// `key`: the whole scene's and its own landmarks'.
+    func keptColours(in key: ChunkKey) -> Set<UInt32> {
+        guard let own = state.landmarks.keptColours[key] else { return keptColours }
+        return keptColours.union(own)
     }
 
     /// Decision 791: Hong Kong's landmarks where they stand, and after
@@ -196,7 +220,12 @@ extension Map3DScene.Builder {
         }
         for landmark in landmarks {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            guard contains(x: place.x, y: place.y) else { continue }
+            guard contains(x: place.x, y: place.y) else {
+                // Decision 2079: drawn by another block, but its ground may
+                // reach into this one.
+                if let registration = landmark.registration { coverGround(ofLandmarkBeyond: registration, snapshot: snapshot, frame: frame) }
+                continue
+            }
             var models = [true: landmark.model(true), false: landmark.model(false)]
             let anchor = point(x: place.x, y: place.y, height: 0)
             var meshes: [Bool: Map3DMesh] = [:]
@@ -252,7 +281,7 @@ extension Map3DScene.Builder {
                 var mesh = meshes[full]!
                 // Decision 1987: the walls round its terraces' cuts.
                 if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
                 // In the chunk of its real middle, whether or not it was
                 // moved, as every block puts it.
                 if let own {
@@ -268,6 +297,10 @@ extension Map3DScene.Builder {
             // Decision 1165: a grove stands in no building's place (its
             // trees keep clear of every outline the map has).
             if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
+            if landmark.registration?.clearsProps == true { state.landmarks.propFreePlans.append(LandmarkPlan(meshes[false]!)) }
+            // Decision 2079: and the ground no house along a road is laid on,
+            // its near model's and a grove's too.
+            coverGround(under: meshes[true]!)
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach
@@ -415,6 +448,12 @@ struct LandmarkPlan: Sendable, Equatable {
                 }
             }
         }
+    }
+
+    /// Decision 2033: whether the model stands over `point`'s own cell.
+    func holds(_ point: Map3DPoint) -> Bool {
+        let column = Int(((point.x - minX) / Self.cell).rounded(.down)), row = Int(((point.z - minZ) / Self.cell).rounded(.down))
+        return column >= 0 && column < columns && row >= 0 && row < rows && covered[row * columns + column]
     }
 
     /// Whether the model stands over `point`'s cell or one beside it.

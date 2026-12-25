@@ -50,7 +50,8 @@ tool
   of N triangles or more that reach over a metre beyond the far model's
   own footprint (LANDMARK-FAR-ORIGIN: a bridge or a raft the studio left
   out of the far model would appear from nowhere as the camera comes
-  close).
+  close); with `--far-keeps-tall N`, those that reach over a metre higher
+  than it (decision 2019: a lightning rod).
 """
 
 import argparse
@@ -166,7 +167,7 @@ def primitives(path, gltf, nodes, only=None):
 
 
 def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 1), unsigned_z=True, centre=False, turn=0.0,
-           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None):
+           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None, found=None):
     """The GLB at `path` encoded; its vertex and triangle counts, and its
     bounds in metres. With `centre`, `mid` (centimetres east and north) is
     the shift to take off rather than this model's own footprint middle.
@@ -224,7 +225,7 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
         points = [points[i] for i in used]
         triangles = [(index[a], index[b], index[c], paint) for a, b, c, paint in triangles]
     if bases:
-        points = with_deeper_bases(bases, round(lift * 100), points, triangles)
+        points = with_deeper_bases(bases, round(lift * 100), points, triangles, found)
     if centre:
         # Put the middle of the model's footprint at the origin (the studio's
         # origin is its outline's centroid); the shift is printed.
@@ -271,12 +272,13 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
     return bytes(out), len(points), len(triangles), low, high
 
 
-def with_deeper_bases(bases, lift, points, triangles):
+def with_deeper_bases(bases, lift, points, triangles, found=None):
     """`points` (raised `lift` centimetres) with the bases of the parts that
     stand at one of `bases`' heights deeper (decision 1987: a terrace's
     retaining wall down a hillside the game's 64 m ground leaves lower than
     the survey does). A part is the triangles joined through shared
-    vertices, whatever their materials."""
+    vertices, whatever their materials. The heights a part stands at are
+    added to `found`, when it is given; without it each must have one."""
     parent = list(range(len(points)))
 
     def root(i):
@@ -299,7 +301,9 @@ def with_deeper_bases(bases, lift, points, triangles):
             z -= round(bases[height] * 100)
         out.append((x, y, z))
     for height, count in moved.items():
-        if not count:
+        if found is not None and count:
+            found.add(height)
+        elif found is None and not count:
             raise SystemExit(f"--deeper-bases: no part stands at {height / 100} m")
     return out
 
@@ -365,18 +369,19 @@ def parts_of(triangles):
 OUTLYING = 100
 
 
-def with_outlying_parts(far, near, least):
+def with_outlying_parts(far, near, least, axes=(0, 1)):
     """LANDMARK-FAR-ORIGIN (decision 927, later): the encoded `far` model
     with the encoded `near` model's parts of `least` triangles or more that
-    reach more than ``OUTLYING`` beyond `far`'s own footprint, as the near
-    model has them; and how many parts and triangles that is. Both are in
+    reach more than ``OUTLYING`` beyond `far`'s own footprint (or, with
+    `axes` (2,), its top or foot), as the near model has them; and how many
+    parts and triangles that is. Both are in
     the near model's frame (`--centre` moves every model by the first
     one's middle), so a carried part stands where the near model has it."""
     points, triangles = decoded(far)
     near_points, near_triangles = decoded(near)
     points, triangles = list(points), list(triangles)
-    low = [min(p[k] for p in points) - OUTLYING for k in (0, 1)]
-    high = [max(p[k] for p in points) + OUTLYING for k in (0, 1)]
+    low = {k: min(p[k] for p in points) - OUTLYING for k in axes}
+    high = {k: max(p[k] for p in points) + OUTLYING for k in axes}
     index = {p: i for i, p in enumerate(points)}
 
     def at(i):
@@ -390,7 +395,7 @@ def with_outlying_parts(far, near, least):
     before = len(triangles)
     for part in parts_of(near_triangles):
         reach = [near_points[i] for t in part for i in t[:3]]
-        if len(part) < least or all(low[k] <= p[k] <= high[k] for p in reach for k in (0, 1)):
+        if len(part) < least or all(low[k] <= p[k] <= high[k] for p in reach for k in axes):
             continue
         carried += 1
         triangles += [(at(a), at(b), at(c), paint) for a, b, c, paint in part]
@@ -482,6 +487,9 @@ def main():
                              "reach over a metre beyond the far model's own footprint, so a low part the studio left out of "
                              "it (the Dragon and Tiger Pagodas' zigzag bridge, Lalu Island's rafts) does not appear from "
                              "nowhere where the two change over (LANDMARK-FAR-ORIGIN)")
+    parser.add_argument("--far-keeps-tall", dest="tall", type=int, metavar="TRIANGLES",
+                        help="the same for the near model's parts that reach over a metre higher than the far model: the "
+                             "Umekoji roundhouse's lightning rod (decision 2019)")
     parser.add_argument("glbs", nargs="*")
     a = parser.parse_args()
     if a.legacy:
@@ -515,19 +523,25 @@ def main():
     slope = tuple(map(float, a.slope.split(","))) if a.slope else None
     floor = [None]
     bases = {round(float(height) * 100): float(more) for height, more in (item.split(":") for item in a.bases.split(","))} if a.bases else None
+    # Decision 2039: a height only one of the models has a part at (the far
+    # corridor's posts, which the near one stands on its base) is enough.
+    found = set()
     for path in a.glbs:
         if a.centre and mid is None:
             _, _, _, low, high = encode(path, materials, nodes=a.nodes, turn=a.turn, lift=a.lift, south=a.south, only=a.only)
             mid = tuple((round(high[k] * 100) + round(low[k] * 100)) // 2 for k in (0, 1))
         data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south,
-                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases)
+                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases, found=found)
         name = os.path.splitext(os.path.basename(path))[0]
-        if a.outlying is not None and models:
-            data, v, t, parts, more = with_outlying_parts(data, models[0][1], a.outlying)
-            print(f"{name}: {parts} of the near model's outlying parts kept, {more} triangles")
+        for least, axes in ((a.outlying, (0, 1)), (a.tall, (2,))):
+            if least is not None and models:
+                data, v, t, parts, more = with_outlying_parts(data, models[0][1], least, axes)
+                print(f"{name}: {parts} of the near model's outlying parts kept, {more} triangles")
         ground_plate.check(data, name, allow=a.allow_ground_plate)
         print(f"{name}: {v} vertices, {t} triangles, {len(data)} bytes")
         models.append((name, data, v, t))
+    for height in sorted(set(bases or ()) - found):
+        raise SystemExit(f"--deeper-bases: no part of any model stands at {height / 100} m")
     stem = os.path.splitext(os.path.basename(a.out))[0]
     open(a.out, "w").write(mesh_file(stem, materials, a.source, models))
 

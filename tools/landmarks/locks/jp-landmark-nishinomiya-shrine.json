@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-nishinomiya-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-nishinomiya-shrine" : {
+      "hash" : "39652c485a33c3a3",
+      "triangles" : 3588
+    },
+    "jp-landmark-nishinomiya-shrine-far" : {
+      "hash" : "339124082041ef12",
+      "triangles" : 1500
+    }
+  }
+}

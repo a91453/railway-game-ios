@@ -45,12 +45,16 @@ fun parseRenderTier3D(raw: String?): RenderTier3D = when (raw?.trim()?.lowercase
  */
 const val CLAY_OVERVIEW_DEFAULT = false
 
+/** Decision 2017: the festive decorations are shown until the player turns them off, as on iOS (decision 788). */
+const val FESTIVE_DECORATIONS_DEFAULT = true
+
 /**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
- * map's clay overview, the first five minutes' coach steps already done, and
- * the music's and the trains' sounds' switches and volumes.
+ * map's clay overview, the festive decorations, the first five minutes' coach
+ * steps already done, the music's and the trains' sounds' switches and volumes,
+ * and the name on the postcard.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -101,6 +105,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
 
     fun saveClayOverview(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_CLAY_OVERVIEW, enabled) }
+    }
+
+    /** Decision 2017: whether the festive decorations are shown (on at first launch); kept on the device and never in a save. */
+    fun loadFestiveDecorations(defaultValue: Boolean = FESTIVE_DECORATIONS_DEFAULT): Boolean =
+        prefs.getBoolean(KEY_FESTIVE_DECORATIONS, defaultValue)
+
+    fun saveFestiveDecorations(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_FESTIVE_DECORATIONS, enabled) }
     }
 
     /**
@@ -182,6 +194,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         }
     }
 
+    /** Decision 2034: the company's name the player last wrote on the postcard, as on iOS (`postcard.companyName`). */
+    fun loadPostcardCompanyName(): String = prefs.getString(KEY_POSTCARD_COMPANY_NAME, null).orEmpty()
+
+    fun savePostcardCompanyName(name: String) {
+        prefs.edit { putString(KEY_POSTCARD_COMPANY_NAME, name) }
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
@@ -190,6 +209,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
         const val KEY_NETWORK_OVERVIEW_LAYER = "network_overview_layer"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
+        const val KEY_FESTIVE_DECORATIONS = "festive_decorations"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
         const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
@@ -199,6 +219,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_MUSIC_VOLUME = "music_volume"
         const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
         const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
+        const val KEY_POSTCARD_COMPANY_NAME = "postcard_company_name"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }

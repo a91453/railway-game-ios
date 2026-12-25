@@ -8,7 +8,7 @@ import Map3DMeshData
 /// and a traveller pulling a suitcase, each standing and mid-stride.
 ///
 /// Made with Meshy (AI-generated, the owner's plan) and rebuilt for the
-/// game by the local studio (`a91453/railway-assets-private-2`
+/// game by the local studio (the private assets repository's
 /// `game-art-previews/docs/art/pedestrians-2026-11/revision-4`, #257;
 /// lessons in `docs/studio/lessons/pedestrians.md`), each a closed body of
 /// at most 360 triangles; written here by

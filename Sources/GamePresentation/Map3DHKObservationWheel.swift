@@ -4,7 +4,7 @@ import Map3DMeshData
 /// beside the Star Ferry's Central piers: a white wheel 60 m high with 42
 /// red cabins, on two A-shaped pairs of legs over a low boarding deck.
 /// Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/hk-observation-wheel-2026-11/revision-1`,
 /// #292; lessons in `docs/studio/lessons/hk-observation-wheel.md`), its
 /// wheel along the shore (north-north-west to south-south-east), and

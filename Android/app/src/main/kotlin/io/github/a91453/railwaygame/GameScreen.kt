@@ -148,8 +148,12 @@ import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
+import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
+import io.github.a91453.railwaygame.ui.panels.NetworkPostcardPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.NetworkRecordsPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.NetworkRecordsProps
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationCutawayDialog
@@ -251,6 +255,9 @@ private class OperationalHudProps(
     /** Decision 1712 (YEO-4): the 3D map's clay overview and its switch (Camera and Settings panels). */
     val clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     val onClayOverviewChange: (Boolean) -> Unit = {},
+    /** Decision 2017: the festive decorations' switch (Settings panel). */
+    val festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    val onFestiveDecorationsChange: (Boolean) -> Unit = {},
     /** Decision 1734: the train look picker (decision 1732's choices), on each line's page since decision 1842. */
     val trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     val onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
@@ -277,6 +284,8 @@ private class OperationalHudProps(
     val onShowLineOnOverview: ((LineSummary) -> Unit)? = null,
     /** Decision 2007: the map downloads of the settings panel's storage tab. */
     val packDownloadHub: MapPackDownloadHub? = null,
+    /** Decision 2034: the network's records and its postcard; `null` where there is no game to read. */
+    val networkRecords: NetworkRecordsProps? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -494,6 +503,12 @@ fun GameScreen(
         clayOverview = enabled
         miniMapPrefs?.saveClayOverview(enabled)
     }
+    // Decision 2017: the festive decorations, kept across launches, on at first.
+    var festiveDecorations by remember { mutableStateOf(miniMapPrefs?.loadFestiveDecorations() ?: FESTIVE_DECORATIONS_DEFAULT) }
+    val setFestiveDecorations: (Boolean) -> Unit = { enabled ->
+        festiveDecorations = enabled
+        miniMapPrefs?.saveFestiveDecorations(enabled)
+    }
     // Decision 1734: the player's train look per line (decision 1732), kept on the device and
     // never in a save; a choice is written at once and the 3D map draws it on its next frame.
     val trainLiveryStore = remember(context, inspectionMode) {
@@ -507,6 +522,23 @@ fun GameScreen(
     val resetTrainLiveries: () -> Unit = {
         trainLiveryOverrides = TrainLiveryPicker.reset(trainLiveryStore)
     }
+    // Decision 2034: the network's records and its postcard. The name is kept on the device, the look only while the
+    // screen is there; both pages tell of the one moment the first of them was opened at.
+    var recordsOverPostcard by remember { mutableStateOf(false) }
+    var postcardCompanyName by remember { mutableStateOf(miniMapPrefs?.loadPostcardCompanyName().orEmpty()) }
+    var postcardDark by remember { mutableStateOf<Boolean?>(null) }
+    var writingText by remember { mutableStateOf(false) }
+    val networkRecordsOpen = activePanel.showsNetworkRecords
+    LaunchedEffect(session, networkRecordsOpen) { if (networkRecordsOpen) session.requestNetworkSnapshot() }
+    val networkSnapshot by session.networkSnapshot.collectAsStateWithLifecycle()
+    val networkRecords by produceState<NetworkRecords?>(initialValue = null, networkSnapshot) {
+        value = networkSnapshot?.let { withContext(Dispatchers.Default) { NetworkRecords.of(it) } }
+    }
+    val showRecordsPage: (NetworkRecordsPages) -> Unit = { next ->
+        recordsOverPostcard = next.recordsOverPostcard
+        activePanel = next.panel
+    }
+    val networkRecordsPages = { NetworkRecordsPages(activePanel, recordsOverPostcard) }
     // The orbit camera at 10 Hz at most, read only by the small map's fan and the station pins.
     val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
     val noCameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
@@ -755,6 +787,18 @@ fun GameScreen(
             }
         }
     }
+    // Decision 2034: a record's station is flown to and its page opened; a record's line is shown alone on the network overview.
+    val locateNetworkRecord: (List<StationPlace>, NetworkExtremesPresentation.Target) -> Unit = { stations, target ->
+        when (val place = networkRecordPlace(target, stations, session.lines.value)) {
+            is NetworkRecordPlace.Station -> {
+                val hit = NetworkOverviewHit.Station(place.station.index, place.station.sceneX.toDouble(), place.station.sceneZ.toDouble())
+                performNetworkStep(stations, networkOverviewStep(NetworkOverviewStage.HALF, hit))
+                activePanel = HudPanel.STATIONS
+            }
+            is NetworkRecordPlace.Line -> showLineOnOverview(place.line)
+            null -> Unit
+        }
+    }
     val toggleFollow: () -> Unit = {
         if (isFollowingTrain) {
             stopFollow()
@@ -777,6 +821,7 @@ fun GameScreen(
                 selectedLineIndex = selectedLineIndex,
                 selectedStationIndex = selectedStationIndex,
                 airRoutesOpen = airRoutesOpen,
+                recordsOverPostcard = recordsOverPostcard,
             ),
         )
     } else null
@@ -789,14 +834,16 @@ fun GameScreen(
             BackAction.CLOSE_LINE_DETAIL -> selectLine(null)
             BackAction.CLOSE_AIR_ROUTES -> airRoutesOpen = false
             BackAction.CLOSE_STATION_DETAIL -> selectStation(null)
+            BackAction.BACK_TO_POSTCARD -> showRecordsPage(networkRecordsPages().closed())
             BackAction.CLOSE_PANEL -> activePanel = HudPanel.NONE
         }
     }
     // BackHandler fires on completion only, so a cancelled predictive gesture changes nothing.
     BackHandler(enabled = backAction != null) { backAction?.let(performBack) }
 
-    LaunchedEffect(state) {
-        if (state is SessionState.Running) {
+    // Decision 2034: and again once the postcard's name is written.
+    LaunchedEffect(state, writingText) {
+        if (state is SessionState.Running && !writingText) {
             try {
                 rootFocusRequester.requestFocus()
             } catch (_: IllegalStateException) {
@@ -814,6 +861,8 @@ fun GameScreen(
                 if (event.type != KeyEventType.KeyDown || state !is SessionState.Running) {
                     return@onPreviewKeyEvent false
                 }
+                // Decision 2034: a letter written in the postcard's name is not a shortcut.
+                if (writingText && event.key != Key.Escape) return@onPreviewKeyEvent false
                 val repeatCount = event.nativeKeyEvent.repeatCount
                 val isInitialPress = repeatCount == 0
                 val panStepDp = if (event.isShiftPressed) 64f else 32f
@@ -941,6 +990,9 @@ fun GameScreen(
                         on3DUnavailable = handle3DUnavailable,
                         speedLines = speedLines,
                         onRideSound = { sound -> audio?.ride(sound) },
+                        // Decision 2027: the settings' switch of decision 2017, at work on the map.
+                        festiveDecorationsEnabled = festiveDecorations,
+                        onFireworkBoom = { boom -> audio?.playFireworkBoom(boom) },
                         // Decision 1894: nor is there a map to see under the whole-screen network overview.
                         suspended = stationCutawayOpen || networkOverviewFull,
                         trainLiveryChoices = trainLiveryChoices,
@@ -1042,6 +1094,8 @@ fun GameScreen(
                         showDevTelemetry = showDevTelemetry,
                         clayOverview = clayOverview,
                         onClayOverviewChange = setClayOverview,
+                        festiveDecorations = festiveDecorations,
+                        onFestiveDecorationsChange = setFestiveDecorations,
                         trainLiveryChoices = trainLiveryChoices,
                         onChooseTrainLivery = chooseTrainLivery,
                         onResetTrainLiveries = resetTrainLiveries,
@@ -1121,6 +1175,21 @@ fun GameScreen(
                         onRailLevelViewChange = { railLevelView = it },
                         onShowLineOnOverview = showLineOnOverview,
                         packDownloadHub = packDownloadHub,
+                        networkRecords = NetworkRecordsProps(
+                            records = networkRecords,
+                            companyName = postcardCompanyName,
+                            onCompanyNameChange = { name ->
+                                postcardCompanyName = name
+                                miniMapPrefs?.savePostcardCompanyName(name)
+                            },
+                            cardDark = postcardDark,
+                            onCardDarkChange = { postcardDark = it },
+                            onWritingChange = { writingText = it },
+                            onOpenRecords = { showRecordsPage(networkRecordsPages().recordsOpened()) },
+                            onOpenPostcard = { showRecordsPage(networkRecordsPages().postcardOpened()) },
+                            onLocate = { target -> locateNetworkRecord(current.map.stations, target) },
+                            onClose = { showRecordsPage(networkRecordsPages().closed()) },
+                        ),
                     )
                 }
 
@@ -1937,6 +2006,8 @@ fun GameHudOverlay(
     renderTier: RenderTier3D = if (lowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
+    festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    onFestiveDecorationsChange: (Boolean) -> Unit = {},
     // Decision 1734: the train look picker, on each line's page since decision 1842.
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
@@ -1990,6 +2061,7 @@ fun GameHudOverlay(
     onRailLevelViewChange: (Boolean) -> Unit = {},
     onShowLineOnOverview: ((LineSummary) -> Unit)? = null,
     packDownloadHub: MapPackDownloadHub? = null,
+    networkRecords: NetworkRecordsProps? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2048,6 +2120,8 @@ fun GameHudOverlay(
         onDismissFeedback = onDismissFeedback,
         clayOverview = clayOverview,
         onClayOverviewChange = onClayOverviewChange,
+        festiveDecorations = festiveDecorations,
+        onFestiveDecorationsChange = onFestiveDecorationsChange,
         trainLiveryChoices = trainLiveryChoices,
         onChooseTrainLivery = onChooseTrainLivery,
         onResetTrainLiveries = onResetTrainLiveries,
@@ -2062,6 +2136,7 @@ fun GameHudOverlay(
         onRailLevelViewChange = onRailLevelViewChange,
         onShowLineOnOverview = onShowLineOnOverview,
         packDownloadHub = packDownloadHub,
+        networkRecords = networkRecords,
     )
 
     AlongSafeHudBox(
@@ -3909,6 +3984,8 @@ private fun PanelBody(
             onOpenLines = { onTogglePanel(HudPanel.LINES) },
             onOpenBuild = { onTogglePanel(HudPanel.BUILD) },
             onClose = onClose,
+            onOpenRecords = ops.networkRecords?.onOpenRecords,
+            onOpenPostcard = ops.networkRecords?.onOpenPostcard,
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
@@ -3921,6 +3998,8 @@ private fun PanelBody(
                 showDevTelemetry = showDevTelemetry,
                 clayOverview = ops.clayOverview,
                 onClayOverviewChange = ops.onClayOverviewChange,
+                festiveDecorations = ops.festiveDecorations,
+                onFestiveDecorationsChange = ops.onFestiveDecorationsChange,
                 legacy2DEnabled = mode == ViewMode.MAP_2D,
                 showKeyboardHints = showKeyboardHints,
                 saveSlotsFlow = ops.saveSlotsFlow,
@@ -3957,6 +4036,8 @@ private fun PanelBody(
             )
         }
         HudPanel.NETWORK -> ops.networkPanel(LocalNetworkOverviewLayout.current)
+        HudPanel.RECORDS -> ops.networkRecords?.let { NetworkRecordsPanelLeaf(it) } ?: Unit
+        HudPanel.POSTCARD -> ops.networkRecords?.let { NetworkPostcardPanelLeaf(it) } ?: Unit
         HudPanel.NONE -> Unit
     }
 }
