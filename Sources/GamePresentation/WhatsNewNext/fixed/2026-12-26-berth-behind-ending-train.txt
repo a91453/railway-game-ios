@@ -1,0 +1,2 @@
+en: With block signals on, a train held up behind one ending its run at a platform now takes a free platform right away.
+zh: 開啟閉塞號誌時，前車在月台收班，後面的車會直接改進別的空月台，不再等它收完班。

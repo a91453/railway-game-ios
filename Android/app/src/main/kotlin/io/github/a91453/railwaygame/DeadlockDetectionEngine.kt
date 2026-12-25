@@ -1052,7 +1052,8 @@ internal object DeadlockDetectionEngine {
     ): DeadlockDetTrain? {
         if (!world.isTrafficControlEnabled) return null
         val idle = world.trains.filter { it.execution == null && it.position != null }.mapTo(HashSet()) { it.id }
-        if (idle.isEmpty() && world.blockSections) return null
+        // Decision 2194: a train standing for the last call of its service is one to look at too.
+        if (idle.isEmpty() && world.blockSections && world.trains.none(::standsForLastCall)) return null
         val dirMemo = context.directionsOf(dispatchMemo)
         var spares: Set<Long>? = null
         for (train in world.trains.sortedBy { it.id }) {
@@ -1190,11 +1191,15 @@ internal object DeadlockDetectionEngine {
         val count = minOf(world.trains.size, holding.size)
         for (i in 0 until count) {
             if (!holding[i]) continue
-            val other = world.trains[i]
-            val exec = other.execution as? EmptyRunPlatExecution.WaitingAtStop ?: continue
-            if (other.callAfter(exec.stop, exec.cycle) == null) return true
+            if (standsForLastCall(world.trains[i])) return true
         }
         return false
+    }
+
+    /** `GameWorld.standsForLastCall(_:)`. */
+    private fun standsForLastCall(train: DeadlockDetTrain): Boolean {
+        val exec = train.execution as? EmptyRunPlatExecution.WaitingAtStop ?: return false
+        return train.callAfter(exec.stop, exec.cycle) == null
     }
 
     /** `GameWorld.diverted(_:along:left:)`. */

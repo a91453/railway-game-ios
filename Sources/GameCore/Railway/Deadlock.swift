@@ -550,7 +550,9 @@ extension GameWorld {
     func berthChange(memo dispatch: inout DispatchMemo) -> Train? {
         guard isTrafficControlEnabled else { return nil }
         let idle = Set(trains.lazy.filter { $0.execution == nil && $0.position != nil }.map(\.id))
-        guard !idle.isEmpty || !blockSections else { return nil }
+        // Decision 2194: a train standing for the last call of its service is
+        // one to look at too, when no train is without a service.
+        guard !idle.isEmpty || !blockSections || trains.contains(where: standsForLastCall) else { return nil }
         // Decision 810: the spares among them, found when first asked for.
         var spares: Set<TrainID>?
         for train in trains.sorted(by: { $0.id < $1.id }) {
@@ -676,10 +678,14 @@ extension GameWorld {
     func waitsForServiceEnding(_ train: Train, holders: TrackHolders) -> Bool {
         guard blockSections else { return false }
         let holding = holders.holding(envelopeCover(of: train), except: train.id, fouling: false, in: network)
-        return zip(trains, holding).contains { other, holds in
-            guard holds, case .waitingAtStop(let stop, let cycle)? = other.execution else { return false }
-            return other.call(after: stop, cycle: cycle) == nil
-        }
+        return zip(trains, holding).contains { other, holds in holds && standsForLastCall(other) }
+    }
+
+    /// Decision 1111: whether `train` stands for the last call of its
+    /// service.
+    private func standsForLastCall(_ train: Train) -> Bool {
+        guard case .waitingAtStop(let stop, let cycle)? = train.execution else { return false }
+        return train.call(after: stop, cycle: cycle) == nil
     }
 
     /// Decision 810: `train`, a service on its way with `left` of its

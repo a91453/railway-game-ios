@@ -24,8 +24,8 @@ import java.security.MessageDigest
  * - Two compiled Swift 6.4.4 `GameCore` golden SHA-256 sweeps (1,615-line
  *   primitives sweep + 13-line real `GameWorld` end-to-end sweep covering
  *   deadlock detection, passing places, short turns, spares, counterflow,
- *   follower claims, depot/loop/full-end rescues, and the Decision 1111
- *   `berthChange` early-return behavior)
+ *   follower claims, depot/loop/full-end rescues, and a berth change behind a
+ *   train that ends there, with and without an idle train: Decisions 1111, 2194)
  * - Dedicated unit tests for every rule, branch, overflow edge case, and
  *   all 15 steps of `DeadlockRescueList`
  */
@@ -644,7 +644,7 @@ class DeadlockAndRescueActionsEnginesTest {
     @Test
     fun allFifteenSwiftSourcesMatchTheirSha256Locks() {
         val locks = mapOf(
-            "Deadlock.swift" to "7b88fe1bf051d869387dbd197f3004b50513688c9582a782d135e121dc1f1595",
+            "Deadlock.swift" to "485a39dc4257bc6f6081207fea3bfc67d23abad3c66e8aae59f19ecde581f3c3",
             "DeadlockRescue/DeadlockRescueList.swift" to "c7252b7a0b718a65ada2b3c79887272aa56e45afe011ed213405aa22657f7000",
             "DeadlockRescue/DepartureIgnoringFollowerClaims.swift" to "38ffcaf030cda9190f057ebd87996b0717a7af2fb4d653497232af5fe7edb99e",
             "DeadlockRescue/RunTrainEmptyToALoop.swift" to "3680900eb7cb1a8277d4d6102436da66c87c277e8099f6fbb60f8ac29405d390",
@@ -1548,7 +1548,7 @@ class DeadlockAndRescueActionsEnginesTest {
             lines.add("S9:dl=${stuck.keys.sorted()}:pNorm=${pNorm != null}:pAny=${pAny != null}:r1100=${r1100.trainId ?: -1L}:edges=${r1100.world.trains[0].movementEdges}")
         }
 
-        // S10a & S10b: BerthChange Decision 1111 early-return behavior (noIdle -> waits=true, changed=-1; withIdle -> waits=true, changed=2, edge=4)
+        // S10a & S10b: BerthChange behind a train that ends there (Decisions 1111 and 2194: waits=true, changed=2, edge=4, with an idle train or without one)
         run {
             val nodes = listOf(
                 InterlockingNode(1, listOf(InterlockingNodeEnd(1, emptyList()))),
@@ -1665,7 +1665,7 @@ class DeadlockAndRescueActionsEnginesTest {
 
         assertEquals(13, lines.size)
         val text = lines.joinToString("\n") + "\n"
-        assertEquals("4251b4e731e672d3b6251bab10bb523ca9d6db828e5ea7859ac5e2843a7d746e", sha256(text))
+        assertEquals("200ce29795e6133be2e5077568a4c88d779185e79e0eb5bbd4eaa2b6301ea9a5", sha256(text))
     }
 
     // endregion
