@@ -1,0 +1,2 @@
+en: Trip Challenge: drive several stops in a row in 3D and get a grade from S to C for the whole trip.
+zh: 新增連跑挑戰：在 3D 裡連續開好幾站，整趟拿 S 到 C 的評級。

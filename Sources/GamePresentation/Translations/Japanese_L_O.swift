@@ -59,6 +59,7 @@ Last train	終電
 Last year	過去1年
 Last {0} days	過去{0}日
 Late	遅れ
+Late {0}	遅れ {0}
 Later	あとで
 Latest closed year	直近の決算年度
 Lay	敷く
@@ -86,6 +87,7 @@ Leave Transfer Group	乗り換えグループから外れる
 Leave Without Saving	保存せずに終了
 Leave it empty to name the save by when it was saved.	空欄にすると保存日時が名前になります。
 Leave the transfer group?	乗り換えグループから外れますか？
+Leaves in {0}	発車まで {0}
 Leaves in {0} min	{0}分後に発車
 Leaves only the aircraft on screen. Tap the picture to bring the buttons back.	画面に飛行機だけを残します。画面をタップするとボタンが戻ります。
 Leaves only the airport on screen. Tap the picture to bring the buttons back.	画面に空港だけを残します。画面をタップするとボタンが戻ります。
@@ -133,6 +135,7 @@ Light or dark with your device.	端末のライト／ダーク設定に合わせ
 Light rail and tram street crossings no longer have railway barriers and bells, only their road markings.	LRTや路面電車の交差点から鉄道用遮断機と警報音を除き、路面標示のみにしました。
 Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
+Limit {0}	制限 {0}
 Limited budget	予算不足
 Limited express	特急
 Line	路線
@@ -322,6 +325,7 @@ Ministry of the Interior and Bureau of Cultural Heritage data under the Open Gov
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
 Minutes between trains	運転間隔（分）
+Missed	停車できず
 Mixed freight, R200 diesel	混載貨物列車（R200ディーゼル機関車）
 Miyazaki Airport	宮崎空港
 Mizuho and Sakura through trains no longer get stuck at Kokura or Kagoshima-Chuo, and buying the Sanyo Shinkansen at any hour brings them.	「みずほ」「さくら」直通列車が小倉や鹿児島中央で立ち往生しなくなり、何時に山陽新幹線を買収しても直通運転が始まります。
@@ -558,6 +562,7 @@ No Operating Lines	運行中の路線はありません
 No Records Yet	記録はまだありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
+No Trip Right Now	今は走れる運用がありません
 No Upcoming Departures	発車予定の列車はありません
 No accounts yet	まだ明細がありません
 No active line serves this station yet. Assign a line and trains to see live departures here.	この駅に停車する運行中の路線はまだありません。路線と列車を割り当てると、ここに発車案内が表示されます。
@@ -726,6 +731,7 @@ Not covered: the whole ring	運行なし：環状線全体
 Not covered: {0}	運行なし：{0}
 Not departed	未発車
 Not downloaded	未ダウンロード
+Not driven yet	まだ走っていません
 Not enough cash	現金不足
 Not enough cash for all of them: those it cannot pay for are left.	すべてには現金が足りません：支払えない分は残します。
 Not enough cash to repay it today: {0} short.	現金が足りず本日は返済できません：{0}不足です。
@@ -899,6 +905,7 @@ On this device only	この端末のみ
 On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
 On time	定刻
 On time (average delay {0} min): riders accept a higher fare.	定時運行（平均遅延 {0} 分）：乗客は高めの運賃も受け入れます。
+On time at {0} of {1} stops ({2}%)	定時 {0}/{1}駅（{2}%）
 On time {0}: {1} of {2} trips over {3} min late	定時率{0}：{2}便中{1}便が{3}分超の遅れ
 On time, 7 days	7日間の定時率
 On time, last {0} days: {1} (Taiwan Railway, past year: {2})	直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
@@ -1049,6 +1056,7 @@ Outside these hours the trains rest, which costs less.	運行時間外は列車�
 Over a footbridge, {0} min	跨線橋経由 {0}分
 Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃園への道が開けました。
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。
+Over the limit	速度超過
 Over the limit for {0} s	{0}秒間速度超過
 Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
