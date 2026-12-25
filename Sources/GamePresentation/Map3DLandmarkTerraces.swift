@@ -138,13 +138,17 @@ extension Map3DScene.Builder {
     }
 
     /// Whether none of `snapshot`'s track above the ground runs through the
-    /// box round `landmark`, as ``isClearOfTrack(_:)`` asks once the track
-    /// is laid.
+    /// rectangle round `landmark` (its ``Map3DLandmarkRegistration/body``,
+    /// decision 2077, or the box round it), as ``isClearOfTrack(_:)`` asks
+    /// once the track is laid.
     private func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
-        let half = (x: landmark.size.x / 2 + 4, z: landmark.size.y / 2 + 4)
+        let half = (x: landmark.size.x / 2, y: landmark.size.y / 2)
+        let body = landmark.body ?? [(-half.x, -half.y), (half.x, -half.y), (half.x, half.y), (-half.x, half.y)]
+        let sides = [(body[0], body[1]), (body[1], body[2])].map { Map3DPoint($1.x - $0.x, 0, $0.y - $1.y) }
+        let middle = centre + Map3DPoint((body[0].x + body[2].x) / 2, 0, -(body[0].y + body[2].y) / 2)
         func inside(_ coordinate: WorldCoordinate) -> Bool {
-            let p = point(coordinate)
-            return abs(p.x - centre.x) < half.x && abs(p.z - centre.z) < half.z
+            let d = point(coordinate) - middle
+            return sides.allSatisfy { abs(d.dot($0)) < ($0.length / 2 + 4) * $0.length }
         }
         for entry in snapshot.edges {
             for span in entry.edge.sectionSpans where span.kind != .tunnel && span.end > span.start {
