@@ -195,6 +195,8 @@ extension Map3DScene {
         if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
             builder.keepRunwaysDry(fields, frame: frame, under: snapshot)
         }
+        // Decision 2022: nor a surveyed level site's.
+        if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.keepLevelledSitesDry(frame: frame, under: snapshot) }
         // Decision 737: levelled as the whole scene was.
         builder.levelGround(under: snapshot)
         // Decision 1056: and its airfields' ground fixed as the whole scene's.

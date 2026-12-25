@@ -133,6 +133,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 2022, the Phoenix Hall of Byodoin (`sink` 1.3 m) on its
+        // island: this measure reads the ground before it is levelled,
+        // which rises 1.76 m from its middle towards the hill to the
+        // south-west. As the map draws it the ground is level, 0.44 m or
+        // more under the island's white sand
+        // (`Map3DByodoinPhoenixHallTests`).
+        "jp-landmark-byodoin-phoenix-hall",
         // Decision 2025, Todaiji's Great Buddha Hall (`sink` 1.69 m), level
         // on ground that climbs 3 m across it. Where that lies over its
         // terrace, its steps and its approach the map cuts it away
@@ -178,6 +185,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor; the floor there is higher too, and the ground the map draws
         // is over none of its court (`Map3DTaichungPrefecturalHallTests`).
         "tw-landmark-taichung-prefectural-hall",
+        // Decision 2041, Sumiyoshi Taisha (`sink` 6.75 m, its bases 8 m deep):
+        // the map rises 1.8 m from its middle to its eastern end, and this
+        // measure takes the ground at its middle for its floor. Its court is
+        // 1.25 m higher and clear of the ground everywhere; where its
+        // approach goes down to the pond the map cuts the ground away
+        // (`Map3DSumiyoshiTaishaTests`).
+        "jp-landmark-sumiyoshi-taisha",
         // Decision 2059, the Heijo Palace's Former Audience Hall and south
         // gate (`sink` 5.63 m): this measure takes the ground at the middle
         // of the two for their floor, and the hall stands 116 m north of it,
