@@ -274,7 +274,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             "gushanFerryTerminal": 112_536, "cijinFerryTerminal": 165_888, "chiangKaiShekMemorialHall": 470_448,
             "libertySquareGate": 474_120, "nationalTheater": 548_640, "nationalConcertHall": 548_640, "presidentialOffice": 777_384,
             "ximenRedHouse": 447_768, "sunYatSenMemorialHall": 473_904, "grandHotel": 774_144,
-            "smallSouthGate": 91_152, "formosaEntrances": 536_544,
+            "formosaEntrances": 536_544,
         ]
         for (name, bytes) in measured {
             print("LANDMARK-OUTSIDE \(name): \(bytes) bytes")
