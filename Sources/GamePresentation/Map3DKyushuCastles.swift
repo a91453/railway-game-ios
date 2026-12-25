@@ -1,7 +1,7 @@
 // Decision 1018 (continued): Kokura Castle (小倉城) in Kitakyushu and
 // Karatsu Castle (唐津城) on its point over Karatsu Bay, on the Fukuoka
 // map: each keep on its stone wall, modelled by the local studio from
-// photographs and OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// photographs and OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/jp-castles-2026-11/revision-2`; lessons in
 // `docs/studio/lessons/jp-castles.md`), the studio's +x along each
 // outline's long side, and written here by `tools/landmarks/glb_to_swift.py

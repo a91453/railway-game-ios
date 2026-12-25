@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// NORDIC-HOUSES: Finland's wooden houses and blocks of flats, as the
 /// local studio modelled them in Blender from photographs (Rovaniemi,
-/// Oulu and Helsinki; `a91453/railway-assets-private-2`,
+/// Oulu and Helsinki; the private assets repository,
 /// `game-art-previews/docs/art/nordic-houses-2026-11/revision-3`), one
 /// material a colour the game gives each building, written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``):

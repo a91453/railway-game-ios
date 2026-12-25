@@ -3,7 +3,7 @@
 // cliff over the sea: two platforms on their retaining walls with red
 // railings all along, the small white station house with red pilasters
 // and its roof terrace. Modelled by the local studio from photographs and
-// OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/duoliang-station-2026-11/revision-1`;
 // lessons in `docs/studio/lessons/duoliang-station.md`) and written here
 // by `tools/landmarks/glb_to_swift.py --centre --raise 2.5` (its retaining

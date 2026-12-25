@@ -4,7 +4,7 @@
 // canopy over the Shirakawa exit's square, and the station tower south of
 // it, dark-framed glass under a white box. Modelled by the local studio
 // from photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/kumamoto-station-2026-11/revision-2`;
 // lessons in `docs/studio/lessons/kumamoto-station.md`) and written here
 // by `tools/landmarks/glb_to_swift.py --centre` (``encoded``). The station

@@ -7,7 +7,7 @@ import Map3DMeshData
 /// Rovaniemi's farms, standing, grazing and pulling a visitor's wooden
 /// sled. Modelled in Blender from photographs (Commons; Finnish forest
 /// and tundra reindeer in their winter coat), one palette colour a
-/// triangle (`a91453/railway-assets-private`,
+/// triangle (the private assets repository,
 /// `game-art-previews/docs/art/reindeer-2026-11/revision-4`), and written
 /// here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

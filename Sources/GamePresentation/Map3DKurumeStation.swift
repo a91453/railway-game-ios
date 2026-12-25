@@ -15,7 +15,7 @@
 // 4.0 compatible: `3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成`),
 // checked against OpenStreetMap footprints and all 32 game + OSM railway
-// corridors (`a91453/railway-assets-private-2`
+// corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kurume-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-kurume.md`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)

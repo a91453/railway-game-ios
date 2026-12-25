@@ -25,7 +25,7 @@ public enum Map3DTEMU2000 {
     public static func model(_ unit: Unit) -> Map3DModelPack.Model { model(unit, far: false) }
 
     /// Decision 905: the local studio's units
-    /// (`a91453/railway-assets-private-2`
+    /// (the private assets repository's
     /// `game-art-previews/docs/art/tra-temu2000-fix-2026-11/revision-5`,
     /// #994, revision-4's cars with fewer triangles; lessons in
     /// `docs/studio/lessons/tra-temu2000-fix.md`),

@@ -2,7 +2,7 @@ import Map3DMeshData
 
 /// Decision 924 / 1018 (續 7): Fukuoka's spherical gas holders and water towers
 /// where OpenStreetMap maps them (`man_made=gasometer`, `man_made=water_tower`),
-/// rebuilt in the local studio (`a91453/railway-assets-private-2`
+/// rebuilt in the local studio (the private assets repository's
 /// `game-art-previews/docs/art/old-port-fukuoka-tanks-2026-11/revision-3`, #847;
 /// lessons in `docs/studio/lessons/old-port-fukuoka-tanks.md`), as registered
 /// landmarks (decision 895), so the surveyed outline under each is not drawn

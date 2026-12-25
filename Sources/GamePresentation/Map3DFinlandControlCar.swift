@@ -5,7 +5,7 @@ import Map3DMeshData
 /// 2010 green and white livery), the coach's body with a cab at one end,
 /// as the local studio modelled it in Blender from photographs (27.40 m
 /// between couplers, 3.20 m wide, 5.20 m tall, on the 1,524 mm gauge), one
-/// palette colour a triangle (`a91453/railway-assets-private-2`,
+/// palette colour a triangle (the private assets repository,
 /// `game-art-previews/docs/art/finland-ic-control-car-2026-11/revision-3`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// Every intercity runs one at its back, push-pull, so the

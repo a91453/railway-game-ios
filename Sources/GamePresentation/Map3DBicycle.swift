@@ -9,7 +9,7 @@ import Map3DMeshData
 /// Their shapes follow the owner's Meshy models (`meshy-batch-2026-10`'s
 /// `bicycle` and `public-bike`, text-to-3D, so the data-source page says
 /// they are generated), rebuilt for the game by the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/meshy-bicycles-2026-11/revision-1`, #256;
 /// lessons in `docs/studio/lessons/meshy-bicycles.md`): tyres, tubes and
 /// handlebars about twice as thick as real ones, so that a bicycle a few

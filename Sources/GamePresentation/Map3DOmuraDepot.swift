@@ -2,7 +2,7 @@ import Map3DMeshData
 
 /// Decision 1033: JR Kyushu's Ōmura depot (大村車両基地) of the Nishi
 /// Kyushu Shinkansen, between Ureshino-Onsen and Shin-Ōmura, the local
-/// studio's models (`a91453/railway-assets-private-2`
+/// studio's models (the private assets repository's
 /// `game-art-previews/docs/art/omura-depot-2026-11/revision-3`; lessons in
 /// `docs/studio/lessons/omura-depot.md`), written here by
 /// `tools/landmarks/glb_to_swift.py` (``encoded``). Only its buildings:

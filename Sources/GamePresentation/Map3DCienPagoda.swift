@@ -3,7 +3,7 @@ import Map3DMeshData
 /// Decision 928: Ci'en Pagoda (慈恩塔) on Shabalan Mountain above Sun Moon
 /// Lake: nine octagonal storeys of brick with a dark eave and a white
 /// balcony each, on its stepped terrace. Modelled by the local studio from
-/// photographs (`a91453/railway-assets-private-2`
+/// photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-cien-pagoda-2026-11/revision-2`,
 /// #286; lessons in `docs/studio/lessons/tw-cien-pagoda.md`) and written
 /// here by `tools/landmarks/glb_to_swift.py` (``encoded``). Its door is

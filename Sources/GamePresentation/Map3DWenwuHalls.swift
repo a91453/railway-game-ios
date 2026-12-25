@@ -2,7 +2,7 @@
 // (文武廟) standing in a row up the hillside: front hall (`tw-wenwu-front-hall`),
 // middle hall / Wusheng Hall (`tw-wenwu-main-hall`, replacing the legacy
 // `Map3DSunMoonLandmark` `wenwu-temple`), and rear hall (`tw-wenwu-rear-hall`).
-// Modelled by the local studio (`a91453/railway-assets-private-2`: front/rear
+// Modelled by the local studio (the private assets repository: front/rear
 // `tw-landmark-wenwu-halls-2026-11/revision-3` #312, lessons
 // `docs/studio/lessons/tw-wenwu-halls.md`; middle hall
 // `tw-landmark-wenwu-main-hall-2026-12/revision-2` #884, lessons

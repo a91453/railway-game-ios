@@ -2,7 +2,7 @@
 // five-storey waterfront aquarium with orthogonal pointed-arch metal cross-gables
 // (31.0 m), white walls with red horizontal lines and sky-blue tiled two-storey
 // podium on the Fukuoka map. Modelled by the local studio from photographs and
-// OSM way 196458884 (`a91453/railway-assets-private-2`
+// OSM way 196458884 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-harbor-civic-landmarks-2026-12/revision-2`;
 // lessons in `docs/studio/lessons/kagoshima-harbor-civic-landmarks.md`), turned
 // 1.9° anticlockwise (+x along 88.1° toward Kinko Bay, -x facing the entrance

@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1116: the Kagoshima City Tram's three low-floor trams, the
 /// 1000, 7500 and 7000 types, as the local studio modelled them from
-/// photographs (`a91453/railway-assets-private-2`,
+/// photographs (the private assets repository,
 /// `game-art-previews/docs/art/kagoshima-tram-fleet-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/kagoshima-tram-fleet.md`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).

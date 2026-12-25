@@ -35,7 +35,9 @@ class ChristmasSleighEngineTest {
 
     @Test fun theSeason_byTheDevicesOwnCalendar() {
         val days = mapOf(
-            "2026-12-23T23:59:59" to Season.OFF,
+            "2026-11-30T23:59:59" to Season.OFF,
+            "2026-12-01T00:00:00" to Season.QUIET,
+            "2026-12-23T23:59:59" to Season.QUIET,
             "2026-12-24T00:00:00" to Season.QUIET,
             "2026-12-24T17:59:59" to Season.QUIET,
             "2026-12-24T18:00:00" to Season.SHOW,
@@ -63,7 +65,9 @@ class ChristmasSleighEngineTest {
         assertEquals(Moment(0, 0.0, false), moment("2026-12-26T00:00:00"))
         assertEquals(Moment(36, 90.0, false), moment("2027-01-06T12:01:30"))
         assertNull(moment("2027-01-07T00:00:00"))
-        assertNull(moment("2026-12-23T18:00:00"))
+        assertEquals("the eve before the show's is a quiet day", Moment(54, 0.0, false), moment("2026-12-23T18:00:00"))
+        assertEquals(Moment(0, 0.0, false), moment("2026-12-01T00:00:00"))
+        assertNull(moment("2026-11-30T23:59:59"))
     }
 
     @Test fun withReduceMotion_noneFliesAtAll() {
@@ -73,17 +77,27 @@ class ChristmasSleighEngineTest {
         }
     }
 
+    @Test fun withTheDecorationsOff_noneFliesAtAll_andTheyAreOnUnlessSaid() {
+        for (time in listOf("2026-12-01T00:00:00", "2026-12-24T18:00:00", "2026-12-25T12:00:00", "2027-01-06T23:59:59")) {
+            assertNotNull(engine.moment(at(time), taipei, reduceMotion = false, switchedOn = true))
+            assertEquals(engine.moment(at(time), taipei, false, switchedOn = true), engine.moment(at(time), taipei, false))
+            for (reduce in listOf(false, true)) assertNull(engine.moment(at(time), taipei, reduce, switchedOn = false))
+        }
+        assertNull("nor does the switch bring one out of season", engine.moment(at("2026-11-30T23:59:59"), taipei, false, switchedOn = true))
+    }
+
     @Test fun theClockIsLookedAtAgain_whenTheNextPassBegins_andSeldomOutOfSeason() {
         fun wait(time: String) = engine.millisUntilNextLook(at(time), taipei)
         assertEquals(1_800_000L, wait("2026-07-01T12:00:00"))
-        assertEquals("the season's first midnight", 60_000L, wait("2026-12-23T23:59:00"))
+        assertEquals("the season's first midnight", 60_000L, wait("2026-11-30T23:59:00"))
+        assertEquals("a quiet day into the eve", 60_000L, wait("2026-12-23T23:59:00"))
         assertEquals("the show, not the quiet pass at 18:00 of the day", 30_000L, wait("2026-12-24T17:59:30"))
         assertEquals(360_000L, wait("2026-12-24T18:00:00"))
         assertEquals(1_000L, wait("2026-12-25T23:59:59"))
         assertEquals(1_110_000L, wait("2027-01-03T10:01:30"))
         // From any moment, each look comes at the start of a pass, and none is missed.
         for (zone in zones) {
-            var now = at("2026-12-23T22:10:00", zone)
+            var now = at("2026-11-30T22:10:00", zone)
             val end = at("2027-01-07T00:00:00", zone)
             var passes = 0
             while (now < end) {
@@ -93,8 +107,8 @@ class ChristmasSleighEngineTest {
                 assertTrue(next > now)
                 now = next
             }
-            // 54 before the show on the 24th, 300 of the show, 72 a day for twelve days.
-            assertEquals(zone.id, 54 + 300 + 12 * 72, passes)
+            // 72 a day for 23 days, 54 before the show on the 24th, 300 of the show, 72 a day for twelve days.
+            assertEquals(zone.id, 23 * 72 + 54 + 300 + 12 * 72, passes)
         }
     }
 
@@ -420,7 +434,11 @@ class ChristmasSleighEngineTest {
             "clearance: Float = ${engine.CLEARANCE.toInt()}\n",
             "reach: Float = 3_600",
             "(latitude: 66.575540, longitude: 25.850844)",
+            "moment(at date: Date, switchedOn: Bool = true,",
         )) assertTrue(line, ios.contains(line))
+        // Decision 2102: the event's own days, and its switch.
+        val event = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/WinterEvent.swift").readText()
+        for (line in listOf("weekStarts = [${engine.FIRST_DAY}, ", "lastJanuaryDay = ${engine.LAST_DAY}\n")) assertTrue(line, event.contains(line))
         assertEquals(1_200L, engine.QUIET_EVERY)
         assertEquals(3_600.0, engine.REACH, 0.0)
         assertEquals(66.575540, engine.HOME_LATITUDE, 0.0)

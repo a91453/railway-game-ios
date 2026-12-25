@@ -37,7 +37,7 @@ public enum Map3DEMU700 {
     static let glassIndex = 4
 
     /// Decision 1106: the studio's mesh `role` is drawn with
-    /// (`a91453/railway-assets-private-2`
+    /// (the private assets repository's
     /// `game-art-previews/docs/art/tra-emu700-2026-12/revision-2`, reviewed
     /// three times; lessons in `docs/studio/lessons/tra-emu700.md`): the
     /// EMC700, its cab at +x, the EP700, its pantograph toward +x, and the
