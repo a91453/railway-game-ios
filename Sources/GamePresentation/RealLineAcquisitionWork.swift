@@ -9,18 +9,19 @@ import GameCore
 // offer is being laid out and no longer; nothing here is kept in `GameWorld`
 // or saved.
 
-/// A purchase as its offer built it (decision 1919): the world it was built
-/// on, and that world with the line bought. The purchase takes it over where
-/// the world is still the one the offer was laid out on.
+/// A purchase as its offer built it (decision 1919): what tells the world
+/// it was built on, and that world with the line bought. The purchase takes
+/// it over where the world is still the one the offer was laid out on.
 final class RealLineTrial: Sendable {
     let acquisition: RealLineAcquisition
     let price: RealLineAcquisitionPrice
-    /// The world the offer was laid out on.
-    private let before: GameWorld
+    /// The world the offer was laid out on; `nil` where it cannot be told
+    /// again, and the line is built again.
+    private let before: WorldFingerprint?
     /// A ``GameWorld/pricingCopy()`` of it with the line bought.
     private let after: GameWorld
 
-    init(acquisition: RealLineAcquisition, price: RealLineAcquisitionPrice, before: GameWorld, after: GameWorld) {
+    init(acquisition: RealLineAcquisition, price: RealLineAcquisitionPrice, before: WorldFingerprint?, after: GameWorld) {
         self.acquisition = acquisition
         self.price = price
         self.before = before
@@ -34,13 +35,154 @@ final class RealLineTrial: Sendable {
     /// (``GameWorld/paid(from:)``). The cash alone may differ: a line of a
     /// bundle is laid out on a pricing copy.
     func built(on world: GameWorld) -> GameWorld? {
-        guard acquisition.clearing == nil, before.pricingCopy() == world.pricingCopy() else { return nil }
-        return after.paid(from: world)
+        // The whole world is read last, only where all else allows it.
+        guard acquisition.clearing == nil, let before, before.clock == world.clock, let built = after.paid(from: world),
+              before == WorldFingerprint(of: world)
+        else { return nil }
+        return built
     }
 
     /// The purchases the player's command is about to make, as their offers
     /// built them, while it runs (``GameSession/acquireRealLines(_:)``).
     @TaskLocal static var inHand: [RealLineTrial] = []
+}
+
+/// Decision 2091: what tells one world from another without keeping it: its
+/// clock and a hash of all a save of its ``GameWorld/pricingCopy()`` holds,
+/// so of everything but its cash. A field a later save version adds is in it
+/// without a change here. Two worlds that differ have the same one by a
+/// chance of 1 in 2^64.
+///
+/// Swift seeds its hashes afresh each time the app opens: it is good for as
+/// long as the app runs, and is never saved.
+struct WorldFingerprint: Equatable, Sendable {
+    let clock: GameClock
+    private let hash: Int
+
+    /// `nil` for a world that cannot be saved.
+    init?(of world: GameWorld) {
+        let encoder = HashingEncoder()
+        guard (try? world.pricingCopy().encode(to: encoder)) != nil else { return nil }
+        clock = world.clock
+        hash = encoder.state.hasher.finalize()
+    }
+}
+
+/// Decision 2091: an encoder that writes nothing: what it is given goes into
+/// one hash, whole where it is `Hashable` and else part by part, each under
+/// its key.
+private struct HashingEncoder: Encoder {
+    final class State {
+        var hasher = Hasher()
+
+        func combine(_ value: some Encodable) throws {
+            if let value = value as? any Hashable {
+                hasher.combine(value)
+            } else {
+                try value.encode(to: HashingEncoder(state: self))
+            }
+        }
+    }
+
+    /// What comes before each part, so that no two ways of nesting the same
+    /// values hash alike.
+    private enum Mark: Hashable {
+        case keyed, unkeyed, element, null
+        case key(String)
+    }
+
+    var state = State()
+    var codingPath: [any CodingKey] { [] }
+    var userInfo: [CodingUserInfoKey: Any] { [:] }
+
+    func container<Key: CodingKey>(keyedBy type: Key.Type) -> KeyedEncodingContainer<Key> {
+        state.hasher.combine(Mark.keyed)
+        return KeyedEncodingContainer(Keyed(state: state))
+    }
+
+    func unkeyedContainer() -> any UnkeyedEncodingContainer {
+        state.hasher.combine(Mark.unkeyed)
+        return Unkeyed(state: state)
+    }
+
+    func singleValueContainer() -> any SingleValueEncodingContainer {
+        Single(state: state)
+    }
+
+    private struct Keyed<Key: CodingKey>: KeyedEncodingContainerProtocol {
+        let state: State
+        var codingPath: [any CodingKey] { [] }
+
+        private func under(_ key: String) -> HashingEncoder {
+            state.hasher.combine(Mark.key(key))
+            return HashingEncoder(state: state)
+        }
+
+        mutating func encodeNil(forKey key: Key) {
+            _ = under(key.stringValue)
+            state.hasher.combine(Mark.null)
+        }
+
+        mutating func encode(_ value: some Encodable, forKey key: Key) throws {
+            try under(key.stringValue).state.combine(value)
+        }
+
+        mutating func nestedContainer<Nested: CodingKey>(keyedBy type: Nested.Type, forKey key: Key) -> KeyedEncodingContainer<Nested> {
+            under(key.stringValue).container(keyedBy: type)
+        }
+
+        mutating func nestedUnkeyedContainer(forKey key: Key) -> any UnkeyedEncodingContainer {
+            under(key.stringValue).unkeyedContainer()
+        }
+
+        mutating func superEncoder() -> any Encoder { under("super") }
+        mutating func superEncoder(forKey key: Key) -> any Encoder { under(key.stringValue) }
+    }
+
+    private struct Unkeyed: UnkeyedEncodingContainer {
+        let state: State
+        var codingPath: [any CodingKey] { [] }
+        private(set) var count = 0
+
+        init(state: State) {
+            self.state = state
+        }
+
+        private mutating func next() -> HashingEncoder {
+            count += 1
+            state.hasher.combine(Mark.element)
+            return HashingEncoder(state: state)
+        }
+
+        mutating func encodeNil() {
+            _ = next()
+            state.hasher.combine(Mark.null)
+        }
+
+        mutating func encode(_ value: some Encodable) throws {
+            try next().state.combine(value)
+        }
+
+        mutating func nestedContainer<Nested: CodingKey>(keyedBy type: Nested.Type) -> KeyedEncodingContainer<Nested> {
+            next().container(keyedBy: type)
+        }
+
+        mutating func nestedUnkeyedContainer() -> any UnkeyedEncodingContainer { next().unkeyedContainer() }
+        mutating func superEncoder() -> any Encoder { next() }
+    }
+
+    private struct Single: SingleValueEncodingContainer {
+        let state: State
+        var codingPath: [any CodingKey] { [] }
+
+        mutating func encodeNil() {
+            state.hasher.combine(Mark.null)
+        }
+
+        mutating func encode(_ value: some Encodable) throws {
+            try state.combine(value)
+        }
+    }
 }
 
 /// The ground a line is planned on (decision 1919): the world with the land
@@ -105,6 +247,18 @@ final class RealLineLayingWork: @unchecked Sendable {
     }
 
     // MARK: - The purchases tried
+
+    private var laidOn: WorldFingerprint??
+
+    /// What tells `world`, the one the line is laid out on, for the
+    /// purchases built there: read once, however many ways the line is
+    /// tried (decision 2091).
+    func fingerprint(of world: GameWorld) -> WorldFingerprint? {
+        if let known = lock.withLock({ laidOn }) { return known }
+        let found = WorldFingerprint(of: world)
+        lock.withLock { laidOn = .some(found) }
+        return found
+    }
 
     /// GameCore's answer to each purchase tried that it refused.
     private var refused: [RealLineAcquisition: GameError] = [:]
