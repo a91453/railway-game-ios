@@ -318,6 +318,7 @@ extension Map3DLandmarkRegistry {
         Map3DYasakaShrine.registration,
         Map3DIkutaShrine.registration,
         Map3DWakayamaCastle.registration,
+        Map3DKishiwadaCastle.registration,
         Map3DHikoneCastle.registration,
         Map3DHeijoSuzakumon.registration,
         Map3DRinkuGateTower.registration,

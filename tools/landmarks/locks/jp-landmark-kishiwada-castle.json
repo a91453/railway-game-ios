@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kishiwada-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kishiwada-castle" : {
+      "hash" : "64cb0f437236c141",
+      "triangles" : 3400
+    },
+    "jp-landmark-kishiwada-castle-far" : {
+      "hash" : "c0fa94c620cf7e80",
+      "triangles" : 1420
+    }
+  }
+}
