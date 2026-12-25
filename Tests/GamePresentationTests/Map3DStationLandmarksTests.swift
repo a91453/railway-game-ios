@@ -40,6 +40,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-shin-suizenji",
             // Decision 1808: JR Aso Station (Map3DAsoStationTests).
             "jp-station-aso",
+            // Decision 2081: JR Maibara Station (Map3DMaibaraStationTests).
+            "jp-station-maibara",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
             "tw-station-kaohsiung-c11-love-pier",
             // Decision 2003: Kaohsiung Main Station's canopy (Map3DKaohsiungNewStationTests).
@@ -71,10 +73,13 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DLovePierStation.registration.station?.maxShift, 0)
         // Its own platforms stay; every other station's are cut for the game's.
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["tw-station-kaohsiung-c11-love-pier"])
+                       ["jp-station-maibara", "tw-station-kaohsiung-c11-love-pier"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DMaibaraStation.registration.station?.railHeight, 5.75)
+        XCTAssertEqual(Map3DMaibaraStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DMaibaraStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
@@ -108,7 +113,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
-            "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso",
+            "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso", "jp-station-maibara",
             "tw-station-kaohsiung-c11-love-pier",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
