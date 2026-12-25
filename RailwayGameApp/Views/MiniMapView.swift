@@ -1209,7 +1209,7 @@ private struct NetworkOverviewMap: View {
     /// Whose the backdrop is, as in the 2D map's corner.
     @ViewBuilder private var credit: some View {
         if backdrop.isShown {
-            Text(verbatim: DataSourceCredits.mapCorner(baseMap: true, railways: false, in: session.language))
+            Text(verbatim: DataSourceCredits.mapCorner(baseMap: true, railways: false, at: session.map3DWorld.geoAnchor, in: session.language))
                 .font(.caption2)
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.horizontal, 4)
