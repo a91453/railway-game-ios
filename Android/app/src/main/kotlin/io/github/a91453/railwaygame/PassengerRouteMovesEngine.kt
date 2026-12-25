@@ -206,7 +206,7 @@ internal class PaxRouteMoves(graph: PaxRouteCacheGraph) {
                 stopping[at].add(callPath.size)
                 callPath.add(index)
                 callSlot.add(at)
-                platforms += service.platforms.getOrNull(stop)
+                platforms += service.searched.platforms.getOrNull(stop)
             }
         }
         slotOf = slots
