@@ -206,7 +206,7 @@ internal object EmptyRunTurnBackEngine {
             val turned = world.network.turnedRound(
                 EmptyRunPlatPlacement(EmptyRunPlatPosition(berth.traversal, berth.offset), emptyList(), length),
             )
-            if (targets.any { context.path(turned.position, it, length, eligible = null, keepingLeft = false, memo = memo) != null }) {
+            if (targets.any { context.path(turned.position, it, length, eligible = null, keepingLeft = true, memo = memo) != null }) {
                 found.add(berth)
             }
         }
@@ -247,7 +247,7 @@ internal object EmptyRunTurnBackEngine {
                     if (first.distance <= 0L) continue
                     val seconds = context.plannedSeconds(from, first, line) ?: continue
                     val there = world.network.turnedRound(world.network.placementAfter(from, first))
-                    val second = context.path(there.position, target, train.length, eligible = null, keepingLeft = false, memo = memo) ?: continue
+                    val second = context.path(there.position, target, train.length, eligible = null, keepingLeft = true, memo = memo) ?: continue
                     var onward = TERMINAL_MINIMUM_DWELL
                     if (second.distance > 0L) {
                         val least = context.plannedSeconds(there, second, line) ?: continue
@@ -335,7 +335,7 @@ internal object EmptyRunTurnBackEngine {
                 if (line.stops[at] != toCall) continue
                 for (next in intArrayOf(at - 1, at + 1)) {
                     if (next in line.stops.indices && line.stops[next] !in targets && line.stops[next] != toCall) {
-                        if (context.path(fromStart, line.stops[next], train.length, eligible = null, keepingLeft = false, memo = memo) == null) {
+                        if (context.path(fromStart, line.stops[next], train.length, eligible = null, keepingLeft = true, memo = memo) == null) {
                             targets.add(line.stops[next])
                         }
                     }
