@@ -3,7 +3,7 @@
 // of the Fukuoka map: the 18 m round pool, its warm stone kerb and inner
 // steps, the white jets rising like a dove's wings, the black stone at its
 // front. Modelled by the local studio from photographs and OSM way
-// 253834634 (`a91453/railway-assets-private-2`
+// 253834634 (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-peace-inasa-2026-12/revision-2`,
 // #943; lessons in `docs/studio/lessons/nagasaki-landmarks-peace-inasa.md`),
 // turned onto the park's axis as the statue is (27° clockwise) and written

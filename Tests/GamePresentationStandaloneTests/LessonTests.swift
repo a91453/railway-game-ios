@@ -356,7 +356,7 @@ final class LessonTests: XCTestCase {
 
     /// A goal met pauses the game (decision 175); "Keep Playing" on the
     /// lesson's result card goes on running it, as it says, without the
-    /// player looking for Resume (the Codex UI tests of #784 saw it stay
+    /// player looking for Resume (the UI tests of #784 saw it stay
     /// paused). A pause of the player's own is left alone.
     func testKeepPlayingRunsTheGameAGoalPaused() throws {
         let session = GameSession(world: GameWorld.newGame(lesson: Lesson.all[0], opensFirstLine: true), language: .english)

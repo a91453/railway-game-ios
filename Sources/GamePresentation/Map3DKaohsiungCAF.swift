@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1132: the Kaohsiung light rail's first fleet, CAF's Urbos 3
 /// (the first phase's nine trains), as the local studio modelled it from
-/// photographs (`a91453/railway-assets-private-2`,
+/// photographs (the private assets repository,
 /// `game-art-previews/docs/art/klrt-caf-citadis-2026-12/revision-2`, its
 /// `tools/build.py`; lessons in `docs/studio/lessons/klrt-caf-citadis.md`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). It

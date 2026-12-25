@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// Decision 1033: Taiwan Railway's cement trains and their silo yard, the
-/// local studio's models (`a91453/railway-assets-private-2`
+/// local studio's models (the private assets repository's
 /// `game-art-previews/docs/art/freight-cement-2026-11/revision-2`, #630;
 /// lessons in `docs/studio/lessons/freight-cement.md`). They are a look of
 /// building materials (``CargoKind/materials``), not a cargo of their own:

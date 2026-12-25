@@ -3,7 +3,7 @@
 // the one plane of gold stays fanned along the median, and the 20 m
 // leaf at its north-west end raised 75° over the open channel, as it
 // stands for the boats. Modelled by the local studio from photographs,
-// the highway bureau's figures and OpenStreetMap (`a91453/railway-assets-private-2`
+// the highway bureau's figures and OpenStreetMap (the private assets repository's
 // `game-art-previews/docs/art/tw-pengwan-bridge-2026-11/revision-3`, #653;
 // lessons in `docs/studio/lessons/tw-pengwan-bridge.md`), the 232 m
 // straight of the bridge only (not its curved approaches), its +x toward

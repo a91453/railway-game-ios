@@ -69,13 +69,17 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// on geo-anchored maps, so arriving or removed prefecture parts trigger a
     /// full 3D scene rebuild with updated base tiles, footprints, and road levels.
     public let mapPackChanges: Int
+    /// Decision 2074: ``TaiwanOverlayPackStore/changes`` on geo-anchored
+    /// maps, so the Taiwan extra pack coming, or its switch turned, builds
+    /// the whole scene again; always 0 without a pack.
+    public let taiwanOverlayChanges: Int
     /// Decision 1346 (QUAD-TRACK-PHASE2B-D2-3D-RENDERING): active explicit
     /// quad-track render groups; empty on every non-quad world.
     public let quadTracks: Map3DQuadTrackSignature
 
     public init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
                 facades: Bool = true, vintageLines: Set<LineID> = [],
-                playerDoorsChosen: String? = nil, mapPackChanges: Int = 0) {
+                playerDoorsChosen: String? = nil, mapPackChanges: Int = 0, taiwanOverlayChanges: Int = 0) {
         self.facades = facades
         self.hasHeights = hasHeights
         self.hasRailways = hasRailways && world.geoAnchor != nil
@@ -112,6 +116,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
         playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: savedDoors)
         self.vintageLines = vintageLines
         self.mapPackChanges = world.geoAnchor != nil ? mapPackChanges : 0
+        self.taiwanOverlayChanges = world.geoAnchor != nil ? taiwanOverlayChanges : 0
         quadTracks = Map3DQuadTrackSignature(world: world)
     }
 
@@ -167,6 +172,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && facades == other.facades && freightYards == other.freightYards
             && trackKinds == other.trackKinds && playerDoors == other.playerDoors
             && vintageLines == other.vintageLines && mapPackChanges == other.mapPackChanges
+            && taiwanOverlayChanges == other.taiwanOverlayChanges
             && quadTracks == other.quadTracks
     }
 }

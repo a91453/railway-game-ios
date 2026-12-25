@@ -4,7 +4,7 @@
 // out level, on its 3.9 m stepped granite pedestal, facing down the park's
 // axis (207°) toward the Fountain of Peace. Modelled by the local studio
 // from photographs and OSM node 1950091467
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-peace-inasa-2026-12/revision-2`,
 // #943; lessons in `docs/studio/lessons/nagasaki-landmarks-peace-inasa.md`),
 // its front (the studio's -y, south) turned 27° clockwise and written here

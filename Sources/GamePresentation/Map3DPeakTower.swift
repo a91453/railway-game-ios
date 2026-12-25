@@ -2,7 +2,7 @@ import Map3DMeshData
 
 /// Decision 913: the Peak Tower (凌霄閣) at the Peak Tram's upper end: the
 /// silver "wok" on two white piers over its plinth. Modelled by the local
-/// studio from photographs (`a91453/railway-assets-private-2`
+/// studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/hk-peak-tower-2026-11/revision-1`, #245),
 /// turned 5.5° clockwise as OpenStreetMap's outline (way 143716612), its
 /// plaza front to the south, and written here by

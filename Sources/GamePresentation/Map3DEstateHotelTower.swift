@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 398's sequel (2026-11-29): the player's tower hotel (the
-/// hotel's first look), the local studio's (`a91453/railway-assets-private-2`,
+/// hotel's first look), the local studio's (the private assets repository,
 /// `game-art-previews/docs/art/estate-hotel-tower-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
 /// (``encoded``): a slab of eleven floors of rooms, eight bays a floor,

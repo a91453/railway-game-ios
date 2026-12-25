@@ -58,7 +58,7 @@ public enum Map3DEMU900 {
     ]
 
     /// The studio's mesh `role` is drawn with (``encoded``): decision 904's
-    /// driving car (ED), its cab at +x (`a91453/railway-assets-private-2`
+    /// driving car (ED), its cab at +x (the private assets repository's
     /// `game-art-previews/docs/art/tra-emu900-face-2026-11/revision-2`, #217;
     /// since decision 904's later note its reduced revision-3, #1006;
     /// lessons in `docs/studio/lessons/tra-emu900-face.md`), and decision

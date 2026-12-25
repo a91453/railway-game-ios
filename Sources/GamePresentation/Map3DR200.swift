@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// TRA R200 (Stadler), its ordinary white and navy service livery.
 /// Decision 1130: the local studio's locomotive
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-breezy-blue-r200-2026-12/revision-1`,
 /// #985, reviewed twice; decision 1302: its `revision-2`, #1349, the
 /// two-part sloped noses, the V-bottomed black mask, framed nose lamps

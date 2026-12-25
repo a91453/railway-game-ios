@@ -308,14 +308,14 @@ struct Map3DSantaDroneOverlay: View {
         Map3DSantaDroneHeight(control: control, language: language)
     }
 
+    /// Decision 2102: every speed's button, and below every view's, written
+    /// out one by one: they are measured inside a `ViewThatFits` (CRASH101).
     private func speeds(_ reading: SantaSleighDrone.Reading) -> some View {
-        let chosen = reading.speedAsked, language = language, control = control
-        return HStack(spacing: 0) {
-            ForEach(SantaSleighDrone.Speed.allCases, id: \.self) { @Sendable speed in
-                Map3DSantaDroneChoice(title: speed == .hover ? nil : "\(speed.kilometresPerHour)", symbol: "pause.fill",
-                                      name: speed.text(in: language), hint: nil, isChosen: speed == chosen,
-                                      identifier: "map3D.santaDrone.speed.\(speed.rawValue)") { control.choose(speed) }
-            }
+        HStack(spacing: 0) {
+            speedChoice(.hover, chosen: reading.speedAsked)
+            speedChoice(.slow, chosen: reading.speedAsked)
+            speedChoice(.cruise, chosen: reading.speedAsked)
+            speedChoice(.dash, chosen: reading.speedAsked)
             Text(verbatim: "km/h")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(theme.colors.textSecondary)
@@ -326,14 +326,23 @@ struct Map3DSantaDroneOverlay: View {
         .accessibilityLabel(Text(verbatim: language.text("Speed", "速度")))
     }
 
+    private func speedChoice(_ speed: SantaSleighDrone.Speed, chosen: SantaSleighDrone.Speed) -> some View {
+        Map3DSantaDroneChoice(title: speed == .hover ? nil : "\(speed.kilometresPerHour)", symbol: "pause.fill",
+                              name: speed.text(in: language), hint: nil, isChosen: speed == chosen,
+                              identifier: "map3D.santaDrone.speed.\(speed.rawValue)") { control.choose(speed) }
+    }
+
     private func views(_ reading: SantaSleighDrone.Reading) -> some View {
-        let chosen = reading.view, language = language, control = control
-        return HStack(spacing: 0) {
-            ForEach(SantaSleighDrone.View.allCases, id: \.self) { @Sendable view in
-                Map3DSantaDroneChoice(title: view.text(in: language), symbol: "", name: view.text(in: language), hint: view.hint(in: language),
-                                      isChosen: view == chosen, identifier: "map3D.santaDrone.view.\(view.rawValue)") { control.choose(view) }
-            }
+        HStack(spacing: 0) {
+            viewChoice(.chase, chosen: reading.view)
+            viewChoice(.sleighSeat, chosen: reading.view)
+            viewChoice(.side, chosen: reading.view)
         }
+    }
+
+    private func viewChoice(_ view: SantaSleighDrone.View, chosen: SantaSleighDrone.View) -> some View {
+        Map3DSantaDroneChoice(title: view.text(in: language), symbol: "", name: view.text(in: language), hint: view.hint(in: language),
+                              isChosen: view == chosen, identifier: "map3D.santaDrone.view.\(view.rawValue)") { control.choose(view) }
     }
 
     private var actions: some View {

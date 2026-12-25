@@ -21,10 +21,12 @@ struct SettingsView: View {
         case help
         /// The data sources and licences (decision 381).
         case dataSources
-        case mapUnlock
+        /// Decision 2102: with its store, and the hub with its game, so
+        /// neither can open as an empty sheet.
+        case mapUnlock(IAPStoreModel)
         case linkedPage(LinkedPage)
         /// Decision 1195: the Melody Workshop's Sound Hub, in a game.
-        case soundHub
+        case soundHub(GameSession)
 
         var id: String {
             switch self {
@@ -136,6 +138,9 @@ struct SettingsView: View {
     /// Decision 1288: bumped when a download joins or leaves the waiting
     /// line (its status stays downloading), so its row is read afresh.
     @State private var mapPackQueueChanges = 0
+    /// Decision 2074: counts the news of Taiwan's extra layers
+    /// (``TaiwanOverlayPackStore/changed``), so their row is read afresh.
+    @State private var taiwanOverlayNews = 0
     /// MAP-PACK-MANAGE: the city whose map pack the player asked to remove,
     /// while the question is shown.
     @State private var removingMapPack: OverseasMap?
@@ -153,22 +158,18 @@ struct SettingsView: View {
             HelpView(language: .app, launcher: launcher)
         case .dataSources:
             DataSourcesView(launcher: launcher)
-        case .mapUnlock:
-            if let store {
-                MapUnlockSheet(store: store, language: DisplayLanguage.app)
-            }
+        case .mapUnlock(let store):
+            MapUnlockSheet(store: store, language: DisplayLanguage.app)
         case .linkedPage(let page):
             SafariView(url: page.url)
                 .ignoresSafeArea()
-        case .soundHub:
-            if let session {
-                MelodyWorkshopView(
-                    session: session,
-                    draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
-                    initialTab: .cabChime
-                )
-                .coversTheMap(session)
-            }
+        case .soundHub(let session):
+            MelodyWorkshopView(
+                session: session,
+                draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
+                initialTab: .cabChime
+            )
+            .coversTheMap(session)
         }
     }
 
@@ -410,9 +411,9 @@ struct SettingsView: View {
             .pickerStyle(.menu)
             .disabled(!audio.soundsOn)
             .accessibilityIdentifier("settings.melodyTimbre")
-            if session != nil {
+            if let session {
                 Button {
-                    activeSheet = .soundHub
+                    activeSheet = .soundHub(session)
                 } label: {
                     Label {
                         Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
@@ -509,6 +510,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.festiveDecorations")
             }
+            taiwanOverlayRow
             // Decision 1288: the system's cache of the map packs broke when
             // the app was updated; only reinstalling the app mends it.
             let _ = mapPackQueueChanges
@@ -573,10 +575,38 @@ struct SettingsView: View {
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
                 mapPackProgress += 1
             }
+            .onReceive(NotificationCenter.default.publisher(for: TaiwanOverlayPackStore.changed).receive(on: DispatchQueue.main)) { _ in
+                taiwanOverlayNews += 1
+            }
         } header: {
             Text("Map")
         } footer: {
             Text("Day and night: the map gets dark at night, and stations, trains and windows light up. Weather effects: rain and lightning on rainy and stormy days, and a typhoon sign at the stations a typhoon hits. Real trains: on a real-world map, the real lines' trains run faintly by their timetables; they carry none of your passengers and never get in your trains' way. Frame rate: the flat map shows how smoothly it draws; tap the number to see what takes the time.")
+        }
+    }
+
+    /// Decision 2074: Taiwan's extra layers on or off, only while a signed
+    /// pack of them is loaded; nothing at all otherwise.
+    @ViewBuilder
+    private var taiwanOverlayRow: some View {
+        let _ = taiwanOverlayNews
+        if TaiwanOverlayPackStore.loadedPack != nil {
+            Toggle(isOn: Binding(
+                get: { launcher.preferences.isTaiwanPlusEnabled },
+                set: { launcher.setTaiwanPlusEnabled($0) }
+            )) {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: TaiwanOverlayPackStore.settingTitle(in: DisplayLanguage.app))
+                        Text(verbatim: TaiwanOverlayPackStore.settingNote(in: DisplayLanguage.app))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "building.2")
+                }
+            }
+            .accessibilityIdentifier("settings.taiwanPlus")
         }
     }
 
@@ -1410,7 +1440,7 @@ struct SettingsView: View {
                 }
             }
             MapUnlockRow(snapshot: store.snapshot, language: language, style: .settings) {
-                activeSheet = .mapUnlock
+                activeSheet = .mapUnlock(store)
             }
             Button {
                 Task { await store.restore() }

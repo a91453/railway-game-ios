@@ -539,4 +539,21 @@ final class SantaSleighDroneTests: XCTestCase {
         XCTAssertFalse(Drone.holds(atX: 80, y: 28, size: 56))
         XCTAssertFalse(Drone.holds(atX: 28, y: -40, size: 56))
     }
+
+    /// Decision 2102: the controls are measured in a `ViewThatFits`, so
+    /// their buttons are written out, not in a `ForEach` (CRASH101); every
+    /// speed and view still has its own, in order.
+    func testEverySpeedAndViewHasItsButtonWrittenOut() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DSantaDroneOverlay.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertFalse(source.contains("ForEach("))
+        func written(_ helper: String) -> [String] {
+            source.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { $0.hasPrefix("\(helper)(.") }
+        }
+        XCTAssertEqual(written("speedChoice"), Drone.Speed.allCases.map { "speedChoice(.\($0), chosen: reading.speedAsked)" })
+        XCTAssertEqual(written("viewChoice"), Drone.View.allCases.map { "viewChoice(.\($0), chosen: reading.view)" })
+    }
 }

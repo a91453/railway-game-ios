@@ -82,6 +82,38 @@ final class OverseasSightsTests: XCTestCase {
         XCTAssertEqual(AttractionCatalog.withSights(opened), opened)
     }
 
+    /// Decision 2065: a Hong Kong save holds its theme park by the name it
+    /// had. Loaded and opened now, the park has its new names, keeps its
+    /// number, place, shop and counts, and gets no second one beside it.
+    func testAnOlderHongKongSavesThemeParkTakesItsNewName() throws {
+        var world = GameWorld.newOverseasGame(try ground(.hongKong), balance: Money(100_000_000))
+        world.setEconomyMode(.management)
+        world.setTourism(try XCTUnwrap(world.tourism?.attractions).map { sight in
+            guard sight.englishName == "Penny's Bay Theme Park" else { return sight }
+            return Attraction(id: sight.id, name: "香港迪士尼樂園", englishName: "Hong Kong Disneyland",
+                              point: sight.point, kind: sight.kind, baseStars: sight.baseStars)
+        })
+        let old = try XCTUnwrap(world.tourism?.attractions.first { $0.englishName == "Hong Kong Disneyland" })
+        try world.investInSouvenirShop(of: old.id)
+        let save = try JSONEncoder().encode(SavedGame(world: world))
+        let loaded = try JSONDecoder().decode(SavedGame.self, from: save).world
+
+        let opened = AttractionCatalog.withSights(loaded)
+        let before = try XCTUnwrap(loaded.tourism), after = try XCTUnwrap(opened.tourism)
+        XCTAssertEqual(after.attractions.map(\.englishName), AttractionCatalog.hongKongSpots.map(\.englishName))
+        XCTAssertEqual(after.attractions.map(\.name), AttractionCatalog.hongKongSpots.map(\.name))
+        XCTAssertEqual(after.nextID, before.nextID)
+        for (was, now) in zip(before.attractions, after.attractions) where was.id != old.id { XCTAssertEqual(was, now) }
+        let was = try XCTUnwrap(before.attractions.first { $0.id == old.id })
+        let now = try XCTUnwrap(after.attractions.first { $0.id == old.id })
+        XCTAssertEqual(now.souvenir, 1)
+        XCTAssertEqual([now.yesterday, now.thisYear, now.lastYear], [was.yesterday, was.thisYear, was.lastYear])
+        XCTAssertEqual(now.point, was.point)
+        XCTAssertEqual(now.stars, was.stars)
+        XCTAssertEqual(AttractionCatalog.withSights(opened), opened, "opened again it changes nothing")
+        XCTAssertEqual(try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: opened))).world, opened)
+    }
+
     /// Decision 994: every Japanese sight lies in Fukuoka, Saga or
     /// Kumamoto prefecture, decision 997: or Nagasaki, decision 1070: or
     /// Kagoshima, decision 1115: or Yamaguchi, decision 1128: or Oita or

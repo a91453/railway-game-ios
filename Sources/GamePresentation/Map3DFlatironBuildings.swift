@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// FUSE-FLATIRON: the local studio's three triangular flatiron buildings for
-/// acute street corners (`a91453/railway-assets-private-2`
+/// acute street corners (the private assets repository's
 /// `game-art-previews/docs/art/flatiron-buildings-2026-11/revision-1`, #820;
 /// lessons in `docs/studio/lessons/flatiron-buildings.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``Map3DFlatironBuildingsMesh``):

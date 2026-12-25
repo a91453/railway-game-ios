@@ -3,7 +3,7 @@
 // them in its north inner enclosure: the main hall (主祭殿) raised on its
 // posts, three floors under its thatched roof, and the watchtower
 // (物見櫓) on its six legs. Modelled by the local studio from
-// photographs and OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// photographs and OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/jp-yoshinogari-2026-11/revision-2`, #654;
 // lessons in `docs/studio/lessons/jp-yoshinogari.md`), the studio's +x
 // along each ridge, and written here by `tools/landmarks/glb_to_swift.py

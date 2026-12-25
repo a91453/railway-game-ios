@@ -76,17 +76,18 @@ final class Map3DKansaiStationsTests: XCTestCase {
     }
 
     /// Every check of one landmark standing over `stationName` with
-    /// `order` bought.
+    /// `order` bought. `sinking` is how far its foot goes under its middle
+    /// by design, where that is under its floor (its `sink`).
     @discardableResult
     func verify(_ landmark: Map3DLandmarkRegistration, over stationName: String, start: Int = 0, buying order: [String], flat: Bool = false,
-                file: StaticString = #filePath, line: UInt = #line) throws -> Measured {
+                sinking: Float = 0, file: StaticString = #filePath, line: UInt = #line) throws -> Measured {
         let said = order.joined(separator: ", ") + (flat ? ", flat" : "")
         let session = try Self.session(start: start, buying: order, flat: flat)
         let m = try Self.measure(landmark, in: session)
         Self.report(landmark, said, m)
         XCTAssertTrue(m.place.stands, "\(landmark.id) [\(said)] stands (share \(m.place.share))", file: file, line: line)
         XCTAssertTrue(m.built, "\(landmark.id) [\(said)] built", file: file, line: line)
-        XCTAssertLessThan(m.sunk, Map3DLandmarkGroundTests.sunk, "\(landmark.id) [\(said)]: the ground over its floor", file: file, line: line)
+        XCTAssertLessThan(m.sunk - sinking, Map3DLandmarkGroundTests.sunk, "\(landmark.id) [\(said)]: the ground over its floor", file: file, line: line)
         XCTAssertLessThan(m.nearCut, 0.01, file: file, line: line)
         XCTAssertLessThan(m.farCut, 0.01, file: file, line: line)
         if let model = landmark.station?.railHeight, let rails = m.place.rails {

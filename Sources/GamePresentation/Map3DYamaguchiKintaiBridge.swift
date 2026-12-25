@@ -5,7 +5,7 @@
 // four cutwater stone piers and the two stone abutments, the pale
 // weathered deck, the dark grey railings and the dark ribs under the
 // arches. Modelled by the local studio from photographs, Iwakuni City's
-// figures and OSM way 34582350 (`a91453/railway-assets-private-2`
+// figures and OSM way 34582350 (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-kintai-rurikoji-2026-12/revision-2`,
 // #977; lessons in `docs/studio/lessons/yamaguchi-landmarks-kintai-rurikoji.md`),
 // its +x (the bridge's axis) turned onto the way's line (307.0° east of

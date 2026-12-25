@@ -6,7 +6,7 @@
 // its south front and the two tall Canary palms either side of it, and
 // the north wing a storey higher with its canopied door. Modelled by the
 // local studio from photographs and OSM relation 3817243
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/miyazaki-landmark-kencho-2026-12/revision-2`,
 // #1019; lessons in `docs/studio/lessons/miyazaki-landmark-kencho.md`),
 // its walls squared to x and y by turning the outline 3.64°, turned back

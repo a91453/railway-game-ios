@@ -92,7 +92,7 @@ public enum Map3DLineEraStore {
 }
 
 /// Vintage line-era trackside accessories (`FUSE-LINE-ERA`, #821): the local
-/// studio's five palette-coloured models (`a91453/railway-assets-private-2`
+/// studio's five palette-coloured models (the private assets repository's
 /// `game-art-previews/docs/art/line-era-vintage-2026-11/revision-2`; lessons in
 /// `docs/studio/lessons/line-era-vintage.md`), each with a near and a far LOD:
 /// - ``Unit/catenaryWood``: tapered octagonal wooden single-track catenary mast
