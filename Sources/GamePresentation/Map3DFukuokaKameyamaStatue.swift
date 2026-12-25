@@ -4,7 +4,7 @@
 // 4.84 m tall on a tall square granite base, 9.50 m in all. An
 // AI-generated model (Meshy, from a written description only, no
 // photograph), simplified and recoloured by the local studio
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/fukuoka-statue-kameyama-2026-12/revision-2`,
 // #1084; lessons in `docs/studio/lessons/fukuoka-statue-kameyama.md`).
 // It faces +x; turned 150.9° anticlockwise (`tools/landmarks/glb_to_swift.py

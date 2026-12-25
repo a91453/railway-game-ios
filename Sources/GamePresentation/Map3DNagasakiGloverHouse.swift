@@ -2,7 +2,7 @@
 // with its stone-flagged verandas and chimneys in Glover Garden, up the
 // hill from Ōura Church and the Ōura Tenshudō tram stop, on the Nagasaki
 // end of the Fukuoka map. Modelled by the local studio from photographs and
-// OSM way 253877520 (`a91453/railway-assets-private-2`
+// OSM way 253877520 (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-oura-glover-2026-12/revision-3`,
 // #930; lessons in `docs/studio/lessons/nagasaki-landmarks-oura-glover.md`),
 // turned 12° clockwise, its front bay into the outline's south lobe (the

@@ -8,7 +8,7 @@
 // steel walkways, railings and the single track over them. No line of
 // the game runs over it. Modelled by the local studio from photographs,
 // the bridge's drawing, OSM way 639991508 and GSI's 5 m DEM
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/miyazaki-landmark-takachiho-bridge-2026-12/revision-2`,
 // #1026; lessons in `docs/studio/lessons/miyazaki-landmark-takachiho-bridge.md`).
 //

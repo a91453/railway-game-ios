@@ -6,7 +6,7 @@ import Map3DMeshData
 /// Rovaniemi carry at their back, as the local studio modelled it in
 /// Blender from photographs (26.70 m between buffers, on the 1,524 mm
 /// gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-car-carrier-2026-11/revision-1`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// No company mark or lettering is drawn. The night train's last cars

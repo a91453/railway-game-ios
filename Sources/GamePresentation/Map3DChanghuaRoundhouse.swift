@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 // The Changhua Roundhouse (彰化扇形車庫, 1922), decision 581 rebuilt by
-// decision 1154: the owner's earlier version's roundhouse (SwiftRailMac
+// decision 1154: the owner's earlier version's roundhouse (model
 // `item_0b7296fe8458392569167aac.glb`, the same model decision 1135 laid
 // at Bungo-Mori) laid on OpenStreetMap's fan (way 220285047, its turntable
 // way 220285048 and its 12 stall tracks, ODbL) and coloured from

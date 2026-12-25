@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// FUSE-TERMINAL-HALL: the local studio's vaulted terminal hall
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/terminal-hall-2026-11/revision-2`, #819;
 /// lessons in `docs/studio/lessons/terminal-hall.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``Map3DTerminalHallMesh``):
@@ -92,7 +92,7 @@ enum Map3DTerminalHall {
 }
 
 /// FUSE-TERMINAL-HALL: the local studio's flagship commercial station building
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/terminal-hall-2026-11/revision-2`, #819;
 /// lessons in `docs/studio/lessons/terminal-hall.md`), written in with
 /// `tools/train-models/glb_to_swift.py --centimetres`

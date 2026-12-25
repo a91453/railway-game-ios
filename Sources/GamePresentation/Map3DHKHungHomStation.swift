@@ -8,7 +8,7 @@
 // elevated concrete station podium (way/224509062 north half, truncated strictly
 // at local Y = -95.00 m to stay clear of Hong Kong Coliseum). Modelled from
 // scratch by the local studio from OpenStreetMap footprints (ODbL 1.0) and
-// street photographs (`a91453/railway-assets-private-2`
+// street photographs (the private assets repository's
 // `game-art-previews/docs/art/hk-hung-hom-station-2026-12/revision-1`; lessons
 // in `docs/studio/lessons/hk-hung-hom-station.md`), turned 5.2° clockwise so its
 // local +Y axis aligns to the real 5.2° NNE podium bearing (+X at 95.2° ESE) and

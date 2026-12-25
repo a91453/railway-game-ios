@@ -4,7 +4,7 @@ import Map3DMeshData
 /// double eaves (Haishen Temple before, Wenchang Pavilion behind) on the
 /// brick platform of the Dutch fort, the nine steles on their stone
 /// tortoises before it. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-chihkan-tower-2026-11/revision-3`,
 /// #297; lessons in `docs/studio/lessons/tw-chihkan-tower.md`), turned
 /// 9.3° clockwise as OpenStreetMap's Haishen Temple stands (way

@@ -9,8 +9,8 @@
 // timber-slat soffit, and south-side curved promenade and shops.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-oita-2026-12/revision-1`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
 // 33.2328, 131.6064 shifted -7.21 m east and +9.92 m north in

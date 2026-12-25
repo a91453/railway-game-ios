@@ -4,7 +4,7 @@ import Map3DMeshData
 /// main house with its pointed tower, two dark log houses, the stone
 /// posts and the white line on the ground. Modelled by the local studio
 /// from photographs and OpenStreetMap's outlines
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/rovaniemi-landmarks-2026-11/revision-4`,
 /// #226), its white line along x (east), and written here by
 /// `tools/landmarks/glb_to_swift.py` (``encoded``).

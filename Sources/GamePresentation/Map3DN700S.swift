@@ -1,7 +1,7 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 979: the N700S, the owner's old cars (SwiftRailMac's c264b30b,
+/// Decision 979: the N700S, the owner's old cars (model c264b30b,
 /// the cab car, 2cf2255b, the middle car, and 8d903762, the car under the
 /// pantograph with its cover and shields: a long nose, a white body, two
 /// blue lines under the windows, grey skirts, two bogies and eight

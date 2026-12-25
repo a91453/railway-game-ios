@@ -17,7 +17,7 @@
 // Information Authority of Japan Optimized Vector Tiles (`optimal_bvmap-v1`
 // roof outline `BldA[189]` and `RailCL[8]`/`RailCL[9]` 0.2° N twin-track
 // centreline), OpenStreetMap footprints (ODbL 1.0), and Wikimedia Commons
-// site photographs (`a91453/railway-assets-private-2`
+// site photographs (the private assets repository's
 // `game-art-previews/docs/art/jp-station-hyugashi-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-hyugashi.md`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 89.8 --centre` (``encoded``) so

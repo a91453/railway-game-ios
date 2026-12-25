@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1132: the Kaohsiung light rail's second fleet, Alstom's
 /// Citadis 305 (the second phase's fifteen trains), as the local studio
-/// modelled it from photographs (`a91453/railway-assets-private-2`,
+/// modelled it from photographs (the private assets repository,
 /// `game-art-previews/docs/art/klrt-caf-citadis-2026-12/revision-3`, whose
 /// far version is cut down so each half train's far is under half its near
 /// one; see ``Map3DKaohsiungCAF``), written here by

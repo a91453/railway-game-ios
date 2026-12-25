@@ -9,7 +9,7 @@ import Map3DMeshData
 /// ``Map3DFinlandPantograph``): a rounded cab at each end with a raked windscreen, the grey
 /// roof band with its row of grilles, the green band and the green slanted
 /// block at each side's left-hand end, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-sr2-loco-2026-11/revision-4`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// company mark, lettering or number is drawn. Its cab windows are dark

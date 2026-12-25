@@ -7,7 +7,7 @@ import Map3DMeshData
 /// couplers, 3.20 m wide, 5.20 m tall, on the 1,524 mm gauge), one palette
 /// colour a triangle, the window bays one by one, the doors white with a
 /// narrow window, the green band and the green blocks round the doors
-/// faces of their own (`a91453/railway-assets-private-2`,
+/// faces of their own (the private assets repository,
 /// `game-art-previews/docs/art/finland-ic-double-deck-2026-11/revision-6`),
 /// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// The coaches the Sr2 hauls (``Map3DFinlandSr2``). No company mark,

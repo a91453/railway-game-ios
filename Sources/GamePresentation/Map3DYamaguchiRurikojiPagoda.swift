@@ -5,7 +5,7 @@
 // front photograph), only the second storey with a balcony, the white
 // plaster between the brackets, the patinated bronze finial 31.2 m up, on
 // its stone podium. Modelled by the local studio from photographs and OSM
-// way 297966191 (`a91453/railway-assets-private-2`
+// way 297966191 (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-kintai-rurikoji-2026-12/revision-2`,
 // #977; lessons in `docs/studio/lessons/yamaguchi-landmarks-kintai-rurikoji.md`),
 // its +x turned onto the outline's sides (106.9° east of north), so its

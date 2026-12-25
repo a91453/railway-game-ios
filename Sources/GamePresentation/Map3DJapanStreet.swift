@@ -8,7 +8,7 @@ import Map3DMeshData
 /// there with no models of their own.
 ///
 /// - The utility poles were modelled by the local studio from photographs
-///   (`a91453/railway-assets-private-2`
+///   (the private assets repository's
 ///   `game-art-previews/docs/art/jp-street-signals-poles-2026-12/revision-1`),
 ///   replacing the earlier version's 「電柱」 (401–405), and written here
 ///   by `tools/train-models/glb_to_swift.py` (`to_game_swift.py --table
@@ -22,7 +22,7 @@ import Map3DMeshData
 ///   curved arm reaching toward the model's left (the road, as
 ///   ``Map3DProp/lamp``'s), lit after dark on its downward lens alone.
 /// - The pedestrian signals were modelled by the local studio from
-///   photographs (`a91453/railway-assets-private-2`
+///   photographs (the private assets repository's
 ///   `game-art-previews/docs/art/jp-street-signals-2026-11/revision-2`,
 ///   whose head is dark as Japan's are; the first round's was pale)
 ///   and written here by `tools/train-models/glb_to_swift.py`

@@ -6,7 +6,7 @@ import Map3DMeshData
 /// into one line in 2021), as the local studio modelled them in Blender
 /// from photographs and the published dimensions (cab cars 25.28 m, the
 /// others 24.136 m, 3.1 m wide), one palette colour a triangle, the doors,
-/// windows and blue band faces of their own (`a91453/railway-assets-private`,
+/// windows and blue band faces of their own (the private assets repository,
 /// `game-art-previews/docs/art/mtr-tuen-ma-line-2026-11/revision-4`), and
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

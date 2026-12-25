@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1116: three of JR Kyushu's sightseeing trains, as the local
-/// studio modelled them from photographs (`a91453/railway-assets-private-2`,
+/// studio modelled them from photographs (the private assets repository,
 /// `game-art-previews/docs/art/`: `kyushu-ibusuki-tamatebako-2026-12/revision-1`,
 /// `kyushu-yufuin-no-mori-2026-12/revision-2` (decision 1689: its
 /// `revision-3` in its place) and `kyushu-asoboy-2026-12/revision-1`
