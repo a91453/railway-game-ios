@@ -165,6 +165,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (decision 737): as drawn the ground is under all of its pitch
         // (`Map3DKaohsiungNationalStadiumTests`).
         "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
+        // Decision 2073, Ikuta Shrine in Kobe (`sink` 5.2 m, how deep its
+        // bases go): the map climbs 2.4 m from its middle to the north end
+        // of its wood, and this measure takes the ground at its middle for
+        // its floor. What stands there has its floor as much higher, and the
+        // ground is over none of its paving or steps (`Map3DIkutaShrineTests`).
+        "jp-landmark-ikuta-shrine",
         // Decision 2004, the former Taichung Prefectural Hall (`sink` 1.24 m,
         // leaning with its ground): the ground is 0.9 m higher at the north
         // wing's end than at its middle, which this measure takes for its
