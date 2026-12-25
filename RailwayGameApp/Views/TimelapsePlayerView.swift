@@ -221,7 +221,7 @@ private struct TimelapseCredit: View {
 
     var body: some View {
         if world.geoAnchor != nil {
-            Text(verbatim: DataSourceCredits.mapCorner(baseMap: false, railways: true, in: language))
+            Text(verbatim: DataSourceCredits.mapCorner(baseMap: false, railways: true, at: world.geoAnchor, in: language))
                 .font(.caption2)
                 .foregroundStyle(Theme.textSecondary)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
