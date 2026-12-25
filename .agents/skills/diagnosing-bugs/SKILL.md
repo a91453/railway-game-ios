@@ -5,7 +5,7 @@ description: 難修的 bug 與效能退步怎麼查：先做出一個會在這�
 
 # 查 bug：公開的程式規則
 
-完整的症狀對照表、縮小與假說流程、探針慣例與歷次踩坑指南，2026-12-06 搬至私有庫 `a91453/railway-assets-private-2`（`../railway-assets-private-2/docs/studio/skills/diagnosing-bugs.md`）。**查難修 bug 或效能退步之前先讀那一份**；這裡只留公開核心原則與測試指令。
+完整的症狀對照表、縮小與假說流程、探針慣例與歷次踩坑指南，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/diagnosing-bugs.md`。**查難修 bug 或效能退步之前先讀那一份**；這裡只留公開核心原則與測試指令。
 
 ## 公開程式規則與檢查
 
