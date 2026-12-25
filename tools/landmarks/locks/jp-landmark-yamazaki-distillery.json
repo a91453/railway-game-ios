@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-yamazaki-distillery: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-yamazaki-distillery" : {
+      "hash" : "0c954d2f2cfc0101",
+      "triangles" : 2988
+    },
+    "jp-landmark-yamazaki-distillery-far" : {
+      "hash" : "c809403ea6927f77",
+      "triangles" : 1296
+    }
+  }
+}

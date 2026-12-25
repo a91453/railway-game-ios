@@ -150,6 +150,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // their paving the map cuts it away (`terraces`), which this measure
         // does not read (`Map3DNagasakiTemplesTests`).
         "jp-landmark-sofukuji-nagasaki", "jp-landmark-chinzei-suwa-shrine",
+        // Decision 2112, the red brick distillery at Shimamoto (`sink`
+        // 5.60 m), 194 m up a levelled site between two hillsides: this
+        // measure reads the ground before the surveyed one is laid, a slope
+        // that rises up to 12.77 m over the model's floor. As the map
+        // draws it the ground is over none of its lawns, paving or windows
+        // (`Map3DYamazakiDistilleryTests`).
+        "jp-landmark-yamazaki-distillery",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
