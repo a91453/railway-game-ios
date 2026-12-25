@@ -41,12 +41,12 @@ internal object LineCapacityEngine {
         /**
          * Maximum trains this service can run (`ServiceCapacityProfile.maximum(roundTrip:ring:)`).
          * A controlled single-track ring can have a zero paired maximum.
+         * As wide as Swift's 64-bit `Int` (decision 2200).
          */
-        fun maximum(roundTrip: Long, ring: Boolean): Int {
+        fun maximum(roundTrip: Long, ring: Boolean): Long {
             val quotient = roundTrip / minimumHeadway
-            val raw = if (ring && hasSingleTrack) quotient else maxOf(1L, quotient)
-            val each = raw.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
-            return if (ring) Math.multiplyExact(each, 2) else each
+            val each = if (ring && hasSingleTrack) quotient else maxOf(1L, quotient)
+            return if (ring) Math.multiplyExact(each, 2L) else each
         }
 
         companion object {

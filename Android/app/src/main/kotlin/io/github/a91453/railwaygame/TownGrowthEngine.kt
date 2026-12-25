@@ -165,7 +165,7 @@ internal object TownGrowthEngine {
             val served = Math.subtractExact(record.arrived, place.counted)
             val rate = TownGrowth.growth(served, demand.dailyTrips, reached[record.station] ?: 0L)
             val trips = grown(demand.dailyTrips, rate, place.base)
-            val change = (trips - demand.dailyTrips) * 1_000L / maxOf(1L, demand.dailyTrips)
+            val change = Math.multiplyExact(trips - demand.dailyTrips, 1_000L) / maxOf(1L, demand.dailyTrips)
             places += place.copy(counted = record.arrived, lastGrowth = change.coerceIn(-1_000L, 1_000L))
             if (trips == demand.dailyTrips) return@map record
             forgetsPlan = true
@@ -179,7 +179,7 @@ internal object TownGrowthEngine {
     private fun grown(trips: Long, rate: Long, base: Long): Long {
         val limit = minOf(StationDemand.MAXIMUM_DAILY_TRIPS, Math.multiplyExact(base, TownGrowth.MAXIMUM_GROWTH))
         val product = Math.multiplyExact(trips, rate)
-        var grown = trips + (product + if (rate >= 0L) 500L else -500L) / 1_000L
+        var grown = Math.addExact(trips, Math.addExact(product, if (rate >= 0L) 500L else -500L) / 1_000L)
         if (rate > 0L && grown == trips) grown += 1L
         return maxOf(base, minOf(limit, grown))
     }

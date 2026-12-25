@@ -585,14 +585,13 @@ internal object ScheduledTrafficEngine {
             ServicePathEngine.path(ways, plain(start), toStation.rawValue, length, eligible, keepingLeft, paths)
         }
 
-        // Swift leaves `keepingLeft` out here, which means it does: a line that keeps right keeps right in either world.
         override fun trafficPath(
             start: TrainPosition,
             toStation: StationID,
             length: Long,
             only: EmptyRunPlatBerth?,
             keepingLeft: Boolean,
-        ): EmptyRunPlatPath? = ServicePathEngine.trafficPath(ways, plain(start), toStation.rawValue, length, only = only)
+        ): EmptyRunPlatPath? = ServicePathEngine.trafficPath(ways, plain(start), toStation.rawValue, length, only = only, keepingLeft = keepingLeft)
 
         override fun turnedRound(placement: LineRunsEngine.TrainPlacement): LineRunsEngine.TrainPlacement =
             placed(ServicePathEngine.turnedRound(ways, plain(placement)))

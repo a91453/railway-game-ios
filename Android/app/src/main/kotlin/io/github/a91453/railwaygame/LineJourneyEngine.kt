@@ -227,7 +227,7 @@ internal object LineJourneyEngine {
     )
 
     /** Planned `(trains, headway)` for one service. */
-    data class ServicePlan(val trains: Int, val headway: Long)
+    data class ServicePlan(val trains: Long, val headway: Long)
 
     /** Output of `ServiceLine.services(at:roundTrips:capacities:)`. */
     data class ServicesResult(val plans: List<ServicePlan?>, val loads: List<Int>)
@@ -314,7 +314,7 @@ internal object LineJourneyEngine {
                 }
                 val gap = asRunsLine().runHeadway
                 return ServicesResult(
-                    plans = listOf(ServicePlan(trains = trains.size, headway = gap)),
+                    plans = listOf(ServicePlan(trains = trains.size.toLong(), headway = gap)),
                     loads = List(segments) { loadOfHeadway(gap) },
                 )
             }
@@ -352,10 +352,10 @@ internal object LineJourneyEngine {
                 for (seg in spanStart until spanEnd) {
                     room = minOf(room, SEGMENT_CAPACITY - loads[seg])
                 }
-                var fits = 0
-                var tooMany = wanted.trains + 1
-                while (tooMany - fits > 1) {
-                    val middle = fits + (tooMany - fits) / 2
+                var fits = 0L
+                var tooMany = Math.addExact(wanted.trains, 1L)
+                while (tooMany - fits > 1L) {
+                    val middle = fits + (tooMany - fits) / 2L
                     val gap = headwayOf(middle, roundTrip, targets[level])
                     val singleFits = capacity?.let { profile ->
                         profile.work.indices.all { seg ->
@@ -369,7 +369,7 @@ internal object LineJourneyEngine {
                         tooMany = middle
                     }
                 }
-                if (fits <= 0) {
+                if (fits <= 0L) {
                     plans += null
                     continue
                 }
@@ -553,7 +553,7 @@ internal object LineJourneyEngine {
         lineId: Long,
         pattern: Int? = null,
         ops: JourneyOps,
-    ): Int? {
+    ): Long? {
         val line = world.line(lineId) ?: return null
         val service = line.service(pattern) ?: return null
         val j = journey(world, line, service, ops = ops) ?: return null
@@ -563,8 +563,8 @@ internal object LineJourneyEngine {
             return ops.capacityProfile(line, service, j, layout, outer)
                 .maximum(roundTrip = j.roundTripMinutes, ring = j.isRing)
         }
-        val eachWay = maxOf(1L, j.roundTripMinutes / MINIMUM_HEADWAY_MINUTES).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
-        return if (j.isRing) Math.multiplyExact(eachWay, 2) else eachWay
+        val eachWay = maxOf(1L, j.roundTripMinutes / MINIMUM_HEADWAY_MINUTES)
+        return if (j.isRing) Math.multiplyExact(eachWay, 2L) else eachWay
     }
 
     /** `GameWorld.lineTrainsInService(_:at:pattern:)`. */
@@ -574,10 +574,10 @@ internal object LineJourneyEngine {
         level: ServiceLevel,
         pattern: Int? = null,
         ops: JourneyOps,
-    ): Int? {
+    ): Long? {
         val data = serviceRoundTrips(world, lineId, pattern, ops) ?: return null
         if (data.roundTrips[data.service] == null) return null
-        return data.line.services(level, data.roundTrips, data.capacities).plans[data.service]?.trains ?: 0
+        return data.line.services(level, data.roundTrips, data.capacities).plans[data.service]?.trains ?: 0L
     }
 
     /** `GameWorld.lineHeadway(_:at:pattern:)`. */
@@ -805,17 +805,17 @@ internal object LineJourneyEngine {
         capacity: LineCapacityEngine.ServiceCapacityProfile?,
     ): ServicePlan? {
         val maximum = capacity?.maximum(roundTrip = roundTrip, ring = false)
-            ?: maxOf(1L, roundTrip / MINIMUM_HEADWAY_MINUTES).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+            ?: maxOf(1L, roundTrip / MINIMUM_HEADWAY_MINUTES)
         val target = targets[level]
         val count = if (target != null) {
             minOf(
-                LineRunsEngine.dividedRoundingUp(roundTrip, target).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+                LineRunsEngine.dividedRoundingUp(roundTrip, target),
                 maximum,
             )
         } else {
-            minOf(counts[level], maximum)
+            minOf(counts[level].toLong(), maximum)
         }
-        if (count <= 0) return null
+        if (count <= 0L) return null
         return ServicePlan(trains = count, headway = headwayOf(count, roundTrip, target))
     }
 
@@ -826,23 +826,23 @@ internal object LineJourneyEngine {
         lap: Long,
         capacity: LineCapacityEngine.ServiceCapacityProfile?,
     ): ServicePlan? {
-        val maximum = capacity?.let { it.maximum(roundTrip = lap, ring = true) / 2 }
-            ?: maxOf(1L, lap / MINIMUM_HEADWAY_MINUTES).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+        val maximum = capacity?.let { it.maximum(roundTrip = lap, ring = true) / 2L }
+            ?: maxOf(1L, lap / MINIMUM_HEADWAY_MINUTES)
         val target = targets[level]
         val eachWay = if (target != null) {
             minOf(
-                LineRunsEngine.dividedRoundingUp(lap, target).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+                LineRunsEngine.dividedRoundingUp(lap, target),
                 maximum,
             )
         } else {
-            minOf(counts[level] / 2, maximum)
+            minOf(counts[level] / 2L, maximum)
         }
-        if (eachWay <= 0) return null
-        return ServicePlan(trains = Math.multiplyExact(2, eachWay), headway = headwayOf(eachWay, lap, target))
+        if (eachWay <= 0L) return null
+        return ServicePlan(trains = Math.multiplyExact(2L, eachWay), headway = headwayOf(eachWay, lap, target))
     }
 
-    private fun headwayOf(trains: Int, roundTrip: Long, target: Long?): Long {
-        val shared = LineRunsEngine.dividedRoundingUp(roundTrip, trains.toLong())
+    private fun headwayOf(trains: Long, roundTrip: Long, target: Long?): Long {
+        val shared = LineRunsEngine.dividedRoundingUp(roundTrip, trains)
         return maxOf(target ?: shared, shared)
     }
 
