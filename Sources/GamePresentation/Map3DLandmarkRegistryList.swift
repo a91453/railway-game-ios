@@ -286,6 +286,7 @@ extension Map3DLandmarkRegistry {
         Map3DBritishConsulateTakow.registration,
         Map3DTainanJudicialMuseum.registration,
         Map3DHanshinKoshienStadium.registration,
+        Map3DHanazonoRugbyStadium.registration,
         Map3DAmagasakiCastle.registration,
         Map3DTaipeiMusicCenter.registration,
         Map3DTainanConfuciusTemple.registration,
