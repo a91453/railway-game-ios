@@ -241,7 +241,9 @@ extension Map3DScene {
         var studyRegion: WorldRegion?
         var nearMeshes: [ChunkKey: Map3DMesh] = [:]
         /// Decision 370: colours the model look leaves as they are besides
-        /// ``Map3DLook``'s own (the lines' bands).
+        /// ``Map3DLook``'s own, in every chunk (the lines' bands). Only
+        /// what every build of a chunk adds alike: a landmark's go in its
+        /// own chunk (``keepLandmarkColours(_:at:)``, decision 2054).
         var keptColours = Set<UInt32>()
         var farMeshes: [ChunkKey: Map3DMesh] = [:]
         /// Decision 455: whether the simplified city's boxes are kept as
@@ -544,6 +546,7 @@ extension Map3DScene {
             var built: [Chunk] = []
             built.reserveCapacity(sortedKeys.count)
             for key in sortedKeys {
+                let kept = keptColours(in: key)
                 var mesh = meshes.removeValue(forKey: key) ?? Map3DMesh()
                 let baseIndexCount = mesh.indices.count
                 // Decision 709: the ground's lesser roads last.
@@ -556,7 +559,7 @@ extension Map3DScene {
                 // Decision 1437: the kit layouts drawn as instances, those
                 // whose colours this scene keeps out of the look copied
                 // into the closest detail before it.
-                let cityKits = state.cityKits.take(key, keeping: keptColours, into: &close)
+                let cityKits = state.cityKits.take(key, keeping: kept, into: &close)
                 var standIn = standInMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 // Decision 709: the simplified city and the shadows, the
                 // largest first.
@@ -568,13 +571,13 @@ extension Map3DScene {
                 let shadowSteps = Map3DFarDetail.order(&chunkShadows, parts: shadowParts.removeValue(forKey: key) ?? []).indices
                 // Decision 370: the city in the model look; decision 451:
                 // its closest detail nearer its own colours.
-                Map3DLook.restyle(&mesh, keeping: keptColours)
-                Map3DLook.restyle(&far, keeping: keptColours)
-                Map3DLook.restyle(&farBoxes, keeping: keptColours)
-                Map3DLook.restyle(&close, keeping: keptColours, strength: Map3DLook.close)
+                Map3DLook.restyle(&mesh, keeping: kept)
+                Map3DLook.restyle(&far, keeping: kept)
+                Map3DLook.restyle(&farBoxes, keeping: kept)
+                Map3DLook.restyle(&close, keeping: kept, strength: Map3DLook.close)
                 var facade = facadeMeshes.removeValue(forKey: key) ?? Map3DMesh()
-                Map3DLook.restyle(&facade, keeping: keptColours, strength: Map3DLook.close)
-                Map3DLook.restyle(&standIn, keeping: keptColours)
+                Map3DLook.restyle(&facade, keeping: kept, strength: Map3DLook.close)
+                Map3DLook.restyle(&standIn, keeping: kept)
                 // Decision 799: a northern map's ground under snow.
                 if snowy {
                     Map3DSnowGround.cover(&mesh)
