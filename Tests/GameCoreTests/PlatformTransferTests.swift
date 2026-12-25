@@ -171,6 +171,76 @@ final class PlatformTransferTests: XCTestCase {
         }
     }
 
+    /// The scene with both lines running, passengers planned over the
+    /// network, and a third line of its own 600 m from S and E: a separate
+    /// part of the route graph. West stands at A and East at B: the island.
+    private static func planned() throws -> (scene: Scene, east: LineID, near: PassengerRouteMemo.Pair, far: PassengerRouteMemo.Pair) {
+        var scene = try scene()
+        try connect(&scene)
+        let (west, east) = try lines(&scene, first: scene.a, second: scene.b)
+        let nodes = try [90_000, 150_000].map { try scene.world.buildTrackNode(at: WorldCoordinate(x: $0, y: 14_000, z: 0)) }
+        let track = try scene.world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .surface)
+        let f = try scene.world.buildStation(named: "F", at: PlanPoint(x: 91_000, y: 14_000)).id
+        let g = try scene.world.buildStation(named: "G", at: PlanPoint(x: 149_000, y: 14_000)).id
+        try scene.world.addTrackPlatform(f, on: track, from: 0, to: 10_240)
+        try scene.world.addTrackPlatform(g, on: track, from: 49_000, to: 59_000)
+        let apart = try scene.world.createLine(named: "Apart", stops: [f, g]).id
+        for line in [west, east, apart] {
+            try scene.world.setLineServiceWindow(line, to: .allDay)
+            // Too long a wait to let a train go by instead of the change.
+            try scene.world.setLineTargetHeadways(line, to: TargetHeadways(peak: 20, offPeak: 20, low: 20))
+        }
+        for station in [scene.w, scene.e, f, g] {
+            try scene.world.setStationDemand(station, to: StationDemand(kind: .residential, dailyTrips: 5_000))
+        }
+        scene.world.setPassengerRoutingMode(.network)
+        return (scene, east, PassengerRouteMemo.Pair(origin: scene.w, destination: scene.e), PassengerRouteMemo.Pair(origin: f, destination: g))
+    }
+
+    /// Decision 2168: a plan after `edit` changes platforms at S works the
+    /// routes through S out again, 12 minutes to 19 for the change, and
+    /// keeps those of the line apart; the world is the one that kept none.
+    private func expectWorkedOutAgain(_ step: String, edit: (inout Scene, LineID) throws -> Void,
+                                      file: StaticString = #filePath, line: UInt = #line) throws {
+        var (scene, east, near, far) = try Self.planned()
+        try scene.world.advance(ticks: 1)
+        XCTAssertEqual(PassengerRouteMemo.components(of: PassengerRouteGraph(world: scene.world)).parts.count, 2, step, file: file, line: line)
+        XCTAssertEqual(scene.world.passengerRouteMemo[near]?.first?.route.transferMinutes, 12, step, file: file, line: line)
+        let kept = try XCTUnwrap(scene.world.passengerRouteMemo[far], step, file: file, line: line)
+
+        try edit(&scene, east)
+        var memo = scene.world.passengerRouteMemo
+        memo.use(PassengerRouteGraph(world: scene.world))
+        XCTAssertNil(memo[near], "\(step): the change costs something else", file: file, line: line)
+        XCTAssertFalse(memo.hasChoices(from: near.origin), step, file: file, line: line)
+        XCTAssertEqual(memo[far], kept, "\(step): the line apart keeps its routes", file: file, line: line)
+
+        var fresh = scene.world
+        fresh.passengerPlan = GameWorld.PassengerPlanCache()
+        fresh.passengerRouteMemo = PassengerRouteMemo()
+        try scene.world.advance(ticks: 1)
+        try fresh.advance(ticks: 1)
+        XCTAssertEqual(scene.world.passengerRouteMemo[near]?.first?.route.transferMinutes, 19, step, file: file, line: line)
+        XCTAssertEqual(scene.world.passengerRouteMemo[near], fresh.passengerRouteMemo[near], step, file: file, line: line)
+        XCTAssertEqual(scene.world, fresh, step, file: file, line: line)
+        XCTAssertEqual(scene.world.passengers, fresh.passengers, step, file: file, line: line)
+    }
+
+    func testNamingAnotherPlatformWorksTheRoutesOutAgain() throws {
+        try expectWorkedOutAgain("East moves from B to C") { scene, east in
+            try scene.world.setLineRoutePreferences(east, to: [LineRoutePreference(from: 1, to: 0, platform: scene.c)])
+        }
+    }
+
+    /// The named platforms stay; a track laid between them ends the island.
+    func testALongerChangeBetweenTheSamePlatformsWorksTheRoutesOutAgain() throws {
+        try expectWorkedOutAgain("a track between A and B") { scene, _ in
+            let from = try scene.world.buildTrackNode(at: WorldCoordinate(x: 40_960, y: Self.y + 6 * Self.unit, z: 0))
+            let to = try scene.world.buildTrackNode(at: WorldCoordinate(x: 61_440, y: Self.y + 6 * Self.unit, z: 0))
+            _ = try scene.world.buildTrackEdge(from: from, to: to, structure: .surface)
+        }
+    }
+
     /// Decision 990: an island between tracks of different gauges (a
     /// conventional line's 1,067 mm beside the Shinkansen's 1,435 mm, as
     /// at Shin-Yatsushiro in 2004–2011) is changed across like any other:
