@@ -321,6 +321,7 @@ extension Map3DLandmarkRegistry {
         Map3DHeijoSuzakumon.registration,
         Map3DRinkuGateTower.registration,
         Map3DUmekojiRoundhouse.registration,
+        Map3DHepFiveFerrisWheel.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
     ]
