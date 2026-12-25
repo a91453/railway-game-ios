@@ -341,6 +341,7 @@ extension Map3DLandmarkRegistry {
         Map3DHepFiveFerrisWheel.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
+        Map3DTsuiSingLau.registration,
         Map3DKemijarviChurch.registration,
     ]
 }
