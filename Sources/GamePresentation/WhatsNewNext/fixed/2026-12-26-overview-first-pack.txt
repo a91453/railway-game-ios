@@ -1,0 +1,2 @@
+en: Starting in Osaka or Fukuoka, the network overview now shows all of Kansai or Kyushu, and places in Japan have their Japanese names when you play in Japanese.
+zh: 從大阪或福岡開局，路網全覽一打開就看得到整個京阪神或九州；日文介面的日本地名改用日文。

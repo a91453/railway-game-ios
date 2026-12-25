@@ -53,6 +53,8 @@ public struct NetworkOverviewBackdrop: Sendable {
     private let west: Double
     private let north: Double
     private let zooms: ClosedRange<Int>
+    /// Decision 2186: whether the places' own names are Japanese.
+    private let isJapan: Bool
     /// Whether the map has a motorway: round Rovaniemi the largest road is
     /// less.
     private var hasMotorways = true
@@ -82,6 +84,7 @@ public struct NetworkOverviewBackdrop: Sendable {
         self.frame = frame
         self.region = region
         self.population = population
+        isJapan = OpenStreetMapBase.isJapan(at: frame.anchor)
         // As ``RealWorldFrame/coordinate(worldX:worldY:)``, the other way.
         let latitude = frame.anchor.latitudeDegrees
         let metre = Double(WorldCoordinate.unitsPerMetre)
@@ -326,6 +329,7 @@ public struct NetworkOverviewBackdrop: Sendable {
                           feature: feature,
                           at: MiniMap.WorldPoint(x: area.minX + Double(point.x) / Tile.side * area.width,
                                                  y: area.minY + Double(point.y) / Tile.side * area.height),
+                          isJapan: isJapan,
                           people: people(near:)
                       )
                 else { continue }
@@ -612,7 +616,7 @@ public struct NetworkOverviewPlace: Hashable, Sendable {
     }
 
     /// `nil` for a place of no use to find one's way by, or with no name.
-    init?(feature: VectorTile.Feature, at point: MiniMap.WorldPoint, people: (MiniMap.WorldPoint) -> Int) {
+    init?(feature: VectorTile.Feature, at point: MiniMap.WorldPoint, isJapan: Bool, people: (MiniMap.WorldPoint) -> Int) {
         guard let local = feature.string("name") else { return nil }
         let kind: Kind
         switch feature.string("class") {
@@ -630,7 +634,7 @@ public struct NetworkOverviewPlace: Hashable, Sendable {
         var names: [DisplayLanguage: String] = [:]
         for language in DisplayLanguage.allCases {
             // The 2D map's own choice of name.
-            let keys = OpenStreetMapBase.labelText(in: language).compactMap { ($0 as? [Any])?.last as? String }
+            let keys = OpenStreetMapBase.labelText(in: language, isJapan: isJapan).compactMap { ($0 as? [Any])?.last as? String }
             names[language] = keys.lazy.compactMap(feature.string).first
         }
         self.init(kind: kind, point: point, weight: Self.seats.firstIndex(of: local).map { -$0 } ?? people(point), names: names)

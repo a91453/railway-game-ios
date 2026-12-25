@@ -19,7 +19,7 @@ import SwiftUI
 /// for the map's credit (decision 191) and MapLibre's attribution button,
 /// which the game draws round (decision 120).
 /// Its place labels are in the player's language
-/// (``OpenStreetMapBase/labelText(in:)``), and Taiwan's real railways are
+/// (``OpenStreetMapBase/labelText(in:isJapan:)``), and Taiwan's real railways are
 /// drawn on it as on Apple's: over the roads, under the labels.
 struct OSMMapBackground: View {
     let realWorld: RealWorldFrame
@@ -184,6 +184,7 @@ private struct OSMMapBackgroundRepresentable: UIViewRepresentable {
             )
                 ?? OpenStreetMapBase.styleURL(dark: dark),
             language: language,
+            anchor: realWorld.anchor,
             railways: railways,
             look: look,
             credits: (
@@ -212,11 +213,18 @@ final class FollowingMapLibreView: MLNMapView {
     /// a loaded style.
     private var styleAddress: String?
     private var styleLoaded = false
-    private var language: DisplayLanguage = .english
+    /// The labels asked for: the player's language, and where the map is,
+    /// whose local names may be in it already (decision 2186).
+    private struct Labels: Equatable {
+        let language: DisplayLanguage
+        let anchor: GeoAnchor
+    }
+
+    private var labels: Labels?
     private var railways: RealRailways?
     private var railwayLook: FollowingMapView.RailwayLook?
-    /// What the loaded style shows: its labels' language and its railways.
-    private var labelled: DisplayLanguage?
+    /// What the loaded style shows: its labels and its railways.
+    private var labelled: Labels?
     private var drawn: FollowingMapView.RailwayLook?
     private var railwayLayers: [String] = []
     /// The railways' shape sources, kept for the next drawing: a source is
@@ -308,11 +316,12 @@ final class FollowingMapLibreView: MLNMapView {
     func show(
         style address: String,
         language: DisplayLanguage,
+        anchor: GeoAnchor,
         railways: RealRailways?,
         look: FollowingMapView.RailwayLook,
         credits: (map: String, railways: String)
     ) {
-        self.language = language
+        labels = Labels(language: language, anchor: anchor)
         self.railways = railways
         railwayLook = look
         if creditTexts != credits {
@@ -433,9 +442,9 @@ final class FollowingMapLibreView: MLNMapView {
 
     private func decorate() {
         guard styleLoaded, let style else { return }
-        if labelled != language {
-            labelled = language
-            label(style)
+        if let labels, labelled != labels {
+            labelled = labels
+            label(style, as: labels)
         }
         if drawn != railwayLook {
             drawn = railwayLook
@@ -554,8 +563,9 @@ final class FollowingMapLibreView: MLNMapView {
     // MARK: - Labels
 
     /// Every place label in the player's language; road numbers as they are.
-    private func label(_ style: MLNStyle) {
-        let text = NSExpression(mglJSONObject: OpenStreetMapBase.labelText(in: language))
+    private func label(_ style: MLNStyle, as labels: Labels) {
+        let isJapan = OpenStreetMapBase.isJapan(at: labels.anchor)
+        let text = NSExpression(mglJSONObject: OpenStreetMapBase.labelText(in: labels.language, isJapan: isJapan))
         for case let layer as MLNSymbolStyleLayer in style.layers {
             guard let current = layer.text, OpenStreetMapBase.showsName(current.mgl_jsonExpressionObject) else { continue }
             layer.text = text

@@ -55,12 +55,27 @@ def ground_sources(builder):
     }
 
 
-def with_prefecture(name, sources, prefecture=None):
+# Decision 2186: of the file `OVERVIEW_FILE` the tiles of zooms 0 to
+# `OVERVIEW_MAX_ZOOM`, the whole map's seen from far out, are all the base
+# pack's, the one a player always has. The other files are cut at every zoom.
+OVERVIEW_FILE, OVERVIEW_MAX_ZOOM = "basemap.pmtiles", 8
+CUT_BY = "(tools/fukuoka-map/split_prefectures.py)"
+
+
+def with_prefecture(name, sources, prefecture=None, overview=OVERVIEW_MAX_ZOOM):
     """The sources of the ground's file `name`, and which tiles a pack's
-    share of a cut file holds."""
-    found = dict(sources)
-    if prefecture and name != "road_levels.dat":
-        found[f"the tiles whose middle {prefecture} holds, or is nearest (tools/fukuoka-map/split_prefectures.py)"] = OSM
+    share of a cut file holds. `name` is as `pack.json` lists it: a part's
+    with its folder. What `sources` said of a share before is left out."""
+    found = {words: source for words, source in sources.items() if CUT_BY not in words}
+    file = os.path.basename(name)
+    if not prefecture or file == "road_levels.dat":
+        return found
+    tiles = "the tiles"
+    if file == OVERVIEW_FILE:
+        tiles += f" of zoom {overview + 1} and closer"
+        if file == name:
+            found[f"every tile of zooms 0 to {overview} {CUT_BY}"] = OSM
+    found[f"{tiles} whose middle {prefecture} holds, or is nearest {CUT_BY}"] = OSM
     return found
 
 
@@ -88,7 +103,7 @@ def write_manifest(pack, packs, header, sources_of, licences, readme):
         for name in sorted(os.listdir(folder)):
             if not name.startswith("."):
                 files[f"{part['folder']}/{name}"] = {"bytes": os.path.getsize(os.path.join(folder, name)),
-                                                    "sources": sources_of(name, pack_config.label_of(part))}
+                                                    "sources": sources_of(f"{part['folder']}/{name}", pack_config.label_of(part))}
     words = dict(licences)
     if any(os.path.basename(name) in GROUND_FILES for name in files):
         words.update(GROUND_LICENCES)
