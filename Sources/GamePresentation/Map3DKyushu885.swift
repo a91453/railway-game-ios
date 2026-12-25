@@ -8,7 +8,11 @@ import Map3DMeshData
 /// (reviewed) in its place, near and far: the same nose and body, two
 /// aluminium-grey covers over the roof's brow, bogies with axle boxes and
 /// springs, a third car, the middle car with a single-arm pantograph and
-/// its insulators, and the cab's glass its own material.
+/// its insulators, and the cab's glass its own material. Decision 2154: all
+/// three cars made again, near and far, in the same size, colours, doors and
+/// formation: a smooth, rounded nose measured from photographs, twelve
+/// windows a side on the cab car, and the studio's standard narrow-gauge
+/// bogies and single-arm pantograph.
 ///
 /// The real cars' size: the cab car 21.65 m from its nose to its coupling,
 /// the middle cars 20.50 m, 2.91 m wide, the cab car's roof 3.825 m up,
@@ -70,7 +74,7 @@ public enum Map3DKyushu885 {
 
     /// Decision 1327: the cab car's glass from 6.5 m before its middle on
     /// is the cab's (the crew door's window starts 6.96 m out); the
-    /// saloon's first window ends 6.17 m out.
+    /// saloon's first window ends 5.79 m out (decision 2154).
     static let cabGlassFrom: Float = 6.5
     /// How far from a lamp end the night's lit windows stop
     /// (``Map3DTrainLights/cabReach(for:)``): the cab car's half length
@@ -92,7 +96,7 @@ public enum Map3DKyushu885 {
         // right 2) and the end of the last.
         switch (unit, far) {
         case (.cab, _):
-            let f = far ? [2190, 2236, 2274, 2316, 2348] : [4668, 4717, 4757, 4805, 4840]
+            let f = far ? [3476, 3516, 3538, 3578, 3600] : [9854, 9980, 10032, 10158, 10210]
             return [
                 Door(x: 6.818...7.524, z: 1.118...3.063, crew: true, side: 1, wall: 1.3, left: f[0]..<f[1]),
                 Door(x: 6.818...7.524, z: 1.118...3.063, crew: true, side: -1, wall: 1.3, right: f[2]..<f[3]),
@@ -102,10 +106,10 @@ public enum Map3DKyushu885 {
         case (.middle, _), (.pantograph, _):
             let f: [Int]
             switch (unit, far) {
-            case (.middle, false): f = [3151, 3191, 3228]
-            case (.middle, true): f = [1100, 1138, 1174]
-            case (_, false): f = [4397, 4434, 4474]
-            case (_, true): f = [1648, 1684, 1722]
+            case (.middle, false): f = [3104, 3156, 3208]
+            case (.middle, true): f = [1132, 1154, 1176]
+            case (_, false): f = [3892, 3944, 3996]
+            case (_, true): f = [1404, 1426, 1448]
             }
             let x: ClosedRange<Float> = unit == .middle ? -9.104 ... -8.202 : 8.202...9.104
             return [
@@ -126,7 +130,8 @@ public enum Map3DKyushu885 {
     }
 
     /// Decision 782: its set, near and far (decision 1327), its showcase
-    /// row (six cars) and its cars' triangles (1,174 to 4,840) and lengths.
+    /// row (six cars) and its cars' triangles (1,176 to 10,210, decision 2154)
+    /// and lengths.
     static let registration = Map3DTrainRegistration(
         id: "kyushu885",
         sets: [Map3DTrainSet.kyushu885(), .kyushu885(far: true)],
@@ -134,7 +139,7 @@ public enum Map3DKyushu885 {
             Map3DShowcase.Entry(key, "JR Kyushu 885 series", "JR 九州 885 系", .japan, cars: cars, fixed: true,
                                 gauge: 1.067),
         ],
-        triangles: 1_100...4_900, length: 20.4...21.7)
+        triangles: 1_100...10_300, length: 20.4...21.7)
 }
 
 extension Map3DTrainSet {
