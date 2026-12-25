@@ -30,12 +30,25 @@ struct Map3DLevelledSite: Sendable {
     /// under them is the site's level, not a slope they would bury or
     /// float over.
     var grounds: [String] = []
+    /// Decision 2022: the site's level over the map's datum, metres, where
+    /// it is surveyed; its cells are then this high even where the world's
+    /// coarse water has one of them as water (a pond's 64 m cell, at the
+    /// lowest of its shore's corners), and the base map draws the pond on
+    /// that level. `nil` for the middle of the world's corners there.
+    var height: Float?
+    /// Decision 2022: for an island that is a landmark's own model, the
+    /// line round it in the water, metres east and north of the middle: the
+    /// base map's lake runs on under it (``Map3DBaseMap/runningLakes(under:)``),
+    /// so no strip of ground shows between the model's shore and the
+    /// tiles' coarser one.
+    var island: [(east: Float, north: Float)] = []
 }
 
 // Every site, one line each (a new one adds its line at the end).
 enum Map3DLevelledSites {
     static let sites: [Map3DLevelledSite] = [
         Map3DHKDreamPark.site,
+        Map3DByodoinPhoenixHall.site,
         Map3DWakayamaCastle.site,
     ]
 }
@@ -54,32 +67,40 @@ extension Map3DScene.Builder {
                 middle.x + Double(site.east) * metre, middle.y - Double(site.south) * metre)
     }
 
+    /// The 64 m cells `box` (world units) reaches into.
+    private static func cells(in box: (minX: Double, minY: Double, maxX: Double, maxY: Double)) -> [Map3DScene.ChunkKey] {
+        let cell = Double(Land.cellLength)
+        let columns = Int((box.minX / cell).rounded(.down))...Int((box.maxX / cell).rounded(.down))
+        let rows = Int((box.minY / cell).rounded(.down))...Int((box.maxY / cell).rounded(.down))
+        return rows.flatMap { row in columns.map { Map3DScene.ChunkKey(column: $0, row: row) } }
+    }
+
+    /// Decision 2022: the cells of a site with a surveyed ``Map3DLevelledSite/height``
+    /// are land whatever the world's water says, as a runway's are
+    /// (``keepRunwaysDry(_:frame:under:)``): called after that and before
+    /// ``levelGround(under:)``, of every scene and block alike.
+    mutating func keepLevelledSitesDry(frame: RealWorldFrame, under snapshot: RailwaySnapshot) {
+        let boxes = Map3DLevelledSites.sites.filter { $0.height != nil }.compactMap { worldBox(of: $0, frame: frame) }
+        guard !boxes.isEmpty else { return }
+        state.water.dry.formUnion(Set(boxes.flatMap(Self.cells)).subtracting(shared.samples(of: snapshot).cells))
+    }
+
     /// Decision 1110 (continued): fixes each site's cells (all the 64 m
     /// cells it reaches into, but those of `snapshot`'s track, whose
-    /// ground stays the world's) at the middle (median) of the world's
-    /// corners there, and keeps footprints and street houses off it.
+    /// ground stays the world's) at its ``Map3DLevelledSite/height``, or at
+    /// the middle (median) of the world's corners there, and keeps
+    /// footprints and street houses off it.
     /// Called with the airfields', before anything is laid on the ground.
     mutating func fixLevelledSites(frame: RealWorldFrame, under snapshot: RailwaySnapshot) {
-        let world = world, file = fileGround, cell = Double(Land.cellLength)
+        let world = world, file = fileGround
         let held = shared.samples(of: snapshot).cells
         var levels: [Map3DFixedLevels.Level] = []
         for site in Map3DLevelledSites.sites {
             guard let box = worldBox(of: site, frame: frame) else { continue }
-            let columns = Int((box.minX / cell).rounded(.down))...Int((box.maxX / cell).rounded(.down))
-            let rows = Int((box.minY / cell).rounded(.down))...Int((box.maxY / cell).rounded(.down))
-            var cells = Set<Map3DScene.ChunkKey>()
-            var corners: [Float] = []
-            for row in rows {
-                for column in columns {
-                    let key = Map3DScene.ChunkKey(column: column, row: row)
-                    guard !held.contains(key) else { continue }
-                    cells.insert(key)
-                    corners.append(Self.steadyCorner(row: row, column: column, world: world, file: file))
-                }
-            }
+            let cells = Self.cells(in: box).filter { !held.contains($0) }
             guard !cells.isEmpty else { continue }
-            corners.sort()
-            levels.append(.flat(.ground, cells: cells, height: corners[corners.count / 2]))
+            let corners = cells.map { Self.steadyCorner(row: $0.row, column: $0.column, world: world, file: file) }.sorted()
+            levels.append(.flat(.ground, cells: Set(cells), height: site.height ?? corners[corners.count / 2]))
             let low = point(x: box.minX, y: box.minY, height: 0), high = point(x: box.maxX, y: box.maxY, height: 0)
             state.landmarks.landmarkPlots.append(PlacedSquare(minX: min(low.x, high.x), minZ: min(low.z, high.z),
                                                               maxX: max(low.x, high.x), maxZ: max(low.z, high.z)))
@@ -98,7 +119,38 @@ extension Map3DScene.Builder {
     }
 }
 
+extension Map3DScene.Builder {
+    /// Decision 2022: the sites' islands in the scene.
+    func levelledSiteIslands(frame: RealWorldFrame) -> [[Map3DBaseMap.Point]] {
+        Map3DLevelledSites.sites.filter { !$0.island.isEmpty && worldBox(of: $0, frame: frame) != nil }.map { site in
+            let at = frame.worldPosition(latitude: site.latitude, longitude: site.longitude)
+            let middle = point(x: at.x, y: at.y, height: 0)
+            return site.island.map { Map3DBaseMap.Point(x: Double(middle.x + $0.east), z: Double(middle.z - $0.north)) }
+        }
+    }
+}
+
 extension Map3DBaseMap {
+    /// Decision 2022: the map with its lakes running on under `islands`: a
+    /// lake's outline without its corners inside one (the island's own
+    /// shore) and without its holes there.
+    func runningLakes(under islands: [[Point]]) -> Map3DBaseMap {
+        guard !islands.isEmpty else { return self }
+        func onIsland(_ p: Point) -> Bool {
+            islands.contains { Map3DOceanParkRides.contains($0.map { (x: $0.x, y: $0.z) }, x: p.x, y: p.z) }
+        }
+        var map = self
+        for index in map.areas.indices where map.areas[index].isLake {
+            let area = map.areas[index]
+            guard let outer = area.rings.first, area.rings.contains(where: { $0.contains(where: onIsland) }) else { continue }
+            let shore = outer.filter { !onIsland($0) }
+            guard shore.count >= 3 else { continue }
+            map.areas[index] = Area(cover: area.cover, rings: [shore] + area.rings.dropFirst().filter { !$0.allSatisfy(onIsland) },
+                                    bounds: area.bounds, isLake: true)
+        }
+        return map
+    }
+
     /// Decision 1110 (continued): the map without the service roads
     /// (a park's back lanes) wholly inside one of `squares`.
     func leavingOutServiceRoads(within squares: [Map3DScene.Builder.PlacedSquare]) -> Map3DBaseMap {

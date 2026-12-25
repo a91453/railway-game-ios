@@ -126,6 +126,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 2022, the Phoenix Hall of Byodoin (`sink` 1.3 m) on its
+        // island: this measure reads the ground before it is levelled,
+        // which rises 1.76 m from its middle towards the hill to the
+        // south-west. As the map draws it the ground is level, 0.44 m or
+        // more under the island's white sand
+        // (`Map3DByodoinPhoenixHallTests`).
+        "jp-landmark-byodoin-phoenix-hall",
         // Decision 2025, Todaiji's Great Buddha Hall (`sink` 1.69 m), level
         // on ground that climbs 3 m across it. Where that lies over its
         // terrace, its steps and its approach the map cuts it away

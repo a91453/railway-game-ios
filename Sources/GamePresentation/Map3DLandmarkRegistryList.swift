@@ -298,6 +298,7 @@ extension Map3DLandmarkRegistry {
         Map3DDajiaJennLannTemple.registration,
         Map3DKobeMaritimeMuseum.registration,
         Map3DKyoceraDomeOsaka.registration,
+        Map3DByodoinPhoenixHall.registration,
         Map3DTodaijiDaibutsuden.registration,
         Map3DKaohsiungNationalStadium.registration,
         Map3DNationalTaiwanMuseum.registration,
