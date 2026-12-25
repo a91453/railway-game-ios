@@ -175,17 +175,20 @@ extension GameWorld {
     }
 
     /// Decision 828: how strongly `destination`, drawing `weight` (its
-    /// attraction), draws `origin`'s trips: `weight` times its
-    /// ``DistanceDemand/farShare(squaredDistance:)`` while far demand is
-    /// on, and `weight` unchanged with it off or between an outside
-    /// connection and a station that is not one (the trip goes beyond the
-    /// map, as ``distancedTrips(_:from:to:)`` keeps it). An attraction is
-    /// at most 1,000,000 trips × 3,000 (an event's multiplier), so the
-    /// weight stays within ``apportion(_:by:)``'s bound.
+    /// attraction), draws `origin`'s trips: `weight` unchanged with far
+    /// demand off, and with it on `weight` in thousandths, times its
+    /// ``DistanceDemand/farShare(squaredDistance:)``. Between an outside
+    /// connection and a station that is not one the trip goes beyond the
+    /// map (as ``distancedTrips(_:from:to:)`` keeps it), so the whole
+    /// attraction draws: 1000 thousandths, the unit of the origin's other
+    /// weights (decision 2167). An attraction is at most 1,000,000 trips ×
+    /// 3,000 (an event's multiplier), so the weight stays within
+    /// ``apportion(_:by:)``'s bound.
     func farWeight(_ weight: Int64, from origin: StationID, to destination: StationID) -> Int64 {
-        guard farDemand, weight > 0, isOutsideConnection(origin) == isOutsideConnection(destination),
+        guard farDemand, weight > 0 else { return weight }
+        guard isOutsideConnection(origin) == isOutsideConnection(destination),
               let squared = squaredDistance(from: origin, to: destination)
-        else { return weight }
+        else { return weight * 1_000 }
         return weight * DistanceDemand.farShare(squaredDistance: squared)
     }
 
