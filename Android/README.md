@@ -23,7 +23,7 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
 - 3D 場景（決策 1184／1185）：
   - 材質：`Android/materials/map3d_vertex.mat` 以 Filament 1.82.0 的 `matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo` 預編譯為 `app/src/main/assets/materials/map3d_vertex.filamat`（同時含 Vulkan SPIR-V 與 OpenGL ES 3.0 shader，支援幕牆格線、樓層線、屋瓦肋條、4 波動態水面波紋與天空 Fresnel、夜間亮窗與台北 101 漸層照明、道路黃光路燈暈，並依遊戲時鐘連動日夜色溫與曝光後線性自發光）。
   - 單站剖視檢視器（決策 1853）：材質 `Android/materials/map3d_cutaway.mat` 用同一組 `matc` 參數預編譯為 `app/src/main/assets/materials/map3d_cutaway.filamat`。車站網格在建置時由 `Android/cutaway/pack_station_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DMinquanWestMesh.swift` 打包進 APK，repo 裡不放第二份。
-  - 聖誕雪橇（決策 1973）：12/24 到 1/6 由 `ChristmasSleighEngine.kt` 決定何時飛、飛到哪。網格在建置時由 `Android/sleigh/pack_sleigh_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DReindeerMesh.swift` 打包進 APK，repo 裡不放第二份。
+  - 聖誕雪橇（決策 1973、2102）：12/1 到 1/6 由 `ChristmasSleighEngine.kt` 決定何時飛、飛到哪。網格在建置時由 `Android/sleigh/pack_sleigh_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DReindeerMesh.swift` 打包進 APK，repo 裡不放第二份。
   - 目前地名（決策 1907）：鄉鎮市區的名稱與界線在建置時由 `Android/places/pack_townships.py`（只要 `python3`）從 iOS 的 `taiwan_place_names.json` 取出，不含村里與聚落。
   - 人口格網（決策 1950）：路網全覽的人口與服務範圍圖層用的居民與工作，在建置時由 `Android/population/pack_population.py`（只要 `python3`）從 iOS 五張地圖的 `*population.json` 打包，每張地圖一個檔，repo 裡不放第二份。
   - 地標與車輛：`app/src/main/assets/scene3d/taipei_pack.m3da`（`M3DA` v2，36-byte 頂點）由 `GamePresentation` 的 `AndroidScene3DPack` 打包 14 座真實台北地標（`Map3DTaipeiLandmark`）與工作室車輛（`Map3DTaoyuanAirport` 1000/2000、`Map3DEMU3000`），保留 `u/v` 公尺紋理座標與表面分類／地標種子（`RGVertexSurface`），由 `AndroidScene3DPackTests` 鎖住；更新模型後可用 `ANDROID_SCENE3D_WRITE=1 swift test --filter AndroidScene3DPackTests` 重寫。
