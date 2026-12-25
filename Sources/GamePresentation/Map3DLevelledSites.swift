@@ -85,6 +85,7 @@ extension Map3DScene.Builder {
                                                               maxX: max(low.x, high.x), maxZ: max(low.z, high.z)))
         }
         fix(levels)
+        fixSurveyedGrounds(frame: frame, held: held)
     }
 
     /// Decision 1110 (continued): the sites' rectangles in the scene

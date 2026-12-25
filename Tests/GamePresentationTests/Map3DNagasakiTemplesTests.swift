@@ -71,7 +71,8 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
         }
     }
 
-    /// Each terrace is a convex piece of one plane, inside the model's box.
+    /// Each terrace is a convex piece of one plane, inside the model's box
+    /// but for ground of its own beside it (decision 2061).
     func testTheTerracesArePlanes() {
         for landmark in Map3DLandmarkRegistry.landmarks where !landmark.terraces.isEmpty {
             for (index, terrace) in landmark.terraces.enumerated() {
@@ -80,8 +81,9 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
                 XCTAssertTrue(terrace.open.allSatisfy(ring.indices.contains), name)
                 for corner in ring {
                     XCTAssertEqual(terrace.floor(x: corner.x, y: corner.y), corner.z, accuracy: 0.03, name)
-                    XCTAssertLessThan(abs(corner.x), landmark.size.x / 2 + 0.5, name)
-                    XCTAssertLessThan(abs(corner.y), landmark.size.y / 2 + 0.5, name)
+                    let beyond: Float = terrace.surface == nil ? 0.5 : 60
+                    XCTAssertLessThan(abs(corner.x), landmark.size.x / 2 + beyond, name)
+                    XCTAssertLessThan(abs(corner.y), landmark.size.y / 2 + beyond, name)
                     XCTAssertTrue((0...landmark.size.z).contains(corner.z), name)
                 }
                 let middle = ring.reduce(SIMD2<Float>.zero) { $0 + SIMD2($1.x, $1.y) / Float(ring.count) }
