@@ -50,6 +50,9 @@ struct FleetOverviewSheet: View {
     }
 
     var body: some View {
+        // Decision 2070: the filters' counts and the list under the chosen
+        // one, from one look at each train a frame.
+        let fleetStatus = session.world.fleetStatusIndex()
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
@@ -85,7 +88,7 @@ struct FleetOverviewSheet: View {
                             let sorted = order.map { session.world.fleet(keeping: $0) } ?? session.world.fleet(sortedBy: sort, in: session.language)
                             let asked = session.world.trains.count >= ListSearchField.minimumRows ? search : ListSearch()
                             let found = session.world.trains(sorted, matching: asked)
-                            let shown = session.world.fleet(found, matching: status, in: session.language)
+                            let shown = fleetStatus.fleet(found, matching: status)
                             if shown.isEmpty {
                                 // A search that finds nothing by itself says so,
                                 // whatever the filter.
@@ -99,7 +102,7 @@ struct FleetOverviewSheet: View {
                             }
                         }
                     } header: {
-                        rosterHeader
+                        rosterHeader(counts: fleetStatus.counts)
                             .id(Self.rosterAnchor)
                     }
 
@@ -239,7 +242,7 @@ struct FleetOverviewSheet: View {
     /// a row of their own pushed the first train off a phone on its side.
     /// Under it at the accessibility sizes, where a line holds only one.
     @ViewBuilder
-    private var rosterHeader: some View {
+    private func rosterHeader(counts: FleetStatusCounts) -> some View {
         let count = session.world.trains.count
         let title = Text(verbatim: session.language.text("Trains (\(count))", "列車清單（\(count)）"))
         if count == 0 {
@@ -247,22 +250,21 @@ struct FleetOverviewSheet: View {
         } else if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
                 title
-                statusFilters
+                statusFilters(counts: counts)
             }
         } else {
             HStack(spacing: 12) {
                 title.fixedSize()
-                statusFilters
+                statusFilters(counts: counts)
             }
         }
     }
 
     /// Decision 1952: the quick filters, each with how many trains it
-    /// shows, in one row that scrolls sideways where the words are too
-    /// long for the screen.
-    private var statusFilters: some View {
+    /// shows (`counts`, read once in ``body``), in one row that scrolls
+    /// sideways where the words are too long for the screen.
+    private func statusFilters(counts: FleetStatusCounts) -> some View {
         let language = session.language
-        let counts = session.world.fleetStatusCounts(in: language)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(FleetStatusFilter.allCases, id: \.self) { filter in

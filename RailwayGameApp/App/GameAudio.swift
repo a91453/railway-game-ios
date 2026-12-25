@@ -43,6 +43,10 @@ final class GameAudio {
     @ObservationIgnored private var running: RunningSound?
     /// Its loops, made when first heard.
     @ObservationIgnored private var runningLoops: [RunningSound.Loop: AVAudioPlayer] = [:]
+    /// Decision 2070: each running loop's copy with its recorded joints
+    /// patched over (decision 1968), made off the main thread the first
+    /// time the loop is heard; kept once begun, so it is made only once.
+    @ObservationIgnored private var jointlessLoads: [RunningSound.Loop: Task<Void, Never>] = [:]
     /// The loop heard now, `nil` for none.
     @ObservationIgnored private var audibleLoop: RunningSound.Loop?
     /// Decision 664: the motor loops over the wheels, made when first
@@ -1083,19 +1087,39 @@ final class GameAudio {
     private static let weatherVolume: Float = 0.25
     private static let thunderVolume: Float = 0.5
 
+    /// The loop as recorded, at once; decision 2070: its copy without the
+    /// recorded joints takes over when ready (``prepareWithoutJoints(_:)``).
     private func loadRunning(_ loop: RunningSound.Loop) -> AVAudioPlayer? {
         let file = loop.resource
-        guard let player = Self.playerWithoutJoints(loop) ?? Self.player(named: file.name, extension: file.extension, volume: 0, rate: true)
-        else { return nil }
+        guard let player = Self.player(named: file.name, extension: file.extension, volume: 0, rate: true) else { return nil }
         player.numberOfLoops = -1
         runningLoops[loop] = player
+        prepareWithoutJoints(loop)
         return player
     }
 
+    /// Decision 2070: decoding the loop (some 400 KB), patching its joints
+    /// and writing it out again took long enough on the main thread to drop
+    /// frames as a followed train first ran. It is done on a background
+    /// task; meanwhile the loop plays as recorded, and the copy takes over
+    /// where that has got to (``useWithoutJoints(_:for:)``).
+    private func prepareWithoutJoints(_ loop: RunningSound.Loop) {
+        guard loop.firstJointSeconds != nil, jointlessLoads[loop] == nil else { return }
+        jointlessLoads[loop] = Task { [weak self] in
+            let data = await Task.detached(priority: .utility) { () -> Data? in
+                guard !Task.isCancelled else { return nil }
+                return Self.wavWithoutJoints(loop)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.useWithoutJoints(data, for: loop)
+        }
+    }
+
     /// Decision 1968: a running loop with the joints made into it patched
-    /// over, so that only those locked to the ground are heard; `nil` for
-    /// a loop with none, or one that cannot be read.
-    private static func playerWithoutJoints(_ loop: RunningSound.Loop) -> AVAudioPlayer? {
+    /// over, so that only those locked to the ground are heard, as a WAV
+    /// file; `nil` for a loop with none, or one that cannot be read.
+    /// Decision 2070: off the main actor, touching nothing of this object.
+    private nonisolated static func wavWithoutJoints(_ loop: RunningSound.Loop) -> Data? {
         guard let firstJoint = loop.firstJointSeconds,
               let url = Bundle.main.url(forResource: loop.resource.name, withExtension: loop.resource.extension),
               let file = try? AVAudioFile(forReading: url),
@@ -1106,12 +1130,37 @@ final class GameAudio {
         // Both channels are the same.
         let frames = Array(UnsafeBufferPointer(start: channels[0], count: Int(buffer.frameLength)))
         let patched = SpeedAcousticEngine.withoutRecordedJoints(frames, sampleRate: rate, firstJoint: firstJoint)
-        let data = Data(SpeedAcousticEngine.wav(patched, sampleRate: Int(rate)))
-        guard let player = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else { return nil }
-        player.enableRate = true
-        player.volume = 0
-        player.prepareToPlay()
-        return player
+        return Data(SpeedAcousticEngine.wav(patched, sampleRate: Int(rate)))
+    }
+
+    /// Decision 2070: the loop without its recorded joints in place of the
+    /// one as recorded. One sounding now hands over where it has got to,
+    /// the two cross-faded over half a second as ``updateRunning()`` fades;
+    /// the recorded one stays where the copy cannot be read.
+    private func useWithoutJoints(_ data: Data?, for loop: RunningSound.Loop) {
+        guard let data, let patched = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else { return }
+        // The rate can be set only before the player is prepared.
+        patched.enableRate = true
+        patched.volume = 0
+        patched.numberOfLoops = -1
+        patched.prepareToPlay()
+        let recorded = runningLoops[loop]
+        runningLoops[loop] = patched
+        guard let recorded, recorded.isPlaying else {
+            recorded?.stop()
+            return
+        }
+        patched.rate = recorded.rate
+        patched.currentTime = min(recorded.currentTime, max(patched.duration - 0.05, 0))
+        patched.play()
+        recorded.setVolume(0, fadeDuration: 0.5)
+        Task { @MainActor [recorded] in
+            try? await Task.sleep(for: .milliseconds(600))
+            recorded.stop()
+        }
+        // The copy to the loop's volume now, or faded out if it is no
+        // longer heard.
+        updateRunning()
     }
 
     private func loadMotor(_ loop: MotorSound.Loop) -> AVAudioPlayer? {
@@ -1373,11 +1422,16 @@ private final class SpeedAcousticPlayer: @unchecked Sendable {
         }
     }
 
-    /// Fades everything out at once: the sounds are off or the app away.
+    /// Stops everything at once: the sounds are off or the app away.
+    /// Decision 2070: the engine pauses now, not a second later through
+    /// ``rest()``, and also when a strike alone (``strike(_:volume:)``)
+    /// started it, which leaves ``isWanted`` false; only a train coming to
+    /// a stop (``play(_:)`` with `nil`) fades out.
     func silence() {
         orders.withLock { $0 = Orders() }
         queue.async { [self] in
-            if isWanted { rest() }
+            isWanted = false
+            engine?.pause()
         }
     }
 
@@ -1467,6 +1521,15 @@ private final class SpeedAcousticPlayer: @unchecked Sendable {
             if anew { engine = nil }
             if isWanted { start() }
         }
+    }
+
+    /// Decision 2070: the block observers are held by the notification
+    /// centre until removed, whatever becomes of this object. Nothing else
+    /// holds it here (every block on ``queue`` holds it), so ``observers``
+    /// is read off the queue safely.
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        engine?.stop()
     }
 }
 
