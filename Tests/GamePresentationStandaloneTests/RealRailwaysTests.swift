@@ -386,7 +386,7 @@ final class RealRailwaysTests: XCTestCase {
                 // Decision 818: Rovaniemi's, open for the winter event.
                 "rovaniemiVR", "rovaniemiMap", "rovaniemiBuildings", "rovaniemiTerrain", "rovaniemiStreetLevels", "rovaniemiPopulation", "rovaniemiWeather", "rovaniemiPlaceNames",
                 // Decision 854 (FUKUOKA-OPEN): Fukuoka's.
-                "fukuokaSubway", "kyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "kitakyushuMonorail", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports", "fukuokaPlaceNames",
+                "fukuokaSubway", "kyushuShinkansen", "nishiKyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "kitakyushuMonorail", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports", "fukuokaPlaceNames",
                 // Decision 1278 (KANSAI-OPEN), 1280 (KANSAI-ROAD-LEVELS),
                 // 1262 (KANSAI-GROUND) & 1292 (ground sources): Kansai's.
                 // Decision 1444: Abeno Harukas's model, after the buildings;
@@ -509,13 +509,14 @@ final class RealRailwaysTests: XCTestCase {
         XCTAssertEqual(DataSourceCredits.railwaysOnMap(in: .traditionalChinese), "鐵道：交通部 TDX、© OpenStreetMap 貢獻者")
         // Decision 191: the short credit in the map's corner, which opens
         // the data sources page.
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: false, in: .english), "© OpenMapTiles © OpenStreetMap")
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: false, in: .traditionalChinese), "© OpenMapTiles © OpenStreetMap")
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: true, in: .english), "© OpenMapTiles © OpenStreetMap · MOTC TDX")
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: true, in: .traditionalChinese), "© OpenMapTiles © OpenStreetMap · 交通部 TDX")
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: false, railways: true, in: .english), "Railways: © OpenStreetMap · MOTC TDX")
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: false, railways: true, in: .traditionalChinese), "鐵道：© OpenStreetMap · 交通部 TDX")
-        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: false, railways: false, in: .english), "")
+        let taiwan = GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: false, at: taiwan, in: .english), "© OpenMapTiles © OpenStreetMap")
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: false, at: taiwan, in: .traditionalChinese), "© OpenMapTiles © OpenStreetMap")
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: true, at: taiwan, in: .english), "© OpenMapTiles © OpenStreetMap · MOTC TDX")
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: true, railways: true, at: taiwan, in: .traditionalChinese), "© OpenMapTiles © OpenStreetMap · 交通部 TDX")
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: false, railways: true, at: taiwan, in: .english), "Railways: © OpenStreetMap · MOTC TDX")
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: false, railways: true, at: taiwan, in: .traditionalChinese), "鐵道：© OpenStreetMap · 交通部 TDX")
+        XCTAssertEqual(DataSourceCredits.mapCorner(baseMap: false, railways: false, at: taiwan, in: .english), "")
         // The data sources page names TDX in full and carries the
         // attribution the Open Government Data License's annex asks for:
         // the provider, the year and the datasets.

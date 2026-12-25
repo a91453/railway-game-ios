@@ -217,6 +217,7 @@ extension Map3DLandmarkRegistry {
         Map3DKyotoKiyomizuDera.registration,
         Map3DKyotoFushimiInari.registration,
         Map3DKobePortTower.registration,
+        Map3DKobeHarborFerrisWheel.registration,
         // Decision 1284: Kansai's four hero stations.
         Map3DOsakaStation.registration,
         Map3DShinOsakaStation.registration,
@@ -240,6 +241,7 @@ extension Map3DLandmarkRegistry {
         // Decision 1444: Abeno Harukas.
         Map3DOsakaAbenoHarukas.registration,
         Map3DOsakaUmedaSky.registration,
+        Map3DMinatogawaShrine.registration,
         Map3DKyotoTogetsukyo.registration,
         Map3DKyotoTojiPagoda.registration,
         Map3DMiyazakiAirportStation.registration,
@@ -248,6 +250,7 @@ extension Map3DLandmarkRegistry {
         Map3DShinSuizenjiStation.registration,
         Map3DHyugashiStation.registration,
         Map3DAsoStation.registration,
+        Map3DMaibaraStation.registration,
         Map3DHKSpaceMuseum.registration,
         Map3DHKHungHomStation.registration,
         Map3DHKKaiTakStadium.registration,
@@ -314,6 +317,7 @@ extension Map3DLandmarkRegistry {
         Map3DNagasakiSuwaShrine.registration,
         Map3DSanjusangendo.registration,
         Map3DShitennoji.registration,
+        Map3DTofukuji.registration,
         Map3DSumiyoshiTaisha.registration,
         Map3DHeijoDaigokuden.registration,
         Map3DTaipeiEastGate.registration,
