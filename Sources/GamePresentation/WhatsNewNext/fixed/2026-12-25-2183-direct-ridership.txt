@@ -1,0 +1,2 @@
+en: The Passenger load layer and the lines' load charts show riders again when Network passenger routes is off.
+zh: 關掉「跨線乘客路徑」時，地圖的載客量與路線的載客圖不再顯示成沒有人搭。

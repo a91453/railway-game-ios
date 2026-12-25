@@ -2685,9 +2685,9 @@ final class Map3DMetalView: MTKView {
         var openCars: [Map3DInstance] = []
         if let instances = frame?.instances, !instances.isEmpty, models != nil {
             // Decision 795 + Decision 1214 (PR 2A): batch cars strictly by
-            // `(model, christmas)`; line paint customisation runs per-instance on
+            // `(model, livery)`; line paint customisation runs per-instance on
             // the GPU via `paintLUT` so N liveries merge into 1 draw call.
-            carsSorted = Map3DInstance.sortedByModelAndChristmas(instances)
+            carsSorted = Map3DInstance.sortedByModelAndLivery(instances)
             if frame?.hasOpenDoors == true {
                 carsSorted.removeAll { car in
                     guard car.doorOpening > 0.001 else { return false }
@@ -2741,8 +2741,9 @@ final class Map3DMetalView: MTKView {
         // Decision 1189: cross-platform steam exhaust puffs placed this frame.
         let steamPuffFloats = !below && steamPuffDrawing != nil ? (frame?.steamPuffs.flatMap(\.floats) ?? []) : []
         // Decision 2013: the New Year's fireworks this frame, over the lit
-        // night only; not in the clay overview.
-        let fireworkFloats = !below && !stillTrees && !showsClayOverview && fireworkDrawing != nil && shown.night > 0
+        // night only; not in the clay overview. Decision 2173: the opening's
+        // ten seconds of them by day too.
+        let fireworkFloats = !below && !stillTrees && !showsClayOverview && fireworkDrawing != nil
             ? (fireworks?(camera, shown, Map3DNewYearFireworks.isLight(ride: ride.tier, tier: level?.tier, fewerPixels: drawsFewerPixels)) ?? []) : []
         // Decision 672: seeing underground, over the map only; the cars in
         // the tunnels this frame.
@@ -3343,11 +3344,12 @@ final class Map3DMetalView: MTKView {
                         // Decision 806 + Decision 1214 (PR 2A): Christmas livery
                         // builds snow & garland geometry once per model; line paints
                         // run dynamically per-instance via `paintLUT` in `buffer(3)`.
-                        let dressed = batch.christmas
-                            ? models.buffers.dressed(model, wear: models.pack.christmas[model], model: models.pack.models[model]) : nil
+                        // Decision 2173: the opening livery likewise.
+                        let dressed = batch.livery == .own ? nil
+                            : models.buffers.dressed(model, in: batch.livery, wear: models.pack.christmas[model], model: models.pack.models[model])
                         guard let vertices = dressed ?? models.buffers[model] else { continue }
                         let vertexCount = dressed.map { $0.length / MemoryLayout<Map3DPackedVertex>.stride } ?? models.pack.models[model].vertexCount
-                        let cullBack = !batch.christmas && closedCCWModels.contains(model)
+                        let cullBack = batch.livery == .own && closedCCWModels.contains(model)
                         encoder.setCullMode(cullBack ? .back : .none)
                         encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                         encoder.setVertexBuffer(buffer, offset: batch.first * Self.instanceStride, index: 2)

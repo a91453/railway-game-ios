@@ -2246,6 +2246,40 @@ struct LinesPanel: View {
                     }
                 }
             }
+            // Decision 2173: the opening livery, once unlocked, for good.
+            if session.openingLiveryAvailable, !line.isFreight {
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(isOn: Binding(
+                        get: { session.wearsOpeningLivery(line.id) },
+                        set: { session.setOpeningLivery($0, for: line.id) }
+                    )) {
+                        Label {
+                            Text(verbatim: session.language.text("Opening livery", "套用開業紀念塗裝"))
+                        } icon: {
+                            Image(systemName: "party.popper.fill")
+                        }
+                    }
+                    .accessibilityIdentifier("line.openingLivery")
+                    Text(verbatim: session.language.text(
+                        "Paints this line's trains navy with a gold line and a round headmark.",
+                        "這條路線的列車換成深藍車身、金色腰線，車頭掛上圓形紀念牌。"
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    if session.world.lines.filter({ !$0.isFreight }).count > 1 {
+                        let all = session.allPassengerLinesWearOpeningLivery
+                        Button {
+                            session.setOpeningLiveryOnAllPassengerLines(!all)
+                        } label: {
+                            Text(verbatim: all
+                                ? session.language.text("Take It Off Every Line", "全部路線取消")
+                                : session.language.text("Put It on Every Passenger Line", "全部客運路線套用"))
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("line.openingLivery.all")
+                    }
+                }
+            }
             // Decision 1834: another appearance for the line's trains, on
             // this device only.
             if session.offersTrainAppearance(on: line.id) {

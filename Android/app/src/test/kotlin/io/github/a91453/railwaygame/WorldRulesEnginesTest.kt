@@ -26,6 +26,10 @@ import java.security.MessageDigest
  * 3. Swift 6.4.4 golden sweeps: the whole unmodified GameCore was run on seeded
  *    random values, the worlds being its own `GameWorld`; the same seeds here
  *    must give the same lines, all of them (their count and SHA-256).
+ *
+ * Decision 2183 mended the map opened whole and split into tiles and the
+ * tunnel's two edges; the map's sweep was worked out again from the mended
+ * source, which gives the tunnel's as it was.
  */
 class WorldRulesEnginesTest {
     private fun swift(path: String): String = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/$path").readText()
@@ -55,8 +59,8 @@ class WorldRulesEnginesTest {
             "GeoAnchor" to "83f9748606c5d3f9c36868c1486b1899bfbfac81aecf7ba35d8690ae9a311dcc",
             "WorldBounds" to "7243677d9c1bea6991718658fab15eef1f03b38d9ae4934e685f86f590c9e181",
             "MapGrowth" to "10900b32e286abb0a0a33658b993af85466865422a5c475c6216c67460daa12c",
-            "MapExpansion" to "0533c4e4e5235b88481f23ca2ed89ada8c5c0a7b557f4f4e2841b0cefc72c23c",
-            "SeamlessTunnelTransitionState" to "7256d8f4a292fed40388520f74dea5c30d2b95862b678524bf66bc8c449b36d1",
+            "MapExpansion" to "739460c8c8b161f8d69c7d27de31253e9d96e84631022a7a08570dc401d61225",
+            "SeamlessTunnelTransitionState" to "eae0792eb4071e8e3ccf4f77873ea57f03895ef6337a2ba90b62284208d354bc",
             "GameError" to "81204c8f1a6067afea280c1e8608a7dd5e01e99ce53b1b069f33c4e10c633d38",
         )
         for ((name, expected) in locks) {
@@ -199,14 +203,19 @@ class WorldRulesEnginesTest {
         assertEquals("longer only", listOf(5L, 5L), owners(CatalogWorldBounds(2L * tile, 9L * tile)))
     }
 
-    /** As Swift does: nothing stops a map opened whole from being split into tiles, which its save is then refused for. */
+    /** Decision 2183: nor is one opened whole split into tiles, whose save would not be read again. */
     @Test
     fun aMapOpenedWholeIsNotBoughtTileByTile() {
         val open = MapGrowthEngine.openWholeMap(MapRulesWorld(CatalogWorldBounds.STANDARD)).done()
         assertNull(MapGrowthEngine.problem(open))
-        val both = MapExpansionEngine.enableMapExpansion(open, ZoningTile(0L, 0L), townSeed = null).done()
-        assertEquals("A map opened whole is not bought tile by tile.", MapGrowthEngine.problem(both))
-        assertEquals(GameError.MapExpansionEnabled, MapGrowthEngine.openWholeMap(both).error())
+        assertEquals(GameError.MapExpansionEnabled, MapExpansionEngine.enableMapExpansion(open, ZoningTile(0L, 0L), townSeed = null).error())
+        assertEquals(
+            "before the step and the tiles are looked at",
+            GameError.MapExpansionEnabled, MapExpansionEngine.enableMapExpansion(open, emptyList(), townSeed = null, ridersStep = 0L).error(),
+        )
+        val bought = MapExpansionEngine.enableMapExpansion(MapRulesWorld(CatalogWorldBounds.STANDARD), ZoningTile(0L, 0L), townSeed = null).done()
+        assertEquals(GameError.MapExpansionEnabled, MapGrowthEngine.openWholeMap(bought).error())
+        assertEquals("A map opened whole is not bought tile by tile.", MapGrowthEngine.problem(bought.copy(wholeMapOpen = true)))
     }
 
     @Test
@@ -446,11 +455,14 @@ class WorldRulesEnginesTest {
         assertEquals(SeamlessTunnelTransitionState.Refusal.TimeWentBackwards, begun.enterTunnel(8L).refusal())
     }
 
-    /** As Swift does: a state told the time while idle begins at an earlier one, though every other step refuses that. */
+    /** Decision 2183: a state told the time while idle refuses to begin at an earlier one, as every other step does. */
     @Test
-    fun anIdleStateBeginsBeforeTheLastTimeItWasTold() {
+    fun anIdleStateDoesNotBeginBeforeTheLastTimeItWasTold() {
         val told = SeamlessTunnelTransitionState().observe(100L).taken()
-        assertEquals(50L, told.begin(handover(), kanmon, 50L).taken().lastObservedSeconds)
+        for (second in listOf(99L, 50L, -1L)) {
+            assertEquals(SeamlessTunnelTransitionState.Refusal.TimeWentBackwards, told.begin(handover(), kanmon, second).refusal())
+        }
+        assertEquals(100L, told.begin(handover(), kanmon, 100L).taken().lastObservedSeconds)
     }
 
     @Test
@@ -478,14 +490,17 @@ class WorldRulesEnginesTest {
         assertEquals(crossing("\u304C").hashCode(), crossing("\u304B\u3099").hashCode())
     }
 
-    /** As in Swift, where it stops the program: a state read with the most extra seconds there are has no room for one more. */
+    /** Decision 2183: a state read with the most extra seconds there are stays at the most. */
     @Test
-    fun aStateReadWithTheMostExtraSecondsOverflows() {
+    fun theExtraSecondsStopAtTheMost() {
         val inside = SeamlessTunnelTransitionState().begin(handover(), kanmon, 0L).taken().enterTunnel(0L).taken()
         val text = MultiRegionJson.encode(inside).replace("\"settledExtensionSeconds\":0", "\"settledExtensionSeconds\":${Long.MAX_VALUE}")
         val read = SeamlessTunnelTransitionState.fromJson(MultiRegionJson.parse(text))
         assertEquals(Long.MAX_VALUE, read.extendedCruiseSeconds)
-        overflows { read.observe(3L).taken().extendedCruiseSeconds }
+        assertEquals(Long.MAX_VALUE, read.observe(3L).taken().extendedCruiseSeconds)
+        val loading = read.confirmOldRegionReleased(3L).taken().beginLoadingTarget(3L).taken()
+        assertEquals(Long.MAX_VALUE, loading.settledExtensionSeconds)
+        assertTrue(loading.observe(50L).taken().isPastHardLimit)
     }
 
     // endregion
@@ -1087,7 +1102,7 @@ class WorldRulesEnginesTest {
             val line = e.owned.filter { MapExpansionEngine.isOnMap(plain, it) }.take(2).map { genPoint(rng, MapExpansionEngine.mapArea(plain, it)) }
             digest.add("l ${place(MapExpansionEngine.firstTileNotOwned(plain, line, e))}")
         }
-        assertEquals("78608 7bb65becead23f307b99cd8537eceaa48994251095309fc12f50ce3953e2c0a3", digest.result)
+        assertEquals("78608 c17a3839276981120108b20ec21b0e79bddb66b239d2e55a783007c726ec74f0", digest.result)
     }
 
     private fun text(refusal: SeamlessTunnelTransitionState.Refusal): String = when (refusal) {
@@ -1245,6 +1260,49 @@ class WorldRulesEnginesTest {
             digest.add("j ${read?.let(::dump) ?: "refused"}")
         }
         assertEquals("140343 777b175ff4af7ca5abf2450579e996c08662ffc022a8f605e81d55995c71c690", digest.result)
+    }
+
+    /** Decision 2183's edges, where the source before it stopped the program: the time told while idle, and nearly the most extra seconds. */
+    @Test
+    fun tunnelEdgesMatchSwift() {
+        val digest = Digest()
+        val rng = SplitMix64(2183_02uL)
+        val portal = LedgerBorderPortalCatalog.ALL[0]
+        val handover = PortalHandover.of(
+            portalID = portal.id, fromRegion = portal.fromRegion, toRegion = portal.toRegion, direction = PortalHandover.Direction.UP,
+            trainNumber = "1", serviceTier = "nozomi", rollingStockID = "N700S", carCount = 16, crossingTimeSeconds = 5L, delaySeconds = 0L,
+            aboardPassengers = PortalHandover.AboardPassengers.EMPTY, cameraFollowToken = "cam",
+        )!!
+        for (n in 0 until 4_000) {
+            var s = SeamlessTunnelTransitionState()
+            val told = rng.int(200L)
+            for (k in 0L until rng.int(3L)) s = s.observe(told + k).taken()
+            val at = rng.int(400L) - 100L
+            val begun = s.begin(handover, portal, at)
+            val how = when (begun) {
+                is SeamlessTunnelStep.Taken -> "done".also { s = begun.state }
+                is SeamlessTunnelStep.Refused -> text(begun.refusal)
+            }
+            digest.add("b $n $at $how ${dump(s)}")
+            if (how != "done") continue
+            s = s.enterTunnel(at).taken()
+            val kept = rng.pick(listOf(Long.MAX_VALUE, Long.MAX_VALUE - 1L, Long.MAX_VALUE - 9L, Long.MAX_VALUE - 40L, 0L))
+            val said = json(s.toJson()).replace("\"settledExtensionSeconds\":0", "\"settledExtensionSeconds\":$kept")
+            s = SeamlessTunnelTransitionState.fromJson(MultiRegionJson.parse(said))
+            var now = at
+            for (step in 0 until 4) {
+                now += rng.int(30L)
+                if (rng.int(5L) == 0L) s = s.observe(now).taken()
+                s = when (step) {
+                    0 -> s.confirmOldRegionReleased(now)
+                    1 -> s.beginLoadingTarget(now)
+                    2 -> s.confirmTargetRegionLoaded(now)
+                    else -> s.beginExit(now)
+                }.taken()
+                digest.add("s $n $step $now ${dump(s)}")
+            }
+        }
+        assertEquals("13072 676871956bc123dd6718ff914bd1b541e44c201b4b75b96f06c75b4834c77799", digest.result)
     }
 
     // endregion

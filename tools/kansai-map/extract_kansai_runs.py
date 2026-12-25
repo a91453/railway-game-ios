@@ -663,7 +663,7 @@ def sources_of(name, prefecture=None):
     if base in RAIL_SOURCES:
         return RAIL_SOURCES[base]
     if base in GROUND_SOURCES:
-        return pack_manifest.with_prefecture(base, GROUND_SOURCES[base], prefecture)
+        return pack_manifest.with_prefecture(name, GROUND_SOURCES[base], prefecture)
     if base.endswith("_times.json"):
         return TIMES_SOURCES
     if base.endswith(".json") and base[:-5] in systems():

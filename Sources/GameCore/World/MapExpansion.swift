@@ -135,14 +135,14 @@ public struct MapExpansion: Hashable, Sendable {
         Self.ridersNeeded(toOwn: count, step: ridersStep, granted: granted)
     }
 
-    /// What the next tile costs: $50 for every rider a day the milestone
+    /// What the next tile costs: NT$150 for every rider a day the milestone
     /// asks (``ridersStep``) for each tile owned (those it was given,
     /// ``granted``, count as the one a new game owns: decision 969), which
     /// is ``priceStep`` for each on a map with the standard step. A place whose first tile
     /// asks fewer riders (decision 167) sells its land cheaper in step, so
     /// that the money for the next tile comes about when the riders do
     /// (`RealWorldExpansionReportTests.testBuyingARealMap`): round Taitung
-    /// the second tile costs $1.05 million. A step of at most
+    /// the second tile costs some NT$3.15 million. A step of at most
     /// ``maximumRidersStep`` and the 1,024 tiles of a largest world stay far
     /// from overflowing.
     public var nextPrice: Money {
@@ -217,7 +217,10 @@ extension GameWorld {
     /// bought while their land stays in the books. Free.
     ///
     /// - Throws, checked in this order: ``GameError/mapExpansionEnabled``
-    ///   when it is on already; ``GameError/invalidRidersStep`` for a step
+    ///   when it is on already, or the map was opened whole
+    ///   (``openWholeMap()``, which refuses a map bought tile by tile: a
+    ///   save that says both is not read; decision 2183);
+    ///   ``GameError/invalidRidersStep`` for a step
     ///   below 1 or above ``MapExpansion/maximumRidersStep``;
     ///   ``GameError/invalidMapTile`` for a tile
     ///   outside the world, or when a station, a track node, one of the
@@ -244,7 +247,7 @@ extension GameWorld {
     public mutating func enableMapExpansion(
         owning tiles: [MapTile], townSeed: UInt32?, ridersStep: Int64 = MapExpansion.standardRidersStep
     ) throws(GameError) {
-        guard mapExpansion == nil else { throw .mapExpansionEnabled }
+        guard mapExpansion == nil, !wholeMapOpen else { throw .mapExpansionEnabled }
         guard (1...MapExpansion.maximumRidersStep).contains(ridersStep) else { throw .invalidRidersStep }
         let expansion = MapExpansion(owned: tiles, townSeed: townSeed, ridersStep: ridersStep, granted: tiles.count)
         guard !tiles.isEmpty, mapExpansionProblem(expansion) == nil else { throw .invalidMapTile }

@@ -334,7 +334,7 @@ internal data class SeamlessTunnelTransitionState private constructor(
      * go and loading were expected to take, as of the last time told: `0` on a
      * device that keeps up.
      */
-    val extendedCruiseSeconds: Long get() = Math.addExact(settledExtensionSeconds, overrun(lastObservedSeconds))
+    val extendedCruiseSeconds: Long get() = extended(overrun(lastObservedSeconds))
 
     /** Whether the tunnel has had to be made longer at all. */
     val isCruiseExtended: Boolean get() = extendedCruiseSeconds > 0L
@@ -355,12 +355,13 @@ internal data class SeamlessTunnelTransitionState private constructor(
      * Starts a change for the followed train of [handover] through [portal]:
      * [Phase.IDLE] to [Phase.PRELOADING]. Refused unless the handover crosses
      * the portal, the player is riding or driving the train, and it is driven no
-     * faster than the portal's handover speed. As in Swift, a [second] before
-     * the last one told while idle is not refused, only one before 0.
+     * faster than the portal's handover speed. As every other step, it is
+     * refused with a [second] before the last one told, while idle too.
      */
     fun begin(handover: PortalHandover, portal: LedgerBorderPortalSpec, second: Long): SeamlessTunnelStep {
         if (phase != Phase.IDLE) return refused(Refusal.IllegalTransition(phase))
-        if (second < 0L) return refused(Refusal.TimeWentBackwards)
+        // The last time told is 0 or later, and may have been told while idle (decision 2183).
+        if (second < lastObservedSeconds) return refused(Refusal.TimeWentBackwards)
         if (!handover.crosses(portal)) return refused(Refusal.HandoverDoesNotCrossPortal)
         if (!handover.isFollowed) return refused(Refusal.NotFollowed)
         val speed = handover.speedKmh
@@ -459,11 +460,15 @@ internal data class SeamlessTunnelTransitionState private constructor(
     }
 
     private fun entering(next: Phase, second: Long): SeamlessTunnelTransitionState = copy(
-        settledExtensionSeconds = Math.addExact(settledExtensionSeconds, overrun(second)),
+        settledExtensionSeconds = extended(overrun(second)),
         phase = next,
         phaseEnteredAtSeconds = second,
         lastObservedSeconds = second,
     )
+
+    /** The extra seconds of the steps already left and [seconds] more, held at the most a `Long` holds (decision 2183). */
+    private fun extended(seconds: Long): Long =
+        if (settledExtensionSeconds > Long.MAX_VALUE - seconds) Long.MAX_VALUE else settledExtensionSeconds + seconds
 
     private fun taken(state: SeamlessTunnelTransitionState): SeamlessTunnelStep = SeamlessTunnelStep.Taken(state)
 

@@ -99,7 +99,7 @@ final class BaseMapStyleTests: XCTestCase {
     }
 
     /// Every label is a name the app puts in the player's language
-    /// (``OpenStreetMapBase/labelText(in:)``), in a bundled font; the most
+    /// (``OpenStreetMapBase/labelText(in:isJapan:)``), in a bundled font; the most
     /// important labels are the highest layers, placed first.
     func testLabelsAreNamesInTheBundledFonts() throws {
         let labels = try Self.layers().filter { $0["type"] as? String == "symbol" }

@@ -1,7 +1,7 @@
 package io.github.a91453.railwaygame
 
 /*
- * Decision 2177 (iOS decision 178): how many passengers each hour the kept
+ * Decision 2177 (iOS decisions 178 and 2183): how many passengers each hour the kept
  * passenger plan sends along each ride leg of each line, in each direction. A
  * 1:1 port of GameCore's `Passenger/PassengerLegFlows.swift`.
  *
@@ -25,10 +25,20 @@ internal data class PaxLegFlow(
 /** One of the routes a pair's passengers are split among (iOS `PassengerPlan.Choice`). */
 internal data class PaxLegFlowChoice(val journey: PaxJourney, val weight: Long)
 
+/** One pair of stations with trips (iOS `PassengerPlan.Flow`). */
+internal data class PaxLegFlowPair(
+    val origin: Long,
+    val destination: Long,
+    /** The line it rides, and which way: all a direct plan says of its way. */
+    val trip: PassengerTrip,
+    /** Its route choices; none in a direct plan. */
+    val choices: List<PaxLegFlowChoice>,
+)
+
 /** A passenger plan, as far as its legs' flows are read from it (iOS `PassengerPlan`). */
 internal data class PaxLegFlowPlan(
-    /** The route choices of each pair of stations with trips. */
-    val pairs: List<List<PaxLegFlowChoice>>,
+    /** Each pair of stations with trips. */
+    val pairs: List<PaxLegFlowPair>,
     /** Each pair's trips in each hour of the day: 24 entries a pair, in the order of [pairs]. */
     val hourly: List<Long>,
 )
@@ -58,22 +68,29 @@ internal object PassengerLegFlowsEngine {
      * stations of the leg: `null` when no plan is kept, empty when no pair has
      * trips. A pair's trips in an hour are split among its choices by their
      * weights (largest remainders), and every leg of a choice carries its share.
+     * A pair without choices, a direct plan's, rides its one leg on its line
+     * (decision 2183).
      */
     fun plannedPassengerLegFlows(kept: PaxLegFlowKept): List<PaxLegFlow>? {
         if (kept !is PaxLegFlowKept.Plan) return null
         val plan = kept.plan ?: return emptyList()
         val sums = HashMap<Key, LongArray>()
-        plan.pairs.forEachIndexed { index, choices ->
-            val weights = choices.map { it.weight }
+        fun carry(key: Key, hour: Int, trips: Long) {
+            val hourly = sums.getOrPut(key) { LongArray(HOURS) }
+            hourly[hour] = Math.addExact(hourly[hour], trips)
+        }
+        plan.pairs.forEachIndexed { index, pair ->
+            val weights = pair.choices.map { it.weight }
             for (hour in 0..<HOURS) {
                 val trips = plan.hourly[index * HOURS + hour]
                 if (trips <= 0L) continue
+                if (pair.choices.isEmpty()) {
+                    carry(Key(pair.trip.line, pair.trip.direction, pair.origin, pair.destination), hour, trips)
+                    continue
+                }
                 CivicRidersEngine.apportion(trips, weights).forEachIndexed { choice, share ->
                     if (share > 0L) {
-                        for (leg in choices[choice].journey.legs) {
-                            val hourly = sums.getOrPut(Key(leg.line, leg.direction, leg.from, leg.to)) { LongArray(HOURS) }
-                            hourly[hour] = Math.addExact(hourly[hour], share)
-                        }
+                        for (leg in pair.choices[choice].journey.legs) carry(Key(leg.line, leg.direction, leg.from, leg.to), hour, share)
                     }
                 }
             }

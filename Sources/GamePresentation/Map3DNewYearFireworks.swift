@@ -368,24 +368,27 @@ public enum Map3DNewYearFireworks {
         return stars
     }
 
-    /// `shell`'s stars `seconds` after it went up.
-    private static func add(_ shell: Shell, at seconds: Double, over base: Map3DPoint, shown: Float, light: Bool, eye: Map3DPoint, to stars: inout [Star]) {
-        let middle = base + Map3DPoint(shell.east, shell.height, shell.south)
-        let width = max(halfWidth, (middle - eye).length * narrowest)
+    /// `shell`'s stars `seconds` after it went up. Decision 2173: `scale`
+    /// times as large, its distances, its stars and its fall alike.
+    static func add(
+        _ shell: Shell, at seconds: Double, over base: Map3DPoint, shown: Float, light: Bool, eye: Map3DPoint, scale: Float = 1, to stars: inout [Star]
+    ) {
+        let middle = base + Map3DPoint(shell.east, shell.height, shell.south) * scale
+        let width = max(halfWidth * scale, (middle - eye).length * narrowest)
         guard seconds >= shell.climbs else {
             // Climbing, slower and slower, a fine tail behind it.
             for spark in 0..<tail {
                 let u = Float((seconds - Double(spark) * 0.05) / shell.climbs)
                 guard u > 0 else { break }
                 let high = shell.from + (shell.height - shell.from) * (1 - (1 - u) * (1 - u))
-                let speed = (shell.height - shell.from) * 2 * (1 - u) / Float(shell.climbs), size = 1 - Float(spark) / Float(tail)
-                stars.append(Star(position: base + Map3DPoint(shell.east, high, shell.south), width: width * 0.7 * size,
-                                  along: Map3DPoint(0, max(min(speed * 0.04, 9), width) * size, 0),
+                let speed = (shell.height - shell.from) * scale * 2 * (1 - u) / Float(shell.climbs), size = 1 - Float(spark) / Float(tail)
+                stars.append(Star(position: base + Map3DPoint(shell.east, high, shell.south) * scale, width: width * 0.7 * size,
+                                  along: Map3DPoint(0, max(min(speed * 0.04, 9 * scale), width) * size, 0),
                                   light: shown * 0.8 * size, colour: Map3DPalette.fireworkGold, heat: 0.4))
             }
             return
         }
-        let count = shell.flower.stars, drag = shell.flower.drag, pull = shell.flower.pull
+        let count = shell.flower.stars, drag = shell.flower.drag, pull = shell.flower.pull * scale
         for number in stride(from: 0, to: count, by: light ? 2 : 1) {
             let way = way(of: number, in: shell)
             let life = Float(shell.flower.burns - towerDelay(shell.flower, of: count - 1))
@@ -393,15 +396,15 @@ public enum Map3DNewYearFireworks {
             guard age >= 0, age < life else { continue }
             // Thrown out against the air's drag, and falling.
             let slowed = expf(-drag * age), out = (1 - slowed) / drag
-            let throwing = way.out * (shell.radius * way.reach * drag)
+            let throwing = way.out * (shell.radius * scale * way.reach * drag)
             var velocity = throwing * slowed
             velocity.y -= pull / drag * (1 - slowed)
-            var at = way.from + throwing * out
+            var at = way.from * scale + throwing * out
             at.y -= pull / drag * (age - out)
             // Opens in a blink, and shrinks to nothing at the end.
             let size = min(age / 0.08 + 0.2, 1) * (1 - Map3DSeeThrough.smoothstep(0.55, 1, age / life))
             guard size > 0.01 else { continue }
-            let speed = velocity.length, half = max(min(speed * (shell.flower == .willow ? 0.45 : 0.2), 30), width * 1.4) * size
+            let speed = velocity.length, half = max(min(speed * (shell.flower == .willow ? 0.45 : 0.2), 30 * scale), width * 1.4) * size
             let ahead = speed > 1e-3 ? velocity * (half / speed) : Map3DPoint(0, half, 0)
             let twinkle = shell.flower == .willow || shell.flower == .towerCascade ? 0.78 + 0.22 * sinf(age * 17 + Float(number) * 2.4) : 1
             stars.append(Star(position: middle + at - ahead, width: width * size, along: ahead, light: shown * twinkle * (0.55 + 0.45 * size),

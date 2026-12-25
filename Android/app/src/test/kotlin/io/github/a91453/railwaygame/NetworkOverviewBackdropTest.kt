@@ -140,8 +140,8 @@ class NetworkOverviewBackdropTest {
         return MapTileId(zoom, x, y)
     }
 
-    private fun open(bytes: ByteArray, people: (MiniMapPoint) -> Long = { 0L }) =
-        NetworkOverviewBackdrop.open(listOf(read(bytes)), geo, region, people)
+    private fun open(bytes: ByteArray, isJapan: Boolean = false, people: (MiniMapPoint) -> Long = { 0L }) =
+        NetworkOverviewBackdrop.open(listOf(read(bytes)), geo, region, isJapan, people)
 
     private fun square(low: Int, high: Int) = listOf(low, low, high, low, high, high, low, high)
 
@@ -367,11 +367,11 @@ class NetworkOverviewBackdropTest {
 
     @Test
     fun aMapWithNoPlaceOrNoTiles_hasNoBackdrop() {
-        assertNull(NetworkOverviewBackdrop.open(emptyList(), geo, region))
+        assertNull(NetworkOverviewBackdrop.open(emptyList(), geo, region, isJapan = false))
         // Tiles of somewhere else.
         val elsewhere = archive(mapOf(MapTileId(9, 3, 3) to layer("water", polygon(emptyMap(), square(0, 4096)))), 9..9)
         assertNull(open(elsewhere))
-        assertNull(NetworkOverviewBackdrop.open(listOf(read(elsewhere)), geo, MiniMapBounds(Double.NaN, 0.0, 1.0, 1.0)))
+        assertNull(NetworkOverviewBackdrop.open(listOf(read(elsewhere)), geo, MiniMapBounds(Double.NaN, 0.0, 1.0, 1.0), isJapan = false))
     }
 
     // The tiles kept.
@@ -461,6 +461,9 @@ class NetworkOverviewBackdropTest {
         val area = backdrop.area(here)
         assertEquals(area.minX + area.width / 4, seat.point.x, 1e-6)
         assertEquals(area.minY + area.height / 2, seat.point.y, 1e-6)
+        // Decision 2186: on a map of Japan the local names are Japanese, and only the Japanese interface's change.
+        val (_, inJapan) = open(archive(mapOf(here to bytes), 9..9), isJapan = true)!!.read(here).places
+        assertEquals(listOf("Sakai", "堺市", "堺市"), CreditLanguage.entries.map(inJapan::name))
     }
 
     @Test
@@ -565,7 +568,9 @@ class NetworkOverviewBackdropTest {
 
     // The app's own base maps.
 
-    private class RealMap(val name: String, val longitude: Double, val latitude: Double, val city: Pair<Double, Double>, val folders: List<String>)
+    private class RealMap(val name: String, val longitude: Double, val latitude: Double, val city: Pair<Double, Double>, val folders: List<String>) {
+        val isJapan = name == "fukuoka" || name == "jp-kansai"
+    }
 
     /** Each with a place on land in its largest city. */
     private val realMaps = listOf(
@@ -602,7 +607,7 @@ class NetworkOverviewBackdropTest {
             val info = info(map.longitude, map.latitude, 500, map.name)
             val frame = SceneGeoFrame.of(info, emptyList())!!
             val bounds = MiniMapBounds(frame.sceneX(land.west), frame.sceneZ(land.north), frame.sceneX(land.east), frame.sceneZ(land.south))
-            val backdrop = NetworkOverviewBackdrop.open(archives(map), frame, bounds)
+            val backdrop = NetworkOverviewBackdrop.open(archives(map), frame, bounds, map.isJapan)
             assertNotNull(map.name, backdrop)
             val whole = backdrop!!.wholeMap.map(backdrop::read)
             assertTrue(map.name, whole.size <= 4 && whole.any { it.water.isNotEmpty() } && whole.any { it.roads.isNotEmpty() })
@@ -640,6 +645,62 @@ class NetworkOverviewBackdropTest {
         }
     }
 
+    /** The first look at the whole of [map], with [archives] of it. */
+    private fun firstLook(map: RealMap, archives: List<PmtilesArchive>): Pair<NetworkOverviewBackdrop, List<NetworkOverviewBackdrop.Tile>> {
+        val water = File(StringsAndWiringTestSources.mainDir(), "assets/$NETWORK_OVERVIEW_WATER_ASSET").readLines()
+        val land = NetworkOverviewWater.at(map.longitude, map.latitude, water.asSequence())!!
+        val frame = SceneGeoFrame.of(info(map.longitude, map.latitude, 500, map.name), emptyList())!!
+        val bounds = MiniMapBounds(frame.sceneX(land.west), frame.sceneZ(land.north), frame.sceneX(land.east), frame.sceneZ(land.south))
+        val backdrop = NetworkOverviewBackdrop.open(archives, frame, bounds, map.isJapan)!!
+        return backdrop to backdrop.tiles(NetworkOverviewViewport.fit(bounds, MiniMapSize(400.0, 700.0))).map(backdrop::read)
+    }
+
+    @Test
+    fun theFirstDownloadAlone_hasAllOfJapansMapsFromFarOut_andNoTileIsInTwoParts() {
+        for (map in realMaps.filter { it.isJapan }) {
+            val archives = archives(map)
+            assertEquals(map.name, map.folders.size, archives.size)
+            assertEquals(listOf(0) + List(archives.size - 1) { 9 }, archives.map { it.minimumZoom })
+            val (whole, all) = firstLook(map, archives)
+            val (alone, tiles) = firstLook(map, archives.take(1))
+            assertTrue(map.name, tiles.all { it.isWhole && it.water.isNotEmpty() })
+            assertEquals(map.name, all.flatMap { it.places }.toSet(), tiles.flatMap { it.places }.toSet())
+            assertEquals(map.name, all.map { it.pointCount }, tiles.map { it.pointCount })
+            var ids = whole.wholeMap
+            while (ids.first().zoom <= 11) {
+                for (id in ids) {
+                    val holders = archives.indices.filter { archives[it].tile(id.zoom, id.x, id.y) != null }
+                    assertEquals("${map.name} $id", 1, holders.size)
+                    if (id.zoom <= 8) assertEquals("${map.name} $id", 0, holders.single())
+                    if (id.zoom <= 8) assertTrue("${map.name} $id", alone.read(id).isWhole)
+                }
+                ids = ids.flatMap { id -> (0..3).map { MapTileId(id.zoom + 1, id.x * 2 + it % 2, id.y * 2 + it / 2) } }
+                    .filter { id -> whole.area(id).let { it.minX < whole.region.maxX && it.maxX > whole.region.minX && it.minY < whole.region.maxY && it.maxY > whole.region.minY } }
+            }
+        }
+    }
+
+    @Test
+    fun aJapaneseInterface_namesJapansPlacesInJapanese_andTheOthersAsBefore() {
+        val expected = mapOf(
+            "jp-kansai" to listOf(listOf("Osaka", "Kyoto", "Kobe"), listOf("大阪市", "京都市", "神戶市"), listOf("大阪市", "京都市", "神戸市")),
+            "fukuoka" to listOf(listOf("Fukuoka", "Kagoshima"), listOf("福岡市", "鹿兒島市"), listOf("福岡市", "鹿児島市")),
+            "taiwan" to listOf(listOf("Taipei"), listOf("臺北市"), listOf("Taipei")),
+            "hongKong" to listOf(listOf("Hong Kong"), emptyList(), listOf("Hong Kong")),
+            "rovaniemi" to listOf(listOf("Rovaniemi"), emptyList(), listOf("Rovaniemi")),
+        )
+        for (map in realMaps) {
+            val places = firstLook(map, archives(map)).second.flatMap { it.places }
+            for ((language, names) in CreditLanguage.entries.zip(expected.getValue(map.name))) {
+                val shown = places.map { it.name(language) }.toSet()
+                assertTrue("${map.name} $language $shown", shown.containsAll(names))
+            }
+            val japanese = places.map { it.name(CreditLanguage.JAPANESE) }
+            if (map.isJapan) assertFalse(map.name, japanese.any { it in expected.getValue(map.name)[0] })
+            else assertEquals(map.name, places.map { it.name(CreditLanguage.ENGLISH) }, japanese)
+        }
+    }
+
     @Test
     fun seaAndLandOfTheAppsOwnMaps_areToldApart() {
         val sea = listOf(Triple("taiwan", 119.8, 24.0), Triple("hongKong", 114.1628, 22.2895), Triple("jp-kansai", 135.25, 34.55), Triple("fukuoka", 130.35, 33.62))
@@ -648,7 +709,7 @@ class NetworkOverviewBackdropTest {
             val frame = SceneGeoFrame.of(info(map.longitude, map.latitude, 500), emptyList())!!
             val at = MiniMapPoint(frame.sceneX(longitude), frame.sceneZ(latitude))
             val around = MiniMapBounds(at.x - 3_000, at.y - 3_000, at.x + 3_000, at.y + 3_000)
-            val backdrop = NetworkOverviewBackdrop.open(archives(map), frame, around)!!
+            val backdrop = NetworkOverviewBackdrop.open(archives(map), frame, around, map.isJapan)!!
             val view = NetworkOverviewViewport.fit(around, MiniMapSize(300.0, 300.0))
             val id = backdrop.tiles(view).first { id -> backdrop.area(id).let { at.x in it.minX..it.maxX && at.y in it.minY..it.maxY } }
             val area = backdrop.area(id)

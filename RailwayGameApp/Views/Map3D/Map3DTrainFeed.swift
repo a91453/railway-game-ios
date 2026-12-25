@@ -94,6 +94,10 @@ final class Map3DTrainFeed {
     var buried = false
     /// Decision 795: the lines whose trains wear the Christmas livery.
     private var christmas: Set<LineID> = []
+    /// Decision 2173: and those in the opening livery.
+    private var opening: Set<LineID> = []
+    /// Decision 2173: the opening's fireworks going up now.
+    private var openingShow: Map3DOpeningShow?
     /// Decision 983: the paint each line's trains wear, by family.
     private var paints: [LineID: [String: String]] = [:]
     /// Decision 1834: the ``GameSession/trainAppearanceRevision`` whose
@@ -187,6 +191,7 @@ final class Map3DTrainFeed {
         wearAppearances(of: session)
         self.palette = palette
         christmas = session.christmasLiveryLines
+        opening = session.openingLiveryLines
         paints = session.trainPaints
         activity = Map3DStreetLife.Activity(world: world)
         labels = Map3DTrainLabels(world: world)
@@ -329,7 +334,7 @@ final class Map3DTrainFeed {
         let keeping = Set([followedTrain, lastFollowedTrain, driven?.track.train].compactMap { $0 })
         var frame = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
                                       ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
-                                      paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
+                                      opening: opening, paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
                                       streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
@@ -643,12 +648,35 @@ final class Map3DTrainFeed {
     /// them, seen from `camera` in a light as dark as `night`.
     func fireworks(in scene: Map3DScene, camera: Map3DCamera, night: Float, light: Bool) -> [Float] {
         guard let world = busWorld else { return [] }
+        let height = { (x: Float, z: Float) in scene.drawnGround.height(x: x, z: z, world: world) }
+        if let show = openingFireworks(from: camera, ground: height) {
+            return show.stars(at: Date(), night: night, light: light, eye: camera.eye).flatMap(\.floats)
+        }
+        guard night > 0 else { return [] }
         return Map3DNewYearFireworks.stars(
             at: Self.fireworksDate, gameSecond: world.clock.now.seconds, switchedOn: Self.festive, still: UIAccessibility.isReduceMotionEnabled,
             night: night, light: light, eye: camera.eye,
             places: { Map3DNewYearFireworks.places(in: world, origin: (scene.originX, scene.originY)) },
-            ground: { scene.drawnGround.height(x: $0, z: $1, world: world) }
+            ground: height
         ).flatMap(\.floats)
+    }
+
+    /// Decision 2173: the opening's fireworks now, begun over what `camera`
+    /// looks at as they are asked for (``GameSession/celebrateOpening()``);
+    /// asked for again while some are up, the next go up after them. With
+    /// Reduce Motion on or the decorations off, none.
+    private func openingFireworks(from camera: Map3DCamera, ground: (Float, Float) -> Float) -> Map3DOpeningShow? {
+        let now = Date()
+        if let show = openingShow, show.isOver(at: now) { openingShow = nil }
+        guard Self.festive, !UIAccessibility.isReduceMotionEnabled else {
+            openingShow = nil
+            _ = cutawaySession?.takeOpeningShow()
+            return nil
+        }
+        if openingShow == nil, cutawaySession?.takeOpeningShow() == true {
+            openingShow = Map3DOpeningShow(at: now, camera: camera, ground: ground)
+        }
+        return openingShow
     }
 
     /// Now; for a screenshot (`-screenshot-new-year`, Debug builds only)

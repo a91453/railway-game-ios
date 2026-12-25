@@ -239,7 +239,9 @@ internal object MapExpansionEngine {
      * plan and the ridership from the land anew, as GameCore does after it.
      *
      * Refused, in this order, with [GameError.MapExpansionEnabled] when it is on
-     * already; [GameError.InvalidRidersStep] for a step out of range;
+     * already or the map was opened whole ([MapGrowthEngine.openWholeMap]; a save
+     * that says both is not read, decision 2183);
+     * [GameError.InvalidRidersStep] for a step out of range;
      * [GameError.InvalidMapTile] for no tile, one listed twice or outside the
      * world, tiles not each beside another, or when something the company built
      * lies outside them.
@@ -250,7 +252,7 @@ internal object MapExpansionEngine {
         townSeed: UInt?,
         ridersStep: Long = MapExpansion.STANDARD_RIDERS_STEP,
     ): GameErrorOutcome<MapRulesWorld> {
-        if (world.mapExpansion != null) return refused(GameError.MapExpansionEnabled)
+        if (world.mapExpansion != null || world.wholeMapOpen) return refused(GameError.MapExpansionEnabled)
         if (ridersStep !in 1L..MapExpansion.MAXIMUM_RIDERS_STEP) return refused(GameError.InvalidRidersStep)
         val expansion = MapExpansion.of(tiles, townSeed = townSeed, ridersStep = ridersStep, granted = tiles.size.toLong())
         if (tiles.isEmpty() || problem(world, expansion) != null) return refused(GameError.InvalidMapTile)
