@@ -268,6 +268,7 @@ extension Map3DLandmarkRegistry {
         Map3DTokyoSkytree.registration,
         Map3DTaipeiChildrensAmusementPark.registration,
         Map3DKaohsiungMainLibrary.registration,
+        Map3DKaohsiungNewStation.registration,
         Map3DTainanArtMuseum2.registration,
         Map3DTaipeiPerformingArtsCenter.registration,
         Map3DTaipeiDome.registration,

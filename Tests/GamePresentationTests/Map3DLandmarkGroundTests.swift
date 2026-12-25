@@ -302,23 +302,23 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         }
     }
 
-    /// Kaohsiung Main Station's bases are under its parts, not one under
-    /// the whole of it: the city's blocks between its canopy's arms are
-    /// not under a slab. Its halls, on the highest ground, take none.
+    /// Kaohsiung Main Station's bases are under its two towers, not one
+    /// under both: the canopy's plazas between them (decision 2003) are not
+    /// under a slab.
     func testKaohsiungMainStationsBasesAreUnderItsParts() throws {
         let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
         XCTAssertTrue(landmark.yardByPart)
-        let parts = try XCTUnwrap(landmark.model(full: true).footParts(gap: Map3DTaipeiLandmark.partGap))
-        XCTAssertGreaterThan(parts.rings.count, 20, "its halls, towers and columns")
+        let parts = try XCTUnwrap(landmark.model(full: true).footConnectedParts())
+        XCTAssertEqual(parts.rings.count, 2, "the offices and the hotel")
         var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
                                                                         longitude: landmark.longitude, half: 400)
         let footing = builder.taipeiFooting(landmark, centre: .zero)
-        XCTAssertGreaterThan(footing.bases.count, 5)
-        XCTAssertLessThan(footing.bases.count, parts.rings.count, "the parts on the highest ground need none")
+        XCTAssertFalse(footing.bases.isEmpty)
+        XCTAssertLessThanOrEqual(footing.bases.count, parts.rings.count)
         for base in footing.bases {
             let width = (base.ring.map(\.x).max() ?? 0) - (base.ring.map(\.x).min() ?? 0)
             let depth = (base.ring.map(\.y).max() ?? 0) - (base.ring.map(\.y).min() ?? 0)
-            XCTAssertLessThan(max(width, depth), 130, "a part's base, not the precinct's")
+            XCTAssertLessThan(max(width, depth), 110, "a tower's base, not the precinct's")
         }
         // The added faces are few beside the model's.
         var based = landmark.model(full: true)
