@@ -194,6 +194,11 @@ final class GameAudio {
         }
     }
 
+    /// Decision 2171: the copies still being made are of no use without it.
+    deinit {
+        jointlessLoads.values.forEach { $0.cancel() }
+    }
+
     /// Decision 1256 (`[AVAudioSession Hang Risk]`): after an interruption
     /// the session is made active again on ``sessionQueue`` before the
     /// music resumes, so the player's `play()` does not make it active on
@@ -1106,10 +1111,13 @@ final class GameAudio {
     private func prepareWithoutJoints(_ loop: RunningSound.Loop) {
         guard loop.firstJointSeconds != nil, jointlessLoads[loop] == nil else { return }
         jointlessLoads[loop] = Task { [weak self] in
-            let data = await Task.detached(priority: .utility) { () -> Data? in
+            let work = Task.detached(priority: .utility) { () -> Data? in
                 guard !Task.isCancelled else { return nil }
                 return Self.wavWithoutJoints(loop)
-            }.value
+            }
+            // Decision 2171: a detached task does not hear of this one's
+            // cancelling by itself.
+            let data = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             guard !Task.isCancelled, let self else { return }
             self.useWithoutJoints(data, for: loop)
         }
@@ -1124,7 +1132,8 @@ final class GameAudio {
               let url = Bundle.main.url(forResource: loop.resource.name, withExtension: loop.resource.extension),
               let file = try? AVAudioFile(forReading: url),
               let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: buffer)) != nil, let channels = buffer.floatChannelData
+              (try? file.read(into: buffer)) != nil, let channels = buffer.floatChannelData,
+              !Task.isCancelled
         else { return nil }
         let rate = file.processingFormat.sampleRate
         // Both channels are the same.
@@ -1137,6 +1146,13 @@ final class GameAudio {
     /// one as recorded. One sounding now hands over where it has got to,
     /// the two cross-faded over half a second as ``updateRunning()`` fades;
     /// the recorded one stays where the copy cannot be read.
+    ///
+    /// Decision 2171: one no longer heard (the sounds just turned off, the
+    /// app just gone from the foreground, another loop taking over) still
+    /// plays while it fades out. It goes on to the end of its fade, and the
+    /// copy takes its place without a sound, to be played when the loop is
+    /// next heard: started here, it would have woken the audio of an app in
+    /// the background.
     private func useWithoutJoints(_ data: Data?, for loop: RunningSound.Loop) {
         guard let data, let patched = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else { return }
         // The rate can be set only before the player is prepared.
@@ -1152,15 +1168,15 @@ final class GameAudio {
         }
         patched.rate = recorded.rate
         patched.currentTime = min(recorded.currentTime, max(patched.duration - 0.05, 0))
-        patched.play()
+        let isHeard = plays && soundsOn && isActive && audibleLoop == loop
+        if isHeard { patched.play() }
         recorded.setVolume(0, fadeDuration: 0.5)
         Task { @MainActor [recorded] in
             try? await Task.sleep(for: .milliseconds(600))
             recorded.stop()
         }
-        // The copy to the loop's volume now, or faded out if it is no
-        // longer heard.
-        updateRunning()
+        // The copy to the loop's volume now.
+        if isHeard { updateRunning() }
     }
 
     private func loadMotor(_ loop: MotorSound.Loop) -> AVAudioPlayer? {

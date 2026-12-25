@@ -380,6 +380,58 @@ final class DepotTurnBackTests: XCTestCase {
 
     func testDaysOfServiceWithoutTrafficControl() throws { try checkDaysOfService(blockSections: false, control: false) }
 
+    // MARK: - The search for a deadlock
+
+    /// Decision 2171: several lines of one yard ask whether a train of a
+    /// deadlock wants in, minute after minute. However many ask in one look
+    /// at the world, the deadlock is searched for once; every line is told
+    /// what it is told asking alone; every answer is that of a search of its
+    /// own (`AnswerAudit`), and the trains end where they do unchecked.
+    func testADeadlockIsSearchedForOnceForAWorld() throws {
+        for (blocks, control) in [(true, true), (false, true), (false, false)] {
+            var yard = try makeYard(headshunts: 2, slots: 2, runs: Self.service(from: 660, to: 900, every: 24), blockSections: blocks, control: control)
+            var others: [LineID] = []
+            for (index, first) in [Int64(668), 676].enumerated() {
+                let line = try yard.world.createLine(named: "M\(index)", stops: [yard.b, yard.c]).id
+                try yard.world.setLineRuns(line, to: Self.service(from: first, to: 900, every: 24))
+                try yard.world.setLineDepots(line, to: [yard.depot])
+                others.append(line)
+            }
+            let lines = [yard.line] + others
+            for (index, siding) in (yard.inside + yard.headshunts).enumerated() {
+                try stable("T\(index)", in: &yard, on: siding, line: lines[index % lines.count])
+            }
+            let start = yard.world
+            func played() throws -> GameWorld {
+                var world = start
+                for _ in 0..<360 { try world.advance(ticks: 1) }
+                return world
+            }
+            let name = "blocks \(blocks), control \(control)"
+            let (checked, whole) = try AnswerAuditTests.audited { try played() }
+            XCTAssertGreaterThan(whole.deadlocksSearched, 0, name)
+
+            var world = start, kept = 0
+            for _ in 0..<360 {
+                try world.advance(ticks: 1)
+                let ((), look) = AnswerAuditTests.audited {
+                    var memo = GameWorld.DispatchMemo()
+                    for line in world.lines {
+                        var alone = GameWorld.DispatchMemo()
+                        let move = GameWorld.$answerAudit.withValue(nil) { world.runDepotMove(of: line, memo: &alone) }
+                        let asked = world.runDepotMove(of: line, memo: &memo)
+                        XCTAssertEqual(asked?.index, move?.index, name)
+                        XCTAssertEqual(asked?.trip, move?.trip, name)
+                    }
+                }
+                XCTAssertLessThanOrEqual(look.deadlocksSearched, 1, "\(name): one world, one search")
+                kept += look.deadlocksKept
+            }
+            XCTAssertGreaterThan(kept, 0, "\(name): several lines ask of one world")
+            XCTAssertEqual(world, checked, name)
+        }
+    }
+
     // MARK: - Batches and saves
 
     /// A batch of hours ends where single minutes do, and a save made at

@@ -605,6 +605,9 @@ extension GameWorld {
         /// Decision 912: the change from each leg ridden to the next, once
         /// worked out (see ``GameWorld/platformChange(from:to:)``).
         var platformChanges: [PlatformChangeLegs: PlatformChange] = [:]
+        /// Decision 2171: the trains in a deadlock, as last asked (see
+        /// ``GameWorld/deadlockedTrains(memo:)``).
+        var deadlocked: DeadlockedTrains?
     }
 
     struct ScheduledService: Hashable {

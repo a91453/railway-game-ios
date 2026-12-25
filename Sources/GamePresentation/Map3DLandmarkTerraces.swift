@@ -67,9 +67,14 @@ struct Map3DLandmarkTerrace: Sendable {
         self.surface = surface
     }
 
+    /// Decision 2171: whether it covers any ground at all: a ring of fewer
+    /// than three corners is no terrace, and is left out of everything.
+    var isArea: Bool { ring.count >= 3 }
+
     /// Whether the point `x` east and `y` north of the landmark's middle is
     /// on it.
     func holds(x: Float, y: Float) -> Bool {
+        guard isArea else { return false }
         var left = false, right = false
         for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
             let turn = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
@@ -80,7 +85,7 @@ struct Map3DLandmarkTerrace: Sendable {
 
     /// Its paving over the landmark's foot at `x` east and `y` north.
     func floor(x: Float, y: Float) -> Float {
-        let a = ring[0]
+        guard isArea, let a = ring.first else { return ring.first?.z ?? 0 }
         for index in 1..<(ring.count - 1) {
             let b = ring[index], c = ring[index + 1]
             let area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
@@ -136,15 +141,22 @@ extension Map3DScene.Builder {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { continue }
             func index(_ start: Double, _ metres: Float) -> Int { Int(((start + Double(metres) * Self.metre) / cell).rounded(.down)) }
-            for ring in landmark.terraces.map(\.ring) {
-                let xs = ring.map(\.x), ys = ring.map(\.y)
+            for terrace in landmark.terraces where terrace.isArea {
+                guard let x = Self.reach(of: terrace.ring.map(\.x)), let y = Self.reach(of: terrace.ring.map(\.y)) else { continue }
                 // The world's y runs south.
-                for row in index(place.y, -ys.max()!)...index(place.y, -ys.min()!) {
-                    for column in index(place.x, xs.min()!)...index(place.x, xs.max()!) { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
+                for row in index(place.y, -y.upperBound)...index(place.y, -y.lowerBound) {
+                    for column in index(place.x, x.lowerBound)...index(place.x, x.upperBound) { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
                 }
             }
         }
         return cells
+    }
+
+    /// Decision 2171: from the least of `values` to the greatest; `nil` of
+    /// none.
+    private static func reach<Value: Comparable>(of values: [Value]) -> ClosedRange<Value>? {
+        guard let least = values.min(), let greatest = values.max(), least <= greatest else { return nil }
+        return least...greatest
     }
 
     /// Decision 1987: plans the cuts and walls of every terraced landmark
@@ -169,7 +181,7 @@ extension Map3DScene.Builder {
             guard stands else { continue }
             let foot = max(steadyGround(x: centre.x, z: centre.z), landmark.baseHeight) - landmark.sink
             var walls = Map3DMesh()
-            for (index, terrace) in landmark.terraces.enumerated() {
+            for (index, terrace) in landmark.terraces.enumerated() where terrace.isArea {
                 if let surface = terrace.surface, surface.isNatural {
                     for cut in terraceCuts(terrace, centre: centre, foot: foot, clearance: Self.bedClearance) {
                         if surface != .stream { cutouts.append((cut, foot, Map3DPoint(1, 0, 0))) }
@@ -216,11 +228,11 @@ extension Map3DScene.Builder {
 
     /// Whether none of `snapshot`'s track above the ground runs through the
     /// rectangle round `landmark` (its ``Map3DLandmarkRegistration/body``,
-    /// decision 2077, or the box round it), as ``isClearOfTrack(_:)`` asks
-    /// once the track is laid.
+    /// decision 2077, or the box round it where it has none of three corners
+    /// or more), as ``isClearOfTrack(_:)`` asks once the track is laid.
     func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
         let half = (x: landmark.size.x / 2, y: landmark.size.y / 2)
-        let body = landmark.body ?? [(-half.x, -half.y), (half.x, -half.y), (half.x, half.y), (-half.x, half.y)]
+        let body = landmark.body.flatMap { $0.count >= 3 ? $0 : nil } ?? [(-half.x, -half.y), (half.x, -half.y), (half.x, half.y), (-half.x, half.y)]
         let sides = [(body[0], body[1]), (body[1], body[2])].map { Map3DPoint($1.x - $0.x, 0, $0.y - $1.y) }
         let middle = centre + Map3DPoint((body[0].x + body[2].x) / 2, 0, -(body[0].y + body[2].y) / 2)
         let ponds = landmark.terraces.filter { $0.surface == .water }
@@ -270,8 +282,8 @@ extension Map3DScene.Builder {
     /// Decision 2061: the trees and other props that stand on the drawn
     /// ground over a natural cut, down on the cut's own ground.
     mutating func seatPropsOnTerraceBeds() {
-        let beds = state.terraces.beds.filter { $0.surface != .stream }.map { bed in
-            (bed.ring, x: bed.ring.map(\.x).min()!...bed.ring.map(\.x).max()!, z: bed.ring.map(\.z).min()!...bed.ring.map(\.z).max()!)
+        let beds = state.terraces.beds.filter { $0.surface != .stream }.compactMap { bed in
+            Self.reach(of: bed.ring.map(\.x)).flatMap { x in Self.reach(of: bed.ring.map(\.z)).map { z in (bed.ring, x: x, z: z) } }
         }
         guard !beds.isEmpty else { return }
         for (key, instances) in props {
@@ -297,8 +309,9 @@ extension Map3DScene.Builder {
                              clearance: Float = terraceClearance) -> [[Map3DBaseMap.Point]] {
         let ring = terrace.ring.map { Map3DBaseMap.Point(x: Double(centre.x + $0.x), z: Double(centre.z - $0.y)) }
         let cell = Double(Land.cellLength) / Self.metre, atX = originX / Self.metre, atZ = originY / Self.metre
-        let columns = Int(((atX + ring.map(\.x).min()!) / cell).rounded(.down))...Int(((atX + ring.map(\.x).max()!) / cell).rounded(.down))
-        let rows = Int(((atZ + ring.map(\.z).min()!) / cell).rounded(.down))...Int(((atZ + ring.map(\.z).max()!) / cell).rounded(.down))
+        guard terrace.isArea, let x = Self.reach(of: ring.map(\.x)), let z = Self.reach(of: ring.map(\.z)) else { return [] }
+        let columns = Int(((atX + x.lowerBound) / cell).rounded(.down))...Int(((atX + x.upperBound) / cell).rounded(.down))
+        let rows = Int(((atZ + z.lowerBound) / cell).rounded(.down))...Int(((atZ + z.upperBound) / cell).rounded(.down))
         /// How far the ground is over the lowest it may stay.
         func over(_ p: Map3DBaseMap.Point) -> Double {
             let x = Float(p.x), z = Float(p.z)
@@ -445,6 +458,7 @@ extension Map3DBaseMap {
     /// ground is cut away under them and their water with it, nothing is
     /// set on them, and no duck swims at the ground's height over the pond.
     func sinkingLakes(in ponds: [[Point]]) -> Map3DBaseMap {
+        let ponds = ponds.filter { $0.count >= 3 }
         guard !ponds.isEmpty else { return self }
         let middles = ponds.map { ring in
             (x: ring.map(\.x).reduce(0, +) / Double(ring.count), y: ring.map(\.z).reduce(0, +) / Double(ring.count))

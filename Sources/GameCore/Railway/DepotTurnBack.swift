@@ -583,7 +583,51 @@ extension GameWorld {
                 if emptyRun(of: line, for: trains[index], to: line.depots, paths: &memo.directions.paths)?.deadhead?.to == depot { return true }
             }
         }
-        return deadlockedTrains().contains { id in served.contains { $0.trains.contains(id) } }
+        let stuck = deadlockedTrains(memo: &memo)
+        return !stuck.isEmpty && served.contains { $0.trains.contains(where: stuck.contains) }
+    }
+
+    /// Decision 2171: the trains of ``deadlockedTrains()``, with the world
+    /// they were worked out for. Every line with a yard asks for them as the
+    /// dispatcher goes through the lines, and again as the next minute it
+    /// wakes at is looked for, nearly always of the same world.
+    struct DeadlockedTrains {
+        let trains: [Train]
+        let lines: [ServiceLine]
+        let now: GameTime
+        let ids: Set<TrainID>
+    }
+
+    /// ``deadlockedTrains()``, searched for once for as long as the trains,
+    /// the lines and the second stay as they were: within one call of
+    /// ``advance(ticks:)`` nothing else it reads changes without one of
+    /// them. The search keeps holders of its own, as it always has: whom a
+    /// claim binds reads the clock too (decisions 836, 850), so the step's
+    /// may be of another second. It is lent the step's paths and the like
+    /// (``DirectionMemo/exchangeRoutes(with:)``, decision 1306).
+    private func deadlockedTrains(memo: inout DispatchMemo) -> Set<TrainID> {
+        if let known = memo.deadlocked, known.now == clock.now, known.trains == trains, known.lines == lines {
+            if let audit = Self.answerAudit {
+                audit.deadlocksKept += 1
+                precondition(known.ids == Set(deadlockedTrains()), "the deadlocked trains kept are not those searched for again")
+            }
+            return known.ids
+        }
+        let ids: Set<TrainID>
+        if isTrafficControlEnabled {
+            var asked = DirectionMemo()
+            asked.exchangeRoutes(with: &memo.directions)
+            ids = Set(deadlock(memo: &asked).keys)
+            asked.exchangeRoutes(with: &memo.directions)
+        } else {
+            ids = Set(deadlockedTrains())
+        }
+        if let audit = Self.answerAudit {
+            audit.deadlocksSearched += 1
+            precondition(ids == Set(deadlockedTrains()), "the deadlocked trains found with the step's paths are not those found without")
+        }
+        memo.deadlocked = DeadlockedTrains(trains: trains, lines: lines, now: clock.now, ids: ids)
+        return ids
     }
 
     /// Whether a train of `line` stands on a headshunt of one of its depots,
