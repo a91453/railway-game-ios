@@ -186,9 +186,16 @@ internal data class PaxDemandPlan(
     /** 24 entries per flow, in the order of [flows]. */
     val hourly: List<Long>,
 ) {
-    /** Bridges to decision 2177's [PassengerLegFlowsEngine]. */
+    /** Bridges to decision 2177/2183's [PassengerLegFlowsEngine]. */
     fun toLegFlowPlan(): PaxLegFlowPlan = PaxLegFlowPlan(
-        pairs = flows.map { flow -> flow.choices.map { PaxLegFlowChoice(it.journey, it.weight) } },
+        pairs = flows.map { flow ->
+            PaxLegFlowPair(
+                origin = flow.origin,
+                destination = flow.destination,
+                trip = flow.trip,
+                choices = flow.choices.map { PaxLegFlowChoice(it.journey, it.weight) },
+            )
+        },
         hourly = hourly,
     )
 }
