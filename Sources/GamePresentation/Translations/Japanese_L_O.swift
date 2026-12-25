@@ -545,6 +545,7 @@ Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
+Nishi-Kyushu Shinkansen	西九州新幹線
 Nishi-Kyushu Shinkansen N700S Kamome	西九州新幹線 N700S かもめ
 No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません

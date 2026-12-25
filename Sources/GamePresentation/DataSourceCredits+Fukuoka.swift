@@ -49,6 +49,28 @@ extension DataSourceCredits {
                         gsiTermsOfUse(in: language),
                     ]
                 ),
+                // Decision 998 (NISHI-KYUSHU-SALE): the Nishi-Kyushu Shinkansen,
+                // Takeo-Onsen to Nagasaki, the Kyushu Shinkansen's second line
+                // (`MapPacks/fukuoka/kyushushinkansen.json`, line `NK`);
+                // credited from decision 2083.
+                DataSourceCredit(
+                    id: "nishiKyushuShinkansen",
+                    title: language.text("Nishi-Kyushu Shinkansen", "西九州新幹線"),
+                    detail: language.text(
+                        "The Nishi-Kyushu Shinkansen from Takeo-Onsen to Nagasaki, with its five stations’ names in Chinese, English and Japanese. Its Kamome trains meet the Relay Kamome across the platform at Takeo-Onsen, at estimated times.",
+                        "西九州新幹線武雄溫泉到長崎，五個車站有中文、英文與日文站名。海鷗號列車在武雄溫泉和海鷗接力號對面接續，照估計的時刻行駛。"
+                    ),
+                    notice: language.text(
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線與漏標橋梁以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與九州旅客鐵道、日本政府沒有任何關係。"
+                    ),
+                    links: [
+                        landNumericalRailwayData(in: language),
+                        ccByLicense,
+                        openStreetMapCopyright(in: language),
+                        gsiTermsOfUse(in: language),
+                    ]
+                ),
                 // Decision 1028: the Relay Kamome, Hakata to Takeo-Onsen
                 // (`MapPacks/fukuoka/jrkyushu.json`).
                 DataSourceCredit(
@@ -154,7 +176,7 @@ extension DataSourceCredits {
                     ]
                 ),
                 // Decision 1102: the Nagasaki Electric Tramway's Routes 1 and
-                // 3 (`MapPacks/fukuoka/nagasakitram.json`), stops, their
+                // 3, and Route 5 since (`MapPacks/fukuoka/nagasakitram.json`), stops, their
                 // names and the minutes between them from the operator's
                 // route pages; the timetable laid out from its first and
                 // last trams and headways.
@@ -162,8 +184,8 @@ extension DataSourceCredits {
                     id: "nagasakiTram",
                     title: language.text("Nagasaki Electric Tramway", "長崎電氣軌道"),
                     detail: language.text(
-                        "The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.",
-                        "長崎電氣軌道 1、3 號系統，電車站有中文、英文與日文站名，照估計的時刻行駛。"
+                        "The Nagasaki Electric Tramway’s Routes 1, 3 and 5, with their stops’ names in Chinese, English and Japanese, at estimated times.",
+                        "長崎電氣軌道 1、3、5 號系統，電車站有中文、英文與日文站名，照估計的時刻行駛。"
                     ),
                     notice: language.text(
                         "Stops, their names and the minutes between them, first and last trams and headways: the Nagasaki Electric Tramway’s route information (長崎電気軌道), changed for the game. Track and depots: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with the Nagasaki Electric Tramway.",
@@ -241,8 +263,8 @@ extension DataSourceCredits {
                         "福岡地圖上，3D 地圖裡建物的外形與用途，有記錄或實測的還有樓層數。"
                     ),
                     notice: language.text(
-                        "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Where OpenStreetMap has no building: Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0 (ODbL 1.0), its outlines from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, Zenodo, 2023 (CC BY 4.0). Heights measured by MLIT’s 3D city models: 「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成. Takeo-Onsen Station’s 3D shape: 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成. Kurume Station’s 3D shape: 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成. Kokura Station’s 3D shape: 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成. Tosu Station’s 3D shape: 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成. Sasebo Station’s 3D shape: 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成. Storeys that are neither recorded nor measured are this game’s estimate.",
-                        "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 12 月。OpenStreetMap 沒有的建物：Overture Maps Foundation（overturemaps.org）建物，2026-12-16.0 版（ODbL 1.0），外形來自 Microsoft ML Building Footprints（ODbL 1.0）與 Qian Shi 等人的東亞建物資料，Zenodo，2023（CC BY 4.0）。實測樓高：「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成（以日本國土交通省 3D 都市模型加工製作）。武雄溫泉站造型：3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成。久留米站造型：3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成。小倉站造型：3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成。鳥栖站造型：3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成。佐世保站造型：3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成。沒有記錄也沒有實測的樓層數是本遊戲的估計。"
+                        "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Outlines, uses and measured heights of the buildings OpenStreetMap does not have, and measured heights of those it has without storeys: MLIT’s 3D city models, 「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成. Where neither has a building: Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0 (ODbL 1.0), its outlines from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, Zenodo, 2023 (CC BY 4.0). Takeo-Onsen Station’s 3D shape: 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成. Kurume Station’s 3D shape: 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成. Kokura Station’s 3D shape: 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成. Tosu Station’s 3D shape: 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成. Sasebo Station’s 3D shape: 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成. Storeys that are neither recorded nor measured are this game’s estimate.",
+                        "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 12 月。OpenStreetMap 以外之建物外形、用途與實測樓高，以及 OpenStreetMap 有建物但沒標樓層者的實測樓高：「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成（以日本國土交通省 3D 都市模型加工製作）。兩者都沒有的建物：Overture Maps Foundation（overturemaps.org）建物，2026-12-16.0 版（ODbL 1.0），外形來自 Microsoft ML Building Footprints（ODbL 1.0）與 Qian Shi 等人的東亞建物資料，Zenodo，2023（CC BY 4.0）。武雄溫泉站造型：3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成。久留米站造型：3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成。小倉站造型：3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成。鳥栖站造型：3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成。佐世保站造型：3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成。沒有記錄也沒有實測的樓層數是本遊戲的估計。"
                     ),
                     links: [
                         openStreetMapCopyright(in: language),
