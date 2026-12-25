@@ -316,6 +316,7 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiEastGate.registration,
         Map3DTaipeiSmallSouthGate.registration,
         Map3DYasakaShrine.registration,
+        Map3DIkutaShrine.registration,
         Map3DWakayamaCastle.registration,
         Map3DHikoneCastle.registration,
         Map3DHeijoSuzakumon.registration,
