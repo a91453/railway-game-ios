@@ -34,6 +34,7 @@ extension GameWorld {
     /// accrued or settled until the mode is `management` again. Free.
     public mutating func setEconomyMode(_ mode: EconomyMode) {
         if mode == .management, accounts.mode != .management {
+            forgetEarlierRequestCalls(lastOpened: accounts.openedAt)
             accounts.openedAt = clock.now
         }
         accounts.mode = mode
