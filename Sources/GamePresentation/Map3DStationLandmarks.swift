@@ -220,7 +220,9 @@ extension Map3DScene.Builder {
         var real = point(x: place.x, y: place.y, height: 0)
         let near = landmark.model(full: true), far = landmark.model(full: false)
         let half = Map3DHongKongLandmark.body(of: near)
-        let body = LandmarkMesh.corners(half, origin: real, rotation: 0)
+        // Decision 2179: its footprint's middle from its origin.
+        let middle = landmark.station.map { Map3DPoint($0.middle.x, 0, -$0.middle.y) } ?? .zero
+        let body = LandmarkMesh.corners(half, origin: real + middle, rotation: 0)
         let reach = landmark.station?.maxShift.map { max(0, min(Self.stationShift, $0)) } ?? Self.stationShift
         let box = (min: Map3DPoint(body.map(\.x).min()! - reach, 0, body.map(\.z).min()! - reach),
                    max: Map3DPoint(body.map(\.x).max()! + reach, 0, body.map(\.z).max()! + reach))
@@ -235,7 +237,7 @@ extension Map3DScene.Builder {
             snappedGuideway = true
         }
         func placed(at centre: Map3DPoint) -> StationLandmarkPlace {
-            let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
+            let corners = LandmarkMesh.corners(half, origin: centre + middle, rotation: 0)
             var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
             var plinths: [(ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)] = []
             if let colour = landmark.plinth, landmark.sink == 0, let foot = near.footConnectedParts() {
