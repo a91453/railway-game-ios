@@ -1,103 +1,103 @@
 {
   "comment" : "Decision 782: the models of the registered train kyushu885: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 12,
-  "lamps" : "3e28f9aeab0e0181",
+  "lamps" : "88a638e1581e6be4",
   "models" : {
     "light-set-kyushu885-car" : {
-      "hash" : "8b82a4d6db9afa22",
-      "triangles" : 195
+      "hash" : "7e9aa5ebd7054f7",
+      "triangles" : 320
     },
     "light-set-kyushu885-carBack" : {
-      "hash" : "22c0e9122323f722",
-      "triangles" : 195
+      "hash" : "e137eb32295581f7",
+      "triangles" : 320
     },
     "light-set-kyushu885-head" : {
-      "hash" : "5e4bd987224ae9d2",
-      "triangles" : 164
+      "hash" : "568d8dd8a047ac2d",
+      "triangles" : 260
     },
     "light-set-kyushu885-panto" : {
-      "hash" : "57cc1d33ca185b9b",
-      "triangles" : 195
+      "hash" : "14523db39fcc1c0a",
+      "triangles" : 320
     },
     "light-set-kyushu885-pantoBack" : {
-      "hash" : "39a151603bcac39b",
-      "triangles" : 195
+      "hash" : "e356ad1a9594f50a",
+      "triangles" : 320
     },
     "light-set-kyushu885-tail" : {
-      "hash" : "674b4135853740d2",
-      "triangles" : 164
+      "hash" : "ceb6f76c5e84e42d",
+      "triangles" : 260
     },
     "light-set-kyushu885Far-car" : {
-      "hash" : "bf84429acaecb8e5",
+      "hash" : "9ef3c26bc846173d",
       "triangles" : 192
     },
     "light-set-kyushu885Far-carBack" : {
-      "hash" : "229000c4a4746fe5",
+      "hash" : "b8b3a1e262ce943d",
       "triangles" : 192
     },
     "light-set-kyushu885Far-head" : {
-      "hash" : "18755c854690be08",
-      "triangles" : 163
+      "hash" : "6f6e37e4c60e510d",
+      "triangles" : 156
     },
     "light-set-kyushu885Far-panto" : {
-      "hash" : "cf29ae05153e5988",
+      "hash" : "fd894a23d6be9d",
       "triangles" : 192
     },
     "light-set-kyushu885Far-pantoBack" : {
-      "hash" : "df2681372fe2cd88",
+      "hash" : "76e737167c06189d",
       "triangles" : 192
     },
     "light-set-kyushu885Far-tail" : {
-      "hash" : "13e830afbfde4408",
-      "triangles" : 163
+      "hash" : "f35000fbe7dd9c0d",
+      "triangles" : 156
     },
     "set-kyushu885-car" : {
-      "hash" : "4b7a0251d6b2ceb4",
-      "triangles" : 3228
+      "hash" : "e4db2dfdc059567",
+      "triangles" : 3208
     },
     "set-kyushu885-carBack" : {
-      "hash" : "6d69577b713353f7",
-      "triangles" : 3228
+      "hash" : "cc323a79dac99e35",
+      "triangles" : 3208
     },
     "set-kyushu885-head" : {
-      "hash" : "df755c79f5d80870",
-      "triangles" : 4840
+      "hash" : "9833ec0f03e02eea",
+      "triangles" : 10210
     },
     "set-kyushu885-panto" : {
-      "hash" : "ea3290e1af0bfbf6",
-      "triangles" : 4474
+      "hash" : "11235c843f3e7fd",
+      "triangles" : 3996
     },
     "set-kyushu885-pantoBack" : {
-      "hash" : "f34fcac4b586cb88",
-      "triangles" : 4474
+      "hash" : "86e196202fb930cf",
+      "triangles" : 3996
     },
     "set-kyushu885-tail" : {
-      "hash" : "6ba735de3ea09e9a",
-      "triangles" : 4840
+      "hash" : "f7e42afaabbb3b27",
+      "triangles" : 10210
     },
     "set-kyushu885Far-car" : {
-      "hash" : "11acc832937f38da",
-      "triangles" : 1174
+      "hash" : "fe37a9637382a62e",
+      "triangles" : 1176
     },
     "set-kyushu885Far-carBack" : {
-      "hash" : "135bf7e208908a38",
-      "triangles" : 1174
+      "hash" : "4fa5375af82e8870",
+      "triangles" : 1176
     },
     "set-kyushu885Far-head" : {
-      "hash" : "25a0d2d3d9dc8d38",
-      "triangles" : 2348
+      "hash" : "51ed699c11661493",
+      "triangles" : 3600
     },
     "set-kyushu885Far-panto" : {
-      "hash" : "3ee09954959d2e10",
-      "triangles" : 1722
+      "hash" : "a29e38a613b10943",
+      "triangles" : 1448
     },
     "set-kyushu885Far-pantoBack" : {
-      "hash" : "72c09fe894e73005",
-      "triangles" : 1722
+      "hash" : "e7d52a76f053e25c",
+      "triangles" : 1448
     },
     "set-kyushu885Far-tail" : {
-      "hash" : "dbf49a45c55674f6",
-      "triangles" : 2348
+      "hash" : "7632a5ff8421b862",
+      "triangles" : 3600
     }
   }
 }
