@@ -169,12 +169,15 @@ Tap a station, a train or the track to see it.	駅、列車、線路をタップ
 Tap a station, then Station… on its details card (or touch and hold the station) to open the station panel; the pencil on the tag under the station opens it to rename. There you can rename it, add a platform track beside a platform, remove one platform or demolish the whole station. To move one, remove it and build it again where you want it.	駅をタップし、詳細カードの「駅…」をタップすると（または駅を長押しすると）駅パネルが開きます。駅の下の名札にある鉛筆からも名前の変更が開きます。駅パネルでは、名前の変更、ホームの横へのホーム線の追加、ホーム1面の撤去、駅全体の解体ができます。駅を移すときは、撤去してから好きな場所に建て直します。
 Tap a station, then the sight	駅をタップし、次に名所をタップ
 Tap a station, then the third town	駅をタップし、次に3つ目の町をタップ
+Tap a station.	駅をタップしてください。
 Tap a stretch of track	線路の区間をタップ
 Tap a stretch of track first.	先に線路の区間をタップしてください。
 Tap a stretch of track for its riders	線路の区間をタップすると利用者を表示
 Tap a stretch of track, then Make double track.	線路の区間をタップし、「複線化」をタップしてください。
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
+Tap a track to put a station there.	線路をタップすると、そこに駅を置きます。
+Tap a track: a station needs one for its platform.	線路をタップしてください。駅のホームには線路が必要です。
 Tap again or confirm to build	もう一度タップするか確定して建設
 Tap again to leave the cab and go back to the view before.	もう一度タップすると運転台を出て、元の視点に戻ります。
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
@@ -200,6 +203,7 @@ Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 o
 Tap planes on the 3D map or turn on Spotter TV to collect all 6 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、6機種×7種のオリジナル塗装を集めましょう。
 Tap roads for its other stops, in the order the bus calls. Tap a stop again to take it away.	バスが停まる順に道路をタップして停留所を置きます。もう一度タップすると外れます。
 Tap roads for its stops, out from {0}. Tap a stop again to take it away.	{0}から外へ、道路をタップして停留所を置きます。もう一度タップすると外れます。
+Tap something on the blueprint to erase it.	計画案の消したいものをタップします。
 Tap the 3D map to place {0}	3D地図をタップして{0}を置きます
 Tap the 3D map to start laying track	3D地図をタップして線路を敷き始めます
 Tap the end of a track	線路の終端をタップ
@@ -219,6 +223,7 @@ Tap the map where the track starts.	地図で線路の始点をタップして�
 Tap the new station	新しい駅をタップ
 Tap the new station on the map first.	先に地図で新しい駅をタップしてください。
 Tap the next pier. Tap the last pier again to take it back.	次の桟橋をタップしてください。最後の桟橋をもう一度タップすると取り消せます。
+Tap the next station, then Finish Line.	次の駅をタップし、最後に「路線を完成」を押します。
 Tap the next stop. Tap the last stop again to take it back.	次の駅をタップします。最後の駅をもう一度タップすると取り消します。
 Tap the old station, then the new	前からある駅、次に新しい駅をタップ
 Tap the passing loop	待避線をタップ
@@ -229,6 +234,7 @@ Tap the shore where the ferry starts (pale blue along the water), then each pier
 Tap the single track where the passing loop goes.	待避線を設ける単線をタップしてください。
 Tap the start and the end again.	起点と終点をもう一度タップしてください。
 Tap the start, then the end	始点をタップし、次に終点をタップ
+Tap the stations the line calls at, in order.	路線が停車する駅を順にタップします。
 Tap the track again	線路をもう一度タップ
 Tap the track again to pick the spot.	もう一度線路をタップして位置を決めてください。
 Tap the track between two stations, away from the trains.	列車から離れた、2駅間の線路をタップしてください。
@@ -245,7 +251,9 @@ Tap two tracks side by side	並んだ2本の線路をタップ
 Tap two tracks side by side: the second across from and along the first.	並んだ2本の線路をタップしてください：2点目は1本目の向かい側、少し先です。
 Tap where a track ends.	線路の端をタップしてください。
 Tap where the cable car starts, then each stop in turn. The rope runs straight over anything.	ロープウェイの起点をタップし、続けて各駅を順にタップします。ロープは何でもまっすぐ越えます。
+Tap where the track goes next, or its start again to stop.	線路の次の地点をタップします。始点をもう一度タップすると終わります。
 Tap where the track starts, then where it ends.	線路の始点をタップし、次に終点をタップしてください。
+Tap where the track starts.	線路の始点をタップします。
 Tap your track by the sight	名所のそばの線路をタップ
 Tap your track in one town	一方の町の中の線路をタップ
 Tap your track in the other town	もう一方の町の中の線路をタップ
@@ -567,6 +575,7 @@ The only track between {0} and {1} runs through the sidings of {2}, which trains
 The outside buys {0} t more today ({1} t a day from the whole company).	域外は今日あと{0} t買い取ります（会社全体で1日{1} t）。
 The outside has bought its {0} t for today; more earns only its fare until midnight.	域外は今日の{0} tを買い終えました。深夜0時までは運賃のみになります。
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
+The platform needs level track that no other platform uses.	ホームは、ほかのホームがない平らな線路に置いてください。
 The platforms are filling up. Rather than laying more lines, make every train longer so each run carries more people.	ホームが混んできました。路線を増やすより、どの列車も長くして、1回でもっと多くの人を運びましょう。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
@@ -845,6 +854,7 @@ Tokyo	東京
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
 Tokyu 2020 series	東急 2020系
+Too close to another track. Move it, or build it higher or lower.	ほかの線路に近すぎます。離すか、高さを変えてください。
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
@@ -921,6 +931,7 @@ Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
 Track joins {0} and {1}, but trains would have to reverse on the way: a junction faces the other way. Lay a connecting curve that faces this way.	{0}と{1}の間の線路はつながっていますが、途中で後退しないと進めません：分岐の向きが逆です。分岐点にこの向きの連絡線を敷いてください。
 Track length	線路延長
+Track on the ground	地上の線路
 Track open again.	線路を再開しました。
 Track still ends there. Remove that track first.	まだ線路がつながっています。先にその線路を撤去してください。
 Track system	軌道方式
@@ -1044,6 +1055,7 @@ Turn on Advanced	「詳細設定」をオンにする
 Turn on Freight line on the card.	カードで「貨物路線」をオンにしてください。
 Turn to north	北を上に
 Turned back early at {0}	{0}で途中折り返し
+Turnouts and crossovers	分岐器と渡り線
 Turns the camera slowly round the aircraft.	カメラが飛行機の周りをゆっくり回ります。
 Turns the camera slowly round the boats.	カメラが船の周りをゆっくり回ります。
 Turns the camera slowly round the cabins.	カメラがゴンドラの周りをゆっくり回ります。
@@ -1094,6 +1106,7 @@ Underground stations now feature vaulted concourses, B1/B2 escalators and glass 
 Underwater shield tunnel	水底シールドトンネル
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
+Undo brings it back.	「取り消す」で元に戻せます。
 Undo fee	取り消し手数料
 Undo is off during the tutorial.	チュートリアル中は取り消せません。
 Undo waits until the real lines are laid.	実在の路線が敷かれるまで取り消せません。
@@ -1139,6 +1152,7 @@ Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
 Uphill {0}‰	上り勾配 {0}‰
+Upkeep rises by {0} a month, before trains.	毎月の固定費が{0}増えます（列車を除く）。
 Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
@@ -1248,6 +1262,7 @@ What happened?	何が起きましたか？
 What is a depot, and how do I build one?	車両基地とは？どうやって建てる？
 What is the difference between an island and a side platform?	島式ホームと相対式ホームの違いは？
 What is traffic control (signalling)?	運行管理（信号）とは？
+What it joined is gone. Erase it and draw it again.	つながっていた線路や駅がなくなりました。消去して描き直してください。
 What the latest update brought	最新アップデートの内容
 What this changes	設定の効果
 What you zoned each 64 m cell for: the city builds that use on empty zoned cells first; no development and reserved land keep it off.	64 mの各マスに指定した用途地域です：都市は空いた指定マスにその用途を先に建てます。開発なし・保留地では建てません。
@@ -1343,6 +1358,7 @@ Word is the railway made money today! The town keeps growing, and the hardest da
 Work on a line from Hsinchu into the hills began in 1944 and stopped with the war. Hsinchu to Zhudong was laid in 1947, the first branch line built in Taiwan after the war, to bring out timber, cement and coal; in 1951 it reached Neiwan and took its name. Lay it again, Hsinchu to Neiwan: through Zhudong, past Hexing's wooden station, to Neiwan's old street in the hills, and fill its trains with visitors.	新竹から山あいへ向かう鉄道は1944年に着工し、戦争で中断しました。1947年に新竹〜竹東が開通し、戦後の台湾で最初に造られた支線として木材・セメント・石炭を運び出します。1951年に内湾まで延びて、その名が付きました。新竹から内湾まで、もう一度敷きましょう。竹東を通り、木造の合興駅を過ぎて、山あいの内湾老街まで。列車を観光客でいっぱいにしましょう。
 Worked out from whole minutes. Walks between platforms in one station aren't counted.	分単位の概算です。同じ駅内のホーム間の徒歩は含みません。
 Working out its trips…	旅客数を計算中…
+Working out the cost…	建設費を計算中…
 World Urbanization Prospects	世界都市化予測
 WorldPop 2025 population estimates on a grid of about 1 km.	WorldPop 2025年の約1 kmメッシュの人口推計です。
 Would sell for {0} · paid {1}{2}	売却見込み {0} · 購入額 {1}{2}
@@ -1389,6 +1405,7 @@ You are looking at a friend's network. Nothing here is saved.	友達の路線網
 You can buy the {0} as it is ({1}, with its trains and real timetable).	{0}は列車と実際の時刻表ごとそのまま買収できます（{1}）。
 You can buy the {0} as it is, with its trains and real timetable.	{0}は列車と実際の時刻表ごとそのまま買収できます。
 You can keep up to {0} melodies: delete one first.	保存できるメロディは{0}曲までです：先に1曲削除してください。
+You can keep {0} blueprints. Delete one first.	保存できる計画案は{0}件までです。先に1件削除してください。
 You can now run your railway from the 3D map: tap a train to follow it, and lay track, place stations, build the city and open Lines and Finances without going back to the flat map.	3D地図から直接経営できるようになりました。列車をタップすると追いかけ、線路の敷設、駅の設置、街づくり、路線と財務の画面も平面地図に戻らずに開けます。
 You can't change it later. New games in other regions need {0}. Your saved games aren't affected.	あとから変更はできません。ほかの地域で新しいゲームを始めるには「{0}」が必要です。保存済みのゲームには影響しません。
 You don't own this land yet: buy the tile with Expand Map first.	この土地はまだ所有していません：先に「地図を拡張」でこの区画を購入してください。

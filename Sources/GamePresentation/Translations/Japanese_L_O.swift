@@ -81,6 +81,7 @@ Laying…	敷設中…
 Laying… {0}/{1}	敷設中… {0}/{1}
 Lays the real railway lines with stations in view and starts their trains.	画面内の実在の鉄道を駅ごと敷き、列車の運行を始めます。
 Leaning the 3D map over from high up, the far edge of the land now fades into the sky instead of stopping at a hard line.	3Dマップを高所から傾けて見たとき、遠方の地表がくっきり切れず空へ滑らかに溶け込むようになりました。
+Leave Blueprint Mode	計画案モードを終了
 Leave Photo Mode	撮影モードを終了
 Leave Transfer Group	乗り換えグループから外れる
 Leave Without Saving	保存せずに終了
@@ -344,6 +345,7 @@ More	その他
 More Kansai landmarks: Kyocera Dome, Hanazono Rugby Stadium, Kyoto Racecourse, Shimamoto Distillery, Rinku Gate Tower and three big wheels.	京阪神の新名所：京セラドーム大阪、東大阪市花園ラグビー場、京都競馬場、島本町の赤レンガ蒸溜所、りんくうゲートタワー、3基の大観覧車。
 More Taiwan landmarks: Taichung Prefectural Hall, Dajia and Beigang temples, Lugang Folk Arts, Tainan Great South Gate, National Stadium and Great Harbor Bridge.	中南台湾の新ランドマーク：台中州庁、大甲鎮瀾宮、北港朝天宮、鹿港民俗文物館、台南大南門、高雄国家体育場、大港橋。
 More and more customers come into town by train to buy tea. Shouldn't the ones who ride further pay a bit more?	列車で町へ茶を買いに来るお客がどんどん増えている。遠くから乗る人には、少し多めに払ってもらってもいいんじゃないか？
+More for this blueprint	計画案のその他の操作
 More options	その他のオプション
 More people are starting to take the train. Put stations where the people are, and right in the middle of town is best.	列車に乗る人が増えてきました。駅は人のいる所に置きましょう。町の真ん中がいちばんです。
 More residents make a larger city. Its kind is the work it has more of than most cities, or tourism when your trains bring many visitors to its sights.	住民が多いほど都市の規模が大きくなります。種類は他の都市より多い仕事で決まり、列車が観光地に多くの観光客を運ぶと観光中心になります。
@@ -592,6 +594,7 @@ No level crossing	踏切なし
 No line	路線なし
 No line between	未接続
 No line calls at {0}.	{0}に停車する路線がありません。
+No line calls here yet.	停車する路線がまだありません。
 No line matches.	該当する路線はありません。
 No line runs here	通る路線なし
 No line runs over a depot's sidings, and a line would then have no way along its stops.	車両基地の留置線を通る路線はなく、路線が停車駅間を走れなくなります。
@@ -662,6 +665,7 @@ No tourists come to this map, so a temple, a night market or a railway museum wo
 No track joins these stations yet	これらの駅を結ぶ線路がまだありません
 No track joins these stations yet.	これらの駅を結ぶ線路がまだありません。
 No track joins these stations. Tap Clear in Lines, then pick two on your track.	これらの駅をつなぐ線路がありません。「路線」の「クリア」をタップし、線路上の2駅を選んでください。
+No track joins {0} and {1}.	「{0}」と「{1}」をつなぐ線路がありません。
 No track joins {0} and {1}: lay track between them.	{0}と{1}を結ぶ線路がありません：2駅の間に線路を敷いてください。
 No track within 400 m of {0} yet. Lay track there first, then tap {1} again.	{0}から400 m以内にまだ線路がありません。先に線路を敷いてから、もう一度{1}をタップしてください。
 No track yet	線路なし
@@ -755,6 +759,7 @@ Note length	音の長さ
 Nothing can be built or zoned on water.	水上には建設も用途地域の指定もできません。
 Nothing is refunded.	返金はありません。
 Nothing matches. Try another word.	見つかりません。別の言葉で試してください。
+Nothing on the blueprint here.	ここには計画案の項目がありません。
 Nothing settled yet today: fares and running costs are settled at the end of each hour.	今日はまだ精算がありません：運賃と運行費用は毎時の終わりに精算されます。
 Nothing to redo.	やり直す操作がありません。
 Nothing to show yet. Each type of train your company owns goes on show the next day and raises its stars.	まだ展示がありません。会社が保有する列車の各形式は翌日に展示され、星が増えます。
@@ -970,6 +975,7 @@ Open track	線路を開通
 Open your first line	最初の路線を開設
 Open zoning here	ここの用途地域を開く
 Open {0}	{0}を開く
+Open “{0}”	「{0}」を開く
 OpenFreeMap © OpenMapTiles Data from OpenStreetMap. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0.	OpenFreeMap © OpenMapTiles Data from OpenStreetMap。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。
 OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権

@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark rovaniemi-arctic-village: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "rovaniemi-arctic-village" : {
-      "hash" : "7aba7648af0c8622",
-      "triangles" : 1478
+      "hash" : "bdc2b50f2958c494",
+      "triangles" : 8494
     },
     "rovaniemi-arctic-village-far" : {
-      "hash" : "9957965c688e6466",
-      "triangles" : 370
+      "hash" : "6cf38e048183d47f",
+      "triangles" : 3496
     }
   }
 }

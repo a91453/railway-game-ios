@@ -77,6 +77,7 @@ Photo Mode	撮影モード
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
+Pick a different track to join.	別の線路につないでください。
 Pick a seed	シードを指定
 Pick a spot in the town. The ring shows who lives within a walk.	町の中の場所を選びましょう。円の中は、駅まで歩いて行ける範囲に住む人です。
 Pick an optional long-term career goal in New Game Options to trigger a one-time credits celebration when reached.	新規ゲーム設定で長期経営目標を選べるようになり、達成時に一度だけ祝福演出とスタッフロールが流れ、その後も続けられます。
@@ -112,6 +113,7 @@ Placed {0} at {1}, on {2} going {3}.	{0}を{1}、{2}に{3}向きで置きまし�
 Placed {0} at {1}, platform {2}, on {3} going {4}.	{0}を{1}の{2}番線、{3}に{4}向きで置きました。
 Placing buildings in 3D far from where you opened the 3D map no longer gets stuck as a cyan box, and appears right away.	3Dマップを開いた場所から離れた街区に建物を建てても水色の箱のまま残らず、すぐ立体で表示されるようになりました。
 Plan buses on full closure, or below {0}% capacity if repairs exceed {1} min and trains cannot turn back. First bus after {2} min.	全面運休時、または輸送力が{0}%未満で復旧に{1}分を超え、折り返せない場合はバス代行を推奨します。初便は{2}分後の見込みです。
+Plan on a Blueprint	計画案をつくる
 Planned	計画
 Planned trips a day	1日の計画旅客数
 Planning the line and its price…	路線と価格を計画中…
@@ -379,6 +381,7 @@ Repayment quote expired: cannot repay early now.	繰上返済の見積もりの�
 Repayment quote updated: paying today now costs {0}. Confirm again to repay.	繰上返済の見積もりが更新されました：本日の返済額は合計{0}です。もう一度確認してください。
 Repayment quote updated: today's total is {0}, {1} short of cash.	繰上返済の見積もりが更新されました：本日の返済額は{0}で、現金が{1}不足しています。
 Repeated station	駅の重複
+Replace What You're Drawing?	作成中の計画案を入れ替えますか？
 Replacement buses and train turnbacks during a closure	運転見合わせ区間のバス代行輸送と両端での折り返し運転の試算
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
@@ -551,6 +554,7 @@ Sasebo Station on Kyushu's map now has its own 3D station building and elevated 
 Save	保存
 Save As	名前を付けて保存
 Save As…	名前を付けて保存…
+Save Blueprint	計画案を保存
 Save Bus Route	バス路線を保存
 Save Current View	現在の視点を保存
 Save Options	セーブのオプション
@@ -563,10 +567,12 @@ Save v{0} · No migration needed	セーブデータ v{0} · 移行不要
 Save v{0} · Unsupported version	セーブデータ v{0} · 非対応のバージョン
 Save v{0} · Update the app to open it.	セーブデータ v{0} · 読み込むにはアプリを更新してください。
 Save, Export or Go Back	保存・書き出し・戻る
+Saved Blueprints	保存した計画案
 Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
 Saved the game.	保存しました。
 Saved to Photos	写真に保存しました
+Saved “{0}”.	「{0}」を保存しました。
 Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
@@ -761,9 +767,11 @@ Shows every line again.	すべての路線をもう一度表示します。
 Shows every step and how to do it.	すべてのステップとやり方を表示します。
 Shows every type of train your company has owned. The more types, the more visitors ride your trains to it and buy tickets. One per map.	会社がこれまでに保有したすべての車種を展示します。車種が多いほど、あなたの列車で訪れて入場券を買う人が増えます。1地図に1つまで。
 Shows fares, running costs and the ledger.	運賃、運行費用、収支明細を表示します。
+Shows it on the map.	マップ上の位置を表示します。
 Shows its price	価格を見る
 Shows its sections.	この項目を表示します。
 Shows or hides each ride.	各乗車区間を表示・非表示にします。
+Shows or hides the budget.	予算を表示または非表示にします。
 Shows or hides this group's lines.	このグループの路線を表示・折りたたみます。
 Shows or hides where many people are, or where your stations reach.	人の多い場所や、駅が届く範囲を表示・非表示にします。
 Shows the forecast of the next seven days.	今後7日間の予報を表示します。
@@ -882,6 +890,7 @@ Speaks cabin announcements without a chime	チャイムを鳴らさず音声案�
 Speaks next-stop and arrival announcements while following a train. Tap to mute.	列車に追従している間、次の停車駅と到着の車内放送を再生します。タップしてミュートします。
 Special	特殊
 Special Class	特等駅
+Special track	特殊な軌道
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
@@ -1003,6 +1012,7 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Stations under signal control: {0}	信号制御下の駅：{0}駅
+Stations: {0} · Track: {1} · Lines: {2}	駅 {0} · 線路 {1} · 路線 {2}
 Stations: {0}. Lines: {1}.	駅 {0}、路線 {1}。
 Stations: {0}. Lines: {1}. Showing the {2}.	駅 {0}、路線 {1}。{2}を表示中。
 Station…	駅…

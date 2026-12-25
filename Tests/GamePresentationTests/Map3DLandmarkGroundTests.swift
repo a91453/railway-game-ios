@@ -118,6 +118,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // lobby's (`Map3DRovaniemiLandmarksTests`).
         "rovaniemi-glass-gallery", "fi-landmark-rovaniemi-aalto-center", "fi-landmark-rovaniemi-pilke",
         "fi-landmark-rovaniemi-korundi", "fi-landmark-rovaniemi-ounasvaara-ski-jump",
+        // Decision 2147, the Santa Claus village (`sink` 4 m, at its surveyed
+        // 163.26 m): this measure reads the ground before its corners are put
+        // at their surveyed heights. As the map draws it the ground is over
+        // none of its line, windows or doors
+        // (`Map3DRovaniemiArcticVillageTests`).
+        "rovaniemi-arctic-village",
         // Decision 1963, Hanshin Koshien Stadium (`sink` 0.65 m): this
         // measure reads the ground before it is levelled, which rises
         // 0.69 m from its middle to its northern stands, and takes the
@@ -139,6 +145,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // ground is over none of its paving or steps
         // (`Map3DMinatogawaShrineTests`).
         "jp-landmark-minatogawa-shrine",
+        // Decision 2160, Nakatsu Castle in Oita (`sink` 4.84 m, to stand by
+        // its moats' water): this measure takes the ground at its middle for
+        // its floor and reads the ground before it is levelled and before
+        // the moats and the pond are cut out of it, which rises 0.94 m over
+        // that at the park's edge. As the map draws it the ground is over
+        // none of its paving, lawns or water (`Map3DNakatsuCastleTests`).
+        "jp-landmark-nakatsu-castle",
         // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
         // reads the ground before it is levelled, 1.6 m higher under its
         // southern edge than at its middle, which it takes for its floor.
@@ -270,6 +283,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the north. As the map draws it the ground is over none of its
         // paving, and cut away over its steps (`Map3DSuizenjiGardenTests`).
         "suizenji-shrine",
+        // Decision 2158, the Meganebashi of Isahaya Park (`sink` 3.84 m), a
+        // bridge in its pond: this measure reads the ground before its
+        // corners are the surveyed ones and the pond is cut. As the map
+        // draws it the ground is over none of its steps, water or banks
+        // (`Map3DIsahayaMeganebashiTests`).
+        "jp-landmark-isahaya-meganebashi",
         // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
         // 278 m): this measure reads the ground before it is levelled, up to
         // 0.77 m higher than at its middle, which it takes for its floor. On
