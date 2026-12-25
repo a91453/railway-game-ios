@@ -52,8 +52,8 @@ class EconomyAndTerrainEnginesTest {
             "City/Terrain.swift" to "88e379061593804a539492a5a8a60144abb8d6f7124c7c7bfd5341df65b1c7a9",
             "Economy/Accounts.swift" to "c41f480e1a8a883a4700fc914053669903c4eb6a2e23e90cda4d8ed8d312302d",
             "Economy/Fares.swift" to "437fafeb362e221a0dcfdb8db0fa6821dab3c2267f6c1576d76adc0f038235ae",
-            "Economy/Operations.swift" to "be36f55157b45ea002691ec9af63a07df97414a36d9226b13da65ceb168a7c9b",
-            "Economy/Requests.swift" to "7dfb2c968528a09d459f3d628696eb873c05799b0dcf530ffffb6c761084e835",
+            "Economy/Operations.swift" to "b1235ebeded1722abbe212f247b8a3c8a6cfc362b99371630947481b7a7ad83d",
+            "Economy/Requests.swift" to "5dc878efb1ffab1b3876fdff500ac3aabfd06dd374efce10bc6bed2c5fe60bdd",
         )
         for ((path, expected) in locks) {
             assertEquals("$path changed: carry the change over to Kotlin, then update this lock", expected, sha256(bare(swift(path))))

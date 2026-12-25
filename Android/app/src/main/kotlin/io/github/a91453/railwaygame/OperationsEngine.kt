@@ -192,8 +192,12 @@ internal object OperationsEngine {
     // region Commands
 
     /**
-     * Sets the economy mode. Becoming managed opens the accounts now. The
-     * caller clears the passenger plan cache and refreshes land demand.
+     * Sets the economy mode. Becoming managed opens the accounts now. An
+     * [OperationsWorld] holds no city requests, so before a free company
+     * becomes managed the caller first runs
+     * [CityRequestsEngine.forgetEarlierRequestCalls] with the accounts' old
+     * `openedAt` (iOS decision 2172). Afterwards it clears the passenger plan
+     * cache and refreshes land demand.
      */
     fun setEconomyMode(world: OperationsWorld, mode: EconomyMode): OperationsWorld {
         val openedAt = if (mode == EconomyMode.MANAGEMENT && world.accounts.mode != EconomyMode.MANAGEMENT) {
