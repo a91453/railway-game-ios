@@ -118,6 +118,9 @@ internal object RequestsEngine {
     fun countRequestCall(world: RequestsWorld, station: Long): RequestsWorld =
         world.copy(requests = CityRequestsEngine.countRequestCall(world.toCityRequestsWorld(), station).requests)
 
+    fun forgetEarlierRequestCalls(world: RequestsWorld, lastOpened: GameTime?): RequestsWorld =
+        world.copy(requests = CityRequestsEngine.forgetEarlierRequestCalls(world.toCityRequestsWorld(), lastOpened).requests)
+
     fun countRequestMaterials(world: RequestsWorld, tons: Long, station: Long): RequestsWorld =
         world.copy(requests = CityRequestsEngine.countRequestMaterials(world.toCityRequestsWorld(), tons, station).requests)
 
