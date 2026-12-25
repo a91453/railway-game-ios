@@ -73,8 +73,8 @@ class RailwayOpsEnginesTest {
             "TimetableExecution.swift" to "627c99b7452e59811eaced63f32e8ab6ba3b6ae3c37aee187ef95f44097c5a77",
             "RailwaySnapshot.swift" to "83f4ef63a16c06b5889605b8e31953b2609ffb5670510d6261a1362c20de264c",
             "ServiceRun.swift" to "9da9079f5136fbc763753355c6dc38d233fa3bd67251b063eb251981efffff0d",
-            "StationExpansion.swift" to "65d84b672187c470eb74e1933118f9e6943f344d9ab2a123940f3c694f8b3d5a",
-            "PlatformList.swift" to "114d9a05edf4f7e3a75bcf6895d34c9200a1323c708b2f9b6ad830ad98e669f2",
+            "StationExpansion.swift" to "20a0cadcacb894e11bf6c43bd8ef6bfbf62407d7a5ba9c40e1d5e965e9d778f2",
+            "PlatformList.swift" to "2d7e40d08cec3cb51bd88cf575ec758300fd6416df198ad93b5b59d8b0233b6a",
             "LineDrivenParts.swift" to "9dcb19bce061e7119da469ea57e6f1f9696e4ef2d2f929e9a5a974cf48e23dc0",
             "TrainRoute.swift" to "dc618da09276cb12b9ca330e0cdf4e689503f6c962fd543b95b018fdac28f7fc",
             "RouteReservation.swift" to "7bacf15d69a4d9cc6da6d604d4d4871e44fe3aa8d1e7f59fc13e68c0b39866b1",
@@ -820,7 +820,7 @@ class RailwayOpsEnginesTest {
             lines += "PL_M|$i|$mA,$mB,$mC,$mBad"
         }
 
-        // 5b. PlatformList Bug #2 + listedDepartures
+        // 5b. PlatformList: the mirrored platform (Decision 2194) + listedDepartures
         run {
             val net = EmptyRunPlatNetwork(
                 track = InterlockingNetwork(
@@ -884,14 +884,14 @@ class RailwayOpsEnginesTest {
                 execution = TimetableExecution.TravellingToStop(1, 0L),
                 movement = TimetableExecMovement(rate = 100L, cursor = 0, edges = listOf(2L), end = 6_000L),
             )
-            val bug2 = PlatformListEngine.offListPlatform(worldOff.copy(trains = listOf(trainTrav)), 1L, ops)
+            val mirrored = PlatformListEngine.offListPlatform(worldOff.copy(trains = listOf(trainTrav)), 1L, ops)
             val trainWait = trainStart.copy(
                 position = TrainPosition.OnEdge(InterlockingTraversal(2L, InterlockingDirection.FORWARD), 6_000L),
                 movement = TimetableExecMovement(rate = 100L, cursor = 0, edges = emptyList(), end = 6_000L),
                 execution = TimetableExecution.WaitingAtStop(1, 0L),
             )
             val waitingOff = PlatformListEngine.offListPlatform(worldOff.copy(trains = listOf(trainWait)), 1L, ops)
-            lines += "PL_BUG2|${bug2 == null}|${waitingOff?.platform?.start ?: -1L}-${waitingOff?.platform?.end ?: -1L}|listed=$listedOff,$listedOn"
+            lines += "PL_BUG2|${mirrored == null}|${waitingOff?.platform?.start ?: -1L}-${waitingOff?.platform?.end ?: -1L}|listed=$listedOff,$listedOn"
         }
 
         // 5c. LineDrivenParts across tc x realistic x 4 lines (Whole, Broken, RingBroken, TurnStub)
@@ -1183,7 +1183,7 @@ class RailwayOpsEnginesTest {
 
         val text = lines.joinToString("\n") + "\n"
         assertEquals(219, lines.size)
-        assertEquals("cc1be66eca40d79e0280a6ccc46d28e3ae612ef62af143d06f2c3d087d071e58", sha256(text))
+        assertEquals("afec6c8a096d0aa47a88388845d6c43b42dfbea871a03a154cd16a52df7c99c9", sha256(text))
     }
 
     // endregion
@@ -1312,7 +1312,64 @@ class RailwayOpsEnginesTest {
 
     /** Decision 2194: a train's platform is the one whose far end, the way it runs, its path ends at. */
     @Test
-    fun stationExpansionRefusalOrderAndSignalQuirk() {
+    fun aMirroredPlatformOfTheListIsNotTheTrainsOwn() {
+        val low = EmptyRunPlatPlatform(2L, 2L, 2_000L, 6_000L)
+        val high = EmptyRunPlatPlatform(2L, 2L, 14_000L, 18_000L)
+        val other = EmptyRunPlatPlatform(2L, 3L, 2_000L, 6_000L)
+        val net = EmptyRunPlatNetwork(
+            track = InterlockingNetwork(
+                nodes = listOf(
+                    InterlockingNode(1L, listOf(InterlockingNodeEnd(1L, emptyList()))),
+                    InterlockingNode(2L, listOf(InterlockingNodeEnd(1L, listOf(2L)), InterlockingNodeEnd(2L, listOf(1L)))),
+                    InterlockingNode(3L, listOf(InterlockingNodeEnd(2L, listOf(3L)), InterlockingNodeEnd(3L, listOf(2L)))),
+                    InterlockingNode(4L, listOf(InterlockingNodeEnd(3L, emptyList()))),
+                ),
+                edges = listOf(
+                    InterlockingEdge(1L, 1L, 2L, 20_000L),
+                    InterlockingEdge(2L, 2L, 3L, 20_000L),
+                    InterlockingEdge(3L, 3L, 4L, 20_000L),
+                ),
+            ),
+            platforms = listOf(low, high, other),
+        )
+        val ops = object : PlatformListOps {
+            override fun routePreference(train: PlatformListTrain, from: Int, to: Int) =
+                EmptyRunPlatRoutePreference(from = 0, to = 1, platform = high, alternates = listOf(other))
+
+            override fun preferredPath(start: TrainPosition, preference: EmptyRunPlatRoutePreference, length: Long): EmptyRunPlatPath? = null
+            override fun pathToBerths(start: TrainPosition, station: Long, length: Long, eligible: Set<EmptyRunPlatBerth>, keepingLeft: Boolean) = null
+            override fun rerouted(candidate: PlatformListTrain, path: EmptyRunPlatPath, stop: Int, cycle: Long) = candidate
+        }
+
+        fun offList(from: InterlockingTraversal, edges: List<Long>, end: Long): EmptyRunPlatPlatform? {
+            val train = PlatformListTrain(
+                id = 1L,
+                position = TrainPosition.OnEdge(from, 10_000L),
+                timetable = listOf(
+                    EmptyRunPlatScheduledStop(1L, GameTime(0), GameTime(10)),
+                    EmptyRunPlatScheduledStop(2L, GameTime(100), GameTime(120)),
+                    EmptyRunPlatScheduledStop(1L, GameTime(200), GameTime(200)),
+                ),
+                execution = TimetableExecution.TravellingToStop(1, 0L),
+                movement = TimetableExecMovement(rate = 100L, cursor = 0, edges = edges, end = end),
+            )
+            val world = PlatformListWorld(network = net, trains = listOf(train), isTrafficControlEnabled = true, keepLeft = false)
+            return PlatformListEngine.offListPlatform(world, 1L, ops)?.platform
+        }
+
+        val eastward = InterlockingTraversal(1L, InterlockingDirection.FORWARD)
+        assertEquals("eastward to the low platform", low, offList(eastward, listOf(2L), 6_000L))
+        assertNull("eastward to the listed one", offList(eastward, listOf(2L), 18_000L))
+        val westward = InterlockingTraversal(3L, InterlockingDirection.BACKWARD)
+        assertEquals("westward to the low platform", low, offList(westward, listOf(2L), 18_000L))
+        assertNull("westward to the listed one", offList(westward, listOf(2L), 6_000L))
+        val onTheEdge = InterlockingTraversal(2L, InterlockingDirection.BACKWARD)
+        assertEquals("on its last edge", low, offList(onTheEdge, emptyList(), 18_000L))
+        assertNull("a path that does not go on from the train", offList(eastward, listOf(3L), 6_000L))
+    }
+
+    @Test
+    fun stationExpansionRefusalOrderAndSignalStation() {
         val base = StationExpWorld(
             clock = GameTime(5L * 86_400L),
             stations = listOf(
