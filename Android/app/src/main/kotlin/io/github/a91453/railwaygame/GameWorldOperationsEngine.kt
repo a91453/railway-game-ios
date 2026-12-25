@@ -2843,8 +2843,6 @@ internal object GameWorldOperationsEngine {
             is GameErrorOutcome.Done -> alloc.value
             is GameErrorOutcome.Refused -> return alloc
         }
-        // Faithful 1:1 port of GameWorld.duplicateLine: notably `code` and
-        // `dwellSeconds` are NOT copied by Swift (reported in decision 2197).
         val copy = GameWorldEngine.ServiceLine(
             id = GameWorldEngine.LineID(newId),
             name = name,
@@ -2864,6 +2862,8 @@ internal object GameWorldOperationsEngine {
             },
             isRing = original.isRing,
             color = original.color,
+            code = original.code,
+            dwellSeconds = original.dwellSeconds,
             isFreight = original.isFreight,
             keepsRight = original.keepsRight,
             runs = original.runs.toList(),

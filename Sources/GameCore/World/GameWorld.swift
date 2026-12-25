@@ -3376,6 +3376,9 @@ public struct GameWorld: Equatable, Sendable {
         }
         copy.isRing = original.isRing
         copy.color = original.color
+        // Decision 2205: and its code and its own dwell.
+        copy.code = original.code
+        copy.dwellSeconds = original.dwellSeconds
         // Decision 155: a freight line's copy carries freight too.
         copy.isFreight = original.isFreight
         // Decision 564: and keeps to the same side.
