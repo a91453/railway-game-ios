@@ -120,6 +120,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
+        // 4 m deep): the map climbs from its middle to its northern end, and
+        // this measure takes the ground at its middle for its floor. Its
+        // main hall stands on a floor of its own as much higher, and the
+        // ground is over none of its paving or steps
+        // (`Map3DMinatogawaShrineTests`).
+        "jp-landmark-minatogawa-shrine",
         // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
         // reads the ground before it is levelled, 1.6 m higher under its
         // southern edge than at its middle, which it takes for its floor.
@@ -171,13 +178,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor; the floor there is higher too, and the ground the map draws
         // is over none of its court (`Map3DTaichungPrefecturalHallTests`).
         "tw-landmark-taichung-prefectural-hall",
-        // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
-        // 4 m deep): the map climbs from its middle to its northern end, and
-        // this measure takes the ground at its middle for its floor. Its
-        // main hall stands on a floor of its own as much higher, and the
-        // ground is over none of its paving or steps
-        // (`Map3DMinatogawaShrineTests`).
-        "jp-landmark-minatogawa-shrine",
+        // Decision 2059, the Heijo Palace's Former Audience Hall and south
+        // gate (`sink` 5.63 m): this measure takes the ground at the middle
+        // of the two for their floor, and the hall stands 116 m north of it,
+        // where the ground is up to 2.4 m higher, its floor with it. As the map
+        // draws it the ground is over no step of either
+        // (`Map3DHeijoDaigokudenTests`).
+        "jp-landmark-heijo-daigokuden",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
