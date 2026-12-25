@@ -155,6 +155,7 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
             let on = try laid(place).builder, off = try laid(place, instancing: false).builder
             XCTAssertTrue(instances(off).isEmpty)
             XCTAssertEqual(on.keptColours, off.keptColours)
+            XCTAssertEqual(on.state.landmarks.keptColours, off.state.landmarks.keptColours)
             XCTAssertEqual(on.state.landmarks.landmarkPlans, off.state.landmarks.landmarkPlans)
             XCTAssertEqual(on.state.landmarks.placedGround, off.state.landmarks.placedGround)
             let instanced = on.chunks(), copied = off.chunks()

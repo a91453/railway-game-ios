@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-kaohsiung-new-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-kaohsiung-new-station" : {
+      "hash" : "c409bd3e79d022f9",
+      "triangles" : 5580
+    },
+    "tw-landmark-kaohsiung-new-station-far" : {
+      "hash" : "e6fd4f06dd561db2",
+      "triangles" : 2152
+    }
+  }
+}

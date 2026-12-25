@@ -24,14 +24,14 @@ final class Map3DRoundhouseStockTests: XCTestCase {
 
     /// Main's landmarks: triangles and hash, close by and far off (the
     /// roundhouse decision 1154's, the music center decision 1884's; Kaohsiung
-    /// Main Station without its old station, a landmark of its own since
-    /// decision 1898; Kaohsiung 85 Sky Tower, the National Theater and the
+    /// Main Station's two towers alone, its old station and its canopy
+    /// landmarks of their own since decisions 1898 and 2003; Kaohsiung 85 Sky Tower, the National Theater and the
     /// National Concert Hall decision 1902's; the Shin Kong Life Tower and the
     /// Sun Yat-sen Memorial Hall decision 1910's).
     private static let landmarks: [Map3DTaipeiLandmark: ((Int, String), (Int, String))] = [
         .taipei101: ((6000, "390780660ce6689b"), (2498, "429efae8902b6fd2")), // Decision 1899.
         .taipeiMainStation: ((5964, "e60158f9ff2e2a39"), (2500, "70376f82b1d8d8dd")),
-        .kaohsiungMainStation: ((5175, "1da1c1b0ce143840"), (1765, "5eb95698097cd9ec")),
+        .kaohsiungMainStation: ((715, "8eef272ad39d5f79"), (165, "b8aa3ebbc1946ef")),
         .kaohsiung85SkyTower: ((5964, "d8223e56820ce9bd"), (2500, "22702e4bfac67d78")),
         .shinKongLifeTower: ((3426, "a1d85dcdd0e8bfbe"), (1594, "3ea42e56510faf20")),
         .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
@@ -167,8 +167,8 @@ final class Map3DRoundhouseStockTests: XCTestCase {
                        roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
                        roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.keptColours.contains(Map3DR200.navy))
-        XCTAssertTrue(builder.keptColours.contains(Map3DR200.white))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DR200.navy) })
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DR200.white) })
     }
 }
 
