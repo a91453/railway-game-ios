@@ -91,7 +91,8 @@ internal data class PlatTransferChange(
     val penaltySeconds: Long
         get() = when (kind) {
             PlatTransferKind.ACROSS_PLATFORM, PlatTransferKind.UNSPECIFIED -> PlatTransferTier.SAME_PLATFORM.penaltySeconds
-            PlatTransferKind.SAME_LEVEL, PlatTransferKind.OTHER_LEVEL -> PlatTransferTier.PASSAGE.penaltySeconds + walkSeconds + climbSeconds
+            PlatTransferKind.SAME_LEVEL, PlatTransferKind.OTHER_LEVEL ->
+                Math.addExact(Math.addExact(PlatTransferTier.PASSAGE.penaltySeconds, walkSeconds), climbSeconds)
         }
 
     /** The least time between getting off and boarding. */
@@ -100,7 +101,7 @@ internal data class PlatTransferChange(
             PlatTransferKind.ACROSS_PLATFORM -> PlatTransferRules.ACROSS_PLATFORM_SECONDS
             PlatTransferKind.UNSPECIFIED -> PlatTransferRules.MINIMUM_CHANGE_SECONDS
             PlatTransferKind.SAME_LEVEL, PlatTransferKind.OTHER_LEVEL ->
-                maxOf(PlatTransferRules.MINIMUM_CHANGE_SECONDS, walkSeconds + climbSeconds)
+                maxOf(PlatTransferRules.MINIMUM_CHANGE_SECONDS, Math.addExact(walkSeconds, climbSeconds))
         }
 
     companion object {

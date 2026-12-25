@@ -596,7 +596,11 @@ internal object LineRoutePreferenceEngine {
         fun toTrainLineIndexLines(): List<TrainLineIndexLine> = lines.map { it.toTrainLineIndexLine() }
     }
 
-    /** External shortest-path, placement, and traffic callbacks for [LineRoutePreferenceEngine]. */
+    /**
+     * External shortest-path, placement, and traffic callbacks for [LineRoutePreferenceEngine].
+     * `keepingLeft` is Swift's argument of that name: whether the way keeps to its side at all, left
+     * in a world that keeps left, right to a station whose lines keep right.
+     */
     interface RoutingOps {
         fun path(
             start: TrainPosition,
@@ -817,7 +821,7 @@ internal object LineRoutePreferenceEngine {
     ): EmptyRunPlatPath? =
         preference(routes, from, to, lane)?.let { pref ->
             preferredPath(world, start, pref, length, memo, ops)
-        } ?: ops.path(start, line.stops[to], length, eligible = null, keepingLeft = false, memo = memo)
+        } ?: ops.path(start, line.stops[to], length, eligible = null, keepingLeft = true, memo = memo)
 
     /** `GameWorld.routePreference(for:from:to:)` without memo. */
     fun routePreference(world: WorldSnapshot, train: TrainSnapshot, from: Int, to: Int): LineRoutePreference? {
@@ -1146,7 +1150,11 @@ internal object LineRoutePreferenceEngine {
         return stretches
     }
 
-    /** Direct positive head stretches from point [i] to [j] (`GameWorld.preferredTrafficStretches(_:_:_:)`). */
+    /**
+     * Direct positive head stretches from point [i] to [j] (`GameWorld.preferredTrafficStretches(_:_:_:)`).
+     * As in Swift the way always keeps to its side: to a station whose lines keep right it keeps
+     * right whether or not the world keeps left (decision 2200).
+     */
     fun preferredTrafficStretches(
         world: WorldSnapshot,
         service: TrafficService,
@@ -1165,7 +1173,7 @@ internal object LineRoutePreferenceEngine {
             start = ops.turnedRound(start)
         }
         val path = preferredTrafficPath(world, service, q, start.position, q.berth, ops)
-            ?: ops.trafficPath(start.position, q.station, service.train.length, only = q.berth, keepingLeft = world.keepLeft)
+            ?: ops.trafficPath(start.position, q.station, service.train.length, only = q.berth, keepingLeft = true)
             ?: return emptyList()
         return trafficStretches(world.network, start.position, path).filter { it.to > it.from }
     }
@@ -1181,7 +1189,7 @@ internal object LineRoutePreferenceEngine {
     ): EmptyRunPlatPath? =
         routePreference(world, train, stop, next)?.let { pref ->
             preferredPath(world, start, pref, train.length, ops = ops)
-        } ?: ops.path(start, train.timetable[next].station, train.length, eligible = null, keepingLeft = false, memo = PathMemo())
+        } ?: ops.path(start, train.timetable[next].station, train.length, eligible = null, keepingLeft = true, memo = PathMemo())
 
     /** `GameWorld.preferredGoingOn(_:)`. */
     fun preferredGoingOn(

@@ -765,7 +765,7 @@ internal object ServiceLineEngine {
                 roundTrip: Long,
                 capacity: ServiceCapacityProfile? = null,
             ): Service? {
-                val maximum = capacity?.maximum(roundTrip, ring = false)?.toLong() ?: maxOf(1L, roundTrip / MINIMUM_HEADWAY_MINUTES)
+                val maximum = capacity?.maximum(roundTrip, ring = false) ?: maxOf(1L, roundTrip / MINIMUM_HEADWAY_MINUTES)
                 val target = targets[at]
                 val count = minOf(if (target != null) dividedRoundingUp(roundTrip, target) else counts[at].toLong(), maximum)
                 return if (count <= 0L) null else Service(count, headway(count, roundTrip, target))
