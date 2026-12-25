@@ -87,11 +87,11 @@ class RailTracks3DTest {
     fun theWayFollowsACurve_andEndsAtThePortal() {
         val curve = (0..40).map { it * 20 / 600f }.map { 600 * sin(it) to 600 - 600 * cos(it) }
         val rails = Mesh().apply { track(curve) }.read()
-        val posts = OpticalFlow3D().step(TrackPoint(0.0, 10.0, 0.0, 0.0), false, rails)
+        val posts = OpticalFlow3D().step(TrackPoint(0.0, 10.0, 0.0, 0.0), 40f, false, rails)
         assertEquals(12, posts.size)
         for (post in posts) assertEquals(2.7, abs(hypot(post.x, post.z - 600) - 600), 0.15)
         val short = Mesh().apply { track(straight(0f, to = 120)) }.read()
-        assertEquals(4, OpticalFlow3D().step(TrackPoint(1.0, 10.0, 0.0, 0.0), false, short).size)
+        assertEquals(4, OpticalFlow3D().step(TrackPoint(1.0, 10.0, 0.0, 0.0), 40f, false, short).size)
     }
 
     @Test

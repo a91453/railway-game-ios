@@ -2254,7 +2254,8 @@ private class FilamentTaipeiController(
         val isFelt = inCab && frame.tenthsPerTick <= SpeedSense3D.FASTEST_CLOCK
         val tracks = rails
         val posts = if (isFelt && tracks != null && clayMode == 0f) {
-            opticalFlow.step(TrackPoint(ride.x, ride.y, ride.z, ride.yaw), motionReduced, tracks)
+            val drawnSpeed = SpeedSense3D.drawnSpeed(speedSense.speed, frame.tenthsPerTick.toFloat())
+            opticalFlow.step(TrackPoint(ride.x, ride.y, ride.z, ride.yaw), drawnSpeed, motionReduced, tracks)
         } else {
             opticalFlow.reset()
             emptyList()
