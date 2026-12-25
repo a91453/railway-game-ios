@@ -529,6 +529,17 @@ public final class GameLauncher {
         }
     }
 
+    /// Decision 2074: turns Taiwan's extra layers on or off at the player's
+    /// word: kept, and told to ``TaiwanOverlayPackStore`` with the pack it
+    /// has, so an open 3D map is built again.
+    public func setTaiwanPlusEnabled(_ enabled: Bool) {
+        if enabled != preferences.isTaiwanPlusEnabled {
+            preferences.taiwanPlusEnabled = enabled
+            savePreferences()
+        }
+        TaiwanOverlayPackStore.configure(enabled: enabled, pack: TaiwanOverlayPackStore.loadedPack)
+    }
+
     /// Whether the start screen asks a first-time player to follow the
     /// station master (decision 177): until the tutorial is finished or
     /// the card closed, and not for a player who already has a game.

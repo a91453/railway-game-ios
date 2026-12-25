@@ -4,7 +4,7 @@ import Map3DMeshData
 /// station on the harbour: a thin tall slab of dense horizontal fins
 /// standing on a long low dark podium that floats over a set-back ground
 /// floor (an upside-down T from the sea). Modelled by the local studio
-/// from photographs (`a91453/railway-assets-private-2`
+/// from photographs (the private assets repository's
 /// `game-art-previews/docs/art/hk-west-kowloon-museums-2026-11/revision-2`,
 /// #376; lessons in `docs/studio/lessons/hk-west-kowloon-museums.md`), the
 /// slab 110.6 m by 12 m across the podium's middle as the Lands Department

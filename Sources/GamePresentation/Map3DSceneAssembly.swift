@@ -116,6 +116,8 @@ extension Map3DScene {
         let snapshot = snapshot ?? world.railwaySnapshot()
         // Decision 1057: a runway's cells are no water's.
         if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.keepRunwaysDry(fields, frame: worldFrame, under: snapshot) }
+        // Decision 2022: nor a surveyed level site's.
+        if baseMap != nil, let worldFrame { builder.keepLevelledSitesDry(frame: worldFrame, under: snapshot) }
         // Decision 737: the ground levelled before anything is laid on it.
         builder.levelGround(under: snapshot)
         // Decision 1056: the airfields' ground at their runways' planes.
@@ -136,6 +138,8 @@ extension Map3DScene {
             real = real?.leavingOut(builder.landmarkDecks(frame: frame))
             // Decision 1110 (continued): a park's back lanes are its models' paths.
             real = real?.leavingOutServiceRoads(within: builder.levelledSiteSquares(frame: frame))
+            // Decision 2022: a pond on under the island a landmark brings.
+            real = real?.runningLakes(under: builder.levelledSiteIslands(frame: frame))
             // Decision 834: the motorways held to their grade, their
             // cuttings cut out of the ground laid next.
             builder.state.roadGrade = builder.gradeMotorways(of: real!)
@@ -328,6 +332,7 @@ extension Map3DScene {
         // where the track, a station or a landmark is are taken away.
         builder.addConifers(clearOf: builder.state.realTrains.realTrackCells)
         builder.removeProps(on: builtOn)
+        builder.removePropsOnLandmarks()
         // Decision 458: the bushes on the stations' plazas and the grass
         // beside the line.
         builder.addStationBushes()

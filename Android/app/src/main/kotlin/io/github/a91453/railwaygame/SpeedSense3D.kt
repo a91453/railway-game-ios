@@ -300,13 +300,26 @@ internal object SpeedSense3D {
     /** The most of them, both sides counted. */
     const val MOST_FLOW_ANCHORS = 16
 
-    /** How much of its height a post [metres] ahead has: whole up to [FLOW_FADE_FROM], none from [FLOW_REACH] on or behind. */
-    fun flowStrength(metres: Double): Float =
-        if (!(metres >= 0.0)) 0f else 1f - smoothstep(FLOW_FADE_FROM.toFloat(), FLOW_REACH.toFloat(), metres.toFloat())
+    /**
+     * How fast the followed train goes past what stands beside its way, m/s: its
+     * own [speed] times the game's [clock], as iOS's `Head.speed`. 0 while paused.
+     */
+    fun drawnSpeed(speed: Float, clock: Float): Float = speed * clock
 
-    /** The posts a train at ([x], [y], [z]) heading [yaw] sees on a straight track; on a real one, [OpticalFlow3D] with its rails. */
-    fun opticalFlowAnchors(x: Double, y: Double, z: Double, yaw: Double, reduceMotion: Boolean): List<FlowAnchor> =
-        OpticalFlow3D().step(TrackPoint(x, y, z, yaw), reduceMotion, StraightWay)
+    /**
+     * How much of its height a post [metres] ahead has at [speed] ([drawnSpeed]):
+     * whole up to [FLOW_FADE_FROM], none from [FLOW_REACH] on or behind; and less
+     * the faster it runs past under the shutter ([shutterShare], decision 2092).
+     */
+    fun flowStrength(metres: Double, speed: Float): Float {
+        if (!metres.isFinite() || metres < 0.0 || !speed.isFinite()) return 0f
+        return (1f - smoothstep(FLOW_FADE_FROM.toFloat(), FLOW_REACH.toFloat(), metres.toFloat())) *
+            shutterShare(speed, FLOW_SPACING.toFloat())
+    }
+
+    /** The posts a train at ([x], [y], [z]) heading [yaw] at [speed] sees on a straight track; on a real one, [OpticalFlow3D] with its rails. */
+    fun opticalFlowAnchors(x: Double, y: Double, z: Double, yaw: Double, speed: Float, reduceMotion: Boolean): List<FlowAnchor> =
+        OpticalFlow3D().step(TrackPoint(x, y, z, yaw), speed, reduceMotion, StraightWay)
 
     // The track's rhythm (decision 1982)
 
@@ -824,8 +837,8 @@ internal class OpticalFlow3D {
         ended = false
     }
 
-    /** The posts to show with the train's nose at [nose] on [way]; none with reduced motion. */
-    fun step(nose: TrackPoint, reduceMotion: Boolean, way: TrackWay): List<FlowAnchor> {
+    /** The posts to show with the train's nose at [nose] on [way], drawn running at [speed] ([SpeedSense3D.drawnSpeed]); none with reduced motion. */
+    fun step(nose: TrackPoint, speed: Float, reduceMotion: Boolean, way: TrackWay): List<FlowAnchor> {
         if (reduceMotion || !nose.x.isFinite() || !nose.y.isFinite() || !nose.z.isFinite() || !nose.yaw.isFinite()) {
             reset()
             return emptyList()
@@ -858,7 +871,7 @@ internal class OpticalFlow3D {
         }
         val anchors = ArrayList<FlowAnchor>(laid.size * 2)
         for (one in laid) {
-            val strength = SpeedSense3D.flowStrength(reached)
+            val strength = SpeedSense3D.flowStrength(reached, speed)
             val posts = one.posts
             if (posts != null && strength > 0f) {
                 val rightX = -sin(one.place.yaw)

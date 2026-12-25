@@ -5,7 +5,7 @@
 // girder bridge with its timber deck coming across from Edomachi.
 // Modelled by the local studio from photographs, the bridge's design
 // drawings and OSM ways 614890565 (the bridge) and 376033160 (the gate)
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-megane-dejima-2026-12/revision-2`,
 // #940; lessons in `docs/studio/lessons/nagasaki-landmarks-megane-dejima.md`),
 // its +y (the bridge, toward the city) turned onto the bridge's line, 22.0°

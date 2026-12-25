@@ -2,7 +2,7 @@
 // the Fukuoka map: its small Mount Fuji of lawn, the thatched Kokin-denju
 // teahouse (古今伝授の間) and Izumi Shrine (出水神社). Modelled by the local
 // studio from photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/suizenji-garden-2026-11/revision-3`; lessons
 // in `docs/studio/lessons/suizenji-garden.md`), already turned as each
 // stands, and written here by `tools/landmarks/glb_to_swift.py --centre`

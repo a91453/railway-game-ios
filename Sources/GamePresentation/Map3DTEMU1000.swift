@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// The TEMU1000 (the Taroko): the operating set's cars and the static
 /// studies' units. Decision 906: the local studio's models
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-temu1000-redo-2026-11/revision-4`,
 /// #223; lessons in `docs/studio/lessons/tra-temu1000-redo.md`), written
 /// in with `tools/train-models/glb_to_swift.py` (``encoded``) in place of

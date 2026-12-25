@@ -26,15 +26,21 @@ enum MapPackDownloader {
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "RailwayGame", category: "map-packs")
 
     /// Decision 1229: one downloadable unit — either a city's base pack or an
-    /// optional prefecture/region part pack.
+    /// optional prefecture/region part pack. Decision 2074: or an extra pack
+    /// of layers, which no city has and nothing in the settings lists: it
+    /// takes its turn and is watched as the others are, and is read by
+    /// ``refreshTaiwanPlus(isEnabled:)``, never by ``fetch(_:refetch:manualUpdate:isRefresh:)``.
     private enum Target: Hashable, Sendable {
         case city(OverseasMap)
         case part(MapPackPart)
+        case extra(ExtraMapPack)
 
-        var city: OverseasMap {
+        /// The city it is of; `nil` for an extra pack.
+        var city: OverseasMap? {
             switch self {
             case let .city(city): city
             case let .part(part): part.city
+            case .extra: nil
             }
         }
 
@@ -42,6 +48,7 @@ enum MapPackDownloader {
             switch self {
             case let .city(city): city.assetPackID
             case let .part(part): part.assetPackID
+            case let .extra(pack): pack.assetPackID
             }
         }
 
@@ -57,6 +64,7 @@ enum MapPackDownloader {
             switch self {
             case let .city(city): city.packFolder
             case let .part(part): part.folder
+            case let .extra(pack): pack.folder
             }
         }
 
@@ -64,10 +72,11 @@ enum MapPackDownloader {
             switch self {
             case let .city(city): city.rawValue
             case let .part(part): part.folder
+            case let .extra(pack): pack.folder
             }
         }
 
-        var isCarried: Bool { city.isCarried }
+        var isCarried: Bool { city?.isCarried ?? false }
     }
 
     /// Whether this build is set up for Apple-hosted asset packs.
@@ -83,7 +92,9 @@ enum MapPackDownloader {
     }
 
     /// Starts fetching the cities' packs in the background; returns at once.
-    static func start() {
+    /// Decision 2074: then the extra packs; `isTaiwanPlusEnabled` is the
+    /// player's switch for Taiwan's, asked once its pack is read.
+    static func start(isTaiwanPlusEnabled: @escaping @MainActor @Sendable () -> Bool) {
         guard isAvailable else { return }
         // Decision 789: only the open cities have asset packs. Decision
         // 858: those the app does not carry first: the real-world data
@@ -228,7 +239,70 @@ enum MapPackDownloader {
             }
             // The rest are fetched, and fetched again while they fail.
             for target in waiting { keepFetching(target) }
+            startExtraPacks(isTaiwanPlusEnabled: isTaiwanPlusEnabled)
         }
+    }
+
+    // MARK: - Decision 2074: extra packs
+
+    /// How long after launch an extra pack that is not on the device is
+    /// asked of the system: the cities' packs are in the line by then.
+    private static let extraPackDelay: Duration = .seconds(30)
+
+    /// Decision 2074: reads the extra packs in the background. Without a
+    /// key to check them with none could be taken, so nothing is looked for
+    /// nor asked of the system.
+    private static func startExtraPacks(isTaiwanPlusEnabled: @escaping @MainActor @Sendable () -> Bool) {
+        guard !TaiwanOverlayReader.trustedKeys.isEmpty else {
+            log.notice("map pack \(ExtraMapPack.taiwanPlus.assetPackID, privacy: .public) not used: no trusted key")
+            return
+        }
+        Task(priority: .utility) { await refreshTaiwanPlus(isEnabled: isTaiwanPlusEnabled) }
+    }
+
+    /// Decision 2074: reads Taiwan's extra pack from the device, downloaded
+    /// first (one try a launch) when it is not there or not whole, and hands
+    /// it to ``TaiwanOverlayPackStore`` with the player's switch. One that
+    /// did not come, is not signed or is not whole is only logged, in one
+    /// line; the store stays empty.
+    private static func refreshTaiwanPlus(isEnabled: @MainActor @Sendable () -> Bool) async {
+        let target = Target.extra(.taiwanPlus)
+        let id = target.assetPackID
+        var loaded = readExtraPack(.taiwanPlus)
+        if loaded == nil || loaded?.clue != nil {
+            try? await Task.sleep(for: extraPackDelay)
+            guard await waitForTurn(target) else { return }
+            do {
+                // One on the device that was refused may have a mended version.
+                try await ensure(target.fetchPackIDs, for: target, latest: isOnDevice(target))
+                endTurn(target)
+            } catch {
+                endTurn(target)
+                log.notice("map pack \(id, privacy: .public) not used: \(loaded?.clue ?? "not on the device", privacy: .public); not fetched: \(describeError(error), privacy: .public)")
+                return
+            }
+            loaded = readExtraPack(.taiwanPlus)
+        }
+        guard let loaded, loaded.clue == nil, !loaded.overlay.isEmpty else {
+            log.notice("map pack \(id, privacy: .public) not used: \(loaded.map { $0.clue ?? "no layers" } ?? "not on the device", privacy: .public)")
+            return
+        }
+        // The settings show the switch only from here on, so it cannot turn
+        // between these two.
+        let enabled = await isEnabled()
+        TaiwanOverlayPackStore.configure(enabled: enabled, pack: loaded.overlay)
+        log.notice("map pack \(id, privacy: .public) used (\(enabled ? "on" : "off", privacy: .public))")
+    }
+
+    /// Decision 2074: `pack` as it lies on the device, its signature and
+    /// every file checked: in the folder the system gives, or else where
+    /// its files are found in the shared folder (DEBUG-150). `nil` when it
+    /// is in neither.
+    private static func readExtraPack(_ pack: ExtraMapPack) -> PrivateMapPack? {
+        let given = (try? AssetPackManager.shared.url(for: FilePath(pack.assetPackFolderPath))).map { PrivateMapPack.load(from: $0) }
+        if let given, given.clue == nil { return given }
+        let found = sharedFolder.flatMap { MapPackDownloads.mapPackFiles(under: $0)["\(pack.assetPackFolderPath)/\(PrivateMapPack.manifestFile)"] }
+        return found.map { PrivateMapPack.load(from: $0.deletingLastPathComponent()) } ?? given
     }
 
     /// Decision 1118 & 1229: whether the system says `target`'s asset pack is
@@ -246,6 +320,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.status(city)
         case let .part(part): MapPackDownloads.status(part)
+        case .extra: .notAsked
         }
     }
 
@@ -253,6 +328,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.note(city, status)
         case let .part(part): MapPackDownloads.note(part, status)
+        case .extra: break
         }
     }
 
@@ -260,6 +336,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteProgress(city, fraction)
         case let .part(part): MapPackDownloads.noteProgress(part, fraction)
+        case .extra: break
         }
     }
 
@@ -267,6 +344,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.restartProgress(city)
         case let .part(part): MapPackDownloads.restartProgress(part)
+        case .extra: break
         }
     }
 
@@ -274,6 +352,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteQueued(city, queued)
         case let .part(part): MapPackDownloads.noteQueued(part, queued)
+        case .extra: break
         }
     }
 
@@ -281,6 +360,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.clue(city)
         case let .part(part): MapPackDownloads.clue(part)
+        case .extra: nil
         }
     }
 
@@ -288,6 +368,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.addToClue(city, text)
         case let .part(part): MapPackDownloads.addToClue(part, text)
+        case .extra: break
         }
     }
 
@@ -295,6 +376,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.way(city)
         case let .part(part): MapPackDownloads.way(part)
+        case .extra: nil
         }
     }
 
@@ -302,6 +384,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteWay(city, text)
         case let .part(part): MapPackDownloads.noteWay(part, text)
+        case .extra: break
         }
     }
 
@@ -309,6 +392,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.updateStillEarlier(city)
         case let .part(part): MapPackDownloads.updateStillEarlier(part)
+        case .extra: false
         }
     }
 
@@ -316,6 +400,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteUpdateStillEarlier(city, stillEarlier)
         case let .part(part): MapPackDownloads.noteUpdateStillEarlier(part, stillEarlier)
+        case .extra: break
         }
     }
 
@@ -323,6 +408,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.forgetBase(city)
         case let .part(part): MapPackDownloads.forget(part)
+        case .extra: break
         }
     }
 
@@ -332,6 +418,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.removeDamagedFiles(city, within: owned)
         case let .part(part): MapPackDownloads.removeDamagedFiles(part, within: owned)
+        case .extra: MapPackCleanup()
         }
     }
 
@@ -341,6 +428,8 @@ enum MapPackDownloader {
             return MapPackChoices.removed().contains(city)
         case let .part(part):
             return MapPackChoices.removed().contains(part.city) || MapPackChoices.removedParts().contains(part.folder)
+        case .extra:
+            return false
         }
     }
 
@@ -350,6 +439,8 @@ enum MapPackDownloader {
             return MapPackDownloads.pack(city) != nil
         case let .part(part):
             return MapPackDownloads.pack(part.city)?.activeParts?.contains(part.folder) == true
+        case .extra:
+            return false
         }
     }
 
@@ -363,6 +454,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.refusalObservation(city)
         case let .part(part): MapPackDownloads.refusalObservation(part)
+        case .extra: nil
         }
     }
 
@@ -370,6 +462,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteRefreshed(city, refreshed)
         case let .part(part): MapPackDownloads.noteRefreshed(part, refreshed)
+        case .extra: break
         }
     }
 
@@ -377,6 +470,7 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteFuseBlocked(city, blocked)
         case let .part(part): MapPackDownloads.noteFuseBlocked(part, blocked)
+        case .extra: break
         }
     }
 
@@ -384,11 +478,12 @@ enum MapPackDownloader {
         switch target {
         case let .city(city): MapPackDownloads.noteCopyBudgetExceeded(city, exceeded)
         case let .part(part): MapPackDownloads.noteCopyBudgetExceeded(part, exceeded)
+        case .extra: break
         }
     }
 
     private static func manifestBytes(for target: Target) -> Int64 {
-        guard let manifest = MapPack.carriedManifest(target.city) else { return 0 }
+        guard let city = target.city, let manifest = MapPack.carriedManifest(city) else { return 0 }
         switch target {
         case .city:
             // Decision 1828 (L3-01): `pack.json` is copied too; without it
@@ -396,6 +491,8 @@ enum MapPackDownloader {
             return MapPackDownloads.baseBytes(listedIn: manifest) + Int64(manifest.count)
         case let .part(part):
             return MapPackDownloads.partBytes(part.folder, listedIn: manifest)
+        case .extra:
+            return 0
         }
     }
 
@@ -571,14 +668,16 @@ enum MapPackDownloader {
     /// Decision 1828 (L3-01): reads `target` from the copies the app kept,
     /// whatever version they are of; why not otherwise.
     private static func takeKeptCopies(_ target: Target) -> MapPackDownloads.Refusal? {
-        guard let copies = copiesFolder else { return .noManifest }
-        let own = copies.appendingPathComponent(target.city.packFolder, isDirectory: true)
+        guard let copies = copiesFolder, let city = target.city else { return .noManifest }
+        let own = copies.appendingPathComponent(city.packFolder, isDirectory: true)
         let locators: [MapPackDownloads.Locator] = [{ MapPack.place(of: $0, root: own) }]
         return switch target {
         case let .city(city):
             MapPackDownloads.use(city, locators: locators, expected: nil, removedParts: MapPackChoices.removedParts())
         case let .part(part):
             MapPackDownloads.usePart(part, locators: locators, expected: nil)
+        case .extra:
+            .noManifest
         }
     }
 
@@ -765,6 +864,8 @@ enum MapPackDownloader {
                 MapPackChoices.set(city, wanted: false)
             case let .part(part):
                 MapPackChoices.set(part, wanted: false)
+            case .extra:
+                break
             }
             note(target, .notAsked)
         }
@@ -1456,6 +1557,8 @@ enum MapPackDownloader {
     /// 3-step stale-cache `-88404` recovery per single `Target`, plus
     /// REVIEW-L47 single-refetch guards.
     private static func fetch(_ target: Target, refetch: Bool = false, manualUpdate: Bool = false, isRefresh: Bool = false) async -> Outcome {
+        // Decision 2074: an extra pack is read another way.
+        guard let city = target.city else { return .done }
         var refetched = false
         var fuseBlocked = false
         // Decision 1828 (L3-01): today's copy budget stops this fetch:
@@ -1496,7 +1599,7 @@ enum MapPackDownloader {
                     refetched = true
                     try checkCancelled(target)
                     forgetForCleanRetry(target)
-                    Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                    Copier(city: city, manager: manager, onlyFolder: target.folderName).removeCopies()
                     note(target, .downloading)
                     restartProgress(target)
                     for id in ids {
@@ -1534,7 +1637,7 @@ enum MapPackDownloader {
                         refetched = true
                         try checkCancelled(target)
                         forgetForCleanRetry(target)
-                        Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                        Copier(city: city, manager: manager, onlyFolder: target.folderName).removeCopies()
                         note(target, .downloading)
                         restartProgress(target)
                         for id in ids {
@@ -1671,7 +1774,7 @@ enum MapPackDownloader {
                     refetched = true
                     try checkCancelled(target)
                     forgetForCleanRetry(target)
-                    let copyRemovalErrors = Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                    let copyRemovalErrors = Copier(city: city, manager: manager, onlyFolder: target.folderName).removeCopies()
                     if !copyRemovalErrors.isEmpty {
                         log.notice("map pack \(target.assetPackID, privacy: .public) could not remove copies before refetch: \(copyRemovalErrors.joined(separator: "; "), privacy: .public)")
                     }
@@ -1741,7 +1844,7 @@ enum MapPackDownloader {
                     try checkCancelled(target)
                     log.notice("map pack \(target.assetPackID, privacy: .public) not usable after ensure (\(String(describing: currentRefusal), privacy: .public)); clearing copies and fetching it again")
                     forgetForCleanRetry(target)
-                    let copyRemovalErrors = Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                    let copyRemovalErrors = Copier(city: city, manager: manager, onlyFolder: target.folderName).removeCopies()
                     if !copyRemovalErrors.isEmpty {
                         log.notice("map pack \(target.assetPackID, privacy: .public) could not remove copies before clean retry: \(copyRemovalErrors.joined(separator: "; "), privacy: .public)")
                     }
@@ -1899,7 +2002,7 @@ enum MapPackDownloader {
     /// Takes `target`'s pack as it lies on the device now (``MapPackDownloads``),
     /// or says why not.
     private static func look(_ target: Target, from manager: AssetPackManager) -> Taken {
-        look(target, from: manager, expected: MapPack.carriedManifest(target.city))
+        look(target, from: manager, expected: target.city.flatMap { MapPack.carriedManifest($0) })
     }
 
     /// Decision 1828 (L3-01): what looking for a target's pack came to.
@@ -1932,7 +2035,7 @@ enum MapPackDownloader {
         // DEBUG-150: what the system said when it could not give a file,
         // and, third, the shared folder searched for the file by its path
         // (looked through at most once, and only when needed).
-        let city = target.city
+        guard let city = target.city else { return Taken(refusal: .noManifest, outOfCopyBudget: false) }
         var folderURLs: [String: URL?] = [:]
         var refusals: [String] = []
         var shared: [String: URL]?
@@ -1980,6 +2083,8 @@ enum MapPackDownloader {
             MapPackDownloads.use(city, locators: locators, expected: expected, removedParts: MapPackChoices.removedParts())
         case let .part(part):
             MapPackDownloads.usePart(part, locators: locators, expected: expected)
+        case .extra:
+            .noManifest
         }
         if copier.budgetExceeded {
             noteCopyBudgetExceeded(target, true)

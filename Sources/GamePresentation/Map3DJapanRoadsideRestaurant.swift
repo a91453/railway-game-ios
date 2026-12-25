@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1108: a family restaurant by a suburban road of Japan (ファミレス,
-/// ドライブイン), the local studio's (`a91453/railway-assets-private-2`,
+/// ドライブイン), the local studio's (the private assets repository,
 /// `game-art-previews/docs/art/jp-roadside-restaurant-2026-11/revision-2`,
 /// drawn anew for the game; the author's old blue-roofed レストラン only
 /// showed what to avoid), written here by `tools/train-models/glb_to_swift.py`

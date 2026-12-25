@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Kowloon Cultural District: a block that steps out storey by storey to
 /// its roof (an upturned measure), ringed by pale bands with dark joints,
 /// a brown cut in each face. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/hk-west-kowloon-museums-2026-11/revision-1`,
 /// #282; lessons in `docs/studio/lessons/hk-west-kowloon-museums.md`), its
 /// long faces to the harbour and to the north, and written here by

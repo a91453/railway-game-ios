@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 988: the Taiwan High Speed Rail 700T, the owner's old 700
-/// series cars (SwiftRailMac's 7a188937, the cab car, and e33da7fa, the
+/// series cars (model 7a188937, the cab car, and e33da7fa, the
 /// middle car: a long nose, two bogies and eight wheels) painted as the
 /// real train by `tools/texture-palette/thsr_700t.py` and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``).

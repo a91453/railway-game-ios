@@ -10,7 +10,7 @@ import Map3DMeshData
 /// Their shapes follow the owner's Meshy models (text-to-3D, so the
 /// data-source page says they are generated), rebuilt for the game by
 /// the local studio and passed by its review
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/meshy-temple-animals-2026-11/revision-3`;
 /// lessons in `docs/studio/lessons/meshy-temple-animals.md`). Written here
 /// by `tools/train-models/glb_to_swift.py` (``encoded``): each facing +x,

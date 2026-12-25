@@ -4,7 +4,7 @@
 // a rough stone base, 8 m in all (Kagoshima City's figures). An
 // AI-generated model (Meshy, from Bakkai's photograph on Wikimedia
 // Commons, CC BY 3.0), simplified and recoloured by the local studio
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-statue-saigo-2026-12/revision-2`,
 // #1041; lessons in `docs/studio/lessons/kagoshima-statue-saigo.md`).
 // It faces +x; turned 34.5° clockwise (`tools/landmarks/glb_to_swift.py

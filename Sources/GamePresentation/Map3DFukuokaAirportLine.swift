@@ -6,7 +6,7 @@ import Map3DMeshData
 /// local studio modelled it in Blender from photographs and the published
 /// dimensions (the cab car 20.435 m, the middle cars 20.000 m, 2.80 m
 /// wide, the 1,067 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-airport-line-2026-11/revision-3`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

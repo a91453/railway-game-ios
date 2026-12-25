@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1037: the riding scooters (機車) from the local studio's
-/// models (`a91453/railway-assets-private-2`
+/// models (the private assets repository's
 /// `game-art-previews/docs/art/scooter-old-2026-11/revision-2`; lessons in
 /// `docs/studio/lessons/scooter-old.md`), made for the game in Blender by
 /// script, no brand marks, no delivery platform's colours: the 125 cc

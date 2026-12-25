@@ -19,19 +19,21 @@ import kotlin.math.sin
  * where it is at each moment. The numbers are iOS's `SantaFlight` (decisions
  * 831 and 1954): the show from 18:00 on 24 December to the end of 25 December
  * by the device's own clock, a pass every six minutes; a quieter pass every
- * twenty on the other days of the season, flying home to Rovaniemi. Here a pass
+ * twenty on the other days of the winter event, 1 December to 6 January
+ * (decision 2102), flying home to Rovaniemi. Here a pass
  * comes in from Rovaniemi's way, flies once round the place the camera looked
  * at when it began, and goes on the way it came.
  *
  * Plain Kotlin with no state, no random number and nothing saved: the same
  * moment, place and ground give the same sleigh. It is a picture only; no rule
- * of the game reads it. With Reduce Motion there is none at all, as on iOS.
+ * of the game reads it. With Reduce Motion, or the "Festive decorations"
+ * switched off, there is none at all, as on iOS.
  */
 internal object ChristmasSleighEngine {
     // region When
 
-    /** The season's first day in December and its last in January (iOS's winter event begins on 1 December). */
-    const val FIRST_DAY = 24
+    /** The season's first day in December and its last in January: iOS's `WinterEvent`. */
+    const val FIRST_DAY = 1
     const val LAST_DAY = 6
 
     /** The show begins at this hour on 24 December and goes on to the end of the 25th. */
@@ -64,9 +66,13 @@ internal object ChristmasSleighEngine {
         }
     }
 
-    /** Where the flying stands at [epochMillis]; `null` out of season and with [reduceMotion]. */
-    fun moment(epochMillis: Long, zone: ZoneId, reduceMotion: Boolean): Moment? {
-        if (reduceMotion) return null
+    /**
+     * Where the flying stands at [epochMillis]; `null` out of season, with
+     * [reduceMotion], and with [switchedOn] false (the settings' "Festive
+     * decorations", on by default as in iOS's `SantaFlight.moment`).
+     */
+    fun moment(epochMillis: Long, zone: ZoneId, reduceMotion: Boolean, switchedOn: Boolean = true): Moment? {
+        if (reduceMotion || !switchedOn) return null
         val season = season(epochMillis, zone)
         if (season == Season.OFF) return null
         val isShow = season == Season.SHOW

@@ -3,7 +3,7 @@
 // stage over the hillside, and Aoi Aso (青井阿蘇神社) with its thatched
 // halls, a National Treasure. Modelled by the local studio from
 // photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-shrines-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-shrines.md`), the studio's +x along each
 // outline's long side, and written here by

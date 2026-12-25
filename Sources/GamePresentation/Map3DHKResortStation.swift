@@ -9,7 +9,7 @@
 // Modelled originally by the local studio in headless Blender from five
 // site photographs and OpenStreetMap way 112659018 (ODbL 1.0; no HK Lands
 // Department GLTF0 geometry included — tile 10-NE-16C has no station hall
-// mesh, only an east footbridge) (`a91453/railway-assets-private-2`
+// mesh, only an east footbridge) (the private assets repository's
 // `game-art-previews/docs/art/hk-resort-station-2026-12/revision-1`,
 // #1129). Written here by `tools/landmarks/glb_to_swift.py --turn 0`
 // (``encoded``, without `--centre`) so the model stays centred on OSM

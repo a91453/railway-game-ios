@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Rovaniemi station (ROI, 1953 brick-and-stucco fifth-generation station
 /// building, winter snow-roofed edition), modelled by the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/rovaniemi-station-winter-2026-12/revision-1`,
 /// #852; lessons in `docs/studio/lessons/rovaniemi-station-winter.md`), and
 /// written in with `tools/train-models/glb_to_swift.py`
@@ -77,7 +77,7 @@ extension StationKitBuilder {
 }
 
 /// VR double-deck car-carrier loading ramp at Rovaniemi station (winter
-/// edition), from the same studio ticket (`a91453/railway-assets-private-2`
+/// edition), from the same studio ticket (the private assets repository's
 /// `game-art-previews/docs/art/rovaniemi-station-winter-2026-12/revision-1`,
 /// #852; lessons in `docs/studio/lessons/rovaniemi-station-winter.md`),
 /// turned −7.37° to run parallel to Rovaniemi's east car-loading siding

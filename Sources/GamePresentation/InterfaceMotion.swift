@@ -9,7 +9,7 @@ import Foundation
 /// banner bumped even with Reduce Motion on.
 ///
 /// The durations and curves follow LottieFiles' motion-design skill
-/// (MIT, `.claude/skills/motion/`): what comes in decelerates and takes
+/// (MIT, `.agents/skills/motion/`): what comes in decelerates and takes
 /// longer than what goes, which accelerates; a small thing pops with a
 /// little overshoot, a card or panel none; a refusal shakes sideways a few
 /// times, smaller each time, and ends where it began. The app turns a rule

@@ -9,7 +9,7 @@ import Map3DMeshData
 /// ``Map3DFinlandPantograph``): a cab at each end with a flat, folded face, the white band
 /// across the green body, six grey grilles and two dark ones on the roof,
 /// the pantographs' lower arms dark red, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-sr3-loco-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// company mark, lettering or number is drawn. As the Sr2's

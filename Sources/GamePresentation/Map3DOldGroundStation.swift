@@ -7,7 +7,7 @@ import Map3DMeshData
 /// general ground station: its three station buildings, its 20 m
 /// platform canopies and its platform-end railing. The local studio
 /// turned them into the game's palette at half their old size (the old
-/// version drew its buildings larger than life; `a91453/railway-assets-private-2`
+/// version drew its buildings larger than life; the private assets repository's
 /// `game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1`,
 /// #662), and then drew the buildings and the canopies again in a shape
 /// of their own (owner, 2026-11-28: like the old ones, not the same; r3,

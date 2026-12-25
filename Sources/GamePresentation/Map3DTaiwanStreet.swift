@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 903: Taiwan's street light, utility pole and traffic signal
 /// (``Map3DProp/lamp``, ``Map3DProp/pole``, ``Map3DProp/signalGo``,
 /// ``Map3DProp/signalStop``, ``Map3DProp/signalAmber``), modelled by the
-/// local studio from photographs (`a91453/railway-assets-private-2`
+/// local studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-street-props-2026-11/revision-1`, #214;
 /// lessons in `docs/studio/lessons/tw-street-props.md`) and written here
 /// by `tools/train-models/glb_to_swift.py` (``encoded``):

@@ -6,7 +6,7 @@
 // the two shores, 1,068 m from anchorage to anchorage (a main span of
 // 712 m and side spans of 178 m). Modelled by the local studio from
 // photographs, OSM way 1116301427 and GSI's 5 m DEM
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-kanmon-yume-2026-12/revision-2`,
 // #1009; lessons in `docs/studio/lessons/yamaguchi-landmarks-kanmon-yume.md`).
 //
