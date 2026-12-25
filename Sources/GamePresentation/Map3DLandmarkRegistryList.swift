@@ -255,6 +255,7 @@ extension Map3DLandmarkRegistry {
         Map3DTokuyamaStation.registration,
         Map3DHKSpaceMuseum.registration,
         Map3DHKHungHomStation.registration,
+        Map3DHKRailwayMuseum.registration,
         Map3DHKKaiTakStadium.registration,
         Map3DHKXiquCentre.registration,
         Map3DHongKongScienceParkGoldenEgg.registration,
