@@ -56,6 +56,7 @@ Taitung Airport	台東空港
 Taitung Depot	台東機務分段
 Taitung Line	台東線
 Taiwan	台湾
+Taiwan Detailed Building Heights	台湾の詳細な建物の高さ
 Taiwan High Speed Rail	台湾高速鉄道
 Taiwan Railway	台鉄
 Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）

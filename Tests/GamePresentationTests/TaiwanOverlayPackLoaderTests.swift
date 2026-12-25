@@ -556,4 +556,129 @@ final class TaiwanOverlayPackLoaderTests: XCTestCase {
         XCTAssertTrue(again.isTaiwanPlusEnabled)
         XCTAssertEqual(again, on)
     }
+
+    // MARK: Decision 2074: the app's wiring
+
+    private static func sceneKey(_ world: GameWorld) -> Map3DSceneKey {
+        Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "",
+                      taiwanOverlayChanges: TaiwanOverlayPackStore.changes)
+    }
+
+    private static func taiwanWorld() throws -> GameWorld {
+        GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.05, longitudeDegrees: 121.52)))
+    }
+
+    /// Turning the switch, or a pack coming while it is on, builds the
+    /// whole scene again; a made-up map has nothing of the pack.
+    func testSceneKeyFollowsTheStoresChanges() throws {
+        let world = try Self.taiwanWorld()
+        let madeUp = GameWorld(bounds: GameWorld.newGameBounds, economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        let pack = TaiwanOverlayPackStore.LoadedOverlay(placeNames: Self.places)
+        TaiwanOverlayPackStore.configure(enabled: true, pack: nil)
+        let waiting = Self.sceneKey(world), blank = Self.sceneKey(madeUp)
+
+        TaiwanOverlayPackStore.configure(enabled: true, pack: pack)
+        let on = Self.sceneKey(world)
+        XCTAssertEqual(on.taiwanOverlayChanges, waiting.taiwanOverlayChanges + 1)
+        XCTAssertNotEqual(waiting, on)
+        XCTAssertFalse(waiting.differsOnlyInTrack(from: on))
+        XCTAssertFalse(waiting.differsOnlyInTrackOrWeek(from: on))
+        XCTAssertFalse(waiting.hasIncrementalChange(comparedTo: on))
+
+        // The same again: nothing to build.
+        TaiwanOverlayPackStore.configure(enabled: true, pack: pack)
+        XCTAssertEqual(Self.sceneKey(world), on)
+
+        TaiwanOverlayPackStore.configure(enabled: false, pack: pack)
+        let off = Self.sceneKey(world)
+        XCTAssertNotEqual(on, off)
+        XCTAssertFalse(on.differsOnlyInTrackOrWeek(from: off))
+
+        // Nor does a week that goes by with it hide it.
+        var later = world
+        later.clock = GameClock(now: GameTime(seconds: world.clock.now.seconds + 7 * GameTime.secondsPerDay))
+        XCTAssertFalse(on.differsOnlyInWeek(from: Self.sceneKey(later)))
+        XCTAssertTrue(off.differsOnlyInWeek(from: Self.sceneKey(later)))
+
+        XCTAssertEqual(blank.taiwanOverlayChanges, 0)
+        XCTAssertEqual(Self.sceneKey(madeUp), blank)
+    }
+
+    /// Without a pack, or with one kept off, the key and the buildings are
+    /// what they were before there was a switch, to the last bit.
+    func testWithoutAPackOrOffTheKeyAndTheBuildingsAreAsBefore() throws {
+        let world = try Self.taiwanWorld()
+        let tiles = try FootprintTiles(data: Data(contentsOf: HongKongBuildingsTests.taiwan, options: .alwaysMapped))
+        let frame = RealWorldFrame(anchor: WholeTaiwan.anchor, bounds: WholeTaiwan.bounds)
+        let place = frame.worldPosition(latitude: 25.05, longitude: 121.52)
+        let reach = 40 * Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+        /// Every building's storeys, source, use and corners, bit for bit.
+        func bits() -> [[UInt64]] {
+            Map3DFootprints(tiles: tiles, frame: frame, region: region).buildings.map { building in
+                [UInt64(building.storeys), UInt64(building.storeysFrom.rawValue), UInt64(building.use)]
+                    + building.rings.flatMap { ring in [UInt64(ring.count)] + ring.flatMap { point in [point.x.bitPattern, point.y.bitPattern] } }
+            }
+        }
+        // A caller that says nothing of the pack has the same key as one
+        // that never had a pack.
+        let untold = Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "")
+        XCTAssertEqual(untold.taiwanOverlayChanges, 0)
+        XCTAssertEqual(untold, Map3DSceneKey(world: world, hasHeights: true, hasRailways: true, palette: .standard, playerDoorsChosen: "",
+                                             taiwanOverlayChanges: 0))
+        TaiwanOverlayPackStore.configure(enabled: LauncherPreferences().isTaiwanPlusEnabled, pack: nil)
+        let key = Self.sceneKey(world), buildings = bits()
+        XCTAssertFalse(buildings.isEmpty)
+
+        // Turned on with no pack; a refused pack is none to the app.
+        TaiwanOverlayPackStore.configure(enabled: true, pack: nil)
+        XCTAssertEqual(Self.sceneKey(world), key)
+        XCTAssertEqual(bits(), buildings)
+
+        // A pack loaded with the switch as it comes: off.
+        let loaded = PrivateMapPack.load(from: try goodPack(), trustedKeys: [Self.testKey]).overlay
+        TaiwanOverlayPackStore.configure(enabled: LauncherPreferences().isTaiwanPlusEnabled, pack: loaded)
+        XCTAssertNotNil(TaiwanOverlayPackStore.loadedPack)
+        XCTAssertEqual(Self.sceneKey(world), key)
+        XCTAssertEqual(bits(), buildings)
+    }
+
+    /// The settings' switch: off at first, kept between launches, and it
+    /// turns the pack that is loaded.
+    @MainActor
+    func testTheSettingsSwitchIsKeptAndTurnsTheLoadedPack() throws {
+        let directory = try folder([:])
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .english)
+        XCTAssertFalse(launcher.preferences.isTaiwanPlusEnabled)
+        // No pack: the settings show no switch.
+        XCTAssertNil(TaiwanOverlayPackStore.loadedPack)
+
+        let pack = TaiwanOverlayPackStore.LoadedOverlay(placeNames: Self.places)
+        let news = expectation(forNotification: TaiwanOverlayPackStore.changed, object: nil)
+        news.expectedFulfillmentCount = 3
+        news.assertForOverFulfill = true
+        // One loaded while off changes nothing drawn, yet the settings hear.
+        TaiwanOverlayPackStore.configure(enabled: launcher.preferences.isTaiwanPlusEnabled, pack: pack)
+        let before = TaiwanOverlayPackStore.changes
+        launcher.setTaiwanPlusEnabled(true)
+        XCTAssertEqual(TaiwanOverlayPackStore.changes, before + 1)
+        XCTAssertEqual(TaiwanOverlayPackStore.activePlaces, Self.places)
+        XCTAssertTrue(GameLauncher(library: SaveLibrary(directory: directory), language: .english).preferences.isTaiwanPlusEnabled)
+
+        launcher.setTaiwanPlusEnabled(false)
+        XCTAssertEqual(TaiwanOverlayPackStore.changes, before + 2)
+        XCTAssertEqual(TaiwanOverlayPackStore.activePlaces, [])
+        XCTAssertEqual(TaiwanOverlayPackStore.loadedPack, pack, "still there to turn on again")
+        XCTAssertFalse(GameLauncher(library: SaveLibrary(directory: directory), language: .english).preferences.isTaiwanPlusEnabled)
+        launcher.setTaiwanPlusEnabled(false)
+        wait(for: [news], timeout: 1)
+    }
+
+    func testTheSwitchIsNamedInThreeLanguages() {
+        XCTAssertEqual(TaiwanOverlayPackStore.settingTitle(in: .traditionalChinese), "台灣進階建物高度圖層")
+        for text in [TaiwanOverlayPackStore.settingTitle, TaiwanOverlayPackStore.settingNote] {
+            XCTAssertEqual(Set([DisplayLanguage.english, .traditionalChinese, .japanese].map(text)).count, 3)
+        }
+        XCTAssertEqual(ExtraMapPack.taiwanPlus.assetPackFolderPath, "MapPacks/taiwan-plus")
+    }
 }

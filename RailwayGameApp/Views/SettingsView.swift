@@ -136,6 +136,9 @@ struct SettingsView: View {
     /// Decision 1288: bumped when a download joins or leaves the waiting
     /// line (its status stays downloading), so its row is read afresh.
     @State private var mapPackQueueChanges = 0
+    /// Decision 2074: counts the news of Taiwan's extra layers
+    /// (``TaiwanOverlayPackStore/changed``), so their row is read afresh.
+    @State private var taiwanOverlayNews = 0
     /// MAP-PACK-MANAGE: the city whose map pack the player asked to remove,
     /// while the question is shown.
     @State private var removingMapPack: OverseasMap?
@@ -509,6 +512,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.festiveDecorations")
             }
+            taiwanOverlayRow
             // Decision 1288: the system's cache of the map packs broke when
             // the app was updated; only reinstalling the app mends it.
             let _ = mapPackQueueChanges
@@ -573,10 +577,38 @@ struct SettingsView: View {
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
                 mapPackProgress += 1
             }
+            .onReceive(NotificationCenter.default.publisher(for: TaiwanOverlayPackStore.changed).receive(on: DispatchQueue.main)) { _ in
+                taiwanOverlayNews += 1
+            }
         } header: {
             Text("Map")
         } footer: {
             Text("Day and night: the map gets dark at night, and stations, trains and windows light up. Weather effects: rain and lightning on rainy and stormy days, and a typhoon sign at the stations a typhoon hits. Real trains: on a real-world map, the real lines' trains run faintly by their timetables; they carry none of your passengers and never get in your trains' way. Frame rate: the flat map shows how smoothly it draws; tap the number to see what takes the time.")
+        }
+    }
+
+    /// Decision 2074: Taiwan's extra layers on or off, only while a signed
+    /// pack of them is loaded; nothing at all otherwise.
+    @ViewBuilder
+    private var taiwanOverlayRow: some View {
+        let _ = taiwanOverlayNews
+        if TaiwanOverlayPackStore.loadedPack != nil {
+            Toggle(isOn: Binding(
+                get: { launcher.preferences.isTaiwanPlusEnabled },
+                set: { launcher.setTaiwanPlusEnabled($0) }
+            )) {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: TaiwanOverlayPackStore.settingTitle(in: DisplayLanguage.app))
+                        Text(verbatim: TaiwanOverlayPackStore.settingNote(in: DisplayLanguage.app))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "building.2")
+                }
+            }
+            .accessibilityIdentifier("settings.taiwanPlus")
         }
     }
 

@@ -69,6 +69,14 @@ struct Map3DPreviewScreen: View {
     @State private var built: Map3DBuiltScene?
     private var scene: Map3DScene? { built?.scene }
     @State private var sceneVersion = 0
+    /// Decision 2074: counts the news of Taiwan's extra layers
+    /// (``TaiwanOverlayPackStore/changed``).
+    @State private var taiwanOverlayNews = 0
+    /// ``TaiwanOverlayPackStore/changes``, read afresh at each of the news.
+    private var taiwanOverlayChanges: Int {
+        _ = taiwanOverlayNews
+        return TaiwanOverlayPackStore.changes
+    }
     /// K1-1, K2-4: whether ``Map3DTrainModels`` has made them, off the main
     /// thread; decision 546: the scene is shown before they are.
     @State private var modelsReady = false
@@ -520,13 +528,17 @@ struct Map3DPreviewScreen: View {
         // Decision 1615: and a cutaway spot's card comes and goes.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.cutawayCard)
             }
+        // Decision 2074: heard here, so a paused game's map is built again too.
+        .onReceive(NotificationCenter.default.publisher(for: TaiwanOverlayPackStore.changed).receive(on: DispatchQueue.main)) { _ in
+            taiwanOverlayNews &+= 1
+        }
         .task(id: MiniMapWorldKey(world: session.map3DWorld, commandRevision: session.commandRevision)) {
             let world = session.map3DWorld
             guard let builtMiniMap = await MiniMap.build(world: world), !Task.isCancelled else { return }
             miniMap = builtMiniMap
             overview.map = builtMiniMap
         }
-        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: scenePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
+        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: scenePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes, taiwanOverlayChanges: taiwanOverlayChanges).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
             let made = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: scenePalette, base: built, pinWeek: quickBuildTool != nil)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
