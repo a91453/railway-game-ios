@@ -224,6 +224,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`terraces`), none is over a step or a floor of it
         // (`Map3DKyotoRacecourseTests`).
         "jp-landmark-kyoto-racecourse",
+        // Decision 2132, Kemijärvi's church and bell tower (`sink` 4.35 m,
+        // leaning with their ground): this measure reads the ground before it
+        // is levelled, which rises 1.06 m from their middle to the church's
+        // western end, and takes the ground at the middle for their floor. The
+        // church's is higher too, and as the map draws it the ground is over
+        // none of their path, steps or doors (`Map3DKemijarviChurchTests`).
+        "fi-landmark-kemijarvi-church",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
