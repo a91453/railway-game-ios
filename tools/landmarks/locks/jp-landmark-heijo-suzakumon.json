@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-heijo-suzakumon: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-heijo-suzakumon" : {
+      "hash" : "7660d5188980d109",
+      "triangles" : 3196
+    },
+    "jp-landmark-heijo-suzakumon-far" : {
+      "hash" : "5a9cf6f931e6e8f5",
+      "triangles" : 1298
+    }
+  }
+}
