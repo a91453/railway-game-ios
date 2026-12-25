@@ -126,6 +126,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 2025, Todaiji's Great Buddha Hall (`sink` 1.69 m), level
+        // on ground that climbs 3 m across it. Where that lies over its
+        // terrace, its steps and its approach the map cuts it away
+        // (`terraces`), which this measure does not read
+        // (`Map3DTodaijiDaibutsudenTests`).
+        "jp-landmark-todaiji-daibutsuden",
         // Decision 2019, the Umekoji roundhouse (`sink` 2.65 m): this measure
         // reads the ground before it is levelled, which rises 1.45 m from its
         // middle to the shed's north-eastern end. As the map draws it the
@@ -165,6 +171,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor; the floor there is higher too, and the ground the map draws
         // is over none of its court (`Map3DTaichungPrefecturalHallTests`).
         "tw-landmark-taichung-prefectural-hall",
+        // Decision 2059, the Heijo Palace's Former Audience Hall and south
+        // gate (`sink` 5.63 m): this measure takes the ground at the middle
+        // of the two for their floor, and the hall stands 116 m north of it,
+        // where the ground is up to 2.4 m higher, its floor with it. As the map
+        // draws it the ground is over no step of either
+        // (`Map3DHeijoDaigokudenTests`).
+        "jp-landmark-heijo-daigokuden",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

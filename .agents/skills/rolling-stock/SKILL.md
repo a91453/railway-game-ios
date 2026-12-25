@@ -7,9 +7,9 @@ description: 3D 地圖裡的列車：配方放哪、近景與遠景、塗裝帶�
 
 遊戲的 3D 是自己寫的 Metal。列車是 `Sources/GamePresentation` 裡的 Swift 配方，輸出三角形：一個三角形一個顏色（頂點色）、塗裝帶用 alpha、發光用旗標，沒有貼圖與 UV。
 
-**造型、塗裝、亮窗與玻璃怎麼畫、車頂零件、給作者看的方式、作者自製模型與工作室 GLB 轉進遊戲的做法、新車的水準、網頁版附錄**是獨門做法，2026-11-18 搬到私有素材庫 `a91453/railway-assets-private-2` 的 `docs/studio/skills/rolling-stock.md`（同節號）。**做或改車之前先讀那一份**；這裡只留程式結構、預算、雜湊與工具。做或改模型照 [model-look](../model-look/SKILL.md)。
+造型、塗裝、亮窗與玻璃做法、車頂零件、既有模型與 GLB 轉進遊戲的細則與網頁版附錄，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/rolling-stock.md`（同節號）。**做或改車之前先讀那一份**；這裡只留程式結構、預算、雜湊與工具。做或改模型照 [model-look](../model-look/SKILL.md)。
 
-**送審與輪數**（2026-11-26，model-look §4）：送審前跑 `tools/texture-palette/port_check.py` 到全過（用法在腳本開頭）。作者舊版的車轉新版審 1 輪，小修不開第二輪（流程在私有那份 §8 第 25 條與 `docs/studio/rolling-stock-studio.md`）；全新的車審 2 輪，第 2 輪換另一家，第 2 輪還退大項才開第 3 輪。
+**送審與輪數**（model-look §4）：送審前跑 `tools/texture-palette/port_check.py` 到全過（用法在腳本開頭）。既有列車模型轉新版採獨立交叉審查 1 輪，小修不開第二輪（細則在內部素材庫同節 §8 與 `docs/studio/rolling-stock-studio.md`）；全新列車採獨立交叉審查 2 輪，第 2 輪還退大項才開第 3 輪。
 
 ## 2. 配方放哪
 
@@ -50,7 +50,7 @@ description: 3D 地圖裡的列車：配方放哪、近景與遠景、塗裝帶�
 - 一節超過 20,000 個三角形的車再加一層中間版，只給 lower 級（417 規則 2）。自動簡化器（`Map3DMeshSimplifier`，420）只給沒有配方的網格，而且只用 50 %；有配方的車用配方做遠景版。
 - 每加一款精細車，跑 `Map3DMotionBudgetTests.testWhatTheMapKeepsInMemory` 量模型包的記憶體，寫進 PR（417 規則 3）。
 
-## 4. 引擎替配方做的事（細節在私有那份 §4）
+## 4. 引擎替配方做的事（細節見內部素材庫同節 §4）
 
 - 頂點 alpha 小於 1 的地方畫線的顏色（塗裝帶）。
 - 帶發光旗標的三角形夜裡從裡面亮（`Map3DVertex.glows`）；頭尾燈、客室窗由 `Map3DTrainLights` 每格決定（決策 449），窗只認標成 `trainGlass` 的面（`Map3DTrainMaterial.marksOwnGlass`），沒標面的舊車才照顏色猜。自己標玻璃的新車在 `Tests/GamePresentationTests/Map3DTrainOwnGlassList.swift`（一台車一行，`merge=union`）加自己的行：`prefixes` 一行、`studioCars` 一行，暗色從沒被當成玻璃的再加 `darkNeverGlass` 一行。
@@ -60,6 +60,12 @@ description: 3D 地圖裡的列車：配方放哪、近景與遠景、塗裝帶�
 ## 5. 預算與雜湊（規則，數字在 `tools/train-models/budgets.json`）
 
 - 近景一節 ≤ 20,000 個三角形；十二節一列 ≤ 240,000；遠景一列 ≤ 120,000，一節少於近景的一半（420、432）。
+- **建議分級面數檔位（2026-12-25 同步，精準投資每列 2 節頭車、全車型遠景維持 `< 45%`）**：
+  - **A 通勤／區間／捷運**：頭車 `≤ 5,500`（圓弧流線通勤可至 `6,500`）、中間車 `≤ 3,800 / 4,200`；
+  - **B1 一般城際／機車／平頭特急**：頭車 `≤ 6,500–7,000`、中間車 `≤ 4,000 / 4,500`；
+  - **B2 流線型高速／長鼻特急與新幹線**：頭車 **`≤ 9,000–12,000`**（超複雜雙曲面長鼻最高 **`≤ 13,000`**）、中間車 `≤ 4,500 / 5,000`；
+  - **C 主角級觀光／曲面展望列車**：頭車 **`≤ 10,000–12,000`**、中間車 `≤ 5,000`（雙層／全景展望特色車 `≤ 7,500`）；
+  - **D 路面電車／輕軌（單一全車檔）**：單體 `≤ 4,200`／三體 `≤ 6,000`／五體 `≤ 7,500`。
 - 一節的實例數不變：整列用實例畫，重點是單節的三角形數與頂點資料（遠景版三角形約 0.1–0.4 MB 一列，420 量過）。
 - **雜湊**：每個頂點所有欄位的 FNV-1a（`Map3DEMU800IntegrationTests.hash`）。改了別款車、或改了共用的函式，不該動的模型雜湊就會變：`hashes.lock.json` 抓這個。刻意改的，在 PR 逐項說明並更新鎖；Swift 測試也釘（`Map3DFarSets420Tests.testTheNearTarokoIsUnchanged` 的做法）。
 - 面數是 CPU／GPU 的帳，不是美術的帳：實機幀數 UNVERIFIED，等 TestFlight 的除錯數字（417）。
@@ -79,7 +85,7 @@ node tools/train-models/viewer.mjs OUT/index.html OUT     # 離線預覽頁；�
 
 **材質（決策 450）**：`render.mjs OUT --features 1` 會畫車窗反光與不鏽鋼光澤（`export.swift` 把玻璃寫在 M3DM flags bit 1、不鏽鋼寫在 bit 2，manifest 的 `lighting` 帶天頂色、陽光色、太陽露出多少；每款的 `glassTriangles`、`steelTriangles` 也在 manifest）。不加旗標（`--features 0`）就是沒有材質的樣子。因為材質不改顏色，同一次匯出各拍一次就是改前／改後，不用另開 main 的 worktree。預覽沒有 `u` 的遮蔽，被遮住的面映得和開闊的一樣多，所以比遊戲稍亮。
 
-網頁版（`Web/CityView`）用的 `measure.cjs`、`preview.cjs` 留在這個資料夾，用法在私有那份的附錄。
+網頁版（`Web/CityView`）用的 `measure.cjs`、`preview.cjs` 留在這個資料夾，用法見內部素材庫同節附錄。
 
 ## 7. 驗證
 
