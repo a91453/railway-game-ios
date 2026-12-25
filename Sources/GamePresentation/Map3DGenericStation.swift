@@ -5,7 +5,7 @@ import Map3DMeshData
 /// Decision 899: the station the player builds, and every small station
 /// with no model of its own (``Map3DStationKit/Profile/regional`` and
 /// ``Map3DStationKit/Profile/halt``), from the local studio's models
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/player-station-basic-2026-11/revision-2`,
 /// #182, and `player-station-generic-2026-11/extras/revision-2`, #186;
 /// decision 940: both revision-4, a dark edge along the roofs and no

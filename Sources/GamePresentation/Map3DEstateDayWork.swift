@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// The local studio's day and work company buildings
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/company-buildings-day-work-2026-11/revision-1`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
 /// (``encoded``):

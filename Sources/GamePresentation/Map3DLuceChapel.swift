@@ -3,7 +3,7 @@ import Map3DMeshData
 /// Decision 928: the Luce Memorial Chapel (路思義教堂) at Tunghai
 /// University, Taichung: four curved walls of yellow glazed tile leaning
 /// together, a slot of glass along the ridge and at both ends. Modelled by
-/// the local studio from photographs (`a91453/railway-assets-private-2`
+/// the local studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-luce-chapel-2026-11/revision-2`,
 /// #293; lessons in `docs/studio/lessons/tw-luce-chapel.md`), already
 /// turned as OpenStreetMap's outline stands, and written here by

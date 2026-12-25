@@ -5,7 +5,7 @@
 // drum towers at the two wings, the stone wall with its vermilion fence
 // before the arch and the steps up from the sea side to its left. Modelled
 // by the local studio from photographs, OSM way 382828684 and GSI's 5 m
-// DEM (`a91453/railway-assets-private-2`
+// DEM (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-akama-2026-12/revision-1`,
 // #996; lessons in `docs/studio/lessons/yamaguchi-landmarks-akama.md`).
 //

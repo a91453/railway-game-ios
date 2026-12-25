@@ -5,7 +5,7 @@ import Map3DMeshData
 /// Metres, +X the SHORT hood (cab) end, +Y left looking toward +X, +Z up,
 /// rail Z=0; the TTSB class envelope 15.800 x 2.950 x 3.920 m.
 /// Decision 1131: the local studio's locomotive
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-e1000-r100-2026-12/revision-1`, #999,
 /// reviewed three rounds; decision 1302: its `revision-2`, #1339, the
 /// exhaust behind the cab, solid pilots, its black parts all `dark`;

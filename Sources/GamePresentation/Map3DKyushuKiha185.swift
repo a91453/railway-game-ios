@@ -3,9 +3,9 @@ import Map3DMeshData
 
 /// Decision 1152 (continued): JR Kyushu's KiHa 185 series, the diesel
 /// railcars of the Kyushu Odan Limited Express on the Hohi Line between
-/// Kumamoto and Oita, the owner's old car (SwiftRailMac's 54f2417e, the
+/// Kumamoto and Oita, the owner's old car (model 54f2417e, the
 /// 0 番代) rebuilt by the local studio from photographs
-/// (`railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/kyushu-kiha185-2026-12/revision-1/`,
 /// #1047, its `tools/build.py`; reviewed twice) and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).

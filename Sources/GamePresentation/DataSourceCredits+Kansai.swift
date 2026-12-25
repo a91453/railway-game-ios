@@ -12,6 +12,10 @@ extension DataSourceCredits {
             id: "kansaiRailways",
             title: language.text("Kansai’s Railways", "京阪神的鐵道"),
             credits: [
+                // Decision 2083: the GSI calibration names every line it moved
+                // (`tools/kansai-map/kansai_sources.json`: Keihan `KH`, `KHN`,
+                // Nankai `NK`, `NKA`) and the Haruka's recovered bridges
+                // (`HRK`); the notice opens with the track, as the list grew.
                 DataSourceCredit(
                     id: "kansaiLines",
                     title: language.text("Railways of Osaka, Kyoto and Kobe", "大阪、京都、神戶的鐵道"),
@@ -20,8 +24,8 @@ extension DataSourceCredits {
                         "大阪地鐵御堂筋線、山陽新幹線新神戶到新大阪、東海道新幹線新大阪到米原、JR西日本的京都・神戶線、大阪環狀線、阪和線與關西機場線（含特急遙號）、阪急京都本線、阪神本線與難波線、近鐵難波・奈良線、京阪本線・鴨東線與中之島線，以及南海本線與空港線，車站有中文、英文與日文站名。部分路線照估計的班距行駛，直通與快急／特急班次依時刻表停靠或跳站。"
                     ),
                     notice: language.text(
-                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line and Hankyu Kyoto Main Line (and missing bridges on the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway, Keihan Electric Railway, Nankai Electric Railway or the Government of Japan.",
-                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；兩條新幹線、JR 京都・神戶・阪和・關西機場線、御堂筋線與阪急京都本線的軌道中心線與漏標橋梁（以及大阪環狀線、阪神本線與近鐵難波・奈良線漏標橋梁）以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與 Osaka Metro、西日本旅客鐵道、東海旅客鐵道、阪急電鐵、阪神電氣鐵道、近畿日本鐵道、京阪電氣鐵道、南海電氣鐵道、日本政府沒有任何關係。"
+                        "Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line, Hankyu Kyoto Main Line, Keihan Main, Oto and Nakanoshima Lines and Nankai Main and Airport Lines (and missing bridges on the Kansai Airport limited express Haruka’s route, the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway, Keihan Electric Railway, Nankai Electric Railway or the Government of Japan.",
+                        "軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；兩條新幹線、JR 京都・神戶・阪和・關西機場線、御堂筋線、阪急京都本線、京阪本線・鴨東線・中之島線與南海本線・空港線的軌道中心線與漏標橋梁（以及關空特急遙號行經路段、大阪環狀線、阪神本線與近鐵難波・奈良線漏標橋梁）以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。本遊戲與 Osaka Metro、西日本旅客鐵道、東海旅客鐵道、阪急電鐵、阪神電氣鐵道、近畿日本鐵道、京阪電氣鐵道、南海電氣鐵道、日本政府沒有任何關係。"
                     ),
                     links: [
                         landNumericalRailwayData(in: language),

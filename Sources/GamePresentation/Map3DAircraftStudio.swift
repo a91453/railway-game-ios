@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 1209 (upgrading Batch 8 D): the six civil aircraft models
 /// (19-seat commuter turboprop, 70-seat regional turboprop, 100-seat regional
 /// jet, narrow-body jet, wide-body jet and long-haul wide-body jet, near and
-/// far) built or rebuilt by the local studio (`a91453/railway-assets-private-2`):
+/// far) built or rebuilt by the local studio (the private assets repository):
 /// - `game-art-previews/docs/art/aircraft-civil-4types-2026-12/revision-3`
 ///   (lessons in `docs/studio/lessons/aircraft-civil-4types.md`; CDT smooth nose
 ///   and 6 recessed windshield panes),

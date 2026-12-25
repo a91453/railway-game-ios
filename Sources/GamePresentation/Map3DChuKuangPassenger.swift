@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// TRA Chu-Kuang automatic-door coach (the 10400–10600 shells), its
 /// 1-end at +X. Decision 1137: the local studio's coach
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-e500-chukuang-2026-12/revision-1`,
 /// #1007, reviewed by another family; decision 1302: its `revision-3`,
 /// #1355, the same coach as the reviewed second round, with silver window

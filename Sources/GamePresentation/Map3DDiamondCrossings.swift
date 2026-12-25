@@ -5,7 +5,7 @@ import GameCore
 // GameCore has had diamonds since decisions 26 and 29, and decision 887
 // lets a player lay one by drawing across track at one level; until now
 // the scene drew the two tracks' rails straight through each other. Here
-// the crossing is drawn as the owner's old version (SwiftRailMac) drew its
+// the crossing is drawn as the owner's old version drew its
 // three diamond pieces (`assets/models/item_2508203f…` 12 m at 90°,
 // `item_541b351d…` 23 × 20 m at 67.5°, `item_310cb806…` 32 × 31 m at 45°),
 // their white models kept and their texture dropped (decision 767's B):

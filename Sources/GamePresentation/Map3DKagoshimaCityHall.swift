@@ -2,7 +2,7 @@
 // sand-tiled historic city hall facing the tramway with its Art Deco vertical
 // ribs, triple-arch porte-cochere and stepped central tower (28.5 m with mast)
 // on the Fukuoka map. Modelled by the local studio from photographs and OSM
-// relation 19676112 (`a91453/railway-assets-private-2`
+// relation 19676112 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-harbor-civic-landmarks-2026-12/revision-2`;
 // lessons in `docs/studio/lessons/kagoshima-harbor-civic-landmarks.md`), turned
 // 27.6° clockwise (+x along 117.6° facing the tramway) and written by

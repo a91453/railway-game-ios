@@ -1,7 +1,7 @@
 // Sengan-en Goten (仙巖園御殿), the 1884 single-storey shoin-zukuri residence
 // facing Kinko Bay and Sakurajima on the Kagoshima end of the Fukuoka map.
 // Modelled by the local studio from photographs and OSM relation 9476167
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 1.3° clockwise (+x along 91.3°, -y facing south toward the garden) and

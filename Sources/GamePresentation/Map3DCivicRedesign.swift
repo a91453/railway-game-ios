@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1173: the civic kit's clinic and community hall made anew, the
-/// local studio's (`a91453/railway-assets-private-2`,
+/// local studio's (the private assets repository,
 /// `game-art-previews/docs/art/civic-clinic-community-2026-12/revision-1`,
 /// #1106; lessons in `docs/studio/lessons/civic-clinic-community.md`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``):

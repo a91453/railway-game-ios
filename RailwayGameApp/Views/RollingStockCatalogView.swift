@@ -3,7 +3,7 @@ import GamePresentation
 import SwiftUI
 
 /// The train types as a showroom (ARCHITECTURE decision 224, option 2A,
-/// `a91453/railway-reference-private: Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s2-*.png`),
+/// the private reference repository: `Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s2-*.png`),
 /// over the whole screen (decision 915): a list of the types on the left,
 /// with a family, an order and "only those the company can pay for", and
 /// the type chosen in the list on the right: its train standing on a

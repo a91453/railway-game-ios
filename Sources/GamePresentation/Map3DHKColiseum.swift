@@ -2,7 +2,7 @@
 // concrete arena with inset dark-slate trapezoidal roof plant room, blue/green gate
 // zone bands, and rising white tubular-steel south entrance canopy at 9 Cheong Wan
 // Road beside Hung Hom Station (`EventVenueCatalog` `hk03`), on the Hong Kong map.
-// Modelled by the local studio from photographs (`a91453/railway-assets-private-2`
+// Modelled by the local studio from photographs (the private assets repository's
 // `game-art-previews/docs/art/hk-landmarks-west-kowloon-coliseum-2026-12/revision-3`,
 // #875; lessons in `docs/studio/lessons/hk-landmarks-west-kowloon-coliseum.md`),
 // turned 5.4° clockwise to match OSM way 33613733 / 1386601348 and written here by

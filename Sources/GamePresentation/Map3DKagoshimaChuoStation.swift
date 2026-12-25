@@ -9,8 +9,8 @@
 // annex, west JR hotel, and east/west forecourt promenade canopies.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-kagoshima-chuo-2026-12/revision-1`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
 // 31.5840, 130.5420 shifted -25.35 m east and +15.63 m north in

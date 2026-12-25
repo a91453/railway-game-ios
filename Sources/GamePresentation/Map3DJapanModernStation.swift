@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 922's later note (2026-12-02): beside the wooden station, a
 /// small station in Japan may be a modern one of JR Kyushu's Fukuoka
-/// suburbs, modelled by the local studio (`a91453/railway-assets-private-2`
+/// suburbs, modelled by the local studio (the private assets repository's
 /// `game-art-previews/docs/art/jp-modern-small-station-2026-12/revision-1`,
 /// #851; lessons in `docs/studio/lessons/jp-modern-small-station.md`) and
 /// written in with `tools/train-models/glb_to_swift.py`

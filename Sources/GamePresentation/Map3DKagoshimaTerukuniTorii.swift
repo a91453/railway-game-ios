@@ -1,7 +1,7 @@
 // Terukuni Shrine Otorii (照國神社大鳥居), the 20 m tall white reinforced-concrete
 // Myojin torii spanning the shrine approach 151 m south-east of the Haiden on
 // the Fukuoka map. Modelled by the local studio from photographs and OSM node
-// 877252402 (`a91453/railway-assets-private-2`
+// 877252402 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 58.4° anticlockwise (+x along 31.6° perpendicular to the approach, -y facing

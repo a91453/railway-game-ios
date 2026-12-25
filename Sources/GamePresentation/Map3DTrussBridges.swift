@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 1033: 西螺大橋 over the Zhuoshui River and 大樹舊鐵橋 over
 /// the Gaoping River, the local studio's two long truss bridges
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-truss-bridges-2026-11/revision-2`,
 /// #622; lessons in `docs/studio/lessons/tw-truss-bridges.md`). Each is
 /// 1.5 to 2 km long, more than `glb_to_swift.py`'s ±327 m, so the studio
