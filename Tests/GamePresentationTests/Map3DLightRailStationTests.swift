@@ -16,6 +16,32 @@ final class Map3DLightRailStationTests: XCTestCase {
         }
     }
 
+    /// Decision 2070: a platform of no point or of one tells no way along,
+    /// and leaves the way the trains stand at the one across open instead
+    /// of stopping the app; two points or more, as before.
+    func testAPlatformOfFewerThanTwoPointsTellsNoWay() throws {
+        XCTAssertNil(Stop.along([]))
+        XCTAssertNil(Stop.along([Map3DPoint(1, 0, 2)]))
+        XCTAssertEqual(Stop.along([Map3DPoint(1, 0, 2), Map3DPoint(5, 0, 2)]), Map3DPoint(4, 0, 0))
+        XCTAssertEqual(Stop.along([Map3DPoint(1, 0, 2), Map3DPoint(5, 0, 2), Map3DPoint(9, 1, 4)]), Map3DPoint(8, 1, 2))
+        let east = Map3DPoint(1, 0, 0), west = Map3DPoint(-1, 0, 0)
+        for tram in [Map3DPlatformProps.Stands.forward, .backward] {
+            XCTAssertEqual(Stop.stands(along: nil, across: east, tram: tram), [])
+            XCTAssertEqual(Stop.stands(along: east, across: nil, tram: tram), [])
+            XCTAssertEqual(Stop.stands(along: Stop.along([]), across: Stop.along([east]), tram: tram), [])
+        }
+        // Running the other way, the trains stand the same way; the same
+        // way, the other.
+        XCTAssertEqual(Stop.stands(along: west, across: east, tram: .forward), .forward)
+        XCTAssertEqual(Stop.stands(along: west, across: east, tram: .backward), .backward)
+        XCTAssertEqual(Stop.stands(along: east, across: east, tram: .forward), .backward)
+        XCTAssertEqual(Stop.stands(along: east, across: east, tram: .backward), .forward)
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("Sources/GamePresentation/Map3DLightRailStation.swift"), encoding: .utf8)
+        XCTAssertFalse(source.contains("points.last!"))
+        XCTAssertFalse(source.contains(".points[0]"))
+    }
+
     /// Both models have their faces, the far one fewer.
     func testBothModelsAreThere() {
         XCTAssertNotNil(Stop.encoded["tw-kit-light-rail-station"])
