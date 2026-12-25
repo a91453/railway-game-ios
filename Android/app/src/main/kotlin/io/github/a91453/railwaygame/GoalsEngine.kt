@@ -1,7 +1,5 @@
 package io.github.a91453.railwaygame
 
-import java.text.BreakIterator
-
 /*
  * Decision 2156 (iOS decisions 85, 86, 90, 153, 576, 1107): goals and
  * scenarios. A 1:1 port of GameCore's `Economy/Goals.swift`: what a scenario
@@ -349,13 +347,92 @@ internal object GoalsEngine {
     /** iOS `GameCalendar.firstDay(ofYear:)`. */
     fun firstDay(ofYear: Long): Long = GameHolidayCalendar.day(ofYear, 1, 1)
 
-    /** Swift's `String.count`: extended grapheme clusters. */
+    /**
+     * Swift's `String.count`: UAX #29 extended grapheme clusters.
+     * Implemented deterministically without `java.text.BreakIterator` so
+     * emoji modifiers (e.g. skin-tone sequences) count identically on JDK 17,
+     * JDK 21 and Android runtimes.
+     */
     fun characterCount(text: String): Int {
-        val iterator = BreakIterator.getCharacterInstance()
-        iterator.setText(text)
-        var count = 0
-        while (iterator.next() != BreakIterator.DONE) count += 1
-        return count
+        if (text.isEmpty()) return 0
+        val cps = IntArray(text.codePointCount(0, text.length))
+        var n = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            cps[n++] = cp
+            i += Character.charCount(cp)
+        }
+        var clusters = 1
+        var riRun = if (isRegionalIndicator(cps[0])) 1 else 0
+        var inExtPictChain = isExtendedPictographic(cps[0])
+        for (idx in 1 until n) {
+            val prev = cps[idx - 1]
+            val cur = cps[idx]
+            val noBreak = when {
+                prev == 0x0D && cur == 0x0A -> true // GB3: CR x LF
+                isControlOrCrLf(prev) || isControlOrCrLf(cur) -> false // GB4/GB5
+                isHangulNoBreak(prev, cur) -> true // GB6/GB7/GB8
+                isExtendOrSpacingMark(cur) || cur == 0x200D -> true // GB9/GB9a
+                isPrepend(prev) -> true // GB9b
+                prev == 0x200D && inExtPictChain && isExtendedPictographic(cur) -> true // GB11
+                isRegionalIndicator(prev) && isRegionalIndicator(cur) && (riRun % 2 == 1) -> true // GB12/GB13
+                else -> false
+            }
+            if (!noBreak) clusters += 1
+            riRun = if (isRegionalIndicator(cur)) {
+                if (noBreak) riRun + 1 else 1
+            } else {
+                0
+            }
+            inExtPictChain = when {
+                isExtendedPictographic(cur) -> true
+                inExtPictChain && (isExtendOrSpacingMark(cur) || cur == 0x200D) -> true
+                else -> false
+            }
+        }
+        return clusters
+    }
+
+    private fun isControlOrCrLf(cp: Int): Boolean {
+        if (cp == 0x0A || cp == 0x0D) return true
+        if (cp == 0x200C || cp == 0x200D) return false
+        val t = Character.getType(cp)
+        return t == Character.CONTROL.toInt() || t == Character.LINE_SEPARATOR.toInt() ||
+            t == Character.PARAGRAPH_SEPARATOR.toInt() ||
+            (t == Character.FORMAT.toInt() && !isPrepend(cp) && cp !in 0xE0020..0xE007F)
+    }
+
+    private fun isExtendOrSpacingMark(cp: Int): Boolean {
+        if (cp in 0x1F3FB..0x1F3FF || cp in 0xE0020..0xE007F || cp == 0x200C) return true
+        val t = Character.getType(cp)
+        return t == Character.NON_SPACING_MARK.toInt() ||
+            t == Character.ENCLOSING_MARK.toInt() ||
+            t == Character.COMBINING_SPACING_MARK.toInt()
+    }
+
+    private fun isRegionalIndicator(cp: Int): Boolean = cp in 0x1F1E6..0x1F1FF
+
+    private fun isPrepend(cp: Int): Boolean =
+        cp in 0x0600..0x0605 || cp == 0x06DD || cp == 0x070F || cp == 0x08E2 ||
+            cp == 0x110BD || cp == 0x110CD
+
+    private fun isExtendedPictographic(cp: Int): Boolean =
+        cp in 0x1F000..0x1FAFF || cp in 0x2600..0x27BF || cp in 0x2300..0x23FF ||
+            cp == 0x00A9 || cp == 0x00AE || cp in 0x203C..0x3299
+
+    private fun isHangulNoBreak(prev: Int, cur: Int): Boolean {
+        val pL = prev in 0x1100..0x115F || prev in 0xA960..0xA97C
+        val pV = prev in 0x1160..0x11A7 || prev in 0xD7B0..0xD7C6
+        val pT = prev in 0x11A8..0x11FF || prev in 0xD7CB..0xD7FB
+        val pS = prev in 0xAC00..0xD7A3
+        val pLV = pS && (prev - 0xAC00) % 28 == 0
+        val pLVT = pS && !pLV
+        val cL = cur in 0x1100..0x115F || cur in 0xA960..0xA97C
+        val cV = cur in 0x1160..0x11A7 || cur in 0xD7B0..0xD7C6
+        val cT = cur in 0x11A8..0x11FF || cur in 0xD7CB..0xD7FB
+        val cS = cur in 0xAC00..0xD7A3
+        return (pL && (cL || cV || cS)) || ((pLV || pV) && (cV || cT)) || ((pLVT || pT) && cT)
     }
 
     /** iOS `PlanPoint`'s decoder: `{"x", "y"}`, a component beyond the limit refused rather than clamped. */
