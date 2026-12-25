@@ -40,6 +40,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-shin-suizenji",
             // Decision 1808: JR Aso Station (Map3DAsoStationTests).
             "jp-station-aso",
+            // Decision 2121: Nankai's Wakayamashi (Map3DWakayamashiStationTests).
+            "jp-station-wakayamashi",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
             "tw-station-kaohsiung-c11-love-pier",
             // Decision 2003: Kaohsiung Main Station's canopy (Map3DKaohsiungNewStationTests).
@@ -77,6 +79,9 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DWakayamashiStation.registration.station?.railHeight)
+        XCTAssertEqual(Map3DWakayamashiStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none)
+        XCTAssertEqual(Map3DWakayamashiStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
