@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// TRA E500 electric locomotive (Toshiba), a cab at each end, the +X cab
 /// leading. Decision 1137: the local studio's locomotive
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-e500-chukuang-2026-12/revision-1`,
 /// #1007, reviewed by another family; decision 1302: its `revision-3`,
 /// #1355, the cab roofs and their air-conditioner hoods lowered, louvres,

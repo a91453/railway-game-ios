@@ -2,11 +2,11 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 956 (decision 891, later): the Keikyu New 1000 (京急新1000形),
-/// the owner's old detailed cars (SwiftRailMac's 54af03fa, the cab car, and
+/// the owner's old detailed cars (model 54af03fa, the cab car, and
 /// a78b3de8, the middle car: a red body, a white band round the windows,
 /// three doors a side, two bogies and eight wheels), which the local studio
 /// cut from their texture into faces of the game's palette colours
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/keikyu-new1000-2026-11/revision-3`), written
 /// here by `tools/train-models/glb_to_swift.py` (``encoded``). Each car is
 /// 20.00 m from coupler to coupler (its gangways), its floor 1.00 m and its

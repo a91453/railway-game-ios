@@ -518,13 +518,13 @@ public enum GarageTrainStories {
         ),
         Story(
             key: Map3DMTRDisneylandLine.key,
-            tagline: Trilingual("Storybook Resort Shuttle", "滿載童趣窗框的度假專列", "ミッキー形の窓が並ぶ夢のリゾート列車"),
+            tagline: Trilingual("Storybook Resort Shuttle", "滿載童趣窗框的度假專列", "丸い耳の形の窓が並ぶ夢のリゾート列車"),
             summary: Trilingual(
-                "With signature Mickey-shaped windows, brass-toned interiors and plush velvet sofas, this 4-car automated shuttle turns the short hop from Sunny Bay to Disneyland Resort into part of the magic.",
-                "圓滾滾的米奇造型車窗配復古金棕配色與絨布沙發座，短短幾分鐘從欣澳開往迪士尼站，還沒進樂園就先沉浸在童話氛圍裡。",
-                "ミッキー形の窓とクラシックな内装、ベルベット調のソファ座席で、欣澳駅からリゾートへの数分間を魔法の空間に変えます。"
+                "With round-eared windows, brass-toned interiors and plush velvet sofas, this 4-car automated shuttle turns the short hop from Sunny Bay to the theme park at Penny's Bay into part of the fun.",
+                "圓滾滾的圓耳造型車窗配復古金棕配色與絨布沙發座，短短幾分鐘從欣澳開往竹篙灣，還沒進樂園就先沉浸在童話氛圍裡。",
+                "丸い耳の形の窓とクラシックな内装、ベルベット調のソファ座席で、欣澳駅から竹篙湾のテーマパークまでの数分間を夢のひとときに変えます。"
             ),
-            route: Trilingual("Sunny Bay – Disneyland Resort", "欣澳 — 迪士尼（迪士尼綫）", "欣澳〜ディズニーランド・リゾート"),
+            route: Trilingual("Sunny Bay – Penny's Bay Theme Park", "欣澳 — 竹篙灣主題樂園", "欣澳〜竹篙湾テーマパーク"),
             era: Trilingual("2005–Present", "2005 年通車・無人駕駛專列", "2005年〜運行中"),
             highlights: [
                 Trilingual("4-car driverless train with iconic shaped windows throughout", "四輛全自動無人駕駛編組，全車特色造型窗框", "4両編成の完全自動運転、象徴的なデザイン窓"),

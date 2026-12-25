@@ -5,7 +5,7 @@ import Map3DMeshData
 /// Decision 922: a small station in Japan (decision 802's ``Map3DRegionLook/Buildings/japan``)
 /// is a wooden station of a Japanese country line, not Taiwan's studio
 /// station. Since decision 922's later note (2026-11-29) it is the local
-/// studio's redrawn one (`a91453/railway-assets-private-2`
+/// studio's redrawn one (the private assets repository's
 /// `game-art-previews/docs/art/old-port-japan-wooden-station-2026-11/revision-1`),
 /// not the earlier version's mesh: a hip-and-gable (入母屋) roof of grey
 /// tiles, a porch at the front under its own small gable, white plaster

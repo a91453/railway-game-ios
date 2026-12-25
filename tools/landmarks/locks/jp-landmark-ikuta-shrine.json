@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-ikuta-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-ikuta-shrine" : {
+      "hash" : "a6106ad792d898dc",
+      "triangles" : 3792
+    },
+    "jp-landmark-ikuta-shrine-far" : {
+      "hash" : "9e70ef5f36645f56",
+      "triangles" : 1588
+    }
+  }
+}

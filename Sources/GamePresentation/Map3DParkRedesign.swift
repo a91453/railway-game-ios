@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1171: the park kit's pavilion and slide made anew, and a bench
 /// and a park tree for its scenes, the local studio's
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/park-redesign-2026-12/revision-2`, #1089;
 /// lessons in `docs/studio/lessons/park-redesign.md`), written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``):

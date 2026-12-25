@@ -64,7 +64,7 @@ public enum Map3DEMU800 {
     static let glassIndex = 4
 
     /// Decision 1106: the studio's mesh `role` is drawn with
-    /// (`a91453/railway-assets-private-2`
+    /// (the private assets repository's
     /// `game-art-previews/docs/art/tra-emu800-2026-12/revision-2`, reviewed
     /// twice; lessons in `docs/studio/lessons/tra-emu800.md`): the ED800,
     /// its cab at +x, the EP800, its pantograph at +x, and the EM800 for

@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 // Decision 879: the owner's earlier Sun Moon Lake on Taiwan's 3D map. Its
-// models are the owner's own (`a91453/railway-reference-private`,
+// models are the owner's own (the private reference repository,
 // `OpenWorld/reference_snapshot/play/assets/sunmoon/`: the Shuishe pier,
 // a tour boat, the Wenwu temple and a lakeside pavilion, made in Blender),
 // stood as `play/src/sunmoon-main.js` stands them (its `assetParts`: the

@@ -12,7 +12,7 @@ import GameCore
 // is built (the trains' timetables and executions, the fixed-timetable
 // runs not yet sent out, ``GameWorld/lateness(of:)`` and, with traffic
 // control, ``GameWorld/scheduledTrafficWaits()``). The reference has no
-// train diagram to port (`a91453/railway-reference-private`, searched
+// train diagram to port (the private reference repository, searched
 // 2026-10-13); the drawing is the classic time-distance graph (Marey,
 // Ibry), as JMRI's TimeTable tool draws one; nothing of theirs is used.
 

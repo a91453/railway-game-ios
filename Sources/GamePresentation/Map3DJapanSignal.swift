@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 921: Japan's traffic signal on Fukuoka's map, in place of
 /// Taiwan's (``Map3DProp/signalGo``) that stood there with no model of its
 /// own. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/jp-street-signals-poles-2026-12/revision-1`),
 /// replacing the earlier version's 90-face 「三灯式信号」, and written here
 /// via `tools/train-models/glb_to_swift.py` (mirrored onto Japan's left-hand

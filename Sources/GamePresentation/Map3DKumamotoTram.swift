@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 1041 (continued): the Kumamoto City Tram's two-section
 /// low-floor tram (the 0800 type's, from 2009), its two sections and the
 /// short articulation between them as one model, as the local studio
-/// modelled it in Blender from photographs (`a91453/railway-assets-private-2`,
+/// modelled it in Blender from photographs (the private assets repository,
 /// `game-art-previews/docs/art/kumamoto-tram-lowfloor-2026-11/revision-6`,
 /// its `tools/build.py`), written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``).

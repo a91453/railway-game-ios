@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Zuoying, Kaohsiung: two seven-storey octagonal towers on one platform
 /// over the water, the dragon before the north one and the tiger before
 /// the south, a zigzag bridge west toward the shore. Modelled by the local
-/// studio from photographs (`a91453/railway-assets-private-2`
+/// studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-dragon-tiger-pagodas-2026-11/revision-2`,
 /// #277; lessons in `docs/studio/lessons/tw-dragon-tiger-pagodas.md`),
 /// turned 19.3° clockwise as OpenStreetMap's two towers stand (ways

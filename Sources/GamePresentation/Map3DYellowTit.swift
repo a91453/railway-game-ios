@@ -9,7 +9,7 @@ import Map3DMeshData
 ///
 /// The local studio modelled it from photographs in four poses, perched,
 /// wings up, wings down and gliding, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/yellow-tit-2026-11/revision-3`), at a real
 /// bird's 13 cm; ``encoded`` holds them six times larger
 /// (`tools/train-models/glb_to_swift.py --scale 6`), about a pigeon's

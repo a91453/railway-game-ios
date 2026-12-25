@@ -3,7 +3,7 @@ import Map3DMeshData
 /// Decision 928: Lalu Island (拉魯島) in the middle of Sun Moon Lake: a low
 /// mound of grass and trees with a stone rim, and the floating reed rafts
 /// either side of it. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-cien-pagoda-2026-11/revision-2`,
 /// #286; lessons in `docs/studio/lessons/tw-cien-pagoda.md`) and written
 /// here by `tools/landmarks/glb_to_swift.py --raise 0.5` (``encoded``):

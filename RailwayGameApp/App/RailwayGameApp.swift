@@ -147,7 +147,10 @@ struct RailwayGameApp: App {
         _gameCenter = State(initialValue: gameCenter)
         // Decision 776: the map packs downloaded apart from the app, taken
         // when whole; nothing runs in an app built without asset packs.
-        MapPackDownloader.start()
+        // Decision 2074: and Taiwan's extra layers, off unless turned on.
+        MapPackDownloader.start(isTaiwanPlusEnabled: { [weak launcher] in
+            launcher?.preferences.isTaiwanPlusEnabled ?? false
+        })
     }
 
     var body: some Scene {
