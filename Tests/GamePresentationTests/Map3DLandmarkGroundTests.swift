@@ -175,6 +175,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor; the floor there is higher too, and the ground the map draws
         // is over none of its court (`Map3DTaichungPrefecturalHallTests`).
         "tw-landmark-taichung-prefectural-hall",
+        // Decision 2041, Sumiyoshi Taisha (`sink` 6.75 m, its bases 8 m deep):
+        // the map rises 1.8 m from its middle to its eastern end, and this
+        // measure takes the ground at its middle for its floor. Its court is
+        // 1.25 m higher and clear of the ground everywhere; where its
+        // approach goes down to the pond the map cuts the ground away
+        // (`Map3DSumiyoshiTaishaTests`).
+        "jp-landmark-sumiyoshi-taisha",
         // Decision 2059, the Heijo Palace's Former Audience Hall and south
         // gate (`sink` 5.63 m): this measure takes the ground at the middle
         // of the two for their floor, and the hall stands 116 m north of it,
