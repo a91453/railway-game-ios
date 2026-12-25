@@ -283,6 +283,8 @@ struct PostcardSheet: View {
     @State private var skyline: CitySkyline?
     @State private var map: PostcardMap?
     @State private var picture: PostcardPicture?
+    /// Decision 1916: the network's growth played back, over the sheet.
+    @State private var showsTimelapse = false
 
     init(session: GameSession, launcher: GameLauncher) {
         self.session = session
@@ -380,12 +382,30 @@ struct PostcardSheet: View {
                     } else {
                         ProgressView()
                     }
+                    // Decision 1916: how it came to look like this.
+                    Button {
+                        showsTimelapse = true
+                    } label: {
+                        Label {
+                            Text(verbatim: language.text("Watch It Grow", "看路網長大"))
+                        } icon: {
+                            Image(systemName: "play.rectangle")
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Theme.primary)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("postcard.timelapse")
                 }
                 .padding()
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
             .background(Theme.background)
+            .fullScreenCover(isPresented: $showsTimelapse) {
+                TimelapsePlayerView(world: world, water: session.water, language: language)
+            }
             .navigationTitle(language.text("Network Postcard", "路網明信片"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

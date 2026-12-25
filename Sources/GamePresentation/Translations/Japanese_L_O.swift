@@ -756,6 +756,7 @@ Nothing is refunded.	返金はありません。
 Nothing matches. Try another word.	見つかりません。別の言葉で試してください。
 Nothing on the blueprint here.	ここには計画案の項目がありません。
 Nothing settled yet today: fares and running costs are settled at the end of each hour.	今日はまだ精算がありません：運賃と運行費用は毎時の終わりに精算されます。
+Nothing to Play Yet	再生できる記録がまだありません
 Nothing to redo.	やり直す操作がありません。
 Nothing to show yet. Each type of train your company owns goes on show the next day and raises its stars.	まだ展示がありません。会社が保有する列車の各形式は翌日に展示され、星が増えます。
 Nothing to undo.	取り消す操作がありません。

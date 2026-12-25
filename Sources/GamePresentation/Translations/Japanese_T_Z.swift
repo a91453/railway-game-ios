@@ -993,6 +993,7 @@ Trains keep their speed through curves, every train costs the same, and there is
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
+Trains on lines	運用中の列車
 Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
@@ -1216,6 +1217,7 @@ Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
 Warm, low light just before sunset.	日没直前の、低く暖かい光です。
+Watch It Grow	路線網の成長を見る
 Watch in 3D	3Dで見る
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。

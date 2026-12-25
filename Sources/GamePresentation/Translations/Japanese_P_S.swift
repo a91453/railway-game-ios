@@ -139,11 +139,13 @@ Platforms	ホーム
 Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.	3D地図のホームが宙に浮かず、地面か高架の上に載るようになりました。切通しの法面もホームに食い込まなくなりました。
 Play	試聴
 Play Again	もう一度
+Play Timelapse	タイムラプスを再生
 Play at your own pace with no long-term milestone.	長期目標を設けず、自分のペースで自由に経営します。
 Play or pause	再生・一時停止
 Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
 Play {0}	{0}を再生
+Playback Speed	再生速度
 Playground	遊び場
 Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Pond garden	池のある庭園
@@ -481,6 +483,7 @@ Round trip {0} min: {1} {2}, {3}	往復{0}分：{1}本、{3}
 Round trip {0} · legs {1}	往復 {0} · 各区間 {1}
 Round trip, back through the first stop	往復（始発駅を通って戻る）
 Route	進路待ち
+Route length	路線の総延長
 Route length, one way	路線長（片道）
 Routes	路線
 Rovaniemi	ロヴァニエミ
@@ -511,6 +514,7 @@ Run the simulation again before undoing.	取り消しの前にもう一度試算
 Run the train's timetable	列車を時刻表どおり運行
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
+Run your first line for a day or more, then watch your network grow here.	最初の路線を1日以上運行すると、路線網が成長する様子をここで見られます。
 Run your first passenger line to set your network's records.	最初の旅客路線を開業すると、路線網の記録が表示されます。
 Run {0} by hand	手動運転 {0}回目
 Run {0} by hand · best {1} points	手動運転 {0}回目 · ベスト{1}点
@@ -768,6 +772,7 @@ Shows fares, running costs and the ledger.	運賃、運行費用、収支明細�
 Shows it on the map.	マップ上の位置を表示します。
 Shows its price	価格を見る
 Shows its sections.	この項目を表示します。
+Shows only the map, for a screenshot. Tap the map to bring the controls back.	地図だけを表示します。スクリーンショットに便利です。地図をタップすると元に戻ります。
 Shows or hides each ride.	各乗車区間を表示・非表示にします。
 Shows or hides the budget.	予算を表示または非表示にします。
 Shows or hides this group's lines.	このグループの路線を表示・折りたたみます。

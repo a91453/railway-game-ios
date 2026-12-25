@@ -545,6 +545,7 @@ extension TranslationTable {
 {0} residents.	住民 {0}人。
 {0} riders	{0}人
 {0} riders a day	1日の利用者{0}人
+{0} riders in all	累計利用者 {0}人
 {0} riders/km	{0}人／km
 {0} riding · {1}%	乗車 {0}人 · {1}%
 {0} rings its own bell again: {1}.	{0}は自動のベルに戻りました：{1}。
