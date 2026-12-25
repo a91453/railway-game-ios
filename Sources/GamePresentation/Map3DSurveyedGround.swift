@@ -29,6 +29,7 @@ enum Map3DSurveyedGrounds {
         Map3DIwashimizuHachimangu.ground,
         Map3DTofukuji.ground,
         Map3DKyotoFushimiInari.ground,
+        Map3DKyotoKiyomizuDera.ground,
     ]
 }
 
