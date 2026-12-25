@@ -81,10 +81,68 @@ final class Map3DKansaiModelsTests: XCTestCase {
             XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, "\(car.name) on the rail")
             XCTAssertTrue(car.registration.triangles.contains(model.triangleCount), "\(car.name): \(model.triangleCount)")
             XCTAssertTrue(car.registration.length.contains(model.length), "\(car.name): \(model.length)")
-            let wheels = model.vertices.filter { $0.z < 0.05 }.map { abs($0.y) }
+            let wheels = try Self.railFaces(of: model, car.name).filter { $0.z < 0.05 }.map { abs($0.y) }
             XCTAssertGreaterThan(wheels.max() ?? 0, car.gauge / 2, "\(car.name): wheels outside the rails' gauge")
             XCTAssertLessThan(wheels.max() ?? 0, car.gauge / 2 + 0.15, "\(car.name): wheels on the gauge")
         }
+    }
+
+    /// The vertices the gauge is measured on: the whole car's, but for the
+    /// 500 series its eight wheels' alone. Decision 2169: its cab car's
+    /// solid pilot and the two guards behind it reach the rail too, 1.29 m
+    /// out, so the car is taken apart into its joined pieces: a wheel is one
+    /// 0.86 m high on an axle, and whatever else is within 5 cm of the rail
+    /// must be the cab's, ahead of its front bogie's back wheels, low, and
+    /// inside the body's sides.
+    static func railFaces(of model: Map3DModelPack.Model, _ name: String) throws -> [Map3DVertex] {
+        guard name.hasPrefix("shinkansen-500-") else { return model.vertices }
+        let isCab = name.hasPrefix(Map3DShinkansen500.Unit.cab.rawValue)
+        let axles: [Float] = isCab ? [-11.25, -8.75, 6.25, 8.75] : [-10, -7.5, 7.5, 10]
+        var wheels: [Map3DVertex] = [], sides: [String] = [], others = 0
+        for piece in pieces(of: model) where piece.contains(where: { $0.z < 0.05 }) {
+            let x = piece.map(\.x), y = piece.map(\.y), top = piece.map(\.z).max()!
+            let centre = (x.min()! + x.max()!) / 2
+            if abs(top - 0.86) < 0.002, x.max()! - x.min()! < 0.87,
+               let axle = axles.first(where: { abs($0 - centre) < 0.002 }), y.min()! * y.max()! > 0 {
+                wheels += piece
+                sides.append("\(axle) \(y.min()! > 0 ? "left" : "right")")
+            } else {
+                others += 1
+                XCTAssertTrue(isCab, "\(name): only wheels reach the rail")
+                XCTAssertGreaterThan(x.min()!, 5.69, "\(name): the pilot and its guards at the front")
+                XCTAssertLessThan(top, 0.38, "\(name): the pilot and its guards low")
+                XCTAssertLessThan(y.map { abs($0) }.max()!, 3.38 / 2, "\(name): the pilot and its guards inside the sides")
+            }
+        }
+        XCTAssertEqual(sides.sorted(), axles.flatMap { ["\($0) left", "\($0) right"] }.sorted(), "\(name): a wheel at each end of each axle")
+        XCTAssertEqual(others, isCab ? 3 : 0, "\(name): the pilot and its two guards")
+        return wheels
+    }
+
+    /// The model's pieces, each the triangles joined by a shared corner.
+    static func pieces(of model: Map3DModelPack.Model) -> [[Map3DVertex]] {
+        var ids: [Map3DPoint: Int] = [:]
+        var parent: [Int] = []
+        let corners = model.vertices.map { v -> Int in
+            let p = Map3DPoint(v.x, v.y, v.z)
+            if let id = ids[p] { return id }
+            ids[p] = parent.count
+            parent.append(parent.count)
+            return parent.count - 1
+        }
+        func root(_ i: Int) -> Int {
+            var i = i
+            while parent[i] != i {
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            }
+            return i
+        }
+        for t in stride(from: 0, to: corners.count, by: 3) {
+            parent[root(corners[t])] = root(corners[t + 1])
+            parent[root(corners[t + 1])] = root(corners[t + 2])
+        }
+        return Array(Dictionary(grouping: model.vertices.indices) { root(corners[$0]) }.values).map { $0.map { model.vertices[$0] } }
     }
 
     /// Decision 420: a far car has fewer than half its near car's
