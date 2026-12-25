@@ -28,6 +28,7 @@ enum Map3DSurveyedGrounds {
     static let grounds: [Map3DSurveyedGround] = [
         Map3DTofukuji.ground,
         Map3DKyotoFushimiInari.ground,
+        Map3DRovaniemiArcticVillage.ground,
     ]
 }
 
