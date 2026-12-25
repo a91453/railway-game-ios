@@ -47,9 +47,10 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // Decision 1274, Kansai's three on their slopes (`sink`), measured
         // 2026-12-09: Osaka Castle's keep, whose stone base (17 m) takes
         // the 2.9 m its terrace rises to the south-east, the keep itself
-        // 8 m clear of it; Kiyomizu's main hall, its stage on stilts out
-        // over the valley, its back 4.1 m into the hill to the north, the
-        // floor 8.7 m over that; Fushimi Inari
+        // 8 m clear of it; Kiyomizu-dera (decision 2069), measured here on
+        // the ground before its corners are the surveyed ones and the ravine
+        // under its stage is cut (`Map3DKyotoKiyomizuDeraTests` looks at the
+        // ground it stands on); Fushimi Inari
         // (decision 2076, `sink` 15.26 m), 412 m up its hill: this measure
         // reads the ground before the surveyed one is laid and the courts
         // are cut, and takes the ground at the middle for the floor of halls
@@ -168,6 +169,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is over none of their steps
         // (`Map3DTofukujiTests`).
         "jp-landmark-tofukuji",
+        // Decision 2088, Iwashimizu Hachimangu (`sink` 12.29 m), 300 m along
+        // the top of Mount Otoko: this measure reads the ground before the
+        // surveyed one is laid and the courts are cut, and takes the ground
+        // at the middle, on the approach, for the floor of halls that stand
+        // 7 m over it. As the map draws it the ground is over none of its
+        // paving (`Map3DIwashimizuHachimanguTests`).
+        "jp-landmark-iwashimizu-hachimangu",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
@@ -229,6 +237,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws it the ground is over no step of either
         // (`Map3DHeijoDaigokudenTests`).
         "jp-landmark-heijo-daigokuden",
+        // Decision 2122, Izumi Shrine in Suizenji Jojuen (`sink` 2.34 m):
+        // this measure reads the ground before its court is levelled at the
+        // surveyed 9.62 m, 0.63 m up from the water's cell at its middle to
+        // the north. As the map draws it the ground is over none of its
+        // paving, and cut away over its steps (`Map3DSuizenjiGardenTests`).
+        "suizenji-shrine",
         // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
         // 278 m): this measure reads the ground before it is levelled, up to
         // 0.77 m higher than at its middle, which it takes for its floor. On
