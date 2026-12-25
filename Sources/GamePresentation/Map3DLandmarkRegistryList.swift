@@ -316,6 +316,7 @@ extension Map3DLandmarkRegistry {
         Map3DHikoneCastle.registration,
         Map3DRinkuGateTower.registration,
         Map3DUmekojiRoundhouse.registration,
+        Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
     ]
 }
