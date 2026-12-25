@@ -499,12 +499,14 @@ final class TokyoCorridorEngineATests: XCTestCase {
         )
     }
 
-    /// Rovaniemi in both orders.
+    /// Rovaniemi in both orders. `vr:KJA` moved with decision 2162, which
+    /// runs it single-track across the Ounaskoski road-and-rail bridge
+    /// (`RealLineTerminalThroatsLapland`); `vr:MUL` is as it was.
     func testRovaniemisSharedStationIsLaidAsBefore() throws {
         try laidAsBefore(
             RovaniemiRailwaysTests.rovaniemi(),
             [
-                ("vr:KJA", "506b454df885729a"),
+                ("vr:KJA", "e841814a1f0531c0"),
                 ("vr:MUL", "ecc42abc45d25f2c"),
             ]
         )
@@ -512,7 +514,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
             RovaniemiRailwaysTests.rovaniemi(),
             [
                 ("vr:MUL", "e1c25a45e042cec"),
-                ("vr:KJA", "f3c6689be82c2869"),
+                ("vr:KJA", "2085026b1f11f205"),
             ]
         )
     }

@@ -141,6 +141,7 @@ Dispatch Desks	指令卓
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
+Distance	距離
 Distance along the line	沿線キロ程
 Distance fares from {0}	距離制運賃 {0}から
 Division Director	部長
@@ -198,7 +199,10 @@ Draws visitors who ride your trains to it and leave offerings.	参拝客があ�
 Drive	運転
 Drive Again	もう一度運転
 Drive a train by hand, or follow one on the 3D map.	列車を自分で運転するか、3Dマップで列車を追いかけましょう。
+Drive Another Trip	もう一度走る
+Drive several stops in a row and get a grade for the whole trip.	何駅も続けて運転し、全体の評価を受けます。
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
+Driven without ATS-P: no better than A.	ATS-Pなしで走った区間があるため、最高でA。
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
@@ -206,7 +210,9 @@ Driving by hand, the lever now follows local convention: pull down for power in 
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
 Due	期日
+Due in {0}	到着まで {0}
 Due in {0} min	{0}分後に到着
+Due {0}; within {1} s at every stop	終点に{0}着、各駅の誤差は{1}秒以内
 Dusk	夕暮れ
 Dwell Time Estimate	停車時間の試算
 E	東
@@ -604,8 +610,10 @@ Getting on	乗車
 Getting ready…	準備中…
 Getting the price…	価格を取得しています…
 Give It This Line	この路線に割り当て
+Give Up the Challenge	チャレンジをやめる
 Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
 Give up	あきらめる
+Give up this challenge?	このチャレンジをやめますか？
 Go	移動
 Go Back to an Autosave?	自動保存に戻りますか？
 Go Back to an Autosave…	自動保存に戻る…
@@ -638,6 +646,7 @@ Goods	一般貨物
 Goods need a yard at each end.	貨物には両端に貨物ヤードが必要です。
 Got It	了解
 Got it	了解
+Grade {0}	評価 {0}
 Gradient Profile	線路縦断面
 Grand Piano	グランドピアノ
 Grand station hall	大駅舎
@@ -696,6 +705,7 @@ Hanshin Series 5700	阪神5700系
 Hanshin Series 8000	阪神8000系
 Harbour	港
 Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
+Hard braking	急ブレーキ
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔
@@ -1127,6 +1137,7 @@ Kawasemi Yamasemi	かわせみ やませみ
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。
 Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this story back in England and no one would believe me.	1年もたたずに基隆から新竹まで。おかげで騰雲号は有名になった。イギリスに帰ってこの話をしても、誰も信じないだろうな。
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
+Keep Driving	運転を続ける
 Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。

@@ -173,7 +173,7 @@ extension GameSession {
                     range = range.lowerBound...path.length + TrackRise.carriedInset
                     carriedEnds.end = true
                 }
-                carried[index] = TrackRise.Carried(range: range, kind: stretch.kind, length: stretch.length)
+                carried[index] = TrackRise.Carried(range: range, kind: stretch.kind, length: stretch.length, rail: stretch.rail)
             }
         }
         // Decision 513: a new end elsewhere stands near where the tool puts
@@ -280,7 +280,8 @@ extension GameSession {
         let bridges: [ClosedRange<Double>] = bridgesWater ? Self.flatWaterBridges(rise, along: path, water: water, forced: forced, keepOut: levelSpans) : []
         let bridgeEnds: [Double] = bridges.flatMap { bridge -> [Double] in [bridge.lowerBound, bridge.upperBound] }
         let plan = RealWorldDemo.TrackPlan(
-            path, forced: forced + bridgeEnds, avoiding: levelSpans,
+            path, forced: forced + bridgeEnds + RealLineAcquisition.railDeckNodes(carried, length: path.length, forced: forced + bridgeEnds, keepOut: levelSpans, rise: rise),
+            avoiding: levelSpans,
             start: (from.plan, startDirection), end: (to.plan, endDirection),
             rise: rise, structure: networkStructure
         )
