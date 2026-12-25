@@ -244,6 +244,7 @@ extension Map3DLandmarkRegistry {
         Map3DMinatogawaShrine.registration,
         Map3DKyotoTogetsukyo.registration,
         Map3DKyotoTojiPagoda.registration,
+        Map3DYamazakiDistillery.registration,
         Map3DMiyazakiAirportStation.registration,
         Map3DShinShimonosekiStation.registration,
         Map3DShinTosuStation.registration,

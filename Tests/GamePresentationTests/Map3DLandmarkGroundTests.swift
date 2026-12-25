@@ -176,6 +176,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is over none of their steps
         // (`Map3DTofukujiTests`).
         "jp-landmark-tofukuji",
+        // Decision 2112, the red brick distillery at Shimamoto (`sink`
+        // 5.60 m), 194 m up a levelled site between two hillsides: this
+        // measure reads the ground before the surveyed one is laid, a slope
+        // that rises up to 12.77 m over the model's floor. As the map
+        // draws it the ground is over none of its lawns, paving or windows
+        // (`Map3DYamazakiDistilleryTests`).
+        "jp-landmark-yamazaki-distillery",
         // Decision 2088, Iwashimizu Hachimangu (`sink` 12.29 m), 300 m along
         // the top of Mount Otoko: this measure reads the ground before the
         // surveyed one is laid and the courts are cut, and takes the ground
