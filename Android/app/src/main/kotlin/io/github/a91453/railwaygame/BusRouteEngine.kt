@@ -913,7 +913,7 @@ internal object BusRouteEngine {
             val nearest = HashMap<Int, NearestStop>()
             for (position in routes.indices) {
                 val route = routes[position]
-                if (route.buses <= 0L) continue
+                if (route.dailyDepartures <= 0L) continue
                 if (route.station != null && route.station !in fedIds) continue
                 for (stop in route.stops.indices) {
                     val cell = route.stops[stop]
