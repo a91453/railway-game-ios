@@ -15,7 +15,7 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         for (landmark, reach, height) in [(Map3DFukuokaTower.registration, 800.0, Float(234)),
                                           (Map3DFukuokaDome.registration, 400, 84.85),
-                                          (Map3DHakataStation.registration, 400, 63.05)] {
+                                          (Map3DHakataStation.registration, 400, 61)] {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             let metre = Double(WorldCoordinate.unitsPerMetre), reach = reach * metre
             let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
@@ -32,8 +32,8 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
     /// at night as curtain glass is), and none of it curtain glass; the
     /// studio's model (decision 1902) has it in five panes' colours, the
     /// far one's blended slots among them. Hakata
-    /// Station's curtain glass is its blue-grey glass alone; the dome has
-    /// no glass.
+    /// Station's curtain glass (decision 2179) is its upright panes alone;
+    /// the dome has no glass.
     func testTheirGlass() {
         let sky = Map3DPalette.paneSky
         for full in [true, false] {
@@ -47,9 +47,12 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
             XCTAssertTrue(banded.contains { $0.v > 100 }, "v is the height in metres")
             XCTAssertFalse(vertices.contains { $0.layer == Map3DVertex.curtainGlass })
         }
-        let station = Map3DHakataStation.registration.model(full: true).vertices
-        XCTAssertEqual(Set(station.filter { $0.layer == Map3DVertex.curtainGlass }.map(\.color)), [Map3DPalette.cityOfficeWalls[5]])
-        XCTAssertFalse(station.contains { $0.layer == Map3DVertex.floorLines && $0.color == sky })
+        for full in [true, false] {
+            let station = Map3DHakataStation.registration.model(full: full).vertices
+            let panes = station.filter { $0.layer != Map3DVertex.plain }
+            XCTAssertFalse(panes.isEmpty)
+            XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == sky && abs($0.nz) < 0.02 })
+        }
         let dome = Map3DFukuokaDome.registration.model(full: true).vertices
         XCTAssertFalse(dome.contains { $0.layer == Map3DVertex.curtainGlass || $0.layer == Map3DVertex.floorLines })
     }

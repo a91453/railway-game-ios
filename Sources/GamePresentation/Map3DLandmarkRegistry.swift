@@ -23,7 +23,8 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// The map it stands on (an ``OverseasMap``'s pack folder, or
     /// `taiwan`): each map's landmarks share one budget.
     public let map: String
-    /// Where the middle of its footprint stands.
+    /// Where the middle of its footprint stands (a station's origin, where
+    /// its ``Map3DStationLandmark/middle`` is off it).
     public let latitude: Double
     public let longitude: Double
     /// How high its foot stands above the map's datum (metres), where that
@@ -325,8 +326,16 @@ public struct Map3DStationLandmark: Sendable {
     /// the air (Love Pier's side platforms, inside 8 m of the tracks).
     public let ownsPlatforms: Bool
 
+    /// Decision 2179: where the middle of the model's footprint is, metres
+    /// east and north of its origin: 0 for one centred on it, as every
+    /// other landmark is. Hakata's platforms run on further north than
+    /// south, so its middle is 30 m north of the point it was surveyed
+    /// from, on the real tracks; its origin stays there.
+    public let middle: (x: Float, y: Float)
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
-                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false) {
+                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false,
+                middle: (x: Float, y: Float) = (0, 0)) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
@@ -334,6 +343,7 @@ public struct Map3DStationLandmark: Sendable {
         self.maxRailAboveGround = maxRailAboveGround
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
+        self.middle = middle
     }
 }
 
