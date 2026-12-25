@@ -77,7 +77,7 @@ class WorldSimAndSaveEnginesTest {
     fun swiftSourcesMatchLockedSha256() {
         val locks = linkedMapOf(
             "Railway/WorldDeparture.swift" to "c2a496da90bba0cc5f3919179b0020431e3bb61e58dde72cd7d7c3c84162a84e",
-            "Railway/WorldDispatch.swift" to "52a925a039f43acc38bb337dc980819fade2a207d9c8c3be32f4e0cfdb10d4fd",
+            "Railway/WorldDispatch.swift" to "12bf7d8a2b1e3588c6a9a2adec9595a39e101373af297a4bb58670171d94dc18",
             "Railway/WorldMovement.swift" to "486faaf18911db6746db3aae517d2b8c191b9a51a39425d035147749e69d9fe3",
             "World/LegacyGrid.swift" to "3f9ea3aa5f1ceb03fab3dc87a1e0e6ca2c4e7e39e40f8220a9fbfe512bd769bd",
             "World/MultiRegionContracts.swift" to "4769edef2f7aba42a0c3335d11ffaef0e4415c76156fd5aec955d18a7d7ecdf3",
@@ -1817,6 +1817,42 @@ class WorldSimAndSaveEnginesTest {
         assertTrue(resumed.changed)
         assertEquals(GameTime(630L), resumed.world.trains[0].times?.run?.start)
         assertEquals(90L, resumed.world.trains[0].times?.run?.seconds) // 720 - 630 = 90s remaining under realisticOperation
+
+        // Decision 2205: held past its scheduled arrival, it still goes on under the curve limits its timetable's
+        // 120 s for the leg fit under; only where those do not fit does it go without.
+        fun lateRun(limits: List<TrackSpeedLimit>) = WorldDispatchEngine.resumeRun(
+            resumeW.copy(now = GameTime(1_500L)),
+            0,
+            GameTime(1_500L),
+            object : BaseDispatchOps() {
+                override fun routeStretches(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain) =
+                    resumeOps.routeStretches(world, train)
+
+                override fun travellingOneUnit(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain) =
+                    resumeOps.travellingOneUnit(world, train)
+
+                override fun departureOps() = object :
+                    WorldDepartureEngine.DepartureOps<Unit, TrainLineIndex, TrainLineIndex, WorldDispatchEngine.DispatchMemo<TrainLineIndex>>
+                    by resumeOps.departureOps() {
+                    override fun followsRealTimetable(
+                        world: WorldDepartureEngine.DepartureWorld,
+                        train: WorldDepartureEngine.SimTrain,
+                    ) = true
+
+                    override fun speedLimitsAhead(
+                        world: WorldDepartureEngine.DepartureWorld,
+                        train: WorldDepartureEngine.SimTrain,
+                        distance: Long,
+                    ) = limits
+                }
+            },
+        ).world.trains[0].times!!.run!!
+        val gentle = listOf(TrackSpeedLimit(start = 1_000L, end = 4_000L, speed = 10L))
+        val late = lateRun(gentle)
+        assertEquals(gentle, late.limits)
+        val crawl = lateRun(listOf(TrackSpeedLimit(start = 0L, end = 5_120L, speed = 1L)))
+        assertTrue(crawl.limits.isEmpty())
+        assertTrue(late.seconds > crawl.seconds)
 
         // goOn resumes at passing place, falls through to default & recomputes fastest run
         val held = ArrayList<WorldDepartureEngine.HeldRoute>()

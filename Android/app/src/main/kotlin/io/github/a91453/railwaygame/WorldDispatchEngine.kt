@@ -1351,11 +1351,23 @@ internal object WorldDispatchEngine {
                 } else {
                     null
                 }
+                // Decision 2205: the timetable's own time for the leg too, so being late never drops the curve limits.
+                val timetabled = if (world.realisticOperation) {
+                    train.callBefore(execution.stop, execution.cycle)?.let {
+                        Math.subtractExact(
+                            train.scheduledArrival(execution.stop, execution.cycle).seconds,
+                            train.scheduledDeparture(it.stop, it.cycle).seconds,
+                        )
+                    }
+                } else {
+                    null
+                }
                 val newRun = WorldDepartureEngine.run(
                     world = world.toDepartureWorld(),
                     train = train,
                     length = left,
                     scheduled = scheduled,
+                    timetabled = timetabled,
                     ops = ops.departureOps(),
                 )
                 if (newRun != null) {
