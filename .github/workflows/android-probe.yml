@@ -12,6 +12,9 @@ name: Android probe
 #
 # Decision 1421: the Android app's own JVM unit tests (Android/app/src/test),
 # in a job of their own that waits for no Swift build: they load no GameCore.
+#
+# Decision 2050: the Map3D*Spec / *Engine pairs below have a Kotlin port whose
+# JVM tests read the Swift source, so an iOS-only change must run them too.
 on:
   pull_request:
     paths:
@@ -24,6 +27,18 @@ on:
       - 'Sources/GamePresentation/Map3DEMU3000.swift'
       - 'Sources/GamePresentation/AndroidMath.swift'
       - 'Sources/GamePresentation/AndroidScene3DPack.swift'
+      - 'Sources/GamePresentation/Map3DAudioSpatialMixSpec.swift'
+      - 'Sources/GamePresentation/Map3DAudioSpatialMixEngine.swift'
+      - 'Sources/GamePresentation/Map3DWeatherAtmosphereSpec.swift'
+      - 'Sources/GamePresentation/Map3DWeatherAtmosphereEngine.swift'
+      - 'Sources/GamePresentation/Map3DNightTunnelFacadeSpec.swift'
+      - 'Sources/GamePresentation/Map3DNightTunnelFacadeEngine.swift'
+      - 'Sources/GamePresentation/Map3DTerrainPatchTileGovernorSpec.swift'
+      - 'Sources/GamePresentation/Map3DTerrainPatchTileGovernorEngine.swift'
+      - 'Sources/GamePresentation/Map3DCameraFollowClippingSpec.swift'
+      - 'Sources/GamePresentation/Map3DCameraFollowClippingEngine.swift'
+      - 'Sources/GamePresentation/Map3DStationCrowdFlowSpec.swift'
+      - 'Sources/GamePresentation/Map3DStationCrowdFlowEngine.swift'
       - 'GoldenScenarios/**'
       - 'SaveFixtures/**'
       - 'ReplayFixtures/**'

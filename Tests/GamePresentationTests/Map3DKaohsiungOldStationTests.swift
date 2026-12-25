@@ -5,8 +5,8 @@ import XCTest
 
 /// Decision 1898: the studio's old Kaohsiung station on the south plaza of
 /// Kaohsiung Main Station, in place of decision 431's boxes: the model as it
-/// was passed, where the real one stands, under the new station's canopy
-/// height and clear of it, its columns, the roads and the buildings.
+/// was passed, where the real one stands, clear of the new station's canopy
+/// (decision 2003) and towers, the roads and the buildings.
 /// (`Map3DLandmarkRegistryTests` holds its hashes, size and budgets.)
 final class Map3DKaohsiungOldStationTests: XCTestCase {
     private static let landmark = Map3DKaohsiungOldStation.registration
@@ -36,41 +36,52 @@ final class Map3DKaohsiungOldStationTests: XCTestCase {
         }
     }
 
-    /// The new station's own model holds nothing of the old one any more,
-    /// and its canopy (the soffit 19 m over the plaza) and columns keep
-    /// clear of where it stands, close by and far off.
+    /// The new station's canopy (decision 2003: lower than the old station's
+    /// ridge, so beside it, never over it) and its two towers keep clear of
+    /// where it stands, close by and far off.
     func testTheNewStationKeepsClearOfIt() throws {
-        let metresEast = 111_320 * cos(Self.landmark.latitude * .pi / 180)
-        let east = Float((Self.landmark.longitude - Self.main.longitude) * metresEast)
-        let north = Float((Self.landmark.latitude - Self.main.latitude) * 110_740)
-        XCTAssertEqual(east, -5.119, accuracy: 0.05)
-        XCTAssertEqual(north, -125.058, accuracy: 0.05)
+        let canopy = Map3DKaohsiungNewStation.registration
         for full in [true, false] {
-            let old = Self.landmark.model(full: full), new = Self.main.model(full: full)
-            XCTAssertLessThan(old.vertices.map(\.z).max() ?? 0, 19)
-            let hull = LandmarkMesh.convexHull(old.vertices.map { (x: $0.x + east, y: $0.y + north) })
-            // Its plan grown by 3 m, against every triangle of the new one.
-            let grown: [LandmarkMesh.P2] = hull.map { p in
-                let dx: Float = p.x - east, dy: Float = p.y - north
-                let share: Float = 1 + 3 / hypot(dx, dy)
-                return (x: east + dx * share, y: north + dy * share)
-            }
-            var samples: [LandmarkMesh.P2] = []
-            for at in stride(from: 0, to: new.indices.count, by: 3) {
-                let (a, b, c) = (new.vertices[Int(new.indices[at])], new.vertices[Int(new.indices[at + 1])], new.vertices[Int(new.indices[at + 2])])
-                guard min(a.y, b.y, c.y) < north + 25, max(a.y, b.y, c.y) > north - 25 else { continue }
-                for i in 0...20 {
-                    for j in 0...(20 - i) {
-                        let u = Float(i) / 20, v = Float(j) / 20
-                        let x: Float = a.x + (b.x - a.x) * u + (c.x - a.x) * v
-                        let y: Float = a.y + (b.y - a.y) * u + (c.y - a.y) * v
-                        samples.append((x: x, y: y))
-                    }
+            let beside = try keepsClear(of: canopy.model(full: full), latitude: canopy.latitude, longitude: canopy.longitude,
+                                        name: "the canopy \(full)", full: full)
+            XCTAssertGreaterThan(beside, 0, "the canopy runs past its north side")
+            _ = try keepsClear(of: Self.main.model(full: full), latitude: Self.main.latitude, longitude: Self.main.longitude,
+                               name: "the towers \(full)", full: full)
+        }
+    }
+
+    /// `new`, standing at `latitude` and `longitude`, has nothing within 3 m
+    /// of the old station's plan: how many of its points near it were asked.
+    private func keepsClear(of new: LandmarkMesh, latitude: Double, longitude: Double, name: String, full: Bool) throws -> Int {
+        let metresEast = 111_320 * cos(Self.landmark.latitude * .pi / 180)
+        let east = Float((Self.landmark.longitude - longitude) * metresEast)
+        let north = Float((Self.landmark.latitude - latitude) * 110_740)
+        XCTAssertEqual(east, -5.1, accuracy: 0.1)
+        XCTAssertEqual(north, -125.05, accuracy: 0.05)
+        let old = Self.landmark.model(full: full)
+        let hull = LandmarkMesh.convexHull(old.vertices.map { (x: $0.x + east, y: $0.y + north) })
+        // Its plan grown by 3 m, against every triangle of the new one.
+        let grown: [LandmarkMesh.P2] = hull.map { p in
+            let dx: Float = p.x - east, dy: Float = p.y - north
+            let share: Float = 1 + 3 / hypot(dx, dy)
+            return (x: east + dx * share, y: north + dy * share)
+        }
+        var samples: [LandmarkMesh.P2] = []
+        for at in stride(from: 0, to: new.indices.count, by: 3) {
+            let (a, b, c) = (new.vertices[Int(new.indices[at])], new.vertices[Int(new.indices[at + 1])], new.vertices[Int(new.indices[at + 2])])
+            guard min(a.y, b.y, c.y) < north + 25, max(a.y, b.y, c.y) > north - 25,
+                  min(a.x, b.x, c.x) < east + 40, max(a.x, b.x, c.x) > east - 40 else { continue }
+            for i in 0...20 {
+                for j in 0...(20 - i) {
+                    let u = Float(i) / 20, v = Float(j) / 20
+                    let x: Float = a.x + (b.x - a.x) * u + (c.x - a.x) * v
+                    let y: Float = a.y + (b.y - a.y) * u + (c.y - a.y) * v
+                    samples.append((x: x, y: y))
                 }
             }
-            XCTAssertFalse(samples.isEmpty)
-            XCTAssertFalse(samples.contains { LandmarkMesh.contains(grown, $0) }, "\(full): the new station reaches into the old one's place")
         }
+        XCTAssertFalse(samples.contains { LandmarkMesh.contains(grown, $0) }, "\(name) reaches into the old one's place")
+        return samples.count
     }
 
     /// On the Taiwan map: both stations stand, 125 m apart as surveyed; the
@@ -118,12 +129,12 @@ final class Map3DKaohsiungOldStationTests: XCTestCase {
             let points = ring.map { builder.point(x: $0.x, y: $0.y, height: 0) }
             let sum = points.reduce(Map3DPoint.zero) { $0 + $1 }
             let middle = sum * (1 / Float(points.count))
-            guard hypot(middle.x, middle.z) < 100 else { continue }
+            guard hypot(middle.x, middle.z) < 120 else { continue }
             if builder.underLandmark(middle) || builder.underLandmark(outline: points) { hidden += 1 } else { kept += 1 }
         }
-        print("KAOHSIUNG-OLD-STATION footprints within 100 m: \(hidden) hidden, \(kept) kept")
-        XCTAssertEqual(hidden, 1, "its own outline and no neighbour's")
-        XCTAssertGreaterThanOrEqual(kept, 3)
+        print("KAOHSIUNG-OLD-STATION footprints within 120 m: \(hidden) hidden, \(kept) kept")
+        XCTAssertEqual(hidden, 5, "its own outline, the new station's canopy, lift and two towers, and no neighbour's")
+        XCTAssertGreaterThanOrEqual(kept, 5)
 
         let line = stride(from: Float(-140), through: 140, by: 4).map { Map3DPoint($0, 0, 0) }
         var tunnel = empty, track = empty
