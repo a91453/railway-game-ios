@@ -161,6 +161,23 @@ enum Map3DLightRailStation {
 
     /// The platform on +Y (`left`) or -Y of the near (`full`) or far model.
     static func platform(full: Bool, left: Bool) -> LandmarkMesh { platforms[full ? 0 : 1][left ? 0 : 1] }
+
+    /// Decision 2070: from the first of a platform's `points` to its last;
+    /// `nil` for fewer than two, which tell no way along.
+    static func along(_ points: [Map3DPoint]) -> Map3DPoint? {
+        guard let first = points.first, let last = points.last, points.count >= 2 else { return nil }
+        return last - first
+    }
+
+    /// Which way the trains stand at a platform running `along`, across
+    /// from a tram's running `tramAlong` where they stand `tram` (forward
+    /// or backward): the same way where the two run opposite ways, the
+    /// other way otherwise; decision 2070: `[]` where either has no way
+    /// along (``along(_:)``).
+    static func stands(along: Map3DPoint?, across tramAlong: Map3DPoint?, tram: Map3DPlatformProps.Stands) -> Map3DPlatformProps.Stands {
+        guard let along, let tramAlong else { return [] }
+        return (tram == .forward) == (tramAlong.dot(along) < 0) ? .forward : .backward
+    }
 }
 
 extension Map3DLightRailStation {
@@ -202,10 +219,12 @@ extension Map3DScene.Builder {
             guard recipe.profile == .lightRail else { continue }
             for index in trams { found[index] = doors.stands(edge: platforms[index].platform.edge) }
             guard all.allSatisfy({ kinds[platforms[$0].platform.edge] ?? .embedded == .embedded }) else { continue }
-            func along(_ index: Int) -> Map3DPoint { point(platforms[index].points.last!) - point(platforms[index].points[0]) }
+            func along(_ index: Int) -> Map3DPoint? { Map3DLightRailStation.along(platforms[index].points.map(point)) }
             for index in all where found[index] == nil {
                 let across = trams.first { found[$0] == .forward || found[$0] == .backward }
-                found[index] = across.map { (found[$0] == .forward) == (along($0).dot(along(index)) < 0) ? .forward : .backward } ?? []
+                found[index] = across.map { tram in
+                    Map3DLightRailStation.stands(along: along(index), across: along(tram), tram: found[tram] ?? [])
+                } ?? []
             }
         }
         return found
