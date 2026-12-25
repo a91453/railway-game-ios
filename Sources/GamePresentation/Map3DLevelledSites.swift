@@ -50,6 +50,7 @@ enum Map3DLevelledSites {
         Map3DHKDreamPark.site,
         Map3DByodoinPhoenixHall.site,
         Map3DWakayamaCastle.site,
+        Map3DSuizenjiShrine.site,
     ]
 }
 
