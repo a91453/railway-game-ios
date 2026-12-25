@@ -314,7 +314,7 @@ class RailwayLinesEnginesTest {
         val locks = mapOf(
             "LineAcquisition.swift" to "91c7a291c13701c8c12a8b18fc3f3cecec058f02a37198a47e79e2f9dcd652c4",
             "LineCapacity.swift" to "c6a36bd4bc5c361d0fc07dfcfef6541e0ce1346c972dbd30117da01e28d9a7db",
-            "LineJourney.swift" to "de414a24c3677eb21991de3735f10fa7f699d140da5a1e323736098abe3624f6",
+            "LineJourney.swift" to "8ee1d2e9bb33c0c1b52af5b2a05ea6ec6412ce503fd675dc20fa20d9e56dde3c",
             "LineRoutePreference.swift" to "88c5eeef302cb7d1d2e84a8023919fcc6f9176d28347e4b4b303a19038c853b9",
             "LineRunIndex.swift" to "2b5de3d6cfa373ee37b1803fa6d2daff742f0cedec2fd200212fba4eed39c9a3",
             "LineRuns.swift" to "364dfb8cdef04b37b58550f3ff702dfc382e61e2419b3f6e19afe81cbc35eadf",
@@ -1693,7 +1693,7 @@ class RailwayLinesEnginesTest {
             out += "w-loop:blocks=${swiftListString(lay.blocks.map { swiftListString(it) })}:pass=${swiftListString(lay.passing.sorted())}:rt=${swiftListString(listOf(j0.roundTripSeconds, j1.roundTripSeconds, j2.roundTripSeconds))}:work=${swiftListString(profs.map { swiftListString(it?.work.orEmpty()) })}:minHw=${swiftListString(profs.map { it?.minimumHeadway ?: -1L })}:tis=${swiftListString(listOf(LineJourneyEngine.lineTrainsInService(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, ops = jOps) ?: -1, LineJourneyEngine.lineTrainsInService(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, pattern = 0, ops = jOps) ?: -1, LineJourneyEngine.lineTrainsInService(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, pattern = 1, ops = jOps) ?: -1))}:hw=${swiftListString(listOf(LineJourneyEngine.lineHeadway(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, ops = jOps) ?: -1L, LineJourneyEngine.lineHeadway(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, pattern = 0, ops = jOps) ?: -1L, LineJourneyEngine.lineHeadway(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, pattern = 1, ops = jOps) ?: -1L))}:loads=${swiftListString(LineJourneyEngine.lineSegmentLoads(jw, 1L, LineJourneyEngine.ServiceLevel.PEAK, ops = jOps).orEmpty())}"
         }
 
-        // Real single-track ring + driveLap dwell quirk
+        // Real single-track ring + the lap's own terminal dwell (Decision 2194)
         run {
             val tw = TestTrackWorld()
             val pts = listOf(
@@ -1743,7 +1743,7 @@ class RailwayLinesEnginesTest {
         }
 
         assertEquals(225, out.size)
-        assertEquals("c283dff5b129b519f9f0fcb9ca7270f41f5b52d2a5ac72f6229bd9e988940bb3", sha256(out.joinToString("\n")))
+        assertEquals("e9b20f2ae3bdc8186fb34e6fad217602c275d143bc637af33e13d997b47545bd", sha256(out.joinToString("\n")))
     }
 
     // endregion

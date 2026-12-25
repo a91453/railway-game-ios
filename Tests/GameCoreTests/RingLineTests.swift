@@ -519,4 +519,17 @@ final class RingLineTests: XCTestCase {
         XCTAssertNil(load { $0["ring"] = nil }, "an outer dispatch on a line")
         XCTAssertNotNil(load { $0["ring"] = nil; $0["outerLastDispatch"] = nil }, "a line")
     }
+
+    /// Decision 2194: a ring's lap knows its line's own dwell at an end too,
+    /// as a line out and back does, though no train of a ring stands one.
+    func testALapKeepsTheLinesTerminalDwell() throws {
+        var world = try makeRingWorld(trains: 1, running: pairs(1))
+        XCTAssertEqual(world.lineJourney(ring)?.terminalDwellSeconds, 120)
+        try world.setLineDwell(ring, seconds: 300)
+        let journey = try XCTUnwrap(world.lineJourney(ring))
+        XCTAssertTrue(journey.isRing)
+        XCTAssertEqual(journey.dwellSeconds, 300)
+        XCTAssertEqual(journey.terminalDwellSeconds, 300)
+        XCTAssertEqual(journey.roundTripSeconds, 4 * leg + 4 * 300, "the lap itself has no terminal")
+    }
 }

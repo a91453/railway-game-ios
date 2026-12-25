@@ -533,6 +533,9 @@ extension GameWorld {
             legs.append(LineLeg(from: from, to: to, path: path, seconds: legSeconds))
             placement = self.placement(placement, after: path)
         }
-        return LineJourney(start: start.position, legs: legs, roundTripSeconds: seconds, isRing: true, dwellSeconds: dwell)
+        return LineJourney(
+            start: start.position, legs: legs, roundTripSeconds: seconds, isRing: true,
+            dwellSeconds: dwell, terminalDwellSeconds: terminalDwellSeconds(of: line)
+        )
     }
 }
