@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-rinku-gate-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-rinku-gate-tower" : {
+      "hash" : "8f25955c2b960c47",
+      "triangles" : 2598
+    },
+    "jp-landmark-rinku-gate-tower-far" : {
+      "hash" : "0805e1d5df949ec7",
+      "triangles" : 1090
+    }
+  }
+}
