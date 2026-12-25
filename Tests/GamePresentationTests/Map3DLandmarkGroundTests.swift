@@ -250,6 +250,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the north. As the map draws it the ground is over none of its
         // paving, and cut away over its steps (`Map3DSuizenjiGardenTests`).
         "suizenji-shrine",
+        // Decision 2158, the Meganebashi of Isahaya Park (`sink` 3.84 m), a
+        // bridge in its pond: this measure reads the ground before its
+        // corners are the surveyed ones and the pond is cut. As the map
+        // draws it the ground is over none of its steps, water or banks
+        // (`Map3DIsahayaMeganebashiTests`).
+        "jp-landmark-isahaya-meganebashi",
         // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
         // 278 m): this measure reads the ground before it is levelled, up to
         // 0.77 m higher than at its middle, which it takes for its floor. On
