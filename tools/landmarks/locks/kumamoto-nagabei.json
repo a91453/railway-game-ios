@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark kumamoto-nagabei: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kumamoto-nagabei" : {
-      "hash" : "daddc94f10388529",
-      "triangles" : 1052
+      "hash" : "ff61c0c2ce28dd81",
+      "triangles" : 1296
     },
     "kumamoto-nagabei-far" : {
-      "hash" : "1c4919208a70fd1f",
-      "triangles" : 64
+      "hash" : "c5d9e54766dd482f",
+      "triangles" : 486
     }
   }
 }
