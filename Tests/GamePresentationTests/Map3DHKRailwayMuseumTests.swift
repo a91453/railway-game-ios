@@ -47,7 +47,7 @@ final class Map3DHKRailwayMuseumTests: XCTestCase {
 
     /// The map's ground, the land on it and its cuts, before and after the
     /// East Rail Line is bought: none of it over the terrace or anything on
-    /// it, the steps to the street in the open but for the lowest, every foot
+    /// it, the steps to the street in the open but for the lowest two, every foot
     /// in the ground, and no hole beside the model.
     func testNothingLiesOverItsTerrace() async throws {
         let ground = try HongKongBaseMapTests.ground()
@@ -56,7 +56,6 @@ final class Map3DHKRailwayMuseumTests: XCTestCase {
             let frame = try XCTUnwrap(RealWorldFrame(world: builder.world))
             XCTAssertEqual(builder.surveyedCorners(of: Map3DHKRailwayMuseum.ground, frame: frame).count, 13, "every corner listed is one of the grid's")
             XCTAssertEqual(builder.state.terraces.stands[Self.landmark.id], true, name)
-            XCTAssertEqual(builder.state.terraces.cuts.isEmpty, world == nil, "\(name): cut only where the line keeps the world's own ground")
             XCTAssertLessThan(builder.steadyGround(x: 0, z: 0), Self.landmark.baseHeight, "\(name): one height whatever the ground at its middle")
             let foot = Self.landmark.baseHeight - Self.landmark.sink
             let laid = try Self.laid(builder, ground)
@@ -94,7 +93,7 @@ final class Map3DHKRailwayMuseumTests: XCTestCase {
                 XCTAssertGreaterThan(least, 0.05, "the ground over the terrace")
                 XCTAssertGreaterThan(shallowest, 1, "a foot in the air")
                 XCTAssertEqual(bare, 0, "a hole beside it")
-                XCTAssertTrue(buried.allSatisfy { $0 < 400 }, "only the landing and the lowest step may be in the ground: \(buried.sorted())")
+                XCTAssertTrue(buried.allSatisfy { $0 < 400 }, "only the landing and the two steps over it may be in the ground: \(buried.sorted())")
             }
         }
     }

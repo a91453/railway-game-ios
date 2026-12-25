@@ -236,6 +236,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`terraces`), none is over a step or a floor of it
         // (`Map3DKyotoRacecourseTests`).
         "jp-landmark-kyoto-racecourse",
+        // Decision 2133, the Hong Kong Railway Museum (`sink` 7.75 m under a
+        // terrace at one height over the sea, `baseHeight`): this measure
+        // reads the ground before its corners are fixed at the surveyed
+        // heights (`Map3DHKRailwayMuseum.ground`), up to 1.65 m over that
+        // terrace. The ground the map draws is over none of it, before and
+        // after the line beside it is bought (`Map3DHKRailwayMuseumTests`).
+        "hk-landmark-railway-museum",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
