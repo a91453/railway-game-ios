@@ -161,6 +161,24 @@ extension Map3DScene.Builder {
         /// Decision 1113: Ocean Park's grounds, world points, whose own
         /// buildings are drawn in its colours (``Map3DOceanParkRides/grounds``).
         var oceanParkGrounds: [[(x: Double, y: Double)]] = []
+        /// Decision 2054: the colours each landmark keeps out of the model
+        /// look, by the one chunk it stands in, not in
+        /// ``Map3DScene/Builder/keptColours``: a chunk built without the
+        /// landmark's would draw them otherwise than the whole scene.
+        var keptColours: [ChunkKey: Set<UInt32>] = [:]
+    }
+
+    /// Decision 2054: keeps `colours` out of the model look in the chunk
+    /// `scene` is in only: that of a landmark standing there.
+    mutating func keepLandmarkColours(_ colours: some Sequence<UInt32>, at scene: Map3DPoint) {
+        state.landmarks.keptColours[key(of: scene), default: []].formUnion(colours)
+    }
+
+    /// Decision 2054: the colours the look leaves as they are in chunk
+    /// `key`: the whole scene's and its own landmarks'.
+    func keptColours(in key: ChunkKey) -> Set<UInt32> {
+        guard let own = state.landmarks.keptColours[key] else { return keptColours }
+        return keptColours.union(own)
     }
 
     /// Decision 791: Hong Kong's landmarks where they stand, and after
@@ -252,7 +270,7 @@ extension Map3DScene.Builder {
                 var mesh = meshes[full]!
                 // Decision 1987: the walls round its terraces' cuts.
                 if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
                 // In the chunk of its real middle, whether or not it was
                 // moved, as every block puts it.
                 if let own {

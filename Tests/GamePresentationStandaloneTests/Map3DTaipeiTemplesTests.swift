@@ -58,7 +58,7 @@ final class Map3DTaipeiTemplesTests: XCTestCase {
         let near = builder.nearMeshes.values.reduce(0) { $0 + $1.indices.count / 3 }
         XCTAssertGreaterThanOrEqual(near, longshan.model(full: true).indices.count / 3)
         XCTAssertGreaterThan(builder.farMeshes.values.reduce(0) { $0 + $1.indices.count / 3 }, 0)
-        XCTAssertTrue(Set(longshan.palette).isSubset(of: builder.keptColours))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { Set(longshan.palette).isSubset(of: $0) })
         let temples = RealTemples(temples: [.init(latitude: longshan.latitude, longitude: longshan.longitude, size: .large)])
         XCTAssertTrue(builder.addTemples(temples, frame: frame, clearOf: []).isEmpty)
     }

@@ -5,7 +5,7 @@ description: 遊戲音樂怎麼做、怎麼審：背景音樂、季節曲、主�
 
 # 遊戲音樂：公開的程式規則
 
-作曲方向、編制、音色與製作、量測的目標值、聽膩、試聽到定案的流程、來源與授權、歷次的經驗與下次作曲的起點是獨門做法，2026-11-18 搬到私有素材庫 `a91453/railway-assets-private-2` 的 `docs/studio/skills/music-review.md`（同節號）與 `docs/studio/music-lessons.md`。**加或改音樂、審音樂 PR 之前先讀那兩份**；這裡只留量測指令、檔案格式與程式上的坑。
+作曲方向、編制、音色與製作、量測目標值、聽膩、試聽到定案流程、來源與授權及歷次經驗，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/music-review.md`（同節號）與 `docs/studio/music-lessons.md`。**加或改音樂、審音樂 PR 之前先讀那兩份**；這裡只留量測指令、檔案格式與程式上的坑。
 
 ## 1. 量測
 
@@ -14,7 +14,7 @@ python3 -I tools/audio/measure_music.py RailwayGameApp/Resources/Audio/music-loo
 python3 -I tools/audio/make_game_audio.py --check RailwayGameApp/Resources/Audio
 ```
 
-`measure_music.py` 印出長度、響度（LUFS）、響度範圍（LRA）、真峰值（dBTP）、五個頻段的能量占比、每秒音量的範圍與循環接縫的跳動。改版前的檔一起量，數字並排放進 PR；要達到的值在私有那份 §1。量測只擋明顯的錯，不證明好聽。
+`measure_music.py` 印出長度、響度（LUFS）、響度範圍（LRA）、真峰值（dBTP）、五個頻段的能量占比、每秒音量的範圍與循環接縫的跳動。改版前的檔一起量，數字並排放進 PR；要達到的值見內部素材庫同節 §1。量測只擋明顯的錯，不證明好聽。
 
 ## 2. 檔案格式
 

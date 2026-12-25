@@ -170,7 +170,7 @@ extension Map3DScene.Builder {
                 for (level, full) in [(Target.near, true), (.far, false)] {
                     target = level
                     let mesh = model[full]!.placed(origin: centre, ground: foot, rotation: turn)
-                    keptColours.formUnion(mesh.vertices.map(\.color))
+                    keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
                     if !shared { self.mesh(at: anchor) { $0.append(mesh) } }
                     if !full { far = mesh }
                 }
