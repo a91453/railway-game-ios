@@ -1,7 +1,7 @@
 package io.github.a91453.railwaygame
 
 /*
- * Decision 2178 (Android port of decision 1911): the empty-run waiting rule
+ * Decision 2178 (Android port of decisions 1911 and 2183): the empty-run waiting rule
  * of `Sources/GameCore/Railway/EmptyRunWaits.swift`, rule for rule.
  *
  * Without block sections a train holds its whole path to its next stop; an
@@ -13,8 +13,8 @@ package io.github.a91453.railwaygame
  *
  * Reuses [GameTime], [StationDemandEngine.weekday], [StationStopEngine] and
  * optionally [DispatchTierEngine.singleHops]. Pure values, exact 64-bit
- * integers; where Swift traps on integer overflow this throws
- * [ArithmeticException]. GameCore stays the one authority for a running game;
+ * integers; near their ends the seconds a run is due in stop at the most and
+ * the least there are. GameCore stays the one authority for a running game;
  * nothing in the app reads this yet. Change iOS first: the tests lock the
  * Swift source.
  */
@@ -172,6 +172,11 @@ internal object EmptyRunWaitsEngine {
      *
      * [singleHops] is evaluated lazily only after the fast guards and
      * [stopPast] succeed, mirroring Swift's evaluation order.
+     *
+     * Decision 2183: where the platforms of two stations meet it stands at both,
+     * and the one the line calls at counts; and the runs of the day before
+     * yesterday are looked at too, as one may be timed to leave just before the
+     * second midnight.
      */
     fun emptyRunWaits(
         world: EmptyRunWaitsWorld,
@@ -183,9 +188,8 @@ internal object EmptyRunWaitsEngine {
         if (!world.isTrafficControlEnabled || world.blockSections || line.isRing || lead < FAR_DEPOT_LEAD) {
             return false
         }
-        val here = StationStopEngine.stationsStoppedAt(world.stationStopWorld, leaving.id).firstOrNull() ?: return false
-        val from = line.stops.indexOf(here)
-        if (from < 0) return false
+        val from = StationStopEngine.stationsStoppedAt(world.stationStopWorld, leaving.id)
+            .firstNotNullOfOrNull { here -> line.stops.indexOf(here).takeIf { it >= 0 } } ?: return false
         val past = stopPast(world.stationStopWorld.network, from, leaving.movementEdges, line) ?: return false
         if (past == from) return false
         val single = singleHops()
@@ -194,11 +198,11 @@ internal object EmptyRunWaitsEngine {
         if (!single.indices.any { single[it] && lowHop <= it && it < highHop }) return false
         val step = if (past > from) 1L else -1L
         val now = world.clockNow.seconds
-        val dueStart = Math.addExact(Math.subtractExact(now, EMPTY_RUN_WAITS_FOR_LATE), 1L)
-        val dueEnd = Math.addExact(now, Math.multiplyExact(lead, GameTime.SECONDS_PER_MINUTE))
+        val lateness = EMPTY_RUN_WAITS_FOR_LATE - 1L
+        val dueStart = if (now < Long.MIN_VALUE + lateness) Long.MIN_VALUE else now - lateness
+        val ahead = if (lead > Long.MAX_VALUE / GameTime.SECONDS_PER_MINUTE) Long.MAX_VALUE else lead * GameTime.SECONDS_PER_MINUTE
+        val dueEnd = if (now > Long.MAX_VALUE - ahead) Long.MAX_VALUE else now + ahead
         val today = GameTime.floorDivide(now, GameTime.SECONDS_PER_DAY)
-        val firstDay = Math.subtractExact(today, 1L)
-        val lastDay = Math.addExact(today, 1L)
         return line.runs.any { run ->
             val fromDiff = (run.from.toLong() - from.toLong()) * step
             val pastDiff = (past.toLong() - run.from.toLong()) * step
@@ -206,16 +210,9 @@ internal object EmptyRunWaitsEngine {
             if (fromDiff <= 0L || pastDiff < 0L || (runDir >= 0L && pastDiff > 1L) || !line.sends(run)) {
                 return@any false
             }
-            var day = firstDay
-            while (day <= lastDay) {
-                if (day >= 0L && run.runsOnDay(day) && run.fitsOnDay(day)) {
-                    val start = run.startOnDay(day)
-                    if (start >= dueStart && start < dueEnd) return@any true
-                }
-                if (day == lastDay) break
-                day += 1L
+            (today - 2L..today + 1L).any { day ->
+                day >= 0L && run.runsOnDay(day) && run.fitsOnDay(day) && run.startOnDay(day).let { dueStart <= it && it < dueEnd }
             }
-            false
         }
     }
 

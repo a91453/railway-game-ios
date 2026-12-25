@@ -38,9 +38,9 @@ class PassengerCoreEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "PassengerLegFlows" to "2d959a5b4187dd2b79b9acbe4181cfbe700932582e7f836417f464ba884db0a6",
+            "PassengerLegFlows" to "00953bab5adf1a03f8308319c1fe28e328a1ed4002f4413ba368bac1a59f1257",
             "PassengerRouteMoves" to "578c167cbb265b756e311b28d3aa92fbe040bc4bd16c8a8c8e96cd97d93e75dd",
-            "PassengerRouteSearch" to "08fac053e733236733585ccc136540019660d4dcadc4c96e4f3c4c519cd6a257",
+            "PassengerRouteSearch" to "a1536906c30ef30dcf1b9f9d0c19faed204e5a21931ee6d092f813eeb9cce0ff",
             "StationPassengers" to "6f86008ac65f5b0124103588fb45ecc1826e32474a898633da58a236a1ce0a66",
         )
         val now = locks.keys.associateWith { sha256(bare(swift("Passenger/$it.swift"))) }
@@ -99,6 +99,10 @@ class PassengerCoreEnginesTest {
 
     private fun journey(vararg legs: PaxJourneyLeg): PaxJourney = checkNotNull(PaxJourney.of(legs.first().from, legs.toList()))
 
+    /** A pair with [choices], from station 1 to 9 on line 9: what is named of it counts only without any. */
+    private fun pair(vararg choices: PaxLegFlowChoice, from: Long = 1L, to: Long = 9L, trip: PassengerTrip = PassengerTrip(9L, OUT)) =
+        PaxLegFlowPair(from, to, trip, choices.toList())
+
     private fun hours(vararg trips: Pair<Int, Long>): List<Long> = trips.toMap().let { at -> List(24) { at[it] ?: 0L } }
 
     @Test
@@ -115,14 +119,13 @@ class PassengerCoreEnginesTest {
         val changing = journey(leg(1L, 1L, 2L, IN), leg(2L, 2L, 3L))
         val plan = PaxLegFlowPlan(
             pairs = listOf(
-                listOf(PaxLegFlowChoice(direct, 2L), PaxLegFlowChoice(changing, 1L)),
+                pair(PaxLegFlowChoice(direct, 2L), PaxLegFlowChoice(changing, 1L)),
                 // The same leg from another pair is added to it.
-                listOf(PaxLegFlowChoice(direct, 5L)),
-                // Weights of nothing carry nobody, nor do no choices at all.
-                listOf(PaxLegFlowChoice(journey(leg(9L, 1L, 4L)), 0L)),
-                emptyList(),
+                pair(PaxLegFlowChoice(direct, 5L)),
+                // Weights of nothing carry nobody.
+                pair(PaxLegFlowChoice(journey(leg(9L, 1L, 4L)), 0L)),
             ),
-            hourly = hours(0 to 10L, 23 to 1L) + hours(23 to 4L) + hours(5 to 7L) + hours(5 to 7L),
+            hourly = hours(0 to 10L, 23 to 1L) + hours(23 to 4L) + hours(5 to 7L),
         )
         // 10 by 2 : 1 is 6 2/3 and 3 1/3, so 7 and 3; a single trip goes to the heavier.
         assertEquals(
@@ -139,11 +142,35 @@ class PassengerCoreEnginesTest {
         }
     }
 
+    /** Decision 2183: a direct plan's pairs have no choices, and all their trips are on the line they ride. */
+    @Test
+    fun aPairWithoutRoutesRidesItsLine() {
+        val changing = journey(leg(1L, 1L, 2L), leg(2L, 2L, 3L))
+        val plan = PaxLegFlowPlan(
+            listOf(
+                pair(from = 1L, to = 2L, trip = PassengerTrip(1L, OUT)),
+                pair(from = 2L, to = 1L, trip = PassengerTrip(1L, IN)),
+                pair(PaxLegFlowChoice(changing, 1L)),
+                pair(from = 1L, to = 2L, trip = PassengerTrip(1L, OUT)),
+                pair(from = 3L, to = 1L, trip = PassengerTrip(2L, IN)),
+            ),
+            hours(0 to 5L, 23 to 7L) + hours(8 to 3L) + hours(8 to 4L) + hours(0 to 1L) + hours(),
+        )
+        assertEquals(
+            listOf(
+                PaxLegFlow(1L, IN, 2L, 1L, hours(8 to 3L)),
+                PaxLegFlow(1L, OUT, 1L, 2L, hours(0 to 6L, 8 to 4L, 23 to 7L)),
+                PaxLegFlow(2L, OUT, 2L, 3L, hours(8 to 4L)),
+            ),
+            PassengerLegFlowsEngine.plannedPassengerLegFlows(PaxLegFlowKept.Plan(plan)),
+        )
+    }
+
     /** By name, as Swift sorts them: inbound before outbound. */
     @Test
     fun flowsAreInTheOrderOfTheirDirectionsNames() {
         val plan = PaxLegFlowPlan(
-            listOf(listOf(PaxLegFlowChoice(journey(leg(1L, 1L, 2L), leg(1L, 2L, 1L, IN), leg(1L, 1L, 3L)), 1L))),
+            listOf(pair(PaxLegFlowChoice(journey(leg(1L, 1L, 2L), leg(1L, 2L, 1L, IN), leg(1L, 1L, 3L)), 1L))),
             hours(8 to 2L),
         )
         val flows = checkNotNull(PassengerLegFlowsEngine.plannedPassengerLegFlows(PaxLegFlowKept.Plan(plan)))
@@ -256,8 +283,8 @@ class PassengerCoreEnginesTest {
         assertEquals(listOf(1L, 2L, 3L), lines(3))
         assertEquals(listOf(1L, 2L), lines(2))
         assertEquals(listOf(1L), lines(1))
-        // As in Swift, a limit below 1 still gives the cheapest.
-        assertEquals(listOf(1L), lines(0))
+        // Asked for no route or fewer, there is none (decision 2183).
+        for (limit in listOf(0, -1, Int.MIN_VALUE)) for (choicesOnly in listOf(false, true)) assertEquals(emptyList<Long>(), lines(limit, choicesOnly))
         assertEquals(listOf(1L, 2L, 3L), lines(3, choicesOnly = true))
         // Far beyond the allowance, a choice is not looked for.
         val far = PaxRouteCacheGraph(listOf(line(1L, 120L), line(2L, 3_600L)))
@@ -835,12 +862,14 @@ class PassengerCoreEnginesTest {
             fun flows(kept: PaxLegFlowKept) = PassengerLegFlowsEngine.plannedPassengerLegFlows(kept)
             line("${PassengerLegFlowsEngine.keepsPassengerPlan(PaxLegFlowKept.NoPlan)} ${flows(PaxLegFlowKept.NoPlan) == null}")
             line("${PassengerLegFlowsEngine.keepsPassengerPlan(PaxLegFlowKept.Plan(null))} ${flows(PaxLegFlowKept.Plan(null))?.size}")
-            repeat(400) {
+            repeat(400) { round ->
                 val hourly = ArrayList<Long>()
-                val pairs = List(d.int(7)) {
+                val pairs = List(d.int(7)) { index ->
                     val choices = List(d.int(4)) { PaxLegFlowChoice(journey(d), if (d.one(6)) 0L else 1L + d.next(2_000)) }
                     repeat(24) { hourly += if (d.one(3)) 0L else if (d.one(10)) d.next(1_000_000) else d.next(40) }
-                    choices
+                    // The line it rides, which counts for a pair without choices (decision 2183): no draws of its own.
+                    val trip = PassengerTrip(1L + (index + round) % 3, if (index % 2 == 0) OUT else IN)
+                    PaxLegFlowPair(1L + index % 6, 1L + (index + 1 + round % 5) % 6, trip, choices)
                 }
                 val kept = PaxLegFlowKept.Plan(PaxLegFlowPlan(pairs, hourly))
                 val answer = checkNotNull(flows(kept))
@@ -848,7 +877,7 @@ class PassengerCoreEnginesTest {
                 for (flow in answer) line("${flow.line} ${flow.direction.rawValue} ${flow.from}>${flow.to} ${joined(flow.hourly)}")
             }
         }
-        assertEquals("3835 2cfad6088cd1515d82910237854890dc5ad40380b9683a736300ea8b6b47d31e", result)
+        assertEquals("4120 3290b0453820d1ae927d5df52b1611d3fe74becd65c3cfbb5b31d1be0cfd99b4", result)
     }
 
     private fun read(text: String, decode: (JsonValue) -> MultiRegionEncodable): String =

@@ -257,7 +257,7 @@ public struct SeamlessTunnelTransitionState: Hashable, Sendable {
     /// letting go and loading were expected to take, as of the last time
     /// told: `0` on a device that keeps up.
     public var extendedCruiseSeconds: Int64 {
-        settledExtensionSeconds + overrun(atSecond: lastObservedSeconds)
+        extended(by: overrun(atSecond: lastObservedSeconds))
     }
 
     /// Whether the tunnel has had to be made longer at all.
@@ -285,7 +285,9 @@ public struct SeamlessTunnelTransitionState: Hashable, Sendable {
     /// handover it forwarded starts a change.)
     public mutating func begin(_ handover: PortalHandover, through portal: BorderPortalSpec, atSecond second: Int64) throws {
         guard phase == .idle else { throw Refusal.illegalTransition(from: phase) }
-        guard second >= 0 else { throw Refusal.timeWentBackwards }
+        // The last time told is 0 or later, and may have been told while
+        // idle (decision 2183).
+        guard second >= lastObservedSeconds else { throw Refusal.timeWentBackwards }
         guard handover.crosses(portal) else { throw Refusal.handoverDoesNotCrossPortal }
         guard handover.isFollowed else { throw Refusal.notFollowed }
         if let speed = handover.speedKmh, speed > portal.handoverSpeedLimitKmh {
@@ -401,10 +403,18 @@ public struct SeamlessTunnelTransitionState: Hashable, Sendable {
     }
 
     private mutating func enter(_ next: Phase, atSecond second: Int64) {
-        settledExtensionSeconds += overrun(atSecond: second)
+        settledExtensionSeconds = extended(by: overrun(atSecond: second))
         phase = next
         phaseEnteredAtSeconds = second
         lastObservedSeconds = second
+    }
+
+    /// The extra seconds of the steps already left and `seconds` more, held
+    /// at the most an `Int64` holds: a decoded state may hold nearly that
+    /// many (decision 2183).
+    private func extended(by seconds: Int64) -> Int64 {
+        let (sum, overflow) = settledExtensionSeconds.addingReportingOverflow(seconds)
+        return overflow ? .max : sum
     }
 
     /// The seconds the step it is at has run over what it was expected to

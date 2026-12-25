@@ -1141,6 +1141,50 @@ final class MultiRegionEngineTests: XCTestCase {
         }
     }
 
+    /// Decision 2183: a state told the time while idle does not begin at an
+    /// earlier one, as no other step does.
+    func testAChangeDoesNotBeginBeforeTheLastTimeTold() throws {
+        let east = try portal("portal-tokaido-east")
+        var state = Tunnel()
+        try state.observe(atSecond: 100)
+        let told = state
+        assertTunnelRefuses(.timeWentBackwards, try state.begin(try followed(), through: east, atSecond: 99))
+        assertTunnelRefuses(.timeWentBackwards, try state.begin(try followed(), through: east, atSecond: -1))
+        XCTAssertEqual(state, told)
+        try state.begin(try followed(), through: east, atSecond: 100)
+        XCTAssertEqual(state.lastObservedSeconds, 100)
+
+        // One set back begins anew, at any time from 0.
+        var ended = try tunnel(upTo: .completed)
+        try ended.reset()
+        XCTAssertNoThrow(try ended.begin(try followed(), through: east, atSecond: 0))
+    }
+
+    /// Decision 2183: a state read with nearly the most extra seconds an
+    /// `Int64` holds stays at the most, where the sum stopped the program.
+    func testTheExtraSecondsStopAtTheMost() throws {
+        func read(_ kept: Int64) throws -> Tunnel {
+            let text = String(decoding: try JSONEncoder().encode(try tunnel(upTo: .insideTunnelReleasingOld)), as: UTF8.self)
+            let most = text.replacingOccurrences(of: "\"settledExtensionSeconds\":0", with: "\"settledExtensionSeconds\":\(kept)")
+            XCTAssertNotEqual(most, text)
+            return try JSONDecoder().decode(Tunnel.self, from: Data(most.utf8))
+        }
+        // Entered at 110, expected to take 2 seconds: 5 over by 117.
+        for (kept, extra) in [(Int64.max - 6, Int64.max - 1), (.max - 5, .max), (.max - 4, .max), (.max, .max)] {
+            var state = try read(kept)
+            XCTAssertEqual(state.extendedCruiseSeconds, kept)
+            try state.observe(atSecond: 117)
+            XCTAssertEqual(state.extendedCruiseSeconds, extra)
+            XCTAssertTrue(state.isPastHardLimit)
+            try state.confirmOldRegionReleased(atSecond: 117)
+            try state.beginLoadingTarget(atSecond: 117)
+            XCTAssertEqual(state.settledExtensionSeconds, extra)
+            // Expected to take 8 seconds: one more over by 126.
+            try state.observe(atSecond: 126)
+            XCTAssertEqual(state.extendedCruiseSeconds, .max)
+        }
+    }
+
     func testAStepOutOfTurnIsRefused() throws {
         let arriving = Tunnel.FollowState(try followed())
         let east = try portal("portal-tokaido-east")
