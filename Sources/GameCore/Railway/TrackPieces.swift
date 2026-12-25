@@ -63,7 +63,7 @@ struct TrackPieces {
             let calls = line.isRing ? Array(line.stops.indices) : line.calls(ofService: service)
             guard let first = calls.first else { continue }
             var left = pieces(at: first)
-            for call in calls.dropFirst() where left.count > 1 { left.formIntersection(pieces(at: call)) }
+            for call in calls.dropFirst() where !left.isEmpty { left.formIntersection(pieces(at: call)) }
             found.formUnion(left)
         }
         return found

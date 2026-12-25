@@ -108,11 +108,27 @@ final class Map3DKobeStationTests: XCTestCase {
         builder.target = .near
         func triangles(_ builder: Map3DScene.Builder) -> Int { builder.nearMeshes.values.reduce(0) { $0 + $1.triangleCount } }
         let placed = triangles(builder)
+        // Exclude outlines hidden by other landmarks in the same scene (e.g.
+        // Minatogawa Shrine, 275 m NW of Kobe Station, decision 2053), so this
+        // test still asserts only Kobe Station's own 13,461 m² outline is hidden.
+        let otherPlans: [LandmarkPlan] = Map3DLandmarkRegistry.landmarks.compactMap { other in
+            guard other.id != Self.landmark.id, other.map == Self.landmark.map, !other.drapes else { return nil }
+            let place = frame.worldPosition(latitude: other.latitude, longitude: other.longitude)
+            guard builder.contains(x: place.x, y: place.y) else { return nil }
+            let centre = builder.point(x: place.x, y: place.y, height: 0)
+            return LandmarkPlan(other.model(full: false).placed(origin: centre, ground: 0, rotation: 0))
+        }
         var gone: [Float] = [], stays = 0
         for building in Map3DFootprints(tiles: footprints, frame: frame, region: builder.region).buildings {
             guard let outline = building.rings.first, outline.count >= 3 else { continue }
             let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }
             guard ring.contains(where: { hypot($0.x, $0.z) < 250 }) else { continue }
+            let middle = (x: outline.reduce(0) { $0 + $1.x } / Double(outline.count),
+                          y: outline.reduce(0) { $0 + $1.y } / Double(outline.count))
+            let midPoint = builder.point(x: middle.x, y: middle.y, height: 0)
+            if otherPlans.contains(where: { plan in plan.covers(midPoint) || ring.filter(plan.covers).count * 3 >= ring.count }) {
+                continue
+            }
             var alone = builder
             alone.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
             if triangles(alone) > placed {
