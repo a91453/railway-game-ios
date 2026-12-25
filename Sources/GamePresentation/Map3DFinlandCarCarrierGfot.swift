@@ -7,7 +7,7 @@ import Map3DMeshData
 /// back beside the closed one (``Map3DFinlandCarCarrier``), as the local
 /// studio modelled it in Blender from photographs (26.40 m between
 /// buffers, on the 1,524 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-car-carrier-gfot-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// No company mark, lettering or car on its decks is drawn. The night

@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 977: the Kyushu Shinkansen's N700 series 7000 and 8000 (the
 /// through trains "Mizuho" and "Sakura"), the owner's old cars
-/// (SwiftRailMac's bc97d3e5, the cab car, and fd0310c2, the middle car: a
+/// (model bc97d3e5, the cab car, and fd0310c2, the middle car: a
 /// long nose, two bogies and eight wheels), their texture cut into faces
 /// of the palette's colours by `tools/texture-palette/kyushu_n700.py` and
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).

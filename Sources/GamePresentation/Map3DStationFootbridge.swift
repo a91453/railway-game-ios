@@ -7,7 +7,7 @@ import Map3DMeshData
 /// each platform, the corridor's spans between them, a pier between two
 /// tracks, a wall closing each end) or, where a tower has no room, the
 /// stairs down to an underpass on each platform. The local studio's parts
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/station-footbridge-2026-11/revision-4`,
 /// #301; since decision 936's later note of 2026-11-29 `revision-5`, #730,
 /// whose Fukuoka parts are redrawn and the rest byte for byte the same;

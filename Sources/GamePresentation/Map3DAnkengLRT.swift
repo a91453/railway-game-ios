@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1122: the Ankeng light rail's train, the same CRRC Taiwan
 /// five-module car as Danhai's in its own champagne gold, as the local
-/// studio modelled it from photographs (`a91453/railway-assets-private-2`,
+/// studio modelled it from photographs (the private assets repository,
 /// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-4`,
 /// its `tools/build_far.py` over revision-3's `tools/build.py`; lessons in
 /// `docs/studio/lessons/ntpc-lrt-danhai-ankeng.md`), written here by

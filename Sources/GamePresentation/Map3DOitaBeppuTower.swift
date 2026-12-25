@@ -6,7 +6,7 @@
 // outward-leaning glass storeys of the observatory, and the lattice mast
 // with its cross-arm up to the lightning rod 100 m up. Modelled by the
 // local studio from photographs and OSM way 1385316939 and its 19
-// `building:part`s (`a91453/railway-assets-private-2`
+// `building:part`s (the private assets repository's
 // `game-art-previews/docs/art/oita-landmark-beppu-tower-2026-12/revision-2`,
 // #1022; lessons in `docs/studio/lessons/oita-landmark-beppu-tower.md`),
 // its south face toward -y, turned here so it faces 165° as the tower's

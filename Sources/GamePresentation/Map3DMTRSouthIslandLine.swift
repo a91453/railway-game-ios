@@ -7,11 +7,11 @@ import Map3DMeshData
 /// photographs and the published width (3.12 m; the cab car about 23.0 m
 /// and the middle car 22.0 m, measured from the photographs), one palette
 /// colour a triangle, the doors, windows and red lines faces of their own
-/// (`a91453/railway-assets-private`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/mtr-south-island-line-2026-11/revision-4`),
 /// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// Decision 917: rebuilt from the photographs in the next assets
-/// repository (`a91453/railway-assets-private-2`, the same path's
+/// repository (the same path's
 /// `revision-1`): one pantograph on each cab car and none on the middle
 /// car (A B A, 1 0 1), darker doors with a lighter strip behind each, and
 /// a rounded top to the front mask. Decision 1327: the studio's next

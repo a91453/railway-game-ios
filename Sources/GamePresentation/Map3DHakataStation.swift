@@ -1,7 +1,7 @@
 import Map3DMeshData
 
 /// FUKUOKA-LANDMARKS (decision 854's later note): Hakata Station, the
-/// local studio's model (`a91453/railway-assets-private-2`,
+/// local studio's model (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-landmarks-2026-11/revision-4`):
 /// the main building, the platform roofs east of it and the Hakata exit's
 /// canopy, written here by `tools/landmarks/glb_to_swift.py`

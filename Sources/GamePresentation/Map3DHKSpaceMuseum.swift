@@ -6,7 +6,7 @@
 // Hong Kong map. Modelled from scratch by the local studio from OpenStreetMap
 // footprints (way/184731574 outline, way/184731572 dome, way/37664428 west
 // wing, way/777994864 curved wing; ODbL 1.0) and street photographs
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/hk-space-museum-2026-12/revision-1`; lessons in
 // `docs/studio/lessons/hk-space-museum.md`), turned 4.2° anticlockwise so its
 // local +X axis aligns to its real 85.8° ENE Salisbury Road bearing and

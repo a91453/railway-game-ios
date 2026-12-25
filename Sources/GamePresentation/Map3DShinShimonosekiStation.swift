@@ -19,7 +19,7 @@
 // twin canopy outlines `BldA[153]`/`BldA[154]` and `RailCL` 10.2° NNE
 // Shinkansen axis), OpenStreetMap footprints (ODbL 1.0, clearing east-side
 // apartment `way/388983641` by 1.55 m), and Wikimedia Commons site
-// photographs (`a91453/railway-assets-private-2`
+// photographs (the private assets repository's
 // `game-art-previews/docs/art/jp-station-shin-shimonoseki-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-shin-shimonoseki.md`). Written
 // here by `tools/landmarks/glb_to_swift.py --turn 79.8 --centre` (``encoded``)

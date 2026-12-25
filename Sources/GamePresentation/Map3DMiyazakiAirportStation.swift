@@ -16,7 +16,7 @@
 // station outlines `BldA[16]`/`BldA[33]`/`BldA[42]` and `RailCL` 96.4° ESE
 // track axis), OpenStreetMap footprints (ODbL 1.0, clearing airport terminal
 // `way/171972290` by 6.02 m), and Wikimedia Commons site photographs
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-station-miyazaki-airport-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-miyazaki-airport.md`). Written
 // here by `tools/landmarks/glb_to_swift.py --turn -6.4 --centre` (``encoded``)

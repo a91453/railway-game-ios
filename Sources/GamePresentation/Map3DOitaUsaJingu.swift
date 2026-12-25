@@ -6,7 +6,7 @@
 // front of the middle hall, and the vermilion cloister with its white
 // walls and lattice windows round the south, east and west. Modelled by
 // the local studio from photographs and OSM way 753603152
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/oita-landmark-usa-jingu-2026-12/revision-2`,
 // #1025; lessons in `docs/studio/lessons/oita-landmark-usa-jingu.md`),
 // its gate toward -y, turned here so it faces 173.1° as the halls' fronts

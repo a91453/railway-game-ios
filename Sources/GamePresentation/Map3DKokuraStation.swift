@@ -18,7 +18,7 @@
 // 北九州市（2020）（国土交通省／北九州市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）
 // を加工して作成`), checked against OpenStreetMap footprints and all 75 game +
-// OSM railway corridors (`a91453/railway-assets-private-2`
+// OSM railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kokura-2026-12/revision-1`, lessons
 // in `docs/studio/lessons/jp-station-kokura.md`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)

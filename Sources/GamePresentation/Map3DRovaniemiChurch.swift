@@ -2,7 +2,7 @@ import Map3DMeshData
 
 /// Decision 907: Rovaniemi Church (Rovaniemen kirkko): a steep dark roof
 /// over cream walls and the tall spire at one corner. Modelled by the
-/// local studio from photographs (`a91453/railway-assets-private-2`
+/// local studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/rovaniemi-landmarks-2026-11/revision-4`,
 /// #226), turned 178.2° as OpenStreetMap's outline, its tower to the west,
 /// and written here by `tools/landmarks/glb_to_swift.py` (``encoded``).

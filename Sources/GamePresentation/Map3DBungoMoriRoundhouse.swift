@@ -1,7 +1,7 @@
 // The former Bungo-Mori roundhouse (旧豊後森機関庫, 1934, Kusu, Oita) and
 // its 18.5 m turntable, on the Oita part of the Fukuoka map (decision
 // 1135): the owner's earlier version's roundhouse and turntable bridge
-// (SwiftRailMac `item_0b7296fe8458392569167aac.glb`,
+// (`item_0b7296fe8458392569167aac.glb`,
 // `item_aab2ad157d178e8bb55736a7.glb`) laid on OpenStreetMap's fan (way
 // 332691978, ODbL) and coloured from photographs, by
 // `tools/landmarks/bungo_mori_roundhouse.py`, written here by

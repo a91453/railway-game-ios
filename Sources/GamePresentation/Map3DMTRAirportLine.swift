@@ -6,7 +6,7 @@ import Map3DMeshData
 /// Blender from photographs and the published dimensions (cab cars 24.6 m,
 /// the others 22.5 m, 3.096 m wide, 3.7 m tall), one palette colour a
 /// triangle, the windows, doors and bands faces of their own
-/// (`a91453/railway-assets-private`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/mtr-airport-line-2026-11/revision-5`), and
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

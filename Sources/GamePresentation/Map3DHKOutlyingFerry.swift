@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 930: Hong Kong's orange, white and green fast catamaran of the
 /// outlying island routes (``Map3DFerry/Boat/hongKongOutlying``), from the
-/// local studio's model (`a91453/railway-assets-private-2`
+/// local studio's model (the private assets repository's
 /// `game-art-previews/docs/art/hk-outlying-ferry-2026-11/revision-2`,
 /// #306; lessons in `docs/studio/lessons/hk-outlying-ferry.md`), written
 /// in with `tools/train-models/glb_to_swift.py`

@@ -13,7 +13,7 @@ import XCTest
 ///
 /// The recording is written only on request, to the website's data file:
 ///
-///     WEBSITE_TIMELINE=../railway-reference-private/Website/site/assets/timeline.json \
+///     WEBSITE_TIMELINE=<reference repository>/Website/site/assets/timeline.json \
 ///       swift test -c release -Xswiftc -enable-testing --filter WebsiteTimelineTests
 ///
 /// A release build plays the year in under a minute. The other test plays

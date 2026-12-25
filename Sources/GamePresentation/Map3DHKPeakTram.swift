@@ -7,7 +7,7 @@ import Map3DMeshData
 /// 3.63 m tall): the dark green body, the white roof with its long strip
 /// of glass, the gold trim, and the windows' sills stepping down as the
 /// cars' floors do on the slope, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/hk-peak-tram-car-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// company mark, lettering or number is drawn.

@@ -2,7 +2,7 @@
 // on the Taiwan map: the great bronze Buddha on its terrace, the main hall
 // with its stupa, and the eight pagodas along the avenue between them.
 // Modelled by the local studio from photographs and OpenStreetMap's
-// outlines (`a91453/railway-assets-private-2`
+// outlines (the private assets repository's
 // `game-art-previews/docs/art/fgs-big-buddha-2026-11/revision-2`; lessons
 // in `docs/studio/lessons/fgs-big-buddha.md`) and written here by
 // `tools/landmarks/glb_to_swift.py --centre` (``encoded``). The Buddha and

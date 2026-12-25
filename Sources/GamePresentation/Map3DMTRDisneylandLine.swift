@@ -68,7 +68,8 @@ extension Map3DMTRDisneylandLine {
         sets: [Map3DTrainSet.mtrDisneylandLine(), .mtrDisneylandLine(far: true)],
         showcase: [
             // Decision 1783: Hong Kong MTR's Disneyland Resort line runs on 1,432 mm gauge.
-            Map3DShowcase.Entry(key, "Hong Kong Disneyland Resort line train", "香港迪士尼綫列車", .hongKong, cars: 4, fixed: true, gauge: 1.432),
+            // Decision 2065: named by what it is, as ``RealLineStock`` names it.
+            Map3DShowcase.Entry(key, "Hong Kong bay resort shuttle train", "香港海灣樂園接駁列車", .hongKong, cars: 4, fixed: true, gauge: 1.432),
         ],
         triangles: 3_400...11_900, length: 21.9...22.9)
 }

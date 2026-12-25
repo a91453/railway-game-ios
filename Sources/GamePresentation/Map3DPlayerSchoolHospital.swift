@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 963: the player's primary school and hospital, the local
-/// studio's (`a91453/railway-assets-private-2`,
+/// studio's (the private assets repository,
 /// `game-art-previews/docs/art/civic-school-hospital-2026-11/revision-7`;
 /// decision 963's r7 note: the school and its gym drawn anew a second
 /// time, the hospital r6's as it was), written here by

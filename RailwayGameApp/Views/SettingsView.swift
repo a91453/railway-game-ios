@@ -21,10 +21,12 @@ struct SettingsView: View {
         case help
         /// The data sources and licences (decision 381).
         case dataSources
-        case mapUnlock
+        /// Decision 2102: with its store, and the hub with its game, so
+        /// neither can open as an empty sheet.
+        case mapUnlock(IAPStoreModel)
         case linkedPage(LinkedPage)
         /// Decision 1195: the Melody Workshop's Sound Hub, in a game.
-        case soundHub
+        case soundHub(GameSession)
 
         var id: String {
             switch self {
@@ -156,22 +158,18 @@ struct SettingsView: View {
             HelpView(language: .app, launcher: launcher)
         case .dataSources:
             DataSourcesView(launcher: launcher)
-        case .mapUnlock:
-            if let store {
-                MapUnlockSheet(store: store, language: DisplayLanguage.app)
-            }
+        case .mapUnlock(let store):
+            MapUnlockSheet(store: store, language: DisplayLanguage.app)
         case .linkedPage(let page):
             SafariView(url: page.url)
                 .ignoresSafeArea()
-        case .soundHub:
-            if let session {
-                MelodyWorkshopView(
-                    session: session,
-                    draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
-                    initialTab: .cabChime
-                )
-                .coversTheMap(session)
-            }
+        case .soundHub(let session):
+            MelodyWorkshopView(
+                session: session,
+                draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
+                initialTab: .cabChime
+            )
+            .coversTheMap(session)
         }
     }
 
@@ -413,9 +411,9 @@ struct SettingsView: View {
             .pickerStyle(.menu)
             .disabled(!audio.soundsOn)
             .accessibilityIdentifier("settings.melodyTimbre")
-            if session != nil {
+            if let session {
                 Button {
-                    activeSheet = .soundHub
+                    activeSheet = .soundHub(session)
                 } label: {
                     Label {
                         Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
@@ -1442,7 +1440,7 @@ struct SettingsView: View {
                 }
             }
             MapUnlockRow(snapshot: store.snapshot, language: language, style: .settings) {
-                activeSheet = .mapUnlock
+                activeSheet = .mapUnlock(store)
             }
             Button {
                 Task { await store.restore() }
