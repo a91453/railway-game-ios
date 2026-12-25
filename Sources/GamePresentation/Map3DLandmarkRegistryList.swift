@@ -308,6 +308,7 @@ extension Map3DLandmarkRegistry {
         Map3DOldTakaoStation.registration,
         Map3DGreatHarborBridge.registration,
         Map3DHigashiHonganji.registration,
+        Map3DKyotoRacecourse.registration,
         Map3DNagasakiSofukuji.registration,
         Map3DNagasakiSuwaShrine.registration,
         Map3DSanjusangendo.registration,

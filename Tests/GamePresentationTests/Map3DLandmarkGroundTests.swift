@@ -198,6 +198,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws it the ground is over no step of either
         // (`Map3DHeijoDaigokudenTests`).
         "jp-landmark-heijo-daigokuden",
+        // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
+        // 278 m): this measure reads the ground before it is levelled, up to
+        // 0.77 m higher than at its middle, which it takes for its floor. On
+        // the ground the map draws, cut away in its sunken parade ring
+        // (`terraces`), none is over a step or a floor of it
+        // (`Map3DKyotoRacecourseTests`).
+        "jp-landmark-kyoto-racecourse",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
