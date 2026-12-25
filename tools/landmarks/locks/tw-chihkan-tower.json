@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tw-chihkan-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-chihkan-tower" : {
-      "hash" : "37eaca58c14e8690",
-      "triangles" : 4328
+      "hash" : "9e8ee4e5a04e5c52",
+      "triangles" : 8478
     },
     "tw-chihkan-tower-far" : {
-      "hash" : "dd10dd832789d221",
-      "triangles" : 752
+      "hash" : "c720fee03e08a805",
+      "triangles" : 3546
     }
   }
 }
