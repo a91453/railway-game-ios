@@ -164,6 +164,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is level and all the paving is clear of it
         // (`Map3DWakayamaCastleTests`).
         "jp-landmark-wakayama-castle",
+        // Decision 2118, Kumamoto Castle's keeps (`sink` 6.10 m), Uto turret
+        // (6.33 m) and long wall (5.50 m): the map slopes 2.8, 0.6 and 2.2 m
+        // up from their middles, and this measure takes the ground at their
+        // middle for their floor. What the ground covers there is the stone
+        // walls' feet: the keeps' entrance steps and gate, the turret's doors
+        // and the long wall's plaster are clear of it everywhere
+        // (`Map3DKumamotoCastleTests`).
+        "kumamoto-castle-keep", "kumamoto-castle-uto-yagura", "kumamoto-nagabei",
         // Decision 2086, the big wheel on its hill by Hirakata-koen (`sink`
         // 4.4 m): its level square is cut into the hill to the south, where
         // the ground is 4.8 m over it, and stands out of it to the north
