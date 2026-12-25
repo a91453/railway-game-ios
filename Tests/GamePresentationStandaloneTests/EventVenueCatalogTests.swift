@@ -44,4 +44,28 @@ final class EventVenueCatalogTests: XCTestCase {
         XCTAssertEqual(EventVenueCatalog.venue("hk03")?.title(in: .english), "Hong Kong Coliseum")
         XCTAssertNil(EventVenueCatalog.venue("nowhere"))
     }
+
+    /// Decision 2170: every event venue and attraction has its own Japanese
+    /// entry in the translation table instead of falling back to English.
+    func testEveryVenueAndAttractionHasAJapaneseTranslationEntry() {
+        for venue in EventVenueCatalog.venues {
+            XCTAssertTrue(
+                TranslationTable.japanese.has(DisplayTextTemplate(verbatim: venue.englishName)),
+                "no Japanese entry for venue \(venue.id): \(venue.englishName)"
+            )
+        }
+        XCTAssertEqual(EventVenueCatalog.venue("tw01")?.title(in: .japanese), "台北ドーム")
+        XCTAssertEqual(EventVenueCatalog.venue("hk01")?.title(in: .japanese), "啓徳スタジアム")
+        XCTAssertEqual(EventVenueCatalog.venue("jp01")?.title(in: .japanese), "京セラドーム大阪")
+
+        for spot in AttractionCatalog.allSpots {
+            XCTAssertTrue(
+                TranslationTable.japanese.has(DisplayTextTemplate(verbatim: spot.englishName)),
+                "no Japanese entry for attraction \(spot.id): \(spot.englishName)"
+            )
+        }
+        XCTAssertEqual(DisplayLanguage.japanese.text("Kumamoto Castle", "熊本城"), "熊本城")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Arktikum", "北極圈科學館"), "アルクティクム")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Chiang Kai-shek Memorial Hall", "中正紀念堂"), "中正紀念堂")
+    }
 }
