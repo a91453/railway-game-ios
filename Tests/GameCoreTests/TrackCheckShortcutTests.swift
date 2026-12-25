@@ -14,6 +14,32 @@ import XCTest
 ///   edges with a changed edge in them, not every pair: after every change
 ///   it is the fouling worked out from scratch.
 final class TrackCheckShortcutTests: XCTestCase {
+    /// Decision 2205: a platform replaced by one on another edge leaves the
+    /// first edge cut as if it had never had one, and the second as if the
+    /// platform had been built there.
+    func testReplacingAPlatformOntoAnotherEdgeCutsBothAnew() throws {
+        var world = GameWorld(bounds: try WorldBounds(width: 16_384, height: 8_192), economy: GameEconomy(balance: 1_000_000, costs: testCosts))
+        let nodes = try [1_024, 5_120, 9_216].map { try world.buildTrackNode(at: WorldCoordinate(x: $0, y: 2_048)) }
+        let first = try world.buildTrackEdge(from: nodes[0], to: nodes[1])
+        let second = try world.buildTrackEdge(from: nodes[1], to: nodes[2])
+        // Another track beside the first, near enough to foul it.
+        let beside = try [1_024, 5_120].map { try world.buildTrackNode(at: WorldCoordinate(x: $0, y: 2_048 + 512)) }
+        try world.buildTrackEdge(from: beside[0], to: beside[1])
+        let station = StationID(rawValue: 1)
+        let bare = world.network
+        var moved = bare
+        moved.addPlatform(TrackPlatform(station: station, edge: first, start: 100, end: 1_500))
+        XCTAssertNotEqual(moved.spans(of: first, length: 4_096), bare.spans(of: first, length: 4_096))
+        let there = TrackPlatform(station: station, edge: second, start: 100, end: 1_500)
+        moved.replacePlatform(at: 0, with: there)
+        var built = bare
+        built.addPlatform(there)
+        XCTAssertEqual(moved.spans(of: first, length: 4_096), bare.spans(of: first, length: 4_096))
+        XCTAssertEqual(moved.spans(of: second, length: 4_096), built.spans(of: second, length: 4_096))
+        XCTAssertEqual(moved.foulingSpans, moved.workOutFouling())
+        XCTAssertEqual(moved, built)
+    }
+
     /// SplitMix64: the same networks on every run.
     private struct Generator {
         var state: UInt64
