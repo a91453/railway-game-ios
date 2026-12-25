@@ -142,6 +142,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // ground is over none of its paving or steps
         // (`Map3DMinatogawaShrineTests`).
         "jp-landmark-minatogawa-shrine",
+        // Decision 2160, Nakatsu Castle in Oita (`sink` 4.84 m, to stand by
+        // its moats' water): this measure takes the ground at its middle for
+        // its floor and reads the ground before it is levelled and before
+        // the moats and the pond are cut out of it, which rises 0.94 m over
+        // that at the park's edge. As the map draws it the ground is over
+        // none of its paving, lawns or water (`Map3DNakatsuCastleTests`).
+        "jp-landmark-nakatsu-castle",
         // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
         // reads the ground before it is levelled, 1.6 m higher under its
         // southern edge than at its middle, which it takes for its floor.
@@ -193,6 +200,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // 7 m over it. As the map draws it the ground is over none of its
         // paving (`Map3DIwashimizuHachimanguTests`).
         "jp-landmark-iwashimizu-hachimangu",
+        // Decision 2155, Horyuji's western precinct (`sink` 1.69 m): this
+        // measure reads the ground before the surveyed one is laid and cut
+        // level, which rises 9 m from one corner of the court to the other.
+        // As the map draws it the ground is over none of its gravel, floors
+        // and steps (`Map3DHoryujiSaiinTests`).
+        "jp-landmark-horyuji-saiin",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,

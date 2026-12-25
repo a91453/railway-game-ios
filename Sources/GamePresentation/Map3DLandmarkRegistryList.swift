@@ -327,6 +327,7 @@ extension Map3DLandmarkRegistry {
         Map3DTofukuji.registration,
         Map3DSumiyoshiTaisha.registration,
         Map3DHeijoDaigokuden.registration,
+        Map3DHoryujiSaiin.registration,
         Map3DTaipeiEastGate.registration,
         Map3DTaipeiSmallSouthGate.registration,
         Map3DYasakaShrine.registration,
@@ -340,7 +341,9 @@ extension Map3DLandmarkRegistry {
         Map3DHepFiveFerrisWheel.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
+        Map3DTsuiSingLau.registration,
         Map3DKemijarviChurch.registration,
         Map3DOunaskoskenSilta.registration,
+        Map3DNakatsuCastle.registration,
     ]
 }

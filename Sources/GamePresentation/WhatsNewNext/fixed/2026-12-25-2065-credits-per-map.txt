@@ -1,2 +1,0 @@
-en: 3D photos, network postcards and the map's corner now credit the data sources of the map you are playing.
-zh: 3D 照片、路網明信片與地圖角落的資料來源，改成標示你正在玩的那張地圖。
