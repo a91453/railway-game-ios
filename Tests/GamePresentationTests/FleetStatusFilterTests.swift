@@ -178,11 +178,9 @@ final class FleetStatusFilterTests: XCTestCase {
         XCTAssertTrue(seenLate)
     }
 
-    /// A line's train that has run into the depot the tool laid behind
-    /// East (a yard of real sidings, as in `DepotLinkTests`) and stands
-    /// there through the night without a service is off the track, as its
-    /// row's "In depot" badge says; in the morning, run out, it is not.
-    func testATrainStandingOnADepotsSidingIsOffTheTrack() throws {
+    /// The evening of a line with one train, T1, and the depot the tool laid
+    /// behind East (a yard of real sidings, as in `DepotLinkTests`).
+    private func depotEvening() throws -> (world: GameWorld, train: TrainID, depot: StationID) {
         var world = GameWorld(
             bounds: try WorldBounds(width: 65_536, height: 16_384), economy: GameEconomy(balance: 10_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 1_380), speed: .paused)
@@ -210,9 +208,17 @@ final class FleetStatusFilterTests: XCTestCase {
         session.addDepotYard()
         XCTAssertEqual(session.message?.kind, .success, session.message?.text ?? "")
         let depot = try XCTUnwrap(session.world.stations.first(where: \.isDepot)).id
+        var evening = session.world
+        evening.resume()
+        return (evening, train, depot)
+    }
 
-        var night = session.world
-        night.resume()
+    /// A line's train that has run into the depot behind East and stands
+    /// there through the night without a service is off the track, as its
+    /// row's "In depot" badge says; in the morning, run out, it is not.
+    func testATrainStandingOnADepotsSidingIsOffTheTrack() throws {
+        let (evening, train, depot) = try depotEvening()
+        var night = evening
         // At every tick, off the track is unplaced or in a depot.
         func check() {
             let offTrack = night.trains.filter { $0.position == nil || night.depotState(of: $0.id) == .inDepot }.map(\.id)
@@ -240,6 +246,61 @@ final class FleetStatusFilterTests: XCTestCase {
         XCTAssertNotEqual(night.depotState(of: train), .inDepot)
         check()
         XCTAssertEqual(night.fleetStatusCounts().offTrack, 0)
+    }
+
+    /// Decision 2092: the three side by side in one night, as Android's
+    /// "In depot" counts them: a train never put on the track and one
+    /// standing on a depot's siding are off the track; one on its way along
+    /// the main line, and one without a service at a platform, are not.
+    func testUnplacedAndInADepotAreOffTheTrackAndRunningIsNot() throws {
+        let (evening, stored, depot) = try depotEvening()
+        var world = evening
+        // A platform is a whole piece of track at each end.
+        let nodes = try [1_024, 5_120, 12_288, 16_384].map { try world.buildTrackNode(at: WorldCoordinate(x: $0, y: 2_048)) }
+        let edges = try (1..<4).map { try world.buildTrackEdge(from: nodes[$0 - 1], to: nodes[$0]) }
+        let first = try world.buildStation(named: "Night West", at: PlanPoint(x: 3_072, y: 2_560)).id
+        let last = try world.buildStation(named: "Night East", at: PlanPoint(x: 14_336, y: 2_560)).id
+        try world.addTrackPlatform(first, on: edges[0], from: 0, to: 4_096)
+        try world.addTrackPlatform(last, on: edges[2], from: 0, to: 4_096)
+        let line = try world.createLine(named: "Night", stops: [first, last]).id
+        try world.setLineServiceWindow(line, to: .allDay)
+        try world.setLineDwell(line, seconds: 300)
+        try world.setLineTrainsInService(line, to: TrainsInService(peak: 1, offPeak: 1, low: 1))
+        let running = try world.purchaseTrain(named: "Running").id
+        try world.placeTrain(running, at: .onEdge(TrackTraversal(edge: edges[0], direction: .forward), offset: 4_096))
+        try world.setTrainMovementRate(running, to: 1_024)
+        try world.assignTrain(running, to: line)
+        let unplaced = try world.purchaseTrain(named: "Unplaced").id
+
+        func isOnItsWay() -> Bool {
+            if case .travellingToStop? = world.train(id: running)?.execution { true } else { false }
+        }
+        // Held on its way, so that it is there when the other is in the depot.
+        for _ in 0..<60 where !isOnItsWay() { try world.advance(ticks: 1) }
+        try world.setTrainMovementRate(running, to: 0)
+        for _ in 0..<(6 * 60) where world.depotState(of: stored) != .inDepot { try world.advance(ticks: 1) }
+        XCTAssertNil(world.train(id: unplaced)?.position)
+        XCTAssertNotNil(world.train(id: stored)?.position)
+        XCTAssertNil(world.train(id: stored)?.execution)
+        XCTAssertEqual(world.stationsStoppedAt(by: stored), [depot])
+        XCTAssertNotNil(world.train(id: running)?.position)
+        XCTAssertTrue(isOnItsWay())
+
+        XCTAssertEqual(Set(world.fleet(world.trains, matching: .offTrack).map(\.id)), [unplaced, stored])
+        let index = world.fleetStatusIndex()
+        XCTAssertEqual(index.counts.all, 3)
+        XCTAssertEqual(index.counts.offTrack, 2)
+        XCTAssertEqual(Set(index.fleet(world.trains, matching: .offTrack).map(\.id)), [unplaced, stored])
+
+        // Its service ended at a platform, no depot: waiting there, not off the track.
+        try world.setTrainMovementRate(running, to: 1_024)
+        for _ in 0..<60 where world.stationsStoppedAt(by: running).isEmpty { try world.advance(ticks: 1) }
+        try world.unassignTrain(running)
+        if world.train(id: running)?.execution != nil { try world.stopTrainService(running) }
+        XCTAssertNil(world.train(id: running)?.execution)
+        XCTAssertFalse(world.stationsStoppedAt(by: running).isEmpty)
+        XCTAssertNotNil(world.train(id: running)?.position)
+        XCTAssertFalse(world.fleet(world.trains, matching: .offTrack).contains { $0.id == running })
     }
 
     /// The filters make none of the row's words each tick, and the sheet
