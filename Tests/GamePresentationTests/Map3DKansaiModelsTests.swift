@@ -311,26 +311,27 @@ final class Map3DKansaiModelsTests: XCTestCase {
     ]
 
     /// They are the Kansai map's, and each model faces the way its
-    /// OpenStreetMap outline does: the Fushimi Inari gate's torii run east
-    /// up the hill behind it, Kiyomizu's stage reaches out south of its
+    /// OpenStreetMap outline does: Fushimi Inari's torii tunnels climb the
+    /// hill east of its gate, Kiyomizu's stage reaches out south of its
     /// hall, Osaka Castle's base is longer north to south.
     func testTheyFaceTheirOutlines() throws {
         for landmark in Self.landmarks {
             XCTAssertEqual(landmark.map, "kansai", landmark.id)
             XCTAssertTrue(landmark.id.hasPrefix("kansai-"), landmark.id)
         }
-        // The torii (their vermilion) run from the gate's foot some 36 m
-        // east; the gate, its red and its bark roof, the tallest part, is
-        // at the west end.
+        // The first great torii at the west end, its black feet the lowest
+        // of all; the halls stand the higher the farther east, the last 20 m
+        // over the gate.
         let fushimi = Map3DKyotoFushimiInari.registration.model(full: true).vertices
-        let torii = fushimi.filter { $0.color == Map3DPalette.terracottaTile }.map(\.x)
-        XCTAssertGreaterThan(torii.max()! - torii.min()!, 33)
-        XCTAssertGreaterThan(torii.max()!, 15, "the torii east of the middle")
-        let gate = fushimi.filter { $0.z > 10 }.map(\.x)
-        XCTAssertLessThan(gate.max()!, -5, "the gate west of the middle")
-        // Kiyomizu's stage (its deck)
-        // south of the hall's middle, which is 18.7 m south of the whole
-        // temple's (decision 2069).
+        let torii = fushimi.filter { $0.x < -200 }
+        XCTAssertEqual(torii.map(\.z).min()!, 0, accuracy: 0.011)
+        XCTAssertTrue(torii.contains { $0.color == Map3DPalette.terracottaTile })
+        let roofs = fushimi.filter { $0.color == Map3DPalette.timber && $0.z > 20 }
+        XCTAssertLessThan(roofs.map(\.x).min()!, -70, "the gate's roof west of the middle")
+        XCTAssertGreaterThan(roofs.map(\.x).max()!, 200, "the last hall at the east end")
+        XCTAssertGreaterThan(roofs.filter { $0.x > 190 }.map(\.z).max()!, roofs.filter { $0.x < -50 }.map(\.z).max()! + 12)
+        // Kiyomizu's stage (its deck) south of the main hall's middle, which
+        // is 18.7 m south of the whole temple's (decision 2069).
         let stage = Map3DKyotoKiyomizuDera.registration.model(full: true).vertices.filter { $0.color == Map3DPalette.ballast && $0.z < 16.6 }.map { $0.y + 18.73 }
         XCTAssertLessThan(try XCTUnwrap(stage.max()), -10, "the stage south of the hall")
         // Osaka Castle's stone base longer north to south than east to
@@ -353,8 +354,9 @@ final class Map3DKansaiModelsTests: XCTestCase {
             let region = WorldRegion(minX: at.x - half, minY: at.y - half, maxX: at.x + half, maxY: at.y + half)
             var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
-            // Kiyomizu's highest and lowest parts stand out from its middle.
-            let reach = max(25, landmark.size.x / 2)
+            // Kiyomizu's and Fushimi Inari's highest and lowest parts stand far
+            // out from their middles.
+            let reach = max(25, landmark.size.x / 2 + 1)
             let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < reach }.map(\.y)
             XCTAssertGreaterThan((near.max() ?? 0) - (near.min() ?? 0), landmark.size.z - 6, "\(landmark.id) stands up")
         }
