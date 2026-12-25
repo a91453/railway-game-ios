@@ -10,9 +10,9 @@
 ## 還留下什麼
 
 - Android 還沒有這個活動（決策 2173 §6）。
-- 截圖：`WebsiteScreenshotTests` 的 `testOpeningFestival`、`testOpeningLivery`，照規定只跑一次，圖由總控看過才合。
+- 截圖照規定只跑一次：`testOpeningLivery` 有圖；`testOpeningFestival` 沒拍到活動卡與煙火，原因與修法在決策 2173 §6，沒有重跑。
 - 1/7 之前上架的版本，活動卡要等到當天才出現；要先看可用 Debug 版的啟動參數 `-screenshot-opening-event`（日期當成 1/15）與 `-screenshot-opening-badges`（三枚徽章都拿到，不寫檔）。
 
 ## UNVERIFIED
 
-- 實機的畫面、幀率與夜間煙火，等內部測試版。
+- 活動卡、煙火、實機的畫面與幀率，等內部測試版。

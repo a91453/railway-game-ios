@@ -931,7 +931,9 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
         settle(seconds: 5)
         keep("opening-festival-01-map", app)
-        openFromGameMenu("menu.goals", in: app)
+        // The status bar's City requests opens Goals too: on a phone the
+        // game menu's Goals is below what the menu shows at first.
+        tapButton("hud.requests", in: app)
         let greeting = app.descendants(matching: .any)["goals.opening.greeting"].firstMatch
         XCTAssertTrue(greeting.appears(within: 20), "The festival's card is in Goals")
         settle(seconds: 2)
