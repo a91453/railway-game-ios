@@ -178,6 +178,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // approach goes down to the pond the map cuts the ground away
         // (`Map3DSumiyoshiTaishaTests`).
         "jp-landmark-sumiyoshi-taisha",
+        // Decision 2059, the Heijo Palace's Former Audience Hall and south
+        // gate (`sink` 5.63 m): this measure takes the ground at the middle
+        // of the two for their floor, and the hall stands 116 m north of it,
+        // where the ground is up to 2.4 m higher, its floor with it. As the map
+        // draws it the ground is over no step of either
+        // (`Map3DHeijoDaigokudenTests`).
+        "jp-landmark-heijo-daigokuden",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
