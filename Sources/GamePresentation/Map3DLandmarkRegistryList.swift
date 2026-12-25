@@ -298,6 +298,7 @@ extension Map3DLandmarkRegistry {
         Map3DDajiaJennLannTemple.registration,
         Map3DKobeMaritimeMuseum.registration,
         Map3DKyoceraDomeOsaka.registration,
+        Map3DHirakataParkFerrisWheel.registration,
         Map3DTodaijiDaibutsuden.registration,
         Map3DKaohsiungNationalStadium.registration,
         Map3DNationalTaiwanMuseum.registration,
@@ -318,6 +319,5 @@ extension Map3DLandmarkRegistry {
         Map3DUmekojiRoundhouse.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
-        Map3DHirakataParkFerrisWheel.registration,
     ]
 }
