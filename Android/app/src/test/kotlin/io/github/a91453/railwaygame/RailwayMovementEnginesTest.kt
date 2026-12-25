@@ -56,7 +56,7 @@ class RailwayMovementEnginesTest {
         val locks = mapOf(
             "TrainMovement" to "1a9a8441bfd2dcafb3c390bbd4a8de3a0a89d5abbb30d7b5db053b3bcb6ec0b3",
             "RailwayNetworkTrains" to "c5289c00dd0c79b1e6e4ee405416be39c8a91d21afe1dd30578cb31a8773a656",
-            "TrainTrips" to "ee367546fa5db2b34c8694b42c448ae37f31df26bf1314912425f245e6c29ae0",
+            "TrainTrips" to "48287ca66eaf2ba8674f26ffd7f3e1cf8c8ab9ab57414048c47f205ddb2ad220",
             "DrivenRun" to "0bd81983157e2c94ca52a6b1016b6351ef85db63dd7bf05c5aea1670d7d81a64",
             "TrackSystem" to "250c91768eb40bfc0ca551ca482435d80ff04dd2f1ab607b1c967be17d6d3b47",
         )
@@ -258,6 +258,9 @@ class RailwayMovementEnginesTest {
         assertEquals("a finished trip is credited nothing", log, TrainTripsEngine.creditingTrip(log, 1, Money(500), 3))
         assertNull(TrainTripsEngine.problem(log, next = 2))
         assertEquals(TrainTripsEngine.TRIP_PROBLEM, TrainTripsEngine.problem(log, next = 1))
+        for (number in listOf(0L, -3L)) { // Decision 2194: trains are numbered from 1
+            assertEquals(TrainTripsEngine.TRIP_PROBLEM, TrainTripsEngine.problem(log.copy(trips = listOf(trip.copy(train = number))), next = 2))
+        }
         assertEquals(TrainTripsEngine.ORDER_PROBLEM, TrainTripsEngine.problem(log.copy(trips = listOf(trip.copy(arrival = null), trip)), next = 2))
     }
 

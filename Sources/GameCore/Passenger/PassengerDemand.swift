@@ -1528,6 +1528,9 @@ extension GameWorld {
                 passengers[index].abandoned += abandoned[origin]!
             }
         }
+        // Decision 2194: as ``abandonUnservedPassengers()`` does, so what is
+        // read can be saved and read again.
+        passengers.removeAll { $0.isEmpty }
     }
 
     /// Decision 1101: whether `group`, waiting at `station`, has a trip
@@ -1594,6 +1597,9 @@ extension GameWorld {
             let index = passengers.firstIndex { $0.station == origin }!
             passengers[index].abandoned += abandoned[origin]!
         }
+        // Decision 2194: a station where only transfers waited keeps no
+        // record of nothing, which a save refuses.
+        passengers.removeAll { $0.isEmpty }
         passengerRouteBalances.removeAll { balance in
             balance.journeys.contains { journey in
                 journey.legs.contains { $0.line == line && ($0.pattern ?? -1) >= pattern }

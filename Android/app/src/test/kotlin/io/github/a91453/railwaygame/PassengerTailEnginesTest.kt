@@ -64,7 +64,7 @@ class PassengerTailEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "Passenger/PassengerDemand.swift" to "6108507e11e77c1754c75a3de5673de4d09c2ac41a84156187aed3c9c3aef742",
+            "Passenger/PassengerDemand.swift" to "17b6e3d8be4fcc659bd44ea2624695bc3b061df9a4420cca9932a6463ef02725",
             "Passenger/PassengerRoutes.swift" to "f4efd2f18faef32aa1647044d150e8548519d24e978c148d209be6e6c7655e1c",
             "Passenger/Tourism.swift" to "5f6f82096abde639c7109d28719b8e4d4c6505145fa223fba46067251ccf39af",
         )
@@ -1034,10 +1034,10 @@ class PassengerTailEnginesTest {
         assertEquals(10L, PassengerDemandEngine.waitingPassengers(base, 2L).single().count)
 
         // reindexPassengerJourneys removes pattern 0 from waiting (at st2) and riders, credits origin st1,
-        // and matches Swift's exact behavior (leaves empty st2 record)
+        // and leaves no empty st2 record (Decision 2194)
         val reindexed = PassengerDemandEngine.reindexPassengerJourneys(base, line = 1L, removingPattern = 0L)
         assertEquals(10L, reindexed.passengers.first { it.station == 1L }.abandoned) // 10 waiting; rider is currently riding pattern 0 so keeps riding!
-        assertTrue(reindexed.passengers.first { it.station == 2L }.isEmpty)
+        assertTrue(reindexed.passengers.none { it.station == 2L })
         assertEquals(1, reindexed.riders.size)
 
         // abandonPassengers at st2 removes empty st2 record and credits st1

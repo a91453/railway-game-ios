@@ -312,7 +312,7 @@ class RailwayLinesEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "LineAcquisition.swift" to "91c7a291c13701c8c12a8b18fc3f3cecec058f02a37198a47e79e2f9dcd652c4",
+            "LineAcquisition.swift" to "fce49e6d5b0d615340431b3110c99903b261b040cf22c951e26fa965b3013211",
             "LineCapacity.swift" to "c6a36bd4bc5c361d0fc07dfcfef6541e0ce1346c972dbd30117da01e28d9a7db",
             "LineJourney.swift" to "8ee1d2e9bb33c0c1b52af5b2a05ea6ec6412ce503fd675dc20fa20d9e56dde3c",
             "LineRoutePreference.swift" to "88c5eeef302cb7d1d2e84a8023919fcc6f9176d28347e4b4b303a19038c853b9",
@@ -1000,7 +1000,7 @@ class RailwayLinesEnginesTest {
         val lw = layRes.world
         out += "w-lay:${lw.economy.balance.amount == balBefore}:${lw.economy.unlimitedFunds}:${lw.accounts.assets.size == assetsBefore}:${(lw.accounts.capitalDays.firstOrNull()?.capitalSpending?.amount ?: 0L) == capBefore}:${lw.standingEdges.size}"
 
-        // acquisitionsProblem quirk: line = 0 and line = -1 accepted
+        // Decision 2194: acquisitionsProblem refuses line = 0 and line = -1
         val qw0 = lw0.copy(
             lineIDsHandedOut = 2L,
             acquisitions = listOf(LineAcquisitionEngine.LineAcquisition.railway("tra:Z", 0L, 0L, Money.ZERO)),
@@ -1013,7 +1013,7 @@ class RailwayLinesEnginesTest {
         out += "w-quirk-lineNeg:${LineAcquisitionEngine.acquisitionsProblem(qwNeg) ?: "nil"}"
 
         assertEquals(341, out.size)
-        assertEquals("f61a78eaa482c3b9634a4e19f0fbe2c737168673a5d1785060e45296bfe84d7f", sha256(out.joinToString("\n")))
+        assertEquals("5a7f50f862e7f601936efc35adbcbc3fb9ca02a35f238508d2218f814e44fe4a", sha256(out.joinToString("\n")))
     }
 
     @Test
