@@ -125,6 +125,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and, on the ground the map draws, clear of it everywhere
         // (`Map3DHanshinKoshienStadiumTests`).
         "jp-landmark-hanshin-koshien-stadium",
+        // Decision 2116, the rugby stadium of Hanazono (`sink` 2.6 m): this
+        // measure reads the ground before it is levelled, which rises 1.8 m
+        // from its middle to its north-eastern corner, the bank its east
+        // stand is built on. As the map draws it the ground is 0.2 m over
+        // the middle's at most and under all of its paving and turf
+        // (`Map3DHanazonoRugbyStadiumTests`).
+        "jp-landmark-hanazono-rugby-stadium",
         // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
         // 4 m deep): the map climbs from its middle to its northern end, and
         // this measure takes the ground at its middle for its floor. Its
@@ -169,6 +176,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is over none of their steps
         // (`Map3DTofukujiTests`).
         "jp-landmark-tofukuji",
+        // Decision 2112, the red brick distillery at Shimamoto (`sink`
+        // 5.60 m), 194 m up a levelled site between two hillsides: this
+        // measure reads the ground before the surveyed one is laid, a slope
+        // that rises up to 12.77 m over the model's floor. As the map
+        // draws it the ground is over none of its lawns, paving or windows
+        // (`Map3DYamazakiDistilleryTests`).
+        "jp-landmark-yamazaki-distillery",
         // Decision 2088, Iwashimizu Hachimangu (`sink` 12.29 m), 300 m along
         // the top of Mount Otoko: this measure reads the ground before the
         // surveyed one is laid and the courts are cut, and takes the ground
@@ -211,6 +225,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (decision 737): as drawn the ground is under all of its pitch
         // (`Map3DKaohsiungNationalStadiumTests`).
         "tw-landmark-national-taiwan-museum", "tw-landmark-kaohsiung-national-stadium",
+        // Decision 2133, the Hong Kong Railway Museum (`sink` 7.75 m under a
+        // terrace at one height over the sea, `baseHeight`): this measure
+        // reads the ground before its corners are fixed at the surveyed
+        // heights (`Map3DHKRailwayMuseum.ground`), up to 1.65 m over that
+        // terrace. The ground the map draws is over none of it, before and
+        // after the line beside it is bought (`Map3DHKRailwayMuseumTests`).
+        "hk-landmark-railway-museum",
         // Decision 2073, Ikuta Shrine in Kobe (`sink` 5.2 m, how deep its
         // bases go): the map climbs 2.4 m from its middle to the north end
         // of its wood, and this measure takes the ground at its middle for
