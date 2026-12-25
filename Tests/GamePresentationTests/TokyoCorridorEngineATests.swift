@@ -279,8 +279,9 @@ final class TokyoCorridorEngineATests: XCTestCase {
         ])
         XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S"], "in the order they are laid")
         XCTAssertEqual(RealBranchLine.lanes(of: "hkmtr:TCL"), [])
-        // Only Hong Kong's are held to an island, as before.
-        XCTAssertEqual(Set(RealBranchLine.declaredLanes.filter { $0.value.contains(where: \.sharesIslands) }.keys), ["hkmtr:AEL", "hkmtr:DRL"])
+        // Hong Kong's are held to an island, as before, and Nankai's
+        // Airport Line since decision 2049; Haruka is not.
+        XCTAssertEqual(Set(RealBranchLine.declaredLanes.filter { $0.value.contains(where: \.sharesIslands) }.keys), ["hkmtr:AEL", "hkmtr:DRL", "nankai:NKA"])
     }
 
     /// Each lane moves a way just inside its angle and leaves one just
@@ -355,7 +356,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
         }
     }
 
-    /// Not asked for, as no line of several lanes on sale does, it keeps
+    /// Not asked for, as Haruka does not in any of its lanes, it keeps
     /// its whole lane at the shared stations too.
     func testALaneThatDoesNotAskKeepsItsOffset() throws {
         let order = [Self.west, Self.east, Self.long]
@@ -482,12 +483,15 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// The Haruka's four lanes, the Nankai Airport Line's one, and the
     /// lines of Shin-Osaka's viaducts, each laid with nothing bought (the
     /// whole map, bought in turn, takes minutes: decision 1849 has it).
+    /// The Nankai Airport Line's moved with decision 2049, which holds it
+    /// to an island beside the Kansai Airport Line at Rinku Town and the
+    /// airport; the other three are as they were.
     func testKansaisStoreysAndLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineDualGroundTests.game(.kansai, flat: false, everything: true),
             [
                 ("jrwest:HRK", "79c5f3a2351ed571"),
-                ("nankai:NKA", "ea7e8ff54666622a"),
+                ("nankai:NKA", "ee733df2dff90b83"),
                 ("osakametro:M", "5b9bbfe04b4b850d"),
                 ("tokaidoshinkansen:TK", "456724fc9bd591f"),
             ],

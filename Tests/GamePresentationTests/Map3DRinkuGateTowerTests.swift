@@ -6,8 +6,8 @@ import XCTest
 /// Decision 2044: Rinku Gate Tower beside Rinku Town station, the studio's
 /// model: over the very ground it was surveyed on, the passage through its
 /// convention centre open; in the ground all round wherever the game began;
-/// its own outline alone taken from the map; standing beside JR's airport
-/// lines once they are bought, and never with a train through it.
+/// its own outline alone taken from the map; standing beside JR's and
+/// Nankai's airport lines once they are bought.
 /// (`Map3DLandmarkRegistryTests` holds its hashes, size and budgets.)
 final class Map3DRinkuGateTowerTests: XCTestCase {
     private static let landmark = Map3DRinkuGateTower.registration
@@ -157,17 +157,18 @@ final class Map3DRinkuGateTowerTests: XCTestCase {
         XCTAssertFalse(m.boxIsClear, "the measure: the box round it reaches over the tracks")
     }
 
-    /// Nankai's Airport Line is laid one lane off JR's (decision 1349),
-    /// which today is where the tower stands: it gives way whole, as every
-    /// landmark does, and no train runs through it. Laid clear of it, it
-    /// stands.
+    /// Nankai's Airport Line stands an island off JR's at Rinku Town, as
+    /// the real one does (decision 2049), so whichever is bought first the
+    /// tower stands beside them, no train through it.
     @MainActor
-    func testNankaisAirportLineNeverRunsThroughIt() throws {
-        let m = try Self.bought(["nankai:NK", "nankai:NKA"])
-        XCTAssertEqual(m.stands, m.bodyIsClear)
-        if m.stands {
-            XCTAssertGreaterThan(m.track, 4, "the trains' room")
-            XCTAssertGreaterThan(m.platform, 1)
+    func testItStandsBesideNankaisAirportLine() throws {
+        let jr = ["jrwest:R", "jrwest:S", "jrwest:HRK"], nankai = ["nankai:NK", "nankai:NKA"]
+        for order in [nankai, jr + nankai, nankai + jr] {
+            let m = try Self.bought(order)
+            XCTAssertTrue(m.stands, "\(order)")
+            XCTAssertTrue(m.bodyIsClear, "\(order)")
+            XCTAssertGreaterThan(m.track, 4, "\(order): the trains' room")
+            XCTAssertGreaterThan(m.platform, 1, "\(order)")
         }
     }
 
