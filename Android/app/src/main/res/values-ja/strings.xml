@@ -2,8 +2,9 @@
 <resources>
     <string name="app_name">鉄道ゲーム</string>
     <string name="clock">%1$d 日目 · %2$s</string>
-    <string name="trains">線路上 %1$d 本、走行中 %2$d 本</string>
-    <string name="trains_compact">全 %1$d 本 · %2$d 走行</string>
+    <plurals name="trains_compact">
+        <item quantity="other">全 %1$d 本 · %2$d 走行</item>
+    </plurals>
     <string name="bridge_time">進行 %1$d µs、列車取得 %2$d µs</string>
     <string name="pause">一時停止</string>
     <string name="load_failed_title">ゲームを開けません</string>
@@ -69,13 +70,15 @@
     <string name="camera_desc_first_station">このマップの最初の駅</string>
     <string name="camera_desc_map_centre">このマップの中央</string>
     <string name="camera_desc_train">走行中の列車を3Dで追従</string>
-    <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動</string>
+    <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動 · 2本指を横に並べて上へドラッグで、街のスカイラインを見渡す</string>
     <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
 
     <string name="panel_trains_title">運行中の列車</string>
     <string name="panel_trains_subtitle">列車を選んで3D追従を開始</string>
     <string name="train_item_label">列車 #%1$d</string>
-    <string name="train_cars_elevation">%1$d 両編成 · 高度 %2$d m</string>
+    <plurals name="train_cars_elevation">
+        <item quantity="other">%1$d 両編成 · 高度 %2$d m</item>
+    </plurals>
     <string name="train_status_moving">走行中</string>
     <string name="train_status_stopped">停車中</string>
     <string name="train_status_empty">回送中</string>
@@ -96,13 +99,14 @@
     <string name="theme_dark">夜間指令</string>
     <string name="theme_dark_sub">高コントラスト暗色</string>
 
-    <string name="settings_graphics_heading">3D表示と省電力</string>
     <string name="setting_low_power_title">省電力 3D モード</string>
     <string name="setting_low_power_sub">影とAAを無効化し解像度を抑え 30 fps で駆動</string>
     <string name="setting_telemetry_title">パフォーマンス表示</string>
     <string name="setting_telemetry_sub">レンダラー・FPS・三角形数を表示</string>
     <string name="setting_clay_overview_title">白模型俯瞰</string>
     <string name="setting_clay_overview_sub">街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。</string>
+    <string name="setting_festive_decorations_title">季節の飾りつけ</string>
+    <string name="setting_festive_decorations_sub">3Dマップに、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
     <string name="setting_legacy_2d_title">2D マップ表示（移行用）</string>
     <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>
@@ -116,15 +120,14 @@
     <string name="tool_stations">駅</string>
     <string name="tool_finance">財務</string>
 
-    <string name="finance_capsule_summary_fmt">%1$d 路線 · %2$d 駅</string>
+    <plurals name="finance_capsule_summary_fmt">
+        <item quantity="other">%1$d 路線 · %2$d 駅</item>
+    </plurals>
     <string name="panel_finance_title">財務・路線ネットワーク</string>
     <string name="panel_finance_subtitle">資金残高・日次収支・利用客状況</string>
     <string name="finance_cash_balance">資金残高</string>
     <string name="finance_unlimited_funds">無制限資金</string>
     <string name="finance_today_net">本日純収支</string>
-    <string name="finance_yesterday_net">前日純収支</string>
-    <string name="finance_revenue_label">収入</string>
-    <string name="finance_cost_label">支出</string>
     <string name="finance_today_rev_cost">本日収支（収入／支出）</string>
     <string name="finance_yesterday_rev_cost">前日収支（収入／支出）</string>
     <string name="finance_loan_label">借入金残高</string>
@@ -132,7 +135,19 @@
     <string name="finance_passengers_waiting">待機中</string>
     <string name="finance_fare_trips">有償利用（本日／前日）</string>
     <string name="finance_network_heading">路線網規模</string>
-    <string name="finance_network_assets_fmt">%1$d 路線 · %2$d 駅 · %3$d 車庫 · %4$d 編成</string>
+    <string name="finance_network_assets_fmt">%1$s · %2$s · %3$s · %4$s</string>
+    <plurals name="finance_network_lines_fmt">
+        <item quantity="other">%1$d 路線</item>
+    </plurals>
+    <plurals name="finance_network_stations_fmt">
+        <item quantity="other">%1$d 駅</item>
+    </plurals>
+    <plurals name="finance_network_depots_fmt">
+        <item quantity="other">%1$d 車庫</item>
+    </plurals>
+    <plurals name="finance_network_trains_fmt">
+        <item quantity="other">%1$d 編成</item>
+    </plurals>
     <string name="finance_open_lines_action">路線一覧を見る</string>
 
     <string name="panel_lines_title">運行路線一覧</string>
@@ -153,12 +168,18 @@
     <string name="line_headway_mins_fmt">約%1$d分</string>
     <string name="line_stops_heading">停車駅順（%1$d 駅）</string>
     <string name="line_stop_waiting_fmt">%1$d人待機</string>
-    <string name="line_stop_transfer_fmt">他%1$d路線乗換</string>
+    <plurals name="line_stop_transfer_fmt">
+        <item quantity="other">他%1$d路線乗換</item>
+    </plurals>
     <string name="line_stop_at_platform">停車中</string>
     <string name="line_stop_eta_mins_fmt">あと%1$d分</string>
     <string name="line_stop_eta_secs_fmt">あと%1$d秒</string>
-    <string name="line_finance_strip_fmt">本日収入 %1$s · 支出 %2$s · 乗車 %3$d</string>
-    <string name="line_yesterday_strip_fmt">前日収入 %1$s · 支出 %2$s · 乗車 %3$d</string>
+    <plurals name="line_finance_strip_fmt">
+        <item quantity="other">本日収入 %1$s · 支出 %2$s · 乗車 %3$d</item>
+    </plurals>
+    <plurals name="line_yesterday_strip_fmt">
+        <item quantity="other">前日収入 %1$s · 支出 %2$s · 乗車 %3$d</item>
+    </plurals>
 
     <string name="panel_stations_title">駅情報・発車案内</string>
     <string name="panel_stations_subtitle">番線・滞留・乗入路線・接近列車</string>
@@ -183,7 +204,9 @@
     <string name="station_pids_empty">接近中の列車はありません</string>
     <string name="station_pids_at_platform">停車中</string>
     <string name="station_pids_delayed_fmt">+%1$d分遅れ</string>
-    <string name="station_pids_cars_fmt">%1$d両 · 混雑 %2$d%%</string>
+    <plurals name="station_pids_cars_fmt">
+        <item quantity="other">%1$d両 · 混雑 %2$d%%</item>
+    </plurals>
     <string name="station_pids_to_fmt">%1$s 行き</string>
     <string name="station_facility_heading">駅設備・日次利用</string>
     <string name="station_expansion_label">駅規模</string>
@@ -232,7 +255,9 @@
     <string name="dispatch_action_suspend">運休にする</string>
     <string name="dispatch_action_resume">運行再開</string>
     <string name="dispatch_fleet_label">配属編成</string>
-    <string name="dispatch_fleet_count_fmt">%1$d 編成</string>
+    <plurals name="dispatch_fleet_count_fmt">
+        <item quantity="other">%1$d 編成</item>
+    </plurals>
     <string name="dispatch_add_train_fmt">+ 増備 · %1$s</string>
     <string name="dispatch_remove_train">− 減車</string>
     <string name="dispatch_headway_label">目標運転間隔</string>
@@ -275,7 +300,9 @@
     <string name="saves_autosave_label">オートセーブ</string>
     <string name="saves_autosave_previous_label">ひとつ前</string>
     <string name="saves_empty_state">セーブデータがありません。上のボタンから現在の路線網を保存できます。</string>
-    <string name="saves_slot_meta_fmt">%1$d日目 · %2$s · %3$d路線 · %4$d駅</string>
+    <plurals name="saves_slot_meta_fmt">
+        <item quantity="other">%1$d日目 · %2$s · %3$d路線 · %4$d駅</item>
+    </plurals>
     <string name="saves_load_action">読込</string>
     <string name="saves_delete_action">削除</string>
     <string name="saves_delete_confirm">削除確定</string>
@@ -337,6 +364,19 @@
     <string name="fleet_line_unknown">路線なし</string>
     <string name="fleet_line_no_trains">列車なし</string>
     <string name="fleet_filter_empty">該当する列車はありません。</string>
+    <!-- Decision 1962: the fleet's status filters (iOS decision 1952). -->
+    <string name="fleet_status_all">すべて</string>
+    <string name="fleet_status_running">運行中</string>
+    <string name="fleet_status_delayed">遅延</string>
+    <string name="fleet_status_depot">車両基地待機中</string>
+    <string name="fleet_status_count_fmt">%1$s (%2$s)</string>
+    <string name="fleet_empty_all">まだ列車がありません。</string>
+    <string name="fleet_empty_running">運行中の列車はありません。</string>
+    <string name="fleet_empty_delayed">遅延している列車はありません。</string>
+    <string name="fleet_empty_depot">車両基地で待機中の列車はありません。</string>
+    <string name="fleet_show_all">すべての列車を表示</string>
+    <string name="fleet_train_late_fmt">%1$d分遅れ</string>
+    <string name="fleet_off_track_fmt">線路外（車両基地待機中）：%1$d本</string>
     <string name="line_tab_overview">概要</string>
     <string name="line_tab_diagram">列車ダイヤ</string>
     <string name="diagram_now">現在</string>
@@ -346,7 +386,9 @@
     <string name="diagram_a11y_fmt">%1$sの列車ダイヤ</string>
     <!-- Decision 1717: the saves' health line and the storage tab. -->
     <string name="settings_tab_storage">ストレージ</string>
-    <string name="save_health_healthy_fmt">セーブデータは正常です・%1$d件、%2$s</string>
+    <plurals name="save_health_healthy_fmt">
+        <item quantity="other">セーブデータは正常です・%1$d件、%2$s</item>
+    </plurals>
     <string name="save_health_attention_title">確認が必要なセーブデータがあります</string>
     <string name="save_health_recovery_title">セーブデータの復旧が必要です</string>
     <string name="save_health_issue_damaged_fmt">読み込めないセーブデータ：%1$d件</string>
@@ -366,6 +408,7 @@
     <string name="storage_packs_heading">地域別の3D地図</string>
     <string name="storage_pack_usage_fmt">内蔵 %1$s・ダウンロード済み %2$s</string>
     <string name="storage_region_taipei">台湾北部</string>
+    <string name="storage_region_taipei_north">台湾北部の追加ランドマーク</string>
     <string name="storage_region_taiwan_south">台湾南部</string>
     <string name="storage_region_kansai">日本・京阪神</string>
     <string name="storage_region_kyushu">日本・九州</string>
@@ -390,6 +433,30 @@
     <string name="storage_store_managed_hint">アプリストアが管理する地図はストアから削除します。ここでは削除されません。</string>
     <string name="storage_pressure_low">空き容量が少なくなっています。遊ばない地図を削除すると空きが増えます。</string>
     <string name="storage_pressure_critical">空き容量がほとんどありません。セーブや地図のダウンロードに失敗することがあります。</string>
+    <!-- Decision 2007: downloading a map from the storage tab. -->
+    <string name="storage_download_2d_action">2D地図をダウンロード</string>
+    <string name="storage_download_3d_action">3D地図をダウンロード</string>
+    <string name="storage_download_2d_fmt">2D地図：%1$s</string>
+    <string name="storage_download_3d_fmt">3D地図：%1$s</string>
+    <string name="storage_download_preparing">ダウンロードの準備中…</string>
+    <string name="storage_download_progress_fmt">%2$s 中 %1$s をダウンロード済み</string>
+    <string name="storage_download_progress_unknown_fmt">%1$s をダウンロード済み</string>
+    <string name="storage_download_part_fmt">%2$d 個中 %1$d 個目</string>
+    <string name="storage_download_verifying">まもなく完了します。地図を確認中…</string>
+    <string name="storage_download_done">ダウンロードが完了しました。</string>
+    <string name="storage_download_cancelled">ダウンロードをキャンセルしました。</string>
+    <string name="storage_download_error_space_fmt">空き容量が足りません。必要な空き容量は %1$s、現在の空きは %2$s です。空きを増やしてから、もう一度お試しください。</string>
+    <string name="storage_download_error_connection">通信が途切れました。ネットワークを確認して、もう一度お試しください。</string>
+    <string name="storage_download_error_link">現在この地図をダウンロードできません。しばらくしてからお試しください。</string>
+    <string name="storage_download_error_check">地図を正しく受け取れなかったため、インストールしていません。もう一度ダウンロードしてください。</string>
+    <string name="storage_download_error_busy">ダウンロードサービスが混み合っています。しばらくしてからお試しください。</string>
+    <string name="storage_download_error_write">この端末に地図を保存できませんでした。空き容量を確認して、もう一度お試しください。</string>
+    <string name="storage_download_error_not_offered">この地図はまだダウンロードできません。</string>
+    <string name="storage_download_error_built_in">この地図は最初から入っています。</string>
+    <string name="storage_download_error_running">この地図はすでにダウンロード中です。</string>
+    <plurals name="storage_download_partial_fmt">
+        <item quantity="other">遊べますが、%1$d 個の部分が足りません。</item>
+    </plurals>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">IC乗車券の精算</string>
     <string name="advisor_clearing_estimate_tag">試算</string>
@@ -407,8 +474,12 @@
     <string name="advisor_disruption_unavailable">この路線の代行輸送はまだ試算できません。</string>
     <string name="advisor_disruption_overview_fmt">運転見合わせ中：%1$s</string>
     <string name="advisor_disruption_overview_hint">路線を開くと代行輸送の試算を表示します。</string>
-    <string name="advisor_diagram_healthy_fmt">異常なし・%1$d本を確認</string>
-    <string name="advisor_diagram_anomalies_fmt">異常 %1$d件</string>
+    <plurals name="advisor_diagram_healthy_fmt">
+        <item quantity="other">異常なし・%1$d本を確認</item>
+    </plurals>
+    <plurals name="advisor_diagram_anomalies_fmt">
+        <item quantity="other">異常 %1$d件</item>
+    </plurals>
     <string name="advisor_diagram_no_service">路線が運行間隔どおりに走っている間に診断します。</string>
     <string name="advisor_diagram_pill_bunching">団子運転</string>
     <string name="advisor_diagram_pill_gap">間隔の開き</string>
@@ -426,7 +497,9 @@
     <string name="overtake_badge_hold">待機</string>
     <string name="overtake_layout_assumed">配線が不明なため、本線2線として試算しています。</string>
     <string name="traction_estimate_tag">推定</string>
-    <string name="traction_fleet_count_fmt">%1$d編成</string>
+    <plurals name="traction_fleet_count_fmt">
+        <item quantity="other">%1$d編成</item>
+    </plurals>
     <string name="traction_crossings_heading">電源切替区間</string>
     <string name="traction_min_entry_fmt">最低進入 %1$d km/h</string>
     <string name="hsr_air_heading">高速鉄道と航空の運賃競争</string>
@@ -440,7 +513,9 @@
     <string name="hsr_air_fare_ceiling">利用者が払える上限</string>
     <string name="hsr_air_partial_note">路線パネルで開いた路線だけを計測しています。</string>
     <string name="hsr_air_estimate_note">標準運賃で試算しています。</string>
-    <string name="turnaround_cars_assumed_fmt">地図上に列車がないため、%1$d両編成として試算しています。</string>
+    <plurals name="turnaround_cars_assumed_fmt">
+        <item quantity="other">地図上に列車がないため、%1$d両編成として試算しています。</item>
+    </plurals>
     <string name="turnaround_platform_assumed">ホーム長が不明なため、列車が収まるものとして試算しています。</string>
     <string name="turnaround_estimate_note">最も遅れている列車が終着駅に着いた場合の試算です。</string>
     <string name="holiday_ops_heading">休日の輸送予測</string>
@@ -486,7 +561,9 @@
     <string name="dwell_bottleneck_boarding">乗車に最も時間がかかっています。</string>
     <string name="dwell_bottleneck_opposing">降りる人と乗る人がぶつかっています。</string>
     <string name="dwell_bottleneck_standing">ドア付近の立ち客が乗り降りを遅らせています。</string>
-    <string name="dwell_cars_assumed_fmt">到着予定の列車がないため、%1$d両編成として試算しています。</string>
+    <plurals name="dwell_cars_assumed_fmt">
+        <item quantity="other">到着予定の列車がないため、%1$d両編成として試算しています。</item>
+    </plurals>
     <string name="dwell_estimate_note">次の列車のドア1か所での試算です。ゲームには影響しません。</string>
     <string name="bus_ops_heading">バス運行の試算</string>
     <string name="bus_vehicle_minibus">小型バス</string>
@@ -507,7 +584,13 @@
     <string name="bus_ops_no_limit">この地図の車高規定はまだありません。</string>
     <string name="bus_ops_dwell_fmt">満員で乗車%1$d人・降車%2$d人：停車%3$d秒</string>
     <string name="bus_ops_crowded">車内が混雑しているため、一人ひとりの乗り降りに時間がかかります。</string>
-    <string name="bus_ops_daily_fmt">%2$dkmの路線で1日%1$d便、%3$d台</string>
+    <string name="bus_ops_daily_fmt">%2$dkmの路線で1日%1$s、%3$s</string>
+    <plurals name="bus_ops_departures_fmt">
+        <item quantity="other">%1$d便</item>
+    </plurals>
+    <plurals name="bus_ops_buses_fmt">
+        <item quantity="other">%1$d台</item>
+    </plurals>
     <string name="bus_ops_daily_total">1日の運行費</string>
     <string name="bus_ops_energy">燃料・電力</string>
     <string name="bus_ops_maintenance">整備</string>
@@ -555,7 +638,7 @@
     <string name="coach_buy_first_line">「建設」をタップして、買収する実在の路線を選びましょう。</string>
     <string name="coach_set_headway">路線をタップして、運転間隔を決めましょう。</string>
     <string name="coach_follow_in_3d">「追従」をタップすると、3Dで列車を追いかけられます。</string>
-    <string name="coach_camera_3d_gestures">ドラッグで回転、ピンチで拡大縮小、2本指で移動。</string>
+    <string name="coach_camera_3d_gestures">ドラッグで回転、ピンチで拡大縮小、2本指で移動。2本指を横に並べて上へ動かすと、街のスカイラインを見渡せます。</string>
     <string name="coach_check_finance">「財務」をタップして、今日の運賃収入と費用を確認しましょう。</string>
     <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
     <string name="coach_step_a11y_fmt">ヒント %2$d 件中 %1$d 件目</string>
@@ -591,10 +674,35 @@
     <string name="network_overview_zoom_in">拡大</string>
     <string name="network_overview_zoom_out">縮小</string>
     <string name="network_overview_show_all">路線網全体を表示</string>
-    <string name="network_overview_map_a11y_fmt">路線網マップ。%1$d路線、%2$d駅。「路線」と「駅」のタブに一覧があります。</string>
+    <string name="network_overview_map_a11y_fmt">路線網マップ。%1$s、%2$s。「路線」と「駅」のタブに一覧があります。</string>
+    <plurals name="network_overview_map_lines_fmt">
+        <item quantity="other">%1$d路線</item>
+    </plurals>
+    <plurals name="network_overview_map_stations_fmt">
+        <item quantity="other">%1$d駅</item>
+    </plurals>
     <string name="network_overview_open_line">路線の詳細を開く</string>
     <string name="network_overview_fly_here">移動して選択</string>
     <string name="network_overview_open_station">駅の詳細を開く</string>
+    <string name="network_overview_layer_population">人口</string>
+    <string name="network_overview_layer_load">輸送量</string>
+    <string name="network_overview_layer_coverage">カバー範囲</string>
+    <string name="network_overview_layer_population_a11y">人口レイヤー：人が住んでいる場所</string>
+    <string name="network_overview_layer_load_a11y">輸送量レイヤー：各区間の列車の混み具合</string>
+    <string name="network_overview_layer_coverage_a11y">カバー範囲レイヤー：近くに駅がある人とない人</string>
+    <string name="network_overview_map_layer_a11y_fmt">表示中のレイヤー：%1$s。</string>
+    <string name="network_overview_population_key">約1 km四方の住民数</string>
+    <string name="network_overview_no_population">このマップには人口データがありません。</string>
+    <string name="network_overview_load_key">直近1時間の列車の混み具合（方向別）</string>
+    <string name="network_overview_load_none">旅客列車のデータはまだありません。列車が走ると区間ごとに表示されます。</string>
+    <string name="network_overview_load_empty">空き</string>
+    <string name="network_overview_load_full">満員</string>
+    <string name="network_overview_load_over">定員超過</string>
+    <string name="network_overview_coverage_share_fmt">駅から800 m以内の住民と雇用：%1$s（直線距離による推定）</string>
+    <string name="network_overview_under_one_percent">1%未満</string>
+    <string name="network_overview_covered">駅から800 m以内</string>
+    <string name="network_overview_covered_empty">800 m以内・人なし</string>
+    <string name="network_overview_uncovered">駅が届いていない人</string>
     <string name="station_cutaway_title">駅の断面ビュー</string>
     <string name="station_cutaway_station">民權西路駅</string>
     <string name="station_cutaway_open">この駅の中を見る</string>
@@ -659,4 +767,27 @@
     <string name="line_timetable_runs">1日の本数（両方向）</string>
     <string name="line_timetable_round_trip">1往復</string>
     <string name="line_timetable_minutes_fmt">約%1$d分</string>
+    <!-- Decision 1970: the low rail-level view on the follow card; a line alone on the network overview and its page. -->
+    <string name="follow_rail_level">レール目線</string>
+    <string name="follow_rail_level_a11y">レールすれすれの低い視点</string>
+    <string name="network_overview_show_line">この路線をマップで見る</string>
+    <string name="network_overview_show_every_line">すべての路線をもう一度表示</string>
+    <string name="network_overview_line_details">詳細</string>
+    <string name="network_overview_line_details_a11y_fmt">%1$sの詳細</string>
+    <string name="network_overview_map_line_a11y_fmt">単独で表示中の路線：%1$s。</string>
+    <string name="line_show_on_overview">路線網マップでこの路線を見る</string>
+    <string name="line_show_on_overview_a11y_fmt">路線網マップで%1$sを見る</string>
+    <!-- Decision 2006: the 3D map's compass. -->
+    <string name="map3d_compass_reset_north">北を上にする</string>
+    <!-- Decision 2034: the network's records and its postcard. -->
+    <string name="network_records_title">路線網の記録</string>
+    <string name="network_records_waiting">路線網を集計しています</string>
+    <string name="postcard_make">ポストカードを作る</string>
+    <string name="postcard_title">路線網ポストカード</string>
+    <string name="postcard_company_name">会社名</string>
+    <string name="postcard_company_name_default">マイ鉄道</string>
+    <string name="postcard_appearance">外観</string>
+    <string name="postcard_light">ライト</string>
+    <string name="postcard_dark">ダーク</string>
+    <string name="postcard_share_failed">ポストカードを共有できませんでした。もう一度お試しください。</string>
 </resources>

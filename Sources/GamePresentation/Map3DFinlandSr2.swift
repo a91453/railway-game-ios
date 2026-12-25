@@ -5,10 +5,11 @@ import Map3DMeshData
 /// livery it runs in now), as the local studio modelled it in Blender
 /// from photographs and the published dimensions (19.02 m over buffers,
 /// 3.00 m wide, 4.31 m to its lowered pantographs, Bo'Bo' on the 1,524 mm
-/// gauge): a rounded cab at each end with a raked windscreen, the grey
+/// gauge; its back one raised to the wire, decision 1951,
+/// ``Map3DFinlandPantograph``): a rounded cab at each end with a raked windscreen, the grey
 /// roof band with its row of grilles, the green band and the green slanted
 /// block at each side's left-hand end, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-sr2-loco-2026-11/revision-4`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// company mark, lettering or number is drawn. Its cab windows are dark
@@ -50,7 +51,8 @@ public enum Map3DFinlandSr2 {
             guard abs(x) < cabWindows else { continue }
             for i in start..<start + 3 { vertices[i].layer = Map3DVertex.plain }
         }
-        return Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+        let lowered = Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+        return Map3DFinlandPantograph.sr2.raised(on: lowered, far: far)
     }
 
     /// The palette index of the studio's `mask`, the cab windows' dark
@@ -66,7 +68,7 @@ public enum Map3DFinlandSr2 {
 
 extension Map3DFinlandSr2 {
     /// Decision 782: its set, near and far, its showcase row and its
-    /// cars' triangles (the Sr2 11,644 near and 4,116 far, the coach
+    /// cars' triangles (the Sr2 11,704 near and 4,080 far, the coach
     /// 6,736 and 3,076, FINLAND-TRAINS-2's control car 7,104 and 3,362)
     /// and lengths (the Sr2 19.02 m, the coach 26.40 m, the control car
     /// 27.40 m).
@@ -77,7 +79,7 @@ extension Map3DFinlandSr2 {
             Map3DShowcase.Entry(key, "Finnish intercity, Sr2 electric", "芬蘭城際列車（Sr2 電力機車）", .finland,
                                 cars: cars, most: 10, gauge: 1.524),
         ],
-        triangles: 3_000...11_700, length: 19.0...27.45)
+        triangles: 3_000...11_710, length: 19.0...27.45)
 }
 
 extension Map3DTrainSet {

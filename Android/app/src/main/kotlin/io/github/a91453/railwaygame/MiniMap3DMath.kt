@@ -291,13 +291,13 @@ data class MiniMapCameraPose(
          * looks along `(sin yaw, −cos yaw)` in (east, south): heading = yaw.
          * Its pitch is the eye's elevation above the horizon, so iOS's tilt
          * (0 = straight down) is `90° − pitch`. The vertical field of view is
-         * [computeAdaptiveVerticalFovDegrees], the one the controller projects with.
+         * [CameraOrbitalState.lensDegrees], the one the controller projects with.
          */
         fun fromOrbit(orbit: CameraOrbitalState): MiniMapCameraPose? {
             val width = max(orbit.viewportWidth, 1).toDouble()
             val height = max(orbit.viewportHeight, 1).toDouble()
             val aspect = width / height
-            val vFov = Math.toRadians(computeAdaptiveVerticalFovDegrees(aspect))
+            val vFov = Math.toRadians(orbit.lensDegrees(aspect))
             val tiltFromVertical = Math.toRadians(90.0 - orbit.pitchDeg)
             return fromCamera(
                 targetX = orbit.targetX,

@@ -268,6 +268,9 @@ extension RealLineDepotSite {
     /// into eighteen real stabling tracks of the yard at least 4.1 m apart
     /// (among ways 157351412 to 157351441), holding all eighteen intermediate
     /// overnight eight-car sets.
+    /// Decision 1990: still behind the switch under either rules: its lead
+    /// opens toward Hineno station only, so a set off Wakayama turns back
+    /// there, one after another (docs/decisions/1990.md).
     static let hinenoOnRealTracks = RealLineDepotSite(
         line: "jrwest:R", english: "Hineno Depot", chinese: "日根野支所",
         junction: (34.388790, 135.329775),
@@ -284,6 +287,9 @@ extension RealLineDepotSite {
     /// (ways 296426159, 296426165, 296426162, 296426152, 618019975,
     /// 618019970, 618019974, 296426146 and 296426167), preserving
     /// ``stablesFor`` for Osaka-Namba.
+    /// Decision 1990: still behind the switch: nine berths for the ten sets
+    /// of the night leave the tenth on Tsuruhashi's main-line platform, and
+    /// the line stops behind it (docs/decisions/1990.md).
     static let saidaijiOnRealTracks = RealLineDepotSite(
         line: "kintetsu:A", english: "Saidaiji Depot", chinese: "西大寺檢車區",
         junction: (34.692301, 135.785358),

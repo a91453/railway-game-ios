@@ -80,6 +80,7 @@ Laying the lines…	線路を敷設中…
 Laying…	敷設中…
 Laying… {0}/{1}	敷設中… {0}/{1}
 Lays the real railway lines with stations in view and starts their trains.	画面内の実在の鉄道を駅ごと敷き、列車の運行を始めます。
+Leaning the 3D map over from high up, the far edge of the land now fades into the sky instead of stopping at a hard line.	3Dマップを高所から傾けて見たとき、遠方の地表がくっきり切れず空へ滑らかに溶け込むようになりました。
 Leave Photo Mode	撮影モードを終了
 Leave Transfer Group	乗り換えグループから外れる
 Leave Without Saving	保存せずに終了
@@ -116,7 +117,9 @@ Lessons: {0}	レッスン：{0}
 Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
 Level	水平
+Level crossings, viaduct noise barriers, Taiwan concrete poles and platform screen doors now match each region, with no heavy-rail gates in Hong Kong.	踏切や高架の防音壁、台湾のコンクリート電柱、ホームドアが各地の実物に準拠し、香港の重量鉄道踏切の遮断機は表示されなくなりました。
 Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
+Lever Direction	マスコンの操作方向
 Liabilities and equity	負債・純資産
 Licence	ライセンス
 Licences	ライセンス
@@ -128,6 +131,8 @@ Light green	薄緑
 Light metro	小型地下鉄
 Light monorail	小型モノレール
 Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
+Light rail and tram street crossings no longer have railway barriers and bells, only their road markings.	LRTや路面電車の交差点から鉄道用遮断機と警報音を除き、路面標示のみにしました。
+Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Limit {0}	制限 {0}
 Limited budget	予算不足
@@ -142,6 +147,7 @@ Line code {0}	路線記号 {0}
 Line name	路線名
 Line power and traction	路線の電力・牽引
 Line style	路線スタイル
+Line with the most stations	駅が最も多い路線
 Line {0} of {1}	路線{0}／{1}
 Line {0}, {1} riding of {2}	{0}線、乗車{1}／定員{2}
 Line's default	路線の既定
@@ -156,6 +162,7 @@ Link all {0} towns by rail	全{0}町を鉄道で結ぶ
 Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
+List all trains	すべての列車を表示
 Lists what needs you.	対応が必要なことを一覧にします。
 Liu Mingchuan's Railway	劉銘伝の鉄道
 Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
@@ -177,6 +184,7 @@ Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than 
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
 Local	各駅停車
 Local Feeder	地域接続
+Local convention	各地域の方式
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
@@ -186,6 +194,7 @@ Long section	縦断面
 Long section and costs	縦断面と費用
 Long-haul wide-body jet	長距離大型ワイドボディ機
 Longer than the platforms at {0}, so its last car stops past the end: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームより長く、最後尾がホームからはみ出します：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
+Longest line	最長の路線
 Longest line {0}: about {1} km, run as {2}.	最長路線 {0}：約 {1} km、{2}として計算。
 Look	外観
 Look Out of the Left Window	左側の車窓を見る
@@ -194,6 +203,7 @@ Look round it as it is. Nothing here is saved, and your own game is still there.
 Looking for a height that works…	敷ける高さを探しています…
 Looking out of the left window. Tap again for the right.	左側の窓の外を見ています。もう一度タップすると右側に切り替わります。
 Looking out of the right window. Tap again for the left.	右側の窓の外を見ています。もう一度タップすると左側に切り替わります。
+Looks ahead from 1 m above the rails, for a stronger sense of speed.	レールから1 mの高さで前方を見て、スピード感を高めます。
 Looks ahead from the bridge.	ブリッジから前方を見ます。
 Looks ahead from the driver's seat.	運転席から前方を見ます。
 Looks far over the town from low down. Tap again to turn a quarter turn.	低い位置から町を遠く見渡します。もう一度タップで90°回転します。
@@ -202,6 +212,7 @@ Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
 Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
+Low rail-level view	レールすれすれの低い視点
 Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
@@ -330,6 +341,8 @@ Month {0} against the month before	{0}か月目と前月の比較
 Month {0} report: {1}	{0}か月目の月報：{1}
 Monthly report	月次レポート
 More	その他
+More Kansai landmarks: Kyocera Dome, Hanazono Rugby Stadium, Kyoto Racecourse, Shimamoto Distillery, Rinku Gate Tower and three big wheels.	京阪神の新名所：京セラドーム大阪、東大阪市花園ラグビー場、京都競馬場、島本町の赤レンガ蒸溜所、りんくうゲートタワー、3基の大観覧車。
+More Taiwan landmarks: Taichung Prefectural Hall, Dajia and Beigang temples, Lugang Folk Arts, Tainan Great South Gate, National Stadium and Great Harbor Bridge.	中南台湾の新ランドマーク：台中州庁、大甲鎮瀾宮、北港朝天宮、鹿港民俗文物館、台南大南門、高雄国家体育場、大港橋。
 More and more customers come into town by train to buy tea. Shouldn't the ones who ride further pay a bit more?	列車で町へ茶を買いに来るお客がどんどん増えている。遠くから乗る人には、少し多めに払ってもらってもいいんじゃないか？
 More options	その他のオプション
 More people are starting to take the train. Put stations where the people are, and right in the middle of town is best.	列車に乗る人が増えてきました。駅は人のいる所に置きましょう。町の真ん中がいちばんです。
@@ -462,7 +475,9 @@ Net profit {0} · equity {1}	純利益 {0} · 純資産 {1}
 Net worth	純資産
 Network	路線網
 Network Flow	路線網分析
+Network Overview shows faint coasts, roads and town names offline; Taiwan streets gain real awnings, and long 3D follow runs smoother.	路線網全体図にオフラインでも海岸線・幹線道路・地名を淡く表示。台湾の街並みに庇や浅色タイル壁を加え、長時間の3D追従も滑らかになりました。
 Network Postcard	路線網ポストカード
+Network Records	路線網の記録
 Network Status Wall	路線網状況表示盤
 Network example	路線網の例
 Network expansion	路線網の拡張
@@ -474,6 +489,7 @@ New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
 New Line…	新しい路線…
 New Station	新しい駅
+New Taipei 3D landmarks: Taipei Dome, Taipei Performing Arts Center, Taipei Music Center, Tao Zhu Yin Yuan, National Palace Museum and Taipei Arena.	台北の3D新ランドマーク：台北ドーム、台北パフォーミングアーツセンター、台北流行音楽センター、陶朱隠園、国立故宮博物院、台北アリーナ。
 New Taipei Metro	新北MRT
 New Taipei Metro Sanying line	新北MRT三鶯線
 New Taipei Metro operating statistics	新北MRTの営業統計
@@ -484,10 +500,15 @@ New Town	ニュータウン
 New Tze-Chiang	新自強号
 New Year	元日
 New Year's Eve countdown	年越しカウントダウン
+New and rebuilt Northern Taiwan landmarks: Taipei's four city gates, National Taiwan Museum, Taoyuan Main Library, Fort San Domingo and Hsinchu City God Temple.	北台湾の新ランドマーク：台北府城の4つの古城門、国立台湾博物館、桃園市立図書館新総館、淡水紅毛城、新竹都城隍廟。
 New best! {0}	新記録！{0}
 New borrowing	新規借入額
+New in Kaohsiung and Kenting: Weiwuying, 85 Sky Tower, Cruise Terminal, Exhibition Center, Dream Mall, Arena, Main Library, Takow Consulate, Eluanbi Lighthouse and Aquarium.	高雄・墾丁に新名所：衛武営、高雄85ビル、旅運中心、展覧館、夢時代、高雄アリーナ、市立図書館、打狗英国領事館、鵝鑾鼻灯台、海生館。
+New in Northern and Central Taiwan: National Taichung Theater, Shihsanhang Museum, Hsinchu East Gate, Lanyang Museum, Chung Tai Chan Monastery and Lugang Longshan Temple.	台湾北部・中部に新名所：台中国家歌劇院（屋上庭園と噴水付き）、十三行博物館、新竹迎曦門、蘭陽博物館、中台禅寺、鹿港龍山寺。
+New in Tainan and Chiayi: Confucius Temple, Judicial Museum, Chimei Museum, Anping Old Fort, Eternal Golden Castle, Tainan Art Museum 2, Hayashi Store and Palace Museum South.	台南・嘉義に新名所：台南孔子廟、司法博物館、奇美博物館、安平古堡、億載金城、台南市美術館2館、林百貨、故宮南院。
 New line	新しい路線
 New line from here	この駅から新しい路線
+New on Rovaniemi's 3D map: Arktikum rebuilt on both sides of the highway, plus Pilke, the Aalto Center, Korundi and the Ounasvaara ski jumps.	ロヴァニエミの3Dマップに一新されたアルクティクムのほか、ピルケ、アアルトセンター、コルンディ、オウナスヴァーラのジャンプ台が登場しました。
 New panels add a Shinkansen departure board, freight tonnage and shunting, airport apron turnaround, rail-replacement bus bridges, overtake loops, traction neutral sections, degraded signal advice, multi-line blueprints, and save health checks.	新幹線発車案内、貨物牽引・入換、空港エプロン折り返し、代行バス輸送、待避線、デッドセクション、代用閉塞、複数路線設計図、セーブ健全性の各案内パネルを追加しました。
 New track on the ground	新線路：地平
 New track {0} above the ground	新線路：地上{0}
@@ -532,9 +553,11 @@ Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
+Nishi-Kyushu Shinkansen	西九州新幹線
 Nishi-Kyushu Shinkansen N700S Kamome	西九州新幹線 N700S かもめ
 No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
+No Records Yet	記録はまだありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
 No Trip Right Now	今は走れる運用がありません
@@ -645,7 +668,10 @@ No track yet	線路なし
 No track yet. Tap Lay, then where it starts and where it ends, then ✓.	まだ線路がありません。「敷く」をタップし、起点と終点をタップしてから✓を押してください。
 No train	列車なし
 No train in the next {0} min. Next at {1}.	{0}分以内に列車はありません。次は{1}。
+No train is delayed.	遅延している列車はありません。
 No train is due in the next three hours.	今後3時間に到着する列車はありません。
+No train is off the track.	線路外の列車はありません。
+No train is overloaded.	定員超過の列車はありません。
 No train is running yet.	まだ走っている列車がありません。
 No train is scheduled to depart in the next three hours.	今後3時間にこの駅を発車する列車はありません。
 No train matches.	該当する列車はありません。
@@ -688,6 +714,7 @@ Normal	通常
 Normal operation	通常運転
 North	北
 North-Link Line	北廻線
+Northernmost station	最北端の駅
 Nose	機首
 Not Now	今はしない
 Not a valid melody share code (expected ATL1:…).	有効なメロディ共有コードではありません（ATL1:…が必要です）。
@@ -755,6 +782,7 @@ Of which storage rent	うち保管料
 Off	オフ
 Off (Voice only)	オフ（音声のみ）
 Off one side, on the other	片側で降車、反対側で乗車
+Off track	線路外
 Off your map ({0})	地図外（{0}）
 Off, you play on the 2D map. The tutorial and lessons always use it.	オフにすると2D地図で遊びます。チュートリアルとレッスンは常に2D地図です。
 Off-Station Bus Feeders	駅外バス接続情報
@@ -787,13 +815,16 @@ On Hong Kong’s map, how many passengers and flights the airport has in a day, 
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
+On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.	京阪神の3Dマップにある阪神甲子園球場の形と高さです。
 On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.	京阪神の3Dマップで、あべのハルカスの形と建つ地面。
+On Kansai’s 3D map, the shapes of the Kobe Maritime Museum and Kyocera Dome Osaka and the ground they stand on.	京阪神の3Dマップにある神戸海洋博物館と京セラドーム大阪の形と、建っている地面です。
 On Kansai’s map, how many passengers and flights each of these airports has in a day, and where their flights go.	関西の地図で、これらの空港それぞれの1日の旅客数と便数、および就航先。
 On Kansai’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded.	京阪神の3D地図の建物の形と用途、および記録のある階数。
 On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and place names, on the flat map and the 3D map.	京阪神の地図の海と湖と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
 On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
@@ -841,6 +872,8 @@ On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hine
 On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.	京阪神の地図で京阪本線・鴨東線・中之島線と南海本線・空港線を買収でき、京橋、淀屋橋、難波、新今宮、関西空港で乗り換えられます。
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
+On the Kansai map, the Nankai Airport Line you buy now stands beside the JR line at Rinku Town, across one shared platform.	京阪神マップで購入した南海空港線が、りんくうタウン駅でJR関西空港線と隣り合い、同じホームを共用するよう修正しました。
+On the Kyushu 3D map: Nagasaki's Sofukuji Temple, with its red gates, and Suwa Shrine at the top of its long stone stairs, each on the terraces of its real hillside.	九州の3Dマップに長崎の崇福寺と諏訪神社が登場。朱塗りの門や長い石段が、実際の山の斜面に沿って段々に並びます。
 On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。
 On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.	九州マップで豊肥本線を先に購入していても、熊本市電A系統が交差高さ不足で買えなくなる問題を直しました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
@@ -855,6 +888,7 @@ On the Taiwan real-world map you can buy the South-Link Line from Fangliao to Ta
 On the card, turn on Freight line, then tap Open Line.	カードで「貨物路線」をオンにしてから、「路線を開業」をタップします。
 On the first of every month the city asks for up to three things. Take one on and meet it in time: the subsidy is paid on the first of the next month and the city trusts you a star more. Missing one costs a star, never money. Two stars of trust let you hold two at once, four stars three.	毎月1日に都市が最大3件の依頼を出します。引き受けて期限内に達成すると、翌月1日に補助金が入り、信頼が星1つ上がります。未達成なら星1つ下がるだけで、お金は取られません。星2つで2件、星4つで3件まで同時に引き受けられます。
 On the ground	地平
+On the map of Taiwan, buildings in 3D stand closer to their real heights.	台湾の地図で、3Dの建物が実際に近い高さになります。
 On the map, arrows on a line's colour show a track its trains take one way only.	地図上の路線色の矢印は、列車がその線路を一方向にしか通らないことを示します。
 On the mark	停止位置ぴったり
 On the real-world map of Taiwan you can buy the North-Link Line from Su'aoxin to Hualien, with its Hualien depot and real timetable. It shares Su'aoxin with the Yilan Line.	台湾の実在の地図で北廻線（蘇澳新〜花蓮）を花蓮機務段と実際の時刻表付きで買収できます。蘇澳新駅は宜蘭線と共用です。
@@ -986,6 +1020,7 @@ Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
 Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines, Kintetsu’s Namba and Nara Lines, Keihan’s Main, Oto and Nakanoshima Lines and Nankai’s Main and Airport Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線、京阪電鉄（京阪本線・鴨東線・中之島線）、南海電鉄（南海本線・空港線）の各路線と、中国語・英語・日本語の駅名。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
+Osaka and Nara landmarks: Todaiji, Heijo Suzakumon and Audience Hall, Shitennoji, Sumiyoshi Taisha, Central Public Hall and Kishiwada Castle.	大阪・奈良の史跡：東大寺大仏殿、平城宮跡朱雀門・第一次大極殿、四天王寺、住吉大社、大阪市中央公会堂、岸和田城。
 Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
@@ -1019,6 +1054,7 @@ Over the limit for {0} s	{0}秒間速度超過
 Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
+Overloaded	定員超過
 Overnight stand shortage · {0}	夜間駐機は{0}機分不足
 Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図

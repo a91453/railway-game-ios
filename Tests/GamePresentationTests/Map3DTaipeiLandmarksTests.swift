@@ -21,24 +21,21 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     }
 
     private static let wall = Map3DColor.rgb(0xF5F1E9)
-    /// Decision 1900: the pale blue panes of Taipei Main Station's crown,
-    /// which nothing else in a new game's scene there has: the tests know
-    /// the station by them.
-    private static let crownPane = Map3DPalette.commPanelGlass
-    private static let canopyGrass = Map3DColor.rgb(0xCFE0C8)
+    /// Decision 1900: the silver trim of Taipei Main Station's crown, which
+    /// nothing else in a new game's scene there has: the tests know the
+    /// station by it. (Its pale blue panes are the Shin Kong Life Tower's
+    /// store windows too since decision 1910.)
+    private static let crownTrim = Map3DPalette.tymetroSilver
     private static let flatRoof = Map3DColor.rgb(0xE6E4E0)
 
     /// OSM specifications (ODbL):
     /// - Taipei 101: relation 11551064, spire way 615183623 (height = 508 m).
     /// - Taipei Main Station: way 23641610 (height = 30 m to its eaves,
     ///   roof:height = 18 m over them: 48 m, decision 1900).
-    /// - Kaohsiung Main Station: relation 14940189, outer canopy way 1298938821
-    ///   (664.78 m east-west × 333.87 m north-south; canopy crest 23 m); the
-    ///   old station on its plaza is `Map3DKaohsiungOldStationTests`' (decision
-    ///   1898).
-    private static let kaohsiungCanopyLength: Float = 664.78
-    private static let kaohsiungCanopyWidth: Float = 333.87
-    private static let kaohsiungCanopyHeight: Float = 23.0
+    /// - Kaohsiung Main Station: its two towers, ways 1298938833 and
+    ///   1298938834; the canopy round them is `Map3DKaohsiungNewStationTests`'
+    ///   (decision 2003), the old station on its plaza
+    ///   `Map3DKaohsiungOldStationTests`' (decision 1898).
     /// Decision 457 (later): the joint-development towers, 10 and 11
     /// floors by the news, 3.5 m a floor.
     private static let kaohsiungOfficesHeight: Float = 35
@@ -52,19 +49,20 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let kaohsiung85Width: Float = 68.21
     private static let kaohsiung85Height: Float = 378.0
     private static let kaohsiung85CrownHeight: Float = 347.5
-    /// Decision 550: Taipei Shin Kong Life Tower (OSM way 204711206 outer
-    /// footprint 84.90 m × 40.26 m, building:levels = 51, height = 244.15 m;
-    /// stepped podium ways 644774205..644774218 height = 46.56 m & 63.20 m,
-    /// way 644774201 height = 78.56 m, north 18F turret way 644774185
-    /// height = 86.24 m; main tower shaft way 644774181 height = 211.04 m
-    /// with 44F/46F/48F setbacks ways 644774184..644774200 at 187.36 m,
-    /// 195.68 m & 203.36 m; crown collar way 644774173 height = 214.88 m &
-    /// stepped crown penthouse way 644774171 height = 237.67 m).
-    private static let shinKongLength: Float = 84.90
-    private static let shinKongWidth: Float = 40.26
+    /// Decision 550, the studio's model since decision 1910: Taipei Shin
+    /// Kong Life Tower along its own axes, x its length (north): OSM way
+    /// 204711206 is 85.32 m x 40.23 m, but its northern 3.6 m is the porch
+    /// OSM also draws as a building of its own (way 616097083), which the
+    /// model leaves out: 81.15 m x 40.20 m, its windows' edges; on the
+    /// ground 80.8 m x 36.09 m, the hall drawn in 2 m each side. Stepped
+    /// podium 46.56 m, 63.20 m and 78.56 m, the northern bay (way
+    /// 644774185) 86.24 m, the shaft (way 644774181) 211.04 m, the crown's
+    /// pyramid (way 644774171) 237.67 m, the mast 244.15 m.
+    private static let shinKongLength: Float = 81.15
+    private static let shinKongWidth: Float = 40.20
+    private static let shinKongGroundLength: Float = 80.80
+    private static let shinKongGroundWidth: Float = 36.09
     private static let shinKongHeight: Float = 244.15
-    private static let shinKongPodiumHeight: Float = 78.56
-    private static let shinKongNorthTurretHeight: Float = 86.24
     private static let shinKongShaftHeight: Float = 211.04
     private static let shinKongCrownHeight: Float = 237.67
     /// Decision 1154: Changhua Roundhouse (OSM way 220285047 outer footprint
@@ -78,11 +76,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let changhuaRoundhouseHeight: Float = 10.28
     private static let changhuaRoundhouseRoofHeight: Float = 8.43
     private static let changhuaRoundhouseCorniceHeight: Float = 7.06
-    /// Decision 592: Kaohsiung Great Harbor Bridge (OSM relation 15430334,
-    /// bridge outline way 1137765107: 126.44 m × 15.38 m with 110 m swing
-    /// span way 840552016; elevated observation deck 6.95 m, asymmetric
-    /// shell arch canopy 11.20 m, inclined central mast spire 36.0 m),
-    /// Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
+    /// Decision 592: Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
     /// Auditorium Hall way 913343429, nodes 11082673815, 12287197434 &
     /// 13354524802: 183.30 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
     /// roof 27.93 m, Low Wave Tower 58 m, High Wave Tower 85 m, decision 1884),
@@ -94,11 +88,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// building way 255744758 & piers ways 388956315, 388956316: combined
     /// 72.83 m × 34.26 m; main tile roof 10.20 m, flanking 3-storey turrets
     /// 14.80 m, central octagonal clock tower roof 21.50 m & finial 23.0 m).
-    private static let greatHarborBridgeLength: Float = 126.44
-    private static let greatHarborBridgeWidth: Float = 15.38
-    private static let greatHarborBridgeHeight: Float = 36.0
-    private static let greatHarborBridgeShellHeight: Float = 11.20
-    private static let greatHarborBridgeObservationHeight: Float = 6.95
     private static let kaohsiungMusicCenterLength: Float = 183.30
     private static let kaohsiungMusicCenterWidth: Float = 99.39
     private static let kaohsiungMusicCenterHeight: Float = 85.0
@@ -118,7 +107,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
 
     /// The landmarks as OSM has their plans and heights: 101 508 m to its
     /// spire, Taipei Main Station's roof 48 m, Kaohsiung Main Station's
-    /// canopy 23 m (way 1298938821), Kaohsiung 85 Sky Tower 378 m to its spire (way
+    /// hotel tower 38.5 m (way 1298938834), Kaohsiung 85 Sky Tower 378 m to its spire (way
     /// 345038767), Taipei Shin Kong Life Tower 244.15 m to its spire (way
     /// 204711206), Changhua Roundhouse 10.28 m to its 12 smokejack caps
     /// (way 220285047), and Decision 592's Kaohsiung Harbor landmarks;
@@ -139,7 +128,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .kaohsiung85SkyTower: Self.kaohsiung85Height
             case .shinKongLifeTower: Self.shinKongHeight
             case .changhuaRoundhouse: Self.changhuaRoundhouseHeight
-            case .greatHarborBridge: Self.greatHarborBridgeHeight
             case .kaohsiungMusicCenter: Self.kaohsiungMusicCenterHeight
             case .gushanFerryTerminal: Self.gushanFerryHeight
             case .cijinFerryTerminal: Self.cijinFerryHeight
@@ -149,10 +137,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .presidentialOffice: 60
             case .ximenRedHouse: 15.4
             case .grandHotel: 87
-            case .northGate: 15.2
-            case .eastGate: 16.5
-            case .southGate: 19
-            case .smallSouthGate: 14.5
             }
             for model in [full, far] {
                 let top = model.vertices.map(\.z).max() ?? 0
@@ -171,27 +155,24 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             }
             let used = Set(full.vertices.map(\.layer))
             let expectedLayers: Set<Float> = switch landmark {
-            case .taipei101, .kaohsiung85SkyTower, .shinKongLifeTower:
+            case .taipei101, .kaohsiung85SkyTower:
                 [Map3DVertex.curtainGlass, Map3DVertex.towerGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
+            // Decision 1910's: its windows, its crown and its mast's tip.
+            case .shinKongLifeTower: [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             // Decision 1900's models: their windows' panes, where they have
             // any, and the Presidential Office's floodlit tower.
             case .taipeiMainStation, .ximenRedHouse, .grandHotel: [Map3DVertex.plain, Map3DVertex.curtainGlass]
             case .chiangKaiShekMemorialHall, .libertySquareGate: [Map3DVertex.plain]
-            case .kaohsiungMainStation: [Map3DVertex.curtainGlass, Map3DVertex.floorLines]
+            case .kaohsiungMainStation: [Map3DVertex.plain, Map3DVertex.curtainGlass]
             case .changhuaRoundhouse: [Map3DVertex.plain]
             // Decision 1884's model: its canyon's panes.
             case .kaohsiungMusicCenter: [Map3DVertex.plain, Map3DVertex.curtainGlass]
-            case .greatHarborBridge:
-                [Map3DVertex.curtainGlass, Map3DVertex.floodlit, Map3DVertex.glowing]
             case .gushanFerryTerminal, .cijinFerryTerminal:
                 [Map3DVertex.curtainGlass, Map3DVertex.roofTiles, Map3DVertex.floorLines, Map3DVertex.floodlit, Map3DVertex.glowing]
-            case .northGate, .eastGate, .southGate, .smallSouthGate:
-                [Map3DVertex.plain, Map3DVertex.roofTiles]
-            // Decision 1902's models: their doors and panes, and the walls
-            // behind their columns.
-            case .nationalTheater, .nationalConcertHall: [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit]
-            case .sunYatSenMemorialHall:
-                [Map3DVertex.roofTiles, Map3DVertex.floorLines]
+            // Decision 1902's and 1910's models: their doors and panes, and
+            // the walls behind their columns.
+            case .nationalTheater, .nationalConcertHall, .sunYatSenMemorialHall:
+                [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit]
             case .presidentialOffice: [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit]
             }
             XCTAssertTrue(used.isSuperset(of: expectedLayers), "\(landmark)")
@@ -203,7 +184,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: true).indices.count / 3, 5_964)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: false).indices.count / 3, 2_500)
         for landmark in [Map3DTaipeiLandmark.taipei101, .kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
-                         .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
+                         .changhuaRoundhouse, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
             let full = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertLessThanOrEqual(full.indices.count / 3, 6_000, "\(landmark)")
             XCTAssertLessThanOrEqual(far.indices.count / 3, 2_500, "\(landmark)")
@@ -251,10 +232,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             let c = Map3DTaipeiLandmark.palette[name]!
             return (0.2126 * Float(c & 0xFF) + 0.7152 * Float((c >> 8) & 0xFF) + 0.0722 * Float((c >> 16) & 0xFF)) / 255
         }
-        for order in [["goldTile", "hallGlass", "column", "bracket"], ["hallWhite", "blueTile", "doorway"],
+        for order in [["goldTile", "bracket"], ["hallWhite", "blueTile", "doorway"],
                       // Decision 457 (later): the station's trim, walls and
-                      // tiles; the towers' frame, upper and lower glass.
-                      ["trim", "wall", "stationRoof"], ["frame", "glassTop", "glass"]] {
+                      // tiles; the towers' frame and glass.
+                      ["trim", "wall", "stationRoof"], ["frame", "glass"]] {
             for (lighter, darker) in zip(order, order.dropFirst()) {
                 XCTAssertGreaterThan(lightness(lighter), lightness(darker), "\(lighter) over \(darker)")
             }
@@ -271,7 +252,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// ground; each within the landmark budget. The ways of Liberty
     /// Square's gate, its two halls (decision 1902) and the Grand Hotel are
     /// drawn round their eaves, so theirs are measured there, and the Presidential Office Building's
-    /// leaves out its front porch (way 548610154), decision 1900.
+    /// leaves out its front porch (way 548610154), decision 1900. The Sun
+    /// Yat-sen Memorial Hall's way is its eaves too, and its five flights
+    /// of steps lie outside it: the hall is measured over its terrace
+    /// (3.05 m), the steps by ``testTheMemorialHallsStepsReachPastItsEaves``.
     func testCentralTaipeiOnOSMsPlans() {
         let plans: [Map3DTaipeiLandmark: (x: Float, y: Float)] = [
             .chiangKaiShekMemorialHall: (124.4, 147.4), // way 1052759757
@@ -282,10 +266,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             .ximenRedHouse: (91.7, 47.8), // way 222080307
             .sunYatSenMemorialHall: (108.7, 112.5), // way 189788192
             .grandHotel: (109.8, 74.2), // way 25202548
-            .northGate: (15.1, 11.4), // way 238316480
-            .eastGate: (17.7, 13.5), // way 209580573
-            .southGate: (33.8, 19.6), // way 245993047
-            .smallSouthGate: (13.5, 12.5), // way 246651384
         ]
         for (landmark, plan) in plans {
             for model in [landmark.model(full: true), landmark.model(full: false)] {
@@ -293,6 +273,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                     switch landmark {
                     case .libertySquareGate, .nationalTheater, .nationalConcertHall, .grandHotel: true
                     case .presidentialOffice: $0.z < 0.01 && !(abs($0.x) < 10 && $0.y < -40)
+                    case .sunYatSenMemorialHall: $0.z > Self.memorialHallTerrace
                     default: $0.z < 0.01
                     }
                 }
@@ -305,15 +286,13 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertLessThanOrEqual(landmark.model(full: true).indices.count / 3, 6_000, "\(landmark)")
             XCTAssertLessThanOrEqual(landmark.model(full: false).indices.count / 3, 2_500, "\(landmark)")
         }
-        XCTAssertEqual(Set(plans.keys).count, Map3DTaipeiLandmark.allCases.count - 10)
+        XCTAssertEqual(Set(plans.keys).count, Map3DTaipeiLandmark.allCases.count - 9)
         // Each stands within 2 m of its way's minimum box's middle.
         let middles: [Map3DTaipeiLandmark: (Double, Double)] = [
             .chiangKaiShekMemorialHall: (25.03468, 121.52172), .libertySquareGate: (25.03665, 121.51772),
             .nationalTheater: (25.03532, 121.51822), .nationalConcertHall: (25.03700, 121.51922),
             .presidentialOffice: (25.03999, 121.51198), .ximenRedHouse: (25.04208, 121.50651),
             .sunYatSenMemorialHall: (25.04000, 121.56029), .grandHotel: (25.07856, 121.52626),
-            .northGate: (25.04773, 121.51122), .eastGate: (25.03902, 121.51768),
-            .southGate: (25.03513, 121.51502), .smallSouthGate: (25.03691, 121.50809),
         ]
         XCTAssertEqual(Set(middles.keys), Set(plans.keys))
         for (landmark, (latitude, longitude)) in middles {
@@ -322,12 +301,49 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         }
         // None in the colour of Taipei Main Station's crown, which the tests
         // below count the station by.
-        for landmark in plans.keys {
-            XCTAssertFalse(landmark.model(full: true).vertices.contains { $0.color == Self.crownPane }, "\(landmark)")
+        for landmark in Set(plans.keys).union([.shinKongLifeTower]) {
+            XCTAssertFalse(landmark.model(full: true).vertices.contains { $0.color == Self.crownTrim }, "\(landmark)")
         }
     }
 
-    /// Decisions 1900 and 1902: standing, each point of the studio's nine models is
+    /// Just over the Sun Yat-sen Memorial Hall's terrace (3.05 m) and the
+    /// walls of its stairs: what is higher is the hall itself.
+    private static let memorialHallTerrace: Float = 3.2
+
+    /// Decision 1910: the Sun Yat-sen Memorial Hall's five flights of steps
+    /// (OSM's `highway=steps` ways 312174840 to the south, 1334831338 and
+    /// 1334831362 east and west, 312174837 and 312174838 to the north) are
+    /// all that stands past its eaves (way 189788192): each comes down to
+    /// the ground 4.9 m to 6.5 m past the corners of its eaves, close by and
+    /// far off.
+    func testTheMemorialHallsStepsReachPastItsEaves() throws {
+        for full in [true, false] {
+            let vertices = Map3DTaipeiLandmark.sunYatSenMemorialHall.model(full: full).vertices
+            let hall = vertices.filter { $0.z > Self.memorialHallTerrace }, low = vertices.filter { $0.z <= Self.memorialHallTerrace }
+            let west = try XCTUnwrap(hall.map(\.x).min()), east = try XCTUnwrap(hall.map(\.x).max())
+            let south = try XCTUnwrap(hall.map(\.y).min()), north = try XCTUnwrap(hall.map(\.y).max())
+            let past: [(name: String, reach: Float, foot: [Map3DVertex])] = [
+                ("south", south - (low.map(\.y).min() ?? 0), low.filter { $0.y < south - 0.5 }),
+                ("north", (low.map(\.y).max() ?? 0) - north, low.filter { $0.y > north + 0.5 }),
+                ("west", west - (low.map(\.x).min() ?? 0), low.filter { $0.x < west - 0.5 }),
+                ("east", (low.map(\.x).max() ?? 0) - east, low.filter { $0.x > east + 0.5 }),
+            ]
+            for (name, reach, foot) in past {
+                let expected: Float = name == "south" ? 4.95 : name == "north" ? 6.46 : 6.35
+                XCTAssertEqual(reach, expected, accuracy: 0.1, "\(name) \(full)")
+                // Steps alone, down to the ground: lower than the terrace.
+                XCTAssertEqual(foot.map(\.z).min() ?? 1, 0, accuracy: 0.001, "\(name) \(full)")
+                XCTAssertLessThan(foot.map(\.z).max() ?? 9, 3.05, "\(name) \(full)")
+            }
+            // One flight in front, 26.8 m wide between its walls; two
+            // behind, clear of each other in the middle.
+            let front = past[0].foot.map(\.x), back = past[1].foot.map(\.x)
+            XCTAssertEqual((front.max() ?? 0) - (front.min() ?? 0), 28, accuracy: 1.5, "\(full)")
+            XCTAssertTrue(back.contains { $0 < -5 } && back.contains { $0 > 5 } && !back.contains { abs($0) < 5 }, "\(full)")
+        }
+    }
+
+    /// Decisions 1900, 1902 and 1910: standing, each point of the studio's eleven models is
     /// where its survey has it, metres east and north of the landmark's
     /// place, not turned; in their materials' colours, close by and far off
     /// the same size; the Grand Hotel's entrance is its porte-cochère's
@@ -344,6 +360,8 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             .nationalTheater: [-63.57, 58.42, -62.85, 52.80, 37],
             .nationalConcertHall: [-56.08, 61.70, -51.46, 61.51, 37],
             .kaohsiung85SkyTower: [-54.66, 54.66, -78.35, 78.35, 378],
+            .shinKongLifeTower: [-20.32, 20.42, -42.26, 39.03, 244.15],
+            .sunYatSenMemorialHall: [-60.85, 60.98, -61.83, 63.77, 30],
         ]
         XCTAssertEqual(Set(bounds.keys), Set(Map3DTaipeiLandmark.allCases.filter { $0.studio != nil }))
         for (landmark, expected) in bounds {
@@ -375,27 +393,33 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 XCTAssertTrue((lit + walls).allSatisfy { $0.z >= 3.5 && $0.z < 20 }, "\(hall)")
             }
         }
+        // Decision 1910: the Memorial Hall's windows, doors and brick walls
+        // behind its columns are lit, its name board on the front beam is
+        // no window.
+        for full in [true, false] {
+            let vertices = Map3DTaipeiLandmark.sunYatSenMemorialHall.model(full: full).vertices
+            let lit = vertices.filter { $0.layer == Map3DVertex.curtainGlass }
+            XCTAssertEqual(Set(lit.map(\.color)), [Map3DPalette.tymetroDark, Map3DPalette.paneSky])
+            XCTAssertTrue(lit.allSatisfy { $0.y > -45 && $0.z > 3 })
+            XCTAssertEqual(Set(vertices.filter { $0.layer == Map3DVertex.floodlit }.map(\.color)), [Map3DPalette.heritageBrick])
+            let board = vertices.filter { $0.color == Map3DPalette.tymetroDark && $0.y < -45 }
+            XCTAssertFalse(board.isEmpty)
+            XCTAssertTrue(board.allSatisfy { $0.layer == Map3DVertex.plain && $0.z > 17 })
+        }
         let hotel = Map3DTaipeiLandmark.grandHotel, entrance = try XCTUnwrap(hotel.hillsideEntrance)
         let r = hotel.rotation * .pi / 180
         XCTAssertEqual(entrance.x * cos(r) - entrance.y * sin(r), -13.90, accuracy: 0.01)
         XCTAssertEqual(entrance.x * sin(r) + entrance.y * cos(r), -34.40, accuracy: 0.01)
     }
 
-    /// Decision 431: Kaohsiung Main Station's canopy (OSM relation 14940189,
-    /// way 1298938821) matches OpenStreetMap's dimensions within 2 m, with
-    /// outward normals, and stands clear of surface track while allowing
-    /// underground track.
+    /// Decisions 431, 457 and 2003: Kaohsiung Main Station's two towers on
+    /// OpenStreetMap's plans, and nothing else (the canopy round them is the
+    /// studio's), clear of surface track while allowing underground track.
     func testKaohsiungMainStation() throws {
         let station = Map3DTaipeiLandmark.kaohsiungMainStation
         for model in [station.model(full: true), station.model(full: false)] {
-            let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
-            let length = (xs.max() ?? 0) - (xs.min() ?? 0)
-            let width = (ys.max() ?? 0) - (ys.min() ?? 0)
-            let height = (zs.max() ?? 0) - (zs.min() ?? 0)
-            XCTAssertEqual(length, Self.kaohsiungCanopyLength, accuracy: 2.0)
-            XCTAssertEqual(width, Self.kaohsiungCanopyWidth, accuracy: 2.0)
-            XCTAssertEqual(height, Self.kaohsiungHotelHeight, accuracy: 0.01)
-            XCTAssertEqual(model.vertices.filter { $0.color == Self.canopyGrass }.map(\.z).max() ?? 0, Self.kaohsiungCanopyHeight, accuracy: 2.0)
+            let zs = model.vertices.map(\.z)
+            XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.kaohsiungHotelHeight, accuracy: 0.01)
             // The towers on OSM's plans (ways 1298938833, 1298938834:
             // 58.7 m × 104.2 m and 54.2 m × 57.5 m), the offices west of
             // the hotel.
@@ -407,10 +431,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                 let roof = model.vertices.filter { abs($0.z - top) < 0.01 && $0.color == Self.flatRoof }
                 XCTAssertTrue(roof.contains { $0.x >= (xs.min() ?? 0) && $0.x <= (xs.max() ?? 0) })
             }
-            // Canopy grass faces upward; canopy soffit faces downward.
-            let grass = model.vertices.filter { $0.color == Self.canopyGrass }
-            XCTAssertFalse(grass.isEmpty)
-            XCTAssertTrue(grass.allSatisfy { $0.nz > 0 })
+            // Every corner is one of the towers', but for the middle of
+            // each roof.
+            let corners = Set((LandmarkMesh.kaohsiungOffices + LandmarkMesh.kaohsiungHotel).map { SIMD2($0.x, $0.y) })
+            XCTAssertTrue(model.vertices.allSatisfy { corners.contains(SIMD2($0.x, $0.y)) || $0.color == Self.flatRoof })
         }
         let kaohsiungAnchor = GeoAnchor(latitudeDegrees: station.latitude, longitudeDegrees: station.longitude)!
         let world = GameWorld.newGame(anchor: kaohsiungAnchor)
@@ -420,9 +444,9 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(built.keys), [station])
         XCTAssertEqual(triangles(builder.nearMeshes), station.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes), station.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.keptColours.contains(Self.canopyGrass))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Self.flatRoof) })
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
-        let line = stride(from: Float(-300), through: 300, by: 2).map { middle + Map3DPoint($0, 0, 20) }
+        let line = stride(from: Float(-300), through: 300, by: 2).map { middle + Map3DPoint($0, 0, 40) }
         var blocked = self.builder(world)
         blocked.state.track.trackLines = [(line, .surface)]
         XCTAssertTrue(blocked.addTaipeiLandmarks(frame: frame).isEmpty)
@@ -445,9 +469,14 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         let whole = builder.cells(under: LandmarkMesh.corners(station.clearing, origin: middle, rotation: station.rotation))
         XCTAssertTrue(cleared.isSubset(of: whole))
         XCTAssertLessThan(cleared.count * 3, whole.count * 2, "\(cleared.count) of \(whole.count) cells")
-        // Nothing of the model stands on ground left to the city.
-        let model = station.model(full: true).placed(origin: middle, ground: 0, rotation: station.rotation)
-        XCTAssertTrue(model.vertices.allSatisfy { cleared.contains(builder.chunk(of: Map3DPoint($0.x, 0, $0.z))) })
+        // Nothing of the towers, nor of the canopy round them (decision
+        // 2003), stands on ground left to the city.
+        XCTAssertEqual(station.canopy?.id, Map3DKaohsiungNewStation.registration.id)
+        XCTAssertEqual(Map3DTaipeiLandmark.allCases.filter { $0.canopy != nil }, [station])
+        for model in [station.model(full: true), Map3DKaohsiungNewStation.registration.model(full: true)] {
+            let placed = model.placed(origin: middle, ground: 0, rotation: 0)
+            XCTAssertTrue(placed.vertices.allSatisfy { cleared.contains(builder.chunk(of: Map3DPoint($0.x, 0, $0.z))) })
+        }
         // Under the east arm, cleared; the block north of it, the city's.
         XCTAssertTrue(cleared.contains(builder.chunk(of: middle + Map3DPoint(250, 0, 10))))
         XCTAssertFalse(cleared.contains(builder.chunk(of: middle + Map3DPoint(250, 0, -150))))
@@ -530,7 +559,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(built.keys), baySet)
         XCTAssertEqual(triangles(builder.nearMeshes), baySet.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), baySet.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
-        XCTAssertTrue(builder.keptColours.contains(green))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(green) })
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
@@ -541,38 +570,57 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(tunnel.addTaipeiLandmarks(frame: frame).keys), baySet)
     }
 
-    /// Decision 550: Taipei Shin Kong Life Tower's outer footprint and
-    /// height (OSM way 204711206: 84.90 m × 40.26 m × 244.15 m), stepped
-    /// department store podium (ways 644774205..644774218 & 644774201),
-    /// north 18-level turret (way 644774185), main shaft with upper
-    /// setbacks (ways 644774181..644774200), and stepped crown (ways
-    /// 644774173 & 644774171) match OpenStreetMap's dimensions within 2 m,
-    /// and stand clear of surface track while allowing underground track.
+    /// Decision 550, the studio's model since decision 1910: Taipei Shin
+    /// Kong Life Tower's size over all and on the ground (OSM way
+    /// 204711206 without its porch), the roofs of its stepped podium, the
+    /// northern bay's and the shaft's, and its crown, each by itself, lit
+    /// after dark, and it stands clear of surface track while allowing
+    /// underground track.
     func testShinKongLifeTower() throws {
         let tower = Map3DTaipeiLandmark.shinKongLifeTower
-        let brick = Map3DColor.rgb(0xDDA996)
-        let podiumRoof = Map3DColor.rgb(0xEDEEF0)
+        let brown = Map3DPalette.timber
         for model in [tower.model(full: true), tower.model(full: false)] {
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
-            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.shinKongLength, accuracy: 2.0)
-            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), Self.shinKongWidth, accuracy: 2.0)
+            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.shinKongLength, accuracy: 0.1)
+            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), Self.shinKongWidth, accuracy: 0.1)
             XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.shinKongHeight, accuracy: 0.01)
             let ground = model.vertices.filter { $0.z < 0.01 }
             let gxs = ground.map(\.x), gys = ground.map(\.y)
-            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.shinKongLength, accuracy: 2.0)
-            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.shinKongWidth, accuracy: 2.0)
+            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.shinKongGroundLength, accuracy: 0.1)
+            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.shinKongGroundWidth, accuracy: 0.1)
             XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
             XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Stepped podium roof (way 644774201: 78.56 m), north 18-level
-            // turret (way 644774185: 86.24 m), and main shaft top (way 644774181: 211.04 m).
-            let decks = model.vertices.filter { $0.color == podiumRoof }.map(\.z)
-            XCTAssertTrue(decks.contains { abs($0 - Self.shinKongPodiumHeight) < 0.1 })
-            XCTAssertTrue(decks.contains { abs($0 - Self.shinKongNorthTurretHeight) < 0.1 })
-            XCTAssertTrue(decks.contains { abs($0 - Self.shinKongShaftHeight) < 0.1 })
-            // Stepped ziggurat crown penthouse (way 644774171: 237.67 m).
-            let crown = model.vertices.filter { $0.color == brick && $0.z > 220 }
-            XCTAssertEqual(crown.map(\.z).max() ?? 0, Self.shinKongCrownHeight, accuracy: 2.0)
+            // The podium's three roofs, the northern bay's and the shaft's,
+            // each looking up; the bay stands north of the shaft.
+            let roofs = model.vertices.filter { $0.nz > 0.99 }
+            for height: Float in [46.56, 63.20, 78.56, 86.24, Self.shinKongShaftHeight] {
+                XCTAssertTrue(roofs.contains { abs($0.z - height) < 0.02 }, "\(height)")
+            }
+            let bay = roofs.filter { abs($0.z - 86.24) < 0.02 }
+            XCTAssertGreaterThan(bay.map(\.x).min() ?? 0, 15)
+            // It stands in steps: the store, the shaft over it and the
+            // crown over that, each shorter than what carries it.
+            func length(_ heights: ClosedRange<Float>) -> Float {
+                let xs = model.vertices.filter { heights.contains($0.z) }.map(\.x)
+                return (xs.max() ?? 0) - (xs.min() ?? 0)
+            }
+            XCTAssertGreaterThan(length(30...46), 70)
+            XCTAssertEqual(length(100...180), 46.1, accuracy: 0.3)
+            XCTAssertLessThan(length(220...244.15), 24)
+            // The crown: its red granite, the slate pyramid and the mast.
+            let pyramid = model.vertices.filter { $0.color == Map3DPalette.slateRoofTile }
+            XCTAssertEqual(pyramid.map(\.z).max() ?? 0, Self.shinKongCrownHeight, accuracy: 0.1)
+            XCTAssertTrue(model.vertices.filter { $0.color == Map3DPalette.heritageBrick }.allSatisfy { $0.z > 200 })
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
+            // After dark: the crown floodlit, the mast's tip a light, and
+            // windows up the store and the shaft.
+            let glowing = model.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertEqual(glowing.map(\.z).max() ?? 0, Self.shinKongHeight, accuracy: 0.01)
+            XCTAssertTrue(glowing.allSatisfy { $0.z >= Map3DShinKongLifeTower.tipFrom })
+            XCTAssertTrue(model.vertices.filter { $0.layer == Map3DVertex.floodlit }.allSatisfy { $0.z >= Map3DShinKongLifeTower.crownFrom })
+            let glass = model.vertices.filter { $0.layer == Map3DVertex.curtainGlass }
+            XCTAssertEqual(Set(glass.map(\.color)), [Map3DPalette.glazing, Map3DPalette.paneSky, Map3DPalette.commPanelGlass])
+            XCTAssertTrue(glass.contains { $0.z > 190 } && glass.contains { $0.z < 40 })
         }
         let towerAnchor = GeoAnchor(latitudeDegrees: tower.latitude, longitudeDegrees: tower.longitude)!
         let world = GameWorld.newGame(anchor: towerAnchor)
@@ -583,7 +631,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(taken.count, 4)
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         XCTAssertTrue(taken.contains(builder.chunk(of: middle)))
-        XCTAssertTrue(builder.keptColours.contains(brick))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(brown) })
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
         blocked.state.track.trackLines = [(line, .surface)]
@@ -635,7 +683,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                        roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
                        roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.keptColours.contains(Map3DPalette.hallWalls[0]))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DPalette.hallWalls[0]) })
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
@@ -646,9 +694,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(tunnel.addTaipeiLandmarks(frame: frame).keys), [roundhouse])
     }
 
-    /// Decision 592: Kaohsiung Great Harbor Bridge (OSM relation 15430334,
-    /// bridge outline way 1137765107 & swing span way 840552016: 126.44 m ×
-    /// 15.38 m × 36.0 m), Kaohsiung Music Center (OSM relation 6459914 &
+    /// Decision 592: Kaohsiung Music Center (OSM relation 6459914 &
     /// Wave Tower / Hi-Ing Auditorium Hall way 913343429: 184.57 m × 99.39 m
     /// × 68.0 m), Gushan Ferry Terminal (OSM node 3921289758, ways 205060865,
     /// 388956314 & 588103933: 35.02 m × 56.60 m × 12.0 m), and Cijin Ferry
@@ -656,31 +702,10 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// 72.83 m × 34.26 m × 23.0 m) match OpenStreetMap's dimensions within
     /// 2 m, and stand clear of surface track while allowing underground track.
     func testKaohsiungHarborLandmarks() throws {
-        let bridge = Map3DTaipeiLandmark.greatHarborBridge
         let musicCenter = Map3DTaipeiLandmark.kaohsiungMusicCenter
         let gushan = Map3DTaipeiLandmark.gushanFerryTerminal
         let cijin = Map3DTaipeiLandmark.cijinFerryTerminal
         let vermilion = Map3DColor.rgb(0xDC968A)
-        let hallWhite = Map3DColor.rgb(0xF8F7F3)
-        let brick = Map3DColor.rgb(0xDDA996)
-
-        for model in [bridge.model(full: true), bridge.model(full: false)] {
-            let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
-            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.greatHarborBridgeLength, accuracy: 2.0)
-            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), Self.greatHarborBridgeWidth, accuracy: 2.0)
-            XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.greatHarborBridgeHeight, accuracy: 0.01)
-            let ground = model.vertices.filter { $0.z < 0.01 }
-            let gxs = ground.map(\.x), gys = ground.map(\.y)
-            XCTAssertEqual((gxs.max() ?? 0) - (gxs.min() ?? 0), Self.greatHarborBridgeLength, accuracy: 2.0)
-            XCTAssertEqual((gys.max() ?? 0) - (gys.min() ?? 0), Self.greatHarborBridgeWidth, accuracy: 2.0)
-            XCTAssertEqual(((gxs.max() ?? 0) + (gxs.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            XCTAssertEqual(((gys.max() ?? 0) + (gys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            // Elevated whale-back observation deck (6.95 m) & shell arch canopy (11.20 m).
-            XCTAssertTrue(model.vertices.contains { $0.color == brick && abs($0.z - Self.greatHarborBridgeObservationHeight) < 0.1 })
-            let shell = model.vertices.filter { $0.color == hallWhite && $0.z > 9.0 && $0.z < 12.0 }
-            XCTAssertEqual(shell.map(\.z).max() ?? 0, Self.greatHarborBridgeShellHeight, accuracy: 0.2)
-            XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
-        }
 
         for model in [musicCenter.model(full: true), musicCenter.model(full: false)] {
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y), zs = model.vertices.map(\.z)
@@ -738,20 +763,21 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
         }
 
-        let harborAnchor = GeoAnchor(latitudeDegrees: bridge.latitude, longitudeDegrees: bridge.longitude)!
+        let harborAnchor = GeoAnchor(latitudeDegrees: 22.6178422, longitudeDegrees: 120.2838734)!
         let world = GameWorld.newGame(anchor: harborAnchor)
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         var builder = builder(world)
         let built = builder.addTaipeiLandmarks(frame: frame)
-        let harborSet: Set<Map3DTaipeiLandmark> = [bridge, musicCenter, gushan, cijin]
+        let harborSet: Set<Map3DTaipeiLandmark> = [musicCenter, gushan, cijin]
         XCTAssertEqual(Set(built.keys), harborSet)
         XCTAssertEqual(triangles(builder.nearMeshes), harborSet.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), harborSet.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
-        let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
+        let place = frame.worldPosition(latitude: musicCenter.latitude, longitude: musicCenter.longitude)
+        let middle = builder.point(x: place.x, y: place.y, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 5) }
         var blocked = self.builder(world)
         blocked.state.track.trackLines = [(line, .surface)]
-        XCTAssertEqual(Set(blocked.addTaipeiLandmarks(frame: frame).keys), [musicCenter, gushan, cijin])
+        XCTAssertEqual(Set(blocked.addTaipeiLandmarks(frame: frame).keys), [gushan, cijin])
         var tunnel = self.builder(world)
         tunnel.state.track.trackLines = [(line, .tunnel)]
         XCTAssertEqual(Set(tunnel.addTaipeiLandmarks(frame: frame).keys), harborSet)
@@ -768,21 +794,21 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         // With it, decision 457's central Taipei and decision 550's Shin
         // Kong Life Tower within the scene; 101, the Sun Yat-sen Memorial
         // Hall and the Grand Hotel are not.
-        XCTAssertTrue(Set(built.keys).isSuperset(of: [station, .shinKongLifeTower, .northGate, .presidentialOffice, .chiangKaiShekMemorialHall]))
+        XCTAssertTrue(Set(built.keys).isSuperset(of: [station, .shinKongLifeTower, .presidentialOffice, .chiangKaiShekMemorialHall]))
         XCTAssertTrue(built.keys.allSatisfy {
             ![.taipei101, .sunYatSenMemorialHall, .grandHotel, .kaohsiungMainStation, .kaohsiung85SkyTower,
-              .changhuaRoundhouse, .greatHarborBridge, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal].contains($0)
+              .changhuaRoundhouse, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal].contains($0)
         })
         let taken = try XCTUnwrap(built[station])
         XCTAssertEqual(triangles(builder.nearMeshes), built.keys.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), built.keys.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
         XCTAssertTrue(builder.closeMeshes.isEmpty)
-        XCTAssertTrue(builder.keptColours.contains(Self.crownPane))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Self.crownTrim) })
         // Its 184 m by 160 m of ground: three 64 m cells each way at least.
         XCTAssertGreaterThanOrEqual(taken.count, 9)
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         XCTAssertTrue(taken.contains(builder.chunk(of: middle)))
-        let crown = builder.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Self.crownPane }
+        let crown = builder.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Self.crownTrim }
         let xs = crown.map(\.x), zs = crown.map(\.z)
         XCTAssertEqual(((xs.min() ?? 0) + (xs.max() ?? 0)) / 2, middle.x, accuracy: 15)
         XCTAssertEqual(((zs.min() ?? 0) + (zs.max() ?? 0)) / 2, middle.z, accuracy: 15)
@@ -798,7 +824,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         let line = stride(from: Float(-300), through: 300, by: 2).map { middle + Map3DPoint($0, 0, 30) }
         builder.state.track.trackLines = [(line, .surface)]
         XCTAssertNil(builder.addTaipeiLandmarks(frame: frame)[.taipeiMainStation])
-        XCTAssertFalse(builder.nearMeshes.values.contains { $0.vertices.contains { $0.color == Self.crownPane } })
+        XCTAssertFalse(builder.nearMeshes.values.contains { $0.vertices.contains { $0.color == Self.crownTrim } })
         var under = self.builder(world)
         under.state.track.trackLines = [(line, .tunnel)]
         XCTAssertNotNil(under.addTaipeiLandmarks(frame: frame)[.taipeiMainStation])
@@ -840,7 +866,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertFalse(near(others))
         // The scene: the landmark's crown, all of it.
         let station = Map3DTaipeiLandmark.taipeiMainStation
-        let expected = (station.model(full: true).vertices + station.model(full: false).vertices).filter { $0.color == Self.crownPane }.count
+        let expected = (station.model(full: true).vertices + station.model(full: false).vertices).filter { $0.color == Self.crownTrim }.count
         XCTAssertEqual(crowns(Map3DScene(world: world)), expected)
     }
 
@@ -854,8 +880,8 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                                                       longitudeDegrees: Map3DTaipeiLandmark.kaohsiungMainStation.longitude))
         let start = GameWorld.newGame(anchor: kaohsiungAnchor)
         let empty = Map3DScene(world: start)
-        // 200 m south of the landmark's centre: clear of its 142 m half-width
-        // body so the landmark stands, yet within the kit's 300 m realReach.
+        // 200 m south of the landmark's centre: clear of its body and of the
+        // canopy so both stand, yet within the kit's 300 m realReach.
         let off = Int64(200 * WorldCoordinate.unitsPerMetre), across = Int64(3_000 * WorldCoordinate.unitsPerMetre)
         let y = Int64(empty.originY) - off, x = Int64(empty.originX)
         let world = try newGameLine(through: [PlanPoint(x: x - across, y: y), PlanPoint(x: x, y: y), PlanPoint(x: x + across, y: y)], in: start)
@@ -880,16 +906,18 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertTrue(near(all), "the kit's Kaohsiung, by the middle")
         XCTAssertFalse(near(others))
 
-        // In the assembled scene, the landmark stands and the kit's green
-        // canopy does not overlap it.
+        // In the assembled scene, the towers and the canopy (decision 2003,
+        // its soffit's colour) stand and the kit's green canopy does not
+        // overlap them.
         let scene = Map3DScene(world: world)
-        let landmark = Map3DTaipeiLandmark.kaohsiungMainStation
-        let expectedCanopy = (landmark.model(full: true).vertices + landmark.model(full: false).vertices)
-            .filter { $0.color == Self.canopyGrass }.count
-        let actualCanopy = scene.chunks.reduce(0) {
-            $0 + ($1.mesh.vertices + $1.farWithBoxes.vertices).filter { $0.color == Self.canopyGrass }.count
+        func drawn(_ color: UInt32) -> Int {
+            scene.chunks.reduce(0) { $0 + ($1.mesh.vertices + $1.farWithBoxes.vertices).filter { $0.color == color }.count }
         }
-        XCTAssertEqual(actualCanopy, expectedCanopy)
+        let canopy = Map3DKaohsiungNewStation.registration, soffit = Map3DPalette.signBracket
+        let expected = [true, false].reduce(0) { $0 + canopy.model(full: $1).vertices.filter { $0.color == soffit }.count }
+        XCTAssertGreaterThan(expected, 0)
+        XCTAssertGreaterThanOrEqual(drawn(soffit), expected)
+        XCTAssertGreaterThan(drawn(Self.flatRoof), 0)
 
         let kitCanopyColor = Map3DLook.colour(Map3DPalette.gymGreen, strength: Map3DStationKit.houseLook)
         let nearChunks = scene.chunks.filter { abs($0.column) <= 1 && abs($0.row) <= 1 }
@@ -903,14 +931,14 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     }
 
     private func crowns(_ scene: Map3DScene) -> Int {
-        scene.chunks.reduce(0) { $0 + ($1.mesh.vertices + $1.farWithBoxes.vertices).filter { $0.color == Self.crownPane }.count }
+        scene.chunks.reduce(0) { $0 + ($1.mesh.vertices + $1.farWithBoxes.vertices).filter { $0.color == Self.crownTrim }.count }
     }
 
     /// The scene draws it on a real-world map, its colours as they are
     /// (not paled), and none on a map of nowhere.
     func testTheSceneTakesIt() {
         let station = Map3DTaipeiLandmark.taipeiMainStation
-        let expected = (station.model(full: true).vertices + station.model(full: false).vertices).filter { $0.color == Self.crownPane }.count
+        let expected = (station.model(full: true).vertices + station.model(full: false).vertices).filter { $0.color == Self.crownTrim }.count
         XCTAssertGreaterThan(expected, 0)
         XCTAssertEqual(crowns(Map3DScene(world: GameWorld.newGame(anchor: anchor))), expected)
         XCTAssertEqual(crowns(Map3DScene(world: GameWorld.newGame())), 0)

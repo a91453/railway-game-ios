@@ -3,7 +3,6 @@ package io.github.a91453.railwaygame.ui.panels
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,10 +24,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.ApronAirRoute
@@ -66,16 +69,22 @@ import io.github.a91453.railwaygame.ApronAirport
 import io.github.a91453.railwaygame.BuildCatalogFilter
 import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
+import io.github.a91453.railwaygame.FESTIVE_DECORATIONS_DEFAULT
 import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.GuardSnapshot
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LaunchRegions
+import io.github.a91453.railwaygame.PackDownloadErrorKind
+import io.github.a91453.railwaygame.RegionDownloadUiState
+import io.github.a91453.railwaygame.RegionDownloads
 import io.github.a91453.railwaygame.RegionPickStatus
 import io.github.a91453.railwaygame.RegionPickerState
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.MapPackDownloadControls
+import io.github.a91453.railwaygame.MapPackLayer
 import io.github.a91453.railwaygame.MapPackStorageSnapshot
 import io.github.a91453.railwaygame.CombinedMapPackStorageReport
 import io.github.a91453.railwaygame.CombinedRegionStorageRow
@@ -102,6 +111,7 @@ import io.github.a91453.railwaygame.formatCompactMoney
 import io.github.a91453.railwaygame.formatSaveTimestamp
 import io.github.a91453.railwaygame.formatStorageBytes
 import io.github.a91453.railwaygame.formatTrackLengthKm
+import io.github.a91453.railwaygame.messageRes
 import io.github.a91453.railwaygame.sortSaveSlots
 import io.github.a91453.railwaygame.stepHeadwayMinutes
 import io.github.a91453.railwaygame.actionLabelMaxLines
@@ -118,6 +128,8 @@ import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
+import io.github.a91453.railwaygame.ui.theme.tagInk
 import kotlinx.coroutines.flow.StateFlow
 import java.net.URLEncoder
 import java.util.Locale
@@ -638,7 +650,7 @@ fun LineDispatchControlCard(
                     maxLines = 1,
                 )
                 Text(
-                    text = stringResource(R.string.dispatch_fleet_count_fmt, state.assignedTrainCount),
+                    text = pluralStringResource(R.plurals.dispatch_fleet_count_fmt, state.assignedTrainCount, state.assignedTrainCount),
                     color = c.textPrimary,
                     style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
@@ -818,10 +830,15 @@ fun SettingsSavesPanelContent(
     /** Decision 1712 (YEO-4): the 3D map's clay overview, under the 3D display choices. */
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
+    /** Decision 2017: the festive decorations, under the clay overview. */
+    festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
+    onFestiveDecorationsChange: (Boolean) -> Unit = {},
     saveHealth: SaveHealthReport? = null,
     storageSnapshot: MapPackStorageSnapshot? = null,
     /** Decision 1745: the five launch maps' 2D and 3D packs; `null` keeps the 3D list alone. */
     storageCombined: CombinedMapPackStorageReport? = null,
+    /** Decision 2007: the maps' downloads, shown on [storageCombined]'s rows; `null` shows none and no button. */
+    packDownloads: MapPackDownloadControls? = null,
     /** The bytes the last cleanup freed, `null` before any. */
     lastCleanupFreedBytes: Long? = null,
     onCleanupStorageRemnants: () -> Unit = {},
@@ -899,7 +916,7 @@ fun SettingsSavesPanelContent(
                     subtitle = stringResource(R.string.theme_dark_sub),
                     swatchBg = Color(0xFF111F2C),
                     swatchSplitRight = null,
-                    swatchAccent = Color(0xFF38C6B4),
+                    swatchAccent = SlateCockpitDarkColors.accentTeal,
                     selected = themePreference == ThemePreference.DARK,
                     onClick = { onThemePreferenceChange(ThemePreference.DARK) },
                     modifier = tileModifier,
@@ -949,6 +966,14 @@ fun SettingsSavesPanelContent(
                     pillText = if (clayOverview) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
                     isOn = clayOverview,
                     onToggle = { onClayOverviewChange(!clayOverview) },
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                InteractiveSwitchRow(
+                    title = stringResource(R.string.setting_festive_decorations_title),
+                    subtitle = stringResource(R.string.setting_festive_decorations_sub),
+                    pillText = if (festiveDecorations) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    isOn = festiveDecorations,
+                    onToggle = { onFestiveDecorationsChange(!festiveDecorations) },
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                 InteractiveSwitchRow(
@@ -1111,8 +1136,9 @@ fun SettingsSavesPanelContent(
                                 }
 
                                 Text(
-                                    text = stringResource(
-                                        R.string.saves_slot_meta_fmt,
+                                    text = pluralStringResource(
+                                        R.plurals.saves_slot_meta_fmt,
+                                        slot.lineCount,
                                         slot.dayNumber,
                                         formatCompactMoney(slot.balanceCents, locale),
                                         slot.lineCount,
@@ -1127,7 +1153,7 @@ fun SettingsSavesPanelContent(
                                 AdaptiveActionPair(stacked = policy.stackActionButtons) { loadModifier, deleteModifier ->
                                     CompactActionPill(
                                         label = stringResource(R.string.saves_load_action),
-                                        accent = c.accentTeal,
+                                        accent = c.accentTealOnTint,
                                         bg = c.accentTeal.copy(alpha = 0.14f),
                                         onClick = {
                                             pendingDeleteId = null
@@ -1212,6 +1238,7 @@ fun SettingsSavesPanelContent(
                 saveBytes = saveHealth?.totalBytes,
                 lastCleanupFreedBytes = lastCleanupFreedBytes,
                 onCleanup = onCleanupStorageRemnants,
+                downloads = packDownloads,
             )
         }
     }
@@ -1281,10 +1308,12 @@ const val SUPPORT_URL: String = "https://www.alongthelinegame.com/support"
 
 /** Opens [url] in the browser; a device with none to open it leaves things as they are. */
 private fun openExternalUrl(context: Context, url: String) {
-    runCatching {
+    try {
         context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    } catch (_: Exception) {
+        // Nothing opens it.
     }
 }
 
@@ -1329,7 +1358,7 @@ private fun openProblemReport(context: Context) {
             ),
         )
         context.startActivity(
-            Intent(Intent.ACTION_SENDTO, Uri.parse(mail.uri())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(Intent.ACTION_SENDTO, mail.uri().toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
     if (opened.isFailure) openExternalUrl(context, SUPPORT_URL)
@@ -1464,8 +1493,9 @@ private fun SaveHealthBanner(report: SaveHealthReport) {
         ) {
             Box(Modifier.size(8.dp).background(c.statusGreen, CircleShape))
             Text(
-                text = stringResource(
-                    R.string.save_health_healthy_fmt,
+                text = pluralStringResource(
+                    R.plurals.save_health_healthy_fmt,
+                    report.totalSlots,
                     report.totalSlots,
                     formatStorageBytes(report.totalBytes),
                 ),
@@ -1529,7 +1559,7 @@ private fun SaveHealthBanner(report: SaveHealthReport) {
 }
 
 /**
- * Decision 1717: the device's free space with its tier, the six live
+ * Decision 1717: the device's free space with its tier, the live
  * regions' 3D maps with their status and size, and a cleanup of damaged and
  * unfinished map files when there is something to free.
  */
@@ -1540,6 +1570,7 @@ private fun StorageTabContent(
     lastCleanupFreedBytes: Long?,
     onCleanup: () -> Unit,
     combined: CombinedMapPackStorageReport? = null,
+    downloads: MapPackDownloadControls? = null,
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -1610,7 +1641,7 @@ private fun StorageTabContent(
 
     // Decision 1745: the five launch maps' 2D and 3D packs together, with the space warning.
     if (combined != null) {
-        CombinedStorageSection(combined = combined, lastCleanupFreedBytes = lastCleanupFreedBytes, onCleanup = onCleanup)
+        CombinedStorageSection(combined = combined, lastCleanupFreedBytes = lastCleanupFreedBytes, onCleanup = onCleanup, downloads = downloads)
         return
     }
 
@@ -1684,15 +1715,19 @@ private fun packStatusLabel(status: RegionalPackStatus): Pair<String, Color> {
  * Decision 1745: the space warning, each launch map's 2D map and 3D map with
  * their status and size, the maps' total, and a cleanup of damaged and
  * unfinished files under the app's own folders; maps the app store manages
- * are said to be removed through it.
+ * are said to be removed through it. Decision 2007: with [downloads], how each
+ * map's downloads go, here alone, for they change many times a second.
  */
 @Composable
 private fun CombinedStorageSection(
     combined: CombinedMapPackStorageReport,
     lastCleanupFreedBytes: Long?,
     onCleanup: () -> Unit,
+    downloads: MapPackDownloadControls? = null,
 ) {
     val c = AlongTheme.colors
+    val downloadStates = downloads?.states?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val isDownloading = downloadStates.values.any { it.basemap.isUnderWay || it.scene.isUnderWay }
     val policy = rememberPanelLayoutPolicy()
     val sectionTitle = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp)
 
@@ -1715,6 +1750,7 @@ private fun CombinedStorageSection(
         combined.rows.forEachIndexed { index, row ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
             CombinedRegionRow(row = row)
+            if (downloads != null) RegionDownloadRows(row.region, downloadStates[row.region] ?: RegionDownloads(), downloads)
         }
         Text(
             text = stringResource(R.string.storage_maps_total_fmt, formatStorageBytes(combined.totalInstalledBytes)),
@@ -1730,17 +1766,20 @@ private fun CombinedStorageSection(
         )
     }
     if (combined.totalRemnantBytes > 0L) {
-        AlongActionButton(
-            text = stringResource(R.string.storage_cleanup_action_fmt, formatStorageBytes(combined.totalRemnantBytes)),
-            style = CtaStyle.SECONDARY,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onCleanup,
-        )
-        Text(
-            text = stringResource(R.string.storage_cleanup_hint),
-            color = c.textTertiary,
-            style = AlongTheme.typography.microLabel,
-        )
+        // What is still arriving looks unfinished too: nothing to clean until it is over.
+        if (!isDownloading) {
+            AlongActionButton(
+                text = stringResource(R.string.storage_cleanup_action_fmt, formatStorageBytes(combined.totalRemnantBytes)),
+                style = CtaStyle.SECONDARY,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onCleanup,
+            )
+            Text(
+                text = stringResource(R.string.storage_cleanup_hint),
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
     }
     if (lastCleanupFreedBytes != null) {
         Text(
@@ -1806,6 +1845,109 @@ private fun CombinedRegionRow(row: CombinedRegionStorageRow) {
     }
 }
 
+/**
+ * Decision 2007: under a map's row, a line for each layer being downloaded or
+ * just over with, and the one button it then has: to download what is not on the
+ * device, to cancel, or to try again. Nothing for a layer with none of these.
+ */
+@Composable
+private fun RegionDownloadRows(region: LaunchStorageRegion, states: RegionDownloads, downloads: MapPackDownloadControls) {
+    val c = AlongTheme.colors
+    val regionName = stringResource(launchRegionNameRes(region))
+    for (layer in MapPackLayer.entries) {
+        val state = states[layer]
+        val statusText = downloadStatusText(state)
+        if (statusText != null) {
+            Text(
+                text = stringResource(
+                    if (layer == MapPackLayer.BASEMAP) R.string.storage_download_2d_fmt else R.string.storage_download_3d_fmt,
+                    statusText,
+                ),
+                color = when (state) {
+                    is RegionDownloadUiState.Failed -> c.statusRed
+                    is RegionDownloadUiState.PartiallyInstalled -> c.statusOrange
+                    RegionDownloadUiState.Installed -> c.statusGreen
+                    else -> c.textSecondary
+                },
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+        val progress = state.progress
+        if (progress != null) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth(),
+                color = c.accentTeal,
+                trackColor = c.divider,
+            )
+        }
+        val isOffered = layer in downloads.offered[region].orEmpty()
+        val action = when {
+            state.isUnderWay -> R.string.action_cancel
+            state.isRetryable -> R.string.action_retry
+            state == RegionDownloadUiState.Idle && isOffered ->
+                if (layer == MapPackLayer.BASEMAP) R.string.storage_download_2d_action else R.string.storage_download_3d_action
+            else -> null
+        }
+        if (action != null) {
+            val label = stringResource(action)
+            val layerName = stringResource(
+                if (layer == MapPackLayer.BASEMAP) R.string.storage_download_2d_fmt else R.string.storage_download_3d_fmt,
+                label,
+            )
+            AlongActionButton(
+                text = label,
+                style = CtaStyle.SECONDARY,
+                // Every map has the same buttons: read aloud, each says whose it is.
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$regionName · $layerName" },
+                onClick = { if (state.isUnderWay) downloads.onCancel(region, layer) else downloads.onStart(region, layer) },
+            )
+        }
+    }
+}
+
+/** Decision 2007: how a download goes or how it ended, `null` when there was none. */
+@Composable
+private fun downloadStatusText(state: RegionDownloadUiState): String? = when (state) {
+    RegionDownloadUiState.Idle -> null
+    RegionDownloadUiState.CheckingSpace -> stringResource(R.string.storage_download_preparing)
+    is RegionDownloadUiState.Downloading -> {
+        val bytes = if (state.totalBytes > 0L) {
+            stringResource(
+                R.string.storage_download_progress_fmt,
+                formatStorageBytes(state.bytesDownloaded),
+                formatStorageBytes(state.totalBytes),
+            )
+        } else {
+            stringResource(R.string.storage_download_progress_unknown_fmt, formatStorageBytes(state.bytesDownloaded))
+        }
+        if (state.totalParts > 1) {
+            stringResource(R.string.storage_download_part_fmt, state.activePartIndex + 1, state.totalParts) + " · " + bytes
+        } else {
+            bytes
+        }
+    }
+    is RegionDownloadUiState.Verifying -> stringResource(R.string.storage_download_verifying)
+    RegionDownloadUiState.Installed -> stringResource(R.string.storage_download_done)
+    is RegionDownloadUiState.PartiallyInstalled ->
+        pluralStringResource(R.plurals.storage_download_partial_fmt, state.failedFolderCount, state.failedFolderCount) +
+            "\n" + downloadErrorText(state.reason)
+    RegionDownloadUiState.Cancelled -> stringResource(R.string.storage_download_cancelled)
+    is RegionDownloadUiState.Failed -> downloadErrorText(state)
+}
+
+@Composable
+private fun downloadErrorText(failed: RegionDownloadUiState.Failed): String =
+    if (failed.problemKind == PackDownloadErrorKind.INSUFFICIENT_SPACE) {
+        stringResource(
+            failed.problemKind.messageRes,
+            formatStorageBytes(failed.requiredBytes ?: 0L),
+            formatStorageBytes(failed.availableBytes ?: 0L),
+        )
+    } else {
+        stringResource(failed.problemKind.messageRes)
+    }
+
 private fun launchRegionNameRes(region: LaunchStorageRegion): Int = when (region) {
     LaunchStorageRegion.TAIWAN -> R.string.storage_region_taiwan
     LaunchStorageRegion.HONG_KONG -> R.string.storage_region_hong_kong
@@ -1816,6 +1958,7 @@ private fun launchRegionNameRes(region: LaunchStorageRegion): Int = when (region
 
 private fun regionNameRes(pack: RegionalM3daPack): Int = when (pack) {
     RegionalM3daPack.TAIPEI -> R.string.storage_region_taipei
+    RegionalM3daPack.TAIPEI_NORTH -> R.string.storage_region_taipei_north
     RegionalM3daPack.TAIWAN_SOUTH -> R.string.storage_region_taiwan_south
     RegionalM3daPack.KANSAI -> R.string.storage_region_kansai
     RegionalM3daPack.KYUSHU -> R.string.storage_region_kyushu
@@ -1876,14 +2019,14 @@ private fun AdaptiveChoiceTiles(
 ) {
     if (columns <= 1) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content(Modifier.fillMaxWidth())
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             content(Modifier.weight(1f))
@@ -1925,11 +2068,12 @@ private fun InteractiveFilterChip(
 
 @Composable
 private fun CompactTagPill(text: String, color: Color) {
-    val isDark = AlongTheme.colors.isDark
-    val fg = if (isDark) lerp(color, Color.White, 0.42f) else color
+    val c = AlongTheme.colors
+    val alpha = if (c.isDark) 0.24f else 0.14f
+    val fg = remember(color, c) { c.tagInk(color, alpha, ink = if (c.isDark) lerp(color, Color.White, 0.42f) else color) }
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = if (isDark) 0.24f else 0.14f), RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = alpha), RoundedCornerShape(6.dp))
             .border(1.dp, fg.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
@@ -2134,7 +2278,7 @@ private fun NewGameLauncherRow(
             if (enabled) {
                 CompactActionPill(
                     label = actionLabel,
-                    accent = c.accentTeal,
+                    accent = c.accentTealOnTint,
                     bg = c.accentTeal.copy(alpha = 0.14f),
                     onClick = onStart,
                     modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
@@ -2168,7 +2312,14 @@ private fun RenderTierTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            // Decision 1955: one of a group, said as chosen or not.
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2245,7 +2396,14 @@ private fun ThemeSwatchTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            // Decision 1955: one of a group, said as chosen or not.
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2378,7 +2536,7 @@ private fun InteractiveSwitchRow(
         ) {
             Text(
                 text = pillText,
-                color = if (isOn) c.accentTeal else c.textTertiary,
+                color = if (isOn) c.accentTealOnTint else c.textTertiary,
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
             )

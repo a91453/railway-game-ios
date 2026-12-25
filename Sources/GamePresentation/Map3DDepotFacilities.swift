@@ -8,7 +8,7 @@ import Map3DMeshData
 // turntable, the only one: a modern depot has none.
 //
 // Decision 785 (continued, 2026-11-30): four studio depot parts from
-// `a91453/railway-assets-private-2`
+// the private assets repository's
 // `game-art-previews/docs/art/depot-parts-2026-11/revision-2` (#808
 // `a7848491`; lessons in `docs/studio/lessons/depot-parts.md`) join the
 // depot yard: a through-track train wash (`depot-train-wash`), a

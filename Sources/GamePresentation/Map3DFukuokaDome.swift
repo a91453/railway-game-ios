@@ -2,7 +2,7 @@ import Map3DMeshData
 
 /// FUKUOKA-LANDMARKS (decision 854's later note): Fukuoka Dome, the local
 /// studio's model, rebuilt from the earlier version's dome and photographs
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-landmarks-2026-11/revision-4`),
 /// written here by `tools/landmarks/glb_to_swift.py` (``encoded``).
 /// Decision 895: a registered landmark.

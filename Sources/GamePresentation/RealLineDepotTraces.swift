@@ -1199,9 +1199,11 @@ extension RealLineDepotSite {
     /// tracks are about 4 m apart, which is as near as the game lets two
     /// trains stand, so not every one is taken. Trains reach it only
     /// through Chaozhou, as the real ones do: one from Fangliao turns
-    /// round at Chaozhou to take the lead. An empty run cannot turn round
-    /// on its way yet, so the line is bought with ``chaozhou`` until one
-    /// can (``onRealTracks``).
+    /// round at Chaozhou to take the lead (decision 1701). Decision 1978:
+    /// still behind the switch (``onRealTracks``), the line bought with
+    /// ``chaozhou``: without block sections 82 of a day's 239 runs are not
+    /// sent, for 25; with them the day is better but for the most trains
+    /// in a deadlock at once, 4 for 3 (docs/decisions/1978.md).
     ///
     /// Kept in `RealLineDepotTraces.swift` (outside `RealLineDepot.swift`)
     /// so `taiwan_contracts.py` only sees the active default depots in
@@ -1307,6 +1309,10 @@ extension RealLineDepotSite {
     /// curve, the game lays a berth straight where its track bends less
     /// than a metre, and tracks 4.0 to 4.5 m apart came nearer than two
     /// trains may; no eighth is 4.3 m clear of seven.
+    /// Decision 1990: still behind the switch: sent out to Shin-Osaka with
+    /// no run to take, a Nozomi set stands at a platform there with its way
+    /// back held, and the trains behind it with it; 392 of the second day's
+    /// runs are not sent (docs/decisions/1990.md).
     static let torikaiOnRealTracks = RealLineDepotSite(
         line: "tokaidoshinkansen:TK", english: "Torikai Depot", chinese: "鳥飼車輛基地",
         junction: (34.769706, 135.564106),

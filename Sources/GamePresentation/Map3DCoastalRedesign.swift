@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1172: the coastal kit's auction shelter and beacon tower made
 /// anew, and a fishing boat, a marina clubhouse and a sailing dinghy for
-/// its scenes, the local studio's (`a91453/railway-assets-private-2`,
+/// its scenes, the local studio's (the private assets repository,
 /// `game-art-previews/docs/art/coastal-redesign-2026-12/revision-2`, #1094;
 /// lessons in `docs/studio/lessons/coastal-redesign.md`), written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``):

@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1174: Taichung's 2016 elevated station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-station-exteriors-taichung-nangang-2026-12/revision-2`,
 /// #1109; lessons in `docs/studio/lessons/tw-station-exteriors-taichung-nangang.md`),
 /// in place of the first batch's plain white box in

@@ -63,8 +63,8 @@ public enum AttractionKind: String, CaseIterable, Codable, Sendable {
 /// A place tourists go to.
 public struct Attraction: Hashable, Sendable {
     public let id: AttractionID
-    public let name: String
-    public let englishName: String
+    public internal(set) var name: String
+    public internal(set) var englishName: String
     public let point: PlanPoint
     public internal(set) var kind: AttractionKind
     /// The rating before any shop, in hundredths of a star, 100 to 500.
@@ -591,6 +591,16 @@ extension GameWorld {
         }
         self.tourism = tourism
         passengerPlan = PassengerPlanCache()
+    }
+
+    /// Decision 2065: gives the attraction whose English name is `former`
+    /// the names it has now; its number, place, shop and counts stay. A
+    /// save keeps its sights' names, so one made before a sight was renamed
+    /// is put right this way. Nothing happens when it holds no such one.
+    public mutating func renameAttraction(_ former: String, name: String, englishName: String) {
+        guard let index = tourism?.attractions.firstIndex(where: { $0.englishName == former }) else { return }
+        tourism!.attractions[index].name = name
+        tourism!.attractions[index].englishName = englishName
     }
 
     /// Turns tourism on for a blank map with three to five attractions drawn

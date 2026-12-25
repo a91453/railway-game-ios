@@ -108,7 +108,8 @@ final class CurrentPlaceNameTests: XCTestCase {
             coordinate: minquan,
             railways: nil,
             placeNames: placeNames,
-            language: .traditionalChinese
+            language: .traditionalChinese,
+            granularity: .detailed
         )
         XCTAssertEqual(streetZh?.kind, .street)
         XCTAssertEqual(streetZh?.primary, "民權西路")
@@ -117,7 +118,8 @@ final class CurrentPlaceNameTests: XCTestCase {
             coordinate: minquan,
             railways: nil,
             placeNames: placeNames,
-            language: .english
+            language: .english,
+            granularity: .detailed
         )
         XCTAssertEqual(streetEn?.kind, .street)
         if streetEn?.primary != "民權西路" {
@@ -196,7 +198,7 @@ final class CurrentPlaceNameTests: XCTestCase {
 
         let dcx = Double(cx)
         let dcy = Double(cy)
-        var tracker = CurrentPlaceNameTracker(minimumIntervalSeconds: 0.2, minimumMoveMetres: 25.0)
+        var tracker = CurrentPlaceNameTracker(coarseMinimumIntervalSeconds: 0.2, coarseMinimumMoveMetres: 25.0)
 
         // First call always runs and changes current from nil -> 北站
         XCTAssertTrue(tracker.update(worldX: dcx, worldY: dcy, at: 10.0, world: world, railways: nil, placeNames: nil, language: .traditionalChinese))
@@ -495,64 +497,25 @@ final class CurrentPlaceNameTests: XCTestCase {
         XCTAssertEqual(placeNames.township(containing: taipei, hintIndex: 999_999)?.name, expected)
     }
 
-    func testGranularitySelectionForFollowedTrainsAndVehicles() throws {
-        var world = try makeBlankWorld()
-        let hsrTrain = try world.purchaseTrain(named: "700T", as: .highSpeed)
-        let conventionalTrain = try world.purchaseTrain(named: "EMU3000", as: .emu3000)
-        let metroTrain = try world.purchaseTrain(named: "C381", as: .c381)
-        let customFastTrain = try world.purchaseTrain(named: "Fast")
-        try world.setTrainPerformance(customFastTrain.id, to: .highSpeed)
+    /// Decision 1903: whatever the camera follows, and while it follows
+    /// nothing, the maps ask for no fineness of their own, and get a station
+    /// or the township, looked up each second and 500 m at the most.
+    func testTheMapsShowStationsAndTownshipsOnly() throws {
+        XCTAssertEqual(CurrentPlaceName.shownGranularity, .coarse)
+        let placeNames = try XCTUnwrap(Self.bundledPlaceNames)
+        let minquan = RealRailways.Coordinate(latitude: 25.06270, longitude: 121.51800)
+        let shown = try XCTUnwrap(CurrentPlaceName.resolve(
+            coordinate: minquan, railways: nil, placeNames: placeNames, language: .traditionalChinese))
+        XCTAssertEqual(shown.kind, .place)
+        XCTAssertEqual(shown.primary, placeNames.township(containing: minquan, hintIndex: nil)?.name.name(in: .traditionalChinese))
 
-        // Free browsing stays detailed.
-        XCTAssertEqual(CurrentPlaceName.granularity(following: nil, in: world), .detailed)
-
-        // High-speed train type & high-speed performance use coarse even while stopped.
-        XCTAssertEqual(CurrentPlaceName.granularity(following: Map3DFollow(train: hsrTrain.id, view: .cab), in: world), .coarse)
-        XCTAssertEqual(CurrentPlaceName.granularity(following: Map3DFollow(train: customFastTrain.id, view: .back), in: world), .coarse)
-
-        // Conventional train & metro stay detailed under 160 km/h, but switch to coarse at >= 160 km/h.
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(train: conventionalTrain.id, view: .cab), in: world, manualDriveSpeedKMH: 130),
-            .detailed
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(train: metroTrain.id, view: .cab), in: world, manualDriveSpeedKMH: 80),
-            .detailed
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(train: conventionalTrain.id, view: .cab), in: world, manualDriveSpeedKMH: 160),
-            .coarse
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(train: conventionalTrain.id, view: .cab), in: world, manualDriveSpeedKMH: 220),
-            .coarse
-        )
-
-        // Real timetable high-speed systems use coarse; conventional real systems stay detailed.
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(realTrain: RealTrainID(system: "thsr", line: "THSR", place: "0101"), view: .cab), in: world),
-            .coarse
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(realTrain: RealTrainID(system: "kyushushinkansen", line: "KS", place: "1"), view: .cab), in: world),
-            .coarse
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(realTrain: RealTrainID(system: "sanyoshinkansen", line: "SY", place: "1"), view: .cab), in: world),
-            .coarse
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(realTrain: RealTrainID(system: "tra", line: "TRA", place: "101"), view: .cab), in: world),
-            .detailed
-        )
-        XCTAssertEqual(
-            CurrentPlaceName.granularity(following: Map3DFollow(realTrain: RealTrainID(system: "mrt", line: "BL", place: "1"), view: .cab), in: world),
-            .detailed
-        )
-
-        // Buses, cable cars and ferries stay detailed.
-        XCTAssertEqual(CurrentPlaceName.granularity(following: Map3DFollow(bus: BusID(route: BusRouteID(rawValue: 1), run: 0), view: .back), in: world), .detailed)
-        XCTAssertEqual(CurrentPlaceName.granularity(following: Map3DFollow(cabin: CabinID(cableway: CablewayID(rawValue: 1), number: 0), view: .window), in: world), .detailed)
-        XCTAssertEqual(CurrentPlaceName.granularity(following: Map3DFollow(ferry: FerryBoatID(route: FerryRouteID(rawValue: 1), number: 0), view: .back), in: world), .detailed)
+        var tracker = CurrentPlaceNameTracker()
+        let world = try makeBlankWorld()
+        let unit = Double(WorldCoordinate.unitsPerMetre)
+        tracker.update(worldX: 0, worldY: 0, at: 10, world: world, railways: nil, placeNames: nil, language: .traditionalChinese)
+        let stations = world.stations.count
+        XCTAssertFalse(tracker.shouldUpdate(worldX: 600 * unit, worldY: 0, at: 10.9, language: .traditionalChinese, stationCount: stations))
+        XCTAssertFalse(tracker.shouldUpdate(worldX: 400 * unit, worldY: 0, at: 11.1, language: .traditionalChinese, stationCount: stations))
+        XCTAssertTrue(tracker.shouldUpdate(worldX: 600 * unit, worldY: 0, at: 11.1, language: .traditionalChinese, stationCount: stations))
     }
 }

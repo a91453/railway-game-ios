@@ -9,6 +9,7 @@ extension TranslationTable {
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
 A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市ショーケース：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームとは別の独立したシーンで、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
+A 3D compass sits right on the map to snap back north; Santa's sleigh responds faster, and Postcards add Network Records.	3Dマップ上に常駐するコンパスでワンタップ正北復帰。サンタのそりの操作が軽快になり、ポストカードに「路線網レコード」を追加しました。
 A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A Second Train	2本目の列車
@@ -356,6 +357,8 @@ Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
 Already-bought real lines can now tap "Update to the latest timetable" on the line page to apply updated schedules.	購入済みの実在路線は、路線画面の「最新ダイヤに更新」から最新版ダイヤを一括適用できるようになりました。
+Always pull down for power	常に下げて力行
+Always push up for power	常に上げて力行
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
@@ -466,6 +469,7 @@ Back to 3D	3Dに戻る
 Back to Free Driving	自由運転に戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
+Back to Your Game	元のゲームに戻る
 Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る
@@ -634,7 +638,9 @@ Buses bring riders from the stops to this station. Their fares and costs are cou
 Buses can run different headways at the peaks, off-peak and at night, or stop overnight, and rural and rail-feeder routes get a subsidy toward their losses.	バスはピーク・オフピーク・夜間で運転間隔を分けられ、夜間運休もできます。過疎地や鉄道接続の路線は赤字の一部に補助金が出ます。
 Buses: {0}	バス：{0}台
 Busiest	最混雑区間
+Busiest Lines Yesterday	昨日の利用者数トップ路線
 Busiest door of one train	列車で最も混むドア
+Busiest interchange	最も多くの路線が集まる駅
 Busiest sections and unmet demand	最混雑区間と未充足の需要
 Busiest trips: {0} a day	旅客が最も多い区間：{0}（1日）
 Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
@@ -762,6 +768,7 @@ Challenge complete: {0}! The line runs on: keep it going.	チャレンジ達成�
 Challenges	チャレンジ
 Change	改造
 Change Route	路線を変更
+Change between {0} lines	{0}路線を乗り換え可能
 Change the aircraft?	機材を変更しますか？
 Change the crossing or elevation on {0}, section {1}.	{0}の第{1}区間の横断方法か高さを変更してください。
 Change the line's trains to {0}	路線の列車を{0}に変更
@@ -916,9 +923,11 @@ Container freight, R200 diesel	コンテナ列車（R200ディーゼル機関車
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）標高モデル 10 m（2023年8月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.	フィンランド国立土地測量局（Maanmittauslaitos）地形データベースおよび3D建物（2022年）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。実測も記録もない階数は本ゲームの推定です。
+Contains data from the National Land Survey of Finland Topographic Database, Buildings 3D (2022) and Laser scanning data (2011 and 2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.	フィンランド国立土地測量局（Maanmittauslaitos）地形データベース、3D建物（2022年）およびレーザー計測データ（2011年・2022年）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
 Continue · {0}	続きから · {0}
 Continues existing track	既存の線路を延長
+Continuing a saved game no longer sometimes leaves the loading screen up over the map.	セーブデータを再開した際、読み込み画面がマップ上に残ることがある不具合を修正しました。
 Contracts	契約
 Contracts and Borrowing…	契約と借入…
 Convenience store	コンビニ

@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 897: the Ngong Ping cable car's own cabins, made by the local
-/// studio (`a91453/railway-assets-private-2`
+/// studio (the private assets repository's
 /// `game-art-previews/docs/art/hongkong-ngong-ping-cabin-2026-11/revision-2`,
 /// #156; lessons in `docs/studio/lessons/hongkong-ngong-ping-cabin.md`) and
 /// written in with `tools/train-models/glb_to_swift.py`

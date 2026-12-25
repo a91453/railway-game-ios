@@ -236,6 +236,19 @@ final class RingLineTests: XCTestCase {
     /// is 9 (17 / 2 rounded up), with one each way 17. A target of 5 runs
     /// four each way (17 / 5 rounded up) at 5 minutes. Every segment,
     /// Delta to Alpha included, carries a day's trains at the headway.
+    /// Decision 1908: the lap each way round, for the map: the line's own
+    /// journey is the inner one; a line that is no ring has neither.
+    func testEachWaysLapIsAsked() throws {
+        var world = try makeRingWorld(trains: 1, running: pairs(4))
+        XCTAssertEqual(world.ringJourney(ring, way: .inner), world.lineJourney(ring))
+        let outer = try XCTUnwrap(world.ringJourney(ring, way: .outer))
+        XCTAssertEqual(outer.legs.map { [$0.from, $0.to] }, [[0, 3], [3, 2], [2, 1], [1, 0]])
+        XCTAssertNil(world.ringJourney(unknownLine, way: .outer))
+        let line = try world.createLine(named: "Line", stops: [alpha, beta]).id
+        XCTAssertNil(world.ringJourney(line, way: .inner))
+        XCTAssertNil(world.ringJourney(line, way: .outer))
+    }
+
     func testTheLapPlansTheRing() throws {
         let world = try makeRingWorld(trains: 1, running: pairs(4))
         let journey = try XCTUnwrap(world.lineJourney(ring))

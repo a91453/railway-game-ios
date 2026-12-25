@@ -12,7 +12,11 @@ name: Android release bundle
 # (check-apk-16kb.py --require-debug-symbols), and the unstripped libraries
 # are zipped as Play Console takes native debug symbols by hand. Decision
 # 1758: the base module's compressed size is held under Play's limits
-# (check-aab-size.py).
+# (check-aab-size.py). Decision 1981: the six downloadable regional 3D M3DA
+# packs (five until decision 1983 added northern Taiwan's) and their landmark
+# anchor JSONs are generated in parallel in the pinned Swift Linux container
+# (never committed to git), verified, summarized in the job summary, and
+# uploaded as an artifact ready for Play Asset Delivery.
 on:
   workflow_dispatch:
     inputs:
@@ -22,10 +26,9 @@ on:
         required: true
         default: '1.0.0'
       version_code:
-        description: 'versionCode (a whole number of 1 or more, higher than any upload before)'
+        description: 'versionCode (a whole number of 2 or more, higher than any upload before)'
         type: string
         required: true
-        default: '1'
       require_signing:
         description: 'Fail unless the release key secrets are set'
         type: boolean
@@ -84,6 +87,64 @@ jobs:
           path: native-debug-symbols
           retention-days: 3
 
+  regional-3d-packs:
+    name: Regional 3D scene packs (M3DA + anchors)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Decision 1665 / 1981: pinned GHCR Swift image builds the six downloadable
+    # regional 3D packs and landmark anchors outside git.
+    container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Generate and verify regional 3D packs
+        run: |
+          rm -rf regional-scene3d-packs
+          ANDROID_SCENE3D_REGIONAL_WRITE="$PWD/regional-scene3d-packs" swift test --filter AndroidScene3DRegionalPacksTests
+      - name: Check output files and write size summary
+        run: |
+          set -eu
+          dir=regional-scene3d-packs
+          regions="taipeiNorth taiwanSouth kansai kyushu hongKong rovaniemi"
+          count=$(find "$dir" -maxdepth 1 -type f | wc -l | tr -d ' ')
+          test "$count" -eq 12 || { echo "::error::Expected 12 files in $dir, got $count"; ls -la "$dir"; exit 1; }
+          total_m3da=0
+          total_anchors=0
+          {
+            echo "## Android Regional 3D Packs (M3DA + Anchors)"
+            echo ""
+            echo "| Region | Pack (\`.m3da\`) | Anchors (\`_anchors.json\`) |"
+            echo "| --- | ---: | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for region in $regions; do
+            pack="$dir/${region}_pack.m3da"
+            anchors="$dir/${region}_anchors.json"
+            test -s "$pack" || { echo "::error::Missing or empty $pack"; exit 1; }
+            test -s "$anchors" || { echo "::error::Missing or empty $anchors"; exit 1; }
+            magic=$(head -c 4 "$pack")
+            test "$magic" = "M3DA" || { echo "::error::$pack header is not M3DA"; exit 1; }
+            first=$(head -c 1 "$anchors")
+            test "$first" = "[" || { echo "::error::$anchors does not start with a JSON array"; exit 1; }
+            pack_bytes=$(wc -c < "$pack" | tr -d ' ')
+            anchors_bytes=$(wc -c < "$anchors" | tr -d ' ')
+            total_m3da=$((total_m3da + pack_bytes))
+            total_anchors=$((total_anchors + anchors_bytes))
+            pack_mb=$(awk -v b="$pack_bytes" 'BEGIN { printf "%.2f MB", b / (1024 * 1024) }')
+            anchors_kb=$(awk -v b="$anchors_bytes" 'BEGIN { printf "%.1f KB", b / 1024 }')
+            echo "| \`$region\` | $pack_mb ($pack_bytes B) | $anchors_kb ($anchors_bytes B) |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          total_m3da_mb=$(awk -v b="$total_m3da" 'BEGIN { printf "%.2f MB", b / (1024 * 1024) }')
+          total_anchors_kb=$(awk -v b="$total_anchors" 'BEGIN { printf "%.1f KB", b / 1024 }')
+          echo "| **Total** | **$total_m3da_mb ($total_m3da B)** | **$total_anchors_kb ($total_anchors B)** |" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh "$dir"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-release-regional-3d-packs
+          path: regional-scene3d-packs
+          retention-days: 14
+          if-no-files-found: error
+
   bundle-release:
     name: Release AAB
     needs: jnilibs
@@ -117,8 +178,9 @@ jobs:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
-            echo "::error::version_code must be a whole number from 1 to 2100000000"
+          # Decision 1986: 1 is what a build given no version has, and is not signed.
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE < 2 || VERSION_CODE > 2100000000 )); then
+            echo "::error::version_code must be a whole number from 2 to 2100000000"
             exit 1
           fi
           if ! [[ "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,49}$ ]]; then
@@ -126,6 +188,31 @@ jobs:
             exit 1
           fi
           echo "versionCode $VERSION_CODE, versionName $VERSION_NAME"
+      - name: Cache Gradle packages
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Self-test the tile tool the build runs
+        run: python3 -I tools/basemap/sea_box.py --selftest
+      - name: Run the app's JVM unit tests (neutral brand)
+        working-directory: Android
+        run: |
+          # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
+          if ! ./gradlew --no-daemon :app:testDebugUnitTest; then
+            echo "::warning::Gradle testDebugUnitTest failed; sleeping 30s and retrying with --refresh-dependencies"
+            sleep 30
+            ./gradlew --no-daemon --refresh-dependencies :app:testDebugUnitTest
+          fi
+      # Decision 1988: only after the JVM tests. ANDROID_KEYSTORE_PATH reaches
+      # every later step, and build.gradle.kts stops a build that sees it
+      # without the other three, which only the bundle's own step is given.
       - name: Release key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -154,28 +241,6 @@ jobs:
           else
             echo "SIGNED=false" >> "$GITHUB_ENV"
             echo "::warning::No release key secrets: building an unsigned bundle to check, not to upload."
-          fi
-      - name: Cache Gradle packages
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
-      - name: Self-test the tile tool the build runs
-        run: python3 -I tools/basemap/sea_box.py --selftest
-      - name: Run the app's JVM unit tests (neutral brand)
-        working-directory: Android
-        run: |
-          # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
-          if ! ./gradlew --no-daemon :app:testDebugUnitTest; then
-            echo "::warning::Gradle testDebugUnitTest failed; sleeping 30s and retrying with --refresh-dependencies"
-            sleep 30
-            ./gradlew --no-daemon --refresh-dependencies :app:testDebugUnitTest
           fi
       # Decision 1811: inject the released launcher app_name into the working
       # copy before packaging the AAB (never committed to git; required when

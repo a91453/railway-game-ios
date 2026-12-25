@@ -2084,6 +2084,9 @@ public struct RealLineOffer: Sendable {
     public let price: RealLineAcquisitionPrice?
     /// Why it cannot be bought, as the player reads it.
     public let problem: String?
+    /// Decision 1919: the purchase built to price it, for the purchase
+    /// itself to take over; `nil` where it is built again.
+    var trial: RealLineTrial?
 
     /// Decision 993: what the card says under the price of a line that
     /// pays a monthly fee once bought; `nil` for any other.
@@ -2305,10 +2308,12 @@ extension GameSession {
     /// laid out again on the world as it is now. Closing the card drops it.
     /// Decision 862: the card is that of the bundle `line` is sold in,
     /// every line that shares a station with it.
+    /// Decision 1932: a running game is paused until the card closes.
     public func offerRealLine(_ line: RealBranchLine) {
-        shownRealLineOffer = nil
         let bundle = realLineBundle(of: line)
+        pauseForRealLineCard()
         preparingRealLine = bundle
+        shownRealLineOffer = nil
         layRealLineOffer(bundle)
     }
 
@@ -2323,8 +2328,9 @@ extension GameSession {
                 return
             }
             realLineOfferTask = nil
-            preparingRealLine = nil
+            // The offer first: with neither, the card is closed.
             shownRealLineOffer = offer
+            preparingRealLine = nil
         }
     }
 
@@ -2372,7 +2378,12 @@ extension GameSession {
     }
 
     func build(_ acquisition: RealLineAcquisition, in world: inout GameWorld, recording: Bool = true) throws(GameError) -> RealLineAcquisitionPrice {
-        try realLineLaying.build(acquisition, in: &world, recording: recording)
+        // Decision 1919: as its offer built it, on this very world.
+        if recording, let trial = RealLineTrial.inHand.first(where: { $0.acquisition == acquisition }), let built = trial.built(on: world) {
+            world = built
+            return trial.price
+        }
+        return try realLineLaying.build(acquisition, in: &world, recording: recording)
     }
 
     func buildStepByStep(_ acquisition: RealLineAcquisition, in world: inout GameWorld, recording: Bool = true) throws(GameError) -> RealLineAcquisitionPrice {
@@ -2486,6 +2497,10 @@ struct RealLineLaying: Sendable {
     /// Decision 1849: the levels its stations' storeys are worked out from
     /// (``RealTrackLevel/declared``).
     var trackLevels = RealTrackLevel.declared
+    /// Decision 1919: what laying this offer out has worked out already,
+    /// shared by every way it is tried on this world (a copy of this value
+    /// shares it, ``on(_:)`` starts afresh).
+    let work = RealLineLayingWork()
 
     static func realPoint(of name: String, system: String, railways: RealRailways, frame: RealWorldFrame) -> WorldVector? {
         railways.stations.first { $0.id == "\(system)|\(name)" }.map {
@@ -2699,8 +2714,10 @@ extension RealLineLaying {
         let laid = laidOfferInLanes(for: line, whereItStood: whereItStood)
         // LANE-SHARED-ISLAND: refused so (a game that bought the Airport
         // Express before its lane moved, on the Disneyland side), laid in
-        // its lane as before.
-        guard laid.offer.acquisition == nil, laneIslands, line.sharesALane, !landCheckOnly else { return laid }
+        // its lane as before. Decision 1919: only a line one of whose lanes
+        // shares an island (``RealLineLane/sharesIslands``), as any other
+        // is laid the same without them (Haruka's 16 tries of 39).
+        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !landCheckOnly else { return laid }
         var plain = self
         plain.laneIslands = false
         let again = plain.laidOfferInLanes(for: line, whereItStood: whereItStood)
@@ -2794,9 +2811,13 @@ extension RealLineLaying {
 
     /// ``drawnWay(of:frame:railways:traces:)``, with the line's runs and
     /// where each of its stops stands, in the runs' order.
-    func drawnWayAndStops(
+    func drawnWayAndStops(of id: String, frame: RealWorldFrame, railways: RealRailways, traces: RealRailwayTraces) -> RealLineLayingWork.DrawnWay? {
+        work.drawnWay(of: id) { drawWayAndStops(of: id, frame: frame, railways: railways, traces: traces) }
+    }
+
+    private func drawWayAndStops(
         of id: String, frame: RealWorldFrame, railways: RealRailways, traces: RealRailwayTraces
-    ) -> (way: WorldPath, runs: RealLineRuns, points: [WorldVector], system: String)? {
+    ) -> RealLineLayingWork.DrawnWay? {
         guard let rail = RealBranchLine.overseasLines.first(where: { "\($0.system):\($0.network)" == id }),
               let runs = RealBranchLine.metroRuns(of: id, after: nil, in: railways) else { return nil }
         let ownStops = railways.stops["\(rail.system)|\(rail.network)"] ?? []
@@ -2874,7 +2895,7 @@ extension RealLineLaying {
                 guard abs(held) < abs(offset) else { return nil }
                 return (other.nearest(drawn.points[at]).along, held)
             }
-            current = Self.keptInLane(
+            current = work.keptInLane(
                 current, beside: other, lane: lane, offset: offset, islands: islands,
                 platform: Double(line.platformLength(real: world.realCarLengths)) / 2 + RealLineAcquisition.runOn
             )
@@ -3754,11 +3775,16 @@ extension RealLineLaying {
         // first track (``platformTrackShift``).
         let ownLane = ((lanes[line.id]?.map(\.offset).map(abs).max() ?? 0) + (line.after != nil && parts > 0 ? RealLineAcquisition.besideOffset / RealLineAcquisition.metre : 0))
             * RealLineAcquisition.metre + platformTrackShift
+        func structures(along way: WorldPath, reach: Double) -> [TrackRise.Carried] {
+            work.stretches(along: way, system: line.system, reach: reach) {
+                railways.structures?.stretches(along: way, frame: frame, system: line.system, reach: reach) ?? []
+            }
+        }
         var carriedInItsLane: (at: [Double], carried: [TrackRise.Carried])?
         func carried() -> (at: [Double], carried: [TrackRise.Carried]) {
             let own = carriedInItsLane ?? (
                 points.map { inItsLane.nearest($0).along },
-                railways.structures?.stretches(along: inItsLane, frame: frame, system: line.system, reach: RealRailStructures.reach + ownLane) ?? []
+                structures(along: inItsLane, reach: RealRailStructures.reach + ownLane)
             )
             carriedInItsLane = own
             return own
@@ -3899,7 +3925,6 @@ extension RealLineLaying {
         )
 
         // The ground under the way, read in on a copy, and under the depot's.
-        var draft = world.pricingCopy()
         let step = 32 * RealLineAcquisition.metre, side = 16 * RealLineAcquisition.metre
         let depotWays = depotSites.map { WorldPath(worldPoints($0)) }
         // DEMO-KRTC (2026-11-12): and under the way's very end. The last
@@ -3946,12 +3971,6 @@ extension RealLineLaying {
             guard let order = RealLineAcquisition.buyingOrder(of: wanted, owned: expansion.owned) else { return refusedForLand() }
             if landCheckOnly { return (RealLineOffer(line: line, acquisition: nil, price: nil, problem: nil), false, nil) }
             tiles = order
-            for tile in tiles {
-                try? draft.buyMapTile(tile, passingMilestone: true)
-            }
-            if !tiles.isEmpty {
-                GameSession.readLand(roundStationsOf: &draft, population: population, places: places, water: self.water, coverage: coverage)
-            }
         }
         // Decision 1272: and the ground under the corners of a station
         // landmark a guideway is laid through, its foot (Kokura's, read
@@ -3962,9 +3981,21 @@ extension RealLineLaying {
         // Decision 1273: and under each line's station at a station it is
         // a storey of, whose highest ground the storeys stand over.
         let storeySamples = storeys.values.flatMap(\.stations)
-        try? draft.readGround(under: samples + yardSamples + (landmarkSamples + storeySamples).map(\.plan), from: heights)
-        let mapped = draft.ground.isMapped
-        let planning = draft
+        let besideSamples = yardSamples + (landmarkSamples + storeySamples).map(\.plan)
+        // Decision 1919: once for all the ways the line is tried along it.
+        let read = work.ground(under: samples, beside: besideSamples, tiles: tiles) {
+            var draft = world.pricingCopy()
+            for tile in tiles {
+                try? draft.buyMapTile(tile, passingMilestone: true)
+            }
+            if !tiles.isEmpty {
+                GameSession.readLand(roundStationsOf: &draft, population: population, places: places, water: self.water, coverage: coverage)
+            }
+            try? draft.readGround(under: samples + besideSamples, from: heights)
+            return draft
+        }
+        let planning = read.world
+        let mapped = planning.ground.isMapped
         // Decision 753: under an overseas line, the ground and water under
         // its second track too, a track's offset to either side, the
         // higher ground and any water (the Tung Chung Line's second track
@@ -4054,7 +4085,7 @@ extension RealLineLaying {
         let lane = ownLane
         // Decision 1161: none along a switchback's tail and the stretch
         // back from it, which lie level and off the real line's drawing.
-        let carried = (railways.structures?.stretches(along: path, frame: frame, system: line.system, reach: RealRailStructures.reach + lane) ?? [])
+        let carried = structures(along: path, reach: RealRailStructures.reach + lane)
             .filter { stretch in !folds.contains { ($0.turnout...$0.onward).overlaps(stretch.range) } }
         // Decision 678: the stations in the line's real tunnel (the Wenhu
         // Line's first; decision 867, Hong Kong's and Fukuoka's; decision
@@ -4614,7 +4645,9 @@ extension RealLineLaying {
         // and runs on along it, or takes the second track's ramp, to the
         // turnout. Where the real switch is not clear of the station, its
         // loops and the second track's ramps, the depot is not laid there.
-        var throatAt: [(site: RealLineDepotSite, trace: RealLineDepotTrace, real: [WorldVector], j: Double, onFirst: Bool)] = []
+        // Decision 1991: a crossover beside it where one fits, chosen below
+        // (`throatCrossovers`).
+        var throatAt: [(site: RealLineDepotSite, trace: RealLineDepotTrace, real: [WorldVector], j: Double, way: Double, onFirst: Bool)] = []
         if depot, !seconds.isEmpty {
             for site in midDepotSites where site.throatTurnout && !depotsAt.contains(where: { $0.site.chinese == site.chinese }) {
                 guard let trace = site.traced, let berth = trace.berths.first, let root = berth.nodes.first else { continue }
@@ -4627,7 +4660,7 @@ extension RealLineLaying {
                       !busy.contains(where: { $0.lowerBound - gap < j && j < $0.upperBound + gap }) else { continue }
                 forced.append(j)
                 taken.append((j - gap)...(j + gap))
-                throatAt.append((site, trace, real, j, bearing.side > 0))
+                throatAt.append((site, trace, real, j, bearing.way, bearing.side > 0))
             }
         }
         // Decision 1694: a depot laid on its real tracks, one turnout off
@@ -4746,6 +4779,24 @@ extension RealLineLaying {
             taken.append(turnout.reach)
             secondTurnouts.append((site.chinese, turnout))
         }
+        // Decision 1991: a crossover beside each throat turnout, where one
+        // fits past everything already chosen, for the trains whose own way
+        // is the track the lead does not leave. A depot whose second lead is
+        // laid has its way there over that one.
+        var throatCrossovers: [RealLineDepotLayout.ThroatCrossover] = []
+        for (site, _, _, j, way, onFirst) in throatAt where !secondTurnouts.contains(where: { $0.depot == site.chinese }) {
+            // The turnout's own room is the crossover's first edge.
+            let own = (j - gap)...(j + gap)
+            let busy = spans + taken.filter { $0 != own } + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b }
+            guard let crossover = RealLineDepotLayout.throatCrossover(
+                at: j, way: way, onFirst: onFirst, ramp: site.rampLength,
+                isDouble: { withinSecond($0.lowerBound, $0.upperBound) },
+                isClear: { reach in !busy.contains { $0.overlaps(reach) } }
+            ) else { continue }
+            forced += crossover.marks
+            taken.append(crossover.reach)
+            throatCrossovers.append(crossover)
+        }
         // Decision 1045: at each of its grades in turn, planned above the
         // sea (`taut`): a line within its bounds as straight as they let
         // it, rather than one that rises and falls with the ground; a
@@ -4756,7 +4807,7 @@ extension RealLineLaying {
         let depotTurnouts = depotsAt.map { depot in
             let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
-        } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach)
+        } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach) + throatCrossovers.map(\.reach)
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): the stretch the
         // line runs on another line's track, that line the company's: a
         // node of its own track at each end, at the height of the other
@@ -4764,10 +4815,15 @@ extension RealLineLaying {
         let corridor: CorridorPlan? = second.flatMap { second in
             // Decision 1363: a line of one stretch of second track only.
             guard joined == nil, folds.isEmpty, seconds.count == 1 else { return nil }
-            return corridorPlan(
-                for: line, runs: runs, path: path, spans: spans, busy: taken + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b },
-                second: (second.a, second.b), ramp: ramp, railways: railways, frame: frame, traces: traces
-            )
+            let busy = taken + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b }
+            return work.corridor(RealLineLayingWork.Corridor(
+                line: line.id, shares: sharesCorridors, stops: runs.stops, way: path.points, spans: spans, busy: busy, second: [second.a, second.b], ramp: ramp
+            )) {
+                corridorPlan(
+                    for: line, runs: runs, path: path, spans: spans, busy: busy,
+                    second: (second.a, second.b), ramp: ramp, railways: railways, frame: frame, traces: traces
+                )
+            }
         }
         if let corridor {
             forced += corridor.diverge != nil ? [corridor.from, corridor.to] : [corridor.from]
@@ -4819,14 +4875,18 @@ extension RealLineLaying {
         func lineWater(_ point: WorldVector) -> Bool {
             water(point) || (loopPoint(beside: point).map(pointWater) ?? false)
         }
+        let wayGround = work.wayGround(of: path, on: read, beside: besideTrack, loops: loopFootprints.map { ($0.points, $0.reach) })
         func laidRise(
             levels: [TrackRise.Level], grades: [Double] = line.risingGrades, gentler: [(range: ClosedRange<Double>, share: Double)] = []
         ) -> (rise: TrackRise, grade: Double)? {
+            let samples = TrackRise.samples(along: path, levels: levels)
+            let (heights, wet) = wayGround.read(samples, along: path, ground: lineGround, water: lineWater)
             for grade in grades {
-                if let rise = TrackRise(
-                    path: path, ground: lineGround, water: lineWater, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
-                    smooth: line.trainType == .highSpeed, taut: true, held: depotTurnouts, gentler: gentler
-                ) { return (rise, grade) }
+                if let rise = work.rise(TrackRise.Asked(
+                    distances: samples, ground: heights, wet: wet, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
+                    smooth: line.trainType == .highSpeed, taut: true, held: depotTurnouts,
+                    gentler: gentler.map { TrackRise.Asked.Gentler(range: $0.range, share: $0.share) }
+                )) { return (rise, grade) }
             }
             return nil
         }
@@ -4838,7 +4898,7 @@ extension RealLineLaying {
         }
         if clearingTrack {
             var crossings = RealLineLaying.crossingLevels(
-                of: world.network, along: path, rise: rise, ground: grades(line) ? pointGround : nil
+                of: world.network, along: path, rise: rise, ground: grades(line) ? pointGround : nil, work: work
             )
             // Decision 1272: a guideway's clearance where it lies short of
             // GameCore's not widened by its stations' slack (the Kitakyushu
@@ -4974,7 +5034,8 @@ extension RealLineLaying {
         var gentler: [(range: ClosedRange<Double>, share: Double)] = []
         var (main, shortBridges) = mainPlan(rise: rise)
         for _ in 0..<RealLineAcquisition.gradeRelays {
-            let steep = RealLineAcquisition.steeperThan(laidGrade, main) + (secondPlans(beside: main) ?? []).flatMap { RealLineAcquisition.steeperThan(laidGrade, $0.plan) }
+            let steep = RealLineAcquisition.steeperThan(laidGrade, main, work: work)
+                + (secondPlans(beside: main) ?? []).flatMap { RealLineAcquisition.steeperThan(laidGrade, $0.plan, work: work) }
             guard !steep.isEmpty, let again = laidRise(levels: levels, grades: [laidGrade], gentler: gentler + steep) else { break }
             gentler += steep
             rise = again.rise
@@ -5194,6 +5255,18 @@ extension RealLineLaying {
                 RealLineAcquisition.NodeAt(piece: 0, node: a), secondB, true
             ))
         }
+        // Decision 1991: the crossover beside each throat turnout.
+        for crossover in throatCrossovers {
+            guard let a = mainNode(crossover.low), let b = mainNode(crossover.high), let secondA = onSecond(a), let secondB = onSecond(b), secondA.piece == secondB.piece
+            else { continue }
+            plans.append(crossover.fromFirst ? (
+                RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [0, -HighSpeedDemo.trackOffset]),
+                RealLineAcquisition.NodeAt(piece: 0, node: a), secondB, true
+            ) : (
+                RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [-HighSpeedDemo.trackOffset, 0]),
+                secondA, RealLineAcquisition.NodeAt(piece: 0, node: b), true
+            ))
+        }
         // Decision 1279 / 1301: the crossover on the run-on past an end both
         // tracks run on past: at stop 0 (Hakata) from `main(low)` to
         // `throat(high)` so northbound trains from 13–16 cross to the left-hand
@@ -5242,7 +5315,7 @@ extension RealLineLaying {
             let plan = entry.plan
             let nodes = plan.nodes.indices.map { WorldCoordinate(x: plan.nodes[$0].point.x, y: plan.nodes[$0].point.y, z: plan.heights[$0]) }
             let ground = plan.curves.indices.flatMap { index -> [PlanPoint] in
-                let surveyed = TrackGeometry(from: nodes[index], to: nodes[index + 1], curve: plan.curves[index]).map(NetworkBuilding.groundCover(of:)) ?? []
+                let surveyed = work.groundCover(from: nodes[index], to: nodes[index + 1], curve: plan.curves[index])
                 return [nodes[index].plan, nodes[index + 1].plan] + surveyed
             }
             var piece = RealLineAcquisition.Piece(
@@ -5413,7 +5486,7 @@ extension RealLineLaying {
         }
         // Decision 1767: at an end station's throat, off the track on the
         // lead's side.
-        for (site, trace, real, j, onFirst) in throatAt {
+        for (site, trace, real, j, _, onFirst) in throatAt {
             guard let node = mainNode(j) else { continue }
             let off: RealLineAcquisition.NodeAt
             if onFirst {
@@ -5526,7 +5599,7 @@ extension RealLineLaying {
                 let curves = Array(piece.curves.prefix(lastNode))
                 let distances = Array(piece.distances.prefix(lastNode + 1))
                 let ground = curves.indices.flatMap { index -> [PlanPoint] in
-                    let surveyed = TrackGeometry(from: nodes[index], to: nodes[index + 1], curve: curves[index]).map(NetworkBuilding.groundCover(of:)) ?? []
+                    let surveyed = work.groundCover(from: nodes[index], to: nodes[index + 1], curve: curves[index])
                     return [nodes[index].plan, nodes[index + 1].plan] + surveyed
                 }
                 var cut = RealLineAcquisition.Piece(
@@ -5952,10 +6025,15 @@ extension RealLineLaying {
         // track reaches between the samples is bought with the others.
         while true {
             let bought = acquisition(buying: tiles)
-            var probe = world.pricingCopy()
             do throws(GameError) {
-                let price = try build(bought, in: &probe)
-                return (RealLineOffer(line: line, acquisition: bought, price: price, problem: nil), false, nil)
+                // Decision 1919: once for each purchase, however many of
+                // the ways the line is tried come to it.
+                let trial = try work.trial(of: bought) { () throws(GameError) in
+                    var probe = world.pricingCopy()
+                    let price = try build(bought, in: &probe)
+                    return RealLineTrial(acquisition: bought, price: price, before: work.fingerprint(of: world), after: probe)
+                }
+                return (RealLineOffer(line: line, acquisition: bought, price: trial.price, problem: nil, trial: trial), false, nil)
             } catch {
                 if case .mapTileNotOwned(let tile) = error, let owned = world.mapExpansion?.owned, !tiles.contains(tile) {
                     guard let order = RealLineAcquisition.buyingOrder(of: Set(tiles + [tile]), owned: owned) else { return refusedForLand() }
@@ -6042,7 +6120,7 @@ extension RealLineLaying {
     /// a track that asks the whole clearance and one that asks the
     /// tunnels' are sampled at one metre of the path, the whole.
     static func crossingLevels(
-        of network: RailwayNetwork, along path: WorldPath, rise: TrackRise, ground: ((WorldVector) -> Double)? = nil
+        of network: RailwayNetwork, along path: WorldPath, rise: TrackRise, ground: ((WorldVector) -> Double)? = nil, work: RealLineLayingWork? = nil
     ) -> [TrackRise.Level] {
         let step = Int64(4 * RealLineAcquisition.metre)
         let keep = keptClearance(between: .surface, and: .surface)
@@ -6119,7 +6197,8 @@ extension RealLineLaying {
                 }
             }
             guard hitsGrid,
-                  let geometry = TrackGeometry(from: from.position, to: to.position, curve: edge.curve, profile: edge.profile) else { continue }
+                  let geometry = work.map({ $0.geometry(of: edge, from: from.position, to: to.position) })
+                      ?? TrackGeometry(from: from.position, to: to.position, curve: edge.curve, profile: edge.profile) else { continue }
             for distance in stride(from: Int64(0), through: geometry.length, by: Int(step)) {
                 let position = geometry.location(at: distance).position
                 let px = Double(position.x), py = Double(position.y)
@@ -6584,13 +6663,18 @@ extension RealLineLaying {
             return (on, max(0, edgeLength - length - Int64(RealLineAcquisition.metre)))
         }
 
+        // Decision 1919: the new stations as one command, so the land is
+        // shared out among them once.
         var stations: [StationID] = []
         for stop in acquisition.stops {
+            guard let existing = stop.existing else { continue }
+            guard world.station(id: existing) != nil else { throw .unknownStation(existing) }
+        }
+        var newStations = try world.buildStations(acquisition.stops.filter { $0.existing == nil }.map { ($0.name, $0.at) })[...]
+        for stop in acquisition.stops {
             if let existing = stop.existing {
-                guard world.station(id: existing) != nil else { throw .unknownStation(existing) }
                 stations.append(existing)
-            } else {
-                let station = try world.buildStation(named: stop.name, at: stop.at)
+            } else if let station = newStations.popFirst() {
                 if stop.signal == true {
                     // Decision 1153: closed to passengers from the start.
                     try world.setStationSignal(station.id, to: true)
@@ -7146,11 +7230,13 @@ extension GameSession {
         let name = acquisition.lineName
         let today = RealLineAcquired.startsToday(at: world.clock.now)
         let handover = RealLineAcquired.handoverText(today: today, in: language)
-        let made = perform(.acquireRealLine(acquisition)) { _, _, _ in
-            language.text(
-                "Bought \(name): its track, \(acquisition.stops.count) stations, \(acquisition.trainsBought) trains and its real timetable. \(handover).",
-                "已收購\(name)：軌道、\(acquisition.stops.count) 座車站、\(acquisition.trainsBought) 列車與真實班次。\(handover)。"
-            )
+        let made = RealLineTrial.$inHand.withValue([offer.trial].compactMap(\.self)) {
+            perform(.acquireRealLine(acquisition)) { _, _, _ in
+                language.text(
+                    "Bought \(name): its track, \(acquisition.stops.count) stations, \(acquisition.trainsBought) trains and its real timetable. \(handover).",
+                    "已收購\(name)：軌道、\(acquisition.stops.count) 座車站、\(acquisition.trainsBought) 列車與真實班次。\(handover)。"
+                )
+            }
         }
         guard let line = made?.line else { return false }
         let newTiles = (world.mapExpansion?.owned ?? []).filter { !ownedBefore.contains($0) }
@@ -7202,9 +7288,22 @@ extension RealLineAcquisition {
     /// `grade` the path there may climb for the edge to keep to it: the
     /// edge's length over the path's between its nodes, a unit less for
     /// the rounding of the two nodes' heights.
-    static func steeperThan(_ grade: Double, _ plan: RealWorldDemo.TrackPlan) -> [(range: ClosedRange<Double>, share: Double)] {
+    ///
+    /// Decision 1919: with `work`, an edge that rises no more than `grade`
+    /// takes it over its length, which is the same at every height, is
+    /// passed over by that length alone (a thousandth less, for the
+    /// rounding of the comparison).
+    static func steeperThan(
+        _ grade: Double, _ plan: RealWorldDemo.TrackPlan, work: RealLineLayingWork? = nil
+    ) -> [(range: ClosedRange<Double>, share: Double)] {
         plan.curves.indices.compactMap { index in
             let a = plan.nodes[index].point, b = plan.nodes[index + 1].point
+            if let work {
+                let rise = abs(plan.heights[index + 1] - plan.heights[index])
+                if rise == 0 { return nil }
+                guard let length = work.length(from: a, to: b, curve: plan.curves[index]) else { return nil }
+                if Double(rise) <= 0.999 * grade * Double(length) { return nil }
+            }
             guard let geometry = TrackGeometry(
                 from: WorldCoordinate(x: a.x, y: a.y, z: plan.heights[index]), to: WorldCoordinate(x: b.x, y: b.y, z: plan.heights[index + 1]),
                 curve: plan.curves[index]

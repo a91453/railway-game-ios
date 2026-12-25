@@ -62,6 +62,7 @@ Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
 Penghu Airport	澎湖空港
+Penny's Bay Theme Park	竹篙湾テーマパーク
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口
@@ -179,6 +180,7 @@ Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
 Project PLATEAU: Kyoto City (2025)	Project PLATEAU：京都市（2025）
 Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
+Project PLATEAU: Shunan City (2024)	Project PLATEAU：周南市（2024）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
 Promoted to Assistant Stationmaster.	助役に昇格しました。
@@ -242,6 +244,7 @@ Quote updated: rate or terms changed. Refreshed to {0} at {1} (due {2}, {3} in a
 Quote updated: the date moved on. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：日付が進んだため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
 Radius {0} m	半径 {0} m
 Rail Discovery	鉄道巡礼
+Rail-Level	レール目線
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Station	鉄道駅
@@ -264,6 +267,7 @@ Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
 Range	範囲
+Rank {0}	{0}位
 Rapid	快速
 Raster Grids on Land Utilization	Raster Grids on Land Utilization
 Rate a year	年利
@@ -304,6 +308,7 @@ Rebuild as real	実際の配線に改良
 Rebuild for {0}	改築（{0}）
 Rebuild the line as real?	この路線を実在どおりに改築しますか？
 Rebuild {0} {1} ({2})	{0}駅を改築（{2}）
+Rebuilt Taipei classics: National Theater and Concert Hall, Sun Yat-sen Memorial Hall, Shin Kong Tower, Taipei Fine Arts Museum, Children's Park and nine historic temples.	台北の定番名所を一新：両庁院、国父紀念館、新光ライフタワー、台北市立美術館、児童新楽園、龍山寺など9つの寺社・教会が登場。
 Rebuilt: {0} has its passing tracks and the express trains run.	改良完了：{0}に待避線ができ、急行が走ります。
 Recent	最近
 Red	赤
@@ -383,6 +388,7 @@ Request given up: {0}. The city trusts you a star less.	依頼を断念しまし
 Request taken on: {0}.	依頼を引き受けました：{0}。
 Request turned down: {0}.	依頼を断りました：{0}。
 Reserved	保留地
+Reset	リセット
 Resets the camera to face north.	カメラを真北向きに戻します。
 Residential	住宅
 Residential Building	住宅建物
@@ -502,6 +508,7 @@ Run the simulation again before undoing.	取り消しの前にもう一度試算
 Run the train's timetable	列車を時刻表どおり運行
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
+Run your first passenger line to set your network's records.	最初の旅客路線を開業すると、路線網の記録が表示されます。
 Run {0} by hand	手動運転 {0}回目
 Run {0} by hand · best {1} points	手動運転 {0}回目 · ベスト{1}点
 Run {0} every {1} min? Its trains already reach; each departure costs its running cost.	{0}を{1}分間隔にしますか？今の列車で足ります。発車ごとに運行費がかかります。
@@ -563,6 +570,7 @@ Saved to Photos	写真に保存しました
 Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
+Saves the 3D view as a picture to share. Hold for Photo Mode.	3Dの画面を共有用の写真として保存します。長押しで撮影モードを開けます。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.	ゲームの保存、ファイルへの書き出し、チュートリアルや設定を開く、タイトルに戻るができます。
 Saves to review · {0} of {1}	要確認 {0} 件（全 {1} 件）
@@ -733,6 +741,7 @@ Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
 Show fewer stops	停留所を折りたたむ
 Show me	現地を見る
+Show on Network Overview	路線網マップでこの路線を見る
 Show on map	地図で見る
 Show on map first	先に地図で見る
 Show on the map	地図で見る
@@ -743,6 +752,7 @@ Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
+Show {0} on the network overview	路線網マップで{0}を見る
 Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
@@ -861,6 +871,7 @@ Source: Tourism Administration, Ministry of Transportation and Communications, m
 Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m, 08/2023（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
 South-Link Line	南廻線
+Southernmost station	最南端の駅
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
 Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}

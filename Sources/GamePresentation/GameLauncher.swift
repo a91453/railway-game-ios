@@ -475,6 +475,13 @@ public final class GameLauncher {
     /// is kept in (``SaveLibrary/Entry/row``), or `nil` until it is first
     /// saved. Save Game writes that row again; its autosaves name it.
     public private(set) var gameRow: String?
+    /// Decision 1890: the player's own game as it was kept when a lesson
+    /// was started from it, remembered through the lessons played one after
+    /// another; `nil` once any other game is begun. Never saved, so an app
+    /// opened again offers nothing (``gameBeforeLesson``).
+    private var keptForLesson: SaveLibrary.Entry?
+    /// Decision 1890: the game before the last one begun, as it was kept.
+    @ObservationIgnored private var keptByBegin: SaveLibrary.Entry?
     @ObservationIgnored private var realWorldLoad: Task<Void, Never>?
     /// Decision 858: the last read after the first (``reloadRealWorldData(reading:)``).
     @ObservationIgnored private var realWorldReload: Task<Void, Never>?
@@ -520,6 +527,17 @@ public final class GameLauncher {
             preferences.newGameOptions = newValue
             savePreferences()
         }
+    }
+
+    /// Decision 2074: turns Taiwan's extra layers on or off at the player's
+    /// word: kept, and told to ``TaiwanOverlayPackStore`` with the pack it
+    /// has, so an open 3D map is built again.
+    public func setTaiwanPlusEnabled(_ enabled: Bool) {
+        if enabled != preferences.isTaiwanPlusEnabled {
+            preferences.taiwanPlusEnabled = enabled
+            savePreferences()
+        }
+        TaiwanOverlayPackStore.configure(enabled: enabled, pack: TaiwanOverlayPackStore.loadedPack)
     }
 
     /// Whether the start screen asks a first-time player to follow the
@@ -976,6 +994,10 @@ public final class GameLauncher {
         init(_ loading: RealWorldLoading) {
             self.loading = loading
         }
+
+        /// Whether every step has finished: the game is opening, and a
+        /// screen put up now would have nothing left to end it.
+        var isDone: Bool { loading.done == loading.steps.count }
 
         /// How often the share of a step done is looked at while it runs.
         nonisolated static let meterInterval: Duration = .milliseconds(250)
@@ -1801,7 +1823,16 @@ public final class GameLauncher {
         // goals panel, a lesson result's next lesson); one that cannot be
         // written is not left. Decision 1677: written off the main thread.
         keepingGameFirst(waiting: waiting) { [weak self] in
-            guard let self, self.begin(.newGame(lesson: lesson), keepingAutosave: true) else { return false }
+            guard let self else { return false }
+            // Decision 1890: a lesson after a lesson still goes back to the
+            // game the first was started from.
+            let left = self.gameLeftForLesson
+            guard self.begin(.newGame(lesson: lesson), keepingAutosave: true) else { return false }
+            switch left {
+            case .own: self.keptForLesson = self.keptByBegin
+            case .lesson(let kept): self.keptForLesson = kept
+            case .none: break
+            }
             var plays = self.preferences.lessonPlays ?? [:]
             plays[lesson.id, default: LessonPlay()].starts += 1
             self.preferences.lessonPlays = plays
@@ -1811,6 +1842,60 @@ public final class GameLauncher {
             return true
         }
     }
+
+    // MARK: - Back to the game a lesson was started from (decision 1890)
+
+    /// What a lesson about to start is started from.
+    private enum LeftForLesson {
+        /// The player's own game, written to the saves first.
+        case own
+        /// Another lesson, itself started from this game.
+        case lesson(SaveLibrary.Entry?)
+        /// The start screen, or a game nothing of is saved.
+        case none
+    }
+
+    private var gameLeftForLesson: LeftForLesson {
+        guard let session, !isLookingAtSharedNetwork, !holdsUnplayableGame else { return .none }
+        return session.lesson == nil ? .own : .lesson(keptForLesson)
+    }
+
+    /// Decision 1890: the player's own game the lesson being played was
+    /// started from, as it is in the saves, for the lesson's result to go
+    /// back to: `nil` when the lesson was started from the start screen,
+    /// once the app was opened again, or when that save is gone or cannot
+    /// be loaded.
+    public var gameBeforeLesson: SaveLibrary.Entry? {
+        guard session?.lesson != nil, let kept = keptForLesson,
+              entries.contains(where: { $0.id == kept.row && $0.problem == nil }) else { return nil }
+        return kept
+    }
+
+    /// Goes back to ``gameBeforeLesson``, the lesson's own game kept in the
+    /// saves first as every game left is. One that cannot be read leaves
+    /// the player in the lesson, with why on its status line. Returns
+    /// whether it is under way (``gameKept()``, then the read).
+    @discardableResult
+    public func returnToGameBeforeLesson() -> Bool {
+        guard let entry = gameBeforeLesson, let lesson = session else { return false }
+        return keepingGameFirst { [weak self] in
+            guard let self else { return false }
+            let read = self.load(entry)
+            self.returningFromLesson = Task { [weak self] in
+                await read?.value
+                guard let self, self.session === lesson else { return }
+                if let message = self.message {
+                    lesson.message = message
+                    self.message = nil
+                }
+                if self.isActive { lesson.startGameLoop() }
+            }
+            return true
+        }
+    }
+
+    /// The read ``returnToGameBeforeLesson()`` started, for the tests.
+    @ObservationIgnored private(set) var returningFromLesson: Task<Void, Never>?
 
     /// Keeps the stars `world`'s lesson was passed with, if more than before;
     /// lesson 1 passed counts as the tutorial finished.
@@ -2267,7 +2352,11 @@ public final class GameLauncher {
         }
         Task { [weak self] in
             try? await Task.sleep(for: Self.loadingScreenDelay)
-            guard let self, self.isLoadingSave, self.savesOpened == opened, self.realWorldLoading == nil, !run.meter.isCancelled else { return }
+            // Decision 1939: nor once the save is read. ``isLoadingSave`` is
+            // true again while the game it holds opens (decision 1677), and
+            // the screen, ended with the last step, would stay over it.
+            guard let self, self.isLoadingSave, self.savesOpened == opened, self.realWorldLoading == nil,
+                  !run.meter.isCancelled, !run.isDone else { return }
             self.show(run)
             self.showsSaveLoading = true
         }
@@ -2528,10 +2617,11 @@ public final class GameLauncher {
         let world = Self.withFreePlayFunds(coachNetwork.map { CoachCatalog.withCoachStops(grown, network: $0) } ?? grown)
         let isDemo = isDemo || (news == nil && isDemoMode)
         autosaveOfGameBegun = nil
+        keptByBegin = nil
         if keepingAutosave {
             do throws(SaveError) {
                 let library = library
-                try afterSaves { () throws(SaveError) in try library.archiveAutosave() }
+                keptByBegin = try afterSaves { () throws(SaveError) in try library.archiveAutosave() }
                 if let date {
                     // A failure here leaves the game playing, kept by the
                     // next autosave. Decision 1677: the game is written
@@ -2633,6 +2723,7 @@ public final class GameLauncher {
         session = started
         unplayableGame = unplayable
         gameRow = row
+        keptForLesson = nil
         // Decision 795: the lines this game's row wore the livery on.
         attachChristmasLivery(to: started, row: row)
         // Decision 983: and the paints its lines' trains wore.

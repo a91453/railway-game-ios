@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-lanyang-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-lanyang-museum" : {
+      "hash" : "fe9e92ddb9c6816c",
+      "triangles" : 2950
+    },
+    "tw-landmark-lanyang-museum-far" : {
+      "hash" : "7773e6c0bbbffb9e",
+      "triangles" : 1284
+    }
+  }
+}

@@ -119,7 +119,7 @@ public enum Map3DGuidedMonorail {
 /// (each car 15.00 m, 3.70 m wide over the arms that wrap its guideway):
 /// a white body with a dark navy band that dips at the nose and a thin
 /// orange line, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/guided-maglev-2026-11/revision-3`), written
 /// here by `tools/train-models/glb_to_swift.py` (``encoded``). A generic
 /// train: no operator's livery, mark or lettering.
@@ -159,7 +159,7 @@ public enum Map3DGuidedMaglev {
 /// suspended monorails (each car 12.00 m, 2.60 m wide, the 12 m the type's
 /// cars are): a white body with a green band and a thin navy line, its
 /// bogies' housing on its roof where it hangs from its beam, one palette
-/// colour a triangle (`a91453/railway-assets-private-2`,
+/// colour a triangle (the private assets repository,
 /// `game-art-previews/docs/art/guided-skyrail-2026-11/revision-3`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). A
 /// generic train: no operator's livery, mark or lettering.

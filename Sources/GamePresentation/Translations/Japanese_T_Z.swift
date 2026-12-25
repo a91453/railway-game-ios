@@ -56,6 +56,7 @@ Taitung Airport	台東空港
 Taitung Depot	台東機務分段
 Taitung Line	台東線
 Taiwan	台湾
+Taiwan Detailed Building Heights	台湾の詳細な建物の高さ
 Taiwan High Speed Rail	台湾高速鉄道
 Taiwan Railway	台鉄
 Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）
@@ -87,7 +88,9 @@ Take back the last stop	最後の停留所を取り消す
 Take off a train	列車を1本外す
 Take on	引き受ける
 Take on the city's requests for a reward.	都市の依頼を引き受けて報酬を得ます。
+Take the Reins	そりを操縦
 Take the railway on to Seaview Point	鉄道を望海岬まで延ばす
+Take the reins of Santa's sleigh over the 3D map until 6 January, and see his team fly low over the city all through Christmas Day.	1月6日まで3Dマップでサンタのそりを操縦でき、クリスマス当日は一日中、街の上空を低空飛行します。
 Take the train off its line	列車を路線から外す
 Take the train off the track	列車を線路から外す
 Take this cable car down?	このロープウェイを撤去しますか？
@@ -103,9 +106,11 @@ Takes a photo of the airport to save or share.	空港の写真を撮って保存
 Takes a photo of the boats to save or share.	船の写真を撮って保存・共有できます。
 Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って保存・共有できます。
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
+Takes a seat behind Santa and looks ahead over the reindeer.	サンタの後ろに座り、トナカイ越しに前を眺めます。
 Takes back the last edit, refunding what it cost. Only until game time moves on.	直前の編集を取り消し、費用を返金します。ゲーム時間が進むまで使えます。
 Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
+Takes you flying over the city in Santa's sleigh.	サンタのそりに乗って、街の上空を自分で飛びます。
 Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
@@ -127,6 +132,7 @@ Tap Build, the hammer: the track tools open with Network chosen. Tap the track's
 Tap Build, then Buildings	「建設」→「建物」の順にタップ
 Tap Build, then Buildings.	「建設」→「建物」の順にタップしてください。
 Tap Buy … and Start Service	「…本購入して運行開始」をタップ
+Tap Cab on any 3D train tag to hop in, drag two fingers up to look over the skyline, and see your view cone on the network overview.	3D列車のタグから運転台へ直接乗り込め、2本指の上スワイプで地平線を望め、路線網オーバービューには視野の扇形も表示されます。
 Tap Data at the bottom and choose Borrow in the Loan section, just under Today. Each tap borrows one step, up to a limit, and the loan pays daily interest. Repay from the same place when you have cash. Only a managed company (not Free Play) can borrow.	下の「データ」をタップし、「今日」のすぐ下にある「借入金」の欄で「借り入れ」を選びます。1回タップするごとに一定額を上限まで借りられ、借入金には毎日利息がかかります。現金ができたら同じ場所から返済します。借り入れできるのは経営モードの会社だけです（フリープレイは不可）。
 Tap Data at the bottom and look at the Fares section: choose a flat fare, or a distance-based fare. People find the standard fare fair; raise it and fewer ride, lower it and more ride but each pays less. Try small changes and watch the day's income.	下の「データ」をタップし、「運賃」の欄を見ます。均一運賃か距離制運賃を選べます。標準の運賃なら乗客は妥当だと感じます。上げると乗る人が減り、下げると乗る人は増えますが1人あたりの支払いは減ります。少しずつ変えて、その日の収入を見てみましょう。
 Tap Depot	「車両基地」をタップ
@@ -170,6 +176,7 @@ Tap a stretch of track, then Make double track.	線路の区間をタップし�
 Tap a tile next to your land to see its price.	自分の土地に隣接するマスをタップすると価格を表示します。
 Tap a tile to buy first.	先に購入するマスをタップしてください。
 Tap again or confirm to build	もう一度タップするか確定して建設
+Tap again to leave the cab and go back to the view before.	もう一度タップすると運転台を出て、元の視点に戻ります。
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
 Tap an existing track to place a station	既存の線路をタップして駅を置きます
 Tap another station	別の駅をタップ
@@ -343,6 +350,7 @@ The 2D and 3D maps now show the nearest station, street or place name under the 
 The 3D buildings of Osaka, Shin-Osaka, Kyoto, Hankyu’s Osaka-umeda, Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations.	大阪駅、新大阪駅、京都駅、阪急大阪梅田駅、関西空港駅、南海なんば駅、新今宮駅、天王寺駅の3D駅舎。
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
+The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
@@ -396,11 +404,13 @@ The Melody Workshop becomes a Sound Hub: set 1-bar cab announcement chimes, sepa
 The Midsummer Formosa CT273 steam locomotive now animates its driving rods and valve gear in sync with speed, puffing gentle smoke at idle and steam plumes underway.	台湾の蒸気機関車 CT273 の主連棒と弁装置が速度に合わせて動き、停車中はうっすら煙を、走行中はリズムよく蒸気を吐きます。
 The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through Hakata to Kokura, no longer stopping short at Kumamoto.	「みずほ」「さくら」が実際の時刻表どおり、鹿児島中央から博多を経て小倉まで走るようになり、熊本止まりではなくなりました。
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
+The Nagasaki Electric Tramway’s Routes 1, 3 and 5, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統・3系統・5系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
 The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's trains as four cars.	南海8300系が車両展示に加わり、南海本線を4両編成で走るようになりました。
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
+The Nishi-Kyushu Shinkansen from Takeo-Onsen to Nagasaki, with its five stations’ names in Chinese, English and Japanese. Its Kamome trains meet the Relay Kamome across the platform at Takeo-Onsen, at estimated times.	武雄温泉〜長崎間の西九州新幹線で、5駅の駅名は中国語・英語・日本語です。かもめは武雄温泉でリレーかもめと対面乗り換えで接続し、推定の時刻で走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
@@ -477,6 +487,7 @@ The evening garbage truck and recycling truck, and the level crossings’ barrie
 The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours. The statue of the Retired Emperor Kameyama in Higashi Park, Fukuoka: AI-generated (Meshy) from a description, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。下関・赤間神宮の石段下の一対の狛犬：AIで生成し、簡略化してゲームの配色にしたモデル。鹿児島の西郷隆盛銅像：写真からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。福岡・東公園の亀山上皇像：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。
 The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours. The statue of the Retired Emperor Kameyama in Higashi Park, Fukuoka: AI-generated (Meshy) from a description, simplified and in the game’s colours. The Great Camphor Tree of Kamō at Kamō Hachiman Shrine, Kagoshima: AI-generated (Meshy) from a description, simplified and in the game’s colours. The statue of Queen Victoria in Victoria Park, Hong Kong: AI-generated (Meshy) from a description, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。下関・赤間神宮の石段下の一対の狛犬：AIで生成し、簡略化してゲームの配色にしたモデル。鹿児島の西郷隆盛銅像：写真からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。福岡・東公園の亀山上皇像：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。鹿児島・蒲生八幡神社の蒲生の大クス：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。香港・ビクトリア公園のヴィクトリア女王像：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。
 The evening garbage truck and recycling truck, and the level crossings’ barriers and warning lights: models generated by AI from a description, simplified and in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours. The statue of the Retired Emperor Kameyama in Higashi Park, Fukuoka: AI-generated (Meshy) from a description, simplified and in the game’s colours. The Great Camphor Tree of Kamō at Kamō Hachiman Shrine, Kagoshima: AI-generated (Meshy) from a description, simplified and in the game’s colours. The statue of Queen Victoria in Victoria Park, Hong Kong: AI-generated (Meshy) from a description, simplified and in the game’s colours. The 100-seat regional jet and the long-haul wide-body jet: AI-generated (Meshy) from a description, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車、踏切の遮断機と警報灯：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。下関・赤間神宮の石段下の一対の狛犬：AIで生成し、簡略化してゲームの配色にしたモデル。鹿児島の西郷隆盛銅像：写真からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。福岡・東公園の亀山上皇像：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。鹿児島・蒲生八幡神社の蒲生の大クス：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。香港・ビクトリア公園のヴィクトリア女王像：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。100席のリージョナルジェット機と長距離大型ワイドボディ機：説明文からAIで生成（Meshy）し、簡略化してゲームの配色にしたモデル。
+The evening garbage truck and recycling truck: models generated by AI from a description, simplified and in the game’s colours. The shops under the viaducts near elevated stations: an AI-generated model (Meshy), rebuilt by the game’s studio in the game’s colours. The night markets’ strings of bulbs, striped canopies and snack carts, the Tiangong burners, stone lions and dragon columns before the temples, the cut-tile dragons on their roofs, the Tudigong figures at the shrines, and the dogs and pigeons on temple squares and station forecourts: models generated by AI from a description, simplified and in the game’s colours. The people on the platforms, streets and bus stops, seen close up, and the parked bicycles: AI-generated models, simplified and in the game’s colours. The Great Buddha of Baguashan in Changhua: a statue generated with Meshy’s AI, simplified and in the game’s colours. The pair of komainu at the foot of Akama Shrine’s steps in Shimonoseki: AI-generated models, simplified and in the game’s colours. The statue of Saigō Takamori in Kagoshima: AI-generated (Meshy) from a photograph, simplified and in the game’s colours. The statue of the Retired Emperor Kameyama in Higashi Park, Fukuoka: AI-generated (Meshy) from a description, simplified and in the game’s colours. The Great Camphor Tree of Kamō at Kamō Hachiman Shrine, Kagoshima: AI-generated (Meshy) from a description, simplified and in the game’s colours. The statue of Queen Victoria in Victoria Park, Hong Kong: AI-generated (Meshy) from a description, simplified and in the game’s colours. The 100-seat regional jet and the long-haul wide-body jet: AI-generated (Meshy) from a description, simplified and in the game’s colours.	夕方のごみ収集車と資源回収車：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。高架駅近くの高架下の商店街：AIで生成（Meshy）し、ゲームのスタジオが作り直してゲームの配色にしたモデル。夜市の電球の列、縞模様の日よけ、屋台、寺廟前の天公炉・石獅子・龍柱、屋根の剪黏の双龍、土地公廟の土地公像、廟前広場と駅前の犬と鳩：AIで説明文から生成し、簡略化してゲームの配色にしたモデル。近くで見たときのホーム・街・バス停の人と、駐輪中の自転車：AIで生成し、簡略化してゲームの配色にしたモデル。彰化の八卦山大仏：Meshy のAIで生成し、簡略化してゲームの配色にした像。
 The event ends on 6 January. Here are the badges you earned.	イベントは1月6日に終了します。獲得したバッジはこちらです。
 The ferry route is closed.	フェリー航路を廃止しました。
 The file could not be written: {0}	ファイルを書き出せませんでした：{0}
@@ -491,6 +502,8 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with Abeno Harukas or the Kintetsu Group.	本ゲームはあべのハルカスおよび近鉄グループとは関係ありません。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
+The game is not affiliated with the museum, the dome, Kawasaki Heavy Industries, Kyocera Corporation or the ORIX Buffaloes.	このゲームは、博物館、ドーム、川崎重工業、京セラ株式会社、オリックス・バファローズとは関係ありません。
+The game is not affiliated with the stadium, the Hanshin Tigers or Hanshin Electric Railway.	このゲームは、球場、阪神タイガース、阪神電気鉄道とは関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
@@ -530,6 +543,7 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map ends here. Turn around.	マップはここまでです。向きを変えてください。
 The map of {0} failed to download. Tap here to try again.	{0}の地図をダウンロードできませんでした。ここをタップして再試行してください。
 The map of {0} has downloaded. Go back to the start screen and tap Continue to play.	{0}の地図のダウンロードが終わりました。タイトルに戻って「続ける」をタップすると遊べます。
 The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
@@ -811,6 +825,7 @@ Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi
 Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
 Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。
+Tip: this line's trains can look like those of a real line you bought.	ヒント：この路線の列車は、買収した実在路線の車両外観に変えられます。
 Tip: touching and holding a line's track opens the line too, without this card.	ヒント：路線の線路を長押ししても、このカードなしで路線を開けます。
 To	到着
 To make a line carry freight, build a freight yard at one of its stations first.	路線を貨物用にするには、先に停車駅に貨物ヤードを建設してください。
@@ -865,6 +880,9 @@ Total cost	総工費
 Total liabilities and equity	負債・純資産合計
 Total {0}	合計 {0}
 Total {0}, feels like {1}	合計 {0}、体感{1}
+Touch and hold to fly higher.	押したままにすると、高く上がります。
+Touch and hold to fly lower.	押したままにすると、低く下がります。
+Touch and hold: the sleigh leans into the turn.	押したままにすると、そりが傾いて曲がります。
 Touch the small map, or drag a finger across it: the main map goes where your finger is. The box on it is what the screen shows now.	小さな地図に触れるか、指でなぞると、メインの地図が指の位置へ移動します。小さな地図の枠は、いま画面に映っている範囲です。
 Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
@@ -915,6 +933,7 @@ Track, station and platform	線路・駅・ホーム
 Track, station positions, platforms, station names, bridges, tunnels and line colours: © OpenStreetMap contributors, ODbL 1.0. Station names and order are checked against, and station codes come from, MTR Corporation Limited’s open data on DATA.GOV.HK (MTR Lines and Stations), used under DATA.GOV.HK’s Terms and Conditions of Use. Headways and running times: worked out from MTR’s Next Train open data on DATA.GOV.HK, November 2026. The intellectual property rights in the MTR data belong to MTR Corporation Limited. The game is not affiliated with MTR Corporation Limited or the Hong Kong SAR Government.	線路、駅の位置、ホーム、駅名、橋、トンネル、路線色：© OpenStreetMap contributors, ODbL 1.0。駅名と駅順は DATA.GOV.HK で公開されている MTR Corporation Limited のオープンデータ（MTR Lines and Stations）で照合し、駅コードもこれによります。DATA.GOV.HK の利用規約に基づき利用。運転間隔と所要時間：DATA.GOV.HK の MTR Next Train オープンデータ（2026年11月）から算出。MTRデータの知的財産権は MTR Corporation Limited に帰属します。本ゲームは MTR Corporation Limited および香港特別行政区政府とは関係ありません。
 Track, stations and platforms	線路・駅・ホーム
 Track, stations, trains and buildings bought	線路・駅・車両・建物の購入
+Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line, Hankyu Kyoto Main Line, Keihan Main, Oto and Nakanoshima Lines and Nankai Main and Airport Lines (and missing bridges on the Kansai Airport limited express Haruka’s route, the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway, Keihan Electric Railway, Nankai Electric Railway or the Government of Japan.	線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線、JR京都・神戸・阪和・関西空港線、御堂筋線、阪急京都本線、京阪本線・鴨東線・中之島線および南海本線・空港線の線路中心線と未記載の橋梁（ならびに関空特急「はるか」の経路、大阪環状線・阪神本線・近鉄難波線・奈良線の未記載の橋梁）は国土地理院最適化ベクトルタイルを加工して作成。駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄、阪神電気鉄道、近畿日本鉄道、京阪電気鉄道、南海電気鉄道および日本国政府とは関係ありません。
 Tracks	線路
 Tracks {0} (platform)	線路 {0}（ホーム）
 Tracks {0}, stopping on {1}	線路 {0} を経由、{1} に停車
@@ -1013,7 +1032,9 @@ Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッド
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
+Turn Left	左に曲がる
 Turn On Roads and Buses	道路とバスをオンにする
+Turn Right	右に曲がる
 Turn a small railway into a great company: {0} of profit in a year, and a company worth {1}.	小さな鉄道を大企業に育てましょう。目標は年間利益{0}、会社の価値{1}です。
 Turn back at {0} · {1} of {2} trainsets · {3} round trips per hour	{0}で折り返し・{2}編成のうち{1}編成を配分・毎時{3}往復
 Turn down	断る
@@ -1092,6 +1113,7 @@ Unserved station	孤立した駅
 Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
 Unsupported voltage · {0} V	電圧 {0} V に非対応
 Unused credit	借入可能額
+Up	上げる
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園空港MRT・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
@@ -1152,6 +1174,7 @@ W	西
 Wagons {0} t · Single-loco rating {1} t	貨車総重量 {0} t · 単機のけん引定数 {1} t
 Wait for your first fares	初めての運賃収入を待つ
 Wait here for the faster train	この駅で後続の速い列車を待避
+Wait in the Air	空中で止まる
 Waited too long and left	待ちきれず去った
 Waited too long and left, at its stops	待ちきれず立ち去った乗客（各停車駅）
 Waiting	待ち
@@ -1172,6 +1195,7 @@ Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
 Waiting {0} · Arriving per hour {1}	待機中 {0}人・毎時さらに {1}人が到着する見込み
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
+Waits in the air while you take pictures.	写真を撮る間、そりは空中で待っています。
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Walking at the airport	空港での乗り換え徒歩
@@ -1181,6 +1205,7 @@ Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
 Warm, low light just before sunset.	日没直前の、低く暖かい光です。
+Watch in 3D	3Dで見る
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
@@ -1208,6 +1233,7 @@ Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
 West	西
 West Depot	西車両基地
+Westernmost station	最西端の駅
 Wharf	波止場
 What are building materials?	建材とは？
 What are holidays, weather and typhoons?	祝日、天気、台風とは？
@@ -1297,6 +1323,7 @@ Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。�
 Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント：「{0}」達成。クリスマス塗装をずっと使えます。
 Wisteria Violet	ウィステリアバイオレット
 With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
+With Santa	そりの上
 With Traffic control on, a train takes its whole route before it leaves, so two trains never share a track at once. Trains may wait for the route ahead to clear, and a busy line carries fewer trains. Turn it on or off under Whole network at the top of the Lines panel.	「運行管理」がオンだと、列車は発車前に経路全体を確保するので、2本の列車が同時に同じ線路に入ることはありません。前方の経路が空くまで列車が待つことがあり、混んだ路線では走れる本数が減ります。オンとオフは「路線」パネル上部の「路線網全体」で切り替えます。
 With a change	乗り換え
 With a passing loop	待避線1か所付き
@@ -1367,6 +1394,7 @@ You can't change it later. New games in other regions need {0}. Your saved games
 You don't own this land yet: buy the tile with Expand Map first.	この土地はまだ所有していません：先に「地図を拡張」でこの区画を購入してください。
 You drive when it leaves the stop.	発車後はあなたが運転します。
 You fly it	運航中
+You fly the sleigh on from where it is.	今の位置から、自分でそりを操縦します。
 You get {0} now and pay {1} in one sum on {2}. Repaying before then costs an early fee.	今{0}を受け取り、{2}に{1}を一括で支払います。期日前の返済には繰上手数料がかかります。
 You haven't chosen a free region yet. Other regions need {0}.	無料地域はまだ選ばれていません。ほかの地域には「{0}」が必要です。
 You need {0} to start a new game here. Tap to see.	ここで新しいゲームを始めるには「{0}」が必要です。タップして確認できます。
@@ -1391,6 +1419,7 @@ Your earning lines are the company's capital. Find the one that makes the most a
 Your first railway? I can show you how in five minutes, or you can find your own way.	初めての鉄道ですか？5分で作り方を案内します。自分で進めることもできます。
 Your free region couldn't be saved just now. Please try again shortly.	無料地域を記録できませんでした。しばらくしてからお試しください。
 Your free region: {0}. {1} opens every other region at once.	あなたの無料地域：{0}。ほかの地域は「{1}」でまとめて開放できます。
+Your game is saved where you left it.	元のゲームは、中断したところで保存されています。
 Your goal: a line that earns its first fares. Track and stations are under Build.	目標は、初めての運賃収入を上げる路線をつくることです。線路と駅は「建設」からつくれます。
 Your goal: link the two towns by rail. Track and stations are under Build.	目標は、2つの町を鉄道で結ぶことです。線路と駅は「建設」からつくれます。
 Your hands are full. Finish or give up a request first.	依頼がいっぱいです。先に1件を達成するか、あきらめてください。

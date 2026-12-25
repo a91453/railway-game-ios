@@ -2,7 +2,7 @@
 // on the Taiwan map: the great bronze Buddha on its terrace, the main hall
 // with its stupa, and the eight pagodas along the avenue between them.
 // Modelled by the local studio from photographs and OpenStreetMap's
-// outlines (`a91453/railway-assets-private-2`
+// outlines (the private assets repository's
 // `game-art-previews/docs/art/fgs-big-buddha-2026-11/revision-2`; lessons
 // in `docs/studio/lessons/fgs-big-buddha.md`) and written here by
 // `tools/landmarks/glb_to_swift.py --centre` (``encoded``). The Buddha and
@@ -48,6 +48,9 @@ enum Map3DFoGuangShanPagodas {
     /// templeRoof, pagodaBody, sandstone, terrace, gold, dark.
     static let palette: [UInt32] = [Map3DPalette.templeRoof, Map3DPalette.arcade, Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.gold, Map3DPalette.dark]
 
+    /// Decision 1989: the one mesh all eight are drawn from.
+    static let sharedMesh = "fgs-pagoda"
+
     /// The pagoda's near and far meshes under the landmark `id`'s names.
     static func model(as id: String) -> [String: String] {
         [id: encoded["fgs-pagoda"] ?? "", id + "-far": encoded["fgs-pagoda-far"] ?? ""]
@@ -55,28 +58,28 @@ enum Map3DFoGuangShanPagodas {
 
     // OSM way 471316484 (一教塔).
     static let first = Map3DLandmarkRegistration(id: "fgs-pagoda-1", map: "taiwan", latitude: 22.7562443, longitude: 120.4423483,
-        palette: palette, encoded: model(as: "fgs-pagoda-1"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-1"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 471316481 (二眾塔).
     static let second = Map3DLandmarkRegistration(id: "fgs-pagoda-2", map: "taiwan", latitude: 22.7570118, longitude: 120.4426512,
-        palette: palette, encoded: model(as: "fgs-pagoda-2"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-2"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 526772902 (三好塔).
     static let third = Map3DLandmarkRegistration(id: "fgs-pagoda-3", map: "taiwan", latitude: 22.7560396, longitude: 120.4429417,
-        palette: palette, encoded: model(as: "fgs-pagoda-3"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-3"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 526772901 (四給塔).
     static let fourth = Map3DLandmarkRegistration(id: "fgs-pagoda-4", map: "taiwan", latitude: 22.7568000, longitude: 120.4432265,
-        palette: palette, encoded: model(as: "fgs-pagoda-4"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-4"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 526772903 (五和塔).
     static let fifth = Map3DLandmarkRegistration(id: "fgs-pagoda-5", map: "taiwan", latitude: 22.7558380, longitude: 120.4435290,
-        palette: palette, encoded: model(as: "fgs-pagoda-5"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-5"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 526772905 (六度塔).
     static let sixth = Map3DLandmarkRegistration(id: "fgs-pagoda-6", map: "taiwan", latitude: 22.7565920, longitude: 120.4438271,
-        palette: palette, encoded: model(as: "fgs-pagoda-6"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-6"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 526772904 (七誡塔).
     static let seventh = Map3DLandmarkRegistration(id: "fgs-pagoda-7", map: "taiwan", latitude: 22.7556303, longitude: 120.4441159,
-        palette: palette, encoded: model(as: "fgs-pagoda-7"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-7"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
     // OSM way 526772906 (八道塔).
     static let eighth = Map3DLandmarkRegistration(id: "fgs-pagoda-8", map: "taiwan", latitude: 22.7563941, longitude: 120.4444180,
-        palette: palette, encoded: model(as: "fgs-pagoda-8"), size: (33.10, 29.08, 38.00))
+        palette: palette, encoded: model(as: "fgs-pagoda-8"), size: (33.10, 29.08, 38.00), sharedMesh: sharedMesh)
 }
 
 extension Map3DFoGuangShanBuddha {

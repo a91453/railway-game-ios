@@ -609,8 +609,9 @@ public struct GameWorld: Equatable, Sendable {
                                                   gauge: plan.gauge ?? (plan.mountain ? nil : joined), checksSpacing: false))
         }
         after.network.endDeferringFouling()
+        var memo = SpacingMemo()
         for id in built {
-            if let other = after.network.firstTooClose(existing: id, besides: []) {
+            if let other = after.network.firstTooClose(existing: id, besides: [], memo: &memo) {
                 throw .trackTooClose(other)
             }
         }
@@ -670,10 +671,8 @@ public struct GameWorld: Equatable, Sendable {
             throw .trackTooClose(other)
         }
         let (_, next) = try Self.allocateID(from: network.nextEdgeNumber)
-        if isTrafficControlEnabled, let train = trains.first(where: { train in
-            held(train).contains { resource in [from, to].contains { isWithinJunctionZone(resource, of: $0) } }
-        }) {
-            throw .trackReserved(train.id)
+        if isTrafficControlEnabled, let train = firstTrainHolding(within: [from, to]) {
+            throw .trackReserved(train)
         }
         let price = try edgeCost(of: geometry, structure: structure, sections: sections, system: system)
         // Decision 95: the company's buildings in its way come down, for
@@ -1884,6 +1883,39 @@ public struct GameWorld: Equatable, Sendable {
     ///   station and the clearing together.
     @discardableResult
     public mutating func buildStation(named name: String, at point: PlanPoint) throws(GameError) -> Station {
+        let station = try addStation(named: name, at: point)
+        // Phase 6b: a managed company's new station draws its ridership
+        // from the land, and takes its share from its neighbours.
+        refreshLandDemand()
+        return station
+    }
+
+    /// Builds the stations `plans` describe, in order, as one command
+    /// (decision 1919): each as ``buildStation(named:at:)`` would, except
+    /// that the land is shared out among the stations once, when all of
+    /// them stand, not again after each: a line bought with forty stations
+    /// shared the whole map's land out forty times, and only the last
+    /// counted. All or nothing. Returns the new stations in order.
+    ///
+    /// - Throws: what ``buildStation(named:at:)`` throws for the first plan
+    ///   it refuses.
+    @discardableResult
+    public mutating func buildStations(_ plans: [(name: String, point: PlanPoint)]) throws(GameError) -> [Station] {
+        guard !plans.isEmpty else { return [] }
+        var after = self
+        var built: [Station] = []
+        for plan in plans {
+            built.append(try after.addStation(named: plan.name, at: plan.point))
+        }
+        after.refreshLandDemand()
+        self = after
+        return built
+    }
+
+    /// ``buildStation(named:at:)`` without sharing the land out again: the
+    /// caller does (``refreshLandDemand()``) before the world is anyone
+    /// else's.
+    mutating func addStation(named name: String, at point: PlanPoint) throws(GameError) -> Station {
         guard Self.isValidName(name) else { throw .invalidName }
         guard bounds.contains(point) else { throw .outOfBounds(point) }
         // Decision 160: on the company's own ground.
@@ -1904,9 +1936,6 @@ public struct GameWorld: Equatable, Sendable {
         stations.append(station)
         acquireAsset(.station, owner: id, cost: price)
         recordMisbuildPayment(.station, owner: id, paid: price)
-        // Phase 6b: a managed company's new station draws its ridership
-        // from the land, and takes its share from its neighbours.
-        refreshLandDemand()
         return station
     }
 
@@ -1930,13 +1959,7 @@ public struct GameWorld: Equatable, Sendable {
             guard !lines.contains(where: { $0.stops.contains(id) }) else { throw .depotIsLineStop(id) }
             guard stations[index].commerce == nil else { throw .stationHasCommerce(id) }
             guard stations[index].expansion == nil else { throw .stationIsExpanded(id) }
-            var changed = self
-            changed.stations[index].isDepot = true
-            for line in lines {
-                for service in 0..<line.serviceCount where journey(of: line, service: service) != nil {
-                    guard changed.journey(of: line, service: service) != nil else { throw .depotBlocksLine(line.id) }
-                }
-            }
+            if let line = firstLineBlocked(byDepotAt: index) { throw .depotBlocksLine(line) }
         } else if let line = lines.first(where: { $0.depots.contains(id) }) {
             throw .depotInUse(line.id)
         }
@@ -1952,6 +1975,32 @@ public struct GameWorld: Equatable, Sendable {
             passengerPlan = PassengerPlanCache()
             refreshLandDemand()
         }
+    }
+
+    /// The first line, in ID order, with a service that could be driven and
+    /// no longer could be were the station at `index` a depot. A service is
+    /// driven as the map is now only once it is found it could not be with
+    /// the depot (decision 1896).
+    private func firstLineBlocked(byDepotAt index: Int) -> LineID? {
+        let near = linesOnTrack(of: stations[index].id)
+        guard !near.isEmpty else { return nil }
+        var changed = self
+        changed.stations[index].isDepot = true
+        return near.first { line in
+            (0..<line.serviceCount).contains { service in
+                changed.journey(of: line, service: service) == nil && journey(of: line, service: service) != nil
+            }
+        }?.id
+    }
+
+    /// The lines, in ID order, that can be on a piece of the network
+    /// (``TrackPieces``) with a platform of station `id` (decision 1896):
+    /// nothing about the station changes the way of any other.
+    func linesOnTrack(of id: StationID) -> [ServiceLine] {
+        guard !lines.isEmpty, !network.platforms(of: id).isEmpty else { return [] }
+        let pieces = TrackPieces(of: network)
+        let taken = pieces.pieces(of: id)
+        return lines.filter { !pieces.pieces(of: $0).isDisjoint(with: taken) }
     }
 
     /// Sets the level of the shops of the station at `index` (decision

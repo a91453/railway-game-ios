@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 930: the Wulai cable car's two large cabins, the green one and
 /// the red one, made by the local studio from photographs of 2010 and 2011
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/wulai-cable-car-cabin-2026-11/revision-2`,
 /// #285; lessons in `docs/studio/lessons/wulai-cable-car-cabin.md`) and
 /// written in with `tools/train-models/glb_to_swift.py`

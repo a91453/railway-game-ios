@@ -77,7 +77,22 @@ coach-stop-roadside-far
 coach-stop-roadside-near
 commuter-cab lamps light-commuter-cab 67305cbe2a7667ba
 commuter-car lamps light-commuter-car cbf29ce484222325
-crossing-warning-arm
+crossing-boom
+crossing-boom-far
+crossing-boom-finland
+crossing-boom-finland-far
+crossing-boom-taiwan
+crossing-boom-taiwan-far
+crossing-post
+crossing-post-far
+crossing-post-finland
+crossing-post-finland-far
+crossing-post-taiwan
+crossing-post-taiwan-far
+crossing-relay-box
+crossing-relay-box-far
+crossing-sign-taiwan
+crossing-sign-taiwan-far
 duplex-formation
 duplex-locomotive
 duplex-tender

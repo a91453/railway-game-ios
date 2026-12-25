@@ -2,7 +2,7 @@
 // two-storey waterfront terminal with its landside triangular A-frame glass
 // entrance hall, twin curved concourses and seaside boarding bridges on the
 // Fukuoka map. Modelled by the local studio from photographs and OSM way
-// 173461592 (`a91453/railway-assets-private-2`
+// 173461592 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-harbor-civic-landmarks-2026-12/revision-2`;
 // lessons in `docs/studio/lessons/kagoshima-harbor-civic-landmarks.md`), turned
 // 52.4° clockwise (+x along 142.4°, -y facing the south-west landside plaza)

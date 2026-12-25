@@ -24,9 +24,11 @@ internal data class RegionalTrainMeshPair(val cab: String, val mid: String)
  * packs ([RegionalM3daPack], [RegionalM3daPackLocator]) for the 3D map. Plain
  * Kotlin, tested without a device; nothing here throws or writes a file.
  *
- * - [packFor]: the six live regions only, Taiwan split at 24.5° N as decision
+ * - [packFor]: the live regions only, Taiwan split at 24.5° N as decision
  *   1716 splits its landmarks; every other region (Tokyo, Nagoya, Hokuriku,
  *   Sanyō, a blank map, a sandbox) has no pack.
+ * - [supplementaryPackFor] (decision 1983): the download that adds northern
+ *   Taiwan's other landmarks to Taipei's bundled pack, never in its place.
  * - [sourceFor]: Taipei's pack is in the APK; the others are read from the
  *   disk only when [RegionalM3daPackLocator.resolveReadablePackFile] finds
  *   them whole, an external (Play Asset Delivery) root first (decision 1737).
@@ -43,6 +45,7 @@ internal object RegionalM3daRuntimeResolver {
      */
     private val REGION_PACKS: Map<String, RegionalM3daPack> = mapOf(
         "taipei" to RegionalM3daPack.TAIPEI,
+        "taipeiNorth" to RegionalM3daPack.TAIPEI_NORTH,
         "taiwanSouth" to RegionalM3daPack.TAIWAN_SOUTH,
         "kansai" to RegionalM3daPack.KANSAI,
         "jp-kansai" to RegionalM3daPack.KANSAI,
@@ -65,6 +68,16 @@ internal object RegionalM3daRuntimeResolver {
         }
         return REGION_PACKS[regionId]
     }
+
+    /**
+     * Decision 1983: the pack to draw as well as [packFor]'s: [RegionalM3daPack.TAIPEI_NORTH]
+     * in a Taiwan world from 24.5° N, whose own pack is Taipei's bundled one;
+     * `null` everywhere else.
+     */
+    fun supplementaryPackFor(region: WorldRegionInfo?): RegionalM3daPack? =
+        RegionalM3daPack.TAIPEI_NORTH.takeIf {
+            region != null && region.regionId == "taiwan" && region.anchorLatitudeE7 >= TAIWAN_SOUTH_NORTH_EDGE_E7
+        }
 
     /**
      * Where [pack] is read from: Taipei's in the APK ([Scene3DAsset.TAIPEI_PACK_PATH]),
@@ -93,6 +106,13 @@ internal object RegionalM3daRuntimeResolver {
         externalRootFor: (RegionalM3daPack) -> File? = { null },
     ): RegionalPackSource? = sourceFor(packFor(region), packRoot, externalRootFor)
 
+    /** Decision 1983: where [supplementaryPackFor]'s pack is read from, `null` where there is none. */
+    fun supplementarySourceFor(
+        region: WorldRegionInfo?,
+        packRoot: File?,
+        externalRootFor: (RegionalM3daPack) -> File? = { null },
+    ): RegionalPackSource? = sourceFor(supplementaryPackFor(region), packRoot, externalRootFor)
+
     /**
      * Whether Taipei's bundled landmarks stand in [region]'s world: Taipei's
      * pack and the Taipei basin ([isTaipeiBasinRegion]); never in another
@@ -108,6 +128,11 @@ internal object RegionalM3daRuntimeResolver {
      * express one, commuter the metro or stopping one.
      */
     private val TRAIN_SETS: Map<RegionalM3daPack, Map<TrainModelVariant, List<String>>> = mapOf(
+        RegionalM3daPack.TAIPEI_NORTH to mapOf(
+            TrainModelVariant.INTERCITY to listOf("emu3000", "puyuma", "highSpeed"),
+            TrainModelVariant.EXPRESS to listOf("puyuma", "emu3000"),
+            TrainModelVariant.COMMUTER to listOf("emu900"),
+        ),
         RegionalM3daPack.TAIWAN_SOUTH to mapOf(
             TrainModelVariant.INTERCITY to listOf("puyuma", "highSpeed"),
             TrainModelVariant.EXPRESS to listOf("emu900", "puyuma"),

@@ -57,6 +57,7 @@
 		224C34E64DFAD73B4960E564 /* env-owl-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = AC8EFDE837D441CE2317D509 /* env-owl-01.m4a */; };
 		2250B0EFBAFD1F4B9CC2AE34 /* IAPStoreModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C28E4D266D119FAF8A30E8 /* IAPStoreModel.swift */; };
 		225C04C52DFBA47A1A6F22A4 /* DataSourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222E67E267AF07C25D4745C9 /* DataSourcesView.swift */; };
+		2284E783E6E7FC8164C135F9 /* Map3DSantaDroneOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7050A57C01F5D497C898A937 /* Map3DSantaDroneOverlay.swift */; };
 		22A6A67D10DB076CEC70BBF7 /* run-motor-brake-04.caf in Resources */ = {isa = PBXBuildFile; fileRef = B60F9657A6CF6528E8028E38 /* run-motor-brake-04.caf */; };
 		230CF50ABD22FC093F7C16FD /* NightSkipChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12998D87B1570EBD259935E7 /* NightSkipChip.swift */; };
 		231927FCE953BD76302D19BE /* TutorialTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E01CB29C26C0F92124DEE0C /* TutorialTargets.swift */; };
@@ -246,6 +247,7 @@
 		9CC22169A02628E88713776A /* tra_station_info.json in Resources */ = {isa = PBXBuildFile; fileRef = 150E696C9936773A65399191 /* tra_station_info.json */; };
 		9CFF258C474AEED670EA1048 /* rail-squeal-ext-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1C6C1FDA849A67753482B535 /* rail-squeal-ext-01.m4a */; };
 		9EA1EEFC5B90497C518B4A03 /* SharedNetworkViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEE960E35A07A7E3B307632 /* SharedNetworkViews.swift */; };
+		9ECCC5BA29DE6F4B7A3E463B /* NetworkOverviewBackdropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */; };
 		A0415FB5497BD4454486DF83 /* departure-d.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 4D96B133962987F25B9A5B38 /* departure-d.m4a */; };
 		A081D0BA7AD605EAA7BCC85A /* LineDraftSummaryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091835300676F4F4DE9D6CE3 /* LineDraftSummaryUITests.swift */; };
 		A1359F5DB8CC5D7464326976 /* Map3DTrainFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68F4584863C556480BEEDE8 /* Map3DTrainFeed.swift */; };
@@ -296,6 +298,7 @@
 		BE5F8561F390C65F2118D33F /* ManualDriveChallengeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F586D052FA2446CEE0095D92 /* ManualDriveChallengeViews.swift */; };
 		BEBB2783BA3545789D23FB6D /* run-motor-power-06.caf in Resources */ = {isa = PBXBuildFile; fileRef = 85C660F5FC39121ECAADFC4B /* run-motor-power-06.caf */; };
 		BEF6C6FD0A62EBDEDD8E4244 /* MapConstructionHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BB64062D209FDE3EC54BAE7 /* MapConstructionHUD.swift */; };
+		BFCE649158F874BD16DA20BA /* NetworkExtremesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */; };
 		C067788F4EEC569365740088 /* ICloudSaveFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F535381372C4F02DE0EF39B /* ICloudSaveFolder.swift */; };
 		C1EFF57A2944814982E3D1E7 /* TickStable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66DEEFE5F63CD7DD3B715B3B /* TickStable.swift */; };
 		C29371FA964765D9223DAFCC /* earcut-ISC.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6B859EE8AAD89B6E40E56C55 /* earcut-ISC.txt */; };
@@ -567,6 +570,7 @@
 		536AA1661B8D1E023E8B015C /* horn-diesel.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-diesel.wav"; sourceTree = "<group>"; };
 		5417A59A2D7B4DC4A5CEEF0C /* horn-highSpeed.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "horn-highSpeed.wav"; sourceTree = "<group>"; };
 		545BF3B8583FFA46FF41A442 /* rail_dispatch.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rail_dispatch.json; sourceTree = "<group>"; };
+		557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkOverviewBackdropView.swift; sourceTree = "<group>"; };
 		56ABC6AFF31D91F9079F6044 /* trtc.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = trtc.json; sourceTree = "<group>"; };
 		56F262A277C901B58885215F /* thsr_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = thsr_ridership.json; sourceTree = "<group>"; };
 		571AB4781024661A3A3CF0B1 /* real_buses_ChiayiCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_ChiayiCounty.json; sourceTree = "<group>"; };
@@ -606,6 +610,7 @@
 		6F88DCCA78BB699F97926C9A /* AchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementsView.swift; sourceTree = "<group>"; };
 		6F8DA1B59CC2DD5AF84AEA1C /* PromotionLineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromotionLineView.swift; sourceTree = "<group>"; };
 		70170091E76358BF8886BB8E /* Map3DSurfaces.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Map3DSurfaces.png; sourceTree = "<group>"; };
+		7050A57C01F5D497C898A937 /* Map3DSantaDroneOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Map3DSantaDroneOverlay.swift; sourceTree = "<group>"; };
 		71EB126E20DDE2A8668CD619 /* NextStepChipUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextStepChipUITests.swift; sourceTree = "<group>"; };
 		721AD2B3FB8C3FB2EC7F2416 /* real_platforms.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_platforms.json; sourceTree = "<group>"; };
 		75E70549159C0EC6DAE1303D /* PromoMaterialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromoMaterialTests.swift; sourceTree = "<group>"; };
@@ -739,6 +744,7 @@
 		C62D692418E3696D40D8E57C /* MelodyWorkshopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MelodyWorkshopView.swift; sourceTree = "<group>"; };
 		C639F6C2DB822D36E3F0AB8A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C672FB058D7EDDE7177AF07E /* MapCoverageButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapCoverageButton.swift; sourceTree = "<group>"; };
+		C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkExtremesView.swift; sourceTree = "<group>"; };
 		C9BEC5EA8A60EBE76A1B2C84 /* RegionStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionStyle.swift; sourceTree = "<group>"; };
 		CA0564DD4E124696BBA0C328 /* melody-piano-82.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-piano-82.wav"; sourceTree = "<group>"; };
 		CB6CFDE772AE458BC8B1AD89 /* build-done.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "build-done.wav"; sourceTree = "<group>"; };
@@ -870,6 +876,7 @@
 				2293A1DF7259F0CDC6FD3723 /* Map3DOverlayViews.swift */,
 				6466B61D69AB366C57F52D7B /* Map3DPhotoMode.swift */,
 				A32E5B7462B864BC37E88A37 /* Map3DPreviewScreen.swift */,
+				7050A57C01F5D497C898A937 /* Map3DSantaDroneOverlay.swift */,
 				A5D07DCD186A97691470A271 /* Map3DSceneStreaming.swift */,
 				B9632F6F7D420675666B2F9E /* Map3DShaders.metal */,
 				4F9A3E00736ED2F139B7EBF4 /* Map3DStopBar.swift */,
@@ -1038,8 +1045,10 @@
 				81D550FDBEF9E69496D0BF4D /* MiniMapView.swift */,
 				FFC0DA778E9B720DF0A4177A /* MonthlyReport.swift */,
 				080B5EA4C72E50F138757E75 /* NetworkControls.swift */,
+				C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */,
 				F124C2763D812BDC46B49132 /* NetworkFlowSheet.swift */,
 				3FC137C507F9A22C91174E71 /* NetworkOverview.swift */,
+				557BFCE645550161FB85ACAC /* NetworkOverviewBackdropView.swift */,
 				6176ABC92A7FB39ABFE9BFB1 /* NewGameOptionsView.swift */,
 				DE2E4A53A2F134FC8BD9D4F7 /* NewsLogView.swift */,
 				F32833128D187CEF43A7B4B6 /* NewTrainArrivalCard.swift */,
@@ -1814,6 +1823,7 @@
 				306CD045016D7788CF660F64 /* Map3DOverlayViews.swift in Sources */,
 				F4F8C691A7F83F8415A5807B /* Map3DPhotoMode.swift in Sources */,
 				4CF789B41082623D62B5AB27 /* Map3DPreviewScreen.swift in Sources */,
+				2284E783E6E7FC8164C135F9 /* Map3DSantaDroneOverlay.swift in Sources */,
 				DF19953CF5CC1E138CBC0C54 /* Map3DSceneStreaming.swift in Sources */,
 				CE4E2C27EEA4AEF2AEAB2DE0 /* Map3DShaders.metal in Sources */,
 				C6F7187FCF517F6610CC95B9 /* Map3DStopBar.swift in Sources */,
@@ -1839,8 +1849,10 @@
 				EB5F149F1C5ED00E96A4BDB5 /* MiniMapView.swift in Sources */,
 				B8B325969899BBA81E72BD3B /* MonthlyReport.swift in Sources */,
 				622D1DA8B4621C37B231D926 /* NetworkControls.swift in Sources */,
+				BFCE649158F874BD16DA20BA /* NetworkExtremesView.swift in Sources */,
 				97798F204464B6B8C8086DA7 /* NetworkFlowSheet.swift in Sources */,
 				72BB385B24C1703F13EF0B20 /* NetworkOverview.swift in Sources */,
+				9ECCC5BA29DE6F4B7A3E463B /* NetworkOverviewBackdropView.swift in Sources */,
 				AB37C6000B8F37326B3FBCD5 /* NewGameOptionsView.swift in Sources */,
 				D9912E6736BD79286A858D14 /* NewTrainArrivalCard.swift in Sources */,
 				FC698A6F5A2379335FC7CC65 /* NewsLogView.swift in Sources */,

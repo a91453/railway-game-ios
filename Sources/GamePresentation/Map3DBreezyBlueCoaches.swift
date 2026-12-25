@@ -6,7 +6,7 @@ import Map3DMeshData
 /// the 35TP32850 (exhibition and long-seat) and the 35SPK32700
 /// rotating-seat coach (both Japanese, straight-sided).
 /// Decision 1130: the local studio's coaches
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-breezy-blue-r200-2026-12/revision-1`,
 /// #985, reviewed twice; decision 1302: its `revision-2`, #1349, the end
 /// markers a red reflector ring round a raised dark lamp; lessons in

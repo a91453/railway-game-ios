@@ -3,7 +3,7 @@ import GamePresentation
 import SwiftUI
 
 /// The train types as a showroom (ARCHITECTURE decision 224, option 2A,
-/// `a91453/railway-reference-private: Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s2-*.png`),
+/// the private reference repository: `Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s2-*.png`),
 /// over the whole screen (decision 915): a list of the types on the left,
 /// with a family, an order and "only those the company can pay for", and
 /// the type chosen in the list on the right: its train standing on a
@@ -42,6 +42,10 @@ struct RollingStockCatalogView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// A caption's line, 16 points at the standard text size: how many of
+    /// the figures stand side by side goes by it (decision 1956).
+    @ScaledMetric(relativeTo: .caption) private var captionLine: CGFloat = 16
     @State private var shown: TrainType?
     @State private var shownCars = 4
     /// The family the list shows; `nil`, every family.
@@ -136,6 +140,10 @@ struct RollingStockCatalogView: View {
         horizontalSizeClass == .regular || verticalSizeClass == .compact
     }
 
+    /// Decision 1956: at the accessibility text sizes what stands side by
+    /// side goes one under the other.
+    private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
+
     // MARK: The list
 
     /// The family, the order and "only affordable", in one row where the
@@ -144,7 +152,7 @@ struct RollingStockCatalogView: View {
     /// (CRASH101).
     @ViewBuilder
     private func filters(_ catalog: RollingStockCatalog, language: DisplayLanguage) -> some View {
-        if isWide {
+        if isWide && !stacks {
             HStack(spacing: 12) {
                 familyPicker(catalog, language: language)
                 orderMenu(language: language)
@@ -153,10 +161,15 @@ struct RollingStockCatalogView: View {
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 familyPicker(catalog, language: language)
-                HStack(spacing: 12) {
+                if stacks && !isWide {
                     orderMenu(language: language)
-                    Spacer(minLength: 0)
                     affordableToggle(language: language)
+                } else {
+                    HStack(spacing: 12) {
+                        orderMenu(language: language)
+                        Spacer(minLength: 0)
+                        affordableToggle(language: language)
+                    }
                 }
             }
         }
@@ -199,13 +212,19 @@ struct RollingStockCatalogView: View {
     }
 
     private func affordableToggle(language: DisplayLanguage) -> some View {
-        Toggle(isOn: $affordableOnly) {
+        // Decision 1956: 44 points of button, not a smaller button in 44
+        // points of room (the style adds 4 above and below).
+        Button {
+            affordableOnly.toggle()
+        } label: {
             Text(verbatim: language.text("Only affordable", "只看買得起"))
                 .font(.subheadline)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
         }
-        .toggleStyle(.button)
+        .buttonStyle(ThemeSelectableButtonStyle(isActive: affordableOnly))
         .fixedSize()
-        .frame(minHeight: 44)
+        .accessibilityAddTraits(affordableOnly ? .isSelected : [])
         .accessibilityIdentifier("catalog.affordable")
     }
 
@@ -261,30 +280,25 @@ struct RollingStockCatalogView: View {
         return Button {
             withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { shown = other.type }
         } label: {
-            HStack(spacing: 10) {
-                // TRAIN-IDENTITY: the 3D map's own model of the type.
-                TrainPortraitView(key: other.portraitKey, cars: 2, stripe: stripe(other.family), dimmed: !other.isOpen)
-                    .frame(width: 84, height: 30)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: other.title(in: language))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Theme.textPrimary)
-                    HStack(spacing: 6) {
-                        Text(verbatim: rowFigure(other, train: train, language: language))
-                            .foregroundStyle(Theme.textSecondary)
-                        Text(verbatim: train.price.moneyText)
-                            .foregroundStyle(affordable ? Theme.textSecondary : Theme.error)
+            // Decision 1956: at the accessibility sizes the words go under
+            // the train, over the row's whole width.
+            Group {
+                if stacks {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 10) {
+                            rowPortrait(other)
+                            Spacer(minLength: 4)
+                            rowMark(other, isChosen: isChosen)
+                        }
+                        rowWords(other, train: train, affordable: affordable, language: language)
                     }
-                    .font(.caption.monospacedDigit())
-                }
-                Spacer(minLength: 4)
-                if !other.isOpen {
-                    Image(systemName: "lock.fill")
-                        .foregroundStyle(Theme.textSecondary)
-                } else if isChosen {
-                    Image(systemName: "checkmark")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Theme.primary)
+                } else {
+                    HStack(spacing: 10) {
+                        rowPortrait(other)
+                        rowWords(other, train: train, affordable: affordable, language: language)
+                        Spacer(minLength: 4)
+                        rowMark(other, isChosen: isChosen)
+                    }
                 }
             }
             .padding(.horizontal, 10)
@@ -303,8 +317,60 @@ struct RollingStockCatalogView: View {
         // without the button trait, which VoiceOver and the UI tests did
         // not find as a button (full lane of a011379, after 143).
         .accessibilityLabel(Text(verbatim: "\(Train.typeText(other.type, in: language)) · \(train.price.moneyText)"))
+        // The lock, which only the picture says (decision 1956).
+        .accessibilityValue(Text(verbatim: session.world.lessonUnlockText(for: other.type, in: language) ?? ""))
         .accessibilityAddTraits(isShown ? .isSelected : [])
         .accessibilityIdentifier("catalog.row")
+    }
+
+    /// TRAIN-IDENTITY: the 3D map's own model of the type.
+    private func rowPortrait(_ other: RollingStockCatalog.Entry) -> some View {
+        TrainPortraitView(key: other.portraitKey, cars: 2, stripe: stripe(other.family), dimmed: !other.isOpen)
+            .frame(width: 84, height: 30)
+    }
+
+    /// A row's name over its figure and price: these two on one line where
+    /// they fit, else the price under the figure, neither broken.
+    private func rowWords(
+        _ other: RollingStockCatalog.Entry, train: (riders: Int64, price: Money, daily: Money, hourly: Money),
+        affordable: Bool, language: DisplayLanguage
+    ) -> some View {
+        let figure = Text(verbatim: rowFigure(other, train: train, language: language))
+            .foregroundStyle(Theme.textSecondary)
+        let price = Text(verbatim: train.price.moneyText)
+            .foregroundStyle(affordable ? Theme.textSecondary : Theme.error)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: other.title(in: language))
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.leading)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    figure
+                    price
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    figure
+                    price
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .font(.caption.monospacedDigit())
+        }
+    }
+
+    /// A lock while a lesson keeps the type shut, a tick on the type chosen.
+    @ViewBuilder
+    private func rowMark(_ other: RollingStockCatalog.Entry, isChosen: Bool) -> some View {
+        if !other.isOpen {
+            Image(systemName: "lock.fill")
+                .foregroundStyle(Theme.textSecondary)
+        } else if isChosen {
+            Image(systemName: "checkmark")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.primary)
+        }
     }
 
     /// What the list is sorted by, for one row: what a car carries unless
@@ -345,6 +411,7 @@ struct RollingStockCatalogView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: Train.typeText(nil, in: language)))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier("catalog.standard")
     }
 
@@ -381,7 +448,7 @@ struct RollingStockCatalogView: View {
                 // its doors are the figures under the train.
                 Text(verbatim: entry.title(in: language))
                     .font(.title3.weight(.heavy))
-                    .foregroundStyle(Palette.markerFill)
+                    .foregroundStyle(Theme.panel)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 4)
                     .background(Palette.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -392,13 +459,13 @@ struct RollingStockCatalogView: View {
             }
             .padding(.bottom, 10)
             HStack(spacing: 8) {
-                arrow("chevron.left", to: RollingStockCatalog.step(in: list, from: entry.type, by: -1), label: language.text("Previous", "上一款"))
+                arrow("chevron.left", to: RollingStockCatalog.step(in: list, from: entry.type, by: -1), label: language.text("Previous", "上一款"), identifier: "catalog.previous")
                 // TRAIN-IDENTITY: the train the 3D map draws, its head
                 // and two cars behind it.
                 TrainPortraitView(key: entry.portraitKey, cars: min(shownCars, 3), stripe: stripe(entry.family))
                     .frame(maxWidth: .infinity, minHeight: 110, maxHeight: 150)
                     .padding(.bottom, 4)
-                arrow("chevron.right", to: RollingStockCatalog.step(in: list, from: entry.type, by: 1), label: language.text("Next", "下一款"))
+                arrow("chevron.right", to: RollingStockCatalog.step(in: list, from: entry.type, by: 1), label: language.text("Next", "下一款"), identifier: "catalog.next")
             }
             // The track and the platform's edge under it.
             ZStack(alignment: .top) {
@@ -417,7 +484,7 @@ struct RollingStockCatalogView: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 1))
     }
 
-    private func arrow(_ symbol: String, to type: TrainType?, label: String) -> some View {
+    private func arrow(_ symbol: String, to type: TrainType?, label: String, identifier: String) -> some View {
         Button {
             withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { shown = type }
         } label: {
@@ -432,6 +499,7 @@ struct RollingStockCatalogView: View {
         .disabled(type == nil)
         .opacity(type == nil ? 0.3 : 1)
         .accessibilityLabel(Text(verbatim: label))
+        .accessibilityIdentifier(identifier)
     }
 
     private func figures(_ entry: RollingStockCatalog.Entry, language: DisplayLanguage) -> some View {
@@ -439,19 +507,24 @@ struct RollingStockCatalogView: View {
         // stand beside its top speed.
         let runs = entry.card.type?.performance
         let rates = runs ?? .standard
+        let figures = [
+            Figure(title: language.text("A car", "每節人數"), value: "\(entry.card.capacityPerCar)", unit: language.text("riders", "人")),
+            Figure(title: language.text("Top speed", "最高速度"), value: "\(entry.card.topSpeed)", unit: "km/h"),
+            Figure(title: language.text("Doors a car", "每節車門"), value: "\(entry.doorsPerCar)"),
+            Figure(title: language.text("A day, one car", "每日（一節）"), value: entry.card.dailyCost.moneyText),
+            Figure(title: language.text("Accelerates", "加速"), value: TrainPerformance.rateText(rates.acceleration), unit: "km/h/s"),
+            Figure(title: language.text("Brakes", "減速"), value: TrainPerformance.rateText(rates.braking), unit: "km/h/s"),
+            // Decision 1138: what its riders pay and how full it gets.
+            Figure(title: language.text("Fare", "票價"), value: TrainFareClassText.timesText(entry.card.fareClass, in: language)),
+            Figure(title: language.text("Fills to", "滿載上限"), value: TrainFareClassText.percentText(entry.card.loadLimit)),
+        ]
+        // Decision 1956: fewer side by side with larger text.
+        let columns = RollingStockCatalog.figureColumns(textScale: Double(captionLine) / 16)
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                figure(language.text("A car", "每節人數"), "\(entry.card.capacityPerCar)", language.text("riders", "人"))
-                figure(language.text("Top speed", "最高速度"), "\(entry.card.topSpeed)", "km/h")
-                figure(language.text("Doors a car", "每節車門"), "\(entry.doorsPerCar)", "")
-                figure(language.text("A day, one car", "每日（一節）"), entry.card.dailyCost.moneyText, "")
-            }
-            HStack(spacing: 8) {
-                figure(language.text("Accelerates", "加速"), TrainPerformance.rateText(rates.acceleration), "km/h/s")
-                figure(language.text("Brakes", "減速"), TrainPerformance.rateText(rates.braking), "km/h/s")
-                // Decision 1138: what its riders pay and how full it gets.
-                figure(language.text("Fare", "票價"), TrainFareClassText.timesText(entry.card.fareClass, in: language), "")
-                figure(language.text("Fills to", "滿載上限"), TrainFareClassText.percentText(entry.card.loadLimit), "")
+            ForEach(Array(stride(from: 0, to: figures.count, by: columns)), id: \.self) { start in
+                HStack(spacing: 8) {
+                    ForEach(figures[start..<min(start + columns, figures.count)], id: \.title) { figure($0) }
+                }
             }
             if runs == nil {
                 Text(verbatim: language.text("Runs as its line is planned.", "照路線的性能跑。"))
@@ -493,19 +566,26 @@ struct RollingStockCatalogView: View {
         .accessibilityIdentifier("catalog.fit")
     }
 
-    private func figure(_ title: String, _ value: String, _ unit: String) -> some View {
+    /// One of the type's figures: what it is, how much, and in what.
+    private struct Figure {
+        let title: String
+        let value: String
+        var unit = ""
+    }
+
+    private func figure(_ figure: Figure) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: title)
+            Text(verbatim: figure.title)
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(verbatim: value)
+                Text(verbatim: figure.value)
                     .font(.headline.monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(verbatim: unit)
+                Text(verbatim: figure.unit)
                     .font(.caption2)
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -523,18 +603,26 @@ struct RollingStockCatalogView: View {
     private func purchase(_ entry: RollingStockCatalog.Entry, language: DisplayLanguage) -> some View {
         let train = RollingStockCatalog.train(entry.type, cars: shownCars, in: session.world)
         return VStack(alignment: .leading, spacing: 6) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+            if stacks {
+                VStack(alignment: .leading, spacing: 10) {
                     carsControl(language: language, riders: train.riders)
-                    Spacer(minLength: 4)
                     priceTag(entry, price: train.price, language: language)
                     chooseButton(entry, language: language)
                 }
-                VStack(spacing: 10) {
-                    carsControl(language: language, riders: train.riders)
+            } else {
+                ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
+                        carsControl(language: language, riders: train.riders)
+                        Spacer(minLength: 4)
                         priceTag(entry, price: train.price, language: language)
                         chooseButton(entry, language: language)
+                    }
+                    VStack(spacing: 10) {
+                        carsControl(language: language, riders: train.riders)
+                        HStack(spacing: 12) {
+                            priceTag(entry, price: train.price, language: language)
+                            chooseButton(entry, language: language)
+                        }
                     }
                 }
             }
@@ -614,6 +702,8 @@ struct RollingStockCatalogView: View {
                 .foregroundStyle(Theme.textSecondary)
             Text(verbatim: cost.moneyText)
                 .font(.headline.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(session.world.economy.canAfford(cost) ? Theme.textPrimary : Theme.error)
         }
         .padding(.horizontal, 10)
@@ -745,7 +835,7 @@ private struct CatalogTrainCars: View {
         let flat: Color? = silhouette ? Theme.textSecondary : nil
         let ink = flat ?? Palette.ink
         return shape
-            .fill(flat ?? Palette.markerFill)
+            .fill(flat ?? Theme.panel)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(flat ?? stripe).frame(height: height * 0.14).padding(.bottom, height * 0.2)
             }

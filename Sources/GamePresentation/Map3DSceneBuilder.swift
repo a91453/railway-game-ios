@@ -184,8 +184,8 @@ extension Map3DScene {
         mutating func mark(_ layer: String) {
             time(layer)
             func sum(_ meshes: [ChunkKey: Map3DMesh]) -> Int { meshes.values.reduce(0) { $0 + $1.triangleCount } }
-            let now = LayerTriangles(layer: layer, base: sum(meshes), near: sum(nearMeshes),
-                                     far: sum(farMeshes) + sum(ownColourFar),
+            let now = LayerTriangles(layer: layer, base: sum(meshes), near: sum(nearMeshes) + state.sharedLandmarks.nearTriangles,
+                                     far: sum(farMeshes) + sum(ownColourFar) + state.sharedLandmarks.farTriangles,
                                      boxes: farMeshes.values.reduce(0) { $0 + $1.boxes.reduce(0) { $0 + $1.triangleCount } },
                                      close: sum(closeMeshes) + state.cityKits.triangles, shadows: sum(shadows))
             let added = LayerTriangles(layer: layer, base: now.base - marked.base, near: now.near - marked.near, far: now.far - marked.far,
@@ -241,7 +241,9 @@ extension Map3DScene {
         var studyRegion: WorldRegion?
         var nearMeshes: [ChunkKey: Map3DMesh] = [:]
         /// Decision 370: colours the model look leaves as they are besides
-        /// ``Map3DLook``'s own (the lines' bands).
+        /// ``Map3DLook``'s own, in every chunk (the lines' bands). Only
+        /// what every build of a chunk adds alike: a landmark's go in its
+        /// own chunk (``keepLandmarkColours(_:at:)``, decision 2054).
         var keptColours = Set<UInt32>()
         var farMeshes: [ChunkKey: Map3DMesh] = [:]
         /// Decision 455: whether the simplified city's boxes are kept as
@@ -410,7 +412,7 @@ extension Map3DScene {
         /// (``Map3DLevelledGround``), the corners of `snapshot`'s track
         /// kept as the world's; called before anything reads the ground.
         mutating func levelGround(under snapshot: RailwaySnapshot) {
-            guard RealWorldFrame(world: world) != nil else { return }
+            guard let frame = RealWorldFrame(world: world) else { return }
             let cell = Double(Land.cellLength), bounds = world.bounds
             // The whole network's cells, so regions built apart hold the
             // same corners. Decision 876: sampled once for the scene.
@@ -426,7 +428,7 @@ extension Map3DScene {
             corners = CornerHeights(region: region)
             state.water.banks = CornerHeights(region: region)
             levelling = Map3DLevelledGround(
-                held: held, rows: firstRow...lastRow, columns: firstColumn...lastColumn,
+                held: held, terraced: terracedCells(frame: frame), rows: firstRow...lastRow, columns: firstColumn...lastColumn,
                 lastRow: Int((Double(bounds.height) / cell).rounded(.down)), lastColumn: Int((Double(bounds.width) / cell).rounded(.down)),
                 raw: { Self.steadyCorner(row: $0, column: $1, world: world, file: file) },
                 water: { waterLevels.isWet(row: $0, column: $1, of: waterSource) }
@@ -538,12 +540,13 @@ extension Map3DScene {
             let snowy = look.snow
             let canopySeason = Map3DFarCanopy.season(of: world)
             var keys = Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys)
-                .union(state.cityKits.instances.keys)
+                .union(state.cityKits.instances.keys).union(state.sharedLandmarks.instances.keys)
             if let wanted { keys.formIntersection(wanted) }
             let sortedKeys = keys.sorted()
             var built: [Chunk] = []
             built.reserveCapacity(sortedKeys.count)
             for key in sortedKeys {
+                let kept = keptColours(in: key)
                 var mesh = meshes.removeValue(forKey: key) ?? Map3DMesh()
                 let baseIndexCount = mesh.indices.count
                 // Decision 709: the ground's lesser roads last.
@@ -556,7 +559,7 @@ extension Map3DScene {
                 // Decision 1437: the kit layouts drawn as instances, those
                 // whose colours this scene keeps out of the look copied
                 // into the closest detail before it.
-                let cityKits = state.cityKits.take(key, keeping: keptColours, into: &close)
+                let cityKits = state.cityKits.take(key, keeping: kept, into: &close)
                 var standIn = standInMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 // Decision 709: the simplified city and the shadows, the
                 // largest first.
@@ -568,13 +571,13 @@ extension Map3DScene {
                 let shadowSteps = Map3DFarDetail.order(&chunkShadows, parts: shadowParts.removeValue(forKey: key) ?? []).indices
                 // Decision 370: the city in the model look; decision 451:
                 // its closest detail nearer its own colours.
-                Map3DLook.restyle(&mesh, keeping: keptColours)
-                Map3DLook.restyle(&far, keeping: keptColours)
-                Map3DLook.restyle(&farBoxes, keeping: keptColours)
-                Map3DLook.restyle(&close, keeping: keptColours, strength: Map3DLook.close)
+                Map3DLook.restyle(&mesh, keeping: kept)
+                Map3DLook.restyle(&far, keeping: kept)
+                Map3DLook.restyle(&farBoxes, keeping: kept)
+                Map3DLook.restyle(&close, keeping: kept, strength: Map3DLook.close)
                 var facade = facadeMeshes.removeValue(forKey: key) ?? Map3DMesh()
-                Map3DLook.restyle(&facade, keeping: keptColours, strength: Map3DLook.close)
-                Map3DLook.restyle(&standIn, keeping: keptColours)
+                Map3DLook.restyle(&facade, keeping: kept, strength: Map3DLook.close)
+                Map3DLook.restyle(&standIn, keeping: kept)
                 // Decision 799: a northern map's ground under snow.
                 if snowy {
                     Map3DSnowGround.cover(&mesh)
@@ -610,7 +613,14 @@ extension Map3DScene {
                 let canopy = Map3DFarCanopy.build(chunkProps, enabled: state.farCanopy.enabled, season: canopySeason, region: look.streets, snow: snowy)
                 // Decision 1437: and the kit layouts drawn as instances.
                 let kitBoxes = cityKits.compactMap { Map3DCityKitPrototypes.bounds(of: $0) }
-                let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
+                // Decision 1989: and the landmarks drawn as instances, as
+                // the chunk's own meshes would hold them (a coarse chunk's
+                // from afar only).
+                let landmarks = state.sharedLandmarks.instances.removeValue(forKey: key) ?? []
+                let landmarkNear = isCoarse(key) ? Map3DMesh() : Map3DLandmarkPrototypes.copies(of: landmarks, full: true)
+                let landmarkFar = Map3DLandmarkPrototypes.copies(of: landmarks, full: false)
+                let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds,
+                             landmarkNear.bounds, landmarkFar.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
                     + propBoxes + signBoxes + canopy.boxes.map(\.bounds) + kitBoxes
                 guard let first = boxes.first else { continue }
                 let low = boxes.reduce(first.min) { Map3DPoint(min($0.x, $1.min.x), min($0.y, $1.min.y), min($0.z, $1.min.z)) }
@@ -627,11 +637,12 @@ extension Map3DScene {
                 facade.trimSpareCapacity()
                 var chunk = Chunk(column: key.column, row: key.row, mesh: mesh, baseIndexCount: baseIndexCount, far: far, farBoxes: farBoxes, close: close,
                              standIn: standIn, shadows: chunkShadows, props: chunkProps, minimum: low, maximum: high,
-                             cityTops: Map3DSeeThrough.tops(column: key.column, row: key.row, of: [(mesh, baseIndexCount), (far, 0), (standIn, 0)],
+                             cityTops: Map3DSeeThrough.tops(column: key.column, row: key.row, of: [(mesh, baseIndexCount), (far, 0), (standIn, 0), (landmarkNear, 0), (landmarkFar, 0)],
                                                             boxes: farBoxes),
                              signs: chunkSigns, coarse: isCoarse(key))
                 chunk.facade = facade
                 chunk.cityKits = cityKits
+                chunk.landmarks = landmarks
                 chunk.baseSteps = baseSteps
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
@@ -659,6 +670,7 @@ extension Map3DScene {
                 props.removeAll(keepingCapacity: false)
                 signs.removeAll(keepingCapacity: false)
                 state.cityKits.instances.removeAll(keepingCapacity: false)
+                state.sharedLandmarks.instances.removeAll(keepingCapacity: false)
             }
             return built
         }

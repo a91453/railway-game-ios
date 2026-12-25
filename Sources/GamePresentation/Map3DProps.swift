@@ -120,6 +120,11 @@ public enum Map3DPropLOD {
                       let farIndex = pack.index(of: far.modelName) else { continue }
                 swaps[nearIndex] = (farIndex, unit.isShrub ? Map3DNatureTrees.shrubFarDistance : Map3DNatureTrees.treeFarDistance)
             }
+            // Decision 1912: the level crossings' posts and cabinets.
+            for unit in Map3DCrossingGate.standing {
+                guard let near = pack.index(of: unit.rawValue), let far = pack.index(of: unit.farName) else { continue }
+                swaps[near] = (far, Map3DCrossingGate.farDistance)
+            }
             farSwaps = swaps
         }
 

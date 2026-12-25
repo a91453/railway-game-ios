@@ -623,9 +623,20 @@ final class Map3DSceneCache {
             return nil
         }
         let skyline = old.source.skyline
-        let changed = await Task.detached(priority: .utility) {
-            Map3DWeeklyRebuild.cityChanged(from: skyline, to: CitySkyline(world: world))
-        }.value
+        // Decision 1941: the screen's key changing, or the map closing,
+        // stops the comparison too; cut short it says unchanged, and the
+        // caller, cancelled itself, drops the old scene it is given.
+        let comparison = Task.detached(priority: .utility) { () -> Bool in
+            guard !Task.isCancelled else { return false }
+            let now = CitySkyline(world: world)
+            guard !Task.isCancelled else { return false }
+            return Map3DWeeklyRebuild.cityChanged(from: skyline, to: now)
+        }
+        let changed = await withTaskCancellationHandler {
+            await comparison.value
+        } onCancel: {
+            comparison.cancel()
+        }
         guard changed else { return old }
         // Nothing on screen to keep in its place: built now.
         guard base != nil else { return nil }
@@ -643,7 +654,8 @@ final class Map3DSceneCache {
     /// The key of `session`'s scene round `focus` as its world is now.
     private func sceneKey(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Map3DSceneKey {
         Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
-                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes)
+                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes,
+                      taiwanOverlayChanges: TaiwanOverlayPackStore.changes)
     }
 
     /// Decision 1863: whether `made` has the meshes of every chunk that a

@@ -1,107 +1,185 @@
-// Decision 1018: Suizenji Jojuen (水前寺成趣園), Kumamoto's stroll garden on
-// the Fukuoka map: its small Mount Fuji of lawn, the thatched Kokin-denju
-// teahouse (古今伝授の間) and Izumi Shrine (出水神社). Modelled by the local
-// studio from photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
-// `game-art-previews/docs/art/suizenji-garden-2026-11/revision-3`; lessons
-// in `docs/studio/lessons/suizenji-garden.md`), already turned as each
-// stands, and written here by `tools/landmarks/glb_to_swift.py --centre`
-// (``encoded``). The Noh stage and the two stone bridges came later, with
-// the far models the studio added in `revision-4` (decision 1018,
-// continued 3).
+// Decision 1018, remade by decision 2122: Suizenji Jojuen (水前寺成趣園),
+// Kumamoto's stroll garden on the Fukuoka map, in six models that each stand
+// at their own place round its pond: Izumi Shrine (出水神社), the Kokin-denju
+// teahouse (古今伝授の間), the small Mount Fuji of lawn, the Noh stage
+// (能楽殿) and the two stone bridges over the islet (outlines ©
+// OpenStreetMap contributors, ODbL 1.0; heights from the Geospatial
+// Information Authority of Japan's elevation tiles).
 //
-// Each stands where the studio's garden overview put it: metres east and
-// north of the mound's peak (OpenStreetMap node 6393522205, 32.7913322,
-// 130.735541), at the middle of its OpenStreetMap outline.
+// Each is converted with `glb_to_swift.py --turn 0 --raise <its base>
+// --centre`; its materials' names are the palette's own, and none is glass.
+// The studio measured each from an origin of its own; each is registered at
+// the middle of its footprint, so every wall stands where it was measured.
 
 import Map3DMeshData
 
-/// The lawn mound shaped as Mount Fuji, 8 m tall, 36 m across, with three
-/// round shrubs beside it. Its foot reaches 0.3 m below the ground, so it
-/// is sunk that far (`--raise 0.3`).
-enum Map3DSuizenjiFujiMound {
+/// Izumi Shrine: the worship hall and its wings, the main hall behind, the
+/// two-storey office to the east, the water pavilion, and the great stone
+/// torii at the head of eight broad steps down to the pond (ways 277383478
+/// and 410730379; measured from 32.7918917, 130.7343696).
+enum Map3DSuizenjiShrine {
+    /// The level ground of its court: the 64 m cell its hall, its approach
+    /// and its torii stand on, at the height surveyed at the hall, 9.62 m.
+    /// The world has the cell as water, for the arm of the pond in it, 1.6 m
+    /// lower.
+    static let site = Map3DLevelledSite(id: "jp-suizenji-garden", latitude: 32.7917874, longitude: 130.7343271,
+                                        west: -10, east: 10, south: -10, north: 10, height: 9.62)
+
     static let registration = Map3DLandmarkRegistration(
-        id: "suizenji-fuji-mound", map: "fukuoka",
-        latitude: 32.7913322, longitude: 130.7355410,
-        sink: 0.3,
-        // lawn, shrub.
-        palette: [Map3DPalette.embankment, Map3DPalette.crown],
+        id: "suizenji-shrine", map: "fukuoka",
+        latitude: 32.7917874, longitude: 130.7343271,
+        sink: 2.34,
+        palette: [
+            Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.ground, Map3DPalette.paved,
+            Map3DPalette.platform, Map3DPalette.rail, Map3DPalette.shopInterior, Map3DPalette.signBracket, Map3DPalette.slatGold,
+            Map3DPalette.slateRoofTile, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.tunnelLining,
+        ],
         encoded: encoded,
-        size: (36.00, 36.00, 8.30))
+        // The small three-storey house 1.5 m east of its office.
+        keeps: [(28.1, 3.6)],
+        size: (48.94, 70.37, 12.04),
+        terraces: approach + islets + pond)
+
+    /// Over the model's foot: the pond's water, and the shore the bridges,
+    /// the islets and the foot of the torii's steps are at, 0.4 m over it.
+    /// The studio's 0 is 3.00; surveyed, the shore is 2.2 to 2.7 m and the
+    /// water 3.0 to 3.3 m under it.
+    static let water: Float = 0.38, shore: Float = 0.78
+
+    /// The torii's eight steps, cut down into the ground, the paving from
+    /// their foot to the pond and its eastern bridge, and the landing of the
+    /// western one with the path from it up the bank.
+    static let approach: [Map3DLandmarkTerrace] = [
+        .init([(-2.03, -31.32, 2.40), (5.57, -30.90, 2.40), (5.78, -34.75, 0.80), (-1.82, -35.17, 0.80)], open: [0, 2]),
+        .init([(-1.82, -35.15), (5.78, -34.73), (7.87, -45.14), (-4.73, -52.25), (-13.28, -47.50), (-14.93, -44.39)]
+            .map { ($0.0, $0.1, shore) }, surface: .stone),
+        .init([(-30.55, -55.81, shore), (-31.04, -52.85, shore), (-33.31, -53.23, shore), (-32.82, -56.19, shore)], open: [0, 1, 2, 3], surface: .stone),
+        .init([(-32.82, -56.19, shore), (-33.31, -53.23, shore), (-43.86, -54.99, 2.33), (-43.37, -57.95, 2.33)], open: [0, 1, 2, 3], surface: .stone),
+    ]
+
+    /// The pond (the map's own lake, way 277383485), in convex pieces, its
+    /// stone banks as high as the ground.
+    static let pond: [Map3DLandmarkTerrace] = [
+        [(-30.57, -98.17), (-38.10, -90.14), (-36.09, -86.13)],
+        [(21.10, -116.23), (22.60, -122.75), (16.08, -126.76)],
+        [(-13.01, -47.00), (-31.57, -54.03), (-15.52, -42.49)],
+        [(-0.98, -194.98), (-3.99, -201.50), (-4.49, -191.47)],
+        [(10.06, -139.30), (10.56, -146.32), (2.54, -148.33)],
+        [(19.59, -38.47), (37.65, -56.03), (30.12, -58.54)],
+        [(24.11, -63.56), (19.59, -38.47), (30.12, -58.54)],
+        [(15.08, -84.12), (-4.99, -51.52), (17.08, -73.59)],
+        [(15.08, -84.12), (21.10, -116.23), (-30.57, -98.17), (-36.09, -86.13), (-31.57, -54.03), (-13.01, -47.00), (-4.99, -51.52)],
+        [(-39.10, -201.00), (-44.12, -201.00), (-53.65, -195.98), (-57.66, -175.42), (-59.67, -152.84), (-50.13, -137.80), (-46.62, -133.28), (-12.01, -161.87), (-11.51, -171.91), (-14.52, -186.45)],
+        [(2.54, -148.33), (-7.00, -154.85), (-32.58, -111.71), (-30.57, -98.17), (21.10, -116.23), (16.08, -126.76), (10.06, -139.30)],
+        [(-7.00, -154.85), (-12.01, -161.87), (-46.62, -133.28), (-39.60, -119.24), (-32.58, -111.71)],
+        [(17.08, -73.59), (-4.99, -51.52), (19.59, -38.47), (24.11, -63.56)],
+        [(47.68, -64.56), (37.65, -56.03), (19.59, -38.47), (44.17, -42.99)],
+        [(44.17, -42.99), (55.21, -40.98), (61.22, -44.49), (66.24, -49.51), (70.25, -66.06), (69.75, -70.08), (62.23, -71.58), (47.68, -64.56)],
+        [(-15.52, -42.49), (-31.57, -54.03), (-34.58, -49.01), (-36.09, -31.45), (-26.06, -25.43), (-21.04, -31.45)],
+        [(21.10, -116.23), (15.08, -84.12), (25.61, -92.15), (27.11, -100.68)],
+        [(-1.48, -208.02), (1.53, -214.04), (-2.98, -239.12), (-4.49, -238.62), (-9.50, -228.59), (-9.50, -222.57)],
+        [(-3.99, -201.50), (-11.51, -187.46), (-8.50, -174.41), (-4.49, -191.47)],
+        [(4.04, -260.69), (1.03, -261.70), (-3.99, -247.15), (-4.49, -238.62), (-2.98, -239.12)],
+        [(-9.50, -222.57), (-3.99, -201.50), (-0.98, -194.98), (-1.48, -208.02)],
+        [(-57.66, -175.42), (-53.65, -195.98), (-59.16, -192.47), (-60.17, -187.96)],
+        [(-11.51, -171.91), (-8.50, -174.41), (-11.51, -187.46), (-14.52, -186.45)],
+        [(-53.65, -137.29), (-50.13, -137.80), (-59.67, -152.84), (-57.66, -141.81)],
+        [(2.54, -148.33), (10.56, -146.32), (15.08, -149.83), (16.08, -152.84), (14.07, -153.85)],
+        [(-39.60, -119.24), (-46.62, -133.28), (-48.63, -130.77), (-47.63, -124.75)],
+        [(-21.04, -31.45), (-16.02, -33.96), (-13.01, -38.98), (-15.52, -42.49)],
+    ].map { ring in .init(ring.map { ($0.0, $0.1, water) }, open: Set(ring.indices), surface: .water) }
+
+    /// Its three islets (ways 682655812, 277383490 and 277383483).
+    static let islets: [Map3DLandmarkTerrace] = [
+        [(-17.03, -47.00), (-18.53, -56.53), (-23.55, -48.01), (-22.55, -40.48), (-20.54, -40.48)],
+        [(-23.05, -58.54), (-26.06, -51.52), (-23.55, -48.01), (-18.53, -56.53)],
+        [(-3.48, -79.11), (-7.50, -73.59), (-3.48, -72.08)],
+        [(8.05, -71.08), (3.04, -77.60), (-3.48, -79.11), (-3.48, -72.08), (-3.48, -68.57), (-0.47, -59.54), (5.55, -62.55)],
+        [(-5.99, -67.07), (-8.00, -63.56), (-0.47, -59.54), (-3.48, -68.57)],
+        [(12.07, -93.65), (18.09, -97.67), (21.60, -102.68), (21.60, -106.70), (14.57, -110.71), (10.06, -110.71), (6.55, -103.69), (7.05, -98.17)],
+    ].map { ring in .init(ring.map { ($0.0, $0.1, shore) }, open: Set(ring.indices), surface: .islet) }
 }
 
-/// The Kokin-denju teahouse with its silver-grey thatch, turned 10.2°
-/// clockwise as its outline (way 277383480) lies.
+/// The Kokin-denju teahouse on its stone bank by the pond: thick thatch
+/// under a tiled box ridge, tiled lower eaves, white paper screens (way
+/// 277383480; measured from 32.7908348, 130.7338411).
 enum Map3DSuizenjiTeahouse {
     static let registration = Map3DLandmarkRegistration(
         id: "suizenji-teahouse", map: "fukuoka",
-        // 159.1 m west and 55.0 m south of the mound's peak.
-        latitude: 32.7908363, longitude: 130.7338427,
-        // stone, timberSiding, dark, roofTile, thatch.
-        palette: [Map3DPalette.concrete, Map3DPalette.timberSiding, Map3DPalette.dark, Map3DPalette.arcade, Map3DPalette.plant],
+        latitude: 32.7908348, longitude: 130.7338413,
+        sink: 2.40,
+        palette: [
+            Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.ground, Map3DPalette.paved,
+            Map3DPalette.portal, Map3DPalette.rail, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.steel,
+            Map3DPalette.timber, Map3DPalette.trunk,
+        ],
         encoded: encoded,
-        size: (13.96, 16.22, 9.00))
+        // The house 3 m south-west of it.
+        keeps: [(-4.1, -11.5)],
+        size: (13.94, 16.20, 11.52))
 }
 
-/// Izumi Shrine's halls round their court, dark red-brown wood under grey
-/// tile, the gold ornament in the front gable (way 277383478).
-enum Map3DSuizenjiShrine {
+/// The lawn mound shaped as Mount Fuji, 7.4 m tall, with a lower hill, round
+/// clipped shrubs and stones at its foot (peak: node 6393522205, 32.7913322,
+/// 130.7355410, which it was measured from).
+enum Map3DSuizenjiFujiMound {
     static let registration = Map3DLandmarkRegistration(
-        id: "suizenji-shrine", map: "fukuoka",
-        // 113.3 m west and 62.2 m north of the mound's peak.
-        latitude: 32.7918927, longitude: 130.7343311,
-        // stone, dark, shrineRed, roofTile, gold.
-        palette: [Map3DPalette.concrete, Map3DPalette.dark, Map3DPalette.cityRoofs[2].color, Map3DPalette.arcade, Map3DPalette.gold],
+        id: "suizenji-fuji-mound", map: "fukuoka",
+        latitude: 32.7913079, longitude: 130.7355057,
+        sink: 2.00,
+        palette: [
+            Map3DPalette.arcade, Map3DPalette.concrete, Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.park,
+        ],
         encoded: encoded,
-        // LANDMARK-PLINTH: its court is level; the map's ground under it
-        // rises 1.1 m.
-        plinth: Map3DPalette.concrete,
-        size: (49.36, 46.44, 11.24))
+        size: (33.80, 37.40, 9.44))
 }
 
-/// The Noh stage (能楽殿) by the pond's south shore: the open square stage
-/// under its hipped-and-gabled grey tile roof, the bridgeway (橋掛り) and the
-/// mirror room (鏡の間) to its east, plain wood (way 1558522737).
+/// The Noh stage by the pond's south shore under its hipped-and-gabled tile
+/// roof, the bridgeway (橋掛り), the mirror room (鏡の間) and the dressing
+/// rooms to its east (ways 1558522737 and 410882145; measured from
+/// 32.7898008, 130.7345203).
 enum Map3DSuizenjiNohStage {
     static let registration = Map3DLandmarkRegistration(
         id: "suizenji-noh-stage", map: "fukuoka",
-        // 90.0 m west and 169.3 m south of the mound's peak: the stage's
-        // outline middle, the model's middle 5.52 m east of it, as the
-        // bridgeway and the mirror room reach east.
-        latitude: 32.7898054, longitude: 130.7345803,
-        // roofTile, wood, dark, stone.
-        palette: [Map3DPalette.arcade, Map3DPalette.timber, Map3DPalette.dark, Map3DPalette.concrete],
+        latitude: 32.7897552, longitude: 130.7345814,
+        sink: 1.85,
+        palette: [
+            Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.ground, Map3DPalette.paved,
+            Map3DPalette.rail, Map3DPalette.shopInterior, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.steel,
+            Map3DPalette.timber, Map3DPalette.trunk,
+        ],
         encoded: encoded,
-        size: (20.24, 6.30, 7.43))
+        // The house 2 m south of the dressing rooms.
+        keeps: [(7.0, -11.1)],
+        size: (24.50, 17.79, 10.64))
 }
 
-/// The two low stone bridges across the pond's north-west arm, one model
-/// turned as each lies (the studio's garden overview, its west bridge 3°
-/// and its east one 170° anticlockwise), their feet at the water, 0.1 m
-/// below the garden's ground (`sink`). Each turn is written as a model of
-/// its own (``encoded`` of each enum) because the converter turns the mesh.
+/// The western of the two arched stone bridges, from the pond's bank to its
+/// islet (way 682655809; measured from 32.7913253, 130.7340649).
 enum Map3DSuizenjiWestBridge {
     static let registration = Map3DLandmarkRegistration(
         id: "suizenji-stone-bridge-west", map: "fukuoka",
-        // 143.0 m west and 4.0 m south of the mound's peak.
-        latitude: 32.7912961, longitude: 130.7340144,
-        sink: 0.1,
-        // stone.
-        palette: [Map3DPalette.concrete],
+        latitude: 32.7913033, longitude: 130.7340290,
+        sink: 3.54,
+        palette: [
+            Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.paved,
+        ],
         encoded: encoded,
-        size: (9.24, 2.92, 1.80))
+        size: (10.18, 4.08, 3.28))
 }
 
+/// The eastern one, from the islet to the shrine's approach (way 138868067;
+/// measured from 32.7913618, 130.7341782, the middle of its footprint).
 enum Map3DSuizenjiEastBridge {
     static let registration = Map3DLandmarkRegistration(
         id: "suizenji-stone-bridge-east", map: "fukuoka",
-        // 130.5 m west and 8.0 m north of the mound's peak.
-        latitude: 32.7914043, longitude: 130.7341478,
-        sink: 0.1,
-        // stone.
-        palette: [Map3DPalette.concrete],
+        latitude: 32.7913618, longitude: 130.7341782,
+        sink: 3.56,
+        palette: [
+            Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.paved,
+        ],
         encoded: encoded,
-        size: (9.40, 3.98, 1.80))
+        size: (8.56, 4.60, 3.28))
 }
 
 extension Map3DSuizenjiEastBridge {

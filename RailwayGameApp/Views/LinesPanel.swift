@@ -30,6 +30,9 @@ struct LinesPanel: View {
     /// Decision 1848: over the 3D map a new line's stations are picked with
     /// this panel put away, the map's draft bar in its place.
     @Environment(\.onMap3D) private var onMap3D
+    /// Decision 1947: the 3D map's network overview, which a line's page
+    /// opens at its line; `nil` on the 2D map, which has none.
+    @Environment(NetworkOverviewState.self) private var overview: NetworkOverviewState?
     @State private var patternFirst = 0
     @State private var patternLast = 1
     @State private var patternExpress = false
@@ -140,6 +143,8 @@ struct LinesPanel: View {
     /// Decision 201, later: whether the card about track numbers and
     /// routes has been seen.
     @AppStorage(RouteHint.seenKey) private var routeHintSeen = false
+    /// Decision 1890: whether the line about trains' appearances was seen.
+    @AppStorage(TrainAppearanceHint.seenKey) private var appearanceHintSeen = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -763,6 +768,23 @@ struct LinesPanel: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("line.summary.serviceHours")
+            if let overview, NetworkOverviewLineLink.shows(line.id, on: overview.map) {
+                Button {
+                    overview.open(on: screen, line: line.id)
+                } label: {
+                    Label {
+                        Text(verbatim: NetworkOverviewLineLink.overviewTitle(in: session.language))
+                    } icon: {
+                        Image(systemName: "map")
+                    }
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: NetworkOverviewLineLink.overviewLabel(line: line.name, in: session.language)))
+                .accessibilityIdentifier("line.summary.networkOverview")
+            }
             if let metrics {
                 lineMetrics(metrics)
             }
@@ -2227,6 +2249,14 @@ struct LinesPanel: View {
             // Decision 1834: another appearance for the line's trains, on
             // this device only.
             if session.offersTrainAppearance(on: line.id) {
+                if session.showsTrainAppearanceHint(on: line.id, seen: appearanceHintSeen, isAutomatedTest: AutomatedRun.isOn) {
+                    Text(verbatim: TrainAppearanceHint.text(in: session.language))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onDisappear { appearanceHintSeen = true }
+                        .accessibilityIdentifier("line.trainAppearance.hint")
+                }
                 trainAppearanceRow(line.id)
             }
             // Decision 49: a ring's trains go on from its last stop to the
@@ -2717,6 +2747,7 @@ struct LinesPanel: View {
             ?? TrainAppearanceOverrideRegistry.defaultAppearanceTitle.text(in: language)
         return VStack(alignment: .leading, spacing: 4) {
             Button {
+                appearanceHintSeen = true
                 appearanceChoosing = TrainAppearanceChoosing(id: line)
             } label: {
                 HStack(spacing: 8) {

@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// Decision 1033: the local studio's unroofed street-tram stop
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tram-stop-unroofed-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/tram-stop-unroofed.md`), a generic
 /// one, not any real stop: a low island 20 m long and 0.35 m high, a

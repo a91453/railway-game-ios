@@ -11,12 +11,22 @@ struct FleetOverviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// Decision 1840: over the 3D map a row follows its train there.
     @Environment(\.onMap3D) private var onMap3D
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(GameScreenState.self) private var screen
+    /// Decision 1942: the train off the track whose row was tapped over the
+    /// 3D map, and the lines it can be given as they were then, so the
+    /// choice does not change under the finger.
+    @State private var assigning: Assignment?
     /// The train a sale is being confirmed for (decision 180).
     @State private var sellingTrain: Train?
     /// Decision 179: how the roster is ordered.
     @State private var sort: FleetSort = .name
     /// Decision 184: a train's name, or its line's, to find it by.
     @State private var search = ListSearch()
+    /// Decision 1952: only the late, the over full or those off the track.
+    @State private var status: FleetStatusFilter = .all
     /// The order the roster was sorted in when it opened, the sort key
     /// changed or the player asked (decision 184, later): kept while the
     /// game runs, so a list by load or lateness does not move under the
@@ -27,6 +37,12 @@ struct FleetOverviewSheet: View {
     /// Decision 915: the train types, only to look at.
     @State private var showsCatalog = false
 
+    /// A train to give a line, and the lines that can take it.
+    private struct Assignment {
+        let train: Train
+        let lines: [(id: LineID, name: String)]
+    }
+
     /// Sorts the roster by ``sort`` as the trains are now, and keeps that
     /// order.
     private func sortNow() {
@@ -34,61 +50,80 @@ struct FleetOverviewSheet: View {
     }
 
     var body: some View {
+        // Decision 2070: the filters' counts and the list under the chosen
+        // one, from one look at each train a frame.
+        let fleetStatus = session.world.fleetStatusIndex()
         NavigationStack {
-            List {
-                Section {
-                    summaryCard
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-
-                Section {
-                    if session.world.trains.isEmpty {
-                        // Decision 122, later: the empty state's picture over its words.
-                        VStack(spacing: 8) {
-                            Image("EmptyTrains")
-                                .resizable()
-                                .frame(width: 96, height: 96)
-                                .accessibilityHidden(true)
-                            Text(verbatim: session.language.text("No trains in fleet yet. Purchase a train to begin operations.", "車隊中尚無列車。購買列車後即可開始營運。"))
-                                .font(.footnote)
-                                .foregroundStyle(Theme.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                    } else {
-                        if session.world.trains.count >= ListSearchField.minimumRows {
-                            ListSearchField(
-                                search: $search,
-                                prompt: session.language.text("Search trains or lines", "搜尋列車或路線"),
-                                identifier: "fleet.search",
-                                language: session.language
-                            )
-                        }
-                        let sorted = order.map { session.world.fleet(keeping: $0) } ?? session.world.fleet(sortedBy: sort, in: session.language)
-                        let shown = session.world.trains(sorted, matching: session.world.trains.count >= ListSearchField.minimumRows ? search : ListSearch())
-                        if shown.isEmpty {
-                            ListSearchEmpty(text: session.language.text("No train matches.", "沒有符合的列車。"))
-                        }
-                        ForEach(shown) { train in
-                            trainRow(train)
-                        }
-                    }
-                } header: {
-                    Text(verbatim: session.language.text("Trains (\(session.world.trains.count))", "列車清單（\(session.world.trains.count)）"))
-                }
-
-                // Decision 1644: keep the traction advisor below the train roster
-                // so Train 1 stays visible immediately in landscape iPhone sheets.
-                if !session.world.trains.isEmpty {
+            ScrollViewReader { proxy in
+                List {
                     Section {
-                        FleetTractionCard(session: session)
-                            .listRowBackground(Theme.panel)
+                        summaryCard
                     }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+
+                    Section {
+                        if session.world.trains.isEmpty {
+                            // Decision 122, later: the empty state's picture over its words.
+                            VStack(spacing: 8) {
+                                Image("EmptyTrains")
+                                    .resizable()
+                                    .frame(width: 96, height: 96)
+                                    .accessibilityHidden(true)
+                                Text(verbatim: session.language.text("No trains in fleet yet. Purchase a train to begin operations.", "車隊中尚無列車。購買列車後即可開始營運。"))
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            if session.world.trains.count >= ListSearchField.minimumRows {
+                                ListSearchField(
+                                    search: $search,
+                                    prompt: session.language.text("Search trains or lines", "搜尋列車或路線"),
+                                    identifier: "fleet.search",
+                                    language: session.language
+                                )
+                            }
+                            let sorted = order.map { session.world.fleet(keeping: $0) } ?? session.world.fleet(sortedBy: sort, in: session.language)
+                            let asked = session.world.trains.count >= ListSearchField.minimumRows ? search : ListSearch()
+                            let found = session.world.trains(sorted, matching: asked)
+                            let shown = fleetStatus.fleet(found, matching: status)
+                            if shown.isEmpty {
+                                // A search that finds nothing by itself says so,
+                                // whatever the filter.
+                                ListSearchEmpty(text: (asked.isActive ? FleetStatusFilter.all : status).emptyText(in: session.language))
+                                if status != .all {
+                                    showAllButton
+                                }
+                            }
+                            ForEach(shown) { train in
+                                trainRow(train)
+                            }
+                        }
+                    } header: {
+                        rosterHeader(counts: fleetStatus.counts)
+                            .id(Self.rosterAnchor)
+                    }
+
+                    // Decision 1644: keep the traction advisor below the train roster
+                    // so Train 1 stays visible immediately in landscape iPhone sheets.
+                    if !session.world.trains.isEmpty {
+                        Section {
+                            FleetTractionCard(session: session)
+                                .listRowBackground(Theme.panel)
+                        }
+                    }
+                }
+                .onAppear { sortNow() }
+                .onChange(of: sort) { sortNow() }
+                // Decision 1952: a phone on its side shows the summary and
+                // little of the roster, so a filter brings its trains up.
+                .onChange(of: status) {
+                    guard verticalSizeClass == .compact else { return }
+                    withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { proxy.scrollTo(Self.rosterAnchor, anchor: Self.rosterPlace) }
                 }
             }
-            .onAppear { sortNow() }
-            .onChange(of: sort) { sortNow() }
             .navigationTitle(Text(verbatim: session.language.text("Fleet Overview", "車隊總覽")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -135,9 +170,32 @@ struct FleetOverviewSheet: View {
                     .accessibilityIdentifier("fleet.done")
                 }
             }
+            // Decision 1942: a train given a line or sold here says how that
+            // went here, not only on the map under the sheet.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                StatusBanner(session: session, announces: false)
+            }
         }
         .gameSheetDetents()
         .presentationDragIndicator(.visible)
+        // Decision 1942: a row tapped over the 3D map whose train has no
+        // line yet: the same choice as its Assign button.
+        .confirmationDialog(
+            Text(verbatim: assigning?.train.name ?? ""),
+            isPresented: Binding(get: { assigning != nil }, set: { if !$0 { assigning = nil } }),
+            titleVisibility: .visible,
+            presenting: assigning
+        ) { assignment in
+            ForEach(assignment.lines, id: \.id) { line in
+                Button {
+                    session.assignUnplacedTrain(assignment.train.id, to: line.id)
+                } label: {
+                    Text(verbatim: line.name)
+                }
+            }
+        } message: { _ in
+            Text(verbatim: session.language.text("Assign to line…", "配屬到路線…"))
+        }
         .confirmationDialog(
             Text(verbatim: sellingTrain.map {
                 session.language.text("Sell \($0.name)?", "出售 \($0.name)？")
@@ -175,6 +233,80 @@ struct FleetOverviewSheet: View {
         }
     }
 
+    private static let rosterAnchor = "fleet.roster.top"
+    /// Where a filter brings the roster's title: clear of the bar, which
+    /// covers the top fifth of the list on a phone on its side.
+    private static let rosterPlace = UnitPoint(x: 0, y: 0.25)
+
+    /// The roster's title with the quick filters beside it (decision 1952):
+    /// a row of their own pushed the first train off a phone on its side.
+    /// Under it at the accessibility sizes, where a line holds only one.
+    @ViewBuilder
+    private func rosterHeader(counts: FleetStatusCounts) -> some View {
+        let count = session.world.trains.count
+        let title = Text(verbatim: session.language.text("Trains (\(count))", "列車清單（\(count)）"))
+        if count == 0 {
+            title
+        } else if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                statusFilters(counts: counts)
+            }
+        } else {
+            HStack(spacing: 12) {
+                title.fixedSize()
+                statusFilters(counts: counts)
+            }
+        }
+    }
+
+    /// Decision 1952: the quick filters, each with how many trains it
+    /// shows (`counts`, read once in ``body``), in one row that scrolls
+    /// sideways where the words are too long for the screen.
+    private func statusFilters(counts: FleetStatusCounts) -> some View {
+        let language = session.language
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(FleetStatusFilter.allCases, id: \.self) { filter in
+                    let isSelected = filter == status
+                    Button {
+                        status = filter
+                    } label: {
+                        Text(verbatim: filter.title(count: counts[filter], in: language))
+                            .font(.footnote.weight(isSelected ? .bold : .medium))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(isSelected ? Theme.primary : Theme.chip, in: Capsule())
+                            .foregroundStyle(isSelected ? Theme.onPrimary : Theme.textPrimary)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(Self.filterStyle)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("fleet.filter.\(filter.rawValue)")
+                }
+            }
+        }
+    }
+
+    /// Back to every train from an empty list: the filter, and the search
+    /// with it, or the list could stay empty.
+    private var showAllButton: some View {
+        Button {
+            status = .all
+            search = ListSearch()
+        } label: {
+            Text(verbatim: session.language.text("List all trains", "顯示全部列車"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(Self.filterStyle)
+        .accessibilityIdentifier("fleet.filter.reset")
+    }
+
     /// Decision 180: a train on no line is sold back at 70 % of its books;
     /// decision 327: one on the track is taken off it first.
     @ViewBuilder
@@ -194,8 +326,9 @@ struct FleetOverviewSheet: View {
                 .background(Theme.chip)
                 .foregroundStyle(Theme.textPrimary)
                 .clipShape(Capsule())
+                .frame(minWidth: 44, minHeight: 44)
             }
-            .buttonStyle(Self.chipStyle)
+            .buttonStyle(Self.sellStyle)
             .accessibilityIdentifier("fleet.sell.\(train.name)")
         }
     }
@@ -225,7 +358,7 @@ struct FleetOverviewSheet: View {
                         .background(Theme.primary.opacity(0.14))
                         .foregroundStyle(Theme.primary)
                         .clipShape(Capsule())
-                        .frame(minHeight: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("fleet.assign.\(train.name)")
@@ -239,8 +372,15 @@ struct FleetOverviewSheet: View {
         // Trains on the track only: one in the depot is not in service.
         let fleetLoad = session.world.fleetLoadInfo()
 
+        // Decision 1942: three figures side by side cut their words at the
+        // accessibility sizes, so they stand under one another there.
+        let stacks = dynamicTypeSize.isAccessibilitySize
+        let figures = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 12))
+
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            figures {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.language.text("Fleet Size", "車隊規模"))
                         .font(.caption2)
@@ -249,8 +389,10 @@ struct FleetOverviewSheet: View {
                         .font(.headline.weight(.bold).monospacedDigit())
                 }
 
-                Divider()
-                    .frame(height: 28)
+                if !stacks {
+                    Divider()
+                        .frame(height: 28)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.language.text("In Service", "運轉中"))
@@ -261,8 +403,10 @@ struct FleetOverviewSheet: View {
                         .foregroundStyle(Theme.primary)
                 }
 
-                Divider()
-                    .frame(height: 28)
+                if !stacks {
+                    Divider()
+                        .frame(height: 28)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.language.text("Avg Load", "平均滿載率"))
@@ -274,36 +418,10 @@ struct FleetOverviewSheet: View {
                 }
             }
 
-            HStack(spacing: 8) {
-                // Decision 223: what each train did today, trip by trip.
-                if !trains.isEmpty {
-                    Button {
-                        showsRoster = true
-                    } label: {
-                        Label {
-                            Text(verbatim: session.language.text("Train roster", "列車運用表"))
-                        } icon: {
-                            Image(systemName: "chart.bar.doc.horizontal")
-                        }
-                        .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("fleet.roster")
-                }
-                // Decision 915: the train types, only to look at, at any
-                // time.
-                Button {
-                    showsCatalog = true
-                } label: {
-                    Label {
-                        Text(verbatim: session.language.text("Train types", "車種型錄"))
-                    } icon: {
-                        Image(systemName: "tram.circle")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("fleet.catalog")
+            // Side by side where both fit on one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { summaryButtons }
+                VStack(alignment: .leading, spacing: 8) { summaryButtons }
             }
         }
         .padding(14)
@@ -317,17 +435,83 @@ struct FleetOverviewSheet: View {
         .padding(.vertical, 8)
     }
 
-    /// Sell and Follow, about 21 points high, touched over 44: a tap just
-    /// off one selects the train and closes the sheet. Each is the only
-    /// button at its end of the row.
-    private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21))
+    @ViewBuilder
+    private var summaryButtons: some View {
+        // Decision 223: what each train did today, trip by trip.
+        if !session.world.trains.isEmpty {
+            Button {
+                showsRoster = true
+            } label: {
+                Label {
+                    Text(verbatim: session.language.text("Train roster", "列車運用表"))
+                } icon: {
+                    Image(systemName: "chart.bar.doc.horizontal")
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("fleet.roster")
+        }
+        // Decision 915: the train types, only to look at, at any time.
+        Button {
+            showsCatalog = true
+        } label: {
+            Label {
+                Text(verbatim: session.language.text("Train types", "車種型錄"))
+            } icon: {
+                Image(systemName: "tram.circle")
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("fleet.catalog")
+    }
+
+    /// Follow, about 21 points high, touched over 44: a tap just off it
+    /// picks the train instead. The only button on its line of the row;
+    /// its touch reaches 11.5 points over and under it, and no further.
+    private static let followStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21), reach: 11.5)
+
+    /// Decision 1942: Sell stands beside Assign, so its 44 by 44 points are
+    /// laid out in its label, as Assign's are, and nothing reaches past
+    /// them: the space between the two belongs to neither.
+    private static let sellStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 44), reach: 0)
+
+    /// Decision 1952: the quick filters' 44 points are in their labels too,
+    /// and neighbours share none.
+    private static let filterStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 44), reach: 0)
+
+    /// The space between Assign and Sell, in points.
+    private static let chipSpacing: CGFloat = 12
 
     /// A row tapped: its train picked, and over the 3D map followed there
-    /// when it is on the track (decision 1840).
+    /// when it is on the track (decision 1840); one off the track leads to
+    /// what puts it to work (decision 1942, ``FleetRowTap``).
     private func open(_ train: Train) {
+        let tap = session.fleetRowTap(on: train.id, onMap3D: onMap3D)
         session.selectTrain(train.id)
-        if onMap3D, train.position != nil { session.followTrain(train.id) }
-        dismiss()
+        switch tap {
+        case .showOnMap:
+            if onMap3D, train.position != nil { session.followTrain(train.id) }
+            dismiss()
+        case .openLine(let line):
+            session.openLine(line)
+            screen.panel = .lines
+        case .chooseLine:
+            assigning = Assignment(train: train, lines: session.assignToLineChoices(for: train.id).map { ($0.id, $0.name) })
+        case .openLines:
+            session.closeLineDetails()
+            screen.panel = .lines
+        }
+    }
+
+    /// Why a train off the track is not running: its line, or that it has
+    /// none yet.
+    private func offTrackText(_ train: Train) -> String {
+        let language = session.language
+        let line = session.world.assignedServiceName(of: train.id, in: language)
+            ?? language.text("Not assigned to a line", "未配屬路線")
+        return "\(language.text("In depot / off track", "未上軌（機廠待命中）")) · \(line)"
     }
 
     private func trainRow(_ train: Train) -> some View {
@@ -375,7 +559,7 @@ struct FleetOverviewSheet: View {
                         .foregroundStyle(isFollowing ? Theme.primary : Theme.textPrimary)
                         .clipShape(Capsule())
                     }
-                    .buttonStyle(Self.chipStyle)
+                    .buttonStyle(Self.followStyle)
                     .accessibilityIdentifier("fleet.follow.\(train.name)")
                 }
             }
@@ -424,13 +608,23 @@ struct FleetOverviewSheet: View {
                     }
                 }
             } else {
-                HStack {
-                    Text(verbatim: language.text("In depot / off track", "未上軌（機廠待命中）"))
-                        .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                    Spacer()
-                    assignMenu(train)
-                    sellButton(train)
+                let status = Text(verbatim: offTrackText(train))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) {
+                        status
+                        assignMenu(train)
+                        sellButton(train)
+                    }
+                } else {
+                    HStack(spacing: Self.chipSpacing) {
+                        status
+                        Spacer(minLength: 0)
+                        assignMenu(train)
+                        sellButton(train)
+                    }
                 }
             }
         }

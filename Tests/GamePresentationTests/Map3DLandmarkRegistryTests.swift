@@ -196,16 +196,36 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Miyazaki, and Beppu stations) took the Japan map's whole-map landmark
     /// GPU mesh total to 36.90 MB across eight prefectures and Yamaguchi
     /// (a game builds only the land tiles it owns, decision 969).
+    /// Decision 1943: 60 MB, once Lugang Longshan Temple, the Eternal
+    /// Golden Castle and the British consul's residence at Takow took
+    /// Taiwan's to 43.49 MB, with room for the Taiwan landmarks that come
+    /// next. The square's 120,000 triangles, which bound what one screen
+    /// draws, stay.
+    /// Decision 1989: a mesh many landmarks share (the truss bridges'
+    /// pieces, Fo Guang Shan's pagodas; ``Map3DLandmarkPrototypes``) is
+    /// on the GPU once, near and far, and each that stands is a record
+    /// more (56 bytes), as the renderer keeps them. The cap stays.
     func testTheBudgets() {
         let square = 8_192.0
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
         var bytes: [String: Int] = [:]
+        var shared: Set<String> = []
+        func meshBytes(_ mesh: LandmarkMesh) -> Int {
+            mesh.vertices.count * MemoryLayout<Map3DPackedVertex>.stride + mesh.indices.count * MemoryLayout<UInt32>.stride
+        }
+        func count(_ near: LandmarkMesh, _ far: LandmarkMesh, sharing name: String?, on map: String) {
+            if let name, Map3DLandmarkPrototypes.useSharedMeshes, let prototype = Map3DLandmarkPrototypes.index(of: name),
+               Map3DLandmarkPrototypes.all[prototype].instanceable {
+                bytes[map, default: 0] += MemoryLayout<Map3DPackedInstance>.stride
+                guard shared.insert(name).inserted else { return }
+            }
+            bytes[map, default: 0] += meshBytes(near) + meshBytes(far)
+        }
         for landmark in Map3DLandmarkRegistry.landmarks {
             let near = landmark.model(full: true), far = landmark.model(full: false)
             let metresEast = 111_320 * cos(landmark.latitude * .pi / 180)
             placed[landmark.map, default: []].append((landmark.longitude * metresEast, landmark.latitude * 110_574, near.indices.count / 3))
-            bytes[landmark.map, default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DPackedVertex>.stride
-                + (near.indices.count + far.indices.count) * MemoryLayout<UInt32>.stride
+            count(near, far, sharing: landmark.sharedMesh, on: landmark.map)
         }
         // Decision 1033: the truss bridges, laid span by span, count in
         // Taiwan's, all at their middle.
@@ -213,9 +233,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             let line = bridge.line, metresEast = 111_320 * cos(line.latitude * .pi / 180)
             placed["taiwan", default: []].append((line.longitude * metresEast, line.latitude * 110_574, bridge.nearTriangles))
             for piece in bridge.pieces {
-                let near = bridge.model(piece.model, full: true), far = bridge.model(piece.model, full: false)
-                bytes["taiwan", default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DPackedVertex>.stride
-                    + (near.indices.count + far.indices.count) * MemoryLayout<UInt32>.stride
+                count(bridge.model(piece.model, full: true), bridge.model(piece.model, full: false), sharing: piece.model, on: "taiwan")
             }
         }
         for (map, landmarks) in placed {
@@ -230,8 +248,39 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 }
             }
             XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
-            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 42_000_000, "\(map): every landmark's meshes, near and far")
+            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 60_000_000, "\(map): every landmark's meshes, near and far")
+            print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes, fullest square \(most) triangles")
         }
+        XCTAssertEqual(shared.count, Map3DLandmarkPrototypes.all.count, "every shared mesh counted, once")
+    }
+
+    /// Decision 1989: Taiwan's landmarks the budget above does not count
+    /// (made before the registry, ``Map3DTaipeiLandmark``: 14 studio models
+    /// and six built in code; and 美麗島's four entrances), by the same
+    /// count. Their bytes are printed and may not grow; whether the 60 MB
+    /// takes them in waits for a measurement on a phone. One moved into the
+    /// registry leaves this list and counts there.
+    func testTheLandmarksOutsideTheBudgetDoNotGrow() {
+        func bytes(_ meshes: [LandmarkMesh]) -> Int {
+            meshes.reduce(0) { $0 + $1.vertices.count * MemoryLayout<Map3DPackedVertex>.stride + $1.indices.count * MemoryLayout<UInt32>.stride }
+        }
+        var measured: [(name: String, bytes: Int)] = Map3DTaipeiLandmark.allCases.map { landmark in
+            ("\(landmark)", bytes([landmark.model(full: true), landmark.model(full: false)]))
+        }
+        measured.append(("formosaEntrances", bytes(Map3DFormosaEntrances.models(full: true) + Map3DFormosaEntrances.models(full: false))))
+        let most: [String: Int] = [
+            "taipei101": 917_784, "taipeiMainStation": 914_112, "kaohsiungMainStation": 749_520, "kaohsiung85SkyTower": 914_112,
+            "shinKongLifeTower": 542_160, "changhuaRoundhouse": 820_800, "kaohsiungMusicCenter": 862_056,
+            "gushanFerryTerminal": 112_536, "cijinFerryTerminal": 165_888, "chiangKaiShekMemorialHall": 470_448,
+            "libertySquareGate": 474_120, "nationalTheater": 548_640, "nationalConcertHall": 548_640, "presidentialOffice": 777_384,
+            "ximenRedHouse": 447_768, "sunYatSenMemorialHall": 473_904, "grandHotel": 774_144,
+            "formosaEntrances": 536_544,
+        ]
+        for (name, bytes) in measured {
+            print("LANDMARK-OUTSIDE \(name): \(bytes) bytes")
+            XCTAssertLessThanOrEqual(bytes, most[name] ?? 0, "\(name): grown, or a new landmark that belongs in the registry")
+        }
+        print("LANDMARK-OUTSIDE total: \(measured.reduce(0) { $0 + $1.bytes }) bytes")
     }
 
     /// The encoding is read whole or not at all.

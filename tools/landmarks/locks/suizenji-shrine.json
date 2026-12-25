@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark suizenji-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "suizenji-shrine" : {
-      "hash" : "ba8e72c0bb6d0f53",
-      "triangles" : 1828
+      "hash" : "3849a8ad5c2330f7",
+      "triangles" : 2594
     },
     "suizenji-shrine-far" : {
-      "hash" : "8ad08f5b8b74c24a",
-      "triangles" : 824
+      "hash" : "06623065462f6650",
+      "triangles" : 1164
     }
   }
 }

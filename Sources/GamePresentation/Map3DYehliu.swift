@@ -1,6 +1,6 @@
 // Decision 1018: the Queen's Head (女王頭) and two mushroom rocks (蕈狀岩)
 // at Yehliu on the Taiwan map's north coast. Modelled by the local studio
-// from photographs (`a91453/railway-assets-private-2`
+// from photographs (the private assets repository's
 // `game-art-previews/docs/art/yehliu-queens-head-2026-11/revision-2`;
 // lessons in `docs/studio/lessons/yehliu-queens-head.md`) and written here
 // by `tools/landmarks/glb_to_swift.py --raise 0.20` (``encoded``): each

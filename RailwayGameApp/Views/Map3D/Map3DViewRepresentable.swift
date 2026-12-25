@@ -120,8 +120,8 @@ struct Map3DView: UIViewRepresentable {
     /// Decision 987: whether a tap is taken while a train is followed too
     /// (the photo mode's, which hides and shows its buttons).
     var tapsWhileFollowing = false
-    /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): non-observed live speed
-    /// reader for active manual driving (km/h), polled by the camera callback.
+    /// The live speed (km/h) while the player drives a train, not observed;
+    /// `nil` from it while nobody does (decision 1893's frame pacing).
     var manualDriveSpeedKMH: (@MainActor () -> Double?)? = nil
     /// Decision 1782: fired when the player starts a 3D camera gesture
     /// (drag, pinch, two-finger tilt, or two-finger rotate).
@@ -185,6 +185,8 @@ struct Map3DView: UIViewRepresentable {
         // Decision 358: the chunks ahead of the camera, built as it moves.
         context.coordinator.streamer.view = view
         view.onCamera = { [weak coordinator = context.coordinator] camera, time in
+            // Decision 1923: first, so the frame and all below see it held.
+            let camera = coordinator?.heldOverGround(camera) ?? camera
             coordinator?.streamer.step(camera, at: time)
             coordinator?.updateCurrentPlace(camera: camera, at: time)
             coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
@@ -226,7 +228,10 @@ struct Map3DView: UIViewRepresentable {
         view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality
-        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused, isDriving: manualDriveSpeedKMH?() != nil)
+        // Decision 2016: the sleigh the player flies is steered as a train
+        // driven by hand is, and not slowed down while it moves.
+        view.setFramePacing(coveredBySheet: isCoveredBySheet, hidden: isHidden, isPaused: isGamePaused,
+                            isDriving: manualDriveSpeedKMH?() != nil || feed.santaDrone.isFlying && !isGamePaused)
         view.reduceMotion = context.environment.accessibilityReduceMotion
         view.framingShiftGoal = framingShift
         // Decision 429: the junctions' signals change with the game clock.
@@ -287,10 +292,12 @@ struct Map3DView: UIViewRepresentable {
                 + feed.cabinStopsAhead(in: scene) + feed.ferryStopsAhead(in: scene)
             if context.coordinator.shownVersion != nil,
                view.following?.subject != follow?.subject || view.following?.view != follow?.view || view.following?.lookout != follow?.lookout
-                || view.following?.windowSide != follow?.windowSide {
+                || view.following?.windowSide != follow?.windowSide || view.following?.lowCab != follow?.lowCab {
                 view.follow(follow, reduceMotion: context.environment.accessibilityReduceMotion)
                 if follow == nil { context.coordinator.showHeading() }
             }
+            // Decision 2001: whether the train followed stands at a station.
+            view.setRideMotion(Map3DFollow.rideMotion(view.following, in: world))
             // Decision 334: once there is a scene to fly over.
             if let scene, context.coordinator.shownVersion != nil, let departure, context.coordinator.flownTo != departure {
                 context.coordinator.flownTo = departure
@@ -303,7 +310,7 @@ struct Map3DView: UIViewRepresentable {
             // Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): always keep
             // `placeContext` synced even when `shownVersion == sceneVersion`
             // so asynchronously loaded `placeNames` / `railways`, language
-            // switches, station edits, and follow granularity changes take
+            // switches, station edits, and follow changes take
             // effect immediately rather than waiting for a scene rebuild.
             if let scene, context.coordinator.shownVersion != nil {
                 let previous = context.coordinator.placeContext
@@ -319,8 +326,7 @@ struct Map3DView: UIViewRepresentable {
                     railways: railways,
                     placeNames: placeNames,
                     language: language,
-                    follow: follow,
-                    manualDriveSpeedKMH: manualDriveSpeedKMH
+                    follow: follow
                 )
                 let needsForcePlace = isFirstScene || previous == nil || placeNamesArrived || landmarksArrived || railwaysArrived || languageChanged
                 let needsForceEdge = isFirstScene || previous == nil || placeNamesArrived || railwaysArrived || languageChanged
@@ -512,7 +518,9 @@ struct Map3DView: UIViewRepresentable {
         view.trains = { [weak view] eye, reach in feed.frame(in: scene, models: models, eye: eye, target: view?.camera.target, ringed: view?.ringed,
                                                                  reach: reach, lit: view?.lampsLit ?? true,
                                                                  microAnim: view?.microAnimBudget ?? .off,
-                                                                 streamedPlatforms: view?.streamedPlatforms ?? .init()) }
+                                                                 streamedPlatforms: view?.streamedPlatforms ?? .init(),
+                                                                 markerPosts: view?.wantsMarkerPosts ?? false) }
+        view.fireworks = { camera, lighting, light in feed.fireworks(in: scene, camera: camera, night: lighting.night, light: light) }
     }
 
     @MainActor
@@ -569,6 +577,8 @@ struct Map3DView: UIViewRepresentable {
         private var tiltDrag: Map3DTiltDrag?
         private var tiltStart: Map3DCamera?
         private var tiltDropped: Float = 0
+        /// Decision 1923: the lean held back over the hills.
+        private var leanHold = Map3DLeanHold()
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
         /// Decision 1859: what one finger draws; the last one kept, for a
@@ -593,8 +603,7 @@ struct Map3DView: UIViewRepresentable {
             railways: RealRailways?,
             placeNames: PlaceNames?,
             language: DisplayLanguage,
-            follow: Map3DFollow?,
-            manualDriveSpeedKMH: (@MainActor () -> Double?)?
+            follow: Map3DFollow?
         )?
         /// The turn back to north running, a frame at a time.
         private var northLink: CADisplayLink?
@@ -614,18 +623,11 @@ struct Map3DView: UIViewRepresentable {
             }
         }
 
-        /// Decision 1074 (CURRENT-PLACE-NAME) & Decision 1238
-        /// (`MAP3D-HSR-COARSE-PLACE-NAME`): updates the current place pill
-        /// when the camera focus moves far enough after the throttle interval,
-        /// switching to coarse township-level granularity on high-speed rail.
+        /// Decision 1074 (CURRENT-PLACE-NAME): updates the current place pill
+        /// when the camera focus moves far enough after the throttle interval.
         func updateCurrentPlace(camera: Map3DCamera, at time: Double, force: Bool = false) {
             guard let placeContext else { return }
             let position = placeContext.scene.worldPosition(of: camera.target)
-            let granularity = CurrentPlaceName.granularity(
-                following: placeContext.follow,
-                in: placeContext.world,
-                manualDriveSpeedKMH: placeContext.manualDriveSpeedKMH?()
-            )
             if placeTracker.update(
                 worldX: position.x,
                 worldY: position.y,
@@ -634,7 +636,6 @@ struct Map3DView: UIViewRepresentable {
                 railways: placeContext.railways,
                 placeNames: placeContext.placeNames,
                 language: placeContext.language,
-                granularity: granularity,
                 force: force
             ) {
                 currentPlace.place = placeTracker.current
@@ -668,6 +669,18 @@ struct Map3DView: UIViewRepresentable {
         func updateMiniMapCamera(camera: Map3DCamera, at time: Double, force: Bool = false) {
             guard let scene = placeContext?.scene else { return }
             miniMapCamera.update(camera: camera, in: scene, at: time, force: force)
+        }
+
+        /// Decision 1923: this frame's free camera, leaned no lower than the
+        /// ground under its eye allows (``Map3DLeanHold``), set on the view
+        /// before the frame is drawn. A followed camera is left as it is,
+        /// and so is any before there is a scene.
+        func heldOverGround(_ camera: Map3DCamera) -> Map3DCamera {
+            guard let view, view.following == nil, let placeContext else { return camera }
+            let grid = placeContext.scene.drawnGround, world = placeContext.world
+            let held = leanHold.held(camera, over: { x, z in grid.height(x: x, z: z, world: world) })
+            if held != camera { view.camera = held }
+            return held
         }
 
         /// Tells the compass the way the camera faces now.
@@ -822,7 +835,8 @@ struct Map3DView: UIViewRepresentable {
         /// turn, those act; once it leans, the camera's distance and
         /// heading go back to where the fingers touched down. The tilt
         /// follows the fingers, with no animation of its own, so Reduce
-        /// Motion leaves it as it is.
+        /// Motion leaves it as it is. How low it may lean over a hill is
+        /// decided as the frame is drawn (``heldOverGround(_:)``).
         @objc func tilt(_ recognizer: UIPanGestureRecognizer) {
             guard let view else { return }
             view.noteCameraInteraction()

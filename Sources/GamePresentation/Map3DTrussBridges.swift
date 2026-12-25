@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 1033: 西螺大橋 over the Zhuoshui River and 大樹舊鐵橋 over
 /// the Gaoping River, the local studio's two long truss bridges
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-truss-bridges-2026-11/revision-2`,
 /// #622; lessons in `docs/studio/lessons/tw-truss-bridges.md`). Each is
 /// 1.5 to 2 km long, more than `glb_to_swift.py`'s ±327 m, so the studio
@@ -137,6 +137,8 @@ extension Map3DScene.Builder {
     /// Decision 1033: the truss bridges' pieces the scene holds, each
     /// where no track or platform but a tunnel's runs within it; in full
     /// close by, the far model from afar. Returns how many were built.
+    /// Decision 1989: each drawn as an instance of its model's shared
+    /// mesh (``addSharedLandmark(_:foot:turn:at:)``).
     @discardableResult
     mutating func addTrussBridges(frame: RealWorldFrame) -> Int {
         var built = 0
@@ -162,13 +164,14 @@ extension Map3DScene.Builder {
                     ground = foot
                 }
                 let anchor = Map3DPoint(centre.x, 0, centre.z)
+                let shared = addSharedLandmark(piece.model, foot: Map3DPoint(centre.x, foot, centre.z), turn: turn, at: anchor)
                 let saved = target
                 var far: Map3DMesh?
                 for (level, full) in [(Target.near, true), (.far, false)] {
                     target = level
                     let mesh = model[full]!.placed(origin: centre, ground: foot, rotation: turn)
-                    keptColours.formUnion(mesh.vertices.map(\.color))
-                    self.mesh(at: anchor) { $0.append(mesh) }
+                    keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
+                    if !shared { self.mesh(at: anchor) { $0.append(mesh) } }
                     if !full { far = mesh }
                 }
                 target = saved

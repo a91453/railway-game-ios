@@ -1291,8 +1291,8 @@ extension RealBranchLine {
     /// Airport Line before merging onto its SharedCorridor past Hineno.
     /// Decision 1849: how far each may turn off the other's way, and whether
     /// it is held an island's width off at the stations both call at, are
-    /// said here (``RealLineLane``); none of these lines asks for the
-    /// island, each laid as it was.
+    /// said here (``RealLineLane``). Haruka asks for no island, laid as it
+    /// was; Nankai's Airport Line does since decision 2049.
     static let overseasCorridors: [String: [RealLineLane]] = [
         "jrwest:HRK": [
             RealLineLane(beside: "jrwest:A", offset: -20),
@@ -1309,8 +1309,11 @@ extension RealBranchLine {
         // the airport, the side it comes in from at Rinku Town, so it
         // never crosses JR's track. Haruka runs on JR's own track there
         // (``SharedCorridorSpec``), so the lane is the Airport Line's alone.
+        // Decision 2049: across an island from JR's track at Rinku Town and
+        // the airport, where the real two stand side by side; the whole
+        // lane there ran it through Rinku Gate Tower.
         "nankai:NKA": [
-            RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5),
+            RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5, sharesIslands: true),
         ],
     ]
 

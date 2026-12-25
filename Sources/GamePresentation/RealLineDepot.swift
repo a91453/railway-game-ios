@@ -122,7 +122,10 @@ struct RealLineDepotSite: Sendable {
     /// no room between the station's loops and the second track's ramp
     /// (Taitung's, 240 m past the station; Hualien's, 200 m short of it):
     /// one turnout where the real one stands, off the track on the lead's
-    /// side, and none either side. `false`: as the depots of before.
+    /// side, and none either side. Decision 1991: but one crossover past
+    /// it, away from the yard, where one fits
+    /// (``RealLineDepotLayout/throatCrossover(at:way:onFirst:ramp:isDouble:isClear:)``).
+    /// `false`: as the depots of before.
     var throatTurnout = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
@@ -1073,9 +1076,16 @@ struct RealLineDepotSite: Sendable {
     /// Danhai's. Decision 1754: those three too, a purchase they are
     /// refused with laid with the line's own yards instead
     /// (``RealLineLaying/laysRealDepots``; docs/decisions/1754.md).
+    /// Decision 1990: and Kumamoto General's at Tomiai, measured no worse
+    /// under either rules without Sendai Sidings' real tracks beside it
+    /// (docs/decisions/1990.md).
+    /// Decision 1985: seven more of Taiwan's measured again, none added:
+    /// the Red Line's two, the light rail's and Shisizhang run worse under
+    /// either rules; the High Speed Rail's three run fewer trains late, but
+    /// one more waits for another at once (docs/decisions/1985.md).
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
-        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
+        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,
     ]
 
     /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the

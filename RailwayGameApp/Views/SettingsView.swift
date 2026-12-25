@@ -13,6 +13,32 @@ import UIKit
 /// version and a way to report a problem (decision 127), and the data
 /// sources and licences (decision 381).
 struct SettingsView: View {
+    /// Decision 1946: the pages the settings open as sheets, shown by one
+    /// `sheet(item:)`: with a modifier for each, two asked for at once could
+    /// leave one that never opens.
+    private enum SettingsSheet: Identifiable {
+        /// The help guide (decision 177).
+        case help
+        /// The data sources and licences (decision 381).
+        case dataSources
+        /// Decision 2102: with its store, and the hub with its game, so
+        /// neither can open as an empty sheet.
+        case mapUnlock(IAPStoreModel)
+        case linkedPage(LinkedPage)
+        /// Decision 1195: the Melody Workshop's Sound Hub, in a game.
+        case soundHub(GameSession)
+
+        var id: String {
+            switch self {
+            case .help: "help"
+            case .dataSources: "dataSources"
+            case .mapUnlock: "mapUnlock"
+            case .linkedPage(let page): "linkedPage.\(page.id)"
+            case .soundHub: "soundHub"
+            }
+        }
+    }
+
     let audio: GameAudio
     /// For the data sources (``DataSourcesView``) and Help's row to them.
     let launcher: GameLauncher
@@ -30,7 +56,8 @@ struct SettingsView: View {
     @Environment(\.onMap3D) private var onMap3D
     @Environment(IAPStoreModel.self) private var store: IAPStoreModel?
     @Environment(\.dismiss) private var dismiss
-    @State private var showsMapUnlock = false
+    /// Decision 1946: the page open over the settings, one at a time.
+    @State private var activeSheet: SettingsSheet?
     @State private var cityViewArea: CityViewArea?
     /// Decision 229: whether the game's own 3D map is open.
     @State private var showsMap3D = false
@@ -41,9 +68,6 @@ struct SettingsView: View {
     /// 3D, unless turned off.
     @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = Map3DPlayableSettings.defaultStartIn3D
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
-    @State private var linkedPage: LinkedPage?
-    /// Decision 1195: opens the Melody Workshop Sound Hub when in an active game.
-    @State private var showsSoundHub = false
     /// Decision 175: the secretary room's settings, on the device.
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
@@ -53,10 +77,6 @@ struct SettingsView: View {
     @AppStorage(SecretarySettings.highSpeedGuardrailStationFullKey) private var highSpeedGuardrailStationFull = true
     @AppStorage(SecretarySettings.highSpeedGuardrailCashCrisisKey) private var highSpeedGuardrailCashCrisis = true
     @AppStorage(SecretarySettings.monthlyKey) private var monthlyReportMode = MonthlyReportMode.openAndPause.rawValue
-    /// Whether the help guide is open (decision 177).
-    @State private var showsHelp = false
-    /// Whether the data sources and licences are open (decision 381).
-    @State private var showsDataSources = false
     /// The language menu's choice, read from the app's settings
     /// (decision 257).
     @State private var languageChoice = LanguageChoice.saved
@@ -76,6 +96,8 @@ struct SettingsView: View {
     @AppStorage(MapAmbienceSettings.cabInteriorKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): native system TTS cabin announcements while following a train.
     @AppStorage(MapAmbienceSettings.cabAnnouncerKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
+    /// Decision 1964: which way the driving lever goes for power, on the device.
+    @AppStorage(ManualDrive.LeverDirectionMode.key) private var leverDirectionMode: ManualDrive.LeverDirectionMode = .regional
     /// Decision 216: the lines' colours, on the device.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
     /// Decision 1079 (LOCAL-CURRENCY): show local map currency automatically
@@ -116,6 +138,9 @@ struct SettingsView: View {
     /// Decision 1288: bumped when a download joins or leaves the waiting
     /// line (its status stays downloading), so its row is read afresh.
     @State private var mapPackQueueChanges = 0
+    /// Decision 2074: counts the news of Taiwan's extra layers
+    /// (``TaiwanOverlayPackStore/changed``), so their row is read afresh.
+    @State private var taiwanOverlayNews = 0
     /// MAP-PACK-MANAGE: the city whose map pack the player asked to remove,
     /// while the question is shown.
     @State private var removingMapPack: OverseasMap?
@@ -126,6 +151,28 @@ struct SettingsView: View {
     @State private var removingMapPackPart: MapPackPart?
     @State private var removingAllPartsCity: OverseasMap?
 
+    @ViewBuilder
+    private func sheetContent(_ sheet: SettingsSheet) -> some View {
+        switch sheet {
+        case .help:
+            HelpView(language: .app, launcher: launcher)
+        case .dataSources:
+            DataSourcesView(launcher: launcher)
+        case .mapUnlock(let store):
+            MapUnlockSheet(store: store, language: DisplayLanguage.app)
+        case .linkedPage(let page):
+            SafariView(url: page.url)
+                .ignoresSafeArea()
+        case .soundHub(let session):
+            MelodyWorkshopView(
+                session: session,
+                draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
+                initialTab: .cabChime
+            )
+            .coversTheMap(session)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -134,6 +181,7 @@ struct SettingsView: View {
                 currencySection
                 soundSection
                 mapSection
+                drivingSection
                 lineColoursSection
                 if let session {
                     eventsSection(session)
@@ -169,17 +217,7 @@ struct SettingsView: View {
             .fullScreenCover(item: $shownExhibit) { shown in
                 TrainShowcaseScreen(exhibit: shown.exhibit, focus: shown.focus, close: { shownExhibit = nil })
             }
-            .sheet(isPresented: $showsHelp) {
-                HelpView(language: .app, launcher: launcher)
-            }
-            .sheet(isPresented: $showsDataSources) {
-                DataSourcesView(launcher: launcher)
-            }
-            .sheet(isPresented: $showsMapUnlock) {
-                if let store {
-                    MapUnlockSheet(store: store, language: DisplayLanguage.app)
-                }
-            }
+            .sheet(item: $activeSheet) { sheetContent($0) }
             .alert(
                 Text(verbatim: DisplayLanguage.app.text("Language", "語言")),
                 isPresented: Binding(get: { languageNote != nil }, set: { if !$0 { languageNote = nil } })
@@ -191,20 +229,6 @@ struct SettingsView: View {
                 }
             } message: {
                 Text(verbatim: languageNote ?? "")
-            }
-            .sheet(item: $linkedPage) { page in
-                SafariView(url: page.url)
-                    .ignoresSafeArea()
-            }
-            .sheet(isPresented: $showsSoundHub) {
-                if let session {
-                    MelodyWorkshopView(
-                        session: session,
-                        draft: MelodyDraft(newIn: session.world, language: DisplayLanguage.app),
-                        initialTab: .cabChime
-                    )
-                    .coversTheMap(session)
-                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -387,9 +411,9 @@ struct SettingsView: View {
             .pickerStyle(.menu)
             .disabled(!audio.soundsOn)
             .accessibilityIdentifier("settings.melodyTimbre")
-            if session != nil {
+            if let session {
                 Button {
-                    showsSoundHub = true
+                    activeSheet = .soundHub(session)
                 } label: {
                     Label {
                         Text(verbatim: MelodyWorkshopHubText.openHubButtonTitle(in: language))
@@ -486,6 +510,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.festiveDecorations")
             }
+            taiwanOverlayRow
             // Decision 1288: the system's cache of the map packs broke when
             // the app was updated; only reinstalling the app mends it.
             let _ = mapPackQueueChanges
@@ -550,10 +575,61 @@ struct SettingsView: View {
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
                 mapPackProgress += 1
             }
+            .onReceive(NotificationCenter.default.publisher(for: TaiwanOverlayPackStore.changed).receive(on: DispatchQueue.main)) { _ in
+                taiwanOverlayNews += 1
+            }
         } header: {
             Text("Map")
         } footer: {
             Text("Day and night: the map gets dark at night, and stations, trains and windows light up. Weather effects: rain and lightning on rainy and stormy days, and a typhoon sign at the stations a typhoon hits. Real trains: on a real-world map, the real lines' trains run faintly by their timetables; they carry none of your passengers and never get in your trains' way. Frame rate: the flat map shows how smoothly it draws; tap the number to see what takes the time.")
+        }
+    }
+
+    /// Decision 2074: Taiwan's extra layers on or off, only while a signed
+    /// pack of them is loaded; nothing at all otherwise.
+    @ViewBuilder
+    private var taiwanOverlayRow: some View {
+        let _ = taiwanOverlayNews
+        if TaiwanOverlayPackStore.loadedPack != nil {
+            Toggle(isOn: Binding(
+                get: { launcher.preferences.isTaiwanPlusEnabled },
+                set: { launcher.setTaiwanPlusEnabled($0) }
+            )) {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: TaiwanOverlayPackStore.settingTitle(in: DisplayLanguage.app))
+                        Text(verbatim: TaiwanOverlayPackStore.settingNote(in: DisplayLanguage.app))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "building.2")
+                }
+            }
+            .accessibilityIdentifier("settings.taiwanPlus")
+        }
+    }
+
+    /// Decision 1964: which way the lever goes for power when the player
+    /// drives a train by hand: the map's own region's, or always one.
+    private var drivingSection: some View {
+        let language = session?.language ?? DisplayLanguage.app
+        return Section {
+            Picker(selection: $leverDirectionMode) {
+                ForEach(ManualDrive.LeverDirectionMode.allCases, id: \.self) { mode in
+                    Text(verbatim: mode.title(in: language)).tag(mode)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: ManualDrive.LeverDirectionMode.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "arrow.up.and.down")
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("settings.leverDirection")
+        } footer: {
+            Text(verbatim: ManualDrive.LeverDirectionMode.settingFooter(in: language))
         }
     }
 
@@ -1206,7 +1282,7 @@ struct SettingsView: View {
                                     if seen {
                                         Image(systemName: "checkmark")
                                             .font(.system(size: 10, weight: .bold))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(ContrastingMark.isDark(on: Int(livery.hexRGB)) ? Color.black : Color.white)
                                     } else {
                                         Circle()
                                             .strokeBorder(livery.swiftUIColor.opacity(0.45), style: StrokeStyle(lineWidth: 1.25, dash: [3, 2]))
@@ -1364,7 +1440,7 @@ struct SettingsView: View {
                 }
             }
             MapUnlockRow(snapshot: store.snapshot, language: language, style: .settings) {
-                showsMapUnlock = true
+                activeSheet = .mapUnlock(store)
             }
             Button {
                 Task { await store.restore() }
@@ -1402,7 +1478,7 @@ struct SettingsView: View {
         let report = ProblemReport.current(game: game, lessons: lessons)
         return Section {
             Button {
-                showsHelp = true
+                activeSheet = .help
             } label: {
                 Label {
                     Text(verbatim: language.text("Help", "說明"))
@@ -1413,7 +1489,7 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.help")
             // Decision 381: the data sources and licences, also in Help.
             Button {
-                showsDataSources = true
+                activeSheet = .dataSources
             } label: {
                 Label {
                     Text(verbatim: DataSourcesEntry.title(in: language))
@@ -1499,7 +1575,7 @@ struct SettingsView: View {
     private func websiteButton(_ address: String?, _ title: String, icon: String) -> some View {
         if let address, let url = URL(string: address) {
             Button {
-                linkedPage = LinkedPage(url: url)
+                activeSheet = .linkedPage(LinkedPage(url: url))
             } label: {
                 Label(title, systemImage: icon)
             }

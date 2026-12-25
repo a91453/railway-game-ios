@@ -35,6 +35,9 @@ struct DataSourcesView: View {
                                         Link(destination: url) {
                                             Text(verbatim: link.title)
                                                 .font(.footnote.weight(.semibold))
+                                                .multilineTextAlignment(.leading)
+                                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                                .contentShape(Rectangle())
                                         }
                                         .buttonStyle(.borderless)
                                     }
@@ -100,6 +103,7 @@ struct DataSourcesView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .accessibilityIdentifier("dataSources.done")
                 }
             }
         }

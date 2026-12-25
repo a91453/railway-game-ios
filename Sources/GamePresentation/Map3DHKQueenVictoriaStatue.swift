@@ -6,7 +6,7 @@
 // 1:1 scale. An AI-generated model (Meshy, from a written description
 // only, no photograph; the 1896 sculpture is in the public domain),
 // simplified and recoloured by the local studio
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/hk-statue-queen-victoria-2026-12/revision-2`,
 // #1120; lessons in `docs/studio/lessons/hk-statue-queen-victoria.md`).
 // It faces +x; turned 90° clockwise (`tools/landmarks/glb_to_swift.py

@@ -151,6 +151,15 @@ private fun CreditSectionCard(
                         if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                         CreditEntry(credit, language, onOpenUrl, onOpenLicense)
                     }
+                    // Decision 1973: who processed the Japanese data, under both Japanese maps.
+                    section.footer?.let { footer ->
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                        Text(
+                            text = footer.of(language),
+                            color = c.textSecondary,
+                            style = AlongTheme.typography.microLabel,
+                        )
+                    }
                 }
             }
         }

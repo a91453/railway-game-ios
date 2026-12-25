@@ -159,7 +159,7 @@ struct AppleMapBackground: UIViewRepresentable {
                 anchor: middle, reach: FollowingMapView.railwayReach(of: camera.mapRegion), style: trackStyle, theme: theme,
                 yield: yield
             ),
-            credit: DataSourceCredits.mapCorner(baseMap: false, railways: true, in: language)
+            credit: DataSourceCredits.mapCorner(baseMap: false, railways: true, at: realWorld.anchor, in: language)
         )
         map.follow(realWorld, camera: camera)
     }

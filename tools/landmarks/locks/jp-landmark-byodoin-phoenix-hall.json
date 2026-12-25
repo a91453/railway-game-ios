@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-byodoin-phoenix-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-byodoin-phoenix-hall" : {
+      "hash" : "a6d065cb5d54f48d",
+      "triangles" : 4796
+    },
+    "jp-landmark-byodoin-phoenix-hall-far" : {
+      "hash" : "fe3f30895a3dcdbc",
+      "triangles" : 1886
+    }
+  }
+}

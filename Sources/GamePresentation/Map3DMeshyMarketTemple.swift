@@ -8,7 +8,7 @@ import Map3DMeshData
 /// `nm-bulb-string`, `nm-canopy`, `nm-stall-cart` and `tiangong-burner`,
 /// text-to-3D, so the data-source page says they are generated), rebuilt
 /// for the game by the local studio and passed by its review
-/// (`a91453/railway-assets-private-2` `game-art-previews/docs/art/`
+/// (the private assets repository's `game-art-previews/docs/art/`
 /// `meshy-night-market-2026-11/revision-1`, #275, and
 /// `meshy-temple-front-2026-11/revision-1`, #262; lessons in
 /// `docs/studio/lessons/meshy-night-market.md` and `meshy-temple-front.md`).

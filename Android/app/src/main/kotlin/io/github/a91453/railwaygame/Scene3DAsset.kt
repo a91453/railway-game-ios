@@ -63,11 +63,14 @@ object Scene3DAsset {
      * skipped meshes are never touched.
      */
     fun loadPack(file: File, include: (name: String) -> Boolean): Map<String, PackedMesh3D> =
+        mapReadOnly(file) { loadPack(it, include) }
+
+    private inline fun <T> mapReadOnly(file: File, read: (ByteBuffer) -> T): T =
         RandomAccessFile(file, "r").channel.use { channel ->
             val size = channel.size()
             require(size >= M3DA_HEADER_BYTES) { "M3DA pack too small: $size bytes" }
             require(size <= Int.MAX_VALUE) { "M3DA pack too large: $size bytes" }
-            loadPack(channel.map(FileChannel.MapMode.READ_ONLY, 0, size), include)
+            read(channel.map(FileChannel.MapMode.READ_ONLY, 0, size))
         }
 
     fun loadPack(raw: ByteArray): Map<String, PackedMesh3D> = loadPack(raw) { true }
@@ -80,7 +83,26 @@ object Scene3DAsset {
      * wrapped array) from its position to its limit. The buffer's own
      * position, limit and order are left as they were.
      */
-    fun loadPack(source: ByteBuffer, include: (name: String) -> Boolean): Map<String, PackedMesh3D> {
+    fun loadPack(source: ByteBuffer, include: (name: String) -> Boolean): Map<String, PackedMesh3D> =
+        readPack(source) { name, _ -> include(name) }
+
+    /**
+     * Decision 1979: how many triangles each mesh of a pack on the disk has,
+     * read from the records' headers alone, so what is worth drawing is chosen
+     * before any vertex is read.
+     */
+    fun meshTriangles(file: File): Map<String, Int> {
+        val out = LinkedHashMap<String, Int>()
+        mapReadOnly(file) { source ->
+            readPack(source) { name, indexCount ->
+                out[name] = indexCount / 3
+                false
+            }
+        }
+        return out
+    }
+
+    private fun readPack(source: ByteBuffer, include: (name: String, indexCount: Int) -> Boolean): Map<String, PackedMesh3D> {
         val buf = source.slice().order(ByteOrder.LITTLE_ENDIAN)
         val size = buf.remaining()
         require(size >= M3DA_HEADER_BYTES) { "M3DA pack too small: $size bytes" }
@@ -124,7 +146,7 @@ object Scene3DAsset {
             val iBytes = iBytesLong.toInt()
             val vPos = buf.position()
             val iPos = vPos + vBytes
-            if (!include(name)) {
+            if (!include(name, iCount)) {
                 buf.position(iPos + iBytes)
                 return@repeat
             }

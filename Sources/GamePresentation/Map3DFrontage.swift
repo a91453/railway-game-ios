@@ -402,7 +402,7 @@ extension Map3DScene.Builder {
                     }
                     state.roadside.frontage.houses[key, default: []].append(house)
                     let shops = lotShops || r(13) < shopShare
-                    let wall = Self.pickWall((seed.0 &+ salt, seed.1))
+                    let wall = Self.homeWall((seed.0 &+ salt, seed.1), on: look.buildings)
                     if let soldHere { sold.insert(soldHere.index) }
                     laid.houses.append((house, flats, shops, seed, salt, wall, soldHere?.house.storeys))
                     let from = piece.a + along * start + out * (piece.half + 0.3), to = piece.a + along * t + out * (piece.half + 0.3)
@@ -500,8 +500,8 @@ extension Map3DScene.Builder {
     }
 
     /// FUSE-FLATIRON: whether `flatiron` stands in the scene, clear of
-    /// `blocked`, roads, no-build land, real buildings and neighbouring
-    /// houses or flatirons.
+    /// `blocked`, roads, no-build land, real buildings, landmarks and
+    /// neighbouring houses or flatirons.
     func fitsFlatiron(_ flatiron: Map3DFlatironBuildings.Placement, near: [Int],
                       blocked: Set<Map3DScene.ChunkKey>) -> Bool {
         let corners = flatiron.triangleCorners
@@ -509,17 +509,7 @@ extension Map3DScene.Builder {
             guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
                   !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
         }
-        if !state.realCover.footprintCover.outlines.isEmpty || !state.realCover.tileCover.outlines.isEmpty {
-            let low = chunk(of: Map3DPoint(corners.map(\.x).min() ?? 0, 0, corners.map(\.z).min() ?? 0))
-            let high = chunk(of: Map3DPoint(corners.map(\.x).max() ?? 0, 0, corners.map(\.z).max() ?? 0))
-            var cells = Set<Map3DScene.ChunkKey>()
-            for row in low.row...high.row {
-                for column in low.column...high.column { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
-            }
-            let box = flatiron.boundingBox
-            guard !state.realCover.footprintCover.reaches(box, cells: cells),
-                  !state.realCover.tileCover.reaches(box, cells: cells) else { return false }
-        }
+        guard !reachesWhatStands(flatiron.boundingBox, corners: corners) else { return false }
         guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         for index in near {
             let piece = state.roadside.frontage.pieces[index]
@@ -599,23 +589,15 @@ extension Map3DScene.Builder {
     /// Decision 385: whether `house` stands in the scene, on no cell of
     /// `blocked`, clear of the roads (pieces `near`) and their pavements,
     /// off the no-build land and clear of the houses laid before; decision
-    /// 723: and of the real buildings (``RealCover``).
+    /// 723: and of the real buildings (``RealCover``); decision 2079: and
+    /// of the landmarks (``LandmarkCover``).
     func fits(_ house: StreetHouse, near: [Int], blocked: Set<Map3DScene.ChunkKey>) -> Bool {
         let corners = house.corners
         for spot in corners + [house.middle] {
             guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
                   !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
         }
-        if !state.realCover.footprintCover.outlines.isEmpty || !state.realCover.tileCover.outlines.isEmpty {
-            // Every cell its box touches: at most four.
-            let low = chunk(of: Map3DPoint(corners.map(\.x).min() ?? 0, 0, corners.map(\.z).min() ?? 0))
-            let high = chunk(of: Map3DPoint(corners.map(\.x).max() ?? 0, 0, corners.map(\.z).max() ?? 0))
-            var cells = Set<Map3DScene.ChunkKey>()
-            for row in low.row...high.row {
-                for column in low.column...high.column { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
-            }
-            guard !state.realCover.footprintCover.reaches(house, cells: cells), !state.realCover.tileCover.reaches(house, cells: cells) else { return false }
-        }
+        guard !reachesWhatStands(house, corners: corners) else { return false }
         guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         let radius = (house.width * house.width + house.depth * house.depth).squareRoot() / 2
         for index in near {
@@ -665,9 +647,9 @@ extension Map3DScene.Builder {
         let groundFloor: Float = flats ? 3.5 + r(3) * 0.6 : 3.8 + r(3) * 0.5
         let upper: Float = flats ? 3.0 + r(4) * 0.25 : 3.4 + r(4) * 0.3
         // Decision 764: its roof, and its walls a little lighter or darker.
-        let wall = Self.varied(wall, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
-        let windows = flats ? Map3DPaint.bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors))
-            : Map3DPaint.bays(r(8) >= 0.55 ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors))
+        let tiles = wall, wall = Self.varied(tiles, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
+        let windows = Self.homeWindows(flats ? .bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors))
+            : .bays(r(8) >= 0.55 ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors)), wall: tiles, on: look.buildings)
         mesh.addBox(base: middle, forward: front, length: depth, width: width - 0.1, height: groundFloor + upper * (floors - 1) + 0.7,
                     top: roof, side: wall, topPaint: Self.roofing, frontPaint: windows.on(Self.homeMaterial(r(12))),
                     flankPaint: Self.plaster)
@@ -698,7 +680,7 @@ extension Map3DScene.Builder {
         let groundFloor: Float = flats ? 3.5 + r(3) * 0.6 : 3.8 + r(3) * 0.5
         let upper: Float = flats ? 3.0 + r(4) * 0.25 : 3.4 + r(4) * 0.3
         // Decision 764: its roof, and its walls a little lighter or darker.
-        let wall = Self.varied(wall, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
+        let tiles = wall, wall = Self.varied(tiles, r(1041)), roof = Self.pickRoof(r(1040), low: floors <= 3)
         let height = groundFloor + upper * (floors - 1)
         // FUKUOKA-STREETS: arcades and roof clutter only where they are
         // Taiwan's (Japan's houses fall through to here).
@@ -713,8 +695,8 @@ extension Map3DScene.Builder {
         // Decision 242: the house faced with tiles, grit or
         // paint, the floors above and the flanks alike.
         let facing = Self.homeMaterial(r(12))
-        let upperPaint = (flats ? Map3DPaint.bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors) - 1)
-            : Map3DPaint.bays(balconies ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors) - 1)).on(facing)
+        let upperPaint = Self.homeWindows(flats ? .bays(Self.pick(Map3DSurface.flats, r(10)), bay: 3.2, floors: Int(floors) - 1)
+            : .bays(balconies ? .homeBalcony : .homeWindows, bay: 6, floors: Int(floors) - 1), wall: tiles, on: look.buildings).on(facing)
         if arcade {
             // The ground floor set back (decision 447:
             // 3.64 m), dark; the floors above over the arcade.

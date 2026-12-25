@@ -164,6 +164,36 @@ public enum AndroidScene3DPack {
         taipeiEntries(for: world).map(encode) ?? Data()
     }
 
+    /// A landmark the bundled Taipei pack carries: one of
+    /// ``Map3DTaipeiLandmark``'s, near or far model, or a registered one.
+    enum BundledLandmark {
+        case older(Map3DTaipeiLandmark, full: Bool)
+        case registered(Map3DLandmarkRegistration)
+    }
+
+    /// All central & eastern Taipei landmarks from Map3DTaipeiLandmark; the
+    /// North Gate, third, and the East, the South and the Small South Gate,
+    /// tenth to twelfth, are registered ones (decisions 1953, 2010, 2026 and
+    /// 2033). Decision 1983:
+    /// the northern Taiwan pack (``AndroidScene3DRegionPack/taipeiNorth``)
+    /// leaves out what is listed here.
+    static let bundledTaipeiLandmarks: [BundledLandmark] = [
+        .older(.taipeiMainStation, full: true),
+        .older(.shinKongLifeTower, full: true),
+        .registered(Map3DTaipeiNorthGate.registration),
+        .older(.presidentialOffice, full: false),
+        .older(.ximenRedHouse, full: false),
+        .older(.chiangKaiShekMemorialHall, full: false),
+        .older(.libertySquareGate, full: false),
+        .older(.nationalTheater, full: false),
+        .older(.nationalConcertHall, full: false),
+        .registered(Map3DTaipeiEastGate.registration),
+        .registered(Map3DTaipeiSouthGate.registration),
+        .registered(Map3DTaipeiSmallSouthGate.registration),
+        .older(.taipei101, full: true),
+        .older(.sunYatSenMemorialHall, full: false),
+    ]
+
     /// Decision 1716: the Taipei pack's meshes, in its order, before they
     /// are encoded; `nil` when `world` has no real-world frame.
     static func taipeiEntries(for world: GameWorld) -> [Entry]? {
@@ -172,28 +202,20 @@ public enum AndroidScene3DPack {
         let originY = Double(world.stations.first?.point.y ?? world.bounds.height / 2)
         let upm = Double(WorldCoordinate.unitsPerMetre)
 
-        // All central & eastern Taipei landmarks from Map3DTaipeiLandmark.
-        let taipeiLandmarks: [(Map3DTaipeiLandmark, Bool)] = [
-            (.taipeiMainStation, true),
-            (.shinKongLifeTower, true),
-            (.northGate, true),
-            (.presidentialOffice, false),
-            (.ximenRedHouse, false),
-            (.chiangKaiShekMemorialHall, false),
-            (.libertySquareGate, false),
-            (.nationalTheater, false),
-            (.nationalConcertHall, false),
-            (.eastGate, false),
-            (.southGate, false),
-            (.smallSouthGate, false),
-            (.taipei101, true),
-            (.sunYatSenMemorialHall, false),
-        ]
+        let stood = bundledTaipeiLandmarks.map {
+            entry -> (latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh) in
+            switch entry {
+            case .older(let landmark, let full):
+                (landmark.latitude, landmark.longitude, landmark.rotation, 0, landmark.model(full: full))
+            case .registered(let landmark):
+                (landmark.latitude, landmark.longitude, 0, landmark.sink, landmark.model(full: true))
+            }
+        }
 
         var combinedVerts: [Map3DVertex] = []
         var combinedIndices: [UInt32] = []
         var combinedSeeds: [UInt8] = []
-        for (idx, (landmark, full)) in taipeiLandmarks.enumerated() {
+        for (idx, landmark) in stood.enumerated() {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             let sx = Float((place.x - originX) / upm)
             let sz = Float((place.y - originY) / upm)
@@ -204,8 +226,7 @@ public enum AndroidScene3DPack {
             } else {
                 groundY = 6.0
             }
-            let model = landmark.model(full: full)
-            let placed = model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY, rotation: landmark.rotation)
+            let placed = landmark.model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY - landmark.sink, rotation: landmark.rotation)
             let base = UInt32(combinedVerts.count)
             combinedVerts.append(contentsOf: placed.vertices)
             combinedIndices.append(contentsOf: placed.indices.map { $0 + base })

@@ -6,7 +6,7 @@ import Map3DMeshData
 /// the 1960s), as the local studio modelled it in Blender from
 /// photographs and the published dimensions (19.50 m a car, 2.67 m wide,
 /// the 1,067 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-kaizuka-line-2026-11/revision-3`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

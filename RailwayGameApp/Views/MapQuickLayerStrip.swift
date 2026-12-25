@@ -2,7 +2,7 @@ import GamePresentation
 import SwiftUI
 
 /// The layers used most, one tap each, under the status pill (ARCHITECTURE
-/// decision 224, option 5B, `a91453/railway-reference-private: Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s5-*.png`):
+/// decision 224, option 5B, the private reference repository: `Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s5-*.png`):
 /// station names, waiting counts, passenger load, population and the fares
 /// and stamps over the stations (decision 310), each an
 /// icon over its name, framed in teal when on, and More, which opens the full layer
@@ -17,6 +17,15 @@ struct MapQuickLayerStrip: View {
     let openList: () -> Void
     /// Decision 631: puts the strip away or brings it back.
     let setCollapsed: (Bool) -> Void
+    /// Decision 1945: a layer's icon, 14 points at the standard text size,
+    /// growing with the name under it (the strip is clamped at xxxLarge
+    /// where it stands, ``ContentView``).
+    @ScaledMetric(relativeTo: .caption2) private var symbolSize: CGFloat = 14
+    /// The widest, three people, still stands inside the button at 18.
+    private static let largestSymbol: CGFloat = 18
+    /// The name's line: the same for a long name drawn smaller, so every
+    /// button is as tall as the next.
+    @ScaledMetric(relativeTo: .caption2) private var nameHeight: CGFloat = 14
     @AppStorage("mapShowsStationNames") private var showsStationNames = true
     @AppStorage("mapShowsWaitingCounts") private var showsWaitingCounts = true
     @AppStorage("mapShowsCatchmentRings") private var showsCatchmentRings = true
@@ -83,7 +92,7 @@ struct MapQuickLayerStrip: View {
     private var collapseButton: some View {
         Button { setCollapsed(true) } label: {
             Image(systemName: "chevron.left")
-                .font(.system(size: 12, weight: .bold))
+                .font(.caption.weight(.bold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: MapTopRow.collapseCellWidth, height: 44)
                 .contentShape(Rectangle())
@@ -97,7 +106,7 @@ struct MapQuickLayerStrip: View {
     private var expandButton: some View {
         Button { setCollapsed(false) } label: {
             Image(systemName: "square.3.layers.3d")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: MapTopRow.collapsedWidth, height: MapTopRow.collapsedWidth)
                 .glassBackground(in: Circle(), interactive: true)
@@ -125,18 +134,22 @@ struct MapQuickLayerStrip: View {
     private func cell(symbol: String, title: String, isOn: Bool) -> some View {
         VStack(spacing: 1) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .frame(height: 18)
+                .font(.system(size: min(symbolSize, Self.largestSymbol), weight: .semibold))
+                .frame(height: min(symbolSize, Self.largestSymbol) + 4)
             Text(verbatim: title)
                 .font(.caption2.weight(.bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                // The buttons keep their width (``MapTopRow/cellWidth``): a
+                // long name gets smaller rather than be cut.
+                .minimumScaleFactor(0.6)
+                .frame(height: nameHeight)
         }
         .accessibilityShowsLargeContentViewer {
             Label(title, systemImage: symbol)
         }
         .foregroundStyle(isOn ? Theme.primary : Theme.textSecondary)
-        .frame(width: 46, height: 44)
+        .frame(width: CGFloat(MapTopRow.cellWidth))
+        .frame(minHeight: 44)
         .background(isOn ? Theme.primary.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             if isOn {

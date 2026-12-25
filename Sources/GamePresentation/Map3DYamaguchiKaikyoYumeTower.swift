@@ -4,7 +4,7 @@
 // them, and its glass ball, the observatory, 23 m across at the top,
 // under the lightning rod. Modelled by the local studio from
 // photographs, OSM way 550189992 (`height` 153) and GSI's 5 m DEM
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-kanmon-yume-2026-12/revision-2`,
 // #1009; lessons in `docs/studio/lessons/yamaguchi-landmarks-kanmon-yume.md`),
 // its four wings to the photographs' proportions rather than OSM's

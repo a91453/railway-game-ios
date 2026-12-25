@@ -140,8 +140,10 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(acquisition.cars, 8)
         XCTAssertEqual(acquisition.trainType, .highSpeed)
         let depots = ([acquisition.depot].compactMap { $0 }) + (acquisition.moreDepots ?? [])
-        XCTAssertEqual(depots.map(\.name), ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
-        XCTAssertEqual(depots.map(\.platforms.count), [10, 5, 5])
+        // Decision 1990: Kumamoto General's on its real tracks, laid as
+        // Hakata General's is after the line's own yards (decision 1714).
+        XCTAssertEqual(depots.map(\.name), ["川內留置線", "熊本綜合車輛所", "博多綜合車輛所"])
+        XCTAssertEqual(depots.map(\.platforms.count), [5, 10, 5])
         // Decision 1279: the Hakata General Depot's sidings hold a 16-car
         // Sanyo Shinkansen set, twice the line's own.
         let eight = RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: session.world.realCarLengths)
@@ -156,7 +158,7 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(line.stops.compactMap { world.station(id: $0)?.name }.sorted(), Self.stops.sorted())
         XCTAssertEqual(line.trains.count, 13)
         XCTAssertEqual(line.runs.count, 108)
-        XCTAssertEqual(line.depots.compactMap { world.station(id: $0)?.name }, ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
+        XCTAssertEqual(line.depots.compactMap { world.station(id: $0)?.name }, ["川內留置線", "熊本綜合車輛所", "博多綜合車輛所"])
         for id in line.trains {
             let train = try XCTUnwrap(world.train(id: id))
             XCTAssertEqual(train.type, .highSpeed, train.name)
@@ -201,7 +203,7 @@ final class KyushuShinkansenTests: XCTestCase {
             XCTAssertEqual(laid.count, real.tracks, "\(station.name): a platform beside every track")
             XCTAssertTrue(drawn == (real.islands, real.sides), "\(station.name): \(drawn) drawn, \(real) real")
         }
-        XCTAssertEqual(line.depots.map { world.network.platforms(of: $0).count }, [10, 5, 5])
+        XCTAssertEqual(line.depots.map { world.network.platforms(of: $0).count }, [5, 10, 5])
 
         // All 66 station-pair official 2025-04-01 fares populated in GameWorld.
         XCTAssertEqual(world.accounts.highSpeedFares.count, 66)

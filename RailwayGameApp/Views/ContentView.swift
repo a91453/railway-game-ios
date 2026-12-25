@@ -75,6 +75,7 @@ struct ContentView: View {
 
     /// Compact height: a phone, held on its side.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Decision 421 (V2): what the fixed test of the screen's pace asks of
     /// the game screen: the 2D map's camera, and the 3D map opened over it
@@ -198,7 +199,8 @@ struct ContentView: View {
                 openEconomyLoans: {
                     screen.economyFocus = .loans
                     screen.panel = .economy
-                }
+                },
+                openingIn3D: openingIn3D
             ))
             // L1-3 (#1549's review): while Back to Start writes the
             // autosave, nothing takes a touch, so nothing done then is left
@@ -483,6 +485,21 @@ struct ContentView: View {
         screen.showsMap3D = true
     }
 
+    /// Decision 1890: what "Watch in 3D" on `opening`'s banner does; `nil`
+    /// where the banner has no such button (``LineOpening/offers3DView(stage:isMap3DOpen:)``).
+    private func openingIn3D(_ opening: LineOpening) -> (() -> Void)? {
+        let stage = session.mapStage(prefers3D: startIn3D, quality: map3DQuality, canDraw3D: !Map3DView.hasFailed,
+                                     isAutomatedTest: AutomatedRun.isOn)
+        guard opening.offers3DView(stage: stage, isMap3DOpen: screen.showsMap3D) else { return nil }
+        return {
+            guard let train = session.watchLineOpeningIn3D() else { return }
+            screen.panel = nil
+            screen.map3DOpenedAt = Map3DPlayableSettings.openingPlan(for: session.world, train: train)
+            screen.map3DHandoff = nil
+            screen.showsMap3D = true
+        }
+    }
+
     /// The open panel when it is one presented as a sheet; the panels
     /// beside the map are not (``GameScreenState/Panel/isBesideMap``), nor
     /// the one over the whole screen (``coveringPanel``). Turning to one
@@ -595,6 +612,11 @@ struct ContentView: View {
             let isOpen = sidePanel == nil && ControlDetails.isOpen(
                 session, choice: detailsChoice, foldsWhileDrawing: compactHeight
             )
+            // Decision 1904: at the accessibility text sizes a phone's card
+            // needs its whole face: the station master, whose title is wider
+            // than the room left beside it, and the next step's chip, which
+            // lay over its corners, wait until it closes.
+            let largeTextCardOpen = compactHeight && isOpen && session.tool == .select && dynamicTypeSize.isAccessibilitySize
             let trailingPanelOrCard: CGFloat = isBottomDrawer ? 0 : (sidePanel != nil ? sideWidth + margin : isOpen ? cardWidth + margin : 0)
             // Decisions 300 and 350: on a phone on its side the map's
             // coverage, 3D and zoom buttons stand under the panel or the
@@ -726,7 +748,7 @@ struct ContentView: View {
                         let row = MapTopRow.arrange(
                             width: Double(rowWidth), showsLayers: showsLayerStrip,
                             nightSkipWidth: nightSkips ? Double(max(nightSkipWidth, CGFloat(MapTopRow.nightSkipIconWidth))) : 0,
-                            nextStep: nextSteps?.current != nil, follows: followed != nil,
+                            nextStep: nextSteps?.current != nil && !largeTextCardOpen, follows: followed != nil,
                             layersCollapsed: layerStripCollapsed
                         )
                         HStack(alignment: .center, spacing: margin) {
@@ -743,6 +765,8 @@ struct ContentView: View {
                                     NextStepChip(steps: steps, language: session.language) {
                                         screen.panel = .goals
                                     }
+                                    // Decision 1904: as the strip beside it.
+                                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 }
                             }
                             if let followed {
@@ -891,7 +915,7 @@ struct ContentView: View {
                         ? screen.mapLeadingRowFrame.maxX - proxy.frame(in: .global).minX : 0
                     // Decision 892: a phone's column is at the other side.
                     let beside = max(toolsColumn ? (showsFootRow ? editsWidth : 0) : dockSize.width, rowEnd)
-                    let isCovered = drawerCoversStationMaster || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
+                    let isCovered = drawerCoversStationMaster || largeTextCardOpen || beside + margin + StationMasterCorner.avatarSize + margin > hudSize.width - trailing
                     let showsStationMaster = drawing.showsMapExtras && session.buildModeChrome(
                         guidesFirstLine: FirstLineGuide.hint(in: session, choice: launcher.preferences.firstLineGuide) != nil
                     ).showsStationMaster
@@ -1461,6 +1485,7 @@ private struct DetailsCard: View {
     let maxHeight: CGFloat
     /// Regular height: an iPad, not a phone.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var headHeight: CGFloat = 0
     @State private var middleHeight: CGFloat = 0
     @State private var footHeight: CGFloat = 0
@@ -1480,7 +1505,16 @@ private struct DetailsCard: View {
     }
 
     private var hasFoot: Bool {
-        ControlPanel.showsAction(session)
+        ControlPanel.showsAction(session) || hasTrackUpgradeFoot
+    }
+
+    /// Decision 1904: on a phone held sideways, at the accessibility text
+    /// sizes the card takes since decision 1775, the picked track's words
+    /// alone fill it, and Make double track stood below its edge with
+    /// nothing to say it was there. There the upgrade takes the foot, which
+    /// stays put, and the words scroll above it.
+    private var hasTrackUpgradeFoot: Bool {
+        dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact && TrackUpgradeControls.shows(session)
     }
 
     /// The network tool's mode row, pinned above everything else in the
@@ -1624,6 +1658,7 @@ private struct DetailsCard: View {
                 }
             }
             ControlPanel(session: session, arrangement: .inspector)
+                .environment(\.trackUpgradeInFoot, hasTrackUpgradeFoot)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding([.top, .horizontal], Self.padding)
@@ -1651,10 +1686,21 @@ private struct DetailsCard: View {
     /// clear of the fade: the author saw a train's load bar half under it
     /// (report of 2026-10-14).
     private var foot: some View {
-        ControlPanel(session: session, arrangement: .action)
+        footControls
             .padding([.bottom, .horizontal], Self.padding)
             .padding(.top, layout == .whole ? Self.spacing - Self.fade : Self.spacing)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footHeight = $0 }
+    }
+
+    /// The tool's action; with no tool, the picked track's upgrade.
+    @ViewBuilder
+    private var footControls: some View {
+        if hasTrackUpgradeFoot {
+            TrackUpgradeControls(session: session)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ControlPanel(session: session, arrangement: .action)
+        }
     }
 }
 
@@ -2208,6 +2254,9 @@ struct GameSessionBanners: ViewModifier {
     let guardrailTopPadding: CGFloat
     let openLines: () -> Void
     let openEconomyLoans: () -> Void
+    /// Decision 1890: opens the 3D map on a line's first train, where its
+    /// opening banner offers it; never over the 3D map itself.
+    var openingIn3D: (LineOpening) -> (() -> Void)? = { _ in nil }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ownsOverlays: Bool {
@@ -2252,7 +2301,8 @@ struct GameSessionBanners: ViewModifier {
                                 session.goToLineOpening()
                                 openLines()
                             },
-                            close: { session.dismissLineOpening() }
+                            close: { session.dismissLineOpening() },
+                            view3D: openingIn3D(opening)
                         )
                         .padding(.top, 8)
                         .id(opening.id)
@@ -2553,6 +2603,10 @@ struct GameSessionSheets: ViewModifier {
                     keepPlaying: {
                         coordinator?.lessonResult = nil
                         session.keepPlaying()
+                    },
+                    back: launcher?.gameBeforeLesson == nil ? nil : {
+                        coordinator?.lessonResult = nil
+                        launcher?.returnToGameBeforeLesson()
                     }
                 )
                 .gameSheetDetents()

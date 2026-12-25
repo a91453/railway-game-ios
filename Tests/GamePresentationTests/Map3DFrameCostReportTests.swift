@@ -182,8 +182,8 @@ final class Map3DFrameCostReportTests: XCTestCase {
     }
 
     /// Decision 555: the chunks in view and the triangles they draw round
-    /// Taipei Main Station at the distance's tilt and leaned to 60°,
-    /// upright and sideways, facing the four ways.
+    /// Taipei Main Station at the distance's tilt and leaned to 80°
+    /// (decision 1913), upright and sideways, facing the four ways.
     func testTheLeanedView() throws {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
         let scene = try Self.taipeiScene()
@@ -198,7 +198,7 @@ final class Map3DFrameCostReportTests: XCTestCase {
             return (chunks, triangles)
         }
         for viewport in [(402, 874), (874, 402)] as [(width: Float, height: Float)] {
-            for distance in [120, 200, 260] as [Float] {
+            for distance in [120, 200, 260, 800, 1_200] as [Float] {
                 var own = (chunks: 0, triangles: 0), leaned = own
                 for heading in [0, 0.5, 1, 1.5].map({ Float($0) * .pi }) {
                     let camera = Map3DCamera(target: .zero, distance: distance, heading: heading, viewport: viewport)
@@ -207,7 +207,7 @@ final class Map3DFrameCostReportTests: XCTestCase {
                     leaned = (max(leaned.chunks, b.chunks), max(leaned.triangles, b.triangles))
                 }
                 print("\(Int(viewport.width))×\(Int(viewport.height)) \(Int(distance)) m: own tilt \(own.chunks) chunks \(own.triangles) triangles, "
-                      + "60° \(leaned.chunks) chunks \(leaned.triangles) triangles (the most of four headings)")
+                      + "80° \(leaned.chunks) chunks \(leaned.triangles) triangles (the most of four headings)")
             }
         }
     }

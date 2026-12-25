@@ -410,6 +410,64 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
     /// under the clock, which a narrow window has no room beside.
     public var companyBarHasOwnRow: Bool { mode == .portraitPhone }
 
+    // MARK: Following and driving (decision 1903)
+
+    /// Decision 1903: which of the map's own controls stay while the camera
+    /// follows a vehicle or the player drives: those that build, mark places
+    /// or change the picture are put away, so the view out of the train is
+    /// clear, and are back as soon as it is let go.
+    public struct OwnControls: Equatable, Hashable, Sendable {
+        /// Build, the photo mode, the camera spots, the overview style and
+        /// the Spotter TV, and the network overview's round button by the
+        /// small map, which the button at the top does too.
+        public let showsTools: Bool
+        /// The clock and the place stand in one card beside the speed, the
+        /// frame rate small under them: one low row on a phone on its side.
+        public let joinsClockToSpeed: Bool
+    }
+
+    public func ownControls(isFollowing: Bool, isDriving: Bool) -> OwnControls {
+        let rides = isFollowing || isDriving
+        return OwnControls(showsTools: !rides, joinsClockToSpeed: rides && mode == .landscapePhone)
+    }
+
+    /// Decision 1903: the followed train's speed and limits stand in its
+    /// follow bar, not over it. An upright phone's bar has no room for them.
+    public var joinsSpeedToBar: Bool { mode != .portraitPhone }
+
+    // MARK: The compass (decision 1997)
+
+    /// Where the compass stands in the top leading corner. It comes and goes
+    /// as the map is turned, so in none of them does it push the map's other
+    /// buttons.
+    public enum CompassPlace: CaseIterable, Equatable, Hashable, Sendable {
+        /// Under the network overview and Build, whose column nothing stands
+        /// under.
+        case underButtons
+        /// Beside the photo mode and the camera spots, while the dock is away
+        /// and they stand in that column: under them it would be far down.
+        case besideLookButtons
+        /// A row of its own under the company bar, which is right under the
+        /// column on an upright phone.
+        case ownRow
+    }
+
+    /// Decision 1997: the compass is on the map itself whenever the map is
+    /// turned from north, with the dock or without; `nil` while it is not
+    /// there: facing north, while a vehicle is followed or driven, whose
+    /// camera keeps its own way round, and in a clean screenshot.
+    /// `hasLookButtons`: the photo mode and what goes with it stand in the
+    /// top leading corner, not in the dock.
+    public func compassPlace(
+        facesNorth: Bool, isFollowing: Bool, isDriving: Bool, hasLookButtons: Bool, isScreenshotClean: Bool
+    ) -> CompassPlace? {
+        guard !facesNorth, !isFollowing, !isDriving, !isScreenshotClean else { return nil }
+        // A phone on its side has them beside the column, not in it.
+        if mode == .landscapePhone { return .underButtons }
+        if hasLookButtons { return .besideLookButtons }
+        return companyBarHasOwnRow ? .ownRow : .underButtons
+    }
+
     /// What the stations tool opens.
     public enum StationsAction: Equatable, Sendable {
         /// The station panel: the picked station's, or its list to choose

@@ -1616,7 +1616,7 @@ private extension StationKitBuilder {
 }
 
 /// Decision 946: Hualien station's welcome canopy, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/hualien-welcome-canopy-2026-11/revision-1`;
 /// lessons in `docs/studio/lessons/hualien-welcome-canopy.md`): two rows of
 /// five waved timber shells on tree columns of six steel tubes, a skylight

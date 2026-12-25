@@ -3,7 +3,7 @@
 // metal roof rising southwards to 27.0 m, curved rooftop greenery ribbons, dramatic
 // south-facing V-wing glazing with white curving structural columns, and recessed
 // south entrances on Austin Road West, on the Hong Kong map. Modelled by the local
-// studio from photographs (`a91453/railway-assets-private-2`
+// studio from photographs (the private assets repository's
 // `game-art-previews/docs/art/hk-landmarks-west-kowloon-coliseum-2026-12/revision-3`,
 // #875; lessons in `docs/studio/lessons/hk-landmarks-west-kowloon-coliseum.md`),
 // turned 6.0° anticlockwise (aligned with Austin Road West and the sculpted atrium

@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1122: the Danhai light rail's train, CRRC Taiwan's five-module
 /// low-floor car (the line's "Wuxingzhe"), as the local studio modelled it
-/// from photographs (`a91453/railway-assets-private-2`,
+/// from photographs (the private assets repository,
 /// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-4`,
 /// its `tools/build_far.py` over revision-3's `tools/build.py`; lessons in
 /// `docs/studio/lessons/ntpc-lrt-danhai-ankeng.md`), written here by

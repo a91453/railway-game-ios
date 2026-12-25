@@ -140,6 +140,7 @@ extension TranslationTable {
 , new offers	、新しい依頼あり
 , next stop {0}	、次は{0}
 , not shown	、未表示
+, over the limit	、速度超過
 , passed after {0}	、{0}でクリア
 , pulling down {0} city building{1}	（市内の建物を{0}棟解体）
 , shown {0}	、表示 {0}
@@ -177,6 +178,7 @@ extension TranslationTable {
 1 of them is too far from a station to be built.	そのうち1マスは駅から遠すぎるため、建物が建ちません。
 1 platform, {0}	ホーム1面、{0}
 1 resident.	住民 1人。
+1 rider	1人
 1 save from your other device is downloading.	別の端末のセーブ1件をダウンロード中です。
 1 save from your other device needs a newer version of the game: update the app to get it.	別の端末のセーブ1件は新しいバージョンのゲームが必要です。アプリをアップデートすると同期できます。
 1 save is waiting to go up to iCloud; it goes when you are online.	1件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。
@@ -248,6 +250,7 @@ extension TranslationTable {
 3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.	3Dマップの斜め移動に遠近補正を加え、列車カメラのカーブ傾斜や航空機の自然なフレア着陸、ホーム上の線路離隔を強化しました。
 3D map: {0}	3D地図：{0}
 3D now builds model packs in batches with an LRU GPU buffer budget for 4–6 GB devices, and reports include MetricKit memory stats.	3Dは初回モデルパック分割生成とGPUバッファLRU回収で4〜6 GB端末のメモリ消費を抑え、不具合報告にMetricKit指標を添付します。
+3D photos, network postcards and the map's corner now credit the data sources of the map you are playing.	3D写真・路線網ポストカード・地図の隅の出典表記を、現在プレイ中のマップに合わせて表示するよう修正しました。
 3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
 3D routes add landscape ambience, tunnel, crossing and curve rail SFX, and four shared melody voices selectable in Settings.	3Dマップに沿線の自然環境音やトンネル・踏切・カーブの走行音を追加し、設定で4種類のメロディ音色を選べるようになりました。
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
@@ -426,6 +429,7 @@ extension TranslationTable {
 {0} jobs	雇用{0}人
 {0} km	{0} km
 {0} km and more	{0} km以上
+{0} km in a straight line	直線距離 {0} km
 {0} km · {1} min a flight · {2} a passenger · {3} seats a day	{0} km · 1便{1}分 · 1人{2} · 1日{3}席
 {0} km/h · {1} s · single track up to {2} pairs/h	{0} km/h・通過に{1}秒・単線で毎時最大{2}往復
 {0} km² ({1} × {2} km)	{0} km²（{1} × {2} km）
@@ -442,6 +446,7 @@ extension TranslationTable {
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m up	地上{0} m
 {0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} main tracks, {1} side tracks, platform track {2} m	本線 {0} 本、側線 {1} 本、ホーム線の有効長 {2} m
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}
@@ -759,6 +764,10 @@ extension TranslationTable {
 {0}: {1}.	{0}：{1}。
 {0}; joins {1} of road already there, free	{0}、既存の道路{1}に接続（無料）
 {0}; other way: {1}	{0}、逆方向は{1}
+{0}° E	東経{0}°
+{0}° N	北緯{0}°
+{0}° S	南緯{0}°
+{0}° W	西経{0}°
 {0}–{1} to {2}: {3} riders / capacity {4}{5}	{0}–{1} {2}方面：{3}人／定員{4}{5}
 {0}’s platform now takes {1} ({2}).	{0}のホームは{1}（{2}）対応になりました。
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
@@ -771,6 +780,7 @@ extension TranslationTable {
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026; the tiles and the tool that makes them come with the app. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。タイルと、それを作るツールはアプリに同梱しています。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; the tiles and the tool that makes them come with the app, and a complete machine-readable copy under the same licence is available by writing to {0}. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0). Labels in Noto Sans, © The Noto Project Authors, under the SIL Open Font License 1.1, which comes with the app.	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。タイルと、それを作るツールはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {0} 宛てにご連絡いただければ提供します。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。文字は Noto Sans、© The Noto Project Authors、SIL Open Font License 1.1 に基づき利用（ライセンスはアプリに同梱）。
+© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Outlines, uses and measured heights of the buildings OpenStreetMap does not have, and measured heights of those it has without storeys: MLIT’s 3D city models, 「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成. Where neither has a building: Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0 (ODbL 1.0), its outlines from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, Zenodo, 2023 (CC BY 4.0). Takeo-Onsen Station’s 3D shape: 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成. Kurume Station’s 3D shape: 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成. Kokura Station’s 3D shape: 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成. Tosu Station’s 3D shape: 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成. Sasebo Station’s 3D shape: 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成. Tokuyama Station’s 3D shape: 3D都市モデル（Project PLATEAU）周南市（2024）（国土交通省／周南市）（https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024）を加工して作成. Storeys that are neither recorded nor measured are this game’s estimate.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。OpenStreetMap にない建物の形状・用途・実測の高さと、OpenStreetMap にあって階数のない建物の実測の高さ：「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成。どちらにもない建物：Overture Maps Foundation（overturemaps.org）buildings、リリース 2026-12-16.0（ODbL 1.0）。形状は Microsoft ML Building Footprints（ODbL 1.0）と Qian Shi et al., East Asian buildings, Zenodo, 2023（CC BY 4.0）によります。武雄温泉駅の3D形状：3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成。久留米駅の3D形状：3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成。小倉駅の3D形状：3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成。鳥栖駅の3D形状：3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成。佐世保駅の3D形状：3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成。徳山駅の3D形状：3D都市モデル（Project PLATEAU）周南市（2024）（国土交通省／周南市）（https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024）を加工して作成。記録も実測もない階数は本ゲームの推定です。
 © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are not recorded are this game’s estimate.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。記録のない階数はゲームの推定です。
 © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Where OpenStreetMap has no building: Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0 (ODbL 1.0), its outlines from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, Zenodo, 2023 (CC BY 4.0). Heights measured by MLIT’s 3D city models: 「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成. Takeo-Onsen Station’s 3D shape: 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成. Kurume Station’s 3D shape: 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成. Kokura Station’s 3D shape: 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成. Tosu Station’s 3D shape: 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成. Sasebo Station’s 3D shape: 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成. Storeys that are neither recorded nor measured are this game’s estimate.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。OpenStreetMap にない建物：Overture Maps Foundation（overturemaps.org）buildings、リリース 2026-12-16.0（ODbL 1.0）。形状は Microsoft ML Building Footprints（ODbL 1.0）と Qian Shi et al., East Asian buildings, Zenodo, 2023（CC BY 4.0）によります。実測の高さ：「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成。武雄温泉駅の3D形状：3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成。久留米駅の3D形状：3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成。小倉駅の3D形状：3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成。鳥栖駅の3D形状：3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成。佐世保駅の3D形状：3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成。記録も実測もない階数は本ゲームの推定です。
 © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to {0}.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {0} 宛てにご連絡いただければ提供します。

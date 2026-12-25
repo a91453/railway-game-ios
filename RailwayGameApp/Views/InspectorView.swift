@@ -2,6 +2,13 @@ import GameCore
 import GamePresentation
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Decision 1904: whether the details card holds the picked track's
+    /// upgrade in its foot (``TrackUpgradeControls``), so the inspector
+    /// above does not show it a second time.
+    @Entry var trackUpgradeInFoot = false
+}
+
 /// Shows the selected station, read from the world (Stage F1; see
 /// `GameSession.selectionText()`); with the network tool (Stage C1), what
 /// its taps have picked instead. On a station, a button opens its
@@ -9,6 +16,7 @@ import SwiftUI
 struct InspectorView: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.trackUpgradeInFoot) private var trackUpgradeInFoot
     /// Decision 336, later: whether the track card's hint about holding a
     /// line's track has been shown.
     @AppStorage(TrackHoldHint.seenKey) private var trackHoldHintSeen = false
@@ -143,7 +151,10 @@ struct InspectorView: View {
                 }
             }
             // Decision 247: make it double, or add an X crossover.
-            TrackUpgradeControls(session: session)
+            if !trackUpgradeInFoot {
+                TrackUpgradeControls(session: session)
+            }
+            TrackClosureControls(session: session)
         }
     }
 
@@ -173,6 +184,7 @@ struct InspectorView: View {
             .foregroundStyle(Theme.textPrimary)
             .clipShape(Capsule())
             .fixedSize()
+            .frame(minHeight: Self.chipRow)
         }
         .buttonStyle(Self.chipStyle)
         .accessibilityIdentifier(id)
@@ -199,15 +211,17 @@ struct InspectorView: View {
             .foregroundStyle(following ? Theme.primary : Theme.textPrimary)
             .clipShape(Capsule())
             .fixedSize()
+            .frame(minHeight: Self.chipRow)
         }
         .buttonStyle(Self.chipStyle)
         .accessibilityIdentifier("inspector.train.follow")
     }
 
-    /// The card's capsules, about 21 points high, touched past their edge
-    /// by half the 6 between them: wrapped rows stand closer than 44
-    /// points allow, and two areas never meet.
-    private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: 21), reach: 3)
+    /// The card's capsules, about 21 points high, each in a row 38 high and
+    /// touched past it by half the 6 between them (decision 1944): 44
+    /// points, and wrapped rows' areas meet without sharing any.
+    private static let chipRow: CGFloat = 38
+    private static let chipStyle = TouchTargetButtonStyle(size: CGSize(width: 44, height: chipRow), reach: 3)
 
     /// A chip for each of `lines` that opens the line's details; with
     /// `opens`, its name says so in words (decision 383).
@@ -232,15 +246,19 @@ struct InspectorView: View {
                                     .accessibilityHidden(true)
                             }
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                        .buttonStyle(InspectorButtonStyle())
                         .accessibilityLabel(Text(verbatim: TrackHoldHint.openTitle(line.name, in: session.language)))
                         .accessibilityIdentifier("inspector.line.\(id.rawValue)")
                     }
                 }
             }
+            // The scroll view takes no touch outside itself: it is as high
+            // as its buttons' touch, and laid out as high as they are drawn.
+            .padding(.vertical, 3)
         }
+        .padding(.vertical, -3)
     }
 
     private var networkInspector: some View {
@@ -384,9 +402,9 @@ struct InspectorView: View {
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                        .buttonStyle(InspectorButtonStyle())
                         .accessibilityLabel(Text(verbatim: session.language.text("Sell", "出售")))
                         .accessibilityHint(Text(verbatim: session.language.text("Opens the building tool's sale of this building, with the price it would bring.", "在建築工具開啟這棟建物的出售，並顯示它能賣的價錢。")))
                     }
@@ -406,9 +424,9 @@ struct InspectorView: View {
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                        .buttonStyle(InspectorButtonStyle())
                         .accessibilityLabel(Text(verbatim: session.language.text("Exhibits", "館藏")))
                         .accessibilityHint(Text(verbatim: session.language.text("Opens the museum's exhibits, one type of train at a time.", "打開博物館的館藏，一種列車一種列車地看。")))
                         .accessibilityIdentifier("inspector.museum")
@@ -430,9 +448,9 @@ struct InspectorView: View {
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 8)
-                            .frame(height: 30)
+                            .frame(minHeight: 30)
                         }
-                        .buttonStyle(ThemeSelectableButtonStyle(isActive: screen.panel == .station))
+                        .buttonStyle(InspectorButtonStyle(isActive: screen.panel == .station))
                         .accessibilityLabel(Text(verbatim: session.language.text("Station…", "車站…")))
                         .accessibilityHint(Text(verbatim: session.language.text("Opens the station panel: its platforms, shops, transfers, riders, depot and more.", "打開車站面板：月台、商店、轉乘、客源、機廠等。")))
                         .accessibilityIdentifier("inspector.ridership")
@@ -785,8 +803,19 @@ struct TrainStatusCapsule: View {
 /// track" on single track, with the side the second track goes and how far
 /// it runs, and "Add X crossover" on double track. The map's ✓ beside the
 /// track shows the price and builds it (`MapBuildConfirm`).
-private struct TrackUpgradeControls: View {
+struct TrackUpgradeControls: View {
     @Bindable var session: GameSession
+
+    /// Whether there is an upgrade to show on the picked track.
+    static func shows(_ session: GameSession) -> Bool {
+        guard session.tool == .select, session.selectedStationID == nil, session.tappedTrainID == nil,
+              session.selectedTrackEdge != nil else { return false }
+        return switch session.trackUpgrade {
+        case .doubleTrack?: true
+        case .scissors?: false
+        case nil: session.canDoubleSelectedTrack || session.canAddScissorsOnSelectedTrack
+        }
+    }
 
     var body: some View {
         let language = session.language
@@ -816,52 +845,96 @@ private struct TrackUpgradeControls: View {
             EmptyView()
         case nil:
             if session.canDoubleSelectedTrack {
-                upgradeButton(language.text("Make double track", "升級為複線"), systemImage: "equal", id: "inspector.track.double") {
+                TrackCardButton(title: language.text("Make double track", "升級為複線"), systemImage: "equal", id: "inspector.track.double") {
                     session.beginTrackUpgrade(.doubleTrack)
                 }
                 // Decision 376: lesson 5's guide.
                 .tutorialTarget(.doubleTrack)
             } else if session.canAddScissorsOnSelectedTrack {
-                upgradeButton(language.text("Add X crossover", "加 X 渡線"), systemImage: "xmark", id: "inspector.track.scissors") {
+                TrackCardButton(title: language.text("Add X crossover", "加 X 渡線"), systemImage: "xmark", id: "inspector.track.scissors") {
                     session.beginTrackUpgrade(.scissors)
-                }
-            }
-            // Decision 716: closed to trains, being closed, or open again.
-            if session.canCloseSelectedTrack, let edge = session.selectedTrackEdge {
-                let closure = session.selectedTrackClosure
-                // Decision 1097: preview or inspect passenger and detour impact of this track closure.
-                TrackClosureImpactCard(session: session, edge: edge, closure: closure)
-                if closure != .open {
-                    Label {
-                        Text(verbatim: closure == .closed
-                            ? language.text("Closed to trains", "已封閉，列車不能通過")
-                            : language.text("Closing once trains have passed", "列車通過後封閉"))
-                    } icon: {
-                        Image(systemName: closure == .closed ? "nosign" : "hourglass").accessibilityHidden(true)
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityIdentifier(closure == .closed ? "inspector.track.closedNote" : "inspector.track.closingNote")
-                }
-                switch closure {
-                case .open:
-                    upgradeButton(language.text("Close track", "封閉軌道"), systemImage: "nosign", id: "inspector.track.close") {
-                        session.toggleSelectedTrackClosure()
-                    }
-                case .closing:
-                    upgradeButton(language.text("Cancel closing", "取消封閉"), systemImage: "arrow.uturn.backward.circle", id: "inspector.track.cancelClosing") {
-                        session.toggleSelectedTrackClosure()
-                    }
-                case .closed:
-                    upgradeButton(language.text("Open track", "開放軌道"), systemImage: "checkmark.circle", id: "inspector.track.open") {
-                        session.toggleSelectedTrackClosure()
-                    }
                 }
             }
         }
     }
+}
 
-    private func upgradeButton(_ title: String, systemImage: String, id: String, action: @escaping () -> Void) -> some View {
+/// Closing the picked track to trains and opening it again (decision 716),
+/// under its upgrades; not while an upgrade is drafted.
+private struct TrackClosureControls: View {
+    let session: GameSession
+
+    var body: some View {
+        let language = session.language
+        // Decision 716: closed to trains, being closed, or open again.
+        if session.trackUpgrade == nil, session.canCloseSelectedTrack, let edge = session.selectedTrackEdge {
+            let closure = session.selectedTrackClosure
+            // Decision 1097: preview or inspect passenger and detour impact of this track closure.
+            TrackClosureImpactCard(session: session, edge: edge, closure: closure)
+            if closure != .open {
+                Label {
+                    Text(verbatim: closure == .closed
+                        ? language.text("Closed to trains", "已封閉，列車不能通過")
+                        : language.text("Closing once trains have passed", "列車通過後封閉"))
+                } icon: {
+                    Image(systemName: closure == .closed ? "nosign" : "hourglass").accessibilityHidden(true)
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityIdentifier(closure == .closed ? "inspector.track.closedNote" : "inspector.track.closingNote")
+            }
+            switch closure {
+            case .open:
+                TrackCardButton(title: language.text("Close track", "封閉軌道"), systemImage: "nosign", id: "inspector.track.close") {
+                    session.toggleSelectedTrackClosure()
+                }
+            case .closing:
+                TrackCardButton(title: language.text("Cancel closing", "取消封閉"), systemImage: "arrow.uturn.backward.circle", id: "inspector.track.cancelClosing") {
+                    session.toggleSelectedTrackClosure()
+                }
+            case .closed:
+                TrackCardButton(title: language.text("Open track", "開放軌道"), systemImage: "checkmark.circle", id: "inspector.track.open") {
+                    session.toggleSelectedTrackClosure()
+                }
+            }
+        }
+    }
+}
+
+/// Decision 1944: the inspector's outlined buttons: ``ThemeSelectableButtonStyle``'s
+/// look, 38 points high, touched over 44; the 3 more above and below are in
+/// the 8 between the card's rows. Written out, as a style made inside
+/// another's body does not read Reduce Motion.
+private struct InspectorButtonStyle: ButtonStyle {
+    var isActive = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        configuration.label
+            .padding(.vertical, 4)
+            .foregroundStyle(isActive ? Theme.onPrimary : Theme.textPrimary)
+            .background(isActive ? Theme.primary : Color.clear, in: shape)
+            .overlay(shape.strokeBorder(isActive ? Color.clear : Theme.panelBorder, lineWidth: 1))
+            // Decision 253: with Reduce Motion it only dims.
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1.0)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: configuration.isPressed)
+            .touchTarget(around: CGSize(width: 44, height: 38), reach: 3)
+            .pressSound(.uiToggle, isPressed: configuration.isPressed)
+    }
+}
+
+/// A button of the track card. At a large text size its words take as many
+/// lines as they need, the button growing with them (decision 1904: a
+/// fixed height cut them off).
+private struct TrackCardButton: View {
+    let title: String
+    let systemImage: String
+    let id: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: systemImage)
@@ -869,11 +942,13 @@ private struct TrackUpgradeControls: View {
                     .accessibilityHidden(true)
                 Text(verbatim: title)
                     .font(.caption.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 8)
-            .frame(height: 30)
+            .frame(minHeight: 30)
         }
-        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+        .buttonStyle(InspectorButtonStyle())
         .accessibilityIdentifier(id)
     }
 }

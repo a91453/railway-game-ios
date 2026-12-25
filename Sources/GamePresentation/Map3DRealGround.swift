@@ -1447,15 +1447,15 @@ extension Map3DScene.Builder {
                             var scale: Float = 1
                             var tint = Map3DColor.rgb(0xFFFFFF)
                             if rule.prop == .tree {
-                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72)
+                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72), sized = Map3DNatureTrees.sizesTrees(look)
                                 if let species = Map3DNatureTrees.streetSpecies(region: look.streets, snow: look.snow,
                                                                                 random: map3DRandom(seed.0, seed.1, salt: 75)),
                                    let speciesModel = Self.natureTreeModels[species] {
                                     drawnModel = speciesModel
-                                    scale = 0.85 + 0.30 * sizeRandom
+                                    scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.85 + 0.30 * sizeRandom)
                                     tint = Map3DNatureTrees.neutralTint
                                 } else {
-                                    scale = 0.8 + 0.45 * sizeRandom
+                                    scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.8 + 0.45 * sizeRandom)
                                     tint = Self.pick(Map3DProp.greens, map3DRandom(seed.0, seed.1, salt: 73))
                                 }
                             }
@@ -1490,13 +1490,29 @@ extension Map3DScene.Builder {
         Int64(column) << 32 ^ (Int64(row) & 0xFFFF_FFFF)
     }
 
-    /// No street furniture on the 64 m cells in `cleared` (the track's).
+    /// No street furniture on the 64 m cells in `cleared` (the track's),
+    /// but what belongs beside the track (``standsByTheTrack``).
     mutating func removeProps(on cleared: Set<Map3DScene.ChunkKey>) {
         guard !cleared.isEmpty else { return }
         for (key, instances) in props {
             props[key] = instances.filter { instance in
+                if Self.standsByTheTrack.contains(instance.model) { return true }
                 let x = Double(instance.transform[12]), z = Double(instance.transform[14])
                 return !cleared.contains(Map3DScene.ChunkKey(column: gridCell(x, origin: originX), row: gridCell(z, origin: originY)))
+            }
+        }
+    }
+
+    /// Decision 2033: no tree or street furniture on the landmarks that
+    /// keep them off (``Map3DLandmarkRegistration/clearsProps``), on the
+    /// ground of their own model alone.
+    mutating func removePropsOnLandmarks() {
+        let plans = state.landmarks.propFreePlans
+        guard !plans.isEmpty else { return }
+        for (key, instances) in props {
+            props[key] = instances.filter { instance in
+                let foot = Map3DPoint(instance.transform[12], 0, instance.transform[14])
+                return !plans.contains { $0.holds(foot) }
             }
         }
     }

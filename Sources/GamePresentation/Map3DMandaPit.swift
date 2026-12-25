@@ -4,7 +4,7 @@
 // mast, with its two winding wheels, and the red-brick winding house
 // beside it with its slate roofs. Modelled by the local studio from
 // photographs, the Agency for Cultural Affairs' record and OpenStreetMap
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-manda-pit-2026-11/revision-2`, #655;
 // lessons in `docs/studio/lessons/jp-manda-pit.md`), its origin the
 // shaft (node 2517094468), its +x toward the winding house (19.9°), and

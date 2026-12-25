@@ -53,16 +53,24 @@ final class Map3DRoofContrastTests: XCTestCase {
         // (`tankSteel`) on the forecourt; a follow-up for the studio, not
         // recoloured here.
         "station-study/studio-miaoli",
-        "landmark/chiangKaiShekMemorialHall", "landmark/greatHarborBridge", "landmark/gushanFerryTerminal",
-        "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter", "landmark/shinKongLifeTower", "landmark/sunYatSenMemorialHall",
+        "landmark/chiangKaiShekMemorialHall", "landmark/gushanFerryTerminal",
+        "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter",
         // Decision 1899: the studio's Taipei 101 passes; taken off.
         // Decision 1902: so do its Kaohsiung 85 Sky Tower, National Theater
         // and National Concert Hall; taken off.
+        // Decision 1910: and its Shin Kong Life Tower and Sun Yat-sen
+        // Memorial Hall; taken off.
         // Decision 1393: the studio's metro entrance (its slate and glass
         // canopy) passes; taken off.
         // Decision 1669: Wave B3-A's gas station (inset `cityRoof` canopy deck)
         // and Wave B3-B's library, day-care centre and post office all pass;
         // taken off.
+        // Decision 1921: the studio's Xingtian Temple, whose orange roofs
+        // (L* 69) stand round its own stone-grey yard (78), not on the
+        // map's pale ground (93, which the old model lay on): told apart
+        // by hue, not lightness. The yard is grey as in the photographs,
+        // not recoloured here.
+        "taipei-temple/tpe-temple-xingtian",
     ]
 
     func testNoRoofIsLostOnTheGroundRoundIt() throws {

@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 902: the player's shop and office block, as the local studio
 /// modelled them in Blender from photographs of Taiwan's streets
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/player-shop-office-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``):
 ///

@@ -177,6 +177,8 @@ int32_t rg_world_line_set_headway(void *world, int32_t line_index, int32_t headw
 #define RG_SUSPENDED_UNREADABLE (-1)
 #define RG_SUSPENDED_OTHER_SAVE (-2)
 #define RG_TRAIN_FOLLOW_STRIDE 16
+// Decision 1980: with the turnouts the followed train has crossed.
+#define RG_TRAIN_FOLLOW_COUNTED_STRIDE 17
 #define RG_REGION_INFO_STRIDE 9
 #define RG_REGION_PORTAL_STRIDE 8
 
@@ -191,11 +193,14 @@ int32_t rg_world_suspended_count(void *world);
 // 1 when the line keeps an earlier service it resumes to, else 0.
 int32_t rg_world_line_suspended(void *world, int32_t line_index);
 
-// Writes at most `count` of RG_TRAIN_FOLLOW_STRIDE doubles for train
+// Writes at most `count` of RG_TRAIN_FOLLOW_COUNTED_STRIDE doubles for train
 // `train_id`: id, x, y, z (scene metres), yaw radians, bearing degrees,
 // speed km/h, state, line index, current station index, next station index,
 // next arrival (game seconds), lateness seconds, cars, car pitch metres,
-// waiting. Gives how many it wrote; 0 for no such placed train.
+// waiting, turnouts crossed while followed. Gives how many it wrote; 0 for no
+// such placed train. Only a call with room for the last one follows the train
+// and moves its count (from 0 for another train; train -1 ends it); a call for
+// RG_TRAIN_FOLLOW_STRIDE of any train leaves the count alone.
 int32_t rg_world_train_follow(void *world, int64_t train_id, double *out, int32_t count);
 
 // The world's region: known, Japan, open, bounds width and height (world

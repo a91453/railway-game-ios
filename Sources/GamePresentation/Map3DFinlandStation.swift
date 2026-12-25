@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 929: a small station in Finland
 /// (``Map3DRegionLook/Buildings/nordic``, the Rovaniemi map) is the local
-/// studio's Finnish country station (`a91453/railway-assets-private-2`
+/// studio's Finnish country station (the private assets repository's
 /// `game-art-previews/docs/art/station-generic-finland-2026-11/revision-3`,
 /// #302; lessons in `docs/studio/lessons/station-generic-finland.md`), not
 /// Taiwan's flat-roofed one: yellow boards with dark seams, white corner

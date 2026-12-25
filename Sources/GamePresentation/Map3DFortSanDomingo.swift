@@ -1,24 +1,35 @@
 import Map3DMeshData
 
-/// Decision 926: Fort San Domingo (淡水紅毛城) at Tamsui: the red fort
-/// with its battlements, two brick corner turrets and flagpole, and the
-/// lower brick wing to its east-south-east, on a stone plinth. Modelled
-/// by the local studio from photographs and OpenStreetMap's outline
-/// (relation 3986680; `a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/tw-landmark-fort-san-domingo-2026-11/revision-1`,
-/// #271), already turned 16.3° clockwise as that outline, and written
-/// here by `tools/landmarks/glb_to_swift.py` (``encoded``).
+/// Fort San Domingo (淡水紅毛城, decision 926) at Tamsui, since decision 1974
+/// the local studio's second model: the red fort on the east with its
+/// battlements, its two brick corner turrets on stone corbels and its
+/// flagpole, the brick veranda under a tiled roof along its south side over
+/// the stone retaining wall and steps, and on the west the walled yard with
+/// its two whitewashed houses. (The model before had the fort on the west.)
+/// Its plan is OpenStreetMap's (relation 3986680, ODbL), its heights read from
+/// photographs, and it is written here by `tools/landmarks/glb_to_swift.py`
+/// (``encoded``; decision 1974 has the command).
 enum Map3DFortSanDomingo {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-fort-san-domingo", map: "taiwan",
-        // The middle of the model's footprint: 4.66 m north and 3.03 m
-        // west of the mean of OpenStreetMap's outline points.
-        latitude: 25.1753837, longitude: 121.4329044,
-        // wall, wallTop, brick, opening, shutter, stone, pole, flag.
-        palette: [Map3DPalette.templeWall, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.dark,
-                  Map3DPalette.gymGreen, Map3DPalette.stone, Map3DPalette.mastSteel, Map3DPalette.awningCream],
+        // The studio's origin, the outline's centroid, is 25.1753878,
+        // 121.4329061; the footprint's middle 0.04 m east and 1.31 m south
+        // of it.
+        latitude: 25.17537603, longitude: 121.4329065,
+        // Its floor is 4 m over the foot of its walls and its yard 2 m under
+        // that floor. It stands level, its floor 2.45 m over the map's
+        // ground at its middle, so that the hillside, 2 m higher at its
+        // north-east corner than at its western one, stays under the yard;
+        // the foot of its walls is 1 m deeper than the studio's.
+        sink: 1.55,
+        // Its materials' names are the palette's own.
+        palette: [Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.terracottaTile, Map3DPalette.concrete,
+                  Map3DPalette.ballast, Map3DPalette.rail, Map3DPalette.limestoneWarm, Map3DPalette.terrazzo,
+                  Map3DPalette.ground, Map3DPalette.railTop, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile,
+                  Map3DPalette.signBracket, Map3DPalette.embankment],
         encoded: encoded,
-        size: (32.26, 27.44, 22.60))
+        // 21.3 m over its floor, to the top of the flagpole.
+        size: (30.59, 27.06, 25.30))
 }
 
 extension Map3DFortSanDomingo {

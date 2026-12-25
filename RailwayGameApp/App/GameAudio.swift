@@ -2,6 +2,7 @@ import AVFoundation
 import GameCore
 import GamePresentation
 import Observation
+import os
 import SwiftUI
 import UIKit
 
@@ -42,6 +43,10 @@ final class GameAudio {
     @ObservationIgnored private var running: RunningSound?
     /// Its loops, made when first heard.
     @ObservationIgnored private var runningLoops: [RunningSound.Loop: AVAudioPlayer] = [:]
+    /// Decision 2070: each running loop's copy with its recorded joints
+    /// patched over (decision 1968), made off the main thread the first
+    /// time the loop is heard; kept once begun, so it is made only once.
+    @ObservationIgnored private var jointlessLoads: [RunningSound.Loop: Task<Void, Never>] = [:]
     /// The loop heard now, `nil` for none.
     @ObservationIgnored private var audibleLoop: RunningSound.Loop?
     /// Decision 664: the motor loops over the wheels, made when first
@@ -51,6 +56,9 @@ final class GameAudio {
     /// Decision 1180: steel truss bridge low-frequency boom over the running loop.
     @ObservationIgnored private var bridgePlayer: AVAudioPlayer?
     @ObservationIgnored private var audibleBridge = false
+    /// Decision 1968: the rail joints, the wind, the tunnel and the blasts
+    /// of air of the followed train, made as it runs.
+    @ObservationIgnored private let speedAcoustics = SpeedAcousticPlayer()
     /// Decision 346: the sound of the weather the session last asked for
     /// (``WeatherSound``), `nil` for a clear sky.
     @ObservationIgnored private var weather: WeatherSound?
@@ -197,7 +205,10 @@ final class GameAudio {
         }
         Self.sessionQueue.async {
             _ = try? AVAudioSession.sharedInstance().setActive(true)
-            Task { @MainActor in self.updateMusic() }
+            Task { @MainActor in
+                self.updateMusic()
+                self.updateSpeedAcoustics()
+            }
         }
     }
 
@@ -258,6 +269,7 @@ final class GameAudio {
         guard sound != weather else { return }
         weather = sound
         updateWeather()
+        updateSpeedAcoustics()
     }
 
     /// Plays the evening garbage truck's tune as heard from the 3D map's
@@ -499,7 +511,15 @@ final class GameAudio {
             // The others' chime would only echo it.
             lastPlayed[.arrival(watched: false)] = now
         }
-        cues.play(cue, volume: volume)
+        guard case .passingTrain = cue else {
+            strikeSpeedAcoustics(for: cue)
+            cues.play(cue, volume: volume)
+            return
+        }
+        // Decision 1968: as hard as the two trains met.
+        let blast = TrainPassingRelay.take()?.meeting(inTunnel: runsInTunnel)
+        if let blast { speedAcoustics.strike(.blast(blast), volume: speedAcousticsVolume) }
+        cues.play(cue, volume: volume * Float(blast?.cueGain ?? 1), passing: blast)
     }
 
     /// Decision 883 (later): plays the sound for `cue` because the player asked
@@ -662,6 +682,9 @@ final class GameAudio {
         let level = running.map { volumes.volume(Self.runningVolume * Float($0.volume), for: .effects) } ?? 0
         let playing = plays && soundsOn && isActive && level > 0 ? running?.loop : nil
         audibleLoop = playing
+        let wheels = running?.acoustics.map {
+            Float(SpeedAcousticEngine.structureProfile(surface: $0.surface, speedKMH: Double($0.speedKMH)).wheels)
+        } ?? 1
         for loop in RunningSound.Loop.allCases {
             if loop == playing, let running {
                 guard let player = runningLoops[loop] ?? loadRunning(loop) else { continue }
@@ -670,7 +693,8 @@ final class GameAudio {
                     player.volume = 0
                     player.play()
                 }
-                player.setVolume(level, fadeDuration: 0.5)
+                // Decision 1968: louder in a tunnel, smoother on a viaduct.
+                player.setVolume(min(level * wheels, 1), fadeDuration: 0.5)
             } else if let player = runningLoops[loop], player.isPlaying {
                 player.setVolume(0, fadeDuration: 0.5)
                 // Paused once faded, unless it was asked for again since.
@@ -684,13 +708,15 @@ final class GameAudio {
         // Decision 664: the motors over the wheels, the same way: a change
         // of loop as the speed passes between two cross-fades them.
         let motor = running?.motor
-        let motorLevel = motor.map { volumes.volume(Self.runningVolume * Float($0.volume), for: .effects) } ?? 0
+        // Decision 1968: as its class of train sings.
+        let singing = running?.acoustics?.motors
+        let motorLevel = motor.map { volumes.volume(Self.runningVolume * Float($0.volume * (singing?.gain ?? 1)), for: .effects) } ?? 0
         let motorPlaying = plays && soundsOn && isActive && motorLevel > 0 ? motor?.loop : nil
         audibleMotor = motorPlaying
         for loop in MotorSound.Loop.allCases {
             if loop == motorPlaying, let motor {
                 guard let player = motorLoops[loop] ?? loadMotor(loop) else { continue }
-                player.rate = Float(motor.rate)
+                player.rate = Float(min(max(motor.rate * (singing?.pitch ?? 1), 0.5), 2))
                 if !player.isPlaying {
                     player.volume = 0
                     player.play()
@@ -732,7 +758,55 @@ final class GameAudio {
                 player.pause()
             }
         }
+        updateSpeedAcoustics()
     }
+
+    /// Decision 1968: the joints, the wind and the structure under the
+    /// followed train as it runs now, or nothing with the sounds off, the
+    /// app away or no train heard.
+    private func updateSpeedAcoustics() {
+        guard plays, soundsOn, isActive, speedAcousticsVolume > 0 else {
+            speedAcoustics.silence()
+            return
+        }
+        // Standing, there is nothing to make: the engine rests.
+        guard let acoustics = running?.acoustics, acoustics.speedKMH > 0 else {
+            speedAcoustics.play(nil)
+            return
+        }
+        let hazard = weather.map { $0.thunders ? 1 : 0.4 } ?? 0
+        speedAcoustics.play(SpeedAcousticMix(
+            acoustics, weatherHazard: hazard, volume: Double(speedAcousticsVolume)
+        ))
+    }
+
+    /// Decision 1968: what a cue adds to the synthesizer: the air as a
+    /// fast train runs into a tunnel, a dull blow at a turnout.
+    private func strikeSpeedAcoustics(for cue: SoundCue) {
+        guard let acoustics = running?.acoustics else { return }
+        switch cue {
+        case .tunnelEntry:
+            let pulse = SpeedAcousticEngine.tunnelEntryPulse(
+                surface: acoustics.surface == .undergroundMetro ? .undergroundMetro : .longTunnel,
+                speedKMH: Double(acoustics.speedKMH), inCab: acoustics.inCab
+            )
+            guard pulse > 0 else { return }
+            speedAcoustics.strike(.portal(pulse), volume: speedAcousticsVolume)
+        case .turnoutCross:
+            speedAcoustics.strike(.gap, volume: speedAcousticsVolume)
+        default:
+            break
+        }
+    }
+
+    private var runsInTunnel: Bool {
+        running?.acoustics.map { !$0.surface.isOpenAir } ?? false
+    }
+
+    private var speedAcousticsVolume: Float { volumes.volume(Self.speedAcousticVolume, for: .effects) }
+    /// The synthesizer's own volume, before the player's: under the
+    /// running loops.
+    private static let speedAcousticVolume: Float = 0.35
 
     /// Starts, moves or fades out the weather's loops (decision 346) as
     /// ``updateRunning()`` does the running loops, over a second and a
@@ -1013,12 +1087,80 @@ final class GameAudio {
     private static let weatherVolume: Float = 0.25
     private static let thunderVolume: Float = 0.5
 
+    /// The loop as recorded, at once; decision 2070: its copy without the
+    /// recorded joints takes over when ready (``prepareWithoutJoints(_:)``).
     private func loadRunning(_ loop: RunningSound.Loop) -> AVAudioPlayer? {
         let file = loop.resource
         guard let player = Self.player(named: file.name, extension: file.extension, volume: 0, rate: true) else { return nil }
         player.numberOfLoops = -1
         runningLoops[loop] = player
+        prepareWithoutJoints(loop)
         return player
+    }
+
+    /// Decision 2070: decoding the loop (some 400 KB), patching its joints
+    /// and writing it out again took long enough on the main thread to drop
+    /// frames as a followed train first ran. It is done on a background
+    /// task; meanwhile the loop plays as recorded, and the copy takes over
+    /// where that has got to (``useWithoutJoints(_:for:)``).
+    private func prepareWithoutJoints(_ loop: RunningSound.Loop) {
+        guard loop.firstJointSeconds != nil, jointlessLoads[loop] == nil else { return }
+        jointlessLoads[loop] = Task { [weak self] in
+            let data = await Task.detached(priority: .utility) { () -> Data? in
+                guard !Task.isCancelled else { return nil }
+                return Self.wavWithoutJoints(loop)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.useWithoutJoints(data, for: loop)
+        }
+    }
+
+    /// Decision 1968: a running loop with the joints made into it patched
+    /// over, so that only those locked to the ground are heard, as a WAV
+    /// file; `nil` for a loop with none, or one that cannot be read.
+    /// Decision 2070: off the main actor, touching nothing of this object.
+    private nonisolated static func wavWithoutJoints(_ loop: RunningSound.Loop) -> Data? {
+        guard let firstJoint = loop.firstJointSeconds,
+              let url = Bundle.main.url(forResource: loop.resource.name, withExtension: loop.resource.extension),
+              let file = try? AVAudioFile(forReading: url),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil, let channels = buffer.floatChannelData
+        else { return nil }
+        let rate = file.processingFormat.sampleRate
+        // Both channels are the same.
+        let frames = Array(UnsafeBufferPointer(start: channels[0], count: Int(buffer.frameLength)))
+        let patched = SpeedAcousticEngine.withoutRecordedJoints(frames, sampleRate: rate, firstJoint: firstJoint)
+        return Data(SpeedAcousticEngine.wav(patched, sampleRate: Int(rate)))
+    }
+
+    /// Decision 2070: the loop without its recorded joints in place of the
+    /// one as recorded. One sounding now hands over where it has got to,
+    /// the two cross-faded over half a second as ``updateRunning()`` fades;
+    /// the recorded one stays where the copy cannot be read.
+    private func useWithoutJoints(_ data: Data?, for loop: RunningSound.Loop) {
+        guard let data, let patched = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.wav.rawValue) else { return }
+        // The rate can be set only before the player is prepared.
+        patched.enableRate = true
+        patched.volume = 0
+        patched.numberOfLoops = -1
+        patched.prepareToPlay()
+        let recorded = runningLoops[loop]
+        runningLoops[loop] = patched
+        guard let recorded, recorded.isPlaying else {
+            recorded?.stop()
+            return
+        }
+        patched.rate = recorded.rate
+        patched.currentTime = min(recorded.currentTime, max(patched.duration - 0.05, 0))
+        patched.play()
+        recorded.setVolume(0, fadeDuration: 0.5)
+        Task { @MainActor [recorded] in
+            try? await Task.sleep(for: .milliseconds(600))
+            recorded.stop()
+        }
+        // The copy to the loop's volume now, or faded out if it is no
+        // longer heard.
+        updateRunning()
     }
 
     private func loadMotor(_ loop: MotorSound.Loop) -> AVAudioPlayer? {
@@ -1218,6 +1360,179 @@ private extension Array where Element == Float {
     var wavData: Data { Data(PlayerMelodySynth.wav(self)) }
 }
 
+/// Decision 1968: plays ``SpeedAcousticSynth``: one source node into the
+/// engine's mixer, 48 kHz and one channel. The engine is started and
+/// stopped on a queue of its own (starting it waits for the audio server),
+/// and only runs while there is something to hear. The audio thread owns
+/// the synthesizer; what it is to sound like is handed over under a lock
+/// it only tries, never waits for.
+private final class SpeedAcousticPlayer: @unchecked Sendable {
+    enum Strike: Sendable {
+        case blast(TrainPassingBlast)
+        case portal(Double)
+        case gap
+    }
+
+    /// What the audio thread has not taken yet.
+    private struct Orders: Sendable {
+        var mix = SpeedAcousticMix()
+        var blast: TrainPassingBlast?
+        var portal: Double?
+        var gap = false
+    }
+
+    /// Touched only by the audio thread once the node plays.
+    private final class Voice: @unchecked Sendable {
+        var synth = SpeedAcousticSynth(sampleRate: SpeedAcousticPlayer.sampleRate)
+    }
+
+    private static let sampleRate = 48_000.0
+    /// How long the engine runs on after the last sound was asked for, so
+    /// that it fades out and a blast ends.
+    private static let restSeconds = 1.0
+
+    private let orders = OSAllocatedUnfairLock(initialState: Orders())
+    private let queue = DispatchQueue(label: "RailwayGame.speedAcoustics", qos: .userInitiated)
+    /// All below only on ``queue``.
+    private var engine: AVAudioEngine?
+    private var observers: [any NSObjectProtocol] = []
+    private var isWanted = false
+    private var restAfter = DispatchTime.now()
+
+    /// Sounds like `mix`, or fades out with `nil`; a blast still sounding
+    /// ends on its own.
+    func play(_ mix: SpeedAcousticMix?) {
+        orders.withLock { orders in
+            if let mix {
+                orders.mix = mix
+            } else {
+                // The volume stays for a blast; nothing else sounds.
+                let volume = orders.mix.volume
+                orders.mix = SpeedAcousticMix()
+                orders.mix.volume = volume
+            }
+        }
+        queue.async { [self] in
+            guard mix != nil else {
+                if isWanted { rest() }
+                return
+            }
+            isWanted = true
+            start()
+        }
+    }
+
+    /// Stops everything at once: the sounds are off or the app away.
+    /// Decision 2070: the engine pauses now, not a second later through
+    /// ``rest()``, and also when a strike alone (``strike(_:volume:)``)
+    /// started it, which leaves ``isWanted`` false; only a train coming to
+    /// a stop (``play(_:)`` with `nil`) fades out.
+    func silence() {
+        orders.withLock { $0 = Orders() }
+        queue.async { [self] in
+            isWanted = false
+            engine?.pause()
+        }
+    }
+
+    /// Strikes once, over whatever sounds, also with nothing else playing.
+    func strike(_ strike: Strike, volume: Float) {
+        orders.withLock { orders in
+            orders.mix.volume = Double(volume)
+            switch strike {
+            case .blast(let blast): orders.blast = blast
+            case .portal(let strength): orders.portal = strength
+            case .gap: orders.gap = true
+            }
+        }
+        queue.async { [self] in
+            start()
+            if !isWanted { rest() }
+        }
+    }
+
+    /// Stops the engine in a second, unless it is asked for again.
+    private func rest() {
+        isWanted = false
+        restAfter = .now() + Self.restSeconds
+        queue.asyncAfter(deadline: restAfter) { [self] in
+            guard !isWanted, DispatchTime.now() >= restAfter else { return }
+            engine?.pause()
+        }
+    }
+
+    private func start() {
+        let engine = engine ?? makeEngine()
+        guard !engine.isRunning else { return }
+        engine.prepare()
+        _ = try? engine.start()
+    }
+
+    private func makeEngine() -> AVAudioEngine {
+        let made = AVAudioEngine()
+        let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1)
+        let voice = Voice(), orders = orders
+        let node = AVAudioSourceNode { _, _, frameCount, list -> OSStatus in
+            // Being written just now: the next few milliseconds will do.
+            let taken = orders.withLockIfAvailable { orders in
+                let taken = orders
+                orders.blast = nil
+                orders.portal = nil
+                orders.gap = false
+                return taken
+            }
+            if let taken {
+                voice.synth.mix = taken.mix
+                if let blast = taken.blast { voice.synth.strikeBlast(blast) }
+                if let portal = taken.portal { voice.synth.strikePortal(portal) }
+                if taken.gap { voice.synth.strikeGap() }
+            }
+            let buffers = UnsafeMutableAudioBufferListPointer(list)
+            guard let first = buffers.first, let frames = first.mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            let count = min(Int(frameCount), Int(first.mDataByteSize) / MemoryLayout<Float>.size)
+            voice.synth.render(into: UnsafeMutableBufferPointer(start: frames, count: count))
+            return noErr
+        }
+        made.attach(node)
+        made.connect(node, to: made.mainMixerNode, format: format)
+        engine = made
+        observe(made)
+        return made
+    }
+
+    /// Headphones in or out stop the engine, and a restart of the audio
+    /// server ends it: it is started, or made, again.
+    private func observe(_ engine: AVAudioEngine) {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = [
+            NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
+                self?.restart(anew: false)
+            },
+            NotificationCenter.default.addObserver(
+                forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil
+            ) { [weak self] _ in
+                self?.restart(anew: true)
+            },
+        ]
+    }
+
+    private func restart(anew: Bool) {
+        queue.async { [self] in
+            if anew { engine = nil }
+            if isWanted { start() }
+        }
+    }
+
+    /// Decision 2070: the block observers are held by the notification
+    /// centre until removed, whatever becomes of this object. Nothing else
+    /// holds it here (every block on ``queue`` holds it), so ``observers``
+    /// is read off the queue safely.
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        engine?.stop()
+    }
+}
+
 /// Decision 379: the cues' players (``SoundCue``), made and played on a
 /// serial queue of their own. `play()` waits for the audio output, some 10
 /// to 30 ms on an iPhone 17 Pro (TestFlight 85.1, the High Speed Rail at
@@ -1320,7 +1635,10 @@ private final class CuePlayers: @unchecked Sendable {
 
     /// `again` (decision 883, later, a preview) stops the cue's players first, so
     /// a second press starts it over instead of playing over itself.
-    func play(_ cue: SoundCue, volume: Float, again: Bool = false) {
+    ///
+    /// Decision 1968: `passing` starts the rush of a passing train just
+    /// before its crest, at the rate the two trains met at.
+    func play(_ cue: SoundCue, volume: Float, again: Bool = false, passing: TrainPassingBlast? = nil) {
         queue.async { [self] in
             FrameCostMeter.shared.measure(.soundPlayback) {
                 let loaded = players(for: cue)
@@ -1341,9 +1659,19 @@ private final class CuePlayers: @unchecked Sendable {
                     activeCabChimePlayers = loaded
                 }
                 guard let player = loaded.first(where: { !$0.isPlaying }) ?? loaded.first else { return }
-                player.volume = volume
-                player.currentTime = 0
+                guard let passing else {
+                    // As recorded, also after a passing train's faster one.
+                    if player.enableRate { player.rate = 1 }
+                    player.volume = volume
+                    player.currentTime = 0
+                    player.play()
+                    return
+                }
+                player.rate = Float(passing.cueRate)
+                player.volume = 0
+                player.currentTime = TrainPassingBlast.cueStartSeconds
                 player.play()
+                player.setVolume(volume, fadeDuration: TrainPassingBlast.cueFadeInSeconds)
             }
         }
     }
@@ -1390,7 +1718,9 @@ private final class CuePlayers: @unchecked Sendable {
     /// volume.
     private func loadStatic(_ cue: SoundCue) -> [AVAudioPlayer] {
         let file = cue.resource
-        let made = (0..<3).compactMap { _ in GameAudio.player(named: file.name, extension: file.extension, volume: GameAudio.baseVolume(of: cue)) }
+        let made = (0..<3).compactMap { _ in
+            GameAudio.player(named: file.name, extension: file.extension, volume: GameAudio.baseVolume(of: cue), rate: cue == .passingTrain)
+        }
         staticPlayers[cue] = made
         return made
     }

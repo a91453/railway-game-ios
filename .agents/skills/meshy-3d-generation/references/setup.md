@@ -97,7 +97,7 @@ Do not ask the user to send "done" or "continue", and do not end the turn with "
 and I will continue". Browser approval completes the CLI process; it is not a new user
 message and must not be relied on to restart a finished agent turn.
 
-For Codex shells exposing `exec_command` / `write_stdin`:
+For agent shells exposing `exec_command` / `write_stdin`:
 
 1. Start the login with a short initial yield (e.g. `yield_time_ms: 1000`). Preserve the
    returned `session_id`; a returned running session is not command completion.
