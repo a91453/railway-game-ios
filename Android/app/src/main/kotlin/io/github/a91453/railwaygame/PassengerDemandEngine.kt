@@ -188,7 +188,9 @@ internal data class PaxDemandPlan(
 ) {
     /** Bridges to decision 2177's [PassengerLegFlowsEngine]. */
     fun toLegFlowPlan(): PaxLegFlowPlan = PaxLegFlowPlan(
-        pairs = flows.map { flow -> flow.choices.map { PaxLegFlowChoice(it.journey, it.weight) } },
+        pairs = flows.map { flow ->
+            PaxLegFlowPair(flow.origin, flow.destination, flow.trip, flow.choices.map { PaxLegFlowChoice(it.journey, it.weight) })
+        },
         hourly = hourly,
     )
 }
