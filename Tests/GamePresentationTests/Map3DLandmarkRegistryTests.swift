@@ -38,7 +38,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
 
     /// Every model decodes, near and far, as tall and wide as its
     /// registration says (half a metre either way), standing on its foot
-    /// with its footprint's middle at the origin; the far model has at most
+    /// with its footprint's middle at the origin (or, decision 2179, where
+    /// a station says it is, ``Map3DStationLandmark/middle``); the far model has at most
     /// half the near one's triangles and no colour it lacks; each stays
     /// within one model's budget, and the landmarks within the budgets of
     /// ``testTheBudgets``.
@@ -46,6 +47,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         for landmark in Map3DLandmarkRegistry.landmarks {
             let id = landmark.id
             let near = landmark.model(full: true), far = landmark.model(full: false)
+            let middle = landmark.station?.middle ?? (x: 0, y: 0)
             for model in [near, far] {
                 XCTAssertFalse(model.vertices.isEmpty, "\(id)")
                 guard !model.vertices.isEmpty else { continue }
@@ -55,8 +57,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 if model.full {
                     XCTAssertEqual(xs.max()! - xs.min()!, landmark.size.x, accuracy: 0.5, "\(id) east")
                     XCTAssertEqual(ys.max()! - ys.min()!, landmark.size.y, accuracy: 0.5, "\(id) north")
-                    XCTAssertEqual(abs(xs.max()! + xs.min()!) / 2, 0, accuracy: 0.5, "\(id) centred east")
-                    XCTAssertEqual(abs(ys.max()! + ys.min()!) / 2, 0, accuracy: 0.5, "\(id) centred north")
+                    XCTAssertEqual((xs.max()! + xs.min()!) / 2, middle.x, accuracy: 0.5, "\(id) centred east")
+                    XCTAssertEqual((ys.max()! + ys.min()!) / 2, middle.y, accuracy: 0.5, "\(id) centred north")
                 } else {
                     // Decision 927: the far model may leave out small
                     // parts at its edge (the posts of the Dragon and Tiger
@@ -65,7 +67,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                     // be from the near one's is
                     // ``testTheFarModelStandsWhereTheNearOneDoes``.
                     let half = (x: landmark.size.x / 2 + 0.5, y: landmark.size.y / 2 + 0.5)
-                    XCTAssertTrue(xs.allSatisfy { abs($0) <= half.x } && ys.allSatisfy { abs($0) <= half.y }, "\(id) far within near")
+                    XCTAssertTrue(xs.allSatisfy { abs($0 - middle.x) <= half.x } && ys.allSatisfy { abs($0 - middle.y) <= half.y }, "\(id) far within near")
                 }
             }
             XCTAssertLessThanOrEqual(near.indices.count / 3, 15_000, "\(id)")
