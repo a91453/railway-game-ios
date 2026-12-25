@@ -72,6 +72,29 @@ extension RealLineAcquisition {
         return found
     }
 
+    /// Decision 2162: where the track takes a node for the landmarks' rail
+    /// decks (``TrackRise/Carried/rail``) in `carried`, as distances along
+    /// the path: at each end of one, so the track is level between them and
+    /// climbs only past them; and as far in from it as the way at a node is
+    /// read from (``WorldPath/tangentReach``), so the track is straight
+    /// between those and a bend past an end does not sway it off the deck.
+    static func railDeckNodes(
+        _ carried: [TrackRise.Carried], length: Double, forced: [Double], keepOut: [ClosedRange<Double>], rise: TrackRise
+    ) -> [Double] {
+        let margin = RealWorldDemo.platformMargin, inset = max(WorldPath.tangentReach, RealWorldDemo.shortestEdge)
+        var nodes: [Double] = []
+        for stretch in carried where stretch.rail != nil {
+            let low = stretch.range.lowerBound, high = stretch.range.upperBound
+            let places = high - low > 3 * inset ? [low, low + inset, high - inset, high] : [low, high]
+            for place in places where place > 0 && place < length && rise.allowsNode(at: place) {
+                let isKeptOut = keepOut.contains { zone in zone.lowerBound - margin <= place && place <= zone.upperBound + margin }
+                let isTaken = forced.contains { at in abs(at - place) < RealWorldDemo.shortestEdge }
+                if !isKeptOut && !isTaken { nodes.append(place) }
+            }
+        }
+        return nodes
+    }
+
     /// What carries each edge of a piece laid along the path, `distances`
     /// along it (its nodes `nodes`, its curves `curves`): a bridge where
     /// the edge lies within one of `bridges` (``shortBridges(_:length:forced:keepOut:rise:)``)

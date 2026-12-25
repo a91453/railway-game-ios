@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fi-landmark-ounaskosken-silta: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fi-landmark-ounaskosken-silta" : {
+      "hash" : "939717c718ce101d",
+      "triangles" : 6794
+    },
+    "fi-landmark-ounaskosken-silta-far" : {
+      "hash" : "27eef54aba55eb09",
+      "triangles" : 2988
+    }
+  }
+}
