@@ -1,103 +1,103 @@
 {
   "comment" : "Decision 782: the models of the registered train nankai50000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 12,
-  "lamps" : "8efbb18872d4e58f",
+  "lamps" : "471d55961a918247",
   "models" : {
     "light-set-nankai50000-car" : {
-      "hash" : "e13c57dc3a6fb0b1",
-      "triangles" : 364
+      "hash" : "fd234b35c804cc14",
+      "triangles" : 452
     },
     "light-set-nankai50000-centre" : {
-      "hash" : "cab3ac594e6f66b1",
-      "triangles" : 364
+      "hash" : "188c2280bed64314",
+      "triangles" : 452
     },
     "light-set-nankai50000-fourth" : {
-      "hash" : "d8f0010af8fbe73d",
-      "triangles" : 448
+      "hash" : "ed08128fe8ff7f3c",
+      "triangles" : 560
     },
     "light-set-nankai50000-head" : {
-      "hash" : "698ad0122508fec1",
-      "triangles" : 336
+      "hash" : "175a670335b1fc40",
+      "triangles" : 416
     },
     "light-set-nankai50000-panto" : {
-      "hash" : "838146286cd6b13d",
-      "triangles" : 448
+      "hash" : "5e1d3b15edd0e83c",
+      "triangles" : 560
     },
     "light-set-nankai50000-tail" : {
-      "hash" : "c1973487b476864d",
-      "triangles" : 252
+      "hash" : "cc2dd9addba74d7c",
+      "triangles" : 372
     },
     "light-set-nankai50000Far-car" : {
-      "hash" : "84eeb251abbaff91",
+      "hash" : "6c8504a46df743ad",
       "triangles" : 156
     },
     "light-set-nankai50000Far-centre" : {
-      "hash" : "d8b772f0003eb891",
+      "hash" : "980d5235a1413dad",
       "triangles" : 156
     },
     "light-set-nankai50000Far-fourth" : {
-      "hash" : "11da8dda70b17561",
+      "hash" : "c6f1726a386efff1",
       "triangles" : 192
     },
     "light-set-nankai50000Far-head" : {
-      "hash" : "c178ef0215207ad5",
+      "hash" : "955cdfd0012971ec",
       "triangles" : 144
     },
     "light-set-nankai50000Far-panto" : {
-      "hash" : "eb8e134bf2d73f61",
+      "hash" : "c9ae8ec5f89b07f1",
       "triangles" : 192
     },
     "light-set-nankai50000Far-tail" : {
-      "hash" : "ce1c9d4b937584d1",
+      "hash" : "2d674a288c81b40d",
       "triangles" : 108
     },
     "set-nankai50000-car" : {
-      "hash" : "6fc4fe0a817fea67",
-      "triangles" : 3172
+      "hash" : "f75da0f73afa0300",
+      "triangles" : 3536
     },
     "set-nankai50000-centre" : {
-      "hash" : "c066f0a1b525ebd",
-      "triangles" : 3172
+      "hash" : "c372c460a3f5b35a",
+      "triangles" : 3536
     },
     "set-nankai50000-fourth" : {
-      "hash" : "30242daba51ffde",
-      "triangles" : 4340
+      "hash" : "ea017a25b0365f40",
+      "triangles" : 4864
     },
     "set-nankai50000-head" : {
-      "hash" : "21123e0d36277f8",
-      "triangles" : 5320
+      "hash" : "f852afa754e404a1",
+      "triangles" : 10526
     },
     "set-nankai50000-panto" : {
-      "hash" : "18a45efda3ba8465",
-      "triangles" : 4340
+      "hash" : "697e0fedcc146f24",
+      "triangles" : 4864
     },
     "set-nankai50000-tail" : {
-      "hash" : "e18e30405ab3db2c",
-      "triangles" : 4936
+      "hash" : "41ed219d83641f53",
+      "triangles" : 10302
     },
     "set-nankai50000Far-car" : {
-      "hash" : "a32638c3c1195d9a",
-      "triangles" : 1092
+      "hash" : "1ca63e455ae75c43",
+      "triangles" : 1384
     },
     "set-nankai50000Far-centre" : {
-      "hash" : "8baf0de1aeef7be4",
-      "triangles" : 1092
+      "hash" : "33e904edd1152d64",
+      "triangles" : 1384
     },
     "set-nankai50000Far-fourth" : {
-      "hash" : "704758fecf622e77",
-      "triangles" : 1740
+      "hash" : "3e144d70c02ff235",
+      "triangles" : 1880
     },
     "set-nankai50000Far-head" : {
-      "hash" : "f3f0229249477706",
-      "triangles" : 1958
+      "hash" : "f5ed30fb7a357551",
+      "triangles" : 3020
     },
     "set-nankai50000Far-panto" : {
-      "hash" : "4ccfda0817d416a2",
-      "triangles" : 1740
+      "hash" : "b72d29c6aa4ca57e",
+      "triangles" : 1880
     },
     "set-nankai50000Far-tail" : {
-      "hash" : "8cb988d3704855bd",
-      "triangles" : 1862
+      "hash" : "2d269eb611e5a853",
+      "triangles" : 2828
     }
   }
 }
