@@ -175,6 +175,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is over none of their steps
         // (`Map3DTofukujiTests`).
         "jp-landmark-tofukuji",
+        // Decision 2088, Iwashimizu Hachimangu (`sink` 12.29 m), 300 m along
+        // the top of Mount Otoko: this measure reads the ground before the
+        // surveyed one is laid and the courts are cut, and takes the ground
+        // at the middle, on the approach, for the floor of halls that stand
+        // 7 m over it. As the map draws it the ground is over none of its
+        // paving (`Map3DIwashimizuHachimanguTests`).
+        "jp-landmark-iwashimizu-hachimangu",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
