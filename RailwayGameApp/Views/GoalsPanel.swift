@@ -15,12 +15,14 @@ struct GoalsPanel: View {
     var stamps: StationStampRecords? = nil
     /// Decision 788: the winter event's badges, for its card.
     var winterEvent: WinterEventRecords? = nil
+    /// Decision 2173: the opening festival's badges, for its card.
+    var openingEvent: OpeningEventRecords? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
-                GoalsSections(session: session, achievements: achievements, stamps: stamps, winterEvent: winterEvent)
+                GoalsSections(session: session, achievements: achievements, stamps: stamps, winterEvent: winterEvent, openingEvent: openingEvent)
             }
             .navigationTitle(Text(verbatim: session.world.scenarioTitle(in: session.language) ?? session.language.text("Goals", "目標")))
             .navigationBarTitleDisplayMode(.inline)
@@ -104,6 +106,7 @@ struct GoalsSections: View {
     var achievements: AchievementRecords?
     var stamps: StationStampRecords? = nil
     var winterEvent: WinterEventRecords? = nil
+    var openingEvent: OpeningEventRecords? = nil
 
     var body: some View {
         let language = session.language
@@ -111,6 +114,10 @@ struct GoalsSections: View {
         // Decision 788: the winter event's card, while it is on.
         if let winterEvent, WinterEvent.isOn(at: Date()) {
             WinterEventSection(session: session, records: winterEvent)
+        }
+        // Decision 2173: the opening festival's, while it is on.
+        if let openingEvent, OpeningEvent.isOn(at: EventClock.now) {
+            OpeningEventSection(session: session, records: openingEvent, stamps: stamps?.count ?? 0)
         }
         // A free game's next steps, first.
         if let steps = session.nextSteps {
@@ -1042,6 +1049,145 @@ struct WinterEventSection: View {
         }
         .padding(.vertical, 4)
         .accessibilityIdentifier("goals.winter.badges")
+    }
+}
+
+/// Decision 2173: the opening festival's card, while it is on by the
+/// device's date: the station master's greeting, the three missions with
+/// their badges, and the button that sends the fireworks up.
+struct OpeningEventSection: View {
+    let session: GameSession
+    let records: OpeningEventRecords
+    /// The station stamps in the passport.
+    let stamps: Int
+    @Environment(GameScreenState.self) private var screen: GameScreenState?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(WinterEvent.decorationsKey) private var festiveDecorations = true
+    @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
+
+    var body: some View {
+        let language = session.language
+        Section {
+            greeting(language)
+            ForEach(OpeningMission.all) { mission in
+                row(mission, language: language)
+            }
+            if records.hasLivery {
+                Label {
+                    Text(verbatim: language.text(
+                        "The opening livery is yours to keep. Put it on from a line's panel.",
+                        "「祝・開業」紀念塗裝已永久解鎖，在路線面板就能套用。"
+                    ))
+                } icon: {
+                    Image(systemName: "paintbrush.fill")
+                        .foregroundStyle(Theme.primary)
+                }
+                .font(.footnote)
+                .accessibilityIdentifier("goals.opening.livery")
+            }
+            fireworks(language)
+        } header: {
+            Text(verbatim: language.text("Opening Festival \(OpeningEvent.periodText)", "開業紀念祭 \(OpeningEvent.periodText)"))
+        } footer: {
+            Text(verbatim: language.text(
+                "Do the missions in any order. Badges stay on this device, in every game.",
+                "任務不分先後。徽章留在這台裝置上，開新遊戲也還在。"
+            ))
+        }
+        // A mission the network already meets is done as the card opens.
+        .task { session.noteOpeningDeed(nil) }
+    }
+
+    /// The station master in its ordinary uniform, the opening's rosette by it.
+    private func greeting(_ language: DisplayLanguage) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            StationMasterAvatar(size: 64, mood: .happy)
+                .overlay(alignment: .bottomTrailing) {
+                    if festiveDecorations {
+                        Image(decorative: OpeningStationMaster.rosetteImageName)
+                            .resizable()
+                            .frame(width: 28, height: 28)
+                            .offset(x: 6, y: 4)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: language.text("Open for Service!", "全線開業！"))
+                    .font(.headline)
+                Text(verbatim: language.text(
+                    "Thank you for riding with us. Celebrate the opening with three missions.",
+                    "謝謝你來搭車。完成三項任務，一起慶祝開業。"
+                ))
+                .font(.footnote)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("goals.opening.greeting")
+    }
+
+    private func row(_ mission: OpeningMission, language: DisplayLanguage) -> some View {
+        let earned = records.hasEarned(mission)
+        return Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: mission.title(in: language))
+                    .fontWeight(.semibold)
+                Text(verbatim: mission.how(in: language))
+                    .font(.footnote)
+                if earned {
+                    Text(verbatim: language.text(
+                        "Done: \(mission.badge(in: language))", "已完成：\(mission.badge(in: language))"
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(Theme.success)
+                } else if let progress = mission.progress(of: OpeningFacts(stamps: stamps)) {
+                    Text(verbatim: "\(progress.now.groupedText) / \(progress.need.groupedText)")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        } icon: {
+            Image(decorative: mission.badgeImageName)
+                .resizable()
+                .frame(width: 32, height: 32)
+                .grayscale(earned ? 0 : 1)
+                .opacity(earned ? 1 : 0.5)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("goals.opening.mission.\(mission.id)")
+    }
+
+    /// The fireworks' button, which shows them on the 3D map; a line on why
+    /// there are none where they are switched off.
+    @ViewBuilder private func fireworks(_ language: DisplayLanguage) -> some View {
+        if let screen, session.tutorial == nil, map3DQuality.shows3D {
+            if reduceMotion || !festiveDecorations {
+                Text(verbatim: reduceMotion
+                    ? language.text("The fireworks rest while Reduce Motion is on.", "開啟「減少動態效果」時不施放煙火。")
+                    : language.text("Turn on Festive Decorations in Settings to see the fireworks.", "在設定開啟「節慶裝飾」就能看煙火。"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                Button {
+                    session.celebrateOpening()
+                    dismiss()
+                    if !screen.showsMap3D {
+                        screen.panel = nil
+                        screen.map3DHandoff = nil
+                        screen.showsMap3D = true
+                    }
+                } label: {
+                    Label {
+                        Text(verbatim: language.text("Launch the Opening Fireworks", "施放開業慶祝煙火"))
+                    } icon: {
+                        Image(systemName: "fireworks")
+                    }
+                    .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("goals.opening.fireworks")
+            }
+        }
     }
 }
 

@@ -14,12 +14,15 @@ public enum Map3DModelBufferKey: Hashable, Comparable, Sendable {
     case liveried(Int)
     /// Model `index`'s opening doors.
     case door(Int)
+    /// Decision 2173: model `index` in the opening livery.
+    case opening(Int)
 
     private var order: (kind: Int, index: Int) {
         switch self {
         case .base(let index): (0, index)
         case .liveried(let index): (1, index)
         case .door(let index): (2, index)
+        case .opening(let index): (3, index)
         }
     }
 

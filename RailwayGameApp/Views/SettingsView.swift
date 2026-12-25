@@ -503,8 +503,9 @@ struct SettingsView: View {
                 Label("Frame Rate", systemImage: "speedometer")
             }
             .accessibilityIdentifier("settings.frameRate")
-            // Decision 788: only while the winter event is on.
-            if WinterEvent.isOn(at: Date()) {
+            // Decision 788: only while the winter event is on; decision
+            // 2173: or the opening festival.
+            if WinterEvent.isOn(at: Date()) || OpeningEvent.isOn(at: EventClock.now) {
                 Toggle(isOn: $showsFestiveDecorations) {
                     Label("Festive Decorations", systemImage: "sparkles")
                 }

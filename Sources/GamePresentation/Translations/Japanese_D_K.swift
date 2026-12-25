@@ -154,6 +154,7 @@ Distance along the line	沿線キロ程
 Distance fares from {0}	距離制運賃 {0}から
 Division Director	部長
 Diwali	ディワリ
+Do the missions in any order. Badges stay on this device, in every game.	ミッションの順番は自由です。バッジはこの端末のすべてのゲームに残ります。
 Dollars	金額
 Done	完了
 Done building	建設を終える
@@ -161,6 +162,7 @@ Done in {0} {1}.	{0}日でクリア。
 Done, but too few frames were timed.	完了しましたが、計測できたフレームが少なすぎます。
 Done. Tap Finish.	できました。「チュートリアル完了」をタップしてください。
 Done: badge earned.	達成：バッジを獲得しました。
+Done: {0}	達成：{0}
 Dongdamen Night Market	東大門夜市
 Donglong Temple	東港東隆宮
 Dongpu Hot Springs	東埔温泉
@@ -211,6 +213,7 @@ Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	
 Draws visitors who ride your trains to it and leave offerings.	参拝客があなたの列車で訪れ、お供えをします。
 Drive	運転
 Drive Again	もう一度運転
+Drive a train by hand, or follow one on the 3D map.	列車を自分で運転するか、3Dマップで列車を追いかけましょう。
 Drive Another Trip	もう一度走る
 Drive several stops in a row and get a grade for the whole trip.	何駅も続けて運転し、全体の評価を受けます。
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
@@ -754,6 +757,7 @@ Haowangjiao	好望角
 Harajiri Falls	原尻の滝
 Harazuru Onsen	原鶴温泉
 Harbour	港
+Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
 Hard braking	急ブレーキ
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}

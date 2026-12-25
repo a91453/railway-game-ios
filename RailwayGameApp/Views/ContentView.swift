@@ -2130,7 +2130,7 @@ struct GamePanelContent: View {
         case .goals:
             GoalsPanel(
                 session: session, achievements: launcher.achievements, stamps: launcher.stationStamps,
-                winterEvent: launcher.winterEvent
+                winterEvent: launcher.winterEvent, openingEvent: launcher.openingEvent
             )
                 .gameSheetDetents()
         case .tourism:
@@ -2619,7 +2619,8 @@ struct GameSessionSheets: ViewModifier {
                 session: session,
                 achievements: launcher?.achievements,
                 stamps: launcher?.stationStamps,
-                winterEvent: launcher?.winterEvent
+                winterEvent: launcher?.winterEvent,
+                openingEvent: launcher?.openingEvent
             )
             .gameSheetDetents()
         case .yearEnd:

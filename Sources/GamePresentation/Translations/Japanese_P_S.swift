@@ -10,6 +10,7 @@ Packed	混雑
 Page	ページ
 Paid when due	期日一括払い
 Paid {0}{1}	購入額 {0}{1}
+Paints this line's trains navy with a gold line and a round headmark.	この路線の列車を紺色の車体と金色の帯に変え、先頭に丸いヘッドマークを付けます。
 Paints this line's trains red with a white band and a gold line.	この路線の列車を、白帯と金色のラインが入った赤い塗装にします。
 Parallel to the track	線路と平行
 Park	公園
@@ -971,6 +972,7 @@ Spotter TV	スポッターTV
 Staff	人件費
 Staff (daily)	人件費（日次）
 Stall alley	屋台通り
+Stamps Along the Line	沿線スタンプめぐり
 Stand	駐機スポット
 Stand aside	待避
 Standard	標準
