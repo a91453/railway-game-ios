@@ -23,6 +23,8 @@
 // round, keeping its own notes on which screenshots use which base map and
 // the website's typeface, and with no links to the source repository.
 
+import GameCore
+
 /// One source of the game's data.
 public struct DataSourceCredit: Identifiable, Hashable, Sendable {
     /// A link to the source or its licence.
@@ -165,28 +167,76 @@ public enum DataSourceCredits {
     /// TDX while Taiwan's railways are drawn. Apple's map credits itself;
     /// on it only the railways'. Empty when the map shows neither.
     /// OpenFreeMap's own words are in the map's attribution button.
-    public static func mapCorner(baseMap: Bool, railways: Bool, in language: DisplayLanguage) -> String {
-        let openStreetMap = "© OpenMapTiles © OpenStreetMap"
+    ///
+    /// Decision 2065: `anchor` is where the map is; a map outside Taiwan
+    /// names its own sources (``officialSources(of:in:)``), for the hill
+    /// shading, the ground and the railways drawn on it, and never Taiwan's.
+    public static func mapCorner(baseMap: Bool, railways: Bool, at anchor: GeoAnchor?, in language: DisplayLanguage) -> String {
+        guard baseMap || railways else { return "" }
+        let openStreetMap = baseMap ? "© OpenMapTiles © OpenStreetMap" : "© OpenStreetMap"
+        if let region = anchor.map(region(at:)), region != .taiwan {
+            return "\(openStreetMap) · \(officialSources(of: region, in: language))"
+        }
         let tdx = language.text("MOTC TDX", "交通部 TDX")
         switch (baseMap, railways) {
         case (true, false): return openStreetMap
         case (true, true): return "\(openStreetMap) · \(tdx)"
-        case (false, true): return language.text("Railways: © OpenStreetMap · \(tdx)", "鐵道：© OpenStreetMap · \(tdx)")
-        case (false, false): return ""
+        default: return language.text("Railways: © OpenStreetMap · \(tdx)", "鐵道：© OpenStreetMap · \(tdx)")
         }
     }
 
     /// Decision 403 (續二): the credit written on a photo of the 3D map, or
-    /// empty for the player's own map. A real-world map's 3D view draws
-    /// the railways (OpenStreetMap, TDX), the buildings' footprints
-    /// (Overture Maps, OpenStreetMap's under the ODbL) and the ground's
-    /// heights (the Ministry of the Interior's terrain model and, where it
-    /// does not reach, the Copernicus DEM; decision 943): the photo, shared away from the game's
-    /// data sources page, names them all. Decision 811: and the ground's
-    /// land cover (ESA WorldCover, CC BY 4.0).
-    public static func map3DPhoto(realWorld: Bool, in language: DisplayLanguage) -> String {
-        guard realWorld else { return "" }
-        return "© OpenStreetMap · Overture Maps · \(language.text("MOI DTM", "內政部 DTM")) · Copernicus DEM · © ESA WorldCover · \(language.text("MOTC TDX", "交通部 TDX"))"
+    /// empty for the player's own map (no `anchor`). A real-world map's 3D
+    /// view draws the railways (OpenStreetMap, TDX), the buildings'
+    /// footprints (Overture Maps, OpenStreetMap's under the ODbL) and the
+    /// ground's heights (the Ministry of the Interior's terrain model and,
+    /// where it does not reach, the Copernicus DEM; decision 943): the
+    /// photo, shared away from the game's data sources page, names them
+    /// all. Decision 811: and the ground's land cover (ESA WorldCover,
+    /// CC BY 4.0).
+    ///
+    /// Decision 2065: those are Taiwan's. A map outside Taiwan names what
+    /// its own pack and landmarks are made of (`pack.json`'s licences, the
+    /// data sources page's section): its official sources, Japan's 3D city
+    /// models (Project PLATEAU), and Overture Maps on Kyushu's alone.
+    public static func map3DPhoto(at anchor: GeoAnchor?, in language: DisplayLanguage) -> String {
+        guard let anchor else { return "" }
+        let region = region(at: anchor)
+        let official = officialSources(of: region, in: language)
+        switch region {
+        case .taiwan: return "© OpenStreetMap · Overture Maps · \(official)"
+        case .hongKong, .rovaniemi: return "© OpenStreetMap · \(official)"
+        case .kyushu: return "© OpenStreetMap · \(official) · PLATEAU · Overture Maps"
+        case .kansai: return "© OpenStreetMap · \(official) · PLATEAU"
+        }
+    }
+
+    /// Decision 2065: whose sources a map round `anchor` is credited to: the
+    /// place its 3D map is drawn as (``Map3DRegionLook``, a few comparisons,
+    /// as the flat map asks at every move), Japan's two maps told apart as
+    /// ``RailDiscoveryRegion`` does.
+    static func region(at anchor: GeoAnchor) -> RailDiscoveryRegion {
+        switch Map3DRegionLook(anchor: anchor).streets {
+        case .taiwan: .taiwan
+        case .hongKong: .hongKong
+        case .japan: anchor.longitudeDegrees >= RailDiscoveryRegion.japanEastOfKyushu ? .kansai : .kyushu
+        case .finland: .rovaniemi
+        }
+    }
+
+    /// Decision 2065: the official sources of `region`'s map in short, as
+    /// Android's `DataSourceCreditsCatalog.map3DCorner` names them: Hong
+    /// Kong's Lands Department through the CSDI Portal, the Geospatial
+    /// Information Authority of Japan, and the National Land Survey of
+    /// Finland (Maanmittauslaitos, MML) with Fintraffic's timetables.
+    static func officialSources(of region: RailDiscoveryRegion, in language: DisplayLanguage) -> String {
+        switch region {
+        case .taiwan:
+            "\(language.text("MOI DTM", "內政部 DTM")) · Copernicus DEM · © ESA WorldCover · \(language.text("MOTC TDX", "交通部 TDX"))"
+        case .hongKong: written("LandsD / CSDI", "地政總署 / CSDI", "地政総署 / CSDI", in: language)
+        case .kyushu, .kansai: written("GSI", "國土地理院", "国土地理院", in: language)
+        case .rovaniemi: "MML · Fintraffic"
+        }
     }
 
     /// The Open Government Data License, linked from every source under it.

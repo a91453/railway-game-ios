@@ -211,11 +211,62 @@ final class KansaiWave2BInterchangeTests: XCTestCase {
                 let all = own + theirs
                 XCTAssertLessThanOrEqual(Double((all.max() ?? 0) - (all.min() ?? 0)), SharedStationLayoutTests.metre / 2, "\(order): \(name)")
             }
+            // Decision 2049: across one island at Rinku Town.
+            XCTAssertEqual(try Self.gap("臨空城", in: world, laidBy), RealLineAcquisition.islandSpacing / SharedStationLayoutTests.metre, accuracy: 0.5, "\(order)")
             XCTAssertEqual(world.stations.count { $0.name == "泉佐野" }, 1, "\(order)")
             let found = SharedStationLayoutTests.stacked(laid, in: world).filter { $0.hasPrefix("臨空城: ") || $0.hasPrefix("關西機場: ") || $0.hasPrefix("泉佐野: ") }
             XCTAssertEqual(found, [], "\(order)")
             XCTAssertTrue(world.deadlockedTrains().isEmpty, "\(order)")
         }
+    }
+
+    /// Decision 2049: a game that bought Nankai's lines before the Airport
+    /// Line shared Rinku Town's island, its track out in the whole lane.
+    /// It loads with that track as it was, JR's lines are still sold beside
+    /// it, and the Airport Line removed and bought again comes in to the
+    /// island.
+    func testAnOlderGameKeepsTheAirportLineWhereItWasLaid() throws {
+        let bought = try KansaiRailwaysTests.kansai(rules: .realistic)
+        for id in KansaiWave2BKeihanNankaiTests.nankai {
+            var laying = bought.realLineLaying
+            laying.lanes["nankai:NKA"] = [RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5)]
+            let offer = laying.offer(for: try XCTUnwrap(bought.buyableRealLines.first { $0.id == id }, id))
+            XCTAssertTrue(bought.acquireRealLine(offer), "\(id): \(offer.problem ?? bought.message?.text ?? "")")
+        }
+        let saved = try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: bought.world))).world
+        XCTAssertEqual(saved, bought.world)
+        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        session.world = saved
+        let track = Set(try XCTUnwrap(saved.acquisition(of: "nankai:NKA")?.track))
+        func laid(_ edges: Set<TrackEdgeID>) -> [TrackEdgeID: TrackGeometry] {
+            edges.reduce(into: [:]) { $0[$1] = session.world.trackGeometry(of: $1) }
+        }
+        let before = laid(track)
+        XCTAssertEqual(before.count, track.count)
+
+        var laidBy: [TrackPlatform: String] = [:]
+        for platform in saved.network.platforms { laidBy[platform] = track.contains(platform.edge) ? "nankai:NKA" : "nankai:NK" }
+        laidBy.merge(try SharedStationLayoutTests.buy(["jrwest:R", "jrwest:S", "jrwest:HRK"], on: session)) { own, _ in own }
+        XCTAssertEqual(laid(track), before, "JR's lines leave the Airport Line's track as it was")
+        XCTAssertGreaterThan(try Self.gap("臨空城", in: session.world, laidBy), 40)
+        for _ in 0..<60 { try session.world.advance(ticks: 1) }
+        XCTAssertTrue(session.world.deadlockedTrains().isEmpty)
+
+        session.selectLine(try XCTUnwrap(session.world.acquisition(of: "nankai:NKA")?.line))
+        session.removeSelectedLine()
+        XCTAssertNil(session.world.acquisition(of: "nankai:NKA"), session.message?.text ?? "")
+        laidBy = laidBy.filter { $0.value != "nankai:NKA" }
+        let left = laidBy
+        laidBy = try SharedStationLayoutTests.buy(["nankai:NKA"], on: session).merging(left) { $1 }
+        XCTAssertEqual(try Self.gap("臨空城", in: session.world, laidBy), RealLineAcquisition.islandSpacing / SharedStationLayoutTests.metre, accuracy: 0.5)
+    }
+
+    /// The nearest two tracks of Nankai's Airport Line and JR's at the
+    /// station `name`, in metres.
+    private static func gap(_ name: String, in world: GameWorld, _ laidBy: [TrackPlatform: String]) throws -> Double {
+        let station = try XCTUnwrap(world.stations.first { $0.name == name }, name)
+        let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
+        return try XCTUnwrap(SharedStationLayoutTests.between("nankai:NKA", "jrwest:S", at: station.id, in: laid), name).distance
     }
 }
 

@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// Decision 929: Pingxi's station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-pingxi-rinan-2026-11/revision-3`,
 /// #304; lessons in `docs/studio/lessons/tw-stations-pingxi-rinan.md`),
 /// in place of the kit's brick `heritage` building it shared with a
@@ -54,7 +54,7 @@ extension Map3DPalette {
 }
 
 /// Decision 932: Jingtong's station, the Pingxi Line's terminus, from the
-/// local studio (`a91453/railway-assets-private-2`
+/// local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-jingtong-checheng-2026-11/revision-2`,
 /// #348; lessons in `docs/studio/lessons/tw-stations-jingtong-checheng.md`),
 /// in place of the Alishan line's `timber` recipe: white boarded walls
@@ -88,7 +88,7 @@ enum Map3DChechengStation {
 }
 
 /// Decision 937: Shanjia's station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-shanjia-shifen-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/tw-stations-shanjia-shifen.md`), in
 /// place of the kit's brick `heritage` building: the old ochre station
@@ -124,7 +124,7 @@ enum Map3DShifenStation {
 }
 
 /// Decision 945: Hexing's station on the Neiwan Line, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-hexing-neiwan-2026-11/revision-3`,
 /// #381; lessons in `docs/studio/lessons/tw-stations-hexing-neiwan.md`), in
 /// place of the kit's `halt`: the white boarded house under its dark grey
@@ -159,7 +159,7 @@ enum Map3DNeiwanStation {
 
 /// Decision 945 (continued): Ershui's station, the Jiji Line's junction
 /// on the West Coast Line, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-ershui-shuili-2026-11/revision-2`,
 /// #807; lessons in `docs/studio/lessons/tw-stations-ershui-shuili.md`),
 /// in place of the kit's `regional` building: the 1933 flat-roofed
@@ -193,7 +193,7 @@ enum Map3DShuiliStation {
 }
 
 /// Decision 945 (continued): Ruifang's station, the Yilan / Pingxi / Shen'ao
-/// Line junction, from the local studio (`a91453/railway-assets-private-2`
+/// Line junction, from the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-ruifang-2026-11/revision-2`,
 /// #829; lessons in `docs/studio/lessons/tw-stations-ruifang.md`), in place
 /// of the kit's `regional` building: the flat-roofed pink-brick station
@@ -211,7 +211,7 @@ enum Map3DRuifangStation {
 }
 
 /// Decision 945 (continued): Hsinchu's 1913 national-monument station, from
-/// the local studio (`a91453/railway-assets-private-2`
+/// the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-hsinchu-taichung-2026-12/revision-3`,
 /// #863; lessons in `docs/studio/lessons/tw-stations-hsinchu-taichung.md`),
 /// replacing both the kit's `hsinchu` recipe and the procedural `hsinchuTRA`
@@ -258,7 +258,7 @@ enum Map3DTaichungOldStation {
 }
 
 /// Decision 945 (continued): Dongshan's 2008 elevated melon-canopy station on
-/// the Yilan Line, from the local studio (`a91453/railway-assets-private-2`
+/// the Yilan Line, from the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-dongshan-chishang-2026-12/revision-2`,
 /// #861; lessons in `docs/studio/lessons/tw-stations-dongshan-chishang.md`):
 /// an 80 × 22 × 15.2 m elevated through-track structure with ten C-shaped
@@ -341,7 +341,7 @@ enum Map3DChishangStation {
 }
 
 /// Tainan's 1936 station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-tainan-chiayi-2026-12/revision-3`,
 /// #883; lessons in `docs/studio/lessons/tw-stations-tainan-chiayi.md`),
 /// replacing the kit's `tainan` recipe and the procedural 1936 block of the
@@ -393,7 +393,7 @@ enum Map3DChiayiStation {
 }
 
 /// Beimen's 1912 station of the Alishan Forest Railway in Chiayi (北門驛, a
-/// city monument), from the local studio (`a91453/railway-assets-private-2`
+/// city monument), from the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-alishan-beimen-fenqihu-2026-12/revision-3`,
 /// #916; lessons in `docs/studio/lessons/tw-stations-alishan-beimen-fenqihu.md`;
 /// research in `docs/research/TW-6-CLASSIC-STATIONS-2026-12-01.md` §5),

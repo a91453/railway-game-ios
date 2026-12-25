@@ -307,7 +307,7 @@ struct Map3DBoardSign: Equatable {
 }
 
 extension Map3DPlatformProps {
-    /// A name board, the old version's (SwiftRailMac's side platform
+    /// A name board, the old version's (its side platform
     /// modules `45e46be7` and `460efb19`: 4.1 m by 1.77 m, scaled as the
     /// furniture by 0.66): ``nameBoardLength`` long and
     /// ``nameBoardHeight`` tall in its grey frame, its foot

@@ -13,7 +13,7 @@
 // compatible: `3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成`),
 // checked against OpenStreetMap footprints and all 21 game + OSM railway
-// corridors (`a91453/railway-assets-private-2`
+// corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-takeo-onsen-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-takeo-onsen.md`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)

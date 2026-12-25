@@ -2,7 +2,7 @@
 // landmarks seen from afar: the Ocean Park Tower, the Grand Aquarium, the
 // headland coaster (Hair Raiser), the Ferris wheel and the cable car's two
 // stations. Modelled by the local studio from photographs
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/hk-ocean-park-landmarks-2026-11/revision-1`;
 // lessons in `docs/studio/lessons/hk-ocean-park-landmarks.md`), placed where
 // OpenStreetMap maps them and written here by `tools/landmarks/glb_to_swift.py`

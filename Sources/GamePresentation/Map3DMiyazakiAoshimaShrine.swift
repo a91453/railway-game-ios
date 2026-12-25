@@ -4,7 +4,7 @@
 // worship hall with its white walls, silver copper roof, curved eaves and
 // karahafu front, the main hall behind it, and the subtropical betel-palm
 // forest wrapping the three sides behind. Modelled by the local studio
-// from photographs and OSM way 486892124 (`a91453/railway-assets-private-2`
+// from photographs and OSM way 486892124 (the private assets repository's
 // `game-art-previews/docs/art/miyazaki-landmark-aoshima-shrine-2026-12/revision-1`,
 // #1021; lessons in `docs/studio/lessons/miyazaki-landmark-aoshima-shrine.md`),
 // its approach toward -y, turned here so it faces 145° (south-east), down

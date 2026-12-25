@@ -9,7 +9,7 @@ import Map3DMeshData
 /// down to a further island with the corridor to it (`overtrack-stair`).
 /// The local studio turned them into the game's palette at half their old
 /// size, the halls' underside 6.50 m over the rails, the deck of the
-/// game's footbridges (decision 936; `a91453/railway-assets-private-2`
+/// game's footbridges (decision 936; the private assets repository's
 /// `game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1`,
 /// #662), and then, the owner having seen them in the game (2026-11-28:
 /// the shape should differ from the old one's, not only its colours),

@@ -1,7 +1,7 @@
 // Tsurumaru Castle Goromon (鶴丸城跡御樓門), the 2020 reconstructed two-storey
 // castle gate with namako-kabe plasterwork, copper shachihoko and low flanking
 // stone walls on the Fukuoka map. Modelled by the local studio from photographs
-// and OSM way 810023057 (`a91453/railway-assets-private-2`
+// and OSM way 810023057 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 55.4° anticlockwise (+x along 34.6°, -y facing the moat and stone bridge)

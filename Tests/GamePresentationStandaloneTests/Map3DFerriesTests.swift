@@ -3,7 +3,7 @@
 import XCTest
 
 /// Decision 585 PR-3 (FERRY3): the ferries and pier of decision 579 in the
-/// 3D map: the models as Codex's producer made them, the boats' places on
+/// 3D map: the models as the studies' producer made them, the boats' places on
 /// the timetable, their turns, and which are drawn whole and which far.
 final class Map3DFerriesTests: XCTestCase {
     static var pack: Map3DModelPack { Map3DModelPack.standard }

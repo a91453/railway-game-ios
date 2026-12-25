@@ -9,7 +9,7 @@ extension GameWorld {
     /// Those riding to the calls it leaves out get off, abandoned, and
     /// those waiting there for its way back get on, as at any call. It
     /// runs nowhere, so no departure is counted.
-    /// Decision 288, a later fix (Codex's review of #823, R2): the
+    /// Decision 288, a later fix (the review of #823, R2): the
     /// doors open and the riders change as at any arrival, once its
     /// doors have opened (``stepDwell(_:at:memo:)``), not at once: a
     /// save in the seconds before they have opened loads again.

@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Scenic freight wagons (`FUSE-WORK-TRAINS`): the local studio's three
-/// classic freight cars (`a91453/railway-assets-private-2`
+/// classic freight cars (the private assets repository's
 /// `game-art-previews/docs/art/freight-scenic-wagons-2026-11/revision-2`, #822;
 /// lessons in `docs/studio/lessons/freight-scenic-wagons.md`):
 /// - deep-blue cylindrical tank car (`freight-tank-car`, 13.60 m),

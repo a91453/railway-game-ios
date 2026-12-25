@@ -72,7 +72,8 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
     }
 
     /// Each terrace is a convex piece of one plane, inside the model's box
-    /// but for a pond or a path of its own beside it (decision 2041).
+    /// but for a pond, a path or ground of its own beside it (decisions 2041
+    /// and 2061).
     func testTheTerracesArePlanes() {
         for landmark in Map3DLandmarkRegistry.landmarks where !landmark.terraces.isEmpty {
             for (index, terrace) in landmark.terraces.enumerated() {

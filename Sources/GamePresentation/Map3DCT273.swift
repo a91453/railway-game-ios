@@ -8,7 +8,7 @@ import Map3DMeshData
 /// gauge): black, with the white lines along its running boards and the
 /// white wheel rims, the red rods and number plates, the smoke
 /// deflectors and the one headlamp, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/tra-ct273-steam-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// lettering or number is drawn. The Midsummer Formosa's locomotive

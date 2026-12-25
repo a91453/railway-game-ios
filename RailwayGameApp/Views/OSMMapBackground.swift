@@ -187,8 +187,8 @@ private struct OSMMapBackgroundRepresentable: UIViewRepresentable {
             railways: railways,
             look: look,
             credits: (
-                DataSourceCredits.mapCorner(baseMap: true, railways: false, in: language),
-                DataSourceCredits.mapCorner(baseMap: true, railways: true, in: language)
+                DataSourceCredits.mapCorner(baseMap: true, railways: false, at: realWorld.anchor, in: language),
+                DataSourceCredits.mapCorner(baseMap: true, railways: true, at: realWorld.anchor, in: language)
             )
         )
         map.credit.onTap = onCredit

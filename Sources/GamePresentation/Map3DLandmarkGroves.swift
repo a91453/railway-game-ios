@@ -10,7 +10,7 @@ import Map3DMeshData
 // has a model of its own of the trees round it, as Aoshima Shrine's
 // forest is part of its own (decision 1141). Modelled by the local studio
 // from OSM, GSI and Terrarium elevation and photographs
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/landmark-groves-2026-12/batch1/revision-1`,
 // #1068, `batch2/revision-1`, #1076, and `batch3/revision-1`, #1079; lessons in `docs/studio/lessons/landmark-groves.md`): rounded
 // crowns in three tiers on low banks of forest floor, none in the

@@ -14,7 +14,7 @@ import GameCore
 /// stands on the rails as before.
 ///
 /// The beams' cross-sections are the local studio's beam samples
-/// (`a91453/railway-assets-private-2`, `game-art-previews/docs/art/`
+/// (the private assets repository, `game-art-previews/docs/art/`
 /// `guided-monorail-2026-11/revision-1/guided-monorail-beam.glb`,
 /// `guided-maglev-2026-11/revision-3/guided-maglev-beam.glb`,
 /// `guided-skyrail-2026-11/revision-2/guided-skyrail-beam.glb`), each in

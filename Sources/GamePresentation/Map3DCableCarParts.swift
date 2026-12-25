@@ -1,7 +1,7 @@
 import Foundation
 
 /// Decision 575 (amendment): the Maokong gondola's cabin and station
-/// furnishings, translated from Codex's studies producers — the cabin from
+/// furnishings, translated from the design studies' producers — the cabin from
 /// `tools/maokong-cabin-refine/produce.py` (PR #1791, commit 5cfec29) and the
 /// platform, gate, queue rail, catwalk and ticket kiosk from
 /// `tools/cable-support-studies/produce.py` (PR #1786, commit 2f8799c). The
@@ -15,7 +15,7 @@ import Foundation
 /// paper (not a factory drawing), the 48 mm floor is the metro's own, and the
 /// hanger, door frame, seats and glass area are proportions read off photos.
 enum CableParts {
-    /// Codex's palette (the studies' own look), matched to ``Map3DPalette``.
+    /// The studies' palette (their own look), matched to ``Map3DPalette``.
     enum Paint {
         static let white = Map3DPalette.tileWhite
         static let blue = Map3DPalette.tinRoofs[0]

@@ -17,7 +17,7 @@
 // Original low-poly architectural model by the local studio from OpenStreetMap
 // `way/846318340` (ODbL 1.0), Geospatial Information Authority of Japan
 // Optimized Vector Tiles (`RailCL` / `RailTrCL`), and Wikimedia Commons site
-// photographs (`a91453/railway-assets-private-2`
+// photographs (the private assets repository's
 // `game-art-previews/docs/art/jp-station-shin-tosu-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-shin-tosu.md`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn -64.1` (``encoded``, without

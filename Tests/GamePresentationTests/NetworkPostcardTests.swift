@@ -64,7 +64,7 @@ final class NetworkPostcardTests: XCTestCase {
         let world = LiuMingchuanChallenge.make()
         XCTAssertNotNil(world.geoAnchor)
         let postcard = NetworkPostcard(world: world, companyName: "", in: .english)
-        XCTAssertEqual(postcard.credit, DataSourceCredits.mapCorner(baseMap: false, railways: true, in: .english))
+        XCTAssertEqual(postcard.credit, DataSourceCredits.mapCorner(baseMap: false, railways: true, at: world.geoAnchor, in: .english))
     }
 
     func testTheLegendListsTwoOrMoreLinesWithTheirBadges() throws {

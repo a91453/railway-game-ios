@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 909: Hong Kong's green and white double-ended harbour ferry
 /// (``Map3DFerry/Boat/hongKong``) and its two piers, the long finger pier
 /// and the hall pier with its colonnade (``Map3DFerry/PierKind``), from the
-/// local studio's models (`a91453/railway-assets-private-2`
+/// local studio's models (the private assets repository's
 /// `game-art-previews/docs/art/hk-harbour-ferry-2026-11/revision-3`, #228;
 /// lessons in `docs/studio/lessons/hk-harbour-ferry.md`), written in with
 /// `tools/train-models/glb_to_swift.py --centimetres`
