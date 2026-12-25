@@ -9,7 +9,7 @@ import org.junit.Test
 import java.security.MessageDigest
 
 /**
- * Decision 2164: the Android ports of five GameCore files.
+ * Decisions 2164 and 2172: the Android ports of five GameCore files.
  *
  * - `Economy/Money.swift` -> [MoneyEngine] (with decision 2119's [Money])
  * - `Economy/Assets.swift` -> [AssetsEngine]
@@ -45,8 +45,8 @@ class EconomyTimeEnginesTest {
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
             "Economy/Money.swift" to "ebdba9c7819cade3ce3fa15ec3ec0dc860866f65de1b494f75ca75ef7aad244c",
-            "Economy/Assets.swift" to "959da850361a315bea7e12cc53018c03eddaf01d19a464bfaba47421503e1313",
-            "Economy/Requests.swift" to "7dfb2c968528a09d459f3d628696eb873c05799b0dcf530ffffb6c761084e835",
+            "Economy/Assets.swift" to "e2f741d73e9619f2ce7c512922cab93227262b025aaa5fb7f30a95506e5280f8",
+            "Economy/Requests.swift" to "5dc878efb1ffab1b3876fdff500ac3aabfd06dd374efce10bc6bed2c5fe60bdd",
             "Time/GameCalendar.swift" to "0956533ae3bf24562eeafedaa80d0a4d826ddcc16613d6fd3ff7c45be09003e5",
             "Time/GameClock.swift" to "78d642cdd835db530a442dbbc4d9183144fb598814fff469a4390df0a395929f",
         )
@@ -293,17 +293,32 @@ class EconomyTimeEnginesTest {
         assertEquals(Money(933L), left.accounts.capitalDays.single().writeOff)
     }
 
-    /** As Swift does: the record keeps its days, so what an extension cost is written down as if it were as old. */
+    /** Decision 2172: what an extension cost is written down evenly, neither in a lump nor never. */
     @Test
-    fun anExtensionIsAsOldAsTheTrackItLengthens() {
+    fun anExtensionMakesTheTrackAsMuchYounger() {
         fun extended(days: Long, depreciation: Long): AssetsWorld {
-            val world = AssetsWorld(accounts = AssetsAccounts(assets = listOf(track(1L, 1_000_000L, days, depreciation))))
-            return AssetsEngine.depreciateAssets(AssetsEngine.extendTrackAsset(world, 1L, Money(1_000_000L)), day = 0L)
+            val world = AssetsWorld(accounts = AssetsAccounts(assets = listOf(track(1L, 720_000L, days, depreciation))))
+            return AssetsEngine.extendTrackAsset(world, 1L, Money(720_000L))
         }
-        assertEquals(500_277L, extended(3_600L, 500_000L).accounts.capitalDays.single().depreciation.amount)
-        val worn = extended(7_200L, 1_000_000L)
-        assertEquals("never written down", Money(1_000_000L), worn.accounts.assets.single().bookValue)
-        assertEquals(Money.ZERO, worn.accounts.capitalDays.single().depreciation)
+
+        fun charges(world: AssetsWorld, nights: Int): Set<Long> {
+            var record = world.accounts.assets.single()
+            val seen = HashSet<Long>()
+            repeat(nights) { record = record.depreciateOneDay().also { down -> seen += down.charge.amount }.record }
+            assertEquals("all of it by the end of a life", Money.ZERO, record.bookValue)
+            assertEquals(7_200L, record.days)
+            return seen
+        }
+
+        val half = extended(3_600L, 360_000L)
+        assertEquals(track(1L, 1_440_000L, 1_800L, 360_000L), half.accounts.assets.single())
+        assertEquals("100 a night for the old part and 100 for the new", setOf(200L), charges(half, 5_400))
+        val worn = extended(7_200L, 720_000L)
+        assertEquals(track(1L, 1_440_000L, 3_600L, 720_000L), worn.accounts.assets.single())
+        assertEquals(setOf(200L), charges(worn, 3_600))
+        assertEquals(Money(720_000L), worn.accounts.capitalDays.single().capitalSpending)
+        val full = half.copy(accounts = half.accounts.copy(assets = half.accounts.assets + track(2L, AssetsEngine.MAXIMUM_ASSET_COST - 1_440_000L)))
+        assertEquals("no room on the books: as it was", full.accounts.assets, AssetsEngine.extendTrackAsset(full, 1L, Money(5L)).accounts.assets)
     }
 
     @Test
@@ -490,7 +505,22 @@ class EconomyTimeEnginesTest {
         assertTrue("a midnight clears the day's calls", judged.callsToday.isEmpty())
     }
 
-    /** Swift builds the range `1..<nextID`, which traps below 1: here such a save is refused like any other. */
+    /** Decision 2172: free play has no midnight, so calls of an earlier day are forgotten once managed again. */
+    @Test
+    fun onlyCallsBeforeTodayAreForgotten() {
+        val asked = inHand(1L, CityRequestKind.NEW_STATION, target = 10L).copy(point = CityPlanPoint(0L, 0L), callsToday = mapOf(1L to 9L))
+        val world = city(CityRequests(1u, active = listOf(asked, inHand(2L).copy(progress = 7L)), nextID = 3L), day = 3L)
+        assertEquals("opened today", world, CityRequestsEngine.forgetEarlierRequestCalls(world, GameTime(3L * 86_400L)))
+        val forgotten = world.copy(
+            requests = world.requests!!.copy(active = listOf(asked.copy(callsToday = emptyMap()), world.requests.active[1])),
+        )
+        for (opened in listOf(null, GameTime(3L * 86_400L - 1L), GameTime(0L))) {
+            assertEquals(forgotten, CityRequestsEngine.forgetEarlierRequestCalls(world, opened))
+        }
+        assertNull(CityRequestsEngine.forgetEarlierRequestCalls(CityRequestsWorld(), null).requests)
+    }
+
+    /** A damaged save's next ID below 1 is refused like any other mistake. */
     @Test
     fun aNextIDBelowOneIsRefused() {
         for (next in listOf(1L, 0L, -5L)) {
@@ -883,7 +913,7 @@ class EconomyTimeEnginesTest {
             val before = AssetsEngine.problem(world) ?: "ok"
             digest.add("p $before | ${AssetsEngine.problem(mutateAssets(world, rng)) ?: "ok"}")
         }
-        assertEquals("7170 e96e825bdd43e7a9e4bc0c27fb0d2dee1e982879c605ede95ec1100ea34d0fa7", digest.result)
+        assertEquals("7170 5c8309b83664f6389501042ef33e06e924fdc46929b917b39219872012bd8e89", digest.result)
     }
 
     private fun genCity(rng: SplitMix64): CityRequestsWorld {
@@ -959,7 +989,7 @@ class EconomyTimeEnginesTest {
             0L -> q.copy(trust = 6L)
             1L -> q.copy(trust = -1L)
             2L -> q.copy(offers = q.offers + q.offers.take(1))
-            3L -> q.copy(nextID = maxOf(1L, q.nextID - 1L))
+            3L -> q.copy(nextID = if (pick % 3 == 0) -(pick % 4).toLong() else maxOf(1L, q.nextID - 1L))
             4L -> q.copy(active = q.active + q.active.take(1))
             5L -> q.copy(active = q.active.reversed())
             6L -> change { it.copy(target = 0L) }
@@ -1028,6 +1058,15 @@ class EconomyTimeEnginesTest {
                     note = text(CityRequestsEngine.declineRequest(world, id), "declined $id")
                 }
                 for (call in 0L until rng.int(60L)) world = CityRequestsEngine.countRequestCall(world, 1L + rng.int(6L))
+                if (rng.int(15L) == 0L) {
+                    val opened = when (rng.int(3L)) {
+                        0L -> null
+                        1L -> GameTime(today * 86_400L + rng.int(86_400L))
+                        else -> GameTime((today - 1L) * 86_400L + rng.int(86_400L))
+                    }
+                    world = CityRequestsEngine.forgetEarlierRequestCalls(world, opened)
+                    digest.add("f $step ${json(world.requests!!.active)}")
+                }
                 if (rng.int(3L) == 0L) {
                     val tons = rng.int(120L) - 5L
                     world = CityRequestsEngine.countRequestMaterials(world, tons, station = 1L + rng.int(6L))
@@ -1084,7 +1123,7 @@ class EconomyTimeEnginesTest {
         )) {
             digest.add("j " + read(text) { CityRequests.fromJson(it) } + " " + read(text) { CityRequests.fromJson(it, 3L) })
         }
-        assertEquals("22163 7910b8ec60dd1390c43d9d5f966c8f538f579c2d4b507649e052456653411191", digest.result)
+        assertEquals("23352 49c6c6e013fb3bc1717d13b62830e895f6e5b3bd3c039f2ae72973386d9280b7", digest.result)
     }
 
     // endregion

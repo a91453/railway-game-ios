@@ -515,6 +515,8 @@ extension TranslationTable {
 {0} of {1} periods in profit	{1}期間中{0}期間が黒字
 {0} of {1} runs	{0}／{1}回
 {0} of {1} serves {2}. Take it off the line and stop its service first.	{1}の{0}が{2}に停車しています。先に路線から外し、運行を停止してください。
+{0} of {1} stops driven, so no grade.	{1}駅中{0}駅まで運転、評価なし。
+{0} off the mark on average	停止位置とのずれ 平均{0}
 {0} older ones not shown.	これより古い{0}件は表示していません。
 {0} on the ground	{0}は地平
 {0} on {1}	{0}（{1}）
@@ -544,6 +546,7 @@ extension TranslationTable {
 {0} residents.	住民 {0}人。
 {0} riders	{0}人
 {0} riders a day	1日の利用者{0}人
+{0} riders in all	累計利用者 {0}人
 {0} riders/km	{0}人／km
 {0} riding · {1}%	乗車 {0}人 · {1}%
 {0} rings its own bell again: {1}.	{0}は自動のベルに戻りました：{1}。

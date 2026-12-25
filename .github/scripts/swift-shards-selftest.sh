@@ -1056,14 +1056,15 @@ else
   echo "FAIL selected parts with GameCore classes: $parts"
   failures=$((failures + 1))
 fi
-# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41): rest's five parts split
-# rest exactly, each class in one part, a weighted class in a part of its own.
-printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
+# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41) / 2165 (CIOPT-46): rest's
+# six parts split rest exactly, each class in one part, a weighted class in a
+# part of its own.
+printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.F/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
 rest_part_count="$("$script" shards | grep -c '^rest-')"
 rest_all="$(SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select rest | sort | tr '\n' ' ')"
 rest_parts="$(for k in $(seq 1 "$rest_part_count"); do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
 rest_union="$(tr ' ' '\n' <<<"$rest_parts" | sed '/^$/d' | sort | tr '\n' ' ')"
-if [[ "$rest_part_count" -eq 5 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.E/t \nM.B/t \nM.C/t \nM.D/t ' && "$rest_union" == "$rest_all" ]]; then
+if [[ "$rest_part_count" -eq 6 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.F/t \nM.B/t \nM.C/t \nM.D/t \nM.E/t ' && "$rest_union" == "$rest_all" ]]; then
   echo "ok   pass  rest's parts split rest by the classes' weights"
 else
   echo "FAIL rest parts (count=$rest_part_count): $rest_parts (rest: $rest_all)"

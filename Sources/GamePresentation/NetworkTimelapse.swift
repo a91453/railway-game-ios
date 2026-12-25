@@ -230,7 +230,7 @@ public struct NetworkTimelapse: Hashable, Sendable {
 
 extension ServiceLine {
     /// Whether the line has ever sent a train out.
-    fileprivate var hasRun: Bool {
+    var hasRun: Bool {
         lastDispatch != nil || outerLastDispatch != nil || endLastDispatch != nil
             || patterns.contains { $0.lastDispatch != nil } || runDays.contains { $0 != nil }
     }

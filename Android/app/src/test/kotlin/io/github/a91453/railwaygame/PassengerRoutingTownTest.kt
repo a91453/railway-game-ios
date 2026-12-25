@@ -94,7 +94,7 @@ class PassengerRoutingTownTest {
     @Test
     fun thePartsOfOtherFilesAreThoseThatWerePorted() {
         val locks = listOf(
-            Triple("Passenger/PassengerRoutes.swift", "struct PassengerRouteMemo:" to "\n}\n", "687557291d5fa0d3"),
+            Triple("Passenger/PassengerRoutes.swift", "struct PassengerRouteMemo:" to "\n}\n", "a1347f9f1ee70ab0"),
             Triple("Passenger/PassengerRoutes.swift", "public enum PassengerTransferTier:" to "\n}\n", "d7c659bdcd100646"),
             Triple("Passenger/StationPassengers.swift", "public enum LineDirection:" to "\n}\n", "99c5e767b19fe659"),
             Triple("Time/GameClock.swift", "func basicSteps(forTicks" to "\n    }\n", "7f57a177c9180b77"),
@@ -716,28 +716,37 @@ class PassengerRoutingTownTest {
     // region Routes worked out ahead
 
     private fun show(path: PaxRouteCacheSearchedPath) = with(path) {
-        "$line:${pattern ?: "none"}:${direction.rawValue}:${joined(stations)}:${joined(runSeconds)}:$headway:$isRing:$dwellSeconds"
+        "$line:${pattern ?: "none"}:${direction.rawValue}:${joined(stations)}:${joined(runSeconds)}:$headway:$isRing:$dwellSeconds:" +
+            joined(platforms.map { it?.let { one -> "${one.station}/${one.edge}" } ?: "-" })
     }
 
-    private fun show(walks: Map<Long, List<PaxRouteCacheWalk>>) =
+    private fun show(changes: Map<Pair<PlatTransferPlatform, PlatTransferPlatform>, PlatTransferChange>): String =
+        joined(changes.entries.sortedBy { it.key.first.station }.map { (pair, change) ->
+            "${pair.first.station}/${pair.first.edge}>${pair.second.edge}/${change.kind.rawValue}/${change.walkSeconds}/${change.climbSeconds}"
+        }, " ")
+
+    private fun shown(walks: Map<Long, List<PaxRouteCacheWalk>>) =
         walks.keys.sorted().joinToString(" ") { from -> "$from>${walks.getValue(from).joinToString(",") { "${it.to}/${it.seconds}/${it.tier.rawValue}" }}" }
 
     @Test
-    fun theMemoIsGameCores() = assertAnswers(215_710L, 22_800, "cee2346396bb061b") { d ->
+    fun theMemoIsGameCores() = assertAnswers(215_710L, 22_800, "ec84f30858960acf") { d ->
         val metres = listOf(10L, 30L, 100L, 300L, 900L)
         val tiers = listOf(PlatTransferTier.OVERLAP, PlatTransferTier.SAME_PLATFORM, PlatTransferTier.PASSAGE, PlatTransferTier.VIRTUAL, PlatTransferTier.VIRTUAL)
+        fun platform(station: Long, edge: Long) = PlatTransferPlatform(station, edge, 0L, 5L)
+        fun change() = PlatTransferChange(PlatTransferKind.entries[d.index(4)], walkSeconds = d.next(20L), climbSeconds = 30L * d.next(3L))
         fun path(): PaxRouteCachePath {
             val stations = mutableListOf(1L + d.next(9L))
             repeat(1 + d.index(3)) { stations += 1L + (stations.last() + d.next(3L)) % 9L }
             val line = 1L + d.next(4L)
             val pattern = if (d.one(4L)) 0L else null
             val runs = stations.drop(1).map { 60L * (1L + d.next(3L)) }
-            val platforms = if (d.one(4L)) stations.map { if (d.one(2L)) null else PlatTransferPlatform(1L, 1L, 0L, 5L) } else emptyList()
+            val platforms = if (d.one(2L)) stations.map { if (d.one(2L)) null else platform(it, 1L + d.next(2L)) } else emptyList()
             val direction = if (d.one(2L)) PaxJourneyDirection.OUTBOUND else PaxJourneyDirection.INBOUND
             val headway = 1L + d.next(3L)
             val isRing = d.one(6L)
             val capacity = d.next(3L)
-            return PaxRouteCachePath(PaxRouteCacheSearchedPath(line, pattern, direction, stations, runs, headway, isRing, if (d.one(4L)) 30L else 60L), capacity, platforms)
+            val dwell = if (d.one(4L)) 30L else 60L
+            return PaxRouteCachePath(PaxRouteCacheSearchedPath(line, pattern, direction, stations, runs, headway, isRing, dwell, platforms), capacity)
         }
         repeat(400) {
             val pool = ArrayList<PaxRouteCacheGraph>()
@@ -745,14 +754,19 @@ class PassengerRoutingTownTest {
                 if (k > 0 && !d.one(4L)) {
                     val old = pool[d.index(k)]
                     val paths = old.paths.toMutableList()
+                    var changes = old.platformChanges
                     val i = d.index(paths.size)
-                    when (d.index(4)) {
+                    when (d.index(5)) {
                         0 -> paths += path()
                         1 -> if (paths.size > 1) paths.removeAt(i)
                         2 -> paths[i] = paths[i].copy(dailyCapacity = paths[i].dailyCapacity + 1L)
-                        else -> paths[i] = paths[i].copy(platforms = listOf(PlatTransferPlatform(2L, 2L, 0L, 5L)))
+                        3 -> paths[i] = with(paths[i]) { copy(searched = searched.copy(platforms = listOf(platform(searched.stations[0], 3L)))) }
+                        else -> {
+                            val station = 1L + d.next(9L)
+                            changes = changes + ((platform(station, 1L) to platform(station, 2L)) to change())
+                        }
                     }
-                    pool += old.copy(paths = paths)
+                    pool += old.copy(paths = paths, platformChanges = changes)
                 } else {
                     val paths = List(1 + d.index(4)) { path() }
                     val walks = HashMap<Long, List<PaxRouteCacheWalk>>()
@@ -763,12 +777,17 @@ class PassengerRoutingTownTest {
                             PaxRouteCacheWalk(to, PlatTransferTier.walkSeconds(metres[far] * 64L * metres[far] * 64L), tiers[far])
                         }
                     }
-                    pool += PaxRouteCacheGraph(paths, walks, closed = (1L..9L).filter { d.one(12L) }.toSet())
+                    val closed = (1L..9L).filter { d.one(12L) }.toSet()
+                    val changes = HashMap<Pair<PlatTransferPlatform, PlatTransferPlatform>, PlatTransferChange>()
+                    for (station in 1L..9L) if (d.one(3L)) changes[platform(station, 1L) to platform(station, 2L)] = change()
+                    pool += PaxRouteCacheGraph(paths, walks, closed, changes)
                 }
             }
             for (graph in pool) {
                 val (parts, partOf) = PaxRouteCacheMemo.components(graph)
-                val shown = parts.joinToString(";") { "${joined(it.paths.map(::show), " ")}|${show(it.walks)}|${joined(it.closed.sorted())}" }
+                val shown = parts.joinToString(";") {
+                    "${joined(it.paths.map(::show), " ")}|${shown(it.walks)}|${joined(it.closed.sorted())}|${show(it.platformChanges)}"
+                }
                 line("$shown#${partOf.keys.sorted().joinToString(",") { "$it=${partOf[it]}" }}")
             }
             val memos = MutableList(2) { PaxRouteCacheMemo<Long>() }
@@ -785,6 +804,32 @@ class PassengerRoutingTownTest {
                 val held = (1L..9L).flatMap { from -> (1L..9L).mapNotNull { to -> memos[m][PaxRouteCachePair(from, to)]?.let { "$from-$to:${joined(it)}" } } }
                 line("${memos[m].count} ${memos[m].hasChoices(asked)} ${joined(held, " ")}")
             }
+        }
+    }
+
+    /** Decision 2168: a platform moved, or a change grown longer, is worked out again where it is, and nowhere else. */
+    @Test
+    fun aPlatformMovedDropsTheChoicesOfItsOwnPartOnly() {
+        fun platform(station: Long, edge: Long) = PlatTransferPlatform(station, edge, 0L, 5L)
+        fun path(line: Long, stations: List<Long>, platforms: List<PlatTransferPlatform?> = emptyList()) = PaxRouteCachePath(
+            PaxRouteCacheSearchedPath(line, null, PaxJourneyDirection.OUTBOUND, stations, listOf(60L), 5L, isRing = false, platforms = platforms),
+        )
+        val island = PlatTransferChange(PlatTransferKind.ACROSS_PLATFORM)
+        val footbridge = PlatTransferChange(PlatTransferKind.SAME_LEVEL, walkSeconds = 4L)
+        val (a, b, c) = listOf(1L, 2L, 3L).map { platform(2L, it) }
+        fun graph(at: PlatTransferPlatform, change: PlatTransferChange) = PaxRouteCacheGraph(
+            listOf(path(1L, listOf(1L, 2L), listOf(null, a)), path(2L, listOf(2L, 3L), listOf(at, null)), path(3L, listOf(7L, 8L))),
+            platformChanges = mapOf((a to at) to change),
+        )
+        val near = PaxRouteCachePair(1L, 3L)
+        val far = PaxRouteCachePair(7L, 8L)
+        val memo = PaxRouteCacheMemo<Long>().use(graph(b, island)).with(mapOf(near to listOf(12L), far to listOf(5L)))
+        for ((case, moved) in mapOf("another platform" to graph(c, footbridge), "the island gone" to graph(b, footbridge))) {
+            val after = memo.use(moved)
+            assertNull(case, after[near])
+            assertFalse(case, after.hasChoices(1L))
+            assertEquals("$case, elsewhere", listOf(5L), after[far])
+            assertEquals("$case, and back", listOf(12L), after.use(graph(b, island))[near])
         }
     }
 

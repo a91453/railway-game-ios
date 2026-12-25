@@ -138,11 +138,13 @@ Platforms	ホーム
 Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.	3D地図のホームが宙に浮かず、地面か高架の上に載るようになりました。切通しの法面もホームに食い込まなくなりました。
 Play	試聴
 Play Again	もう一度
+Play Timelapse	タイムラプスを再生
 Play at your own pace with no long-term milestone.	長期目標を設けず、自分のペースで自由に経営します。
 Play or pause	再生・一時停止
 Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
 Play {0}	{0}を再生
+Playback Speed	再生速度
 Playground	遊び場
 Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Pond garden	池のある庭園
@@ -208,6 +210,7 @@ Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
 Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
 Punctuality	定時率
+Punctuality goal	定時の目標
 Purchase for {0}	{0}で購入
 Purchase restored. Every region is open.	購入を復元しました。すべての地域が開放されています。
 Purchases	購入
@@ -480,6 +483,7 @@ Round trip {0} min: {1} {2}, {3}	往復{0}分：{1}本、{3}
 Round trip {0} · legs {1}	往復 {0} · 各区間 {1}
 Round trip, back through the first stop	往復（始発駅を通って戻る）
 Route	進路待ち
+Route length	路線の総延長
 Route length, one way	路線長（片道）
 Routes	路線
 Rovaniemi	ロヴァニエミ
@@ -510,6 +514,7 @@ Run the simulation again before undoing.	取り消しの前にもう一度試算
 Run the train's timetable	列車を時刻表どおり運行
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
+Run your first line for a day or more, then watch your network grow here.	最初の路線を1日以上運行すると、路線網が成長する様子をここで見られます。
 Run your first passenger line to set your network's records.	最初の旅客路線を開業すると、路線網の記録が表示されます。
 Run {0} by hand	手動運転 {0}回目
 Run {0} by hand · best {1} points	手動運転 {0}回目 · ベスト{1}点
@@ -524,6 +529,7 @@ Running costs	運行費用
 Running costs paid	運行費の支払
 Running empty	回送中
 Running normally	平常運転
+Running now: you take over at once	走行中：開始するとすぐに運転を引き継ぎます
 Running on time: delays cost this trip nothing.	定時運行中：遅延による体感時間の損失はありません。
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
@@ -611,6 +617,7 @@ Section	区間
 Section Chief	区長
 See Details	確認
 See the Legal link at the bottom left of the map for its notices.	ライセンス表示は地図左下の「法的情報」をご覧ください。
+See the Trip Report	成績表を見る
 See the exhibits	展示を見る
 See the game's trains up close: turn them round, change the time of day and take photos.	ゲームの列車を間近で：回転、時間帯の変更、撮影ができます。
 See the train types	車種一覧を見る
@@ -767,6 +774,7 @@ Shows fares, running costs and the ledger.	運賃、運行費用、収支明細�
 Shows it on the map.	マップ上の位置を表示します。
 Shows its price	価格を見る
 Shows its sections.	この項目を表示します。
+Shows only the map, for a screenshot. Tap the map to bring the controls back.	地図だけを表示します。スクリーンショットに便利です。地図をタップすると元に戻ります。
 Shows or hides each ride.	各乗車区間を表示・非表示にします。
 Shows or hides the budget.	予算を表示または非表示にします。
 Shows or hides this group's lines.	このグループの路線を表示・折りたたみます。
@@ -937,11 +945,13 @@ Start crossover	始点側渡り線
 Start from	元にするメロディ
 Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
 Start in {0} on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).	最初の実在の地図に{0}を選びますか？この地域の実在路線は初期資金より高額なため、最初は自前で路線を敷くか融資を受ける必要があります。台湾・香港や、いつでも遊べるロヴァニエミから始めることもできます。
+Start the Challenge	チャレンジ開始
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
 Starting with this version, new players pick one region to play free and open the rest with {0}. You've played since the early versions, so every region is already open for you. No purchase is needed.	このバージョンから、新しいプレイヤーは1地域を無料で選び、ほかの地域は「{0}」で開放するしくみになりました。早いバージョンから遊んでいただいているので、すべての地域が開放されています。購入は不要です。
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
 Starts once the map downloading now has finished.	いまダウンロード中の地図が終わると始まります。
+Starts this train's next trip.	この列車の次の運用から始めます。
 Starts with {0}. 	開始資金{0}。
 Statement	財務諸表
 Station	駅
@@ -1030,6 +1040,7 @@ Stop Picking	選択をやめる
 Stop Spotter TV	スポッターTVを終了
 Stop ahead {0}	停止位置まで{0}
 Stop being a depot	車両基地を解除
+Stop by Stop	駅ごと
 Stop driving	運転を終える
 Stop expanding the map	地図の拡張を終える
 Stop following	追従をやめる
@@ -1040,6 +1051,7 @@ Stop sending {0}'s trains to the {1} {2}? They stay at the line's ends overnight
 Stop the service of every train that calls here or carries its passengers first; take a line's train off its line to stop it.	先に、この駅に停まる列車やこの駅の乗客を乗せた列車の運行を止めてください。路線の列車は路線から外すと止められます。
 Stop the train's timetable	列車の時刻表運行を止める
 Stop {0}	停留所 {0}
+Stop {0} of {1}: {2}	{1}駅中{0}駅目：{2}
 Stopped	運休
 Stopped at	停車中
 Stopped at {0}	{0}に停車
@@ -1053,6 +1065,7 @@ Stopping assist	停車アシスト
 Stopping assist helped	停車アシスト使用
 Stopping position	停止位置
 Stopping trains' tracks	緩行線
+Stopping zone ±{0} m	停止範囲 ±{0} m
 Stopping: best {0}, worst {1}	停止：最良 {0}、最悪 {1}
 Stopping: {0}	停止：{0}
 Stops	停車駅

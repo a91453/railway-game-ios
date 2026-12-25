@@ -1463,6 +1463,11 @@ public final class GameSession {
     /// just ended, for the result card; `nil` until it is settled, and
     /// when the world refused it.
     public internal(set) var manualDriveSettlement: DrivenRunSettlement?
+    /// Decision 1915: the trip challenge being chosen, driven or read;
+    /// `nil` when none. Its figures on the way are apart, as they change
+    /// with the train.
+    public internal(set) var manualDriveChallenge: ManualDriveChallengeUIState?
+    public internal(set) var manualDriveChallengeHUD: ManualDriveChallengeHUD?
     /// The sound last told to ``runningSound``.
     @ObservationIgnored var lastRunningSound: RunningSound?
     /// Decision 346: the sound of the weather the map shows
