@@ -36,9 +36,10 @@ internal class RegionalPackTransport(
     private val hop: PackHttpTransport = HttpsPackTransport(),
     private val followRedirects: Boolean = true,
     private val maxRedirects: Int = MAX_REDIRECTS,
+    private val allowedHosts: Set<String> = DEFAULT_ALLOWED_PACK_HOSTS,
 ) : PackHttpTransport {
     override fun open(url: String): PackHttpResponse {
-        if (!isAllowedPackUrl(url)) throw PackFetchException(RegionalPackInstallProblem.URL_NOT_ALLOWED)
+        if (!isAllowedPackUrl(url, allowedHosts)) throw PackFetchException(RegionalPackInstallProblem.URL_NOT_ALLOWED)
         var address = URI(url)
         // URI compares the scheme and the host in either case.
         val asked = hashSetOf(address)
@@ -50,7 +51,8 @@ internal class RegionalPackTransport(
             fun refused(problem: RegionalPackInstallProblem) = PackFetchException(problem, response.status)
             if (followed >= maxRedirects) throw refused(RegionalPackInstallProblem.TOO_MANY_REDIRECTS)
             followed += 1
-            address = redirectTarget(address, response.location) ?: throw refused(RegionalPackInstallProblem.REDIRECT_NOT_ALLOWED)
+            address = redirectTarget(address, response.location, allowedHosts)
+                ?: throw refused(RegionalPackInstallProblem.REDIRECT_NOT_ALLOWED)
             if (!asked.add(address)) throw refused(RegionalPackInstallProblem.REDIRECT_LOOP)
         }
     }
@@ -66,7 +68,11 @@ internal class RegionalPackTransport(
  * relative to [from]. `null` for none, for one that cannot be read, and for
  * one [isAllowedPackUrl] does not allow.
  */
-internal fun redirectTarget(from: URI, location: String?): URI? {
+internal fun redirectTarget(
+    from: URI,
+    location: String?,
+    allowedHosts: Set<String> = DEFAULT_ALLOWED_PACK_HOSTS,
+): URI? {
     if (location.isNullOrBlank()) return null
     val target = try {
         when {
@@ -79,7 +85,7 @@ internal fun redirectTarget(from: URI, location: String?): URI? {
     } catch (_: URISyntaxException) {
         return null
     }
-    return target.toString().takeIf(::isAllowedPackUrl)?.let(::URI)
+    return target.toString().takeIf { isAllowedPackUrl(it, allowedHosts) }?.let(::URI)
 }
 
 /**

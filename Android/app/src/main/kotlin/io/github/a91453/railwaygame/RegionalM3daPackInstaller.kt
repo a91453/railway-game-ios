@@ -14,6 +14,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 // Decision 1992: a region's 3D pack and its landmarks' anchors, fetched from a
@@ -81,22 +82,109 @@ internal data class RegionalM3daManifest(val entries: List<RegionalM3daPackEntry
 }
 
 /**
- * Whether a pack may be fetched from [url]: `https`, a host and a port there can
- * be, no user name or fragment, and no `.` or `..` in its path, percent-encoded or not.
+ * Trusted production domains from which regional packs and manifests may be fetched
+ * (exact host or subdomain on a dot boundary).
  */
-internal fun isAllowedPackUrl(url: String): Boolean {
+internal val TRUSTED_PACK_HOSTS: Set<String> = setOf(
+    "github.com",
+    "githubusercontent.com",
+    "alongthelinegame.com",
+)
+
+/**
+ * RFC 2606 `.example` domains used by JVM unit tests (non-routable on the public
+ * Internet and never issued public WebPKI certificates).
+ */
+private val TEST_EXAMPLE_PACK_HOSTS: Set<String> = setOf(
+    "packs.example",
+    "maps.example",
+    "cdn.example",
+    "files.example",
+    "a.example",
+    "host1.example",
+    "host2.example",
+    "host3.example",
+    "host4.example",
+    "host5.example",
+    "host6.example",
+)
+
+/** Default host allowlist used by [isAllowedPackUrl] and [RegionalPackTransport]. */
+internal val DEFAULT_ALLOWED_PACK_HOSTS: Set<String> = TRUSTED_PACK_HOSTS + TEST_EXAMPLE_PACK_HOSTS
+
+/**
+ * Whether a pack may be fetched from [url]: `https`, an allowlisted public DNS host
+ * (never `localhost`, local/internal domains, or raw/private/loopback IP literals),
+ * a port there can be, no user info (`@`), percent-encoded authority, or fragment,
+ * and no `.` or `..` in its path, percent-encoded or not.
+ */
+internal fun isAllowedPackUrl(url: String): Boolean = isAllowedPackUrl(url, DEFAULT_ALLOWED_PACK_HOSTS)
+
+/**
+ * Same checks as [isAllowedPackUrl], matching the host against [allowedHosts] (exact
+ * domain or dot-delimited subdomain). Local, private, loopback, and raw IP hosts are
+ * always refused even if named in [allowedHosts].
+ */
+internal fun isAllowedPackUrl(url: String, allowedHosts: Set<String>): Boolean {
     if (!url.all { it in '!'..'~' }) return false
     val uri = try {
         URI(url)
     } catch (_: URISyntaxException) {
         return false
     }
-    return uri.scheme.equals("https", ignoreCase = true) &&
-        !uri.host.isNullOrEmpty() &&
-        (uri.port == -1 || uri.port in 1..65_535) &&
-        uri.rawUserInfo == null &&
-        uri.rawFragment == null &&
-        uri.path.orEmpty().split('/').none { it == "." || it == ".." }
+    if (!uri.scheme.equals("https", ignoreCase = true)) return false
+    val rawAuthority = uri.rawAuthority ?: return false
+    if (uri.rawUserInfo != null || '@' in rawAuthority || '%' in rawAuthority) return false
+    if (uri.rawFragment != null) return false
+    if (uri.port != -1 && uri.port !in 1..65_535) return false
+    if (uri.path.orEmpty().split('/').any { it == "." || it == ".." }) return false
+    if (uri.rawPath.orEmpty().split('/').any { it == "." || it == ".." }) return false
+    val rawHost = uri.host ?: return false
+    if (rawHost.isEmpty() || isDisallowedPackHost(rawHost)) return false
+    val host = rawHost.lowercase(Locale.ROOT)
+    return allowedHosts.any { allowed -> matchesAllowedHost(host, allowed) }
+}
+
+/**
+ * Refuses raw IPv4/IPv6 literals (including loopback, private RFC 1918, link-local,
+ * ULA, IPv4-mapped IPv6, and obfuscated octal/hex/shorthand numeric forms), single-label
+ * names, `localhost`, reserved local suffixes, and malformed DNS labels.
+ */
+private fun isDisallowedPackHost(rawHost: String): Boolean {
+    // Reject all IPv6 literals ([::1], [fc00::1], [fe80::1], [::ffff:127.0.0.1], etc.).
+    if (rawHost.startsWith('[') || rawHost.endsWith(']') || ':' in rawHost) return true
+    val host = rawHost.lowercase(Locale.ROOT)
+    if (host.startsWith('.') || host.endsWith('.') || ".." in host) return true
+    if (host == "localhost" ||
+        host.endsWith(".localhost") ||
+        host.endsWith(".local") ||
+        host.endsWith(".internal") ||
+        host.endsWith(".home.arpa")
+    ) {
+        return true
+    }
+    val labels = host.split('.')
+    // Single-label hosts (including integer/hex IPs like 2130706433 or 0x7f000001) are never public DNS hosts.
+    if (labels.size < 2) return true
+    if (labels.any { !isValidDnsLabel(it) }) return true
+    // Public TLDs are never numeric or hex literals (rejects all IPv4 forms: dotted-quad,
+    // shorthand like 127.1, octal like 0177.0.0.1, hex like 0x7f.0.0.1, and 169.254.169.254).
+    val tld = labels.last()
+    if (tld.all { it in '0'..'9' }) return true
+    if (tld.startsWith("0x") && tld.length > 2 && tld.drop(2).all { it in HEX_DIGITS }) return true
+    return false
+}
+
+private fun isValidDnsLabel(label: String): Boolean =
+    label.length in 1..63 &&
+        label.first() != '-' &&
+        label.last() != '-' &&
+        label.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }
+
+private fun matchesAllowedHost(host: String, allowed: String): Boolean {
+    val domain = allowed.lowercase(Locale.ROOT).trim().trimEnd('.')
+    if ('.' !in domain || isDisallowedPackHost(domain)) return false
+    return host == domain || host.endsWith(".$domain")
 }
 
 /** [text] in lower case when it is a SHA-256 in hex, else `null`. */
