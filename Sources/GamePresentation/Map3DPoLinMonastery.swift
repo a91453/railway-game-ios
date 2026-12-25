@@ -4,7 +4,7 @@ import Map3DMeshData
 /// the Tian Tan Buddha: the Grand Hall of Ten Thousand Buddhas (萬佛寶殿)
 /// under its four orange eaves and, before it to the west, the Hall of
 /// the Great Hero (大雄寶殿). Modelled by the local studio from a
-/// photograph (`a91453/railway-assets-private-2`
+/// photograph (the private assets repository's
 /// `game-art-previews/docs/art/hk-tiantan-buddha-2026-11/revision-4`;
 /// lessons in `docs/studio/lessons/hk-tiantan-buddha.md`) and written here
 /// by `tools/landmarks/glb_to_swift.py` (``encoded``), turned to

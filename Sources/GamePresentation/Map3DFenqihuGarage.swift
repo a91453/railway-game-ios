@@ -2,7 +2,7 @@
 // beside Fenqihu station: the forest railway's one timber engine shed, a
 // county monument (2009) restored in 2024, where its steam engines are
 // shown. Modelled by the local studio from the heritage record's
-// measurements (`a91453/railway-assets-private-2`
+// measurements (the private assets repository's
 // `game-art-previews/docs/art/tw-stations-alishan-beimen-fenqihu-2026-12/revision-3`,
 // #916; lessons in `docs/studio/lessons/tw-stations-alishan-beimen-fenqihu.md`;
 // research in `docs/research/TW-6-CLASSIC-STATIONS-2026-12-01.md` §6),

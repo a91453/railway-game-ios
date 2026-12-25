@@ -3,7 +3,7 @@
 // (1914), the red brick Former Moji Customs House (1912) on the harbour and
 // the half-timbered Former Moji Mitsui Club (1921). Modelled by the local
 // studio from photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-mojiko-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-mojiko.md`), the studio's +x along each outline's
 // long side, and written here by `tools/landmarks/glb_to_swift.py --centre

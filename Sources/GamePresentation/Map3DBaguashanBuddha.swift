@@ -3,7 +3,7 @@ import Map3DMeshData
 /// Decision 927: the Great Buddha of Baguashan (八卦山大佛), Changhua: the
 /// seated Buddha on his lotus over a round plinth, facing west over the
 /// town, its steps on the west. Modelled by the local studio from
-/// photographs (`a91453/railway-assets-private-2`
+/// photographs (the private assets repository's
 /// `game-art-previews/docs/art/baguashan-buddha-2026-11/revision-3`,
 /// #270; lessons in `docs/studio/lessons/baguashan-buddha.md`) and
 /// written here by `tools/landmarks/glb_to_swift.py` (``encoded``).

@@ -174,7 +174,7 @@ enum Map3DCrossingGate {
 }
 
 /// Decision 941: when a level crossing's booms come down and go up, from
-/// the reference's `crossingState` (`a91453/railway-reference-private`
+/// the reference's `crossingState` (the private reference repository's
 /// `Railway/rail-reference/regions/taiwan/source/rail-3d/garage-scenes/crossing-cycle.js`):
 /// the bells start 6 s before the train's front is 3.5 m from the road,
 /// the booms come down over the next 2 s from 4 s before, so they are

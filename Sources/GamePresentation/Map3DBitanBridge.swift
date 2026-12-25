@@ -3,7 +3,7 @@
 // bracing, the four main cables hung between them over the 193 m of
 // timber deck, the red handrails over the white railings, the wind cables
 // spread under it. Modelled by the local studio from photographs and
-// OpenStreetMap (`a91453/railway-assets-private-2`
+// OpenStreetMap (the private assets repository's
 // `game-art-previews/docs/art/tw-bitan-bridge-2026-11/revision-2`, #651;
 // lessons in `docs/studio/lessons/tw-bitan-bridge.md`), its +x toward the
 // east bank, and written here by `tools/landmarks/glb_to_swift.py

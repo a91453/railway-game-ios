@@ -147,7 +147,7 @@ public enum Map3DFreightWagons {
 /// The local studio's hopper wagon of Taiwan Railway's stone trains
 /// (石斗車, the 35B1000 and 35B1300 kinds), modelled in Blender from
 /// photographs and checked against them over five rounds
-/// (`a91453/railway-assets-private`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/freight-hopper-2026-11/revision-5`), one
 /// palette colour a triangle, and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``): a black open hopper

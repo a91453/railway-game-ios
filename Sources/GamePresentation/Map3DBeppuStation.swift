@@ -9,8 +9,8 @@
 // built-in elevated island platforms.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-beppu-2026-12/revision-1`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
 // 33.280006, 131.500312 shifted +5.41 m east and -30.96 m north in

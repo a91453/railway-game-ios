@@ -9,8 +9,8 @@
 // stepped commercial building topped by a rooftop railway shrine.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-miyazaki-2026-12/revision-1`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
 // 31.916115, 131.431826 shifted -25.09 m east and -65.77 m north in

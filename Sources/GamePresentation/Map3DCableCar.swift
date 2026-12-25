@@ -13,7 +13,7 @@ import Foundation
 /// takes 8 sitting (640 kg), a crystal cabin 5 (400 kg) and has a 48 mm
 /// laminated glass floor (30 cabins, from 2010-03-30) — Wikipedia "Maokong
 /// Gondola", poma.net, Taipei Fun Pass. The cabins and the station
-/// furnishings are Codex's studies (#1791, #1786) in Swift, see
+/// furnishings are the design studies (#1791, #1786) in Swift, see
 /// ``CableParts``; the rope spacing, the tower height, the hall sizes and the
 /// tower's and halls' colours are UNVERIFIED design values; no photograph was
 /// taken from the reference repositories (`docs/art/cable-maokong-2026-11-04`).
@@ -26,22 +26,22 @@ public enum Map3DCableCar {
     public enum Cabin: String, CaseIterable, Sendable { case standard, crystal }
     public enum Station: String, CaseIterable, Sendable { case through, corner, terminal }
     /// Station furnishings that stand alone (the platform, gate and queue
-    /// rails are part of the stations): Codex's studies, #1786.
+    /// rails are part of the stations): the design studies, #1786.
     public enum Support: String, CaseIterable, Sendable { case gate, kiosk, catwalk }
 
     /// The two ropes' distance apart, up line and down line.
     public static let ropeSpacing: Float = 5.2
     /// How far the corner station turns the line, to the right (−y).
     public static let cornerAngle: Float = 24 * .pi / 180
-    /// The boarding platform's top above the station floor's foot (Codex's
-    /// study, #1786).
+    /// The boarding platform's top above the station floor's foot (the
+    /// design study, #1786).
     public static let platformHeight: Float = 0.60
     /// The ropes' height in a station: the cabin floor level with the
     /// platform, plus the cabin's drop.
     public static let stationRopeHeight: Float = platformHeight + cabinDrop
     public static let towerHeight: Float = 14
 
-    /// Where the cabin's floor is below the rope (Codex's study, #1791: the
+    /// Where the cabin's floor is below the rope (the design study, #1791: the
     /// body hangs 0.78 m lower than the first draft's 3.6 m).
     public static let cabinDrop: Float = -CableParts.cabinFloor
     /// The cabin body: length along the rope, width across it. From the
@@ -513,7 +513,7 @@ private struct CableStationRecipe {
         }
     }
 
-    /// The boarding platform between the lanes (Codex's island, top 0.60 m,
+    /// The boarding platform between the lanes (the study's island, top 0.60 m,
     /// steps at its −x end), and with `furnished` the gate and a queue rail
     /// each side of it near the steps.
     func platform(_ m: inout CableMesh, at p: Map3DPoint, yaw: Float, from: Float, to: Float, furnished: Bool = true) {

@@ -3,7 +3,7 @@ import Map3DMeshData
 /// Decision 926: the Miramar Ferris wheel (美麗華摩天輪) at Dazhi, on the
 /// roof of its shopping centre: a 70 m wheel of red and white cabins on
 /// two A-frames. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-miramar-wheel-2026-11/revision-1`,
 /// #273), turned 45° clockwise so its wheel runs east and west, along the
 /// long side of the shopping centre's OpenStreetMap outline (way

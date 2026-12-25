@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 1164: JR Kyushu's KiHa 200 and KiHa 220 diesel railcars, the
 /// red local trains of the Hohi Line east of Higo-Ozu and of JR Kyushu's
 /// other unwired lines, made new by the local studio from photographs
-/// (`railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/kyushu-kiha200-220-2026-12/revision-1/`,
 /// #1062, its `tools/build.py`; reviewed twice; the owner's old catalogue
 /// has neither) and written here by `tools/train-models/glb_to_swift.py`

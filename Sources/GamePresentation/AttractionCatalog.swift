@@ -279,7 +279,9 @@ public enum AttractionCatalog {
         // Way 143716612, the Peak Tower at the Peak Tram's upper end.
         Spot("hk02", "太平山頂", "Victoria Peak", .mountain, 400, 22.27127, 114.15005),
         // Way 377094298 (`tourism=theme_park`); the Disneyland Resort line's end.
-        Spot("hk03", "香港迪士尼樂園", "Hong Kong Disneyland", .town, 400, 22.31194, 114.04238),
+        // Decision 2065: named by its bay, not by the park's trademark
+        // (``formerNames`` finds it in older saves).
+        Spot("hk03", "竹篙灣主題樂園", "Penny's Bay Theme Park", .town, 400, 22.31194, 114.04238),
         // The park is a relation; its middle, between its substations (ways 301326736, 657941234).
         Spot("hk04", "海洋公園", "Ocean Park", .town, 400, 22.24600, 114.17600),
         // Way 880775625.
@@ -686,6 +688,11 @@ public enum AttractionCatalog {
         return found
     }
 
+    /// Decision 2065: the English names sights had in saves made before
+    /// they were renamed, and their ids here: a save keeps its sights'
+    /// names and no key to this table.
+    static let formerNames = ["Hong Kong Disneyland": "hk03"]
+
     /// Decision 880: `world` with the sights of its map, when it is a free
     /// game on a real-world map outside Taiwan whose catalog has sights
     /// the world lacks: as ``AirportCatalog/withAirports(_:)`` gives an
@@ -693,7 +700,8 @@ public enum AttractionCatalog {
     /// all; one with some (a Hong Kong save holding only the Tian Tan
     /// Buddha) keeps its own, shops and counts and all, and gets the
     /// missing ones after them (``GameWorld/addAttractions(_:)``), told
-    /// apart by their English names. Taiwan's maps, the scenarios and a
+    /// apart by their English names (decision 2065: a sight renamed since,
+    /// ``formerNames``, takes its new names first). Taiwan's maps, the scenarios and a
     /// demo with tourism turned off on Taiwan's ground are returned as
     /// they are.
     public static func withSights(_ world: GameWorld) -> GameWorld {
@@ -705,7 +713,11 @@ public enum AttractionCatalog {
             world.setTourism(sights)
             return world
         }
-        let names = Set(held.map(\.englishName))
+        for (former, id) in formerNames where held.contains(where: { $0.englishName == former }) {
+            guard let spot = overseasSpots.first(where: { $0.id == id }) else { continue }
+            world.renameAttraction(former, name: spot.name, englishName: spot.englishName)
+        }
+        let names = Set((world.tourism?.attractions ?? held).map(\.englishName))
         world.addAttractions(sights.filter { !names.contains($0.englishName) })
         return world
     }

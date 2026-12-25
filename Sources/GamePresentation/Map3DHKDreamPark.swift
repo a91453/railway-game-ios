@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1110 (continued): the fairy-tale park on Lantau's north-east
-/// shore, the local studio's models (`a91453/railway-assets-private-2`
+/// shore, the local studio's models (the private assets repository's
 /// `game-art-previews/docs/art/`: `hk-dream-castle-2026-11/revision-2`,
 /// `hk-park-main-street-2026-11`, `hk-park-rides-2026-11`,
 /// `hk-park-zones-north-2026-11`, `hk-park-zones-south-2026-11`), stood

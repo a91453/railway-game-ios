@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1033: Taiwan's fast ferry between Donggang and Xiaoliuqiu
 /// (``Map3DFerry/Boat/liuqiu``), from the local studio's model
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-liuqiu-ferry-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/tw-liuqiu-ferry.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``Map3DLiuqiuFerryMesh``): one

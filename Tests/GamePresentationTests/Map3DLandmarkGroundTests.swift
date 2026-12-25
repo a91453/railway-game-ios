@@ -127,6 +127,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the middle's at most and under all of its paving and turf
         // (`Map3DHanazonoRugbyStadiumTests`).
         "jp-landmark-hanazono-rugby-stadium",
+        // Decision 2053, Minatogawa Shrine in Kobe (`sink` 3.50 m, its bases
+        // 4 m deep): the map climbs from its middle to its northern end, and
+        // this measure takes the ground at its middle for its floor. Its
+        // main hall stands on a floor of its own as much higher, and the
+        // ground is over none of its paving or steps
+        // (`Map3DMinatogawaShrineTests`).
+        "jp-landmark-minatogawa-shrine",
         // Decision 1975, Kyocera Dome Osaka (`sink` 1.8 m): this measure
         // reads the ground before it is levelled, 1.6 m higher under its
         // southern edge than at its middle, which it takes for its floor.
@@ -171,6 +178,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is level and all the paving is clear of it
         // (`Map3DWakayamaCastleTests`).
         "jp-landmark-wakayama-castle",
+        // Decision 2086, the big wheel on its hill by Hirakata-koen (`sink`
+        // 4.4 m): its level square is cut into the hill to the south, where
+        // the ground is 4.8 m over it, and stands out of it to the north
+        // (`Map3DHirakataParkFerrisWheelTests`).
+        "jp-landmark-hirakata-park-ferris-wheel",
         // Decision 1961, the National Taiwan Museum (`sink` 1 m): read here
         // before the ground is levelled, it rises 0.7 m to its east wing,
         // whose stone base is 2 m tall; as drawn, 0.5 m. Kaohsiung's
@@ -205,6 +217,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws it the ground is over no step of either
         // (`Map3DHeijoDaigokudenTests`).
         "jp-landmark-heijo-daigokuden",
+        // Decision 2077, Kyoto's racecourse (`sink` 5.25 m, a box 368 by
+        // 278 m): this measure reads the ground before it is levelled, up to
+        // 0.77 m higher than at its middle, which it takes for its floor. On
+        // the ground the map draws, cut away in its sunken parade ring
+        // (`terraces`), none is over a step or a floor of it
+        // (`Map3DKyotoRacecourseTests`).
+        "jp-landmark-kyoto-racecourse",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

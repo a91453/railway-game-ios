@@ -1,5 +1,5 @@
 /// Decision 941: a level crossing's road surface, from the reference's
-/// procedural landscape (`a91453/railway-reference-private`
+/// procedural landscape (the private reference repository's
 /// `Railway/rail-reference/regions/taiwan/source/landscape-engine/engine/integration/level-crossing.js`,
 /// `levelCrossingGeometry`), on the crossings decision 263 finds
 /// (``Map3DLevelCrossing``): the road's own surface over the rails, a

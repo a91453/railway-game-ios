@@ -2,7 +2,7 @@
 // Fukuoka map: the main hall (御本殿, 1591), its two-storeyed gate
 // (楼門) and the three bridges over the Shinji pond (心字池), arched, flat
 // and arched. Modelled by the local studio from photographs and
-// OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/jp-dazaifu-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-dazaifu.md`), the hall and the gate with their
 // +x along the precinct's 91.8°, and written here by

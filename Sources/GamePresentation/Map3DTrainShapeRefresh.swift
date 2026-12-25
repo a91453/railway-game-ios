@@ -339,7 +339,7 @@ extension StationKitBuilder {
         guard kept.count>=3 else { return }
         face(kept,inside:inside,color:color)
     }
-    /// Twelve-vertex rounded rectangle, shared only by this Codex recipe.
+    /// Twelve-vertex rounded rectangle, shared only by this recipe.
     private func refreshRoundedOutline(x: Float,y: Float,width: Float,height: Float,radius: Float)->[(Float,Float)] {
         let r=min(radius,min(width,height)/2)
         let corners: [(Float,Float,Float)]=[(x+width/2-r,y+height/2-r,0),(x-width/2+r,y+height/2-r,90),(x-width/2+r,y-height/2+r,180),(x+width/2-r,y-height/2+r,270)]

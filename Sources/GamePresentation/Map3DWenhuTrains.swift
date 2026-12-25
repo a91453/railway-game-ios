@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1123: the Wenhu line's two fleets, Matra's VAL256 and
 /// Bombardier's 370 (the INNOVIA APM256), as the local studio modelled
-/// them from photographs (`a91453/railway-assets-private-2`,
+/// them from photographs (the private assets repository,
 /// `game-art-previews/docs/art/trtc-wenhu-val256-370-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/trtc-wenhu-val256-370.md`),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). They

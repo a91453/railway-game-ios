@@ -1,7 +1,7 @@
 // Terukuni Shrine Haiden and cloister (照國神社拜殿), the 1958 copper-roofed
 // worship hall, courtyard cloister and main hall at the foot of Shiroyama on
 // the Fukuoka map. Modelled by the local studio from photographs and OSM
-// relation 19656461 (`a91453/railway-assets-private-2`
+// relation 19656461 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 58.4° anticlockwise (+x along 31.6°, -y facing 121.6° along the south-east

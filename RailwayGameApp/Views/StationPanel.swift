@@ -3718,7 +3718,7 @@ private struct SplitFlapTile: View {
 }
 
 /// Decision 1094: gentle live pulse indicator for boarding/imminent departures.
-/// Stays static when Reduce Motion is enabled (Decision 253 / `.claude/skills/motion`).
+/// Stays static when Reduce Motion is enabled (Decision 253 / `.agents/skills/motion`).
 private struct PIDSPulseDot: View {
     let color: Color
     let reduceMotion: Bool

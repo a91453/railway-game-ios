@@ -22,7 +22,7 @@ import Map3DMeshData
 /// up to 4 degrees to each other on a curve keep apart (the real
 /// commuter car has a narrow gangway, not a hood all round); and only the
 /// lamps a train shows at each end lit (``Map3DTrainSet/litEnd(_:leading:)``).
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/keikyu-new1000-2026-11/revision-6`, written
 /// here by `tools/train-models/glb_to_swift.py`, ``encoded``.)
 public enum Map3DKeikyuNew1000 {

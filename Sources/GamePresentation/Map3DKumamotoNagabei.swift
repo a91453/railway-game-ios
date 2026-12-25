@@ -1,7 +1,7 @@
 // Decision 1018 (續 7): Kumamoto Castle's Nagabei (熊本城長塀), the 242.44 m
 // black-and-white plaster wall and curving stone wall (ishigaki) along the
 // north bank of the Tsuboi River on the Fukuoka map's south end. Modelled by
-// the local studio from photographs (`a91453/railway-assets-private-2`
+// the local studio from photographs (the private assets repository's
 // `game-art-previews/docs/art/kumamoto-nagabei-2026-11/revision-1`; lessons
 // in `docs/studio/lessons/kumamoto-nagabei.md`), turned 21.3° anticlockwise
 // (+x along bearing 68.7° of OSM way 375783919) and written by

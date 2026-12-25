@@ -3,7 +3,7 @@
 // pack): Japan's largest tree, a Special Natural Monument standing
 // 30.00 m tall with buttress roots 33.5 m round. An AI-generated model
 // (Meshy, from a written description only, no photograph), simplified
-// and recoloured by the local studio (`a91453/railway-assets-private-2`
+// and recoloured by the local studio (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-tree-kamou-ookusu-2026-12/revision-2`,
 // #1110; lessons in `docs/studio/lessons/kagoshima-tree-kamou-ookusu.md`).
 // Its iconic buttress-root cleft faces +x; turned 90° clockwise

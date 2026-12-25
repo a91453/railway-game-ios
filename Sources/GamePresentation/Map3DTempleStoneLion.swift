@@ -6,7 +6,7 @@ import Map3DMeshData
 ///
 /// Their shape follows the owner's Meshy model (text-to-3D, so the
 /// data-source page says it is generated), rebuilt for the game by the
-/// local studio and passed by its review (`a91453/railway-assets-private-2`
+/// local studio and passed by its review (the private assets repository's
 /// `game-art-previews/docs/art/temple-stone-lion-2026-11/revision-3`,
 /// branch `studio/temple-stone-lion-r2`; lessons in
 /// `docs/studio/lessons/temple-stone-lion.md`). Written here by
