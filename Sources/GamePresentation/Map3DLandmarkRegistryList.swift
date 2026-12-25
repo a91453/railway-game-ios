@@ -301,6 +301,7 @@ extension Map3DLandmarkRegistry {
         Map3DKaohsiungNationalStadium.registration,
         Map3DNationalTaiwanMuseum.registration,
         Map3DTaichungPrefecturalHall.registration,
+        Map3DOldTakaoStation.registration,
         Map3DGreatHarborBridge.registration,
         Map3DHigashiHonganji.registration,
         Map3DNagasakiSofukuji.registration,
