@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark kumamoto-castle-uto-yagura: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kumamoto-castle-uto-yagura" : {
-      "hash" : "19e6b0469d58a59d",
-      "triangles" : 800
+      "hash" : "d20032be8169cac3",
+      "triangles" : 2198
     },
     "kumamoto-castle-uto-yagura-far" : {
-      "hash" : "355712e68decd609",
-      "triangles" : 200
+      "hash" : "2fc62875e0263031",
+      "triangles" : 978
     }
   }
 }
