@@ -318,5 +318,6 @@ extension Map3DLandmarkRegistry {
         Map3DUmekojiRoundhouse.registration,
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
+        Map3DHirakataParkFerrisWheel.registration,
     ]
 }
