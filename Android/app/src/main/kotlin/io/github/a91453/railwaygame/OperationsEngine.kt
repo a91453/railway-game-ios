@@ -193,7 +193,8 @@ internal object OperationsEngine {
 
     /**
      * Sets the economy mode. Becoming managed opens the accounts now. The
-     * caller clears the passenger plan cache and refreshes land demand.
+     * caller forgets earlier request calls via [RequestsEngine.forgetEarlierRequestCalls]
+     * (decision 2172), clears the passenger plan cache, and refreshes land demand.
      */
     fun setEconomyMode(world: OperationsWorld, mode: EconomyMode): OperationsWorld {
         val openedAt = if (mode == EconomyMode.MANAGEMENT && world.accounts.mode != EconomyMode.MANAGEMENT) {
