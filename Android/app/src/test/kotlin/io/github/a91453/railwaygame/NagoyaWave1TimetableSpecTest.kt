@@ -519,7 +519,7 @@ class NagoyaWave1TimetableSpecTest {
 
     // region Part 2: the Swift source
 
-    private fun swiftPattern(call: SwiftCall) = NagoyaWave1ServicePattern(
+    private fun swiftPattern(call: NagoyaWave1SwiftCall) = NagoyaWave1ServicePattern(
         id = call["id"] as String, gameService = call["gameService"] as String, stops = call["stops"].strings, partialStops = call["partialStops"].strings,
         peakTph = call["peakTph"]?.int, offpeakTph = call["offpeakTph"]?.int, lateNightTph = call["lateNightTph"]?.int,
         oneWaySeconds = call["oneWaySeconds"].int, planningSpeedKmh = call["planningSpeedKmh"]?.int,
@@ -532,7 +532,7 @@ class NagoyaWave1TimetableSpecTest {
         assertEquals(listOf("meitetsuTA", "tokaido", "chuo", "kintetsuNagoya", "higashiyama", "meijo", "aonami"), names)
         assertEquals(names.size, Spec.lines.size)
         for ((name, line) in names.zip(Spec.lines)) {
-            val call = NagoyaWave1Sources.swiftValue(swift, "static let $name") as SwiftCall
+            val call = NagoyaWave1Sources.swiftValue(swift, "static let $name") as NagoyaWave1SwiftCall
             val ios = NagoyaWave1LineOperations(
                 id = call["id"] as String, peakTph = call["peakTph"].int, peakHeadwayMin = call["peakHeadwayMin"].double,
                 offpeakTph = call["offpeakTph"].int, offpeakHeadwayMin = call["offpeakHeadwayMin"].double, lateNightTph = call["lateNightTph"].int,
@@ -546,10 +546,10 @@ class NagoyaWave1TimetableSpecTest {
 
     @Test
     fun theSwiftLoopAirportTransfersAndShinkansenAreThese() {
-        val loop = NagoyaWave1Sources.swiftValue(swift, "static let meijoLoop") as SwiftCall
+        val loop = NagoyaWave1Sources.swiftValue(swift, "static let meijoLoop") as NagoyaWave1SwiftCall
         val order = SwiftName("NagoyaWave1WiringSpec.meijo.loopOrder")
         assertEquals(order, loop["clockwise"])
-        assertEquals(SwiftCall("Array", listOf(null to SwiftCall("${order.name}.reversed", emptyList()))), loop["counterClockwise"])
+        assertEquals(NagoyaWave1SwiftCall("Array", listOf(null to NagoyaWave1SwiftCall("${order.name}.reversed", emptyList()))), loop["counterClockwise"])
         assertEquals(
             NagoyaWave1LoopOperations(
                 lineID = loop["lineID"] as String, referenceStation = loop["referenceStation"] as String,
@@ -559,7 +559,7 @@ class NagoyaWave1TimetableSpecTest {
             ),
             Spec.meijoLoop,
         )
-        val express = NagoyaWave1Sources.swiftValue(swift, "static let airportExpress") as SwiftCall
+        val express = NagoyaWave1Sources.swiftValue(swift, "static let airportExpress") as NagoyaWave1SwiftCall
         assertEquals(
             NagoyaWave1AirportExpress(
                 lineID = express["lineID"] as String, pattern = express["pattern"] as String, origin = express["origin"] as String,
@@ -578,7 +578,7 @@ class NagoyaWave1TimetableSpecTest {
             )
         }
         assertEquals(transfers, Spec.transfers)
-        val link = NagoyaWave1Sources.swiftValue(swift, "static let shinkansen") as SwiftCall
+        val link = NagoyaWave1Sources.swiftValue(swift, "static let shinkansen") as NagoyaWave1SwiftCall
         assertEquals(
             NagoyaWave1ShinkansenLink(
                 system = link["system"] as String, inWave1 = link["inWave1"] as Boolean, portals = link["portals"].strings,
@@ -590,7 +590,7 @@ class NagoyaWave1TimetableSpecTest {
         )
         val pending = NagoyaWave1Sources.swiftValue(swift, "static let pendingItems: [NagoyaWave1TimetablePendingItem]").calls
         assertEquals(pending.map { NagoyaWave1TimetablePendingItem(it.at(0) as String, it.at(1) as String) }, Spec.pendingItems)
-        assertEquals(1, (NagoyaWave1Sources.swiftValue(swift, "static let timetable") as SwiftCall)["version"].int)
+        assertEquals(1, (NagoyaWave1Sources.swiftValue(swift, "static let timetable") as NagoyaWave1SwiftCall)["version"].int)
     }
 
     @Test
