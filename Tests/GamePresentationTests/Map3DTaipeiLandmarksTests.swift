@@ -449,7 +449,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(built.keys), [station])
         XCTAssertEqual(triangles(builder.nearMeshes), station.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes), station.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.keptColours.contains(Self.flatRoof))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Self.flatRoof) })
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-300), through: 300, by: 2).map { middle + Map3DPoint($0, 0, 40) }
         var blocked = self.builder(world)
@@ -564,7 +564,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(Set(built.keys), baySet)
         XCTAssertEqual(triangles(builder.nearMeshes), baySet.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), baySet.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
-        XCTAssertTrue(builder.keptColours.contains(green))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(green) })
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
@@ -636,7 +636,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(taken.count, 4)
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         XCTAssertTrue(taken.contains(builder.chunk(of: middle)))
-        XCTAssertTrue(builder.keptColours.contains(brown))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(brown) })
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
         blocked.state.track.trackLines = [(line, .surface)]
@@ -688,7 +688,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
                        roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
         XCTAssertEqual(triangles(builder.farMeshes),
                        roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.keptColours.contains(Map3DPalette.hallWalls[0]))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DPalette.hallWalls[0]) })
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
         let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
         var blocked = self.builder(world)
@@ -808,7 +808,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertEqual(triangles(builder.nearMeshes), built.keys.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
         XCTAssertEqual(triangles(builder.farMeshes), built.keys.reduce(0) { $0 + $1.model(full: false).indices.count / 3 })
         XCTAssertTrue(builder.closeMeshes.isEmpty)
-        XCTAssertTrue(builder.keptColours.contains(Self.crownTrim))
+        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Self.crownTrim) })
         // Its 184 m by 160 m of ground: three 64 m cells each way at least.
         XCTAssertGreaterThanOrEqual(taken.count, 9)
         let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)

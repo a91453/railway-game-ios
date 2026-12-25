@@ -5,7 +5,7 @@ description: 收購真實路線怎麼鋪（RealLineLaying、RealLineAcquisition�
 
 # 收購鋪線：公開的程式規則
 
-共站對齊原則、探針細節、跨系統／高架地下分層規則與歷次鋪線教訓表，2026-12-06 搬至私有庫 `a91453/railway-assets-private-2`（`../railway-assets-private-2/docs/studio/skills/real-line-laying.md`）。**改鋪線規則或加新地圖路線之前先讀那一份**；這裡只留公開程式入口與必跑測試。
+共站對齊原則、探針細節、跨系統／高架地下分層規則與歷次鋪線教訓表，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/real-line-laying.md`。**改鋪線規則或加新地圖路線之前先讀那一份**；這裡只留公開程式入口與必跑測試。
 
 ## 公開程式規則與檢查
 

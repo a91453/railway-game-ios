@@ -298,12 +298,16 @@ extension Map3DLandmarkRegistry {
         Map3DDajiaJennLannTemple.registration,
         Map3DKobeMaritimeMuseum.registration,
         Map3DKyoceraDomeOsaka.registration,
+        Map3DTodaijiDaibutsuden.registration,
         Map3DKaohsiungNationalStadium.registration,
         Map3DNationalTaiwanMuseum.registration,
         Map3DTaichungPrefecturalHall.registration,
+        Map3DOldTakaoStation.registration,
         Map3DGreatHarborBridge.registration,
+        Map3DHigashiHonganji.registration,
         Map3DNagasakiSofukuji.registration,
         Map3DNagasakiSuwaShrine.registration,
+        Map3DSanjusangendo.registration,
         Map3DShitennoji.registration,
         Map3DTaipeiEastGate.registration,
         Map3DYasakaShrine.registration,
@@ -312,5 +316,6 @@ extension Map3DLandmarkRegistry {
         Map3DHeijoSuzakumon.registration,
         Map3DRinkuGateTower.registration,
         Map3DUmekojiRoundhouse.registration,
+        Map3DOsakaCentralPublicHall.registration,
     ]
 }

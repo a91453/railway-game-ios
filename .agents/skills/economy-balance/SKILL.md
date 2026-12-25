@@ -5,7 +5,7 @@ description: 經濟與平衡怎麼量、怎麼判：改票價、成本、需求�
 
 # 經濟與平衡的量測：公開的程式規則
 
-完整的平衡目標來源、各項報告情境、前後對照流程、檢視面向與判定標準，2026-12-06 搬至私有庫 `a91453/railway-assets-private-2`（`../railway-assets-private-2/docs/studio/skills/economy-balance.md`）。**改到錢、運量或城市成長規則之前先讀那一份**；這裡只留公開報告測試指令與必要檢查。
+完整的平衡目標來源、各項報告情境、前後對照流程、檢視面向與判定標準，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/economy-balance.md`。**改到錢、運量或城市成長規則之前先讀那一份**；這裡只留公開報告測試指令與必要檢查。
 
 ## 公開程式規則與檢查
 
