@@ -574,17 +574,9 @@ struct Map3DPreviewScreen: View {
             feed.update(session: session, palette: scenePalette)
         }
         // Decision 795: a line put in the Christmas livery, or out of it,
-        // at once, paused too.
-        .onChange(of: session.christmasLiveryLines) { _, _ in
+        // at once, paused too. Decision 2173: and the opening livery.
+        .onChange(of: [session.christmasLiveryLines, session.openingLiveryLines]) { _, _ in
             feed.update(session: session, palette: scenePalette)
-        }
-        // Decision 2173: and the opening livery.
-        .onChange(of: session.openingLiveryLines) { _, _ in
-            feed.update(session: session, palette: scenePalette)
-        }
-        // Decision 2173: riding along with a train is an opening mission.
-        .onChange(of: session.followedTrain?.id, initial: true) { _, train in
-            if train != nil { session.noteOpeningDeed(.rode) }
         }
         // Decision 983: and a line's trains repainted.
         .onChange(of: session.trainPaintChosen) { _, _ in
@@ -3320,6 +3312,10 @@ private struct Map3DToolWatch: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: session.map3DQuickBuildTool) { _, tool in quickToolChanged(tool) }
+            // Decision 2173: riding along with a train is an opening mission.
+            .onChange(of: session.followedTrain?.id, initial: true) { _, train in
+                if train != nil { session.noteOpeningDeed(.rode) }
+            }
             .onChange(of: session.isFollowingVehicle) { _, follows in
                 if follows { startedFollowing() }
             }
