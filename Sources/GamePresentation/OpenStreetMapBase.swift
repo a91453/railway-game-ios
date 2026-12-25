@@ -25,13 +25,24 @@ public enum OpenStreetMapBase {
     /// the Traditional name, else the Chinese, else the local one (Taiwan's
     /// own); in English the English name, else the Latin, else the local; in
     /// Japanese the Japanese name, else as in English.
-    public static func labelText(in language: DisplayLanguage) -> [Any] {
+    ///
+    /// Decision 2186: `isJapan`, on a map of Japan (``isJapan(at:)``), whose
+    /// local names are Japanese already, they come before the English: the
+    /// tiles there say 大阪市 in `name` and have no `name:ja`.
+    public static func labelText(in language: DisplayLanguage, isJapan: Bool) -> [Any] {
         let keys = switch language {
         case .english: ["name:en", "name_en", "name:latin", "name"]
         case .traditionalChinese: ["name:zh-Hant", "name:zh", "name"]
+        case .japanese where isJapan: ["name:ja", "name", "name:en", "name_en", "name:latin"]
         case .japanese: ["name:ja", "name:en", "name_en", "name:latin", "name"]
         }
         return ["coalesce"] + keys.map { ["get", $0] as [Any] }
+    }
+
+    /// Whether the real-world map round `anchor` is one of Japan. Looks
+    /// through the countries' borders: once for a map, not in every frame.
+    public static func isJapan(at anchor: GeoAnchor) -> Bool {
+        CountryLookup.country(at: anchor) == "JP"
     }
 
     /// Whether a style layer's text expression (its JSON form) shows a

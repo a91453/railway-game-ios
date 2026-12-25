@@ -935,7 +935,7 @@ private fun rememberBackdrop(
                 from.files.mapNotNull { runCatching { it.mapArchive() }.getOrNull() }
             }
             runCatching {
-                NetworkOverviewBackdrop.open(archives, geo, within) { at ->
+                NetworkOverviewBackdrop.open(archives, geo, within, isJapan = region?.isJapan == true) { at ->
                     people.placed?.let { NetworkOverviewPlace.peopleNear(at, it) } ?: 0L
                 }
             }.getOrNull()?.let(::DrawnBackdrop)

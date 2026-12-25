@@ -17,13 +17,35 @@ final class OpenStreetMapBaseTests: XCTestCase {
             try XCTUnwrap(String(data: JSONSerialization.data(withJSONObject: object), encoding: .utf8))
         }
         XCTAssertEqual(
-            try json(OpenStreetMapBase.labelText(in: .traditionalChinese)),
+            try json(OpenStreetMapBase.labelText(in: .traditionalChinese, isJapan: false)),
             #"["coalesce",["get","name:zh-Hant"],["get","name:zh"],["get","name"]]"#
         )
         XCTAssertEqual(
-            try json(OpenStreetMapBase.labelText(in: .english)),
+            try json(OpenStreetMapBase.labelText(in: .english, isJapan: false)),
             #"["coalesce",["get","name:en"],["get","name_en"],["get","name:latin"],["get","name"]]"#
         )
+    }
+
+    /// Decision 2186: Japan's local names are Japanese, and come before the
+    /// English ones in a Japanese interface; elsewhere, and in the other
+    /// languages, nothing changes.
+    func testAJapaneseInterfaceNamesJapanInJapanese() throws {
+        func keys(_ language: DisplayLanguage, isJapan: Bool) -> [String] {
+            OpenStreetMapBase.labelText(in: language, isJapan: isJapan).compactMap { ($0 as? [Any])?.last as? String }
+        }
+        XCTAssertEqual(keys(.japanese, isJapan: true), ["name:ja", "name", "name:en", "name_en", "name:latin"])
+        XCTAssertEqual(keys(.japanese, isJapan: false), ["name:ja", "name:en", "name_en", "name:latin", "name"])
+        for language in [DisplayLanguage.english, .traditionalChinese] {
+            XCTAssertEqual(keys(language, isJapan: true), keys(language, isJapan: false))
+        }
+        // The maps as their packs lay them down, and Taiwan's.
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Resources/MapPacks")
+        for (folder, isJapan) in [("kansai", true), ("fukuoka", true), ("hongkong", false), ("rovaniemi", false)] {
+            let extent = try MapPack.extent(ofManifest: Data(contentsOf: packs.appendingPathComponent("\(folder)/pack.json")))
+            XCTAssertEqual(OpenStreetMapBase.isJapan(at: try XCTUnwrap(extent.anchor)), isJapan, folder)
+        }
+        XCTAssertFalse(OpenStreetMapBase.isJapan(at: WholeTaiwan.anchor))
     }
 
     /// OpenFreeMap's place labels (Latin over local) are names; road
