@@ -157,6 +157,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // their paving the map cuts it away (`terraces`), which this measure
         // does not read (`Map3DNagasakiTemplesTests`).
         "jp-landmark-sofukuji-nagasaki", "jp-landmark-chinzei-suwa-shrine",
+        // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
+        // a ravine: this measure reads the ground before the surveyed one
+        // is laid and the ravine and courts are cut, and takes the ground at
+        // the middle for the floor of halls that stand 6 m apart in height.
+        // As the map draws it the ground is over none of their steps
+        // (`Map3DTofukujiTests`).
+        "jp-landmark-tofukuji",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
