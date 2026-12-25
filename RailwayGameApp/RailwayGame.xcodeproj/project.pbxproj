@@ -263,6 +263,7 @@
 		A6BE3F0BE2C0F8D6B5BB4B23 /* ToolbarSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62092ABB8C906B420B7E61B /* ToolbarSmokeTests.swift */; };
 		A76D3CC09845C96D375B9D4B /* rain-typhoon.caf in Resources */ = {isa = PBXBuildFile; fileRef = 284ACFB4CDE85B405F4FC6FA /* rain-typhoon.caf */; };
 		A86EA8E8814BBC08359FBB7A /* rail-crossing-bell.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E99CAC52389023EE494B6290 /* rail-crossing-bell.m4a */; };
+		A8988BEEBF7CF230CB40E11A /* TimelapsePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D25060E1D168F11CE7A9130C /* TimelapsePlayerView.swift */; };
 		A904805EE220E391FA3C4618 /* taiwan_coverage.dat in Resources */ = {isa = PBXBuildFile; fileRef = CF26D5EFF8FE10DB6A8376C9 /* taiwan_coverage.dat */; };
 		A948AFEE87E21806376AA8C4 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B5995200C877BF409F730A8 /* WhatsNewView.swift */; };
 		A9A3365D9A4854B08E017B50 /* QACommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DEB0FCB613FDA5F2D1C95D2 /* QACommandRunner.swift */; };
@@ -761,6 +762,7 @@
 		D0457A07A85DB26281EAE254 /* run-motor-brake-30.caf */ = {isa = PBXFileReference; path = "run-motor-brake-30.caf"; sourceTree = "<group>"; };
 		D129610F8191026E87FF4557 /* real_buses_HsinchuCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_HsinchuCounty.json; sourceTree = "<group>"; };
 		D14E8284EA4A921AA1DFDBD4 /* env-wave-02.m4a */ = {isa = PBXFileReference; path = "env-wave-02.m4a"; sourceTree = "<group>"; };
+		D25060E1D168F11CE7A9130C /* TimelapsePlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelapsePlayerView.swift; sourceTree = "<group>"; };
 		D2D657C1161282C2624EADB0 /* kenney-ui-confirm.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "kenney-ui-confirm.wav"; sourceTree = "<group>"; };
 		D3F1D7EBF3CF732D32142732 /* real_buses_KinmenCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_KinmenCounty.json; sourceTree = "<group>"; };
 		D490F999E435A0570BE04635 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -1080,6 +1082,7 @@
 				A78EE664114638279C7BCC3A /* StationStampPassportView.swift */,
 				3934A6F628AA98414B2B952D /* Theme.swift */,
 				66DEEFE5F63CD7DD3B715B3B /* TickStable.swift */,
+				D25060E1D168F11CE7A9130C /* TimelapsePlayerView.swift */,
 				BBBC6A819CE29EEBC4FD844A /* TimetableEditor.swift */,
 				E95E148A603B48CD12C8A714 /* TodaySettlementsSection.swift */,
 				9BDC97F7CE4B4CD1486F8245 /* TourismPanel.swift */,
@@ -1888,6 +1891,7 @@
 				6C858F97E4320832D80DC4C3 /* StationStampPassportView.swift in Sources */,
 				F86D215344F8BC5B6E8955AD /* Theme.swift in Sources */,
 				C1EFF57A2944814982E3D1E7 /* TickStable.swift in Sources */,
+				A8988BEEBF7CF230CB40E11A /* TimelapsePlayerView.swift in Sources */,
 				C61BAB200CEB800C0F50B796 /* TimetableEditor.swift in Sources */,
 				8FBF6253CD6BFB1226209F25 /* TodaySettlementsSection.swift in Sources */,
 				B66C11081A6C43C87B222D37 /* TourismPanel.swift in Sources */,
