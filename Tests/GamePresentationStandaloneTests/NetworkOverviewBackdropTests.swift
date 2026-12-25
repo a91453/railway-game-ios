@@ -5,7 +5,8 @@ import XCTest
 
 /// Decision 1999: the real place under the network overview: that it lies
 /// where the game's own things do on all five real maps, at every zoom, that
-/// a map with no real place has none, and that it costs a bounded amount.
+/// a map with no real place has none, and that it costs a bounded amount;
+/// decision 2175: that a map in parts is drawn whole as far as they reach.
 final class NetworkOverviewBackdropTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     private static let resources = root.appendingPathComponent("RailwayGameApp/Resources")
@@ -160,6 +161,164 @@ final class NetworkOverviewBackdropTests: XCTestCase {
         }
     }
 
+    // MARK: - A map in parts (decision 2175)
+
+    /// Cities far apart on the two maps that come in parts, with the sea or
+    /// the lake beside each.
+    private static let cities = [
+        "Kansai": [("大阪市", 34.6937, 135.5023), ("京都市", 35.0116, 135.7681), ("神戶市", 34.6901, 135.1955), ("奈良市", 34.6851, 135.8048),
+                   ("大津市", 35.0045, 135.8686), ("和歌山市", 34.2306, 135.1708)],
+        "Kyushu": [("福岡市", 33.5902, 130.4017), ("熊本市", 32.8032, 130.7079), ("長崎市", 32.7503, 129.8779), ("鹿兒島市", 31.5969, 130.5571),
+                   ("大分市", 33.2396, 131.6093), ("宮崎市", 31.9077, 131.4202)],
+    ]
+
+    /// The iPad's overview, upright and on its side.
+    private static let iPads = [ScreenSize(width: 820, height: 1_000), ScreenSize(width: 1_180, height: 760)]
+
+    private static func partFolders(_ folder: String) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: packs().path).filter { $0.hasPrefix(folder + "-") }.sorted()
+    }
+
+    /// `region`'s backdrop with only `parts` beside its own file downloaded,
+    /// those `damaged` with nothing in them that can be read.
+    private static func backdrop(_ region: Region, parts: [String], damaged: Set<String> = []) throws -> NetworkOverviewBackdrop {
+        let place = try place(region), folder = try XCTUnwrap(region.folder)
+        let cities = try ([folder] + parts).map { name in
+            var data = try mapped(packs().appendingPathComponent("\(name)/basemap.pmtiles"))
+            if damaged.contains(name) {
+                let start = data.startIndex + (try PMTilesArchive(data: data)).tileDataOffset
+                data = data[..<start] + Data(count: data.endIndex - start)
+            }
+            return data
+        }
+        let tiles = try BaseMapTiles(data: mapped(resources.appendingPathComponent("BaseMap/taiwan.pmtiles")), cities: cities)
+        return try XCTUnwrap(NetworkOverviewBackdrop(baseMap: tiles, frame: place.frame, region: place.region, population: nil), region.name)
+    }
+
+    /// The cities of ``cities`` whose name and main roads are on `tiles`.
+    private func drawn(_ region: Region, on tiles: [NetworkOverviewBackdrop.Tile], of backdrop: NetworkOverviewBackdrop) throws -> Set<String> {
+        let frame = try Self.place(region).frame, reach = 15_000 * Self.metre
+        return Set(try XCTUnwrap(Self.cities[region.name]).filter { city in
+            let at = frame.worldPosition(latitude: city.1, longitude: city.2)
+            func isNear(_ x: Double, _ y: Double) -> Bool { abs(x - at.x) < reach && abs(y - at.y) < reach }
+            return tiles.contains { tile in tile.places.contains { $0.name(in: .traditionalChinese) == city.0 && isNear($0.point.x, $0.point.y) } }
+                && tiles.contains { tile in
+                    let area = backdrop.area(of: tile.id), unit = area.width / NetworkOverviewBackdrop.Tile.side
+                    return (tile.roads[.motorway] ?? []).joined().contains { isNear(area.minX + Double($0.x) * unit, area.minY + Double($0.y) * unit) }
+                }
+        }.map(\.0))
+    }
+
+    private func assertNoPlaceTwice(_ tiles: [NetworkOverviewBackdrop.Tile], _ message: String) {
+        var points: [String: [MiniMap.WorldPoint]] = [:]
+        for place in tiles.flatMap(\.places) {
+            let name = place.name(in: .traditionalChinese)
+            for other in points[name] ?? [] {
+                XCTAssertGreaterThan(max(abs(other.x - place.point.x), abs(other.y - place.point.y)), 500 * Self.metre, "\(name) twice: \(message)")
+            }
+            points[name, default: []].append(place.point)
+        }
+    }
+
+    /// What reading a tile from the first part that has it rests on.
+    func testNoTileIsInTwoParts() throws {
+        for region in Self.regions where Self.cities[region.name] != nil {
+            let backdrop = try Self.backdrop(region)
+            XCTAssertEqual(backdrop.archives.count, region.name == "Kansai" ? 6 : 8)
+            var ids = backdrop.wholeMap
+            while let zoom = ids.first?.zoom, zoom <= 11 {
+                for id in ids {
+                    let holders = try backdrop.archives.count { try $0.tile(zoom: id.zoom, x: id.x, y: id.y) != nil }
+                    XCTAssertEqual(holders, 1, "\(region.name) \(id)")
+                }
+                ids = ids.flatMap(\.children).filter { backdrop.area(of: $0).intersects(backdrop.region) }
+            }
+        }
+    }
+
+    func testAMapWithAllItsPartsShowsEveryCityBeforeAnythingIsBuilt() throws {
+        for region in Self.regions {
+            guard let cities = Self.cities[region.name] else { continue }
+            let backdrop = try Self.backdrop(region)
+            for size in Self.sizes + Self.iPads {
+                let view = NetworkOverviewProjection(region: backdrop.region, size: size)
+                let tiles = backdrop.tiles(for: view).map(backdrop.read)
+                XCTAssertTrue(tiles.allSatisfy { !$0.water.isEmpty }, "\(region.name) \(size): the sea or a lake on each")
+                XCTAssertEqual(try drawn(region, on: tiles, of: backdrop), Set(cities.map(\.0)), "\(region.name) \(size)")
+                assertNoPlaceTwice(tiles, "\(region.name) \(size)")
+            }
+            let whole = backdrop.wholeMap.map(backdrop.read)
+            XCTAssertEqual(try drawn(region, on: whole, of: backdrop), Set(cities.map(\.0)), "\(region.name): the whole map's")
+        }
+    }
+
+    /// With Shiga's part and not Kyoto's, which has the tile that Osaka,
+    /// Kyoto and Kobe are on, that tile was drawn from the smaller ones there
+    /// are and blank between them, though Shiga's has all of it one level out.
+    func testWhereAPartIsMissingTheLargerTileIsDrawn() throws {
+        let region = Self.regions[3], backdrop = try Self.backdrop(region, parts: ["kansai-shiga"])
+        for size in Self.sizes + Self.iPads {
+            let view = NetworkOverviewProjection(region: backdrop.region, size: size)
+            let tiles = backdrop.tiles(for: view).map(backdrop.read)
+            XCTAssertEqual(try drawn(region, on: tiles, of: backdrop).subtracting(["和歌山市"]), ["大阪市", "京都市", "神戶市", "奈良市", "大津市"], "\(size)")
+            assertNoPlaceTwice(tiles, "\(size)")
+            XCTAssertLessThanOrEqual(tiles.reduce(0) { $0 + $1.pointCount }, 40_000)
+            // Maizuru's bay, on a tile of Kyoto's; Nara's hills, of Nara's.
+            for (at, wet) in [((35.60, 135.35), true), ((34.45, 135.95), false)] {
+                let point = backdrop.frame.worldPosition(latitude: at.0, longitude: at.1)
+                XCTAssertEqual(isWet(point.x, point.y, in: tiles, of: backdrop), wet, "\(at) \(size)")
+            }
+        }
+        // Close up as well, all of a tile from far out.
+        let kyoto = backdrop.frame.worldPosition(latitude: 35.0116, longitude: 135.7681)
+        var view = NetworkOverviewProjection(region: backdrop.region, size: Self.sizes[1]).zoomed(by: 12)
+        let on = view.screenPoint(worldX: kyoto.x, worldY: kyoto.y)
+        view = view.panned(byX: 201 - on.x, y: 360 - on.y)
+        XCTAssertTrue(try drawn(region, on: backdrop.tiles(for: view).map(backdrop.read), of: backdrop).contains("京都市"))
+    }
+
+    /// Whichever parts there are, none takes away what the others show.
+    func testEveryPartAddsToTheMapAndOneDamagedIsAsOneMissing() throws {
+        for region in Self.regions where Self.cities[region.name] != nil {
+            let folder = try XCTUnwrap(region.folder)
+            let view = NetworkOverviewProjection(region: try Self.place(region).region, size: Self.iPads[0])
+            func seen(_ parts: [String], damaged: Set<String> = []) throws -> Set<String> {
+                let backdrop = try Self.backdrop(region, parts: parts, damaged: damaged)
+                let tiles = backdrop.tiles(for: view).map(backdrop.read)
+                assertNoPlaceTwice(tiles, "\(parts) \(damaged)")
+                for city in Self.cities[region.name] ?? [] {
+                    let at = backdrop.frame.worldPosition(latitude: city.1, longitude: city.2)
+                    XCTAssertFalse(isWet(at.x, at.y, in: tiles, of: backdrop), "\(city.0) is no sea: \(parts) \(damaged)")
+                }
+                return try drawn(region, on: tiles, of: backdrop)
+            }
+            let all = try Self.partFolders(folder)
+            let base = try seen([])
+            XCTAssertTrue(base.contains(region.name == "Kansai" ? "大阪市" : "福岡市"), "\(base)")
+            for part in all {
+                XCTAssertTrue(try seen([part]).isSuperset(of: base), part)
+                let without = all.filter { $0 != part }
+                XCTAssertEqual(try seen(all, damaged: [part]), try seen(without), part)
+            }
+        }
+    }
+
+    func testWhatIsCutToASquareStaysInItAndClosed() {
+        typealias Point = NetworkOverviewBackdrop.Point
+        func points(_ values: [(Float, Float)]) -> [Point] { values.map { Point(x: $0.0, y: $0.1) } }
+        let square = NetworkOverviewBackdrop.Square(corner: Point(x: 0, y: 0), side: 100)
+        // In, out and in again; past a corner; along it all.
+        XCTAssertEqual(NetworkOverviewBackdrop.cut(points([(50, 50), (150, 50), (150, 80), (50, 80)]), to: square),
+                       [points([(50, 50), (100, 50)]), points([(100, 80), (50, 80)])])
+        XCTAssertEqual(NetworkOverviewBackdrop.cut(points([(-50, 10), (150, 10)]), to: square), [points([(0, 10), (100, 10)])])
+        XCTAssertTrue(NetworkOverviewBackdrop.cut(points([(-50, 40), (40, -60)]), to: square).isEmpty)
+        XCTAssertTrue(NetworkOverviewBackdrop.cut(points([(-50, -10), (150, -10)]), to: square).isEmpty)
+        let around = NetworkOverviewBackdrop.cutRing(points([(-50, -50), (150, -50), (150, 150), (-50, 150), (-50, -50)]), to: square)
+        XCTAssertEqual(around.first, around.last)
+        XCTAssertEqual(Set(around), Set(points([(0, 0), (100, 0), (100, 100), (0, 100)])))
+        XCTAssertTrue(NetworkOverviewBackdrop.cutRing(points([(200, 0), (300, 0), (300, 90), (200, 0)]), to: square).isEmpty)
+    }
+
     // MARK: - Where there is none
 
     func testAMapWithNoRealPlaceOrNoFileKeepsItsPlainGround() throws {
@@ -243,7 +402,7 @@ final class NetworkOverviewBackdropTests: XCTestCase {
         func points(_ values: [(Float, Float)]) -> [Point] { values.map { Point(x: $0.0, y: $0.1) } }
         // A river's mouth, cut 64 past the tile's left and lower edges.
         let ring = points([(-64, 100), (500, 200), (600, 4_160), (-64, 4_160), (-64, 100)])
-        XCTAssertEqual(NetworkOverviewBackdrop.edges(of: ring, within: (Point(x: 0, y: 0), 4_096)), [points([(-64, 100), (500, 200), (600, 4_160)])])
+        XCTAssertEqual(NetworkOverviewBackdrop.edges(of: ring, within: .init(corner: Point(x: 0, y: 0), side: 4_096)), [points([(-64, 100), (500, 200), (600, 4_160)])])
         for region in Self.regions {
             let backdrop = try Self.backdrop(region), place = try Self.place(region)
             for id in backdrop.tiles(for: NetworkOverviewProjection(region: place.region, size: Self.sizes[1])) {

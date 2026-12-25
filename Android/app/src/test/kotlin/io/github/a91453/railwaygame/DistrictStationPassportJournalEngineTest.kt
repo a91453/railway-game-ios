@@ -192,7 +192,9 @@ class DistrictStationPassportJournalEngineTest {
     fun theSwiftCodeIsTheOneThisMatches() {
         fun lock(code: String) = Spec.fnv1a64(code.replace(Regex("\\s+"), "")).toString(16)
         assertEquals("DistrictStationPassportJournalSpec.swift changed: carry it over, then update this lock", "de1f70de54e31471", lock(spec))
-        assertEquals("DistrictStationPassportJournalEngine.swift changed: carry it over, then update this lock", "9f41b3e15cd5f808", lock(engine))
+        // Decision 2176 added schemaVersion bounds validation in iOS Codable decoding;
+        // Android does not yet have a JSON file decoder for PassportJournalSavePayload.
+        assertEquals("DistrictStationPassportJournalEngine.swift changed: carry it over, then update this lock", "3d7f761028284556", lock(engine))
     }
 }
 

@@ -14,8 +14,11 @@ TRA	台鉄
 TRA entries and exits	台鉄の駅別入場・出場
 TRA open data	台鉄オープンデータ
 TRA {0}	台鉄 {0}
+Tai O	大澳
+Tai'an Hot Springs	泰安温泉
 Taichung	台中
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
+Taichung Intercontinental Baseball Stadium	台中洲際野球場
 Taichung International Airport	台中国際空港
 Taichung Metro	台中MRT
 Taichung Metro Green Line	台中MRTグリーンライン
@@ -29,11 +32,17 @@ Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
 Taichung's 3D map now draws its buildings from the city's own building map: every street lined as it really is, and nearly three times as many buildings.	台中市の3D地図は市の建物図を使うようになりました。どの通りも実際どおりに建物が並び、建物の数は約3倍になりました。
 Tainan Airport	台南空港
+Tainan Confucius Temple	台南孔子廟
+Tainan Municipal Baseball Stadium	台南市立野球場
 Tainan and Chiayi stations now have their own historic station buildings on the 3D map.	台南駅と嘉義駅の2つの歴史的駅舎が、3Dマップ上で専用モデルになりました。
 Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
 Taipei	台北
+Taipei 101	台北101
 Taipei 101 is rebuilt on the 3D map, with its eight flared sections, coins and mall, and it lights up after dark.	3Dマップの台北101を刷新しました。8層に分かれた塔身や古銭飾り、ショッピングモールを再現し、夜には点灯します。
+Taipei Arena	台北アリーナ
+Taipei Dome	台北ドーム
+Taipei Heping Basketball Gymnasium	台北和平バスケットボール体育館
 Taipei Metro	台北MRT
 Taipei Metro C341	台北MRT C341
 Taipei Metro C371	台北MRT C371
@@ -43,7 +52,12 @@ Taipei Metro Wenhu line Type 370	台北MRT文湖線 370型
 Taipei Metro Wenhu line VAL256	台北MRT文湖線 VAL256
 Taipei Metro entries and exits	台北MRTの駅別入場・出場
 Taipei Metro {0}	台北MRT {0}
+Taipei Municipal Stadium	台北陸上競技場
+Taipei Music Center	台北流行音楽センター
+Taipei Nangang Exhibition Center	南港展覧館
 Taipei Songshan Airport	台北松山空港
+Taipei World Trade Center Exhibition Hall 1	台北世界貿易センター展示ホール1
+Taipei Zoo	台北市立動物園
 Taipei building permit map	台北市建築執照套絵図
 Taipei garbage truck stops and routes	台北市ごみ収集車の停車地点と経路
 Taipei on the 3D map: new models of Taipei Main Station, the Presidential Office, Chiang Kai-shek Memorial Hall and its gate, the Grand Hotel and the Red House.	3Dマップの台北に新しいモデル：台北駅、総統府、中正紀念堂と自由広場の門、圓山大飯店、西門紅楼。
@@ -52,6 +66,7 @@ Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
 Taipei · opened 4 July 2007	台北 · 2007年7月4日開業
 Taipei, {0} lines · {1}	台北、{0}路線 · {1}
+Taipingshan	太平山
 Taitung Airport	台東空港
 Taitung Depot	台東機務分段
 Taitung Line	台東線
@@ -77,6 +92,8 @@ Taiwan’s real freeway coaches and long highway buses between cities: their sto
 Taiwan’s street levels	台湾の道路の高さ
 Taiwan’s terrain	台湾の地形
 Taiwan’s weather	台湾の天気
+Takachiho Gorge	高千穂峡
+Takasakiyama Monkey Park	高崎山自然動物園
 Take Back the Last Stop	直前の停車駅を取り消す
 Take Down	撤去
 Take It Off Every Line	全路線から外す
@@ -98,6 +115,7 @@ Take this line's trains off first to change it back to passengers.	旅客路線�
 Take up this road	この道路を撤去
 Take visitors to a sight and build beside it.	観光客を名所へ運び、その近くに建設します。
 Take {0} off {1}? It finishes the trip it is on; it stays yours, off the line, and no longer costs the line its keep.	{0}を{1}から外しますか？今の便は走り終えます。列車はあなたのもののまま路線外になり、この路線の維持費はかからなくなります。
+Takeo Onsen	武雄温泉
 Takeo-Onsen Station on Kyushu's map now has its elevated Shinkansen and red-brick Romon-guchi station hall.	九州マップの武雄温泉駅に、西九州新幹線の高架駅舎と北口・楼門口の赤レンガ外観が加わりました。
 Takeo-Onsen Station on the Japan map now has its Nishi-Kyushu Shinkansen viaduct hall and north-side red-brick gate.	九州の武雄温泉駅が、西九州新幹線の高架駅舎と北口の赤れんが楼門風駅舎になりました。
 Takeoff	離陸
@@ -115,13 +133,20 @@ Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
 Tallest freeway bridges	国道の最も高い橋
+Tamsui Fisherman's Wharf	淡水漁人埠頭
+Tamsui Old Street	淡水老街
 Tamsui–Bali	淡水〜八里
 Tamsui–Bali ferry	淡水〜八里フェリー
+Tanga Market	旦過市場
 Taoyuan Airport	桃園空港
 Taoyuan Airport MRT	桃園空港MRT
 Taoyuan Airport MRT Type 1000 (commuter)	桃園空港MRT 1000型（普通車）
 Taoyuan Airport MRT Type 2000 (express)	桃園空港MRT 2000型（直達車）
+Taoyuan Arena	桃園アリーナ
+Taoyuan International Baseball Stadium	桃園国際野球場
+Taoyuan Martyrs' Shrine	桃園忠烈祠
 Taoyuan Metro operating statistics	桃園MRTの営業統計
+Taozhu Yinyuan	陶朱隠園
 Tap Add a Train	「列車を増発」をタップ
 Tap Add … to … under its stops.	停車駅の下にある「…を…に追加」をタップします。
 Tap Build	「建設」をタップ
@@ -275,6 +300,7 @@ Tap ✕ first, then the track.	先に✕をタップしてから、線路をタ�
 Tap ✕ to stop building	✕をタップして建設を終了
 Target: none	目標：なし
 Target: {0}	目標：{0}
+Taroko	太魯閣
 Tax due at the end of month {0}: {1}	{0}月末に納税：{1}
 Taxes payable	未払税金
 Taxiing	タキシング中
@@ -285,11 +311,15 @@ Teal	青緑
 Teal locomotive, navy coaches	青緑の機関車、紺の客車
 Telephoto Close-up	望遠クローズアップ
 Temple	寺院
+Temple Street Night Market	廟街夜市
 Temple square	寺院前広場
 Temples	寺廟
 Temples and landmarks on a slope now stand on a stone base, their uphill side no longer in the ground.	斜面の寺社やランドマークが石の基壇の上に建ち、上り側が地面に埋まらなくなりました。
 Temples have dragons on their roofs and dragon columns at their gates, shrines a Tudigong figure, and some squares a dog and pigeons. Elevated stations with shops have a row of shops under the viaduct.	廟の屋根には剪黏の双龍、門には龍柱が立ち、土地公廟には土地公が祀られ、廟の広場には犬や鳩がいることもあります。店舗のある高架駅は高架下に店が並びます。
+Ten Drum Culture Village	十鼓文創園区
 Ten Tokyo commuter and express trains with animated doors join the 3D showcase, from JR East E235/E233 to Tokyu 2020.	3Dショーケースに開閉ドア付きの東京圏車両10形式を追加しました（JR東日本E235・E233系から東急2020系まで）。
+Tenmon Bridge	天門橋
+Tenmonkan	天文館
 Term Loans	定期借入
 Term loans	定期借入
 Term {0}	期間 {0}
@@ -427,6 +457,7 @@ The Osaka Metro 20 series joins the train showcase, and runs every other train o
 The Osaka Metro 25 series joins the train showcase, and runs the Sennichimae Line's trains as four cars.	Osaka Metro 25系が車両展示に加わり、千日前線で4両編成として走るようになりました。
 The Osaka Metro 30000A series joins the train showcase, and runs every fourth train on the Chuo Line as six cars.	Osaka Metro 30000A系が車両展示に加わり、中央線では4本に1本が同系の6両編成で走るようになりました。
 The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.	香港のピークトラムを3D地図で追従できるようになり、線路には道床、枕木、レールが描かれます。
+The Pier-2 Art Center	駁二芸術特区
 The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a day and a year's net profit of {1}. The Sky Lantern Festival brings crowds to Shifen and Pingxi: get trains ready for it!	平渓線は私たちの路線になりました。石炭輸送のために造られ、赤字が続いています。1日の利用者{0}人、年間純利益{1}を達成しましょう。天灯祭りには十分と平渓に人が押し寄せます。列車を備えておきましょう！
 The Puyuma's roof now carries two air-conditioning covers per car, as the real train does.	普悠瑪号の屋根を実車どおり、1両につき大きな冷房カバー2つにしました。
 The Red Line, the Orange Line and the Circular Light Rail, each in its own colour.	紅線、橘線、環状ライトレール。各路線の色で描きます。
@@ -746,6 +777,7 @@ This game has no roads yet. Turn them on and the towns' roads grow toward your s
 This game has no tourism.	このゲームには観光がありません。
 This game has roads already.	このゲームにはすでに道路があります。
 This game is an independently developed railway simulation using publicly available geographic, map, and transit datasets.	このゲームは公開されている地理・地図・公共交通データを用いて独立制作された鉄道シミュレーションです。
+This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, government agency, commercial venue, or landmark or building owner. All real-world place, line, station, venue, and landmark names and appearances remain the property of their respective rights holders and are used solely for geographic and simulation reference.	本ゲームは、実在の鉄道会社・公共交通事業者・航空会社・行政機関・商業施設・会場・ランドマークや建造物の権利者とは一切関係がなく、提携・後援・許諾・推奨を受けたものではありません。実在の地名・路線名・駅名・施設やランドマークの名称および外観はそれぞれの権利者に帰属し、地理およびシミュレーション上の参照のみを目的としています。
 This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, or government agency. All real-world place, line, and station names are used solely for geographic and simulation reference.	実在の鉄道会社・公共交通事業者・航空会社・行政機関とは一切関係がなく、提携・後援・許諾・推奨を受けたものではありません。実在の地名・路線名・駅名は地理およびシミュレーション上の参照のみを目的としています。
 This game needs a newer map of {0} than the one on this device. Tap Update for it in Settings. Your saves on it are kept and open once it is updated.	このゲームには、この端末にあるものより新しい{0}の地図が必要です。設定で「更新」をタップしてください。この地図のセーブは残り、更新後に開けます。
 This is the city's road: only roads you built can be taken up.	これは都市の道路です：撤去できるのは自分で敷いた道路だけです。
@@ -821,9 +853,14 @@ Three-car urban EMU	3両編成の通勤形電車
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。
 Through the concourse, {0} min	コンコース経由 {0}分
 Thunderstorms	雷雨
+Tian Tan Buddha	天壇大仏
+Tianliao Moon World	田寮月世界
+Tianmu Baseball Stadium	天母野球場
+Tianwei Highway Garden	田尾公路花園
 Tick the depots this line's trains go back to at night; standing there they pay only upkeep. With none ticked they stay at the line's ends.	この路線の列車が夜に戻る車両基地を選びます。そこに停まる間は保守費のみかかります。何も選ばないと路線の両端に留まります。
 Tick your depot	自分の車両基地にチェックを入れる
 Ticket Office Supervisor	出札主任
+Tiehua Village	鉄花村
 Timber and coal came down this same track once. Now the cars are full of people with cameras. I never thought I'd see the day, but a train that carries someone is a good train.	昔はこの同じ線路を木材や石炭が下っていった。今は車内がカメラを持った人でいっぱいだ。こんな日が来るとは思わなかったが、誰かを運ぶ列車はいい列車だよ。
 Time is paused. Tap ▶︎.	時間が止まっています。▶︎をタップしてください。
 Time of Day	時間帯
@@ -843,6 +880,7 @@ To	到着
 To make a line carry freight, build a freight yard at one of its stations first.	路線を貨物用にするには、先に停車駅に貨物ヤードを建設してください。
 To the switches	両端の分岐器まで
 To {0}	{0}行き
+Tocho-ji	東長寺
 Today	今日
 Today about {0} sold: {1} against what their trips would have paid, and {2} extra rides.	今日の販売は約{0}枚：通常の運賃との差 {1}、乗車 {2} 回増。
 Today so far (through last hour): {0} riders	今日（直近の正時まで）：利用者{0}人
@@ -857,6 +895,7 @@ Tokyo	東京
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
 Tokyu 2020 series	東急 2020系
+Tongxiao Beach	通霄海水浴場
 Too close to another track. Move it, or build it higher or lower.	ほかの線路に近すぎます。離すか、高さを変えてください。
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
@@ -911,6 +950,7 @@ Town	町
 Towns grow around stations that serve their passengers well, fastest within 250 m of a station. If a station can carry only part of its passengers (under about 80%), the buildings round it stop growing taller, so run more trains. Growth also needs building materials. The more people a town has, the more riders its stations bring.	町は乗客をしっかり運ぶ駅の周りで成長し、駅から250 m以内がいちばん速く育ちます。駅が乗客の一部しか運べない（約80%未満）と、周りの建物は高くならなくなるので、列車を増やしましょう。成長には建材も必要です。町の人口が多いほど、駅の利用者も増えます。
 Towns make goods and need them. Build a freight yard at two stations and run a freight train between them.	町は貨物を生み出し、貨物を必要とします。2つの駅に貨物ヤードを建設し、その間に貨物列車を走らせましょう。
 Towns need building materials to grow, as in the real world. Build a freight yard to send materials (in the station panel's Freight section: tap a station, then Station… on its details card), give the station near the town a yard too, and the town grows at full speed. A freight line is an ordinary line switched to Freight line in Lines; it needs no special trains: any train carries {0} t a car. A town short of materials grows slowly, and the station master says which one; tap its bubble on the map to open that station. A new game can turn this rule off in its options.	現実と同じように、町が成長するには建材が必要です。貨物ヤードを建設して建材を送りましょう（駅をタップし、詳細カードの「駅…」をタップして、駅パネルの「貨物」の欄から）。町の近くの駅にも貨物ヤードを置くと、町は最速で成長します。貨物路線は「路線」で「貨物路線」に切り替えた普通の路線で、専用の列車はいりません。どの列車も1両あたり{0} tを運びます。建材が足りない町はゆっくりしか育たず、駅長がどの町か教えてくれます。地図上の吹き出しをタップするとその駅が開きます。ニューゲームの設定でこのルールをオフにできます。
+Tozan Shrine	陶山神社
 Trace real	実在線をなぞる
 Traced the real railway for {0} ({1} pieces of track) for {2}.	実際の路線に沿って{0}（{1}区間）を{2}で敷きました。
 Track	線路
@@ -1043,6 +1083,10 @@ Try Again	再試行
 Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。
 Trying a station bell or saving a melody no longer freezes the game for a few seconds.	発車ベルの試聴や自作メロディの保存時に、ゲームが数秒フリーズする不具合を修正しました。
+Tsim Sha Tsui Clock Tower	尖沙咀時計台
+Tsuetate Onsen	杖立温泉
+Tsujun Bridge	通潤橋
+Tsunoshima Bridge	角島大橋
 Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッドセクション
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
@@ -1095,6 +1139,7 @@ Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報�
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
+Udo Jingu	鵜戸神宮
 Unacquired	未買収
 Unavailable here	この区間は不可
 Unclassified stock	電源方式不明
@@ -1131,6 +1176,7 @@ Unserved station	孤立した駅
 Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
 Unsupported voltage · {0} V	電圧 {0} V に非対応
 Unused credit	借入可能額
+Unzen Onsen	雲仙温泉
 Up	上げる
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園空港MRT・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
@@ -1158,6 +1204,8 @@ Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-re
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
 Uphill {0}‰	上り勾配 {0}‰
 Upkeep rises by {0} a month, before trains.	毎月の固定費が{0}増えます（列車を除く）。
+Ureshino Onsen	嬉野温泉
+Usa Jingu	宇佐神宮
 Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
@@ -1171,6 +1219,7 @@ Used the processor heavily at {0}	{0}にプロセッサを多く使用
 Uses the game's own time of day.	ゲーム内の今の時刻の光で写します。
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 Usually the stations are too close together and too few people live near them, while the train costs the same to run. Tap Data at the bottom to see the day's fares against running costs. Fixes: extend the line to a bigger town, build stations where more people live, use fewer or shorter trains, and check the fares. A short first line often loses money at first; the station master reports the daily loss in the first month.	たいていは、駅どうしが近すぎて周りに住む人が少ないのに、列車の運行費は同じだけかかるからです。下の「データ」をタップすると、その日の運賃と運行費を比べられます。対策は、大きな町まで路線を延ばす、人の多い場所に駅を建てる、列車を減らすか短くする、運賃を見直す、などです。短い最初の路線は、はじめのうちは赤字になりがちです。最初の1か月は駅長が毎日の赤字を報告します。
+Usuki Stone Buddhas	臼杵石仏
 VR’s trains in Lapland	ラップランドのVRの列車
 Valley Local	谷間の各停
 Vehicle	車両
@@ -1180,6 +1229,8 @@ Viaduct	高架
 Viaduct (+2)	高架（+2）
 Viaduct piers and ramp walls in railway cuttings now reach down to the cutting floor instead of hanging in mid-air.	鉄道の切通しの中にある高架橋の橋脚やランプの擁壁が、宙に浮かず掘り下げた地面まで届くようになりました。
 Viaducts and bridges	高架と橋
+Victoria Peak	ビクトリア・ピーク
+Victory Village	勝利星村
 View	視点
 View Celebration & Credits	達成記念とクレジットを再表示
 Village	村
@@ -1191,6 +1242,7 @@ Visitors to your sights can buy one ticket for a day of rides. Holders also ride
 Visitors walk from the station to the sight.	観光客は駅から名所まで歩きます。
 W	西
 Wagons {0} t · Single-loco rating {1} t	貨車総重量 {0} t · 単機のけん引定数 {1} t
+Waiao Beach	外澳ビーチ
 Wait for your first fares	初めての運賃収入を待つ
 Wait here for the faster train	この駅で後続の速い列車を待避
 Wait in the Air	空中で止まる
@@ -1220,6 +1272,9 @@ Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Walking at the airport	空港での乗り換え徒歩
 Walking to change	乗り換え徒歩
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
+Wanggaoliao	望高寮
+Wanggong Fishing Port	王功漁港
+Wanjin Basilica	万金聖母聖殿
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
@@ -1244,6 +1299,7 @@ Week	週
 Week {0} ({1}): {2}	第{0}週（{1}）：{2}
 Weekdays 7:00–19:00, weekends 7:00–20:00 · {0} a ride	平日7:00〜19:00、週末7:00〜20:00 · 1回{0}
 Weekly Challenge · {0} · {1}	週間チャレンジ · {0} · {1}
+Weiwuying	衛武営
 Welcome!	ようこそ！
 Welcome! Tap Build, the hammer, and lay some track to begin.	ようこそ！ハンマーの「建設」をタップして、線路を敷いてみましょう。
 Well-driven runs	好運転
@@ -1340,6 +1396,7 @@ Will be built	建設予定
 Will be demolished by track	線路敷設で解体予定
 Will be demolished by track (est. {0})	線路敷設で解体予定（解体費 約{0}）
 Window	窓側
+Window on China	小人国
 Winter Event {0}	冬のイベント {0}
 Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。バッジ獲得：{1}。
 Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント：「{0}」達成。クリスマス塗装をずっと使えます。
@@ -1359,6 +1416,7 @@ Within a walk of the sight and the station.	名所と駅の両方に歩いて行
 Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.	渡り線がないと、列車はここで2線を行き来できず、運行本数が減ります。
 Without it, your saved games still open, play and save.	購入しなくても、保存済みのゲームは引き続き読み込み・プレイ・保存できます。
 Without that track, two tracks nearby would run less than 4 m apart with no junction near. Remove one of them first.	その線路がなくなると、近くの2本が4 m未満で並び、近くに分岐もありません。先にどちらかを撤去してください。
+Wong Tai Sin Temple	黄大仙祠
 Word is the line finally made money today! My father's generation used to say a railway only lives as long as people ride it.	今日、この線がついに黒字になったそうだ！父の世代はよく言っていた。鉄道は人が乗る限り生きている、とな。
 Word is the line made money today. In my day nobody asked if it paid, only whether it came. Both matter, I suppose.	今日、路線が黒字になったそうだ。わしらのころは儲かるかなんて誰も聞かなかった。来るかどうかだけだった。まあ、どっちも大事なんだろうな。
 Word is the railway made money today! The town keeps growing, and the hardest days are finally behind us.	今日、鉄道が黒字になったそうです！町はどんどん大きくなって、いちばん苦しい時期はやっと過ぎました。
@@ -1372,14 +1430,35 @@ Would sell for {0} · paid {1}{2}	売却見込み {0} · 購入額 {1}{2}
 Write a melody…	メロディを作る…
 Write one in Compose	作曲タブで作ってみる
 Wrote a lot to storage at {0}	{0}にストレージへ大量に書き込み
+Wufeng Lin Family Mansion	霧峰林家
 Wulai Cable Car	烏来ロープウェイ
+Wulai Hot Springs	烏来温泉
+Wuling Farm	武陵農場
+Wuqi Fishing Port	梧棲漁港
+Wushantou Reservoir	烏山頭ダム
+Xiangshan Wetland	香山湿地
 Xiaobitan Branch Line	小碧潭支線
 Xiaowei	小葳
+Xiaoyeliu	小野柳
 Xiaoyu	小宇
+Xiluo Bridge	西螺大橋
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
+Ximending	西門町
 Xinbeitou Branch Line	新北投支線
+Xingang Fengtian Temple	新港奉天宮
+Xinhua Old Street	新化老街
+Xinshe	新社花海
+Xinwawu Hakka Village	新瓦屋客家文化保存区
+Xinzhuang Baseball Stadium	新荘野球場
+Xinzhuang Gymnasium	新荘体育館
+Xinzhuang Temple Street	新荘廟街
+Xitou	渓頭
 Xiulan	秀蘭
+Xpark	Xpark
+Yabakei and Ao-no-Domon	耶馬渓・青の洞門
+Yamaga Onsen	山鹿温泉
 Yamaguchi Ube Airport	山口宇部空港
+Yanagawa River Cruise	柳川川下り
 Yard entry speed too high	構内進入時の制限速度を超過
 Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
 Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
@@ -1391,6 +1470,7 @@ Year {0} · {1} {2} ({3})	{0}年目 · {1}{2}日（{3}）
 Year-end business special: the whole industry is watching to see what this railway company delivered this year.	年末経済特集：この鉄道会社が今年何を成し遂げたか、業界じゅうが注目しています。
 Year-end closings	年度決算
 Year-end feature: another year, and a few more streets along the line. From the hills at night, the lights now run together into one.	年末特集：また1年がたち、沿線の町並みが少し広がりました。夜、丘から眺めると、明かりが1つにつながって見えます。
+Yehliu	野柳
 Yellow	黄
 Yes. With Network chosen, put a finger on the start you picked or on existing track and drag: the stretch follows your finger, and near the edge of the screen the map scrolls by itself. Lift the finger, then tap ✓ to build. A drag that starts anywhere else moves the map.	はい。「路線網」を選んだ状態で、選んだ始点か既存の線路に指を置いてドラッグすると、区間が指を追いかけます。画面の端に近づくと地図が自動でスクロールします。指を離したら✓をタップして建設します。ほかの場所から始めたドラッグは地図を動かします。
 Yesterday	昨日
@@ -1407,6 +1487,9 @@ Yesterday: {0} of trips served · {1} {2} reached · full buildings grow taller 
 Yesterday: {0} passengers · fares {1} · cost {2}	昨日：旅客 {0}人 · 運賃 {1} · 費用 {2}
 Yesterday: {0} riders · fares {1} · cost {2}	昨日：利用者{0}人 · 運賃 {1} · 費用 {2}
 Yilan Line	宜蘭線
+Yingge Old Street	鶯歌老街
+Yong'an Fishing Port	永安漁港
+Yoshinogari Historical Park	吉野ヶ里歴史公園
 You already fly this route, or as many routes as you can.	この路線はすでに運航中か、運航できる路線数の上限です。
 You are looking at a friend's network. Nothing here is saved.	友達の路線網を見ています。ここでは何も保存されません。
 You can buy the {0} as it is ({1}, with its trains and real timetable).	{0}は列車と実際の時刻表ごとそのまま買収できます（{1}）。
@@ -1467,10 +1550,23 @@ Your saves are in your iCloud (synced {0}), so you can go on playing on your oth
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Yuanli Rush Weaving Museum	苑裡い草文化館
+Yuda Onsen	湯田温泉
+Yueijin Harbor	塩水月津港
+Yufuin Onsen and Lake Kinrin	由布院温泉・金鱗湖
 Yuli	玉里
 Yuli Sidings	玉里留置線
+Yunzhong Street Settlement	雲中街生活聚落
+Yushan	玉山群峰
+Yutoku Inari Shrine	祐徳稲荷神社
 Y{0} {1} {2}	{0}年目 {1} {2}
+Zhengbin Fishing Port	正浜漁港
+Zhiben Hot Springs	知本温泉
+Zhongxing New Village	中興新村
 Zhudong! They say the cement works and the forest yards were what kept this town busy in my day. We got off here by the hundred, lunch boxes in hand, and the platform was all noise.	竹東だ！わしらのころは、セメント工場と林場がこの町を支えていたそうだ。弁当箱を手に何百人もここで降りて、ホームはいつも大にぎわいだった。
+Zhulinshan Guanyin Temple	林口竹林山観音寺
+Zhuwei Fishing Port	竹囲漁港
+Zhuzihu	竹子湖
 Zone	用途地域
 Zone cells inside the map, at most {0} cells a side at a time.	用途地域は地図内で、1回に一辺{0}マスまでです。
 Zoned 1 cell: {0}.	1マスを「{0}」に指定しました。

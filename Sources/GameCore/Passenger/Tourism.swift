@@ -593,14 +593,21 @@ extension GameWorld {
         passengerPlan = PassengerPlanCache()
     }
 
-    /// Decision 2065: gives the attraction whose English name is `former`
+    /// Decision 2065: gives every attraction whose English name is `former`
     /// the names it has now; its number, place, shop and counts stay. A
     /// save keeps its sights' names, so one made before a sight was renamed
     /// is put right this way. Nothing happens when it holds no such one.
     public mutating func renameAttraction(_ former: String, name: String, englishName: String) {
-        guard let index = tourism?.attractions.firstIndex(where: { $0.englishName == former }) else { return }
-        tourism!.attractions[index].name = name
-        tourism!.attractions[index].englishName = englishName
+        guard var updated = tourism else { return }
+        var changed = false
+        for index in updated.attractions.indices where updated.attractions[index].englishName == former {
+            updated.attractions[index].name = name
+            updated.attractions[index].englishName = englishName
+            changed = true
+        }
+        if changed {
+            tourism = updated
+        }
     }
 
     /// Turns tourism on for a blank map with three to five attractions drawn

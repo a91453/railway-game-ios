@@ -31,6 +31,12 @@ internal data class PaxRouteCacheSearchedPath(
     val headway: Long,
     val isRing: Boolean,
     val dwellSeconds: Long = 60L,
+    /**
+     * The platform its trains stand at at each call its line names one for;
+     * empty when it names none. Decision 2168: a change's cost is looked up
+     * by them.
+     */
+    val platforms: List<PlatTransferPlatform?> = emptyList(),
 )
 
 /** One way of a line's service on the route graph (iOS `PassengerRouteGraph.ServicePath`). */
@@ -38,8 +44,6 @@ internal data class PaxRouteCachePath(
     val searched: PaxRouteCacheSearchedPath,
     /** Passengers its trains carry a day each way. */
     val dailyCapacity: Long = 0L,
-    /** The platform its trains stand at at each call its line names one for; empty when it names none. */
-    val platforms: List<PlatTransferPlatform?> = emptyList(),
 )
 
 /** The route graph of one minute (iOS `PassengerRouteGraph`, without what is derived from these). */
@@ -58,6 +62,8 @@ internal data class PaxRouteCachePart(
     val paths: List<PaxRouteCacheSearchedPath>,
     val walks: Map<Long, List<PaxRouteCacheWalk>>,
     val closed: Set<Long>,
+    /** Decision 2168: the changes between named platforms at its own stations only. */
+    val platformChanges: Map<Pair<PlatTransferPlatform, PlatTransferPlatform>, PlatTransferChange>,
 )
 
 /** A pair of stations with passengers from one to the other. */
@@ -179,12 +185,15 @@ internal class PaxRouteCacheMemo<Choice> private constructor(
             }
             val partOf = parent.keys.toList().associateWith { index.getValue(root(it)) }
             val stations = partOf.keys.groupBy { partOf.getValue(it) }
+            // Both platforms of a pair are the station's their calls are at.
+            val changes = graph.platformChanges.entries.groupBy { partOf[it.key.first.station] }
             val parts = paths.mapIndexed { part, own ->
                 val served = stations.getValue(part)
                 PaxRouteCachePart(
                     own,
                     walks = served.filter { it in graph.walks }.associateWith { graph.walks.getValue(it) },
                     closed = served.filter { it in graph.closed }.toSet(),
+                    platformChanges = changes[part].orEmpty().associate { it.toPair() },
                 )
             }
             return parts to partOf

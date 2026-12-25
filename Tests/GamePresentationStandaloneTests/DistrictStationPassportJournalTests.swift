@@ -249,6 +249,29 @@ final class DistrictStationPassportJournalTests: XCTestCase {
         XCTAssertNil(text(store.file))
     }
 
+    func testDirectDecodeRejectsUnsupportedSchemaVersions() {
+        let decoder = JSONDecoder()
+        let unsupported = [
+            #"{"schemaVersion":2,"records":[]}"#,
+            #"{"schemaVersion":2,"records":{"shape":"unknown"}}"#,
+            #"{"schemaVersion":0,"records":[]}"#,
+            #"{"schemaVersion":-1,"records":[]}"#,
+        ]
+        for json in unsupported {
+            XCTAssertThrowsError(try decoder.decode(PassportJournalSavePayload.self, from: Data(json.utf8)), json) { error in
+                guard case DecodingError.dataCorrupted(let context) = error else {
+                    return XCTFail("Expected dataCorrupted for \(json), got \(error)")
+                }
+                XCTAssertEqual(context.codingPath.last?.stringValue, "schemaVersion", json)
+            }
+        }
+        let valid = #"{"schemaVersion":1,"records":[{"entryID":"tw:station:taipei","openedAtEpochSec":5}]}"#
+        XCTAssertEqual(
+            try? decoder.decode(PassportJournalSavePayload.self, from: Data(valid.utf8)),
+            PassportJournalSavePayload(records: [record("tw:station:taipei", 5)])
+        )
+    }
+
     func testADamagedFileIsMovedAside() throws {
         let broken = ["", "{", "[]", #"{"schemaVersion":1}"#, #"{"schemaVersion":0,"records":[]}"#, #"{"schemaVersion":1,"records":[{"entryID":3}]}"#]
         for damaged in broken {

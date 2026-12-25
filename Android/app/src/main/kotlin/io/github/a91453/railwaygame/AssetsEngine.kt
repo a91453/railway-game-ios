@@ -1,7 +1,7 @@
 package io.github.a91453.railwaygame
 
 /*
- * Decision 2164 (iOS decisions 36, 85, 94, 130, 160, 174, 222, 315, 506, 691,
+ * Decisions 2164 and 2172 (iOS decisions 36, 85, 94, 130, 160, 174, 222, 315, 506, 691,
  * 715, 734, 736 and 1107): the company's fixed assets, their depreciation, the
  * balance sheet and the closing of a year. A 1:1 port of GameCore's
  * `Economy/Assets.swift`: everything bought keeps what was paid for it,
@@ -83,7 +83,11 @@ internal data class AssetRecord(
     val cost: Money,
     /** How much of [cost] has been written down. */
     val depreciation: Money = Money.ZERO,
-    /** The days it has been written down for: only managed days count. */
+    /**
+     * The days it has been written down for: only managed days count. For a
+     * track edge lengthened since, how old the whole of it is on average
+     * ([extended]).
+     */
     val days: Long = 0L,
 ) : MultiRegionEncodable {
     /** What is left of the cost on the books. */
@@ -102,6 +106,21 @@ internal data class AssetRecord(
         val due = WorldRuleModifiers.share(cost, numerator = aged.days, denominator = life)
         if (due <= depreciation) return AssetWriteDown(aged, Money.ZERO)
         return AssetWriteDown(aged.copy(depreciation = due), due - depreciation)
+    }
+
+    /**
+     * With [amount], spent today on lengthening it, added to the cost
+     * (decision 2172). The days become the average age of the whole, weighted
+     * by cost: as many as a straight-line life would have taken to write down
+     * what has been written down. So nothing is charged for the days before
+     * the new part was there, and each day from now on is charged what the old
+     * part and the new part come to.
+     */
+    fun extended(amount: Money): AssetRecord {
+        if (amount <= Money.ZERO) return this
+        val whole = cost + amount
+        val age = WorldRuleModifiers.share(Money(kind.assetClass.lifeDays), numerator = depreciation.amount, denominator = whole.amount)
+        return copy(cost = whole, days = age.amount)
     }
 
     /** `"cars"` only for a record of cars. */
@@ -594,20 +613,17 @@ internal object AssetsEngine {
 
     /**
      * Track edge [edge], lengthened where it lies, cost [cost] more: its record
-     * is worth as much more, and the cash is capital spending. An edge with no
-     * record gets one for the new part.
-     *
-     * As in Swift the record keeps its days, so the new part is written down
-     * at once to where the old one stands, and never when the old one is
-     * already written down to nothing.
+     * is worth as much more, and as much younger ([AssetRecord.extended]), and
+     * the cash is capital spending. An edge with no record gets one for the new
+     * part.
      */
     fun extendTrackAsset(world: AssetsWorld, edge: Long, cost: Money): AssetsWorld {
         if (!world.accounts.managed || cost <= Money.ZERO) return world
         val assets = world.accounts.assets
         val index = assets.indexOfFirst { it.kind == BuildingSaleAssetKind.TRACK && it.owner == edge }
         if (index < 0) return acquireAsset(world, BuildingSaleAssetKind.TRACK, owner = edge, cost = cost)
-        val dearer = assets[index].copy(cost = assets[index].cost + world.roomFor(cost))
-        return world.copy(accounts = world.accounts.copy(assets = assets.with(index, dearer)))
+        val longer = assets[index].extended(world.roomFor(cost))
+        return world.copy(accounts = world.accounts.copy(assets = assets.with(index, longer)))
             .booked { it.copy(capitalSpending = it.capitalSpending + cost) }
     }
 
