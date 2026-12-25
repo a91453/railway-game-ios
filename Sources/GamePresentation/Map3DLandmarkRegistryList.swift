@@ -301,6 +301,7 @@ extension Map3DLandmarkRegistry {
         Map3DGreatHarborBridge.registration,
         Map3DNagasakiSofukuji.registration,
         Map3DNagasakiSuwaShrine.registration,
+        Map3DSanjusangendo.registration,
         Map3DShitennoji.registration,
         Map3DTaipeiEastGate.registration,
         Map3DYasakaShrine.registration,
