@@ -126,6 +126,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is 0.6 m over that at most, on the
         // dome's plain foot wall (`Map3DKyoceraDomeOsakaTests`).
         "jp-landmark-kyocera-dome-osaka",
+        // Decision 2025, Todaiji's Great Buddha Hall (`sink` 1.69 m), level
+        // on ground that climbs 3 m across it. Where that lies over its
+        // terrace, its steps and its approach the map cuts it away
+        // (`terraces`), which this measure does not read
+        // (`Map3DTodaijiDaibutsudenTests`).
+        "jp-landmark-todaiji-daibutsuden",
         // Decision 2019, the Umekoji roundhouse (`sink` 2.65 m): this measure
         // reads the ground before it is levelled, which rises 1.45 m from its
         // middle to the shed's north-eastern end. As the map draws it the

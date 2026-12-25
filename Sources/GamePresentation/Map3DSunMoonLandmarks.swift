@@ -305,7 +305,7 @@ extension Map3DScene.Builder {
                         }
                     }
                 }
-                keptColours.formUnion([Map3DPalette.stone, Map3DPalette.granite])
+                keepLandmarkColours([Map3DPalette.stone, Map3DPalette.granite], at: centre)
             }
             // In full only in the closest detail (the pier and the temple
             // are 10,000 and 15,000 triangles); its far model in its
@@ -314,7 +314,7 @@ extension Map3DScene.Builder {
             for (level, full) in [(Target.close, true), (.standIn, !landmark.model.hasFar), (.far, false)] {
                 target = level
                 let mesh = models[full]!.placed(origin: centre, ground: ground, rotation: rotation)
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: centre)
                 self.mesh(at: centre) { $0.append(mesh) }
             }
             if landmark.model == .pier { addPierRamp(pier: centre, front: landmark.front, water: ground - landmark.lift) }
@@ -377,7 +377,7 @@ extension Map3DScene.Builder {
                             top: timber, side: timber)
             }
         }
-        keptColours.insert(timber)
+        keepLandmarkColours([timber], at: pier)
     }
 
     /// Decision 879: how far along `front` a pier anchored at `anchor`
