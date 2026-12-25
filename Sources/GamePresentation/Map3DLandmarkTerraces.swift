@@ -24,10 +24,26 @@ struct Map3DLandmarkTerrace: Sendable {
     /// The sides (from corner `n` to the next) where a road or a street
     /// comes onto it: no parapet there, only a kerb up to the ground.
     let open: Set<Int>
+    /// Decision 2061: what lies on it where the ground is cut away as it is
+    /// in nature, with no retaining wall round the cut; `nil` for paving of
+    /// the landmark's own between walls.
+    let surface: Surface?
 
-    init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = []) {
+    /// Decision 2061: the ground of a natural cut, laid at the terrace's
+    /// own height up to where the drawn ground meets it.
+    enum Surface: Sendable {
+        /// A wooded slope, the ground of the base map's woods.
+        case bank
+        /// A temple's gravel court, the pale ground of a town.
+        case gravel
+        /// A stream over the bed of a ravine, which its banks cut.
+        case stream
+    }
+
+    init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = [], surface: Surface? = nil) {
         self.ring = ring
         self.open = open
+        self.surface = surface
     }
 
     /// Whether the point `x` east and `y` north of the landmark's middle is
@@ -68,11 +84,17 @@ extension Map3DScene.Builder {
         /// The retaining walls round the cuts and the ground under them, by
         /// the landmark's id.
         var walls: [String: Map3DMesh] = [:]
+        /// Decision 2061: the ground of the natural cuts, convex pieces.
+        var beds: [(ring: [Map3DPoint], surface: Map3DLandmarkTerrace.Surface)] = []
     }
 
     /// Ground less than this under a terrace's paving is cut away too: the
     /// base map's land and roads lie up to 0.42 m over it.
     static let terraceClearance = Map3DTrenches.clearance
+    /// Decision 2061: a natural cut reaches out to where its ground is this
+    /// far over the drawn ground, about as high as the base map's land and
+    /// roads lie, so no gap shows between their edge and its own.
+    static let bedClearance: Float = 0.2
     /// How far a retaining wall stands over the ground behind it: over the
     /// land and roads on it, as a low parapet; at an open side a kerb.
     static let terraceParapet: Float = 0.5, terraceKerb: Float = 0.03
@@ -111,7 +133,9 @@ extension Map3DScene.Builder {
         var cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
         for landmark in landmarks where !landmark.terraces.isEmpty {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            let bounds = world.bounds, reach = Double(Map3DPoint(landmark.size.x, landmark.size.y, 0).length / 2 + 8) * Self.metre
+            // Decision 2061: a natural cut may reach beyond the model's box.
+            let far = landmark.terraces.flatMap(\.ring).map { Map3DPoint($0.x, $0.y, 0).length }.max() ?? 0
+            let bounds = world.bounds, reach = Double(max(Map3DPoint(landmark.size.x, landmark.size.y, 0).length / 2, far) + 8) * Self.metre
             guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height),
                   place.x > region.minX - reach, place.x < region.maxX + reach, place.y > region.minY - reach, place.y < region.maxY + reach
             else { continue }
@@ -122,6 +146,16 @@ extension Map3DScene.Builder {
             let foot = max(steadyGround(x: centre.x, z: centre.z), landmark.baseHeight) - landmark.sink
             var walls = Map3DMesh()
             for (index, terrace) in landmark.terraces.enumerated() {
+                if let surface = terrace.surface {
+                    for cut in terraceCuts(terrace, centre: centre, foot: foot, clearance: Self.bedClearance) {
+                        if surface != .stream { cutouts.append((cut, foot, Map3DPoint(1, 0, 0))) }
+                        state.terraces.beds.append((cut.map { p in
+                            let x = Float(p.x), z = Float(p.z)
+                            return Map3DPoint(x, foot + terrace.floor(x: x - centre.x, y: centre.z - z), z)
+                        }, surface))
+                    }
+                    continue
+                }
                 for cut in terraceCuts(terrace, centre: centre, foot: foot) {
                     cutouts.append((cut, foot, Map3DPoint(1, 0, 0)))
                     let bed = cut.map { p in
@@ -154,9 +188,63 @@ extension Map3DScene.Builder {
         return !snapshot.platforms.contains { $0.structure != .tunnel && $0.points.contains(where: inside) }
     }
 
-    /// The parts of `terrace` the drawn ground lies over or just under, each
-    /// on one triangle of the ground: level convex rings.
-    private func terraceCuts(_ terrace: Map3DLandmarkTerrace, centre: Map3DPoint, foot: Float) -> [[Map3DBaseMap.Point]] {
+    /// Decision 2061: the ground of the landmarks' natural cuts in the
+    /// region, laid with the trenches'.
+    mutating func addTerraceBeds() {
+        for bed in state.terraces.beds {
+            let middle = bed.ring.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(bed.ring.count))
+            guard contains(x: originX + Double(middle.x) * Self.metre, y: originY + Double(middle.z) * Self.metre) else { continue }
+            var built = Map3DMesh()
+            let fan = Self.fan(bed.ring.count)
+            guard bed.surface != .stream else {
+                built.addFlat(bed.ring, triangles: fan, color: Map3DPalette.cover(.water))
+                built.makeWater(from: 0)
+                mesh(at: middle) { $0.append(built) }
+                continue
+            }
+            let colour = bed.surface == .bank ? Map3DPalette.cover(.wood) : Map3DPalette.ground
+            let paint = bed.surface == .bank ? Self.grass : nil
+            built.addFlat(bed.ring, triangles: fan, color: colour, paint: paint)
+            // Its rim, a step over the ground beside it, down to that ground.
+            for (a, b) in zip(bed.ring, bed.ring.dropFirst() + bed.ring.prefix(1)) {
+                let under = [a, b].map { Map3DPoint($0.x, steadyGround(x: $0.x, z: $0.z), $0.z) }
+                guard a.y - under[0].y > Self.bedClearance - 0.01, b.y - under[1].y > Self.bedClearance - 0.01 else { continue }
+                let outward = Map3DPoint((a.x + b.x) / 2 - middle.x, 0, (a.z + b.z) / 2 - middle.z)
+                let facing = (b - a).cross(under[1] - a).dot(outward) >= 0
+                built.addQuad(facing ? a : b, facing ? b : a, facing ? under[1] : under[0], facing ? under[0] : under[1], color: colour, paint: paint)
+            }
+            mesh(at: middle) { $0.append(built) }
+        }
+    }
+
+    /// Decision 2061: the trees and other props that stand on the drawn
+    /// ground over a natural cut, down on the cut's own ground.
+    mutating func seatPropsOnTerraceBeds() {
+        let beds = state.terraces.beds.filter { $0.surface != .stream }.map { bed in
+            (bed.ring, x: bed.ring.map(\.x).min()!...bed.ring.map(\.x).max()!, z: bed.ring.map(\.z).min()!...bed.ring.map(\.z).max()!)
+        }
+        guard !beds.isEmpty else { return }
+        for (key, instances) in props {
+            var moved = instances
+            for index in moved.indices {
+                let x = moved[index].transform[12], z = moved[index].transform[14]
+                for bed in beds where bed.x.contains(x) && bed.z.contains(z) {
+                    // Its ring as a terrace's: east and north, over the sea.
+                    let ground = Map3DLandmarkTerrace(bed.0.map { ($0.x, -$0.z, $0.y) })
+                    guard ground.holds(x: x, y: -z) else { continue }
+                    moved[index].lower(by: steadyGround(x: x, z: z) - ground.floor(x: x, y: -z))
+                    break
+                }
+            }
+            props[key] = moved
+        }
+    }
+
+    /// The parts of `terrace` the drawn ground lies over or less than
+    /// `clearance` under, each on one triangle of the ground: level convex
+    /// rings.
+    private func terraceCuts(_ terrace: Map3DLandmarkTerrace, centre: Map3DPoint, foot: Float,
+                             clearance: Float = terraceClearance) -> [[Map3DBaseMap.Point]] {
         let ring = terrace.ring.map { Map3DBaseMap.Point(x: Double(centre.x + $0.x), z: Double(centre.z - $0.y)) }
         let cell = Double(Land.cellLength) / Self.metre, atX = originX / Self.metre, atZ = originY / Self.metre
         let columns = Int(((atX + ring.map(\.x).min()!) / cell).rounded(.down))...Int(((atX + ring.map(\.x).max()!) / cell).rounded(.down))
@@ -164,7 +252,7 @@ extension Map3DScene.Builder {
         /// How far the ground is over the lowest it may stay.
         func over(_ p: Map3DBaseMap.Point) -> Double {
             let x = Float(p.x), z = Float(p.z)
-            return Double(steadyGround(x: x, z: z) - foot - terrace.floor(x: x - centre.x, y: centre.z - z) + Self.terraceClearance)
+            return Double(steadyGround(x: x, z: z) - foot - terrace.floor(x: x - centre.x, y: centre.z - z) + clearance)
         }
         var cuts: [[Map3DBaseMap.Point]] = []
         for row in rows {
