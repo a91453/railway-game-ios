@@ -500,8 +500,8 @@ extension Map3DScene.Builder {
     }
 
     /// FUSE-FLATIRON: whether `flatiron` stands in the scene, clear of
-    /// `blocked`, roads, no-build land, real buildings and neighbouring
-    /// houses or flatirons.
+    /// `blocked`, roads, no-build land, real buildings, landmarks and
+    /// neighbouring houses or flatirons.
     func fitsFlatiron(_ flatiron: Map3DFlatironBuildings.Placement, near: [Int],
                       blocked: Set<Map3DScene.ChunkKey>) -> Bool {
         let corners = flatiron.triangleCorners
@@ -509,17 +509,7 @@ extension Map3DScene.Builder {
             guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
                   !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
         }
-        if !state.realCover.footprintCover.outlines.isEmpty || !state.realCover.tileCover.outlines.isEmpty {
-            let low = chunk(of: Map3DPoint(corners.map(\.x).min() ?? 0, 0, corners.map(\.z).min() ?? 0))
-            let high = chunk(of: Map3DPoint(corners.map(\.x).max() ?? 0, 0, corners.map(\.z).max() ?? 0))
-            var cells = Set<Map3DScene.ChunkKey>()
-            for row in low.row...high.row {
-                for column in low.column...high.column { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
-            }
-            let box = flatiron.boundingBox
-            guard !state.realCover.footprintCover.reaches(box, cells: cells),
-                  !state.realCover.tileCover.reaches(box, cells: cells) else { return false }
-        }
+        guard !reachesWhatStands(flatiron.boundingBox, corners: corners) else { return false }
         guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         for index in near {
             let piece = state.roadside.frontage.pieces[index]
@@ -599,23 +589,15 @@ extension Map3DScene.Builder {
     /// Decision 385: whether `house` stands in the scene, on no cell of
     /// `blocked`, clear of the roads (pieces `near`) and their pavements,
     /// off the no-build land and clear of the houses laid before; decision
-    /// 723: and of the real buildings (``RealCover``).
+    /// 723: and of the real buildings (``RealCover``); decision 2079: and
+    /// of the landmarks (``LandmarkCover``).
     func fits(_ house: StreetHouse, near: [Int], blocked: Set<Map3DScene.ChunkKey>) -> Bool {
         let corners = house.corners
         for spot in corners + [house.middle] {
             guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
                   !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
         }
-        if !state.realCover.footprintCover.outlines.isEmpty || !state.realCover.tileCover.outlines.isEmpty {
-            // Every cell its box touches: at most four.
-            let low = chunk(of: Map3DPoint(corners.map(\.x).min() ?? 0, 0, corners.map(\.z).min() ?? 0))
-            let high = chunk(of: Map3DPoint(corners.map(\.x).max() ?? 0, 0, corners.map(\.z).max() ?? 0))
-            var cells = Set<Map3DScene.ChunkKey>()
-            for row in low.row...high.row {
-                for column in low.column...high.column { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) }
-            }
-            guard !state.realCover.footprintCover.reaches(house, cells: cells), !state.realCover.tileCover.reaches(house, cells: cells) else { return false }
-        }
+        guard !reachesWhatStands(house, corners: corners) else { return false }
         guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         let radius = (house.width * house.width + house.depth * house.depth).squareRoot() / 2
         for index in near {

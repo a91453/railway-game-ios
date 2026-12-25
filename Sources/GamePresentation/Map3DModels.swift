@@ -1202,7 +1202,7 @@ struct Map3DTrainBuilder {
 public struct Map3DInstance: Sendable {
     public let model: Int
     /// Column by column.
-    public let transform: [Float]
+    public private(set) var transform: [Float]
     public let stripe: (Float, Float, Float)
     /// Decision 429: a signal's junction's offset (``Map3DSignalTiming``),
     /// for the renderer to draw its light; 0 for any other. Not read by
@@ -1232,6 +1232,9 @@ public struct Map3DInstance: Sendable {
     public var doorOpening: Float = 0
     public var doorSides: Map3DTrainDoors.Sides = []
     var doorLight: UInt32 = 0
+
+    /// Decision 2061: moves it down by `depth` metres.
+    mutating func lower(by depth: Float) { transform[13] -= depth }
 
     /// The 20 floats the shader reads: the last 1, plus ``lit``.
     public var floats: [Float] {

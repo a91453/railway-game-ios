@@ -482,6 +482,9 @@ extension Map3DScene {
         // Decision 1210: retain pre-clearance spots before clipping drops
         // ground/truncated segments so incremental rebuilds stay reversible.
         unclippedStreetLifeSpots = builder.streetLife.spots
+        // Decision 2061: the trees over a landmark's ravine down on its
+        // slopes.
+        builder.seatPropsOnTerraceBeds()
         // Decision 1210: final railway structure-gauge clearance pass over
         // vegetation props and pedestrian / platform crowd spots.
         builder.clearPropsAndStreetLifeOffTracks()

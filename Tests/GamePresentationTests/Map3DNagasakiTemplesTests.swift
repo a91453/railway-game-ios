@@ -72,7 +72,8 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
     }
 
     /// Each terrace is a convex piece of one plane, inside the model's box
-    /// but for a pond or a path of its own beside it (decision 2041).
+    /// but for a pond, a path or ground of its own beside it (decisions 2041
+    /// and 2061).
     func testTheTerracesArePlanes() {
         for landmark in Map3DLandmarkRegistry.landmarks where !landmark.terraces.isEmpty {
             for (index, terrace) in landmark.terraces.enumerated() {
@@ -81,7 +82,9 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
                 XCTAssertTrue(terrace.open.allSatisfy(ring.indices.contains), name)
                 for corner in ring {
                     XCTAssertEqual(terrace.floor(x: corner.x, y: corner.y), corner.z, accuracy: 0.03, name)
-                    let beyond: Float = terrace.surface == nil ? 0.5 : 60
+                    // Decision 2122: a garden's whole pond, 240 m long,
+                    // with the shrine at its north end.
+                    let beyond: Float = switch terrace.surface { case nil: 0.5; case .water, .islet: 240; default: 60 }
                     XCTAssertLessThan(abs(corner.x), landmark.size.x / 2 + beyond, name)
                     XCTAssertLessThan(abs(corner.y), landmark.size.y / 2 + beyond, name)
                     XCTAssertTrue((0...landmark.size.z).contains(corner.z), name)

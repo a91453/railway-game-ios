@@ -589,6 +589,8 @@ extension Map3DScene.Builder {
         addTrenches(trackCover.trenches)
         // Decision 834: the motorways' cuttings, drawn as the track's.
         addTrenches(state.roadGrade.cuts)
+        // Decision 2061: a landmark's ravine, drawn as the track's cuttings.
+        addTerraceBeds()
     }
 
     private mutating func addTrenches(_ trenches: Map3DTrenches) {

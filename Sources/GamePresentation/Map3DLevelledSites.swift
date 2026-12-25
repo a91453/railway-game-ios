@@ -50,6 +50,7 @@ enum Map3DLevelledSites {
         Map3DHKDreamPark.site,
         Map3DByodoinPhoenixHall.site,
         Map3DWakayamaCastle.site,
+        Map3DSuizenjiShrine.site,
     ]
 }
 
@@ -106,6 +107,7 @@ extension Map3DScene.Builder {
                                                               maxX: max(low.x, high.x), maxZ: max(low.z, high.z)))
         }
         fix(levels)
+        fixSurveyedGrounds(frame: frame, held: held)
     }
 
     /// Decision 1110 (continued): the sites' rectangles in the scene

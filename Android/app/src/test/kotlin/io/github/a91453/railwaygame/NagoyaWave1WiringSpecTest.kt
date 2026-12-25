@@ -627,16 +627,16 @@ class NagoyaWave1WiringSpecTest {
 
     // region Part 2: the Swift source
 
-    private fun swiftStation(call: SwiftCall) = NagoyaWave1Station(
+    private fun swiftStation(call: NagoyaWave1SwiftCall) = NagoyaWave1Station(
         code = call.at(0) as String, zhName = call.at(1) as String, jaName = call.at(2) as String, enName = call.at(3) as String,
         hiraganaReading = call.at(4) as String, ttsRisk = NagoyaWave1TTSRisk.valueOf(call.at(5).constant),
         hub = call["hub"] as String?, hardReading = call["hardReading"] as Boolean? ?: false,
         zhAlt = call["zhAlt"] as String?, enAlt = call["enAlt"] as String?, note = call["note"] as String?,
     )
 
-    private fun swiftLine(call: SwiftCall): NagoyaWave1Line {
-        val topology = call["topology"] as SwiftCall
-        val service = call["service"] as SwiftCall
+    private fun swiftLine(call: NagoyaWave1SwiftCall): NagoyaWave1Line {
+        val topology = call["topology"] as NagoyaWave1SwiftCall
+        val service = call["service"] as NagoyaWave1SwiftCall
         return NagoyaWave1Line(
             id = call["id"] as String, operatorJA = call["operatorJA"] as String, zhName = call["zhName"] as String,
             enName = call["enName"] as String, jaName = call["jaName"] as String,
@@ -659,13 +659,13 @@ class NagoyaWave1WiringSpecTest {
     }
 
     private fun swiftPoint(value: Any?): NagoyaWave1Airport.Point =
-        (value as SwiftCall).let { NagoyaWave1Airport.Point(it["lat"].double, it["lon"].double) }
+        (value as NagoyaWave1SwiftCall).let { NagoyaWave1Airport.Point(it["lat"].double, it["lon"].double) }
 
     @Test
     fun theSwiftLinesAreTheseLines() {
         val names = NagoyaWave1Sources.swiftValue(swift, "static let lines").list.map { (it as SwiftName).name }
         assertEquals(listOf("meitetsuTA", "tokaido", "chuo", "kintetsuNagoya", "higashiyama", "meijo", "aonami"), names)
-        val lines = names.map { swiftLine(NagoyaWave1Sources.swiftValue(swift, "static let $it") as SwiftCall) }
+        val lines = names.map { swiftLine(NagoyaWave1Sources.swiftValue(swift, "static let $it") as NagoyaWave1SwiftCall) }
         for ((ios, line) in lines.zip(NagoyaWave1WiringSpec.lines)) assertEquals(line.id, ios, line)
         assertEquals(names.size, NagoyaWave1WiringSpec.lines.size)
     }
@@ -680,15 +680,15 @@ class NagoyaWave1WiringSpecTest {
         }
         assertEquals(hubs, NagoyaWave1Interchange.wave1)
 
-        fun runway(call: SwiftCall) = NagoyaWave1Airport.Runway(call["designator"] as String, call["lengthM"].int, call["widthM"].int)
-        val airport = NagoyaWave1Sources.swiftValue(swift, "static let chubuCentrair") as SwiftCall
+        fun runway(call: NagoyaWave1SwiftCall) = NagoyaWave1Airport.Runway(call["designator"] as String, call["lengthM"].int, call["widthM"].int)
+        val airport = NagoyaWave1Sources.swiftValue(swift, "static let chubuCentrair") as NagoyaWave1SwiftCall
         assertEquals(
             NagoyaWave1Airport(
                 iata = airport["iata"] as String, icao = airport["icao"] as String, nameJA = airport["nameJA"] as String,
                 nameZH = airport["nameZH"] as String, nameEN = airport["nameEN"] as String, referencePoint = swiftPoint(airport["referencePoint"]),
                 elevationM = airport["elevationM"].double, elevationFt = airport["elevationFt"].int,
                 runwayElevationM = airport["runwayElevationM"].double, runwayElevationFt = airport["runwayElevationFt"].int,
-                runways = airport["runways"].calls.map(::runway), plannedRunway = runway(airport["plannedRunway"] as SwiftCall),
+                runways = airport["runways"].calls.map(::runway), plannedRunway = runway(airport["plannedRunway"] as NagoyaWave1SwiftCall),
                 plannedRunwayOpeningBy = airport["plannedRunwayOpeningBy"] as String,
                 railStation = airport["railStation"] as String, railLine = airport["railLine"] as String,
                 fastestRailToMeitetsuNagoyaMin = airport["fastestRailToMeitetsuNagoyaMin"].int,
@@ -750,7 +750,7 @@ class NagoyaWave1WiringSpecTest {
         val boxes = NagoyaWave1Sources.swiftValue(swift, "static let regionBoxes: [RegionID: (south: Double, north: Double, west: Double, east: Double)]")
         assertEquals(
             (boxes as Map<*, *>).entries.associate { (region, box) ->
-                val call = box as SwiftCall
+                val call = box as NagoyaWave1SwiftCall
                 JapanCorridorRegionID.valueOf(region.constant) to
                     NagoyaWave1RegionBox(call.at(0).double, call.at(1).double, call.at(2).double, call.at(3).double)
             },
@@ -1089,7 +1089,7 @@ internal data class SwiftNumber(val text: String)
 internal data class SwiftName(val name: String)
 
 /** `.init("NH36", hub: nil)`, or a tuple when [name] is empty. */
-internal data class SwiftCall(val name: String, val arguments: List<Pair<String?, Any?>>) {
+internal data class NagoyaWave1SwiftCall(val name: String, val arguments: List<Pair<String?, Any?>>) {
     operator fun get(label: String): Any? = arguments.firstOrNull { it.first == label }?.second
 
     /** The [index]th argument, which must have no label unless it is a tuple's or an array's. */
@@ -1098,7 +1098,7 @@ internal data class SwiftCall(val name: String, val arguments: List<Pair<String?
 
 internal val Any?.list: List<Any?> get() = this as List<*>
 internal val Any?.strings: List<String> get() = list.map { it as String }
-internal val Any?.calls: List<SwiftCall> get() = list.map { it as SwiftCall }
+internal val Any?.calls: List<NagoyaWave1SwiftCall> get() = list.map { it as NagoyaWave1SwiftCall }
 internal val Any?.stringMap: Map<String, String> get() = (this as Map<*, *>).entries.associate { it.key as String to it.value as String }
 internal val Any?.int: Int get() = (this as SwiftNumber).text.toInt()
 internal val Any?.double: Double get() = (this as SwiftNumber).text.toDouble()
@@ -1184,10 +1184,10 @@ internal class NagoyaWave1Reader(private val text: String, private var at: Int =
         val next = peek()
         if (next == '"') return string()
         if (next == '[') return collection()
-        if (next == '(') return SwiftCall("", arguments())
+        if (next == '(') return NagoyaWave1SwiftCall("", arguments())
         number()?.let { return it }
         val name = match(NAME) ?: fail()
-        if (text.getOrNull(at) == '(') return SwiftCall(name, arguments())
+        if (text.getOrNull(at) == '(') return NagoyaWave1SwiftCall(name, arguments())
         return when (name) {
             "true" -> true
             "false" -> false
