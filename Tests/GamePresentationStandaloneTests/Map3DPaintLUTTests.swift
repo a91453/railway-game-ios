@@ -392,7 +392,7 @@ final class Map3DPaintLUTTests: XCTestCase {
 
     // MARK: - 5. Draw Call Batch Merging & Metal Shader Parity
 
-    func testDrawCallBatchingMergesPaintsByModelAndChristmasOnly() {
+    func testDrawCallBatchingMergesPaintsByModelAndLiveryOnly() {
         let pack = Map3DModelPack.standard
         let lut = Map3DPaintLUT.standard
         let targetModel = pack.models.indices.first { pack.paintFamily(of: $0) != nil } ?? 0
@@ -401,20 +401,24 @@ final class Map3DPaintLUTTests: XCTestCase {
 
         var instances: [Map3DInstance] = []
         for slot in 0..<5 {
-            let paint = UInt8(slot % slotCount)
-            instances.append(Map3DInstance(model: targetModel, transform: Self.identityTransform, stripe: (0, 0, 0), christmas: false, paint: paint))
-            instances.append(Map3DInstance(model: targetModel, transform: Self.identityTransform, stripe: (0, 0, 0), christmas: true, paint: paint))
+            for livery in [Map3DCarLivery.opening, .own, .christmas] {
+                var instance = Map3DInstance(model: targetModel, transform: Self.identityTransform, stripe: (0, 0, 0), paint: UInt8(slot % slotCount))
+                instance.livery = livery
+                instances.append(instance)
+            }
         }
 
-        let sorted = Map3DInstance.sortedByModelAndChristmas(instances)
+        let sorted = Map3DInstance.sortedByModelAndLivery(instances)
         let batches = Map3DInstance.carDrawBatches(inSorted: sorted)
-        XCTAssertEqual(batches.count, 2, "5 paints × 2 christmas flags must merge to 2 batches (1 per (model, christmas))")
-        XCTAssertEqual(batches[0], Map3DInstanceBatch(model: targetModel, christmas: false, first: 0, count: 5))
-        XCTAssertEqual(batches[1], Map3DInstanceBatch(model: targetModel, christmas: true, first: 5, count: 5))
+        XCTAssertEqual(batches, [
+            Map3DInstanceBatch(model: targetModel, livery: .own, first: 0, count: 5),
+            Map3DInstanceBatch(model: targetModel, livery: .christmas, first: 5, count: 5),
+            Map3DInstanceBatch(model: targetModel, livery: .opening, first: 10, count: 5),
+        ], "5 paints × 3 liveries merge to one batch for each (model, livery)")
 
         // Individual packed instances inside one draw batch retain distinct per-instance LUT pointers.
         let packed = Map3DPackedInstance.pack(sorted, paintLUT: lut, in: pack)
-        XCTAssertEqual(packed.count, 10)
+        XCTAssertEqual(packed.count, 15)
         if let family, !family.paints.isEmpty {
             let firstNonDefault = sorted.firstIndex { $0.paint > 0 }.map { packed[$0] }
             XCTAssertGreaterThan(firstNonDefault?.paintSwapCount ?? 0, 0)

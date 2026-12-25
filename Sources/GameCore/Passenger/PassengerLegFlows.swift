@@ -29,7 +29,10 @@ extension GameWorld {
     /// Each origin-destination pair's trips in an hour are split among its
     /// route choices by the choices' weights (largest remainders, as
     /// ``passengerRouteAllocations(from:to:count:)`` splits a day), and every
-    /// leg of a choice carries its share.
+    /// leg of a choice carries its share. A direct plan
+    /// (``PassengerRoutingMode/direct``) names the line each pair rides and
+    /// no routes: all its trips ride that one leg, from the origin to the
+    /// destination (decision 2183).
     public func plannedPassengerLegFlows() -> [PassengerLegFlow]? {
         guard case .some(let kept) = passengerPlan.plan else { return nil }
         guard let plan = kept else { return [] }
@@ -45,6 +48,11 @@ extension GameWorld {
             for hour in 0..<24 {
                 let trips = plan.hourly[index * 24 + hour]
                 guard trips > 0 else { continue }
+                if flow.choices.isEmpty {
+                    let key = Key(line: flow.trip.line, direction: flow.trip.direction, from: flow.origin, to: flow.destination)
+                    sums[key, default: Array(repeating: 0, count: 24)][hour] += trips
+                    continue
+                }
                 let shares = Self.apportion(trips, by: weights)
                 for (choice, share) in zip(flow.choices, shares) where share > 0 {
                     for leg in choice.journey.legs {

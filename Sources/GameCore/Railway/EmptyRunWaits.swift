@@ -22,22 +22,32 @@ extension GameWorld {
     ///
     /// A train in the way of another waits so too: the run it would hold
     /// back is one more in the way.
+    ///
+    /// Decision 2183: where the platforms of two stations meet, it stands at
+    /// both, and the one the line calls at counts. The runs of the day
+    /// before yesterday are looked at too, as ``ServiceLine/dueRuns(at:)``
+    /// does: one may be timed to leave just before the second midnight.
     func emptyRunWaits(_ leaving: Train, of line: ServiceLine, lead: Int64, memo: inout DirectionMemo) -> Bool {
         guard isTrafficControlEnabled, !blockSections, !line.isRing, lead >= Self.farDepotLead,
-              let here = stationsStoppedAt(by: leaving.id).first, let from = line.stops.firstIndex(of: here),
+              let from = stationsStoppedAt(by: leaving.id).lazy.compactMap({ line.stops.firstIndex(of: $0) }).first,
               let past = stopPast(from, along: leaving.movement.edges, on: line), past != from
         else { return false }
         let single = singleHops(of: line, memo: &memo.paths)
         guard single.indices.contains(where: { single[$0] && min(from, past) <= $0 && $0 < max(from, past) }) else { return false }
         let step = past > from ? 1 : -1
         let now = clock.now.seconds
-        let due = (now - Self.emptyRunWaitsForLate + 1)..<(now + lead * GameTime.secondsPerMinute)
+        // Held at the ends of an `Int64`, as ``LineRun/fits(onDay:)`` is
+        // careful near them.
+        let earliest = now.subtractingReportingOverflow(Self.emptyRunWaitsForLate - 1)
+        let ahead = lead.multipliedReportingOverflow(by: GameTime.secondsPerMinute)
+        let latest = now.addingReportingOverflow(ahead.overflow ? .max : ahead.partialValue)
+        let due = (earliest.overflow ? .min : earliest.partialValue)..<(latest.overflow ? .max : latest.partialValue)
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
         return line.runs.contains { run in
             guard (run.from - from) * step > 0, (past - run.from) * step >= 0,
                   (run.to - run.from) * step < 0 || (past - run.from) * step <= 1, line.sends(run)
             else { return false }
-            return ((today - 1)...(today + 1)).contains { day in
+            return ((today - 2)...(today + 1)).contains { day in
                 day >= 0 && run.runs(onDay: day) && run.fits(onDay: day) && due.contains(run.start(onDay: day))
             }
         }

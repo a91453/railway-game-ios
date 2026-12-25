@@ -194,6 +194,7 @@ extension TranslationTable {
 1,435 mm (metro, light rail, mini-Shinkansen)	1,435 mm（地下鉄、ライトレール、ミニ新幹線）
 1,435 mm high-speed (wide trains)	1,435 mm 高速鉄道（新幹線の車体幅）
 1,524 mm (Finland)	1,524 mm（フィンランド）
+1.0 Founding Station Master	1.0 初代駅長
 1.877 km · 2 stations, over a hill	1.877 km · 2駅、山越え
 10 times real time	実時間の10倍
 100-seat regional jet	100席のリージョナルジェット機

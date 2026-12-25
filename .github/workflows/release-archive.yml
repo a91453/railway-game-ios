@@ -59,6 +59,10 @@ name: Release Archive (unsigned)
 # has 90. The job stays on the hosted runner, as ios-build.yml's CIOPT-17
 # note says the archive does (pick-mac.yml: the Mac is only ever a
 # shortcut, and pull request code never runs beside the signing key).
+#
+# 2026-12-25: grown again. main's nightly runs took 70, 72 and 74 minutes
+# (2026-12-22 to 12-24) and two pull requests' were cancelled at 75 (one of
+# them decision 2173's, still compiling). The limit is now 100.
 
 on:
   workflow_dispatch:
@@ -98,7 +102,7 @@ jobs:
   archive:
     name: Release archive (generic iOS device, unsigned)
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
 

@@ -46,7 +46,14 @@ struct PostcardCard: View {
             RoundedRectangle(cornerRadius: PostcardLayout.cornerRadius)
                 .fill(Theme.panel)
             stationMaster
-            text(postcard.title, in: PostcardLayout.title, size: PostcardLayout.titleSize, weight: .heavy, colour: Theme.textPrimary)
+            // Decision 2173: the opening's rosette, for its driver's badge.
+            if postcard.hasOpeningMark {
+                Image(decorative: OpeningStationMaster.rosetteImageName)
+                    .resizable()
+                    .frame(width: PostcardLayout.openingMark.width, height: PostcardLayout.openingMark.height)
+                    .offset(x: PostcardLayout.openingMark.x, y: PostcardLayout.openingMark.y)
+            }
+            text(postcard.title, in: PostcardLayout.title(hasOpeningMark: postcard.hasOpeningMark), size: PostcardLayout.titleSize, weight: .heavy, colour: Theme.textPrimary)
             text(postcard.subtitle, in: PostcardLayout.subtitle, size: PostcardLayout.subtitleSize, weight: .medium, colour: Theme.textSecondary)
             mapView
                 .frame(width: parts.map.width, height: parts.map.height)
@@ -290,7 +297,8 @@ struct PostcardSheet: View {
 
     var body: some View {
         NavigationStack {
-            let postcard = NetworkPostcard(world: world, companyName: companyName, in: language, highestTitle: session.news.highestCompanyTitle)
+            let postcard = NetworkPostcard(world: world, companyName: companyName, in: language, highestTitle: session.news.highestCompanyTitle,
+                                           hasOpeningMark: session.hasOpeningPostcardMark)
             let key = PostcardPictureKey(companyName: companyName, appearance: chosen, mapReady: map != nil)
             // Copies for the reader's sendable closure.
             let cardWorld = world
@@ -450,7 +458,8 @@ struct PostcardSheet: View {
     /// The picture to share, at ``PostcardLayout/scale``, as the card
     /// shows with `key`'s name and look.
     private func render(_ key: PostcardPictureKey) {
-        let postcard = NetworkPostcard(world: world, companyName: key.companyName, in: language, highestTitle: session.news.highestCompanyTitle)
+        let postcard = NetworkPostcard(world: world, companyName: key.companyName, in: language, highestTitle: session.news.highestCompanyTitle,
+                                           hasOpeningMark: session.hasOpeningPostcardMark)
         let renderer = ImageRenderer(content: card(postcard, appearance: key.appearance))
         renderer.scale = PostcardLayout.scale
         picture = renderer.uiImage.map { PostcardPicture(key: key, title: postcard.title, image: Image(uiImage: $0)) }

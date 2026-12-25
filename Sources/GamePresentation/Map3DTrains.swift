@@ -395,7 +395,7 @@ public enum Map3DTrains {
     public static func frame(
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
         models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
-        reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [],
+        reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [], opening: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
         second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
         steamTravel: [Int: Double] = [:], streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init(),
@@ -426,6 +426,8 @@ public enum Map3DTrains {
             // Decision 806: a line in the Christmas livery, its boxes'
             // roofs under snow, its models dressed.
             let liveried = if case .line(let id, _) = run.look { christmas.contains(id) } else { false }
+            // Decision 2173: or in the opening livery.
+            let opened = if case .line(let id, _) = run.look { opening.contains(id) && !liveried } else { false }
             // Decision 983: the paints its line's player chose, by family.
             let chosen: [String: String]? = if case .line(let id, _) = run.look { paints[id] } else { nil }
             let (side, stripe) = colours(of: run.look, palette: palette)
@@ -569,9 +571,10 @@ public enum Map3DTrains {
                     let turned = models.isTurned(forType: trainType, carIndex: unit, count: cars.count) != run.pushed
                     var car = instance(of: models.models[model], index: model, from: turned ? a : b, to: turned ? b : a,
                                        stripe: stripe ?? band)
-                    car.christmas = liveried && models.christmas[model] != nil
-                    if let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
-                    if let stop = run.doorStop, let microAnim, !car.christmas, car.paint == 0 {
+                    if liveried || opened, models.christmas[model] != nil { car.livery = liveried ? .christmas : .opening }
+                    // The opening livery is a paint of its own.
+                    if car.livery != .opening, let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
+                    if let stop = run.doorStop, let microAnim, car.livery == .own, car.paint == 0 {
                         let amount = stop.openAmount(elapsed: second - motion.time, moving: run.lag > 0 && progress < 1,
                                                      distance: (base - eye).length, budget: microAnim)
                         if amount > 0.001, models.doorRigs[model] != nil,
@@ -608,8 +611,8 @@ public enum Map3DTrains {
                     continue
                 }
                 frame.boxes.addBox(base: base + Map3DPoint(0, 0.3, 0), forward: a - b, length: length, width: carWidth,
-                                   height: carHeight - 0.3, top: liveried ? Map3DChristmasLivery.snow : roof, side: side)
-                if let stripe {
+                                   height: carHeight - 0.3, top: liveried ? Map3DChristmasLivery.snow : roof, side: opened ? Map3DOpeningLivery.navy : side)
+                if let stripe = opened ? Map3DOpeningLivery.gold : stripe {
                     // The band under the windows, a hand's breadth proud of the
                     // body so it never flickers into it.
                     frame.boxes.addBox(base: base + Map3DPoint(0, 1.0, 0), forward: a - b, length: length + 0.04,

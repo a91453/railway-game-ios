@@ -66,7 +66,14 @@ public struct NetworkPostcard: Hashable, Sendable {
     /// The most figures on the card.
     public static let figureLimit = 3
 
-    public init(world: GameWorld, companyName: String, in language: DisplayLanguage, highestTitle: CompanyTitle? = nil) {
+    /// Decision 2173: whether it carries the opening's rosette, for a player
+    /// who earned the festival's driver's badge.
+    public let hasOpeningMark: Bool
+
+    public init(
+        world: GameWorld, companyName: String, in language: DisplayLanguage, highestTitle: CompanyTitle? = nil, hasOpeningMark: Bool = false
+    ) {
+        self.hasOpeningMark = hasOpeningMark
         title = Self.companyName(companyName, in: language)
         let rank = CompanyRank(world: world, highestTitle: highestTitle)
         subtitle = "\(world.clock.now.date.text(in: language)) ・ \(rank.title.title(in: language))"
@@ -188,7 +195,14 @@ public enum PostcardLayout {
     /// The station master's head, in a rounded square beside the title.
     public static let stationMaster = Frame(x: 18, y: 18, width: 50, height: 50)
     public static let stationMasterCornerRadius = 11.0
+    /// Decision 2173: the opening's rosette, at the title's end over the
+    /// subtitle's line, clear of both (``title(hasOpeningMark:)``).
+    public static let openingMark = Frame(x: 346, y: 13, width: 38, height: 38)
     public static let title = Frame(x: 78, y: 16, width: 304, height: 36)
+    /// The title, shorter where the mark stands at its end.
+    public static func title(hasOpeningMark: Bool) -> Frame {
+        hasOpeningMark ? Frame(x: title.x, y: title.y, width: openingMark.x - title.x - 6, height: title.height) : title
+    }
     public static let subtitle = Frame(x: 79, y: 52, width: 302, height: 14)
     /// What the map, legend and figures share: under the title, over the
     /// credit.

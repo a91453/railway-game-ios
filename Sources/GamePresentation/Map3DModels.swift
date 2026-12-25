@@ -1211,10 +1211,15 @@ public struct Map3DInstance: Sendable {
     /// Decision 721: 1 for a train's car, which the night does not dim
     /// (``Map3DNight``); 0 for anything else.
     public var lit: Float = 0
-    /// Decision 795: a car in the Christmas livery, drawn with its model's
-    /// repainted vertices (``Map3DModelPack/christmas``). Not read by the
+    /// Decision 2173: the event livery it wears, drawn with its model's
+    /// dressed vertices (``Map3DModelPack/christmas``). Not read by the
     /// shader.
-    public var christmas = false
+    public var livery = Map3DCarLivery.own
+    /// Decision 795: whether that is the Christmas livery.
+    public var christmas: Bool {
+        get { livery == .christmas }
+        set { livery = newValue ? .christmas : .own }
+    }
     /// Decision 983: the paint the player chose for its line
     /// (``TrainPaintFamily/paint(slot:)`` of ``Map3DModelPack/paintFamily(of:)``),
     /// or a pedestrian's garment variation slot (``Map3DPedestrian/outfitSlot(pick:)``);
@@ -1276,36 +1281,45 @@ public struct Map3DInstance: Sendable {
     }
 }
 
-/// Draw-call batch for instanced cars/models grouped by `(model, christmas)`
+/// Decision 2173: the livery an event puts over a car's own paint.
+public enum Map3DCarLivery: UInt8, Hashable, Sendable {
+    case own
+    /// ``Map3DChristmasLivery``.
+    case christmas
+    /// ``Map3DOpeningLivery``.
+    case opening
+}
+
+/// Draw-call batch for instanced cars/models grouped by `(model, livery)`
 /// so custom `TrainPaint` variations merge into 1 Draw Call per model.
 public struct Map3DInstanceBatch: Equatable, Sendable {
     public let model: Int
-    public let christmas: Bool
+    public let livery: Map3DCarLivery
     public let first: Int
     public let count: Int
 }
 
 extension Map3DInstance {
-    /// Sorts instanced models by `(model, christmas)` without splitting on
+    /// Sorts instanced models by `(model, livery)` without splitting on
     /// `paint`, because `TrainPaint` swaps run per instance on the GPU.
-    public static func sortedByModelAndChristmas(_ instances: [Map3DInstance]) -> [Map3DInstance] {
+    public static func sortedByModelAndLivery(_ instances: [Map3DInstance]) -> [Map3DInstance] {
         instances.sorted {
-            $0.model != $1.model ? $0.model < $1.model : !$0.christmas && $1.christmas
+            $0.model != $1.model ? $0.model < $1.model : $0.livery.rawValue < $1.livery.rawValue
         }
     }
 
-    /// Groups pre-sorted instances into Draw Call batches by `(model, christmas)`.
+    /// Groups pre-sorted instances into Draw Call batches by `(model, livery)`.
     public static func carDrawBatches(inSorted sorted: [Map3DInstance]) -> [Map3DInstanceBatch] {
         var batches: [Map3DInstanceBatch] = []
         var first = 0
         while first < sorted.count {
             let model = sorted[first].model
-            let christmas = sorted[first].christmas
+            let livery = sorted[first].livery
             var last = first
-            while last + 1 < sorted.count, sorted[last + 1].model == model, sorted[last + 1].christmas == christmas {
+            while last + 1 < sorted.count, sorted[last + 1].model == model, sorted[last + 1].livery == livery {
                 last += 1
             }
-            batches.append(Map3DInstanceBatch(model: model, christmas: christmas, first: first, count: last - first + 1))
+            batches.append(Map3DInstanceBatch(model: model, livery: livery, first: first, count: last - first + 1))
             first = last + 1
         }
         return batches

@@ -51,7 +51,7 @@ class TrackGeometrySpacingTest {
         val locks = mapOf(
             "FixedPoint.swift" to "e32e0224c79cc931a679e53ce2d8612edb30ba1e68abd4cfd9b7aff7521c4397",
             "WideInteger.swift" to "5037c5b14a3ba6aaab7187885e93dc9a9f419e0586cc3b6590e846c43735b7f1",
-            "TrackGeometry.swift" to "962bb63be2bf891fb20a71f1018fc42add5a1e44706fd7074793b5b370d0359a",
+            "TrackGeometry.swift" to "e1d534a0f8514fc914c7ed03a87dc2c5b922fb0201f18e25e5c2d1cd7a616f62",
             "TrackSpacing.swift" to "97ec536c6765c1ea729228a21f0f5fb7a8d65df16ed619325c6c0b9c0f33a071",
         )
         for ((file, expected) in locks) {
@@ -304,6 +304,31 @@ class TrackGeometrySpacingTest {
         assertEquals(TrackLocation(at(60, 80, 10), WorldCoordPlanVector(-300, -400), TrackProfileGrade(-1, 10)), back)
         assertEquals(listOf(at(60, 80, 10), at(300, 400, 50)), ramp.points(100, 500))
         assertEquals("equal by value", ramp, TrackGeometry.of(at(0, 0), at(300, 400, 50)))
+    }
+
+    /**
+     * Decision 2183: a part of a slanted edge whose ends round to one place is
+     * still a line of two points; as a stretch, which the clearance rules divide
+     * by the length of, it has no piece.
+     */
+    @Test
+    fun thePointsOfAShortSlantedPartAreTwo() {
+        val slant = checkNotNull(TrackGeometry.of(at(0, 0), at(100, 100)))
+        assertEquals(141L, slant.length)
+        // 100 x 70 / 141 = 49.6 and 100 x 71 / 141 = 50.4, both rounded to 50.
+        assertEquals(listOf(at(50, 50), at(50, 50)), slant.points(70, 71))
+        assertEquals(TrackGeometryStretch(listOf(at(50, 50)), listOf(70L)), slant.stretch(70, 71))
+        assertEquals(slant.points, slant.points(0, 141))
+        val level = checkNotNull(TrackGeometry.of(at(0, 0), at(100, 0)))
+        assertEquals(listOf(at(70, 0), at(71, 0)), level.points(70, 71))
+        for (geometry in listOf(slant, level)) {
+            for (start in 0 until geometry.length) {
+                for (end in start + 1..minOf(geometry.length, start + 3)) {
+                    val ends = listOf(geometry.location(start).position, geometry.location(end).position)
+                    assertEquals(ends, geometry.points(start, end))
+                }
+            }
+        }
     }
 
     /** Each of these stops Swift, run one at a time there: 8 of the 39 cases, with a pair of one edge. */
@@ -717,6 +742,40 @@ class TrackGeometrySpacingTest {
             )
         }
         out.assertSwifts(54_131, "686b04f49fb6111b425d9d7a74254ff14605f90897dd81245b14977d5b8e745f")
+    }
+
+    /** Decision 2183: parts of a unit to four of slanted, curved and sloping edges, 182 of them with both ends in one place. */
+    @Test
+    fun shortPartsAreSwifts() {
+        val r = Generator(2183_04)
+        val out = Lines()
+        var together = 0
+        for (n in 0 until 4_000) {
+            val x = r.below(2_001) - 1_000
+            val y = r.below(2_001) - 1_000
+            val dx = r.below(6_001) - 3_000
+            val dy = r.below(6_001) - 3_000
+            val rise = if (r.below(3) == 0L) r.below(41) - 20 else 0L
+            var curve: TrackClearanceCurve = TrackClearanceCurve.Straight
+            if (r.below(3) == 0L) {
+                val bend = r.below(801) - 400
+                curve = cubic(plan(x + dx / 3 - bend, y + dy / 3 + bend), plan(x + dx * 2 / 3 - bend, y + dy * 2 / 3 + bend))
+            }
+            val g = TrackGeometry.of(at(x, y), at(x + dx, y + dy, rise), curve)
+            if (g == null) {
+                out.add(n, "nil")
+                continue
+            }
+            repeat(4) {
+                val start = r.below(g.length)
+                val end = minOf(g.length, start + 1 + r.below(4))
+                val pieces = g.stretch(start, end).points.size
+                if (pieces == 1) together++
+                out.add(n, start, end, pieces, g.points(start, end).joinToString(";") { t(it) })
+            }
+        }
+        assertEquals(182, together)
+        out.assertSwifts(15_979, "f871b1415d7f4e14961c1de853bdee3dc202f9ba2d3ffbb97e3bea18fbd0c060")
     }
 
     /** The part of this geometry the clearance rules were ported with gives the same line and heights. */
