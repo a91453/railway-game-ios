@@ -123,9 +123,11 @@ public struct NetworkOverviewBackdrop: Sendable {
 
     /// The few tiles the whole map lies on, read first and kept: what stands
     /// in for a tile not read yet.
-    public var wholeMap: [TileID] {
+    public var wholeMap: [TileID] { tiles(over: region, zoom: wholeMapZoom) }
+
+    private var wholeMapZoom: Int {
         let level = log2(earth / max(region.width, region.height, 1))
-        return tiles(over: region, zoom: min(max(Int(level.rounded(.down)), zooms.lowerBound), zooms.upperBound))
+        return min(max(Int(level.rounded(.down)), zooms.lowerBound), zooms.upperBound)
     }
 
     private func tiles(over area: WorldRegion, zoom: Int) -> [TileID] {
@@ -190,33 +192,88 @@ public struct NetworkOverviewBackdrop: Sendable {
     /// first download has none of the levels far out.
     private static let deepest = 2
 
+    /// A square of a tile, in the units of its points.
+    struct Square: Equatable {
+        let corner: Point
+        let side: Float
+
+        func holds(_ point: Point) -> Bool {
+            point.x >= corner.x && point.y >= corner.y && point.x < corner.x + side && point.y < corner.y + side
+        }
+
+        func grown(by margin: Float) -> Square {
+            Square(corner: Point(x: corner.x - margin, y: corner.y - margin), side: side + 2 * margin)
+        }
+    }
+
     /// `id` read, unpacked and sorted out; with nothing in it where the base
     /// map has nothing. Takes milliseconds: not for the main thread.
+    ///
+    /// Decision 2175: each tile is in one part of the map alone, and a player
+    /// has the parts downloaded so far. What a part not here would have shown
+    /// is taken from the smaller tiles there are, and where there are none,
+    /// from the nearest larger one, up to the whole map's: farther out the
+    /// tiles are all sea, the land not cut out of it.
     public func read(_ id: TileID) -> Tile {
         var tile = Tile(id: id)
-        add(id, below: 0, shift: (0, 0), to: &tile)
+        let missing = add(id, below: 0, shift: (0, 0), to: &tile)
+        guard !missing.isEmpty else { return tile }
+        var above = id.parent, up = 1
+        while let larger = above, larger.zoom >= wholeMapZoom {
+            if let read = layers(of: larger) {
+                let side = Float(Tile.side) * Float(1 << up)
+                let corner = Point(x: -Float(id.x - larger.x << up) * Float(Tile.side), y: -Float(id.y - larger.y << up) * Float(Tile.side))
+                for square in missing { put(read, at: Square(corner: corner, side: side), only: square, into: &tile) }
+                break
+            }
+            above = larger.parent
+            up += 1
+        }
         return tile
     }
 
     /// As ``read(_:)``, off the main actor.
     @concurrent public func tile(_ id: TileID) async -> Tile { read(id) }
 
+    /// What the first part with `id` whole has of it; `nil` where none has,
+    /// or only a damaged one.
+    private func layers(of id: TileID) -> VectorTile? {
+        archives.lazy.compactMap { archive in
+            (try? archive.tile(zoom: id.zoom, x: id.x, y: id.y)).flatMap { try? VectorTile($0, layers: Self.layers) }
+        }.first
+    }
+
     /// Puts what `id`, `below` levels under `tile` and `shift` of its own
-    /// sides into it, holds into `tile`.
-    private func add(_ id: TileID, below: Int, shift: (x: Int, y: Int), to tile: inout Tile) {
-        guard let bytes = archives.lazy.compactMap({ try? $0.tile(zoom: id.zoom, x: id.x, y: id.y) }).first else {
-            guard below < Self.deepest, id.zoom < zooms.upperBound else { return }
-            for child in id.children {
-                add(child, below: below + 1, shift: (2 * shift.x + child.x - 2 * id.x, 2 * shift.y + child.y - 2 * id.y), to: &tile)
-            }
-            return
+    /// sides into it, holds into `tile`; gives the squares it found nothing
+    /// for.
+    private func add(_ id: TileID, below: Int, shift: (x: Int, y: Int), to tile: inout Tile) -> [Square] {
+        let side = Float(Tile.side) / Float(1 << below)
+        let square = Square(corner: Point(x: Float(shift.x) * side, y: Float(shift.y) * side), side: side)
+        if let read = layers(of: id) {
+            put(read, at: square, only: nil, into: &tile)
+            return []
         }
-        guard let read = try? VectorTile(bytes, layers: Self.layers) else { return }
+        guard below < Self.deepest, id.zoom < zooms.upperBound else { return [square] }
+        var missing: [Square] = []
+        for child in id.children {
+            missing += add(child, below: below + 1, shift: (2 * shift.x + child.x - 2 * id.x, 2 * shift.y + child.y - 2 * id.y), to: &tile)
+        }
+        // Nothing of it at all is one square, not four.
+        return missing.count == 4 && missing.allSatisfy { $0.side == side / 2 } ? [square] : missing
+    }
+
+    /// Puts what `read`, a tile that lies at `square` of `tile`, holds into
+    /// it: all, or `only` what is in one square of it.
+    private func put(_ read: VectorTile, at square: Square, only part: Square?, into tile: inout Tile) {
         func points(_ part: [VectorTile.Point], extent: Int) -> [Point] {
-            let scale = Tile.side / Double(max(extent, 1)) / Double(1 << below), corner = Tile.side / Double(1 << below)
-            return part.map {
-                Point(x: Float(Double($0.x) * scale + Double(shift.x) * corner), y: Float(Double($0.y) * scale + Double(shift.y) * corner))
-            }
+            let scale = Double(square.side) / Double(max(extent, 1))
+            return part.map { Point(x: Float(Double($0.x) * scale + Double(square.corner.x)), y: Float(Double($0.y) * scale + Double(square.corner.y))) }
+        }
+        // A little over its edges, so no seam shows.
+        let window = part?.grown(by: 8)
+        func cut(_ lines: [[Point]]) -> [[Point]] {
+            guard let window else { return lines }
+            return lines.flatMap { Self.cut($0, to: window) }
         }
         if let layer = read.layers["water"] {
             for feature in layer.features where feature.kind == .polygon {
@@ -226,9 +283,10 @@ public struct NetworkOverviewBackdrop: Sendable {
                     guard Self.reach(of: ring) >= (tile.id.zoom < 12 ? 24 : 8) else { continue }
                     if ring.first != ring.last { ring.append(ring[0]) }
                     ring = Self.simplified(ring, by: tile.id.zoom < 12 ? 6 : 2)
+                    if let window { ring = Self.cutRing(ring, to: window) }
+                    guard !ring.isEmpty else { continue }
                     tile.water.append(ring)
-                    let side = Float(Tile.side / Double(1 << below))
-                    tile.coast += Self.edges(of: ring, within: (Point(x: Float(shift.x) * side, y: Float(shift.y) * side), side))
+                    tile.coast += Self.edges(of: ring, within: part ?? square)
                 }
             }
         }
@@ -243,10 +301,10 @@ public struct NetworkOverviewBackdrop: Sendable {
             // ones, or as much of one as there is before it leaves the tile.
             let least: Float = tile.id.zoom < 12 ? 512 : tile.id.zoom < 14 ? 256 : 0
             let inside = 0...Float(Tile.side)
-            tile.rivers += lines.values.flatMap(Self.joined).filter { river in
+            tile.rivers += cut(lines.values.flatMap(Self.joined).filter { river in
                 let leaves = river.contains { !inside.contains($0.x) || !inside.contains($0.y) }
                 return Self.reach(of: river) >= (leaves ? least / 4 : least)
-            }
+            })
         }
         if let layer = read.layers["transportation"] {
             var lines: [Road: [[Point]]] = [:]
@@ -256,14 +314,14 @@ public struct NetworkOverviewBackdrop: Sendable {
                 if tile.id.zoom < 13, feature.number("ramp") == 1 { continue }
                 lines[road, default: []] += feature.parts.lazy.map { points($0, extent: layer.extent) }
             }
-            for (road, lines) in lines { tile.roads[road, default: []] += Self.joined(lines) }
+            for (road, lines) in lines { tile.roads[road, default: []] += cut(Self.joined(lines)) }
         }
         if let layer = read.layers["place"] {
             let area = area(of: tile.id)
             for feature in layer.features {
                 // Its own tile's only, not those in the overlap.
                 guard let at = feature.parts.first?.first, (0..<Int32(layer.extent)).contains(at.x), (0..<Int32(layer.extent)).contains(at.y),
-                      let point = points([at], extent: layer.extent).first,
+                      let point = points([at], extent: layer.extent).first, part?.holds(point) ?? true,
                       let place = NetworkOverviewPlace(
                           feature: feature,
                           at: MiniMap.WorldPoint(x: area.minX + Double(point.x) / Tile.side * area.width,
@@ -290,7 +348,7 @@ public struct NetworkOverviewBackdrop: Sendable {
     /// The parts of a closed `ring` in the square its tile is of: outside
     /// it are the lines along which the tile was cut, and what the next
     /// tile draws itself.
-    static func edges(of ring: [Point], within square: (corner: Point, side: Float)) -> [[Point]] {
+    static func edges(of ring: [Point], within square: Square) -> [[Point]] {
         let (low, high) = (square.corner, Point(x: square.corner.x + square.side, y: square.corner.y + square.side))
         var edges: [[Point]] = [], edge: [Point] = []
         for (a, b) in zip(ring, ring.dropFirst()) {
@@ -305,6 +363,60 @@ public struct NetworkOverviewBackdrop: Sendable {
         }
         if !edge.isEmpty { edges.append(edge) }
         return edges
+    }
+
+    /// The parts of `line` in `square`.
+    static func cut(_ line: [Point], to square: Square) -> [[Point]] {
+        let (low, high) = (square.corner, Point(x: square.corner.x + square.side, y: square.corner.y + square.side))
+        var parts: [[Point]] = [], part: [Point] = []
+        for (a, b) in zip(line, line.dropFirst()) {
+            // Liang and Barsky's: how far along it the line comes in and
+            // goes out.
+            var first: Float = 0, last: Float = 1
+            let dx = b.x - a.x, dy = b.y - a.y
+            for (step, room) in [(-dx, a.x - low.x), (dx, high.x - a.x), (-dy, a.y - low.y), (dy, high.y - a.y)] {
+                if step == 0 {
+                    if room < 0 { last = -1 }
+                } else if step < 0 {
+                    first = max(first, room / step)
+                } else {
+                    last = min(last, room / step)
+                }
+            }
+            if first <= last {
+                if part.isEmpty { part.append(first == 0 ? a : Point(x: a.x + first * dx, y: a.y + first * dy)) }
+                part.append(last == 1 ? b : Point(x: a.x + last * dx, y: a.y + last * dy))
+            }
+            if first > last || last < 1 {
+                if part.count > 1 { parts.append(part) }
+                part = []
+            }
+        }
+        if part.count > 1 { parts.append(part) }
+        return parts
+    }
+
+    /// A closed `ring` cut to `square`, closed along its edges (Sutherland
+    /// and Hodgman's); empty when none of it is there.
+    static func cutRing(_ ring: [Point], to square: Square) -> [Point] {
+        let (low, high) = (square.corner, Point(x: square.corner.x + square.side, y: square.corner.y + square.side))
+        /// How far inside one side of the square a point is.
+        let sides: [(Point) -> Float] = [{ $0.x - low.x }, { high.x - $0.x }, { $0.y - low.y }, { high.y - $0.y }]
+        var ring = ring
+        for inside in sides {
+            var cut: [Point] = []
+            for (a, b) in zip(ring, ring.dropFirst()) {
+                let from = inside(a), to = inside(b)
+                if from >= 0 { cut.append(a) }
+                if (from >= 0) != (to >= 0) {
+                    let share = from / (from - to)
+                    cut.append(Point(x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y)))
+                }
+            }
+            guard cut.count > 2 else { return [] }
+            ring = cut + [cut[0]]
+        }
+        return ring
     }
 
     /// `lines` with those that meet end to end made one, the points a

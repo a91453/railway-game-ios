@@ -1,0 +1,2 @@
+en: The network overview of Kansai and Kyushu fills in more of the coast, roads and towns when some prefecture maps are not downloaded.
+zh: 京阪神與九州的路網全覽，有些府縣地圖還沒下載時，也會補上更多海岸、道路與地名。
