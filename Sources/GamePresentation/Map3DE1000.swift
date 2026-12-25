@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// TRA E1000 single-cab power car of the push-pull Tze-Chiang, its cab at
 /// +X. Decision 1131: the local studio's car
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-e1000-r100-2026-12/revision-1`, #999,
 /// reviewed three rounds; decision 1302: its `revision-2`, #1339, the
 /// round nose's lamp recesses, two separate windscreens on a silver

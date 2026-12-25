@@ -3,7 +3,7 @@
 // round glass drum under its rooftop deck, the spiral ramp round its tower
 // up to the roof, on its concrete base on the summit. Modelled by the
 // local studio from photographs and OSM way 469891458
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-peace-inasa-2026-12/revision-2`,
 // #943; lessons in `docs/studio/lessons/nagasaki-landmarks-peace-inasa.md`),
 // its long side (the studio's +x, drum to ramp tower) turned onto the

@@ -3,9 +3,9 @@ import Map3DMeshData
 
 /// Decision 1152: JR Kyushu's 815 series, the two-car AC electric units of
 /// the Hohi Line's Kumamoto–Higo-Ozu section and the Nippo Main Line's
-/// local trains round Oita, the owner's old cars (SwiftRailMac's
+/// local trains round Oita, the owner's old cars (model
 /// 535d1e7e, the KuMoHa 815, and 76dc0503, the KuHa 814) rebuilt by the
-/// local studio from photographs (`railway-assets-private-2`
+/// local studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/kyushu-815-2026-12/revision-1/`, #1044, its
 /// `tools/build.py`; reviewed twice) and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).

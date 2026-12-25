@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 // Decision 1203 (JP-KEI-CARS-1203): studio-modelled Japanese kei cars
-// (`railway-assets-private-2` `jp-kei-cars-2026-12/revision-2/`), replacing
+// (the private assets repository's `jp-kei-cars-2026-12/revision-2/`), replacing
 // the reverted decision 1181 prototype. Built from scratch in Blender 5.3 in
 // the game's flat-shaded palette style, 0 coplanar faces (different-colour and
 // same-colour alike), zero text or marque badges, encoded via

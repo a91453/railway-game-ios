@@ -1183,7 +1183,7 @@ struct Map3DPreviewScreen: View {
         let photo = photo
         // A real-world map's data, written on the photo as the postcard
         // writes its credit (decision 215).
-        let credit = DataSourceCredits.map3DPhoto(realWorld: session.map3DWorld.geoAnchor != nil, in: DisplayLanguage.app)
+        let credit = DataSourceCredits.map3DPhoto(at: session.map3DWorld.geoAnchor, in: DisplayLanguage.app)
         view.capture { image in
             guard let image else { return }
             photo.snapshot = Map3DSnapshot(image: Self.credited(image, credit), title: title)
@@ -1370,7 +1370,7 @@ struct Map3DPreviewScreen: View {
         guard let view = cameraLink.view else { return }
         let language = DisplayLanguage.app
         let title = session.followedTrain.map(\.name) ?? language.text("3D Map", "3D 地圖")
-        let credit = DataSourceCredits.map3DPhoto(realWorld: session.map3DWorld.geoAnchor != nil, in: language)
+        let credit = DataSourceCredits.map3DPhoto(at: session.map3DWorld.geoAnchor, in: language)
         let photo = photo, photoMode = photoMode
         view.capture { image in
             guard let image else { return }

@@ -6,7 +6,7 @@ import Map3DMeshData
 /// steel arches (143, 165 and 143 m, the middle one highest) with their
 /// hangers, the deck between them and the V-shaped piers under it, the
 /// 539 m of steel between the concrete approaches. Modelled by the local
-/// studio from photographs (`a91453/railway-assets-private-2`
+/// studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-guandu-bridge-2026-11/revision-2`,
 /// #299; lessons in `docs/studio/lessons/tw-guandu-bridge.md`) and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 32.2 --raise 1`

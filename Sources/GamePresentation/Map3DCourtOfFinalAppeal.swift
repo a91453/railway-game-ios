@@ -3,7 +3,7 @@
 // roofs, central slate-clad dome with granite lantern and bronze Tudor crown (40.0 m),
 // and west pediment crowned by blindfolded Themis facing Statue Square at 8 Jackson
 // Road, Central, on the Hong Kong map. Modelled by the local studio from photographs
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/hk-landmarks-peninsula-cfa-2026-12/revision-2`, #865;
 // lessons in `docs/studio/lessons/hk-landmarks-peninsula-cfa.md`), turned 15.7°
 // clockwise to match OSM way 42293414 and written here by

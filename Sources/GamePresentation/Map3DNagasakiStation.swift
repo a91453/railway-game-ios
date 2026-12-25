@@ -9,8 +9,8 @@
 // landscaped roof terraces and plaza canopy, well clear of the tram lines.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and 2023 site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and 2023 site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-nagasaki-2026-12/revision-1`). Written here by
 // `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
 // 32.7523, 129.8691 shifted +52.36 m east and +8.87 m north in

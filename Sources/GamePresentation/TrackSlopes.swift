@@ -13,7 +13,7 @@ import GameCore
 /// of the bank; in a cutting from the band's outer edge, the top of the
 /// cut. Presentation only, worked out once for each edge with its drawing.
 ///
-/// Reference (`a91453/railway-reference-private` `05d7000`):
+/// Reference (the private reference repository `05d7000`):
 /// `Railway/taiwan-rail-reference-clean/source/rail-3d/integration/rail-structures.js`
 /// draws only fills in 3D, a trapezoid widening by its slope with the lift
 /// (`FILL_SLOPE`, `BED_BOTTOM_MAX`), in its bank colour `#c6c0b1`; there is

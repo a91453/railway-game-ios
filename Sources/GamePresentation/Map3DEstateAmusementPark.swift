@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 398's sequel (2026-11-29): the player's amusement park, the
-/// local studio's (`a91453/railway-assets-private-2`,
+/// local studio's (the private assets repository,
 /// `game-art-previews/docs/art/estate-amusement-park-2026-11/revision-4`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
 /// (``encoded``): a red-and-white arch gate on the south side, a 50 m

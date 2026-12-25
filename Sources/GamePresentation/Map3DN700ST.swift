@@ -12,7 +12,7 @@ import Map3DMeshData
 /// cars, their shape, doors, windows, lamps, hoods and lengths untouched),
 /// their paint cut again by the local studio from the Taiwan High Speed
 /// Rail's drawing of 2025-08 and a photograph of the first train painted,
-/// 2026-04 (`railway-assets-private-2`
+/// 2026-04 (the private assets repository's
 /// `game-art-previews/docs/art/n700st-paint-2026-11/revision-2/`, its
 /// `tools/n700st.py`), and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``): a white nose with a
