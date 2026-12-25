@@ -309,6 +309,7 @@ extension Map3DLandmarkRegistry {
         Map3DNagasakiSuwaShrine.registration,
         Map3DSanjusangendo.registration,
         Map3DShitennoji.registration,
+        Map3DHeijoDaigokuden.registration,
         Map3DTaipeiEastGate.registration,
         Map3DYasakaShrine.registration,
         Map3DWakayamaCastle.registration,
@@ -316,6 +317,7 @@ extension Map3DLandmarkRegistry {
         Map3DRinkuGateTower.registration,
         Map3DUmekojiRoundhouse.registration,
         Map3DHepFiveFerrisWheel.registration,
+        Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
     ]
 }
