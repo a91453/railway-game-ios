@@ -327,6 +327,7 @@ extension Map3DLandmarkRegistry {
         Map3DTofukuji.registration,
         Map3DSumiyoshiTaisha.registration,
         Map3DHeijoDaigokuden.registration,
+        Map3DHoryujiSaiin.registration,
         Map3DTaipeiEastGate.registration,
         Map3DTaipeiSmallSouthGate.registration,
         Map3DYasakaShrine.registration,

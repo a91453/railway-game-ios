@@ -18,6 +18,12 @@ struct Map3DSurveyedGround: Sendable {
     /// Each corner, metres east and north of the place, and its height over
     /// the sea.
     let corners: [(east: Float, north: Float, height: Float)]
+    /// Decision 2155: points, metres east and north of the place, whose 64 m
+    /// cell is land though the world's coarse water has it: a pond smaller
+    /// than the cell, which held the listed corners round it at the lowest of
+    /// its shore. The base map draws the pond itself on the surveyed ground
+    /// (as on a levelled site, ``Map3DLevelledSite/height``).
+    var land: [(east: Float, north: Float)] = []
     /// How far a corner of the grid may lie from where it is listed, metres
     /// either way: on a map laid out otherwise none is moved.
     static let near = 2.0
@@ -32,6 +38,7 @@ enum Map3DSurveyedGrounds {
         Map3DYamazakiDistillery.ground,
         Map3DKyotoFushimiInari.ground,
         Map3DKyotoKiyomizuDera.ground,
+        Map3DHoryujiSaiin.ground,
     ]
 }
 
@@ -48,6 +55,19 @@ extension Map3DScene.Builder {
             let column = (x / cell).rounded(), row = (y / cell).rounded()
             guard abs(column * cell - x) <= off, abs(row * cell - y) <= off else { return nil }
             return (Int(row), Int(column), corner.height)
+        }
+    }
+
+    /// Decision 2155: the cells `ground` keeps as land (``Map3DSurveyedGround/land``)
+    /// on this map; none when the place is off the map.
+    func surveyedLand(of ground: Map3DSurveyedGround, frame: RealWorldFrame) -> [Map3DScene.ChunkKey] {
+        let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
+        guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
+        let cell = Double(Land.cellLength)
+        // The world's y runs south.
+        return ground.land.map { point in
+            Map3DScene.ChunkKey(column: Int(((place.x + Double(point.east) * Self.metre) / cell).rounded(.down)),
+                                row: Int(((place.y - Double(point.north) * Self.metre) / cell).rounded(.down)))
         }
     }
 
