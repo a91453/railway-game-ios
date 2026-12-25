@@ -130,6 +130,13 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     }
 }
 
+/// Near and far representations of a landmark, guaranteeing both detail levels
+/// at compile time without force-unwrapping a `[Bool: ...]` dictionary.
+private struct LandmarkDetailPair<Value> {
+    var near: Value
+    var far: Value
+}
+
 extension Map3DScene.Builder {
     /// Decision 976: the ground the landmarks take, kept while the scene is
     /// built (``LayerStates/landmarks``).
@@ -229,22 +236,23 @@ extension Map3DScene.Builder {
                 if let registration = landmark.registration { coverGround(ofLandmarkBeyond: registration, snapshot: snapshot, frame: frame) }
                 continue
             }
-            var models = [true: landmark.model(true), false: landmark.model(false)]
+            var models = LandmarkDetailPair(near: landmark.model(true), far: landmark.model(false))
             let anchor = point(x: place.x, y: place.y, height: 0)
-            var meshes: [Bool: Map3DMesh] = [:]
+            let meshes: LandmarkDetailPair<Map3DMesh>
             // Decision 1989: what its chunk holds of one drawn as an
             // instance of a shared mesh: the base under its foot, if any.
-            var own: [Bool: Map3DMesh]?
+            var isShared = false
+            var sharedBases: LandmarkDetailPair<Map3DMesh>?
             if let station = landmark.registration, station.station != nil {
                 // Decision 1020: its rails on the drawn ones, cut clear of
                 // the trains' room.
                 let stood = stationLandmarkPlace(station, snapshot: snapshot, frame: frame)
                 guard stood.stands else { continue }
-                for full in [true, false] { meshes[full] = stood.mesh(models[full]!) }
+                meshes = LandmarkDetailPair(near: stood.mesh(models.near), far: stood.mesh(models.far))
             } else {
                 let centre = anchor
                 let body = landmark.registration?.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
-                    ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models[true]!), origin: centre, rotation: 0)
+                    ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models.near), origin: centre, rotation: 0)
                 // Decision 1987: nor one whose terraces were not cut.
                 // Decision 2162: one the track runs on, where it does.
                 if landmark.registration?.railDeck != nil {
@@ -252,30 +260,34 @@ extension Map3DScene.Builder {
                 } else {
                     guard isClearOfTrack(body), state.terraces.stands[landmark.id] ?? true else { continue }
                 }
-                let footing = landmarkFooting(of: models[true]!, body: body, centre: centre, baseHeight: landmark.baseHeight,
+                let footing = landmarkFooting(of: models.near, body: body, centre: centre, baseHeight: landmark.baseHeight,
                                               sink: landmark.sink, deck: landmark.deck, registration: landmark.registration)
                 if let plinth = footing.plinth {
-                    for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
+                    models.near.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
+                    models.far.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
                 }
-                for full in [true, false] {
-                    // Decision 1165: a grove laid on the ground tree by tree.
-                    if landmark.registration?.drapes == true {
-                        meshes[full] = laidGrove(models[full]!, centre: centre)
-                    } else {
-                        meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0)
-                    }
+                // Decision 1165: a grove laid on the ground tree by tree.
+                if landmark.registration?.drapes == true {
+                    let nearMesh = laidGrove(models.near, centre: centre)
+                    let farMesh = laidGrove(models.far, centre: centre)
+                    meshes = LandmarkDetailPair(near: nearMesh, far: farMesh)
+                } else {
+                    meshes = LandmarkDetailPair(
+                        near: models.near.placed(origin: centre, ground: footing.ground, rotation: 0),
+                        far: models.far.placed(origin: centre, ground: footing.ground, rotation: 0)
+                    )
                 }
                 if let name = landmark.registration?.sharedMesh,
                    addSharedLandmark(name, foot: Map3DPoint(centre.x, footing.ground, centre.z), turn: 0, at: anchor) {
-                    var bases: [Bool: Map3DMesh] = [:]
+                    isShared = true
                     if let plinth = footing.plinth {
-                        for full in [true, false] {
+                        func plinthMesh(full: Bool) -> Map3DMesh {
                             var base = LandmarkMesh(full: full)
                             base.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
-                            bases[full] = base.placed(origin: centre, ground: footing.ground, rotation: 0)
+                            return base.placed(origin: centre, ground: footing.ground, rotation: 0)
                         }
+                        sharedBases = LandmarkDetailPair(near: plinthMesh(full: true), far: plinthMesh(full: false))
                     }
-                    own = bases
                 }
                 if landmark.registration != nil { state.landmarks.placedGround[landmark.id] = footing.ground }
                 // Decision 1110: its parts that turn, at its foot.
@@ -284,16 +296,16 @@ extension Map3DScene.Builder {
                 }
             }
             let saved = target
-            for (level, full) in [(Target.near, true), (.far, false)] {
+            for (level, placed, ownBase) in [(Target.near, meshes.near, sharedBases?.near), (.far, meshes.far, sharedBases?.far)] {
                 target = level
-                var mesh = meshes[full]!
+                var mesh = placed
                 // Decision 1987: the walls round its terraces' cuts.
                 if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
                 keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
                 // In the chunk of its real middle, whether or not it was
                 // moved, as every block puts it.
-                if let own {
-                    if let base = own[full] { self.mesh(at: anchor) { $0.append(base) } }
+                if isShared {
+                    if let base = ownBase { self.mesh(at: anchor) { $0.append(base) } }
                 } else {
                     self.mesh(at: anchor) { $0.append(mesh) }
                 }
@@ -304,11 +316,11 @@ extension Map3DScene.Builder {
             // 13 real buildings beside it undrawn).
             // Decision 1165: a grove stands in no building's place (its
             // trees keep clear of every outline the map has).
-            if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
-            if landmark.registration?.clearsProps == true { state.landmarks.propFreePlans.append(LandmarkPlan(meshes[false]!)) }
+            if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes.far)) }
+            if landmark.registration?.clearsProps == true { state.landmarks.propFreePlans.append(LandmarkPlan(meshes.far)) }
             // Decision 2079: and the ground no house along a road is laid on,
             // its near model's and a grove's too.
-            coverGround(under: meshes[true]!)
+            coverGround(under: meshes.near)
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach
@@ -379,7 +391,7 @@ extension Map3DScene.Builder {
         let top = model.vertices.filter { abs($0.z - deck) <= 0.5 }.map { (x: $0.x, y: $0.y) }
         guard let first = top.min(by: { ($0.x, $0.y) < ($1.x, $1.y) }) else { return nil }
         func far(from p: (x: Float, y: Float)) -> (x: Float, y: Float) {
-            top.max { hypot($0.x - p.x, $0.y - p.y) < hypot($1.x - p.x, $1.y - p.y) }!
+            top.max { hypot($0.x - p.x, $0.y - p.y) < hypot($1.x - p.x, $1.y - p.y) } ?? p
         }
         let one = far(from: first)
         return [one, far(from: one)]

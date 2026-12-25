@@ -237,6 +237,8 @@ class RegionalM3daPackCoordinatorTest {
             "https://user:word@cdn.example/pack", "//user@cdn.example/pack", "https://cdn.example/pack#x", "#x",
             "https://cdn.example/../pack", "../../../pack", "%2e%2e/pack", "https://cdn.example:0/pack",
             "https://cdn.example/a b", "https://cdn.example/a|b", "https://[cdn/pack", "", " ", null,
+            "https://localhost/pack", "https://127.0.0.1/pack", "https://169.254.169.254/latest/meta-data/",
+            "https://[::1]/pack", "https://[fe80::1]/pack", "https://evil.com/pack", "https://github.com@127.0.0.1/pack",
         )
         locations.forEachIndexed { index, location ->
             redirect("packs.example/v$index/x", location)

@@ -297,6 +297,7 @@
 		BBFFD3144C16A00B64570EA9 /* BlueprintOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF278BAA8B68514D78C64503 /* BlueprintOverlayView.swift */; };
 		BD4D73964A95133885864DC2 /* tmrt_times.json in Resources */ = {isa = PBXBuildFile; fileRef = 3EDAFCBFB7EEDE187DEFCAB1 /* tmrt_times.json */; };
 		BE41DB10A6A5AB058B7E63F6 /* env-harbor-accent-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7A0C54468719892E2E5553D4 /* env-harbor-accent-01.m4a */; };
+		BE5F8561F390C65F2118D33F /* ManualDriveChallengeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F586D052FA2446CEE0095D92 /* ManualDriveChallengeViews.swift */; };
 		BEBB2783BA3545789D23FB6D /* run-motor-power-06.caf in Resources */ = {isa = PBXBuildFile; fileRef = 85C660F5FC39121ECAADFC4B /* run-motor-power-06.caf */; };
 		BEF6C6FD0A62EBDEDD8E4244 /* MapConstructionHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BB64062D209FDE3EC54BAE7 /* MapConstructionHUD.swift */; };
 		BFCE649158F874BD16DA20BA /* NetworkExtremesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C931B72C6CBC9B78ABF1B4D4 /* NetworkExtremesView.swift */; };
@@ -814,6 +815,7 @@
 		F390F949C4A3FC86EC095654 /* run-diesel-coast.caf */ = {isa = PBXFileReference; path = "run-diesel-coast.caf"; sourceTree = "<group>"; };
 		F488A7BFC7F63D86EDB96548 /* TutorialOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialOverlay.swift; sourceTree = "<group>"; };
 		F4C8CD9118341AD39BC65C82 /* melody-felt-86.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-felt-86.wav"; sourceTree = "<group>"; };
+		F586D052FA2446CEE0095D92 /* ManualDriveChallengeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualDriveChallengeViews.swift; sourceTree = "<group>"; };
 		F64E795E60E9895A974DF8DE /* music-mood-coastal.m4a */ = {isa = PBXFileReference; path = "music-mood-coastal.m4a"; sourceTree = "<group>"; };
 		F655E31850005DBAC32D5142 /* OSMMapBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSMMapBackground.swift; sourceTree = "<group>"; };
 		F6FCCB197DD3266C74C30C15 /* melody-bell-74.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-bell-74.wav"; sourceTree = "<group>"; };
@@ -871,6 +873,7 @@
 		185F8FF9096D2AE9332F7219 /* Map3D */ = {
 			isa = PBXGroup;
 			children = (
+				F586D052FA2446CEE0095D92 /* ManualDriveChallengeViews.swift */,
 				0E66D1508966490C4E6E7D84 /* Map3DDriveControls.swift */,
 				B6B917C87768ED52487CC6B9 /* Map3DFollowBars.swift */,
 				ED45B563EF8CA610F22296E6 /* Map3DMetalView.swift */,
@@ -1820,6 +1823,7 @@
 				6531280599255B09E99C7E41 /* LinesPanel.swift in Sources */,
 				20561212C765FBDE6629645A /* ListSearchField.swift in Sources */,
 				6DB79EAED8748D6DC94EA8CF /* LoadChartViews.swift in Sources */,
+				BE5F8561F390C65F2118D33F /* ManualDriveChallengeViews.swift in Sources */,
 				32A92251315C22767964BDCF /* Map3DDriveControls.swift in Sources */,
 				8C436356E77C52E26DF16DA1 /* Map3DFollowBars.swift in Sources */,
 				6A899B2715257CD7BAC63CCF /* Map3DMetalView.swift in Sources */,

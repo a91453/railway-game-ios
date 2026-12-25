@@ -2,16 +2,17 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1291 (KANSAI-6-TRAINS-INTEGRATE): JR West's 500 series 7000
-/// subseries, the Sanyo Shinkansen's eight-car V sets (the "Kodama"), the
-/// owner's old cars rebuilt to the real car's size and repainted from
-/// photographs by the local studio (the private assets repository's
-/// `game-art-previews/docs/art/jp-train-shinkansen-500-2026-12/revision-4`,
-/// its `tools/build.py`; reviewed) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// subseries, the Sanyo Shinkansen's eight-car V sets (the "Kodama").
+/// Decision 2169: all five cars made again by the local studio, near and
+/// far, in the same size, doors and formation: a smooth nose and body
+/// measured from photographs, the canopy, its lamps and a solid pilot down
+/// to the rail, and the studio's standard Shinkansen bogies and low-noise
+/// pantograph. Written here by `tools/train-models/glb_to_swift.py`
+/// (``encoded``, millimetres).
 ///
 /// The real cars' size: the cab cars 27 m and the others 25 m (204 m the
 /// eight), 3.38 m wide and 3.69 m high, on the 1,435 mm gauge, a WPS208
-/// single-arm pantograph in its streamlined shield on cars 2 and 7, both
+/// single-arm pantograph (raised to 4.74 m) in its streamlined shield on cars 2 and 7, both
 /// towards the middle of the set. Pale grey with a blue stripe and a
 /// dark grey window band, the long nose's blue top. No company mark,
 /// lettering or number is drawn.
@@ -42,21 +43,34 @@ public enum Map3DShinkansen500 {
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: bodySilver, door,
     /// blueBand, windowBand, shieldGrey, steel, dark, glass, headlamp,
-    /// taillamp. The studio matched each to an existing colour from its
-    /// photographs (its README): the tanks' pale steel for the body and
-    /// the doors, the canopies' blue, the slate roof tile's dark grey for
-    /// the window band, the MTR's roof silver for the pantograph shields,
-    /// steel, dark, the trains' glass and the game's two lamps: no new
-    /// colour.
+    /// taillamp, rail, insulator, cab_glass. The studio matched each to an
+    /// existing colour from its photographs: the tanks' pale steel for the
+    /// body and the doors, the canopies' blue, the slate roof tile's dark
+    /// grey for the window band, the MTR's roof silver for the gangways'
+    /// rims, steel for the pantograph shields and the bogies, dark, the
+    /// trains' glass and the game's two lamps; decision 2169: the rails'
+    /// steel for the wheels' webs, concrete for the pantograph's
+    /// insulators and the trains' glass again for the cab's: no new colour.
     static let meshPalette: [UInt32] = [
         Map3DPalette.tankSteel, Map3DPalette.tankSteel, Map3DPalette.canopy, Map3DPalette.slateRoofTile,
         Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.dark, Map3DTrainStyle.glass,
-        Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
     /// windows the game lights at night.
     static let glassIndex = 7
+
+    /// Decision 2169: the palette index of the cab's glass and the crew
+    /// doors' windows: glass by day, dark at night (``cabReach``).
+    static let cabGlassIndex = 12
+
+    /// How far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``): the crew doors are behind the
+    /// 10.5 m nose, their windows from 1.58 m ahead of the car's middle on,
+    /// the saloon's first window ending 0.55 m ahead of it. The line falls
+    /// between them, 1 m ahead (decision 2169).
+    static let cabReach: Float = 12.5
 
     /// `unit`'s car, its cab (if it has one) at +x; `far`, the light
     /// version drawn from 500 m out (decision 420). `nil` if its mesh does
@@ -64,12 +78,13 @@ public enum Map3DShinkansen500 {
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                               cabGlass: cabGlassIndex)
     }
 
     /// Decision 782: its set, near and far, its showcase row (eight cars)
-    /// and its cars' triangles (780 to 2,764) and lengths (24.96 and
-    /// 26.98 m).
+    /// and its cars' triangles (1,240 to 10,282, decision 2169) and
+    /// lengths (24.96 and 26.98 m).
     static let registration = Map3DTrainRegistration(
         id: "shinkansen500",
         sets: [Map3DTrainSet.shinkansen500(), .shinkansen500(far: true)],
@@ -77,7 +92,7 @@ public enum Map3DShinkansen500 {
             Map3DShowcase.Entry(key, "JR West 500 series 7000", "JR 西日本 500 系 7000 番台", .japan, cars: cars, fixed: true,
                                 gauge: 1.435),
         ],
-        triangles: 750...2_800, length: 24.9...27.0)
+        triangles: 1_200...10_400, length: 24.9...27.0)
 }
 
 extension Map3DTrainSet {

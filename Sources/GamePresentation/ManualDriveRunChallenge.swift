@@ -114,6 +114,11 @@ public struct RunChallengeSession: Equatable, Sendable {
         return drive.map { !$0.isOver } ?? false ? .driving : .waiting
     }
 
+    /// Decision 1915: the time told and not yet driven, under a step: a
+    /// screen draws the train that much further on, or it would go by
+    /// fits and starts between two steps.
+    public var pendingSeconds: Double { phase == .driving ? Double(pendingMicroseconds) / 1_000_000 : 0 }
+
     /// The call being driven to, or waited to leave for.
     public var next: Call? { end == nil ? calls[stops.count] : nil }
 

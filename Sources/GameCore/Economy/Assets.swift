@@ -98,7 +98,9 @@ public struct AssetRecord: Hashable, Sendable {
     public internal(set) var cost: Money
     /// How much of ``cost`` has been written down.
     public internal(set) var depreciation: Money
-    /// The days it has been written down for: only managed days count.
+    /// The days it has been written down for: only managed days count. For
+    /// a track edge lengthened since, how old the whole of it is on average
+    /// (``extend(by:)``).
     public internal(set) var days: Int64
 
     init(kind: Kind, owner: Int, cars: Int = 0, acquired: GameTime, cost: Money) {
@@ -130,6 +132,20 @@ public struct AssetRecord: Hashable, Sendable {
         let charge = due - depreciation
         depreciation = due
         return charge
+    }
+
+    /// Decision 2172: adds `amount`, spent today on lengthening it, to the
+    /// cost. The days become the average age of the whole, weighted by
+    /// cost: as many as a straight-line life would have taken to write down
+    /// what has been written down. So nothing is charged for the days before
+    /// the new part was there, each day from now on is charged what the old
+    /// part and the new part come to, and the last cent goes at the end of
+    /// a life. One record stays one record, as every build that reads the
+    /// save version expects.
+    mutating func extend(by amount: Money) {
+        guard amount > .zero else { return }
+        cost = cost + amount
+        days = Self.share(of: Money(kind.assetClass.lifeDays), numerator: depreciation.amount, denominator: cost.amount).amount
     }
 
     /// `amount × numerator ÷ denominator`, rounded down, exactly: for
@@ -384,7 +400,8 @@ extension GameWorld {
     }
 
     /// Decision 691: track edge `edge`, lengthened where it lies, cost
-    /// `cost` more: its record is worth as much more (a managed company's;
+    /// `cost` more: its record is worth as much more, and as much younger
+    /// (``AssetRecord/extend(by:)``, decision 2172; a managed company's,
     /// free play keeps no accounts), and the cash is capital spending. An
     /// edge with no record (laid before the accounts, or bought with a
     /// line) gets one for the new part.
@@ -395,7 +412,7 @@ extension GameWorld {
             return
         }
         let room = CompanyAccounts.maximumAssetCost - accounts.totalAssetCost
-        accounts.assets[index].cost = accounts.assets[index].cost + Money(max(0, min(cost.amount, room)))
+        accounts.assets[index].extend(by: Money(max(0, min(cost.amount, room))))
         accounts.bookCapital(day: dayIndex(of: clock.now)) { $0.capitalSpending = $0.capitalSpending + cost }
     }
 
