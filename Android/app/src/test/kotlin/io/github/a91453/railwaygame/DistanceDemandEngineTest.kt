@@ -62,7 +62,7 @@ class DistanceDemandEngineTest {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(stripped.encodeToByteArray())
             .joinToString("") { "%02x".format(it) }
-        assertEquals("e7dda301be39e2bcd18be89ba9225ecd9776694079ee99302c5474fb62c46e44", digest)
+        assertEquals("465f50388b2b00ee486702a7246e423857a5ead16842a3cf2caad5e8139f13e4", digest)
     }
 
     @Test
@@ -306,7 +306,8 @@ class DistanceDemandEngineTest {
         assertEquals(listOf(176_722L, 20_480L), onWeights)
         assertEquals(listOf(1_362L, 158L), LineAccounts.apportion(1_520L, onWeights))
 
-        // Outside connection paired with ordinary station bypasses far gravity decay.
+        // Outside connection paired with ordinary station bypasses far gravity decay:
+        // the whole attraction, in the same thousandths (decision 2167).
         val edgeFar = DistanceDemandWorld(
             bounds = CatalogWorldBounds(width = 6_000_000L, height = 200_000L),
             stations = mapOf(
@@ -316,11 +317,52 @@ class DistanceDemandEngineTest {
             ),
             config = DistanceDemandConfig(farDemand = true, outsideConnections = true),
         )
-        assertEquals(320L, engine.farWeight(320L, 1L, 2L, edgeFar))
+        assertEquals(320_000L, engine.farWeight(320L, 1L, 2L, edgeFar))
+        assertEquals(320_000L, engine.farWeight(320L, 2L, 1L, edgeFar))
         val expectedBetweenOutside = 320L * engine.farShare(5_980_000L * 5_980_000L)
         assertEquals(320L * 46L, expectedBetweenOutside)
         assertEquals(expectedBetweenOutside, engine.farWeight(320L, 1L, 3L, edgeFar))
         assertTrue("two outside connections still decay below full thousandths scale", expectedBetweenOutside < 320L * DistanceDemandEngine.FULL_SHARE)
+    }
+
+    /** Decision 2167: the same world and numbers as GameCore's `FarDemandTests`. */
+    @Test
+    fun anOutsideConnectionDrawsLikeANearStationOfTheSameAttraction() {
+        val town = 1L
+        val west = 2L
+        val near = 3L
+        val far = 4L
+        val east = 5L
+        val world = DistanceDemandWorld(
+            bounds = CatalogWorldBounds(width = 5_300_000L, height = 1_048_576L),
+            stations = mapOf(
+                town to CatalogPlanPoint(2_000_000L, 524_288L),
+                west to CatalogPlanPoint(30_000L, 524_288L), // West edge (outside), 30.8 km from Town
+                near to CatalogPlanPoint(2_640_000L, 524_288L), // 10 km from Town
+                far to CatalogPlanPoint(4_560_000L, 524_288L), // 40 km from Town
+                east to CatalogPlanPoint(5_270_000L, 524_288L), // East edge (outside), 81.9 km from West
+            ),
+            config = DistanceDemandConfig(farDemand = true, outsideConnections = true),
+        )
+        assertEquals(
+            listOf(false, true, false, false, true),
+            listOf(town, west, near, far, east).map { engine.isOutsideConnection(it, world) },
+        )
+
+        val fromTown = listOf(west, near, far).map { engine.farWeight(300L, town, it, world) }
+        assertEquals(listOf(300_000L, 300_000L, 75_000L), fromTown)
+        assertEquals(listOf(400L, 400L, 100L), LineAccounts.apportion(900L, fromTown))
+
+        val fromWest = listOf(engine.farWeight(900L, west, town, world), engine.farWeight(300L, west, east, world))
+        assertEquals(listOf(900_000L, 18_000L), fromWest)
+        assertEquals(listOf(900L, 18L), LineAccounts.apportion(918L, fromWest))
+
+        // No distance to go by, nothing to draw, and far demand off.
+        assertEquals(300_000L, engine.farWeight(300L, town, 99L, world))
+        assertEquals(0L, engine.farWeight(0L, town, west, world))
+        assertEquals(300L, engine.farWeight(300L, town, west, engine.setFarDemand(world, false)))
+        // The largest attraction, whole.
+        assertEquals(3_000_000_000_000L, engine.farWeight(3_000_000_000L, town, west, world))
     }
 
     @Test

@@ -1,0 +1,2 @@
+en: On overseas maps, stations at the edge of your land now draw riders as strongly as stations in town, and visitors from beyond the map ride on into town.
+zh: 海外地圖上，土地邊緣的車站現在和市區車站一樣吸引旅客，外地來的旅客也會搭車進市區。
