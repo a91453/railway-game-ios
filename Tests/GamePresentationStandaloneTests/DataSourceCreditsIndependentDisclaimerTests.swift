@@ -13,11 +13,14 @@ final class DataSourceCreditsIndependentDisclaimerTests: XCTestCase {
         XCTAssertEqual(englishSection.id, "independent")
         XCTAssertEqual(englishCredit.id, "independent")
 
-        // Verify English legal scope keywords stay present.
+        // Verify English legal scope keywords stay present (decisions 1797, 2170).
         let englishCombined = "\(englishSection.title) \(englishCredit.title) \(englishCredit.detail) \(englishCredit.notice)".lowercased()
         XCTAssertTrue(englishCombined.contains("independent"))
         XCTAssertTrue(englishCombined.contains("not affiliated"))
         XCTAssertTrue(englishCombined.contains("endorsed"))
+        XCTAssertTrue(englishCombined.contains("commercial venue"))
+        XCTAssertTrue(englishCombined.contains("landmark"))
+        XCTAssertTrue(englishCombined.contains("rights holders"))
 
         // Operator, airline, and platform marks that must never appear in the
         // umbrella disclaimer. Short ASCII acronyms use word-boundary checks so
