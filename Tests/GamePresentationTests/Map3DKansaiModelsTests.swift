@@ -314,7 +314,7 @@ final class Map3DKansaiModelsTests: XCTestCase {
     /// OpenStreetMap outline does: the Fushimi Inari gate's torii run east
     /// up the hill behind it, Kiyomizu's stage reaches out south of its
     /// hall, Osaka Castle's base is longer north to south.
-    func testTheyFaceTheirOutlines() {
+    func testTheyFaceTheirOutlines() throws {
         for landmark in Self.landmarks {
             XCTAssertEqual(landmark.map, "kansai", landmark.id)
             XCTAssertTrue(landmark.id.hasPrefix("kansai-"), landmark.id)
@@ -328,13 +328,11 @@ final class Map3DKansaiModelsTests: XCTestCase {
         XCTAssertGreaterThan(torii.max()!, 15, "the torii east of the middle")
         let gate = fushimi.filter { $0.z > 10 }.map(\.x)
         XCTAssertLessThan(gate.max()!, -5, "the gate west of the middle")
-        // Kiyomizu's stage (its deck) and the stone footings of its posts
-        // south of the hall's middle.
-        let kiyomizu = Map3DKyotoKiyomizuDera.registration.model(full: true).vertices
-        for colour in [Map3DPalette.trackSlab, Map3DPalette.granite] {
-            let ys = kiyomizu.filter { $0.color == colour }.map(\.y)
-            XCTAssertLessThan(ys.reduce(0, +) / Float(ys.count), -5, "the stage south of the hall")
-        }
+        // Kiyomizu's stage (its deck)
+        // south of the hall's middle, which is 18.7 m south of the whole
+        // temple's (decision 2069).
+        let stage = Map3DKyotoKiyomizuDera.registration.model(full: true).vertices.filter { $0.color == Map3DPalette.ballast && $0.z < 16.6 }.map { $0.y + 18.73 }
+        XCTAssertLessThan(try XCTUnwrap(stage.max()), -10, "the stage south of the hall")
         // Osaka Castle's stone base longer north to south than east to
         // west (41.55 m along 5.3°, 37.42 m across).
         let castle = Map3DOsakaCastleKeep.registration.model(full: true).vertices.filter { $0.color == Map3DPalette.trackPaving }
@@ -355,7 +353,9 @@ final class Map3DKansaiModelsTests: XCTestCase {
             let region = WorldRegion(minX: at.x - half, minY: at.y - half, maxX: at.x + half, maxY: at.y + half)
             var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
-            let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 25 }.map(\.y)
+            // Kiyomizu's highest and lowest parts stand out from its middle.
+            let reach = max(25, landmark.size.x / 2)
+            let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < reach }.map(\.y)
             XCTAssertGreaterThan((near.max() ?? 0) - (near.min() ?? 0), landmark.size.z - 6, "\(landmark.id) stands up")
         }
     }

@@ -47,9 +47,10 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // Decision 1274, Kansai's three on their slopes (`sink`), measured
         // 2026-12-09: Osaka Castle's keep, whose stone base (17 m) takes
         // the 2.9 m its terrace rises to the south-east, the keep itself
-        // 8 m clear of it; Kiyomizu's main hall, its stage on stilts out
-        // over the valley, its back 4.1 m into the hill to the north, the
-        // floor 8.7 m over that; Fushimi Inari's gate, its torii rows
+        // 8 m clear of it; Kiyomizu-dera (decision 2069), measured here on
+        // the ground before its corners are the surveyed ones and the ravine
+        // under its stage is cut (`Map3DKyotoKiyomizuDeraTests` looks at the
+        // ground it stands on); Fushimi Inari's gate, its torii rows
         // climbing the hill east, the ground 1.2 m up at their far end.
         "kansai-osaka-castle-keep", "kansai-kiyomizu-dera", "kansai-fushimi-inari",
         // Decision 1444, Abeno Harukas (`sink` 3 m): the GSI DEM falls
