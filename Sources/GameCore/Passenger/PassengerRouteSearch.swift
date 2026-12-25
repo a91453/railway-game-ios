@@ -402,8 +402,9 @@ struct PassengerRouteSearches {
     /// - Rides one after another that every route in the time takes all or
     ///   none of (``gaps(on:count:reach:to:)``) find the same route: one
     ///   search answers for them all.
+    /// - A limit below 1 asks for none (decision 2183).
     mutating func routes(from origin: StationID, to destination: StationID, limit: Int, choicesOnly: Bool) -> [PassengerRoute] {
-        guard let from = graph.lookup.slot[origin], let to = graph.lookup.slot[destination],
+        guard limit > 0, let from = graph.lookup.slot[origin], let to = graph.lookup.slot[destination],
               let cheapest = first(from: from, to: to) else { return [] }
         var chosen = Found(route: moves.route(of: cheapest), way: cheapest, bans: [], place: 0)
         var selected = [chosen.route]

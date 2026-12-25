@@ -1179,7 +1179,7 @@ class MultiRegionLedgerEngineTest {
         val (ported, tunnel) = engines.split("// MARK: The tunnel").also { assertEquals(2, it.size) }
         val names = { code: String -> Regex("""func (test\w+)\(\)""").findAll(code).map { it.groupValues[1] }.toList() }
         val contracts = names(kit.swift("Tests/GameCoreTests/MultiRegionContractsTests.swift"))
-        assertEquals(listOf(32, 14, 8), listOf(names(ported).size, contracts.size, names(tunnel).size))
+        assertEquals(listOf(32, 14, 10), listOf(names(ported).size, contracts.size, names(tunnel).size))
         val here = listOf(MultiRegionLedgerEngineTest::class.java, MultiRegionPortalHandoverEngineTest::class.java)
             .flatMap { it.declaredMethods.toList() }.filter { it.isAnnotationPresent(Test::class.java) }.map { it.name }.toSet()
         assertEquals(emptyList<String>(), (names(ported) + contracts).filter { it !in here })

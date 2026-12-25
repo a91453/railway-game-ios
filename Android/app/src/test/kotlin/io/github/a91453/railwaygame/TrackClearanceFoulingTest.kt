@@ -569,7 +569,7 @@ class TrackClearanceFoulingTest {
             "TrackClearance.swift" to "16f46440567454ba",
             "TrackFouling.swift" to "b25c3b5ce6968514",
             "TrackSpacing.swift" to "71bda0665191bed9",
-            "TrackGeometry.swift" to "0d35d247926da63b",
+            "TrackGeometry.swift" to "d5eb8d08895f20f2",
             "FixedPoint.swift" to "d319b1115f2bcff8",
         )
         val now = locks.mapValues { (file, _) -> fnv(swift("Geometry/$file").replace(Regex("\\s+"), "")) }

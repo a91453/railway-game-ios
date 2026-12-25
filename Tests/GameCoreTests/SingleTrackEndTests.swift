@@ -283,6 +283,69 @@ final class SingleTrackEndTests: XCTestCase {
         }
     }
 
+    /// Decision 2183: a run of the day before yesterday may be timed to
+    /// leave just before the second midnight, so it is still due just after.
+    func testAnEmptyRunWaitsForARunOfTheDayBeforeYesterday() throws {
+        // On one weekday only: that of day 0, two days before, or of day 1.
+        func only(_ day: Int64) throws -> Int {
+            try XCTUnwrap((0..<7).map { 1 << $0 }.first { LineRun(from: 1, to: 2, times: [at(0), at(1)], days: $0).runs(onDay: day) })
+        }
+        for (days, waits) in [(try only(0), true), (try only(1), false)] {
+            var scene = try makeScene(ends: 2, blockSections: false) { end in
+                [LineRun(from: 1, to: end, times: [self.at(2_878), self.at(2_879)], days: days)]
+            }
+            try scene.world.setLineDepots(scene.line, to: [scene.depot])
+            let home = try scene.stand("Home", on: scene.tracksE[0], offset: 40_960, back: true)
+            let (leaving, line) = try emptyRun(scene, home)
+            scene.world.clock = GameClock(now: GameTime(minutes: 2 * 1_440 + 2), speed: .normal)
+            var memo = GameWorld.DirectionMemo()
+            XCTAssertEqual(scene.world.emptyRunWaits(leaving, of: line, lead: 20, memo: &memo), waits, "on days \(days)")
+        }
+    }
+
+    /// Decision 2183: where another station's platform meets the line's, the
+    /// train stands at both, and the one its line calls at counts, though the
+    /// other has the lower number.
+    func testAnEmptyRunWaitsWhereAnotherStationsPlatformMeetsItsOwn() throws {
+        var scene = try makeScene(ends: 2, blockSections: false) { end in
+            [LineRun(from: 1, to: end, times: [self.at(600), self.at(625)])]
+        }
+        try scene.world.setLineDepots(scene.line, to: [scene.depot])
+        // The head stands where E's platform begins and the other's ends.
+        let other = try scene.world.buildStation(named: "X", at: PlanPoint(x: 2_488_000, y: 45_056)).id
+        try scene.world.addTrackPlatform(other, on: scene.tracksE[0], from: 38_912, to: 40_960)
+        let home = try scene.stand("Home", on: scene.tracksE[0], offset: 40_960, back: true)
+        let (leaving, line) = try emptyRun(scene, home)
+        XCTAssertLessThan(scene.e, other)
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: home), [scene.e, other])
+        var memo = GameWorld.DirectionMemo()
+        XCTAssertTrue(scene.world.emptyRunWaits(leaving, of: line, lead: 20, memo: &memo))
+        var renamed = line
+        renamed.stops[scene.end] = other
+        XCTAssertTrue(scene.world.emptyRunWaits(leaving, of: renamed, lead: 20, memo: &memo), "the line calls at the second station")
+        renamed.stops[scene.end] = scene.depot
+        XCTAssertFalse(scene.world.emptyRunWaits(leaving, of: renamed, lead: 20, memo: &memo), "the line calls at neither")
+    }
+
+    /// Decision 2183: near the end of time the seconds a run is due in stop
+    /// at the last an `Int64` holds, where the sum stopped the program.
+    func testAnEmptyRunIsWeighedAtTheEndOfTime() throws {
+        var scene = try makeScene(ends: 2, blockSections: false) { end in
+            [LineRun(from: 1, to: end, times: [self.at(600), self.at(625)])]
+        }
+        try scene.world.setLineDepots(scene.line, to: [scene.depot])
+        let home = try scene.stand("Home", on: scene.tracksE[0], offset: 40_960, back: true)
+        let (leaving, line) = try emptyRun(scene, home)
+        var memo = GameWorld.DirectionMemo()
+        for margin: Int64 in [0, 10, 1_199, 1_200] {
+            scene.world.clock = GameClock(now: GameTime(seconds: .max - margin), speed: .normal)
+            XCTAssertFalse(scene.world.emptyRunWaits(leaving, of: line, lead: 20, memo: &memo), "no run fits so late")
+        }
+        XCTAssertFalse(scene.world.emptyRunWaits(leaving, of: line, lead: .max, memo: &memo))
+        scene.world.clock = GameClock(now: GameTime(minutes: 595), speed: .normal)
+        XCTAssertTrue(scene.world.emptyRunWaits(leaving, of: line, lead: .max, memo: &memo), "however far the depot")
+    }
+
     /// Nor on double track, where the two pass.
     func testAnEmptyRunOverDoubleTrackDoesNotWait() throws {
         var scene = try makeScene(ends: 2, double: true, blockSections: false) { end in
