@@ -469,6 +469,7 @@ The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: bu
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
 The Third Town	3つ目の町
+The Train Was Taken Back	列車はダイヤどおりの運転に戻りました
 The Wenhu, Tamsui–Xinyi (with the Xinbeitou branch), Songshan–Xindian (with the Xiaobitan branch), Zhonghe–Xinlu and Bannan Lines, each in its own colour.	文湖線、淡水信義線（新北投支線を含む）、松山新店線（小碧潭支線を含む）、中和新蘆線、板南線。各路線の色で描きます。
 The Western Trunk, Mountain, Coast, Chengzhui, Pingtung, South-Link, Taitung, North-Link and Yilan Lines, and six branch lines: Pingxi, Shenao, Neiwan, Liujia, Jiji and Shalun, all in TRA blue. On a real-world map you can buy the six branch lines, and their trains keep TRA’s real times.	縦貫線、山線、海線、成追線、屏東線、南廻線、台東線、北廻線、宜蘭線と、平渓・深澳・内湾・六家・集集・沙崙の6支線。すべて台鉄ブルーで描きます。実在の地図ではこの6支線を購入でき、列車は台鉄の実際の時刻で走ります。
 The Yilan Line could not be built from the real-world data.	実地図データから宜蘭線を建設できませんでした。
@@ -741,6 +742,7 @@ Then add the signal station to the line's stops so its trains pass there.	次に
 There are no lines yet. Create a line, then pick two of its stations.	路線がまだありません。路線を作成してから、その駅を2つ選んでください。
 There is no autosave to go back to yet: one is taken every 15 minutes of play.	戻れる自動保存がまだありません：プレイ15分ごとに作成されます。
 There is no game to continue.	続けられるゲームがありません。
+There is no grade, but you keep the train and can drive on.	評価はつきませんが、列車はそのまま運転を続けられます。
 There is no room for a passing loop on {0}'s single track: build a second track beside it instead.	{0}の単線には待避線を置く余地がありません：代わりに横にもう1本線路を敷いてください。
 There is no room for the second track 5 m beside this stretch. Try the other side, or turn double track off.	この区間の5 m横に2本目の線路を置く場所がありません。反対側を試すか、複線をオフにしてください。
 There is no room for the second track 5 m beside this track. Try the other side.	この線路の5 m横に2本目の線路を置く余地がありません。反対側を試してください。
@@ -796,6 +798,7 @@ This line runs to a fixed timetable or cannot run yet, so there is nothing to es
 This line still runs the timetable it was bought with. Updated, it runs the latest one. Its track, stations and trains stay as they are.	この路線は買収したときのダイヤのまま運行しています。更新すると最新のダイヤで運行します。線路・駅・今ある列車はそのままです。
 This line's round trip isn't known yet, so how many trains it can run can't be told.	この路線の往復所要時間がまだ不明なため、運行可能な最大列車本数を算出できません。
 This line's route cannot be measured yet.	この路線の経路はまだ測れません。
+This line's trains have fewer than two stops left. Try again once one has turned round.	この路線の列車は残りの停車駅が2駅未満です。折り返してからもう一度お試しください。
 This map has no roads of its own. Turn roads on, then lay your own in the Transit tool and run buses on them.	この地図には元々道路がありません。道路をオンにして、交通ツールで道路を敷き、バスを走らせてください。
 This map holds only part of the {0}. A line is for sale when all its stations are on the map.	この地図には{0}の一部しか入っていません。全駅が地図内にある路線を購入できます。
 This map is bought tile by tile already.	この地図はすでに区画ごとに購入する形式です。
@@ -1030,6 +1033,7 @@ Trains keep their speed through curves, every train costs the same, and there is
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
+Trains on lines	運用中の列車
 Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
@@ -1062,6 +1066,9 @@ Transport Facility	交通施設
 Travel demand	移動需要
 Trends	推移
 Trimmed 3D background street crowds and halved them at 60×+ speed to reduce heat and save headroom while keeping all trains and buses.	3D街路の背景人車を適度に抑え、60倍速以上ではさらに半減して発熱を抑えつつ、列車とバスはすべて表示します。
+Trip Briefing	乗務前の確認
+Trip Challenge	連続運転チャレンジ
+Trip Report	運転成績表
 Trips	便数
 Trips a day	1日の旅客数
 Trips a day that took a scooter or a car, or found the fare too high.	1日のうち、バイクや車を使ったか、運賃が高すぎると感じた旅客数です。
@@ -1250,6 +1257,7 @@ Waiting half an hour or more now, by where they are going.	今30分以上待っ�
 Waiting long	長時間待ち
 Waiting to be sent out	出庫待ち
 Waiting to download	ダウンロード待ち
+Waiting to leave	発車待ち
 Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
 Waiting {0} · Arriving per hour {1}	待機中 {0}人・毎時さらに {1}人が到着する見込み
@@ -1267,6 +1275,7 @@ Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
 Warm, low light just before sunset.	日没直前の、低く暖かい光です。
+Watch It Grow	路線網の成長を見る
 Watch in 3D	3Dで見る
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
@@ -1316,6 +1325,7 @@ What the latest update brought	最新アップデートの内容
 What this changes	設定の効果
 What you zoned each 64 m cell for: the city builds that use on empty zoned cells first; no development and reserved land keep it off.	64 mの各マスに指定した用途地域です：都市は空いた指定マスにその用途を先に建てます。開発なし・保留地では建てません。
 What's New	新機能
+Wheels slipped	空転・滑走
 Wheelslide: ease the brake	滑走：ブレーキを一段緩める
 Wheelspin: ease the power	空転：力行を一段戻す
 When I started out we had one line and a handful of trains, and now the whole industry is watching us. Thank you. Next stop: the whole country!	始めたころは路線1本と列車が数本だけだったのに、今では業界じゅうが注目している。ありがとう。次の停車駅は、全国だ！
@@ -1363,7 +1373,9 @@ While following a train in 3D, switch the camera to Cab to ride inside the cab. 
 While you lay track, the bar at the top of the map shows how high the new end stands above the ground. Hold that figure and slide up or down to change it a metre at a time, or tap it for − and +. Raise an end to cross a river or another line, or to join an elevated line; lower it to join one underground. When a stretch is refused because of what lies in its way, its card offers a height that gets through.	線路を敷いている間、地図上部のバーに新しい端の地面からの高さが表示されます。その数字を長押しして上下にスライドすると1 mずつ変わり、タップすると−と＋が出ます。川やほかの路線を越えるときや高架の路線につなぐときは端を上げ、地下の路線につなぐときは下げます。途中にある物のせいで区間が建設できないときは、カードに通り抜けられる高さが提案されます。
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
+Whole Trip	全体
 Whole network	路線網全体
+Whole trip	全区間
 Why did the game slow down from 60× to 10×?	なぜ60×から10×へ自動減速したのですか？
 Why do trains look so fast? What does 600× mean?	列車がとても速く見えるのはなぜ？600×とは？
 Why does my line lose money?	路線が赤字になるのはなぜ？
@@ -1499,7 +1511,9 @@ You start with about 33 by 33 km round {0} and buy the rest of the map as your r
 You start with {0} of land. You can buy land later to grow it.	最初の土地は{0}です。あとで土地を買って広げられます。
 You're outside Taiwan's main island and Penghu. The square is on your location, but a map here stays this size. Pick a place there to buy more land later.	台湾本島と澎湖の外にいます。枠は現在地にありますが、ここの地図はこのサイズのままです。後で土地を買い足すには、本島か澎湖で場所を選んでください。
 Your air routes	自社の航空路線
+Your best	自己ベスト
 Your best day carried {0}. Carry {1} paying passengers in one day within {2} days.	これまでの最多は{0}人です。{2}日以内に1日で有料乗客{1}人を運んでください。
+Your best on this trip	この運用の自己ベスト
 Your company already has a railway museum. A map has only one.	すでに鉄道博物館があります。1つの地図に1館だけです。
 Your company has no railway museum now.	会社には現在、鉄道博物館がありません。
 Your company's putting up more and more around town. Back when I was mayor, the biggest business here was a soy sauce factory.	君の会社は町のあちこちにどんどん建物を建てているね。わしが町長だったころは、いちばん大きな商売は醤油工場だったよ。

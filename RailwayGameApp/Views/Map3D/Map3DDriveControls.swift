@@ -200,7 +200,8 @@ struct Map3DDriveHeading: View {
             VStack(spacing: 0) {
                 HStack(alignment: .center, spacing: 6) {
                     Button {
-                        session.endManualDrive()
+                        // Decision 1915: a trip challenge asks first.
+                        session.leaveManualDrive()
                     } label: {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.heavy))
@@ -213,11 +214,16 @@ struct Map3DDriveHeading: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: ManualDrive.endText(in: language)))
                     .accessibilityIdentifier("map3D.drive.end")
-                    Map3DDriveFigures(session: session, language: language)
+                    if session.manualDriveChallenge?.isRunning == true {
+                        ManualDriveChallengeFigures(session: session, language: language)
+                    } else {
+                        Map3DDriveFigures(session: session, language: language)
+                    }
                     Map3DDriveViewMenu(
                         session: session,
                         language: language,
                         stationOffered: stationOffered,
+                        offersChallenge: session.manualDriveChallenge == nil,
                         selectedView: view,
                         setView: { view = $0 },
                         takePhoto: takePhoto
@@ -231,6 +237,7 @@ struct Map3DDriveHeading: View {
                 .hudFrameMark("map3D.drive.card")
                 .background { Map3DDriveFeedback(session: session) }
                 Map3DDriveAlerts(session: session, language: language)
+                ManualDriveChallengeEntry(session: session, language: language)
             }
             .onAppear { session.setManualDriveProtection(true) }
             .onChange(of: session.manualDrivePhase) { _, nextPhase in
@@ -248,6 +255,8 @@ private struct Map3DDriveViewMenu: View, Equatable {
     let session: GameSession
     let language: DisplayLanguage
     let stationOffered: Bool
+    /// Decision 1915: whether a trip challenge can be begun.
+    let offersChallenge: Bool
     let selectedView: Map3DFollow.View
     let setView: @MainActor (Map3DFollow.View) -> Void
     let takePhoto: () -> Void
@@ -264,6 +273,7 @@ private struct Map3DDriveViewMenu: View, Equatable {
         lhs.session === rhs.session
             && lhs.language == rhs.language
             && lhs.stationOffered == rhs.stationOffered
+            && lhs.offersChallenge == rhs.offersChallenge
             && lhs.selectedView == rhs.selectedView
     }
 
@@ -293,6 +303,18 @@ private struct Map3DDriveViewMenu: View, Equatable {
                     }
                 }
                 .accessibilityIdentifier("map3D.drive.photo")
+            }
+            if offersChallenge {
+                Button {
+                    session.openManualDriveChallenges()
+                } label: {
+                    Label {
+                        Text(verbatim: ManualDriveChallengeUIState.title(in: language))
+                    } icon: {
+                        Image(systemName: "flag.checkered")
+                    }
+                }
+                .accessibilityIdentifier("map3D.drive.challenge")
             }
             // Decision 710: the stopping assist, on or off; above the views,
             // which a phone held sideways scrolls.
@@ -596,7 +618,10 @@ struct Map3DDrivePanel: View {
         let reading = session.manualDriveReading ?? .waiting
         HStack(alignment: .bottom, spacing: 9) {
             Spacer(minLength: 0)
-            if let result = reading.result {
+            if reading.result != nil, session.manualDriveChallenge?.card != nil {
+                ManualDriveChallengeArrival(session: session)
+                Spacer(minLength: 0)
+            } else if let result = reading.result {
                 // Decision 1340: its own view, so the shift's checks are
                 // not made again with every frame of the handle.
                 Map3DDriveResultCard(session: session, text: result.text(in: language, settled: session.manualDriveSettlement),

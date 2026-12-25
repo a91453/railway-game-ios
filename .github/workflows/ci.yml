@@ -115,8 +115,9 @@ permissions:
 #   request at once. Push a change when it is ready, not piece by piece.
 # - Merge in batches of 3 to 5 green pull requests, then wait for this
 #   workflow to turn green on main before the next batch. Keep at most 2
-#   pull requests that change GameCore running CI at once (a full tier is 20
-#   jobs of the account's 40 since decision 1803's five rest shards).
+#   pull requests that change GameCore running CI at once (a full tier holds
+#   20 of the account's 40 jobs at a time since decision 2165's six rest
+#   shards: 19 shards and the build's save).
 concurrency:
   group: ${{ github.event_name == 'push' && 'ci-main' || format('ci-{0}', github.event_name == 'pull_request' && github.ref || github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

@@ -35,6 +35,7 @@ Data	データ
 Data Sources and Licences	データ出典とライセンス
 Dataset	データセット
 Dataset (data.gov.tw)	データセット（data.gov.tw）
+Date	日付
 Dawn	夜明け
 Daxi Old Street	大渓老街
 Day	日付
@@ -148,6 +149,7 @@ Dispatch Desks	指令卓
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
+Distance	距離
 Distance along the line	沿線キロ程
 Distance fares from {0}	距離制運賃 {0}から
 Division Director	部長
@@ -209,7 +211,10 @@ Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	
 Draws visitors who ride your trains to it and leave offerings.	参拝客があなたの列車で訪れ、お供えをします。
 Drive	運転
 Drive Again	もう一度運転
+Drive Another Trip	もう一度走る
+Drive several stops in a row and get a grade for the whole trip.	何駅も続けて運転し、全体の評価を受けます。
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
+Driven without ATS-P: no better than A.	ATS-Pなしで走った区間があるため、最高でA。
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
@@ -217,7 +222,9 @@ Driving by hand, the lever now follows local convention: pull down for power in 
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
 Due	期日
+Due in {0}	到着まで {0}
 Due in {0} min	{0}分後に到着
+Due {0}; within {1} s at every stop	終点に{0}着、各駅の誤差は{1}秒以内
 Duoliang Station	多良駅
 Dusk	夕暮れ
 Dwell Time Estimate	停車時間の試算
@@ -442,6 +449,9 @@ Finnish night train, double-deck sleepers (Sr2)	フィンランドの夜行列�
 Finnish night train, double-deck sleepers (Sr3)	フィンランドの夜行列車（2階建て寝台車・Sr3）
 Fireworks light up the 3D night map over Taipei 101, Victoria Harbour, Kobe and other landmarks, 26 December to 6 January.	12月26日〜1月6日、3D夜景マップの台北101やビクトリア・ハーバー、神戸港などのランドマーク上空に花火が上がり、大晦日が最も賑わいます。
 First Class	一等駅
+First double track	最初の複線
+First line	最初の路線
+First real line	初めての実在路線
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
 First train {0} · Last train {1}	始発 {0} · 終電 {1}
@@ -528,6 +538,7 @@ Free	空き
 Free play	フリープレイ
 Free play cannot become a managed company again. Start a new game to manage one.	フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。
 Free play cannot sign a term loan. The ones already signed can still be repaid early.	フリープレイでは定期借入を契約できません。契約済みの借入は繰上返済できます。
+Free play does not note when things were built, so there is no growth to play back.	フリープレイでは建設した日付が残らないため、成長の過程は再生できません。
 Free play has no fares or running costs, and you set each station's ridership. Building and buying cost nothing from then on, and achievements are no longer counted. It cannot become a managed company again.	フリープレイでは運賃も運行費用もなく、各駅の利用者を設定できます。以後の建設と購入は無料になり、実績も数えられなくなります。経営モードには戻せません。
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
@@ -636,8 +647,10 @@ Getting on	乗車
 Getting ready…	準備中…
 Getting the price…	価格を取得しています…
 Give It This Line	この路線に割り当て
+Give Up the Challenge	チャレンジをやめる
 Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
 Give up	あきらめる
+Give up this challenge?	このチャレンジをやめますか？
 Glover Garden	グラバー園
 Go	移動
 Go Back to an Autosave?	自動保存に戻りますか？
@@ -673,6 +686,7 @@ Goods	一般貨物
 Goods need a yard at each end.	貨物には両端に貨物ヤードが必要です。
 Got It	了解
 Got it	了解
+Grade {0}	評価 {0}
 Gradient Profile	線路縦断面
 Grand Piano	グランドピアノ
 Grand station hall	大駅舎
@@ -740,6 +754,7 @@ Haowangjiao	好望角
 Harajiri Falls	原尻の滝
 Harazuru Onsen	原鶴温泉
 Harbour	港
+Hard braking	急ブレーキ
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔
@@ -1230,6 +1245,7 @@ Keelung Miaokou Night Market	基隆廟口夜市
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。
 Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this story back in England and no one would believe me.	1年もたたずに基隆から新竹まで。おかげで騰雲号は有名になった。イギリスに帰ってこの話をしても、誰も信じないだろうな。
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
+Keep Driving	運転を続ける
 Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。

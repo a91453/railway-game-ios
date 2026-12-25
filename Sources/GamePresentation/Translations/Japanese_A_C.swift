@@ -146,6 +146,8 @@ A station starts 0 to {0} trips a day.	駅の1日の旅客数は0〜{0}です。
 A station two lines share	2路線が停まる駅
 A station's faster growth from ample building materials now counts only the materials trains bring there.	建材が十分なときに駅周辺が早く発展する効果は、列車で運ばれた建材だけを数えるようになりました。
 A steep {0}‰. Trains climb it slowly.	{0}‰の急勾配です。列車の速度が落ちます。
+A stop made with the stopping assist earns {0} points at most.	停車アシストを使った駅は最高{0}点です。
+A stop was missed: no better than C.	停車できなかった駅があるため、最高でC。
 A street tram's rails lie level with the road they run in, no longer on a raised strip down its middle.	路面電車の線路が道路と同じ高さになり、道路の中央に盛り上がった土手のように見えなくなりました。
 A target headway must be between 2 minutes and 24 hours.	目標の運転間隔は2分〜24時間です。
 A terminal with four boarding bridges, a control tower and a hangar	搭乗橋4基のターミナル、管制塔、格納庫
@@ -193,6 +195,7 @@ ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
 ATS-P braking: over the limit	ATS-Pブレーキ：速度超過
 ATS-P braking: signal at stop	ATS-Pブレーキ：停止信号
+ATS-P took the brake: no better than A.	ATS-Pのブレーキが動作したため、最高でA。
 ATS-P: keep under {0} km/h	ATS-P：{0} km/h以下に
 Abeno Harukas	あべのハルカス
 About	情報
@@ -449,6 +452,7 @@ At {0} m the adjacent stand takes wingspans up to {1} m.	間隔が{0} mなら、
 At {0} · leaves {1}	{0}に停泊中 · {1}発
 At {0}, last stop	{0}に停車中、終点
 At {0}, leaves {1}	{0}に停車中、{1}発
+At {0}, waiting to leave	{0}で発車待ち
 Attach the Save and Commands	セーブデータと操作履歴を添付
 Attached: {0}, with the save this game started from, the {1} things done since (commands, game time, Undo and Redo) and the version {2} ({3}). A real-world map's save holds the latitude and longitude of where it starts; nothing about your account or device.	添付：{0}。このゲーム開始時のセーブ、その後の操作{1}件（コマンド、ゲーム時間、取り消す・やり直す）、バージョン{2}（{3}）を含みます。実在の地図のセーブには開始地点の緯度・経度が含まれますが、アカウントや端末の情報は含まれません。
 Attribution	出典
@@ -479,6 +483,7 @@ Back in the black: a profit this month	黒字転換：今月は利益
 Back in the day, the timber cut up on Mount Danda all rode this line out of the mountains. The 'cheng' in Checheng is Taiwanese for 'yard', and the yard out front used to be packed with push cars.	昔は丹大山で伐った木材が、みんなこの線で山から運び出されたんだ。車埕の「埕」は台湾語で「広場」のことで、駅前の広場は昔、トロッコでいっぱいだったよ。
 Back in the fifties I rode this line to work every morning, and the freight cars behind us were stacked with timber and cement. The train was never on time, but it never left us behind.	50年代は毎朝この線で通勤してね。後ろの貨車には木材やセメントが山積みだった。列車は時間どおりに来たためしがないが、置いていかれたことも一度もなかったよ。
 Back to 3D	3Dに戻る
+Back to Free Driving	自由運転に戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
 Back to Your Game	元のゲームに戻る
@@ -520,6 +525,7 @@ Best on busy main lines: big cars that take crowds.	利用者の多い幹線向�
 Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
 Best on quiet branch lines, where a small train is enough.	利用者の少ない支線向き：小さな列車で足ります。
 Best on scenic lines: it draws visitors to the sights it calls near.	観光路線向き：停車駅近くの名所に観光客を呼び込みます。
+Best {0}, {1} points	最高 {0}、{1}点
 Best: {0} {1}, {2}	最高記録：{0}日、{2}
 Between 0% and 100% of riders can switch to scooters or cars.	バイクや車に乗り換える利用者の割合は0%〜100%です。
 Big maps run more smoothly: Hong Kong with everything bought at rush hour, and Taiwan with everything bought under realistic rules.	大きな地図が軽くなりました：香港をすべて買った後のラッシュ時と、台湾をすべて買ったリアルルールです。
@@ -802,6 +808,7 @@ Central Weather Administration: open data	中央気象署：オープンデー�
 Central–Tsim Sha Tsui	中環〜尖沙咀
 Chairman	会長
 Challenge	チャレンジ
+Challenge Given Up	チャレンジを中止
 Challenge complete: {0}! The line runs on: keep it going.	チャレンジ達成：{0}！路線は運行を続けます。引き続きがんばりましょう。
 Challenges	チャレンジ
 Change	改造
