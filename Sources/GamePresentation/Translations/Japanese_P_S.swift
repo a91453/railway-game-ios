@@ -102,9 +102,11 @@ Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange 
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
 Pinch with two fingers: the camera comes closer or stands farther back, and keeps following.	2本指でピンチします。カメラが近づいたり離れたりしながら、追従を続けます。
+Pinglin Tea Town	坪林茶郷
 Pingtung Line	屏東線
 Pingxi Line	平渓線
 Pingxi Line: Sky Lanterns	平渓線：天灯の空
+Pingxi Sky Lanterns	平渓天灯
 Pink	ピンク
 Place	地名
 Place Name (Lands Department)	地名データ（地政総署）
@@ -209,6 +211,7 @@ Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
 Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
+Puli Winery	埔里酒造
 Punctuality	定時率
 Punctuality goal	定時の目標
 Purchase for {0}	{0}で購入
@@ -229,10 +232,21 @@ Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボ�
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
 Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
+Puxin Ranch	埔心牧場
+Qiaotou Sugar Factory	橋頭製糖工場
+Qiding Beach	崎頂海水浴場
+Qigu Salt Mountain	七股塩山
 Qimei Airport	七美空港
+Qingjing	清境
 Qingming	清明節
+Qingshui Cliff	清水断崖
+Qingtiangang	陽明山・擎天崗
+Qingxiu Temple	吉安慶修院
+Qishan Old Street	旗山老街
+Qixingtan	七星潭
 Quadruple track	複々線
 Quarter	4分音符
+Queen Elizabeth Stadium	クイーン・エリザベス・スタジアム
 Queue clears in {0} min.	約{0}分で待ち列が解消する見込みです。
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
 Quiet	空いている
@@ -264,6 +278,7 @@ Railways: the track, where stations and platforms stand, single or double track,
 Railways: © OpenStreetMap · {0}	鉄道：© OpenStreetMap · {0}
 Rain	雨
 Rain and thunder recordings	雨と雷の録音
+Rainbow Village	彩虹眷村
 Raise	上げる
 Raise 1 m	1 m上げる
 Raise track 8 m	線路を8 m上げる
@@ -272,6 +287,7 @@ Ran past the stop	オーバーラン
 Random each game	毎回ランダム
 Range	範囲
 Rank {0}	{0}位
+Raohe Night Market	饒河街夜市
 Rapid	快速
 Raster Grids on Land Utilization	Raster Grids on Land Utilization
 Rate a year	年利
@@ -389,6 +405,7 @@ Replay it from the game menu. Next, extend your line to the next town.	ゲーム
 Report a Problem	問題を報告
 Report a Problem writes a note with the version, your device, how long each lesson took and, from a game, what is in it, for Mail, Messages or any app you choose. If the game lately froze or closed unexpectedly, the note also says when and where, and how smoothly the map moved lately; that is kept only on this device. From a game you may also attach its save and what you did since, so the problem can be played again; you see what it holds before you send it. Nothing is sent until you send it. {0}	「問題を報告」は、バージョン、端末、各レッスンにかかった時間（ゲーム中に開いた場合はゲームの状況も）を書いたメモを作ります。メール、メッセージ、好きなアプリで送れます。最近ゲームが固まったり予期せず終了したりした場合は、その日時と場所、最近の地図の動きのなめらかさも書かれます。この記録はこの端末にだけ保存されます。ゲーム中は、セーブデータとその後の操作を添付して問題を再現できるようにすることもでき、送信前に内容を確認できます。あなたが送信するまで何も送られません。{0}
 Reports	レポート
+Repulse Bay	レパルスベイ
 Request given up: {0}. The city trusts you a star less.	依頼を断念しました：{0}。都市の信頼が星1つ下がりました。
 Request taken on: {0}.	依頼を引き受けました：{0}。
 Request turned down: {0}.	依頼を断りました：{0}。
@@ -488,6 +505,8 @@ Route length, one way	路線長（片道）
 Routes	路線
 Rovaniemi	ロヴァニエミ
 Rovaniemi Airport	ロヴァニエミ空港
+Rovaniemi Church	ロヴァニエミ教会
+Rovaniemi Local Heritage Museum	ロヴァニエミ郷土博物館
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
 Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
@@ -498,6 +517,7 @@ Rovaniemi’s people	ロヴァニエミの人口
 Rovaniemi’s street levels	ロヴァニエミの道路の高さ
 Rovaniemi’s terrain	ロヴァニエミの地形
 Rovaniemi’s weather	ロヴァニエミの天気
+Ruisui Hot Springs	瑞穂温泉
 Rules	ルール
 Run All Day	終日運行
 Run All Day runs all night; off, set the first and last train. Resting costs less.	「終日運行」がオンだと夜通し走ります。オフにすると始発と終電を設定できます。夜に休ませると費用が下がります。
@@ -538,17 +558,30 @@ Runs as its line is planned.	路線の設定どおりに走ります。
 Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.	実際のダイヤ通りに全便運行します。始発や終電を動かすと、最も早い便や遅い便を運休にできます。ほかの便の時刻は変わりません。
 Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
+Rurikoji Five-storied Pagoda	瑠璃光寺五重塔
 Rush {0}	ラッシュ {0}
 S	南
 SE	南東
 SW	南西
+Saga Balloon Museum	佐賀バルーンミュージアム
+Saga Castle History Museum	佐賀城本丸歴史館
 Saidaiji Depot	西大寺検車区
+Saikai Bridge	西海橋
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
+Saitobaru Burial Mounds	西都原古墳群
+Sakitsu Village	崎津集落
+Sakurai Futamigaura	桜井二見ヶ浦
+Sakurajima	桜島
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
+Sandiao Cape Lighthouse	三貂角灯台
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
+Santa Claus Village	サンタクロース村
 Santa's sleigh	サンタのそり
+Sanxia Old Street	三峡老街
+Sanxiantai	三仙台
+Sanyi Wood Carving Street	三義木彫街
 Sanying Line	三鶯線
 Sanying Line train	三鶯線の車両
 Sanyo	山陽
@@ -651,6 +684,7 @@ Sell {0}?	{0}を売却しますか？
 Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
+Sengan-en	仙巌園
 Senior Stationmaster	首席駅長
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
 Series 20	20系
@@ -704,6 +738,7 @@ Several lines end near {0}: tap one to make this its depot.	{0}の近くで終�
 Shalun Line	沙崙線
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
+Shanshang Water Museum	山上花園水道博物館
 Shaping the ground	地形を作成中
 Share Network	路線網を共有
 Share Photo	写真を共有
@@ -713,15 +748,28 @@ Shared	共通
 Shared: {0}	共通：{0}
 Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
+Shengxing Station	勝興駅
+Shenkeng Old Street	深坑老街
+Shennong Street	神農街
 Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
 Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
 Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
+Shigang Dam	石岡ダム
+Shikaumi Shrine	志賀海神社
+Shilin Night Market	士林夜市
+Shimabara Castle	島原城
+Shimen Reservoir	石門ダム
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
+Shinchi Chinatown	新地中華街
 Shinkansen	新幹線
 Shinkansen departures	新幹線の発車案内
 Shinkansen trains no longer wait at Hakata for one that is still far down the line, so fewer Kyushu Shinkansen runs are late or missing.	新幹線列車が遠方の先行列車を待って博多駅で足止めされなくなり、九州新幹線の遅延や運休が減りました。
+Shirakawa Spring	白川水源
+Shiroyama Observatory	城山展望台
 Shisizhang Depot	十四張車両基地
+Shitiping	石梯坪
+Shoka Sonjuku	松下村塾
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
@@ -790,6 +838,8 @@ Shows up to {0} trains at once. To add another, take one off first.	一度に最
 Shows your railway, trains and town in 3D.	あなたの鉄道、列車、町を3Dで表示します。
 Shows {0} {1} of train: {2}.{3}	展示中の列車 {0}形式：{2}。{3}
 Shun Feng 166	順風166号
+Sicao Green Tunnel	四草緑色トンネル
+Sichongxi Hot Springs	四重渓温泉
 Side	側
 Side platform	相対式ホーム
 Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.	高架や跨線橋のランプにつながる側道が滑らかな坂で接続され、交差点に段差ができなくなりました。
@@ -836,6 +886,7 @@ Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺
 Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
 Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.	6種の副業ビル、ドーム型頭端駅コンコース、商業旗艦駅ビル、3種の鋭角三角ビルが新しい3Dモデルになりました。
 Six-line network	6路線の計画
+Sizihwan	西子湾
 Skip	スキップ
 Skip all	すべてスキップ
 Skip quiet nights automatically	静かな夜を自動スキップ
@@ -844,6 +895,7 @@ Skip to Morning · {0}	朝までスキップ · {0}
 Skipping to {0} · Stop	{0}までスキップ中 · 停止
 Sky Blue	スカイブルー
 Sky Lantern Festival: day {0} of each year, {1} days, crowds at Shifen and Pingxi	天灯祭り：毎年{0}日目から{1}日間、十分と平渓に人が押し寄せます
+Sky100	スカイ100
 Skyline	スカイライン
 Slate face, teal line	灰紫の前面、青緑の帯
 Slowed down so you can inspect this alert.	確認しやすいよう自動減速しました。
@@ -852,9 +904,12 @@ Small city	小都市
 Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
+Smangus	司馬庫斯
 Smoothed 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel loading and currency display.	3Dミニマップのカメラ更新を滑らかにし、小型画面のダイヤや車両一覧の配置、各案内パネルの読み込みと通貨表示を改善しました。
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
 Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.	街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。
+Sofukuji Temple	崇福寺
+Sogi Falls	曽木の滝
 Solar Noon	太陽正午
 Sold outside	域外販売収入
 Sold outside (hourly)	域外販売（毎時）
@@ -866,6 +921,7 @@ Some of the map of {0} could not be removed. Try again later.	{0}の地図の一
 Some prefectures of {0} are still downloading. Their land fills in once they arrive.	{0}の一部の県はまだダウンロード中です。届き次第、その地域の地面が表示されます。
 Some riders find a scooter quicker. More trains will win them back.	スクーターの方が速いと感じる乗客もいます。増発すれば取り戻せます。
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
+Songbailing Shoutian Temple	松柏嶺受天宮
 Songkran	ソンクラーン
 Sort	並べ替え
 Sort Again Now	今すぐ並べ替え
@@ -884,6 +940,7 @@ Source: Tourism Administration, Ministry of Transportation and Communications, m
 Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m, 08/2023（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
 South-Link Line	南廻線
+Southern Branch of the Palace Museum	故宮南院
 Southernmost station	最南端の駅
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
@@ -926,6 +983,7 @@ Standing aside at {0} for {1}	{0}で{1}の通過待ち
 Standing aside at {0} until {1} clears the route	{0}で通過待ち（{1}が進路を空けるまで）
 Standing by the door, riding on	ドア付近に立って乗り続ける客
 Stands still today: {0}	本日運休：{0}
+Stanley Market	スタンレーマーケット
 Star Ferry · about {0} m across Victoria Harbour, 8 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、8分
 Star Ferry · about {0} m across Victoria Harbour, 9 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、9分
 Start	開始
@@ -1098,13 +1156,18 @@ Stuck trains	立ち往生列車
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
 Style	スタイル
 Style — {0}	スタイル — {0}
+Su'ao Cold Spring	蘇澳冷泉
 Subsidiaries (daily)	子会社（日次）
 Subsidiary costs	子会社費用
 Subsidiary sales	子会社売上
 Subsidies so far {0}	補助金累計 {0}
 Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1}）
+Suizenji Jojuen	水前寺成趣園
+Sun Messe Nichinan	サンメッセ日南
+Sun Moon Lake	日月潭
 Sun Moon Lake Ropeway	日月潭ロープウェイ
 Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-built 3D model, completing all three halls up the hillside.	日月潭・文武廟の中殿「武聖殿」が専用の3D建築モデルになり、山の斜面に並ぶ前殿・中殿・後殿の三殿が揃いました。
+Sun Yat-sen Memorial Hall	国父紀念館
 Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
 Support	サポート・お問い合わせ

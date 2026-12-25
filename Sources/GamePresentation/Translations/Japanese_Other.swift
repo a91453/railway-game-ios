@@ -272,8 +272,10 @@ extension TranslationTable {
 7:20–23:00, every 8 minutes at the peak · HK$5.0 on weekdays, the lower deck for bicycles only	7:20〜23:00、ピーク時8分間隔 · 平日HK$5.0、下層は自転車専用
 8 passengers a cabin, 5 in a crystal cabin	1台8人、クリスタルキャビンは5人
 800m Catchment Population	800m圏人口
+85 Sky Tower	高雄85ビル
 86 cabins · 8 passengers a cabin	ゴンドラ86台 · 1台8人
 90 days	90日
+921 Earthquake Museum	921地震教育園区
 : 	：
 : cash has been below zero at midnight	：深夜0時に現金がマイナスでした
 : {0} of {1} runs ({2} after a fresh start)	：{0}／{1}回（コールドスタート後{2}回）
