@@ -24,10 +24,24 @@ struct Map3DLandmarkTerrace: Sendable {
     /// The sides (from corner `n` to the next) where a road or a street
     /// comes onto it: no parapet there, only a kerb up to the ground.
     let open: Set<Int>
+    /// Decision 2041: what is laid on it, at its own height, where the
+    /// landmark's model has no paving of its own.
+    let surface: Surface?
 
-    init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = []) {
+    /// Decision 2041: a terrace's surface.
+    enum Surface: Sendable {
+        /// A pond lying lower than the ground round it, its walls the
+        /// stone banks: the base map's lake there is cut away with
+        /// the ground (``Map3DBaseMap/sinkingLakes(in:)``).
+        case water
+        /// Stone paving: a path down from the ground to the model's.
+        case stone
+    }
+
+    init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = [], surface: Surface? = nil) {
         self.ring = ring
         self.open = open
+        self.surface = surface
     }
 
     /// Whether the point `x` east and `y` north of the landmark's middle is
@@ -68,6 +82,8 @@ extension Map3DScene.Builder {
         /// The retaining walls round the cuts and the ground under them, by
         /// the landmark's id.
         var walls: [String: Map3DMesh] = [:]
+        /// Decision 2041: the terraces that are ponds, scene metres.
+        var ponds: [[Map3DBaseMap.Point]] = []
     }
 
     /// Ground less than this under a terrace's paving is cut away too: the
@@ -111,7 +127,9 @@ extension Map3DScene.Builder {
         var cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
         for landmark in landmarks where !landmark.terraces.isEmpty {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            let bounds = world.bounds, reach = Double(Map3DPoint(landmark.size.x, landmark.size.y, 0).length / 2 + 8) * Self.metre
+            // Decision 2041: a pond may reach beyond the model's box.
+            let far = landmark.terraces.flatMap(\.ring).map { Map3DPoint($0.x, $0.y, 0).length }.max() ?? 0
+            let bounds = world.bounds, reach = Double(max(Map3DPoint(landmark.size.x, landmark.size.y, 0).length / 2, far) + 8) * Self.metre
             guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height),
                   place.x > region.minX - reach, place.x < region.maxX + reach, place.y > region.minY - reach, place.y < region.maxY + reach
             else { continue }
@@ -122,13 +140,19 @@ extension Map3DScene.Builder {
             let foot = max(steadyGround(x: centre.x, z: centre.z), landmark.baseHeight) - landmark.sink
             var walls = Map3DMesh()
             for (index, terrace) in landmark.terraces.enumerated() {
+                if terrace.surface == .water {
+                    state.terraces.ponds.append(terrace.ring.map { Map3DBaseMap.Point(x: Double(centre.x + $0.x), z: Double(centre.z - $0.y)) })
+                }
+                let under = terrace.surface == nil ? 2 * Self.terraceTuck : 0
                 for cut in terraceCuts(terrace, centre: centre, foot: foot) {
                     cutouts.append((cut, foot, Map3DPoint(1, 0, 0)))
                     let bed = cut.map { p in
                         let x = Float(p.x), z = Float(p.z)
-                        return Map3DPoint(x, foot + terrace.floor(x: x - centre.x, y: centre.z - z) - 2 * Self.terraceTuck, z)
+                        return Map3DPoint(x, foot + terrace.floor(x: x - centre.x, y: centre.z - z) - under, z)
                     }
-                    walls.addFlat(bed, triangles: Self.fan(bed.count), color: LandmarkMesh.plinthStone)
+                    let start = walls.vertices.count
+                    walls.addFlat(bed, triangles: Self.fan(bed.count), color: terrace.surface.map(Self.colour) ?? LandmarkMesh.plinthStone)
+                    if terrace.surface == .water { walls.makeWater(from: start) }
                 }
                 addTerraceWalls(index, of: landmark.terraces, centre: centre, foot: foot, to: &walls)
             }
@@ -137,14 +161,24 @@ extension Map3DScene.Builder {
         state.terraces.cuts = Map3DTrenches(cutouts: cutouts)
     }
 
+    /// Decision 2041: the colour of a terrace's own surface.
+    private static func colour(of surface: Map3DLandmarkTerrace.Surface) -> UInt32 {
+        switch surface {
+        case .water: Map3DPalette.cover(.water)
+        case .stone: Map3DPalette.limestoneWarm
+        }
+    }
+
     /// Whether none of `snapshot`'s track above the ground runs through the
     /// box round `landmark`, as ``isClearOfTrack(_:)`` asks once the track
     /// is laid.
     private func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
         let half = (x: landmark.size.x / 2 + 4, z: landmark.size.y / 2 + 4)
+        let ponds = landmark.terraces.filter { $0.surface == .water }
         func inside(_ coordinate: WorldCoordinate) -> Bool {
-            let p = point(coordinate)
-            return abs(p.x - centre.x) < half.x && abs(p.z - centre.z) < half.z
+            let p = point(coordinate), x = p.x - centre.x, z = p.z - centre.z
+            // Decision 2041: nor through a pond of its own beyond the box.
+            return (abs(x) < half.x && abs(z) < half.z) || ponds.contains { $0.holds(x: x, y: -z) }
         }
         for entry in snapshot.edges {
             for span in entry.edge.sectionSpans where span.kind != .tunnel && span.end > span.start {
@@ -263,5 +297,24 @@ extension Map3DScene.Builder {
                 face([corner(end, 0, footB), corner(end, thick, footB), corner(end, thick, topB), corner(end, 0, topB)], along, stone)
             }
         }
+    }
+}
+
+extension Map3DBaseMap {
+    /// Decision 2041: the map with the lakes that lie in `ponds`, which a
+    /// landmark's terraces lay at their own lower level, no lakes: the
+    /// ground is cut away under them and their water with it, nothing is
+    /// set on them, and no duck swims at the ground's height over the pond.
+    func sinkingLakes(in ponds: [[Point]]) -> Map3DBaseMap {
+        guard !ponds.isEmpty else { return self }
+        let middles = ponds.map { ring in
+            (x: ring.map(\.x).reduce(0, +) / Double(ring.count), y: ring.map(\.z).reduce(0, +) / Double(ring.count))
+        }
+        var map = self
+        for index in map.areas.indices where map.areas[index].isLake {
+            guard let shore = map.areas[index].rings.first?.map({ (x: $0.x, y: $0.z) }) else { continue }
+            if middles.contains(where: { Map3DOceanParkRides.contains(shore, x: $0.x, y: $0.y) }) { map.areas[index].isLake = false }
+        }
+        return map
     }
 }
