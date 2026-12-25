@@ -752,7 +752,6 @@ Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
 Hong Kong Airport Express train	香港エアポート・エクスプレスの車両
-Hong Kong Disneyland Resort line train	香港ディズニーランド・リゾート線の車両
 Hong Kong East Rail line train	香港東鉄線の車両
 Hong Kong International Airport	香港国際空港
 Hong Kong International Airport's terminals and control tower now stand on Hong Kong's 3D map.	香港の3Dマップに、香港国際空港のターミナルビルと管制塔が登場しました。
@@ -762,6 +761,7 @@ Hong Kong South Island line train	香港南港島線の車両
 Hong Kong Space Museum's white geodesic dome and curved exhibition wing now stand along Tsim Sha Tsui's waterfront.	香港マップの尖沙咀ウォーターフロントに、白い半卵形ドームと弧を描く展示棟が特徴の香港太空館が加わりました。
 Hong Kong Tuen Ma line train	香港屯馬線の車両
 Hong Kong Tung Chung line train	香港東涌線の車両
+Hong Kong bay resort shuttle train	香港ベイリゾート連絡電車
 Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
