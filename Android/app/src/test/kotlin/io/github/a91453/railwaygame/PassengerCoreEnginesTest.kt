@@ -192,7 +192,7 @@ class PassengerCoreEnginesTest {
         pattern: Long? = null,
         dwell: Long = 30L,
         platforms: List<PlatTransferPlatform?> = emptyList(),
-    ) = PaxRouteCachePath(PaxRouteCacheSearchedPath(line, pattern, direction, stations.toList(), seconds, headway, ring, dwell), platforms = platforms)
+    ) = PaxRouteCachePath(PaxRouteCacheSearchedPath(line, pattern, direction, stations.toList(), seconds, headway, ring, dwell, platforms))
 
     private fun routes(graph: PaxRouteCacheGraph, from: Long, to: Long, limit: Int = 3, choicesOnly: Boolean = false): List<PaxRoute> =
         PaxRouteSearches(graph).routes(from, to, limit, choicesOnly)
@@ -591,7 +591,7 @@ class PassengerCoreEnginesTest {
                 val stops = if (direction == OUT) calls.toList() else calls.reversed()
                 val platforms = if (named) stops.map { if (d.one(3)) null else platform(it, d.next(3)) } else emptyList()
                 val seconds = if (direction == OUT) runs else runs.reversed()
-                paths += PaxRouteCachePath(PaxRouteCacheSearchedPath(line, pattern, direction, stops, seconds, headway, ring, dwell), platforms = platforms)
+                paths += PaxRouteCachePath(PaxRouteCacheSearchedPath(line, pattern, direction, stops, seconds, headway, ring, dwell, platforms))
                 if (d.one(6)) break
             }
         }
@@ -793,7 +793,7 @@ class PassengerCoreEnginesTest {
                     if (!d.one(2)) continue
                     val own = path.searched
                     val direction = if (d.one(2)) own.direction else own.direction.opposite
-                    paths += PaxRouteCachePath(own.copy(pattern = (own.pattern ?: 5L) + 1L, direction = direction))
+                    paths += PaxRouteCachePath(own.copy(pattern = (own.pattern ?: 5L) + 1L, direction = direction, platforms = emptyList()))
                 }
                 val graph = finish(d, paths, paths.maxOf { it.searched.stations.max() }.toInt())
                 val stations = PaxRouteMoves(graph).callsAt.size
