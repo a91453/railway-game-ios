@@ -333,6 +333,8 @@ public enum DataSourceCredits {
     /// Decision 1797: independent-simulation and non-affiliation disclaimer
     /// shown at the very top of the data sources screen, aligned with
     /// Android's disclaimer and App Review guidelines 4.1(c) / 5.2.1.
+    /// Decision 2170: also covers commercial venues, landmarks and buildings
+    /// and their respective rights holders.
     static func independentSection(in language: DisplayLanguage) -> DataSourceSection {
         DataSourceSection(
             id: "independent",
@@ -346,8 +348,8 @@ public enum DataSourceCredits {
                         "本遊戲為獨立製作的鐵道模擬作品，採用公開地理、地圖與大眾運輸資料建構。"
                     ),
                     notice: language.text(
-                        "This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, or government agency. All real-world place, line, and station names are used solely for geographic and simulation reference.",
-                        "本遊戲與任何真實鐵道公司、大眾運輸業者、航空公司或政府機關並無隸屬、贊助、授權或背書關係。所有真實地名、路線與車站名稱僅供地理與模擬參考。"
+                        "This game is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, government agency, commercial venue, or landmark or building owner. All real-world place, line, station, venue, and landmark names and appearances remain the property of their respective rights holders and are used solely for geographic and simulation reference.",
+                        "本遊戲與任何真實鐵道公司、大眾運輸業者、航空公司、政府機關、商業場館或地標及建築物權利人並無隸屬、贊助、授權或背書關係。所有真實地名、路線、車站、場館與地標建築之名稱及外觀皆屬原權利人所有，僅供地理與模擬參考。"
                     ),
                     links: []
                 ),

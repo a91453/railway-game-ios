@@ -356,7 +356,7 @@
     <string name="credit_swift_title">Swift Runtime &amp; FoundationEssentials</string>
     <string name="credit_swift_detail">Runtime libraries · Apache 2.0</string>
     <string name="sources_disclaimer_heading">Independent simulation</string>
-    <string name="sources_disclaimer_body">This game is an independently made railway simulation. It is not affiliated with, sponsored by or endorsed by any real railway or public transport operator.</string>
+    <string name="sources_disclaimer_body">This game is an independently made railway simulation. It is not affiliated with, sponsored by, authorized by, or endorsed by any railway company, public transport operator, airline, government agency, commercial venue, or landmark or building owner. All real-world place, line, station, venue, and landmark names and appearances remain the property of their respective rights holders and are used solely for geographic and simulation reference.</string>
     <string name="current_place_a11y_fmt">Current location: %1$s</string>
     <string name="osm_attribution_description">Map data © OpenStreetMap contributors. Opens sources and licences.</string>
     <!-- Decision 1762: every map's sources and the bundled licence texts. -->

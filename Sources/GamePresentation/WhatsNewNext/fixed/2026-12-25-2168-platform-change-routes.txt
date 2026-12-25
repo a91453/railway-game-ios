@@ -1,0 +1,2 @@
+en: Move a line to another platform, and passengers now choose their routes by the new time to change trains.
+zh: 改了路線停靠的月台後，旅客會馬上照新的換乘時間重新選路。

@@ -258,6 +258,53 @@ final class CityRequestsTests: XCTestCase {
         XCTAssertTrue(world.cityRequests!.results.isEmpty)
     }
 
+    /// Decision 2172: free play has no midnight to clear the day's calls,
+    /// so days of it do not add up to one busy day once managed again.
+    func testCallsOfDaysInFreePlayAreNotCountedAsOneDay() throws {
+        var world = try build()
+        hand(&world, .newStation, point: PlanPoint(x: 1_536, y: 1_536), target: 1_000_000)
+        try world.advance(ticks: 2 * 1_440 + 1)
+        let ofADay = world.cityRequests!.active[0].progress
+        XCTAssertGreaterThan(ofADay, 0)
+        try world.advance(ticks: 719)
+        world.setEconomyMode(.free)
+        try world.advance(ticks: 3 * 1_440)
+        XCTAssertGreaterThan(world.cityRequests!.active[0].callsToday.values.max() ?? 0, 2 * ofADay, "three days without a midnight")
+        world.setEconomyMode(.management)
+        XCTAssertTrue(world.cityRequests!.active[0].callsToday.isEmpty)
+        try world.advance(ticks: 721)
+        XCTAssertGreaterThan(world.cityRequests!.active[0].progress, 0, "called at since noon")
+        XCTAssertLessThan(world.cityRequests!.active[0].progress, ofADay)
+        try world.advance(ticks: 1_440)
+        XCTAssertLessThanOrEqual(world.cityRequests!.active[0].progress, ofADay + 1)
+    }
+
+    /// Free play and back within the day forgets nothing; past a midnight,
+    /// or from a company never managed, it does.
+    func testOnlyCallsBeforeTodayAreForgotten() throws {
+        var world = try build()
+        hand(&world, .newStation, point: PlanPoint(x: 1_536, y: 1_536), target: 1_000_000)
+        try world.advance(ticks: 1_380)
+        let calls = world.cityRequests!.active[0].callsToday
+        XCTAssertFalse(calls.isEmpty)
+        world.setEconomyMode(.management)
+        XCTAssertEqual(world.cityRequests!.active[0].callsToday, calls, "managed already")
+        world.setEconomyMode(.free)
+        world.setEconomyMode(.management)
+        XCTAssertEqual(world.cityRequests!.active[0].callsToday, calls, "still the same day")
+        world.setEconomyMode(.free)
+        try world.advance(ticks: 60)
+        XCTAssertEqual(world.clock.now, GameTime(seconds: 86_400))
+        world.setEconomyMode(.management)
+        XCTAssertTrue(world.cityRequests!.active[0].callsToday.isEmpty, "the day before's")
+
+        var never = try build(managed: false)
+        hand(&never, .newStation, point: PlanPoint(x: 1_536, y: 1_536), target: 1_000_000)
+        never.cityRequests!.active[0].callsToday = [a: 40]
+        never.setEconomyMode(.management)
+        XCTAssertTrue(never.cityRequests!.active[0].callsToday.isEmpty)
+    }
+
     func testOneBatchIsMinuteByMinute() throws {
         var batch = try build()
         hand(&batch, .newStation, point: PlanPoint(x: 1_536, y: 1_536), target: 1_000)
@@ -288,6 +335,26 @@ final class CityRequestsTests: XCTestCase {
         world.cityRequests!.trust = 1
         world.cityRequests!.offers.append(world.cityRequests!.offers[0])
         XCTAssertThrowsError(try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: world))))
+    }
+
+    /// Decision 2172: a damaged save whose next number is below 1, with a
+    /// request offered or in hand, is refused like any other, not a crash.
+    func testANextNumberBelowOneIsRefused() throws {
+        let offered = try build()
+        XCTAssertFalse(offered.cityRequests!.offers.isEmpty)
+        var held = offered
+        try held.acceptRequest(held.cityRequests!.offers[0].id)
+        for world in [offered, held] {
+            for next in [1, 0, -5, Int.min] {
+                var broken = world
+                broken.cityRequests!.nextID = next
+                XCTAssertEqual(broken.cityRequestsProblem(), "City requests are numbered once each, below the next ID.")
+                XCTAssertThrowsError(try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: broken)))) {
+                    XCTAssertTrue($0 is DecodingError, "\($0)")
+                }
+            }
+            XCTAssertNil(world.cityRequestsProblem())
+        }
     }
 
     /// A settlement asked for lies on the map: one far off it is refused

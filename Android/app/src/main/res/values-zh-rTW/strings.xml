@@ -342,7 +342,7 @@
     <string name="credit_swift_title">Swift Runtime 與 FoundationEssentials</string>
     <string name="credit_swift_detail">執行環境程式庫 · Apache 2.0</string>
     <string name="sources_disclaimer_heading">獨立模擬作品</string>
-    <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道或大眾運輸業者並無隸屬、贊助或背書關係。</string>
+    <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道公司、大眾運輸業者、航空公司、政府機關、商業場館或地標及建築物權利人並無隸屬、贊助、授權或背書關係。所有真實地名、路線、車站、場館與地標建築之名稱及外觀皆屬原權利人所有，僅供地理與模擬參考。</string>
     <string name="current_place_a11y_fmt">目前位置：%1$s</string>
     <string name="osm_attribution_description">地圖資料 © OpenStreetMap 貢獻者，開啟來源與授權。</string>
     <!-- Decision 1762: every map's sources and the bundled licence texts. -->

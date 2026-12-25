@@ -218,8 +218,13 @@ class RegionalM3daPackInstallerTest {
     @Test
     fun onlyAPlainHttpsAddress_isAllowed() {
         for (url in listOf(
-            "https://packs.example/a.m3da", "HTTPS://packs.example/a.m3da", "https://packs.example:8443/x/a..b/a.m3da?v=1&n=..",
-            "https://[2001:db8::1]/a.m3da",
+            "https://packs.example/a.m3da",
+            "HTTPS://packs.example/a.m3da",
+            "https://packs.example:8443/x/a..b/a.m3da?v=1&n=..",
+            "https://github.com/a91453/railway-game-ios/releases/download/v1/a.m3da",
+            "https://objects.githubusercontent.com/github-production-release-asset/a.m3da",
+            "https://release-assets.githubusercontent.com/a.m3da",
+            "https://www.alongthelinegame.com/packs/a.m3da",
         )) {
             assertTrue(url, isAllowedPackUrl(url))
             assertEquals(url, 1, parse(record(url = "\"$url\"")).size)
@@ -231,11 +236,86 @@ class RegionalM3daPackInstallerTest {
             "https://packs.example/../a.m3da", "https://packs.example/x/..", "https://packs.example/%2e%2e/a.m3da",
             "https://packs.example/x%2F..%2Fa.m3da", "https://packs.example/./a.m3da", "https://packs.example/a b", " https://packs.example/a",
             "https://packs.example/a\n", "https://packs.example\\a", "https://packs.example/圖", "https://packs.example:99999/a", "https://packs.example:0/a",
+            "https://[2001:db8::1]/a.m3da",
         )) {
             assertFalse(url, isAllowedPackUrl(url))
             val escaped = StyleJson.write(url)
             assertEquals(url, 0, parse(record(url = escaped)).size)
         }
+    }
+
+    @Test
+    fun privateLoopbackUntrustedAndSpoofedHosts_areRefused() {
+        val malicious = listOf(
+            // Localhost and reserved local domains.
+            "https://localhost/a.m3da",
+            "https://LOCALHOST/a.m3da",
+            "https://localhost./a.m3da",
+            "https://sub.localhost/a.m3da",
+            "https://device.local/a.m3da",
+            "https://metadata.google.internal/a.m3da",
+            "https://router.home.arpa/a.m3da",
+            // Loopback, private RFC 1918, link-local, unspecified, and obfuscated IPv4 literals.
+            "https://127.0.0.1/a.m3da",
+            "https://127.0.0.2/a.m3da",
+            "https://127.255.255.254/a.m3da",
+            "https://127.1/a.m3da",
+            "https://0177.0.0.1/a.m3da",
+            "https://0x7f.0.0.1/a.m3da",
+            "https://0x7f000001/a.m3da",
+            "https://2130706433/a.m3da",
+            "https://0.0.0.0/a.m3da",
+            "https://10.0.0.1/a.m3da",
+            "https://10.255.255.254/a.m3da",
+            "https://172.16.0.1/a.m3da",
+            "https://172.31.255.254/a.m3da",
+            "https://192.168.0.1/a.m3da",
+            "https://192.168.1.100/a.m3da",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://169.254.0.1/a.m3da",
+            // IPv6 loopback, unspecified, ULA (fc00::/7), link-local (fe80::/10), IPv4-mapped, and raw public IPs.
+            "https://[::1]/a.m3da",
+            "https://[0:0:0:0:0:0:0:1]/a.m3da",
+            "https://[::]/a.m3da",
+            "https://[fc00::1]/a.m3da",
+            "https://[fd12:3456:789a::1]/a.m3da",
+            "https://[fe80::1]/a.m3da",
+            "https://[fe80::1%25eth0]/a.m3da",
+            "https://[febf::1]/a.m3da",
+            "https://[::ffff:127.0.0.1]/a.m3da",
+            "https://[::ffff:10.0.0.1]/a.m3da",
+            "https://[::ffff:169.254.169.254]/a.m3da",
+            "https://[::ffff:7f00:1]/a.m3da",
+            "https://[2001:db8::1]/a.m3da",
+            "https://8.8.8.8/a.m3da",
+            // Userinfo `@` spoofing and percent-encoded authority tricks.
+            "https://github.com@127.0.0.1/a.m3da",
+            "https://github.com:443@evil.com/a.m3da",
+            "https://@github.com/a.m3da",
+            "https://github.com%40127.0.0.1/a.m3da",
+            // Untrusted or lookalike domains outside the allowlist.
+            "https://evil.com/a.m3da",
+            "https://evil.example/a.m3da",
+            "https://evilgithub.com/a.m3da",
+            "https://github.com.evil.com/a.m3da",
+            "https://objects.githubusercontent.com.evil.com/a.m3da",
+            "https://github.com./a.m3da",
+            "https://.github.com/a.m3da",
+        )
+        for (url in malicious) {
+            assertFalse(url, isAllowedPackUrl(url))
+            assertEquals(url, 0, parse(record(url = StyleJson.write(url))).size)
+        }
+        // Custom allowlist: permits its own public domains and still refuses private/loopback/IP hosts.
+        val custom = setOf("trusted.org", "localhost", "127.0.0.1", "169.254.169.254", "[::1]")
+        assertTrue(isAllowedPackUrl("https://trusted.org/a.m3da", custom))
+        assertTrue(isAllowedPackUrl("https://cdn.trusted.org/a.m3da", custom))
+        assertFalse(isAllowedPackUrl("https://eviltrusted.org/a.m3da", custom))
+        assertFalse(isAllowedPackUrl("https://github.com/a.m3da", custom))
+        assertFalse(isAllowedPackUrl("https://localhost/a.m3da", custom))
+        assertFalse(isAllowedPackUrl("https://127.0.0.1/a.m3da", custom))
+        assertFalse(isAllowedPackUrl("https://169.254.169.254/a.m3da", custom))
+        assertFalse(isAllowedPackUrl("https://[::1]/a.m3da", custom))
     }
 
     @Test

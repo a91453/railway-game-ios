@@ -153,8 +153,11 @@ extension Map3DScene.Builder {
         let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
         let past = landmark.station == nil ? RealCover.margin : RealCover.margin + Self.stationShift
         let reach = (x: Double(landmark.size.x / 2 + past) * Self.metre, y: Double(landmark.size.y / 2 + past) * Self.metre)
-        guard place.x + reach.x >= region.minX, place.x - reach.x <= region.maxX,
-              place.y + reach.y >= region.minY, place.y - reach.y <= region.maxY else { return }
+        // Decision 2179: its footprint's middle, off a station's origin.
+        let off = landmark.station?.middle ?? (x: 0, y: 0)
+        let middle = (x: place.x + Double(off.x) * Self.metre, y: place.y - Double(off.y) * Self.metre)
+        guard middle.x + reach.x >= region.minX, middle.x - reach.x <= region.maxX,
+              middle.y + reach.y >= region.minY, middle.y - reach.y <= region.maxY else { return }
         if landmark.station != nil {
             let stood = stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
             if stood.stands { coverGround(under: stood.mesh(landmark.model(full: true))) }

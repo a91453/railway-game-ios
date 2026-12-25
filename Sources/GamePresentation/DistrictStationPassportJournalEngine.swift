@@ -99,8 +99,16 @@ public struct PassportJournalSavePayload: Hashable, Sendable, Codable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let schemaVersion = try container.decode(Int64.self, forKey: .schemaVersion)
+        guard schemaVersion >= 1, schemaVersion <= DistrictStationPassportJournalSpec.currentSchemaVersion else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .schemaVersion,
+                in: container,
+                debugDescription: "Unsupported passport journal schemaVersion \(schemaVersion); supported range is 1...\(DistrictStationPassportJournalSpec.currentSchemaVersion)."
+            )
+        }
         self.init(records: try container.decode([PassportJournalRecord].self, forKey: .records),
-                  schemaVersion: try container.decode(Int64.self, forKey: .schemaVersion))
+                  schemaVersion: schemaVersion)
     }
 
     private static func normalized(_ records: [PassportJournalRecord]) -> [PassportJournalRecord] {
