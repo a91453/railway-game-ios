@@ -62,7 +62,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
 
         companion object {
             fun fromJson(value: Any?): CrossingKey {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 return CrossingKey(fields.string("portalID"), fields.string("trainNumber"), fields.long("crossingTimeSeconds"))
             }
         }
@@ -77,7 +77,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
         THROUGH_ROUTE_NOT_BOUGHT("throughRouteNotBought"),
     }
 
-    /** What the player has opened: the regions, and the portals ([BorderPortalSpec.id]) trains may run through. */
+    /** What the player has opened: the regions, and the portals ([LedgerBorderPortalSpec.id]) trains may run through. */
     data class Access(val openRegions: Set<RegionID>, val throughPortalIDs: Set<String>) {
         /** Why [handover] may not go on into its region, `null` when it may. */
         fun lockReason(handover: PortalHandover): LockReason? = when {
@@ -98,7 +98,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
      */
     @ConsistentCopyVisibility
     data class PortalRule private constructor(
-        /** The portal ([BorderPortalSpec.id]). */
+        /** The portal ([LedgerBorderPortalSpec.id]). */
         val portalID: String,
         /** The region a down train (away from its line's origin) runs into; an up train runs into the other. */
         val downInto: RegionID,
@@ -122,7 +122,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
                 turnbackSeconds: Long = STANDARD_TURNBACK_SECONDS,
             ): PortalRule? {
                 if (portalID.isEmpty() || serviceTiers.isEmpty() || serviceTiers.any { it.isEmpty() } ||
-                    !BorderPortalSpec.isUnique(serviceTiers) || maximumCarCount < 1 || externalRevenuePerPassenger < Money.ZERO ||
+                    !LedgerBorderPortalSpec.isUnique(serviceTiers) || maximumCarCount < 1 || externalRevenuePerPassenger < Money.ZERO ||
                     turnbackSeconds < 1
                 ) {
                     return null
@@ -217,7 +217,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
 
     override fun hashCode(): Int = (queued.hashCode() * 31 + seen.hashCode()) * 31 + forgottenBeforeSeconds.hashCode()
 
-    override fun toString(): String = MultiRegionJson.write(toJson())
+    override fun toString(): String = MultiRegionLedgerJson.write(toJson())
 
     // Handing a train in
 
@@ -233,7 +233,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
      * as it took out and no camera or cab on it.
      */
     fun submit(
-        handover: PortalHandover, access: Access, portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL,
+        handover: PortalHandover, access: Access, portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL,
         rules: List<PortalRule> = STANDARD_RULES,
     ): Outcome {
         validate(handover, portals, rules)?.let { return Outcome.Rejected(it) }
@@ -350,7 +350,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
         const val MAXIMUM_CROSSING_SECOND: Long = Long.MAX_VALUE / 4
 
         /**
-         * The rules of the five portals of Japan ([BorderPortalCatalog.JAPAN]), in their order.
+         * The rules of the five portals of Japan ([LedgerBorderPortalCatalog.JAPAN]), in their order.
          *
          * Down is away from a line's origin: from Tokyo on the Tokaido and Hokuriku Shinkansen, from Shin-Osaka
          * on the Sanyo. Nozomi, Hikari and Kodama run the Tokaido and the Sanyo; Mizuho and Sakura come up from
@@ -383,10 +383,10 @@ internal class MultiRegionPortalHandoverEngine private constructor(
          * handover speed.
          */
         fun validate(
-            handover: PortalHandover, portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL, rules: List<PortalRule> = STANDARD_RULES,
+            handover: PortalHandover, portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL, rules: List<PortalRule> = STANDARD_RULES,
         ): Rejection? {
             if (handover.fromRegion == handover.toRegion) return Rejection.SameRegionBothSides
-            val portal = BorderPortalCatalog.portal(handover.portalID, portals) ?: return Rejection.UnknownPortal
+            val portal = LedgerBorderPortalCatalog.portal(handover.portalID, portals) ?: return Rejection.UnknownPortal
             if (!handover.crosses(portal)) return Rejection.PortalDoesNotJoinRegions
             if (handover.crossingTimeSeconds > MAXIMUM_CROSSING_SECOND) return Rejection.TimeOutOfRange
             val rule = rule(handover.portalID, rules)
@@ -408,7 +408,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
          * [handover] slowed to [portal]'s handover speed when the player drives it faster, as the line's speed
          * control would; itself otherwise.
          */
-        fun limited(handover: PortalHandover, portal: BorderPortalSpec): PortalHandover {
+        fun limited(handover: PortalHandover, portal: LedgerBorderPortalSpec): PortalHandover {
             if (handover.speedKmh == null || handover.speedKmh <= portal.handoverSpeedLimitKmh) return handover
             return PortalHandover.of(
                 portalID = handover.portalID, fromRegion = handover.fromRegion, toRegion = handover.toRegion, direction = handover.direction,
@@ -430,7 +430,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
          * is before it came in.
          */
         fun onward(
-            arrived: PortalHandover, portal: BorderPortalSpec, crossingTimeSeconds: Long, delaySeconds: Long? = null,
+            arrived: PortalHandover, portal: LedgerBorderPortalSpec, crossingTimeSeconds: Long, delaySeconds: Long? = null,
             aboardPassengers: PortalHandover.AboardPassengers? = null,
         ): PortalHandover? {
             if (portal.id == arrived.portalID) return null
@@ -474,7 +474,7 @@ internal class MultiRegionPortalHandoverEngine private constructor(
          * before the time it has forgotten up to.
          */
         fun fromJson(value: Any?): MultiRegionPortalHandoverEngine {
-            val fields = MultiRegionJson.Fields(value)
+            val fields = MultiRegionLedgerJson.Fields(value)
             val queued = fields.listOrEmpty("queued", PortalHandover::fromJson)
             val seen = fields.listOrEmpty("seen", CrossingKey::fromJson)
             val forgotten = fields.longOrNull("forgottenBeforeSeconds") ?: 0

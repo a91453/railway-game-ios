@@ -8,7 +8,7 @@ import java.text.Normalizer
  * (`Sources/GameCore/World/MultiRegionLedgerEngine.swift`), line for line,
  * and before it the value types it reads: decision 1245's contracts
  * (`MultiRegionContracts.swift`) and the parts of `Money`, `GameTime`,
- * `GeoAnchor`, `SeedDraw` and `LimitedRunningCurve` they stand on.
+ * `LedgerGeoAnchor`, `SeedDraw` and `LimitedRunningCurve` they stand on.
  *
  * Pure values and whole numbers only (`Long`, `Int`): nothing here reads a
  * clock, and every answer is a function of what it is given. GameCore stays
@@ -20,20 +20,7 @@ import java.text.Normalizer
 
 // Whole numbers, times and places
 
-/** An amount of in-game currency, in whole units (GameCore's `Money`). */
-@JvmInline
-internal value class Money(val amount: Long) : Comparable<Money> {
-    override fun compareTo(other: Money): Int = amount.compareTo(other.amount)
-
-    /** Throws [ArithmeticException] where Swift stops, when the sum does not fit. */
-    operator fun plus(other: Money): Money = Money(Math.addExact(amount, other.amount))
-
-    operator fun minus(other: Money): Money = Money(Math.subtractExact(amount, other.amount))
-
-    companion object {
-        val ZERO = Money(0)
-    }
-}
+// Uses shared internal Money from MultiRegionFareSettlementSpec.kt
 
 /** A point in game time, in whole game seconds since the game began (GameCore's `GameTime`). */
 @JvmInline
@@ -54,9 +41,9 @@ internal value class GameTime(val seconds: Long) : Comparable<GameTime> {
     }
 }
 
-/** A place in ten-millionths of a degree (GameCore's `GeoAnchor`). */
+/** A place in ten-millionths of a degree (GameCore's `LedgerGeoAnchor`). */
 @ConsistentCopyVisibility
-internal data class GeoAnchor private constructor(val latitude: Long, val longitude: Long) {
+internal data class LedgerGeoAnchor private constructor(val latitude: Long, val longitude: Long) {
     fun toJson(): Map<String, Any?> = mapOf("latitude" to latitude, "longitude" to longitude)
 
     companion object {
@@ -67,15 +54,15 @@ internal data class GeoAnchor private constructor(val latitude: Long, val longit
         const val LONGITUDE_LIMIT: Long = 1_800_000_000
 
         /** The anchor, or `null` beyond ±90° or outside −180° up to, but not including, 180°. */
-        fun of(latitude: Long, longitude: Long): GeoAnchor? =
+        fun of(latitude: Long, longitude: Long): LedgerGeoAnchor? =
             if (latitude in -MAXIMUM_LATITUDE..MAXIMUM_LATITUDE && longitude in -LONGITUDE_LIMIT..<LONGITUDE_LIMIT) {
-                GeoAnchor(latitude, longitude)
+                LedgerGeoAnchor(latitude, longitude)
             } else {
                 null
             }
 
-        fun fromJson(value: Any?): GeoAnchor {
-            val fields = MultiRegionJson.Fields(value)
+        fun fromJson(value: Any?): LedgerGeoAnchor {
+            val fields = MultiRegionLedgerJson.Fields(value)
             return requireNotNull(of(fields.long("latitude"), fields.long("longitude"))) {
                 "A latitude is within ±90° and a longitude from −180° up to 180°, in ten-millionths of a degree."
             }
@@ -126,55 +113,12 @@ internal fun compareAsSwift(first: String, second: String): Int {
 
 // Regions
 
-/**
- * A region of the game: one map, played one at a time. The four maps the
- * game has keep the names their games were saved under; the five regions of
- * Japan after them are named but not open yet.
- */
-internal enum class RegionID(val rawValue: String) {
-    TAIWAN("taiwan"),
-    HONG_KONG("hongKong"),
-    ROVANIEMI("rovaniemi"),
+// Uses shared internal RegionID from MultiRegionDemandODSpec.kt
 
-    /** Kyushu and Yamaguchi: the map opened round Fukuoka. */
-    FUKUOKA("fukuoka"),
+internal fun regionIDFromRaw(rawValue: String): RegionID? = RegionID.entries.firstOrNull { it.rawValue == rawValue }
 
-    /** Kyoto, Osaka and Kobe, with their prefectures round them. */
-    JP_KANSAI("jp-kansai"),
-
-    /** Nagoya and the Tokaido between Kansai and Tokyo. */
-    JP_NAGOYA("jp-nagoya"),
-
-    /** Tokyo and the cities round it. */
-    JP_TOKYO("jp-tokyo"),
-
-    /** Okayama and Hiroshima, between Kansai and Yamaguchi. */
-    JP_SANYO("jp-sanyo"),
-
-    /** Tsuruga, Fukui and Kanazawa. */
-    JP_HOKURIKU("jp-hokuriku"),
-    ;
-
-    val isJapanRegion: Boolean
-        get() = when (this) {
-            TAIWAN, HONG_KONG, ROVANIEMI -> false
-            FUKUOKA, JP_KANSAI, JP_NAGOYA, JP_TOKYO, JP_SANYO, JP_HOKURIKU -> true
-        }
-
-    /** Whether a game can be played on it today. */
-    val isOpenForGameplay: Boolean
-        get() = when (this) {
-            TAIWAN, HONG_KONG, ROVANIEMI, FUKUOKA -> true
-            JP_KANSAI, JP_NAGOYA, JP_TOKYO, JP_SANYO, JP_HOKURIKU -> false
-        }
-
-    companion object {
-        fun fromRaw(rawValue: String): RegionID? = entries.firstOrNull { it.rawValue == rawValue }
-
-        fun fromJson(value: Any?): RegionID =
-            requireNotNull(fromRaw(MultiRegionJson.string(value))) { "No region is named $value" }
-    }
-}
+internal fun regionIDFromLedgerJson(value: Any?): RegionID =
+    requireNotNull(regionIDFromRaw(MultiRegionLedgerJson.string(value))) { "No region is named $value" }
 
 // Border portals
 
@@ -185,12 +129,12 @@ internal enum class RegionID(val rawValue: String) {
  * [headingDegrees] points.
  */
 @ConsistentCopyVisibility
-internal data class BorderPortalSpec private constructor(
+internal data class LedgerBorderPortalSpec private constructor(
     /** Its name, `portal-<place>`. */
     val id: String,
     val fromRegion: RegionID,
     val toRegion: RegionID,
-    val position: GeoAnchor,
+    val position: LedgerGeoAnchor,
     /** Which way a train from [fromRegion] to [toRegion] runs there, degrees clockwise from north, `0..<360`. */
     val headingDegrees: Int,
     /** The systems whose lines run through it, at least one, none twice. */
@@ -227,31 +171,31 @@ internal data class BorderPortalSpec private constructor(
     companion object {
         /** The portal, or `null` when any part is out of shape. */
         fun of(
-            id: String, fromRegion: RegionID, toRegion: RegionID, position: GeoAnchor, headingDegrees: Int,
+            id: String, fromRegion: RegionID, toRegion: RegionID, position: LedgerGeoAnchor, headingDegrees: Int,
             systemIDs: List<String>, tunnelSectionID: String?, handoverSpeedLimitKmh: Long,
-        ): BorderPortalSpec? {
+        ): LedgerBorderPortalSpec? {
             if (id.isEmpty() || fromRegion == toRegion || headingDegrees !in 0..<360 ||
                 systemIDs.isEmpty() || systemIDs.any { it.isEmpty() } || !isUnique(systemIDs) ||
                 tunnelSectionID?.isEmpty() == true || handoverSpeedLimitKmh !in 1..MULTI_REGION_MAXIMUM_SPEED_KMH
             ) {
                 return null
             }
-            return BorderPortalSpec(
+            return LedgerBorderPortalSpec(
                 id, fromRegion, toRegion, position, headingDegrees, systemIDs.toList(), tunnelSectionID, handoverSpeedLimitKmh,
             )
         }
 
         fun isUnique(names: List<String>): Boolean = names.toSet().size == names.size
 
-        fun fromJson(value: Any?): BorderPortalSpec {
-            val fields = MultiRegionJson.Fields(value)
+        fun fromJson(value: Any?): LedgerBorderPortalSpec {
+            val fields = MultiRegionLedgerJson.Fields(value)
             val portal = of(
                 id = fields.string("id"),
-                fromRegion = RegionID.fromJson(fields["fromRegion"]),
-                toRegion = RegionID.fromJson(fields["toRegion"]),
-                position = GeoAnchor.fromJson(value),
+                fromRegion = regionIDFromLedgerJson(fields["fromRegion"]),
+                toRegion = regionIDFromLedgerJson(fields["toRegion"]),
+                position = LedgerGeoAnchor.fromJson(value),
                 headingDegrees = fields.int("headingDegrees"),
-                systemIDs = fields.list("systemIDs", MultiRegionJson::string),
+                systemIDs = fields.list("systemIDs", MultiRegionLedgerJson::string),
                 tunnelSectionID = fields.stringOrNull("tunnelSectionID"),
                 handoverSpeedLimitKmh = fields.long("handoverSpeedLimitKmh"),
             )
@@ -267,9 +211,9 @@ internal data class BorderPortalSpec private constructor(
  * meets the next region's map, measured on OpenStreetMap's tracks
  * (© OpenStreetMap contributors, ODbL 1.0; `docs/decisions/1245.md`).
  */
-internal object BorderPortalCatalog {
+internal object LedgerBorderPortalCatalog {
     /** The five portals of the regions of Japan, Kyushu's first, then eastward. */
-    val JAPAN: List<BorderPortalSpec> = listOf(
+    val JAPAN: List<LedgerBorderPortalSpec> = listOf(
         // The Oze River bridge between Iwakuni Tunnel (Yamaguchi) and Otake Tunnel (Hiroshima).
         portal(
             "portal-kanmon", RegionID.FUKUOKA, RegionID.JP_SANYO, 342_275_036, 1_321_866_577, 29,
@@ -298,29 +242,29 @@ internal object BorderPortalCatalog {
     )
 
     /** Every portal the game knows. */
-    val ALL: List<BorderPortalSpec> get() = JAPAN
+    val ALL: List<LedgerBorderPortalSpec> get() = JAPAN
 
-    fun portal(id: String, portals: List<BorderPortalSpec> = ALL): BorderPortalSpec? = portals.firstOrNull { it.id == id }
+    fun portal(id: String, portals: List<LedgerBorderPortalSpec> = ALL): LedgerBorderPortalSpec? = portals.firstOrNull { it.id == id }
 
     /** The portals that [region] has, in their order. */
-    fun portalsTouching(region: RegionID, portals: List<BorderPortalSpec> = ALL): List<BorderPortalSpec> =
+    fun portalsTouching(region: RegionID, portals: List<LedgerBorderPortalSpec> = ALL): List<LedgerBorderPortalSpec> =
         portals.filter { it.regionAcross(region) != null }
 
     /** The portals between [a] and [b], in their order. */
-    fun portalsBetween(a: RegionID, b: RegionID, portals: List<BorderPortalSpec> = ALL): List<BorderPortalSpec> =
+    fun portalsBetween(a: RegionID, b: RegionID, portals: List<LedgerBorderPortalSpec> = ALL): List<LedgerBorderPortalSpec> =
         portals.filter { it.connects(a, b) }
 
     /** The regions a railway through one of [portals] reaches from [region], each once, in [RegionID]'s order. */
-    fun neighbours(region: RegionID, portals: List<BorderPortalSpec> = ALL): List<RegionID> {
+    fun neighbours(region: RegionID, portals: List<LedgerBorderPortalSpec> = ALL): List<RegionID> {
         val across = portals.mapNotNull { it.regionAcross(region) }
         return RegionID.entries.filter { it in across }
     }
 
     private fun portal(
         id: String, from: RegionID, to: RegionID, latitude: Long, longitude: Long, heading: Int, system: String, tunnel: String?, kmh: Long,
-    ): BorderPortalSpec = checkNotNull(
-        GeoAnchor.of(latitude, longitude)?.let { BorderPortalSpec.of(id, from, to, it, heading, listOf(system), tunnel, kmh) },
-    ) { "BorderPortalCatalog: $id is out of shape" }
+    ): LedgerBorderPortalSpec = checkNotNull(
+        LedgerGeoAnchor.of(latitude, longitude)?.let { LedgerBorderPortalSpec.of(id, from, to, it, heading, listOf(system), tunnel, kmh) },
+    ) { "LedgerBorderPortalCatalog: $id is out of shape" }
 }
 
 // The record of a region the player is not on
@@ -338,7 +282,7 @@ internal enum class ServicePeriod(val rawValue: String) {
         fun inOrder(periods: List<ServicePeriod>): Boolean = periods.zipWithNext().all { (first, second) -> first < second }
 
         fun fromJson(value: Any?): ServicePeriod {
-            val raw = MultiRegionJson.string(value)
+            val raw = MultiRegionLedgerJson.string(value)
             return requireNotNull(entries.firstOrNull { it.rawValue == raw }) { "No part of the day is named $raw" }
         }
     }
@@ -385,7 +329,7 @@ internal data class RegionStatisticalSnapshot private constructor(
                 if (lineID.isEmpty() || !ServicePeriod.inOrder(periods.map { it.period })) null else LineMetrics(lineID, periods.toList())
 
             fun fromJson(value: Any?): LineMetrics {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 return requireNotNull(of(fields.string("lineID"), fields.listOrEmpty("periods", PeriodMetrics::fromJson))) {
                     "A line has a name and its parts of the day in order, each once."
                 }
@@ -426,7 +370,7 @@ internal data class RegionStatisticalSnapshot private constructor(
                 }
 
             fun fromJson(value: Any?): PeriodMetrics {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val metrics = of(
                     period = ServicePeriod.fromJson(fields["period"]),
                     headwaySeconds = fields.long("headwaySeconds"),
@@ -466,7 +410,7 @@ internal data class RegionStatisticalSnapshot private constructor(
                 }
 
             fun fromJson(value: Any?): DelaySpread {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val spread = of(
                     fields.longOrNull("withinOneMinute") ?: 0, fields.longOrNull("withinFiveMinutes") ?: 0,
                     fields.longOrNull("withinFifteenMinutes") ?: 0, fields.longOrNull("overFifteenMinutes") ?: 0,
@@ -479,7 +423,7 @@ internal data class RegionStatisticalSnapshot private constructor(
     /** The passengers and trains through one portal of the region, a day. */
     @ConsistentCopyVisibility
     data class PortalFlow private constructor(
-        /** The portal ([BorderPortalSpec.id]). */
+        /** The portal ([LedgerBorderPortalSpec.id]). */
         val portalID: String,
         /** Passengers a day leaving the region through it. */
         val outboundPassengers: Long,
@@ -505,7 +449,7 @@ internal data class RegionStatisticalSnapshot private constructor(
                 }
 
             fun fromJson(value: Any?): PortalFlow {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val flow = of(
                     fields.string("portalID"), fields.longOrNull("outboundPassengers") ?: 0, fields.longOrNull("inboundPassengers") ?: 0,
                     fields.listOrEmpty("headways", PortalHeadway::fromJson),
@@ -536,7 +480,7 @@ internal data class RegionStatisticalSnapshot private constructor(
                 }
 
             fun fromJson(value: Any?): PortalHeadway {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val headway = of(
                     ServicePeriod.fromJson(fields["period"]), fields.longOrNull("outboundHeadwaySeconds") ?: 0,
                     fields.longOrNull("inboundHeadwaySeconds") ?: 0,
@@ -557,7 +501,7 @@ internal data class RegionStatisticalSnapshot private constructor(
             lineMetrics: List<LineMetrics>, portalFlows: List<PortalFlow>,
         ): RegionStatisticalSnapshot? {
             if (capturedAtSeconds < 0 || dailyRevenue < Money.ZERO || dailyOperatingCost < Money.ZERO ||
-                !BorderPortalSpec.isUnique(lineMetrics.map { it.lineID }) || !BorderPortalSpec.isUnique(portalFlows.map { it.portalID })
+                !LedgerBorderPortalSpec.isUnique(lineMetrics.map { it.lineID }) || !LedgerBorderPortalSpec.isUnique(portalFlows.map { it.portalID })
             ) {
                 return null
             }
@@ -568,9 +512,9 @@ internal data class RegionStatisticalSnapshot private constructor(
 
         /** Reads a record; everything but the region and its time may be left out. */
         fun fromJson(value: Any?): RegionStatisticalSnapshot {
-            val fields = MultiRegionJson.Fields(value)
+            val fields = MultiRegionLedgerJson.Fields(value)
             val snapshot = of(
-                regionID = RegionID.fromJson(fields["regionID"]),
+                regionID = regionIDFromLedgerJson(fields["regionID"]),
                 capturedAtSeconds = fields.long("capturedAtSeconds"),
                 dailyRevenue = fields.moneyOrNull("dailyRevenue") ?: Money.ZERO,
                 dailyOperatingCost = fields.moneyOrNull("dailyOperatingCost") ?: Money.ZERO,
@@ -592,7 +536,7 @@ internal data class RegionStatisticalSnapshot private constructor(
  */
 @ConsistentCopyVisibility
 internal data class PortalHandover private constructor(
-    /** The portal ([BorderPortalSpec.id]). */
+    /** The portal ([LedgerBorderPortalSpec.id]). */
     val portalID: String,
     val fromRegion: RegionID,
     val toRegion: RegionID,
@@ -627,7 +571,7 @@ internal data class PortalHandover private constructor(
 
         companion object {
             fun fromJson(value: Any?): Direction {
-                val raw = MultiRegionJson.string(value)
+                val raw = MultiRegionLedgerJson.string(value)
                 return requireNotNull(entries.firstOrNull { it.rawValue == raw }) { "No direction is named $raw" }
             }
         }
@@ -648,14 +592,14 @@ internal data class PortalHandover private constructor(
 
             /** The count, or `null` when one is below zero, a hub is in it twice, or the hubs hold more than [total]. */
             fun of(total: Long, byHub: List<HubCount>): AboardPassengers? {
-                if (total < 0 || !BorderPortalSpec.isUnique(byHub.map { it.hubID })) return null
+                if (total < 0 || !LedgerBorderPortalSpec.isUnique(byHub.map { it.hubID })) return null
                 var sum = 0L
                 for (hub in byHub) sum = checkedSum(sum, hub.passengers) ?: return null
                 return if (sum <= total) AboardPassengers(total, byHub.toList()) else null
             }
 
             fun fromJson(value: Any?): AboardPassengers {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 return requireNotNull(of(fields.long("total"), fields.listOrEmpty("byHub", HubCount::fromJson))) {
                     "The passengers aboard are 0 or more, each hub once, the hubs together at most the total."
                 }
@@ -678,14 +622,14 @@ internal data class PortalHandover private constructor(
                 if (hubID.isEmpty() || passengers < 0) null else HubCount(hubID, passengers)
 
             fun fromJson(value: Any?): HubCount {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 return requireNotNull(of(fields.string("hubID"), fields.long("passengers"))) { "A hub has a name and 0 or more passengers." }
             }
         }
     }
 
     /** Whether it crosses through [portal]: the portal it names, between the two regions the portal joins. */
-    fun crosses(portal: BorderPortalSpec): Boolean = portal.id == portalID && portal.connects(fromRegion, toRegion)
+    fun crosses(portal: LedgerBorderPortalSpec): Boolean = portal.id == portalID && portal.connects(fromRegion, toRegion)
 
     /** Whether the player is riding or driving it, so the next map takes the camera or the cab over. */
     val isFollowed: Boolean
@@ -727,11 +671,11 @@ internal data class PortalHandover private constructor(
 
         /** Reads a handover; its delay, its passengers and what the player was doing on it may be left out. */
         fun fromJson(value: Any?): PortalHandover {
-            val fields = MultiRegionJson.Fields(value)
+            val fields = MultiRegionLedgerJson.Fields(value)
             val handover = of(
                 portalID = fields.string("portalID"),
-                fromRegion = RegionID.fromJson(fields["fromRegion"]),
-                toRegion = RegionID.fromJson(fields["toRegion"]),
+                fromRegion = regionIDFromLedgerJson(fields["fromRegion"]),
+                toRegion = regionIDFromLedgerJson(fields["toRegion"]),
                 direction = Direction.fromJson(fields["direction"]),
                 trainNumber = fields.string("trainNumber"),
                 serviceTier = fields.string("serviceTier"),
@@ -758,7 +702,7 @@ internal data class PortalHandover private constructor(
  * JSON as the iOS types write it with sorted keys: a key whose value is
  * `null` is left out and `/` is escaped. Text is read with [StyleJson].
  */
-internal object MultiRegionJson {
+internal object MultiRegionLedgerJson {
     fun parse(text: String): Any? = StyleJson.parse(text)
 
     fun write(value: Any?): String = StringBuilder().also { write(value, it) }.toString()
@@ -837,11 +781,11 @@ internal object MultiRegionJson {
 
         fun string(key: String): String = string(fields[key])
 
-        fun stringOrNull(key: String): String? = fields[key]?.let(MultiRegionJson::string)
+        fun stringOrNull(key: String): String? = fields[key]?.let(MultiRegionLedgerJson::string)
 
         fun long(key: String): Long = long(fields[key])
 
-        fun longOrNull(key: String): Long? = fields[key]?.let(MultiRegionJson::long)
+        fun longOrNull(key: String): Long? = fields[key]?.let(MultiRegionLedgerJson::long)
 
         fun int(key: String): Int {
             val number = long(key)
@@ -951,12 +895,12 @@ internal object MultiRegionLedgerEngine {
      * Refuses a record whose portals are not its region's or whose trains run closer together than
      * [MINIMUM_HEADWAY_SECONDS]. (Its amounts and names are checked when it is made.)
      */
-    fun validate(snapshot: RegionStatisticalSnapshot, portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL) {
+    fun validate(snapshot: RegionStatisticalSnapshot, portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL) {
         for (line in snapshot.lineMetrics) {
             if (line.periods.any { isTooShort(it.headwaySeconds) }) refuse(Failure.HeadwayTooShort(line.lineID))
         }
         for (flow in snapshot.portalFlows) {
-            val portal = BorderPortalCatalog.portal(flow.portalID, portals) ?: refuse(Failure.UnknownPortal(flow.portalID))
+            val portal = LedgerBorderPortalCatalog.portal(flow.portalID, portals) ?: refuse(Failure.UnknownPortal(flow.portalID))
             if (portal.regionAcross(snapshot.regionID) == null) refuse(Failure.PortalNotOfRegion(flow.portalID))
             if (flow.headways.any { isTooShort(it.outboundHeadwaySeconds) || isTooShort(it.inboundHeadwaySeconds) }) {
                 refuse(Failure.HeadwayTooShort(flow.portalID))
@@ -1020,10 +964,10 @@ internal object MultiRegionLedgerEngine {
 
             /** Reads a settlement, refusing one out of shape or whose net is not its takings less its costs and interest. */
             fun fromJson(value: Any?): Settlement {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val net = fields.moneyOrNull("netCashFlow")
                 val settlement = of(
-                    regionID = RegionID.fromJson(fields["regionID"]),
+                    regionID = regionIDFromLedgerJson(fields["regionID"]),
                     days = fields.long("days"),
                     revenue = fields.money("revenue"),
                     operatingCost = fields.money("operatingCost"),
@@ -1078,7 +1022,7 @@ internal object MultiRegionLedgerEngine {
 
             /** Reads an addition to the ledger from its settlements, refusing one whose sums are not theirs. */
             fun fromJson(value: Any?): CompanyLedgerDelta {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val delta = of(fields.list("settlements", Settlement::fromJson))
                 return requireNotNull(
                     delta?.takeIf {
@@ -1099,7 +1043,7 @@ internal object MultiRegionLedgerEngine {
      */
     fun settle(
         snapshot: RegionStatisticalSnapshot, days: Long = 1, loanOwed: Money = Money.ZERO,
-        portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL,
+        portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL,
     ): Settlement {
         if (days < 0) refuse(Failure.DaysBelowZero)
         if (loanOwed < Money.ZERO) refuse(Failure.LoanBelowZero(snapshot.regionID))
@@ -1119,7 +1063,7 @@ internal object MultiRegionLedgerEngine {
      */
     fun settleInactiveRegions(
         snapshots: List<RegionStatisticalSnapshot>, activeRegion: RegionID, days: Long = 1, loansOwed: Map<RegionID, Money> = emptyMap(),
-        portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL,
+        portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL,
     ): CompanyLedgerDelta {
         if (days < 0) refuse(Failure.DaysBelowZero)
         return combine(snapshots, activeRegion, loansOwed, portals) { days }
@@ -1132,7 +1076,7 @@ internal object MultiRegionLedgerEngine {
      */
     fun settleInactiveRegions(
         snapshots: List<RegionStatisticalSnapshot>, activeRegion: RegionID, from: GameTime, to: GameTime,
-        loansOwed: Map<RegionID, Money> = emptyMap(), portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL,
+        loansOwed: Map<RegionID, Money> = emptyMap(), portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL,
     ): CompanyLedgerDelta {
         if (from > to) refuse(Failure.WindowOutOfOrder)
         return combine(snapshots, activeRegion, loansOwed, portals) { snapshot ->
@@ -1146,7 +1090,7 @@ internal object MultiRegionLedgerEngine {
         GameTime.floorDivide(to.seconds, GameTime.SECONDS_PER_DAY) - GameTime.floorDivide(from.seconds, GameTime.SECONDS_PER_DAY)
 
     private fun combine(
-        snapshots: List<RegionStatisticalSnapshot>, activeRegion: RegionID, loansOwed: Map<RegionID, Money>, portals: List<BorderPortalSpec>,
+        snapshots: List<RegionStatisticalSnapshot>, activeRegion: RegionID, loansOwed: Map<RegionID, Money>, portals: List<LedgerBorderPortalSpec>,
         days: (RegionStatisticalSnapshot) -> Long,
     ): CompanyLedgerDelta {
         val regions = mutableListOf<RegionID>()
@@ -1240,7 +1184,7 @@ internal object MultiRegionLedgerEngine {
      */
     @ConsistentCopyVisibility
     data class BoundaryService private constructor(
-        /** The portal ([BorderPortalSpec.id]). */
+        /** The portal ([LedgerBorderPortalSpec.id]). */
         val portalID: String,
         /** The line of the region whose figures say how late it runs. */
         val lineID: String,
@@ -1300,7 +1244,7 @@ internal object MultiRegionLedgerEngine {
      */
     fun injections(
         snapshot: RegionStatisticalSnapshot, activeRegion: RegionID, services: List<BoundaryService>, fromSecond: Long, toSecond: Long,
-        seed: UInt, portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL,
+        seed: UInt, portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL,
     ): List<PortalHandover> {
         if (snapshot.regionID == activeRegion) refuse(Failure.RegionIsActive(activeRegion))
         if (fromSecond < 0 || toSecond > MAXIMUM_SECOND) refuse(Failure.TimeOutOfRange)
@@ -1310,7 +1254,7 @@ internal object MultiRegionLedgerEngine {
         val draw = SeedDraw(seed)
         val handovers = mutableListOf<PortalHandover>()
         for (portalID in services.map { it.portalID }.distinct()) {
-            val portal = BorderPortalCatalog.portal(portalID, portals) ?: refuse(Failure.UnknownPortal(portalID))
+            val portal = LedgerBorderPortalCatalog.portal(portalID, portals) ?: refuse(Failure.UnknownPortal(portalID))
             val far = portal.regionAcross(snapshot.regionID) ?: refuse(Failure.PortalNotOfRegion(portalID))
             if (far != activeRegion) continue
             val flow = snapshot.portalFlows.firstOrNull { it.portalID == portalID } ?: continue
@@ -1432,7 +1376,7 @@ internal object MultiRegionLedgerEngine {
                 }
 
             fun fromJson(value: Any?): MaterializedTrain {
-                val fields = MultiRegionJson.Fields(value)
+                val fields = MultiRegionLedgerJson.Fields(value)
                 val train = of(
                     fields.string("lineID"), PortalHandover.Direction.fromJson(fields["direction"]), fields.long("departedAtSeconds"),
                     fields.int("progressPerMille"),
@@ -1456,7 +1400,7 @@ internal object MultiRegionLedgerEngine {
      */
     fun materialize(
         snapshot: RegionStatisticalSnapshot, now: GameTime, tables: List<LineHeadwayTable>,
-        portals: List<BorderPortalSpec> = BorderPortalCatalog.ALL,
+        portals: List<LedgerBorderPortalSpec> = LedgerBorderPortalCatalog.ALL,
     ): List<MaterializedTrain> {
         if (now.seconds !in 0..MAXIMUM_SECOND) refuse(Failure.TimeOutOfRange)
         if (snapshot.capturedAtSeconds > now.seconds) refuse(Failure.SnapshotFromTheFuture(snapshot.regionID))

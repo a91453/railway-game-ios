@@ -47,18 +47,18 @@ internal object MultiRegionTestKit {
         token, throttle, null, speed,
     )!!
 
-    fun json(value: Any?): String = MultiRegionJson.write(value)
+    fun json(value: Any?): String = MultiRegionLedgerJson.write(value)
 
     /** [value] reads back as itself from what it wrote, and writes the same text again. */
     fun <T> roundTrip(value: T, toJson: (T) -> Any?, fromJson: (Any?) -> T) {
         val text = json(toJson(value))
-        val read = fromJson(MultiRegionJson.parse(text))
+        val read = fromJson(MultiRegionLedgerJson.parse(text))
         assertEquals(value, read)
         assertEquals("the same text again", text, json(toJson(read)))
     }
 
     fun refusesJson(why: String, text: String, fromJson: (Any?) -> Any?) {
-        assertThrows(why, IllegalArgumentException::class.java) { fromJson(MultiRegionJson.parse(text)) }
+        assertThrows(why, IllegalArgumentException::class.java) { fromJson(MultiRegionLedgerJson.parse(text)) }
     }
 
     /** The numbers both sides make their cases from. */
@@ -75,7 +75,7 @@ internal object MultiRegionTestKit {
 
     /** A region's record drawn from [draws], the region across its portal, and the portal. */
     fun randomSnapshot(draws: Draws): Triple<Snapshot, RegionID, String> {
-        val portal = BorderPortalCatalog.JAPAN[draws.index(5)]
+        val portal = LedgerBorderPortalCatalog.JAPAN[draws.index(5)]
         val near = draws.next(2) == 0L
         val region = if (near) portal.fromRegion else portal.toRegion
         val into = if (near) portal.toRegion else portal.fromRegion
@@ -624,7 +624,7 @@ class MultiRegionLedgerEngineTest {
         }
 
         val head = """"regionID":"jp-kansai","days":1,"revenue":10,"operatingCost":4"""
-        val read = readSettlement(MultiRegionJson.parse("{$head,\"loanInterest\":1}"))
+        val read = readSettlement(MultiRegionLedgerJson.parse("{$head,\"loanInterest\":1}"))
         assertEquals("the net is worked out when left out", Money(5), read.netCashFlow)
         assertEquals(0, read.cityGrowth)
         kit.refusesJson("a net that is not its parts'", "{$head,\"loanInterest\":1,\"netCashFlow\":99}", readSettlement)
@@ -648,10 +648,10 @@ class MultiRegionLedgerEngineTest {
             listOf("taiwan", "hongKong", "rovaniemi", "fukuoka", "jp-kansai", "jp-nagoya", "jp-tokyo", "jp-sanyo", "jp-hokuriku"),
             RegionID.entries.map { it.rawValue },
         )
-        assertEquals("Kyushu with Yamaguchi keeps its name", RegionID.FUKUOKA, RegionID.fromRaw("fukuoka"))
-        assertEquals(RegionID.JP_KANSAI, RegionID.fromRaw("jp-kansai"))
-        assertNull(RegionID.fromRaw("kansai"))
-        assertNull("Yamaguchi is Kyushu's map, not a region", RegionID.fromRaw("yamaguchi"))
+        assertEquals("Kyushu with Yamaguchi keeps its name", RegionID.FUKUOKA, regionIDFromRaw("fukuoka"))
+        assertEquals(RegionID.JP_KANSAI, regionIDFromRaw("jp-kansai"))
+        assertNull(regionIDFromRaw("kansai"))
+        assertNull("Yamaguchi is Kyushu's map, not a region", regionIDFromRaw("yamaguchi"))
     }
 
     @Test
@@ -670,8 +670,8 @@ class MultiRegionLedgerEngineTest {
     @Test
     fun testARegionIsCodedByItsName() {
         assertEquals("""["jp-kansai","fukuoka"]""", kit.json(listOf(RegionID.JP_KANSAI, RegionID.FUKUOKA).map { it.rawValue }))
-        assertEquals(RegionID.JP_KANSAI, RegionID.fromJson(MultiRegionJson.parse("\"jp-kansai\"")))
-        kit.refusesJson("no such region", "\"jp-osaka\"", RegionID::fromJson)
+        assertEquals(RegionID.JP_KANSAI, regionIDFromLedgerJson(MultiRegionLedgerJson.parse("\"jp-kansai\"")))
+        kit.refusesJson("no such region", "\"jp-osaka\"", ::regionIDFromLedgerJson)
     }
 
     // The contracts: portals
@@ -680,13 +680,13 @@ class MultiRegionLedgerEngineTest {
     fun testTheCatalogHasTheFivePortalsOfJapan() {
         assertEquals(
             listOf("portal-kanmon", "portal-sanyo-kansai", "portal-tokaido-central", "portal-tokaido-east", "portal-hokuriku-south"),
-            BorderPortalCatalog.JAPAN.map { it.id },
+            LedgerBorderPortalCatalog.JAPAN.map { it.id },
         )
-        assertEquals(BorderPortalCatalog.JAPAN, BorderPortalCatalog.ALL)
-        assertTrue(BorderPortalSpec.isUnique(BorderPortalCatalog.ALL.map { it.id }))
-        assertTrue(BorderPortalCatalog.portal("portal-kanmon")!!.connects(RegionID.JP_SANYO, RegionID.FUKUOKA))
-        assertNull(BorderPortalCatalog.portal("portal-seikan"))
-        for (portal in BorderPortalCatalog.ALL) {
+        assertEquals(LedgerBorderPortalCatalog.JAPAN, LedgerBorderPortalCatalog.ALL)
+        assertTrue(LedgerBorderPortalSpec.isUnique(LedgerBorderPortalCatalog.ALL.map { it.id }))
+        assertTrue(LedgerBorderPortalCatalog.portal("portal-kanmon")!!.connects(RegionID.JP_SANYO, RegionID.FUKUOKA))
+        assertNull(LedgerBorderPortalCatalog.portal("portal-seikan"))
+        for (portal in LedgerBorderPortalCatalog.ALL) {
             assertNotEquals(portal.id, portal.fromRegion, portal.toRegion)
             assertTrue(portal.id, portal.fromRegion.isJapanRegion && portal.toRegion.isJapanRegion)
             // Every portal is in Japan's main islands' box.
@@ -698,14 +698,14 @@ class MultiRegionLedgerEngineTest {
     @Test
     fun testThePortalsJoinTheRegionsBothWays() {
         for (a in RegionID.entries) {
-            for (b in BorderPortalCatalog.neighbours(a)) {
+            for (b in LedgerBorderPortalCatalog.neighbours(a)) {
                 assertNotEquals("no region is its own neighbour", a, b)
-                assertTrue("$a → $b both ways", a in BorderPortalCatalog.neighbours(b))
-                assertEquals(BorderPortalCatalog.portalsBetween(b, a), BorderPortalCatalog.portalsBetween(a, b))
-                assertFalse(BorderPortalCatalog.portalsBetween(a, b).isEmpty())
+                assertTrue("$a → $b both ways", a in LedgerBorderPortalCatalog.neighbours(b))
+                assertEquals(LedgerBorderPortalCatalog.portalsBetween(b, a), LedgerBorderPortalCatalog.portalsBetween(a, b))
+                assertFalse(LedgerBorderPortalCatalog.portalsBetween(a, b).isEmpty())
             }
         }
-        fun neighbours(region: RegionID) = BorderPortalCatalog.neighbours(region)
+        fun neighbours(region: RegionID) = LedgerBorderPortalCatalog.neighbours(region)
         assertEquals(listOf(RegionID.JP_SANYO), neighbours(RegionID.FUKUOKA))
         assertEquals(listOf(RegionID.FUKUOKA, RegionID.JP_KANSAI), neighbours(RegionID.JP_SANYO))
         assertEquals(listOf(RegionID.JP_NAGOYA, RegionID.JP_SANYO, RegionID.JP_HOKURIKU), neighbours(RegionID.JP_KANSAI))
@@ -717,41 +717,41 @@ class MultiRegionLedgerEngineTest {
         }
         assertEquals(
             listOf("portal-sanyo-kansai", "portal-tokaido-central", "portal-hokuriku-south"),
-            BorderPortalCatalog.portalsTouching(RegionID.JP_KANSAI).map { it.id },
+            LedgerBorderPortalCatalog.portalsTouching(RegionID.JP_KANSAI).map { it.id },
         )
     }
 
     @Test
     fun testAPortalsHeadingTurnsRoundTheOtherWay() {
-        val portal = BorderPortalCatalog.portal("portal-tokaido-east")!!
+        val portal = LedgerBorderPortalCatalog.portal("portal-tokaido-east")!!
         assertEquals(98, portal.headingLeaving(RegionID.JP_NAGOYA))
         assertEquals(278, portal.headingLeaving(RegionID.JP_TOKYO))
         assertNull(portal.headingLeaving(RegionID.JP_KANSAI))
         assertEquals(RegionID.JP_NAGOYA, portal.regionAcross(RegionID.JP_TOKYO))
         assertNull(portal.regionAcross(RegionID.TAIWAN))
-        assertEquals(197, BorderPortalCatalog.portal("portal-hokuriku-south")!!.headingLeaving(RegionID.JP_HOKURIKU))
+        assertEquals(197, LedgerBorderPortalCatalog.portal("portal-hokuriku-south")!!.headingLeaving(RegionID.JP_HOKURIKU))
     }
 
     @Test
     fun testAPortalReadsBackWhatItWrote() {
-        for (portal in BorderPortalCatalog.ALL) kit.roundTrip(portal, { it.toJson() }, BorderPortalSpec::fromJson)
-        val portal = BorderPortalSpec.fromJson(
-            MultiRegionJson.parse(
+        for (portal in LedgerBorderPortalCatalog.ALL) kit.roundTrip(portal, { it.toJson() }, LedgerBorderPortalSpec::fromJson)
+        val portal = LedgerBorderPortalSpec.fromJson(
+            MultiRegionLedgerJson.parse(
                 """{"id":"portal-test","fromRegion":"jp-kansai","toRegion":"jp-nagoya","latitude":353610561,"longitude":1364133866,""" +
                     """"headingDegrees":95,"systemIDs":["tokaidoshinkansen"],"handoverSpeedLimitKmh":285}""",
             ),
         )
         assertNull("a portal in the open leaves its tunnel out", portal.tunnelSectionID)
-        assertEquals(GeoAnchor.of(353_610_561, 1_364_133_866), portal.position)
+        assertEquals(LedgerGeoAnchor.of(353_610_561, 1_364_133_866), portal.position)
     }
 
     @Test
     fun testAPortalOutOfShapeIsRefused() {
-        val anchor = GeoAnchor.of(350_000_000, 1_360_000_000)!!
+        val anchor = LedgerGeoAnchor.of(350_000_000, 1_360_000_000)!!
         fun make(
             id: String = "p", to: RegionID = RegionID.JP_NAGOYA, heading: Int = 90, systems: List<String> = listOf("tokaidoshinkansen"),
             tunnel: String? = null, kmh: Long = 285,
-        ) = BorderPortalSpec.of(id, RegionID.JP_KANSAI, to, anchor, heading, systems, tunnel, kmh)
+        ) = LedgerBorderPortalSpec.of(id, RegionID.JP_KANSAI, to, anchor, heading, systems, tunnel, kmh)
         assertNotNull(make())
         assertNull(make(id = ""))
         assertNull("a region is not its own neighbour", make(to = RegionID.JP_KANSAI))
@@ -764,15 +764,15 @@ class MultiRegionLedgerEngineTest {
         assertNull(make(kmh = 0))
         assertNull(make(kmh = MULTI_REGION_MAXIMUM_SPEED_KMH + 1))
         val base = """"id":"p","fromRegion":"jp-kansai","headingDegrees":95,"systemIDs":["s"],"handoverSpeedLimitKmh":285"""
-        kit.refusesJson("one region", """{$base,"toRegion":"jp-kansai","latitude":0,"longitude":0}""", BorderPortalSpec::fromJson)
-        kit.refusesJson("beyond the pole", """{$base,"toRegion":"jp-tokyo","latitude":900000001,"longitude":0}""", BorderPortalSpec::fromJson)
-        kit.refusesJson("no such region", """{$base,"toRegion":"jp-moon","latitude":0,"longitude":0}""", BorderPortalSpec::fromJson)
-        BorderPortalSpec.fromJson(MultiRegionJson.parse("""{$base,"toRegion":"jp-tokyo","latitude":0,"longitude":0}"""))
+        kit.refusesJson("one region", """{$base,"toRegion":"jp-kansai","latitude":0,"longitude":0}""", LedgerBorderPortalSpec::fromJson)
+        kit.refusesJson("beyond the pole", """{$base,"toRegion":"jp-tokyo","latitude":900000001,"longitude":0}""", LedgerBorderPortalSpec::fromJson)
+        kit.refusesJson("no such region", """{$base,"toRegion":"jp-moon","latitude":0,"longitude":0}""", LedgerBorderPortalSpec::fromJson)
+        LedgerBorderPortalSpec.fromJson(MultiRegionLedgerJson.parse("""{$base,"toRegion":"jp-tokyo","latitude":0,"longitude":0}"""))
 
-        assertNotNull(GeoAnchor.of(-900_000_000, -1_800_000_000))
-        assertNull(GeoAnchor.of(-900_000_001, 0))
-        assertNull("180° east is 180° west", GeoAnchor.of(0, 1_800_000_000))
-        assertNull(GeoAnchor.of(0, -1_800_000_001))
+        assertNotNull(LedgerGeoAnchor.of(-900_000_000, -1_800_000_000))
+        assertNull(LedgerGeoAnchor.of(-900_000_001, 0))
+        assertNull("180° east is 180° west", LedgerGeoAnchor.of(0, 1_800_000_000))
+        assertNull(LedgerGeoAnchor.of(0, -1_800_000_001))
     }
 
     // The contracts: snapshots
@@ -799,7 +799,7 @@ class MultiRegionLedgerEngineTest {
         kit.roundTrip(empty, { it.toJson() }, Snapshot::fromJson)
         assertEquals(
             "everything but the region and its time may be left out", empty,
-            Snapshot.fromJson(MultiRegionJson.parse("""{"regionID":"jp-kansai","capturedAtSeconds":0}""")),
+            Snapshot.fromJson(MultiRegionLedgerJson.parse("""{"regionID":"jp-kansai","capturedAtSeconds":0}""")),
         )
     }
 
@@ -807,7 +807,7 @@ class MultiRegionLedgerEngineTest {
     fun testASnapshotReadsBackWhatItWrote() {
         kit.roundTrip(fullSnapshot(), { it.toJson() }, Snapshot::fromJson)
         val sparse = Snapshot.fromJson(
-            MultiRegionJson.parse(
+            MultiRegionLedgerJson.parse(
                 """{"regionID":"fukuoka","capturedAtSeconds":60,"lineMetrics":[{"lineID":"kuko","periods":[{"period":"offPeak",""" +
                     """"headwaySeconds":300,"seatsPerHour":9000,"onTimePerMille":990}]}],"portalFlows":[{"portalID":"portal-kanmon"}]}""",
             ),
@@ -884,8 +884,8 @@ class MultiRegionLedgerEngineTest {
         val plain = contractHandover()!!
         kit.roundTrip(plain, { it.toJson() }, PortalHandover::fromJson)
         assertFalse(plain.isFollowed)
-        assertTrue(plain.crosses(BorderPortalCatalog.portal("portal-sanyo-kansai")!!))
-        assertFalse(plain.crosses(BorderPortalCatalog.portal("portal-kanmon")!!))
+        assertTrue(plain.crosses(LedgerBorderPortalCatalog.portal("portal-sanyo-kansai")!!))
+        assertFalse(plain.crosses(LedgerBorderPortalCatalog.portal("portal-kanmon")!!))
         for (followed in listOf(contractHandover(token = "t"), contractHandover(throttle = 0), contractHandover(brake = 0), contractHandover(speed = 0))) {
             assertTrue(followed!!.isFollowed)
         }
@@ -894,7 +894,7 @@ class MultiRegionLedgerEngineTest {
     @Test
     fun testAHandoverMayLeaveOutItsDelayPassengersAndCab() {
         val read = PortalHandover.fromJson(
-            MultiRegionJson.parse(
+            MultiRegionLedgerJson.parse(
                 """{"portalID":"portal-kanmon","fromRegion":"fukuoka","toRegion":"jp-sanyo","direction":"down","trainNumber":"Mizuho 600",""" +
                     """"serviceTier":"mizuho","rollingStockID":"n700-8000","carCount":8,"crossingTimeSeconds":0}""",
             ),
@@ -1047,12 +1047,12 @@ class MultiRegionLedgerEngineTest {
 
     @Test
     fun theCatalogAndConstantsAreSwifts() {
-        val lines = BorderPortalCatalog.ALL.map { kit.json(it.toJson()) }.toMutableList()
+        val lines = LedgerBorderPortalCatalog.ALL.map { kit.json(it.toJson()) }.toMutableList()
         for (region in RegionID.entries) {
-            val neighbours = BorderPortalCatalog.neighbours(region).map { it.rawValue }
-            val touching = BorderPortalCatalog.portalsTouching(region).map { it.id }
+            val neighbours = LedgerBorderPortalCatalog.neighbours(region).map { it.rawValue }
+            val touching = LedgerBorderPortalCatalog.portalsTouching(region).map { it.id }
             lines += "${region.rawValue} ${region.isJapanRegion} ${region.isOpenForGameplay} $neighbours $touching"
-            lines += BorderPortalCatalog.ALL.joinToString(" ") { it.headingLeaving(region)?.toString() ?: "-" }
+            lines += LedgerBorderPortalCatalog.ALL.joinToString(" ") { it.headingLeaving(region)?.toString() ?: "-" }
         }
         for (rule in Portals.STANDARD_RULES) {
             lines += "${rule.portalID} ${rule.downInto.rawValue} ${rule.serviceTiers.joinToString(",")} ${rule.maximumCarCount} " +
@@ -1074,7 +1074,7 @@ class MultiRegionLedgerEngineTest {
         val lines = mutableListOf<String>()
         fun <T> decode(label: String, fromJson: (Any?) -> T, toJson: (T) -> Any?, vararg fields: Pair<String, String>) {
             fun run(parts: List<Pair<String, String>>): String = try {
-                kit.json(toJson(fromJson(MultiRegionJson.parse(parts.joinToString(",", "{", "}") { "\"${it.first}\":${it.second}" }))))
+                kit.json(toJson(fromJson(MultiRegionLedgerJson.parse(parts.joinToString(",", "{", "}") { "\"${it.first}\":${it.second}" }))))
             } catch (_: IllegalArgumentException) {
                 "refused"
             }
@@ -1088,9 +1088,9 @@ class MultiRegionLedgerEngineTest {
         }
         val spread = """{"withinOneMinute":1,"withinFiveMinutes":2,"withinFifteenMinutes":3,"overFifteenMinutes":4}"""
         val period = """{"period":"offPeak","headwaySeconds":300,"seatsPerHour":9000,"onTimePerMille":990}"""
-        decode("anchor", GeoAnchor::fromJson, { it.toJson() }, "latitude" to "5", "longitude" to "-7")
+        decode("anchor", LedgerGeoAnchor::fromJson, { it.toJson() }, "latitude" to "5", "longitude" to "-7")
         decode(
-            "portal", BorderPortalSpec::fromJson, { it.toJson() }, "id" to "\"p/1\"", "fromRegion" to "\"jp-kansai\"", "toRegion" to "\"jp-nagoya\"",
+            "portal", LedgerBorderPortalSpec::fromJson, { it.toJson() }, "id" to "\"p/1\"", "fromRegion" to "\"jp-kansai\"", "toRegion" to "\"jp-nagoya\"",
             "latitude" to "1", "longitude" to "2", "headingDegrees" to "95", "systemIDs" to "[\"s\"]", "tunnelSectionID" to "\"t\"",
             "handoverSpeedLimitKmh" to "285",
         )
@@ -1157,9 +1157,9 @@ class MultiRegionLedgerEngineTest {
             "1" to 1L, "1.0" to 1L, "1e1" to 10L, "10e-1" to 1L, "0.1e1" to 1L, "-0" to 0L, "-0.0" to 0L, "1E+2" to 100L,
             "9223372036854775807" to Long.MAX_VALUE, "9007199254740993.0" to 9_007_199_254_740_993, "1e18" to 1_000_000_000_000_000_000,
         )
-        for ((text, number) in read) assertEquals(text, number, MultiRegionJson.long(MultiRegionJson.parse(text)))
+        for ((text, number) in read) assertEquals(text, number, MultiRegionLedgerJson.long(MultiRegionLedgerJson.parse(text)))
         for (text in listOf("1.5", "01", "1.", "9223372036854775808", "1e400", "1e999999999", "true", "\"1\"", "null")) {
-            kit.refusesJson(text, text, MultiRegionJson::long)
+            kit.refusesJson(text, text, MultiRegionLedgerJson::long)
         }
         // Printed by Swift's JSONEncoder.
         assertEquals(

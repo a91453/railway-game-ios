@@ -36,10 +36,10 @@ class MultiRegionPortalHandoverEngineTest {
     private val kit = MultiRegionTestKit
     private val none = emptyList<PortalHandover>()
 
-    private fun portal(id: String) = BorderPortalCatalog.portal(id)!!
+    private fun portal(id: String) = LedgerBorderPortalCatalog.portal(id)!!
 
     /** Every region open and every through route bought. */
-    private val everything = Access(RegionID.entries.toSet(), BorderPortalCatalog.JAPAN.map { it.id }.toSet())
+    private val everything = Access(RegionID.entries.toSet(), LedgerBorderPortalCatalog.JAPAN.map { it.id }.toSet())
 
     private fun turnedBack(outcome: Outcome): Outcome.TurnedBack {
         assertTrue("a locked neighbour is a turnback, not $outcome", outcome is Outcome.TurnedBack)
@@ -249,13 +249,13 @@ class MultiRegionPortalHandoverEngineTest {
 
     @Test
     fun testTheFivePortalsOfJapanEachHaveARuleBothWays() {
-        assertEquals(BorderPortalCatalog.JAPAN.map { it.id }, Portals.STANDARD_RULES.map { it.portalID })
+        assertEquals(LedgerBorderPortalCatalog.JAPAN.map { it.id }, Portals.STANDARD_RULES.map { it.portalID })
         assertEquals(
             listOf("portal-kanmon", "portal-sanyo-kansai", "portal-tokaido-central", "portal-tokaido-east", "portal-hokuriku-south"),
             Portals.STANDARD_RULES.map { it.portalID },
         )
         val engine = Portals()
-        for (spec in BorderPortalCatalog.JAPAN) {
+        for (spec in LedgerBorderPortalCatalog.JAPAN) {
             val rule = Portals.rule(spec.id)!!
             val upInto = checkNotNull(spec.regionAcross(rule.downInto)) { "${spec.id}: down runs into one of its two regions" }
             assertTrue(rule.maximumCarCount <= Portals.STANDARD_MAXIMUM_CAR_COUNT)
@@ -291,8 +291,8 @@ class MultiRegionPortalHandoverEngineTest {
 
     @Test
     fun testAPortalWithNoRuleTakesAnyServiceEitherWay() {
-        val anchor = GeoAnchor.of(250_000_000, 1_210_000_000)!!
-        val strait = listOf(BorderPortalSpec.of("portal-test", TAIWAN, HONG_KONG, anchor, 240, listOf("test"), null, 160)!!)
+        val anchor = LedgerGeoAnchor.of(250_000_000, 1_210_000_000)!!
+        val strait = listOf(LedgerBorderPortalSpec.of("portal-test", TAIWAN, HONG_KONG, anchor, 240, listOf("test"), null, 160)!!)
         val engine = Portals()
         val access = Access(setOf(TAIWAN, HONG_KONG), setOf("portal-test"))
         val down = handover("portal-test", TAIWAN, HONG_KONG, DOWN, "Express 1", "express")
@@ -436,7 +436,7 @@ class MultiRegionPortalHandoverEngineTest {
     fun testAHandoverEngineReadsBackWhatItWrote() {
         val engine = Portals()
         kit.roundTrip(engine, { it.toJson() }, Portals::fromJson)
-        assertEquals("all of it may be left out", engine, Portals.fromJson(MultiRegionJson.parse("{}")))
+        assertEquals("all of it may be left out", engine, Portals.fromJson(MultiRegionLedgerJson.parse("{}")))
         val trains = listOf(
             handover("portal-sanyo-kansai", JP_SANYO, JP_KANSAI, UP, "Nozomi 2", at = 30_000, passengers = 700, token = "f", speed = 250),
             handover("portal-sanyo-kansai", JP_KANSAI, JP_SANYO, DOWN, "Nozomi 1", at = 30_100),
@@ -458,7 +458,7 @@ class MultiRegionPortalHandoverEngineTest {
         )
         kit.refusesJson("a time below zero", """{"forgottenBeforeSeconds":-1}""", Portals::fromJson)
         val train = kit.json(trains[0].toJson())
-        Portals.fromJson(MultiRegionJson.parse("{\"queued\":[$train]}"))
+        Portals.fromJson(MultiRegionLedgerJson.parse("{\"queued\":[$train]}"))
         kit.refusesJson("a train waiting twice", "{\"queued\":[$train,$train]}", Portals::fromJson)
     }
 
@@ -468,7 +468,7 @@ class MultiRegionPortalHandoverEngineTest {
     fun handoversAreSwifts() {
         val lines = mutableListOf<String>()
         val random = MultiRegionTestKit.Draws(5)
-        val japan = BorderPortalCatalog.JAPAN
+        val japan = LedgerBorderPortalCatalog.JAPAN
         val ids = japan.map { it.id } + "portal-seikan"
         val tiers = listOf("nozomi", "hikari", "sakura", "kagayaki")
         val trains = listOf("Nozomi 1", "Nozomi 2", "Sakura 9", "のぞみ 5", "が", "が 2", "Tsurugi")
@@ -487,7 +487,7 @@ class MultiRegionPortalHandoverEngineTest {
                     return@step
                 }
                 val id = ids[if (random.next(60) == 0L) 5 else random.index(5)]
-                val spec = BorderPortalCatalog.portal(id) ?: japan[0]
+                val spec = LedgerBorderPortalCatalog.portal(id) ?: japan[0]
                 val down = random.next(2) == 0L
                 val wrong = random.next(12) == 0L
                 val rule = Portals.rule(spec.id)!!
