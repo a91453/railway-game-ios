@@ -91,7 +91,7 @@ final class OpeningEventTests: XCTestCase {
         XCTAssertTrue(first.isMet(by: OpeningFacts(world: world, stamps: 0)))
         // Taken off its line, the same train is no line's.
         var idle = world
-        for train in assigned { try idle.removeTrain(train, fromLine: try XCTUnwrap(world.assignedLine(of: train))) }
+        for train in assigned { try idle.unassignTrain(train) }
         XCTAssertFalse(first.isMet(by: OpeningFacts(world: idle, stamps: 0)))
     }
 
@@ -182,12 +182,14 @@ final class OpeningEventTests: XCTestCase {
         let session = GameSession(world: try runningWorld(), language: .english)
         var asked: [OpeningDeed?] = []
         session.openingEventCheck = { asked.append($0) }
-        session.step(ticks: 60)
+        session.advance(ticks: 60)
         XCTAssertFalse(asked.isEmpty)
         XCTAssertTrue(asked.allSatisfy { $0 == nil })
         asked = []
-        let train = try XCTUnwrap(session.world.trains.first { session.canDriveManually($0.id) }?.id)
-        XCTAssertTrue(session.startManualDrive(train))
+        let train = try XCTUnwrap(session.world.trains.first { session.world.canManualDrive($0.id) }?.id)
+        session.followTrain(train)
+        session.startManualDrive()
+        XCTAssertNotNil(session.manualDriveReading, "the train is driven by hand")
         XCTAssertEqual(asked, [.drove])
     }
 

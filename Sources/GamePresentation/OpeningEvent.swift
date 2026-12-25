@@ -92,19 +92,20 @@ public struct OpeningFacts: Hashable, Sendable {
 
 /// One of the festival's missions.
 public struct OpeningMission: Identifiable, Hashable, Sendable {
+    typealias Text = @Sendable (DisplayLanguage) -> String
+
     public let id: String
-    let english: (title: String, how: String, badge: String)
-    let chinese: (title: String, how: String, badge: String)
+    let title: Text, how: Text, badge: Text
     let progress: @Sendable (OpeningFacts) -> (now: Int64, need: Int64)?
     let test: @Sendable (OpeningFacts) -> Bool
 
     public static func == (lhs: OpeningMission, rhs: OpeningMission) -> Bool { lhs.id == rhs.id }
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
-    public func title(in language: DisplayLanguage) -> String { language.text(english.title, chinese.title) }
-    public func how(in language: DisplayLanguage) -> String { language.text(english.how, chinese.how) }
+    public func title(in language: DisplayLanguage) -> String { title(language) }
+    public func how(in language: DisplayLanguage) -> String { how(language) }
     /// The badge the mission gives.
-    public func badge(in language: DisplayLanguage) -> String { language.text(english.badge, chinese.badge) }
+    public func badge(in language: DisplayLanguage) -> String { badge(language) }
 
     public func isMet(by facts: OpeningFacts) -> Bool { test(facts) }
 
@@ -125,22 +126,25 @@ public struct OpeningMission: Identifiable, Hashable, Sendable {
     public static let all: [OpeningMission] = [
         OpeningMission(
             id: "firstRun",
-            english: ("Cut the Ribbon", "Have a train on one of your lines running on time.", "1.0 Founding Station Master"),
-            chinese: ("首航剪綵", "讓一條路線有列車準點行駛。", "1.0 創始站長"),
+            title: { $0.text("Cut the Ribbon", "首航剪綵") },
+            how: { $0.text("Have a train on one of your lines running on time.", "讓一條路線有列車準點行駛。") },
+            badge: { $0.text("1.0 Founding Station Master", "1.0 創始站長") },
             progress: { _ in nil },
             test: \.hasLineOnTime
         ),
         OpeningMission(
             id: "drive",
-            english: ("A Driver's First Day", "Drive a train by hand, or follow one on the 3D map.", "Opening Day Driver"),
-            chinese: ("運轉士初體驗", "親手駕駛一班列車，或在 3D 地圖跟著列車走。", "開業運轉士"),
+            title: { $0.text("A Driver's First Day", "運轉士初體驗") },
+            how: { $0.text("Drive a train by hand, or follow one on the 3D map.", "親手駕駛一班列車，或在 3D 地圖跟著列車走。") },
+            badge: { $0.text("Opening Day Driver", "開業運轉士") },
             progress: { _ in nil },
             test: { $0.deed == .drove || $0.deed == .rode }
         ),
         OpeningMission(
             id: "stamps",
-            english: ("Stamps Along the Line", "Collect \(stampsNeeded) station stamps, or take a photo of a landmark on the 3D map.", "Opening Stamp Collector"),
-            chinese: ("沿線名勝印章客", "收集 \(stampsNeeded) 枚車站印章，或在 3D 地圖拍下一座地標。", "開業印章客"),
+            title: { $0.text("Stamps Along the Line", "沿線名勝印章客") },
+            how: { $0.text("Collect \(stampsNeeded) station stamps, or take a photo of a landmark on the 3D map.", "收集 \(stampsNeeded) 枚車站印章，或在 3D 地圖拍下一座地標。") },
+            badge: { $0.text("Opening Stamp Collector", "開業印章客") },
             progress: { ($0.stamps, stampsNeeded) },
             test: { $0.stamps >= stampsNeeded || $0.deed == .photographedLandmark }
         ),
@@ -238,8 +242,8 @@ public enum OpeningStationMaster {
         guard key != told else { return nil }
         return (StoryBeat(
             "opening.\(year)", .openingFestival(year: year), .stationMaster,
-            "Along the Line is open for service! Until 31 January, three opening missions wait for you in Goals, with badges and a commemorative livery.",
-            "《沿線》全線開業了！1 月 31 日前，「目標」裡有三項開業任務，完成就能拿到徽章和紀念塗裝。"
+            "We are open for service! Until 31 January, three opening missions wait for you in Goals, with badges and a commemorative livery.",
+            "全線開業了！1 月 31 日前，「目標」裡有三項開業任務，完成就能拿到徽章和紀念塗裝。"
         ), key)
     }
 }

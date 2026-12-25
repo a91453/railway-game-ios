@@ -61,6 +61,7 @@ Last {0} days	過去{0}日
 Late	遅れ
 Later	あとで
 Latest closed year	直近の決算年度
+Launch the Opening Fireworks	開業記念の花火を上げる
 Lay	敷く
 Lay Depot Sidings	車両基地の留置線を敷く
 Lay Depot Sidings · {0}	車両基地の留置線を敷く · {0}
@@ -954,6 +955,7 @@ Open a ferry with the Transit tool's Ferries mode: tap piers on the shore, or la
 Open a second line	2本目の路線を開設
 Open a second line; riders change trains where the lines meet.	2本目の路線を開設。路線が交わる駅で乗客が乗り換えます。
 Open and pause	開いて一時停止
+Open for Service!	全線開業！
 Open for {0} more day{1}	あと{0}日受付
 Open the Melody Workshop from Settings, a station panel or a line panel to compose your own station departure melodies and choose a 1-bar chime that plays before cabin announcements. In the Sound Hub, each passenger line can use different melodies for its outbound and inbound directions. To share a melody with friends—even offline—tap Copy Code to copy its plain-text share code, or Import Code to load one.	「設定」、駅パネル、路線パネルから「メロディ工房」と「サウンドハブ」を開くと、駅の発車メロディを自作したり、車内放送の前に鳴る1小節のチャイムを選んだりできます。旅客路線ごとに、往路・復路で別のメロディを設定することも可能です。作ったメロディは「コードをコピー」でテキストの共有コードにし、オフラインでも「コードを読み込む」から友達と交換できます。
 Open the company's figures	経営データを開く
@@ -974,7 +976,13 @@ OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権
 OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
 Opening 3D view on a large network no longer piles up cancelled scene builds or drops automatic graphics quality while the first frame loads.	大きな路線網で3Dを開いてもキャンセルされた構築が重なって落ちず、初回読み込み中に自動画質が下がらなくなりました。
+Opening Day Driver	開業日の運転士
+Opening Festival {0}	開業記念祭 {0}
+Opening Festival: {0} done. Badge earned: {1}.	開業記念祭：「{0}」達成。バッジ獲得：{1}。
+Opening Festival: {0} done. The opening livery is yours to keep.	開業記念祭：「{0}」達成。「祝・開業」記念塗装をずっと使えます。
+Opening Stamp Collector	開業スタンプコレクター
 Opening financing of {0} ({1}-year term) has been approved to help acquire your first real line. Repay when due or early in Finance.	最初の実在路線の買収に向けて、開業建設融資 {0}（期間{1}年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。
+Opening livery	開業記念塗装
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放

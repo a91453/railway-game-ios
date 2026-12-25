@@ -10,6 +10,7 @@ A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
 A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市ショーケース：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームとは別の独立したシーンで、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A 3D compass sits right on the map to snap back north; Santa's sleigh responds faster, and Postcards add Network Records.	3Dマップ上に常駐するコンパスでワンタップ正北復帰。サンタのそりの操作が軽快になり、ポストカードに「路線網レコード」を追加しました。
+A Driver's First Day	運転士デビュー
 A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A Second Train	2本目の列車
@@ -467,8 +468,8 @@ Back in the fifties I rode this line to work every morning, and the freight cars
 Back to 3D	3Dに戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
-Back to the Blueprint	計画案に戻る
 Back to Your Game	元のゲームに戻る
+Back to the Blueprint	計画案に戻る
 Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る
@@ -901,6 +902,7 @@ Coast	海岸
 Code	路線記号
 Codes: {0}	駅番号：{0}
 Collapsed	折りたたみ中
+Collect {0} station stamps, or take a photo of a landmark on the 3D map.	駅スタンプを{0}個集めるか、3Dマップで名所の写真を撮りましょう。
 Collection	図鑑
 Colour	色
 Commercial	商業
@@ -1000,6 +1002,7 @@ Custom 3D stations debut at Pingtung, Chaozhou, Fangliao, Taimali, Dawu, Fenglin
 Custom blueprint	独自の建設計画
 Custom performance	カスタム性能
 Custom: {0}	カスタム: {0}
+Cut the Ribbon	出発式のテープカット
 Cut-and-cover tunnel (−2)	開削トンネル（−2）
 Cutaway	断面ビュー
 Cutting (−1)	切り通し（−1）
