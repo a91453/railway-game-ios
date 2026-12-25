@@ -337,5 +337,6 @@ extension Map3DLandmarkRegistry {
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
         Map3DKemijarviChurch.registration,
+        Map3DNakatsuCastle.registration,
     ]
 }
