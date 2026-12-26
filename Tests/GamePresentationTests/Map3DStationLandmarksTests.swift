@@ -80,8 +80,9 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DLovePierStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.maxShift, 0)
         // Its own platforms stay; every other station's are cut for the game's.
+        // Yilan's has none, and is clear of the game's as they are laid (decision 2222).
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["jp-station-maibara", "jp-station-tokuyama", "tw-station-kaohsiung-c11-love-pier"])
+                       ["jp-station-maibara", "jp-station-tokuyama", "tw-station-kaohsiung-c11-love-pier", "tw-station-yilan"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)

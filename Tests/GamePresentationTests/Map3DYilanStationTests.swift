@@ -130,8 +130,9 @@ final class Map3DYilanStationTests: XCTestCase {
 
     /// With the real lines drawn and nothing bought, with the Yilan Line
     /// bought, and with the station bought by itself: it stands where it was
-    /// surveyed, on the ground; next to nothing of it is cut away for the
-    /// trains and the platforms, the footbridge over them; the game's
+    /// surveyed, on the ground; nothing of it is cut away for the
+    /// game's trains and platforms (a strip under the footbridge for the real
+    /// ones, whose rails are higher), and every foot stays; the game's
     /// platforms stay and its own station building is left out.
     func testItStandsOverTheYilanLine() throws {
         let line = try YilanLineSaleTests.game(at: Self.landmark.latitude, Self.landmark.longitude, rules: .simple)
@@ -192,10 +193,25 @@ final class Map3DYilanStationTests: XCTestCase {
             return SIMD2(at.x - place.centre.x, place.centre.z - at.z)
         }
         print("DECISION-2222 \(name): ground \(place.ground + Self.square) m, \(place.intrusion) m² (\(place.share * 100) %) cut \(lost.filter { $0.value > 0.01 }.map { (String($0.key, radix: 16), $0.value) }), lanes under the bridge \(lanes.sorted { $0.at.x < $1.at.x }), platforms' middles \(middles), houses \(builder.state.stations.houseFootprints.map { $0.map { SIMD2($0.x - place.centre.x, place.centre.z - $0.z) } })")
-        XCTAssertLessThan(place.share, 0.02, name)
+        XCTAssertLessThan(place.share, bought ? 0.0001 : 0.001, name)
         for full in [true, false] { XCTAssertLessThan(place.room.intrusion(of: place.mesh(landmark.model(full: full))), 0.01, "\(name) \(full)") }
         XCTAssertFalse(lanes.isEmpty, "\(name): the tracks under the bridge")
+        // Every foot of it stays, or a pier or a wall would hang in the air.
+        func feet(_ mesh: Map3DMesh) -> Set<SIMD2<Float>> { Set(mesh.vertices.filter { $0.y < place.ground + 0.01 }.map { SIMD2($0.x, $0.z) }) }
+        XCTAssertGreaterThan(feet(whole).count, 20, name)
+        XCTAssertEqual(feet(cut), feet(whole), "\(name): a foot of it cut away")
         guard bought else { return }
+        // The people's room over the platforms as the game lays them.
+        var people = Map3DTrainRoom()
+        for platform in builder.state.platforms.laidPlatforms {
+            let path = try XCTUnwrap(Map3DStreetLife.Path(platform.line)), steps = max(1, Int(path.length / 4))
+            people.add(line: (0...steps).map { step in
+                let at = path.at(path.length * Float(step) / Float(steps))
+                return at.point + at.right * platform.offset
+            }, half: platform.width / 2, above: Map3DScene.Builder.stationPlatformAbove, ground: 0, below: 0.3)
+        }
+        XCTAssertFalse(people.stretches.isEmpty, name)
+        XCTAssertLessThan(people.intrusion(of: whole), 0.01, "\(name): in the platforms")
         let stop = try XCTUnwrap(world.stations.first { $0.name == "宜蘭" }?.id, name)
         XCTAssertTrue(builder.state.stations.underStationLandmarks.contains(stop), name)
         let reach = try XCTUnwrap(landmark.station?.platformReach)

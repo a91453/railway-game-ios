@@ -35,8 +35,9 @@ enum Map3DYilanStation {
         // On its square, not set on the rails, and never moved off its
         // survey: only its footbridge crosses the tracks, over the trains.
         // The game lays the tracks and the platforms, whose middles are
-        // beside the station's building, up to 12 m past it.
-        station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .none, maxShift: 0, platformReach: 12),
+        // beside the station's building, up to 12 m past it; the model is
+        // clear of them, so only the trains' room is cut out of it.
+        station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .none, maxShift: 0, ownsPlatforms: true, platformReach: 12),
         // The roofs of the real platforms, 1,500 m² each: the map draws a
         // roof as a building of four storeys, across the tracks and round
         // the footbridge.

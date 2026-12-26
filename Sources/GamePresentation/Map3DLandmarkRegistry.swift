@@ -324,6 +324,10 @@ public struct Map3DStationLandmark: Sendable {
     /// out of it, not the room over the game's platforms, which would take
     /// its platforms and their roofs' posts away and leave the roofs in
     /// the air (Love Pier's side platforms, inside 8 m of the tracks).
+    /// Decision 2222: also for a building beside the tracks that is clear
+    /// of the game's platforms as they are laid, which that room, 8 m
+    /// either side of every track, does not ask: it took the foot of
+    /// Yilan's footbridge away where no platform is.
     public let ownsPlatforms: Bool
 
     /// Decision 2179: where the middle of the model's footprint is, metres
