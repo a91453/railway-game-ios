@@ -39,6 +39,8 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
         var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: line?.latitude ?? 22.7565, longitude: line?.longitude ?? 120.4434,
                                                                             half: line == nil ? 300 : 1_200)
         builder.state.sharedLandmarks.instancing = instancing
+        // Decision 2211: the pagodas on their precinct's one level.
+        if line == nil { builder.fixLevelledSites(frame: frame, under: builder.world.railwaySnapshot()) }
         // Decision 368: a look far enough away that every chunk is coarse.
         if coarse { builder.detail = Map3DPoint(20_000, 0, 20_000) }
         if let bridge = place.bridge {
@@ -128,8 +130,8 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
         XCTAssertEqual(total, 54)
     }
 
-    /// The eight pagodas, each at its own outline's middle on its own
-    /// ground, none turned.
+    /// The eight pagodas, each at its own place, all on the one level of
+    /// their precinct (decision 2211), none turned.
     func testTheEightPagodas() throws {
         let (builder, frame) = try laid(.pagodas)
         let laid = instances(builder)
@@ -142,7 +144,7 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
             XCTAssertEqual(stands.turn, 0, pagoda.id)
             XCTAssertEqual(stands.foot.y, try XCTUnwrap(builder.state.landmarks.placedGround[pagoda.id]), pagoda.id)
         }
-        XCTAssertGreaterThan(Set(laid.map(\.foot.y)).count, 1, "the measure: the ground falls along the avenue")
+        for stands in laid { XCTAssertEqual(stands.foot.y, 60.5 - Map3DFoGuangShan.sink, accuracy: 0.001, "the walks' ramps meet every one") }
     }
 
     /// Drawn as instances the scene is what it was with their copies: every
@@ -304,8 +306,8 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
             }
         }
         XCTAssertEqual(records, 62 * 56)
-        XCTAssertEqual(copies, 7_762_608)
-        XCTAssertEqual(shared, 556_416)
-        XCTAssertEqual(copies - shared - records, 7_202_720, "7.20 MB")
+        XCTAssertEqual(copies, 9_032_688)
+        XCTAssertEqual(shared, 715_176)
+        XCTAssertEqual(copies - shared - records, 8_314_040, "8.31 MB")
     }
 }
