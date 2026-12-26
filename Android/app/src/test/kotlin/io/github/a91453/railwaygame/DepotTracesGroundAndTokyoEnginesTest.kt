@@ -24,7 +24,7 @@ class DepotTracesGroundAndTokyoEnginesTest {
             .first { it.resolve("Sources/GamePresentation").isDirectory }.resolve("Sources/GamePresentation")
         for ((name, hash) in mapOf(
             "RealLineDepotTraces" to "4514bcc1ed5c2877e61905e73a4e8148d36e6edb2b13807d436b1f0613b88913",
-            "RealWorldDemoGround" to "2dc433292e4fc35bad059f5fcd8558fe6d45971ad921d9cc63af83e82a54948e",
+            "RealWorldDemoGround" to "3f8bb681945e9e5c076a72626d19b273398fbd65d3817ba79e3dd2b62952f542",
             "TokyoWave12WiringSpec" to "e709fffd15a81818635813e40d75c1bababd128046053677ff1d9a545be49fa1",
         )) assertEquals(name, hash, sha(root.resolve("$name.swift").readBytes()))
     }
@@ -92,6 +92,36 @@ class DepotTracesGroundAndTokyoEnginesTest {
                 r.node(x).toString(), r.allowsNode(x).toString(), r.allowsDeepNode(x).toString(), r.fits(0.0, x).toString())
         }
         sweep("fdc5fe119ce21d6994b815da718200cc4372e60f14a84269200bba9d3103616e", rows)
+    }
+
+    /** Decision 2254: the high-speed stations held at their real heights, and the unbought line's climb to them. */
+    @Test fun highSpeedStationSweep() {
+        val rows = mutableListOf<String>()
+        for (n in 0 until 64) {
+            val d = (0..1500).map { it * 512.0 }
+            val g = d.indices.map { ((it * 37 + n * 13) % 31 * (n % 7 + 1) - 340).toDouble() }
+            val station = HighSpeedStationHeights.stations[n % 7]
+            val middle = 384000.0 + n * 100
+            val half = HighSpeedStationHeights.level * Ground.metre
+            val stand = Ground.Stand(middle - half..middle + half, middle, station.track * Ground.metre)
+            val level = Ground.Level(middle - 13120..middle + 13120, 640.0 + n * 8, 1664.0)
+            val deck = Ground.Carried(576000.0..640000.0, Ground.Kind.bridge, rail = 500.0)
+            val r = Ground.trackRise(Ground.Asked(d, g, d.map { false }, listOf(level),
+                carried = listOf(Ground.Carried(0.0..768000.0, Ground.Kind.bridge, stands = listOf(stand))) +
+                    if (n % 4 == 0) listOf(deck) else emptyList(),
+                smooth = true, taut = n % 3 > 0))
+            if (r == null) {
+                rows += "nil"
+                continue
+            }
+            rows += r.heights.map { it.bits() }
+            rows += r.height(middle).bits()
+        }
+        for (station in HighSpeedStationHeights.stations) {
+            rows += listOf(station.name, station.latitude.bits(), station.longitude.bits(), station.track.bits())
+            for (x in 0..200) rows += HighSpeedStationHeights.raised(8.0, listOf(x * 8.0 to station.track, 1600 - x * 8.0 to 17.55)).bits()
+        }
+        sweep("ce3b3a0b133d748827682baa27fb42c4de5fb91d2f4fad59ca8aabb1e3e1bb54", rows)
     }
 
     @Test fun wiringFailures() {

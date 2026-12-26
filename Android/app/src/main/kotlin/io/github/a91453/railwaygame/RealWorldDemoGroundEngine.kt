@@ -6,6 +6,38 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToLong
 
+/**
+ * Decision 2254 (`HighSpeedStationHeights`): how high the tracks of Taiwan
+ * High Speed Rail's stations on viaducts really stand, metres over the ground.
+ */
+internal object HighSpeedStationHeights {
+    data class Station(val name: String, val latitude: Double, val longitude: Double, val track: Double)
+
+    const val system = "thsr_sched"
+    val stations = listOf(
+        Station("新竹", 24.808441, 121.04026, 10.95),
+        Station("苗栗", 24.605448, 120.825272, 10.0),
+        Station("台中", 24.112484, 120.615967, 17.55),
+        Station("彰化", 23.874327, 120.574608, 10.0),
+        Station("雲林", 23.736231, 120.416512, 10.0),
+        Station("嘉義", 23.459507, 120.323257, 10.0),
+        Station("台南", 22.925077, 120.286201, 11.65),
+    )
+    const val level = 320.0
+    const val climb = 1_200.0
+    const val reach = 60.0
+
+    /** How much of a station's height the line has [distance] metres from its middle. */
+    fun share(distance: Double): Double {
+        val run = min(1.0, max(0.0, (abs(distance) - level) / climb))
+        return 1 - run * run * (3 - 2 * run)
+    }
+
+    /** The height of the track [height] up, near the stations' (distance, track), metres: never lower. */
+    fun raised(height: Double, stations: List<Pair<Double, Double>>): Double =
+        stations.fold(height) { best, (distance, track) -> max(best, height + (track - height) * share(distance)) }
+}
+
 /** Decision 2210. Distances and heights are in world units throughout. */
 internal object RealWorldDemoGroundEngine {
     const val metre = 64.0
@@ -37,8 +69,11 @@ internal object RealWorldDemoGroundEngine {
         val staysUnder: Boolean = false, val firm: Boolean = false,
     )
     enum class Kind { bridge, tunnel }
+    /** Decision 2254: a high-speed station on a viaduct, held level [height] over the ground at [at]. */
+    data class Stand(val range: ClosedFloatingPointRange<Double>, val at: Double, val height: Double)
     class Carried(
         val range: ClosedFloatingPointRange<Double>, val kind: Kind, length: Double? = null, val rail: Double? = null,
+        val stands: List<Stand> = emptyList(),
     ) {
         val length = max(length ?: 0.0, range.endInclusive - range.start)
         val isLong get() = length >= shortestCarried
@@ -66,7 +101,28 @@ internal object RealWorldDemoGroundEngine {
     private data class Band(val low: Double, val high: Double, val rail: Double? = null) {
         val onGround get() = low == surfaceBand.start && high == surfaceBand.endInclusive
     }
-    private data class Bound(val indices: IntRange, val band: Band)
+    /** [shoulder]: decision 2254's vertical curve down from a high-speed station, the least height at each index. */
+    private data class Bound(val indices: IntRange, val band: Band, val shoulder: List<Double>? = null)
+
+    const val standRadius = 25_000 * metre
+
+    /** Decision 2254 (`TrackRise.shoulders`): the vertical curves down either side of a high-speed station. */
+    private fun shoulders(
+        rail: Double, range: ClosedFloatingPointRange<Double>, stretch: Carried, d: List<Double>, floor: List<Double>,
+    ): List<Bound> {
+        fun height(i: Int): Double? {
+            val past = max(range.start - d[i], d[i] - range.endInclusive)
+            val height = rail - past * past / (2 * standRadius)
+            val isOn = d[i] in stretch.range.start + carriedInset..stretch.range.endInclusive - carriedInset
+            return if (isOn && height > floor[i] + carriedHeight) height else null
+        }
+        val held = d.indices.filter { d[it] in range }
+        val before = generateSequence(held.first() - 1) { it - 1 }.takeWhile { it >= 0 }.map(::height).takeWhile { it != null }.map { it!! }.toList()
+        val after = generateSequence(held.last() + 1) { it + 1 }.takeWhile { it < d.size }.map(::height).takeWhile { it != null }.map { it!! }.toList()
+        val free = Band(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY)
+        return listOf(held.first() - before.size to before.reversed(), held.last() + 1 to after).filter { it.second.isNotEmpty() }
+            .map { (start, heights) -> Bound(start until start + heights.size, free, heights) }
+    }
 
     private fun bounds(q: Asked, wet: List<Boolean>): List<Bound> {
         if (q.carried.isEmpty()) return emptyList()
@@ -105,9 +161,9 @@ internal object RealWorldDemoGroundEngine {
         }
     }
 
-    fun trackRise(q: Asked): TrackRise? {
-        val d = q.distances
-        val g = q.ground
+    fun trackRise(asked: Asked): TrackRise? {
+        val d = asked.distances
+        val g = asked.ground
         fun first(past: (Double) -> Boolean): Int {
             var a = 0
             var b = d.size
@@ -117,14 +173,28 @@ internal object RealWorldDemoGroundEngine {
             }
             return a
         }
-        val within = q.levels.map { level ->
+        val within = asked.levels.map { level ->
             first { it >= level.range.start } until first { it > level.range.endInclusive }
         }
-        val target = average(g, d, if (q.smooth && !q.taut) highSpeedSmoothing else smoothing)
+        val target = average(g, d, if (asked.smooth && !asked.taut) highSpeedSmoothing else smoothing)
         fun smoothed(pick: (Double, Double) -> Double) =
-            if (q.smooth) average(envelope(g, d, highSpeedEnvelope, pick), d, highSpeedEnvelope) else g
+            if (asked.smooth) average(envelope(g, d, highSpeedEnvelope, pick), d, highSpeedEnvelope) else g
         val floor = smoothed(::max)
         val ceiling = smoothed(::min)
+        // Decision 2254: a high-speed station's stretch held level at the
+        // real one's height, after every landmark's deck, within what the
+        // station's own level leaves it; not where the viaduct is as high
+        // already.
+        val shoulders = mutableListOf<Bound>()
+        val q = asked.copy(carried = asked.carried + asked.carried.flatMap { c -> c.stands.map { c to it } }.mapNotNull { (stretch, stand) ->
+            val highest = d.indices.filter { d[it] in stand.range }.maxOfOrNull { floor[it] } ?: return@mapNotNull null
+            val middle = d.indices.minBy { abs(d[it] - stand.at) }
+            val rail = asked.levels.filter { it.range.start <= stand.range.endInclusive && stand.range.start <= it.range.endInclusive }
+                .fold(g[middle] + stand.height) { height, level -> min(max(height, level.low), level.high) }
+            if (rail <= highest + carriedHeight) return@mapNotNull null
+            shoulders += shoulders(rail, stand.range, stretch, d, floor)
+            Carried(stand.range, Kind.bridge, rail = rail)
+        })
         val steps = DoubleArray(d.size)
         for (i in 1 until d.size) {
             var share = 1.0
@@ -143,7 +213,7 @@ internal object RealWorldDemoGroundEngine {
         }
         val wet = q.wet.toMutableList()
         for (n in under) for (i in runs[n]) wet[i] = false
-        val bounds = bounds(q, wet)
+        val bounds = bounds(q, wet) + shoulders
         for (extra in q.slack) {
             val baseLow = DoubleArray(d.size) { Double.NEGATIVE_INFINITY }
             val baseHigh = DoubleArray(d.size) { g[it] + highest }
@@ -159,7 +229,11 @@ internal object RealWorldDemoGroundEngine {
             while (true) {
                 val low = baseLow.copyOf()
                 val high = baseHigh.copyOf()
-                for ((span, band) in kept) for (i in span) {
+                for ((span, band, shoulder) in kept) for (i in span) {
+                    if (shoulder != null) {
+                        low[i] = max(low[i], shoulder[i - span.first])
+                        continue
+                    }
                     low[i] = max(low[i], band.rail ?: ((if (band.onGround) g else floor)[i] + band.low))
                     high[i] = min(high[i], band.rail ?: ((if (band.onGround) g else ceiling)[i] + band.high))
                 }

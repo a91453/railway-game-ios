@@ -1,0 +1,123 @@
+import Foundation
+@testable import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 2254: on Taiwan's map the High Speed Rail's stations on viaducts
+/// have their tracks at the real ones' height, whether or not the line is
+/// bought, so a station modelled at its real height stands there as it was
+/// made.
+@MainActor
+final class HighSpeedStationRailsTests: XCTestCase {
+    private typealias Heights = HighSpeedStationHeights
+    private static let metre = Double(WorldCoordinate.unitsPerMetre)
+
+    private static func whole() throws -> GameSession { try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic) }
+
+    /// The scene's builder with the ground 700 m round a place.
+    private static func builder(_ session: GameSession, _ latitude: Double, _ longitude: Double) throws -> Map3DScene.Builder {
+        let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+        let place = frame.worldPosition(latitude: latitude, longitude: longitude), reach = 700 * metre
+        let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+        var builder = Map3DScene.Builder(originX: place.x.rounded(), originY: place.y.rounded(), region: region, world: session.world,
+                                         heights: session.heights)
+        builder.addGround(water: true)
+        return builder
+    }
+
+    /// Nobody has bought the line: each track of it along the platforms at
+    /// the station's height over the ground, and no steeper than its grade
+    /// anywhere round it.
+    func testTheUnboughtTracks() throws {
+        let session = try Self.whole(), frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+        let tracks = try XCTUnwrap(session.railways?.tracks)
+        for station in Heights.stations {
+            var builder = try Self.builder(session, station.latitude, station.longitude)
+            let laid = builder.realTracks(tracks, systems: [Heights.system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]))
+            let segments = try XCTUnwrap(laid.segments[Heights.system]?.values.joined(), station.name)
+            var platforms = 0, highest: Float = 0
+            for segment in segments where max(hypot(segment.a.x, segment.a.z), hypot(segment.b.x, segment.b.z)) < 650 {
+                for end in [segment.a, segment.b] {
+                    let over = end.y - builder.drawnGround(x: end.x, z: end.z) - Map3DScene.railLift
+                    highest = max(highest, over)
+                    guard hypot(end.x, end.z) < 315 else { continue }
+                    platforms += 1
+                    XCTAssertEqual(Double(over), station.track, accuracy: 0.02, station.name)
+                }
+                let run = hypot(segment.b.x - segment.a.x, segment.b.z - segment.a.z)
+                let ground = builder.drawnGround(x: segment.b.x, z: segment.b.z) - builder.drawnGround(x: segment.a.x, z: segment.a.z)
+                if run > 4 { XCTAssertLessThan(abs(segment.b.y - segment.a.y - ground) / run, 0.0125, "\(station.name): over the ground") }
+            }
+            XCTAssertGreaterThan(platforms, 40, station.name)
+            XCTAssertEqual(Double(highest), station.track, accuracy: 0.02, station.name)
+        }
+    }
+
+    /// The whole line bought: Taichung's and Tainan's platforms at the real
+    /// ones' heights, the others' on the viaduct, which is as high already;
+    /// each station's at one level, Zuoying's on the ground as it was.
+    func testTheBoughtLine() throws {
+        let session = try Self.whole()
+        _ = try SharedStationLayoutTests.buy([RealBranchLine.taiwanHighSpeedRail], on: session)
+        let world = session.world
+        func over(_ at: WorldCoordinate) -> Double {
+            (Double(at.z) - Double(world.groundHeight(at: PlanPoint(x: at.x, y: at.y)) ?? 0)) / Self.metre
+        }
+        var places: [TrackNodeID: WorldCoordinate] = [:]
+        for node in world.network.nodes { places[node.id] = node.position }
+        for station in Heights.stations {
+            let game = try XCTUnwrap(world.stations.first { $0.name == station.name && !$0.isDepot }, station.name)
+            let ends = world.network.platforms.filter { $0.station == game.id }.compactMap { platform in
+                world.network.edges.first { $0.id == platform.edge }.flatMap { edge in places[edge.from] }
+            }
+            XCTAssertGreaterThanOrEqual(ends.count, 2, station.name)
+            let heights = ends.map(over)
+            if ["台中", "台南"].contains(station.name) {
+                XCTAssertTrue(heights.allSatisfy { abs($0 - station.track) < 0.3 }, "\(station.name): \(heights)")
+            } else {
+                // The ground is not level along 400 m of platform.
+                XCTAssertGreaterThanOrEqual(heights.max() ?? 0, station.track, "\(station.name): \(heights)")
+            }
+            XCTAssertEqual(Set(ends.map(\.z)).count, 1, "\(station.name): one level")
+        }
+        // Zuoying's on the ground.
+        let zuoying = try XCTUnwrap(world.stations.first { $0.name == "左營" && !$0.isDepot })
+        for platform in world.network.platforms where platform.station == zuoying.id {
+            let edge = try XCTUnwrap(world.network.edges.first { $0.id == platform.edge })
+            XCTAssertLessThan(abs(over(try XCTUnwrap(places[edge.from]))), 3)
+        }
+        // A station modelled at its real height stands as it was made.
+        try checkModels(session, "bought")
+    }
+
+    /// ... and with nothing bought, on the real track.
+    func testModelsStandAsTheyWereMade() throws {
+        try checkModels(try Self.whole(), "nothing bought")
+    }
+
+    /// A station of each height, its rails where the studio's Taichung,
+    /// Hsinchu and Tainan have them over their foot (22 m, 13.6 m, 16.1 m)
+    /// and as deep in the ground: what is under its rails neither squeezed
+    /// nor stretched by a twentieth.
+    private func checkModels(_ session: GameSession, _ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let frame = try XCTUnwrap(RealWorldFrame(world: session.world)), snapshot = session.world.railwaySnapshot()
+        let mesh = Map3DHakataStation.registration
+        for (station, rail, sink) in [("台中", 22, 3.6), ("新竹", 13.6, 1.8), ("台南", 16.1, 3.6)] as [(String, Float, Float)] {
+            let place = try XCTUnwrap(Heights.stations.first { $0.name == station })
+            var builder = try Self.builder(session, place.latitude, place.longitude)
+            _ = builder.addTrack(snapshot)
+            if snapshot.edges.isEmpty, let tracks = session.railways?.tracks {
+                // What the scene keeps of the tracks nobody bought.
+                let laid = builder.realTracks(tracks, systems: [Heights.system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]))
+                builder.state.realTrains.realTrackLines = (laid.segments[Heights.system] ?? [:]).values.flatMap { $0 }.map { [$0.a, $0.b] }
+            }
+            let model = Map3DLandmarkRegistration(id: mesh.id, map: "taiwan", latitude: place.latitude, longitude: place.longitude, sink: sink,
+                                                  palette: mesh.palette, encoded: mesh.encoded,
+                                                  station: Map3DStationLandmark(railHeight: rail, maxShift: 0), size: mesh.size)
+            let stood = builder.stationLandmarkPlace(model, snapshot: snapshot, frame: frame)
+            let rails = try XCTUnwrap(stood.rails, "\(name): \(station)", file: file, line: line)
+            print("HSR rails \(name) \(station): model \(rails.model) drawn \(rails.drawn) ratio \(rails.drawn / rails.model)")
+            XCTAssertEqual(rails.drawn / rails.model, 1, accuracy: 0.05, "\(name): \(station)", file: file, line: line)
+        }
+    }
+}

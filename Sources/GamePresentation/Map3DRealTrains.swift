@@ -1261,6 +1261,8 @@ extension Map3DScene.Builder {
                 bore = { a + (b - a) * Float($0 / end.along) }
             }
             let siteBought = bought[track.system]
+            // Decision 2254: the high-speed stations' own heights.
+            let stations = HighSpeedStationHeights.placed(in: frame, system: track.system)
             let viaduct = Map3DViaduct(system: track.system)
             let embedded = Self.embeddedRealSystems.contains(track.system)
             // Decision 984: at the real line's gauge.
@@ -1280,6 +1282,11 @@ extension Map3DScene.Builder {
                     let flat = point(x: sample.x, y: sample.y, height: 0)
                     let drawn = drawnGround(x: flat.x, z: flat.z)
                     var height = Float(sample.height)
+                    if !stations.isEmpty, track.kind != .tunnel, sample.height > 0 {
+                        height = Float(HighSpeedStationHeights.raised(sample.height, near: stations.map {
+                            ((WorldVector(x: sample.x, y: sample.y) - $0.place).length / Self.metre, $0.track)
+                        }))
+                    }
                     let inTunnel: Bool
                     if let bore {
                         height = bore(sample.along) - drawn

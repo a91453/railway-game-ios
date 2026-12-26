@@ -589,6 +589,82 @@ extension RealWorldDemo {
 
 // MARK: - The track's heights
 
+/// Decision 2254: how high the tracks of Taiwan High Speed Rail's stations on
+/// viaducts really stand, metres over the ground at the station. The line's
+/// viaduct is ``TrackRise/carriedHeight`` (10 m) up between them, where the
+/// ground asks for no more, and the site's track 8 m, so a high station's hall
+/// had no room for its lower floors and its roof stood too low over the trains.
+///
+/// The underground stations (Nangang, Taipei, Banqiao, Taoyuan) and Zuoying, on
+/// the ground, are not here: their tracks stand where they did.
+enum HighSpeedStationHeights {
+    struct Station: Hashable, Sendable {
+        let name: String
+        let latitude: Double
+        let longitude: Double
+        /// The track's level over the ground at the station, metres: the
+        /// rails are drawn ``Map3DScene``'s 0.85 m over it.
+        let track: Double
+    }
+
+    static let system = "thsr_sched"
+
+    /// From north to south, as `thsr_track.json` places them. Where each
+    /// height is from: `docs/decisions/2254.md`.
+    static let stations = [
+        Station(name: "新竹", latitude: 24.808441, longitude: 121.04026, track: 10.95),
+        Station(name: "苗栗", latitude: 24.605448, longitude: 120.825272, track: 10),
+        Station(name: "台中", latitude: 24.112484, longitude: 120.615967, track: 17.55),
+        Station(name: "彰化", latitude: 23.874327, longitude: 120.574608, track: 10),
+        Station(name: "雲林", latitude: 23.736231, longitude: 120.416512, track: 10),
+        Station(name: "嘉義", latitude: 23.459507, longitude: 120.323257, track: 10),
+        Station(name: "台南", latitude: 22.925077, longitude: 120.286201, track: 11.65),
+    ]
+
+    /// How far either way of its middle a station's tracks are level, metres:
+    /// a 12-car train's platform (some 410 m) with room to spare, as the site
+    /// places some stations 100 m along from their platforms' middle.
+    static let level = 320.0
+    /// How far beyond the level the line the company has not bought climbs to
+    /// it, metres: at most 1.2 % for the highest (Taichung, 9.55 m over the
+    /// site's track), with vertical curves of some 25 km, as a high-speed line's.
+    static let climb = 1_200.0
+    /// How far from a station's middle a line may pass and still be its own,
+    /// metres.
+    static let reach = 60.0
+
+    /// How much of a station's height the line has `distance` metres from its
+    /// middle: all of it along the platforms, none past ``climb``, eased at
+    /// both ends.
+    static func share(at distance: Double) -> Double {
+        let run = min(1, max(0, (abs(distance) - level) / climb))
+        return 1 - run * run * (3 - 2 * run)
+    }
+
+    /// The height, metres over the ground, of the line's track `height` up
+    /// where the stations `distances` away stand `track` up: never lower.
+    static func raised(_ height: Double, near stations: [(distance: Double, track: Double)]) -> Double {
+        stations.reduce(height) { max($0, height + (($1.track - height) * share(at: $1.distance))) }
+    }
+
+    /// The stations' middles on `frame`'s map; none for another system.
+    static func placed(in frame: RealWorldFrame, system: String) -> [(place: WorldVector, track: Double)] {
+        guard system == Self.system else { return [] }
+        return stations.map { (WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)), $0.track) }
+    }
+
+    /// The stands of `path`, `system`'s line on `frame`'s map: the stations
+    /// it passes within ``reach`` of (and `beside`, world units, more).
+    static func stands(along path: WorldPath, frame: RealWorldFrame, system: String, beside: Double = 0) -> [TrackRise.Carried.Stand] {
+        placed(in: frame, system: system).compactMap { station in
+            let nearest = path.nearest(station.place)
+            guard nearest.away <= reach * RealWorldDemo.metre + beside else { return nil }
+            let half = level * RealWorldDemo.metre
+            return TrackRise.Carried.Stand(range: nearest.along - half...nearest.along + half, at: nearest.along, height: station.track * RealWorldDemo.metre)
+        }
+    }
+}
+
 /// The height of track along a path (decision 132): as near the ground as
 /// it can be, smoothed over 160 m either way, but never steeper than
 /// ``RealWorldDemo/rulingGrade``, level along each of its `levels` within
@@ -690,11 +766,24 @@ struct TrackRise {
         /// end, in world units over the map's datum, where a landmark carries
         /// it (``Map3DLandmarkRailDeck``); `nil` for every other structure.
         let rail: Double?
+        /// Decision 2254: the high-speed stations it carries whose tracks
+        /// stand at the real one's height.
+        let stands: [Stand]
 
-        init(range: ClosedRange<Double>, kind: RealRailStructures.Kind, length: Double? = nil, rail: Double? = nil) {
+        /// Decision 2254: a station on the structure
+        /// (``HighSpeedStationHeights``): `range` of the path held level,
+        /// `height` world units over the ground `at` its middle.
+        struct Stand: Hashable {
+            let range: ClosedRange<Double>
+            let at: Double
+            let height: Double
+        }
+
+        init(range: ClosedRange<Double>, kind: RealRailStructures.Kind, length: Double? = nil, rail: Double? = nil, stands: [Stand] = []) {
             self.range = range
             self.kind = kind
             self.rail = rail
+            self.stands = stands
             self.length = max(length ?? 0, range.upperBound - range.lowerBound)
         }
 
@@ -742,6 +831,10 @@ struct TrackRise {
         /// Decision 2162: the height it holds the track at instead, over the
         /// map's datum (``Carried/rail``).
         var rail: Double?
+        /// Decision 2254: how high it holds the track at least at each of
+        /// `indices` instead, over the map's datum: the vertical curve down
+        /// from a high-speed station's level (``shoulders(of:along:on:at:over:)``).
+        var shoulder: [Double]?
 
         /// Whether it keeps the track within ``surfaceBand`` of the
         /// ground, not on or in a structure.
@@ -839,7 +932,7 @@ struct TrackRise {
     /// ``init(path:ground:water:levels:grade:carried:slack:sunk:smooth:taut:held:gentler:)``,
     /// the ground read.
     init?(_ asked: Asked) {
-        let distances = asked.distances, ground = asked.ground, wet = asked.wet, levels = asked.levels, carried = asked.carried
+        let distances = asked.distances, ground = asked.ground, wet = asked.wet, levels = asked.levels
         let grade = asked.grade, sunk = asked.sunk, smooth = asked.smooth, taut = asked.taut
         self.distances = distances
         self.ground = ground
@@ -856,6 +949,20 @@ struct TrackRise {
         let target = Self.average(ground, at: distances, within: smooth && !taut ? Self.highSpeedSmoothing : Self.smoothing)
         let floorEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: max), at: distances, within: Self.highSpeedEnvelope) : ground
         let ceilingEnvelope = smooth ? Self.average(Self.envelope(ground, at: distances, within: Self.highSpeedEnvelope, by: min), at: distances, within: Self.highSpeedEnvelope) : ground
+        // Decision 2254: a high-speed station's stretch held level at the
+        // real one's height over the ground at its middle, after every
+        // landmark's deck; within what the station's own level leaves it
+        // (its ground is read at its node, not at a sample). Not where the
+        // viaduct is as high already, over ground that rises beside it.
+        var shoulders: [Bound] = []
+        let carried = asked.carried + asked.carried.flatMap { stretch in stretch.stands.map { (stretch, $0) } }.compactMap { stretch, stand -> Carried? in
+            guard let highest = Self.indices(of: distances, in: stand.range).map({ floorEnvelope[$0] }).max(),
+                  let middle = distances.indices.min(by: { abs(distances[$0] - stand.at) < abs(distances[$1] - stand.at) }) else { return nil }
+            let rail = levels.filter { $0.range.overlaps(stand.range) }.reduce(ground[middle] + stand.height) { min(max($0, $1.low), $1.high) }
+            guard rail > highest + Self.carriedHeight else { return nil }
+            shoulders += Self.shoulders(of: rail, along: stand.range, on: stretch, at: distances, over: floorEnvelope)
+            return Carried(range: stand.range, kind: .bridge, rail: rail)
+        }
         // How far each sample may rise or fall from the one before: none
         // within a level stretch.
         var steps = [0.0] + zip(distances, distances.dropFirst()).map { a, b in grade * (b - a) }
@@ -889,7 +996,7 @@ struct TrackRise {
         for number in under {
             for index in runs[number] { boundedWet[index] = false }
         }
-        let bounds = Self.bounds(distances: distances, carried: carried, wet: boundedWet, levels: levels.map(\.range))
+        let bounds = Self.bounds(distances: distances, carried: carried, wet: boundedWet, levels: levels.map(\.range)) + shoulders
         // Where no grade reaches the water's either way, the stations may
         // stand further from the ground, a few metres at a time.
         for slack in asked.slack {
@@ -912,6 +1019,10 @@ struct TrackRise {
                             low[index] = max(low[index], rail)
                             high[index] = min(high[index], rail)
                         }
+                        continue
+                    }
+                    if let shoulder = bound.shoulder {
+                        for (index, height) in zip(bound.indices, shoulder) { low[index] = max(low[index], height) }
                         continue
                     }
                     // Decision 1045: on or in a structure, from the
@@ -990,6 +1101,32 @@ struct TrackRise {
         }
         let start = first { $0 >= range.lowerBound }
         return start..<max(start, first { $0 > range.upperBound })
+    }
+
+    /// Decision 2254: how sharp the vertical curve between a high-speed
+    /// station's level and its approaches is at most, its radius: 25 km.
+    static let standRadius = 25_000.0 * RealWorldDemo.metre
+
+    /// Decision 2254: the vertical curves down either side of a high-speed
+    /// station `rail` high along `range`, on its viaduct `stretch`, as far
+    /// as they are over what the viaduct keeps to anyway (`floor`, the
+    /// ground's highest nearby, and ``carriedHeight``): pulled taut over
+    /// them the line leaves the station with no corner at its end.
+    private static func shoulders(of rail: Double, along range: ClosedRange<Double>, on stretch: Carried, at distances: [Double],
+                                  over floor: [Double]) -> [Bound] {
+        func height(_ index: Int) -> Double? {
+            let past = max(range.lowerBound - distances[index], distances[index] - range.upperBound)
+            let height = rail - past * past / (2 * standRadius)
+            let isOn = stretch.range.lowerBound + carriedInset <= distances[index] && distances[index] <= stretch.range.upperBound - carriedInset
+            return isOn && height > floor[index] + carriedHeight ? height : nil
+        }
+        let held = indices(of: distances, in: range)
+        var before: [Double] = [], after: [Double] = []
+        while held.lowerBound - before.count > 0, let next = height(held.lowerBound - before.count - 1) { before.append(next) }
+        while held.upperBound + after.count < distances.count, let next = height(held.upperBound + after.count) { after.append(next) }
+        return [(held.lowerBound - before.count, Array(before.reversed())), (held.upperBound, after)].compactMap { start, heights in
+            heights.isEmpty ? nil : Bound(indices: start...start + heights.count - 1, low: -.infinity, high: .infinity, shoulder: heights)
+        }
     }
 
     /// The bounds of `carried`, the real line's structures, in pieces

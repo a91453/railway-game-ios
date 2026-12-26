@@ -811,6 +811,21 @@ internal object Map3DRealTrainsEngine {
             val hi = minOf(points.size - 1, index + 1)
             for (neighbour in lo..hi) windows.add(window(neighbour))
         }
+        // Decision 2244: and one a straight stretch between two far points
+        // crosses near the region.
+        val box = Map3DRealGroundEngine.Bounds(region.minX - margin, region.minY - margin, region.maxX + margin, region.maxY + margin)
+        for (index in 0 until points.size - 1) {
+            if (window(index + 1) - window(index) <= 1) continue
+            val a = points[index]
+            val b = points[index + 1]
+            val (from, to) = Map3DRealGroundEngine.clipSegment(
+                Map3DRealGroundEngine.Point2D(a.x, a.y), Map3DRealGroundEngine.Point2D(b.x, b.y), box,
+            ) ?: continue
+            val length = (b - a).length
+            fun at(p: Map3DRealGroundEngine.Point2D): Int =
+                swiftFloorInt((km[index] + (km[index + 1] - km[index]) * (WorldVec(p.x, p.z) - a).length / length) / WINDOW)
+            for (w in at(from)..maxOf(at(from), at(to))) windows.add(w)
+        }
         val out = ArrayList<Stretch>()
         for (w in windows.sorted()) {
             val core = (w.toDouble() * WINDOW)..((w + 1).toDouble() * WINDOW)
@@ -2089,6 +2104,12 @@ internal object Map3DRealTrainsEngine {
                     bore = { dist -> aH + (bH - aH) * (dist / endAlong).toFloat() }
                 }
                 val siteBought = bought[track.system]
+                // Decision 2254: the high-speed stations' own heights.
+                val stations = if (track.system == HighSpeedStationHeights.system) {
+                    HighSpeedStationHeights.stations.map { frame.worldPosition(it.latitude, it.longitude) to it.track }
+                } else {
+                    emptyList()
+                }
                 val viaduct = ViaductKind.of(track.system)
                 val embedded = track.system in EMBEDDED_REAL_SYSTEMS
                 val gauges = drawnGauges(track.system, hooks.mapGauge)
@@ -2109,6 +2130,16 @@ internal object Map3DRealTrainsEngine {
                         val flat = point(sample.x, sample.y, 0.0)
                         val drawn = hooks.drawnGround(flat.x, flat.z)
                         var height = sample.height.toFloat()
+                        if (stations.isNotEmpty() && track.kind != RailTrackKind.TUNNEL && sample.height > 0) {
+                            height = HighSpeedStationHeights.raised(
+                                sample.height,
+                                stations.map { (place, level) ->
+                                    val dx = sample.x - place.x
+                                    val dy = sample.y - place.y
+                                    StrictMath.sqrt(dx * dx + dy * dy) / METRE to level
+                                },
+                            ).toFloat()
+                        }
                         val inTunnel: Boolean
                         if (bore != null) {
                             height = bore(sample.along) - drawn
