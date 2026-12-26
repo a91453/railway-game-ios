@@ -97,8 +97,11 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 988: the 700T is the owner's old 700 series, 2,212
                     // a cab car and 1,600 to 1,684 the others (after bogie-refresh-2026-11).
                     : set.key == "highSpeed" ? Map3DTHSR700T.triangles
-                    // Decision 461: #1323's C371 and C381 cabs, 5,358 and 6,976.
-                    : ["metroC371", "metroC381"].contains(set.key) && [set.headName, set.tailName].contains(name) ? 5_300...7_000
+                    // Decision 461: #1323's C371 and C381 cabs, 5,358 and 6,976;
+                    // decision 2246: 5,810 and 7,876 with the shared bogies, and
+                    // the C341's 4,522 (3,894 before).
+                    : ["metroC371", "metroC381"].contains(set.key) && [set.headName, set.tailName].contains(name) ? 5_800...7_900
+                    : set.key == "metroC341" && [set.headName, set.tailName].contains(name) ? 4_500...4_600
                     // Decision 466: #1422's Sanying cabs, 4,306 each.
                     : set.key == "sanying" ? 4_200...4_400
                     // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
@@ -124,9 +127,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["BLUE", "BLUEFar"].contains(set.key) ? 1_500...15_000
                     // Decision 825: the E200 drawn from photographs, 5,784
                     // near (5,296 since decision 1143) and 1,132 far; decision
-                    // 1146 (rounded corners and roof, hub caps gone): 4,894 and 1,218.
+                    // 1146 (rounded corners and roof, hub caps gone): 4,894 and 1,218;
+                    // decision 2246 (the shared bogies): 5,418 and 1,590.
                     : name == set.headName && set.key == "E200CK" ? 4_800...6_000
-                    : name == set.headName && set.key == "E200CKFar" ? 1_000...1_300
+                    : name == set.headName && set.key == "E200CKFar" ? 1_500...1_600
                     // Decision 1130: the studio's R200, 3,836 near and 1,724 far;
                     // decision 1302: its second round, 5,364 and 2,548.
                     : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 2_500...5_400

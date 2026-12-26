@@ -32,11 +32,11 @@ final class Map3DGreenCommuterTests: XCTestCase {
             let glass = unit.vertices.filter { $0.color == Map3DGreenCommuter.glass }
             XCTAssertTrue(glass.contains { $0.x * drivingSign > 9.2 && $0.z > 1.8 && $0.z < 2.9 })
             XCTAssertFalse(glass.contains { $0.x * drivingSign < -9.2 && $0.z > 1.8 && $0.z < 2.9 }, "Inward end must not gain a cab window")
-            let wheels = unit.vertices.filter { $0.color == Map3DStreetModel.tyre && $0.z < 0.8 }
+            let wheels = unit.vertices.filter { $0.color == Map3DTrainRunningGear.wheel && $0.z < 0.8 }
             let axleCentres: [Float] = [-7.82,-5.78,5.78,7.82]
             for axle in axleCentres {
-                XCTAssertGreaterThan(wheels.filter { abs($0.x - axle) < 0.4 && $0.y > 1.0 }.count, 10)
-                XCTAssertGreaterThan(wheels.filter { abs($0.x - axle) < 0.4 && $0.y < -1.0 }.count, 10)
+                XCTAssertGreaterThan(wheels.filter { abs($0.x - axle) < 0.4 && $0.y > 0.5 }.count, 10)
+                XCTAssertGreaterThan(wheels.filter { abs($0.x - axle) < 0.4 && $0.y < -0.5 }.count, 10)
             }
             XCTAssertGreaterThan(wheels.filter { abs($0.z - 0.01) < 0.02 }.count, 4)
         }

@@ -21,9 +21,9 @@ final class Map3DFourCarMetroTests: XCTestCase {
     }
     func testActualWheelDiscsShowFourAxlesPerCarAndSixteenPerFormation() {
         for model in Map3DFourCarMetro.Unit.allCases.map({ Map3DFourCarMetro.model($0) })+[Map3DFourCarMetro.formation()] {
-            let wheels=model.vertices.filter { $0.color == Map3DStreetModel.tyre }
+            let wheels=model.vertices.filter { $0.color == Map3DTrainRunningGear.wheel }
             var clusters=0,last: Float = -.infinity
-            for x in wheels.map(\.x).sorted() { if x-last>0.17 { clusters += 1 };last=x }
+            for x in wheels.map(\.x).sorted() { if x-last>0.25 { clusters += 1 };last=x }
             XCTAssertEqual(clusters,model.name.hasSuffix("formation") ? 16:4)
             XCTAssertEqual(wheels.map(\.z).min()!,0,accuracy:0.0001)
             XCTAssertEqual(wheels.map(\.z).max()!,0.76,accuracy:0.0001)

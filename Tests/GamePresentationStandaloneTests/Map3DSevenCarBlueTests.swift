@@ -41,7 +41,7 @@ final class Map3DSevenCarBlueTests: XCTestCase {
     }
     func testActualWheelGroupsAndClearanceRatherThanDeclaredCounts() {
         for unit in Map3DSevenCarBlue.Unit.allCases {
-            let m=Map3DSevenCarBlue.model(unit),wheels=m.vertices.filter { $0.color == Map3DStreetModel.tyre }
+            let m=Map3DSevenCarBlue.model(unit),wheels=m.vertices.filter { $0.color == Map3DTrainRunningGear.wheel }
             var clusters=0,last: Float = -.infinity
             for x in wheels.map(\.x).sorted() { if x-last>0.14 { clusters += 1 };last=x }
             XCTAssertEqual(clusters,4) // Documented concealed display assumption.

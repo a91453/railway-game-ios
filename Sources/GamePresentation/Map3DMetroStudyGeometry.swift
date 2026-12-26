@@ -142,7 +142,7 @@ struct MetroStudyGeometry {
         } }
         kit.face(rings[0],inside:Map3DPoint(0,2.1,0),color:body)
         kit.face(rings[rings.count-1],inside:Map3DPoint(0,2.1,0),color:body)
-        kit.box(0,0.92,0,length-0.25,2.45,0.12,steel)
+        kit.box(0,0.92,0,length-0.25,2.45,0.12,Map3DTrainRunningGear.deep)
         // Four double leaf doors, each with a separate pair of glass panes.
         let doors: [Float] = [-7.8,-2.6,2.6,7.8]
         let doorEdge = Map3DColor.shaded(body,curved ? 0.76 : 0.70)
@@ -176,27 +176,12 @@ struct MetroStudyGeometry {
             c381SideBands()
         } else { panel(0,1.43,length-0.10,0.30,blue,0.047) }
         if !far { panel(0,3.16,length-0.35,0.035,steel,0.018) }
-        for bx:Float in [-8.25,8.25] {
-            kit.box(bx,0.57,0,3.35,2.0,0.24,steel)
-            kit.box(bx,0.75,0,1.35,1.60,0.11,ink)
-            for dx:Float in [-1.15,1.15] { for side:Float in [-1,1] {
-                kit.civicTube(Map3DPoint(bx+dx,0.425,side*0.69),Map3DPoint(bx+dx,0.425,side*0.86),radius:0.425,color:Map3DStreetModel.tyre,sides:far ? 8 : 12)
-                if !curved && !far {
-                    kit.civicTube(Map3DPoint(bx+dx,0.425,side*0.86),Map3DPoint(bx+dx,0.425,side*0.89),radius:0.19,color:steel,sides:10)
-                }
-            } }
-            if !curved {
-                for side:Float in [-1,1] { kit.box(bx,0.53,side*0.94,3.00,0.075,0.18,steel) }
-            }
-        }
-        if cab && !curved && !far {
-            // Standard two-axle bogies: real axle shafts connect the existing
-            // wheels. Tyre rings, hubs and rail contacts are unchanged.
-            for bx: Float in [-8.25,8.25] { for dx: Float in [-1.15,1.15] {
-                kit.civicTube(Map3DPoint(bx+dx,0.425,-0.70),Map3DPoint(bx+dx,0.425,0.70),radius:0.075,color:steel,sides:8)
-            } }
-        }
-        for x:Float in trailer ? [-4.0,0,4.0] : [-4.6,-1.6,1.6,4.6] { kit.box(x,0.60,0,2.2,1.75,0.34,steel) }
+        // Decision 2246: the shared bogies (``Map3DTrainRunningGear``), and
+        // the underfloor equipment from one to the other; a trailer's
+        // hangs a little less low.
+        let gear=Map3DTrainRunningGear(gauge:Map3DTrainRunningGear.standardGauge,axles:[-1.15,1.15],radius:0.425,seat:0.92,detail:far ? .plain : .near)
+        for bx:Float in [-8.25,8.25] { kit.trainBogie(at:bx,gear) }
+        kit.trainUnderfloor(from:-6.68,to:6.68,halfWidth:1.27,bottom:trailer ? 0.46 : 0.38,seat:0.92,detail:gear.detail)
         if curved {
             for x:Float in [-5.75,5.75] {
                 kit.box(x,3.595,0,4.1,1.7,0.105,steel)

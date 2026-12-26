@@ -121,15 +121,19 @@ final class Map3DMeshSimplifierTests: XCTestCase {
 
     func testAModelKeepsItsNameBoxAndColours() {
         let pack = Map3DModelPack.unbaked
-        for name in ["commuter-cab", "express-car"] {
+        // Decision 2246: the shared bogies and equipment are small closed
+        // solids the limit leaves whole (no train the game draws is
+        // simplified), so the share left is of a car with more of them:
+        // 2,044 of the cab's 3,034 and 2,128 of the car's 2,560.
+        for (name, share) in [("commuter-cab", 0.70), ("express-car", 0.85)] {
             let model = pack.models[pack.index(of: name)!]
-            // Decision 467: its outlines' corners and the limit keep about
-            // three fifths of its triangles.
+            // Decision 467: its outlines' corners and the limit keep more
+            // than the half asked for.
             let half = model.simplified(to: 0.5, maxError: Map3DMeshSimplifier.recommendedMaxError)
             XCTAssertEqual(half.name, model.name)
             XCTAssertEqual(half.minimum, model.minimum)
             XCTAssertEqual(half.maximum, model.maximum)
-            XCTAssertLessThanOrEqual(half.triangleCount, model.triangleCount * 2 / 3)
+            XCTAssertLessThanOrEqual(half.triangleCount, Int(Double(model.triangleCount) * share), name)
             XCTAssertEqual(Set(half.vertices.map(\.color)), Set(model.vertices.map(\.color)), name)
             assertWhole(half.vertices)
         }

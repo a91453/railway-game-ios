@@ -61,11 +61,13 @@ final class Map3DTaipeiMetro461Tests: XCTestCase {
 
     /// The near units are the studies as they were (`hashes.lock.json`
     /// pins them too); the far flag only leaves parts out.
+    /// Decision 2246: with the shared bogies and underfloor equipment, 452 to
+    /// 576 triangles more a C371 and 900 to 912 a C381, which had less.
     func testTheNearStudiesAreAsTheyWere() {
         let triangles = Dictionary(uniqueKeysWithValues: (Map3DC371.Unit.allCases.map { Map3DC371.model($0) }
             + Map3DC381.Unit.allCases.map { Map3DC381.model($0) }).map { ($0.name, $0.triangleCount) })
-        XCTAssertEqual(triangles, ["c371-dm": 5_358, "c371-t": 2_188, "c371-m": 2_200, "c371-rear": 5_358,
-                                   "c381-dm": 6_976, "c381-t": 1_804, "c381-m": 1_816, "c381-rear": 6_976])
+        XCTAssertEqual(triangles, ["c371-dm": 5_810, "c371-t": 2_764, "c371-m": 2_764, "c371-rear": 5_810,
+                                   "c381-dm": 7_876, "c381-t": 2_716, "c381-m": 2_716, "c381-rear": 7_876])
         for unit in Map3DC371.Unit.allCases { XCTAssertEqual(Map3DC371.model(unit).vertices, Map3DC371.model(unit, far: false).vertices) }
     }
 

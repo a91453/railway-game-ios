@@ -313,14 +313,12 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
     func testTheTriangleBudget() throws {
         func total(_ key: String, count: Int = 8) throws -> Int { try cars(key, count).reduce(0) { $0 + $1.triangleCount } }
         // The cars of the old set: #900's recipe, near and far, as main drew it.
-        let oldNearCar = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90)
-            .build().middle?.triangleCount ?? 0
-        XCTAssertGreaterThan(oldNearCar, 0)
+        // Decision 2246: 800 and 812 more now, with the shared bogies and underfloor equipment.
+        let old = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90).build()
+        XCTAssertEqual(old.head.triangleCount, 3_267)
+        XCTAssertEqual(old.middle?.triangleCount, 2_404)
         // The old head was 2,467 triangles and the old middle car 1,592: a far car is no heavier.
-        let oldHead = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90)
-            .build().head.triangleCount
-        XCTAssertEqual(oldHead, 2_467)
-        XCTAssertEqual(oldNearCar, 1_592)
+        let oldHead = 2_467, oldNearCar = 1_592
         // Decision 1106: the EMU800's far cars are the studio's, each under half
         // its near car (`testTheFarCarsAreTheSameCarsLighter`, decision 420's
         // rule; its EP is 1,600), and the whole far train under the bar below.

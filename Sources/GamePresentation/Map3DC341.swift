@@ -85,7 +85,7 @@ private struct C341Builder {
         } }
         kit.face(rings[0],inside:Map3DPoint(0,2.2,0),color:white)
         kit.face(rings[2],inside:Map3DPoint(0,2.2,0),color:white)
-        kit.box(0,0.88,0,23.0,2.7,0.11,StationKitBuilder.steel)
+        kit.box(0,0.88,0,23.0,2.7,0.11,Map3DTrainRunningGear.deep)
         // Waist band below independent passenger glass; doors get their own band segments.
         sidePanel(0,1.44,23.10,0.32,blue,0.006)
         let doors: [Float] = [-8.05,-2.85,2.35,7.55]
@@ -113,19 +113,11 @@ private struct C341Builder {
             sidePanel(10.45,2.07,0.60,1.02,glass,0.022)
         }
         // Bogies: two two-axle frames, eight wheels with exact rail contacts.
-        for bx: Float in [-7.8,7.8] {
-            kit.box(bx,0.57,0,3.3,2.05,0.25,StationKitBuilder.steel)
-            kit.box(bx,0.82,0,1.5,1.6,0.07,ink)
-            for dx: Float in [-1.05,1.05] {
-                if !far { kit.beam(Map3DPoint(bx+dx,0.42,-0.82),Map3DPoint(bx+dx,0.42,0.82),0.14,StationKitBuilder.steel) }
-                for sign: Float in [-1,1] {
-                    kit.civicTube(Map3DPoint(bx+dx,0.42,sign*0.66),Map3DPoint(bx+dx,0.42,sign*0.84),radius:0.42,color:Map3DStreetModel.tyre,sides:far ? 8 : 12)
-                    if !far { kit.civicTube(Map3DPoint(bx+dx,0.42,sign*0.84),Map3DPoint(bx+dx,0.42,sign*0.86),radius:0.20,color:StationKitBuilder.steel,sides:8) }
-                }
-            }
-        }
-        // Equipment is deliberately schematic; trailer differs from motor underfloor.
-        for x: Float in trailer ? [-3.8,0,3.8] : [-4.4,-1.4,1.8,4.5] { kit.box(x,0.52,0,2.2,1.8,0.36,StationKitBuilder.steel) }
+        // Decision 2246: the shared ones (``Map3DTrainRunningGear``), and the
+        // equipment from one to the other, a trailer's a little less low.
+        let gear=Map3DTrainRunningGear(gauge:Map3DTrainRunningGear.standardGauge,axles:[-1.05,1.05],radius:0.42,seat:0.88,detail:far ? .plain : .near)
+        for bx: Float in [-7.8,7.8] { kit.trainBogie(at:bx,gear) }
+        kit.trainUnderfloor(from:-6.33,to:6.33,halfWidth:1.36,bottom:trailer ? 0.44 : 0.36,seat:0.88,detail:gear.detail)
         for x: Float in [-5.6,5.6] {
             kit.box(x,3.66,0,4.1,1.65,0.04,StationKitBuilder.steel)
             if !far { for dx: Float in [-1.4,-0.7,0,0.7,1.4] { kit.box(x+dx,3.70,0,0.045,1.5,0.012,ink) } }

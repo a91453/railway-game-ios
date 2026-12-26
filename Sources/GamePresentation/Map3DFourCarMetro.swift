@@ -48,22 +48,14 @@ extension StationKitBuilder {
             face([rings[k][i],rings[k+1][j],rings[k+1][i]],inside:inside,color:color)
         } }
         face(rings[0],inside:inside,color:white);face(rings[3],inside:inside,color:white)
-        box(0,0.80,0,11.98,2.64,0.07,steel)
-        // Conventional high-floor underframe, eight visible wheel discs/car.
-        box(0,0.78,0,11.5,2.26,0.14,ink)
-        box(0,0.60,0,3.1,1.76,0.20,steel)
-        for bx: Float in [-3.85,3.85] {
-            box(bx,0.40,0,2.50,1.92,0.24,ink)
-            box(bx,0.60,0,1.32,1.60,0.23,steel)
-            for dx: Float in [-0.78,0.78] {
-                civicTube(Map3DPoint(bx+dx,0.38,-1.12),Map3DPoint(bx+dx,0.38,1.12),radius:0.075,color:steel,sides:8)
-                for sign: Float in [-1,1] {
-                    civicTube(Map3DPoint(bx+dx,0.38,sign*0.94),Map3DPoint(bx+dx,0.38,sign*1.17),radius:0.38,color:Map3DStreetModel.tyre,sides:16)
-                    civicTube(Map3DPoint(bx+dx,0.38,sign*1.17),Map3DPoint(bx+dx,0.38,sign*1.185),radius:0.235,color:steel,sides:12)
-                }
-            }
-            for sign: Float in [-1,1] { box(bx,0.42,sign*1.14,2.27,0.13,0.18,steel) }
-        }
+        box(0,0.80,0,11.98,2.64,0.07,Map3DTrainRunningGear.deep)
+        // Conventional high-floor underframe. Decision 2246: the shared
+        // bogies and underfloor equipment (``Map3DTrainRunningGear``), the
+        // wheels on the standard gauge's rails.
+        box(0,0.78,0,11.5,2.26,0.14,Map3DTrainRunningGear.deep)
+        let gear=Map3DTrainRunningGear(gauge:Map3DTrainRunningGear.standardGauge,axles:[-0.78,0.78],radius:0.38,seat:0.78)
+        for bx: Float in [-3.85,3.85] { trainBogie(at:bx,gear) }
+        trainUnderfloor(from:-2.63,to:2.63,halfWidth:1.18,bottom:0.30,seat:0.78)
         for sign: Float in [-1,1] {
             box(0,0.88,sign*1.344,11.04,0.022,0.25,sand)
             // Individual windows, thin dark gaskets; no continuous LRT glass belt.

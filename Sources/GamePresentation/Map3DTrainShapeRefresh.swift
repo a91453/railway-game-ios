@@ -56,43 +56,6 @@ public enum Map3DTrainShapeRefresh {
 extension StationKitBuilder {
     private var refreshWhite: UInt32 { Map3DPalette.shopAwnings[3] }
     private var refreshGlass: UInt32 { Map3DColor.shaded(Map3DPalette.glazing,0.5) }
-    private mutating func refreshRunning(_ centres: [Float], axles: [Float], radius: Float, gauge: Float) {
-        // Twelve-sided cross sections include the true bottom contact point.
-        let contactHeight=radius
-        for x in centres {
-            box(x,0.49,0,axles.last! - axles.first! + 0.8,gauge+0.22,0.25,Self.ink)
-            for dx in axles {
-                // Decision 1143: the axle's ends are inside the wheels; no caps.
-                refreshAxle(Map3DPoint(x+dx,contactHeight,-gauge/2),Map3DPoint(x+dx,contactHeight,gauge/2),radius:0.075,color:Self.steel,sides:6)
-                for s: Float in [-1,1] {
-                    civicTube(Map3DPoint(x+dx,contactHeight,s*(gauge/2-0.04)),Map3DPoint(x+dx,contactHeight,s*(gauge/2+0.15)),radius:radius,color:Map3DStreetModel.tyre,sides:12)
-                }
-            }
-            box(x,0.72,0,1.2,gauge,0.35,Self.steel)
-            for side: Float in [-1,1] {
-                let outer=side*(gauge/2+0.22)
-                // Decision 1146: the cast side frame black and as deep as
-                // the photographs' (0.28–0.76 m), over the wheels' middle,
-                // so the wheels no longer read as six bare discs; the hub
-                // caps it now covers are gone.
-                box(x,0.28,outer,axles.last!-axles.first!+0.74,0.16,0.48,Map3DPalette.dark)
-                for dx in axles {
-                    box(x+dx,0.36,outer,0.37,0.19,0.28,Self.ink)
-                    // Decision 1143: the springs' feet are inside the side frame.
-                    for coil: Float in [-0.3,0.3] { standingCylinder(x+dx+coil,0.58,outer,radius:0.10,height:0.23,color:Self.ink,sides:8) }
-                }
-            }
-        }
-    }
-    /// Decision 1143: ``civicTube(_:_:radius:color:sides:)`` less its two
-    /// ends, for an axle whose ends are inside the wheels.
-    private mutating func refreshAxle(_ a: Map3DPoint,_ b: Map3DPoint,radius: Float,color: UInt32,sides: Int) {
-        guard let axis=(b-a).normalized,let u=axis.cross(abs(axis.y)>0.95 ? Map3DPoint(1,0,0) : .up).normalized else { return }
-        let v=axis.cross(u),inside=(a+b)*0.5
-        func ring(_ p: Map3DPoint) -> [Map3DPoint] { (0..<sides).map { i in let t=Float(i)*2*Float.pi/Float(sides);return p+u*(cosf(t)*radius)+v*(sinf(t)*radius) } }
-        let p=ring(a),q=ring(b)
-        for i in 0..<sides { let j=(i+1)%sides;face([p[i],p[j],q[j],q[i]],inside:inside,color:color) }
-    }
     private mutating func refreshPanto(_ x: Float, roof: Float, singleArm: Bool = false) {
         box(x,roof,0,1.8,1.15,0.12,Self.steel)
         for z: Float in [-0.43,0.43] {
@@ -256,15 +219,15 @@ extension StationKitBuilder {
         // Decision 1146: the underframe's black sole bar as wide as the
         // body, a dark line under the orange as in the photographs.
         box(0,0.99,0,16.8,2*w,0.14,black)
+        // Decision 2246: the shared bogies (``Map3DTrainRunningGear``), three
+        // axles each, and between them the transformer's tank with a lower
+        // case at each end of it, up to the bogies.
+        let gear=Map3DTrainRunningGear(gauge:Map3DTrainRunningGear.narrowGauge,axles:[-1.5,0,1.5],radius:0.51,seat:0.99,detail:far ? .plain : .near)
         if far {
             // Two bogies, three axles each, plain.
-            for x: Float in [-5.1,5.1] {
-                box(x,0.40,0,3.9,2.0,0.58,black)
-                for dx: Float in [-1.5,0,1.5] { for side: Float in [-1,1] {
-                    civicTube(Map3DPoint(x+dx,0.51,side*0.98),Map3DPoint(x+dx,0.51,side*1.10),radius:0.51,color:Map3DStreetModel.tyre,sides:8)
-                } }
-            }
-            box(0,0.38,0,4.9,1.95,0.59,Self.steel)
+            for x: Float in [-5.1,5.1] { trainBogie(at:x,gear) }
+            box(0,0.38,0,4.9,1.95,0.62,Map3DTrainRunningGear.frame)
+            box(0,0.56,0,6.2,1.70,0.45,Map3DTrainRunningGear.deep)
             // Each pantograph as one arm, its head as high as the near
             // one's, so the far car keeps the near car's box.
             for x: Float in [-4.8,4.8] {
@@ -277,7 +240,7 @@ extension StationKitBuilder {
             refreshGrille(top: top,color:black)
             return
         }
-        refreshRunning([-5.1,5.1],axles:[-1.5,0,1.5],radius:0.51,gauge:1.067)
+        for x: Float in [-5.1,5.1] { trainBogie(at:x,gear) }
         for s: Float in [-1,1] {
             // Panel seams down each side, the orange body otherwise smooth.
             // Decision 1146: five, the hatches' seams (photographs), not three.
@@ -307,7 +270,8 @@ extension StationKitBuilder {
             for j in 0..<3 { box(x,0.56+Float(j)*0.22,sign*1.39,0.64,0.24,0.07,Self.steel) }
             for dx: Float in [-0.30,0.30] { beam(Map3DPoint(x+dx,0.55,sign*1.4),Map3DPoint(x+dx,1.3,sign*1.4),0.045,black) }
         } }
-        box(0,0.38,0,4.9,1.95,0.59,Self.steel)
+        box(0,0.38,0,4.9,1.95,0.62,Map3DTrainRunningGear.frame)
+        box(0,0.56,0,6.2,1.70,0.45,Map3DTrainRunningGear.deep)
         // Decision 1143: the tank's vents less the face inside it.
         for side: Float in [-1,1] { for j in 0..<9 { boxAgainst(-2.1+Float(j)*0.52,0.52,side*0.987,0.33,0.025,0.27,black,wall:-side) } }
         for x: Float in [-3.45,3.45] {
