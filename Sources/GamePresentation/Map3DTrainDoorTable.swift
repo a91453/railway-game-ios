@@ -40,6 +40,10 @@
 /// Decision 1466: the Hankyu 9000 series' four near units too (`cab`,
 /// `mid`, `mid-panto`, `cab-nopanto`), three 1.30 m double doors a side,
 /// left side first then right, in each unit's triangles' order.
+///
+/// Decision 2239: Hong Kong's urban line train's three near cars too, five
+/// 1.89 m double doors a side, right side first then left, no crew door
+/// node.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -766,6 +770,42 @@ enum Map3DTrainDoorTable {
         "kyushu-yufuin-kiha72-mid": [
             Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: -1, wall: 1.35, right: 1196..<1232),
             Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: 1, wall: 1.35, left: 1232..<1268),
+        ],
+        "mtr-urban-line-cab": [
+            Door(x: -10.971 ... -9.079, z: 1.2...3.18, side: -1, wall: 1.06, right: 0..<124),
+            Door(x: -6.471 ... -4.579, z: 1.2...3.18, side: -1, wall: 1.06, right: 124..<248),
+            Door(x: -1.971 ... -0.079, z: 1.2...3.18, side: -1, wall: 1.06, right: 248..<372),
+            Door(x: 2.529...4.421, z: 1.2...3.18, side: -1, wall: 1.06, right: 372..<496),
+            Door(x: 7.029...8.921, z: 1.2...3.18, side: -1, wall: 1.06, right: 496..<620),
+            Door(x: -10.971 ... -9.079, z: 1.2...3.18, side: 1, wall: 1.06, left: 1100..<1224),
+            Door(x: -6.471 ... -4.579, z: 1.2...3.18, side: 1, wall: 1.06, left: 1224..<1348),
+            Door(x: -1.971 ... -0.079, z: 1.2...3.18, side: 1, wall: 1.06, left: 1348..<1472),
+            Door(x: 2.529...4.421, z: 1.2...3.18, side: 1, wall: 1.06, left: 1472..<1596),
+            Door(x: 7.029...8.921, z: 1.2...3.18, side: 1, wall: 1.06, left: 1596..<1720),
+        ],
+        "mtr-urban-line-car": [
+            Door(x: -9.946 ... -8.054, z: 1.2...3.18, side: -1, wall: 1.06, right: 0..<124),
+            Door(x: -5.446 ... -3.554, z: 1.2...3.18, side: -1, wall: 1.06, right: 124..<248),
+            Door(x: -0.946 ... 0.946, z: 1.2...3.18, side: -1, wall: 1.06, right: 248..<372),
+            Door(x: 3.554...5.446, z: 1.2...3.18, side: -1, wall: 1.06, right: 372..<496),
+            Door(x: 8.054...9.946, z: 1.2...3.18, side: -1, wall: 1.06, right: 496..<620),
+            Door(x: -9.946 ... -8.054, z: 1.2...3.18, side: 1, wall: 1.06, left: 1012..<1136),
+            Door(x: -5.446 ... -3.554, z: 1.2...3.18, side: 1, wall: 1.06, left: 1136..<1260),
+            Door(x: -0.946 ... 0.946, z: 1.2...3.18, side: 1, wall: 1.06, left: 1260..<1384),
+            Door(x: 3.554...5.446, z: 1.2...3.18, side: 1, wall: 1.06, left: 1384..<1508),
+            Door(x: 8.054...9.946, z: 1.2...3.18, side: 1, wall: 1.06, left: 1508..<1632),
+        ],
+        "mtr-urban-line-pantograph": [
+            Door(x: -9.946 ... -8.054, z: 1.2...3.18, side: -1, wall: 1.06, right: 0..<124),
+            Door(x: -5.446 ... -3.554, z: 1.2...3.18, side: -1, wall: 1.06, right: 124..<248),
+            Door(x: -0.946 ... 0.946, z: 1.2...3.18, side: -1, wall: 1.06, right: 248..<372),
+            Door(x: 3.554...5.446, z: 1.2...3.18, side: -1, wall: 1.06, right: 372..<496),
+            Door(x: 8.054...9.946, z: 1.2...3.18, side: -1, wall: 1.06, right: 496..<620),
+            Door(x: -9.946 ... -8.054, z: 1.2...3.18, side: 1, wall: 1.06, left: 1012..<1136),
+            Door(x: -5.446 ... -3.554, z: 1.2...3.18, side: 1, wall: 1.06, left: 1136..<1260),
+            Door(x: -0.946 ... 0.946, z: 1.2...3.18, side: 1, wall: 1.06, left: 1260..<1384),
+            Door(x: 3.554...5.446, z: 1.2...3.18, side: 1, wall: 1.06, left: 1384..<1508),
+            Door(x: 8.054...9.946, z: 1.2...3.18, side: 1, wall: 1.06, left: 1508..<1632),
         ],
         "mtr-south-island-line-cab": [
             Door(x: 7.45...8.91, z: 1.14...3.05, side: 1, wall: 1.54, left: 6100..<6208),
