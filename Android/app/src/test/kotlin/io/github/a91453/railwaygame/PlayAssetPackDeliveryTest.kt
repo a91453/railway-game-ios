@@ -94,7 +94,7 @@ class PlayAssetPackDeliveryTest {
             return true
         }
 
-        override fun remove(pack: PlayRegionalAssetPack): Boolean {
+        override suspend fun remove(pack: PlayRegionalAssetPack): Boolean {
             removedPacks += pack
             installedPaths.remove(pack)
             states.getValue(pack).value = PlayAssetPackStatus.NotInstalled

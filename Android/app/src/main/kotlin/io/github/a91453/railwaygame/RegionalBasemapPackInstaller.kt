@@ -120,6 +120,8 @@ internal enum class RegionalBasemapInstallProblem {
     INSUFFICIENT_SPACE,
     /** [RegionalBasemapPackCoordinator]'s: what the host gave is no manifest ([RegionalBasemapManifest.parse]). */
     BAD_MANIFEST,
+    /** [RegionalBasemapPackCoordinator]'s: the store waits for the player's word, and its dialog could not be opened. */
+    CONFIRMATION_UNAVAILABLE,
 }
 
 /** The same problem of a base map: how a [PackFetchException] is told here. A fetch never gives the 3D packs' own two. */
@@ -142,6 +144,7 @@ internal fun RegionalPackInstallProblem.forBasemap(): RegionalBasemapInstallProb
     RegionalPackInstallProblem.INSUFFICIENT_SPACE -> RegionalBasemapInstallProblem.INSUFFICIENT_SPACE
     RegionalPackInstallProblem.NOT_IN_MANIFEST -> RegionalBasemapInstallProblem.NOT_IN_MANIFEST
     RegionalPackInstallProblem.BAD_MANIFEST -> RegionalBasemapInstallProblem.BAD_MANIFEST
+    RegionalPackInstallProblem.CONFIRMATION_UNAVAILABLE -> RegionalBasemapInstallProblem.CONFIRMATION_UNAVAILABLE
 }
 
 /** What [RegionalBasemapPackInstaller.installFolder] did. */

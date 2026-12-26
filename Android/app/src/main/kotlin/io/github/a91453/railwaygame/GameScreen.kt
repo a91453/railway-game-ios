@@ -479,7 +479,7 @@ fun GameScreen(
     // Decision 2007 & 2232: on-demand map downloads via Google Play Asset Delivery
     // (no public CDN URLs; HTTP manifest parameters remain null).
     val packDownloadScope = rememberCoroutineScope()
-    val packDownloadHub = remember(regionalPackRoot, basemapPackRoot, packDownloadScope, playAssetDelivery) {
+    val packDownloadHub = remember(regionalPackRoot, basemapPackRoot, packDownloadScope, playAssetDelivery, session) {
         if (regionalPackRoot == null || basemapPackRoot == null) {
             null
         } else {
@@ -490,9 +490,12 @@ fun GameScreen(
                 sceneManifestUrl = null,
                 basemapManifestUrl = null,
                 playAssetDelivery = playAssetDelivery,
+                // Decision 2250: the store's dialog may end in the game being updated and started again.
+                beforeConfirmation = { session.autosaveIfChanged() },
             )
         }
     }
+    PlayConfirmationDialogHost(playAssetDelivery) { accepted -> packDownloadHub?.confirmationAnswered(accepted) }
     val regionalPackReloadToken = packDownloadHub?.scene3DReloadToken?.collectAsStateWithLifecycle()?.value ?: 0
     // Decision 2012: the open 2D map and the network overview follow the 2D base maps on the disk.
     val basemapReloadToken = packDownloadHub?.basemapReloadToken?.collectAsStateWithLifecycle()?.value ?: 0
@@ -4198,6 +4201,7 @@ private fun SettingsPanelLeaf(
     val downloadHub = packDownloadHub?.takeIf { it.isDownloadEnabled }
     val downloadedRevision = packDownloadHub?.storageRefreshToken?.collectAsStateWithLifecycle()?.value ?: 0
     var offeredDownloads by remember { mutableStateOf<Map<LaunchStorageRegion, Set<MapPackLayer>>>(emptyMap()) }
+    var removableRegions by remember { mutableStateOf<Set<LaunchStorageRegion>>(emptySet()) }
     LaunchedEffect(storageRevision, downloadedRevision, downloadHub) {
         val externalM3daRoots = withContext(Dispatchers.IO) { packDownloadHub?.externalM3daRoots().orEmpty() }
         val externalBasemapRoots = withContext(Dispatchers.IO) { packDownloadHub?.externalBasemapRoots().orEmpty() }
@@ -4226,14 +4230,19 @@ private fun SettingsPanelLeaf(
             }.getOrNull()
         }
         offeredDownloads = withContext(Dispatchers.IO) { downloadHub?.offeredLayers().orEmpty() }
+        removableRegions = withContext(Dispatchers.IO) { downloadHub?.removableRegions().orEmpty() }
     }
-    val packDownloads = remember(downloadHub, offeredDownloads) {
+    val packDownloads = remember(downloadHub, offeredDownloads, removableRegions) {
         downloadHub?.let { hub ->
             MapPackDownloadControls(
                 states = hub.states,
                 offered = offeredDownloads,
                 onStart = { region, layer -> hub.start(region, layer) },
                 onCancel = { region, layer -> hub.cancel(region, layer) },
+                onConfirm = { region, layer -> hub.confirm(region, layer) },
+                removable = removableRegions,
+                removals = hub.removals,
+                onRemove = { region -> hub.remove(region) },
             )
         }
     }
