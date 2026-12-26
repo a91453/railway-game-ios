@@ -165,7 +165,8 @@ public struct GoalPulse: Hashable, Sendable {
     /// The titles of the goals met from `before` to `after`, in
     /// `language`: the challenge's (the same challenge, a goal without a
     /// day before and with one after) by goal, then the city's requests
-    /// met (a result new since `before`, succeeded) by their order.
+    /// met (a result new since `before`, succeeded) by their order, then
+    /// the government's contracts met.
     public static func met(from before: GameWorld, to after: GameWorld, in language: DisplayLanguage) -> [String] {
         var titles: [String] = []
         if let was = before.scenario, let now = after.scenario, was.scenario.id == now.scenario.id {
@@ -182,6 +183,11 @@ public struct GoalPulse: Hashable, Sendable {
                 let rows = after.cityRequestResults(in: language)
                 titles += met.compactMap { id in rows.first { $0.id == id }?.title }
             }
+        }
+        // Decision 2257: and the government's contracts.
+        if let results = after.economyDepthState?.results, results != before.economyDepthState?.results {
+            let ended = Set(before.economyDepthState?.results.map(\.contract.id) ?? [])
+            titles += results.filter { $0.succeeded && !ended.contains($0.contract.id) }.map { after.title(of: $0.contract, in: language) }
         }
         return titles
     }

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-nobeoka-encross: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-nobeoka-encross" : {
+      "hash" : "3400875033e07cc5",
+      "triangles" : 5792
+    },
+    "jp-station-nobeoka-encross-far" : {
+      "hash" : "208fe2fe9f3de752",
+      "triangles" : 2396
+    }
+  }
+}

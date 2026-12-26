@@ -173,12 +173,13 @@ final class Map3DTaichungHSRStationTests: XCTestCase {
             for full in [true, false] {
                 XCTAssertEqual(place.room.intrusion(of: place.mesh(unit.model(full: full))), 0, accuracy: 0.05, "\(what) in the trains' room")
             }
-            // The hall on the High Speed Rail's rails, 8 to 12 m over the
-            // ground, not the MRT's; the rest as it was built.
+            // The hall on the High Speed Rail's rails at the real ones'
+            // height, 18.4 m over the ground (decision 2254), not the MRT's:
+            // neither pressed nor stretched; the rest as it was built.
             if unit.id == Self.landmark.id {
                 let rails = try XCTUnwrap(place.rails, what)
-                XCTAssertGreaterThan(rails.drawn - unit.sink, 8.2, what)
-                XCTAssertLessThan(rails.drawn - unit.sink, 12, what)
+                XCTAssertEqual(rails.drawn - unit.sink, 18.4, accuracy: 0.1, what)
+                XCTAssertEqual(rails.drawn / rails.model, 1, accuracy: 0.01, what)
             } else {
                 XCTAssertNil(place.rails, what)
             }

@@ -45,9 +45,9 @@ class GameLauncherEngineTest {
 
     @Test fun swiftSourceLocks() {
         val bytes = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/GameLauncher.swift").readBytes()
-        assertEquals("cc515d422b33c561ecd9dcc1fc76d3b1a237c9fe39836a72d0c2808f59de4588", sha(bytes))
+        assertEquals("af07c2278c8882439ce9d02a3b2a9961e775eb3aab71e277425e4b0314c7b4fc", sha(bytes))
         val bare = bytes.decodeToString().replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
-        assertEquals("547632ffc23e8da3c1ea2c9a432c6e12e8ae0683e2b33715d7329b2d65b37b5d", sha(bare.encodeToByteArray()))
+        assertEquals("1a41b3b30398d86b19187485b226fb4906e9b312a1fa5c6dbfdff65d4564846a", sha(bare.encodeToByteArray()))
     }
 
     @Test fun launcherConstantsFollowSwift() = with(GameLauncherEngine) {
@@ -492,6 +492,19 @@ class GameLauncherEngineTest {
         assertFalse(w.economy.unlimitedFunds)
         w.accounts = w.accounts.copy(mode = EconomyMode.MANAGEMENT)
         assertFalse(GameLauncherEngine.withFreePlayFunds(w).economy.unlimitedFunds)
+    }
+
+    /** Decision 2257: money rules easier than standard count no feats, as unlimited funds do not. */
+    @Test fun easierMoneyRulesCountNoFeats() {
+        fun counts(rules: WorldRuleModifiers) = !GameLauncherEngine.moneyRulesCountNoFeats(world().apply { ruleModifiers = rules })
+        assertTrue(counts(WorldRuleModifiers.STANDARD))
+        assertTrue(counts(WorldRuleModifiers(misbuildRefundWindowSeconds = 60L)))
+        assertTrue(counts(WorldRuleModifiers(revenueMultiplierPermille = 500L, constructionCostMultiplierPermille = 2_000L)))
+        assertFalse(counts(WorldRuleModifiers(noCosts = true)))
+        assertFalse(counts(WorldRuleModifiers(revenueMultiplierPermille = 1_250L)))
+        assertFalse(counts(WorldRuleModifiers(constructionCostMultiplierPermille = 750L)))
+        assertFalse(counts(WorldRuleModifiers(maintenanceCostMultiplierPermille = 750L)))
+        assertTrue(GameLauncherEngine.moneyRulesCountNoFeats(world().apply { economy = economy.copy(unlimitedFunds = true) }))
     }
 
     @Test fun optionalGridsAndLateLandCoverFollowSwiftIssueSnapshot() {

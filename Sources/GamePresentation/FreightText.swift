@@ -158,6 +158,25 @@ extension GameWorld {
         freight?.buildingMaterials == true
     }
 
+    /// Whether station `id`'s yard may send express cargo (decision 2257):
+    /// in a world with the deeper economy, a yard that sends goods.
+    public func offersFreightExpress(at id: StationID) -> Bool {
+        economyDepth && freightFacility(at: id)?.product == .goods
+    }
+
+    /// What express cargo does, under its switch.
+    public static func freightExpressHelp(in language: DisplayLanguage) -> String {
+        language.text(
+            "The yard makes \(ExpressCargo.supplyPercent)% as much, but each ton pays up to \(ExpressCargo.priceFactor) times the usual when it arrives soon. A late one never pays less than ordinary goods. Turned on, \(ExpressCargo.supplyPercent)% of what is waiting stays.",
+            "產量只有平常的 \(ExpressCargo.supplyPercent)%，但越快送達運費越高，每噸最多 \(ExpressCargo.priceFactor) 倍；再慢也不會低於一般貨物。打開時，待運的貨只留下 \(ExpressCargo.supplyPercent)%。"
+        )
+    }
+
+    /// What building a yard costs now (decision 2257: by the world's rules).
+    public var freightYardPrice: Money {
+        ruleModifiers.constructionCost(Freight.facilityCost)
+    }
+
     /// What building a yard costs and does, for the button's footer.
     public func freightYardHelp(in language: DisplayLanguage) -> String {
         let help = language.text(
@@ -260,10 +279,11 @@ extension GameSession {
             message = StatusMessage(kind: .failure, text: language.text("Select a station on the map first.", "請先在地圖上選擇車站。"))
             return
         }
+        let price = world.freightYardPrice
         let built = perform(.buildFreightYard(station.id)) { _, _, _ in
             language.text(
-                "\(station.name) has a freight yard for \(Freight.facilityCost.moneyText).",
-                "\(station.name) 蓋了貨運場，花費 \(Freight.facilityCost.moneyText)。"
+                "\(station.name) has a freight yard for \(price.moneyText).",
+                "\(station.name) 蓋了貨運場，花費 \(price.moneyText)。"
             )
         }
         if built != nil {
@@ -294,6 +314,17 @@ extension GameSession {
                 "\(station.name)'s yard sends \(kind.title(in: language).lowercased()).",
                 "\(station.name) 的貨運場改出\(kind.title(in: .traditionalChinese))。"
             )
+        }
+    }
+
+    /// Sets whether the selected station's freight yard sends express cargo
+    /// (decision 2257).
+    public func setFreightExpressAtSelectedStation(_ isExpress: Bool) {
+        guard let station = selectedStation, world.offersFreightExpress(at: station.id), world.sendsExpress(at: station.id) != isExpress else { return }
+        perform(.setFreightExpress(station.id, isExpress)) { _, _, _ in
+            isExpress
+                ? language.text("\(station.name)'s yard sends express cargo.", "\(station.name) 的貨運場改送快遞。")
+                : language.text("\(station.name)'s yard sends ordinary goods again.", "\(station.name) 的貨運場改回一般貨物。")
         }
     }
 

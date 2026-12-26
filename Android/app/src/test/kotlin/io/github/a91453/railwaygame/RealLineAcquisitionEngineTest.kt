@@ -18,11 +18,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RealLineAcquisitionEngineTest {
-    private companion object {
-        /** Decision 1147's table, which Swift's `RealLineAcquisition.swift` still has. */
-        val NOBEOKA_BEFORE_2224 = listOf(6 to 1, -6 to 1, 12 to 2, -12 to 2, 18 to 3).map { (m, level) -> Engine.Loop(m * Engine.METRE, level) }
-    }
-
     @Test fun swift644JoiningRingAndMountainCrossings() {
         val output = buildString {
             val stops = listOf("A", "B", "C", "D")
@@ -294,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("fdc07e30555474860741824b137cbb91d444987fa710d8de5d887bfcf593f375", sha(source.readBytes()))
+        assertEquals("57beb75a84433798937f43a9fc1155cdb4725f78c7c75dd3d268f7a07cface4e", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -315,9 +310,7 @@ class RealLineAcquisitionEngineTest {
                     rulingGrade.toBits(), stationLayout.ends(line).endLevels, overtakeStations.joinToString("/"),
                 )
                 for (name in names) {
-                    val own = Engine.realLoops(system, network, name, short)
-                    // The Swift this was compared with has Nobeoka as before decision 2224.
-                    val loops = if (id == "jrkyushu:NS" && short && name == "延岡") NOBEOKA_BEFORE_2224 else own
+                    val loops = Engine.realLoops(system, network, name, short)
                     val layout = stationLayout.ends(line, name)
                     row(
                         name, platformLength(true, name), layout.endLevels, layout.reach(3).toInt(), layout.ramp(2).toInt(),
@@ -339,7 +332,7 @@ class RealLineAcquisitionEngineTest {
             ) { _, half -> Engine.Layout.metro.holding(half) }
             row(at.joinToString(",") { it.along.toInt().toString() }, lengths.joinToString(","))
         }
-        assertEquals("2b5c6539fbc47d20ce2f2d47723e308687d94ccb6ea09a0030993ca266dc6064", sha(output.toString().toByteArray()))
+        assertEquals("22991e455f2fbf13c9cba6dbfd15496b3eed8d0065f399b5a5ad67789b8dda8c", sha(output.toString().toByteArray()))
     }
 
     /**
@@ -348,10 +341,10 @@ class RealLineAcquisitionEngineTest {
      */
     @Test fun nobeokaStandsItsLoopsAsTheRealStation() {
         val loops = requireNotNull(Engine.realLoops("jrkyushu", "NS", "延岡", true))
-        assertEquals(listOf(5.0, -11.0, -17.0, -23.0, -29.0), loops.map { it.offset / Engine.METRE })
+        assertEquals(listOf(-11.0, 5.0, -17.0, -23.0, -29.0), loops.map { it.offset / Engine.METRE })
         assertEquals(listOf(1, 1, 2, 3, 4), loops.map { it.level })
         assertTrue(loops.none { it.second })
-        assertEquals(NOBEOKA_BEFORE_2224.size, loops.size)
+        assertEquals(5, loops.size)
         assertNull(Engine.realLoops("jrkyushu", "NS", "延岡", false))
 
         val names = listOf("市棚", "延岡", "南延岡")

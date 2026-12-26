@@ -207,6 +207,7 @@ Location is off for this app. Search for a place or move the map instead, or tur
 Location not allowed	位置情報が未許可
 Locked	ロック中
 Locked land	未開放の土地
+Locomotive	機関車
 Long section	縦断面
 Long section and costs	縦断面と費用
 Long-haul wide-body jet	長距離大型ワイドボディ機
@@ -233,6 +234,7 @@ Lotus Pond	蓮池潭
 Low	閑散
 Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
 Low rail-level view	レールすれすれの低い視点
+Low-emission grant	低排出車両の助成金
 Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
@@ -334,6 +336,7 @@ Melody Timbre	メロディ音色
 Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
 Memory that day: {0}.	その日のメモリ：{0}。
+Met on day {0}	{0}日目に達成
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
 Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}
@@ -375,6 +378,8 @@ Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Sh
 Modern	現代
 Mojiko Retro	門司港レトロ
 Money	財務
+Money rules	収支ルール
+Money rules: {0}.	収支ルール：{0}。
 Mono	モノレール
 Monorail and maglev guideways can't join ordinary track or each other. Start this track somewhere else.	モノレールとリニアの軌道桁は、普通の線路や互いにつなげられません。別の場所から敷いてください。
 Monorail beam	跨座式モノレール軌道桁
@@ -648,6 +653,7 @@ No buses: the route does not run.	バスなし：路線は運行しません。
 No cell changed.	変更されたマスはありません。
 No clear spot by the track ahead of this train.	この列車の前方に見通しのよい線路脇の場所が見つかりません。
 No coaches today because of the typhoon.	今日は台風のため高速バスは運休です。
+No contract on offer now. One may come on the 1st of next month.	いま募集中の契約はありません。来月1日に新しい契約が出ることがあります。
 No costs this period	今期の費用はありません
 No cross-platform connection for this pair.	この2列車は同じホームの向かい側では接続できません。
 No days recorded yet.	日別の記録はまだありません。
@@ -802,6 +808,7 @@ Not assigned to a line	路線未割当
 Not at the first stop {0}: send it there	最初の停車駅{0}にいません：そこへ送る
 Not counted on a map opened whole.	全域を開いた地図では実績に数えません。
 Not counted on the whole of Taiwan.	台湾全土の地図では実績に数えません。
+Not counted while money rules are easier than standard.	収支ルールが標準より易しい間は対象外です。
 Not counted with unlimited funds.	資金無制限では実績に数えません。
 Not covered: the whole ring	運行なし：環状線全体
 Not covered: {0}	運行なし：{0}
@@ -929,6 +936,7 @@ On a trip: try again when it finishes	運行中：便が終わってから再試
 On approach	進入中
 On double-track lines with block sections, following trains now advance to the last clear block outside a station instead of waiting at the previous stop.	複線閉塞区間では、先行列車が駅に停車中でも後続列車が手前の安全閉塞境界まで前進して待機できるようになりました。
 On narrow windows, Split View and the largest text sizes, the photo menus, map alerts, the delay choice and the next station while driving are no longer cut off.	狭いウィンドウやSplit View、最大の文字サイズでも、撮影メニュー、地図の通知、遅延の選択、運転中の次の駅名が切れなくなりました。
+On offer	募集中
 On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPhoneでも3D地図がなめらかに動き、電池も長持ちします。
 On sale · {0}	販売中 · {0}
 On show	展示中
@@ -1140,7 +1148,7 @@ Outbound	往路
 Outbound (To {0})	往路（{0}方面）
 Outer ring (reverse)	外回り（逆順）
 Outline and storeys: © OpenStreetMap contributors, ODbL 1.0.	外形と階数：© OpenStreetMap contributors、ODbL 1.0。
-Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Hong Kong International Airport’s terminals and control tower: the game’s own models, checked against the Lands Department’s outlines.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーと竹篙湾海浜の3棟のリゾートホテルの形、および青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk および CSDI Portal 経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。香港国際空港のターミナルビルと管制塔：ゲーム独自のモデルで、地政総署の建物の外形と照合しています。
+Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Hong Kong International Airport’s terminals and control tower: the game’s own models, checked against the Lands Department’s outlines. The Tian Tan Buddha, Po Lin Monastery and its stone arch: the game’s own models, their outlines from OpenStreetMap, their heights and proportions checked against the Lands Department’s 3D Visualisation Map.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーと竹篙湾海浜の3棟のリゾートホテルの形、および青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk および CSDI Portal 経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。香港国際空港のターミナルビルと管制塔：ゲーム独自のモデルで、地政総署の建物の外形と照合しています。天壇大仏、宝蓮寺と石の牌坊：ゲーム独自のモデルで、外形は OpenStreetMap によるもので、高さと比率は地政総署の 3D Visualisation Map と照合しています。
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーの形と、青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk 経由。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Outlines: © OpenStreetMap contributors, ODbL 1.0.	外形：© OpenStreetMap contributors、ODbL 1.0。
 Outside Map Bounds	マップ範囲外
@@ -1195,6 +1203,7 @@ memory up to {0} MB	メモリ最大 {0} MB
 mid-rise {0}	中層{0}棟
 middle (spread): median {0} ({1}), p95 {2} ({3}), severe {4} ({5}), longest {6} ({7})	中間値（ばらつき）：中央値 {0}（{1}）、p95 {2}（{3}）、深刻 {4}（{5}）、最長 {6}（{7}）
 midnight	深夜0時
+money rules: {0}	収支ルール：{0}
 most {0} triangles, {1} draw calls, {2} chunks	最大 三角形{0}、描画呼び出し{1}、チャンク{2}
 mostly farming	農業中心
 mostly homes	住宅中心

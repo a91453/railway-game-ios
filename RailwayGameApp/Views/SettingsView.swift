@@ -185,6 +185,8 @@ struct SettingsView: View {
                 lineColoursSection
                 if let session {
                     eventsSection(session)
+                    // Decision 2257: this game's money rules.
+                    WorldRulesSection(session: session)
                     secretarySection(session.language)
                 }
                 if let session {

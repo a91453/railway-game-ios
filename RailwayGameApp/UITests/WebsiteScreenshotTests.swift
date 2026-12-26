@@ -1892,6 +1892,46 @@ final class WebsiteScreenshotTests: XCTestCase {
         }
     }
 
+    /// Decision 2258: the window view's seat button, the picker with the sea
+    /// and the evening sun on their sides, the best free seat taken with the
+    /// new view over the half sheet, and the view with the sheet away.
+    func testFollowWindowSeat() {
+        let app = launch(extra: ["-screenshot-scene", "seatCoast", "-screenshot-follow-train", "-map3D.quality", "high"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 5)
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.appears(within: 10))
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        let window = app.buttons["map3D.follow.window"]
+        XCTAssertTrue(window.becomesHittable(within: 10))
+        window.tap()
+        if !window.isSelectedWithin(5) {
+            XCTAssertTrue(window.becomesHittable(within: 10))
+            window.tap()
+        }
+        XCTAssertTrue(window.isSelectedWithin(5), "The window view is chosen")
+        settle(seconds: 6)
+        keep("follow-seat-button", app)
+        let seat = app.buttons["map3D.follow.seat"]
+        XCTAssertTrue(seat.becomesHittable(within: 10), "The seat button is reachable")
+        seat.tap()
+        let recommend = app.buttons["map3D.seats.recommend"]
+        XCTAssertTrue(app.buttons["map3D.seats.done"].appears(within: 10), "The picker opens")
+        settle(seconds: 4)
+        keep("follow-seat-picker", app)
+        XCTAssertTrue(scrollScreen(to: recommend, in: app), "The best free seat's button is reachable")
+        recommend.tap()
+        settle(seconds: 4)
+        keep("follow-seat-picked", app)
+        app.buttons["map3D.seats.done"].tap()
+        XCTAssertTrue(app.buttons["map3D.seats.done"].disappears(within: 10), "The picker closes")
+        settle(seconds: 4)
+        keep("follow-seat-view", app)
+    }
+
     /// The 3D map following the far-stops scene's train from its cab, for
     /// the looks at driving it by hand.
     private func open3DInCab(extra: [String] = []) -> XCUIApplication {
