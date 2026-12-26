@@ -24,9 +24,11 @@ public enum Map3DTrainMaterial {
     /// The sets of unpainted stainless steel, by the key their models are
     /// named with (`set-<key>-…`, `set-<key>Far-…`, `<key>-…`): the
     /// EMU500, EMU700 (decision 560), EMU800, EMU900, the Taipei Metro's C341 and C381, the
-    /// DR1000 railcar, the DR3100 diesel express, the Nagoya 2000 and the Aonami 1000 series.
+    /// DR1000 railcar, the DR3100 diesel express, the Nagoya 2000, the Aonami 1000 series and
+    /// (decision 2251) Hong Kong's East Rail line train.
     static let stainlessSets: Set<String> = ["emu500", "emu700", "emu800", "emu900", "c341", "c371", "c381", "metroC341", "metroC371", "metroC381", "metroGeneric",
-                                             "dieselRailcar", "dieselExpress", Map3DNagoya2000.key, Map3DAonami1000.key]
+                                             "dieselRailcar", "dieselExpress", Map3DNagoya2000.key, Map3DAonami1000.key,
+                                             Map3DMTREastRailLine.key]
 
     /// A face looking down more than this (its normal's z) is neither: an
     /// under-floor is not seen against the sky.

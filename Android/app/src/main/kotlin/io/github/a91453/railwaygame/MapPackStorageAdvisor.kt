@@ -214,7 +214,7 @@ data class CombinedRegionStorageRow(
     val sceneRemnantBytes: Long,
     /** A pack in use lives in a Play Asset Delivery root: Play removes it, never a file delete. */
     val isExternallyManaged: Boolean,
-    /** Those packs' names, 2D first. */
+    /** Those packs' names as Play knows them (decision 2250), 2D first. */
     val externalPackNames: List<String>,
 ) {
     val totalBytes: Long get() = basemapBytes + sceneBytes
@@ -226,8 +226,8 @@ data class CombinedRegionStorageRow(
 /**
  * Decision 1745: what a cleanup would do. [localFilesToDelete] lie under the
  * app's own pack folders and may be deleted directly; [padPacksToRemove] are
- * Play Asset Delivery packs, to hand to Play's `removePack`, never deleted
- * file by file.
+ * Play Asset Delivery packs, by the names Play knows (decision 2250), to hand
+ * to Play's `removePack`, never deleted file by file.
  */
 data class CombinedCleanupPlan(
     val localFilesToDelete: List<File>,
@@ -276,7 +276,7 @@ fun MapPackStorageAdvisor.inspectCombined(
             sceneBytes = packs.sumOf { it.bytes },
             sceneRemnantBytes = packs.sumOf { it.remnantBytes },
             isExternallyManaged = basemapExternal.isNotEmpty() || sceneExternal.isNotEmpty(),
-            externalPackNames = basemapExternal + sceneExternal,
+            externalPackNames = (basemapExternal + sceneExternal).map(::playPackName).distinct(),
         )
     }
     val plan = planCombinedCleanup(sceneRoot, basemapRoot, sceneExternalRoots, basemapExternalRoots)
@@ -298,7 +298,8 @@ fun MapPackStorageAdvisor.inspectCombined(
  * damaged files under the app's own 3D and 2D pack folders, and the Play
  * packs whose 2D files are not whole. For each map of [removeRegions] too:
  * its own installed files (deleted directly) and its Play packs (removed by
- * Play); Taiwan's bundled maps are never listed. Nothing is removed here.
+ * Play), one with nothing usable in it too; Taiwan's bundled maps are never
+ * listed. Nothing is removed here.
  */
 fun MapPackStorageAdvisor.planCombinedCleanup(
     sceneRoot: File,
@@ -315,6 +316,7 @@ fun MapPackStorageAdvisor.planCombinedCleanup(
     val pad = LinkedHashSet<String>()
     basemaps.forEach { pad += it.damagedExternalPackNames }
     for (region in LaunchStorageRegion.entries.filter { it in removeRegions }) {
+        PlayRegionalAssetPack.ofLaunchRegion(region)?.packName?.takeIf { it in basemapExternalRoots }?.let { pad += it }
         basemaps.firstOrNull { it.map == region.basemap }?.let { inspection ->
             local += inspection.localInstalledFiles
             pad += inspection.externalPackNames
@@ -332,7 +334,7 @@ fun MapPackStorageAdvisor.planCombinedCleanup(
     return CombinedCleanupPlan(
         localFilesToDelete = files,
         localBytes = files.sumOf { runCatching { it.length() }.getOrDefault(0L) },
-        padPacksToRemove = pad.toList(),
+        padPacksToRemove = pad.map(::playPackName).distinct(),
     )
 }
 
@@ -367,6 +369,9 @@ fun MapPackStorageAdvisor.cleanupBasemapRemnants(
     }
     return CleanupResult(deleted, freed, failed)
 }
+
+/** Decision 2250: [name] as Play knows the pack: a region's folders and 3D packs all come in its one. */
+private fun playPackName(name: String): String = PlayRegionalAssetPack.ofStoredName(name)?.packName ?: name
 
 private fun isSceneExternal(pack: RegionalM3daPack, roots: Map<RegionalM3daPack, File>): Boolean =
     roots[pack]?.let { RegionalM3daPackLocator.resolveExternalPackFile(pack, it) } != null

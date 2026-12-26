@@ -193,7 +193,8 @@ class CombinedMapPackStorageTest {
             sceneRoot(), root, basemapExternalRoots = externals,
             removeRegions = setOf(LaunchStorageRegion.HONG_KONG, LaunchStorageRegion.KANSAI),
         )
-        assertEquals(listOf("mappack_kansai_kyoto", "mappack_hongkong"), plan.padPacksToRemove)
+        // Decision 2250: by the names Play knows, a region's one pack, and not a folder's.
+        assertEquals(listOf("pack_kansai", "pack_hongkong"), plan.padPacksToRemove)
         assertEquals(listOf(File(root, "kansai/basemap.pmtiles").canonicalFile), plan.localFilesToDelete.map { it.canonicalFile })
         for (file in plan.localFilesToDelete) {
             assertFalse(file.canonicalPath.startsWith(padHk.canonicalPath))
@@ -219,13 +220,13 @@ class CombinedMapPackStorageTest {
         assertEquals(RegionalPackStatus.INSTALLED, row.sceneStatus)
         assertEquals(M3daTestPacks.valid().size.toLong(), row.sceneBytes)
         assertTrue(row.isExternallyManaged)
-        assertEquals(listOf("scene3d_rovaniemi"), row.externalPackNames)
+        assertEquals(listOf("pack_rovaniemi"), row.externalPackNames)
         val plan = MapPackStorageAdvisor.planCombinedCleanup(
             sceneRoot(), basemapRoot(),
             sceneExternalRoots = mapOf(RegionalM3daPack.ROVANIEMI to padScene),
             removeRegions = setOf(LaunchStorageRegion.ROVANIEMI),
         )
-        assertEquals(listOf("scene3d_rovaniemi"), plan.padPacksToRemove)
+        assertEquals(listOf("pack_rovaniemi"), plan.padPacksToRemove)
         assertEquals(emptyList<File>(), plan.localFilesToDelete)
     }
 
