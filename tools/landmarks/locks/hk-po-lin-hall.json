@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark hk-po-lin-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-po-lin-hall" : {
-      "hash" : "31206a62ea3e2b95",
-      "triangles" : 3156
+      "hash" : "5cc548feaf61dd07",
+      "triangles" : 9998
     },
     "hk-po-lin-hall-far" : {
-      "hash" : "a3f1a6688b33ff18",
-      "triangles" : 1112
+      "hash" : "ccb6e39e0afb2533",
+      "triangles" : 4284
     }
   }
 }
