@@ -355,5 +355,7 @@ extension Map3DLandmarkRegistry {
         Map3DSendaiKyushuStation.grounds,
         Map3DYilanStation.registration,
         Map3DYufuinStation.registration,
+        Map3DTaoyuanHSRStation.registration,
+        Map3DTaoyuanHSRStation.airportMRT,
     ]
 }

@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 625: the eleven exterior studies of #1904 stood on the 3D map
+/// Decision 625: the exterior studies of #1904 (ten since decision 2248) stood on the 3D map
 /// where OpenStreetMap has the real stations, as the landmarks are
 /// (decision 370), in the demo's real lines laid round each (decision
 /// 351) or the high-speed demo's line, cut clear of the track and the
@@ -19,7 +19,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     static let laidAt: [Study: (system: String, name: String)] = [
         .taichungTRA: ("tra_sched", "臺中"), .hsinchuTRA: ("tra_sched", "新竹"), .hualienTRA: ("tra_sched", "花蓮"),
         .taitungTRA: ("tra_sched", "臺東"), .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
-        .taoyuanHSR: ("thsr_sched", "桃園"), .hsinchuHSR: ("thsr_sched", "新竹"), .taichungHSR: ("thsr_sched", "台中"),
+        .hsinchuHSR: ("thsr_sched", "新竹"), .taichungHSR: ("thsr_sched", "台中"),
         .tainanHSR: ("thsr_sched", "台南"), .zuoyingHSR: ("thsr_sched", "左營"),
     ]
 
@@ -107,7 +107,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     func testEachRecipeHasItsStudy() {
         let expected: [Map3DStationKit.Profile: Study] = [
             .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA, .taitung: .taitungTRA,
-            .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrTaoyuan: .taoyuanHSR, .hsrHsinchu: .hsinchuHSR,
+            .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrHsinchu: .hsinchuHSR,
             .hsrTaichung: .taichungHSR, .hsrTainan: .tainanHSR, .zuoying: .zuoyingHSR,
         ]
         for profile in Map3DStationKit.Profile.allCases {
@@ -398,42 +398,6 @@ final class Map3DStationExteriorsTests: XCTestCase {
                 XCTAssertEqual(slivers.count, 0, "\(study) \(detail): slivers")
             }
         }
-    }
-
-    /// Decision 625 續: with the demo's real lines laid round HSR Taoyuan
-    /// (as its screenshot has them), the study leaves the airport line's
-    /// A18 platforms open to the sky: nothing over them at any height but
-    /// a frame's ribs (the A18 concourse's floor, over the line, is one).
-    func testTheA18PlatformsAreOpen() async throws {
-        let (session, view) = try DemoRealLinesTrackReportTests.game(at: "桃園", in: "thsr_sched", half: 3_000)
-        _ = await session.layDemoRealLines(in: view)
-        let built = try Self.built(round: .taoyuanHSR, in: session.world, heights: session.heights, railways: session.railways)
-        let exterior = try XCTUnwrap(built.builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.taoyuanHSR) })
-        let platforms = built.builder.state.platforms.laidPlatforms.filter { platform in platform.line.contains { exterior.covers($0, margin: 30) } }
-        XCTAssertFalse(platforms.isEmpty, "A18's platforms beside the study")
-        XCTAssertEqual(Self.inTheGauge(exterior.near, built.builder, ground: exterior.origin.y), 0)
-        var over = 0
-        for t in 0..<exterior.near.triangleCount {
-            let v = (0..<3).map { exterior.near.vertices[Int(exterior.near.indices[t * 3 + $0])].position }
-            let p = (v[0] + v[1] + v[2]) * (1 / 3)
-            for platform in platforms {
-                for (a, b) in zip(platform.line, platform.line.dropFirst()) {
-                    guard let along = Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized else { continue }
-                    let right = along.cross(.up)
-                    let (pa, pb) = (a + right * platform.offset, b + right * platform.offset)
-                    let ab = Map3DPoint(pb.x - pa.x, 0, pb.z - pa.z), ap = Map3DPoint(p.x - pa.x, 0, p.z - pa.z)
-                    let share = ab.dot(ap) / max(ab.dot(ab), 1e-6)
-                    guard share > 0, share < 1, (ap - ab * share).length < platform.width / 2, p.y > pa.y else { continue }
-                    // Off the frame's ribs (``Map3DTrainRoom/frame``), give or
-                    // take half a rib (the platform's line and the track's
-                    // are not quite parallel).
-                    let rib = along.dot(p) / Map3DTrainRoom.frameSpacing
-                    let off = abs(rib - rib.rounded()) * Map3DTrainRoom.frameSpacing
-                    if off > Map3DTrainRoom.frameWidth { over += 1 }
-                }
-            }
-        }
-        XCTAssertEqual(over, 0, "nothing over A18's platforms but ribs")
     }
 
     /// Decision 625 續: the HSR Taichung screenshot
