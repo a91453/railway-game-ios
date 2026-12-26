@@ -1,8 +1,8 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 978: the Kyushu Shinkansen's 800 series, the owner's old cars
-/// cut into faces of the palette's colours.
+/// Decision 2269: the Kyushu Shinkansen's 800 series, the author's
+/// studio's cars in the palette's colours, in the place of decision 978's.
 final class Map3DKyushu800Tests: XCTestCase {
     /// Each triangle of `model`: its colour and its centre.
     private func faces(_ model: Map3DModelPack.Model) -> [(colour: UInt32, x: Float, y: Float, z: Float)] {
@@ -19,9 +19,19 @@ final class Map3DKyushu800Tests: XCTestCase {
             XCTAssertEqual(model.length, unit.pitch, accuracy: 0.01, unit.rawValue)
             XCTAssertEqual(model.maximum.y - model.minimum.y, 3.38, accuracy: 0.02, "\(unit.rawValue) is 3.38 m wide")
             XCTAssertEqual(model.minimum.z, 0, accuracy: 0.03, unit.rawValue)
-            XCTAssertEqual(model.maximum.z, 3.65, accuracy: 0.01, "\(unit.rawValue): the roof 3.65 m up")
+            XCTAssertEqual(model.maximum.z, unit == .pantograph ? 4.90 : 3.65, accuracy: 0.01,
+                           "\(unit.rawValue): the roof 3.65 m up, the raised pantograph 4.90 m")
             XCTAssertTrue(Map3DKyushu800.registration.triangles.contains(model.triangleCount), unit.rawValue)
             XCTAssertTrue(Map3DKyushu800.registration.length.contains(model.length), unit.rawValue)
+            // The far model: the same box, under 45 % of the triangles.
+            let far = try XCTUnwrap(Map3DKyushu800.model(unit, far: true), unit.rawValue)
+            for (a, b) in [(far.minimum, model.minimum), (far.maximum, model.maximum)] {
+                XCTAssertEqual(a.x, b.x, accuracy: 0.005, unit.rawValue)
+                XCTAssertEqual(a.y, b.y, accuracy: 0.005, unit.rawValue)
+                XCTAssertEqual(a.z, b.z, accuracy: 0.005, unit.rawValue)
+            }
+            XCTAssertTrue(Map3DKyushu800.registration.triangles.contains(far.triangleCount), unit.rawValue)
+            XCTAssertLessThan(Double(far.triangleCount), Double(model.triangleCount) * 0.45, unit.rawValue)
         }
         // The real cars: the middle car 25 m, the cab car 27.35 m.
         XCTAssertEqual(Map3DKyushu800.Unit.middle.pitch, 25)
@@ -54,14 +64,14 @@ final class Map3DKyushu800Tests: XCTestCase {
     }
 
     /// A window to each row of seats, about a metre apart, as on the real
-    /// train: fourteen on the cab car, as the real one, and sixteen on the middle car (the
-    /// old middle car has fourteen, 1.13 to 1.22 m apart at this size),
-    /// and the two cars' windows as wide and as far apart as each other's.
-    /// The middle car's door behind the row stands nearer the car's end
-    /// than the old one (6.76 to 7.92 m from the middle) to make room.
+    /// train: fourteen on the cab car, as the real one, and sixteen on the
+    /// others, all as wide and as far apart as each other's. The door
+    /// behind the row stands where decision 978 put it, 0.515 m nearer the
+    /// car's end than on the owner's old middle car (6.76 to 7.92 m from
+    /// the middle), to make room.
     func testTheWindowsAreAboutAMetreApartOnBothCars() throws {
         var widths: [Map3DKyushu800.Unit: ClosedRange<Float>] = [:]
-        for (unit, count) in [(Map3DKyushu800.Unit.cab, 14), (.middle, 16)] {
+        for (unit, count) in [(Map3DKyushu800.Unit.cab, 14), (.middle, 16), (.pantograph, 16)] {
             let row = try windows(unit)
             XCTAssertEqual(row.count, count, unit.rawValue)
             let apart = zip(row.dropFirst(), row).map { ($0.lowerBound + $0.upperBound - $1.lowerBound - $1.upperBound) / 2 }
@@ -111,7 +121,7 @@ final class Map3DKyushu800Tests: XCTestCase {
             }
             XCTAssertEqual(centres[1] - centres[0], 17.5, accuracy: 0.01, unit.rawValue)
             XCTAssertEqual(centres[0], -half + 3.75, accuracy: 0.01, unit.rawValue)
-            if unit == .middle {
+            if !unit.isCab {
                 XCTAssertEqual(centres[1], half - 3.75, accuracy: 0.01)
             }
         }
@@ -137,6 +147,7 @@ final class Map3DKyushu800Tests: XCTestCase {
         let colours: Set<UInt32> = [
             Map3DPalette.tileWhite, Map3DPalette.trainRed, Map3DPalette.steel, Map3DTrainStyle.glass,
             Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+            Map3DPalette.gold, Map3DPalette.rail, Map3DPalette.concrete,
         ]
         for unit in Map3DKyushu800.Unit.allCases {
             let model = try XCTUnwrap(Map3DKyushu800.model(unit))
@@ -156,10 +167,13 @@ final class Map3DKyushu800Tests: XCTestCase {
             // hood at the car's end.
             let roof = all.filter { $0.x < 0 && $0.x > 0.35 - unit.pitch / 2 && $0.z > 3.6 && abs($0.y) < 1.3 }
             XCTAssertFalse(roof.isEmpty, unit.rawValue)
-            XCTAssertTrue(roof.allSatisfy { $0.colour == Map3DPalette.trainRed }, "\(unit.rawValue): the red roof")
+            // What stands on the roof of the second and the fifth car, the
+            // pantograph and its insulators, is not the roof.
+            let shell = unit == .pantograph ? roof.filter { $0.z < 3.655 && $0.x > -7 } : roof
+            XCTAssertFalse(shell.isEmpty, unit.rawValue)
+            XCTAssertTrue(shell.allSatisfy { $0.colour == Map3DPalette.trainRed }, "\(unit.rawValue): the red roof")
             XCTAssertFalse(all.filter { $0.colour == Map3DPalette.steel && $0.z < 1 }.isEmpty, "\(unit.rawValue): the grey skirt")
-            // Each door has its frame (the old texture's thin line around the
-            // panel), up the wall above the red line.
+            // Each door has its frame, up the wall above the red line.
             XCTAssertFalse(all.filter { $0.colour == Map3DPalette.steel && $0.z > 1.6 && $0.z < 3.3 }.isEmpty, "\(unit.rawValue): the door frames")
         }
     }
@@ -186,11 +200,10 @@ final class Map3DKyushu800Tests: XCTestCase {
     }
 
     /// Between two cars the real train has a dark hood all the way round,
-    /// flush with the body from the roof to the skirt. The old cars had a
-    /// narrow gangway alone, and 0.6 m of daylight around it; here each
-    /// coupled end's outline runs on to 2 cm short of the joint in the
-    /// middle, so two cars' hoods stand 4 cm apart there, and the mouth
-    /// steps back 2.5 cm a metre towards the sides.
+    /// flush with the body from the roof to the skirt: each coupled end's
+    /// outline runs on to 2 cm short of the joint in the middle, so two
+    /// cars' hoods stand 4 cm apart there, and the mouth steps back 2.5 cm
+    /// a metre or more towards the sides.
     func testADarkHoodClosesTheGapBetweenTwoCars() throws {
         for unit in Map3DKyushu800.Unit.allCases {
             let model = try XCTUnwrap(Map3DKyushu800.model(unit))
@@ -274,7 +287,7 @@ final class Map3DKyushu800Tests: XCTestCase {
         let models = try (0..<cars).map { car in
             pack.models[try XCTUnwrap(pack.modelIndex(forType: key, carIndex: car, count: cars))]
         }
-        XCTAssertEqual(models.map(\.name), (["head"] + Array(repeating: "car", count: 4) + ["tail"]).map { "set-\(key)-\($0)" })
+        XCTAssertEqual(models.map(\.name), ["head", "panto", "car", "carBack", "pantoBack", "tail"].map { "set-\(key)-\($0)" })
         let layout = try XCTUnwrap(pack.layout(forType: key, count: cars))
         XCTAssertEqual(layout.map(\.length).reduce(0, +), 27.35 * 2 + 25.0 * 4, accuracy: 0.1, "154.7 m")
         // Decision 449: the pack lights a running car's lamps only at its
@@ -286,6 +299,56 @@ final class Map3DKyushu800Tests: XCTestCase {
         let tail = try XCTUnwrap(pack.lights[try XCTUnwrap(pack.index(of: set.tailName))]).lamps(atFront: false)
         XCTAssertFalse(tail.tail.isEmpty)
         XCTAssertTrue(tail.tail.allSatisfy { $0.color == Map3DPalette.lantern && $0.x < -5 })
+    }
+
+    /// The far cars are in the pack for every car of the train, lighter
+    /// than the near ones and with no colour those have not.
+    func testTheFarCarsAreTheNearOnesLighter() throws {
+        let pack = Map3DModelPack.standard
+        XCTAssertEqual(Map3DTrainSet.byKey[Map3DKyushu800.key]?.far, Map3DKyushu800.farKey)
+        var near = 0, far = 0
+        for role in ["head", "panto", "car", "carBack", "pantoBack", "tail"] {
+            let full = pack.models[try XCTUnwrap(pack.index(of: "set-\(Map3DKyushu800.key)-\(role)"), role)]
+            let light = pack.models[try XCTUnwrap(pack.index(of: "set-\(Map3DKyushu800.farKey)-\(role)"), role)]
+            near += full.triangleCount
+            far += light.triangleCount
+        }
+        for unit in Map3DKyushu800.Unit.allCases {
+            let full = try XCTUnwrap(Map3DKyushu800.model(unit)), light = try XCTUnwrap(Map3DKyushu800.model(unit, far: true))
+            XCTAssertTrue(Set(light.vertices.map(\.color)).isSubset(of: Set(full.vertices.map(\.color))), unit.rawValue)
+        }
+        XCTAssertEqual(near, 36_936)
+        XCTAssertEqual(far, 15_980)
+    }
+
+    /// The two pantographs stand at the ends nearer the train's middle: at
+    /// the back of the second car, at the front of the fifth.
+    func testThePantographsFaceTheTrainsMiddle() throws {
+        let pack = Map3DModelPack.standard
+        for key in [Map3DKyushu800.key, Map3DKyushu800.farKey] {
+            for (role, ahead) in [("panto", Float(-1)), ("pantoBack", 1)] {
+                let raised = pack.models[try XCTUnwrap(pack.index(of: "set-\(key)-\(role)"), role)].vertices.filter { $0.z > 4.8 }
+                XCTAssertFalse(raised.isEmpty, "\(key) \(role)")
+                XCTAssertTrue(raised.allSatisfy { $0.x * ahead > 5 }, "\(key) \(role)")
+            }
+        }
+    }
+
+    /// At night every passenger window is lit, near and far, and the
+    /// windscreen and the crew doors' windows are not, at either end.
+    func testTheCabIsDarkAtNight() throws {
+        let pack = Map3DModelPack.standard
+        for key in [Map3DKyushu800.key, Map3DKyushu800.farKey] {
+            for (role, ahead) in [("head", Float(1)), ("tail", -1)] {
+                let name = "set-\(key)-\(role)", index = try XCTUnwrap(pack.index(of: name))
+                XCTAssertEqual(Map3DTrainLights.cabReach(for: name), Map3DKyushu800.cabReach, name)
+                let lit = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)].vertices.map { $0.x * ahead }
+                XCTAssertEqual(lit.max() ?? 0, 3.325, accuracy: 0.05, "\(name): the first window is lit, nothing before it")
+                XCTAssertLessThan(lit.min() ?? 0, -11.9, "\(name): and the back door's")
+                XCTAssertTrue(pack.models[index].vertices.contains { $0.layer == Map3DVertex.trainGlass && $0.x * ahead > 6.3 },
+                              "\(name): the windscreen is glass by day")
+            }
+        }
     }
 
     /// The garage lists it under Japan, on standard gauge, and the Kyushu
@@ -315,7 +378,7 @@ final class Map3DKyushu800Tests: XCTestCase {
     /// guard as the N700S's): no triangle crosses it, and it holds no
     /// triangle of the wall's (the driver's door's slanted top too).
     func testEachDoorIsAPieceOfItsOwn() throws {
-        XCTAssertEqual(Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.doors($0).count }, [4, 4])
+        XCTAssertEqual(Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.doors($0).count }, [4, 4, 4])
         XCTAssertEqual(Map3DKyushu800.doors(.cab).map(\.crew), [true, true, false, false])
         XCTAssertEqual(Map3DKyushu800.doors(.middle).map(\.side), [1, -1, 1, -1])
         let crew = try XCTUnwrap(Map3DKyushu800.doors(.cab).first)
@@ -332,7 +395,7 @@ final class Map3DKyushu800Tests: XCTestCase {
             // Each door's faces, as many as the tool's node of it holds
             // (`report.json`): the doors from the front, the left's before
             // the right's.
-            let nodes = unit.isCab ? [52, 50, 59, 59] : [52, 52, 52, 52]
+            let nodes = unit.isCab ? [139, 139, 136, 136] : [136, 136, 136, 136]
             for (door, node) in zip(Map3DKyushu800.doors(unit), nodes) {
                 XCTAssertGreaterThan(door.x.upperBound - door.x.lowerBound, 0.7, unit.rawValue)
                 XCTAssertGreaterThan(door.z.upperBound - door.z.lowerBound, 1.8, unit.rawValue)
@@ -354,18 +417,5 @@ final class Map3DKyushu800Tests: XCTestCase {
                 }
             }
         }
-        // The wall's faces a millimetre wide along the right driver's door's
-        // front edge (x 6.19 to 6.191) are the wall's, not the door's.
-        let cab = try XCTUnwrap(Map3DKyushu800.model(.cab))
-        let door = try XCTUnwrap(Map3DKyushu800.doors(.cab).first { $0.crew && $0.side < 0 })
-        var strip = 0
-        for first in stride(from: 0, to: cab.vertices.count, by: 3) {
-            let points = cab.vertices[first..<first + 3].map { Map3DPoint($0.x, $0.y, $0.z) }
-            guard points.allSatisfy({ $0.y < -1.5 && $0.x > 6.1895 && $0.x < 6.1915 }) else { continue }
-            strip += 1
-            XCTAssertEqual(cab.vertices[first].color, Map3DPalette.tileWhite)
-            XCTAssertFalse(points.allSatisfy { door.contains($0) }, "a face of the wall's taken for the door's")
-        }
-        XCTAssertGreaterThan(strip, 5, "the narrow faces by the door")
     }
 }

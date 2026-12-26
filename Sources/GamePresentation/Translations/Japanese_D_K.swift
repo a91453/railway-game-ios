@@ -14,6 +14,7 @@ DR1000 railcar	DR1000形気動車
 DR3100 diesel Tze-Chiang	DR3100 気動車自強号
 Dadaocheng	大稲埕・迪化街
 Daikanbo	大観峰
+Daily map copy limit reached. Remaining updates will resume tomorrow.	本日の地図データのコピー上限に達しました。残りの更新は明日再開します。
 Daily revenue	1日の収入
 Daily riders	1日の予想利用者数
 Daily upkeep	1日の維持費

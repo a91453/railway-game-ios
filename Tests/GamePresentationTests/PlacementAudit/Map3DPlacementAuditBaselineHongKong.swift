@@ -39,6 +39,10 @@
 /// to a steep corner's pavement, where two segments' beds differ by
 /// 0.22 m (the kind the count already held), not a new step. The sample
 /// is unchanged.
+///
+/// Decision 2255 (2026-12-27), roads held to their class's grade: the whole
+/// audit's D7 `30 → 26`, D9 `65 → 63`, D10 `57 → 49` and D11 `377 → 232`; the
+/// sample's D9 `24 → 22`, D10 `31 → 22` and D11 `195 → 107`.
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -56,9 +60,9 @@ extension Map3DPlacementAuditBaseline {
         d6: 0,
         d7: 13,
         d8: 0,
-        d9: 24,
-        d10: 31,
-        d11: 195
+        d9: 22,
+        d10: 22,
+        d11: 107
     )
 
     static let wholeHongKong = CountryCounts(
@@ -72,10 +76,10 @@ extension Map3DPlacementAuditBaseline {
         d4: 5,
         d5: 4,
         d6: 0,
-        d7: 30,
+        d7: 26,
         d8: 0,
-        d9: 65,
-        d10: 57,
-        d11: 377
+        d9: 63,
+        d10: 49,
+        d11: 232
     )
 }

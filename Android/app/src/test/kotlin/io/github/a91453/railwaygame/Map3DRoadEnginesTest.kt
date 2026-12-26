@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import io.github.a91453.railwaygame.Map3DRoadBedEngine as Bed
 import io.github.a91453.railwaygame.Map3DRoadBridgeBuilderEngine as Bridge
 import io.github.a91453.railwaygame.Map3DRoadMarkingsEngine as Markings
+import io.github.a91453.railwaygame.Map3DRoadSlopeEngine as Slope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -18,11 +19,12 @@ import kotlin.math.sin
  * Decision 2219: 1:1 Android ports of three Map3D road rule files in `Sources/GamePresentation/`:
  *
  * - `Map3DRoadBed.swift` -> [Map3DRoadBedEngine]
+ * - `Map3DRoadSlope.swift` -> [Map3DRoadSlopeEngine] (decision 2255)
  * - `Map3DRoadMarkings.swift` -> [Map3DRoadMarkingsEngine]
  * - `Map3DRoadBridgeBuilder.swift` -> [Map3DRoadBridgeBuilderEngine]
  *
  * Includes:
- * 1. Raw and comment/whitespace-stripped SHA-256 source locks for all three Swift files;
+ * 1. Raw and comment/whitespace-stripped SHA-256 source locks for all four Swift files;
  * 2. Constant locks directly parsed from the Swift sources;
  * 3. Single top-level `internal object` and JDK 17 deterministic API guards;
  * 4. Three cross-language Swift 6.4.4 golden sweeps against the unmodified `GamePresentation`
@@ -157,8 +159,12 @@ class Map3DRoadEnginesTest {
     fun swiftSourcesMatchRawAndBareSha256Locks() {
         val locks = mapOf(
             "Map3DRoadBed.swift" to (
-                "9c6df844f659b24df9eb22fcb23a3b37227518b04808312e71885e5da8e37755" to
-                    "c4c4d138c17ea0ad66abda73226ec53cc7b28afb0a86137da6a86acbcc598b8c"
+                "89997f22e8cc0bf2812f839b9355272cce4348a96bf37ceb3ec82964277eae81" to
+                    "2ecd93c09eb5cc34860a7d87d71294ccfbf90cac37c6886a81946f09a55e65db"
+                ),
+            "Map3DRoadSlope.swift" to (
+                "4906098f3012da5e98b059f40baaefb1945ce61b9c7e8f915e733d7cc4ac8c09" to
+                    "79bbe3179f263ca314a6d550d9aa049acc656c884eb159e91ff6bcfb854d69ab"
                 ),
             "Map3DRoadMarkings.swift" to (
                 "2c839c19585a91f658c89563e93ccec8f7a19c4ca4822349c18b772d13155edb" to
@@ -213,6 +219,24 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bedSwift, "maxSurveyFill").toFloat(), Bed.MAX_SURVEY_FILL, 0f)
         assertEquals(swiftDouble(bedSwift, "parallelSyncLimit").toFloat(), Bed.PARALLEL_SYNC_LIMIT, 0f)
         assertEquals(swiftDouble(bedSwift, "cell"), Bed.CELL, 0.0)
+
+        val slopeSwift = swiftFile("Map3DRoadSlope.swift")
+        assertEquals(swiftDouble(slopeSwift, "block"), Slope.BLOCK, 0.0)
+        assertEquals(swiftDouble(slopeSwift, "blockMargin"), Slope.BLOCK_MARGIN, 0.0)
+        assertEquals(swiftDouble(slopeSwift, "deepestCut").toFloat(), Slope.DEEPEST_CUT, 0f)
+        assertEquals(swiftDouble(slopeSwift, "tallestFill").toFloat(), Slope.TALLEST_FILL, 0f)
+        assertEquals(swiftDouble(slopeSwift, "surveyedCut").toFloat(), Slope.SURVEYED_CUT, 0f)
+        assertEquals(swiftDouble(slopeSwift, "steepening").toFloat(), Slope.STEEPENING, 0f)
+        assertEquals(swiftDouble(slopeSwift, "steepenings").toInt(), Slope.STEEPENINGS)
+        assertEquals(swiftDouble(slopeSwift, "steepeningEase").toFloat(), Slope.STEEPENING_EASE, 0f)
+        assertEquals(swiftDouble(slopeSwift, "slopeGive").toFloat(), Slope.SLOPE_GIVE, 0f)
+        assertEquals(swiftDouble(slopeSwift, "levelGive").toFloat(), Slope.LEVEL_GIVE, 0f)
+        assertEquals(swiftDouble(slopeSwift, "spikeWidth"), Slope.SPIKE_WIDTH, 0.0)
+        assertEquals(swiftDouble(slopeSwift, "spikeKept").toFloat(), Slope.SPIKE_KEPT, 0f)
+        assertEquals(swiftDouble(slopeSwift, "cornerReach"), Slope.CORNER_REACH, 0.0)
+        assertEquals(swiftDouble(slopeSwift, "cornerShare"), Slope.CORNER_SHARE, 0.0)
+        assertEquals(swiftDouble(slopeSwift, "tunnelLevel"), Slope.TUNNEL_LEVEL, 0.0)
+        assertEquals(swiftDouble(slopeSwift, "tunnelEase"), Slope.TUNNEL_EASE, 0.0)
 
         val markSwift = swiftFile("Map3DRoadMarkings.swift")
         assertEquals(swiftDouble(markSwift, "crosswalkDepth"), Markings.CROSSWALK_DEPTH, 0.0)
@@ -340,7 +364,7 @@ class Map3DRoadEnginesTest {
         )
         val topDecl = Regex("""^(internal |private |public )?(data |sealed |enum |value )?(class|object|interface|fun|val|var|typealias)\b.*""")
 
-        for (name in listOf("Map3DRoadBedEngine", "Map3DRoadMarkingsEngine", "Map3DRoadBridgeBuilderEngine")) {
+        for (name in listOf("Map3DRoadBedEngine", "Map3DRoadSlopeEngine", "Map3DRoadMarkingsEngine", "Map3DRoadBridgeBuilderEngine")) {
             val raw = repoFile("Android/app/src/main/kotlin/io/github/a91453/railwaygame/$name.kt")
             val top = raw.lines().filter { topDecl.matches(it) }
             assertEquals("$name must expose exactly one top-level internal object", listOf("internal object $name {"), top)
@@ -363,7 +387,7 @@ class Map3DRoadEnginesTest {
 
     /**
      * Swift 6.4.4, unmodified `GamePresentation.Map3DScene.Builder` (`roadBed`, `level`, `found`,
-     * `tops`, `bedCuts`, `appendOwnRoadBeds`, `addRoadBedWalls`), 1,079 lines, IEEE-754 decimal
+     * `tops`, `bedCuts`, `appendOwnRoadBeds`, `addRoadBedWalls`), 1,245 lines, IEEE-754 decimal
      * bit patterns + LF, UTF-8 SHA-256.
      */
     @Test
@@ -496,9 +520,61 @@ class Map3DRoadEnginesTest {
             }
         }
 
-        assertEquals("RoadBed sweep lines", 1_079, lines.size)
+        assertEquals("RoadBed sweep lines", 1_245, lines.size)
         val payload = lines.joinToString("\n") + "\n"
-        assertEquals("1b021e9a9d7dedca05d3d858e20165ce4247591973f3c5b9f70b274ec6649c5d", sha256(payload))
+        assertEquals("85b9975017742608cc88be24a00aaddc25a22e4ba25c77fcd1414b5bf6334013", sha256(payload))
+    }
+
+    /**
+     * Decision 2255: Swift 6.4.4, unmodified `Map3DRoadSlope.withoutSpikes` and `Map3DScene.Builder.roadBed`
+     * over ground too steep for the roads (every class, crossings, a tile's edge, a tunnel's mouths, a bridge,
+     * a level crossing, buildings beside the road): IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepRoadSlope() {
+        val lines = mutableListOf<String>()
+        for (seed in 0 until 40) {
+            val count = 3 + seed * 4
+            val along = List(count) { it * (0.5 + (seed % 5) * 0.75) }
+            val levels = List(count) { (((it * 37 + seed * 11) % 23) * 0.25f) + it * (seed % 7) * 0.1f }
+            lines.add("RS|SP $seed " + Slope.withoutSpikes(levels, along).joinToString(",") { fBits(it).toString() })
+        }
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(pts: List<Pair<Double, Double>>, kind: Bed.RoadKind, ramp: Boolean = false, level: Int = 0): Bed.Road =
+            Bed.Road(kind = kind, isRamp = ramp, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+        val roads = listOf(
+            road(listOf(60.0 to 200.0, 512.0 to 200.0), Bed.RoadKind.TRUNK),
+            road(listOf(512.0 to 200.0, 960.0 to 200.0), Bed.RoadKind.TRUNK),
+            road(listOf(60.0 to 212.0, 960.0 to 212.0), Bed.RoadKind.TRUNK),
+            road(listOf(300.0 to 60.0, 300.0 to 900.0), Bed.RoadKind.PRIMARY),
+            road(listOf(120.0 to 460.0, 700.0 to 640.0), Bed.RoadKind.SECONDARY),
+            road(listOf(80.0 to 700.0, 480.0 to 420.0, 940.0 to 560.0), Bed.RoadKind.TERTIARY),
+            road(listOf(300.0 to 330.0, 620.0 to 330.0), Bed.RoadKind.MINOR),
+            road(listOf(620.0 to 330.0, 700.0 to 420.0, 900.0 to 420.0), Bed.RoadKind.MINOR),
+            road(listOf(300.0 to 760.0, 560.0 to 800.0), Bed.RoadKind.SERVICE),
+            road(listOf(560.0 to 800.0, 700.0 to 800.0), Bed.RoadKind.SERVICE, level = 1),
+            road(listOf(700.0 to 800.0, 960.0 to 760.0), Bed.RoadKind.SERVICE),
+            road(listOf(60.0 to 940.0, 960.0 to 900.0), Bed.RoadKind.MOTORWAY),
+            road(listOf(120.0 to 215.0, 260.0 to 600.0), Bed.RoadKind.SECONDARY, ramp = true),
+        )
+        for (steepness in 1..4) {
+            val drawnGround = makeDrawnGround { col, row -> 30 + ((col * 5 + row * 3) % 7) * steepness * 2 + col * steepness }
+            val tracks = straightTrackPieces(420f, 260f, 420f, 700f, drawnGround(420f, 455f), drawnGround)
+            val builder = Bed.Builder(drawnGround = drawnGround, trackCover = Bed.TrackCover.fromPieces(tracks))
+            builder.roadBed.buildingGuard.add(
+                listOf(Bed.Point(306.0, 520.0), Bed.Point(330.0, 520.0), Bed.Point(330.0, 560.0), Bed.Point(306.0, 560.0)),
+            )
+            val map = baseMapFrom(roads).copy(tunnelEnds = listOf(Bed.Point(960.0, 760.0), Bed.Point(60.0, 200.0)))
+            for ((idx, p) in builder.buildRoadBed(map).pieces.withIndex()) {
+                lines.add(
+                    "RS|P $steepness $idx ${p.along.joinToString(",") { dBits(it).toString() }} " +
+                        "${p.levels.joinToString(",") { fBits(it).toString() }} ${p.bent.joinToString("") { if (it) "1" else "0" }}",
+                )
+            }
+        }
+        assertEquals("RoadSlope sweep lines", 92, lines.size)
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("6b87bc5134c763d70795f72668e99ca102d427e3d8ad097fd2b4fea67dd99e7c", sha256(payload))
     }
 
     /**

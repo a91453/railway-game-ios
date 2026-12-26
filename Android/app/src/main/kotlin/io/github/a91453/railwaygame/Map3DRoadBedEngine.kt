@@ -188,6 +188,8 @@ internal object Map3DRoadBedEngine {
         val roads: List<Road> = emptyList(),
         val groundRoads: List<GroundRoad> = emptyList(),
         val bridges: List<BridgeInput> = emptyList(),
+        /** Where a road goes into a tunnel (`Map3DBaseMap.tunnelEnds`' points). */
+        val tunnelEnds: List<Point> = emptyList(),
     )
 
     data class WorldPoint2D(val x: Double, val y: Double)
@@ -1288,6 +1290,15 @@ internal object Map3DRoadBedEngine {
         RoadKind.MINOR, RoadKind.SERVICE -> 0.105
     }
 
+    /** Decision 2255: the steepest a road is drawn off a bridge. */
+    fun steepest(kind: RoadKind): Double = when (kind) {
+        RoadKind.MOTORWAY -> 0.045
+        RoadKind.TRUNK -> 0.05
+        RoadKind.PRIMARY, RoadKind.SECONDARY -> 0.06
+        RoadKind.TERTIARY -> 0.08
+        RoadKind.MINOR, RoadKind.SERVICE -> 0.09
+    }
+
     fun level(along: List<Double>, levels: List<Float>, at: Double): Float {
         if (levels.isEmpty()) return 0f
         if (levels.size <= 1) return levels[0]
@@ -1608,18 +1619,12 @@ internal object Map3DRoadBedEngine {
                 }
             }
 
-            // 3. Longitudinal LOESS (weighted local linear fit) across each road & collinear continuations.
-            val smoothed = ArrayList<MutableList<Float>>(raw.size)
-            for (row in raw) smoothed.add(row.toMutableList())
-
-            for (r in result.pieces.indices) {
-                if (result.pieces[r].onBridge || result.pieces[r].kind == RoadKind.MOTORWAY || alongs[r].size < 2) continue
-                val isSurvey = surveyHits[r].contains(true)
-                val radius = if (isSurvey) SURVEY_RADIUS else SMOOTH_RADIUS
-                val sigma = if (isSurvey) SURVEY_SIGMA else SMOOTH_SIGMA
-                val inv2s2 = -0.5 / (sigma * sigma)
+            /**
+             * Piece `r`'s heights along it, with those of the roads it carries on into for `radius` metres
+             * past each end, and where its own begin among them.
+             */
+            fun extended(r: Int, radius: Double): Triple<List<Double>, List<Float>, Int> {
                 val myLength = alongs[r][alongs[r].size - 1]
-
                 val extS = mutableListOf<Double>()
                 val extY = mutableListOf<Float>()
                 val visited = LinkedHashSet<Int>()
@@ -1690,6 +1695,31 @@ internal object Map3DRoadBedEngine {
                     }
                     fwdOffset += lLen
                 }
+                return Triple(extS, extY, myStartIdx)
+            }
+
+            // Decision 2255: the elevation data's lone peaks and pits are no road's, across a road's pieces.
+            val filtered = result.pieces.indices.map { r ->
+                if (result.pieces[r].onBridge || result.pieces[r].kind == RoadKind.MOTORWAY || alongs[r].size < 2) {
+                    raw[r]
+                } else {
+                    val (along, levels, own) = extended(r, Map3DRoadSlopeEngine.SPIKE_WIDTH * 2)
+                    Map3DRoadSlopeEngine.withoutSpikes(levels, along).subList(own, own + raw[r].size).toMutableList()
+                }
+            }
+            for (r in filtered.indices) raw[r] = filtered[r]
+
+            // 3. Longitudinal LOESS (weighted local linear fit) across each road & collinear continuations.
+            val smoothed = ArrayList<MutableList<Float>>(raw.size)
+            for (row in raw) smoothed.add(row.toMutableList())
+
+            for (r in result.pieces.indices) {
+                if (result.pieces[r].onBridge || result.pieces[r].kind == RoadKind.MOTORWAY || alongs[r].size < 2) continue
+                val isSurvey = surveyHits[r].contains(true)
+                val radius = if (isSurvey) SURVEY_RADIUS else SMOOTH_RADIUS
+                val sigma = if (isSurvey) SURVEY_SIGMA else SMOOTH_SIGMA
+                val inv2s2 = -0.5 / (sigma * sigma)
+                val (extS, extY, myStartIdx) = extended(r, radius)
 
                 var lo = 0
                 var hi = 0
@@ -2284,6 +2314,153 @@ internal object Map3DRoadBedEngine {
                         applyAnchors(r, combined)
                     }
                 }
+            }
+
+            // 4e. Decision 2255: hold each road to its class's grade, the higher classes first.
+            // Beside each sample, the road running along with it (as in 4d).
+            fun beside(r: Int, i: Int): List<Pair<Int, Double>> {
+                val p = places[r][i]
+                val way = ways[r][i]
+                val found = mutableListOf<Pair<Int, Double>>()
+                for ((other, seg) in segCells[segKey(p.x, p.z)].orEmpty()) {
+                    if (other == r || chainPrev[r]?.piece == other || chainNext[r]?.piece == other) continue
+                    val op = result.pieces[other]
+                    val a = op.points[seg - 1]
+                    val b = op.points[seg]
+                    val dx = b.x - a.x
+                    val dz = b.z - a.z
+                    val len = SwiftMath.hypot(dx, dz)
+                    if (!(len > 0.01)) continue
+                    val share = ((p.x - a.x) * dx + (p.z - a.z) * dz) / (len * len)
+                    if (!(share >= 0.0 && share <= 1.0) || !(abs(dx * way.x + dz * way.z) >= 0.85 * len)) continue
+                    if (!(SwiftMath.hypot(a.x + dx * share - p.x, a.z + dz * share - p.z) <= result.pieces[r].half + op.half + JOIN)) continue
+                    found.add(other to (op.distances[seg - 1] + len * share))
+                }
+                return found
+            }
+            class RoadMeeting(val own: Double, val other: Int, val there: Double)
+            val roadMeetings = Array(result.pieces.size) { mutableListOf<RoadMeeting>() }
+            for (junction in junctions) {
+                for (m in junction.members) {
+                    for (o in junction.members) if (o.piece != m.piece) roadMeetings[m.piece].add(RoadMeeting(m.s, o.piece, o.s))
+                }
+            }
+            for ((chained, atStart) in listOf(chainPrev to true, chainNext to false)) {
+                for ((r, link) in chained.withIndex()) {
+                    if (link == null || alongs[r].isEmpty() || alongs[link.piece].isEmpty()) continue
+                    val end = alongs[r][alongs[r].size - 1]
+                    val there = alongs[link.piece][alongs[link.piece].size - 1]
+                    roadMeetings[r].add(RoadMeeting(if (atStart) 0.0 else end, link.piece, if (link.reverse == atStart) 0.0 else there))
+                }
+            }
+            val levelPieces = result.pieces.indices.filter { !result.pieces[it].onBridge && places[it].size >= 2 }
+            val firstNode = IntArray(result.pieces.size) { -1 }
+            var nodeCount = 0
+            for (r in levelPieces) {
+                firstNode[r] = nodeCount
+                nodeCount += places[r].size
+            }
+            val slope = Map3DRoadSlopeEngine.Slope()
+            // The two samples of piece `r` either side of `s`, and how far between them it is.
+            fun between(r: Int, s: Double): Triple<Int, Int, Float> {
+                val along = alongs[r]
+                val near = nearestSampleIndex(r, s)
+                val low = minOf(maxOf(if (along[near] > s) near - 1 else near, 0), along.size - 2)
+                val share = (s - along[low]) / SwiftMath.max(along[low + 1] - along[low], 1e-6)
+                return Triple(firstNode[r] + low, firstNode[r] + low + 1, SwiftMath.min(SwiftMath.max(share, 0.0), 1.0).toFloat())
+            }
+            // A road keeps its height where a bridge begins: the bridge's own slope hangs on it.
+            val abutments = Array(result.pieces.size) { LinkedHashSet<Int>() }
+            for (bridge in result.pieces) {
+                if (!bridge.onBridge) continue
+                for (p in listOf(bridge.points[0], bridge.points[bridge.points.size - 1])) {
+                    for ((r, seg) in segCells[segKey(p.x, p.z)].orEmpty()) {
+                        if (firstNode[r] < 0) continue
+                        val a = result.pieces[r].points[seg - 1]
+                        val near = SwiftMath.nearest(p, a, result.pieces[r].points[seg])
+                        if (!(near.distance <= 0.8)) continue
+                        val i = between(r, result.pieces[r].distances[seg - 1] + SwiftMath.hypot(near.point.x - a.x, near.point.z - a.z))
+                        if (i.third < 1f) abutments[r].add(i.first - firstNode[r])
+                        if (i.third > 0f) abutments[r].add(i.second - firstNode[r])
+                    }
+                }
+            }
+            for (r in levelPieces) {
+                val piece = result.pieces[r]
+                val own = firstNode[r]
+                val along = alongs[r]
+                val stays = piece.kind == RoadKind.MOTORWAY
+                val grade = steepest(piece.kind)
+                val plateaus = pieceAnchors[r].filter { it.plateau > 0.0 }
+                val hasPavement = piece.kind.sidewalk() > 0f && !piece.isRamp
+                val mouths = listOf(0, along.size - 1).filter { i ->
+                    map.tunnelEnds.any { SwiftMath.hypot(it.x - places[r][i].x, it.z - places[r][i].z) <= 0.8 }
+                }.map { along[it] }
+                for (i in along.indices) {
+                    val p = places[r][i]
+                    val h = smoothed[r][i]
+                    var lowest = h
+                    var highest = h
+                    val held = stays || railPinned[r].contains(i) || abutments[r].contains(i) ||
+                        (hasFixedLevels && fixedLevel(p)?.isGround == true)
+                    if (!held) {
+                        val ground = drawnGround(p.x.toFloat(), p.z.toFloat())
+                        val base = if (surveyHits[r][i]) SwiftMath.min(ground, h) else ground
+                        highest = SwiftMath.max(h, base + Map3DRoadSlopeEngine.TALLEST_FILL)
+                        // Neither under the water's edge nor through a building.
+                        val bank = bankGround(p.x.toFloat(), p.z.toFloat()) - ground > 0.3f
+                        if (!bank && !result.buildingGuard.clampReaches(p, ways[r][i], piece.half, piece.half, piece.half).blocked) {
+                            lowest = SwiftMath.min(ground - Map3DRoadSlopeEngine.DEEPEST_CUT, h - Map3DRoadSlopeEngine.SURVEYED_CUT)
+                        }
+                    }
+                    slope.nodes.add(Map3DRoadSlopeEngine.Node(originX / METRE + p.x, originY / METRE + p.z, h, lowest, highest, piece.priority))
+                    if (i == 0 || stays) continue
+                    val length = along[i] - along[i - 1]
+                    val middle = (along[i] + along[i - 1]) / 2.0
+                    var climb = grade * length
+                    if (plateaus.any { abs(it.s - middle) <= it.plateau }) {
+                        climb = 0.0
+                    } else if (hasPavement && plateaus.any { abs(it.s - middle) <= it.plateau + Map3DRoadSlopeEngine.CORNER_REACH }) {
+                        climb *= Map3DRoadSlopeEngine.CORNER_SHARE
+                    }
+                    for (mouth in mouths) {
+                        val out = (abs(middle - mouth) - Map3DRoadSlopeEngine.TUNNEL_LEVEL) / Map3DRoadSlopeEngine.TUNNEL_EASE
+                        climb *= SwiftMath.min(SwiftMath.max(out, 0.0), 1.0)
+                    }
+                    slope.links.add(Map3DRoadSlopeEngine.Link(own + i - 1, own + i, climb.toFloat(), length.toFloat()))
+                }
+                if (stays) continue
+                for (meeting in roadMeetings[r]) {
+                    val other = meeting.other
+                    if (firstNode[other] < 0) continue
+                    val i = nearestSampleIndex(r, meeting.own)
+                    if (result.pieces[other].priority == piece.priority) {
+                        if (other <= r) continue
+                        val j = nearestSampleIndex(other, meeting.there)
+                        slope.links.add(Map3DRoadSlopeEngine.Link(own + i, firstNode[other] + j, 0f, 0f))
+                    } else if (result.pieces[other].priority > piece.priority) {
+                        val there = between(other, meeting.there)
+                        slope.meetings.add(Map3DRoadSlopeEngine.Meeting(own + i, there.first, there.second, there.third))
+                    }
+                }
+                for (i in along.indices) {
+                    for ((other, s) in beside(r, i)) {
+                        if (firstNode[other] < 0) continue
+                        if (!(abs(level(alongs[other], smoothed[other], s) - smoothed[r][i]) <= MERGED)) continue
+                        if (result.pieces[other].priority == piece.priority) {
+                            val j = nearestSampleIndex(other, s)
+                            slope.links.add(Map3DRoadSlopeEngine.Link(own + i, firstNode[other] + j, abs(smoothed[other][j] - smoothed[r][i]), 0f))
+                        } else if (result.pieces[other].priority > piece.priority) {
+                            val there = between(other, s)
+                            slope.meetings.add(Map3DRoadSlopeEngine.Meeting(own + i, there.first, there.second, there.third))
+                        }
+                    }
+                }
+            }
+            val levelledRoads = slope.levelled()
+            for (r in levelPieces) {
+                if (result.pieces[r].kind == RoadKind.MOTORWAY) continue
+                for (i in smoothed[r].indices) smoothed[r][i] = levelledRoads[firstNode[r] + i]
             }
 
             // 5. Align bridge ends cleanly with adjoining ground road elevations
