@@ -256,6 +256,9 @@ public enum Map3DTrainDoors {
         add(Map3DMTRSouthIslandLine.key, meshes: ["head": "mtr-south-island-line-cab", "car": "mtr-south-island-line-pantograph",
                                                   "panto": "mtr-south-island-line-pantograph",
                                                   "tail": "mtr-south-island-line-cab"], turning: back)
+        // Decision 2239: Hong Kong's urban line train.
+        add(Map3DMTRUrbanLine.key, meshes: ["head": "mtr-urban-line-cab", "car": "mtr-urban-line-car",
+                                            "panto": "mtr-urban-line-pantograph", "tail": "mtr-urban-line-cab"], turning: back)
         add(Map3DGuidedMonorail.key, meshes: ["head": Map3DGuidedMonorail.cab, "car": Map3DGuidedMonorail.middle,
                                               "tail": Map3DGuidedMonorail.cab], turning: back, lift: Map3DGuidedMonorail.lift)
         add(Map3DJRWest223.key, meshes: ["head": "jr-west-223-2000-cab", "car": "jr-west-223-2000-mid",

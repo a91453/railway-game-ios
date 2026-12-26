@@ -485,12 +485,14 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// whole map, bought in turn, takes minutes: decision 1849 has it).
     /// The Nankai Airport Line's moved with decision 2049, which holds it
     /// to an island beside the Kansai Airport Line at Rinku Town and the
-    /// airport; the other three are as they were.
+    /// airport. The Haruka's moved with decision 2236, which lays it level at
+    /// 10 m on Sky Gate Bridge R and brings its viaduct down to it; the other
+    /// two are as they were.
     func testKansaisStoreysAndLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineDualGroundTests.game(.kansai, flat: false, everything: true),
             [
-                ("jrwest:HRK", "79c5f3a2351ed571"),
+                ("jrwest:HRK", "33b301ac1e4390d2"),
                 ("nankai:NKA", "ee733df2dff90b83"),
                 ("osakametro:M", "5b9bbfe04b4b850d"),
                 ("tokaidoshinkansen:TK", "456724fc9bd591f"),

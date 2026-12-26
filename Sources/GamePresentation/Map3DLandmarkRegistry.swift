@@ -38,9 +38,10 @@ public struct Map3DLandmarkRegistration: Sendable {
     public let sink: Float
     /// BRIDGE-LANDMARK-DECK: a road bridge's road surface over its model's
     /// foot (metres), or `nil` for a landmark no road crosses: its deck
-    /// is set level with the drawn ground at its two ends (their mean),
-    /// and the real map's own bridge under it is left out
-    /// (``Map3DBaseMap/leavingOut(_:)``).
+    /// is set level with the banks at its two ends (their mean, and over
+    /// the water between them: decision 2237), the roads that end there
+    /// come up or down to it, and the real map's own bridge under it is
+    /// left out (``Map3DBaseMap/leavingOut(_:)``).
     public let deck: Float?
     /// The colour of each of its mesh's materials, in the order
     /// `glb_to_swift.py --materials` gave them: ``Map3DPalette``'s.
@@ -339,6 +340,13 @@ public struct Map3DStationLandmark: Sendable {
     /// from, on the real tracks; its origin stays there.
     public let middle: (x: Float, y: Float)
 
+    /// Decision 2234: whether what of it is between the cars of two tracks
+    /// side by side (``Map3DScene/Builder/tracksTogether``) is cut away
+    /// with what is in their way, a model whose own tracks are a platform's
+    /// width from the game's: the edge of Izumi's eastern platform had
+    /// stood as a wall between the two.
+    public let clearsBetweenTracks: Bool
+
     /// Decision 2222: how far beside its plan, metres, the middle of a
     /// platform of its station may be for the game to leave out its own
     /// building, entrances and canopies there; 0 for a platform it stands
@@ -349,7 +357,7 @@ public struct Map3DStationLandmark: Sendable {
 
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false,
-                middle: (x: Float, y: Float) = (0, 0), platformReach: Float = 0) {
+                middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
@@ -358,6 +366,7 @@ public struct Map3DStationLandmark: Sendable {
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
         self.middle = middle
+        self.clearsBetweenTracks = clearsBetweenTracks
         self.platformReach = platformReach
     }
 }

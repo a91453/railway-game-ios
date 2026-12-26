@@ -1,71 +1,71 @@
 {
   "comment" : "Decision 782: the models of the registered train mtrUrbanLine (Map3DMTRUrbanLine): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "1266182caf88d1ec",
+  "lamps" : "7647f71fdb8a0aa4",
   "models" : {
     "light-set-mtrUrbanLine-car" : {
-      "hash" : "de41e70d5a350dd",
-      "triangles" : 72
+      "hash" : "724abfc3c4ad4e81",
+      "triangles" : 216
     },
     "light-set-mtrUrbanLine-head" : {
-      "hash" : "8ef9ad8703df5e45",
-      "triangles" : 72
+      "hash" : "4054e26501d6b6b8",
+      "triangles" : 216
     },
     "light-set-mtrUrbanLine-panto" : {
-      "hash" : "de41e70d5a350dd",
-      "triangles" : 72
+      "hash" : "724abfc3c4ad4e81",
+      "triangles" : 216
     },
     "light-set-mtrUrbanLine-tail" : {
-      "hash" : "7f8fc9322ada6a45",
-      "triangles" : 72
+      "hash" : "161010799e1937b8",
+      "triangles" : 216
     },
     "light-set-mtrUrbanLineFar-car" : {
-      "hash" : "8efadb91d9cac34d",
-      "triangles" : 32
+      "hash" : "a4a6616396437005",
+      "triangles" : 56
     },
     "light-set-mtrUrbanLineFar-head" : {
-      "hash" : "8e8c400be917ae7d",
-      "triangles" : 32
+      "hash" : "7ff608a790591ec1",
+      "triangles" : 56
     },
     "light-set-mtrUrbanLineFar-panto" : {
-      "hash" : "8efadb91d9cac34d",
-      "triangles" : 32
+      "hash" : "a4a6616396437005",
+      "triangles" : 56
     },
     "light-set-mtrUrbanLineFar-tail" : {
-      "hash" : "3a7fbf5572f1227d",
-      "triangles" : 32
+      "hash" : "2f373125a354c1c1",
+      "triangles" : 56
     },
     "set-mtrUrbanLine-car" : {
-      "hash" : "43c5e2a8a5bda6a9",
-      "triangles" : 7082
+      "hash" : "59e8940f9c90960b",
+      "triangles" : 3364
     },
     "set-mtrUrbanLine-head" : {
-      "hash" : "c29363d962364004",
-      "triangles" : 8915
+      "hash" : "4ed317c2da9e7d9a",
+      "triangles" : 4736
     },
     "set-mtrUrbanLine-panto" : {
-      "hash" : "593aaa76e591ae7a",
-      "triangles" : 7226
+      "hash" : "f077a673d0a47c07",
+      "triangles" : 3580
     },
     "set-mtrUrbanLine-tail" : {
-      "hash" : "8e6ca0d0835142e",
-      "triangles" : 8915
+      "hash" : "60ac7a3b86b63c3d",
+      "triangles" : 4736
     },
     "set-mtrUrbanLineFar-car" : {
-      "hash" : "8adf77b9a078d108",
-      "triangles" : 2338
+      "hash" : "85926169d25b13e6",
+      "triangles" : 1296
     },
     "set-mtrUrbanLineFar-head" : {
-      "hash" : "b184837814141403",
-      "triangles" : 3125
+      "hash" : "d4b45053ea7a12ef",
+      "triangles" : 1816
     },
     "set-mtrUrbanLineFar-panto" : {
-      "hash" : "f305c672cbf540f8",
-      "triangles" : 2434
+      "hash" : "72b844a8bee290a1",
+      "triangles" : 1368
     },
     "set-mtrUrbanLineFar-tail" : {
-      "hash" : "7114965071599f07",
-      "triangles" : 3125
+      "hash" : "9302ed60385a3007",
+      "triangles" : 1816
     }
   }
 }

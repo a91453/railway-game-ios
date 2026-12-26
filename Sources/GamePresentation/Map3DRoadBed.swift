@@ -56,6 +56,9 @@ struct Map3DRoadBed: Sendable {
 
     /// How far apart a bed's samples lie, metres.
     static let step: Double = 2
+    /// Decision 2237: how far a road that ends on a landmark bridge lies under its deck, metres,
+    /// so the deck shows where the two overlap.
+    static let underDeck: Float = 0.03
     /// How far under the highest ground across a road its bed sits (to leave kerbs flush).
     static let slack: Float = 0.15
     /// Steepest ramp on side streets / junctions where grade isn't gentler, m/m.
@@ -103,6 +106,8 @@ struct Map3DRoadBed: Sendable {
     var cells: [Map3DScene.ChunkKey: [(piece: Int, index: Int)]] = [:]
     /// Cut corridors for non-motorway ground roads (vertical retaining walls; clips terrain & cover only).
     var cuts = Map3DTrenches()
+    /// Decision 2237: where a road ends on a landmark bridge's deck.
+    var deckEnds: [Point] = []
 
     /// Building footprint spatial index used to keep road cuts and cut walls from slicing buildings or plinths.
     struct BuildingGuard: Sendable {
@@ -965,6 +970,61 @@ extension Map3DScene.Builder {
             }
         }
 
+        // Decision 2237: the roads that end on a landmark bridge brought to its deck.
+        var deckAnchors: [Int: [(s: Double, target: Float, plateau: Double)]] = [:]
+        bringRoadsToDecks()
+
+        /// Raises (or lowers) each road that ends on a landmark bridge to its deck, and with it
+        /// every road joined to it, by less the further along them, at no more than its grade.
+        func bringRoadsToDecks() {
+            let decks = bridgeDeckEnds()
+            guard !decks.isEmpty else { return }
+            for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && places[r].count >= 2 {
+                for isStart in [true, false] {
+                    let end = isStart ? 0 : places[r].count - 1, way = ways[r][end], sign = isStart ? 1.0 : -1.0
+                    guard let deck = decks.first(where: { $0.takes(places[r][end], away: (way.x * sign, way.z * sign)) }) else { continue }
+                    deckAnchors[r, default: []].append((alongs[r][end], deck.level - Bed.underDeck - result.pieces[r].lift, 0))
+                    result.deckEnds.append(places[r][end])
+                }
+            }
+            guard !deckAnchors.isEmpty else { return }
+            var links: [Int: [Map3DRoadReach.Link]] = [:]
+            func link(_ a: (piece: Int, s: Double), _ b: (piece: Int, s: Double)) {
+                links[a.piece, default: []].append(.init(at: a.s, road: b.piece, there: b.s))
+                links[b.piece, default: []].append(.init(at: b.s, road: a.piece, there: a.s))
+            }
+            for junction in junctions {
+                guard let first = junction.members.first else { continue }
+                for member in junction.members.dropFirst() { link((first.piece, first.s), (member.piece, member.s)) }
+            }
+            for (r, chained) in chainNext.enumerated() {
+                guard let next = chained, let end = alongs[r].last, let there = alongs[next.piece].last else { continue }
+                link((r, end), (next.piece, next.reverse ? there : 0))
+            }
+            for (r, chained) in chainPrev.enumerated() {
+                guard let previous = chained, let there = alongs[previous.piece].last else { continue }
+                link((r, 0), (previous.piece, previous.reverse ? 0 : there))
+            }
+            let starts = deckAnchors.keys.sorted().flatMap { r in deckAnchors[r]!.map { (piece: r, s: $0.s, target: $0.target) } }
+            let reached = starts.map { Map3DRoadReach(from: $0.piece, at: $0.s, limit: Bed.reach, links: links) }
+            // Two carriageways onto one deck bring each other along: a few rounds settle them.
+            for _ in 0..<4 {
+                for (start, reach) in zip(starts, reached) {
+                    let delta = start.target - smoothed[start.piece][nearestSampleIndex(piece: start.piece, targetS: start.s)]
+                    guard abs(delta) > 0.01 else { continue }
+                    let grade = Bed.transitionGrade(for: result.pieces[start.piece].kind, ramp: result.pieces[start.piece].isRamp)
+                    let length = min(Bed.reach, max(Bed.junctionMinReach, 1.5 * abs(Double(delta)) / grade))
+                    for r in reach.arrivals.keys.sorted() where result.pieces[r].kind != .motorway {
+                        for i in alongs[r].indices where !railPinned[r].contains(i) {
+                            guard let travelled = reach.distance(on: r, at: alongs[r][i]), travelled < length else { continue }
+                            let u = travelled / length
+                            smoothed[r][i] += delta * Float(1 - u * u * (3 - 2 * u))
+                        }
+                    }
+                }
+            }
+        }
+
         // 4d. Resolve road junctions strictly from Tier 100 (rail) then highest road class down to lowest.
         func railNear(_ r: Int, at s: Double) -> Float? {
             guard !railTargets[r].isEmpty else { return nil }
@@ -980,7 +1040,7 @@ extension Map3DScene.Builder {
         func effectivePriority(_ r: Int, at s: Double) -> Int {
             railNear(r, at: s) != nil ? 100 : result.pieces[r].priority
         }
-        var pieceAnchors: [[(s: Double, target: Float, plateau: Double)]] = Array(repeating: [], count: result.pieces.count)
+        var pieceAnchors: [[(s: Double, target: Float, plateau: Double)]] = result.pieces.indices.map { deckAnchors[$0] ?? [] }
         for rank in ([100] + Array((0...13).reversed())) {
             // Side-by-side divided carriageways (within parallelSyncLimit): match higher-priority neighbor
             for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway {
@@ -1509,6 +1569,20 @@ extension Map3DScene.Builder {
                     }
                 }
                 ended = edges[edges.count - 1]
+                // Decision 2237: the end of a filled road under a landmark bridge's deck closed too:
+                // the bridge's abutment is narrower than the road and its pavements.
+                for (place, sign) in [(0, Float(-1)), (stations.count - 1, 1)] {
+                    let end = place == 0 ? a : b
+                    guard place == 0 ? index == 1 : index == road.points.count - 1, Map3DRoadMarkings.inside(end, road.bounds),
+                          state.roadBed.deckEnds.contains(where: { abs($0.x - end.x) < 0.01 && abs($0.z - end.z) < 0.01 }),
+                          let one = edges[place][0], let other = edges[place][1], needsFill(one) || needsFill(other) else { continue }
+                    let back = Map3DPoint(Float(along.x), 0, Float(along.z)) * (-sign * Map3DRoadBed.wallThickness)
+                    func section(_ edge: Edge) -> RoadWallSection {
+                        let top = edge.top - Map3DPoint.up * Self.wallFoot
+                        return RoadWallSection(top: top, foot: min(edge.ground - Self.wallFoot, top.y - 0.01), back: back, drop: 0)
+                    }
+                    layWall(section(other), section(one), reversed: sign < 0, colour: look.colour)
+                }
                 for side in 0..<2 {
                     func kept(_ place: Int) -> Bool {
                         let station = stations[place]
