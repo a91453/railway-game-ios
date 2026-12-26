@@ -46,7 +46,7 @@ final class Map3DSaidaijiNaraTests: XCTestCase {
             let red = corners.indices.filter { model.vertices[$0].color == Map3DPalette.terracottaTile }.map { corners[$0] }
             XCTAssertGreaterThan(red.count, 20)
             XCTAssertTrue(red.allSatisfy { abs($0.x - 103) < 12 && abs($0.y - 6) < 12 })
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain || $0.layer == Map3DVertex.floodlit || $0.layer == Map3DVertex.glowing }, "it has no glass")
         }
     }
 

@@ -29,7 +29,7 @@ final class Map3DWongTaiSinTests: XCTestCase {
                                             (XCTUnwrap(vertices.map(\.z).min()), 0), (XCTUnwrap(vertices.map(\.z).max()), half.z)] {
                     XCTAssertEqual(found, wanted, accuracy: 0.02, "\(landmark.id) \(full)")
                 }
-                XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "\(landmark.id) has no glass")
+                XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain || $0.layer == Map3DVertex.floodlit || $0.layer == Map3DVertex.glowing }, "\(landmark.id) has no glass")
             }
         }
         for full in [true, false] {
