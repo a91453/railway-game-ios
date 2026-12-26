@@ -37,6 +37,7 @@ final class Map3DTaipeiMetro461Tests: XCTestCase {
         XCTAssertEqual(c371.reduce(0) { $0 + $1.length }, 141.7, accuracy: 0.6)
         let c381 = try XCTUnwrap(pack.layout(forType: "metroC381", count: 6))
         XCTAssertGreaterThan(c381[0].length, c381[1].length)
+        XCTAssertEqual(c381.reduce(0) { $0 + $1.length }, 141.42, accuracy: 0.001)
         let ring = try XCTUnwrap(pack.layout(forType: "circular610", count: 4))
         XCTAssertEqual(ring.reduce(0) { $0 + $1.length }, 68.4, accuracy: 1.0)
     }
@@ -62,12 +63,12 @@ final class Map3DTaipeiMetro461Tests: XCTestCase {
     /// The near units are the studies as they were (`hashes.lock.json`
     /// pins them too); the far flag only leaves parts out.
     /// Decision 2246: with the shared bogies and underfloor equipment, 452 to
-    /// 576 triangles more a C371 and 900 to 912 a C381, which had less.
+    /// 576 triangles more a C371; C381 uses its own rebuilt mesh (decision 2245).
     func testTheNearStudiesAreAsTheyWere() {
         let triangles = Dictionary(uniqueKeysWithValues: (Map3DC371.Unit.allCases.map { Map3DC371.model($0) }
             + Map3DC381.Unit.allCases.map { Map3DC381.model($0) }).map { ($0.name, $0.triangleCount) })
         XCTAssertEqual(triangles, ["c371-dm": 5_810, "c371-t": 2_764, "c371-m": 2_764, "c371-rear": 5_810,
-                                   "c381-dm": 7_876, "c381-t": 2_716, "c381-m": 2_716, "c381-rear": 7_876])
+                                   "c381-dm": 5_470, "c381-t": 3_568, "c381-m": 3_604, "c381-rear": 5_470])
         for unit in Map3DC371.Unit.allCases { XCTAssertEqual(Map3DC371.model(unit).vertices, Map3DC371.model(unit, far: false).vertices) }
     }
 

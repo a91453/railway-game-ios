@@ -142,20 +142,20 @@
       "triangles": 2764
     },
     "c381-dm": {
-      "hash": "24ff250acc47aa4e",
-      "triangles": 7876
+      "hash": "cd8fca70b8d4890d",
+      "triangles": 5470
     },
     "c381-m": {
-      "hash": "e9c898193955ec68",
-      "triangles": 2716
+      "hash": "b3d5239dcf389a8",
+      "triangles": 3604
     },
     "c381-rear": {
-      "hash": "b0d1fa786e243b7d",
-      "triangles": 7876
+      "hash": "cbc0eb9807591cdc",
+      "triangles": 5470
     },
     "c381-t": {
-      "hash": "7f4a769c9b718126",
-      "triangles": 2716
+      "hash": "aa30e9836e8d858b",
+      "triangles": 3568
     },
     "cablecar-cabin-crystal": {
       "hash": "2130b61597ea7f6a",
@@ -2278,36 +2278,36 @@
       "triangles": 88
     },
     "light-set-metroC381-car": {
-      "hash": "f4d5f88904c44c55",
-      "triangles": 128
+      "hash": "7671ed6154130c2c",
+      "triangles": 256
     },
     "light-set-metroC381-centre": {
-      "hash": "f4d5f88904c44c55",
-      "triangles": 128
+      "hash": "7671ed6154130c2c",
+      "triangles": 256
     },
     "light-set-metroC381-head": {
-      "hash": "30a3744c79393edd",
-      "triangles": 120
+      "hash": "26ef3687815621d9",
+      "triangles": 236
     },
     "light-set-metroC381-tail": {
-      "hash": "da5325e278a9673d",
-      "triangles": 120
+      "hash": "201ce02445d9f9d9",
+      "triangles": 236
     },
     "light-set-metroC381Far-car": {
-      "hash": "6f81c1e21ddb91bd",
-      "triangles": 96
+      "hash": "1684e829640e135",
+      "triangles": 64
     },
     "light-set-metroC381Far-centre": {
-      "hash": "6f81c1e21ddb91bd",
-      "triangles": 96
+      "hash": "1684e829640e135",
+      "triangles": 64
     },
     "light-set-metroC381Far-head": {
-      "hash": "b32e2ab7a0187c25",
-      "triangles": 88
+      "hash": "6fb53429cabbf165",
+      "triangles": 60
     },
     "light-set-metroC381Far-tail": {
-      "hash": "756f60865640dc85",
-      "triangles": 88
+      "hash": "5e4e3cc546aeec65",
+      "triangles": 60
     },
     "light-set-metroGeneric-car": {
       "hash": "4ff1375237403a59",
@@ -4110,36 +4110,36 @@
       "triangles": 2182
     },
     "set-metroC381-car": {
-      "hash": "7f4a769c9b718126",
-      "triangles": 2716
+      "hash": "aa30e9836e8d858b",
+      "triangles": 3568
     },
     "set-metroC381-centre": {
-      "hash": "e9c898193955ec68",
-      "triangles": 2716
+      "hash": "b3d5239dcf389a8",
+      "triangles": 3604
     },
     "set-metroC381-head": {
-      "hash": "1bd875510f8927ee",
-      "triangles": 7876
+      "hash": "e70f4fada24d5f24",
+      "triangles": 5470
     },
     "set-metroC381-tail": {
-      "hash": "dd84b06532f13866",
-      "triangles": 7876
+      "hash": "f8885513e2a3003f",
+      "triangles": 5470
     },
     "set-metroC381Far-car": {
-      "hash": "a3b75321ee6b9bad",
-      "triangles": 1076
+      "hash": "47e722feb263d3d8",
+      "triangles": 1556
     },
     "set-metroC381Far-centre": {
-      "hash": "88b5901c2b147dff",
-      "triangles": 1076
+      "hash": "9b946ef97148eb5a",
+      "triangles": 1568
     },
     "set-metroC381Far-head": {
-      "hash": "858b52b95402b2cc",
-      "triangles": 3096
+      "hash": "5ab356b6c9b3ffcc",
+      "triangles": 2358
     },
     "set-metroC381Far-tail": {
-      "hash": "bb637e709919b2df",
-      "triangles": 3096
+      "hash": "74cf9b4af20086f",
+      "triangles": 2358
     },
     "set-metroGeneric-car": {
       "hash": "3948edfded79c1b8",
