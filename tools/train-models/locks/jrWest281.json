@@ -1,71 +1,71 @@
 {
   "comment" : "Decision 782: the models of the registered train jrWest281: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "aac5fa5fb0eb3f20",
+  "lamps" : "c14b9d9dc3a685a7",
   "models" : {
     "light-set-jrWest281-car" : {
-      "hash" : "1b131ae29fc5828d",
-      "triangles" : 116
+      "hash" : "1680e1d9bf85a59a",
+      "triangles" : 136
     },
     "light-set-jrWest281-head" : {
-      "hash" : "216218aa38b7c295",
-      "triangles" : 108
-    },
-    "light-set-jrWest281-panto" : {
-      "hash" : "176edd345b100899",
-      "triangles" : 116
-    },
-    "light-set-jrWest281-tail" : {
-      "hash" : "41daced7194aa295",
-      "triangles" : 76
-    },
-    "light-set-jrWest281Far-car" : {
-      "hash" : "e719edb0b1df1659",
-      "triangles" : 84
-    },
-    "light-set-jrWest281Far-head" : {
-      "hash" : "9973a943375a87fd",
+      "hash" : "3d5d406e072575f3",
       "triangles" : 92
     },
-    "light-set-jrWest281Far-panto" : {
-      "hash" : "fe66d47ae1ecc725",
-      "triangles" : 84
+    "light-set-jrWest281-panto" : {
+      "hash" : "b7dd5d939014991d",
+      "triangles" : 148
     },
-    "light-set-jrWest281Far-tail" : {
-      "hash" : "3ca3f84bee1767fd",
+    "light-set-jrWest281-tail" : {
+      "hash" : "17bb8f8058df9a63",
+      "triangles" : 80
+    },
+    "light-set-jrWest281Far-car" : {
+      "hash" : "f03731c6b6823e85",
+      "triangles" : 56
+    },
+    "light-set-jrWest281Far-head" : {
+      "hash" : "c4de65e83a5917fd",
+      "triangles" : 36
+    },
+    "light-set-jrWest281Far-panto" : {
+      "hash" : "86e25e0d6429d265",
       "triangles" : 60
     },
+    "light-set-jrWest281Far-tail" : {
+      "hash" : "e7ef35c518c615bd",
+      "triangles" : 32
+    },
     "set-jrWest281-car" : {
-      "hash" : "c6efc295fc6c9335",
-      "triangles" : 2972
+      "hash" : "3608769f85fd55c7",
+      "triangles" : 4240
     },
     "set-jrWest281-head" : {
-      "hash" : "be1a577b016982f7",
-      "triangles" : 3494
+      "hash" : "86cbf0077fa4f12e",
+      "triangles" : 9102
     },
     "set-jrWest281-panto" : {
-      "hash" : "745245fb63e6ea06",
-      "triangles" : 3316
+      "hash" : "dce599f78fa232c5",
+      "triangles" : 4896
     },
     "set-jrWest281-tail" : {
-      "hash" : "ed9a00e172cacfa",
-      "triangles" : 3174
+      "hash" : "42519529d48ae267",
+      "triangles" : 9230
     },
     "set-jrWest281Far-car" : {
-      "hash" : "5d6b8a7cf64282a5",
-      "triangles" : 1100
+      "hash" : "dfd0d868bc102f27",
+      "triangles" : 1888
     },
     "set-jrWest281Far-head" : {
-      "hash" : "db860292a2508f95",
-      "triangles" : 1538
+      "hash" : "ba1ae8536d985b27",
+      "triangles" : 4014
     },
     "set-jrWest281Far-panto" : {
-      "hash" : "562db354d65fe5a9",
-      "triangles" : 1316
+      "hash" : "fe0440c8ae86f7e2",
+      "triangles" : 2032
     },
     "set-jrWest281Far-tail" : {
-      "hash" : "20b054e2f9dbc0ad",
-      "triangles" : 1378
+      "hash" : "2e3d27dce6f0480f",
+      "triangles" : 4030
     }
   }
 }

@@ -218,6 +218,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is over none of its gravel, floors
         // and steps (`Map3DHoryujiSaiinTests`).
         "jp-landmark-horyuji-saiin",
+        // Decision 2233, Saidaiji's precinct (`sink` 3.68 m, a box 245 by
+        // 156 m): this measure reads the ground before the surveyed one is
+        // laid, which rises 2 m from its middle to its north-western corner,
+        // and takes the ground at its middle for its floor. Its western
+        // courts are higher too, and as the map draws it the ground is 0.2 m
+        // or more under all of its courts, paths and steps
+        // (`Map3DSaidaijiNaraTests`).
+        "jp-landmark-saidaiji-nara",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,
@@ -312,6 +320,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // church's is higher too, and as the map draws it the ground is over
         // none of their path, steps or doors (`Map3DKemijarviChurchTests`).
         "fi-landmark-kemijarvi-church",
+        // Decision 2243, Wong Tai Sin Temple (`sink` 5.14 m), 23 terraces up
+        // a hillside: this measure takes the ground at its middle for the
+        // floor of all of them, 7.5 m apart in height. Where the ground lies
+        // over their paving the map cuts it away (`terraces`), which this
+        // measure does not read (`Map3DWongTaiSinTests`).
+        "hk-wong-tai-sin",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
