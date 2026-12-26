@@ -6,7 +6,7 @@ of the list, so two pull requests never touch the same line and never
 conflict on the news (the single `WhatsNewNext.swift` of #2675 did: GitHub
 does not use `merge=union`, so every merge made the others conflict).
 
-功能 PR 要給玩家看的一行，在這裡**新增一個檔**，不改別的檔：兩張 PR 不會改到同一行，就不會衝突。
+功能 PR 要給玩家看的一行，在這裡**新增一個檔**，不改這裡別的檔：兩張 PR 不會改到同一行，就不會衝突。日文另外加在日文表（見下）。
 
 ## How to add a line 怎麼加一行
 
@@ -26,6 +26,16 @@ does not use `merge=union`, so every merge made the others conflict).
   Say only what the player can do, in a sentence or so; the Chinese line
   is at most 60 characters (`docs/UI_THEME.md`, 玩家看的文字).
   只說玩家能做什麼，一兩句；中文不超過 60 字。
+
+- Its Japanese, in the same pull request (decision 2284): one line,
+  the English exactly as in the file, a tab, then the Japanese, in the
+  `Sources/GamePresentation/Translations/Japanese_*.swift` of the English's
+  first letter (`Japanese_L_O.swift` for "On ..."), in its alphabetical
+  place. The wording follows `tools/translations/PROMPT-ja.md`. Change the
+  English later, and change it there too.
+  同一個 PR 補上日文：照英文第一個字母，在對應的 `Japanese_*.swift` 加一行
+  「英文、Tab、日文」，照字母順序放；之後改了英文，那裡也要一起改。
+  `WhatsNewTests.testTheNextBuildsLinesHaveJapanese` 會檢查。
 
 `WhatsNewTests.testTheNextBuildsLinesAreReadyToRelease` checks every file:
 its name, the two lines, the length, no line twice, and no line that a

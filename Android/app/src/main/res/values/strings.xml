@@ -425,8 +425,8 @@
     <string name="storage_region_taipei">Northern Taiwan</string>
     <string name="storage_region_taipei_north">More northern Taiwan landmarks</string>
     <string name="storage_region_taiwan_south">Southern Taiwan</string>
-    <string name="storage_region_kansai">Kansai, Japan</string>
-    <string name="storage_region_kyushu">Kyushu, Japan</string>
+    <string name="storage_region_kansai">Kansai</string>
+    <string name="storage_region_kyushu">Kyushu and Yamaguchi</string>
     <string name="storage_region_hong_kong">Hong Kong</string>
     <string name="storage_region_rovaniemi">Rovaniemi, Finland</string>
     <string name="storage_status_bundled">Built-in</string>
@@ -663,7 +663,7 @@
     <string name="region_pick_heading">Choose a map</string>
     <string name="region_pick_name_taiwan">Taiwan</string>
     <string name="region_pick_name_hongkong">Hong Kong</string>
-    <string name="region_pick_name_fukuoka">Kyushu &amp; Yamaguchi</string>
+    <string name="region_pick_name_fukuoka">Kyushu and Yamaguchi</string>
     <string name="region_pick_name_kansai">Kansai</string>
     <string name="region_pick_name_rovaniemi">Rovaniemi</string>
     <string name="region_pick_always_free">Always free</string>

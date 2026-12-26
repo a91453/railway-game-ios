@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">鉄道ゲーム</string>
-    <string name="clock">%1$d 日目 · %2$s</string>
+    <string name="clock">%1$d日目 · %2$s</string>
     <plurals name="trains_compact">
-        <item quantity="other">全 %1$d 本 · %2$d 走行</item>
+        <item quantity="other">全%1$d本 · %2$d本走行中</item>
     </plurals>
     <string name="bridge_time">進行 %1$d µs、列車取得 %2$d µs</string>
     <string name="pause">一時停止</string>
@@ -26,7 +26,7 @@
     <string name="unsaved_switch_discard_action">保存せずに切り替える</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
-    <string name="preset_overview">俯瞰戦略</string>
+    <string name="preset_overview">全体俯瞰</string>
     <string name="preset_taipei">台北駅</string>
     <string name="preset_101">台北101</string>
     <string name="preset_hong_kong_station">香港駅</string>
@@ -38,7 +38,7 @@
     <string name="preset_rovaniemi_station">ロヴァニエミ駅</string>
     <string name="preset_candle_bridge">ろうそく橋</string>
     <string name="preset_first_station">起点駅</string>
-    <string name="preset_map_centre">マップ中心</string>
+    <string name="preset_map_centre">地図中心</string>
     <string name="preset_train">列車追従</string>
     <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk 面</string>
     <string name="low_power_badge">省電力3D</string>
@@ -56,7 +56,7 @@
     <string name="panel_camera_subtitle">俯瞰・ランドマーク・列車追従を切替</string>
     <string name="panel_camera_subtitle_region">俯瞰・主要スポット・列車追従を切替</string>
     <string name="camera_desc_overview">主な路線網を高空俯瞰</string>
-    <string name="camera_desc_overview_region">このマップの主なエリアを高空俯瞰</string>
+    <string name="camera_desc_overview_region">この地図の主なエリアを高空俯瞰</string>
     <string name="camera_desc_taipei">台北駅と高架鉄道群</string>
     <string name="camera_desc_101">信義エリアと台北101</string>
     <string name="camera_desc_hong_kong_station">香港駅と中環のウォーターフロント</string>
@@ -67,8 +67,8 @@
     <string name="camera_desc_kumamoto_castle">熊本城天守閣の周辺</string>
     <string name="camera_desc_rovaniemi_station">ロヴァニエミ駅と市街地</string>
     <string name="camera_desc_candle_bridge">ケミヨキ川に架かる木こりのろうそく橋</string>
-    <string name="camera_desc_first_station">このマップの最初の駅</string>
-    <string name="camera_desc_map_centre">このマップの中央</string>
+    <string name="camera_desc_first_station">この地図の最初の駅</string>
+    <string name="camera_desc_map_centre">この地図の中央</string>
     <string name="camera_desc_train">走行中の列車を3Dで追従</string>
     <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動 · 2本指を横に並べて上へドラッグで、街のスカイラインを見渡す</string>
     <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/G/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
@@ -77,7 +77,7 @@
     <string name="panel_trains_subtitle">列車を選んで3D追従を開始</string>
     <string name="train_item_label">列車 #%1$d</string>
     <plurals name="train_cars_elevation">
-        <item quantity="other">%1$d 両編成 · 高度 %2$d m</item>
+        <item quantity="other">%1$d両編成 · 高度 %2$d m</item>
     </plurals>
     <string name="train_status_moving">走行中</string>
     <string name="train_status_stopped">停車中</string>
@@ -106,8 +106,8 @@
     <string name="setting_clay_overview_title">白模型俯瞰</string>
     <string name="setting_clay_overview_sub">街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。</string>
     <string name="setting_festive_decorations_title">季節の飾りつけ</string>
-    <string name="setting_festive_decorations_sub">3Dマップに、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
-    <string name="setting_legacy_2d_title">2D マップ表示（移行用）</string>
+    <string name="setting_festive_decorations_sub">3D地図に、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
+    <string name="setting_legacy_2d_title">2D地図表示（移行用）</string>
     <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>
     <string name="toggle_off">オフ</string>
@@ -121,7 +121,7 @@
     <string name="tool_finance">財務</string>
 
     <plurals name="finance_capsule_summary_fmt">
-        <item quantity="other">%1$d 路線 · %2$d 駅</item>
+        <item quantity="other">%1$d路線 · %2$d駅</item>
     </plurals>
     <string name="panel_finance_title">財務・路線ネットワーク</string>
     <string name="panel_finance_subtitle">資金残高・日次収支・利用客状況</string>
@@ -137,16 +137,16 @@
     <string name="finance_network_heading">路線網規模</string>
     <string name="finance_network_assets_fmt">%1$s · %2$s · %3$s · %4$s</string>
     <plurals name="finance_network_lines_fmt">
-        <item quantity="other">%1$d 路線</item>
+        <item quantity="other">%1$d路線</item>
     </plurals>
     <plurals name="finance_network_stations_fmt">
-        <item quantity="other">%1$d 駅</item>
+        <item quantity="other">%1$d駅</item>
     </plurals>
     <plurals name="finance_network_depots_fmt">
-        <item quantity="other">%1$d 車庫</item>
+        <item quantity="other">%1$d車庫</item>
     </plurals>
     <plurals name="finance_network_trains_fmt">
-        <item quantity="other">%1$d 編成</item>
+        <item quantity="other">%1$d編成</item>
     </plurals>
     <string name="finance_open_lines_action">路線一覧を見る</string>
 
@@ -166,7 +166,7 @@
     <string name="line_metric_riders">車内人数</string>
     <string name="line_metric_punctuality">定時率</string>
     <string name="line_headway_mins_fmt">約%1$d分</string>
-    <string name="line_stops_heading">停車駅順（%1$d 駅）</string>
+    <string name="line_stops_heading">停車駅順（%1$d駅）</string>
     <string name="line_stop_waiting_fmt">%1$d人待機</string>
     <plurals name="line_stop_transfer_fmt">
         <item quantity="other">他%1$d路線乗換</item>
@@ -228,7 +228,7 @@
     <string name="build_filter_owned">開業済</string>
     <string name="build_empty_state">条件に一致する路線はありません</string>
     <string name="build_cash_banner_fmt">資金 %1$s · 本日 %2$s</string>
-    <string name="build_specs_fmt">%1$d 駅 · %2$s · %3$d編成(%4$d両) · %5$d分間隔</string>
+    <string name="build_specs_fmt">%1$d駅 · %2$s · %3$d編成(%4$d両) · %5$d分間隔</string>
     <string name="build_tag_elevated">高架</string>
     <string name="build_tag_underground">地下</string>
     <string name="build_tag_light_rail">ライトレール</string>
@@ -256,12 +256,12 @@
     <string name="dispatch_action_resume">運行再開</string>
     <string name="dispatch_fleet_label">配属編成</string>
     <plurals name="dispatch_fleet_count_fmt">
-        <item quantity="other">%1$d 編成</item>
+        <item quantity="other">%1$d編成</item>
     </plurals>
     <string name="dispatch_add_train_fmt">+ 増備 · %1$s</string>
     <string name="dispatch_remove_train">− 減車</string>
     <string name="dispatch_headway_label">目標運転間隔</string>
-    <string name="dispatch_headway_value_fmt">%1$d 分間隔</string>
+    <string name="dispatch_headway_value_fmt">%1$d分間隔</string>
     <string name="dispatch_timetable_locked">実ダイヤ運行</string>
     <string name="dispatch_timetable_hint">実在ダイヤに基づき発車します</string>
 
@@ -273,7 +273,7 @@
     <string name="feedback_dispatch_suspended_fmt">%1$s を運休にしました</string>
     <string name="feedback_train_added_fmt">%1$s に1編成を増備しました（%2$s）</string>
     <string name="feedback_train_removed_fmt">%1$s から1編成を売却しました（+%2$s）</string>
-    <string name="feedback_headway_updated_fmt">%1$s の運転間隔を %2$d 分に設定</string>
+    <string name="feedback_headway_updated_fmt">%1$s の運転間隔を %2$d分に設定</string>
     <string name="feedback_dispatch_insufficient_fmt">%1$s の車両購入資金が不足しています</string>
     <string name="feedback_dispatch_failed_fmt">%1$s の運行操作を実行できません</string>
     <string name="feedback_save_created_fmt">「%1$s」を保存しました</string>
@@ -294,10 +294,10 @@
     <string name="tier_low_power_sub">0.72× 30 fps 駆動</string>
 
     <string name="saves_section_heading">セーブデータ</string>
-    <string name="saves_save_current_action">セーブ保存</string>
-    <string name="saves_autosave_action">クイック</string>
+    <string name="saves_save_current_action">ゲームを保存</string>
+    <string name="saves_autosave_action">自動保存</string>
     <string name="saves_default_slot_name_fmt">路線網 %1$d日目</string>
-    <string name="saves_autosave_label">オートセーブ</string>
+    <string name="saves_autosave_label">自動保存</string>
     <string name="saves_autosave_previous_label">ひとつ前</string>
     <string name="saves_empty_state">セーブデータがありません。上のボタンから現在の路線網を保存できます。</string>
     <plurals name="saves_slot_meta_fmt">
@@ -346,8 +346,8 @@
     <string name="current_place_a11y_fmt">現在地：%1$s</string>
     <string name="osm_attribution_description">地図データ © OpenStreetMap 貢献者。出典・ライセンスを開きます。</string>
     <!-- Decision 1762: every map's sources and the bundled licence texts. -->
-    <string name="sources_by_region_heading">マップごとのデータ提供元</string>
-    <string name="sources_active_map_badge">このマップ</string>
+    <string name="sources_by_region_heading">地図ごとのデータ提供元</string>
+    <string name="sources_active_map_badge">この地図</string>
     <string name="sources_section_expanded">展開中</string>
     <string name="sources_section_collapsed">折りたたみ中</string>
     <string name="sources_view_license">ライセンス全文を読む</string>
@@ -410,8 +410,8 @@
     <string name="storage_region_taipei">台湾北部</string>
     <string name="storage_region_taipei_north">台湾北部の追加ランドマーク</string>
     <string name="storage_region_taiwan_south">台湾南部</string>
-    <string name="storage_region_kansai">日本・京阪神</string>
-    <string name="storage_region_kyushu">日本・九州</string>
+    <string name="storage_region_kansai">関西</string>
+    <string name="storage_region_kyushu">九州・山口</string>
     <string name="storage_region_hong_kong">香港</string>
     <string name="storage_region_rovaniemi">フィンランド・ロヴァニエミ</string>
     <string name="storage_status_bundled">内蔵</string>
@@ -441,7 +441,7 @@
     <string name="storage_download_preparing">ダウンロードの準備中…</string>
     <string name="storage_download_progress_fmt">%2$s 中 %1$s をダウンロード済み</string>
     <string name="storage_download_progress_unknown_fmt">%1$s をダウンロード済み</string>
-    <string name="storage_download_part_fmt">%2$d 個中 %1$d 個目</string>
+    <string name="storage_download_part_fmt">%2$d個中%1$d個目</string>
     <string name="storage_download_verifying">まもなく完了します。地図を確認中…</string>
     <string name="storage_download_done">ダウンロードが完了しました。</string>
     <string name="storage_download_cancelled">ダウンロードをキャンセルしました。</string>
@@ -455,7 +455,7 @@
     <string name="storage_download_error_built_in">この地図は最初から入っています。</string>
     <string name="storage_download_error_running">この地図はすでにダウンロード中です。</string>
     <plurals name="storage_download_partial_fmt">
-        <item quantity="other">遊べますが、%1$d 個の部分が足りません。</item>
+        <item quantity="other">遊べますが、%1$d個の部分が足りません。</item>
     </plurals>
     <!-- Decision 2250: a download that waits for the player, and removing a downloaded map. -->
     <string name="storage_download_wait_wifi">Wi-Fiを待っています。接続すると自動でダウンロードが始まります。今すぐモバイルデータ通信を使うこともできます。</string>
@@ -534,15 +534,15 @@
     <string name="holiday_ops_heading">休日の輸送予測</string>
     <string name="holiday_ops_forecast_tag">予測</string>
     <string name="holiday_ops_assumed_note">複線・両端2番線ずつとして試算しています。</string>
-    <string name="settings_livery_heading">3Dマップの車両の見た目</string>
+    <string name="settings_livery_heading">3D地図の車両の見た目</string>
     <string name="settings_livery_sub">列車の見た目は、各路線の詳細ページで選べます。</string>
     <string name="settings_livery_empty">路線を持つと、ここに表示されます。</string>
     <string name="livery_option_auto">自動</string>
     <string name="livery_option_intercity">都市間</string>
     <string name="livery_option_express">快速</string>
     <string name="livery_option_commuter">通勤</string>
-    <string name="livery_auto_now_fmt">自動では：%1$s</string>
-    <string name="livery_auto_by_length">自動では：編成の長さで決定</string>
+    <string name="livery_auto_now_fmt">自動（現在：%1$s）</string>
+    <string name="livery_auto_by_length">自動設定（編成の長さで決定）</string>
     <string name="livery_option_a11y_fmt">%1$sの列車：%2$s</string>
     <string name="livery_reset_action">初期設定に戻す</string>
     <string name="settings_livery_open_lines">路線一覧へ</string>
@@ -633,7 +633,7 @@
     <string name="live_air_route_note">本日便数の最も多い航路を、空港の運用開始から往復した場合の試算です。</string>
     <string name="live_bus_route_note">本日利用の最も多いバス路線の長さ・便数・台数で試算しています。</string>
     <string name="live_freight_note">この路線で今いちばん積荷の多い列車と積荷で試算しています。</string>
-    <string name="region_pick_heading">マップを選ぶ</string>
+    <string name="region_pick_heading">地図を選ぶ</string>
     <string name="region_pick_name_taiwan">台湾</string>
     <string name="region_pick_name_hongkong">香港</string>
     <string name="region_pick_name_fukuoka">九州・山口</string>
@@ -641,9 +641,9 @@
     <string name="region_pick_name_rovaniemi">ロヴァニエミ</string>
     <string name="region_pick_always_free">いつでも無料</string>
     <string name="region_pick_owned">プレイできます</string>
-    <string name="region_pick_free_first">最初の無料マップ：最初に始めたマップがずっと無料になります</string>
+    <string name="region_pick_free_first">最初の無料地図：最初に始めた地図がずっと無料になります</string>
     <string name="region_pick_locked">「全地図解放」で遊べます</string>
-    <string name="region_pick_unlock_note_fmt">無料マップは%1$sです。「全地図解放」ですべてのマップが遊べ、セーブデータはそのまま残ります。</string>
+    <string name="region_pick_unlock_note_fmt">無料地図は%1$sです。「全地図解放」ですべての地図が遊べ、セーブデータはそのまま残ります。</string>
     <string name="region_pick_start_free">無料で始める</string>
     <string name="region_pick_confirm_free">もう一度タップで確定</string>
     <string name="region_pick_locked_action">ロック中</string>
@@ -654,7 +654,7 @@
     <string name="coach_camera_3d_gestures">ドラッグで回転、ピンチで拡大縮小、2本指で移動。2本指を横に並べて上へ動かすと、街のスカイラインを見渡せます。</string>
     <string name="coach_check_finance">「財務」をタップして、今日の運賃収入と費用を確認しましょう。</string>
     <string name="coach_step_indicator_fmt">%1$d / %2$d</string>
-    <string name="coach_step_a11y_fmt">ヒント %2$d 件中 %1$d 件目</string>
+    <string name="coach_step_a11y_fmt">ヒント%2$d件中%1$d件目</string>
     <string name="coach_got_it">わかりました</string>
     <string name="coach_dismiss_a11y">このヒントを閉じる</string>
     <!-- Decision 1769: device memory tier, guard status, and prior low-memory exit diagnostics. -->
@@ -665,7 +665,7 @@
     <string name="memory_total_ram_fmt">%1$s · RAM %2$s</string>
     <string name="memory_guard_throttled_thermal">発熱保護が作動中（省電力 3D に制限）</string>
     <string name="memory_guard_throttled_low_mem">低メモリ保護が作動中（省電力 3D に制限）</string>
-    <string name="memory_previous_lmk_fmt">前回のメモリ不足終了：%1$d 回</string>
+    <string name="memory_previous_lmk_fmt">前回のメモリ不足終了：%1$d回</string>
     <!-- Decision 1771: TalkBack action labels for follow card, headway stepper, and data source links. -->
     <string name="a11y_stop_follow">追従を停止</string>
     <string name="a11y_headway_shorter">運転間隔を短くする</string>
@@ -677,13 +677,13 @@
     <string name="setting_opengl_compat_title">3D 互換モード（OpenGL）</string>
     <string name="setting_opengl_compat_sub">3D の安定性向上のため OpenGL ES 3.0 を使用（切替後すぐ再読込）</string>
     <string name="notice_3d_switched_to_opengl">前回 3D 表示の起動中にゲームが予期せず終了したため、「3D 互換モード（OpenGL）」を自動でオンにしました。いつでも「設定」から変更できます。</string>
-    <string name="notice_3d_unavailable_fallback_2d">この端末では 3D 表示を初期化できなかったため、そのままプレイを続けられるよう 2D マップ表示に切り替えました。</string>
+    <string name="notice_3d_unavailable_fallback_2d">この端末では 3D 表示を初期化できなかったため、そのままプレイを続けられるよう 2D地図表示に切り替えました。</string>
     <!-- Decision 1842: the network overview the corner small map opens. -->
     <string name="network_overview_open">路線網マップを開く</string>
     <string name="network_overview_title">路線網</string>
     <string name="network_overview_to_full">全画面で表示</string>
     <string name="network_overview_to_half">画面の半分で表示</string>
-    <string name="network_overview_tab_map">マップ</string>
+    <string name="network_overview_tab_map">地図</string>
     <string name="network_overview_zoom_in">拡大</string>
     <string name="network_overview_zoom_out">縮小</string>
     <string name="network_overview_show_all">路線網全体を表示</string>
@@ -705,7 +705,7 @@
     <string name="network_overview_layer_coverage_a11y">カバー範囲レイヤー：近くに駅がある人とない人</string>
     <string name="network_overview_map_layer_a11y_fmt">表示中のレイヤー：%1$s。</string>
     <string name="network_overview_population_key">約1 km四方の住民数</string>
-    <string name="network_overview_no_population">このマップには人口データがありません。</string>
+    <string name="network_overview_no_population">この地図には人口データがありません。</string>
     <string name="network_overview_load_key">直近1時間の列車の混み具合（方向別）</string>
     <string name="network_overview_load_none">旅客列車のデータはまだありません。列車が走ると区間ごとに表示されます。</string>
     <string name="network_overview_load_empty">空き</string>
@@ -717,9 +717,9 @@
     <string name="network_overview_covered_empty">800 m以内・人なし</string>
     <string name="network_overview_uncovered">駅が届いていない人</string>
     <string name="station_cutaway_title">駅の断面ビュー</string>
-    <string name="station_cutaway_station">民權西路駅</string>
+    <string name="station_cutaway_station">民権西路駅</string>
     <string name="station_cutaway_open">この駅の中を見る</string>
-    <string name="station_cutaway_open_sub">民權西路駅を階ごとに表示。広げたり、切ったり、乗り換えの道のりをたどれます</string>
+    <string name="station_cutaway_open_sub">民権西路駅を階ごとに表示。広げたり、切ったり、乗り換えの道のりをたどれます</string>
     <string name="station_cutaway_unavailable">この端末では駅の断面ビューを表示できません。</string>
     <string name="station_cutaway_view_a11y">駅の3Dモデル。続く操作項目で、階・断面・道のりを選べます。</string>
     <string name="station_cutaway_turn_left">左に回す</string>
@@ -783,7 +783,7 @@
     <!-- Decision 1970: the low rail-level view on the follow card; a line alone on the network overview and its page. -->
     <string name="follow_rail_level">レール目線</string>
     <string name="follow_rail_level_a11y">レールすれすれの低い視点</string>
-    <string name="network_overview_show_line">この路線をマップで見る</string>
+    <string name="network_overview_show_line">この路線を地図で見る</string>
     <string name="network_overview_show_every_line">すべての路線をもう一度表示</string>
     <string name="network_overview_line_details">詳細</string>
     <string name="network_overview_line_details_a11y_fmt">%1$sの詳細</string>
@@ -831,10 +831,10 @@
     <string name="opening_first_run_how">路線の列車を1本、定刻で走らせましょう。</string>
     <string name="opening_first_run_badge">1.0 初代駅長</string>
     <string name="opening_drive_title">運転士デビュー</string>
-    <string name="opening_drive_how">3Dマップで列車を追いかけましょう。</string>
+    <string name="opening_drive_how">3D地図で列車を追いかけましょう。</string>
     <string name="opening_drive_badge">開業日の運転士</string>
     <string name="opening_stamps_title">沿線スタンプめぐり</string>
-    <string name="opening_stamps_how">3Dマップで台北101などの名所を画面に入れて、UIを非表示にしましょう。</string>
+    <string name="opening_stamps_how">3D地図で台北101などの名所を画面に入れて、UIを非表示にしましょう。</string>
     <string name="opening_stamps_badge">開業スタンプコレクター</string>
     <string name="opening_done_fmt">達成：%1$s</string>
     <string name="opening_not_done">未達成</string>

@@ -239,7 +239,7 @@ extension TranslationTable {
 3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Simplified for the game.	3D Pedestrian Network、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。ゲーム用に簡略化しています。
 3D Photo	3D写真
 3D Quality	3Dの画質
-3D Visualisation Map	3D Visualisation Map
+3D Visualisation Map	3D可視化地図（3D Visualisation Map）
 3D circling	3D周回
 3D cities refresh streetscape buildings, and the Hong Kong map pack adds footbridges and retaining slopes.	3Dの街並みの建物を一新し、香港マップパックに歩道橋と法面を追加しました。
 3D cities upgrade street furniture, market and park props, emergency and works vehicles, harbor boats and gantry cranes, shops, civic halls, and residential and Nordic houses.	3Dの街並みで街路小物、市場や公園の設備、緊急・工事車両、港湾の船舶やガントリークレーン、商店・公共施設・住宅と北欧民家を刷新しました。
