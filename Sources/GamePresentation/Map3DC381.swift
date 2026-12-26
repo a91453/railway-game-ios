@@ -1,24 +1,85 @@
 import Foundation
+import Map3DMeshData
 
-/// C381 standard six-car static study; cab is 23.710 m between coupling faces.
+/// The Taipei Metro's C381, a six-car train DM T M M T DM (three cars on the
+/// branches, DM T DM); a cab car is 23.710 m between coupling faces, the
+/// others 23.5 m. Decision 2245: its cars are the local studio's, modelled
+/// in Blender from photographs, one palette colour a triangle, and written
+/// here by `tools/train-models/glb_to_swift.py` (``Map3DC381Mesh``).
+///
+/// A black arched front of three panes, the middle one an escape door, two
+/// blue wings that run on along the sides, a stainless body with its
+/// windows really set into it, a low ribbed roof, third-rail shoes and four
+/// pairs of doors a side that open at a platform (``Map3DTrainDoorTable``).
+/// No company mark is drawn.
 public enum Map3DC381 {
     public enum Unit: String, CaseIterable, Sendable { case dm, t, m, rear }
     public static let arrangement: [Unit] = [.dm,.t,.m,.m,.t,.rear]
     public static let lengths: [Float] = [23.710,23.5,23.5,23.5,23.5,23.710]
-    /// Decision 461: `far`, the light car drawn from 500 m out
-    /// (``MetroStudyGeometry/far``); the near car is as it was.
+
+    /// How far back from the front (11.855 m) the cab goes at night
+    /// (``Map3DTrainLights/cabReach(for:)``): the crew windows begin
+    /// 10.259 m ahead of the car's middle, the first passenger door ends at
+    /// 9.195 m.
+    static let cabReach: Float = 2.30
+
+    /// The colours of the mesh's palette indices, in the order
+    /// `glb_to_swift.py --materials` gave them: the studio's material names
+    /// tankSteel, frontSilver, roofSilver, charcoal, emu700Blue, mask,
+    /// glass, headlamp, taillamp, steel, rail, dark, cab_glass, ground,
+    /// trainRed.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tankSteel, Map3DPalette.mtrFrontSilver, Map3DPalette.mtrRoofSilver,
+        Map3DPalette.mtrCharcoal, Map3DPalette.emu700Blue, Map3DPalette.tymetroMask,
+        Map3DTrainStyle.glass, Map3DPalette.tunnelLamp, Map3DPalette.lantern,
+        Map3DPalette.steel, Map3DPalette.rail, Map3DPalette.dark,
+        Map3DTrainStyle.glass, Map3DPalette.ground, Map3DPalette.trainRed,
+    ]
+    /// The saloon's and the doors' glass, lit at night.
+    static let glassIndex = 6
+    /// The front's and the crew windows' glass: it mirrors the sky by day as
+    /// the saloon's does and stays dark at night.
+    static let cabGlassIndex = 12
+    /// Both ends have white and red lenses; a running train lights the white
+    /// ones in front and the red ones behind.
+    static let headlampIndex = 7
+    static let taillampIndex = 8
+
+    static var encoded: [String: String] { Map3DC381Mesh.encoded }
+
+    /// Decision 461: `far`, the light car drawn from 500 m out.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model { model(unit, far: false) }
     public static func model(_ unit: Unit, far: Bool) -> Map3DModelPack.Model {
-        let suffix = far ? "-far" : ""
-        if unit == .rear {
-            let first=model(.dm, far: far)
-            var b=StationKitBuilder();b.add(first,at:.zero,angle:.pi)
-            return .flat(named:"c381-rear"+suffix,from:b.mesh)
-        }
-        var b=MetroStudyGeometry(cab:unit == .dm,trailer:unit == .t,curved:true,length:unit == .dm ? 23.710 : 23.5,body:Map3DPalette.counters[2],blue:Map3DPalette.containers[1],far:far)
-        b.build()
-        return .flat(named:"c381-"+unit.rawValue+suffix,from:b.kit.mesh)
+        mesh(unit, far: far, running: false)
     }
+
+    /// `unit`'s car, the front cab at +x and the rear one turned round;
+    /// `running`, with the lamps of its end of the train lit.
+    static func mesh(_ unit: Unit, far: Bool, running: Bool) -> Map3DModelPack.Model {
+        var palette = meshPalette
+        var lamps: Set<Int> = []
+        if running && unit == .dm {
+            palette[headlampIndex] = Map3DTrainStyle.headlamp
+            palette[taillampIndex] = Map3DPalette.trainRed
+            lamps = [headlampIndex]
+        } else if running && unit == .rear {
+            palette[headlampIndex] = Map3DPalette.mtrCharcoal
+            lamps = [taillampIndex]
+        }
+        let suffix = far ? "-far" : ""
+        let source = switch unit {
+        case .dm, .rear: "c381-cab" + suffix
+        case .t: "c381-car" + suffix
+        case .m: "c381-centre" + suffix
+        }
+        guard let text = encoded[source],
+              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+              let body = Map3DRedCommuter.decodedMesh([UInt8](data), named: "c381-" + unit.rawValue + suffix, palette: palette,
+                                                      glass: glassIndex, cabGlass: cabGlassIndex, lamps: lamps)
+        else { preconditionFailure("Missing C381 mesh " + source) }
+        return unit == .rear ? body.turned : body
+    }
+
     public static func formation() -> Map3DModelPack.Model {
         var b=StationKitBuilder()
         let centres: [Float] = [58.855,35.25,11.75,-11.75,-35.25,-58.855]
@@ -27,7 +88,9 @@ public enum Map3DC381 {
     }
 }
 
-// C381-specific surface stations and fascia: the C371 recipe is not reused.
+// The C381's drawn front before decision 2245. No car uses it now; it stays
+// because `MetroStudyGeometry`, which the C371 is built with, still calls it
+// for a curved cab.
 extension MetroStudyGeometry {
     func c381FaceX(_ h: Float,_ z: Float) -> Float {
         func sample(_ x: Float,_ knots: [Float],_ values: [Float]) -> Float {
