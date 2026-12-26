@@ -44,6 +44,12 @@
 /// Decision 2239: Hong Kong's urban line train's three near cars too, five
 /// 1.89 m double doors a side, right side first then left, no crew door
 /// node.
+///
+/// Decision 2245: the Taipei Metro C381's three near cars too, four 1.80 m
+/// double doors a side, right side first then left, no crew door node. The
+/// second door of `c381-cab` begins at -3.8049998 m, one step of a `Float`
+/// from -3.805, so that the middle of its frame is the very -2.905 m its
+/// leaves meet at, in the back car turned round too.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -54,6 +60,36 @@ enum Map3DTrainDoorTable {
     }
 
     private static let part1: [String: [Door]] = [
+        "c381-cab": [
+            Door(x: -9.405 ... -7.605, z: 1.13...3.15, side: -1, wall: 1.072, right: 0..<136),
+            Door(x: -3.8049998 ... -2.005, z: 1.13...3.15, side: -1, wall: 1.072, right: 136..<272),
+            Door(x: 1.795 ... 3.595, z: 1.13...3.15, side: -1, wall: 1.072, right: 272..<408),
+            Door(x: 7.395 ... 9.195, z: 1.13...3.15, side: -1, wall: 1.072, right: 408..<544),
+            Door(x: -9.405 ... -7.605, z: 1.13...3.15, side: 1, wall: 1.072, left: 1108..<1244),
+            Door(x: -3.8049998 ... -2.005, z: 1.13...3.15, side: 1, wall: 1.072, left: 1244..<1380),
+            Door(x: 1.795 ... 3.595, z: 1.13...3.15, side: 1, wall: 1.072, left: 1380..<1516),
+            Door(x: 7.395 ... 9.195, z: 1.13...3.15, side: 1, wall: 1.072, left: 1516..<1652),
+        ],
+        "c381-car": [
+            Door(x: -9.3 ... -7.5, z: 1.13...3.15, side: -1, wall: 1.072, right: 0..<136),
+            Door(x: -3.7 ... -1.9, z: 1.13...3.15, side: -1, wall: 1.072, right: 136..<272),
+            Door(x: 1.9 ... 3.7, z: 1.13...3.15, side: -1, wall: 1.072, right: 272..<408),
+            Door(x: 7.5 ... 9.3, z: 1.13...3.15, side: -1, wall: 1.072, right: 408..<544),
+            Door(x: -9.3 ... -7.5, z: 1.13...3.15, side: 1, wall: 1.072, left: 1068..<1204),
+            Door(x: -3.7 ... -1.9, z: 1.13...3.15, side: 1, wall: 1.072, left: 1204..<1340),
+            Door(x: 1.9 ... 3.7, z: 1.13...3.15, side: 1, wall: 1.072, left: 1340..<1476),
+            Door(x: 7.5 ... 9.3, z: 1.13...3.15, side: 1, wall: 1.072, left: 1476..<1612),
+        ],
+        "c381-centre": [
+            Door(x: -9.3 ... -7.5, z: 1.13...3.15, side: -1, wall: 1.072, right: 0..<136),
+            Door(x: -3.7 ... -1.9, z: 1.13...3.15, side: -1, wall: 1.072, right: 136..<272),
+            Door(x: 1.9 ... 3.7, z: 1.13...3.15, side: -1, wall: 1.072, right: 272..<408),
+            Door(x: 7.5 ... 9.3, z: 1.13...3.15, side: -1, wall: 1.072, right: 408..<544),
+            Door(x: -9.3 ... -7.5, z: 1.13...3.15, side: 1, wall: 1.072, left: 1068..<1204),
+            Door(x: -3.7 ... -1.9, z: 1.13...3.15, side: 1, wall: 1.072, left: 1204..<1340),
+            Door(x: 1.9 ... 3.7, z: 1.13...3.15, side: 1, wall: 1.072, left: 1340..<1476),
+            Door(x: 7.5 ... 9.3, z: 1.13...3.15, side: 1, wall: 1.072, left: 1476..<1612),
+        ],
         "emu900-ed": [
             Door(x: 4.57...5.93, z: 1.11...3.1, side: 1, wall: 1.38, left: 3526..<3632),
             Door(x: -1.03 ... 0.33, z: 1.11...3.1, side: 1, wall: 1.38, left: 3632..<3738),
