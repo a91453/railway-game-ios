@@ -54,6 +54,9 @@ enum Map3DSurveyedGrounds {
         Map3DHKTSTClockTower.ground,
         Map3DSaidaijiNara.ground,
         Map3DHKCulturalCentre.ground,
+        Map3DChiLinNunnery.ground,
+        Map3DOkaCastle.ground,
+        Map3DHKCoastalDefence.ground,
     ]
 }
 

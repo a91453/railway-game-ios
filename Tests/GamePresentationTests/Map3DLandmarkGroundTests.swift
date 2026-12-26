@@ -320,6 +320,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // church's is higher too, and as the map draws it the ground is over
         // none of their path, steps or doors (`Map3DKemijarviChurchTests`).
         "fi-landmark-kemijarvi-church",
+        // Decision 2247, three on their hills: Chi Lin Nunnery (`sink`
+        // 5.92 m), Oka Castle's ruins (22.81 m) and the Coastal Defence
+        // Museum (34.87 m): this measure reads the ground before its corners
+        // are the surveyed ones and the valley under the museum's bridge is
+        // cut, and takes the ground at the middle for the floor of courts
+        // and baileys metres apart in height. As the map draws it the ground
+        // is over none of their floors (`Map3DDecision2247LandmarksTests`).
+        "hk-chi-lin-nunnery", "jp-landmark-oka-castle-ruins", "hk-landmark-coastal-defence-museum",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
