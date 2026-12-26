@@ -328,6 +328,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and baileys metres apart in height. As the map draws it the ground
         // is over none of their floors (`Map3DDecision2247LandmarksTests`).
         "hk-chi-lin-nunnery", "jp-landmark-oka-castle-ruins", "hk-landmark-coastal-defence-museum",
+        // Decision 2243, Wong Tai Sin Temple (`sink` 5.14 m), 23 terraces up
+        // a hillside: this measure takes the ground at its middle for the
+        // floor of all of them, 7.5 m apart in height. Where the ground lies
+        // over their paving the map cuts it away (`terraces`), which this
+        // measure does not read (`Map3DWongTaiSinTests`).
+        "hk-wong-tai-sin",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

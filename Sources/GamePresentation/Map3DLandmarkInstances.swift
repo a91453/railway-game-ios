@@ -28,11 +28,15 @@ public struct Map3DLandmarkInstance: Equatable, Sendable {
     /// Its model's middle, its height the ground its foot stands on.
     public let foot: Map3DPoint
     public let turn: Float
+    /// Decision 2236: how much of its modelled length, along its own east, it
+    /// takes: a bridge's span between its joints on the map, a hair shorter.
+    public let stretch: Float
 
-    public init(prototype: Int, foot: Map3DPoint, turn: Float) {
+    public init(prototype: Int, foot: Map3DPoint, turn: Float, stretch: Float = 1) {
         self.prototype = prototype
         self.foot = foot
         self.turn = turn
+        self.stretch = stretch
     }
 
     /// The cosine and sine of its turn.
@@ -47,7 +51,8 @@ public struct Map3DLandmarkInstance: Equatable, Sendable {
     func placed(_ mesh: Map3DMesh) -> Map3DMesh {
         let (c, s) = facing
         return Map3DMesh(vertices: mesh.vertices.map { v in
-            Map3DVertex(Map3DPoint(v.x * c + v.z * s + foot.x, v.y + foot.y, v.z * c - v.x * s + foot.z),
+            let x = v.x * stretch
+            return Map3DVertex(Map3DPoint(x * c + v.z * s + foot.x, v.y + foot.y, v.z * c - x * s + foot.z),
                         normal: Map3DPoint(v.nx * c + v.nz * s, v.ny, v.nz * c - v.nx * s),
                         color: v.color, u: v.u, v: v.v, layer: v.layer)
         }, indices: mesh.indices)
@@ -60,7 +65,7 @@ public struct Map3DLandmarkInstance: Equatable, Sendable {
     public var packed: Map3DPackedInstance {
         let (c, s) = facing
         return Map3DPackedInstance(Map3DInstance(model: prototype,
-                                                 transform: [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, foot.x, foot.y, foot.z, 1],
+                                                 transform: [c * stretch, 0, -s * stretch, 0, 0, 1, 0, 0, s, 0, c, 0, foot.x, foot.y, foot.z, 1],
                                                  stripe: (1, 1, 1)))
     }
 }
@@ -101,8 +106,8 @@ public enum Map3DLandmarkPrototypes {
         }
     }
 
-    /// The prototypes: the pieces of 西螺大橋 and 大樹舊鐵橋, and Fo Guang
-    /// Shan's pagoda. Decoded when the first of them is laid, so a map
+    /// The prototypes: the pieces of 西螺大橋 and 大樹舊鐵橋, Fo Guang
+    /// Shan's pagoda, and Sky Gate Bridge R's truss span. Decoded when the first of them is laid, so a map
     /// without them keeps none.
     public static let all: [Prototype] = {
         func bridge(_ bridge: Map3DTrussBridge, _ names: [String]) -> [Prototype] {
@@ -112,6 +117,7 @@ public enum Map3DLandmarkPrototypes {
         return bridge(.xiluo, ["tw-xiluo-span", "tw-xiluo-end", "tw-xiluo-pier"])
             + bridge(.dashu, ["tw-dashu-span", "tw-dashu-pier"])
             + [Prototype(name: Map3DFoGuangShanPagodas.sharedMesh, near: pagoda.model(full: true), far: pagoda.model(full: false))]
+            + ["jp-skygate-truss-span"].map { Prototype(name: $0, near: Map3DSkyGateBridge.model($0, full: true), far: Map3DSkyGateBridge.model($0, full: false)) }
     }()
 
     /// The prototype called `name`, `nil` for none.
@@ -181,11 +187,11 @@ extension Map3DScene.Builder {
     /// turned `turn` degrees; `false` where it is to be copied into the
     /// chunk instead (instancing off, a map under snow, a model with no
     /// shared mesh, or one the instanced stage does not draw as it is).
-    mutating func addSharedLandmark(_ name: String, foot: Map3DPoint, turn: Float, at anchor: Map3DPoint) -> Bool {
+    mutating func addSharedLandmark(_ name: String, foot: Map3DPoint, turn: Float, stretch: Float = 1, at anchor: Map3DPoint) -> Bool {
         guard state.sharedLandmarks.instancing, !look.snow, let prototype = Map3DLandmarkPrototypes.index(of: name),
               Map3DLandmarkPrototypes.all[prototype].instanceable else { return false }
         let key = key(of: anchor)
-        state.sharedLandmarks.instances[key, default: []].append(Map3DLandmarkInstance(prototype: prototype, foot: foot, turn: turn))
+        state.sharedLandmarks.instances[key, default: []].append(Map3DLandmarkInstance(prototype: prototype, foot: foot, turn: turn, stretch: stretch))
         // Decision 368: a coarse chunk shows only its far model.
         if !isCoarse(key) { state.sharedLandmarks.nearTriangles += Map3DLandmarkPrototypes.all[prototype].near.triangleCount }
         state.sharedLandmarks.farTriangles += Map3DLandmarkPrototypes.all[prototype].far.triangleCount
