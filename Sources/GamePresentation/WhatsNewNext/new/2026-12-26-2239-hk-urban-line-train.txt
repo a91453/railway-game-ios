@@ -1,0 +1,2 @@
+en: The Hong Kong urban line train has a new 3D model, and all five pairs of doors on each side now slide open at platforms.
+zh: 香港市區綫列車換上新的 3D 模型，每側五對車門到站會滑開，車窗也凹進側牆。
