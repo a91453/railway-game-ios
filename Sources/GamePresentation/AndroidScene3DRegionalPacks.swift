@@ -73,19 +73,178 @@ public enum AndroidScene3DRegionalPacks {
     /// which tells a pack's train meshes from its landmarks'.
     static let trainSurface: UInt8 = 13
 
-    /// The keys of each region's representative trains
-    /// (``Map3DTrainSet/byKey``), each drawn by its far set where it has one.
+    /// Decision 2227: automatically derives each region's train set keys
+    /// (``Map3DTrainSet/byKey``) from its live real lines
+    /// (``RealBranchLine/urbanLines``, ``RealBranchLine/names``,
+    /// ``RealBranchLine/overseasLines``, ``TrainAppearanceOverrideRegistry``)
+    /// and their stock, run and variant rules (``RealLineStock/allSetKeys(ofRealLine:)``,
+    /// ``Map3DRealTrains``, ``Map3DTrainSet/variant(of:number:locked:)``),
+    /// deduplicated and sorted for deterministic encoding. Each set is drawn
+    /// by its far model where it has one (``trainSet(_:)``). Taipei's bundled
+    /// pack carries its own APK train meshes and returns `[]`.
     static func trainKeys(of region: AndroidScene3DRegionPack) -> [String] {
-        switch region {
-        case .taipei: []
-        case .taipeiNorth: [Map3DTHSR700T.key, "puyuma", "emu3000", "emu900"]
-        case .taiwanSouth: [Map3DTHSR700T.key, "puyuma", "emu900", "kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key]
-        case .kansai: [Map3DJRWest323.key, Map3DOsakaMetro30000.key, Map3DN700S.key, Map3DHankyu2300.key]
-        case .kyushu: [Map3DN700SKamome.key, Map3DKyushu883.key, Map3DKyushu885.key, Map3DKyushu787.key,
-                       Map3DFukuokaKaizukaLine.key]
-        case .hongKong: [Map3DMTRUrbanLine.key, Map3DMTRAirportLine.expressKey, Map3DMTREastRailLine.key, Map3DMTRTuenMaLine.key]
-        case .rovaniemi: [Map3DFinlandSr2.key, Map3DFinlandSr3.key, Map3DFinlandSleeper.key]
+        guard region != .taipei else { return [] }
+        var rawKeys = Set<String>()
+        for realLineID in realLineIDs(of: region) {
+            rawKeys.formUnion(setKeys(ofRealLine: realLineID))
         }
+        switch region {
+        case .hongKong:
+            rawKeys.formUnion(Map3DShowcase.catalog.filter { $0.category == .hongKong }.map(\.key))
+        case .rovaniemi:
+            rawKeys.formUnion(Map3DShowcase.catalog.filter { $0.category == .finland }.map(\.key))
+        case .kyushu:
+            // Preserved from decision 1716: Nishitetsu Kaizuka Line has a
+            // registered Kyushu train model before its line goes on sale.
+            rawKeys.insert(Map3DFukuokaKaizukaLine.key)
+        case .taipei, .taipeiNorth, .taiwanSouth, .kansai:
+            break
+        }
+        var expanded = Set<String>()
+        for key in rawKeys {
+            expanded.formUnion(expandedVariantKeys(of: key))
+        }
+        return expanded.filter { $0 != "metroGeneric" && trainSet($0) != nil }.sorted()
+    }
+
+    /// Northern-only Taiwan urban/metro systems (at or north of ``taiwanSouthNorthEdge``).
+    private static let taiwanNorthOnlySystems: Set<String> = ["trtc", "mrt", "tymc", "sanying", "ntdlrt", "ntalrt"]
+
+    /// Southern-only Taiwan urban/metro/mountain systems (south of ``taiwanSouthNorthEdge``).
+    private static let taiwanSouthOnlySystems: Set<String> = ["tmrt", "krtc", "afr", RealBranchLine.afr]
+
+    /// TRA lines that lie strictly north of ``taiwanSouthNorthEdge``.
+    private static let taiwanNorthOnlyTRANetworks: Set<String> = ["PINGXI", "NEIWAN", "SHENAO", "LIUJIA", RealBranchLine.yilanNetwork]
+
+    /// TRA lines that lie strictly south of ``taiwanSouthNorthEdge``.
+    private static let taiwanSouthOnlyTRANetworks: Set<String> = [
+        "JIJI", "SHALUN", RealBranchLine.taitungNetwork, RealBranchLine.southLinkNetwork, RealBranchLine.pingtungNetwork,
+    ]
+
+    /// Real line IDs (`"system:network"`, as ``RealLineStock`` expects)
+    /// belonging to `region`.
+    private static func realLineIDs(of region: AndroidScene3DRegionPack) -> [String] {
+        switch region {
+        case .taipei:
+            return []
+        case .taipeiNorth, .taiwanSouth:
+            var ids: [String] = []
+            for rail in RealBranchLine.urbanLines {
+                let id = "\(RealBranchLine.dataSystem(of: rail.system)):\(rail.network)"
+                if belongsToTaiwanRegion(realLineID: id, region: region) {
+                    ids.append(id)
+                }
+            }
+            for network in RealBranchLine.names.keys.sorted() {
+                let id = "tra:\(network)"
+                if belongsToTaiwanRegion(realLineID: id, region: region) {
+                    ids.append(id)
+                }
+            }
+            for option in TrainAppearanceOverrideRegistry.options(in: .taiwan) {
+                for id in option.allSourceRealLineIDs where belongsToTaiwanRegion(realLineID: id, region: region) {
+                    ids.append(id)
+                }
+            }
+            return ids
+        case .kansai:
+            return overseasRealLineIDs(of: .kansai, iapRegion: .kansai)
+        case .kyushu:
+            return overseasRealLineIDs(of: .fukuoka, iapRegion: .kyushuYamaguchi)
+        case .hongKong:
+            return overseasRealLineIDs(of: .hongKong, iapRegion: .hongKong)
+        case .rovaniemi:
+            return overseasRealLineIDs(of: .rovaniemi, iapRegion: nil)
+        }
+    }
+
+    private static func belongsToTaiwanRegion(realLineID: String, region: AndroidScene3DRegionPack) -> Bool {
+        guard let colon = realLineID.firstIndex(of: ":") else { return false }
+        let system = String(realLineID[..<colon])
+        let network = String(realLineID[realLineID.index(after: colon)...])
+        switch region {
+        case .taipeiNorth:
+            if taiwanSouthOnlySystems.contains(system) { return false }
+            if system == "tra" && taiwanSouthOnlyTRANetworks.contains(network) { return false }
+            return true
+        case .taiwanSouth:
+            if taiwanNorthOnlySystems.contains(system) { return false }
+            if system == "tra" && taiwanNorthOnlyTRANetworks.contains(network) { return false }
+            return true
+        case .taipei, .kansai, .kyushu, .hongKong, .rovaniemi:
+            return false
+        }
+    }
+
+    private static func overseasRealLineIDs(of map: OverseasMap, iapRegion: IAPRegion?) -> [String] {
+        var ids: [String] = []
+        for rail in RealBranchLine.overseasLines {
+            guard map.systems.contains(rail.system) else { continue }
+            // Sanyo Shinkansen is split across Fukuoka (`SY`, Hakata–Shin-Iwakuni)
+            // and Kansai (`SYK`, Shin-Kobe–Shin-Osaka).
+            if rail.system == "sanyoshinkansen" {
+                let isKansaiSection = RealLineBundle.crossSystemGroup["\(rail.system):\(rail.network)"] == "kansaiShinkansen"
+                if (map == .kansai) != isKansaiSection { continue }
+            }
+            ids.append("\(RealBranchLine.dataSystem(of: rail.system)):\(rail.network)")
+        }
+        if let iapRegion {
+            for option in TrainAppearanceOverrideRegistry.options(in: iapRegion) {
+                ids.append(contentsOf: option.allSourceRealLineIDs)
+            }
+        }
+        return ids
+    }
+
+    /// Every train set key drawn on `realLineID`: its static formation
+    /// (primary, alternate and per-run sets) plus dynamic run dispatchers
+    /// (Taoyuan Airport MRT express, TRA eastern/southern express runs,
+    /// Finland VR Sr2/Sr3 intercity and sleeper compositions).
+    private static func setKeys(ofRealLine id: String) -> Set<String> {
+        var keys = RealLineStock.allSetKeys(ofRealLine: id)
+        let system = id.split(separator: ":", maxSplits: 1).first.map(String.init) ?? ""
+        if system == "tymc" {
+            keys.insert(Map3DTrainSet.taoyuanAirport2000Key)
+        } else if system == "vr" {
+            for prefix in ["IC", "PYO"] {
+                for number in 0..<8 {
+                    keys.insert(Map3DRealTrains.finland(train: "\(prefix) \(number)").key)
+                }
+            }
+        }
+        if id == RealBranchLine.yilanLine {
+            for run in YilanLineExpressRuns.runs {
+                if let key = Map3DRealTrains.traFormation(model: run.model)?.key {
+                    keys.insert(key)
+                }
+            }
+        }
+        if id == RealBranchLine.southLinkLine,
+           let blueKey = Map3DRealTrains.traFormation(model: Map3DRealTrains.blueTrainModel)?.key {
+            keys.insert(blueKey)
+        }
+        if let trunkRuns = TaiwanTrunkExpressRuns.byLine[id] {
+            for runs in trunkRuns.values {
+                for run in runs {
+                    if let key = Map3DRealTrains.traFormation(model: run.model)?.key {
+                        keys.insert(key)
+                    }
+                }
+            }
+        }
+        return keys
+    }
+
+    /// Expands a train set key across its runtime fleet splits
+    /// (``Map3DTrainSet/variant(of:number:locked:)``), keeping the key itself.
+    private static func expandedVariantKeys(of key: String) -> Set<String> {
+        var keys: Set<String> = [key]
+        // 0..<20 covers every modulus used by `Map3DTrainSet.variant(of:number:locked:)`
+        // (2, 3, 4, 8 and 20).
+        for number in 0..<20 {
+            keys.insert(Map3DTrainSet.variant(of: key, number: number))
+        }
+        return keys
     }
 
     /// A landmark of a region pack: its mesh in its own metres and where it stands.

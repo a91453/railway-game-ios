@@ -122,40 +122,68 @@ internal object RegionalM3daRuntimeResolver {
         packFor(region) == RegionalM3daPack.TAIPEI && isTaipeiBasinRegion(region)
 
     /**
-     * Each region's trains (decision 1716's `trainKeys`, `Map3DTrainSet` keys)
-     * for each [TrainModelVariant], the likeliest first: intercity is the
-     * high-speed or limited-express train, express the airport, rapid or
-     * express one, commuter the metro or stopping one.
+     * Each region's trains (decisions 1716, 1983 and 2227's auto-derived
+     * `trainKeys`, `Map3DTrainSet` keys) for each [TrainModelVariant], the
+     * likeliest first: intercity is the high-speed or limited-express train,
+     * express the airport, rapid or express one, commuter the metro or
+     * stopping one.
      */
     private val TRAIN_SETS: Map<RegionalM3daPack, Map<TrainModelVariant, List<String>>> = mapOf(
         RegionalM3daPack.TAIPEI_NORTH to mapOf(
-            TrainModelVariant.INTERCITY to listOf("emu3000", "puyuma", "highSpeed"),
-            TrainModelVariant.EXPRESS to listOf("puyuma", "emu3000"),
-            TrainModelVariant.COMMUTER to listOf("emu900"),
+            TrainModelVariant.INTERCITY to listOf(
+                "emu3000", "puyuma", "highSpeed", "taroko", "pushPull", "pushPullE1000", "dieselExpress", "E200CK",
+            ),
+            TrainModelVariant.EXPRESS to listOf("puyuma", "emu3000", "taoyuanAirport2000", "taroko", "dieselExpress"),
+            TrainModelVariant.COMMUTER to listOf(
+                "emu900", "emu800", "emu700", "emu500", "taoyuanAirport1000", "metroC341", "metroC381", "metroC371",
+                "circular610", "wenhu370", "wenhuVAL256", "sanying", "danhaiLRT", "ankengLRT", "dieselRailcar",
+            ),
         ),
         RegionalM3daPack.TAIWAN_SOUTH to mapOf(
-            TrainModelVariant.INTERCITY to listOf("puyuma", "highSpeed"),
-            TrainModelVariant.EXPRESS to listOf("emu900", "puyuma"),
-            TrainModelVariant.COMMUTER to listOf("kaohsiung", "taichungGreen", "klrtCAF", "emu900"),
+            TrainModelVariant.INTERCITY to listOf(
+                "puyuma", "highSpeed", "emu3000", "taroko", "pushPull", "pushPullE1000", "dieselExpress", "E200CK", "BLUE",
+            ),
+            TrainModelVariant.EXPRESS to listOf("emu900", "puyuma", "emu3000", "taroko", "dieselExpress"),
+            TrainModelVariant.COMMUTER to listOf(
+                "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "emu900", "emu800", "emu700", "emu500",
+                "dieselRailcar", "ALISHAN",
+            ),
         ),
         RegionalM3daPack.KANSAI to mapOf(
-            TrainModelVariant.INTERCITY to listOf("n700s", "hankyu2300"),
-            TrainModelVariant.EXPRESS to listOf("hankyu2300", "jrWest323"),
-            TrainModelVariant.COMMUTER to listOf("osakaMetro30000", "jrWest323"),
+            TrainModelVariant.INTERCITY to listOf("n700s", "shinkansen500", "n700a", "kyushuN700", "hankyu2300"),
+            TrainModelVariant.EXPRESS to listOf(
+                "hankyu2300", "nankai50000", "jrWest281", "jrWest271", "keihan8000", "keihan3000", "nankai12000", "jrWest323",
+            ),
+            TrainModelVariant.COMMUTER to listOf(
+                "osakaMetro30000", "jrWest323", "jrWest223", "jrWest225", "hankyu1300", "hanshin1000", "hanshin5700",
+                "hanshin8000", "kintetsu5820", "kintetsu9020", "kintetsu8A", "keihan13000", "nankai8300", "kitaOsaka9000",
+            ),
         ),
         RegionalM3daPack.KYUSHU to mapOf(
-            TrainModelVariant.INTERCITY to listOf("n700sKamome", "kyushu885", "kyushu787"),
-            TrainModelVariant.EXPRESS to listOf("kyushu787", "kyushu883", "kyushu885"),
-            TrainModelVariant.COMMUTER to listOf("fukuokaKaizukaLine"),
+            TrainModelVariant.INTERCITY to listOf(
+                "n700sKamome", "kyushu885", "kyushu787", "shinkansen500", "n700s", "n700a", "kyushuN700", "kyushu800",
+            ),
+            TrainModelVariant.EXPRESS to listOf(
+                "kyushu787", "kyushu883", "kyushu885", "kyushu783", "kyushuKiha185", "kyushuAsoboy", "kyushuKawasemiYamasemi",
+            ),
+            TrainModelVariant.COMMUTER to listOf(
+                "fukuokaKaizukaLine", "fukuokaAirportLine", "fukuokaNanakumaLine", "kyushu305",
+                "kyushuKiha200", "kyushuKiha220", "kumamotoTram", "kumamotoTram1200",
+                "nagasakiTram5000", "nagasakiTram3000", "nagasakiTram6000", "nagasakiTram300",
+                "kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram7500", "kagoshimaTram9500",
+                "MONORAIL",
+            ),
         ),
         RegionalM3daPack.HONG_KONG to mapOf(
-            TrainModelVariant.INTERCITY to listOf("mtrEastRailLine", "mtrTuenMaLine"),
-            TrainModelVariant.EXPRESS to listOf("mtrAirportExpress"),
-            TrainModelVariant.COMMUTER to listOf("mtrUrbanLine", "mtrTuenMaLine", "mtrEastRailLine"),
+            TrainModelVariant.INTERCITY to listOf("mtrEastRailLine", "mtrTuenMaLine", "mtrTungChung"),
+            TrainModelVariant.EXPRESS to listOf("mtrAirportExpress", "mtrTungChung"),
+            TrainModelVariant.COMMUTER to listOf(
+                "mtrUrbanLine", "mtrTuenMaLine", "mtrEastRailLine", "mtrSouthIslandLine", "mtrDisneylandLine", "hkPeakTram",
+            ),
         ),
         RegionalM3daPack.ROVANIEMI to mapOf(
-            TrainModelVariant.INTERCITY to listOf("finlandIntercity", "finlandNight", "finlandIntercitySr3"),
-            TrainModelVariant.EXPRESS to listOf("finlandIntercitySr3", "finlandIntercity"),
+            TrainModelVariant.INTERCITY to listOf("finlandIntercity", "finlandNight", "finlandNightSr3", "finlandIntercitySr3"),
+            TrainModelVariant.EXPRESS to listOf("finlandIntercitySr3", "finlandIntercity", "finlandNightSr3", "finlandNight"),
             TrainModelVariant.COMMUTER to listOf("finlandIntercitySr3", "finlandIntercity"),
         ),
     )
@@ -188,6 +216,37 @@ internal object RegionalM3daRuntimeResolver {
         return out
     }
 
+    /**
+     * Decision 2227: resolves the cab and middle car mesh names of a specific
+     * `Map3DTrainSet` [setKey] in [meshNames], preferring its far set
+     * (`set-<setKey>Far-…`) over its near set (`set-<setKey>-…`), with the
+     * same cab/middle fallbacks as [trainMeshes]. Works dynamically for any
+     * train set key encoded in a regional `.m3da` pack.
+     */
+    fun trainMeshPair(setKey: String, meshNames: Collection<String>): RegionalTrainMeshPair? {
+        if (setKey.isEmpty()) return null
+        val names = meshNames as? Set<String> ?: meshNames.toHashSet()
+        return pairOf(setKey + "Far", names) ?: pairOf(setKey, names)
+    }
+
+    /**
+     * Decision 2227: every base `Map3DTrainSet` key present in [meshNames]
+     * (stripping any trailing `"Far"` suffix), preserving discovery order so
+     * newly auto-derived regional train sets can be inspected dynamically.
+     */
+    fun availableTrainSetKeys(meshNames: Collection<String>): Set<String> {
+        val out = LinkedHashSet<String>()
+        for (name in meshNames) {
+            if (!name.startsWith("set-")) continue
+            val dash = name.lastIndexOf('-')
+            if (dash <= 4) continue
+            val rawKey = name.substring(4, dash)
+            if (rawKey.isEmpty()) continue
+            out.add(if (rawKey.endsWith("Far") && rawKey.length > 3) rawKey.dropLast(3) else rawKey)
+        }
+        return out
+    }
+
     /** Every mesh name [trainMeshes] may pick for [pack], to read no other mesh's bytes. */
     fun isTrainMeshOf(pack: RegionalM3daPack, name: String): Boolean {
         if (!name.startsWith("set-")) return false
@@ -206,17 +265,25 @@ internal object RegionalM3daRuntimeResolver {
     /**
      * The train meshes of [source]'s pack, read from the disk ([Scene3DAsset.loadPack]),
      * only those [trainMeshes] picks; empty for a bundled, unavailable or
-     * unreadable pack, or one with none of its region's trains. Runs off the
-     * main thread; never throws.
+     * unreadable pack, or one with none of its region's trains. Decision 2227:
+     * scans record headers first ([Scene3DAsset.meshTriangles]) so only the
+     * selected cab/mid meshes allocate direct buffers even as regional packs
+     * carry every auto-derived train set. Runs off the main thread; never throws.
      */
     fun loadTrainMeshes(source: RegionalPackSource?): RegionalTrainMeshes? {
         val onDisk = source as? RegionalPackSource.OnDisk ?: return null
         val pack = onDisk.pack
-        val meshes = runCatching {
-            Scene3DAsset.loadPack(onDisk.file) { name -> isTrainMeshOf(pack, name) }
-        }.getOrNull() ?: return null
-        val picks = trainMeshes(pack, meshes.keys)
+        val headerNames = runCatching { Scene3DAsset.meshTriangles(onDisk.file).keys }.getOrNull() ?: return null
+        val picks = trainMeshes(pack, headerNames)
         if (picks.isEmpty()) return null
+        val wanted = HashSet<String>(picks.size * 2)
+        for (pair in picks.values) {
+            wanted.add(pair.cab)
+            wanted.add(pair.mid)
+        }
+        val meshes = runCatching {
+            Scene3DAsset.loadPack(onDisk.file) { name -> name in wanted }
+        }.getOrNull() ?: return null
         val byVariant = LinkedHashMap<TrainModelVariant, Pair<PackedMesh3D, PackedMesh3D>>()
         for ((variant, pair) in picks) {
             val cab = meshes[pair.cab] ?: continue
