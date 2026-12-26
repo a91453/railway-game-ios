@@ -146,6 +146,47 @@ final class Map3DWindowSeatRideTests: XCTestCase {
         XCTAssertEqual(eye(follow.camera(following: pose(cars: cars, seats: consist()), from: phone, elapsed: 0.1)).y, 7, accuracy: 0.001)
     }
 
+    /// The same eighteen seats the Android twin (`Map3DFollowEngine`) is held
+    /// to, in `FollowStreamingInspectionEnginesTest.kt`: a train on
+    /// a falling curve, its third car in a cutting, its last in a tunnel.
+    func testTheSeatsOfTheAndroidTwin() {
+        let points = [Map3DPoint(0, 5, 0), Map3DPoint(-19.8, 5.2, 2.6), Map3DPoint(-38.9, 5.4, 8.1), Map3DPoint(-56.7, 5.6, 17), Map3DPoint(-72.6, 5.8, 29)]
+        let cars = (0..<4).map { Map3DFollow.Pose.Car(front: points[$0], back: points[$0 + 1], ground: $0 == 2 ? 9 : $0 == 3 ? 20 : nil, inTunnel: $0 == 3) }
+        var lines: [String] = []
+        for layout in Map3DPassengerSeatLayout.allCases {
+            for reversed in [false, true] {
+                for (car, bay, side) in [(0, 0, Map3DWindowSide.left), (2, 3, .right), (9, 99, .left)] {
+                    var follow = Map3DFollow(train: id, view: .window)
+                    follow.windowSeat = .init(carIndex: car, bayIndex: bay, side: side)
+                    let camera = follow.camera(following: pose(cars: cars, seats: consist(layout, cars: 4, reversed: reversed, ahead: 1)), from: phone, elapsed: 0.1)
+                    lines.append([camera.target.x, camera.target.y, camera.target.z, camera.heading].map { String(format: "%.3f", $0) }.joined(separator: " "))
+                }
+            }
+        }
+        XCTAssertEqual(lines, Self.twinSeats)
+    }
+
+    private static let twinSeats: [String] = [
+        "-40.617 5.146 -55.460 -0.280",
+        "-25.639 8.906 70.288 2.678",
+        "-106.519 5.666 -22.517 -0.647",
+        "-32.359 5.666 75.746 2.495",
+        "-40.617 5.146 -55.460 -0.280",
+        "-6.552 5.146 62.840 2.861",
+        "-39.897 5.138 -55.668 -0.280",
+        "-18.260 8.906 66.599 2.678",
+        "-107.118 5.674 -22.065 -0.647",
+        "-32.957 5.674 76.197 2.495",
+        "-48.545 5.229 -53.177 -0.280",
+        "-5.831 5.138 62.632 2.861",
+        "-39.825 5.137 -55.688 -0.280",
+        "-16.986 8.906 65.962 2.678",
+        "-107.178 5.675 -22.020 -0.647",
+        "-33.017 5.675 76.243 2.495",
+        "-49.914 5.243 -52.783 -0.280",
+        "-5.759 5.137 62.611 2.861",
+    ]
+
     // MARK: The train
 
     func testNobodySitsInTheLocomotive() {
