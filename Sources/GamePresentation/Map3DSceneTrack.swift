@@ -367,13 +367,21 @@ extension Map3DScene.Builder {
         case _ where isOnDeck:
             // Its sleepers in the model's ballast, as on the track either
             // side of the bridge.
-            guard track == .ballast else { break }
             // Decision 2236: or, on a deck with none, on a bed of its own down
-            // to the model's floor.
-            let bed = railDeck(under: line).flatMap { deck in deck.floor.map { (lift: -Self.bedDrop, depth: deck.rails - Self.bedDrop - $0 + 0.05) } }
+            // to the model's floor, whatever lies under its rails.
+            if let deck = railDeck(under: line), let floor = deck.floor {
+                let isBallast = track == .ballast
+                mesh(at: middle) {
+                    $0.addRibbon(along: line, width: Self.bedTop, lift: -Self.bedDrop, depth: deck.rails - Self.bedDrop - floor + 0.05,
+                                 top: isBallast ? Map3DPalette.ballast : Map3DPalette.concrete, side: Map3DPalette.concrete,
+                                 topPaint: isBallast ? Self.ballast : Self.concrete, sidePaint: Self.concrete)
+                }
+                break
+            }
+            guard track == .ballast else { break }
             mesh(at: middle) {
-                $0.addRibbon(along: line, width: Self.bedTop, lift: bed?.lift ?? -PlacedRailDeck.bed, depth: bed?.depth ?? 0.15, top: Map3DPalette.ballast,
-                             side: bed == nil ? Map3DPalette.ballast : Map3DPalette.concrete, topPaint: Self.ballast, sidePaint: Self.concrete)
+                $0.addRibbon(along: line, width: Self.bedTop, lift: -PlacedRailDeck.bed, depth: 0.15, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                             topPaint: Self.ballast, sidePaint: Self.concrete)
             }
         case .tunnel:
             // Decision 359 (續): its bore round its bed.

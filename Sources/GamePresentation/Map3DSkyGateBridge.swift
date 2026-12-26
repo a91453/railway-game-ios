@@ -42,8 +42,9 @@ enum Map3DSkyGateBridge {
 
     /// How far to the left of the studio's line it stands, metres: the game
     /// lays JR's second lane 5 m to the left of the surveyed one, and both
-    /// are to run between the lower deck's barriers.
-    static let aside: Float = 2.3
+    /// are to run between the lower deck's barriers. At its Rinku Town end
+    /// 1.4 m more: the surveyed track runs in to it from that side.
+    static let aside: Float = 2.3, asideAtStart: Float = 3.7
 
     /// How far under the sea its feet reach, and heights over the sea, metres:
     /// the lower deck, the tops of the rails, the road.
@@ -128,18 +129,22 @@ enum Map3DSkyGateBridge {
     }
 
     /// Where it stands with its joints projected by `point`.
-    static func placed(aside: Float = aside, _ point: (_ latitude: Double, _ longitude: Double) -> Map3DPoint) -> Placed {
-        let bends = Self.bends.map { point($0.latitude, $0.longitude) }
+    static func placed(aside: Float = aside, atStart: Float = asideAtStart, _ point: (_ latitude: Double, _ longitude: Double) -> Map3DPoint) -> Placed {
         func way(_ a: Map3DPoint, _ b: Map3DPoint) -> Map3DPoint { (b - a) * (1 / (b - a).length) }
-        let ways = zip(bends, bends.dropFirst()).map { way($0, $1) }
-        // At each bend, the level line that halves it, to the left and as
-        // long as keeps what is a metre aside of both ways on it.
-        let cuts = bends.indices.map { index -> Map3DPoint in
-            let before = ways[max(index - 1, 0)], after = ways[min(index, ways.count - 1)]
-            let along = way(.zero, before + after), left = Map3DPoint(along.z, 0, -along.x)
-            return left * (1 / left.dot(Map3DPoint(after.z, 0, -after.x)))
+        /// The ways between the bends of `line`, and at each bend the level
+        /// line that halves it, to the left and as long as keeps what is a
+        /// metre aside of both ways on it.
+        func cut(_ line: [Map3DPoint]) -> (ways: [Map3DPoint], cuts: [Map3DPoint]) {
+            let ways = zip(line, line.dropFirst()).map { way($0, $1) }
+            return (ways, line.indices.map { index in
+                let before = ways[max(index - 1, 0)], after = ways[min(index, ways.count - 1)]
+                let along = way(.zero, before + after), left = Map3DPoint(along.z, 0, -along.x)
+                return left * (1 / left.dot(Map3DPoint(after.z, 0, -after.x)))
+            })
         }
-        let line = zip(bends, cuts).map { $0 + $1 * aside }
+        let bends = Self.bends.map { point($0.latitude, $0.longitude) }
+        let line = zip(bends, cut(bends).cuts).enumerated().map { index, bend in bend.0 + bend.1 * (index == 0 ? atStart : aside) }
+        let (ways, cuts) = cut(line)
         var joints = [line[0]], spans: [Span] = []
         for (part, count) in Self.spans.enumerated() {
             let along = ways[part], left = Map3DPoint(along.z, 0, -along.x)
@@ -166,12 +171,20 @@ enum Map3DSkyGateBridge {
     /// The bridge's stretches between its bends as decks the map's road is
     /// held on (decision 944).
     static func roadDecks(_ line: [Map3DPoint]) -> [Map3DArchBridgeDeck.Placed] {
-        zip(line, line.dropFirst()).map { a, b in
-            let length = (b - a).length, along = (b - a) * (1 / length)
-            let deck = Map3DArchBridgeDeck(latitude: bends[0].latitude, longitude: bends[0].longitude, bearing: 0, half: length / 2, width: half, top: road, foot: 0)
+        line.indices.dropLast().map { index in
+            let along = (line[index + 1] - line[index]) * (1 / (line[index + 1] - line[index]).length)
+            // Past a bend's joint, so that none of the road outside it is
+            // between the two.
+            let a = index == 0 ? line[index] : line[index] - along * bendLap
+            let b = index == line.count - 2 ? line[index + 1] : line[index + 1] + along * bendLap
+            let deck = Map3DArchBridgeDeck(latitude: bends[0].latitude, longitude: bends[0].longitude, bearing: 0, half: (b - a).length / 2, width: half, top: road, foot: 0)
             return .init(middle: (a + b) * 0.5, along: along, across: Map3DPoint(-along.z, 0, along.x), deck: deck)
         }
     }
+
+    /// How far each stretch of ``roadDecks(_:)`` runs on past a bend, metres:
+    /// more than half its road's width times the sharpest joint's cut.
+    static let bendLap: Float = 0.4
 }
 
 extension Map3DScene.Builder {

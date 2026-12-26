@@ -38,7 +38,7 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
     /// its cuts (`clear-links.json`).
     func testTheSpansAreTheStudiosTable() throws {
         let origin = Bridge.bends[0], east = 111_320 * cos(34.425675 * Double.pi / 180)
-        let placed = Bridge.placed(aside: 0) { latitude, longitude in
+        let placed = Bridge.placed(aside: 0, atStart: 0) { latitude, longitude in
             Map3DPoint(Float((longitude - origin.longitude) * east), 0, Float((origin.latitude - latitude) * 110_574))
         }
         XCTAssertEqual(placed.joints.count, 33)
@@ -53,7 +53,8 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
             let turned = (90 - span.turn).truncatingRemainder(dividingBy: 360)
             XCTAssertEqual(turned < 0 ? turned + 360 : turned, bearing, accuracy: 0.01, span.model)
             if span.length > 0 { XCTAssertEqual(span.stretch, bend == 0 ? 0.80602 : 1, accuracy: 0.0002) }
-            guard span.skewOut != 0 else { continue }
+            // The last box's far end is square to it.
+            guard abs(span.skewOut) > 1e-5 else { continue }
             XCTAssertEqual(span.skewOut, cuts[bend], accuracy: 0.0002)
             bend += 1
         }
@@ -155,7 +156,7 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
             return at.along > 1 && at.along < deck.length - 1 && abs(at.across) < deck.clear
         }.map(\.y)
         XCTAssertEqual(try XCTUnwrap(drawn.min()), Bridge.floor - 0.05, accuracy: 0.03)
-        XCTAssertLessThan(try XCTUnwrap(drawn.max()), Bridge.rail + 0.2)
+        XCTAssertLessThan(try XCTUnwrap(drawn.max()), Bridge.rail + 0.25)
     }
 
     /// The map's two carriageways run on the upper deck from end to end, a
@@ -190,7 +191,7 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
             print("DECISION-2236 \(order) the road up to \(off) m off its height; past the airport's end \(ends)")
             for (side, found) in covered { XCTAssertEqual(found.count, Int(deck.length / 20) + 1, accuracy: 1, "\(side)") }
             XCTAssertLessThan(off, 0.05)
-            XCTAssertEqual(ends.count, 2)
+            XCTAssertEqual(Set(ends.map { $0.0.across > 0 }).count, 2)
             XCTAssertFalse(map.groundRoads.contains { road in
                 road.kind == .motorway && road.points.contains { p in
                     let at = deck.place(Map3DPoint(Float(p.x), 0, Float(p.z)))

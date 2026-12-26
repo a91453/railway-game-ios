@@ -91,7 +91,7 @@ extension Map3DScene.Builder {
                 let d = Map3DPoint(p.x - from.x, 0, p.z - from.z)
                 let along = d.dot(way), across = d.x * way.z - d.z * way.x
                 // Past a bend's joint, as far off as the joint is.
-                let kept = min(max(along, index == 0 ? along : 0), index == last ? along : length)
+                let kept = min(max(along, index == 0 ? -.infinity : 0), index == last ? .infinity : length)
                 let off = kept == along ? abs(across) : hypot(along - kept, across)
                 if off < best?.off ?? .infinity { best = (off, starts[index] + kept, across < 0 ? -off : off) }
             }
