@@ -896,6 +896,7 @@ Today {0} / {1} runs · {2} days met	今日 {0}／{1}便 · 達成 {2}日
 Today {0} · yesterday {1}	今日 {0} · 昨日 {1}
 Today {0} · yesterday {1} · this year {2} · last year {3}	今日 {0} · 昨日 {1} · 今年 {2} · 昨年 {3}
 Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	本日の1面：「田んぼから摩天楼へ　すべては鉄道のおかげ」。
+Today's map copy limit is reached, so the map of {0} can't be used yet. Try again tomorrow. Your saves on it are kept.	本日の地図データのコピー上限に達したため、{0}の地図はまだ使えません。明日もう一度お試しください。この地図のセーブはそのまま残ります。
 Today's trips	今日の運行
 Today, to {0}:00	今日（{0}:00まで）
 Tohoku	東北

@@ -582,6 +582,17 @@ final class MapPackDownloadsTests: XCTestCase {
         MapPackDownloads.note(.fukuoka, .notAsked)
         XCTAssertEqual(MapPackDownloads.report(of: [.fukuoka]), "mappack-fukuoka not asked for yet")
 
+        // Decision 2266: one waiting for the copy budget says what was seen,
+        // and does not send the player to reinstall the app for it.
+        MapPackDownloads.note(.hongKong, .copyPaused)
+        MapPackDownloads.addToClue(.hongKong, "NSCocoaErrorDomain (513); daily copy budget reached")
+        XCTAssertEqual(
+            MapPackDownloads.report(of: [.hongKong]),
+            "mappack-hongkong not copied yet: today's copy budget is used up (NSCocoaErrorDomain (513); daily copy budget reached)"
+        )
+        XCTAssertNil(MapPackDownloads.trouble(.hongKong))
+        XCTAssertFalse(MapPackDownloads.needsReinstall([.hongKong]))
+
         MapPackDownloads.forget(.hongKong)
         XCTAssertEqual(MapPackDownloads.status(.hongKong), .bundled)
     }

@@ -93,6 +93,9 @@ public enum MapPackDownloads {
         var fuseBlockedParts: Set<MapPackPart> = []
         var copyBudgetExceededCities: Set<OverseasMap> = []
         var copyBudgetExceededParts: Set<MapPackPart> = []
+        // Decision 2266: those the retry fuse has wait until tomorrow.
+        var retryLimitReachedCities: Set<OverseasMap> = []
+        var retryLimitReachedParts: Set<MapPackPart> = []
 
         /// Decision 1831: counts a change of `city`'s pack, in ``changes``
         /// and in the city's own count; called with `lock` held.
@@ -457,6 +460,8 @@ public enum MapPackDownloads {
         store.fuseBlockedParts = store.fuseBlockedParts.filter { $0.city != city }
         store.copyBudgetExceededCities.remove(city)
         store.copyBudgetExceededParts = store.copyBudgetExceededParts.filter { $0.city != city }
+        store.retryLimitReachedCities.remove(city)
+        store.retryLimitReachedParts = store.retryLimitReachedParts.filter { $0.city != city }
     }
 
     /// Decision 1229: forgets only the base pack record of `city` during a
@@ -507,6 +512,7 @@ public enum MapPackDownloads {
         store.refreshedParts.remove(part)
         store.fuseBlockedParts.remove(part)
         store.copyBudgetExceededParts.remove(part)
+        store.retryLimitReachedParts.remove(part)
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -643,8 +649,13 @@ public enum MapPackDownloads {
         if status != .downloaded { store.refreshedCities.remove(city) }
         if status == .downloaded || status == .removed {
             store.fuseBlockedCities.remove(city)
-            store.copyBudgetExceededCities.remove(city)
             store.refusalObservations[city] = nil
+        }
+        // Decision 2266: nor does a download that begins again stand beside
+        // what stopped the last one.
+        if status == .downloading || status == .downloaded || status == .removed {
+            store.copyBudgetExceededCities.remove(city)
+            store.retryLimitReachedCities.remove(city)
         }
         store.lock.broadcast()
         store.lock.unlock()
@@ -796,7 +807,7 @@ public enum MapPackDownloads {
             store.countChange(of: city)
             store.lock.unlock()
             note(city, .refused(.noManifest))
-        case .downloading, .refused, .failed, .removed, .notAsked:
+        case .downloading, .refused, .copyPaused, .failed, .removed, .notAsked:
             store.lock.unlock()
         }
     }
@@ -922,6 +933,44 @@ public enum MapPackDownloads {
         let changed = exceeded
             ? store.copyBudgetExceededParts.insert(part).inserted
             : store.copyBudgetExceededParts.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 2266: whether the retry fuse has `city` wait until tomorrow
+    /// (``MapPackRetryFuse/Notice/tryTomorrow``): fetched whole as often as a
+    /// day allows, which is not the copy budget being used up.
+    public static func isRetryLimitReached(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.retryLimitReachedCities.contains(city)
+    }
+
+    /// Decision 2266: records whether the retry fuse has `city` wait until tomorrow.
+    public static func noteRetryLimitReached(_ city: OverseasMap, _ reached: Bool) {
+        store.lock.lock()
+        let changed = reached
+            ? store.retryLimitReachedCities.insert(city).inserted
+            : store.retryLimitReachedCities.remove(city) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 2266: whether the retry fuse has `part` wait until tomorrow
+    /// (``MapPackRetryFuse/Notice/tryTomorrow``): fetched whole as often as a
+    /// day allows, which is not the copy budget being used up.
+    public static func isRetryLimitReached(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.retryLimitReachedParts.contains(part)
+    }
+
+    /// Decision 2266: records whether the retry fuse has `part` wait until tomorrow.
+    public static func noteRetryLimitReached(_ part: MapPackPart, _ reached: Bool) {
+        store.lock.lock()
+        let changed = reached
+            ? store.retryLimitReachedParts.insert(part).inserted
+            : store.retryLimitReachedParts.remove(part) != nil
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -1079,7 +1128,8 @@ public enum MapPackDownloads {
         case let .failed(error): error
         case .earlier: way
         case .refused: clue
-        case .bundled, .downloading, .downloaded, .removed, .notAsked: nil
+        // Decision 2266: one waiting for tomorrow's copy budget is no trouble.
+        case .bundled, .downloading, .downloaded, .removed, .notAsked, .copyPaused: nil
         }
     }
 
@@ -1105,8 +1155,12 @@ public enum MapPackDownloads {
         if status != .downloaded { store.refreshedParts.remove(part) }
         if status == .downloaded || status == .removed {
             store.fuseBlockedParts.remove(part)
-            store.copyBudgetExceededParts.remove(part)
             store.partRefusalObservations[part] = nil
+        }
+        // Decision 2266: as for a city.
+        if status == .downloading || status == .downloaded || status == .removed {
+            store.copyBudgetExceededParts.remove(part)
+            store.retryLimitReachedParts.remove(part)
         }
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
@@ -1253,7 +1307,7 @@ public enum MapPackDownloads {
             // Decision 1413: a removal that did not all go is not "removed".
             if removalFailed(city) { line += " (removal did not all go)" }
             switch cityStatus {
-            case .refused: if let clue = clue(city) { line = "\(line) (\(clue))" }
+            case .refused, .copyPaused: if let clue = clue(city) { line = "\(line) (\(clue))" }
             case .downloaded: if let way = way(city) { line = "\(line) (\(way))" }
             case .earlier:
                 if let way = way(city) {
@@ -1274,7 +1328,7 @@ public enum MapPackDownloads {
                     if partStatus == .downloading, isQueued(part) { item += " (queued)" }
                     if removalFailed(part) { item += " (removal failed)" }
                     switch partStatus {
-                    case .refused: if let clue = clue(part) { item += " (\(clue))" }
+                    case .refused, .copyPaused: if let clue = clue(part) { item += " (\(clue))" }
                     case .downloaded: if let way = way(part) { item += " (\(way))" }
                     case .earlier:
                         if let way = way(part) {
@@ -1965,6 +2019,18 @@ public enum MapPackStatus: Equatable, Sendable {
     /// itself (``OverseasMap/downloadsOnDemand``); it is fetched once the
     /// player asks for its map (``MapPackDownloads/ask(_:)``).
     case notAsked
+    /// Decision 2266: the pack is on the device, but today's copy budget
+    /// (``MapPackCopyBudget``) did not hold all of it and there is no
+    /// earlier copy to read: nothing is wrong with it, and it is copied
+    /// once the budget starts over.
+    case copyPaused
+
+    /// Decision 2266: how a pack not taken because of `refusal` stands:
+    /// refused, unless files were missing or old only for want of today's
+    /// copy budget (`outOfCopyBudget`), which says nothing of the download.
+    public static func notTaken(_ refusal: MapPackDownloads.Refusal, outOfCopyBudget: Bool) -> MapPackStatus {
+        outOfCopyBudget ? .copyPaused : .refused(refusal)
+    }
 
     /// Whether the download has not answered yet: not begun, or asked for.
     var isWaiting: Bool {
@@ -1974,10 +2040,10 @@ public enum MapPackStatus: Equatable, Sendable {
     /// Decision 1118: whether asking for the map fetches the pack
     /// (``MapPackDownloads/ask(_:)``): not asked for yet, or it did not
     /// come or was not taken (asked again at once rather than after the
-    /// pause between tries).
+    /// pause between tries; decision 2266: or waits for the copy budget).
     var canBeAsked: Bool {
         switch self {
-        case .notAsked, .failed, .refused: true
+        case .notAsked, .failed, .refused, .copyPaused: true
         case .bundled, .downloading, .downloaded, .earlier, .removed: false
         }
     }
@@ -2001,6 +2067,7 @@ public enum MapPackStatus: Equatable, Sendable {
         case .earlier: return language.text("Update available", "有新版")
         case .removed: return language.text("Removed", "已刪除")
         case .notAsked: return language.text("Not downloaded", "尚未下載")
+        case .copyPaused where !carried: return language.text("Paused until tomorrow", "暫停，明天繼續")
         // Decision 1288: a download that stopped, said so rather than
         // "Not downloaded", beside its Try Again.
         case let .failed(error) where !carried && MapPackTrouble(failure: error) != nil:
@@ -2009,7 +2076,7 @@ public enum MapPackStatus: Equatable, Sendable {
         // beside its Download Again.
         case .refused where !carried:
             return language.text("Couldn't use the download", "下載的資料無法使用")
-        case .bundled, .refused, .failed:
+        case .bundled, .refused, .failed, .copyPaused:
             return carried ? language.text("Built-in data", "使用內建資料") : language.text("Not downloaded", "尚未下載")
         }
     }
@@ -2025,6 +2092,7 @@ public enum MapPackStatus: Equatable, Sendable {
         case let .failed(error): "not fetched: \(error.prefix(600))"
         case .removed: "removed by the player"
         case .notAsked: "not asked for yet"
+        case .copyPaused: "not copied yet: today's copy budget is used up"
         }
     }
 }
@@ -2099,6 +2167,11 @@ extension OverseasMap {
         case .refused: return language.text(
             "The downloaded map of \(name) could not be used. Tap Download Again for it in Settings. Your saves on it are kept.",
             "\(name)的地圖下載後無法使用，請到設定按「重新下載」。這張地圖上的存檔都會留著。"
+        )
+        // Decision 2266: it came, and waits for tomorrow's copy budget.
+        case .copyPaused: return language.text(
+            "Today's map copy limit is reached, so the map of \(name) can't be used yet. Try again tomorrow. Your saves on it are kept.",
+            "今日地圖複製額度已達上限，\(name)的地圖還不能用，請明天再試。這張地圖上的存檔都會留著。"
         )
         case .bundled, .failed: return language.text(
             "The map of \(name) has not downloaded yet. It downloads by itself once this device is online.",
@@ -2452,7 +2525,7 @@ public enum MapPackChoices {
         /// Decision 1288: stop waiting for its turn (one the player asked for).
         case cancel
         /// Decision 1288: ask for it again: its download stopped
-        /// (``MapPackTrouble``).
+        /// (``MapPackTrouble``), or (decision 2266) waits for the copy budget.
         case retry
     }
 
@@ -2471,6 +2544,7 @@ public enum MapPackChoices {
         case .earlier: return .update
         case .downloading where city.downloadsOnDemand: return .cancel
         case let .failed(error) where MapPackTrouble(failure: error) != nil: return .retry
+        case .copyPaused: return .retry
         case .removed, .failed, .refused: return .download
         case .notAsked: return .get
         case .bundled, .downloading: return .none
@@ -2572,6 +2646,34 @@ public enum MapPackChoices {
         )
     }
 
+    /// Decision 2266: why `city`'s row says the rest waits until tomorrow, if
+    /// it does: today's copy budget is used up, or its download was fetched
+    /// whole as often as a day allows.
+    public static func pauseNote(_ city: OverseasMap, status: MapPackStatus, in language: DisplayLanguage) -> String? {
+        pauseNote(
+            status: status, copyBudgetExceeded: MapPackDownloads.isCopyBudgetExceeded(city),
+            retryLimitReached: MapPackDownloads.isRetryLimitReached(city), in: language
+        )
+    }
+
+    /// Decision 2266: ``pauseNote(_:status:in:)-swift.type.method`` of a prefecture's row.
+    public static func pauseNote(_ part: MapPackPart, status: MapPackStatus, in language: DisplayLanguage) -> String? {
+        pauseNote(
+            status: status, copyBudgetExceeded: MapPackDownloads.isCopyBudgetExceeded(part),
+            retryLimitReached: MapPackDownloads.isRetryLimitReached(part), in: language
+        )
+    }
+
+    /// Never beside a download under way: "Downloading" and "try again
+    /// tomorrow" stood on one row (0.8.0 (182)).
+    static func pauseNote(
+        status: MapPackStatus, copyBudgetExceeded: Bool, retryLimitReached: Bool, in language: DisplayLanguage
+    ) -> String? {
+        if status == .downloading { return nil }
+        if status == .copyPaused || copyBudgetExceeded { return MapPackCopyBudget.dailyCopyLimitNote(in: language) }
+        return retryLimitReached ? MapPackCopyBudget.exhaustedNote(in: language) : nil
+    }
+
     /// MAP-PACK-UPDATE: how many times in a row the app asks for the new
     /// version of a pack while it reads an earlier one (some 10 minutes,
     /// the pauses between tries growing from 15 seconds), before it waits
@@ -2587,10 +2689,11 @@ public enum MapPackChoices {
     /// MAP-PACK-UPDATE: whether the app, back in the foreground at `now`,
     /// asks again for the new version of a pack standing as `status`, it
     /// having last asked at `lastLook` (`nil`: not since the launch): only
-    /// of one read from an earlier version, and not more often than
-    /// ``lookAgainSeconds``.
+    /// of one read from an earlier version (decision 2266: or one that waits
+    /// for the copy budget, which may have started over), and not more often
+    /// than ``lookAgainSeconds``.
     public static func looksAgain(_ status: MapPackStatus, lastLook: Date?, now: Date) -> Bool {
-        guard status == .earlier else { return false }
+        guard status == .earlier || status == .copyPaused else { return false }
         guard let lastLook else { return true }
         return now.timeIntervalSince(lastLook) >= lookAgainSeconds
     }

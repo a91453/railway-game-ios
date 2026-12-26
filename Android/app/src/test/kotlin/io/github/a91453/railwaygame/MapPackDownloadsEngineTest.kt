@@ -26,7 +26,7 @@ import org.junit.Test
 
 /**
  * Decision 2209: 1:1 parity tests for [MapPackDownloadsEngine] against
- * unmodified `Sources/GamePresentation/MapPackDownloads.swift` compiled with
+ * `Sources/GamePresentation/MapPackDownloads.swift` compiled with
  * Apple Swift 6.4.4.
  *
  * Includes 6 golden sweeps (2,955 rows total), real shipped map pack checks,
@@ -1086,7 +1086,81 @@ class MapPackDownloadsEngineTest {
                 ).joinToString("|"),
             )
         }
-        rows.check(500, "a39e7c9ae608e2f3248b684f1499674f59091d3967f01641abf9db3e1305daba")
+        rows.check(500, "ed5f3243656aa6ff0bbf2527432cf1010e7100b2fde4f3a99fbdf90368f69824")
+    }
+
+    /** Decision 2266: iOS `MapPackChoicesTests` of a pack that waits for tomorrow's copy budget. */
+    @Test
+    fun aPackShortOfTheCopyBudgetIsPausedAndNoPauseStandsBesideADownload() {
+        val paused = MapPackStatus.CopyPaused
+        assertEquals(
+            listOf("Paused until tomorrow", "暫停，明天繼續", "明日まで一時停止"),
+            LANGUAGES.map { paused.text(it, carried = false) },
+        )
+        assertEquals("使用內建資料", paused.text(AdvisorLanguage.TRADITIONAL_CHINESE))
+        val tables = listOf("P_S", "T_Z").joinToString("") {
+            StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Translations/Japanese_$it.swift").readText()
+        }
+        assertTrue("Paused until tomorrow\t明日まで一時停止\n" in tables)
+        val texts = LANGUAGES.map { OverseasMap.KANSAI.notDownloadedText(paused, it) }
+        assertTrue(texts[0].startsWith("Today's map copy limit is reached"))
+        assertTrue(texts[1].startsWith("今日地圖複製額度已達上限"))
+        val name = { language: AdvisorLanguage -> OverseasMap.KANSAI.pickerName(language) }
+        val english = texts[0].replace(name(AdvisorLanguage.ENGLISH), "{0}")
+        val japanese = texts[2].replace(name(AdvisorLanguage.JAPANESE), "{0}")
+        assertTrue("$english\t$japanese\n" in tables)
+
+        val hyogo = MapPackPart(OverseasMap.KANSAI, "kansai-hyogo")
+        val kyoto = MapPackPart(OverseasMap.KANSAI, "kansai-kyoto")
+        assertEquals(Choices.Offer.RETRY, Choices.offer(OverseasMap.KANSAI, paused, carried = false, playing = false))
+        assertEquals(Choices.Offer.RETRY, Choices.offer(hyogo, paused, carried = false, playing = false))
+        assertEquals(Choices.Offer.NONE, Choices.offer(OverseasMap.KANSAI, paused, carried = true, playing = false))
+        assertTrue(paused.canBeAsked)
+        assertFalse(paused.isWaiting)
+        assertTrue(Choices.looksAgain(paused, null, 1_000.0))
+        assertFalse(Choices.looksAgain(paused, 401.0, 1_000.0))
+
+        val zh = AdvisorLanguage.TRADITIONAL_CHINESE
+        val limit = MapPackCopyBudget.dailyCopyLimitNote(zh)
+        val retries = MapPackCopyBudget.exhaustedNote(zh)
+        for (budget in listOf(false, true)) for (spent in listOf(false, true)) {
+            assertNull(Choices.pauseNote(MapPackStatus.Downloading, budget, spent, zh))
+            assertEquals(limit, Choices.pauseNote(paused, budget, spent, zh))
+            val rest = if (budget) limit else if (spent) retries else null
+            assertEquals(rest, Choices.pauseNote(MapPackStatus.Earlier, budget, spent, zh))
+            assertEquals(rest, Choices.pauseNote(MapPackStatus.Refused(Refusal.NoManifest), budget, spent, zh))
+        }
+
+        // A download that begins again clears what stopped the last one.
+        val store = Store()
+        for (part in listOf(kyoto, hyogo)) {
+            store.note(part, paused)
+            store.noteCopyBudgetExceeded(part, true)
+            store.noteRetryLimitReached(part, true)
+        }
+        store.note(OverseasMap.KANSAI, paused)
+        store.noteCopyBudgetExceeded(OverseasMap.KANSAI, true)
+        store.noteRetryLimitReached(OverseasMap.KANSAI, true)
+        assertEquals(limit, Choices.pauseNote(kyoto, store.status(kyoto), zh, store))
+        assertEquals(limit, Choices.pauseNote(OverseasMap.KANSAI, store.status(OverseasMap.KANSAI), zh, store))
+        store.note(kyoto, MapPackStatus.Downloading)
+        store.note(OverseasMap.KANSAI, MapPackStatus.Downloading)
+        assertFalse(store.isCopyBudgetExceeded(kyoto) || store.isRetryLimitReached(kyoto))
+        assertFalse(store.isCopyBudgetExceeded(OverseasMap.KANSAI) || store.isRetryLimitReached(OverseasMap.KANSAI))
+        assertTrue(store.isCopyBudgetExceeded(hyogo) && store.isRetryLimitReached(hyogo))
+        assertNull(Choices.pauseNote(kyoto, store.status(kyoto), zh, store))
+        store.forget(hyogo)
+        assertFalse(store.isCopyBudgetExceeded(hyogo) || store.isRetryLimitReached(hyogo))
+
+        // What was seen goes in the report, and is no trouble to reinstall for.
+        store.note(OverseasMap.HONG_KONG, paused)
+        store.addToClue(OverseasMap.HONG_KONG, "NSCocoaErrorDomain (513); daily copy budget reached")
+        assertEquals(
+            "mappack-hongkong not copied yet: today's copy budget is used up (NSCocoaErrorDomain (513); daily copy budget reached)",
+            store.report(setOf(OverseasMap.HONG_KONG)),
+        )
+        assertNull(store.trouble(OverseasMap.HONG_KONG))
+        assertFalse(store.needsReinstall(setOf(OverseasMap.HONG_KONG)))
     }
 
     // endregion
@@ -1194,13 +1268,13 @@ class MapPackDownloadsEngineTest {
         val rawText = file.readText()
         assertEquals(
             "MapPackDownloads.swift full SHA-256 changed: update MapPackDownloadsEngine first, then this lock",
-            "e1dbddf1d3e19d6f940f7dd5155ac7b19d9d7eb388059a2aab99381bf895e61f",
+            "f080206c5cad91bfe99ec1e83cf7210adfef57f09b01c5a6fce1064bb7e8fc2c",
             sha256Hex(rawText),
         )
         val bare = rawText.replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         assertEquals(
             "MapPackDownloads.swift bare SHA-256 changed: update MapPackDownloadsEngine first, then this lock",
-            "3f169ff8edcfd2cc18736be9d69e77a9a4bba410073f9f529cd40fde28f60bc0",
+            "60f3e01cc2ab2d8d305e9d04d7c84bb14ed18119e18dc4ecf20e75724b5c4902",
             sha256Hex(bare),
         )
     }

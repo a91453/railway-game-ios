@@ -47,7 +47,8 @@ public enum MapPackStorageAdvisor {
                 switch pack.status {
                 case .notAsked, .removed, .bundled: return nil
                 // An older, readable edition need not have an obsolete schema.
-                case .downloaded, .earlier, .downloading: state = .verified
+                // Decision 2266: one waiting for the copy budget is whole.
+                case .downloaded, .earlier, .downloading, .copyPaused: state = .verified
                 case .refused(.incomplete), .failed: state = .partialDownload
                 case .refused: state = .corrupted
                 }

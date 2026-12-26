@@ -482,6 +482,14 @@ enum MapPackDownloader {
         }
     }
 
+    private static func noteRetryLimitReached(_ target: Target, _ reached: Bool) {
+        switch target {
+        case let .city(city): MapPackDownloads.noteRetryLimitReached(city, reached)
+        case let .part(part): MapPackDownloads.noteRetryLimitReached(part, reached)
+        case .extra: break
+        }
+    }
+
     private static func manifestBytes(for target: Target) -> Int64 {
         guard let city = target.city, let manifest = MapPack.carriedManifest(city) else { return 0 }
         switch target {
@@ -601,7 +609,7 @@ enum MapPackDownloader {
             MapPackRetryFuse.load().notice(target: target.folderName, now: now)
         }
         noteFuseBlocked(target, notice == .versionMismatch)
-        noteCopyBudgetExceeded(target, notice == .tryTomorrow)
+        noteRetryLimitReached(target, notice == .tryTomorrow)
     }
 
     private static func shouldSkipAutoFetchAtLaunch(_ target: Target, refusal: MapPackDownloads.Refusal, now: Date = Date()) -> Bool {
@@ -1013,8 +1021,9 @@ enum MapPackDownloader {
                 return true
             }
             if due {
-                log.notice("map pack \(target.assetPackID, privacy: .public) is an earlier version; asking for the new one again")
-                keepFetching(target, isRefresh: true)
+                // Decision 2266: or was not copied whole for want of budget.
+                log.notice("map pack \(target.assetPackID, privacy: .public) \(current.reportText, privacy: .public); asking for it again")
+                keepFetching(target, isRefresh: current == .earlier)
             }
         }
     }
@@ -1131,7 +1140,7 @@ enum MapPackDownloader {
         let previousStatus = MapPackDownloads.status(city)
         let isRefresh: Bool = switch previousStatus {
         case .refused, .removed, .earlier, .downloaded: true
-        case .failed: hasUsablePack(.city(city))
+        case .failed, .copyPaused: hasUsablePack(.city(city))
         case .notAsked, .bundled, .downloading: false
         }
         switch previousStatus {
@@ -1153,7 +1162,7 @@ enum MapPackDownloader {
     static func download(_ part: MapPackPart) {
         guard isAvailable else { return }
         switch MapPackDownloads.status(part.city) {
-        case .notAsked, .removed, .failed, .refused:
+        case .notAsked, .removed, .failed, .refused, .copyPaused:
             download(part.city)
         default:
             break
@@ -1162,7 +1171,7 @@ enum MapPackDownloader {
         let previousStatus = MapPackDownloads.status(part)
         let isRefresh: Bool = switch previousStatus {
         case .refused, .removed, .earlier, .downloaded: true
-        case .failed: hasUsablePack(.part(part))
+        case .failed, .copyPaused: hasUsablePack(.part(part))
         case .notAsked, .bundled, .downloading: false
         }
         switch previousStatus {
@@ -1183,14 +1192,14 @@ enum MapPackDownloader {
     static func downloadAllParts(of city: OverseasMap) {
         guard isAvailable, city.supportsPartDownloads else { return }
         switch MapPackDownloads.status(city) {
-        case .notAsked, .removed, .failed, .refused:
+        case .notAsked, .removed, .failed, .refused, .copyPaused:
             download(city)
         default:
             break
         }
         for part in city.parts {
             switch MapPackDownloads.status(part) {
-            case .notAsked, .removed, .failed, .refused:
+            case .notAsked, .removed, .failed, .refused, .copyPaused:
                 download(part)
             default:
                 break
@@ -1570,6 +1579,8 @@ enum MapPackDownloader {
         var updateProblems: [String] = []
         let ids = target.fetchPackIDs
         // Decision 1828 (L3-08): what the fuse says now, not on an earlier day.
+        // Decision 2266: nor that the copy budget was used up before this try.
+        noteCopyBudgetExceeded(target, false)
         showFuseNotice(for: target)
         do {
             let manager = AssetPackManager.shared
@@ -1931,7 +1942,10 @@ enum MapPackDownloader {
                 if let updateError { addToClue(target, updateError) }
                 if let refetchError { addToClue(target, refetchError) }
                 for problem in updateProblems { addToClue(target, problem) }
-                note(target, .refused(refusal))
+                // Decision 2266: one short only of today's copy budget is not
+                // a download that cannot be used.
+                if taken.outOfCopyBudget { noteCopyBudgetExceeded(target, true) }
+                note(target, .notTaken(refusal, outOfCopyBudget: taken.outOfCopyBudget))
                 let clueText = clue(of: target) ?? ""
                 log.notice("map pack \(target.assetPackID, privacy: .public) not used: \(String(describing: refusal), privacy: .public) (\(clueText, privacy: .public))")
             } else {
@@ -2336,7 +2350,7 @@ enum MapPackDownloader {
                     break
                 }
                 // Decision 1812 (F4): enforce daily per-pack (2× manifest) and
-                // app-wide (450 MB) copy byte budgets before writing to disk.
+                // app-wide (800 MB) copy byte budgets before writing to disk.
                 // Decision 1828 (L3-01): replacing a copy begins an update of
                 // its folder, which the budget must hold whole.
                 let fileBytes = sourceSize ?? expectedSizes[name] ?? 0

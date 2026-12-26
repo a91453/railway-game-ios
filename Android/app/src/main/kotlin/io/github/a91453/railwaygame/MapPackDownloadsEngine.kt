@@ -245,6 +245,12 @@ internal object MapPackDownloadsEngine {
                         "ダウンロードした${name}の地図を使えませんでした。設定で「再ダウンロード」をタップしてください。この地図のセーブはそのまま残ります。",
                     )
                 }
+                // Decision 2266: it came, and waits for tomorrow's copy budget.
+                MapPackStatus.CopyPaused -> language.pick(
+                    "Today's map copy limit is reached, so the map of $name can't be used yet. Try again tomorrow. Your saves on it are kept.",
+                    "今日地圖複製額度已達上限，${name}的地圖還不能用，請明天再試。這張地圖上的存檔都會留著。",
+                    "本日の地図データのコピー上限に達したため、${name}の地図はまだ使えません。明日もう一度お試しください。この地図のセーブはそのまま残ります。",
+                )
                 MapPackStatus.Bundled -> language.pick(
                     "The map of $name has not downloaded yet. It downloads by itself once this device is online.",
                     "${name}的地圖還沒下載。連上網路後會自動下載。",
@@ -655,6 +661,9 @@ internal object MapPackDownloadsEngine {
         data object Removed : MapPackStatus()
         data object NotAsked : MapPackStatus()
 
+        /** Decision 2266: on the device, but today's copy budget did not hold all of it; nothing is wrong with it. */
+        data object CopyPaused : MapPackStatus()
+
         /** Whether the download has not answered yet: not begun, or asked for. */
         val isWaiting: Boolean
             get() = this == Bundled || this == Downloading
@@ -662,7 +671,7 @@ internal object MapPackDownloadsEngine {
         /** Decision 1118: whether asking for the map fetches the pack. */
         val canBeAsked: Boolean
             get() = when (this) {
-                NotAsked, is Failed, is Refused -> true
+                NotAsked, is Failed, is Refused, CopyPaused -> true
                 Bundled, Downloading, Downloaded, Earlier, Removed -> false
             }
 
@@ -682,6 +691,11 @@ internal object MapPackDownloadsEngine {
             Earlier -> language.pick("Update available", "有新版", "更新があります")
             Removed -> language.pick("Removed", "已刪除", "削除済み")
             NotAsked -> language.pick("Not downloaded", "尚未下載", "未ダウンロード")
+            CopyPaused -> if (!carried) {
+                language.pick("Paused until tomorrow", "暫停，明天繼續", "明日まで一時停止")
+            } else {
+                language.pick("Built-in data", "使用內建資料", "内蔵データ")
+            }
             is Failed -> when {
                 !carried && Trouble.fromFailure(error) != null ->
                     language.pick("Download stopped", "下載停住了", "ダウンロード停止")
@@ -711,6 +725,7 @@ internal object MapPackDownloadsEngine {
                 is Failed -> "not fetched: ${swiftPrefix(error, 600)}"
                 Removed -> "removed by the player"
                 NotAsked -> "not asked for yet"
+                CopyPaused -> "not copied yet: today's copy budget is used up"
             }
     }
 
@@ -1106,6 +1121,10 @@ internal object MapPackDownloadsEngine {
         private val copyBudgetExceededCities = HashSet<OverseasMap>()
         private val copyBudgetExceededParts = HashSet<MapPackPart>()
 
+        // Decision 2266: those the retry fuse has wait until tomorrow.
+        private val retryLimitReachedCities = HashSet<OverseasMap>()
+        private val retryLimitReachedParts = HashSet<MapPackPart>()
+
         private val statusListeners = CopyOnWriteArrayList<() -> Unit>()
         private val progressListeners = CopyOnWriteArrayList<() -> Unit>()
 
@@ -1428,6 +1447,8 @@ internal object MapPackDownloadsEngine {
                 fuseBlockedParts.removeAll { it.city == city }
                 copyBudgetExceededCities.remove(city)
                 copyBudgetExceededParts.removeAll { it.city == city }
+                retryLimitReachedCities.remove(city)
+                retryLimitReachedParts.removeAll { it.city == city }
             }
         }
 
@@ -1472,6 +1493,7 @@ internal object MapPackDownloadsEngine {
                 refreshedParts.remove(part)
                 fuseBlockedParts.remove(part)
                 copyBudgetExceededParts.remove(part)
+                retryLimitReachedParts.remove(part)
             }
             if (changed) postStatusChanged()
         }
@@ -1525,8 +1547,12 @@ internal object MapPackDownloadsEngine {
                 if (status != MapPackStatus.Downloaded) refreshedCities.remove(city)
                 if (status == MapPackStatus.Downloaded || status == MapPackStatus.Removed) {
                     fuseBlockedCities.remove(city)
-                    copyBudgetExceededCities.remove(city)
                     refusalObservations.remove(city)
+                }
+                // Decision 2266: nor does a download that begins again stand beside what stopped the last one.
+                if (status == MapPackStatus.Downloading || status == MapPackStatus.Downloaded || status == MapPackStatus.Removed) {
+                    copyBudgetExceededCities.remove(city)
+                    retryLimitReachedCities.remove(city)
                 }
                 condition.signalAll()
                 moved
@@ -1604,6 +1630,7 @@ internal object MapPackDownloadsEngine {
                     }
                     MapPackStatus.Downloading,
                     is MapPackStatus.Refused,
+                    MapPackStatus.CopyPaused,
                     is MapPackStatus.Failed,
                     MapPackStatus.Removed,
                     MapPackStatus.NotAsked,
@@ -1671,6 +1698,24 @@ internal object MapPackDownloadsEngine {
         fun noteCopyBudgetExceeded(part: MapPackPart, exceeded: Boolean) {
             val changed = lock.withLock {
                 if (exceeded) copyBudgetExceededParts.add(part) else copyBudgetExceededParts.remove(part)
+            }
+            if (changed) postStatusChanged()
+        }
+
+        fun isRetryLimitReached(city: OverseasMap): Boolean = lock.withLock { city in retryLimitReachedCities }
+
+        fun noteRetryLimitReached(city: OverseasMap, reached: Boolean) {
+            val changed = lock.withLock {
+                if (reached) retryLimitReachedCities.add(city) else retryLimitReachedCities.remove(city)
+            }
+            if (changed) postStatusChanged()
+        }
+
+        fun isRetryLimitReached(part: MapPackPart): Boolean = lock.withLock { part in retryLimitReachedParts }
+
+        fun noteRetryLimitReached(part: MapPackPart, reached: Boolean) {
+            val changed = lock.withLock {
+                if (reached) retryLimitReachedParts.add(part) else retryLimitReachedParts.remove(part)
             }
             if (changed) postStatusChanged()
         }
@@ -1812,8 +1857,12 @@ internal object MapPackDownloadsEngine {
                 if (status != MapPackStatus.Downloaded) refreshedParts.remove(part)
                 if (status == MapPackStatus.Downloaded || status == MapPackStatus.Removed) {
                     fuseBlockedParts.remove(part)
-                    copyBudgetExceededParts.remove(part)
                     partRefusalObservations.remove(part)
+                }
+                // Decision 2266: as for a city.
+                if (status == MapPackStatus.Downloading || status == MapPackStatus.Downloaded || status == MapPackStatus.Removed) {
+                    copyBudgetExceededParts.remove(part)
+                    retryLimitReachedParts.remove(part)
                 }
                 moved
             }
@@ -1919,7 +1968,7 @@ internal object MapPackDownloadsEngine {
                 if (cityStatus == MapPackStatus.Downloading && isQueued(city)) sb.append(" (queued)")
                 if (removalFailed(city)) sb.append(" (removal did not all go)")
                 when (cityStatus) {
-                    is MapPackStatus.Refused -> clue(city)?.let { sb.append(" (").append(it).append(')') }
+                    is MapPackStatus.Refused, MapPackStatus.CopyPaused -> clue(city)?.let { sb.append(" (").append(it).append(')') }
                     MapPackStatus.Downloaded -> way(city)?.let { sb.append(" (").append(it).append(')') }
                     MapPackStatus.Earlier -> {
                         val w = way(city)
@@ -1945,7 +1994,7 @@ internal object MapPackDownloadsEngine {
                         if (partStatus == MapPackStatus.Downloading && isQueued(part)) item.append(" (queued)")
                         if (removalFailed(part)) item.append(" (removal failed)")
                         when (partStatus) {
-                            is MapPackStatus.Refused -> clue(part)?.let { item.append(" (").append(it).append(')') }
+                            is MapPackStatus.Refused, MapPackStatus.CopyPaused -> clue(part)?.let { item.append(" (").append(it).append(')') }
                             MapPackStatus.Downloaded -> way(part)?.let { item.append(" (").append(it).append(')') }
                             MapPackStatus.Earlier -> {
                                 val w = way(part)
@@ -2089,6 +2138,16 @@ internal object MapPackDownloadsEngine {
 
     fun noteCopyBudgetExceeded(part: MapPackPart, exceeded: Boolean) =
         defaultStore.noteCopyBudgetExceeded(part, exceeded)
+
+    fun isRetryLimitReached(city: OverseasMap): Boolean = defaultStore.isRetryLimitReached(city)
+
+    fun noteRetryLimitReached(city: OverseasMap, reached: Boolean) =
+        defaultStore.noteRetryLimitReached(city, reached)
+
+    fun isRetryLimitReached(part: MapPackPart): Boolean = defaultStore.isRetryLimitReached(part)
+
+    fun noteRetryLimitReached(part: MapPackPart, reached: Boolean) =
+        defaultStore.noteRetryLimitReached(part, reached)
 
     fun noteRemoval(city: OverseasMap, failed: Boolean) = defaultStore.noteRemoval(city, failed)
 
@@ -2421,6 +2480,7 @@ internal object MapPackDownloadsEngine {
                 MapPackStatus.Earlier -> Offer.UPDATE
                 MapPackStatus.Downloading -> if (city.downloadsOnDemand) Offer.CANCEL else Offer.NONE
                 is MapPackStatus.Failed -> if (Trouble.fromFailure(status.error) != null) Offer.RETRY else Offer.DOWNLOAD
+                MapPackStatus.CopyPaused -> Offer.RETRY
                 MapPackStatus.Removed, is MapPackStatus.Refused -> Offer.DOWNLOAD
                 MapPackStatus.NotAsked -> Offer.GET
                 MapPackStatus.Bundled -> Offer.NONE
@@ -2547,6 +2607,38 @@ internal object MapPackDownloadsEngine {
             Offer.NONE, Offer.DOWNLOAD, Offer.RETRY -> null
         }
 
+        /**
+         * Decision 2266: why [city]'s row says the rest waits until tomorrow, if it does:
+         * today's copy budget is used up, or its download was fetched whole as often as a day allows.
+         */
+        fun pauseNote(
+            city: OverseasMap,
+            status: MapPackStatus,
+            language: AdvisorLanguage,
+            store: Store = defaultStore,
+        ): String? = pauseNote(status, store.isCopyBudgetExceeded(city), store.isRetryLimitReached(city), language)
+
+        /** Decision 2266: [pauseNote] of a prefecture's row. */
+        fun pauseNote(
+            part: MapPackPart,
+            status: MapPackStatus,
+            language: AdvisorLanguage,
+            store: Store = defaultStore,
+        ): String? = pauseNote(status, store.isCopyBudgetExceeded(part), store.isRetryLimitReached(part), language)
+
+        /** Never beside a download under way: "Downloading" and "try again tomorrow" stood on one row. */
+        fun pauseNote(
+            status: MapPackStatus,
+            copyBudgetExceeded: Boolean,
+            retryLimitReached: Boolean,
+            language: AdvisorLanguage,
+        ): String? = when {
+            status == MapPackStatus.Downloading -> null
+            status == MapPackStatus.CopyPaused || copyBudgetExceeded -> MapPackCopyBudget.dailyCopyLimitNote(language)
+            retryLimitReached -> MapPackCopyBudget.exhaustedNote(language)
+            else -> null
+        }
+
         fun removalFailedNote(city: OverseasMap, language: AdvisorLanguage): String =
             removalFailedNoteNamed(city.pickerName(language), language)
 
@@ -2567,11 +2659,12 @@ internal object MapPackDownloadsEngine {
 
         /**
          * MAP-PACK-UPDATE: whether the app, returning to foreground at [nowSeconds],
-         * checks again for a newer version of a pack with [status] (last checked at
+         * checks again for a newer version of a pack with [status] (decision 2266: or one
+         * that waits for the copy budget, which may have started over; last checked at
          * [lastLookSeconds], or `null` if not checked yet in this launch).
          */
         fun looksAgain(status: MapPackStatus, lastLookSeconds: Double?, nowSeconds: Double): Boolean {
-            if (status != MapPackStatus.Earlier) return false
+            if (status != MapPackStatus.Earlier && status != MapPackStatus.CopyPaused) return false
             if (lastLookSeconds == null) return true
             return (nowSeconds - lastLookSeconds) >= LOOK_AGAIN_SECONDS
         }
@@ -2898,6 +2991,8 @@ internal object MapPackDownloadsEngine {
         MapPackStatus.Downloaded,
         MapPackStatus.Removed,
         MapPackStatus.NotAsked,
+        // Decision 2266: one waiting for tomorrow's copy budget is no trouble.
+        MapPackStatus.CopyPaused,
         -> null
     }
 
