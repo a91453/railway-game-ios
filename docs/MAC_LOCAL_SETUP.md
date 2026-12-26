@@ -17,9 +17,9 @@ CI 的 `xcode-27` 映像（決策 857，2026-11-18 起；版本選在 `.github/a
 
 | 項目 | 版本 |
 | --- | --- |
-| Xcode | 27.2（27B52） |
+| Xcode | 27.3（27C47） |
 | macOS | 27.0.1 |
-| iOS Simulator SDK | 27.2 |
+| iOS Simulator SDK | 27.3 |
 
 **以 `ios-build.yml` 該步驟最新一次的 log 為準**：runner 映像會更新，這張表會舊。Mac 上用下面指令對照：
 
