@@ -39,7 +39,7 @@ extension GameWorld {
             type: type,
             capacityPerCar: type?.ratedCapacityPerCar ?? Train.ratedCapacityPerCar,
             firstCarPrice: purchaseCost(of: type, cars: 1),
-            carPrice: rollingStockEconomics ? RollingStock.pricing(of: type).eachCar : economy.costs.car,
+            carPrice: rollingStockEconomics ? ruleModifiers.constructionCost(RollingStock.pricing(of: type).eachCar) : chargedCosts.car,
             dailyCost: dailyRunningCost(of: type, cars: 1),
             topSpeed: (type?.performance ?? .standard).topSpeed
         )

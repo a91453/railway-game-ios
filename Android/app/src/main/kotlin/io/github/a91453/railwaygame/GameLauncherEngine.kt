@@ -340,7 +340,12 @@ internal object GameLauncherEngine {
         var openingAvailable = false
         var postcard = false
         val ordinary get() = !news.isDemo && !tutorial && lesson == null
-        val competitive get() = ordinary && !world.economy.unlimitedFunds
+        val competitive get() = ordinary && !moneyRulesCountNoFeats(world)
+    }
+
+    /** Unlimited funds or money rules easier than standard count no achievements and no rank (decision 2257). */
+    fun moneyRulesCountNoFeats(world: GameWorld): Boolean = world.economy.unlimitedFunds || with(world.ruleModifiers) {
+        noCosts || revenueMultiplierPermille > 1_000L || constructionCostMultiplierPermille < 1_000L || maintenanceCostMultiplierPermille < 1_000L
     }
 
     enum class CloudSaveMark { ONLY_ON_DEVICE, IN_ICLOUD, WAITING, DOWNLOADING, NEEDS_UPDATE }

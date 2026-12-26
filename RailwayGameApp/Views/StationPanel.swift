@@ -1654,6 +1654,24 @@ struct StationPanel: View {
                             .accessibilityIdentifier("station.freight.product")
                         }
                     }
+                    // Decision 2257: express cargo, with the deeper economy.
+                    if world.offersFreightExpress(at: station.id) {
+                        let isExpress = world.sendsExpress(at: station.id)
+                        TickStable(StableKey(isExpress, station.id, language)) {
+                            Toggle(isOn: Binding(
+                                get: { isExpress },
+                                set: { session.setFreightExpressAtSelectedStation($0) }
+                            )) {
+                                Text(verbatim: language.text("Express cargo", "快遞貨運"))
+                            }
+                            .accessibilityHint(Text(verbatim: GameWorld.freightExpressHelp(in: language)))
+                            .accessibilityIdentifier("station.freight.express")
+                        }
+                        Text(verbatim: GameWorld.freightExpressHelp(in: language))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textSecondary)
+                            .accessibilityHidden(true)
+                    }
                     Button(role: .destructive) {
                         confirmingPanelRemoval = .removeFreightYard
                     } label: {
@@ -1673,8 +1691,8 @@ struct StationPanel: View {
                     } label: {
                         Label {
                             Text(verbatim: language.text(
-                                "Build Freight Yard \(Freight.facilityCost.moneyText)",
-                                "蓋貨運場 \(Freight.facilityCost.moneyText)"
+                                "Build Freight Yard \(world.freightYardPrice.moneyText)",
+                                "蓋貨運場 \(world.freightYardPrice.moneyText)"
                             ))
                         } icon: {
                             Image(systemName: "shippingbox")

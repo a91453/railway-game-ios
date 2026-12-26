@@ -138,9 +138,11 @@ public struct GameMenuLayout: Equatable, Sendable {
     /// Decision 200: why a game with unlimited funds counts no
     /// achievements, at the top of their list; and since 2026-11-14 a game
     /// on the whole of Taiwan, since decision 992 a city's map opened
-    /// whole; `nil` otherwise.
-    public static func achievementsNote(unlimitedFunds: Bool, wholeTaiwan: Bool = false, wholeMap: Bool = false, in language: DisplayLanguage) -> String? {
+    /// whole; since decision 2257 one with easier money rules; `nil`
+    /// otherwise.
+    public static func achievementsNote(unlimitedFunds: Bool, easedRules: Bool = false, wholeTaiwan: Bool = false, wholeMap: Bool = false, in language: DisplayLanguage) -> String? {
         if unlimitedFunds { return language.text("Not counted with unlimited funds.", "資金無限的局不計成就。") }
+        if easedRules { return language.text("Not counted while money rules are easier than standard.", "收支規則比標準輕鬆時不計成就。") }
         if wholeTaiwan { return language.text("Not counted on the whole of Taiwan.", "全台灣地圖不計成就。") }
         if wholeMap { return language.text("Not counted on a map opened whole.", "整張全開的地圖不計成就。") }
         return nil

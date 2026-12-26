@@ -177,6 +177,7 @@ struct EconomyPanel: View {
                 todaySection(today)
             }
         case .goals: goalsSection
+        case .contracts: GovernmentContractsSection(session: session)
         case .trend: trendSection
         case .punctuality: punctualitySection
         case .shortcuts: fleetSection

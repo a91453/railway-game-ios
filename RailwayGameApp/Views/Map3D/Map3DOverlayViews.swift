@@ -1806,7 +1806,7 @@ struct Map3DBuildBar: View {
     }
 
     private var buyTrainButton: some View {
-        let price = session.map3DWorld.economy.costs.train.moneyText
+        let price = session.map3DWorld.chargedCosts.train.moneyText
         return Button {
             session.purchaseTrain()
         } label: {

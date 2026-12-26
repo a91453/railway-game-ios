@@ -8,7 +8,8 @@ import SwiftUI
 /// holidays and weather disturb the traffic; whether building materials,
 /// the towns beyond the map's edge and buying the map are on; a real-world
 /// map's ground, real or flat (decision 198); the funds, standard or
-/// unlimited (decision 200); and the map's
+/// unlimited (decision 200); the money rules and the deeper economy
+/// (decision 2257); and the map's
 /// seed, to share a map; and the game's colours (decision 1261, kept apart
 /// from the game, as in the settings). The choices are kept on the device
 /// (``GameLauncher/newGameOptions``) and used by every new game until
@@ -102,6 +103,10 @@ struct NewGameOptionsView: View {
                         "無限：建造與購買都不扣款，票收、成本、乘客與城鎮照一般規則。資金無限的局不計成就。"
                     ))
                 }
+                // Decision 2257: the money rules and the deeper economy.
+                WorldRulesSection(
+                    language: language, modifiers: options.worldRules, economyDepth: options.economyDepth, screen: "newGameOptions"
+                )
                 Section {
                     Picker(selection: disruption) {
                         ForEach(NewGameOptions.Disruption.allCases, id: \.self) { level in

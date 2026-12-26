@@ -7,20 +7,20 @@ import XCTest
 final class EconomyLayoutTests: XCTestCase {
     private func facts(
         unlimitedFunds: Bool = false, showsTermLoans: Bool = true, hasToday: Bool = true, hasScenario: Bool = false,
-        hasPunctuality: Bool = false
+        hasPunctuality: Bool = false, hasContracts: Bool = false
     ) -> EconomyLayout.Facts {
         EconomyLayout.Facts(
             unlimitedFunds: unlimitedFunds, showsTermLoans: showsTermLoans, hasToday: hasToday, hasScenario: hasScenario,
-            hasPunctuality: hasPunctuality
+            hasPunctuality: hasPunctuality, hasContracts: hasContracts
         )
     }
 
     private func everyFacts() -> [EconomyLayout.Facts] {
         var all: [EconomyLayout.Facts] = []
-        for bits in 0..<32 {
+        for bits in 0..<64 {
             all.append(facts(
                 unlimitedFunds: bits & 1 != 0, showsTermLoans: bits & 2 != 0, hasToday: bits & 4 != 0, hasScenario: bits & 8 != 0,
-                hasPunctuality: bits & 16 != 0
+                hasPunctuality: bits & 16 != 0, hasContracts: bits & 32 != 0
             ))
         }
         return all
@@ -49,6 +49,16 @@ final class EconomyLayoutTests: XCTestCase {
         let full = EconomyLayout(facts(hasScenario: true, hasPunctuality: true))
         XCTAssertEqual(full.columns(of: .overview).leading, [.balance, .today, .goals, .shortcuts, .mode])
         XCTAssertEqual(full.columns(of: .overview).trailing, [.trend, .punctuality])
+    }
+
+    /// Decision 2257: the government's contracts, with the deeper economy.
+    func testTheContractsShowOnlyWithTheDeeperEconomy() {
+        let layout = EconomyLayout(facts(hasScenario: true, hasContracts: true))
+        XCTAssertEqual(layout.columns(of: .overview).leading, [.balance, .today, .goals, .contracts, .shortcuts, .mode])
+        var world = GameWorld.newGame(eventSeed: 7)
+        XCTAssertNil(EconomyLayout(EconomyLayout.Facts(world: world)).page(of: .contracts))
+        world.setEconomyDepth(true, seed: 7)
+        XCTAssertEqual(EconomyLayout(EconomyLayout.Facts(world: world)).page(of: .contracts), .overview)
     }
 
     func testUnlimitedFundsHaveNoLoanAndNoBalanceSheet() {

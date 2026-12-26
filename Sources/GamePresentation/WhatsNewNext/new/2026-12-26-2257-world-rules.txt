@@ -1,0 +1,2 @@
+en: Choose money rules when you start a game or in the settings, take government contracts for subsidies, and send express cargo from freight yards.
+zh: 新遊戲與設定可選收支規則；開啟深度經營後，可接政府合約領補助、貨運場改送快遞。

@@ -501,7 +501,7 @@ extension GameSession {
             default: error.playerMessage(in: language)
             }
             preview = FerryPreview(
-                piers: ferryDraft.count, metres: legs.reduce(0, +), price: FerryRoute.price(piers: ferryDraft.count, boats: ferryDraftBoats),
+                piers: ferryDraft.count, metres: legs.reduce(0, +), price: world.ruleModifiers.constructionCost(FerryRoute.price(piers: ferryDraft.count, boats: ferryDraftBoats)),
                 rideMinutes: 0, headway: nil, dailyCapacity: 0, station: nil, problem: problem
             )
         }
