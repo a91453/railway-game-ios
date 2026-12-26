@@ -26,6 +26,7 @@ VERIFIED（雲端 Linux，Swift 6.4.4）：完整清單在決策 2224 §10 與 P
 - 併到 `12e5f61f`（含宜蘭站與 #4298）之後重編連測試零警告，重跑 `Map3DLandmarkRegistryTests` 8 項、`Map3DNobeokaStationTests` 3 項、`Map3DStationLandmarksTests` 的車站清單與延岡 2 項、`NippoLineTests` 4 項、`WhatsNewTests` 8 項：0 失敗。分支上的 `71f44d36`（總控帳號併入 `main` `0fb02eda`）和測過的版本只差 Android、文件與工具，`Sources/`、`Tests/` 相同。
 - 併到 `36c80aa4`（川內站與奈良西大寺）之後重編連測試零警告，重跑同一批再加 `Map3DSendaiKyushuStationTests` 5 項、`testSendaiStandsOverTheKyushuShinkansen`：共 31 項，0 失敗；九州地標網格 50.04 MB，最滿的方格 30,695 面。
 - 併到 `fab9f03a`（出水站）之後重編連測試零警告，重跑 `Map3DLandmarkRegistryTests`、`Map3DNobeokaStationTests`、`Map3DIzumiStationTests`、`WhatsNewTests`、`Map3DStationLandmarksTests` 的車站清單與延岡、出水、川內三項：共 27 項，0 失敗；九州地標網格 50.90 MB。
+- 併到 `3aaaf2c5`（左營站）之後重編連測試零警告，重跑 `Map3DLandmarkRegistryTests`、`Map3DNobeokaStationTests`、`WhatsNewTests`、`NippoLineTests`、車站清單與延岡兩項：共 25 項，0 失敗；九州地標網格不變。再併 `8b0eae9e`（Android 海外目錄，沒有衝突）後重編零警告，`OverseasLineCatalogTests` 16 項 0 失敗。
 - Android 對齊：第一組摘要由接手的工作串用重編的 Swift 6.4.4 再算一次，3,411 列，和測試裡的值相同。前一條工作串在本機跑 `RealLine*`、`DataSourceCredits*` 等 131 項，全過。
 
 UNVERIFIED：iOS 與 Android 建置、整套測試（看 CI）；完整的 Android 測試；iPhone 與 Android 實機畫面與幀數。
