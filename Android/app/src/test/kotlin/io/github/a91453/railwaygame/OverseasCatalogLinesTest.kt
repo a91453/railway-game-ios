@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
-/** Decision 2229: the build panel's names for the lines Hong Kong's and Rovaniemi's maps sell. */
+/** Decisions 2229 and 2241: the build panel's names for the lines the four maps outside Taiwan sell. */
 class OverseasCatalogLinesTest {
     private data class Row(val key: String, val code: String, val name: String)
 
@@ -21,9 +21,10 @@ class OverseasCatalogLinesTest {
     @Test
     fun everyLineSold_isNamedInThreeLanguages_asIOSNamesIt() {
         val sold = catalog()
-        assertEquals(8, sold.size)
+        assertEquals(8 + 16 + 17, sold.size)
         assertEquals(sold.map { it.key }, OverseasCatalogLines.keys)
         val iOS = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/OverseasMaps.swift").readText()
+        val iOSJapanese = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/RealLineAcquisition.swift").readText()
         for (line in sold) {
             val (system, network) = line.key.split(":")
             val names = Regex("""\("$system", "$network", "([^"]+)", "([^"]+)",""").find(iOS)!!.groupValues
@@ -31,13 +32,17 @@ class OverseasCatalogLinesTest {
             assertEquals(line.key, names[2], OverseasCatalogLines.name(line.key, AdvisorLanguage.TRADITIONAL_CHINESE))
             assertEquals("GameCoreC's own name", line.name, OverseasCatalogLines.name(line.key, AdvisorLanguage.TRADITIONAL_CHINESE))
             val japanese = OverseasCatalogLines.name(line.key, AdvisorLanguage.JAPANESE)!!
-            assertFalse("$japanese has a Chinese form", japanese.any { it in "綫鐵將" })
+            assertFalse("$japanese has a Chinese form", japanese.any { it in "綫鐵將號豐國戶兒關氣" })
+            // The line's Japanese name on iOS, where it is written out there.
+            Regex(""""${Regex.escape("$system|$network")}": "([^"]+)"""").find(iOSJapanese)?.let {
+                assertEquals(line.key, it.groupValues[1], japanese)
+            }
         }
     }
 
     @Test
     fun aLineOfAnotherMap_keepsItsOwnName() {
-        for (key in listOf("tymc:A", "trtc:BL", "sanying:LB", "jrwest:O", "")) {
+        for (key in listOf("tymc:A", "trtc:BL", "sanying:LB", "jreast:JY", "")) {
             assertNull(key, OverseasCatalogLines.name(key, AdvisorLanguage.ENGLISH))
         }
         val panel = StringsAndWiringTestSources.source("ui/panels/InteractivePanels.kt")
@@ -46,9 +51,28 @@ class OverseasCatalogLinesTest {
     }
 
     @Test
-    fun onlyFinlandsLines_areMainLine() {
-        assertEquals(listOf("vr:KJA", "vr:MUL"), catalog().map { it.key }.filter(OverseasCatalogLines::isMainLine))
+    fun metrosTramsAndTheMonorail_areNotMainLine() {
+        val others = catalog().map { it.key }.filterNot(OverseasCatalogLines::isMainLine)
+        assertEquals(
+            setOf("hkmtr", "osakametro", "fksubway", "kumamotocity", "nagasakitram", "kagoshimatram", "kitakyushumonorail"),
+            others.map { it.substringBefore(':') }.toSet(),
+        )
+        assertTrue(OverseasCatalogLines.isMainLine("vr:KJA"))
+        assertTrue(OverseasCatalogLines.isMainLine("kyushushinkansen:KS"))
         assertFalse(OverseasCatalogLines.isMainLine("trtc:BL"))
+    }
+
+    @Test
+    fun aLineBuilt_isFoundByItsCodeBeforeItsName() {
+        // 西九州新幹線 holds 九州新幹線's name, so the codes of a map's lines have to differ.
+        val panel = StringsAndWiringTestSources.source("ui/panels/InteractivePanels.kt")
+        val byCode = panel.indexOf("activeLines.firstOrNull { it.code.equals(item.code, ignoreCase = true) }")
+        val byName = panel.indexOf("activeLines.firstOrNull { it.name.contains(item.defaultName, ignoreCase = true) }")
+        assertTrue(byCode in 0 until byName)
+        val sold = catalog()
+        for (map in listOf(sold.take(6), sold.slice(6..7), sold.slice(8..23), sold.drop(24))) {
+            assertEquals(map.size, map.map { it.code }.toSet().size)
+        }
     }
 
     @Test

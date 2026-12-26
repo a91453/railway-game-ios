@@ -4,9 +4,9 @@ import GameCore
 @testable import GamePresentation
 import XCTest
 
-/// Decision 2229: Hong Kong's and Rovaniemi's lines in the build catalog of
-/// the C ABI are the ones GamePresentation sells there, can be bought and
-/// run, and Taiwan's nine are as they were.
+/// Decisions 2229 and 2241: the lines of Hong Kong, Rovaniemi, Kansai and
+/// Kyushu in the build catalog of the C ABI are the ones GamePresentation
+/// sells there, can be bought and run, and Taiwan's nine are as they were.
 @MainActor
 final class OverseasLineCatalogTests: XCTestCase {
     private nonisolated static let resources = URL(fileURLWithPath: #filePath)
@@ -21,7 +21,8 @@ final class OverseasLineCatalogTests: XCTestCase {
     /// launcher starts it.
     private static func session(_ map: OverseasMap, _ railways: RealRailways) throws -> GameSession {
         let ground = try OverseasGround(city: map, pack: XCTUnwrap(pack(map)))
-        var world = GameWorld.newOverseasGame(ground, balance: Money(100_000_000_000))
+        // The whole of a map bought tile by tile (Kansai's and Kyushu's), as a game of the C ABI has it.
+        var world = GameWorld.newOverseasGame(ground, wholeMap: true, balance: Money(100_000_000_000_000))
         try world.mapGround()
         let session = GameSession(world: world, language: .traditionalChinese)
         session.railways = railways
@@ -61,32 +62,58 @@ final class OverseasLineCatalogTests: XCTestCase {
     // MARK: - The same lines as GamePresentation's
 
     /// Which lines, in which order, and each one's name, colour, stations,
-    /// places, trains, way of running, headway and riders.
-    private func check(_ map: OverseasMap, system: String, _ catalog: [CatalogLineSpec], trains: [String: Int]) throws {
+    /// places, trains, way of running and headway.
+    @discardableResult
+    private func checkLines(_ map: OverseasMap, _ catalog: [CatalogLineSpec], signals: Set<String> = []) throws -> RealRailways {
         let railways = try Self.railways(map)
         let onSale = try Self.session(map, railways).buyableRealLines
         XCTAssertEqual(catalog.map(\.key), onSale.map(\.id))
-        let file = Self.resources.appendingPathComponent("MapPacks/\(map.packFolder)/\(system).json")
-        let lines = try JSONDecoder().decode(SystemFile.self, from: Data(contentsOf: file)).lines
+        XCTAssertEqual(Set(catalog.map(\.code)).count, catalog.count, "a code names one line of the map")
+        var files: [String: [SystemFile.Line]] = [:]
         for (spec, line) in zip(catalog, onSale) {
             let key = spec.key
-            let source = try XCTUnwrap(lines.first { "\(system):\($0.id)" == key }, key)
+            let system = String(key.prefix { $0 != ":" })
+            if files[system] == nil {
+                let file = Self.resources.appendingPathComponent("MapPacks/\(map.packFolder)/\(system).json")
+                files[system] = try JSONDecoder().decode(SystemFile.self, from: Data(contentsOf: file)).lines
+            }
+            let source = try XCTUnwrap(files[system]?.first { "\(system):\($0.id)" == key }, key)
+            let stations = source.stations.filter { !signals.contains($0.name) }
             XCTAssertEqual(spec.name, line.chinese, key)
             XCTAssertEqual(spec.colorRgb, Int(source.color.dropFirst(), radix: 16), key)
-            XCTAssertEqual(spec.stops.map(\.name), line.stops, key)
-            XCTAssertEqual(spec.stops.map(\.name), source.stations.map(\.name), key)
-            XCTAssertEqual(spec.stops.map(\.latitude), source.stations.map(\.lat), key)
-            XCTAssertEqual(spec.stops.map(\.longitude), source.stations.map(\.lon), key)
+            XCTAssertEqual(spec.stops.map(\.name), line.stops.filter { !signals.contains($0) }, key)
+            XCTAssertEqual(spec.stops.map(\.name), stations.map(\.name), key)
+            XCTAssertEqual(spec.stops.map(\.latitude), stations.map(\.lat), key)
+            XCTAssertEqual(spec.stops.map(\.longitude), stations.map(\.lon), key)
             XCTAssertEqual(spec.carsPerTrain, line.cars, key)
             XCTAssertEqual(spec.trainType, line.trainType, key)
             XCTAssertEqual(spec.keepsRight, line.keepsRight, key)
+            XCTAssertEqual(spec.isRing, line.isRing, key)
+            XCTAssertEqual(spec.isLightRail, line.tier == .lightRail, key)
             XCTAssertEqual(spec.isStateTrack, system == "vr", key)
-            // Whole minutes, and VR's few trains a day the longest wait a line can be set to.
-            XCTAssertEqual(spec.defaultHeadwayMinutes, source.peakHeadwaySec.map { ($0 + 59) / 60 } ?? 60, key)
+            // Whole minutes, and the longest wait a line can be set to for those with fewer trains a day.
+            XCTAssertEqual(spec.defaultHeadwayMinutes, source.peakHeadwaySec.map { min(60, ($0 + 59) / 60) } ?? 60, key)
             XCTAssertNotNil(LineCode(spec.code), key)
+        }
+        return railways
+    }
 
-            // What the purchase there brings, and what its stations' riders are then.
+    /// What the purchase on iOS of the lines `keys` brings, and what their stations' riders are then.
+    /// `trains` are the lines sold here with fewer; `after` those iOS sells once another is bought.
+    private func checkPurchases(
+        _ map: OverseasMap, _ catalog: [CatalogLineSpec], _ railways: RealRailways, keys: [String]? = nil, trains: [String: Int], after: [String: String] = [:]
+    ) throws {
+        let handle = try create(map.regionID.rawValue, 1)
+        defer { worldFree(handle) }
+        let quotes = catalog.contains(where: \.isStateTrack) ? self.catalog(handle) : []
+        for spec in catalog where keys?.contains(spec.key) ?? true {
+            let key = spec.key
             let session = try Self.session(map, railways)
+            if let host = after[key] {
+                let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == host }, host)
+                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), host)
+            }
+            let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == key }, key)
             let offer = session.realLineOffer(for: line)
             let price = try XCTUnwrap(offer.price, offer.problem ?? key)
             let bought = try XCTUnwrap(offer.acquisition, key).trainsBought
@@ -100,25 +127,85 @@ final class OverseasLineCatalogTests: XCTestCase {
                 XCTAssertEqual(stop.dailyTrips, demand.dailyTrips, "\(key) \(stop.name)")
             }
 
-            // The same price for the same train and station, and in Finland, where
-            // the track is the state's, for the whole line.
-            let quote = try quoted(map, key)
-            let costs = ConstructionCosts.newGame
-            let train = costs.train.amount + Int64(line.cars - 1) * costs.car.amount
-            XCTAssertEqual(price.trains.amount, Int64(bought) * train, key)
-            if spec.isStateTrack { XCTAssertEqual(quote.cost, price.total.amount, key) }
+            // The same price for the same train, and in Finland, where the
+            // track is the state's, for the whole line.
+            let box = try XCTUnwrap(WorldBox.from(handle))
+            XCTAssertEqual(price.trains.amount, Int64(bought) * box.world.purchaseCost(of: spec.trainType, cars: spec.carsPerTrain).amount, key)
+            if spec.isStateTrack { XCTAssertEqual(quotes.first { $0.key == key }?.cost, price.total.amount, key) }
         }
     }
 
     func testHongKongSellsWhatGamePresentationDoes() throws {
+        let railways = try checkLines(.hongKong, hongKongLineCatalog)
         // Fewer than the purchase on iOS brings where the plainer track holds no more.
-        try check(.hongKong, system: "hkmtr", hongKongLineCatalog, trains: [
+        try checkPurchases(.hongKong, hongKongLineCatalog, railways, trains: [
             "hkmtr:TCL": 6, "hkmtr:AEL": 4, "hkmtr:EAL_LMC": 2, "hkmtr:SIL": 4,
         ])
     }
 
     func testRovaniemiSellsWhatGamePresentationDoes() throws {
-        try check(.rovaniemi, system: "vr", rovaniemiLineCatalog, trains: [:])
+        try checkPurchases(.rovaniemi, rovaniemiLineCatalog, checkLines(.rovaniemi, rovaniemiLineCatalog), trains: [:])
+    }
+
+    /// Fewer trains than the purchase on iOS brings, where more stop each other on track with no depot.
+    private nonisolated static let kansaiFleets: [String: Int] = [
+        "osakametro:M": 10, "sanyoshinkansen:SYK": 3, "tokaidoshinkansen:TK": 4, "jrwest:A": 14, "jrwest:O": 14,
+        "hankyu:HK": 14, "jrwest:R": 18, "hanshin:HS": 16, "keihan:KH": 22, "keihan:KHN": 3, "nankai:NK": 20, "nankai:NKA": 2,
+    ]
+
+    private nonisolated static let kyushuFleets: [String: Int] = [
+        "fksubway:K": 8, "fksubway:H": 4, "fksubway:N": 10, "kyushushinkansen:KS": 8, "jrkyushu:HH": 4, "jrkyushu:NP": 7,
+        "jrkyushu:NS": 6, "sanyoshinkansen:SY": 5, "kumamotocity:A": 13, "kumamotocity:B": 7, "nagasakitram:1": 12,
+        "nagasakitram:3": 8, "kagoshimatram:1": 14, "kagoshimatram:2": 10,
+    ]
+
+    /// Every line's names, places and trains; the purchases of the short ones, as laying a
+    /// long one on iOS takes up to a minute here. The rest's riders are held to
+    /// what those purchases gave by ``testTheLongLinesRidersAreAsBought()``.
+    func testKansaiSellsWhatGamePresentationDoes() throws {
+        let railways = try checkLines(.kansai, kansaiLineCatalog)
+        try checkPurchases(.kansai, kansaiLineCatalog, railways, keys: Self.kansaiBought, trains: Self.kansaiFleets)
+    }
+
+    func testKyushuSellsWhatGamePresentationDoes() throws {
+        // Tateno's switchback is a signal station, where nobody gets on or off.
+        let railways = try checkLines(.fukuoka, kyushuLineCatalog, signals: ["立野折返線"])
+        try checkPurchases(
+            .fukuoka, kyushuLineCatalog, railways, keys: Self.kyushuBought, trains: Self.kyushuFleets,
+            after: ["kumamotocity:B": "kumamotocity:A", "kagoshimatram:2": "kagoshimatram:1"]
+        )
+    }
+
+    private nonisolated static let kansaiBought = [
+        "osakametro:M", "sanyoshinkansen:SYK", "jrwest:O", "jrwest:S", "hanshin:HSN", "keihan:KHN", "nankai:NKA",
+    ]
+    private nonisolated static let kyushuBought = [
+        "fksubway:K", "fksubway:H", "fksubway:N", "kumamotocity:A", "kumamotocity:B", "nagasakitram:3", "kagoshimatram:2",
+        "kitakyushumonorail:KM",
+    ]
+
+    func testTheLongLinesRidersAreAsBought() {
+        let long = (kansaiLineCatalog + kyushuLineCatalog).filter { !Self.kansaiBought.contains($0.key) && !Self.kyushuBought.contains($0.key) }
+        XCTAssertEqual(long.map(Self.digest), [
+            "TK 東海道新幹線 f4c9c raised 18 HSR 16 4 4 3 8d2429c1513867f0",
+            "A JR 京都・神戶線 2d9cdb ground 0 B 7 14 3 33 a9606c45b2669ee3",
+            "HK 阪急京都本線 21ab36 raised 28 B 8 14 4 28 7b73d130280ce1e8",
+            "R 阪和線 f39800 ground 0 B 8 18 5 35 d344590ba52dfcd1",
+            "HRK 關空特急遙 1d4e89 raised 38 B 6 5 30 6 3f8025058ec61164",
+            "HS 阪神本線 73bc raised 28 B 6 16 8 33 458a272cded4cc7b",
+            "KT 近鐵難波・奈良線 d71920 ground 0 B 8 18 6 24 3387e4cd8ec5a42",
+            "KH 京阪本線・鴨東線 8c60 ground 0 B 8 22 6 42 25efe9b5b8166853",
+            "NK 南海本線 65af ground 0 B 6 20 8 41 f04c037b81d70e90",
+            "KS 九州新幹線 c8102e raised 28 HSR 8 8 15 12 17690775deada197",
+            "NK 西九州新幹線 a6192e raised 18 HSR 6 3 30 5 c5698248c6f5e6ac",
+            "RK 海鷗接力號 faaf18 ground 0 - 6 5 30 6 2d74a7773ae63deb",
+            "HH 豐肥本線 9c5b34 ground 0 - 4 4 60 13 657a440085d7cd24",
+            "NP 日豐本線（小倉—大分） 2e6db4 ground 0 - 6 7 30 12 e21c60892bf37fec",
+            "NS 日豐本線（大分—宮崎機場） d9381e ground 0 - 4 6 60 30 2c4a08abc5834973",
+            "SY 山陽新幹線 72bc raised 38 HSR 16 5 15 7 d96dbbc1b57e2d7",
+            "N1 長崎電車1號系統 79c3 ground light 0 C 1 12 7 26 46bc56adbfc0b8bb",
+            "K1 鹿兒島市電1系統 888c4 ground light 0 C 1 14 6 25 67ba33d04414db2a",
+        ])
     }
 
     // MARK: - Through the C ABI
@@ -145,12 +232,6 @@ final class OverseasLineCatalogTests: XCTestCase {
             XCTAssertEqual(Int(length), read[0].utf8.count)
             return Entry(key: read[0], name: read[1], code: read[2], fields: fields)
         }
-    }
-
-    private func quoted(_ map: OverseasMap, _ key: String) throws -> Entry {
-        let handle = try create(map.regionID.rawValue, 1)
-        defer { worldFree(handle) }
-        return try XCTUnwrap(catalog(handle).first { $0.key == key }, key)
     }
 
     /// Every line of the map bought one after the other, in the order given,
@@ -211,6 +292,69 @@ final class OverseasLineCatalogTests: XCTestCase {
         try buyAndRun("rovaniemi", rovaniemiLineCatalog.reversed(), hours: 2)
     }
 
+    func testKansaisLinesAreBought() throws {
+        try buyAndRun("kansai", kansaiLineCatalog, hours: 0)
+    }
+
+    func testKyushusLinesAreBought() throws {
+        try buyAndRun("kyushu", kyushuLineCatalog, hours: 0)
+    }
+
+    /// Lines of each kind on one map, a ring, trams on one street and a monorail among them: every train stays
+    /// on the track, none stop each other for good, and people ride. (All the lines of a map together run for
+    /// hours in a release build; decision 2241 says how long they were watched.)
+    func testJapansLinesRunTogether() throws {
+        for (region, keys) in [
+            ("kansai", ["jrwest:O", "sanyoshinkansen:SYK", "keihan:KHN", "nankai:NKA"]),
+            ("kyushu", ["fksubway:H", "kumamotocity:B", "kitakyushumonorail:KM", "kyushushinkansen:NK"]),
+        ] {
+            let handle = try create(region, 0)
+            defer { worldFree(handle) }
+            let box = try XCTUnwrap(WorldBox.from(handle))
+            for key in keys { XCTAssertEqual(key.withCString { worldBuyLine(handle, $0, nil, nil) }, 0, key) }
+            let start = Dictionary(uniqueKeysWithValues: box.world.trains.map { ($0.id, $0.position) })
+            var moved: Set<TrainID> = []
+            let began = worldSeconds(handle)
+            for _ in 0..<6 {
+                XCTAssertEqual(worldAdvance(handle, 600), 1)
+                XCTAssertEqual(box.world.deadlockedTrains(), [], region)
+                XCTAssertTrue(box.world.trains.allSatisfy { $0.position != nil }, "a train off the track in \(region)")
+                for train in box.world.trains where start[train.id] != train.position { moved.insert(train.id) }
+            }
+            XCTAssertEqual(worldSeconds(handle) - began, 3_600)
+            XCTAssertFalse(box.world.passengers.isEmpty, "nobody rides in \(region)")
+            for (line, key) in zip(box.world.lines, keys) {
+                XCTAssertFalse(moved.isDisjoint(with: line.assignedTrains), "\(key) stands still")
+            }
+        }
+    }
+
+    /// Every line bought in the other order: each on its own gauge or beam, keeping left, with the trams' and the
+    /// Shinkansen's own top speeds, and a ring where the real one is.
+    func testJapansTrackIsTheRealLinesInTheOtherOrder() throws {
+        for (region, specs) in [("kansai", kansaiLineCatalog), ("kyushu", kyushuLineCatalog)] {
+            let handle = try create(region, 0)
+            defer { worldFree(handle) }
+            let box = try XCTUnwrap(WorldBox.from(handle))
+            for spec in specs.reversed() {
+                let before = Set(box.world.network.edges.map(\.id))
+                XCTAssertEqual(spec.key.withCString { worldBuyLine(handle, $0, nil, nil) }, 0, spec.key)
+                let laid = box.world.network.edges.filter { !before.contains($0.id) }
+                XCTAssertFalse(laid.isEmpty, spec.key)
+                let isMonorail = spec.key == "kitakyushumonorail:KM"
+                XCTAssertTrue(laid.allSatisfy { $0.system == (isMonorail ? .straddle : .conventional) }, spec.key)
+                if let gauge = TrackGauge.ofRealLine(spec.key) { XCTAssertTrue(laid.allSatisfy { $0.gauge == gauge }, spec.key) }
+                let line = try XCTUnwrap(box.world.lines.last, spec.key)
+                XCTAssertEqual(line.isRing, spec.key == "jrwest:O", spec.key)
+                XCTAssertFalse(line.keepsRight, spec.key)
+                let system = String(spec.key.prefix { $0 != ":" })
+                let own = RealBranchLine.streetTramPerformance(system: system)
+                    ?? (spec.trainType == .highSpeed ? RealBranchLine.highSpeedPerformance(system: system) : nil)
+                if let own { XCTAssertEqual(line.performance, own, spec.key) }
+            }
+        }
+    }
+
     /// In a managed game each line alone is within the money it starts
     /// with and costs what the catalog asks, and a line the company cannot pay for changes nothing.
     func testAManagedGameCanAffordEachLine() throws {
@@ -238,7 +382,42 @@ final class OverseasLineCatalogTests: XCTestCase {
         }
     }
 
-    /// A map sells its own lines and no other's; Kyushu and Kansai none yet.
+    /// In Japan the long lines cost more than a game starts with, as on iOS; the rest can be bought at once,
+    /// for what the catalog asks, and a line bought leaves the others' prices as they were.
+    func testAManagedGameInJapanPaysWhatTheCatalogAsks() throws {
+        for (region, keys, dear) in [
+            ("kansai", [
+                "osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:O", "hankyu:HK", "jrwest:R", "jrwest:S",
+                "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A", "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA",
+            ], ["tokaidoshinkansen:TK", "jrwest:HRK"] as Set<String>),
+            ("kyushu", [
+                "fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK", "jrkyushu:HH",
+                "jrkyushu:NP", "jrkyushu:NS", "sanyoshinkansen:SY", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
+                "kagoshimatram:1", "kagoshimatram:2", "kitakyushumonorail:KM",
+            ], ["kyushushinkansen:KS", "sanyoshinkansen:SY"] as Set<String>),
+        ] {
+            let handle = try create(region, 1)
+            defer { worldFree(handle) }
+            let box = try XCTUnwrap(WorldBox.from(handle))
+            let offers = catalog(handle)
+            XCTAssertEqual(offers.map(\.key), keys, region)
+            XCTAssertEqual(Set(offers.filter { $0.fields[4] & 2 == 0 }.map(\.key)), dear, region)
+            for key in dear {
+                let before = box.world
+                XCTAssertEqual(key.withCString { worldBuyLine(handle, $0, nil, nil) }, 2, key)
+                XCTAssertEqual(box.world, before, key)
+            }
+            let key = keys[0]
+            let before = box.world.economy.balance.amount
+            var spent: Int64 = 0
+            XCTAssertEqual(key.withCString { worldBuyLine(handle, $0, &spent, nil) }, 0, key)
+            XCTAssertEqual(spent, offers[0].cost, key)
+            XCTAssertEqual(before - box.world.economy.balance.amount, spent, key)
+            XCTAssertEqual(catalog(handle).map(\.cost), offers.map(\.cost), region)
+        }
+    }
+
+    /// A map sells its own lines and no other's; Kansai's and Kyushu's are in the test above.
     func testEachMapSellsItsOwnLines() throws {
         let taiwan = ["tymc:A", "trtc:BL", "trtc:R", "trtc:G", "trtc:BR", "trtc:Y", "ntdlrt:V", "ntalrt:K", "sanying:LB"]
         XCTAssertEqual(taiwanLineCatalog.map(\.key), taiwan)
@@ -246,7 +425,6 @@ final class OverseasLineCatalogTests: XCTestCase {
             ("taiwan", taiwan),
             ("hongKong", ["hkmtr:TCL", "hkmtr:AEL", "hkmtr:EAL_LMC", "hkmtr:TKL_LHP", "hkmtr:SIL", "hkmtr:DRL"]),
             ("rovaniemi", ["vr:KJA", "vr:MUL"]),
-            ("kyushu", []), ("kansai", []),
         ]
         for (region, keys) in expected {
             let handle = try create(region, 1)
@@ -279,7 +457,10 @@ final class OverseasLineCatalogTests: XCTestCase {
             XCTAssertTrue(spec.keepsRight, spec.key)
             XCTAssertEqual(spec.trackOffsetMetres, 0, spec.key)
             XCTAssertEqual(spec.longestCurveReachMetres, 600, spec.key)
-            XCTAssertTrue(spec.stops.allSatisfy { $0.headingDegrees == nil }, spec.key)
+            XCTAssertTrue(spec.stops.allSatisfy { $0.headingDegrees == nil && $0.raisedMetres == 0 }, spec.key)
+            XCTAssertFalse(spec.isRing || spec.hasRealGauge || spec.runsWholeFleet, spec.key)
+            XCTAssertEqual(spec.layout, .standard, spec.key)
+            XCTAssertNil(spec.topSpeed, spec.key)
         }
     }
 
@@ -292,7 +473,7 @@ final class OverseasLineCatalogTests: XCTestCase {
                 hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3
             }
         }
-        let shape = (spec.isElevated ? "raised" : "under") + (spec.isLightRail ? " light" : "")
+        let shape = (spec.isAtGrade ? "ground" : spec.isElevated ? "raised" : "under") + (spec.isLightRail ? " light" : "")
         return "\(spec.code) \(spec.name) \(String(spec.colorRgb, radix: 16)) \(shape) \(spec.elevationMetres) \(spec.trainType?.rawValue ?? "-") "
             + "\(spec.carsPerTrain) \(spec.initialTrains) \(spec.defaultHeadwayMinutes) \(spec.stops.count) \(String(hash, radix: 16))"
     }
