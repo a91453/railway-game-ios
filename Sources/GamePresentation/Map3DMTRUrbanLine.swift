@@ -6,14 +6,16 @@ import Map3DMeshData
 /// entered service from 2022 and replace the old ones by 2028, as the local
 /// studio modelled them in Blender from photographs and the published
 /// dimensions (cab cars 24.6 m, the others 22.55 m, about 3.1 m wide,
-/// 3.7 m tall), one palette colour a triangle, the doors, windows and red
-/// lines faces of their own (the private assets repository,
-/// `game-art-previews/docs/art/mtr-urban-line-2026-11/revision-6`), and
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// 3.76 m tall), one palette colour a triangle, the doors, windows and red
+/// lines faces of their own, and written here by
+/// `tools/train-models/glb_to_swift.py` (``encoded``). Decision 2239: the
+/// three cars made again, near and far, with about half the triangles.
 ///
-/// A black front edged by a red U that runs on along the eaves of every
-/// car, a stainless silver body with the doors and window bays in dark
-/// grey, five pairs of doors a side. No company mark is drawn.
+/// A black front of three panes edged by a red U that runs on along the
+/// eaves of every car, a stainless silver body with the doors and window
+/// bays in dark grey and really set into its sides, five pairs of doors a
+/// side that open at a platform (``Map3DTrainDoorTable``). No company mark
+/// is drawn.
 public enum Map3DMTRUrbanLine {
     /// The cars the game draws: the cab car (A), the car without a
     /// pantograph (B) and the one with (C), alike outside but for it.
@@ -29,16 +31,25 @@ public enum Map3DMTRUrbanLine {
     /// The key of its set (``Map3DTrainSet``).
     public static let key = "mtrUrbanLine"
 
-    /// The colours of the mesh's palette indices, in the order
-    /// `glb_to_swift.py --materials` gave them: the studio's material
-    /// names silver, frontSilver, roofSilver, charcoal, mtrRed, mask, glass,
-    /// headlamp, taillamp, steel, hardware, dark. The glass and lamp lenses
-    /// are the colours the game lights at night and the glass catches the
-    /// sky in (``Map3DTrainLights``, ``Map3DTrainMaterial``).
+    /// The colours of this train's first mesh (decision 786), kept as they
+    /// were: other trains and the guideways take their greys from its slots
+    /// 5, 10 and 11, so a change here repaints them. The mesh in the game
+    /// reads ``urbanPalette``.
     static let meshPalette: [UInt32] = [
         Map3DPalette.mtrSilver, Map3DPalette.mtrFrontSilver, Map3DPalette.mtrRoofSilver, Map3DPalette.mtrCharcoal,
         Map3DPalette.mtrRed, Map3DColor.rgb(0x1D2125), Map3DTrainStyle.glass, Map3DTrainStyle.headlamp,
         Map3DPalette.lantern, Map3DColor.rgb(0x7A858E), Map3DColor.rgb(0x4B535C), Map3DColor.rgb(0x30363D),
+    ]
+
+    /// Decision 2239: the colours of the mesh's palette indices, in the
+    /// order `glb_to_swift.py --materials` gave them: the studio's material
+    /// names silver, frontSilver, roofSilver, charcoal, mtrRed, mask, glass,
+    /// headlamp, taillamp (as ``meshPalette`` has them), steel, rail, dark,
+    /// cab_glass, ground, concrete. The glass and lamp lenses are the
+    /// colours the game lights at night and the glass catches the sky in
+    /// (``Map3DTrainLights``, ``Map3DTrainMaterial``).
+    static let urbanPalette: [UInt32] = Array(meshPalette[0...8]) + [
+        Map3DPalette.steel, Map3DPalette.rail, Map3DPalette.dark, Map3DTrainStyle.glass, Map3DPalette.ground, Map3DPalette.concrete,
     ]
 
     /// The palette index of the studio's glass material: its faces, and
@@ -47,12 +58,24 @@ public enum Map3DMTRUrbanLine {
     /// to the glass in colour and stay dark (decision 450's later note).
     static let glassIndex = 6
 
+    /// Decision 2239: the palette index of the front's and the crew
+    /// windows' glass: it mirrors the sky by day as the saloon's does and
+    /// stays dark at night (``cabReach``).
+    static let cabGlassIndex = 12
+
+    /// Decision 2239: how far back from the front (12.30 m) the cab goes at
+    /// night (``Map3DTrainLights/cabReach(for:)``): the crew windows begin
+    /// 9.94 m ahead of the car's middle, the first passenger door ends at
+    /// 8.92 m.
+    static let cabReach: Float = 3.0
+
     /// `unit`'s car, its cab (if it has one) at +x; `far`, the light
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: urbanPalette, glass: glassIndex,
+                                            cabGlass: cabGlassIndex)
     }
 }
 
@@ -69,8 +92,8 @@ extension Map3DPalette {
 
 extension Map3DMTRUrbanLine {
     /// Decision 782: its set, near and far, its showcase row (eight cars)
-    /// and its cars' triangles (7,082 to 8,915 near and 2,338 to 3,125 far)
-    /// and lengths (the cab car 24.6 m).
+    /// and its cars' triangles (3,364 to 4,736 near and 1,296 to 1,816 far,
+    /// decision 2239) and lengths (the cab car 24.6 m).
     static let registration = Map3DTrainRegistration(
         id: "mtrUrbanLine",
         sets: [Map3DTrainSet.mtrUrbanLine(), .mtrUrbanLine(far: true)],
@@ -78,7 +101,7 @@ extension Map3DMTRUrbanLine {
             // Decision 1783: Hong Kong MTR's urban lines (Tsuen Wan, Kwun Tong, Island & Tseung Kwan O) run on 1,432 mm gauge.
             Map3DShowcase.Entry(key, "Hong Kong urban line train", "香港市區綫列車", .hongKong, cars: 8, fixed: true, gauge: 1.432),
         ],
-        triangles: 2_000...9_000, length: 22.5...24.7)
+        triangles: 1_200...4_800, length: 22.5...24.7)
 }
 
 extension Map3DTrainSet {

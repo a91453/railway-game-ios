@@ -320,6 +320,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // church's is higher too, and as the map draws it the ground is over
         // none of their path, steps or doors (`Map3DKemijarviChurchTests`).
         "fi-landmark-kemijarvi-church",
+        // Decision 2243, Wong Tai Sin Temple (`sink` 5.14 m), 23 terraces up
+        // a hillside: this measure takes the ground at its middle for the
+        // floor of all of them, 7.5 m apart in height. Where the ground lies
+        // over their paving the map cuts it away (`terraces`), which this
+        // measure does not read (`Map3DWongTaiSinTests`).
+        "hk-wong-tai-sin",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
