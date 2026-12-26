@@ -178,12 +178,13 @@ internal data class TrackGauge(
         /**
          * The gauge a bought real line is laid at, by its data name
          * (`"tra:PINGXI"`, `"kintetsu:F"`, `"fksubway:N"`), matching Swift's
-         * `TrackGauge.ofRealLine(_:)` including `split(separator: ":", maxSplits: 1)`
-         * empty-subsequence omission.
+         * `TrackGauge.ofRealLine(_:)`; `null` for a name with nothing before its first
+         * colon or with a second colon right after it (decision 2194).
          */
         fun ofRealLine(name: String): TrackGauge? {
-            val parts = splitOmittingEmpty(name, ':', maxSplits = 1)
-            val system = parts.firstOrNull() ?: return null
+            val parts = name.split(':', limit = 2)
+            val system = parts.first()
+            if (parts.size > 1 && parts[1].startsWith(':')) return null
             return when (system) {
                 "tra", "tra_sched", "jrkyushu" -> CAPE
                 "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen", "hokurikushinkansen" ->
@@ -228,31 +229,6 @@ internal data class TrackGauge(
         fun fromJson(text: String): TrackGauge = fromJson(MultiRegionJson.parse(text))
 
         private val KINTETSU_CAPE_LINES = setOf("F", "N", "O", "P")
-
-        /** Matches Swift's `String.split(separator:maxSplits: 1, omittingEmptySubsequences: true)`. */
-        private fun splitOmittingEmpty(text: String, separator: Char, maxSplits: Int): List<String> {
-            val result = mutableListOf<String>()
-            val len = text.length
-            var i = 0
-            while (i < len && text[i] == separator) i += 1
-            while (i < len) {
-                if (result.size == maxSplits) {
-                    result.add(text.substring(i))
-                    break
-                }
-                val start = i
-                while (i < len && text[i] != separator) i += 1
-                result.add(text.substring(start, i))
-                if (i < len) {
-                    if (result.size == maxSplits) {
-                        i += 1
-                    } else {
-                        while (i < len && text[i] == separator) i += 1
-                    }
-                }
-            }
-            return result
-        }
     }
 }
 

@@ -8,6 +8,7 @@ package io.github.a91453.railwaygame
  *
  * Reuses `EmptyRunPlatPlatform`, `EmptyRunPlatRoutePreference`,
  * `EmptyRunPlatPath`, `EmptyRunPlatBerth`, `EmptyRunPlatNetwork`,
+ * `EmptyRunPlatPosition`,
  * `EmptyRunPlatScheduledStop` (decision 2153), `InterlockingDirection`,
  * `InterlockingTraversal` (decision 2136), `TrainPosition`,
  * `TimetableExecution`, and `TimetableExecMovement`.
@@ -222,11 +223,19 @@ internal object PlatformListEngine {
         val platforms = world.network.platformsOf(station)
         val at: List<EmptyRunPlatPlatform> = when (execution) {
             is TimetableExecution.TravellingToStop -> {
-                val edgeId = train.movement.remainingEdges.lastOrNull() ?: position.traversal.edge
-                val edge = world.network.edge(edgeId) ?: return null
+                val remaining = train.movement.remainingEdges
+                val ahead = world.network.pathAhead(EmptyRunPlatPosition(position.traversal, position.offset), remaining)
+                if (ahead.size != remaining.size) return null
+                val last = ahead.lastOrNull() ?: position.traversal
+                val edge = world.network.edge(last.edge) ?: return null
                 val end = train.movement.end ?: edge.length
-                val mirrored = Math.subtractExact(edge.length, end)
-                platforms.filter { it.edge == edgeId && (it.end == end || it.start == mirrored) }
+                // Decision 2194: the far end the way it runs, not the mirrored one too.
+                if (last.direction == InterlockingDirection.FORWARD) {
+                    platforms.filter { it.edge == last.edge && it.end == end }
+                } else {
+                    val start = Math.subtractExact(edge.length, end)
+                    platforms.filter { it.edge == last.edge && it.start == start }
+                }
             }
 
             is TimetableExecution.WaitingAtStop -> {

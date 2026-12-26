@@ -97,11 +97,14 @@ extension GameWorld {
         let at: [TrackPlatform]
         switch execution {
         case .travellingToStop:
-            // Where its path ends: a platform's far end the way it runs.
-            let edgeID = train.movement.remainingEdges.last ?? traversal.edge
-            guard let edge = network.edge(edgeID) else { return nil }
+            // Where its path ends: a platform's far end the way it runs
+            // (decision 2194: not the platform mirrored on that edge too).
+            let ahead = pathAhead(of: train)
+            guard ahead.count == train.movement.remainingEdges.count else { return nil }
+            let last = ahead.last ?? traversal
+            guard let edge = network.edge(last.edge) else { return nil }
             let end = train.movement.end ?? edge.length
-            at = platforms.filter { $0.edge == edgeID && ($0.end == end || $0.start == edge.length - end) }
+            at = platforms.filter { $0.edge == last.edge && (last.direction == .forward ? $0.end == end : $0.start == edge.length - end) }
         case .waitingAtStop:
             guard let edge = network.edge(traversal.edge) else { return nil }
             let chainage = traversal.direction == .forward ? offset : edge.length - offset

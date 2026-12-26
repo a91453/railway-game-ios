@@ -3,11 +3,12 @@ import Map3DMeshData
 
 /// Decision 1028 (continued), rebuilt by decision 1323: JR Kyushu's 787
 /// series, the Relay Kamome's other train between Hakata and
-/// Takeo-Onsen, modelled again from photographs by the local studio (its
-/// second round, reviewed) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres), near
-/// and far. It replaces decision 1028's two cars ported from the owner's
-/// old version.
+/// Takeo-Onsen. Decision 2206: all four cars made again by the local
+/// studio, near and far, in the same size, doors and formation: a smooth
+/// nose measured from photographs, the stepped roof fairing, its three
+/// groups of lamps in real cups, windows really set into the sides, and
+/// the studio's standard narrow-gauge bogies and pantographs. Written here
+/// by `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
 ///
 /// The real cars' size: the cab cars 21.60 m from coupler to coupling,
 /// the middle cars 20.50 m, 2.944 m wide, 4.083 m up to the air
@@ -52,18 +53,21 @@ public enum Map3DKyushu787 {
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: body, charcoal,
     /// roof_fairing, steel, glass, dark, headlamp, taillamp, amber,
-    /// insulator, door. The studio matched each to an existing colour:
-    /// the Hong Kong trains' charcoal (``Map3DPalette/mtrCharcoal``) for
-    /// the body and the doors, the Taoyuan trains' dark
-    /// (``Map3DPalette/tymetroDark``) for the skirt, the castle's roof
-    /// slate (``Map3DPalette/roofSlate``) for the roof fairing, steel, the
-    /// trains' glass, dark, the lamps, the platform edge's yellow for the
-    /// fog lamps and the ballast's olive grey for the insulators: no new
-    /// colour.
+    /// insulator, door, rail, cab_glass. The studio matched each to an
+    /// existing colour: the Hong Kong trains' charcoal
+    /// (``Map3DPalette/mtrCharcoal``) for the body and the doors, the
+    /// Taoyuan trains' dark (``Map3DPalette/tymetroDark``) for the skirt,
+    /// the castle's roof slate (``Map3DPalette/roofSlate``) for the roof
+    /// fairing, steel, the trains' glass, dark, the lamps, the platform
+    /// edge's yellow for the fog lamps and the ballast's olive grey for the
+    /// insulators; decision 2206: the rails' steel for the bogies' springs,
+    /// the pantographs' joints and the boxes under the floor, and the
+    /// trains' glass again for the cab's: no new colour.
     static let meshPalette: [UInt32] = [
         Map3DPalette.mtrCharcoal, Map3DPalette.tymetroDark, Map3DPalette.roofSlate, Map3DPalette.steel,
         Map3DTrainStyle.glass, Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
         Map3DPalette.platformEdge, Map3DPalette.ballast, Map3DPalette.mtrCharcoal,
+        Map3DPalette.rail, Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the door panels: the body's charcoal again,
@@ -74,6 +78,11 @@ public enum Map3DKyushu787 {
     /// The palette index of the glass: its faces, and only they, are the
     /// windows the game lights at night.
     static let glassIndex = 4
+
+    /// Decision 2206: the palette index of the windscreen's, the driver's
+    /// side windows' and the crew doors' glass: glass by day, dark at night
+    /// (``cabReach``).
+    static let cabGlassIndex = 12
 
     /// Decision 1323: where a cab car's cab glass begins, metres ahead of
     /// its middle: the windscreen, the driver's side windows and the crew
@@ -101,14 +110,14 @@ public enum Map3DKyushu787 {
         // end of the last: the doors are each model's last triangles.
         let firsts: [Int]
         switch (unit, far) {
-        case (.cab, false): firsts = [4296, 4320, 4344, 4368, 4392]
-        case (.cab, true): firsts = [1654, 1680, 1706, 1732, 1758]
-        case (.cabPantograph, false): firsts = [5664, 5688, 5712, 5736, 5760]
-        case (.cabPantograph, true): firsts = [2374, 2400, 2426, 2452, 2478]
-        case (.middlePantograph, false): firsts = [3896, 3920, 3944]
-        case (.middlePantograph, true): firsts = [1720, 1746, 1772]
-        case (.middle, false): firsts = [2648, 2672, 2696]
-        case (.middle, true): firsts = [1228, 1254, 1280]
+        case (.cab, false): firsts = [8838, 8908, 8982, 9052, 9126]
+        case (.cab, true): firsts = [3558, 3580, 3606, 3628, 3654]
+        case (.cabPantograph, false): firsts = [11068, 11138, 11208, 11278, 11348]
+        case (.cabPantograph, true): firsts = [4066, 4088, 4110, 4132, 4154]
+        case (.middlePantograph, false): firsts = [4838, 4908, 4978]
+        case (.middlePantograph, true): firsts = [1168, 1188, 1208]
+        case (.middle, false): firsts = [3508, 3578, 3648]
+        case (.middle, true): firsts = [972, 992, 1012]
         }
         let places: [ClosedRange<Float>] = unit.isCab ? [7.36...8.02, -10.1 ... -9.15] : [-7.72 ... -6.77]
         let n = places.count
@@ -126,11 +135,13 @@ public enum Map3DKyushu787 {
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                               cabGlass: cabGlassIndex)
     }
 
     /// Decision 782: its set, near and far, its showcase row (six cars)
-    /// and its cars' triangles (1,280 to 5,760) and lengths.
+    /// and its cars' triangles (1,012 to 11,348, decision 2206) and
+    /// lengths.
     static let registration = Map3DTrainRegistration(
         id: "kyushu787",
         sets: [Map3DTrainSet.kyushu787(), .kyushu787(far: true)],
@@ -138,7 +149,7 @@ public enum Map3DKyushu787 {
             Map3DShowcase.Entry(key, "JR Kyushu 787 series", "JR 九州 787 系", .japan, cars: cars, fixed: true,
                                 gauge: 1.067),
         ],
-        triangles: 1_200...5_800, length: 20.4...21.7)
+        triangles: 1_000...11_400, length: 20.4...21.7)
 }
 
 extension Map3DTrainSet {

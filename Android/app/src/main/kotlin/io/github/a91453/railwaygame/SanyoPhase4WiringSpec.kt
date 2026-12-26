@@ -259,11 +259,15 @@ internal data class SanyoPhase4TrackGauge(
         val FOREST = SanyoPhase4TrackGauge(FreightTonnageGauge.NARROW_762)
         val BROAD = SanyoPhase4TrackGauge(FreightTonnageGauge.BROAD_1524)
 
-        /** GameCore's `TrackGauge.ofRealLine`: by a line's name in the app's data; `null` for a system the game does not know. */
+        /**
+         * GameCore's `TrackGauge.ofRealLine`: by a line's name in the app's data; `null` for a system the game does not know,
+         * and for a name with nothing before its first colon or a second colon right after it (decision 2194).
+         */
         fun ofRealLine(name: String): SanyoPhase4TrackGauge? {
-            val parts = splitOnce(name)
+            val parts = name.split(':', limit = 2)
             val line = parts.getOrNull(1)
-            return when (parts.firstOrNull()) {
+            if (line?.startsWith(':') == true) return null
+            return when (parts.first()) {
                 "tra", "tra_sched", "jrkyushu" -> CAPE
                 "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen", "hokurikushinkansen" -> SHINKANSEN
                 "jrwest", "nankai", "jreast" -> CAPE

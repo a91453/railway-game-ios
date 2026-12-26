@@ -1,35 +1,38 @@
 import Map3DMeshData
 
 /// Decision 927: the Dragon and Tiger Pagodas (龍虎塔) on Lotus Pond,
-/// Zuoying, Kaohsiung: two seven-storey octagonal towers on one platform
-/// over the water, the dragon before the north one and the tiger before
-/// the south, a zigzag bridge west toward the shore. Modelled by the local
-/// studio from photographs (the private assets repository's
-/// `game-art-previews/docs/art/tw-landmark-dragon-tiger-pagodas-2026-11/revision-2`,
-/// #277; lessons in `docs/studio/lessons/tw-dragon-tiger-pagodas.md`),
-/// turned 19.3° clockwise as OpenStreetMap's two towers stand (ways
-/// 81161400 and 81161399, the dragon's 7 m east of the tiger's), and
-/// written here by `tools/landmarks/glb_to_swift.py` (``encoded``). Its z
-/// 0 is the pond's surface, which is the ground the map draws there.
-/// LANDMARK-FAR-ORIGIN: its far model keeps the bridge's deck and rails
-/// (`--far-keeps-outlying 20`), which the studio's left out, so the bridge
-/// does not appear from nowhere as the camera comes close.
+/// Zuoying, Kaohsiung. Since decision 2198 the local studio's second model,
+/// the whole of it over the water: two ten-sided towers of seven storeys
+/// on one platform, the coiling dragon before the north one and the tiger
+/// before the south, a way through each from its mouth, the zigzag bridge
+/// west to the shore and the walk behind the towers, all on square piers.
+/// Its plan is OpenStreetMap's (ways 81161400, 81161399 and those round
+/// them, ODbL), its heights read from photographs, and it is written here
+/// by `tools/landmarks/glb_to_swift.py` (``encoded``; decision 2198 has the
+/// command). Its far model has the bridge too, and the same box.
 enum Map3DDragonTigerPagodas {
+    /// The middle of the whole model, bridge and all: the studio's origin.
+    static let latitude = 22.6805354, longitude = 120.2922164
+
+    /// The pond under it, at the height the map draws the rest of the pond.
+    /// The map knows water by its 64 m cells, which lie differently in each
+    /// game: where one by the shore was land, the bank rose through the
+    /// bridge's deck, or under the middle, and the piers hung in the air.
+    static let site = Map3DLevelledSite(id: "tw-dragon-tiger-pagodas", latitude: latitude, longitude: longitude,
+                                        west: -39.08, east: 39.08, south: -25.12, north: 25.12, height: 8)
+
     static let registration = Map3DLandmarkRegistration(
         id: "tw-dragon-tiger-pagodas", map: "taiwan",
-        // The towers' middle (OpenStreetMap's outlines, 22.6804762,
-        // 120.2924792); the model's footprint reaches 36 m west over the
-        // bridge, so its middle is 20.3 m west of it.
-        latitude: 22.6804755, longitude: 120.2922813,
-        // wall and gold (the same yellow), roofTile (the eaves), roofTrim
-        // (the dragon), column, rail, opening, warm_lit (the lamps under
-        // the eaves).
-        palette: [Map3DPalette.gold, Map3DPalette.timber, Map3DPalette.mtrTeal, Map3DPalette.mtrRed,
-                  Map3DPalette.stone, Map3DPalette.gold, Map3DPalette.dark, Map3DPalette.tunnelLamp],
+        latitude: latitude, longitude: longitude,
+        // The pond's surface is 1.5 m over the foot of its piers.
+        sink: 1.50,
+        // Its materials' names are the palette's own.
+        palette: [Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.embankment, Map3DPalette.heritageBrick,
+                  Map3DPalette.patinaGreen, Map3DPalette.paved, Map3DPalette.plaza, Map3DPalette.signBracket,
+                  Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.timber],
         encoded: encoded,
-        // 65.9 m by 39 m (bridge, platform, towers) turned 19.3°, the
-        // spires 27.9 m over the water.
-        size: (71.47, 42.92, 27.9))
+        // The tips of the spires 31.5 m over the water.
+        size: (78.16, 50.23, 33.00))
 }
 
 extension Map3DDragonTigerPagodas {

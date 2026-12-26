@@ -125,6 +125,96 @@ final class RealLineTrialFingerprintTests: XCTestCase {
         XCTAssertEqual(Mirror(reflecting: trial).children.filter { $0.value is GameWorld }.map(\.label), ["after"])
     }
 
+    /// Decision 2171: the system's warning lets go of the worlds built for
+    /// the card's offer on a device of little memory, and only there. What
+    /// the card says stays, and buying from it comes to the same world.
+    func testAMemoryWarningLetsGoOfTheTrialsOnATightDevice() async throws {
+        let session = try danhai()
+        session.offerRealLine(try bundle(in: session).first)
+        await session.realLineOfferPrepared()
+        let start = session.world, offer = try XCTUnwrap(session.shownRealLineOffer)
+        XCTAssertGreaterThan(offer.offers.count, 1, offer.problem ?? "")
+        for tier in [DeviceMemoryTier.roomy, .ample] {
+            session.memoryRunsShort(on: tier)
+            XCTAssertTrue(try XCTUnwrap(session.shownRealLineOffer).offers.allSatisfy { $0.trial != nil }, "\(tier)")
+        }
+
+        session.memoryRunsShort(on: .tight)
+        let left = try XCTUnwrap(session.shownRealLineOffer, "the card stays open")
+        XCTAssertTrue(left.offers.allSatisfy { $0.trial == nil })
+        XCTAssertEqual(left.bundle, offer.bundle)
+        XCTAssertEqual(left.acquisitions, offer.acquisitions)
+        XCTAssertEqual(left.price, offer.price)
+        XCTAssertNil(left.problem)
+        XCTAssertTrue(session.world == start)
+        // Again, or with no card open, it does nothing.
+        session.memoryRunsShort(on: .tight)
+        XCTAssertNotNil(session.shownRealLineOffer)
+
+        XCTAssertTrue(session.acquireRealLines(left), session.message?.text ?? "")
+        let again = session.world
+        session.world = start
+        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
+        XCTAssertTrue(session.world == again)
+    }
+
+    /// Nothing but the card holds them: they go with the warning.
+    func testTheWorldsBuiltAreFreed() async throws {
+        let session = try danhai()
+        session.offerRealLine(try bundle(in: session).first)
+        await session.realLineOfferPrepared()
+        weak let held = session.shownRealLineOffer?.offers.first?.trial
+        XCTAssertNotNil(held)
+        session.memoryRunsShort(on: .tight)
+        // The task that laid the offer out may still be ending on another
+        // thread, its result with it.
+        for _ in 0..<200 where held != nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNil(held)
+    }
+
+    /// Warned while the offer is still being laid out, the card shows it
+    /// without them; the next offer, laid out with room again, has them.
+    func testAnOfferLaidOutUnderAWarningKeepsNoTrials() async throws {
+        let session = try danhai()
+        let line = try bundle(in: session).first
+        session.offerRealLine(line)
+        XCTAssertNotNil(session.preparingRealLine)
+        session.memoryRunsShort(on: .tight)
+        await session.realLineOfferPrepared()
+        let offer = try XCTUnwrap(session.shownRealLineOffer)
+        XCTAssertNotNil(offer.acquisitions, offer.problem ?? "")
+        XCTAssertTrue(offer.offers.allSatisfy { $0.trial == nil })
+
+        session.closeRealLineOffer()
+        session.offerRealLine(line)
+        await session.realLineOfferPrepared()
+        XCTAssertTrue(try XCTUnwrap(session.shownRealLineOffer).offers.allSatisfy { $0.trial != nil })
+    }
+
+    /// The offer laid out for a traced line's hint outlives the trace: its
+    /// worlds go too, and the hint keeps its price.
+    func testAMemoryWarningLetsGoOfTheTracedLinesTrials() throws {
+        let session = try danhai()
+        let offer = session.realLineBundleOffer(for: try bundle(in: session))
+        session.tracedSaleQuote = TracedSaleQuote(offer: offer, revision: session.commandRevision, railways: session.railwaysRevision)
+        session.memoryRunsShort(on: .ample)
+        XCTAssertTrue(try XCTUnwrap(session.tracedSaleQuote).offer.offers.allSatisfy { $0.trial != nil })
+        session.memoryRunsShort(on: .tight)
+        let quote = try XCTUnwrap(session.tracedSaleQuote)
+        XCTAssertTrue(quote.offer.offers.allSatisfy { $0.trial == nil })
+        XCTAssertEqual(quote.offer.price, offer.price)
+        XCTAssertEqual(quote.revision, session.commandRevision)
+    }
+
+    /// Decision 2171: the app hands the session the system's warning (its
+    /// side is read from its source, which only Xcode builds).
+    func testTheAppHandsTheSessionTheWarning() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let app = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/App/RailwayGameApp.swift"), encoding: .utf8)
+        XCTAssertTrue(app.contains("UIApplication.didReceiveMemoryWarningNotification"))
+        XCTAssertTrue(app.contains("launcher?.session?.memoryRunsShort(on: FrameTimeRecorder.memoryTier)"))
+    }
+
     /// The trials may be let go of, all or some of them, where memory is
     /// short: the lines are built again on the player's world, and it is to
     /// the byte the one they would have been taken over into.

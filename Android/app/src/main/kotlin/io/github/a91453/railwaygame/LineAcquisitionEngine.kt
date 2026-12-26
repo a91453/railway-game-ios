@@ -547,8 +547,8 @@ internal object LineAcquisitionEngine {
     fun acquisitionsProblem(world: WorldSnapshot): String? {
         val allWellFormed = world.acquisitions.all {
             it.isValid &&
-                (it.line ?: 0L) < world.lineIDsHandedOut &&
-                (it.busRoute ?: 0L) < world.nextBusRouteID
+                (it.line == null || it.line in 1L until world.lineIDsHandedOut) &&
+                (it.busRoute == null || it.busRoute in 1L until world.nextBusRouteID)
         }
         val uniqueNames = world.acquisitions.mapTo(HashSet()) { it.realLine }.size == world.acquisitions.size
         val uniqueLines = world.acquisitions.mapNotNullTo(HashSet()) { it.line }.size ==

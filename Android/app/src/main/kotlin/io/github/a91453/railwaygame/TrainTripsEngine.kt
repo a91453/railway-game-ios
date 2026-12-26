@@ -266,11 +266,12 @@ internal object TrainTripsEngine {
 
     /**
      * What is wrong with the log, or `null` (`tripLogProblem(trainIDsBelow:)`):
-     * each trip well formed and of a train ID below [next], ordered by train and
-     * then by when they were sent out, and only a train's last trip running.
+     * each trip well formed and of a train ID handed out (1 up to [next]), ordered
+     * by train and then by when they were sent out, and only a train's last trip
+     * running.
      */
     fun problem(log: TrainTripsLog, next: Long): String? {
-        if (!log.trips.all { it.isValid && it.train < next }) return TRIP_PROBLEM
+        if (!log.trips.all { it.isValid && it.train >= 1L && it.train < next }) return TRIP_PROBLEM
         val isOrdered = log.trips.zipWithNext().all { (earlier, later) ->
             earlier.train < later.train || earlier.train == later.train && earlier.sentOut <= later.sentOut && !earlier.isRunning
         }

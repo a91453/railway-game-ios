@@ -47,6 +47,34 @@ final class RealLineTrial: Sendable {
     @TaskLocal static var inHand: [RealLineTrial] = []
 }
 
+extension RealLineBundleOffer {
+    /// Decision 2171: the same offer without the worlds its lines were built
+    /// in: what it lays and costs is as it was, and buying it builds them
+    /// again.
+    var withoutTrials: RealLineBundleOffer {
+        RealLineBundleOffer(bundle: bundle, offers: offers.map { line in
+            var line = line
+            line.trial = nil
+            return line
+        })
+    }
+}
+
+extension GameSession {
+    /// Decision 2171: the system says memory runs short on a device of
+    /// `tier`. On ``DeviceMemoryTier/tight`` the worlds built for the offers
+    /// at hand (the purchase card's and the traced line's, one for each line
+    /// of a bundle) are let go of, and so are those of an offer still being
+    /// laid out, once it is: the lines are built again if bought. Any other
+    /// device has room for them.
+    public func memoryRunsShort(on tier: DeviceMemoryTier) {
+        guard tier == .tight else { return }
+        trialReleases += 1
+        if let offer = shownRealLineOffer, offer.offers.contains(where: { $0.trial != nil }) { shownRealLineOffer = offer.withoutTrials }
+        if let quote = tracedSaleQuote { tracedSaleQuote?.offer = quote.offer.withoutTrials }
+    }
+}
+
 /// Decision 2091: what tells one world from another without keeping it: its
 /// clock and a hash of all a save of its ``GameWorld/pricingCopy()`` holds,
 /// so of everything but its cash. A field a later save version adds is in it
