@@ -45,7 +45,7 @@ enum Map3DTrainOwnGlassList {
         "set-STEAMFar-tail", // Decision 957.
         "set-redCommuter", // Decision 956: the Keikyu New 1000, near and far.
         "set-keikyuNew1000", // Decision 986: the same cars at 18 m.
-        "set-kyushuN700", // Decision 977: the Kyushu Shinkansen's N700 series.
+        "set-kyushuN700", // Decisions 977 and 2276: the Kyushu Shinkansen's N700 series, near and far.
         "set-n700s-", // Decision 979: the N700S.
         "set-n700st-", // N700ST-PAINT: the N700S in the N700ST's paint.
         "set-highSpeed", // Decision 2260: the 700T, near and far.
@@ -185,7 +185,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DFukuokaNanakumaLine.Unit.allCases.map { Map3DFukuokaNanakumaLine.model($0, far: far) } }, // Decision 893.
         { far in Map3DSteamCoach.Unit.allCases.map { Map3DSteamCoach.model($0, far: far) } }, // Decision 957: the steam train's wooden coaches.
         { far in [Map3DRedCommuter.cab(far: far), Map3DRedCommuter.middle(far: far)] }, // Decision 956: the Keikyu New 1000.
-        { far in far ? [] : Map3DKyushuN700.Unit.allCases.map { Map3DKyushuN700.model($0) } }, // Decision 977: near only.
+        { far in Map3DKyushuN700.Unit.allCases.map { Map3DKyushuN700.model($0, far: far) } }, // Decision 2276.
         { far in far ? [] : Map3DN700S.Unit.allCases.map { Map3DN700S.model($0) } }, // Decision 979: near only.
         { far in far ? [] : Map3DN700S.Unit.allCases.map { Map3DN700ST.model($0) } }, // N700ST-PAINT: near only.
         { far in Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.model($0, far: far) } }, // Decision 2269.

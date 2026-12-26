@@ -204,7 +204,8 @@ public enum Map3DTrainDoors {
             panto: Map3DN700S.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DN700ST.key, Map3DN700ST.doors(.cab), car: Map3DN700ST.doors(.middle),
             panto: Map3DN700ST.doors(.pantograph), reverseCars: true, reversePanto: true)
-        add(Map3DKyushuN700.key, Map3DKyushuN700.doors(.cab), car: Map3DKyushuN700.doors(.middle))
+        add(Map3DKyushuN700.key, Map3DKyushuN700.doors(.cab), car: Map3DKyushuN700.doors(.middle),
+            panto: Map3DKyushuN700.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DSeries700.key, Map3DSeries700.doors(.cab), tail: Map3DSeries700.doors(.tail),
             car: Map3DSeries700.doors(.middle), panto: Map3DSeries700.doors(.pantograph),
             centre: Map3DSeries700.doors(.green), reverseCars: true, reversePanto: true)

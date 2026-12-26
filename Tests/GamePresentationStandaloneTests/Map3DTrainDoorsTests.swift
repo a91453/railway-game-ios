@@ -281,7 +281,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     func testAllNearCarsPartitionOnlyPassengerDoorsAndKeepBounds() throws {
         let pack = Map3DModelPack.standard
-        let keys = ["n700s", "n700st", "kyushuN700", "series700", "highSpeed", "kyushu800", "kyushu787",
+        let keys = ["n700s", "n700st", "series700", "highSpeed", "kyushu800", "kyushu787",
                     "kyushu815", "kyushu883", "kyushu885", "kyushuKiha185", "kyushuKiha200", "kyushuKiha220", "keikyuNew1000"]
             + Self.studioFleet
         // Decision 1342: the Airport MRT express's baggage car, its tail,
@@ -513,6 +513,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DMTRUrbanLine.key]
         // Decision 2251: and its East Rail line train.
         + [Map3DMTREastRailLine.key]
+        // Decision 2276: the Kyushu Shinkansen's N700.
+        + [Map3DKyushuN700.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -636,8 +638,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 2239: Hong Kong's urban line train adds 3 meshes and 10 doors on each of four roles.
         // decision 2245: the Taipei Metro C381 adds 3 meshes and 4 roles of 8 doors.
         // decision 2251: its East Rail line train adds 4 meshes, 10 doors on each of five roles and 4 on the first class car.
-        XCTAssertEqual(used.count, 266)
-        XCTAssertEqual(doors, 2292)
+        // decision 2276: the Kyushu N700 adds 3 meshes, 6 doors on each cab car (2 of them crew doors) and 4 on each of four roles.
+        XCTAssertEqual(used.count, 269)
+        XCTAssertEqual(doors, 2320)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
