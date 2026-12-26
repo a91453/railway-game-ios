@@ -445,7 +445,7 @@
     <string name="storage_region_total_fmt">Total %1$s</string>
     <string name="storage_maps_total_fmt">All maps: %1$s</string>
     <string name="storage_store_managed">Managed by the app store</string>
-    <string name="storage_store_managed_hint">Maps the app store manages are removed through the store, not here.</string>
+    <string name="storage_store_managed_hint">Maps from the app store can be removed here, and downloaded again whenever you like.</string>
     <string name="storage_pressure_low">Space is running low. Removing maps you don\'t play frees room.</string>
     <string name="storage_pressure_critical">Almost no space left. Saving and downloading maps may fail.</string>
     <!-- Decision 2007: downloading a map from the storage tab. -->
@@ -473,6 +473,19 @@
         <item quantity="one">Ready to play, but %1$d part is missing.</item>
         <item quantity="other">Ready to play, but %1$d parts are missing.</item>
     </plurals>
+    <!-- Decision 2250: a download that waits for the player, and removing a downloaded map. -->
+    <string name="storage_download_wait_wifi">Waiting for Wi-Fi. The download starts by itself once you\'re connected, or you can use mobile data now.</string>
+    <string name="storage_download_wait_permission">Google Play needs your OK to download this map. The game may update and restart first; if it does, download the map again.</string>
+    <string name="storage_download_use_mobile_action">Use Mobile Data</string>
+    <string name="storage_download_allow_action">Continue in Google Play</string>
+    <string name="storage_download_error_confirm">Google Play couldn\'t ask for your OK just now. Connect to Wi-Fi and try again.</string>
+    <string name="storage_remove_action_fmt">Remove Downloaded Map (%1$s)</string>
+    <string name="storage_remove_confirm_fmt">Remove the map of %1$s from this device? Your saves on it are kept, and open again once you download it.</string>
+    <string name="storage_remove_confirm_action">Remove</string>
+    <string name="storage_remove_in_use">You\'re playing on this map. Switch to a game on another map to remove it.</string>
+    <string name="storage_remove_running">Removing the map…</string>
+    <string name="storage_remove_done_fmt">Map removed. Freed %1$s.</string>
+    <string name="storage_remove_failed">The map couldn\'t be removed. Try again later.</string>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">E-ticket clearing</string>
     <string name="advisor_clearing_estimate_tag">Estimate</string>
