@@ -415,10 +415,10 @@ fun BuildPanelLeaf(
                 val affordable = canPurchaseCatalogLine(item, balanceCents, unlimitedFunds)
                 val costFormatted = formatCompactMoney(item.costCents, locale)
                 val matchingLineIndex = remember(activeLines, item.code, item.defaultName) {
-                    activeLines.firstOrNull { line ->
-                        line.code.equals(item.code, ignoreCase = true) ||
-                            line.name.contains(item.defaultName, ignoreCase = true)
-                    }?.index
+                    // By its code first (decision 2241): 西九州新幹線 holds 九州新幹線's name too.
+                    val line = activeLines.firstOrNull { it.code.equals(item.code, ignoreCase = true) }
+                        ?: activeLines.firstOrNull { it.name.contains(item.defaultName, ignoreCase = true) }
+                    line?.index
                 }
 
                 Surface(
