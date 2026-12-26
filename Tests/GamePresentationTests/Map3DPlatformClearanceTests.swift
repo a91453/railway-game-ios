@@ -32,7 +32,9 @@ final class Map3DPlatformClearanceTests: XCTestCase {
         var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
         let snapshot = world.railwaySnapshot()
         _ = builder.addTrack(snapshot)
-        builder.addPlatforms(snapshot)
+        // Decision 2244: the map draws the studio's platforms at Taichung;
+        // these are the game's own, as without its model.
+        builder.addPlatforms(snapshot, suppressed: [:])
         var deepest: [StationID: Float] = [:]
         let laid = Dictionary(grouping: builder.state.platforms.laidPlatforms, by: \.station).mapValues(\.count)
         for platform in builder.state.platforms.laidPlatforms {
