@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-coastal-defence-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-coastal-defence-museum" : {
+      "hash" : "aed890bd5232463a",
+      "triangles" : 7964
+    },
+    "hk-landmark-coastal-defence-museum-far" : {
+      "hash" : "095722b4d4ea36a1",
+      "triangles" : 3544
+    }
+  }
+}

@@ -1271,6 +1271,54 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertTrue(culledFrame.passingTargets.isEmpty())
     }
 
+    @Test
+    fun realTrainsStretchesCoversStraightSpanAcrossRegion() {
+        // Decision 2244: a long straight segment between two far endpoints
+        // (> 1 window apart) crossing the region still emits the crossed windows.
+        val frame = WorldFrame.of(
+            requireNotNull(GeoAnchor.create(latitude = 241_500_000L, longitude = 1_206_500_000L)),
+            CatalogWorldBounds(262_144L, 262_144L),
+        )
+        val a = Coordinate(24.02, 120.65)
+        val b = Coordinate(24.28, 120.65)
+        val shape = requireNotNull(RealLineShape.of(listOf(a, b)))
+        assertTrue(shape.cumulativeKm.last() > 20.0)
+        val opLine = OperationLine(
+            id = "THSR",
+            name = "THSR",
+            peakHeadwaySec = 600,
+            offpeakHeadwaySec = 600,
+            stations = listOf(
+                OperationStation("South", a.latitude, a.longitude),
+                OperationStation("North", b.latitude, b.longitude),
+            ),
+            segmentRunSec = listOf(600),
+            shape = listOf(a, b),
+        )
+        val run = requireNotNull(
+            RealTrainRun.of(
+                listOf(
+                    RealTrainRun.Stop(0.0, 3600, 3600),
+                    RealTrainRun.Stop(shape.lengthKm, 4200, 4200),
+                ),
+            ),
+        )
+        val line = RealTrainTraffic.Line(
+            system = "thsr",
+            line = opLine,
+            color = RGB(240, 100, 0),
+            shape = shape,
+            stationKm = listOf(0.0, shape.lengthKm),
+            ringKm = null,
+            schedule = RealTrainTraffic.Schedule.Daily(RealTrainTraffic.Runs.numbered(listOf(run), listOf("101"))),
+        )
+        val mid = frame.worldPosition(24.15, 120.65)
+        val region = WorldRegion(mid.x - 1_000.0, mid.y - 1_000.0, mid.x + 1_000.0, mid.y + 1_000.0)
+        val stretches = Map3DRealTrainsEngine.stretches(line, frame, region)
+        assertTrue("Expected crossed windows for long straight segment", stretches.isNotEmpty())
+        assertTrue(stretches.any { it.core.start >= 8.0 && it.core.endInclusive <= 24.0 })
+    }
+
     // endregion
 
     companion object {

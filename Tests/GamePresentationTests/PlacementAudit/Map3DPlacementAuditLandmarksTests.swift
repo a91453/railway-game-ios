@@ -27,7 +27,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// more than ``LandmarkMesh/plinthMost``, so their base stops there
     /// and the rest of their uphill side stays in the ground.
     static let stillSunk: Set<String> = [
-        "hk-chi-lin-nunnery", "hk-che-kung-temple", "hk-po-lin-hall", "tw-cien-pagoda",
+        "hk-che-kung-temple", "hk-po-lin-hall", "tw-cien-pagoda",
         // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in;
         // decision 1115's re-centring shifted them back.
         "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari",
