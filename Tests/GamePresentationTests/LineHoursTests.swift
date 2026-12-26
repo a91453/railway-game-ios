@@ -123,9 +123,11 @@ final class LineHoursTests: XCTestCase {
         let detail = try function("lineDetailSection")
         let settings = try XCTUnwrap(detail.range(of: "case .settings:"))
         XCTAssertTrue(detail[settings.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
-            .hasPrefix("serviceHoursSection(line)"))
+            .hasPrefix("HoursPart(host: self, line: line)"))
+        // The section as a view of its own (decision 2271).
+        XCTAssertTrue(panel.contains("var body: some View { host.serviceHoursSection(line) }"))
         let reveal = try XCTUnwrap(panel.range(of: ".onChange(of: RevealKey(session)"))
-        XCTAssertTrue(panel[..<reveal.lowerBound].contains("serviceHoursSection(line)"), "The lessons' scrolling form")
+        XCTAssertTrue(panel[..<reveal.lowerBound].contains("HoursPart(host: self, line: line)"), "The lessons' scrolling form")
         let section = try function("serviceHoursSection")
         XCTAssertTrue(section.contains("hoursRows(line)"))
         XCTAssertFalse(try function("lineSection").contains("hoursRows(line)"))

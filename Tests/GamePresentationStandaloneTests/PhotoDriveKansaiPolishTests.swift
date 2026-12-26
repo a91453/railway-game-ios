@@ -220,8 +220,8 @@ final class PhotoDriveKansaiPolishTests: XCTestCase {
         XCTAssertTrue(try functionBody("sync", in: state).contains("TracksideCameraSync.apply("))
 
         let screen = try map3DSource("Map3DPreviewScreen.swift")
-        XCTAssertTrue(screen.contains("session.closeAirFlightWindow()\n                    photoMode.stopTrackside()"))
-        XCTAssertTrue(screen.contains("map3DScreen.panel = nil\n            photoMode.stopTrackside()"))
+        XCTAssertTrue(screen.contains("session.closeAirFlightWindow()\n                photoMode.stopTrackside()"))
+        XCTAssertTrue(screen.contains("map3DScreen.panel = nil\n                photoMode.stopTrackside()"))
         XCTAssertTrue(screen.contains(".onChange(of: departure)"))
         XCTAssertTrue(screen.contains("cameraLink.onViewChanged ="))
         XCTAssertTrue(screen.contains("syncPhotoModeTrackside()"))
