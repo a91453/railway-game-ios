@@ -10,13 +10,16 @@ import Foundation
 ///
 /// - Per-pack daily cap: ``perPackMultiplier`` (2×) the pack's listed manifest
 ///   byte size (when known).
-/// - App-wide daily cap: ``appWideDailyLimitBytes`` (450 MB).
+/// - App-wide daily cap: ``appWideDailyLimitBytes`` (800 MB; 450 MB before
+///   decision 2266).
 /// - Resets automatically whenever the UTC calendar day advances.
 public struct MapPackCopyBudget: Equatable, Codable, Sendable {
     /// Per-pack daily multiplier over the pack's listed manifest bytes.
     public static let perPackMultiplier: Int64 = 2
-    /// App-wide daily copy ceiling across all map packs (450 MB).
-    public static let appWideDailyLimitBytes: Int64 = 450_000_000
+    /// App-wide daily copy ceiling across all map packs (800 MB). Decision
+    /// 2266: a release that renews every pack of the four overseas maps has
+    /// some 600 MB to copy, which 450 MB cut off partway with nothing wrong.
+    public static let appWideDailyLimitBytes: Int64 = 800_000_000
     /// Decision 1812 (F5): retention window before pruning unused
     /// `MapPackCopies/` folders after `url(for:)` succeeds (24 hours).
     public static let unusedCopyRetentionSeconds: TimeInterval = 86_400
@@ -77,7 +80,7 @@ public struct MapPackCopyBudget: Equatable, Codable, Sendable {
 
     /// Whether writing `bytes` for `pack` (whose manifest lists `manifestBytes`)
     /// stays within both the per-pack cap (`2 × manifestBytes`) and the
-    /// app-wide daily cap (`450 MB`). Automatically resets on a new day.
+    /// app-wide daily cap (`800 MB`). Automatically resets on a new day.
     public mutating func canWrite(
         bytes: Int64,
         pack: String,
@@ -210,9 +213,19 @@ public struct MapPackCopyBudget: Equatable, Codable, Sendable {
         names.filter { $0.hasPrefix("staging-") && !$0.hasPrefix("staging-\(run)-") }
     }
 
-    /// Player-facing Settings note when the daily copy byte budget pauses
-    /// further local copies until tomorrow, or (decision 1828, L3-08) a pack
-    /// was fetched whole as often as a day allows.
+    /// Decision 2266: player-facing Settings note when today's copy budget
+    /// (either cap) holds no more: nothing is wrong with the pack.
+    public static func dailyCopyLimitNote(in language: DisplayLanguage) -> String {
+        language.text(
+            "Daily map copy limit reached. Remaining updates will resume tomorrow.",
+            "今日地圖複製額度已達上限，剩餘更新請明天再試。"
+        )
+    }
+
+    /// Decision 1828 (L3-08): player-facing Settings note when a pack was
+    /// fetched whole as often as a day allows and still cannot be used
+    /// (``MapPackRetryFuse/Notice/tryTomorrow``). Decision 2266: not for the
+    /// copy budget, which has ``dailyCopyLimitNote(in:)``.
     public static func exhaustedNote(in language: DisplayLanguage) -> String {
         language.text(
             "Too many map retries today. Copy paused until tomorrow.",
