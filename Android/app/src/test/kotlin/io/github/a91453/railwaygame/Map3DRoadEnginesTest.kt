@@ -1,0 +1,1072 @@
+package io.github.a91453.railwaygame
+
+import io.github.a91453.railwaygame.Map3DRoadBedEngine as Bed
+import io.github.a91453.railwaygame.Map3DRoadBridgeBuilderEngine as Bridge
+import io.github.a91453.railwaygame.Map3DRoadMarkingsEngine as Markings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.security.MessageDigest
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * Decision 2219: 1:1 Android ports of three Map3D road rule files in `Sources/GamePresentation/`:
+ *
+ * - `Map3DRoadBed.swift` -> [Map3DRoadBedEngine]
+ * - `Map3DRoadMarkings.swift` -> [Map3DRoadMarkingsEngine]
+ * - `Map3DRoadBridgeBuilder.swift` -> [Map3DRoadBridgeBuilderEngine]
+ *
+ * Includes:
+ * 1. Raw and comment/whitespace-stripped SHA-256 source locks for all three Swift files;
+ * 2. Constant locks directly parsed from the Swift sources;
+ * 3. Single top-level `internal object` and JDK 17 deterministic API guards;
+ * 4. Three cross-language Swift 6.4.4 golden sweeps against the unmodified `GamePresentation`
+ *    module (exact IEEE-754 bit patterns, UTF-8 + LF SHA-256);
+ * 5. Focused unit tests covering geometry, building guards, retaining walls, regional markings,
+ *    roundabouts, street furniture, bridge clearances, multi-level hand-over, and preserved Swift
+ *    edge cases.
+ */
+class Map3DRoadEnginesTest {
+    private fun repoFile(path: String): String =
+        StringsAndWiringTestSources.repositoryFile(path).readText()
+
+    private fun swiftFile(name: String): String =
+        repoFile("Sources/GamePresentation/$name")
+
+    private fun bareSwift(source: String): String =
+        source.replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+    private fun sha256(text: String): String = sha256(text.encodeToByteArray())
+
+    private fun fBits(v: Float): UInt = v.toRawBits().toUInt()
+    private fun dBits(v: Double): ULong = v.toRawBits().toULong()
+
+    /** Matches Swift `Map3DScene.Builder.drawnGround(x:z:)` on a 1,024 m `GroundBlock` (17×17 corners at 64 m spacing). */
+    private fun makeDrawnGround(cornerHeight: (col: Int, row: Int) -> Int): (Float, Float) -> Float {
+        val side = 17
+        val heights = IntArray(side * side) { idx -> cornerHeight(idx % side, idx / side) }
+        fun corner(row: Int, col: Int): Float {
+            val c = col.coerceIn(0, side - 1)
+            val r = row.coerceIn(0, side - 1)
+            return heights[r * side + c].toFloat()
+        }
+        return { x, z ->
+            val cell = Bed.LAND_CELL_LENGTH
+            val worldX = x.toDouble() * Bed.METRE
+            val worldY = z.toDouble() * Bed.METRE
+            val col = Bed.SwiftMath.floorInt(worldX / cell)
+            val row = Bed.SwiftMath.floorInt(worldY / cell)
+            val fx = (worldX / cell - col.toDouble()).toFloat()
+            val fy = (worldY / cell - row.toDouble()).toFloat()
+            val a = corner(row, col)
+            val b = corner(row + 1, col)
+            val c = corner(row + 1, col + 1)
+            val d = corner(row, col + 1)
+            if (fy >= fx) a + fx * (c - b) + fy * (b - a) else a + fx * (d - a) + fy * (c - d)
+        }
+    }
+
+    /** Clips road segments to [bounds] and populates `groundRoads` / `bridges`, matching `Map3DBaseMap.init(roads:)`. */
+    private fun baseMapFrom(
+        roads: List<Bed.Road>,
+        wetByBridgeIndex: Map<Int, List<Bed.Point>> = emptyMap(),
+    ): Bed.BaseMapInput {
+        val groundRoads = mutableListOf<Bed.GroundRoad>()
+        val bridges = mutableListOf<Bed.BridgeInput>()
+        for (road in roads) {
+            if (road.points.size < 2) continue
+            if (road.bridgeLevel > 0) {
+                val idx = bridges.size
+                bridges.add(
+                    Bed.BridgeInput(
+                        kind = road.kind,
+                        level = road.bridgeLevel,
+                        points = road.points,
+                        isRamp = road.isRamp,
+                        wet = wetByBridgeIndex[idx].orEmpty(),
+                    ),
+                )
+            } else {
+                groundRoads.add(Bed.GroundRoad(road.kind, road.points, road.isRamp))
+            }
+        }
+        return Bed.BaseMapInput(roads = roads, groundRoads = groundRoads, bridges = bridges)
+    }
+
+    /** Samples a straight track in 16 m steps with `railLift = 0.85`, matching Swift `Map3DTrackCover`. */
+    private fun straightTrackPieces(
+        x0: Float,
+        z0: Float,
+        x1: Float,
+        z1: Float,
+        railZMetres: Float,
+        drawnGround: (Float, Float) -> Float,
+        isViaduct: Boolean = false,
+        step: Float = 16f,
+    ): List<Bed.TrackPiece> {
+        val dx = x1 - x0
+        val dz = z1 - z0
+        val total = kotlin.math.sqrt(dx * dx + dz * dz)
+        val railY = railZMetres + 0.85f
+        val pts = mutableListOf<Bed.Vec3>()
+        var d = 0f
+        while (d < total - 1e-4f) {
+            val t = d / total
+            pts.add(Bed.Vec3(x0 + dx * t, railY, z0 + dz * t))
+            d += step
+        }
+        pts.add(Bed.Vec3(x1, railY, z1))
+        val out = mutableListOf<Bed.TrackPiece>()
+        for (i in 1 until pts.size) {
+            val a = pts[i - 1]
+            val b = pts[i]
+            val rawA = drawnGround(a.x, a.z)
+            val rawB = drawnGround(b.x, b.z)
+            val gA = if (isViaduct) rawA else minOf(rawA, railY - Bed.BED_DROP)
+            val gB = if (isViaduct) rawB else minOf(rawB, railY - Bed.BED_DROP)
+            out.add(
+                Bed.TrackPiece(
+                    a = a,
+                    b = b,
+                    groundA = gA,
+                    groundB = gB,
+                    opensBefore = i == 1,
+                    opensAfter = i == pts.size - 1,
+                    isTunnel = false,
+                    isViaduct = isViaduct,
+                    girderDepth = 1.8f,
+                    isEmbedded = false,
+                ),
+            )
+        }
+        return out
+    }
+
+    // region 1. Source SHA-256 locks, constants, and JDK 17 / single-object guards
+
+    @Test
+    fun swiftSourcesMatchRawAndBareSha256Locks() {
+        val locks = mapOf(
+            "Map3DRoadBed.swift" to (
+                "51be54d30ae5f885b0ecb109178b95cbee0602b3613ad5f103640b10c91c0fab" to
+                    "08a0945dfc92c13e356ea5f0bbb1e1000a24a6527dc1286403d8db8a883921aa"
+                ),
+            "Map3DRoadMarkings.swift" to (
+                "2c839c19585a91f658c89563e93ccec8f7a19c4ca4822349c18b772d13155edb" to
+                    "58a71a0dc119119a9cc07b77b53a467cbbc24184d2d16b0f80b687a711f34746"
+                ),
+            "Map3DRoadBridgeBuilder.swift" to (
+                "e1b7e8126fb0069b81ad380b5bfbe9c80e4843d4c177d34720b3ac255485daf6" to
+                    "f5bf834c3b47fe5d04030b848e495b70f620d23ccaf7199b3d20b92ed1d2784d"
+                ),
+        )
+        for ((file, expected) in locks) {
+            val rawBytes = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$file").readBytes()
+            val text = rawBytes.decodeToString()
+            assertEquals("$file raw SHA-256 changed: sync Kotlin engine", expected.first, sha256(rawBytes))
+            assertEquals("$file bare SHA-256 changed: sync Kotlin engine", expected.second, sha256(bareSwift(text)))
+        }
+    }
+
+    @Test
+    fun constantsMatchSwiftSources() {
+        fun swiftDouble(src: String, name: String): Double {
+            val m = checkNotNull(Regex("""static let $name(?:\s*:\s*(?:Double|Float|Int))?\s*=\s*(-?[\d_]+(?:\.[\d_]+)?)""").find(src)) {
+                "missing static let $name"
+            }
+            return m.groupValues[1].replace("_", "").toDouble()
+        }
+
+        val bedSwift = swiftFile("Map3DRoadBed.swift")
+        assertEquals(swiftDouble(bedSwift, "step"), Bed.STEP, 0.0)
+        assertEquals(swiftDouble(bedSwift, "slack").toFloat(), Bed.SLACK, 0f)
+        assertEquals(swiftDouble(bedSwift, "ramp").toFloat(), Bed.RAMP, 0f)
+        assertEquals(swiftDouble(bedSwift, "tallest").toFloat(), Bed.TALLEST, 0f)
+        assertEquals(swiftDouble(bedSwift, "streetRamp").toFloat(), Bed.STREET_RAMP, 0f)
+        assertEquals(swiftDouble(bedSwift, "merged").toFloat(), Bed.MERGED, 0f)
+        assertEquals(swiftDouble(bedSwift, "join"), Bed.JOIN, 0.0)
+        assertEquals(swiftDouble(bedSwift, "passes").toInt(), Bed.PASSES)
+        assertEquals(swiftDouble(bedSwift, "reach"), Bed.REACH, 0.0)
+        assertEquals(swiftDouble(bedSwift, "wall").toFloat(), Bed.WALL, 0f)
+        assertEquals(swiftDouble(bedSwift, "cutWall").toFloat(), Bed.CUT_WALL, 0f)
+        assertEquals(swiftDouble(bedSwift, "tolerance").toFloat(), Bed.TOLERANCE, 0f)
+        assertEquals(swiftDouble(bedSwift, "wallFoot").toFloat(), Bed.WALL_FOOT, 0f)
+        assertEquals(swiftDouble(bedSwift, "wallThickness").toFloat(), Bed.WALL_THICKNESS, 0f)
+        assertEquals(swiftDouble(bedSwift, "coping").toFloat(), Bed.COPING, 0f)
+        assertEquals(swiftDouble(bedSwift, "railDrop").toFloat(), Bed.RAIL_DROP, 0f)
+        assertEquals(swiftDouble(bedSwift, "smoothRadius"), Bed.SMOOTH_RADIUS, 0.0)
+        assertEquals(swiftDouble(bedSwift, "smoothSigma"), Bed.SMOOTH_SIGMA, 0.0)
+        assertEquals(swiftDouble(bedSwift, "surveyRadius"), Bed.SURVEY_RADIUS, 0.0)
+        assertEquals(swiftDouble(bedSwift, "surveySigma"), Bed.SURVEY_SIGMA, 0.0)
+        assertEquals(swiftDouble(bedSwift, "junctionMinReach"), Bed.JUNCTION_MIN_REACH, 0.0)
+        assertEquals(swiftDouble(bedSwift, "junctionMaxReach"), Bed.JUNCTION_MAX_REACH, 0.0)
+        assertEquals(swiftDouble(bedSwift, "maxSurveyCut").toFloat(), Bed.MAX_SURVEY_CUT, 0f)
+        assertEquals(swiftDouble(bedSwift, "maxSurveyFill").toFloat(), Bed.MAX_SURVEY_FILL, 0f)
+        assertEquals(swiftDouble(bedSwift, "parallelSyncLimit").toFloat(), Bed.PARALLEL_SYNC_LIMIT, 0f)
+        assertEquals(swiftDouble(bedSwift, "cell"), Bed.CELL, 0.0)
+
+        val markSwift = swiftFile("Map3DRoadMarkings.swift")
+        assertEquals(swiftDouble(markSwift, "crosswalkDepth"), Markings.CROSSWALK_DEPTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "kerbGap"), Markings.KERB_GAP, 0.0)
+        assertEquals(swiftDouble(markSwift, "stopGap"), Markings.STOP_GAP, 0.0)
+        assertEquals(swiftDouble(markSwift, "stopDepth"), Markings.STOP_DEPTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "crosswalkPitch"), Markings.CROSSWALK_PITCH, 0.0)
+        assertEquals(swiftDouble(markSwift, "scooterBoxDepth"), Markings.SCOOTER_BOX_DEPTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "scooterBoxFront"), Markings.SCOOTER_BOX_FRONT, 0.0)
+        assertEquals(swiftDouble(markSwift, "scooterBoxSide"), Markings.SCOOTER_BOX_SIDE, 0.0)
+        assertEquals(swiftDouble(markSwift, "scooterBoxHalf"), Markings.SCOOTER_BOX_HALF, 0.0)
+        assertEquals(swiftDouble(markSwift, "turnBoxDepth"), Markings.TURN_BOX_DEPTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "turnBoxWidth"), Markings.TURN_BOX_WIDTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "turnBoxGap"), Markings.TURN_BOX_GAP, 0.0)
+        assertEquals(swiftDouble(markSwift, "kerbWidth"), Markings.KERB_WIDTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "kerbInset"), Markings.KERB_INSET, 0.0)
+        assertEquals(swiftDouble(markSwift, "redNearJunction"), Markings.RED_NEAR_JUNCTION, 0.0)
+        assertEquals(swiftDouble(markSwift, "arrowLength"), Markings.ARROW_LENGTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "arrowWidth"), Markings.ARROW_WIDTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "arrowGap"), Markings.ARROW_GAP, 0.0)
+        assertEquals(swiftDouble(markSwift, "walkGap"), Markings.WALK_GAP, 0.0)
+        assertEquals(swiftDouble(markSwift, "approachChord"), Markings.APPROACH_CHORD, 0.0)
+        assertEquals(swiftDouble(markSwift, "laneStopClear"), Markings.LANE_STOP_CLEAR, 0.0)
+        assertEquals(swiftDouble(markSwift, "walkwayBand"), Markings.WALKWAY_BAND, 0.0)
+        assertEquals(swiftDouble(markSwift, "walkwayLine"), Markings.WALKWAY_LINE, 0.0)
+        assertEquals(swiftDouble(markSwift, "walkwayInset"), Markings.WALKWAY_INSET, 0.0)
+        assertEquals(swiftDouble(markSwift, "kerbPiece"), Markings.KERB_PIECE, 0.0)
+        assertEquals(swiftDouble(markSwift, "ringSame"), Markings.RING_SAME, 0.0)
+        assertEquals(swiftDouble(markSwift, "ringApproach"), Markings.RING_APPROACH, 0.0)
+        assertEquals(swiftDouble(markSwift, "ringReach"), Markings.RING_REACH, 0.0)
+        assertEquals(swiftDouble(markSwift, "ringSamples").toInt(), Markings.RING_SAMPLES)
+        assertEquals(swiftDouble(markSwift, "ringFound").toInt(), Markings.RING_FOUND)
+        assertEquals(swiftDouble(markSwift, "laneLineWidth"), Markings.LANE_LINE_WIDTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "linkReach"), Markings.LINK_REACH, 0.0)
+        assertEquals(swiftDouble(markSwift, "capRadius"), Markings.CAP_RADIUS, 0.0)
+        assertEquals(swiftDouble(markSwift, "streetNameBack"), Markings.STREET_NAME_BACK, 0.0)
+        assertEquals(swiftDouble(markSwift, "streetNameOut"), Markings.STREET_NAME_OUT, 0.0)
+        assertEquals(swiftDouble(markSwift, "streetNameApart"), Markings.STREET_NAME_APART, 0.0)
+        assertEquals(swiftDouble(markSwift, "giveWayWidth"), Markings.GIVE_WAY_WIDTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "giveWayLength"), Markings.GIVE_WAY_LENGTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "giveWayGapAcross"), Markings.GIVE_WAY_GAP_ACROSS, 0.0)
+        assertEquals(swiftDouble(markSwift, "giveWayGap"), Markings.GIVE_WAY_GAP, 0.0)
+        assertEquals(swiftDouble(markSwift, "giveWayInset"), Markings.GIVE_WAY_INSET, 0.0)
+        assertEquals(swiftDouble(markSwift, "finnishShelterPavement"), Markings.FINNISH_SHELTER_PAVEMENT, 0.0)
+        assertEquals(swiftDouble(markSwift, "finnishShelterBack"), Markings.FINNISH_SHELTER_BACK, 0.0)
+        assertEquals(swiftDouble(markSwift, "finnishShelterAhead"), Markings.FINNISH_SHELTER_AHEAD, 0.0)
+        assertEquals(swiftDouble(markSwift, "stopClearOfJunctions"), Markings.STOP_CLEAR_OF_JUNCTIONS, 0.0)
+        assertEquals(swiftDouble(markSwift, "postBoxShare").toFloat(), Markings.POST_BOX_SHARE, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNamePlateHeight").toFloat(), Markings.STREET_NAME_PLATE_HEIGHT, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNamePlateDepth").toFloat(), Markings.STREET_NAME_PLATE_DEPTH, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNamePlateFoot").toFloat(), Markings.STREET_NAME_PLATE_FOOT, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNamePlateLongest").toFloat(), Markings.STREET_NAME_PLATE_LONGEST, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNamePlateShortest").toFloat(), Markings.STREET_NAME_PLATE_SHORTEST, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNameLetters").toFloat(), Markings.STREET_NAME_LETTERS, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNameEdge").toFloat(), Markings.STREET_NAME_EDGE, 0f)
+        assertEquals(swiftDouble(markSwift, "streetNameMargin").toFloat(), Markings.STREET_NAME_MARGIN, 0f)
+
+        val bridgeSwift = swiftFile("Map3DRoadBridge.swift")
+        assertEquals(swiftDouble(bridgeSwift, "embankment").toFloat(), Bridge.EMBANKMENT, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "cell"), Bridge.CELL, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "join"), Bridge.JOIN, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "alongside"), Bridge.ALONGSIDE, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "levelGap").toFloat(), Bridge.LEVEL_GAP, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "longestLevel"), Bridge.LONGEST_LEVEL, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "rampSample"), Bridge.RAMP_SAMPLE, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "crossingSine"), Bridge.CROSSING_SINE, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "levelRise").toFloat(), Bridge.LEVEL_RISE, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "firstLevel").toFloat(), Bridge.FIRST_LEVEL, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "maxLevel").toInt(), Bridge.MAX_LEVEL)
+        assertEquals(swiftDouble(bridgeSwift, "culvert"), Bridge.CULVERT, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "plateau").toFloat(), Bridge.PLATEAU, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "liftSpacing"), Bridge.LIFT_SPACING, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "wetSquare"), Bridge.WET_SQUARE, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "wetFlat").toFloat(), Bridge.WET_FLAT, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "overWater").toFloat(), Bridge.OVER_WATER, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "wideWater"), Bridge.WIDE_WATER, 0.0)
+        assertEquals(swiftDouble(swiftFile("Map3DBaseMap.swift"), "wetSpacing"), Bridge.WET_SPACING, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "dipClear"), Bridge.DIP_CLEAR, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "longestRamp").toFloat(), Bridge.LONGEST_RAMP, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "beside").toFloat(), Bridge.BESIDE, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "sameLine"), Bridge.SAME_LINE, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "alongTrack"), Bridge.ALONG_TRACK, 0.0)
+        val junctionSwift = swiftFile("Map3DRoadJunctions.swift")
+        assertEquals(swiftDouble(junctionSwift, "spreadRise").toFloat(), Bridge.SPREAD_RISE, 0f)
+        assertEquals(swiftDouble(junctionSwift, "longestTaper"), Bridge.LONGEST_TAPER, 0.0)
+        assertEquals(swiftDouble(junctionSwift, "underDeck").toFloat(), Bridge.UNDER_DECK, 0f)
+        assertEquals(swiftDouble(junctionSwift, "steepestSpread").toFloat(), Bridge.STEEPEST_SPREAD, 0f)
+        assertEquals(swiftDouble(junctionSwift, "sideStreetStep").toFloat(), Bridge.SIDE_STREET_STEP, 0f)
+        assertTrue(junctionSwift.contains("sideStreetRise: ClosedRange<Float> = ${Bridge.SIDE_STREET_RISE_MIN}...${Bridge.SIDE_STREET_RISE_MAX}"))
+        assertEquals(5, Bridge.TALLEST_FREEWAY_BRIDGES.size)
+        for (tb in Bridge.TALLEST_FREEWAY_BRIDGES) {
+            assertTrue("Missing tallest bridge ${tb.name}", bridgeSwift.contains("\"${tb.name}\""))
+        }
+    }
+
+    @Test
+    fun enginesKeepToSingleTopLevelInternalObjectAndJdk17DeterministicApis() {
+        val bannedSubstrings = listOf(
+            "BreakIterator",
+            "java.time",
+            "java.text",
+            "Locale",
+            "String.format",
+            ".format(",
+            "java.util.Random",
+            "kotlin.random",
+            "currentTimeMillis",
+            "nanoTime",
+            "UUID",
+            "removeFirst()",
+            "removeLast()",
+            "getFirst()",
+            "getLast()",
+            "import android",
+        )
+        val bannedPatterns = listOf(
+            Regex("""(?<!Linked)\bHashMap\b"""),
+            Regex("""(?<!Linked)\bHashSet\b"""),
+            Regex("""\bhashMapOf\b"""),
+            Regex("""\bhashSetOf\b"""),
+        )
+        val topDecl = Regex("""^(internal |private |public )?(data |sealed |enum |value )?(class|object|interface|fun|val|var|typealias)\b.*""")
+
+        for (name in listOf("Map3DRoadBedEngine", "Map3DRoadMarkingsEngine", "Map3DRoadBridgeBuilderEngine")) {
+            val raw = repoFile("Android/app/src/main/kotlin/io/github/a91453/railwaygame/$name.kt")
+            val top = raw.lines().filter { topDecl.matches(it) }
+            assertEquals("$name must expose exactly one top-level internal object", listOf("internal object $name {"), top)
+
+            val codeOnly = raw
+                .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+                .replace(Regex("""//.*"""), "")
+            for (word in bannedSubstrings) {
+                assertFalse("$name uses banned API: $word", codeOnly.contains(word))
+            }
+            for (pat in bannedPatterns) {
+                assertFalse("$name uses unordered collection: ${pat.pattern}", pat.containsMatchIn(codeOnly))
+            }
+        }
+    }
+
+    // endregion
+
+    // region 2. Cross-language Swift 6.4.4 golden sweeps
+
+    /**
+     * Swift 6.4.4, unmodified `GamePresentation.Map3DScene.Builder` (`roadBed`, `level`, `found`,
+     * `tops`, `bedCuts`, `appendOwnRoadBeds`, `addRoadBedWalls`), 1,079 lines, IEEE-754 decimal
+     * bit patterns + LF, UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepRoadBed() {
+        val lines = mutableListOf<String>()
+        fun emit(vararg parts: Any) {
+            lines.add(parts.joinToString(" "))
+        }
+
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(pts: List<Pair<Double, Double>>, kind: Bed.RoadKind, ramp: Boolean = false, level: Int = 0): Bed.Road =
+            Bed.Road(kind = kind, isRamp = ramp, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+
+        val drawnGround = makeDrawnGround { col, row -> 20 + 6 * col + ((row % 3) - 1) * 2 }
+        val trackPieces = straightTrackPieces(220f, 200f, 220f, 420f, 40f, drawnGround, isViaduct = false)
+        val trackCover = Bed.TrackCover.fromPieces(trackPieces)
+
+        val r0 = road(listOf(100.0 to 300.0, 300.0 to 300.0), Bed.RoadKind.PRIMARY)
+        val r1 = road(listOf(300.0 to 300.0, 520.0 to 300.0), Bed.RoadKind.PRIMARY)
+        val r2 = road(listOf(100.0 to 312.0, 520.0 to 312.0), Bed.RoadKind.PRIMARY)
+        val r3 = road(listOf(300.0 to 120.0, 300.0 to 500.0), Bed.RoadKind.SECONDARY)
+        val r4 = road(listOf(300.0 to 312.0, 420.0 to 460.0), Bed.RoadKind.MINOR)
+        val r5 = road(listOf(520.0 to 300.0, 700.0 to 300.0), Bed.RoadKind.PRIMARY, level = 1)
+        val r6 = road(listOf(120.0 to 620.0, 420.0 to 620.0), Bed.RoadKind.TERTIARY)
+        val r7 = road(listOf(160.0 to 180.0, 420.0 to 440.0), Bed.RoadKind.SECONDARY, ramp = true)
+
+        val builder = Bed.Builder(
+            originX = 0.0,
+            originY = 0.0,
+            region = Bed.WorldRegion(0.0, 0.0, 65_536.0, 65_536.0),
+            drawnGround = drawnGround,
+            trackCover = trackCover,
+        )
+        builder.roadBed.buildingGuard.add(
+            listOf(Bed.Point(200.0, 626.0), Bed.Point(230.0, 626.0), Bed.Point(230.0, 640.0), Bed.Point(200.0, 640.0)),
+        )
+        builder.roadBed.buildingGuard.add(
+            listOf(Bed.Point(280.0, 615.5), Bed.Point(295.0, 615.5), Bed.Point(295.0, 618.0), Bed.Point(280.0, 618.0)),
+        )
+
+        val map = baseMapFrom(listOf(r0, r1, r2, r3, r4, r5, r6, r7))
+        val bed = builder.buildRoadBed(map)
+        builder.roadBed = bed
+
+        emit("RB|META", bed.pieces.size, bed.cuts.pieces.size, bed.buildingGuard.entries.size)
+        for ((idx, p) in bed.pieces.withIndex()) {
+            emit(
+                "RB|P", idx, p.onBridge, p.kind.rawValue, p.isRamp, p.priority,
+                p.along.joinToString(",") { dBits(it).toString() },
+                p.levels.joinToString(",") { fBits(it).toString() },
+                p.bent.joinToString("") { if (it) "1" else "0" },
+            )
+        }
+        for ((idx, tp) in bed.cuts.pieces.withIndex()) {
+            emit("RB|CUT", idx, fBits(tp.floor), tp.ring.size, fBits(tp.along.x), fBits(tp.along.z))
+        }
+
+        val probes = listOf(
+            Triple(150.0, 300.0, false), Triple(300.0, 300.0, false), Triple(300.0, 312.0, false), Triple(360.0, 386.0, false),
+            Triple(520.0, 300.0, true), Triple(600.0, 300.0, true), Triple(220.0, 300.0, false), Triple(220.0, 620.0, false),
+            Triple(285.0, 620.0, false), Triple(300.0, 304.0, false), Triple(100.0, 300.0, false), Triple(900.0, 900.0, false),
+        )
+        for ((x, z, deck) in probes) {
+            val pt = Bed.Point(x, z)
+            val lv = bed.level(pt, null, deck)
+            val fnd = bed.found(pt, null, deck)
+            val tops = bed.tops(pt, deck)
+            emit(
+                "RB|Q", dBits(x), dBits(z), deck,
+                lv?.let { fBits(it).toString() } ?: "-",
+                fnd?.let { "${it.piece}:${it.index}:${dBits(it.travelled)}:${fBits(it.level)}" } ?: "-",
+                tops.size,
+                tops.joinToString(";") { "${fBits(it.height)}:${if (it.past) 1 else 0}:${if (it.lane != null) 1 else 0}" },
+            )
+        }
+
+        val cuts1 = builder.bedCuts(Bed.Point(100.0, 300.0), Bed.Point(300.0, 300.0), Bed.Dir(1.0, 0.0), onDeck = false, turning = false)
+        val cuts2 = builder.bedCuts(Bed.Point(100.0, 300.0), Bed.Point(300.0, 300.0), Bed.Dir(1.0, 0.0), onDeck = false, turning = true)
+        emit("RB|BC", cuts1.joinToString(",") { dBits(it).toString() }, "|", cuts2.joinToString(",") { dBits(it).toString() })
+
+        builder.appendOwnRoadBeds(listOf(road(listOf(700.0 to 700.0, 760.0 to 700.0), Bed.RoadKind.MINOR)))
+        emit("RB|OWN1", builder.roadBed.pieces.size, builder.roadBed.pieces.last().levels.joinToString(",") { fBits(it).toString() })
+        builder.appendOwnRoadBeds(
+            listOf(
+                road(listOf(700.0 to 750.0, 760.0 to 750.0), Bed.RoadKind.MINOR, level = 1),
+                road(listOf(700.0 to 800.0, 760.0 to 800.0), Bed.RoadKind.MINOR),
+            ),
+        )
+        emit("RB|OWN2", builder.roadBed.pieces.size)
+
+        data class WallCase(val drop: Float, val endDrop: Float?, val hk: Boolean, val withBldg: Boolean)
+        val wallCases = listOf(
+            WallCase(-3f, null, hk = false, withBldg = false),
+            WallCase(1f, null, hk = false, withBldg = false),
+            WallCase(3f, null, hk = false, withBldg = false),
+            WallCase(1.25f, 3.25f, hk = false, withBldg = false),
+            WallCase(-3f, null, hk = true, withBldg = false),
+            WallCase(3f, null, hk = false, withBldg = true),
+        )
+        val flatGround = makeDrawnGround { _, _ -> 20 }
+        for ((ci, wc) in wallCases.withIndex()) {
+            val line = road(listOf(500.0 to 256.0, 500.0 to 280.0), Bed.RoadKind.SECONDARY)
+            val wb = Bed.Builder(
+                originX = 0.0,
+                originY = 0.0,
+                region = Bed.WorldRegion(0.0, 0.0, 65_536.0, 65_536.0),
+                streetsRegion = if (wc.hk) Bed.StreetRegion.HONG_KONG else Bed.StreetRegion.TAIWAN,
+                drawnGround = flatGround,
+            )
+            val wbed = wb.buildRoadBed(baseMapFrom(listOf(line)))
+            val piece = wbed.pieces[0]
+            val lift = Bed.SIDEWALK_LIFT - 0.02f
+            piece.levels = piece.along.map { dist ->
+                val over = wc.drop + ((wc.endDrop ?: wc.drop) - wc.drop) * (dist / 24.0).toFloat()
+                (20f + over) - lift
+            }
+            if (wc.withBldg) {
+                wbed.buildingGuard.add(
+                    listOf(Bed.Point(506.7, 266.0), Bed.Point(510.0, 266.0), Bed.Point(510.0, 268.0), Bed.Point(506.7, 268.0)),
+                )
+            }
+            wb.roadBed = wbed
+            wb.addRoadBedWalls(listOf(line))
+            val keys = wb.meshes.keys.sorted()
+            val verts = keys.flatMap { wb.meshes[it]!!.vertices }
+            val idxs = keys.flatMap { wb.meshes[it]!!.indices }
+            emit("RB|W", ci, verts.size, idxs.size)
+            for (v in verts) {
+                emit("RB|WV", fBits(v.x), fBits(v.y), fBits(v.z), fBits(v.nx), fBits(v.ny), fBits(v.nz), v.color, fBits(v.u), fBits(v.v), fBits(v.layer))
+            }
+        }
+
+        assertEquals("RoadBed sweep lines", 1_079, lines.size)
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("1b021e9a9d7dedca05d3d858e20165ce4247591973f3c5b9f70b274ec6649c5d", sha256(payload))
+    }
+
+    /**
+     * Swift 6.4.4, unmodified `GamePresentation.Map3DRoadMarkings` & `Map3DScene.Builder`
+     * (`addRoadMarkings`, `addStreetNameSign`, `vendingColours`, `laneLines`), 2,704 lines,
+     * IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepRoadMarkings() {
+        val lines = mutableListOf<String>()
+        fun emit(vararg parts: Any) {
+            lines.add(parts.joinToString(" "))
+        }
+
+        val everywhere = Bed.Bounds(-10_000.0, -10_000.0, 10_000.0, 10_000.0)
+        fun road(kind: Bed.RoadKind, pts: List<Pair<Double, Double>>, oneway: Boolean = false, level: Int = 0, name: String? = null): Bed.Road =
+            Bed.Road(kind = kind, isRamp = false, points = pts.map { Bed.Point(it.first, it.second) }, bounds = everywhere, bridgeLevel = level, oneway = oneway, name = name)
+
+        val baseRoads = listOf(
+            road(Bed.RoadKind.TRUNK, listOf(-200.0 to 0.0, 0.0 to 0.0, 200.0 to 0.0), name = "Main St"),
+            road(Bed.RoadKind.SECONDARY, listOf(0.0 to -200.0, 0.0 to 0.0, 0.0 to 200.0), name = "Cross Ave"),
+            road(Bed.RoadKind.MINOR, listOf(100.0 to 0.0, 100.0 to 120.0), name = "Alley"),
+            road(Bed.RoadKind.PRIMARY, listOf(500.0 to -100.0, 500.0 to 0.0, 500.0 to 100.0), oneway = true, name = "Blvd N"),
+            road(Bed.RoadKind.PRIMARY, listOf(520.0 to 100.0, 520.0 to 0.0, 520.0 to -100.0), oneway = true, name = "Blvd S"),
+            road(Bed.RoadKind.SECONDARY, listOf(400.0 to 0.0, 500.0 to 0.0, 520.0 to 0.0, 620.0 to 0.0), name = "Cross 2"),
+        )
+        val ringPts = (0..16).map { k ->
+            val a = (k % 16).toDouble() / 16.0 * 2.0 * Math.PI
+            (1000.0 + Bed.SwiftMath.roundHalfAwayDouble(cos(a) * 320.0) / 16.0) to
+                (Bed.SwiftMath.roundHalfAwayDouble(sin(a) * 320.0) / 16.0)
+        }
+        val rbRoads = listOf(
+            road(Bed.RoadKind.SECONDARY, ringPts, oneway = true, name = "Ring Rd"),
+            road(Bed.RoadKind.SECONDARY, listOf(1020.0 to 0.0, 1050.0 to 0.0, 1200.0 to 0.0), name = "East Rd"),
+            road(Bed.RoadKind.SECONDARY, listOf(980.0 to 0.0, 800.0 to 0.0), name = "West Rd"),
+            road(Bed.RoadKind.SECONDARY, listOf(1000.0 to 20.0, 1000.0 to 200.0), name = "South Rd"),
+            road(Bed.RoadKind.SECONDARY, listOf(1000.0 to -20.0, 1000.0 to -200.0), name = "North Rd"),
+            road(Bed.RoadKind.TERTIARY, listOf(1050.0 to 0.0, 1050.0 to 120.0), name = "Split Rd"),
+        )
+        val allRoads = baseRoads + rbRoads
+
+        val regions = listOf(
+            "tw" to Bed.StreetRegion.TAIWAN,
+            "hk" to Bed.StreetRegion.HONG_KONG,
+            "fi" to Bed.StreetRegion.FINLAND,
+            "jp" to Bed.StreetRegion.JAPAN,
+        )
+        for ((tag, region) in regions) {
+            for (joining in listOf(true, false)) {
+                val m = Markings.build(allRoads, origin = Bed.Point(120.0, -80.0), region = region, joining = joining)
+                emit(
+                    "RM|H", tag, joining, m.junctions.size, m.roundabouts.size, m.marks.size, m.signals.size,
+                    m.walks.size, m.stops.size, m.crossings.size, m.crossingSigns.size, m.giveWaySigns.size,
+                    m.streetNames.size, m.caps.size,
+                )
+                for (j in m.junctions) emit("RM|J", dBits(j.x), dBits(j.z))
+                for (rb in m.roundabouts) emit("RM|RB", dBits(rb.centre.x), dBits(rb.centre.z), dBits(rb.radius))
+                for (mk in m.marks) {
+                    val kindTag = when (val k = mk.kind) {
+                        Markings.Kind.Crosswalk -> "CW"
+                        Markings.Kind.StopLine -> "SL"
+                        is Markings.Kind.Arrow -> "AR:${if (k.left) 1 else 0}:${if (k.mirrored) 1 else 0}"
+                        is Markings.Kind.ScooterBox -> "SB:${if (k.turn) 1 else 0}"
+                        is Markings.Kind.Kerb -> "KB:${if (k.red) 1 else 0}"
+                        is Markings.Kind.WalkwayMark -> "WW:${if (k.line) 1 else 0}"
+                        Markings.Kind.GiveWay -> "GW"
+                    }
+                    emit(
+                        "RM|M", kindTag, dBits(mk.centre.x), dBits(mk.centre.z), dBits(mk.along.x), dBits(mk.along.z),
+                        dBits(mk.length), dBits(mk.width), if (mk.onDeck) 1 else 0,
+                        mk.anchor?.let { "${dBits(it.x)}:${dBits(it.z)}" } ?: "-",
+                    )
+                }
+                for (s in m.signals) emit("RM|S", dBits(s.foot.x), dBits(s.foot.z), dBits(s.along.x), dBits(s.along.z), if (s.road == Markings.SignalRoad.MAIN) "M" else "C", s.group)
+                for (w in m.walks) emit("RM|W", dBits(w.foot.x), dBits(w.foot.z), dBits(w.facing.x), dBits(w.facing.z), if (w.road == Markings.SignalRoad.MAIN) "M" else "C", w.group)
+                for (st in m.stops) emit("RM|ST", dBits(st.point.x), dBits(st.point.z), dBits(st.along.x), dBits(st.along.z), if (st.road == Markings.SignalRoad.MAIN) "M" else "C", st.group)
+                for (cr in m.crossings) emit("RM|CR", dBits(cr.centre.x), dBits(cr.centre.z), dBits(cr.out.x), dBits(cr.out.z), dBits(cr.half), if (cr.road == Markings.SignalRoad.MAIN) "M" else "C", cr.group)
+                for (cs in m.crossingSigns) emit("RM|CS", dBits(cs.foot.x), dBits(cs.foot.z), dBits(cs.along.x), dBits(cs.along.z))
+                for (gw in m.giveWaySigns) emit("RM|GWS", dBits(gw.foot.x), dBits(gw.foot.z), dBits(gw.along.x), dBits(gw.along.z))
+                for (sn in m.streetNames) emit("RM|SN", dBits(sn.foot.x), dBits(sn.foot.z), dBits(sn.along.x), dBits(sn.along.z), sn.name)
+                for (cap in m.caps) {
+                    emit(
+                        "RM|CAP", dBits(cap.centre.x), dBits(cap.centre.z), cap.kind.rawValue,
+                        cap.ring.joinToString(",") { "${dBits(it.x)}:${dBits(it.z)}" },
+                    )
+                }
+                for ((idx, r) in allRoads.withIndex()) {
+                    val cl = m.centreLines(r, idx)
+                    val ll = m.laneLinePieces(r, idx)
+                    emit(
+                        "RM|PL", idx, cl.size, cl.joinToString(",") { it.size.toString() },
+                        ll.size, ll.joinToString(",") { it.size.toString() },
+                    )
+                }
+            }
+            val dashes = Markings.laneLines(
+                listOf(Bed.Point(10.0, 20.0), Bed.Point(95.0, 20.0), Bed.Point(140.0, 55.0)),
+                width = 10.0,
+                region = region,
+            )
+            emit(
+                "RM|DASH", tag, dashes.size,
+                dashes.joinToString(";") { "${dBits(it[0].x)}:${dBits(it[0].z)}>${dBits(it[1].x)}:${dBits(it[1].z)}" },
+            )
+        }
+
+        emit("RM|VEND", Markings.VENDING_COLOURS.joinToString(",") { it.toString() })
+        val mb = Markings.SceneBuilder(drawnGround = { _, _ -> 10f })
+        val smallRoads = listOf(
+            road(Bed.RoadKind.TRUNK, listOf(-80.0 to 0.0, 0.0 to 0.0, 80.0 to 0.0)),
+            road(Bed.RoadKind.SECONDARY, listOf(0.0 to -80.0, 0.0 to 0.0, 0.0 to 80.0)),
+        )
+        mb.addRoadMarkings(Markings.build(smallRoads, region = Bed.StreetRegion.TAIWAN))
+        val nearKeys = mb.nearMeshes.keys.sorted()
+        val nearVerts = nearKeys.flatMap { mb.nearMeshes[it]!!.vertices }
+        val nearIdxs = nearKeys.flatMap { mb.nearMeshes[it]!!.indices }
+        emit("RM|MESH", nearVerts.size, nearIdxs.size)
+        for (v in nearVerts) {
+            emit("RM|MV", fBits(v.x), fBits(v.y), fBits(v.z), fBits(v.nx), fBits(v.ny), fBits(v.nz), v.color, fBits(v.u), fBits(v.v), fBits(v.layer))
+        }
+
+        val signMesh = Bed.Mesh()
+        val glyphRects = listOf(Markings.GlyphRect(1, 2, 4, 10), Markings.GlyphRect(8, 2, 3, 10))
+        Markings.addStreetNameSign(signMesh, Bed.Vec3(12f, 10.26f, -5f), Bed.Vec3(1f, 0f, 0f), Markings.GlyphLayout(14, glyphRects))
+        emit("RM|SIGN", signMesh.vertices.size, signMesh.indices.size)
+        for (v in signMesh.vertices) {
+            emit("RM|SV", fBits(v.x), fBits(v.y), fBits(v.z), fBits(v.nx), fBits(v.ny), fBits(v.nz), v.color, fBits(v.u), fBits(v.v), fBits(v.layer))
+        }
+
+        assertEquals("RoadMarkings sweep lines", 2_704, lines.size)
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("9c5fd6b81c0ac7c6f0ef7f8b0beb893c3e311f8a2335c4dc5f8bc34f46ffcbc9", sha256(payload))
+    }
+
+    /**
+     * Swift 6.4.4, unmodified `GamePresentation.Map3DScene.Builder` (`bridgeDecks`, `roadRise`,
+     * `underHigherDeck`, `roadBeside`, `nearRaisedRoad`), 57 lines, IEEE-754 decimal bit patterns
+     * + LF, UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepRoadBridgeBuilder() {
+        val lines = mutableListOf<String>()
+        fun emit(vararg parts: Any) {
+            lines.add(parts.joinToString(" "))
+        }
+
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(pts: List<Pair<Double, Double>>, kind: Bed.RoadKind = Bed.RoadKind.SECONDARY, ramp: Boolean = false, level: Int = 0): Bed.Road =
+            Bed.Road(kind = kind, isRamp = ramp, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+
+        val flatGround: (Float, Float) -> Float = { _, _ -> 20f }
+        val trackPieces = buildList {
+            addAll(straightTrackPieces(64f, 512f, 960f, 512f, 20f, flatGround, isViaduct = false))
+            addAll(straightTrackPieces(64f, 750f, 400f, 750f, 23f, flatGround, isViaduct = false))
+            addAll(straightTrackPieces(64f, 850f, 400f, 850f, 28f, flatGround, isViaduct = false))
+            addAll(straightTrackPieces(64f, 300f, 400f, 300f, 32f, flatGround, isViaduct = true))
+        }
+        val trackCover = Bed.TrackCover.fromPieces(trackPieces)
+
+        val roads = listOf(
+            road(listOf(512.0 to 260.0, 512.0 to 470.0), Bed.RoadKind.SECONDARY),
+            road(listOf(512.0 to 470.0, 512.0 to 554.0), Bed.RoadKind.SECONDARY, level = 1),
+            road(listOf(512.0 to 554.0, 512.0 to 760.0), Bed.RoadKind.SECONDARY),
+            road(listOf(450.0 to 660.0, 512.0 to 660.0, 580.0 to 660.0), Bed.RoadKind.MINOR),
+            road(listOf(200.0 to 200.0, 200.0 to 920.0), Bed.RoadKind.PRIMARY),
+            road(listOf(600.0 to 380.0, 920.0 to 380.0), Bed.RoadKind.MOTORWAY, level = 2),
+            road(listOf(760.0 to 280.0, 760.0 to 480.0), Bed.RoadKind.SECONDARY, level = 1),
+            road(listOf(680.0 to 380.0, 720.0 to 420.0, 800.0 to 420.0), Bed.RoadKind.MOTORWAY, ramp = true, level = 1),
+            road(listOf(800.0 to 420.0, 960.0 to 420.0), Bed.RoadKind.MOTORWAY, ramp = true, level = 0),
+            road(listOf(700.0 to 340.0, 700.0 to 460.0), Bed.RoadKind.MINOR, level = 0),
+            road(listOf(560.0 to 180.0, 740.0 to 180.0), Bed.RoadKind.PRIMARY, level = 1),
+            road(listOf(820.0 to 180.0, 835.0 to 180.0), Bed.RoadKind.SECONDARY, level = 1),
+            road(listOf(100.0 to 100.0, 260.0 to 100.0), Bed.RoadKind.PRIMARY, level = 1),
+            road(listOf(100.0 to 118.0, 260.0 to 118.0), Bed.RoadKind.PRIMARY, level = 1),
+            road(listOf(180.0 to 60.0, 180.0 to 160.0), Bed.RoadKind.MINOR, level = 0),
+        )
+        // Bridge index 4 is the river bridge (560,180)-(740,180) crossing water polygon x in [600,700], z in [100,260].
+        val riverWet = (0 until 10).map { Bed.Point(600.0 + it * 10.0, 180.0) }
+        val map = baseMapFrom(roads, wetByBridgeIndex = mapOf(4 to riverWet))
+
+        val builder = Bridge.Builder(
+            originX = 0.0,
+            originY = 0.0,
+            drawnGround = flatGround,
+            trackCover = trackCover,
+        )
+        val rb = builder.bridgeDecks(map, worldPositionOfLatLon = null)
+        builder.roadBridges = rb
+
+        emit("BB|META", rb.pieces.size, rb.decks.size, rb.ends.size, rb.joins.size, rb.openings.size, rb.meetings.size)
+        for ((i, d) in rb.decks.withIndex()) {
+            emit(
+                "BB|D", i, fBits(d.grade), d.lifts.size, d.bounds.size,
+                d.lifts.joinToString(";") { "${dBits(it.point.x)}:${dBits(it.point.z)}:${fBits(it.rise)}" },
+                d.bounds.joinToString(";") { "${dBits(it.point.x)}:${dBits(it.point.z)}:${fBits(it.height)}:${if (it.isFloor) 1 else 0}:${fBits(it.flat)}" },
+            )
+        }
+        for ((i, p) in rb.pieces.withIndex()) {
+            emit(
+                "BB|P", i, p.deck, p.level, if (p.isRamp) 1 else 0, if (p.opensFirst) 1 else 0, if (p.opensLast) 1 else 0,
+                p.ceiling?.let { fBits(it).toString() } ?: "-",
+                p.lifted.size,
+                p.lifted.joinToString(";") { "${dBits(it.along)}:${fBits(it.rise)}" },
+                p.dips.size,
+                p.dips.joinToString(";") { "${dBits(it.from)}:${fBits(it.drop)}:${dBits(it.flat)}:${fBits(it.grade)}" },
+                p.ramp?.samples?.size ?: -1,
+            )
+        }
+        for ((i, e) in rb.ends.withIndex()) {
+            emit(
+                "BB|E", i, dBits(e.point.x), dBits(e.point.z), dBits(e.outward.x), dBits(e.outward.z),
+                fBits(e.half), fBits(e.rise), fBits(e.grade), fBits(e.plateau), e.roads.size, e.ways.size,
+            )
+        }
+        for ((i, j) in rb.joins.withIndex()) {
+            emit(
+                "BB|J", i, dBits(j.point.x), dBits(j.point.z), fBits(j.half), fBits(j.height), fBits(j.plateau),
+                fBits(j.grade), fBits(j.reach), if (j.isBridge) 1 else 0, j.roads.size, j.ways.size,
+            )
+        }
+        for (o in rb.openings) {
+            emit("BB|O", dBits(o.point.x), dBits(o.point.z), fBits(o.half))
+        }
+        fun crossingName(c: Bridge.Crossing): String = when (c) {
+            Bridge.Crossing.LEVEL -> "level"
+            Bridge.Crossing.UNDER_VIADUCT -> "underViaduct"
+            Bridge.Crossing.OVER_DEEP_CUTTING -> "overDeepCutting"
+            Bridge.Crossing.OVER_CUTTING -> "overCutting"
+            Bridge.Crossing.OVER_EMBANKMENT -> "overEmbankment"
+            Bridge.Crossing.UNDER_EMBANKMENT -> "underEmbankment"
+            Bridge.Crossing.ALONGSIDE -> "alongside"
+        }
+        for (m in rb.meetings) {
+            emit("BB|MT", crossingName(m.crossing), dBits(m.point.x), dBits(m.point.z), fBits(m.rail), fBits(m.ground))
+        }
+
+        data class RiseProbe(val x: Double, val z: Double, val deck: Boolean, val level: Int?)
+        val riseProbes = listOf(
+            RiseProbe(512.0, 512.0, true, null), RiseProbe(512.0, 470.0, true, null),
+            RiseProbe(512.0, 580.0, false, null), RiseProbe(512.0, 660.0, false, null),
+            RiseProbe(490.0, 660.0, false, null), RiseProbe(200.0, 750.0, false, null),
+            RiseProbe(200.0, 850.0, false, null), RiseProbe(200.0, 300.0, false, null),
+            RiseProbe(760.0, 380.0, true, 2), RiseProbe(760.0, 380.0, true, 1),
+            RiseProbe(760.0, 380.0, true, null), RiseProbe(740.0, 420.0, true, 1),
+            RiseProbe(840.0, 420.0, false, null), RiseProbe(650.0, 180.0, true, null),
+            RiseProbe(827.0, 180.0, true, null), RiseProbe(180.0, 100.0, true, null),
+            RiseProbe(180.0, 118.0, true, null), RiseProbe(900.0, 900.0, false, null),
+        )
+        for (rp in riseProbes) {
+            val r = builder.roadRise(Bed.Point(rp.x, rp.z), along = null, onDeck = rp.deck, requestedLevel = rp.level)
+            emit("BB|RR", dBits(rp.x), dBits(rp.z), if (rp.deck) 1 else 0, rp.level ?: 0, fBits(r.rise), if (r.onBridge) 1 else 0)
+        }
+        emit(
+            "BB|UH",
+            if (builder.underHigherDeck(Bed.Point(685.0, 382.0), Bed.Dir(1.0, 0.0), 11f)) 1 else 0,
+            if (builder.underHigherDeck(Bed.Point(685.0, 382.0), Bed.Dir(1.0, 0.0), 15f)) 1 else 0,
+        )
+        emit(
+            "BB|RB",
+            if (builder.roadBeside(Bed.Point(180.0, 118.0), Bed.Point(180.0, 100.0), 20f + Bed.RoadKind.PRIMARY.lift() + 9f, 1.5f)) 1 else 0,
+            if (builder.roadBeside(Bed.Point(180.0, 118.0), Bed.Point(180.0, 100.0), 50f, 1.5f)) 1 else 0,
+        )
+        emit(
+            "BB|NR",
+            if (builder.nearRaisedRoad(Bed.Point(500.0, 500.0), Bed.Point(520.0, 520.0))) 1 else 0,
+            if (builder.nearRaisedRoad(Bed.Point(900.0, 900.0), Bed.Point(950.0, 950.0))) 1 else 0,
+        )
+
+        assertEquals("RoadBridgeBuilder sweep lines", 57, lines.size)
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("a998702b7b44d55d178111d59c97b1e5d249db5b1dd6ae7681bab6f0b15107c5", sha256(payload))
+    }
+
+    // endregion
+
+    // region 3. Focused unit tests
+
+    @Test
+    fun roadBedBuildingGuardClampsCutReachesAndBisectsWalls() {
+        val guard = Bed.BuildingGuard()
+        guard.add(listOf(Bed.Point(10.0, 5.0), Bed.Point(20.0, 5.0), Bed.Point(20.0, 15.0), Bed.Point(10.0, 15.0)))
+        assertTrue(guard.contains(Bed.Point(15.0, 10.0)))
+        assertTrue(guard.contains(Bed.Point(9.9, 10.0), margin = 0.2))
+        assertFalse(guard.contains(Bed.Point(5.0, 10.0)))
+
+        val clamped = guard.clampReaches(
+            at = Bed.Point(15.0, 0.0),
+            along = Bed.Dir(1.0, 0.0),
+            half = 6.0,
+            minusReach = 8.0,
+            plusReach = 8.0,
+        )
+        // For along = (1, 0), across = (-along.z, along.x) = (0, 1), so building edge at z = 5
+        // (within half + 0.35 = 6.35) clamps plusReach to 5.0 - 0.20 = 4.80.
+        assertFalse(clamped.blocked)
+        assertEquals(8.0, clamped.minus, 1e-6)
+        assertEquals(4.8, clamped.plus, 1e-6)
+
+        val blocked = guard.clampReaches(
+            at = Bed.Point(15.0, 10.0),
+            along = Bed.Dir(1.0, 0.0),
+            half = 4.0,
+            minusReach = 4.0,
+            plusReach = 4.0,
+        )
+        assertTrue(blocked.blocked)
+
+        // Verify cut vs fill wall colours, rail threshold, and Hong Kong paved cut colour
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        val line = Bed.Road(Bed.RoadKind.SECONDARY, false, listOf(Bed.Point(500.0, 256.0), Bed.Point(500.0, 280.0)), bounds)
+        fun wallVertices(drop: Float, hk: Boolean = false, withBldg: Boolean = false): List<Bed.Vertex> {
+            val b = Bed.Builder(
+                streetsRegion = if (hk) Bed.StreetRegion.HONG_KONG else Bed.StreetRegion.TAIWAN,
+                drawnGround = { _, _ -> 20f },
+            )
+            val bed = b.buildRoadBed(baseMapFrom(listOf(line)))
+            val p = bed.pieces[0]
+            val lift = Bed.SIDEWALK_LIFT - 0.02f
+            p.levels = p.along.map { (20f + drop) - lift }
+            if (withBldg) {
+                bed.buildingGuard.add(
+                    listOf(Bed.Point(506.7, 266.0), Bed.Point(510.0, 266.0), Bed.Point(510.0, 268.0), Bed.Point(506.7, 268.0)),
+                )
+            }
+            b.roadBed = bed
+            b.addRoadBedWalls(listOf(line))
+            return b.meshes.values.flatMap { it.vertices }
+        }
+
+        val cutTw = wallVertices(-3f, hk = false)
+        val cutHk = wallVertices(-3f, hk = true)
+        assertEquals(2 * 8 * 4, cutTw.size)
+        assertTrue(cutTw.any { it.color == Bed.Color.CONCRETE })
+        assertTrue(cutHk.any { it.color == Bed.Color.PAVED })
+        assertFalse(cutTw.any { it.color == Bed.Color.RAIL })
+
+        val lowFill = wallVertices(1f)
+        val tallFill = wallVertices(3f)
+        assertFalse(lowFill.any { it.color == Bed.Color.RAIL })
+        assertTrue(tallFill.any { it.color == Bed.Color.RAIL })
+
+        val bisected = wallVertices(3f, withBldg = true)
+        assertTrue("Bisecting around a building should produce multiple panels", bisected.size > tallFill.size)
+    }
+
+    @Test
+    fun roadBedAppendOwnRoadBedsSnapsEndpointsAndPreservesSwiftOffsetQuirk() {
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        val main = Bed.Road(Bed.RoadKind.PRIMARY, false, listOf(Bed.Point(100.0, 200.0), Bed.Point(300.0, 200.0)), bounds)
+        val b = Bed.Builder(drawnGround = { x, _ -> 20f + x * 0.05f })
+        b.roadBed = b.buildRoadBed(baseMapFrom(listOf(main)))
+        val snapLevel = requireNotNull(b.roadBed.level(Bed.Point(200.0, 200.0), null, onDeck = false))
+
+        // Own road meeting the main street snaps its start to the existing bed level.
+        val own = Bed.Road(Bed.RoadKind.MINOR, false, listOf(Bed.Point(200.0, 200.0), Bed.Point(200.0, 260.0)), bounds)
+        b.appendOwnRoadBeds(listOf(own))
+        assertEquals(2, b.roadBed.pieces.size)
+        assertEquals(snapLevel, b.roadBed.pieces[1].levels.first(), 1e-5f)
+
+        // Preserved Swift quirk: skipping a bridge road at offset 0 causes `startIndex + offset != pieces.count`
+        // for subsequent ground roads in the same batch, so none are appended.
+        val bridgeThenGround = listOf(
+            Bed.Road(Bed.RoadKind.MINOR, false, listOf(Bed.Point(400.0, 200.0), Bed.Point(460.0, 200.0)), bounds, bridgeLevel = 1),
+            Bed.Road(Bed.RoadKind.MINOR, false, listOf(Bed.Point(400.0, 240.0), Bed.Point(460.0, 240.0)), bounds, bridgeLevel = 0),
+        )
+        b.appendOwnRoadBeds(bridgeThenGround)
+        assertEquals(2, b.roadBed.pieces.size)
+    }
+
+    @Test
+    fun roadBedBendsAndParallelJunctionHierarchy() {
+        // Douglas-Peucker keeps fixed points and bends exceeding tolerance (0.05 m).
+        val along = listOf(0.0, 10.0, 20.0, 30.0, 40.0)
+        val levels = listOf(10f, 10.26f, 10.50f, 10.24f, 10f)
+        val fixed = listOf(true, false, false, false, true)
+        assertEquals(listOf(0, 2, 4), Bed.bends(along, levels, fixed))
+        assertEquals(listOf(0, 1, 2, 4), Bed.bends(along, listOf(10f, 10.02f, 10.50f, 10.24f, 10f), fixed))
+
+        // Higher-class road (primary) dominates junction elevation over minor road.
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        val primary = Bed.Road(Bed.RoadKind.PRIMARY, false, listOf(Bed.Point(100.0, 300.0), Bed.Point(500.0, 300.0)), bounds)
+        val minor = Bed.Road(Bed.RoadKind.MINOR, false, listOf(Bed.Point(300.0, 300.0), Bed.Point(300.0, 460.0)), bounds)
+        val b = Bed.Builder(drawnGround = makeDrawnGround { col, row -> 20 + 4 * col + 2 * row })
+        val bed = b.buildRoadBed(baseMapFrom(listOf(primary, minor)))
+        b.roadBed = bed
+        val atPrimary = Bed.level(bed.pieces[0].along, bed.pieces[0].levels, 200.0)
+        val atMinorStart = bed.pieces[1].levels.first()
+        assertEquals(atPrimary, atMinorStart, 1e-4f)
+        assertNotNull(bed.level(Bed.Point(300.0, 300.0), null, onDeck = false))
+    }
+
+    @Test
+    fun roadMarkingsCrossroadsAllFourRegionsAndRoundabout() {
+        val everywhere = Bed.Bounds(-1_000.0, -1_000.0, 1_000.0, 1_000.0)
+        fun r(kind: Bed.RoadKind, pts: List<Pair<Double, Double>>, oneway: Boolean = false, name: String? = null) =
+            Bed.Road(kind, false, pts.map { Bed.Point(it.first, it.second) }, everywhere, oneway = oneway, name = name)
+
+        val crossroads = listOf(
+            r(Bed.RoadKind.PRIMARY, listOf(-200.0 to 0.0, 0.0 to 0.0, 200.0 to 0.0), name = "Main"),
+            r(Bed.RoadKind.SECONDARY, listOf(0.0 to -200.0, 0.0 to 0.0, 0.0 to 200.0), name = "Cross"),
+        )
+        val tw = Markings.build(crossroads, region = Bed.StreetRegion.TAIWAN)
+        assertEquals(1, tw.junctions.size)
+        assertEquals(4, tw.marks.count { it.kind == Markings.Kind.Crosswalk })
+        assertEquals(4, tw.marks.count { it.kind == Markings.Kind.StopLine })
+        assertEquals(4, tw.signals.size)
+        assertEquals(2, tw.signals.count { it.road == Markings.SignalRoad.MAIN })
+        assertEquals(2, tw.signals.count { it.road == Markings.SignalRoad.CROSS })
+        assertTrue(tw.marks.any { it.kind is Markings.Kind.ScooterBox })
+        assertTrue(tw.marks.any { it.kind is Markings.Kind.Kerb })
+        assertTrue(tw.streetNames.isEmpty())
+
+        val hk = Markings.build(crossroads, region = Bed.StreetRegion.HONG_KONG)
+        assertFalse(hk.marks.any { it.kind is Markings.Kind.ScooterBox })
+        assertTrue(hk.marks.any { it.kind == Markings.Kind.Kerb(red = false) })
+        val jp = Markings.build(crossroads, region = Bed.StreetRegion.JAPAN)
+        assertFalse(jp.marks.any { it.kind is Markings.Kind.Kerb })
+        val fi = Markings.build(crossroads, region = Bed.StreetRegion.FINLAND)
+        assertTrue("Finland places street-name signs", fi.streetNames.isNotEmpty())
+        assertFalse(fi.marks.any { it.kind is Markings.Kind.ScooterBox })
+
+        // Roundabout in Finland yields give-way triangles & give-way signs, no traffic signals at ring junctions.
+        val ringPts = (0..16).map { k ->
+            val a = (k % 16).toDouble() / 16.0 * 2.0 * Math.PI
+            (cos(a) * 20.0) to (sin(a) * 20.0)
+        }
+        val rbRoads = listOf(
+            r(Bed.RoadKind.SECONDARY, ringPts, oneway = true),
+            r(Bed.RoadKind.SECONDARY, listOf(20.0 to 0.0, 160.0 to 0.0)),
+            r(Bed.RoadKind.SECONDARY, listOf(-20.0 to 0.0, -160.0 to 0.0)),
+            r(Bed.RoadKind.SECONDARY, listOf(0.0 to 20.0, 0.0 to 160.0)),
+            r(Bed.RoadKind.SECONDARY, listOf(0.0 to -20.0, 0.0 to -160.0)),
+        )
+        val fiRb = Markings.build(rbRoads, region = Bed.StreetRegion.FINLAND)
+        assertEquals(1, fiRb.roundabouts.size)
+        assertTrue(fiRb.signals.isEmpty())
+        assertTrue(fiRb.marks.any { it.kind == Markings.Kind.GiveWay })
+        assertTrue(fiRb.giveWaySigns.isNotEmpty())
+
+        // Divided boulevard cluster merging (`joining = true` vs `joining = false`).
+        val blvd = listOf(
+            r(Bed.RoadKind.PRIMARY, listOf(0.0 to -100.0, 0.0 to 0.0, 0.0 to 100.0), oneway = true),
+            r(Bed.RoadKind.PRIMARY, listOf(20.0 to 100.0, 20.0 to 0.0, 20.0 to -100.0), oneway = true),
+            r(Bed.RoadKind.SECONDARY, listOf(-100.0 to 0.0, 0.0 to 0.0, 20.0 to 0.0, 120.0 to 0.0)),
+        )
+        val joined = Markings.build(blvd, region = Bed.StreetRegion.TAIWAN, joining = true)
+        val split = Markings.build(blvd, region = Bed.StreetRegion.TAIWAN, joining = false)
+        assertTrue("Joining a divided boulevard suppresses inner crosswalks/signals", joined.signals.size < split.signals.size)
+    }
+
+    @Test
+    fun roadMarkingsStreetStopsFurnitureAndStreetNameSignGeometry() {
+        val bounds = Bed.Bounds(0.0, 0.0, 1_000.0, 1_000.0)
+        val road = Bed.Road(Bed.RoadKind.PRIMARY, false, listOf(Bed.Point(0.0, 200.0), Bed.Point(900.0, 200.0)), bounds, name = "Avenue")
+        val catalog = Markings.StreetModelCatalog(
+            signalGo = 1,
+            signalStop = 2,
+            finlandBusStop = 10,
+            finlandShelter = 11,
+            japanBusStop = 12,
+            busStopShelter = 20,
+            busStopPole = 21,
+            postBoxes = 22,
+            bikeRack = 23,
+            bicycleModels = mapOf(Markings.BicycleUnit.BICYCLE to 24, Markings.BicycleUnit.PUBLIC_BIKE to 25),
+            vending = 26,
+        )
+        val twBuilder = Markings.SceneBuilder(
+            streetLifeRegion = Bed.StreetRegion.TAIWAN,
+            drawnGround = { _, _ -> 10f },
+            models = catalog,
+        )
+        val twMarkings = Markings.build(listOf(road), region = Bed.StreetRegion.TAIWAN)
+        twBuilder.addStreetStops(listOf(road), twMarkings)
+        val placed = twBuilder.props.values.flatten()
+        assertTrue("Taiwan primary road should place bus stop shelters", placed.any { it.model == 20 })
+
+        // Preserved Swift behavior: Japan `ownSign` leaves `sheltered == false`, so vending machines
+        // bypass the 40% shelter gate and appear at every Japan stop.
+        val jpBuilder = Markings.SceneBuilder(
+            streetLifeRegion = Bed.StreetRegion.JAPAN,
+            drawnGround = { _, _ -> 10f },
+            models = catalog,
+        )
+        jpBuilder.addStreetStops(listOf(road), Markings.build(listOf(road), region = Bed.StreetRegion.JAPAN))
+        val jpPlaced = jpBuilder.props.values.flatten()
+        val jpStops = jpPlaced.count { it.model == 12 }
+        val jpVending = jpPlaced.count { it.model == 26 }
+        assertTrue(jpStops > 0)
+        assertEquals(jpStops, jpVending)
+
+        // Street-name sign builds post + plate (2 five-face boxes = 10 quads = 40 verts) +
+        // 2 faces × (4 border quads + 1 glyph quad) (10 quads = 40 verts) = 80 verts, 120 indices.
+        val signMesh = Bed.Mesh()
+        val glyphs = Markings.GlyphLayout(10, listOf(Markings.GlyphRect(0, 0, 4, 8)))
+        Markings.addStreetNameSign(signMesh, Bed.Vec3(0f, 0f, 0f), Bed.Vec3(1f, 0f, 0f), glyphs)
+        assertEquals(80, signMesh.vertices.size)
+        assertEquals(120, signMesh.indices.size)
+
+        // Junction cap is skipped when roadRise reports elevated/onBridge.
+        val capBuilder = Markings.SceneBuilder(
+            drawnGround = { _, _ -> 10f },
+            roadRise = { _, _, _ -> Bed.RoadRiseResult(5f, true) },
+        )
+        capBuilder.addJunctionCaps(
+            listOf(
+                Markings.JunctionCap(
+                    Bed.Point(0.0, 0.0),
+                    listOf(Bed.Point(5.0, 0.0), Bed.Point(0.0, 5.0), Bed.Point(-5.0, 0.0)),
+                    Bed.RoadKind.PRIMARY,
+                ),
+            ),
+        )
+        assertTrue(capBuilder.nearMeshes.isEmpty())
+    }
+
+    @Test
+    fun roadBridgeBuilderTrackClearancesRidesOverAndRoadMeetsTrack() {
+        val girder = Bridge.OVER_TRACK - 0.04f - Bed.ElevatedLook.ROAD_BRIDGE.girderDepth
+        assertTrue(girder >= Bed.Trenches.BRIDGE_DEPTH)
+
+        val viaductTrack = Bed.TrackPiece(
+            a = Bed.Vec3(0f, 30f, 0f),
+            b = Bed.Vec3(16f, 30f, 0f),
+            groundA = 15f,
+            groundB = 15f,
+            isViaduct = true,
+        )
+        val a = Bed.Point(0.0, 2.0)
+        val b = Bed.Point(16.0, 3.0)
+        for (room in listOf(0f, 3f, 8.1f, 9.4f)) {
+            assertFalse("level 1 with $room m room passes under viaduct", Bridge.ridesOver(a, b, 1, viaductTrack, room))
+        }
+        assertTrue(Bridge.ridesOver(a, b, 1, viaductTrack, -2f))
+        assertTrue(Bridge.ridesOver(a, b, 2, viaductTrack, 8.1f))
+        assertFalse(Bridge.ridesOver(a, b, 2, viaductTrack, 16f))
+        assertFalse(Bridge.ridesOver(a, Bed.Point(2.0, 20.0), 2, viaductTrack, 3f))
+
+        // All 7 Crossing classifications in roadMeetsTrack:
+        assertEquals(Bridge.Crossing.ALONGSIDE, Bridge.roadMeetsTrack(0.2f, false, 20f, 20f, 0.27f) { false })
+        assertEquals(Bridge.Crossing.UNDER_VIADUCT, Bridge.roadMeetsTrack(1f, true, 30f, 20f, 0.27f) { false })
+        assertEquals(Bridge.Crossing.OVER_DEEP_CUTTING, Bridge.roadMeetsTrack(1f, false, 10f, 20f, 0.27f) { true })
+        assertEquals(Bridge.Crossing.OVER_CUTTING, Bridge.roadMeetsTrack(1f, false, 18f, 20f, 0.27f) { true })
+        assertEquals(Bridge.Crossing.UNDER_EMBANKMENT, Bridge.roadMeetsTrack(1f, false, 28f, 20f, 0.27f) { false })
+        assertEquals(Bridge.Crossing.OVER_EMBANKMENT, Bridge.roadMeetsTrack(1f, false, 22f, 20f, 0.27f) { false })
+        assertEquals(Bridge.Crossing.LEVEL, Bridge.roadMeetsTrack(1f, false, 20f, 20f, 0.27f) { false })
+
+        // wideWater keeps runs >= 50 m and drops narrow channels.
+        val narrow = listOf(Bed.Point(0.0, 0.0), Bed.Point(10.0, 0.0), Bed.Point(20.0, 0.0))
+        val wide = (0..6).map { Bed.Point(200.0 + it * 10.0, 0.0) }
+        assertEquals(wide, Bridge.wideWater(narrow + wide))
+
+        // handsOver fires at the shared endpoint of two pieces of different levels in the same deck.
+        val rb = Bridge.RoadBridges(
+            pieces = mutableListOf(
+                Bridge.Piece(Bed.RoadKind.MOTORWAY, listOf(Bed.Point(0.0, 0.0), Bed.Point(100.0, 0.0)), deck = 0, level = 4),
+                Bridge.Piece(Bed.RoadKind.MOTORWAY, listOf(Bed.Point(100.0, 0.0), Bed.Point(200.0, 0.0)), deck = 0, level = 2),
+            ),
+        )
+        val c4 = Bridge.DeckCandidate(deck = 0, distance = 0.0, piece = 0)
+        val c2 = Bridge.DeckCandidate(deck = 0, distance = 0.0, piece = 1)
+        assertTrue(Bridge.handsOver(listOf(c4), listOf(c4, c2), rb, Bed.Point(100.0, 0.0)))
+        assertFalse(Bridge.handsOver(listOf(c4), listOf(c4, c2), rb, Bed.Point(50.0, 0.0)))
+
+        // merged ramp grade clamps to at least base grade and responds to close merge distance.
+        assertEquals(0.06f, Bridge.merged(0.06f, 6f, 0f, null), 0f)
+        assertTrue(Bridge.merged(0.06f, 6f, 0f, 40.0) > 0.06f)
+        assertEquals(0.06f, Bridge.merged(0.06f, 6f, 0f, 200.0), 0f)
+        assertTrue(abs(Bridge.rise(1) - 9f) < 1e-6f)
+        assertTrue(abs(Bridge.rise(2) - 15f) < 1e-6f)
+        assertNull(Bridge.bridgesNear(Bridge.RoadBridges(), Bed.ChunkKey(0, 0), decks = true, ends = true, joins = true).segments[Bed.ChunkKey(0, 0)])
+    }
+
+    // endregion
+}
