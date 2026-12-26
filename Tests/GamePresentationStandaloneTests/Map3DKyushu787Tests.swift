@@ -55,8 +55,8 @@ final class Map3DKyushu787Tests: XCTestCase {
 
     /// Decision 2206: by day both glasses are glass, the saloon's and the
     /// cab's, and nothing else is: read from the mesh's own palette indices,
-    /// for the two have one colour. The cab's lies beyond 7.0 m of the
-    /// middle, the saloon's short of it.
+    /// for the two have one colour. In a cab car the cab's lies beyond 7.0 m
+    /// of the middle, the saloon's short of it.
     func testBothGlassesAreGlassByDay() throws {
         for unit in Map3DKyushu787.Unit.allCases { for far in [false, true] {
             let model = try XCTUnwrap(Map3DKyushu787.model(unit, far: far))
@@ -66,7 +66,7 @@ final class Map3DKyushu787Tests: XCTestCase {
                 let saloon = slot == Map3DKyushu787.glassIndex, cab = slot == Map3DKyushu787.cabGlassIndex
                 XCTAssertEqual(face.layer == Map3DVertex.trainGlass, (saloon || cab) && face.nz >= Map3DTrainMaterial.lowestNormal,
                                "\(model.name) triangle \(triangle)")
-                if saloon { XCTAssertTrue(corners.allSatisfy { $0.x < Map3DKyushu787.cabGlassFrom }, "\(model.name) triangle \(triangle)") }
+                if saloon, unit.isCab { XCTAssertTrue(corners.allSatisfy { $0.x < Map3DKyushu787.cabGlassFrom }, "\(model.name) triangle \(triangle)") }
                 if cab { XCTAssertTrue(corners.allSatisfy { $0.x > Map3DKyushu787.cabGlassFrom }, "\(model.name) triangle \(triangle)") }
             }
             XCTAssertTrue(slots.contains(Map3DKyushu787.glassIndex), model.name)
