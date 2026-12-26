@@ -23,7 +23,7 @@ enum Map3DTainanArtMuseum2 {
         palette: [Map3DPalette.paved, Map3DPalette.ground, Map3DPalette.concreteWalls[2], Map3DPalette.officeWalls[0],
                   Map3DPalette.paneSky, Map3DPalette.slateRoofTile, Map3DPalette.concreteWalls[1], Map3DPalette.crown,
                   Map3DPalette.trunk, Map3DPalette.park],
-        glass: [4],
+        glass: [4], floodlit: [1],
         encoded: encoded,
         // 30 m over its ground floor, its foot 2.25 m under it.
         size: (137.15, 121.39, 32.25))

@@ -27,6 +27,7 @@ enum Map3DTianhouTemple {
         // middle 0.97 m west and 2.49 m south of it.
         latitude: 25.0430260, longitude: 121.5063901,
         palette: palette,
+        floodlit: [3, 5, 7], glowing: [11],
         encoded: encoded,
         // The five houses on Chengdu Road before its gate and beside it
         // (ways 527996175 and 527996177 to 527996180, the third of them

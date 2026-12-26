@@ -44,6 +44,7 @@ enum Map3DNagasakiDejimaOmotemon {
         // over the model's ground, raised 1.5 m.
         deck: 3.5,
         palette: palette,
+        floodlit: [0, 3],
         encoded: encoded,
         // 25.0 m by 47.0 m turned 22°; the gate's ridge 7.24 m over its
         // ground, the walls' foot 1.5 m under it.

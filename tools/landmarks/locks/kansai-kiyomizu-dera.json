@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kansai-kiyomizu-dera: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kansai-kiyomizu-dera" : {
-      "hash" : "7dd7be9ebcaff4a9",
+      "hash" : "d89a40f356a17525",
       "triangles" : 4794
     },
     "kansai-kiyomizu-dera-far" : {
-      "hash" : "7eaebbd77f0db37f",
+      "hash" : "b017bc0f8162b15b",
       "triangles" : 1894
     }
   }

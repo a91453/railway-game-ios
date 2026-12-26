@@ -66,7 +66,7 @@ final class Map3DTaipeiStudioTemplesTests: XCTestCase {
         for temple in Self.temples {
             XCTAssertTrue(temple.landmark.glass.isEmpty && temple.landmark.bandedGlass.isEmpty, temple.landmark.id)
             for full in [true, false] {
-                XCTAssertTrue(temple.landmark.model(full: full).vertices.allSatisfy { $0.layer == Map3DVertex.plain }, temple.landmark.id)
+                XCTAssertTrue(temple.landmark.model(full: full).vertices.allSatisfy { !$0.isWindow }, temple.landmark.id)
             }
         }
     }

@@ -55,7 +55,7 @@ final class Map3DTsuiSingLauTests: XCTestCase {
     func testItsStoreysAndItsDoor() throws {
         for full in [true, false] {
             let vertices = Self.landmark.model(full: full).vertices
-            XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain })
+            XCTAssertTrue(vertices.allSatisfy { !$0.isWindow })
             let reaches = try [Float(4.6)...5.1, 8.0...8.4, 11.3...11.8].map { storey -> Float in
                 let edge = vertices.filter { $0.color == Map3DPalette.patinaGreen }.map(Self.surveyed).filter { storey.contains($0.z) }
                 return try XCTUnwrap(edge.map { hypot($0.x, $0.y) }.max(), "no edge at \(storey)")

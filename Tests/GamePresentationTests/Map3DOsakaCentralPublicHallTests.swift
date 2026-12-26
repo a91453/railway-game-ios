@@ -45,7 +45,7 @@ final class Map3DOsakaCentralPublicHallTests: XCTestCase {
     func testOnlyItsWindowsAreGlass() {
         for (full, windows, stained) in [(true, 292, 15), (false, 114, 7)] {
             let vertices = Self.landmark.model(full: full).vertices
-            let panes = vertices.filter { $0.layer != LandmarkMesh.plain }
+            let panes = vertices.filter { $0.isWindow }
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 })
             XCTAssertEqual(panes.count { $0.color == Map3DPalette.tunnelLining }, windows * 3)
             XCTAssertEqual(panes.count { $0.color == Map3DPalette.paneSky }, stained * 3)

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-park-show-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-park-show-hall" : {
-      "hash" : "b376f21bcb7c4d57",
+      "hash" : "679b621daedf359d",
       "triangles" : 966
     },
     "hk-park-show-hall-far" : {
-      "hash" : "c77e498149153932",
+      "hash" : "808734210240eb18",
       "triangles" : 350
     }
   }

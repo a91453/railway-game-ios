@@ -10,12 +10,9 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
     /// `base/landmarks.json` in the studio's brief.
     private static let surveyed: [Map3DHongKongLandmark: (x: Float, y: Float, z: Float)] = [
         .internationalCommerceCentre: (90.4, 89.2, 463.2),
-        .twoIFC: (68.8, 78.8, 414.2),
         .centralPlaza: (78.6, 82.9, 374.5),
-        .bankOfChinaTower: (68.5, 68.5, 365.8),
         .cheungKongCenter: (66.5, 66.2, 284.9),
         .hsbcMainBuilding: (80.3, 72.8, 185.1),
-        .theCenter: (59.1, 59.2, 346.7),
         .conventionCentre: (201.3, 349.0, 67.9),
     ]
 
@@ -51,7 +48,7 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
 
     /// The encoding is read whole or not at all.
     func testABrokenMeshIsRefused() throws {
-        let text = try XCTUnwrap(Map3DHongKongLandmark.encodedMeshes["two-ifc"])
+        let text = try XCTUnwrap(Map3DHongKongLandmark.encodedMeshes["central-plaza"])
         let bytes = try Array(XCTUnwrap(Data(base64Encoded: text)))
         XCTAssertNotNil(Map3DHongKongLandmark.decoded(bytes, full: true))
         XCTAssertNil(Map3DHongKongLandmark.decoded(Array(bytes.dropLast()), full: true))
@@ -65,7 +62,7 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
     func testOnHongKongsMap() throws {
         let world = GameWorld.newOverseasGame(try HongKongBaseMapTests.ground())
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        let ifc = Map3DHongKongLandmark.twoIFC
+        let ifc = Map3DHKTwoIFC.registration
         let place = frame.worldPosition(latitude: ifc.latitude, longitude: ifc.longitude)
         let metre = Double(WorldCoordinate.unitsPerMetre), reach = 1_500 * metre
         let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
@@ -75,17 +72,19 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         var central = builder()
         let names = central.addHongKongLandmarks(frame: frame)
         let built = Set(names.compactMap(Map3DHongKongLandmark.init(rawValue:)))
-        // Decision 925 / 895 / 1816 / 2220 / 2231: the Observation Wheel,
-        // Court of Final Appeal, Peninsula Hotel, Space Museum, Tsim Sha
-        // Tsui Clock Tower, and Cultural Centre (registered) stand within
-        // the Central / Victoria Harbour scene too.
+        // Decision 925 / 895 / 1816 / 2220 / 2231 / 2253: the Observation
+        // Wheel, Court of Final Appeal, Peninsula Hotel, Space Museum, Tsim
+        // Sha Tsui Clock Tower, Cultural Centre, Two IFC, The Center, and
+        // Bank of China Tower (registered) stand within the Central /
+        // Victoria Harbour scene too.
         let registered = names.compactMap(Map3DLandmarkRegistry.registration)
         XCTAssertEqual(Set(registered.map(\.id)),
                        ["hk-observation-wheel", "hk-court-of-final-appeal", "hk-peninsula-hotel", "hk-space-museum",
-                        "hk-landmark-tst-clock-tower", "hk-landmark-cultural-centre"],
+                        "hk-landmark-tst-clock-tower", "hk-landmark-cultural-centre",
+                        "hk-landmark-two-ifc", "hk-landmark-the-center", "hk-landmark-bank-of-china-tower"],
                        "\(names)")
         XCTAssertEqual(built.count + registered.count, names.count, "\(names)")
-        XCTAssertTrue(built.isSuperset(of: [.twoIFC, .bankOfChinaTower, .cheungKongCenter, .hsbcMainBuilding, .theCenter, .centralPlaza, .conventionCentre]), "\(built)")
+        XCTAssertTrue(built.isSuperset(of: [.cheungKongCenter, .hsbcMainBuilding, .centralPlaza, .conventionCentre]), "\(built)")
         let triangles = { (meshes: [Map3DScene.ChunkKey: Map3DMesh]) in meshes.values.reduce(0) { $0 + $1.indices.count / 3 } }
         XCTAssertEqual(triangles(central.nearMeshes), built.reduce(0) { $0 + $1.model(full: true).indices.count / 3 }
             + registered.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })
@@ -94,17 +93,18 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         let middle = central.point(x: place.x, y: place.y, height: 0)
         XCTAssertTrue(central.underLandmark(middle))
         XCTAssertFalse(central.underLandmark(middle + Map3DPoint(0, 0, 120)))
-        // Its top as high as the surveyed tower's: on its foot 7.3 m up.
+        // Decision 2253: the highest here, its model's top over its foot in
+        // the ground (at 0 in this scene, which has no heights).
         let top = central.nearMeshes.values.flatMap(\.vertices).map(\.y).max() ?? 0
-        XCTAssertEqual(top, 414.2 + 7.28, accuracy: 0.5)
+        XCTAssertEqual(top, ifc.size.z - ifc.sink, accuracy: 0.05)
 
         let line = stride(from: Float(-60), through: 60, by: 2).map { middle + Map3DPoint($0, 0, 0) }
         var blocked = builder()
         blocked.state.track.trackLines = [(line, .surface)]
-        XCTAssertFalse(blocked.addHongKongLandmarks(frame: frame).contains(ifc.rawValue))
+        XCTAssertFalse(blocked.addHongKongLandmarks(frame: frame).contains(ifc.id))
         var tunnel = builder()
         tunnel.state.track.trackLines = [(line, .tunnel)]
-        XCTAssertTrue(tunnel.addHongKongLandmarks(frame: frame).contains(ifc.rawValue))
+        XCTAssertTrue(tunnel.addHongKongLandmarks(frame: frame).contains(ifc.id))
     }
 
     /// OLD-PORT-AUDIT: a landmark keeps the surveyed buildings off the

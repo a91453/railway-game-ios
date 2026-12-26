@@ -57,7 +57,7 @@ final class Map3DKobeHarborFerrisWheelTests: XCTestCase {
     func testItsColoursAndItsWindows() throws {
         for (full, windows, cabins) in [(true, 136, 32), (false, 0, 16)] {
             let vertices = Self.landmark.model(full: full).vertices
-            let panes = vertices.filter { $0.layer != LandmarkMesh.plain }
+            let panes = vertices.filter { $0.isWindow }
             XCTAssertEqual(panes.count, windows * 3)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.01 && $0.color == Map3DPalette.slateRoofTile })
 

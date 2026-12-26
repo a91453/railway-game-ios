@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-horyuji-saiin: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-horyuji-saiin" : {
-      "hash" : "8f60b929db2c5b9d",
+      "hash" : "1251d0cfc04f7a87",
       "triangles" : 9276
     },
     "jp-landmark-horyuji-saiin-far" : {
-      "hash" : "81d700580c48644d",
+      "hash" : "95641a85910e901b",
       "triangles" : 4126
     }
   }

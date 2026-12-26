@@ -26,7 +26,7 @@ enum Map3DNakatsuCastle {
                   Map3DPalette.paved, Map3DPalette.rail, Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.slatGold,
                   Map3DPalette.trunk, Map3DPalette.timber, Map3DPalette.terracottaTile, Map3DPalette.patinaGreen, Map3DPalette.terrazzo,
                   Map3DPalette.plaza, Map3DPalette.roof, Map3DPalette.park, Map3DPalette.crown],
-        glass: [13],
+        glass: [13], floodlit: [10, 14],
         encoded: encoded,
         // The two houses outside its west side.
         keeps: [(-118.7, 4.5), (-120.8, -23.7)],

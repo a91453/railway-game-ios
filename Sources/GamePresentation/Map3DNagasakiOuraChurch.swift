@@ -37,6 +37,7 @@ enum Map3DNagasakiOuraChurch {
         // under its outline, GSI 5 m DEM).
         sink: 4.2,
         palette: palette,
+        glass: [7], floodlit: [1], glowing: [4],
         encoded: encoded,
         // 22.4 m by 31.8 m, 21.55 m to the belfry's cross over its 4.2 m base.
         size: (22.40, 31.80, 25.75))

@@ -32,7 +32,7 @@ final class Map3DKaohsiungNewStationTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(model.vertices.map(\.z).max()) - Self.floor, 13.30, accuracy: 0.011, name)
             XCTAssertEqual(try XCTUnwrap(model.vertices.map(\.z).min()), 0, accuracy: 0.001, name)
             // Only its upright panes are glass, lit after dark.
-            let glass = model.vertices.filter { $0.layer != Map3DVertex.plain }
+            let glass = model.vertices.filter { $0.isWindow }
             XCTAssertFalse(glass.isEmpty, name)
             XCTAssertTrue(glass.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == Map3DPalette.paneSky && abs($0.nz) < 0.02 }, name)
         }

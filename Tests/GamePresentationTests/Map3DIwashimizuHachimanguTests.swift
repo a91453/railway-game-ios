@@ -43,7 +43,7 @@ final class Map3DIwashimizuHachimanguTests: XCTestCase {
             // they have no cap of tiles.
             let ridges = corners.filter { abs($0.x - 5) < 12 && $0.y > -12 && $0.y < 12 && $0.z > 9.7 }
             XCTAssertEqual(try XCTUnwrap(ridges.map(\.z).max()), full ? 10.62 : 10.10, accuracy: 0.02)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-hep-five-ferris-wheel: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-hep-five-ferris-wheel" : {
-      "hash" : "c1258edae2d2c587",
+      "hash" : "e11a84dec558fd09",
       "triangles" : 2598
     },
     "jp-landmark-hep-five-ferris-wheel-far" : {
-      "hash" : "29f7ffd8dc526fcf",
+      "hash" : "ac7213a3f322dcff",
       "triangles" : 1086
     }
   }

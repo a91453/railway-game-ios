@@ -50,8 +50,8 @@ final class Map3DIkutaShrineTests: XCTestCase {
             try check(row, east: (-12.44, -3.93), north: (71.57, 86.92), top: 6.65)
             // The offices', the hall's and the tea house's windows are the only
             // glass, near alone.
-            XCTAssertEqual(model.vertices.contains { $0.layer != LandmarkMesh.plain }, full)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain || $0.color == Map3DPalette.paneSky })
+            XCTAssertEqual(model.vertices.contains { $0.isWindow }, full)
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow || $0.color == Map3DPalette.paneSky })
         }
     }
 

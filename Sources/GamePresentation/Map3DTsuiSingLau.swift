@@ -38,6 +38,7 @@ enum Map3DTsuiSingLau {
                   Map3DPalette.heritageBrick, Map3DPalette.limestoneWarm, Map3DPalette.patinaGreen, Map3DPalette.paved,
                   Map3DPalette.platform, Map3DPalette.redBrick, Map3DPalette.shutterGrey, Map3DPalette.signBracket,
                   Map3DPalette.slateRoofTile, Map3DPalette.terracottaTile, Map3DPalette.timber, Map3DPalette.trunk],
+        floodlit: [7],
         encoded: encoded,
         size: (15.74, 13.99, 14.77))
 }

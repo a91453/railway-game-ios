@@ -42,6 +42,8 @@ enum Map3DSaidaijiNara {
             Map3DPalette.embankment, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.plaza, Map3DPalette.heritageBrick,
             Map3DPalette.terracottaTile, Map3DPalette.slatGold,
         ],
+        // Floodlit limestone walls, vermilion halls and gold trim at night.
+        floodlit: [9, 14, 16],
         encoded: encoded,
         // Neighbours 2 to 6 m from its walls.
         keeps: [(-123, -13), (-111, -11), (-107, -48), (-106, -65), (-38, -85), (70, 66), (31, 49), (112, -7), (93, -9)],

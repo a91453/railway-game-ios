@@ -32,7 +32,7 @@ enum Map3DTokyoTower {
         palette: [Map3DPalette.taipeiTempleColumnDeep, Map3DPalette.heritageBrick, Map3DPalette.tileWhite, Map3DPalette.bridge,
                   Map3DPalette.paneSky, Map3DPalette.portal, Map3DPalette.paved, Map3DPalette.cityRoof,
                   Map3DPalette.arcade, Map3DPalette.timberSiding],
-        glass: [4],
+        glass: [4], floodlit: [0, 2],
         encoded: encoded,
         // 332.9 m over its ground, its foot 0.25 m under it.
         size: (124.96, 121.69, 333.15))
