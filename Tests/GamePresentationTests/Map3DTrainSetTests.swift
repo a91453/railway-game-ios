@@ -262,6 +262,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DShinkansen500.key, Map3DShinkansen500.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 2269: the 800 series' pantograph cars 2 and 5, raised to 4.90 m.
                     : [Map3DKyushu800.key, Map3DKyushu800.key + "Far"].contains(set.key) ? 3.6...4.9
+                    // Decision 2276: the Kyushu N700's pantograph cars 2 and 7, raised to 4.58 m.
+                    : [Map3DKyushuN700.key, Map3DKyushuN700.key + "Far"].contains(set.key) ? 3.6...4.6
                     // Decision 2190: the Nankai 50000's cars 2 and 5, their two pantographs raised to 4.95 m.
                     : [Map3DNankai50000.key, Map3DNankai50000.key + "Far"].contains(set.key) ? 3.6...5.0
                     // Decision 1323: the 787 series' pantograph cars, raised to 4.85 m.

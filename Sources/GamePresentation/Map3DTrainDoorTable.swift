@@ -54,6 +54,10 @@
 /// Decision 2251: Hong Kong's East Rail line train's four near cars too,
 /// 1.92 m double doors, five a side (two on the first class car), right
 /// side first then left, no crew door node.
+///
+/// Decision 2276: the Kyushu N700's three near cars too, single doors, right
+/// side first then left, each side from the back to the front; the cab
+/// car's crew doors stay shut (`crew`).
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -64,6 +68,26 @@ enum Map3DTrainDoorTable {
     }
 
     private static let part1: [String: [Door]] = [
+        "kyushu-n700-cab": [
+            Door(x: -13.1 ... -12.1, z: 1.16...3.04, side: -1, wall: 1.14, right: 952..<1060),
+            Door(x: 3.55...4.55, z: 1.16...3.04, side: -1, wall: 1.14, right: 1060..<1136),
+            Door(x: 4.84...5.44, z: 1.16...3.04, crew: true, side: -1, wall: 1.14, right: 1136..<1212),
+            Door(x: -13.1 ... -12.1, z: 1.16...3.04, side: 1, wall: 1.14, left: 2080..<2188),
+            Door(x: 3.55...4.55, z: 1.16...3.04, side: 1, wall: 1.14, left: 2188..<2264),
+            Door(x: 4.84...5.44, z: 1.16...3.04, crew: true, side: 1, wall: 1.14, left: 2264..<2340),
+        ],
+        "kyushu-n700-pantograph": [
+            Door(x: -12.04 ... -11.08, z: 1.16...3.04, side: -1, wall: 1.14, right: 936..<1044),
+            Door(x: 11.08...12.04, z: 1.16...3.04, side: -1, wall: 1.14, right: 1044..<1152),
+            Door(x: -12.04 ... -11.08, z: 1.16...3.04, side: 1, wall: 1.14, left: 1992..<2100),
+            Door(x: 11.08...12.04, z: 1.16...3.04, side: 1, wall: 1.14, left: 2100..<2208),
+        ],
+        "kyushu-n700-middle": [
+            Door(x: -12.04 ... -11.08, z: 1.16...3.04, side: -1, wall: 1.14, right: 936..<1044),
+            Door(x: 11.08...12.04, z: 1.16...3.04, side: -1, wall: 1.14, right: 1044..<1152),
+            Door(x: -12.04 ... -11.08, z: 1.16...3.04, side: 1, wall: 1.14, left: 1992..<2100),
+            Door(x: 11.08...12.04, z: 1.16...3.04, side: 1, wall: 1.14, left: 2100..<2208),
+        ],
         "c381-cab": [
             Door(x: -9.405 ... -7.605, z: 1.13...3.15, side: -1, wall: 1.072, right: 0..<136),
             Door(x: -3.8049998 ... -2.005, z: 1.13...3.15, side: -1, wall: 1.072, right: 136..<272),
