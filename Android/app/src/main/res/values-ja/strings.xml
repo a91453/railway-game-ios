@@ -430,7 +430,7 @@
     <string name="storage_region_total_fmt">計 %1$s</string>
     <string name="storage_maps_total_fmt">地図の合計：%1$s</string>
     <string name="storage_store_managed">アプリストアが管理</string>
-    <string name="storage_store_managed_hint">アプリストアが管理する地図はストアから削除します。ここでは削除されません。</string>
+    <string name="storage_store_managed_hint">アプリストアから入手した地図はここで削除でき、いつでももう一度ダウンロードできます。</string>
     <string name="storage_pressure_low">空き容量が少なくなっています。遊ばない地図を削除すると空きが増えます。</string>
     <string name="storage_pressure_critical">空き容量がほとんどありません。セーブや地図のダウンロードに失敗することがあります。</string>
     <!-- Decision 2007: downloading a map from the storage tab. -->
@@ -457,6 +457,19 @@
     <plurals name="storage_download_partial_fmt">
         <item quantity="other">遊べますが、%1$d 個の部分が足りません。</item>
     </plurals>
+    <!-- Decision 2250: a download that waits for the player, and removing a downloaded map. -->
+    <string name="storage_download_wait_wifi">Wi-Fiを待っています。接続すると自動でダウンロードが始まります。今すぐモバイルデータ通信を使うこともできます。</string>
+    <string name="storage_download_wait_permission">この地図のダウンロードには、Google Playでの確認が必要です。先にゲームが更新されて再起動することがあります。その場合は、もう一度ダウンロードしてください。</string>
+    <string name="storage_download_use_mobile_action">モバイルデータ通信を使う</string>
+    <string name="storage_download_allow_action">Google Playで確認</string>
+    <string name="storage_download_error_confirm">Google Playの確認画面を開けませんでした。Wi-Fiに接続して、もう一度お試しください。</string>
+    <string name="storage_remove_action_fmt">ダウンロードした地図を削除（%1$s）</string>
+    <string name="storage_remove_confirm_fmt">「%1$s」の地図をこの端末から削除しますか？この地図のセーブデータは残り、もう一度ダウンロードすれば開けます。</string>
+    <string name="storage_remove_confirm_action">削除</string>
+    <string name="storage_remove_in_use">この地図でプレイ中です。別の地図のゲームに切り替えると削除できます。</string>
+    <string name="storage_remove_running">地図を削除しています…</string>
+    <string name="storage_remove_done_fmt">地図を削除し、%1$s を解放しました。</string>
+    <string name="storage_remove_failed">地図を削除できませんでした。しばらくしてからお試しください。</string>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">IC乗車券の精算</string>
     <string name="advisor_clearing_estimate_tag">試算</string>
