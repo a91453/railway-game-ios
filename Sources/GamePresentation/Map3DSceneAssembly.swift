@@ -18,6 +18,7 @@ extension Map3DScene {
             // line whose box is clear of the region is not read point by
             // point, and its timetable is made into runs once.
             let shared = builder.shared, key = Map3DSharedBuild.RealKey(railways, frame: frame)
+            let near = Map3DBaseMap.Bounds(minX: region.minX - margin, minZ: region.minY - margin, maxX: region.maxX + margin, maxZ: region.maxY + margin)
             let traffic = RealTrainTraffic(operations: operations, bought: Set(world.acquisitions.map(\.realLine)), mayBeNear: { line, system in
                 shared.box(of: line, system: system, key: key, frame: frame)
                     .meets(minX: region.minX - margin, minY: region.minY - margin, maxX: region.maxX + margin, maxY: region.maxY + margin)
@@ -26,6 +27,12 @@ extension Map3DScene {
             }, isNear: { coordinate in
                 let at = frame.worldPosition(latitude: coordinate.latitude, longitude: coordinate.longitude)
                 return at.x >= region.minX - margin && at.x <= region.maxX + margin && at.y >= region.minY - margin && at.y <= region.maxY + margin
+            }, crossesNear: { a, b in
+                // Decision 2275: a straight stretch through there, its
+                // points kilometres either side.
+                let from = frame.worldPosition(latitude: a.latitude, longitude: a.longitude)
+                let to = frame.worldPosition(latitude: b.latitude, longitude: b.longitude)
+                return Builder.clipSegment(.init(x: from.x, z: from.y), .init(x: to.x, z: to.y), to: near) != nil
             })
             // Decision 402: the real tracks, clear of the lines the
             // player bought.
