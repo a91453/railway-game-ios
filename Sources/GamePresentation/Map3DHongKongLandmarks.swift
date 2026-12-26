@@ -261,6 +261,11 @@ extension Map3DScene.Builder {
                     models.near.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
                     models.far.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
                 }
+                // Decision 2237: a bridge's piers down to the ground.
+                if landmark.deck != nil {
+                    models.near = reachingGround(models.near, centre: centre, ground: footing.ground)
+                    models.far = reachingGround(models.far, centre: centre, ground: footing.ground)
+                }
                 // Decision 1165: a grove laid on the ground tree by tree.
                 if landmark.registration?.drapes == true {
                     let nearMesh = laidGrove(models.near, centre: centre)
@@ -351,10 +356,10 @@ extension Map3DScene.Builder {
         var found = sink > 0 ? drawnGround(x: centre.x, z: centre.z)
             : body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
         // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
-        // ground at its ends, where the roads come onto it.
+        // ground at its ends, where the roads come onto it: decision 2237,
+        // the banks' the roads are laid on, not the water's edge.
         if let deck, let ends = Self.deckEnds(of: model, deck: deck) {
-            let heights = ends.map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
-            found = heights.reduce(0, +) / Float(heights.count) - deck
+            found = bridgeFoot(deck: deck, ends: ends, centre: centre)
         }
         var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
         // LANDMARK-PLINTH: on the highest ground under its foot, on
@@ -404,7 +409,9 @@ extension Map3DScene.Builder {
             // it stands.
             guard landmark.deck != nil || state.landmarks.railDecks?.contains(where: { $0.landmark == landmark.id }) == true else { return nil }
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            guard contains(x: place.x, y: place.y) else { return nil }
+            // Decision 2237: a road's bridge also where only its middle is
+            // beyond the region, or the block beside it drew the map's.
+            guard landmark.deck != nil ? reaches(landmark, at: place) : contains(x: place.x, y: place.y) else { return nil }
             let centre = point(x: place.x, y: place.y, height: 0)
             return LandmarkPlan(landmark.model(full: false).placed(origin: centre, ground: 0, rotation: 0))
         }
