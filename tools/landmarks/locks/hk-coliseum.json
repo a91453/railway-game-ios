@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-coliseum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-coliseum" : {
-      "hash" : "3674347bfb4f5958",
+      "hash" : "e5316bb5430cde84",
       "triangles" : 1872
     },
     "hk-coliseum-far" : {
-      "hash" : "d0bd2320e420318e",
+      "hash" : "517d200b9854995e",
       "triangles" : 740
     }
   }

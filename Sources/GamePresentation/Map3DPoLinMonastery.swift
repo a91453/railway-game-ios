@@ -26,6 +26,8 @@ enum Map3DPoLinMonastery {
             Map3DPalette.limestoneWarm, Map3DPalette.portal, Map3DPalette.bridge, Map3DPalette.timber, Map3DPalette.signBracket,
             Map3DPalette.paneSky, Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.trunk, Map3DPalette.arcade,
         ],
+        // Decision 2242: the roofs' ribs, the terraces' edges and the columns.
+        floodlit: [1, 7, 12],
         encoded: encoded,
         // The Lands Department's houses beside its walls, which the model
         // does not have: north of the refectory, before the western wall,

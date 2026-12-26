@@ -21,7 +21,7 @@ enum Map3DLugangFolkArtsMuseum {
                   Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen,
                   Map3DPalette.timber, Map3DPalette.arcade, Map3DPalette.plaza, Map3DPalette.park, Map3DPalette.water,
                   Map3DPalette.crown, Map3DPalette.trunk, Map3DPalette.steel, Map3DPalette.signBracket],
-        glass: [16],
+        glass: [16], floodlit: [3],
         encoded: encoded,
         // The two rows of houses along the lane at its south-western corner
         // (ways 654380606 and 654380603) reach within a metre or two of it.

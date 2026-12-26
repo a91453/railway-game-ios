@@ -62,6 +62,7 @@ enum Map3DWongTaiSin {
             Map3DPalette.plaza, Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.paneSky, Map3DPalette.bridge,
             Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.trunk, Map3DPalette.arcade,
         ],
+        floodlit: [0, 3],
         encoded: encoded,
         // The thin canopy along the arcade south-west of it: a crescent,
         // whose roof's edge the map draws as a square frame, through the
@@ -106,6 +107,7 @@ enum Map3DWongTaiSinGate {
             Map3DPalette.patinaGreen, Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.slateRoofTile, Map3DPalette.signBracket,
             Map3DPalette.bridge, Map3DPalette.arcade,
         ],
+        floodlit: [0, 3],
         encoded: encoded,
         size: (13.35, 4.91, 12.26),
         clearsProps: true)
@@ -148,6 +150,9 @@ enum Map3DChiLinNunnery {
             Map3DPalette.terracottaTile, Map3DPalette.signBracket, Map3DPalette.crown, Map3DPalette.ground, Map3DPalette.terrazzo,
             Map3DPalette.timber,
         ],
+        // Decision 2242: the halls' walls, columns and brackets, and the gold
+        // of the garden's pavilion.
+        floodlit: [5, 6, 7, 9],
         encoded: encoded,
         // The home beside its eastern wall, the house behind it and the
         // kiosk by the garden's gate are not of it.
@@ -201,6 +206,10 @@ enum Map3DCheKungTemple {
             Map3DPalette.signBracket, Map3DPalette.terrazzo, Map3DPalette.platform, Map3DPalette.limestoneWarm, Map3DPalette.concrete,
             Map3DPalette.portal, Map3DPalette.slatGold, Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.trunk, Map3DPalette.arcade,
         ],
+        // Lit at night (decision 2242): the red walls and columns, the white
+        // ones, the stone generals, and the gold of the ridge. Its roofs stay
+        // dark, so that their outline shows.
+        floodlit: [0, 6, 10, 11],
         encoded: encoded,
         // Turned with its walls: the square round it on the map would reach
         // the Tuen Ma Line's viaduct.

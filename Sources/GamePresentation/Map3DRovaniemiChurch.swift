@@ -15,7 +15,7 @@ enum Map3DRovaniemiChurch {
         // roof), glass, gold (the cross).
         palette: [Map3DPalette.stone, Map3DPalette.limestoneWarm, Map3DPalette.slateRoofTile, Map3DPalette.dark,
                   Map3DPalette.paneSky, Map3DPalette.gold],
-        glass: [4],
+        glass: [4], glowing: [5],
         encoded: encoded,
         size: (56.83, 29.19, 53.7))
 }

@@ -22,7 +22,7 @@ enum Map3DKobeHarborFerrisWheel {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.slatGold, Map3DPalette.playerRoof,
                   Map3DPalette.crown, Map3DPalette.paved, Map3DPalette.concrete, Map3DPalette.steel,
                   Map3DPalette.water, Map3DPalette.slateRoofTile],
-        glass: [9],
+        glass: [9], glowing: [2, 3, 4],
         encoded: encoded,
         size: (24.50, 45.48, 56.80))
 }

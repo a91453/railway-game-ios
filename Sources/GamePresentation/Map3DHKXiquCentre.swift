@@ -42,6 +42,7 @@ enum Map3DHKXiquCentre {
         // net RealWorldFrame shift of (+2.17 m east, -1.59 m north).
         latitude: 22.3021579, longitude: 114.1672137,
         palette: palette,
+        glass: [4, 5], floodlit: [2, 6],
         encoded: encoded,
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // ~1.68 m across the 92.88 × 72.90 m footprint (5.10–6.78 m across the

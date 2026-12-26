@@ -38,6 +38,7 @@ enum Map3DZhinanTemple {
         // lowest corner; the back of the hall stands in the hill.
         sink: 14.5,
         palette: palette,
+        floodlit: [0, 2, 7],
         encoded: encoded,
         // 28.50 m over its court.
         size: (54.99, 59.68, 48.00))

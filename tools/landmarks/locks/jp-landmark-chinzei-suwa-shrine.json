@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-chinzei-suwa-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-chinzei-suwa-shrine" : {
-      "hash" : "c8938096b596138d",
+      "hash" : "0a4960536c66c0ed",
       "triangles" : 3998
     },
     "jp-landmark-chinzei-suwa-shrine-far" : {
-      "hash" : "33949324698715d8",
+      "hash" : "44f5bae5903c41d8",
       "triangles" : 1696
     }
   }

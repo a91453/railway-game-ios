@@ -29,7 +29,13 @@ final class Map3DCheKungTempleTests: XCTestCase {
                                         (XCTUnwrap(vertices.map(\.z).min()), 0), (XCTUnwrap(vertices.map(\.z).max()), half.z)] {
                 XCTAssertEqual(found, wanted, accuracy: 0.02, "\(full)")
             }
-            XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertFalse(vertices.contains(where: \.isWindow), "it has no glass")
+            // Decision 2242: its walls, generals and gold are lit at night,
+            // the green of its roofs is not.
+            let lit = Set(vertices.filter { $0.layer == Map3DVertex.floodlit }.map(\.color))
+            XCTAssertEqual(lit, [Map3DPalette.terracottaTile, Map3DPalette.terrazzo, Map3DPalette.portal, Map3DPalette.slatGold], "lit at night")
+            XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain || $0.layer == Map3DVertex.floodlit }, "nothing of it glows")
+            print("DECISION-2270", full ? "near" : "far", "floodlit share", Map3DLandmarkNightLightingTests.share(model, Map3DVertex.floodlit))
             // On the line back from the gate, which faces 233 degrees.
             let pearl = try XCTUnwrap(vertices.max { $0.z < $1.z })
             XCTAssertGreaterThan(pearl.x * 0.8 + pearl.y * 0.6, 5, "the hall behind the middle")

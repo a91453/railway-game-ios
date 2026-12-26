@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark suizenji-teahouse: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "suizenji-teahouse" : {
-      "hash" : "59449455e9ae407a",
+      "hash" : "e3ab51f20c2e207a",
       "triangles" : 1196
     },
     "suizenji-teahouse-far" : {
-      "hash" : "232f1958003a0543",
+      "hash" : "ab47861736664903",
       "triangles" : 538
     }
   }

@@ -34,6 +34,7 @@ enum Map3DOunaskoskenSilta {
         // Its materials' names are the palette's own.
         palette: [Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.paved, Map3DPalette.rail,
                   Map3DPalette.shopInterior, Map3DPalette.slateRoofTile, Map3DPalette.steel],
+        floodlit: [7],
         encoded: encoded,
         // 16.00 m over the river to the top of the railings, and its feet.
         size: (398.49, 85.53, 20.00),

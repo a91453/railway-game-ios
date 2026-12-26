@@ -36,6 +36,7 @@ enum Map3DTofukuji {
         // wood, dark, void, cedar, tile, ridge, white, stone, concrete, sheet.
         palette: [Map3DPalette.trunk, Map3DPalette.arcade, Map3DPalette.signBracket, Map3DPalette.timber, Map3DPalette.slateRoofTile,
                   Map3DPalette.rail, Map3DPalette.paved, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.steel],
+        floodlit: [6],
         encoded: encoded,
         // The neighbours whose middles lie between its halls or under its
         // eaves, by their OpenStreetMap ways.

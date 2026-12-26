@@ -21,7 +21,7 @@ enum Map3DPeakTower {
         // piers and plinth), tileWhite (the roof's parapet), concrete.
         palette: [Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.dark, Map3DPalette.cityOfficeWalls[5],
                   Map3DPalette.cityConcreteWalls[4], Map3DPalette.tileWhite, Map3DPalette.concrete],
-        glass: [3],
+        glass: [3], floodlit: [5],
         encoded: encoded,
         size: (71.02, 40.89, 43.0))
 }

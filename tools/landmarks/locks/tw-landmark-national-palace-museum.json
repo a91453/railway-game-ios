@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-national-palace-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-national-palace-museum" : {
-      "hash" : "19eb58a198d7a6f5",
+      "hash" : "ea3bbd898cd36d25",
       "triangles" : 4188
     },
     "tw-landmark-national-palace-museum-far" : {
-      "hash" : "ed64a9e6050118ee",
+      "hash" : "efc1579962777832",
       "triangles" : 1796
     }
   }

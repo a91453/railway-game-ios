@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-park-space-dome: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-park-space-dome" : {
-      "hash" : "8ecdf51509eb2ddb",
+      "hash" : "28db64bc2488b3c2",
       "triangles" : 1166
     },
     "hk-park-space-dome-far" : {
-      "hash" : "7e2eb46aea8bbc49",
+      "hash" : "cc5d09b1b97b3560",
       "triangles" : 562
     }
   }

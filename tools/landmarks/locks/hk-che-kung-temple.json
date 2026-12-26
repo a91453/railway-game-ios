@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-che-kung-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-che-kung-temple" : {
-      "hash" : "815df766e8b18830",
+      "hash" : "a08a30e5eb7c45c8",
       "triangles" : 9496
     },
     "hk-che-kung-temple-far" : {
-      "hash" : "aad103a5a798ecb2",
+      "hash" : "63971a18377ee07a",
       "triangles" : 3998
     }
   }

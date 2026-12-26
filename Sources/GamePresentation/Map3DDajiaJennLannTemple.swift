@@ -27,7 +27,7 @@ enum Map3DDajiaJennLannTemple {
                   Map3DPalette.arcade, Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen, Map3DPalette.crown,
                   Map3DPalette.canopy, Map3DPalette.trainRed, Map3DPalette.gold, Map3DPalette.signBracket,
                   Map3DPalette.signBracket],
-        glass: [15],
+        glass: [15], floodlit: [1, 4, 13, 14],
         encoded: encoded,
         // 16.95 m over the street.
         size: (45.72, 41.26, 17.70))

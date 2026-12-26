@@ -46,7 +46,7 @@ final class Map3DTodaijiDaibutsudenTests: XCTestCase {
             // The lantern's jewel, 56.1 m before the hall's middle.
             let jewel = corners.filter { abs($0.x) < 2 && abs($0.y + 56.1) < 2 }
             XCTAssertEqual(try reach(jewel.map(\.z)).high, full ? 4.80 : 4.62, accuracy: 0.011)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 
