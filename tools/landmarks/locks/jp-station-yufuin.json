@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-yufuin: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-yufuin" : {
+      "hash" : "6bcd405e1d9d8327",
+      "triangles" : 4228
+    },
+    "jp-station-yufuin-far" : {
+      "hash" : "bcb725ebb9e6fc7c",
+      "triangles" : 1816
+    }
+  }
+}
