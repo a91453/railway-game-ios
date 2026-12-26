@@ -2134,28 +2134,52 @@
       "triangles": 84
     },
     "light-set-highSpeed-car": {
-      "hash": "c79a0a38af8c4958",
-      "triangles": 128
+      "hash": "258ca5fa52679c7d",
+      "triangles": 440
     },
     "light-set-highSpeed-carBack": {
-      "hash": "47e34395e6daff58",
-      "triangles": 128
+      "hash": "a57f525d9dfff67d",
+      "triangles": 440
     },
     "light-set-highSpeed-head": {
-      "hash": "2ebea8e7266fd725",
-      "triangles": 96
+      "hash": "b14fea2908dce471",
+      "triangles": 320
     },
     "light-set-highSpeed-panto": {
-      "hash": "c79a0a38af8c4958",
-      "triangles": 128
+      "hash": "f312914a2f4124e4",
+      "triangles": 440
     },
     "light-set-highSpeed-pantoBack": {
-      "hash": "47e34395e6daff58",
-      "triangles": 128
+      "hash": "964a825ad96736e4",
+      "triangles": 440
     },
     "light-set-highSpeed-tail": {
-      "hash": "4cdfa357164c7325",
-      "triangles": 96
+      "hash": "ddff7cc48497471",
+      "triangles": 320
+    },
+    "light-set-highSpeedFar-car": {
+      "hash": "453bbe4c42ffb10d",
+      "triangles": 104
+    },
+    "light-set-highSpeedFar-carBack": {
+      "hash": "e23da06ad160ad0d",
+      "triangles": 104
+    },
+    "light-set-highSpeedFar-head": {
+      "hash": "996c1d29cd79de49",
+      "triangles": 80
+    },
+    "light-set-highSpeedFar-panto": {
+      "hash": "37ddccf69038a469",
+      "triangles": 104
+    },
+    "light-set-highSpeedFar-pantoBack": {
+      "hash": "96bcf2b1ce590b69",
+      "triangles": 104
+    },
+    "light-set-highSpeedFar-tail": {
+      "hash": "ce394e6e6af1af49",
+      "triangles": 80
     },
     "light-set-kaohsiung-car": {
       "hash": "bf2f15b7a50a4971",
@@ -3966,28 +3990,52 @@
       "triangles": 1358
     },
     "set-highSpeed-car": {
-      "hash": "754f4ef3ca552b10",
-      "triangles": 1600
+      "hash": "97bba5de6b316283",
+      "triangles": 3752
     },
     "set-highSpeed-carBack": {
-      "hash": "ca611a7f6b8a45b7",
-      "triangles": 1600
+      "hash": "aa531e438ef45293",
+      "triangles": 3752
     },
     "set-highSpeed-head": {
-      "hash": "3e32c448a31894f5",
-      "triangles": 2212
+      "hash": "376a6be9fde7380b",
+      "triangles": 9464
     },
     "set-highSpeed-panto": {
-      "hash": "a1a9057fd6cff12e",
-      "triangles": 1684
+      "hash": "24c7a22080494681",
+      "triangles": 4354
     },
     "set-highSpeed-pantoBack": {
-      "hash": "293023beba15cd19",
-      "triangles": 1684
+      "hash": "da03f23a951bbbd9",
+      "triangles": 4354
     },
     "set-highSpeed-tail": {
-      "hash": "8586845ff7ad234b",
-      "triangles": 2212
+      "hash": "f3ea3143337623da",
+      "triangles": 9464
+    },
+    "set-highSpeedFar-car": {
+      "hash": "8ddb80db65b255a0",
+      "triangles": 1400
+    },
+    "set-highSpeedFar-carBack": {
+      "hash": "34a8900d99cfa3e8",
+      "triangles": 1400
+    },
+    "set-highSpeedFar-head": {
+      "hash": "8a8b5217174530bb",
+      "triangles": 4196
+    },
+    "set-highSpeedFar-panto": {
+      "hash": "e05451e04e3edeb0",
+      "triangles": 1716
+    },
+    "set-highSpeedFar-pantoBack": {
+      "hash": "1a6167a284ae5de1",
+      "triangles": 1716
+    },
+    "set-highSpeedFar-tail": {
+      "hash": "49c878b7fc3c5ad0",
+      "triangles": 4196
     },
     "set-kaohsiung-car": {
       "hash": "3b2bd1b30358d963",
