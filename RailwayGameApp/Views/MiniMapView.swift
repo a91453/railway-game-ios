@@ -281,10 +281,15 @@ struct MiniMapCollapsedButton: View {
     }
 }
 
-/// Decision 1648 (`YEO-2`): live 3D camera origin dot and semi-transparent
-/// field-of-view fan drawn over the 2D minimap canvas.
+/// Decision 1648 (`YEO-2`) & Decision 2238: live 3D camera origin dot,
+/// high-contrast directional heading arrow and semi-transparent field-of-view
+/// fan drawn over the minimap and network overview canvases. Crisp white
+/// casings around the fan rays, pointer and origin dot keep the indicator
+/// unmistakable even over deep-navy high-density population blocks.
 private struct MiniMapCameraConeOverlay: View {
     let cone: MiniMapCameraCone
+    /// Larger, higher-contrast styling for the full network overview canvas.
+    var prominent = false
 
     var body: some View {
         Canvas { context, _ in
@@ -294,8 +299,8 @@ private struct MiniMapCameraConeOverlay: View {
                 fan.addLines(cone.polygon.map { CGPoint(x: $0.x, y: $0.y) })
                 fan.closeSubpath()
                 let gradient = Gradient(colors: [
-                    Theme.primary.opacity(0.42),
-                    Theme.primary.opacity(0.08),
+                    Theme.primary.opacity(prominent ? 0.44 : 0.42),
+                    Theme.primary.opacity(prominent ? 0.14 : 0.08),
                 ])
                 context.fill(
                     fan,
@@ -312,13 +317,50 @@ private struct MiniMapCameraConeOverlay: View {
                     rays.addLine(to: CGPoint(x: leftEdge.x, y: leftEdge.y))
                     rays.move(to: apex)
                     rays.addLine(to: CGPoint(x: rightEdge.x, y: rightEdge.y))
-                    context.stroke(rays, with: .color(Theme.primary.opacity(0.6)), lineWidth: 1)
+                    if prominent && cone.arcPoints.count >= 2 {
+                        var arc = Path()
+                        arc.addLines(cone.arcPoints.map { CGPoint(x: $0.x, y: $0.y) })
+                        context.stroke(arc, with: .color(Color.white.opacity(0.65)),
+                                       style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                        context.stroke(arc, with: .color(Theme.primary.opacity(0.85)),
+                                       style: StrokeStyle(lineWidth: 1.0, lineCap: .round, lineJoin: .round))
+                    }
+                    // High-contrast white outer casing keeps rays visible over dark blue heatmap tiles.
+                    context.stroke(rays, with: .color(Color.white.opacity(prominent ? 0.92 : 0.80)),
+                                   style: StrokeStyle(lineWidth: prominent ? 3.2 : 2.2, lineCap: .round, lineJoin: .round))
+                    context.stroke(rays, with: .color(Theme.primary.opacity(prominent ? 0.95 : 0.75)),
+                                   style: StrokeStyle(lineWidth: prominent ? 1.5 : 1.0, lineCap: .round, lineJoin: .round))
                 }
             }
-            let haloRect = CGRect(x: apex.x - 4.25, y: apex.y - 4.25, width: 8.5, height: 8.5)
-            context.fill(Path(ellipseIn: haloRect), with: .color(Theme.panel))
-            let dotRect = CGRect(x: apex.x - 2.75, y: apex.y - 2.75, width: 5.5, height: 5.5)
-            context.fill(Path(ellipseIn: dotRect), with: .color(Theme.primary))
+            // Directional heading arrow tip ahead of the camera dot.
+            if prominent {
+                let dx = CGFloat(sin(cone.heading))
+                let dy = CGFloat(-cos(cone.heading))
+                let px = -dy, py = dx
+                let tip = CGPoint(x: apex.x + dx * 12.0, y: apex.y + dy * 12.0)
+                let baseLeft = CGPoint(x: apex.x + dx * 5.0 + px * 4.5, y: apex.y + dy * 5.0 + py * 4.5)
+                let baseRight = CGPoint(x: apex.x + dx * 5.0 - px * 4.5, y: apex.y + dy * 5.0 - py * 4.5)
+                var arrow = Path()
+                arrow.move(to: tip)
+                arrow.addLine(to: baseLeft)
+                arrow.addLine(to: baseRight)
+                arrow.closeSubpath()
+                context.stroke(arrow, with: .color(Color.white.opacity(0.95)),
+                               style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
+                context.fill(arrow, with: .color(Theme.primary))
+            }
+            // Triple-ring origin marker: dark outer rim (readable on bright land),
+            // crisp white halo (readable on deep-navy population blocks & dark mode),
+            // and primary core dot.
+            let rimR: CGFloat = prominent ? 6.75 : 5.0
+            let haloR: CGFloat = prominent ? 5.5 : 4.25
+            let dotR: CGFloat = prominent ? 3.5 : 2.75
+            context.fill(Path(ellipseIn: CGRect(x: apex.x - rimR, y: apex.y - rimR, width: rimR * 2, height: rimR * 2)),
+                         with: .color(Palette.ink.opacity(0.55)))
+            context.fill(Path(ellipseIn: CGRect(x: apex.x - haloR, y: apex.y - haloR, width: haloR * 2, height: haloR * 2)),
+                         with: .color(Color.white))
+            context.fill(Path(ellipseIn: CGRect(x: apex.x - dotR, y: apex.y - dotR, width: dotR * 2, height: dotR * 2)),
+                         with: .color(Theme.primary))
         }
     }
 }
@@ -450,9 +492,25 @@ final class NetworkOverviewState {
     /// pinched all the way out, and the whole network is seen here.
     private(set) var isPointedAt = false
     @ObservationIgnored private var pointing: Task<Void, Never>?
+    /// Decision 2238: one-shot hook registered by ``NetworkOverviewMap`` so
+    /// ``NetworkOverviewCamera`` can share the opening 3D camera point once
+    /// without ``NetworkOverviewMap`` observing ``Map3DMiniMapState``.
+    @ObservationIgnored private var initialCameraHandler: (@MainActor (MiniMap.WorldPoint) -> Void)?
 
     /// Pulled up over the whole screen.
     var isWhole: Bool { detent == .large }
+
+    /// Registers a one-shot handler for the opening 3D camera position.
+    func setInitialCameraHandler(_ handler: (@MainActor (MiniMap.WorldPoint) -> Void)?) {
+        initialCameraHandler = handler
+    }
+
+    /// Delivers the first known 3D camera position once per overview session.
+    func deliverInitialCameraPoint(_ point: MiniMap.WorldPoint) {
+        guard let handler = initialCameraHandler else { return }
+        initialCameraHandler = nil
+        handler(point)
+    }
 
     /// Opens it at `page`, at `line` when it is opened for one.
     func open(on screen: GameScreenState, page: NetworkOverviewPage = .map, line: LineID? = nil) {
@@ -594,12 +652,14 @@ struct NetworkOverviewPanel: View {
     @Environment(NetworkOverviewState.self) private var shared: NetworkOverviewState?
     @State private var own = NetworkOverviewState()
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private var state: NetworkOverviewState { shared ?? own }
 
     var body: some View {
         @Bindable var state = state
         let language = session.language
+        let isCompactHeight = verticalSizeClass == .compact
         NavigationStack {
             Group {
                 if let map = state.map {
@@ -625,6 +685,7 @@ struct NetworkOverviewPanel: View {
                         Text(verbatim: language.text("Network overview", "路網全覽"))
                     }
                     .pickerStyle(.segmented)
+                    .controlSize(isCompactHeight ? .small : .regular)
                     .accessibilityIdentifier("networkOverview.page")
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -637,6 +698,7 @@ struct NetworkOverviewPanel: View {
                 }
             }
         }
+        .environment(state)
         .presentationDetents([.medium, .large], selection: $state.detent)
         // The 3D map over a half sheet stays lit and can be moved.
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -753,31 +815,44 @@ private struct NetworkOverviewMapPage: View {
     @AppStorage(NetworkOverviewLayers.storageKey) private var storedLayer = ""
     @State private var layer = NetworkOverviewLayer()
     @State private var track: NetworkOverviewTrack?
+    /// Decision 2238: monotonic revisions bumped only when `map` or `track`
+    /// actually changes, so ``NetworkOverviewLayerLoader`` and
+    /// ``NetworkOverviewCanvas`` compare integers in O(1) instead of scanning
+    /// thousands of segments every tick.
+    @State private var mapVersion = 0
+    @State private var networkVersion = 0
     @Environment(GameScreenState.self) private var screen
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
         // Decision 1859: buying land, the tiles and their prices show alone,
         // and the buying is done where the layers' buttons are.
         let buys = session.isChoosingMapTile
         let mode = buys ? nil : NetworkOverviewLayers.mode(stored: storedLayer)
+        let compact = verticalSizeClass == .compact
         VStack(spacing: 0) {
             if buys {
                 NetworkOverviewLandBar(session: session)
             } else {
-                layerRow(shown: mode)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
+                layerRow(shown: mode, compact: compact)
+                    .padding(.horizontal, compact ? 8 : 12)
+                    .padding(.vertical, CGFloat(NetworkOverviewLayout.layerRowVerticalPadding(compact: compact)))
             }
             NetworkOverviewMap(
-                map: map, track: track?.segments ?? map.track, session: session, state: state, mode: mode, layer: layer,
-                putLayerAway: { storedLayer = "" }
+                map: map, track: track?.segments ?? map.track, networkVersion: networkVersion,
+                session: session, state: state, mode: mode, layer: layer, storedLayer: $storedLayer
             )
         }
-        .background { NetworkOverviewLayerLoader(session: session, mode: mode, layer: $layer) }
+        .background { NetworkOverviewLayerLoader(session: session, mapVersion: mapVersion, mode: mode, layer: $layer) }
+        .onChange(of: map) { _, _ in
+            mapVersion &+= 1
+            networkVersion &+= 1
+        }
         .task(id: map) {
             guard let made = await NetworkOverviewTrack.build(world: session.map3DWorld) else { return }
             track = made
+            networkVersion &+= 1
         }
         .onChange(of: mode) { _, mode in
             if mode?.followsTimeline != true { screen.stopPopTravelPlay() }
@@ -787,51 +862,69 @@ private struct NetworkOverviewMapPage: View {
     /// Decision 1947: the names whole, at the player's text size or the
     /// largest below it that fits (the panel beside the map on a phone on
     /// its side is narrow), and the pictures alone where none does.
-    @ViewBuilder private func layerRow(shown: PopTravelMode?) -> some View {
+    @ViewBuilder private func layerRow(shown: PopTravelMode?, compact: Bool) -> some View {
         // The largest text has room for the pictures alone.
         if typeSize.isAccessibilitySize {
-            layerButtons(shown: shown, named: false)
+            layerButtons(shown: shown, named: false, compact: compact)
         } else {
             ViewThatFits(in: .horizontal) {
-                layerButtons(shown: shown, named: true)
-                layerButtons(shown: shown, named: true).dynamicTypeSize(...DynamicTypeSize.xLarge)
-                layerButtons(shown: shown, named: true).dynamicTypeSize(...DynamicTypeSize.large)
-                layerButtons(shown: shown, named: false)
+                layerButtons(shown: shown, named: true, compact: compact)
+                layerButtons(shown: shown, named: true, compact: compact).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                layerButtons(shown: shown, named: true, compact: compact).dynamicTypeSize(...DynamicTypeSize.large)
+                layerButtons(shown: shown, named: false, compact: compact)
             }
         }
     }
 
     /// One by one: a `ForEach`'s closure in a `ViewThatFits` may be called
     /// off the main thread (CRASH101).
-    private func layerButtons(shown: PopTravelMode?, named: Bool) -> some View {
-        HStack(spacing: 8) {
-            layerButton(.population, isOn: shown == .population, named: named)
-            layerButton(.sectionFlow, isOn: shown == .sectionFlow, named: named)
-            layerButton(.coverage, isOn: shown == .coverage, named: named)
+    private func layerButtons(shown: PopTravelMode?, named: Bool, compact: Bool) -> some View {
+        HStack(spacing: compact ? 6 : 8) {
+            layerButton(.population, isOn: shown == .population, named: named, compact: compact)
+            layerButton(.sectionFlow, isOn: shown == .sectionFlow, named: named, compact: compact)
+            layerButton(.coverage, isOn: shown == .coverage, named: named, compact: compact)
         }
     }
 
-    private func layerButton(_ mode: PopTravelMode, isOn: Bool, named: Bool) -> some View {
+    private func layerButton(_ mode: PopTravelMode, isOn: Bool, named: Bool, compact: Bool) -> some View {
         let title = NetworkOverviewLayers.title(of: mode, in: session.language)
         let symbol = NetworkOverviewLayers.symbolName(of: mode)
         return Button {
             storedLayer = NetworkOverviewLayers.pressing(mode, stored: storedLayer)
         } label: {
-            VStack(spacing: 2) {
-                Image(systemName: symbol)
-                    .font(.subheadline)
-                    .frame(height: 18)
-                if named {
-                    Text(verbatim: title)
-                        .font(.caption)
-                        .fixedSize()
+            Group {
+                if compact {
+                    HStack(spacing: 4) {
+                        Image(systemName: symbol)
+                            .font(.caption)
+                        if named {
+                            Text(verbatim: title)
+                                .font(.caption)
+                                .fixedSize()
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 26)
+                } else {
+                    VStack(spacing: 2) {
+                        Image(systemName: symbol)
+                            .font(.subheadline)
+                            .frame(height: 18)
+                        if named {
+                            Text(verbatim: title)
+                                .font(.caption)
+                                .fixedSize()
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 36)
                 }
             }
             .fontWeight(.semibold)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 36)
+            .padding(.horizontal, compact ? 4 : 6)
         }
         .buttonStyle(ThemeSelectableButtonStyle(isActive: isOn))
+        .padding(.vertical, compact ? 5 : 0)
+        .contentShape(Rectangle())
+        .padding(.vertical, compact ? -5 : 0)
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
@@ -913,27 +1006,63 @@ private struct NetworkOverviewLayer {
 }
 
 /// Works out the layer shown when ``NetworkOverviewLayerKey`` says it has
-/// changed. A view of its own: it reads the world, so a tick asks only it.
+/// changed. Decision 2238: never reads `session.map3DWorld` in `body`, so
+/// 6000× simulation ticks never invalidate SwiftUI views; instead polls on a
+/// slow cadence inside `.task(id:)` and stops completely once a static
+/// real-world population grid is built.
 private struct NetworkOverviewLayerLoader: View {
+    private struct Trigger: Equatable {
+        let mode: PopTravelMode?
+        let mapVersion: Int
+    }
+
     let session: GameSession
+    let mapVersion: Int
     let mode: PopTravelMode?
     @Binding var layer: NetworkOverviewLayer
+    @State private var lastKey: NetworkOverviewLayerKey?
 
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .task(id: NetworkOverviewLayerKey(mode: mode, world: session.map3DWorld, commandRevision: session.commandRevision,
-                                              hasPopulation: session.population != nil)) {
+            .task(id: Trigger(mode: mode, mapVersion: mapVersion)) {
                 guard let mode else {
-                    layer = NetworkOverviewLayer(version: layer.version + 1)
+                    lastKey = nil
+                    if layer.mode != nil || layer.data != nil {
+                        layer = NetworkOverviewLayer(version: layer.version + 1)
+                    }
                     return
                 }
-                let world = session.map3DWorld
-                let data = await NetworkOverviewLayerData.build(mode: mode, world: world, population: session.population)
-                guard !Task.isCancelled else { return }
-                layer = NetworkOverviewLayer(mode: mode, data: data, bounds: world.bounds, version: layer.version + 1)
+                while !Task.isCancelled {
+                    let world = session.map3DWorld
+                    let key = NetworkOverviewLayerKey(
+                        mode: mode,
+                        world: world,
+                        commandRevision: session.commandRevision,
+                        hasPopulation: session.population != nil
+                    )
+                    if key != lastKey {
+                        let data = await NetworkOverviewLayerData.build(mode: mode, world: world, population: session.population)
+                        guard !Task.isCancelled else { return }
+                        lastKey = key
+                        layer = NetworkOverviewLayer(mode: mode, data: data, bounds: world.bounds, version: layer.version + 1)
+                    }
+                    if !NetworkOverviewLayerKey.refreshesWithClock(mode: mode, hasGeoAnchor: world.geoAnchor != nil), key.isReady {
+                        return
+                    }
+                    try? await Task.sleep(for: .seconds(2))
+                }
             }
     }
+}
+
+/// Decision 2238: isolated observable holder for live train marks so the
+/// 1-second train refresh redraws only ``NetworkOverviewTrainsCanvas`` and
+/// never re-evaluates ``NetworkOverviewMap/body``.
+@MainActor
+@Observable
+private final class NetworkOverviewTrainsModel {
+    var trains = NetworkOverviewTrains()
 }
 
 /// The network, moved with a finger and zoomed with two, the trains on it.
@@ -941,21 +1070,27 @@ private struct NetworkOverviewLayerLoader: View {
 private struct NetworkOverviewMap: View {
     let map: MiniMap
     let track: [MiniMap.Segment]
+    let networkVersion: Int
     let session: GameSession
     let state: NetworkOverviewState
     let mode: PopTravelMode?
     let layer: NetworkOverviewLayer
-    let putLayerAway: () -> Void
+    @Binding var storedLayer: String
 
     @Environment(GameScreenState.self) private var screen
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var projection: NetworkOverviewProjection?
     @State private var size: CGSize = .zero
-    @State private var trains = NetworkOverviewTrains()
+    @State private var trainsModel = NetworkOverviewTrainsModel()
     @State private var targets: [MiniMapVoiceOver.Target] = []
     @State private var foldsLegend = true
+    /// Decision 2238: opening 3D camera point delivered once by
+    /// ``NetworkOverviewCamera``; never read in `body`.
+    @State private var initialCameraPoint: MiniMap.WorldPoint?
     /// Decision 1999: the real place under a real-world map.
     @State private var backdrop = NetworkOverviewBackdropModel()
     @Environment(\.colorSchemeContrast) private var contrast
@@ -969,18 +1104,42 @@ private struct NetworkOverviewMap: View {
     /// A finger strays this far, in points, in a tap.
     private static let tapSlop: CGFloat = 8
 
+    private var isCompactHeight: Bool {
+        NetworkOverviewLayout.usesCompactChrome(
+            canvasHeight: Double(size.height),
+            isCompactVerticalSizeClass: verticalSizeClass == .compact
+        )
+    }
+
     var body: some View {
         let language = session.language
         let colours = map.lineColours(palette: linePalette.effective(differentiateWithoutColor: differentiateWithoutColor))
         let land = self.land
         let ground = backdrop.wanted(in: projection)
+        let activeLayer = layer.mode == mode ? layer : NetworkOverviewLayer(version: -1)
+        let backdropLayer = backdrop.layer(of: ground)
+        let hasAreaOverlay = NetworkOverviewLayers.isAreaLayer(mode) && activeLayer.data != nil
         ZStack {
             if let projection {
                 NetworkOverviewCanvas(
-                    map: map, track: track, projection: projection, lineColours: colours, outlinesLines: differentiateWithoutColor,
-                    focus: state.line, layer: layer.mode == mode ? layer : NetworkOverviewLayer(version: -1), hour: screen.popTravelHour,
-                    opacity: opacity, backdrop: backdrop.layer(of: ground), quietsBackdrop: mode != nil || land != nil,
-                    strengthensCoast: differentiateWithoutColor || contrast == .increased, language: language
+                    key: NetworkOverviewCanvasKey(
+                        projection: projection,
+                        networkVersion: networkVersion,
+                        backdropVersion: backdropLayer?.version ?? -1,
+                        layerVersion: activeLayer.version,
+                        mode: mode,
+                        hour: screen.popTravelHour,
+                        opacity: opacity,
+                        focus: state.line,
+                        lineColours: colours,
+                        outlinesLines: differentiateWithoutColor,
+                        quietsBackdrop: land != nil,
+                        strengthensCoast: differentiateWithoutColor || contrast == .increased,
+                        hasAreaOverlay: hasAreaOverlay,
+                        language: language,
+                        isDark: colorScheme == .dark
+                    ),
+                    map: map, track: track, layer: activeLayer, opacity: opacity, backdrop: backdropLayer
                 )
                 .equatable()
                 if let land {
@@ -990,8 +1149,7 @@ private struct NetworkOverviewMap: View {
                 NetworkOverviewCamera(projection: projection)
                     .allowsHitTesting(false)
                 NetworkOverviewTrainsCanvas(
-                    trains: trains, selected: map.stationMarks.first { $0.id == session.selectedStationID },
-                    projection: projection, map: map, lineColours: colours
+                    model: trainsModel, session: session, projection: projection, map: map, lineColours: colours
                 )
                 .allowsHitTesting(false)
             }
@@ -1030,6 +1188,14 @@ private struct NetworkOverviewMap: View {
             }
         }
         .overlay(alignment: .bottomTrailing) { zoomButtons }
+        .onAppear {
+            state.setInitialCameraHandler { point in
+                includeInitialCamera(point)
+            }
+        }
+        .onDisappear {
+            state.setInitialCameraHandler(nil)
+        }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
             size = newSize
             settle()
@@ -1040,6 +1206,9 @@ private struct NetworkOverviewMap: View {
         }
         // Buying land shows all there is to buy, and then the network again.
         .onChange(of: land?.region) { _, _ in settle() }
+        .onChange(of: mode) { _, newMode in
+            projection = projection?.withMinimumMetresPerPoint(NetworkOverviewLayers.closestMetresPerPoint(for: newMode))
+        }
         .onChange(of: state.line) { _, line in
             projection = projection?.showing(map.overviewFocus(line: line))
         }
@@ -1050,7 +1219,7 @@ private struct NetworkOverviewMap: View {
         .task {
             while !Task.isCancelled {
                 let now = NetworkOverviewTrains(world: session.map3DWorld)
-                if now != trains { trains = now }
+                if now != trainsModel.trains { trainsModel.trains = now }
                 try? await Task.sleep(for: NetworkOverviewTrains.refreshInterval)
             }
         }
@@ -1063,16 +1232,35 @@ private struct NetworkOverviewMap: View {
         }
     }
 
+    /// Decision 2238: once on initial open, if the player's 3D camera lies
+    /// outside the framed network and no specific line or land tile is being
+    /// inspected, expand the opening focus so the camera cone is immediately
+    /// visible.
+    private func includeInitialCamera(_ point: MiniMap.WorldPoint) {
+        initialCameraPoint = point
+        guard state.line == nil, land == nil, let current = projection, current.focus != nil else { return }
+        let visible = current.visibleRegion
+        let inView = visible.minX...visible.maxX ~= point.x && visible.minY...visible.maxY ~= point.y
+        guard !inView else { return }
+        projection = current.showing(map.overviewFocus(line: nil, including: point))
+    }
+
     /// The view for the size and the map there are now, where the player
     /// left it.
     private func settle() {
         guard size.width > 0, size.height > 0 else { return }
         let size = ScreenSize(width: size.width, height: size.height)
         let land = self.land?.region, region = land.map(map.region.union) ?? map.region
+        let minMetres = NetworkOverviewLayers.closestMetresPerPoint(for: mode)
         if let projection, projection.region == region {
-            self.projection = projection.resized(to: size)
+            self.projection = projection.resized(to: size).withMinimumMetresPerPoint(minMetres)
         } else {
-            projection = NetworkOverviewProjection(region: region, size: size, showing: land ?? map.overviewFocus(line: state.line))
+            projection = NetworkOverviewProjection(
+                region: region,
+                size: size,
+                showing: land ?? map.overviewFocus(line: state.line, including: initialCameraPoint),
+                minimumMetresPerPoint: minMetres
+            )
         }
     }
 
@@ -1112,7 +1300,7 @@ private struct NetworkOverviewMap: View {
                     return
                 }
                 guard let hit = NetworkOverviewHit.pick(point: ScreenPoint(x: drag.location.x, y: drag.location.y), projection: projection,
-                                                        stations: map.stationMarks, trains: session.isPickingLineStops ? [] : trains.marks)
+                                                        stations: map.stationMarks, trains: session.isPickingLineStops ? [] : trainsModel.trains.marks)
                 else { return }
                 state.choose(hit)
             }
@@ -1127,7 +1315,7 @@ private struct NetworkOverviewMap: View {
     }
 
     private var opacity: Double {
-        mode.map { screen.popTravelOpacity ?? PopTravel.baseOpacity(for: $0, compactWidth: sizeClass == .compact) } ?? 1
+        mode.map { screen.popTravelOpacity ?? NetworkOverviewLayers.defaultOpacity(for: $0, compactWidth: sizeClass == .compact) } ?? 1
     }
 
     /// The line shown alone: the way back to all of them, and (decision
@@ -1186,6 +1374,7 @@ private struct NetworkOverviewMap: View {
 
     @ViewBuilder private var legend: some View {
         if let mode {
+            let compact = isCompactHeight
             PopulationLegendView(
                 mode: mode,
                 language: session.language,
@@ -1197,26 +1386,41 @@ private struct NetworkOverviewMap: View {
                 },
                 isFolded: $foldsLegend,
                 coverage: coverage,
-                maxHeight: max(60, size.height - (backdrop.isShown ? 36 : 16)),
-                onDismiss: putLayerAway
+                maxHeight: CGFloat(NetworkOverviewLayout.legendMaxHeight(
+                    canvasHeight: Double(size.height),
+                    showsCredit: backdrop.isShown,
+                    compact: compact
+                )),
+                isCompactFolded: compact,
+                usesFlatSurface: true,
+                onDismiss: { storedLayer = "" }
             )
-            .padding(8)
+            .padding(.leading, compact ? 6 : 8)
+            .padding(.bottom, compact ? 3 : 6)
+            .padding(.top, compact ? 4 : 8)
             // Clear of the zoom buttons.
-            .padding(.trailing, 52)
+            .padding(.trailing, 58)
         }
     }
 
-    /// Whose the backdrop is, as in the 2D map's corner.
+    /// Whose the backdrop is, as in the 2D map's corner. Decision 2238: reads
+    /// the static `backdrop.anchor` (never `session.map3DWorld` on every tick)
+    /// and stays strictly on a single slim line clear of the zoom capsule.
     @ViewBuilder private var credit: some View {
         if backdrop.isShown {
-            Text(verbatim: DataSourceCredits.mapCorner(baseMap: true, railways: false, at: session.map3DWorld.geoAnchor, in: session.language))
+            Text(verbatim: DataSourceCredits.mapCorner(baseMap: true, railways: false, at: backdrop.anchor, in: session.language))
                 .font(.caption2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .truncationMode(.tail)
                 .foregroundStyle(Theme.textSecondary)
-                .padding(.horizontal, 4)
-                .background(Palette.markerFill.opacity(0.75), in: RoundedRectangle(cornerRadius: 3))
-                .padding([.leading, .bottom], 4)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(Palette.markerFill.opacity(0.8), in: RoundedRectangle(cornerRadius: 3))
+                .padding(.leading, 6)
+                .padding(.bottom, 3)
                 // Clear of the zoom buttons.
-                .padding(.trailing, 60)
+                .padding(.trailing, 58)
                 .allowsHitTesting(false)
                 .accessibilityIdentifier("networkOverview.credit")
         }
@@ -1240,8 +1444,11 @@ private struct NetworkOverviewMap: View {
                 projection = projection?.showing(map.overviewFocus())
             }
         }
-        .glassBackground(in: Capsule())
-        .padding(8)
+        // Decision 2238: flat panel surface avoids stacking live Liquid Glass
+        // backdrop blur over the opaque overview canvas and 3D Metal view.
+        .background(Theme.panel.opacity(0.94), in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.panelBorder, lineWidth: 1))
+        .padding(isCompactHeight ? 6 : 8)
     }
 
     private func zoomButton(_ symbol: String, _ label: String, _ id: String, isOn: Bool, action: @escaping () -> Void) -> some View {
@@ -1259,7 +1466,8 @@ private struct NetworkOverviewMap: View {
     }
 }
 
-/// The glass capsule of the buttons over the overview's map.
+/// The capsule of the buttons over the overview's map. Decision 2238: flat
+/// panel surface rather than nested Liquid Glass over the 3D Metal scene.
 private struct FocusedLineCapsule: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -1267,7 +1475,8 @@ private struct FocusedLineCapsule: ViewModifier {
             .foregroundStyle(Theme.textPrimary)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .glassBackground(in: Capsule(), interactive: true)
+            .background(Theme.panel.opacity(0.94), in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.panelBorder, lineWidth: 1))
     }
 }
 
@@ -1277,13 +1486,23 @@ private struct FocusedLineCapsule: ViewModifier {
 private struct NetworkOverviewCamera: View {
     let projection: NetworkOverviewProjection
     @Environment(Map3DMiniMapState.self) private var camera: Map3DMiniMapState?
+    @Environment(NetworkOverviewState.self) private var overview: NetworkOverviewState?
     @Environment(GameScreenState.self) private var screen
 
     var body: some View {
         ZStack {
             if let pose = camera?.pose, let cone = projection.cameraCone(for: pose) {
-                MiniMapCameraConeOverlay(cone: cone)
+                MiniMapCameraConeOverlay(cone: cone, prominent: true)
             }
+        }
+        .onAppear {
+            if screen.panel == .networkOverview { camera?.setActive(true) }
+            if let point = camera?.pose?.position {
+                overview?.deliverInitialCameraPoint(point)
+            }
+        }
+        .onChange(of: camera?.pose?.position) { _, point in
+            if let point { overview?.deliverInitialCameraPoint(point) }
         }
         // The corner map makes way for the overview and, going, turns the
         // camera's pose off, perhaps after this shows: on again within a
@@ -1299,47 +1518,55 @@ private struct NetworkOverviewCamera: View {
 }
 
 /// The overview's ground, layer, track, lines, stations and their names:
-/// redrawn when the view, the network or the layer changes, not as the
-/// trains run.
+/// redrawn only when ``NetworkOverviewCanvasKey`` changes (O(1) comparison,
+/// never invalidated by moving trains, clock ticks or camera poses) and
+/// rasterized into an opaque Metal backing texture via `.drawingGroup(opaque: true)`.
 private struct NetworkOverviewCanvas: View, Equatable {
+    let key: NetworkOverviewCanvasKey
     let map: MiniMap
     let track: [MiniMap.Segment]
-    let projection: NetworkOverviewProjection
-    let lineColours: [LineID: Int]
-    let outlinesLines: Bool
-    let focus: LineID?
     let layer: NetworkOverviewLayer
-    let hour: Int
     let opacity: Double
     /// Decision 1999: the real place under the network; `nil` where there
     /// is none, and the ground is plain.
     let backdrop: NetworkOverviewBackdropLayer?
-    let quietsBackdrop: Bool
-    let strengthensCoast: Bool
-    let language: DisplayLanguage
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.projection == rhs.projection && lhs.backdrop?.version == rhs.backdrop?.version && lhs.quietsBackdrop == rhs.quietsBackdrop
-            && lhs.strengthensCoast == rhs.strengthensCoast && lhs.language == rhs.language && lhs.layer.version == rhs.layer.version && lhs.hour == rhs.hour && lhs.opacity == rhs.opacity
-            && lhs.focus == rhs.focus && lhs.outlinesLines == rhs.outlinesLines && lhs.lineColours == rhs.lineColours && lhs.map == rhs.map
-            && lhs.track == rhs.track
+        lhs.key == rhs.key
     }
 
     var body: some View {
-        Canvas { context, _ in
+        let projection = key.projection
+        let quietsBackdrop = key.quietsBackdrop
+        let strengthensCoast = key.strengthensCoast
+        let hasAreaOverlay = key.hasAreaOverlay
+        let language = key.language
+        let lineColours = key.lineColours
+        let outlinesLines = key.outlinesLines
+        let focus = key.focus
+        let hour = key.flowHour
+        Canvas(opaque: true) { context, size in
             func point(_ world: MiniMap.WorldPoint) -> CGPoint {
                 let screen = projection.screenPoint(of: world)
                 return CGPoint(x: screen.x, y: screen.y)
             }
+            let style = NetworkOverviewBackdropStyle(isDark: key.isDark, isQuiet: quietsBackdrop, isStrong: strengthensCoast)
+            let landFill = backdrop == nil ? Palette.land : Palette.rgb(style.land)
+            // Fill the full opaque canvas surface first so margins past map.region never show uninitialized pixels.
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(landFill))
             let first = point(.init(x: map.region.minX, y: map.region.minY)), last = point(.init(x: map.region.maxX, y: map.region.maxY))
-            let style = NetworkOverviewBackdropStyle(isDark: context.environment.colorScheme == .dark, isQuiet: quietsBackdrop, isStrong: strengthensCoast)
             context.fill(Path(CGRect(x: first.x, y: first.y, width: last.x - first.x, height: last.y - first.y)),
-                         with: .color(backdrop == nil ? Palette.land : Palette.rgb(style.land)))
+                         with: .color(landFill))
             if let backdrop { NetworkOverviewBackdropArt.draw(backdrop, style: style, projection: projection, in: context) }
             // The 2D map's own drawing of the layer.
             if let ground, let bounds = layer.bounds {
                 MapArt.drawBase(bounds: bounds, drawsLand: false, skyline: nil, growth: nil, growthOnly: false,
                                 layer: ground, projection: projection, in: context)
+            }
+            // Decision 2238: re-draw crisp coastlines, rivers and major arterial
+            // roads over area heatmaps so geography stays readable at a glance.
+            if let backdrop, hasAreaOverlay {
+                NetworkOverviewBackdropArt.drawOverHeatmap(backdrop, style: style, projection: projection, in: context)
             }
             let view = projection.visibleRegion
             let names = NetworkOverviewNames.labels(of: map.stationMarks, projection: projection)
@@ -1347,7 +1574,7 @@ private struct NetworkOverviewCanvas: View, Equatable {
                 // Under the network, and clear of its stations.
                 let places = NetworkOverviewPlaceNames.labels(of: backdrop.places, names: names, stations: map.stationMarks,
                                                               projection: projection, isQuiet: quietsBackdrop, in: language)
-                NetworkOverviewBackdropArt.drawNames(places, style: style, in: context)
+                NetworkOverviewBackdropArt.drawNames(places, style: style, withPlate: hasAreaOverlay, in: context)
             }
             MiniMapArt.drawTrack(track.filter { segment in
                 WorldRegion(minX: min(segment.from.x, segment.to.x), minY: min(segment.from.y, segment.to.y),
@@ -1384,6 +1611,7 @@ private struct NetworkOverviewCanvas: View, Equatable {
                 context.draw(name, at: CGPoint(x: label.point.x, y: label.point.y), anchor: .leading)
             }
         }
+        .drawingGroup(opaque: true)
     }
 
     /// The layer under the track, as the 2D map takes it.
@@ -1402,15 +1630,20 @@ private struct NetworkOverviewCanvas: View, Equatable {
 }
 
 /// What moves on the overview: the trains, and a ring round the station
-/// picked.
+/// picked. Decision 2238: observes ``NetworkOverviewTrainsModel`` and
+/// `session.selectedStationID` directly so neither redraws ``NetworkOverviewMap``
+/// or ``NetworkOverviewCanvas``.
 private struct NetworkOverviewTrainsCanvas: View {
-    let trains: NetworkOverviewTrains
-    let selected: MiniMap.StationMark?
+    let model: NetworkOverviewTrainsModel
+    let session: GameSession
     let projection: NetworkOverviewProjection
     let map: MiniMap
     let lineColours: [LineID: Int]
 
     var body: some View {
+        let trains = model.trains
+        let selectedID = session.selectedStationID
+        let selected = selectedID.flatMap { id in map.stationMarks.first { $0.id == id } }
         Canvas { context, size in
             let view = CGRect(origin: .zero, size: size).insetBy(dx: -6, dy: -6)
             let custom = Dictionary(uniqueKeysWithValues: map.lines.map { ($0.id, $0.color) })
