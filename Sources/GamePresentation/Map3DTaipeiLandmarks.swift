@@ -883,12 +883,15 @@ extension Map3DScene.Builder {
     /// corners in turn), nor any platform within a metre: as
     /// ``isClear(_:facing:)``, but over the real roads the landmark stands
     /// beside, and over tunnels (the real station's tracks run under it).
+    /// Decision 2231: an outline of more than four corners is taken as it
+    /// is, bends and all (``Map3DScene/Builder/comes(_:within:of:)``).
     func isClearOfTrack(_ outline: [Map3DPoint]) -> Bool {
         let middle = outline.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * 0.25
         let along = outline[1] - outline[0], across = outline[2] - outline[1]
         guard let facing = along.normalized, let side = across.normalized else { return false }
         let length = along.length / 2, width = across.length / 2
         func near(_ p: Map3DPoint, _ margin: Float) -> Bool {
+            guard outline.count <= 4 else { return Self.comes(p, within: margin, of: outline) }
             let d = p - middle
             return abs(d.dot(facing)) < length + margin && abs(d.dot(side)) < width + margin
         }
@@ -896,5 +899,12 @@ extension Map3DScene.Builder {
         return !state.platforms.laidPlatforms.contains { platform in
             platform.structure != .tunnel && platform.line.contains { near($0, abs(platform.offset) + platform.width / 2 + 1) }
         }
+    }
+
+    /// Decision 2231: whether `p`, seen from above, is inside `outline` (its
+    /// corners in turn) or less than `margin` metres from it.
+    static func comes(_ p: Map3DPoint, within margin: Float, of outline: [Map3DPoint]) -> Bool {
+        if Map3DOceanParkRides.contains(outline.map { (x: Double($0.x), y: Double($0.z)) }, x: Double(p.x), y: Double(p.z)) { return true }
+        return zip(outline, outline.dropFirst() + outline.prefix(1)).contains { a, b in distance(p, a, b) < margin }
     }
 }

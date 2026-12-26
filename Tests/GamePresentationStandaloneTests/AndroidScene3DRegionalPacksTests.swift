@@ -25,8 +25,10 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
     private static let packs: [AndroidScene3DRegionPack: Data] = Dictionary(uniqueKeysWithValues:
         AndroidScene3DRegionPack.allCases.map { ($0, AndroidScene3DRegionalPacks.encode($0, world: world)) })
 
-    /// Each pack well under the 50 MB a Play Asset Delivery pack is kept to here.
-    private static let budgetBytes = 50 * 1024 * 1024
+    /// Each pack well under Play Asset Delivery's 512 MB per-pack cap
+    /// (raised from 50 MiB in decision 2227 as regional packs now auto-derive
+    /// every live real-line train set alongside the growing landmark catalogue).
+    private static let budgetBytes = 80 * 1024 * 1024
 
     func testOnlyTheLiveRegionsHavePacks() {
         XCTAssertEqual(AndroidScene3DRegionPack.allCases.map(\.rawValue),
@@ -151,8 +153,118 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
             + Map3DTaipeiLandmark.allCases.map { "\($0)" }
         XCTAssertEqual((north.landmarkMeshNames + south.landmarkMeshNames + bundledNames).sorted(), every.sorted())
 
-        XCTAssertEqual(AndroidScene3DRegionalPacks.trainKeys(of: .taipeiNorth), [Map3DTHSR700T.key, "puyuma", "emu3000", "emu900"])
+        let northTrainKeys = AndroidScene3DRegionalPacks.trainKeys(of: .taipeiNorth)
+        for key in [Map3DTHSR700T.key, "puyuma", "emu3000", "emu900",
+                    Map3DTrainSet.taoyuanAirport1000Key, Map3DTrainSet.taoyuanAirport2000Key,
+                    "metroC341", "metroC371", "metroC381", "danhaiLRT", "ankengLRT", Map3DTrainSet.sanyingKey] {
+            XCTAssertTrue(northTrainKeys.contains(key), "taipeiNorth lacks \(key)")
+        }
+        for southOnly in ["kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", "BLUE"] {
+            XCTAssertFalse(northTrainKeys.contains(southOnly), "taipeiNorth should not include southern-only \(southOnly)")
+        }
         XCTAssertLessThan(north.byteCount, Self.budgetBytes)
+    }
+
+    /// Decision 2227: `trainKeys(of:)` is automatically derived from each
+    /// region's live real lines, deterministically sorted and deduplicated,
+    /// includes newly wired regional models (Series 500 on both Kansai and
+    /// Kyushu Sanyo Shinkansen sections, Nankai 50000 Rapi:t on Kansai,
+    /// Kyushu 787/783/305, Kintetsu/Keihan/Hanshin, Taiwan, Hong Kong, Finland),
+    /// keeps Taipei's bundled pack empty, preserves every decision 1716 / 1983
+    /// key, and excludes unreleased Tokyo and Nagoya stock.
+    func testAutoDerivedRegionalTrainsCoverEveryLiveLineWithoutDuplicatesOrUnreleasedRegions() throws {
+        XCTAssertTrue(AndroidScene3DRegionalPacks.trainKeys(of: .taipei).isEmpty)
+
+        // Decision 1716 / 1983 legacy keys that must remain present in each pack.
+        let requiredKeysByRegion: [AndroidScene3DRegionPack: [String]] = [
+            .taipeiNorth: [
+                Map3DTHSR700T.key, "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
+                "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK",
+                "metroC341", "metroC371", "metroC381", "circular610",
+                Map3DTrainSet.wenhu370Key, Map3DTrainSet.wenhuVAL256Key, Map3DTrainSet.sanyingKey,
+                Map3DTrainSet.taoyuanAirport1000Key, Map3DTrainSet.taoyuanAirport2000Key,
+                "danhaiLRT", "ankengLRT",
+            ],
+            .taiwanSouth: [
+                Map3DTHSR700T.key, "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
+                "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK", "BLUE",
+                "kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN",
+            ],
+            .kansai: [
+                Map3DJRWest323.key, Map3DOsakaMetro30000.key, Map3DN700S.key, Map3DHankyu2300.key,
+                Map3DShinkansen500.key, Map3DNankai50000.key,
+                Map3DN700A.key, Map3DKyushuN700.key,
+                Map3DJRWest223.key, Map3DJRWest225.key, Map3DJRWest281.key, Map3DJRWest271.key,
+                Map3DHankyu1300.key, Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DHanshin8000.key,
+                Map3DKintetsu5820.key, Map3DKintetsu9020.key, Map3DKintetsu8A.key,
+                Map3DKeihan8000.key, Map3DKeihan3000.key, Map3DKeihan13000.key,
+                Map3DNankai8300.key, Map3DNankai12000.key, Map3DKitaOsaka9000.key,
+            ],
+            .kyushu: [
+                Map3DN700SKamome.key, Map3DKyushu883.key, Map3DKyushu885.key, Map3DKyushu787.key,
+                Map3DFukuokaKaizukaLine.key, Map3DShinkansen500.key,
+                Map3DN700S.key, Map3DN700A.key, Map3DKyushuN700.key, Map3DKyushu800.key,
+                Map3DKyushu783.key, Map3DKyushu305.key,
+                Map3DFukuokaAirportLine.key, Map3DFukuokaNanakumaLine.key,
+                Map3DKyushuKiha185.key, Map3DKyushuAsoboy.key, Map3DKyushuKawasemiYamasemi.key,
+                Map3DKyushuKiha200.key, Map3DKyushuKiha200.key220,
+                Map3DKumamotoTram.key, Map3DKumamotoTram1200.key,
+                Map3DNagasakiTram.Unit.type3000.key, Map3DNagasakiTram.Unit.type5000.key,
+                Map3DNagasakiTram.Unit.type6000.key, Map3DNagasakiTram300.key,
+                Map3DKagoshimaTram.Unit.type1000.key, Map3DKagoshimaTram.Unit.type7000.key,
+                Map3DKagoshimaTram.Unit.type7500.key, Map3DKagoshimaTram9500.key,
+                Map3DGuidedMonorail.key,
+            ],
+            .hongKong: [
+                Map3DMTRUrbanLine.key, Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.tungChungKey,
+                Map3DMTREastRailLine.key, Map3DMTRTuenMaLine.key,
+                Map3DMTRSouthIslandLine.key, Map3DMTRDisneylandLine.key, Map3DHKPeakTram.key,
+            ],
+            .rovaniemi: [
+                Map3DFinlandSr2.key, Map3DFinlandSr3.key, Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key,
+            ],
+        ]
+
+        let unreleasedKeys: Set<String> = [
+            Map3DJREastE235.key, Map3DJREastE2330.key, Map3DJREastE2331000.key, Map3DJREastE2333000.key,
+            Map3DTokyoMetro1000.key, Map3DTokyoMetro2000.key, Map3DKeio5000.key, Map3DKeikyu2100.key,
+            Map3DOdakyu5000.key, Map3DTokyu2020.key,
+            Map3DJRCentral313.key, Map3DJRCentral315.key, Map3DMeitetsu2000.key, Map3DMeitetsu2200.key,
+            Map3DMeitetsu3500.key, Map3DAonami1000.key, Map3DNagoya2000.key, Map3DNagoyaN1000.key,
+            Map3DNagoya5050.key, Map3DKintetsu5200.key, Map3DKintetsu2610.key,
+        ]
+
+        for region in Self.downloads {
+            let keys = AndroidScene3DRegionalPacks.trainKeys(of: region)
+            XCTAssertFalse(keys.isEmpty, "\(region) has no trains")
+            XCTAssertEqual(keys, keys.sorted(), "\(region) trainKeys must be sorted deterministically")
+            XCTAssertEqual(Set(keys).count, keys.count, "\(region) trainKeys must have no duplicates")
+            XCTAssertTrue(Set(keys).isDisjoint(with: unreleasedKeys),
+                          "\(region) leaked unreleased stock: \(Set(keys).intersection(unreleasedKeys).sorted())")
+            for required in requiredKeysByRegion[region] ?? [] {
+                XCTAssertTrue(keys.contains(required), "\(region) missing expected train key \(required)")
+            }
+
+            let manifest = try XCTUnwrap(Self.manifests[region])
+            // Far models are preferred wherever a Far set exists in Map3DTrainSet.byKey.
+            for key in keys {
+                let expectedPrefix = Map3DTrainSet.byKey[key + "Far"] != nil ? "set-\(key)Far-" : "set-\(key)-"
+                XCTAssertTrue(manifest.trainMeshNames.contains { $0.hasPrefix(expectedPrefix) },
+                              "\(region) missing encoded mesh with prefix \(expectedPrefix)")
+            }
+        }
+
+        // Explicitly confirm Series 500 (decisions 2169) and Nankai 50000 Rapi:t (decision 2190) far meshes.
+        let kansaiMeshes = Set(try XCTUnwrap(Self.manifests[.kansai]).trainMeshNames)
+        XCTAssertTrue(kansaiMeshes.contains("set-shinkansen500Far-head"))
+        XCTAssertTrue(kansaiMeshes.contains("set-shinkansen500Far-car"))
+        XCTAssertTrue(kansaiMeshes.contains("set-nankai50000Far-head"))
+        XCTAssertTrue(kansaiMeshes.contains("set-nankai50000Far-car"))
+
+        let kyushuMeshes = Set(try XCTUnwrap(Self.manifests[.kyushu]).trainMeshNames)
+        XCTAssertTrue(kyushuMeshes.contains("set-shinkansen500Far-head"))
+        XCTAssertTrue(kyushuMeshes.contains("set-shinkansen500Far-car"))
+        XCTAssertFalse(kyushuMeshes.contains("set-nankai50000Far-head"), "Nankai 50000 belongs to Kansai, not Kyushu")
     }
 
     func testEveryPackIsTheSameOnEveryCall() {

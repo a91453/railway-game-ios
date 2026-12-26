@@ -53,6 +53,7 @@ enum Map3DSurveyedGrounds {
         Map3DFoGuangShan.ground,
         Map3DHKTSTClockTower.ground,
         Map3DSaidaijiNara.ground,
+        Map3DHKCulturalCentre.ground,
     ]
 }
 

@@ -286,6 +286,7 @@ class MainActivity : ComponentActivity() {
         super.onTrimMemory(level)
         Log.i(TAG, "onTrimMemory(level=$level)")
         runtimeGuard.onTrimMemory(level)
+        if (::session.isInitialized) session.memoryRunsShort(runtimeGuard.state.value.deviceMemoryTier)
     }
 
     @Suppress("DEPRECATION")
