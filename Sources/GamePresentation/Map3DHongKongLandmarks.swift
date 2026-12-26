@@ -17,9 +17,10 @@ import Map3DMeshData
 // 798's later note: `railway-assets-private-2`,
 // `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision 1339 replaces
 // the other eight's meshes with the studio's repaired round
-// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood; one of
-// them, the Tsim Sha Tsui Clock Tower, was made again and is registered
-// (decision 2220, ``Map3DHKTSTClockTower``). Decision
+// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood; two of
+// them were made again and are registered, the Tsim Sha Tsui Clock Tower
+// (decision 2220, ``Map3DHKTSTClockTower``) and the Cultural Centre
+// (decision 2231, ``Map3DHKCulturalCentre``). Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
 // since then) are placed here the same way, after these; Hong Kong's stay
 // in this enum until they are made again.
@@ -34,7 +35,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     case cheungKongCenter = "cheung-kong-center"
     case hsbcMainBuilding = "hsbc-main-building"
     case theCenter = "the-center"
-    case culturalCentre = "cultural-centre"
     case conventionCentre = "convention-centre"
 
     /// Where the middle of its footprint stands: the surveyed model's, from
@@ -48,7 +48,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
         case .cheungKongCenter: 22.279541
         case .hsbcMainBuilding: 22.2802842
         case .theCenter: 22.2846127
-        case .culturalCentre: 22.2937068
         case .conventionCentre: 22.2830975
         }
     }
@@ -61,7 +60,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
         case .cheungKongCenter: 114.1605384
         case .hsbcMainBuilding: 114.1595382
         case .theCenter: 114.1547296
-        case .culturalCentre: 114.1702111
         case .conventionCentre: 114.1730512
         }
     }
@@ -78,7 +76,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
         case .cheungKongCenter: 7.32
         case .hsbcMainBuilding: 3.96
         case .theCenter: 3.35
-        case .culturalCentre: 3.97
         case .conventionCentre: 3.99
         }
     }

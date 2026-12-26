@@ -104,6 +104,27 @@ final class Map3DLandmarkTerraceGuardTests: XCTestCase {
         }
     }
 
+    /// Decision 2231: a body of more than four corners is asked about as it
+    /// bends: track in the notch of an L leaves it standing, track through
+    /// either arm, or within 4 m of one, does not; track through the middle
+    /// of the box round it is in neither.
+    func testABentOutlineIsAskedAboutAsItBends() throws {
+        let body: [(x: Float, y: Float)] = [(-60, 60), (-30, 60), (-30, -30), (60, -30), (60, -60), (-60, -60)]
+        // Metres east and north of its middle, the track 20 m to the south.
+        for (east, north, clear) in [(Int64(10), Int64(40), true), (0, 10, true), (-45, 40, false), (30, -35, false), (-27, 40, false), (-20, 40, true)] {
+            let outline = landmark([], body: body)
+            var (builder, world, frame) = try builder(at: outline)
+            let at = frame.worldPosition(latitude: outline.latitude, longitude: outline.longitude), metre = WorldCoordinate.unitsPerMetre
+            let x = Int64(at.x) + east * metre, y = Int64(at.y) - north * metre
+            let from = try world.buildTrackNode(at: WorldCoordinate(x: x, y: y))
+            let to = try world.buildTrackNode(at: WorldCoordinate(x: x, y: y + 20 * metre))
+            try world.buildTrackEdge(from: from, to: to)
+            builder = try self.builder(at: outline).builder
+            let centre = builder.point(x: at.x, y: at.y, height: 0)
+            XCTAssertEqual(builder.isClearOfTrack(outline, centre: centre, snapshot: world.railwaySnapshot()), clear, "\(east) \(north)")
+        }
+    }
+
     /// A pond of no ground sinks no lake.
     func testAPondWithoutThreeCornersSinksNoLake() {
         let shore = [(-50.0, -50.0), (50, -50), (50, 50), (-50, 50)].map { Map3DBaseMap.Point(x: $0.0, z: $0.1) }

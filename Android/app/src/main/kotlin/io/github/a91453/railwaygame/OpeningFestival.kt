@@ -47,7 +47,7 @@ internal class OpeningFestival(
     val notice: OpeningNotice? get() = notices.firstOrNull()
 
     /** The fireworks over the 3D map. */
-    val show = OpeningShowRequest()
+    val show = OpeningShowRequest { OpeningEventEngine.isOn(now(), zone()) }
 
     fun refresh() {
         isOn = OpeningEventEngine.isOn(now(), zone())

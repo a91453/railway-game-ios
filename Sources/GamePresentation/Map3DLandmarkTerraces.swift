@@ -230,17 +230,19 @@ extension Map3DScene.Builder {
     /// rectangle round `landmark` (its ``Map3DLandmarkRegistration/body``,
     /// decision 2077, or the box round it where it has none of three corners
     /// or more), as ``isClearOfTrack(_:)`` asks once the track is laid.
+    /// Decision 2231: a body of more than four corners as it is, as there.
     func isClearOfTrack(_ landmark: Map3DLandmarkRegistration, centre: Map3DPoint, snapshot: RailwaySnapshot) -> Bool {
         let half = (x: landmark.size.x / 2, y: landmark.size.y / 2)
         let body = landmark.body.flatMap { $0.count >= 3 ? $0 : nil } ?? [(-half.x, -half.y), (half.x, -half.y), (half.x, half.y), (-half.x, half.y)]
         let sides = [(body[0], body[1]), (body[1], body[2])].map { Map3DPoint($1.x - $0.x, 0, $0.y - $1.y) }
         let middle = centre + Map3DPoint((body[0].x + body[2].x) / 2, 0, -(body[0].y + body[2].y) / 2)
         let ponds = landmark.terraces.filter { $0.surface == .water }
+        let outline = body.count > 4 ? body.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } : []
         func inside(_ coordinate: WorldCoordinate) -> Bool {
             let p = point(coordinate), d = p - middle
+            let within = outline.isEmpty ? sides.allSatisfy { abs(d.dot($0)) < ($0.length / 2 + 4) * $0.length } : Self.comes(p, within: 4, of: outline)
             // Decision 2041: nor through a pond of its own beyond the box.
-            return sides.allSatisfy { abs(d.dot($0)) < ($0.length / 2 + 4) * $0.length }
-                || ponds.contains { $0.holds(x: p.x - centre.x, y: centre.z - p.z) }
+            return within || ponds.contains { $0.holds(x: p.x - centre.x, y: centre.z - p.z) }
         }
         for entry in snapshot.edges {
             for span in entry.edge.sectionSpans where span.kind != .tunnel && span.end > span.start {

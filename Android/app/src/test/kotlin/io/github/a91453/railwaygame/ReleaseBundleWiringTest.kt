@@ -153,4 +153,23 @@ class ReleaseBundleWiringTest {
         assertTrue(job.contains("name: android-release-regional-3d-packs"))
         assertTrue(job.contains("if-no-files-found: error"))
     }
+
+    @Test
+    fun theReleaseWorkflowStagesPlayAssetDeliveryRegionalPacksBeforeBundleRelease() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-release-aab.yml").readText()
+        val bundleJob = text.substringAfter("\n  bundle-release:\n")
+        assertTrue("bundle-release must wait for regional-3d-packs", bundleJob.contains("needs: [jnilibs, regional-3d-packs]"))
+        assertTrue("bundle-release must download regional-3d-packs", bundleJob.contains("name: android-release-regional-3d-packs"))
+        assertTrue("bundle-release must self-test stage-pad-packs.py", bundleJob.contains("python3 -I tools/android-probe/stage-pad-packs.py --selftest"))
+        val stageIdx = bundleJob.indexOf("python3 -I tools/android-probe/stage-pad-packs.py \\")
+        val bundleIdx = bundleJob.indexOf(":app:bundleRelease")
+        assertTrue("stage-pad-packs.py must run before bundleRelease", stageIdx in 1 until bundleIdx)
+        val script = StringsAndWiringTestSources.repositoryFile("tools/android-probe/stage-pad-packs.py")
+        assertTrue("stage-pad-packs.py missing", script.isFile)
+        val scriptText = script.readText()
+        for (pack in PlayRegionalAssetPack.entries) {
+            assertTrue("stage-pad-packs.py missing ${pack.packName}", scriptText.contains("\"${pack.packName}\""))
+            assertTrue("stage-pad-packs.py missing ${pack.m3daPack.regionKey}", scriptText.contains("\"${pack.m3daPack.regionKey}\""))
+        }
+    }
 }

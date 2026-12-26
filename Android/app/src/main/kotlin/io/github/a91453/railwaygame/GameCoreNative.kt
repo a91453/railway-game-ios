@@ -122,7 +122,7 @@ object GameCoreNative {
     /** Creates a fresh Taipei–Taoyuan Taiwan `GameWorld` handle. */
     @JvmStatic external fun createTaiwanNewWorld(managementMode: Boolean): Long
 
-    /** Number of real Taiwan corridors in the build catalog for [world]. */
+    /** Number of real lines in the build catalog for [world]'s map. */
     @JvmStatic external fun catalogCount(world: Long): Int
 
     /**

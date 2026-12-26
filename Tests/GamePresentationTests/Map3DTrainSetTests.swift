@@ -292,8 +292,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : meitetsu2200 ? 3.9...4.6
                     // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
-                    // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
-                    : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.87 m (decision 2228).
+                    : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.95
                     // Decision 1554: both middle cars carry a PT48 raised to 4.70 m.
                     // Decision 1588: the 2610's cars 2 and 4 raise PT42s to 4.70 m, cars 1 and 3 reach 4.03 m.
                     : [Map3DKintetsu5200.key, Map3DKintetsu5200.key + "Far",
