@@ -130,6 +130,22 @@ internal class NewYearFireworkScene3DBatch {
         if (clockSec.isFinite()) listen(mode, stages, eye, camera, epochMillis, clockSec)
     }
 
+    /**
+     * [update] for an opening's celebration (decision 2223), by day too. It is as
+     * large as the camera was far when it began, so it is drawn from any distance;
+     * its shells are heard as the New Year's are.
+     */
+    fun updateCelebration(
+        celebration: FireworkCelebration, epochMillis: Long, clockSec: Double, lights: Float,
+        camera: SpeedSense3D.Eye, tier: Map3DRideTier? = null,
+    ) {
+        clear()
+        keepTime(epochMillis)
+        val eye = FireworkPoint(camera.x, camera.y, camera.z)
+        draw(Map3DNewYearFireworks.writeCelebration(celebration, eye, epochMillis, lights, tier, sparks), eye, Double.MAX_VALUE)
+        if (clockSec.isFinite()) hear(celebration.shellsAt(epochMillis), eye, camera, epochMillis, clockSec)
+    }
+
     private fun clear() {
         vertexCount = 0
         indexCount = 0
@@ -153,7 +169,7 @@ internal class NewYearFireworkScene3DBatch {
 
     // region The mesh
 
-    private fun draw(count: Int, eye: FireworkPoint) {
+    private fun draw(count: Int, eye: FireworkPoint, range: Double = RANGE_METRES) {
         val into = vertices
         into.clear()
         for (spark in 0 until count) {
@@ -166,7 +182,7 @@ internal class NewYearFireworkScene3DBatch {
             // the sky. It goes out by growing small, its face as the light is.
             val radius = sparks[at + 3] / 2 * sqrt(light)
             // `!`: what is not a number is left out as well.
-            if (!(radius > 0f) || !(distance(x - eye.x, y - eye.y, z - eye.z) <= RANGE_METRES)) continue
+            if (!(radius > 0f) || !(distance(x - eye.x, y - eye.y, z - eye.z) <= range)) continue
             val hot = WHITE_HOT * light
             write(into, x, y, z, radius, colour(sparks[at + 4], sparks[at + 5], sparks[at + 6], hot))
             grow(x, y, z, radius)
@@ -218,20 +234,28 @@ internal class NewYearFireworkScene3DBatch {
         mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, camera: SpeedSense3D.Eye, epochMillis: Long, clockSec: Double,
     ) {
         for (stage in Map3DNewYearFireworks.playing(mode, stages, eye)) {
-            for (shell in Map3DNewYearFireworks.shells(mode, stage, epochMillis)) {
-                val age = epochMillis - shell.bloomMillis
-                if (age < 0 || age >= Map3DNewYearFireworks.BOOM_MEMORY) continue
-                val metres = shell.bloom.distanceTo(eye)
-                if (!(metres <= RANGE_METRES)) continue
-                // Full: the next frame gives it, as it is not marked as heard.
-                if (cueCount == MOST_CUES) return
-                val key = key(shell)
-                if (key in heard) continue
-                heard[nextHeard] = key
-                nextHeard = (nextHeard + 1) % MOST_HEARD
-                cues[cueCount++].set(clockSec - age / 1_000.0, metres, pan(camera, shell.bloom), 1.0, shell.pattern)
-            }
+            if (!hear(Map3DNewYearFireworks.shells(mode, stage, epochMillis), eye, camera, epochMillis, clockSec)) return
         }
+    }
+
+    /** Gives the boom of each of [shells] that has just opened; false once there is no room for more. */
+    private fun hear(
+        shells: List<FireworkShell>, eye: FireworkPoint, camera: SpeedSense3D.Eye, epochMillis: Long, clockSec: Double,
+    ): Boolean {
+        for (shell in shells) {
+            val age = epochMillis - shell.bloomMillis
+            if (age < 0 || age >= Map3DNewYearFireworks.BOOM_MEMORY) continue
+            val metres = shell.bloom.distanceTo(eye)
+            if (!(metres <= RANGE_METRES)) continue
+            // Full: the next frame gives it, as it is not marked as heard.
+            if (cueCount == MOST_CUES) return false
+            val key = key(shell)
+            if (key in heard) continue
+            heard[nextHeard] = key
+            nextHeard = (nextHeard + 1) % MOST_HEARD
+            cues[cueCount++].set(clockSec - age / 1_000.0, metres, pan(camera, shell.bloom), 1.0, shell.pattern)
+        }
+        return true
     }
 
     // endregion
@@ -295,7 +319,7 @@ internal class NewYearFireworkScene3DBatch {
         private fun distance(x: Double, y: Double, z: Double): Double = sqrt(x * x + y * y + z * z)
 
         /** One shell's own number: the same in every frame, another for every other shell. */
-        private fun key(shell: FireworkShell): Long = (shell.salvo * 64 + shell.show.ordinal) * 8 + shell.index
+        private fun key(shell: FireworkShell): Long = (shell.salvo * 64 + (shell.show?.ordinal ?: 63)) * 16 + shell.index
 
         /** sRGB as the material reads it, red in the lowest byte, [hot] of the way to white. */
         private fun colour(red: Float, green: Float, blue: Float, hot: Float): Int {

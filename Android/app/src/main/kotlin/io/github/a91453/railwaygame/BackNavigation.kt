@@ -8,6 +8,9 @@ enum class HudPanel {
 
     /** Decision 2034: the network's records, and the postcard of it. */
     RECORDS, POSTCARD,
+
+    /** Decision 2223: the goals, and the opening festival's card. */
+    GOALS,
 }
 
 /** Low-frequency UI state only. A dialog takes window focus away from the game. */

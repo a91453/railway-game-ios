@@ -279,7 +279,8 @@ public enum QuadSceneLayoutRegistry {
     }
 
     /// Deterministic 64-bit FNV-1a signature for `world`'s active quad groups,
-    /// including member edge topology/splits and covered station platforms.
+    /// including member edge topology/splits, covered station platforms and
+    /// which covered stations are signal stations.
     ///
     /// Strictly `0` for non-quad worlds (O(1) fast path); guaranteed non-zero
     /// when at least one quad spec is active in `world`.
@@ -348,6 +349,10 @@ public enum QuadSceneLayoutRegistry {
             }
             mix(UInt64(bitPattern: plat.start))
             mix(UInt64(bitPattern: plat.end))
+        }
+        // Decision 2205: a signal station has no platform to draw.
+        for station in world.stations where station.isSignal && coveredStations.contains(station.id) {
+            mix(UInt64(bitPattern: Int64(station.id.rawValue)))
         }
         return h == 0 ? 1 : h
     }

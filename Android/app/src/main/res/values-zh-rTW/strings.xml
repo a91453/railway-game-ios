@@ -71,7 +71,7 @@
     <string name="camera_desc_map_centre">這張地圖的正中央</string>
     <string name="camera_desc_train">鎖定線上行駛列車即時跟拍</string>
     <string name="camera_gesture_hint">單指／觸控筆旋轉視角 · 雙指或滾輪縮放 · 雙指拖曳平移 · 兩指並排往上推，平視天際線</string>
-    <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · E 建設 · L/P/T/B/C/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
+    <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · E 建設 · L/P/T/B/G/C/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
 
     <string name="panel_trains_title">線上列車</string>
     <string name="panel_trains_subtitle">點選任一列車即刻進入 3D 跟車</string>
@@ -790,4 +790,47 @@
     <string name="postcard_light">淺色</string>
     <string name="postcard_dark">深色</string>
     <string name="postcard_share_failed">明信片沒有分享出去，請再試一次。</string>
+
+    <!-- Decision 2223: the goals and the opening festival. -->
+    <string name="panel_goals_title">目標</string>
+    <string name="panel_goals_subtitle">鐵路的下一步</string>
+    <string name="goals_open_action">查看目標</string>
+    <string name="goals_next_heading">下一步</string>
+    <string name="goals_none">「經營模式」的遊戲才有下一步。</string>
+    <string name="goals_all_done">每一步都完成了。</string>
+    <string name="goals_done">已完成</string>
+    <string name="goals_progress_fmt">%1$d／%2$d</string>
+    <string name="next_first_line_title">開第一條線</string>
+    <string name="next_first_line_hint">點「建設」，挑一條真實路線收購。</string>
+    <string name="next_profitable_day_title">有一天營運有賺錢</string>
+    <string name="next_profitable_day_hint">每天午夜結算：票收進來，營運成本、人事與電費出去。</string>
+    <string name="next_second_line_title">開第二條線</string>
+    <string name="next_second_line_hint">接到另一個城鎮，或沿途人多的地方。</string>
+    <string name="next_second_train_title">讓一條線跑兩列車</string>
+    <string name="next_second_train_hint">點「路線」，選一條路線再增購列車。</string>
+    <string name="next_transfer_station_title">一座兩條路線都停的車站</string>
+    <string name="next_transfer_station_hint">收購一條會停靠現有車站的路線，乘客就能在那裡轉車。</string>
+    <string name="opening_header_fmt">開業紀念祭 %1$s</string>
+    <string name="opening_greeting_title">全線開業！</string>
+    <string name="opening_greeting_body">謝謝你來搭車。完成三項任務，一起慶祝開業。</string>
+    <string name="opening_badges_fmt">已獲得徽章：%1$d／%2$d</string>
+    <string name="opening_first_run_title">首航剪綵</string>
+    <string name="opening_first_run_how">讓一條路線有列車準點行駛。</string>
+    <string name="opening_first_run_badge">1.0 創始站長</string>
+    <string name="opening_drive_title">運轉士初體驗</string>
+    <string name="opening_drive_how">在 3D 地圖跟著列車走。</string>
+    <string name="opening_drive_badge">開業運轉士</string>
+    <string name="opening_stamps_title">沿線名勝印章客</string>
+    <string name="opening_stamps_how">在 3D 地圖讓台北 101 這類地標入鏡，再隱藏介面。</string>
+    <string name="opening_stamps_badge">開業印章客</string>
+    <string name="opening_done_fmt">已完成：%1$s</string>
+    <string name="opening_not_done">尚未完成</string>
+    <string name="opening_footer">任務不分先後。徽章留在這台裝置上，開新遊戲也還在。</string>
+    <string name="opening_fireworks_action">施放開業慶祝煙火</string>
+    <string name="opening_fireworks_need_decorations">在設定開啟「節慶裝飾」就能看煙火。</string>
+    <string name="opening_fireworks_need_animations">裝置關閉動畫時不施放煙火。</string>
+    <string name="opening_fireworks_need_power">省電低畫質 3D 模式不施放煙火。</string>
+    <string name="opening_fireworks_need_colour">關閉「白模俯瞰」就能看煙火。</string>
+    <string name="opening_badge_earned_fmt">獲得徽章：%1$s</string>
+    <string name="opening_announcement">全線開業了！1 月 31 日前，「目標」裡有三項開業任務，完成就能拿到徽章。</string>
 </resources>

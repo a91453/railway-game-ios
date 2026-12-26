@@ -296,7 +296,7 @@ public enum AttractionCatalog {
         Spot("hk09", "車公廟", "Che Kung Temple", .temple, 300, 22.37331, 114.18300),
         // Way 319658451, on Hollywood Road.
         Spot("hk10", "文武廟", "Man Mo Temple", .temple, 300, 22.28396, 114.15009),
-        // The clock tower of the 3D map's landmarks (decision 791), beside the Cultural Centre.
+        // The clock tower of the 3D map's landmarks (decision 2220), beside the Cultural Centre.
         Spot("hk11", "尖沙咀鐘樓", "Tsim Sha Tsui Clock Tower", .landmark, 350, 22.29358, 114.16954),
         // Way 998741825, before the Convention Centre (decision 791).
         Spot("hk12", "金紫荊廣場", "Golden Bauhinia Square", .landmark, 300, 22.28425, 114.17385),

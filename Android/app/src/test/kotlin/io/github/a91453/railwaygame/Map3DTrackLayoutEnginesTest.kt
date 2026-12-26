@@ -243,7 +243,7 @@ class Map3DTrackLayoutEnginesTest {
             "QuadTrackCoreTypes.swift" to "4c438e2c7ef5fdde684b36b4731c5129fa99766892f2b3d8ff2eeb6d9fc9cb33",
             "Map3DTrackLayout.swift" to "9d571145362f37a8f5bcad3f0bcf37f2ae3ace6e5c6ca4b85c1bc5d2e04333cf",
             "QuadVehiclePose.swift" to "320ad9429b24cecc4a069e01f00c135e0e4cef4525641d0e831751d8a8807d65",
-            "QuadSceneLayout.swift" to "f4a164010e2b62869f81078ed50da138984e4cf7c4767e3669bd17d9eef07bb1",
+            "QuadSceneLayout.swift" to "ebcd41fa009316466579247c5fa1d30897b866bdb3df8088824a7c37ae396287",
         )
         val folder = StringsAndWiringTestSources.repositoryFile("Sources/Map3DTrackLayout/QuadSceneLayout.swift").parentFile
         assertEquals("every file of the target is ported", locks.keys, checkNotNull(folder?.list()).toSet())
@@ -594,7 +594,7 @@ class Map3DTrackLayoutEnginesTest {
                 )
             }
         }
-        golden(lines, 1_192, "ace46c2e7fc19c20a44200dfa90dbec504b4ea777c9a9db8d40f1093299ad98e")
+        golden(lines, 1_192, "459be6bae8050da680e79ea43e9196275d039a01f37a1a848be71c65da50b81f")
     }
 
     @Test
@@ -785,13 +785,15 @@ class Map3DTrackLayoutEnginesTest {
             PlatformSolver.solvePlatforms(listOf(spec), QuadSceneLayoutEngine.World(quad.network, stations), 0.0, 0.0)
         val x = PlatformFace("x", quad.tracks[1][0])
 
-        // Making its station a signal station takes the platform away, and the signature does not see it.
+        // Making its station a signal station takes the platform away, and the signature changes (decision 2205).
         val one = spec("i0", listOf(x))
         val signal = quad.stations.map { it.copy(isSignal = true, operationMode = StationOperationMode.CLOSED) }
         assertEquals(listOf(1, 0), listOf(solve(one).size, solve(one, signal).size))
-        for (stations in listOf(quad.stations, signal)) {
-            assertEquals(0x2e8243dcb4d7a442uL, Registry.signature(QuadSceneLayoutEngine.World(quad.network, stations, listOf(one))))
-        }
+        fun signature(stations: List<Station>) = Registry.signature(QuadSceneLayoutEngine.World(quad.network, stations, listOf(one)))
+        assertEquals(0x2e8243dcb4d7a442uL, signature(quad.stations))
+        assertNotEquals(signature(quad.stations), signature(signal))
+        // Another station's, which the scene draws nothing of, leaves it as it was.
+        assertEquals(signature(quad.stations), signature(quad.stations.mapIndexed { i, it -> if (i == 0) it else signal[i] }))
         // Two side platforms of one name and length are taken for one, whatever their edges.
         assertEquals(listOf("x"), solve(spec("same", listOf(x), listOf(PlatformFace("y", quad.tracks[2][0])))).map { it.openEdges.single().faceID })
         // An open face the station has no platform on opens along the other's.

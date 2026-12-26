@@ -562,6 +562,23 @@ final class QuadLayoutParityTests: XCTestCase {
         let k4 = try XCTUnwrap(keyAfterWorldPlatEdit)
         XCTAssertNotEqual(k4.quadSignature, k3.quadSignature, "world TrackPlatform change must invalidate cache even with identical spec")
 
+        // Decision 2205: making its station a signal station takes the platform
+        // away, so it invalidates the cache too; an ordinary station again, the
+        // platform and the signature are back.
+        try box.world.setStationSignal(station.id, to: true)
+        let (countsSignal, keySignal) = QuadSceneLayoutRegistry.$injected.withValue([platformSpec]) {
+            let counts = fetchMeshCounts()
+            return (counts, box.cachedScene3DKey)
+        }
+        XCTAssertNotEqual(try XCTUnwrap(keySignal).quadSignature, k4.quadSignature, "a signal station must invalidate cache")
+        XCTAssertLessThan(countsSignal.v, countsWithPlat.v, "a signal station has no platform")
+        try box.world.setStationSignal(station.id, to: false)
+        let keyOrdinary = QuadSceneLayoutRegistry.$injected.withValue([platformSpec]) {
+            _ = fetchMeshCounts()
+            return box.cachedScene3DKey
+        }
+        XCTAssertEqual(try XCTUnwrap(keyOrdinary).quadSignature, k4.quadSignature)
+
         // Splitting a member edge (remove + split via midpoint node) also invalidates signature.
         try box.world.removeTrackEdge(edges[3])
         let keyAfterEdgeChange = QuadSceneLayoutRegistry.$injected.withValue([platformSpec]) {

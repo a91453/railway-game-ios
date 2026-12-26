@@ -40,12 +40,14 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-shin-suizenji",
             // Decision 1808: JR Aso Station (Map3DAsoStationTests).
             "jp-station-aso",
+            // Decision 2226: JR Yufuin Station (Map3DYufuinStationTests).
+            "jp-station-yufuin",
             // Decision 2121: Nankai's Wakayamashi (Map3DWakayamashiStationTests).
             "jp-station-wakayamashi",
             // Decision 2081: JR Maibara Station (Map3DMaibaraStationTests).
             "jp-station-maibara",
             // Decision 2129: JR Tokuyama Station (Map3DTokuyamaStationTests).
-            "jp-station-tokuyama",
+            "jp-station-tokuyama", "jp-station-yufuin",
             // Decision 2225: JR Sendai Station in Kagoshima (Map3DSendaiKyushuStationTests).
             "jp-station-sendai", "jp-station-sendai-grounds",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
@@ -82,10 +84,13 @@ final class Map3DStationLandmarksTests: XCTestCase {
         // Its own platforms stay; every other station's are cut for the game's.
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
                        ["jp-station-maibara", "jp-station-tokuyama", "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai",
-                        "jp-station-sendai-grounds"])
+                        "jp-station-sendai-grounds", "jp-station-yufuin"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DYufuinStation.registration.station?.railHeight)
+        XCTAssertEqual(Map3DYufuinStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DYufuinStation.registration.station?.maxShift, 0)
         XCTAssertNil(Map3DWakayamashiStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DWakayamashiStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none)
         XCTAssertEqual(Map3DWakayamashiStation.registration.station?.maxShift, 0)
@@ -136,7 +141,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
             "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso", "jp-station-maibara",
-            "jp-station-tokuyama", "jp-station-sendai", "jp-station-sendai-grounds",
+            "jp-station-tokuyama", "jp-station-yufuin", "jp-station-sendai", "jp-station-sendai-grounds",
             "tw-station-kaohsiung-c11-love-pier",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {

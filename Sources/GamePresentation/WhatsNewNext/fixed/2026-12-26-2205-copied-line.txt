@@ -1,0 +1,2 @@
+en: Copying a line now keeps its code and how long its trains stop at stations.
+zh: 複製路線時，路線代碼與停站時間會一起帶過去。
