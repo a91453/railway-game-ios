@@ -69,18 +69,40 @@ internal class RealLineAcquisitionSession {
         shown = null
     }
 
-    fun acquireRealLine(offer: Offer, world: GameWorld, env: Build.Environment): GameErrorOutcome<Handover> {
-        val plan = offer.acquisition ?: return GameErrorOutcome.Refused(offer.error ?: GameError.InvalidAcquisition)
+    /** Buys [offers] one after another on copies of [world]; the first refusal refuses them all. */
+    fun purchase(offers: List<Offer>, world: GameWorld, env: Build.Environment): GameErrorOutcome<Handover> {
         val today = Build.startsToday(world.clock.now)
-        val purchase = offer.trial?.built(plan, world) ?: when (val result = Build.build(plan, world, env)) {
-            is GameErrorOutcome.Done -> result.value
-            is GameErrorOutcome.Refused -> return result
-        }
         val owned = world.mapExpansion?.owned.orEmpty().toSet()
-        val newTiles = purchase.world.mapExpansion?.owned.orEmpty().filterNot { it in owned }
-        val acquired = RealLineAcquisitionText.Acquired(plan, purchase.line, today)
-        lastLineAcquired = acquired
-        shown = null
-        return GameErrorOutcome.Done(Handover(purchase, acquired, newTiles, plan.stops.map { it.at }))
+        val prices = mutableListOf<Build.Price>()
+        val acquired = mutableListOf<RealLineAcquisitionText.Acquired>()
+        val points = mutableListOf<CatalogPlanPoint>()
+        var after = world
+        for ((i, offer) in offers.withIndex()) {
+            val plan = offer.acquisition ?: return GameErrorOutcome.Refused(offer.error ?: GameError.InvalidAcquisition)
+            if (i > 0) env.readLand(after)
+            val purchase = offer.trial?.built(plan, after) ?: when (val result = Build.build(plan, after, env)) {
+                is GameErrorOutcome.Done -> result.value
+                is GameErrorOutcome.Refused -> return result
+            }
+            after = purchase.world
+            prices += purchase.price
+            acquired += RealLineAcquisitionText.Acquired(plan, purchase.line, today)
+            points += plan.stops.map { it.at }
+        }
+        val first = acquired.firstOrNull() ?: return GameErrorOutcome.Refused(GameError.InvalidAcquisition)
+        val price = prices.reduce { a, b -> Build.Price(a.land + b.land, a.building + b.building, a.trains + b.trains, a.riders + b.riders) }
+        return GameErrorOutcome.Done(Handover(
+            Build.Purchase(after, first.line, price), first.copy(with = acquired.drop(1)),
+            after.mapExpansion?.owned.orEmpty().filterNot { it in owned }, points,
+        ))
     }
+
+    /** The purchase is in the game: the card gives way to what was bought. */
+    fun bought(handover: Handover) {
+        lastLineAcquired = handover.acquired
+        shown = null
+    }
+
+    fun acquireRealLine(offer: Offer, world: GameWorld, env: Build.Environment): GameErrorOutcome<Handover> =
+        purchase(listOf(offer), world, env).also { if (it is GameErrorOutcome.Done) bought(it.value) }
 }

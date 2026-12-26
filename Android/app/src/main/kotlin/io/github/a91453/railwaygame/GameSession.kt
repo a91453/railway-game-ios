@@ -262,7 +262,7 @@ internal class FollowedTrainTracker {
  * what changed when the app leaves the screen ([autosaveIfChanged]) and once
  * more when it closes.
  */
-class GameSession(
+class GameSession internal constructor(
     private val save: () -> ByteArray,
     initialSpeed: Speed = Speed.X10,
     private val initialAdvanceTicks: Int = 0,
@@ -272,6 +272,8 @@ class GameSession(
     /** The autosave's name in the player's language, read when it is written. */
     private val autosaveName: () -> String = { "Autosave" },
     private val saveBridge: SaveBridge = NativeSaveBridge,
+    /** Decision 2214: the map's real railways; `null` while no map brings any, and none is for sale. */
+    realLineSource: RealLineSource? = null,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -509,6 +511,47 @@ class GameSession(
     fun setRealLineCardOpen(open: Boolean) {
         _speed.value = realLineCardPause.cardChanged(open, _speed.value)
         wakeLoop()
+        // Decision 2214: what is for sale is worked out when the player comes to look.
+        enqueueCommand { ctx -> if (open) realLineDesk.look(ctx.world) else realLineDesk.close() }
+    }
+
+    /** Decision 2214: buying real lines; the long work runs on a thread that ends when there is none. */
+    private val realLineDesk = RealLineDesk(
+        realLineSource, saveBridge,
+        background = { work -> thread(name = "RealLines", isDaemon = true) { work() } },
+        post = { answer -> enqueueCommand { answer() } },
+    )
+    internal val realLines: StateFlow<RealLineDesk.State> = realLineDesk.state
+
+    internal fun offerRealLines(bundle: List<RealLineAcquisitionEngine.RealBranchLine>) = enqueueCommand { ctx ->
+        realLineDesk.offer(ctx.world, bundle, ctx.mapRevision)
+    }
+
+    internal fun closeRealLineOffer() = enqueueCommand { realLineDesk.close() }
+
+    internal fun dismissRealLineAcquired() = enqueueCommand { realLineDesk.dismissAcquired() }
+
+    /** Lets go of the worlds built for the prices shown, where the device has no room for them. */
+    fun memoryRunsShort(tier: DeviceMemoryTier) = enqueueCommand { realLineDesk.memoryRunsShort(tier) }
+
+    /** Buys the lines on the card, first borrowing what is short when [borrowing]. */
+    internal fun acquireRealLines(borrowing: Boolean) = enqueueCommand { ctx ->
+        val bought = realLineDesk.acquire(ctx.world, borrowing) ?: return@enqueueCommand
+        // The same game with the line in it, not another save: what the player follows and has open stays.
+        GameCoreNative.free(ctx.world)
+        ctx.world = bought.world
+        ctx.appliedSpeed = null
+        unsaved.markPlayerChange()
+        ctx.analysis.clear()
+        trainLinesDue = true
+        rebuildWorldGeometry(ctx)
+        refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        readScreenDoors(ctx.world)
+        emitFeedback(
+            FeedbackKind.LINE_BUILT, FeedbackTone.SUCCESS,
+            subject = (listOf(bought.acquired) + bought.acquired.with).joinToString("・") { it.name }, amountCents = bought.price.amount,
+        )
+        realLineDesk.look(ctx.world)
     }
 
     /** Selects a line index to stream detailed stop, dispatch & train status for (~1 Hz + immediate). */
@@ -965,6 +1008,7 @@ class GameSession(
         GameCoreNative.free(ctx.world)
         ctx.world = newWorld
         ctx.appliedSpeed = null
+        realLineDesk.worldChanged()
         selectedLineIndex = null
         selectedStationIndex = null
         followTracker.followTrain(null)

@@ -388,6 +388,8 @@ fun BuildPanelLeaf(
             )
         }
 
+        RealLineSalesSection()
+
         if (filtered.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),

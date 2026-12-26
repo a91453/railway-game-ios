@@ -317,9 +317,13 @@ internal object RealLineAcquisitionEngine {
                 else -> null
             }
             "kitakyushumonorail:KM" -> if (end && name == "小倉") listOf(Loop(-14.142 * METRE, 1)) else null
-            "jrkyushu:NS" -> if (end && name == "延岡") listOf(
-                Loop(inner, 1), Loop(-inner, 1), Loop(2 * inner, 2), Loop(-2 * inner, 2), Loop(3 * inner, 3),
-            ) else null
+            // Decision 2224: Nobeoka's loops lie as the real station's, one west of the main track
+            // and four east of it. The line runs south, so west is its right and positive. Swift's
+            // table still has decision 1147's until its own change of 2224 reaches main; the two
+            // must then be compared again (NOBEOKA_BEFORE_2224 in RealLineAcquisitionEngineTest).
+            "jrkyushu:NS" -> if (end && name == "延岡") {
+                listOf(Loop(between, 1)) + listOf(11, 17, 23, 29).mapIndexed { i, m -> Loop(-m * METRE, i + 1) }
+            } else null
             "kyushushinkansen:NK" -> when {
                 !end -> null
                 name == "長崎" -> terminal()

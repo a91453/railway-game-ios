@@ -588,7 +588,15 @@ internal object RealLineAcquisitionPlanning {
         }
     }
 
-    fun offer(world: GameWorld, line: Engine.RealBranchLine, environment: Build.Environment, geo: Geography): Offer {
+    /** Lays [line] out; refused by the track it left when it was removed, once more with that taken up (decision 528). */
+    fun offer(world: GameWorld, line: Engine.RealBranchLine, environment: Build.Environment, geo: Geography): Offer =
+        RealLineAcquisitionRebuild.offer(world, line, environment, landCheckOnly = false) { on, whereItStood ->
+            laidOffer(on, line, environment, geo, whereItStood)
+        }
+
+    private fun laidOffer(
+        world: GameWorld, line: Engine.RealBranchLine, environment: Build.Environment, geo: Geography, whereItStood: Boolean,
+    ): Offer {
         val sites = geo.depotCatalog?.bought(line.runsID, true, world.blockSections) ?: geo.depots
         val simple = geo.depotCatalog?.sites(line.runsID) ?: geo.depots
         val inputs = Offers.Inputs(
@@ -596,9 +604,9 @@ internal object RealLineAcquisitionPlanning {
             hasSecondLead = sites.any { it.traced?.secondLead != null },
             optionalDepot = simple.isNotEmpty() && simple.all { it.beyond == null && !it.endsCountedWithIt },
             hasHost = line.after != null, hasPlatformEnds = geo.stations.values.any { it.ends != null },
-            sharesIslands = geo.islands.isNotEmpty(),
+            hasTrackLeft = RealLineAcquisitionRebuild.left(world, line) != null, sharesIslands = geo.islands.isNotEmpty(),
         )
-        return offer(world, line, environment, inputs) { drawing(world, line, geo, it) }
+        return offer(world, line, environment, inputs, Offers.Options(whereItStood = whereItStood)) { drawing(world, line, geo, it) }
     }
 
     fun offer(

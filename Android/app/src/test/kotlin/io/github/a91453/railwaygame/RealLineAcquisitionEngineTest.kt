@@ -18,6 +18,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RealLineAcquisitionEngineTest {
+    private companion object {
+        /** Decision 1147's table, which Swift's `RealLineAcquisition.swift` still has. */
+        val NOBEOKA_BEFORE_2224 = listOf(6 to 1, -6 to 1, 12 to 2, -12 to 2, 18 to 3).map { (m, level) -> Engine.Loop(m * Engine.METRE, level) }
+    }
+
     @Test fun swift644JoiningRingAndMountainCrossings() {
         val output = buildString {
             val stops = listOf("A", "B", "C", "D")
@@ -310,7 +315,9 @@ class RealLineAcquisitionEngineTest {
                     rulingGrade.toBits(), stationLayout.ends(line).endLevels, overtakeStations.joinToString("/"),
                 )
                 for (name in names) {
-                    val loops = Engine.realLoops(system, network, name, short)
+                    val own = Engine.realLoops(system, network, name, short)
+                    // The Swift this was compared with has Nobeoka as before decision 2224.
+                    val loops = if (id == "jrkyushu:NS" && short && name == "延岡") NOBEOKA_BEFORE_2224 else own
                     val layout = stationLayout.ends(line, name)
                     row(
                         name, platformLength(true, name), layout.endLevels, layout.reach(3).toInt(), layout.ramp(2).toInt(),
@@ -333,6 +340,41 @@ class RealLineAcquisitionEngineTest {
             row(at.joinToString(",") { it.along.toInt().toString() }, lengths.joinToString(","))
         }
         assertEquals("2b5c6539fbc47d20ce2f2d47723e308687d94ccb6ea09a0030993ca266dc6064", sha(output.toString().toByteArray()))
+    }
+
+    /**
+     * Decision 2224: the main track, one loop 5 m west and four 11, 17, 23 and 29 m east. The Nippo
+     * Line runs south, so its right is west; world y grows southward.
+     */
+    @Test fun nobeokaStandsItsLoopsAsTheRealStation() {
+        val loops = requireNotNull(Engine.realLoops("jrkyushu", "NS", "延岡", true))
+        assertEquals(listOf(5.0, -11.0, -17.0, -23.0, -29.0), loops.map { it.offset / Engine.METRE })
+        assertEquals(listOf(1, 1, 2, 3, 4), loops.map { it.level })
+        assertTrue(loops.none { it.second })
+        assertEquals(NOBEOKA_BEFORE_2224.size, loops.size)
+        assertNull(Engine.realLoops("jrkyushu", "NS", "延岡", false))
+
+        val names = listOf("市棚", "延岡", "南延岡")
+        val line = Engine.overseasLines.first { it.system == "jrkyushu" && it.network == "NS" }.line(names)
+        val x = 200000.0
+        val stations = names.mapIndexed { i, name ->
+            Stations.Data(CatalogWorldVector(x, 100000.0 + i * 300000), if (name == "延岡") 6 else 2)
+        }
+        val layout = Stations.LayoutInput(line, stations, true, true, false)
+        val path = Geometry.Path(listOf(CatalogWorldVector(x, 0.0), CatalogWorldVector(x, 800000.0)))
+        val positions = requireNotNull(layout.positions(path, true))
+        val junctions = requireNotNull(Laying.junctions(layout, positions, emptySet(), Laying.Connections()))
+        val tracks = requireNotNull(Laying.tracks(
+            layout, path, positions, junctions, false, emptyList(), 0.025, Geometry.LevelRise(0),
+        ) { null })
+        val stands = tracks.platforms.filter { it.stop == 1 }.map { platform ->
+            val piece = tracks.pieces[platform.at.piece]
+            val i = piece.distances.indexOfLast { it <= platform.at.distance }.coerceIn(0, piece.nodes.lastIndex - 1)
+            // The platform's stretch lies straight beside the main track: both its ends stand as far off.
+            assertEquals(piece.nodes[i].x, piece.nodes[i + 1].x)
+            (x - piece.nodes[i].x) / Engine.METRE
+        }
+        assertEquals(listOf(-29.0, -23.0, -17.0, -11.0, 0.0, 5.0), stands.sorted())
     }
 
     @Test fun connectedTilesOnly() {
@@ -408,7 +450,7 @@ class RealLineAcquisitionEngineTest {
         assertNull(walk(tracks.keys - TrackEdgeID(4)))
     }
 
-    private object FlatMap : Build.Environment {
+    internal object FlatMap : Build.Environment {
         override fun buyTile(world: GameWorld, tile: ZoningTile) = error("No expansion")
         override fun readLand(world: GameWorld) = Unit
         override fun readGround(world: GameWorld, points: List<CatalogPlanPoint>) = GameErrorOutcome.Done(Unit)
@@ -519,6 +561,12 @@ class RealLineAcquisitionEngineTest {
             GameWorldEngine.LineID(1), "A", null, "B", "C", 3, 1250, 1, 7, true, false,
         )
         val text = RealLineAcquisitionText(AdvisorLanguage.TRADITIONAL_CHINESE)
+        assertEquals("今天首班車起由你經營", text.handoverText(true))
+        assertEquals("明天首班車起由你經營", text.handoverText(false))
+        // Decision 603: the Xiaobitan Branch is laid as a single track, the Xinbeitou one as two.
+        assertEquals(listOf(false, true), listOf("G_XBT", "R_XBT").map { network ->
+            Engine.urbanLines.first { it.network == network }.line(listOf("A", "B")).isDoubleTrack
+        })
         assertEquals("3 站、1.2 公里、1 列車", text.sizeText(acquired))
         assertEquals("真實班次：平日 14 班", text.timetableText(acquired.copy(with = listOf(acquired))))
         val japanese = RealLineAcquisitionText(AdvisorLanguage.JAPANESE)

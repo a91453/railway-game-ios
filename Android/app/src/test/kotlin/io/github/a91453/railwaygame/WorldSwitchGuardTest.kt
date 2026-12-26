@@ -291,6 +291,9 @@ class WorldSwitchGuardTest {
         assertEquals(2, Regex("""saveFirst = saveFirstAs\?\.let \{ name -> \{ saveBeforeSwitch\(ctx, name\) \} \}""").findAll(session).count())
         assertTrue(session.contains("fun needsConfirmBeforeSwitch(): Boolean = unsaved.switchGuard == WorldSwitchGuard.CONFIRM"))
         // What the player does counts as theirs; a tick of the clock does not.
-        assertEquals(6, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
+        assertEquals(7, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
+        // Decision 2214: a real line bought is one of them, once GameCore has taken it.
+        val bought = session.substringAfter("internal fun acquireRealLines(").substringBefore("\n    }\n")
+        assertTrue(bought.indexOf("?: return@enqueueCommand") in 0 until bought.indexOf("unsaved.markPlayerChange()"))
     }
 }

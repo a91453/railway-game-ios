@@ -3,14 +3,141 @@ package io.github.a91453.railwaygame
 import io.github.a91453.railwaygame.GameWorldEngine.GameWorld
 import io.github.a91453.railwaygame.GameWorldOperationsEngine as Ops
 import io.github.a91453.railwaygame.RealLineAcquisitionBuild as Build
+import io.github.a91453.railwaygame.RealLineAcquisitionEngine as Engine
 import io.github.a91453.railwaygame.RealLineAcquisitionEngine.RealBranchLine
 import io.github.a91453.railwaygame.RealLineAcquisitionPlanning as Planning
 import io.github.a91453.railwaygame.RealLineAcquisitionPlanning.Offer
+import io.github.a91453.railwaygame.RealLineJoiningEngine.SharedCorridorSpec
 import kotlin.math.abs
 
 internal object RealLineAcquisitionRebuild {
-    /** Already excludes edges used by other services, as in RealLineClearing.left. */
+    /** Without the edges a line or train still runs over ([left]). */
     data class Left(val own: List<TrackEdgeID>, val hung: List<TrackEdgeID>, val shared: List<TrackEdgeID>)
+
+    private fun trackLeft(world: GameWorld, realLine: String): List<TrackEdgeID> =
+        world.leftTrack.firstOrNull { it.realLine == realLine }?.edges.orEmpty().filter { world.network.edge(it) != null }
+
+    private fun isBought(world: GameWorld, realLine: String) = world.acquisitions.any { it.realLine == realLine }
+
+    /** The real lines sharing their first stations with [line], either way (`RealLineClearing.sharingLines(of:)`). */
+    fun sharingLines(line: RealBranchLine): List<String> = Engine.urbanLines.flatMap { rail ->
+        val shared = rail.shares ?: return@flatMap emptyList()
+        val one = "${Engine.dataSystem(rail.system)}:${rail.network}"
+        listOfNotNull(shared.takeIf { one == line.id && it != line.id }, one.takeIf { shared == line.id && it != line.id })
+    }.distinct()
+
+    /** Decision 1289: the track removed lines left that had been laid onto another line's between its stations. */
+    private fun corridorTrackLeft(world: GameWorld): Set<TrackEdgeID> = SharedCorridorSpec.DECLARED
+        .filter { it.calls.isEmpty() && !isBought(world, it.line) }.flatMapTo(HashSet()) { trackLeft(world, it.line) }
+
+    /**
+     * For each edge the number of its piece of track: a train on one piece never gets onto another
+     * (`RealLineClearing.pieces(in:)`). What [corridorTrackLeft] finds is pieces of its own.
+     */
+    private fun pieces(world: GameWorld): Map<TrackEdgeID, Int> {
+        val apart = corridorTrackLeft(world)
+        val edges = world.network.edges
+        val meeting = HashMap<TrackNodeID, MutableList<RailwayNetworkEngine.TrackEdge>>()
+        for (edge in edges) for (node in listOf(edge.from, edge.to)) meeting.getOrPut(node) { mutableListOf() }.add(edge)
+        val pieces = HashMap<TrackEdgeID, Int>()
+        var count = 0
+        for (first in edges) {
+            if (first.id in pieces) continue
+            val reached = ArrayDeque(listOf(first))
+            while (reached.isNotEmpty()) {
+                val edge = reached.removeLast()
+                if (edge.id in pieces) continue
+                pieces[edge.id] = count
+                (meeting[edge.from].orEmpty() + meeting[edge.to].orEmpty())
+                    .filterTo(reached) { it.id !in pieces && (it.id in apart) == (edge.id in apart) }
+            }
+            count++
+        }
+        return pieces
+    }
+
+    /**
+     * The edges some line or train runs over (`RealLineClearing.edgesInUse(in:)`): the platforms it
+     * calls at, the ways between its stops, to and from its depots, and the routes it keeps to. A
+     * line whose trains all stand on the track runs only over the pieces they stand on; any other
+     * may yet run anywhere.
+     */
+    fun edgesInUse(world: GameWorld): Set<TrackEdgeID> {
+        val used = HashSet<TrackEdgeID>()
+        val pieces = pieces(world)
+        val ways = RealLineJoiningEngine.ways(world)
+        val memo = ServicePathEngine.PathMemo()
+        fun reach(trains: List<TrainID>): Set<Int>? = trains.map { id ->
+            val at = world.trains.firstOrNull { it.id == id }?.position ?: return null
+            pieces[at.traversal.edge] ?: return null
+        }.toSet().ifEmpty { null }
+        fun within(edge: TrackEdgeID, reach: Set<Int>?): Boolean {
+            val piece = pieces[edge]
+            return reach == null || piece == null || piece in reach
+        }
+        fun platforms(station: StationID, reach: Set<Int>?) =
+            world.network.platforms.filter { it.station == station.rawValue && within(it.edge, reach) }
+        fun call(stations: List<StationID>, reach: Set<Int>?) {
+            for (station in stations.toSet()) platforms(station, reach).mapTo(used) { it.edge }
+        }
+        fun connect(from: StationID, to: StationID, reach: Set<Int>?) {
+            for (platform in platforms(from, reach)) for (direction in TrackEdgeDirection.entries) {
+                val offset = if (direction == TrackEdgeDirection.FORWARD) platform.end
+                else (world.network.lengthOfEdge(platform.edge) ?: 0L) - platform.start
+                val start = EmptyRunPlatPosition(TrackTraversal(platform.edge, direction).toInterlocking(), offset)
+                ServicePathEngine.path(ways, start, to.rawValue, 0L, memo)?.traversals.orEmpty()
+                    .map { TrackEdgeID(it.edge) }.filterTo(used) { within(it, reach) }
+            }
+        }
+        fun bothWays(stops: List<StationID>, reach: Set<Int>?) {
+            for ((from, to) in stops.zipWithNext()) if (from != to) {
+                connect(from, to, reach)
+                connect(to, from, reach)
+            }
+        }
+        for (line in world.lines) {
+            val reach = reach(line.assignedTrains)
+            call(line.stops + line.depots, reach)
+            bothWays(line.stops, reach)
+            for (pattern in line.patterns) bothWays(pattern.calls.mapNotNull(line.stops::getOrNull), reach)
+            for (route in line.routePreferences + line.patterns.flatMap { it.routePreferences }) route.tracks.mapTo(used) { it.edge }
+            for (depot in line.depots) for (end in listOfNotNull(line.stops.firstOrNull(), line.stops.lastOrNull())) {
+                bothWays(listOf(depot, end), reach)
+            }
+        }
+        for (train in world.trains) {
+            val stops = train.timetable.map { it.station }
+            val reach = reach(listOf(train.id))
+            call(stops, reach)
+            bothWays(if (train.timetablePeriod != null && stops.size > 1) stops + stops.first() else stops, reach)
+        }
+        return used
+    }
+
+    /**
+     * Decision 528: the track [line], and the lines sharing its first stations, left when they were
+     * removed, but for what is still run over; `null` for none (`RealLineClearing.left(in:for:)`).
+     * Decision 1289: `hung` is the track of lines laid onto it, still joined to what it left.
+     */
+    fun left(world: GameWorld, line: RealBranchLine): Left? {
+        val mine = trackLeft(world, line.id)
+        val theirs = sharingLines(line).flatMap { trackLeft(world, it) }
+        if (mine.isEmpty() && theirs.isEmpty()) return null
+        val used = edgesInUse(world)
+        val own = mine.filter { it !in used }
+        val hung = LinkedHashSet<TrackEdgeID>()
+        if (own.isNotEmpty()) {
+            fun ends(id: TrackEdgeID) = world.network.edge(id)?.let { listOf(it.from, it.to) }.orEmpty()
+            val nodes = own.flatMapTo(HashSet(), ::ends)
+            for (spec in SharedCorridorSpec.DECLARED) {
+                if (spec.host != line.id || spec.calls.isNotEmpty() || isBought(world, spec.line)) continue
+                val edges = trackLeft(world, spec.line).filter { it !in used && it !in own }
+                if (edges.any { edge -> ends(edge).any(nodes::contains) }) hung += edges
+            }
+        }
+        val shared = theirs.filter { it !in used && it !in own && it !in hung }.distinct()
+        return if (own.isEmpty() && shared.isEmpty()) null else Left(own, hung.toList(), shared)
+    }
 
     fun clear(world: GameWorld, edges: List<TrackEdgeID>): GameErrorOutcome<Unit> {
         val taken = edges.toSet()
@@ -77,11 +204,12 @@ internal object RealLineAcquisitionRebuild {
     }
 
     fun offer(
-        world: GameWorld, line: RealBranchLine, env: Build.Environment, left: Left?, landCheckOnly: Boolean,
+        world: GameWorld, line: RealBranchLine, env: Build.Environment, landCheckOnly: Boolean,
         laying: (GameWorld, Boolean) -> Offer,
     ): Offer {
         val initial = laying(world, false)
-        if (landCheckOnly || initial.acquisition != null || left == null) return initial
+        if (landCheckOnly || initial.acquisition != null) return initial
+        val left = left(world, line) ?: return initial
         val own = left.own + left.hung
         var clearing = own + left.shared
         if (clearing.isEmpty()) return initial

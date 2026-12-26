@@ -503,8 +503,8 @@ class FilamentMap3DScreenDoorsWiringTest {
     @Test fun theSessionReadsThemWhenALineIsBuiltOrAWorldOpens_only() {
         val session = StringsAndWiringTestSources.source("GameSession.kt")
         val read = "readScreenDoors(ctx.world)"
-        assertEquals(3, session.split(read).size - 1)
-        for (start in listOf("    fun buyCatalogLine(", "    private fun swapActiveWorld(", "    private fun run() {\n")) {
+        assertEquals(4, session.split(read).size - 1)
+        for (start in listOf("    fun buyCatalogLine(", "    internal fun acquireRealLines(", "    private fun swapActiveWorld(", "    private fun run() {\n")) {
             val body = body(session, start)
             // The catalog's names are read first: a line built from it is known by them.
             assertTrue(start, body.indexOf("refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)") in 0 until body.indexOf(read))
