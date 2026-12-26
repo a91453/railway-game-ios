@@ -7,14 +7,16 @@ import Map3DMeshData
 /// far, in the same size, doors and formation: a smooth nose and body
 /// measured from photographs, the canopy, its lamps and a solid pilot down
 /// to the rail, and the studio's standard Shinkansen bogies and low-noise
-/// pantograph. Written here by `tools/train-models/glb_to_swift.py`
+/// pantograph. Decision 2272: the nose's back and the eight roofs in the
+/// real train's grey blue, no shape changed. Written here by `tools/train-models/glb_to_swift.py`
 /// (``encoded``, millimetres).
 ///
 /// The real cars' size: the cab cars 27 m and the others 25 m (204 m the
 /// eight), 3.38 m wide and 3.69 m high, on the 1,435 mm gauge, a WPS208
 /// single-arm pantograph (raised to 4.74 m) in its streamlined shield on cars 2 and 7, both
 /// towards the middle of the set. Pale grey with a blue stripe and a
-/// dark grey window band, the long nose's blue top. No company mark,
+/// dark grey window band; the long nose's back and all eight roofs in
+/// one grey blue (``Map3DPalette/shinkansen500RoofBlue``). No company mark,
 /// lettering or number is drawn.
 public enum Map3DShinkansen500 {
     /// The cars the game draws, each with its cab (if it has one) at +x;
@@ -43,18 +45,22 @@ public enum Map3DShinkansen500 {
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: bodySilver, door,
     /// blueBand, windowBand, shieldGrey, steel, dark, glass, headlamp,
-    /// taillamp, rail, insulator, cab_glass. The studio matched each to an
-    /// existing colour from its photographs: the tanks' pale steel for the
+    /// taillamp, rail, insulator, cab_glass, roofBlue. The studio matched
+    /// each but the last to an existing colour from its photographs: the
+    /// tanks' pale steel for the
     /// body and the doors, the canopies' blue, the slate roof tile's dark
     /// grey for the window band, the MTR's roof silver for the gangways'
     /// rims, steel for the pantograph shields and the bogies, dark, the
     /// trains' glass and the game's two lamps; decision 2169: the rails'
     /// steel for the wheels' webs, concrete for the pantograph's
-    /// insulators and the trains' glass again for the cab's: no new colour.
+    /// insulators and the trains' glass again for the cab's; decision 2272:
+    /// the grey blue of the nose's back and the roofs, the one new colour
+    /// (``Map3DPalette/shinkansen500RoofBlue``).
     static let meshPalette: [UInt32] = [
         Map3DPalette.tankSteel, Map3DPalette.tankSteel, Map3DPalette.canopy, Map3DPalette.slateRoofTile,
         Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.dark, Map3DTrainStyle.glass,
         Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
+        Map3DPalette.shinkansen500RoofBlue,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
@@ -93,6 +99,15 @@ public enum Map3DShinkansen500 {
                                 gauge: 1.435),
         ],
         triangles: 1_200...10_400, length: 24.9...27.0)
+}
+
+/// Decision 2272: the 500 series' grey blue (グレイッシュブルー), from behind
+/// the nose's silver lip, round the canopy and along the roofs of all eight
+/// cars. Lighter and greyer than the waist line's ``canopy``; its hue is
+/// that of photographs in daylight. Not in ``Map3DLook``'s kept colours:
+/// the trains are never passed through it.
+extension Map3DPalette {
+    public static let shinkansen500RoofBlue = Map3DColor.rgb(0x84A1D6)
 }
 
 extension Map3DTrainSet {

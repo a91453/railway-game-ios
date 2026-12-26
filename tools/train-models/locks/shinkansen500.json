@@ -52,51 +52,51 @@
       "triangles" : 152
     },
     "set-shinkansen500-car" : {
-      "hash" : "58ded11ce01b8d4e",
+      "hash" : "3540be8b1dc4668e",
       "triangles" : 3988
     },
     "set-shinkansen500-centre" : {
-      "hash" : "bc75837be0e86054",
+      "hash" : "2a7e45d3b04f1918",
       "triangles" : 3752
     },
     "set-shinkansen500-fourth" : {
-      "hash" : "f92704d3b61dd396",
+      "hash" : "a4556d9c72efb682",
       "triangles" : 3874
     },
     "set-shinkansen500-head" : {
-      "hash" : "8f867aaffbe77e5e",
+      "hash" : "f8a789dc181e6af9",
       "triangles" : 10282
     },
     "set-shinkansen500-panto" : {
-      "hash" : "67106fd8dde47fa1",
+      "hash" : "1b5dcc791a68b9fc",
       "triangles" : 4546
     },
     "set-shinkansen500-tail" : {
-      "hash" : "e8b826c4eeb3636c",
+      "hash" : "56e3f50d1575be5f",
       "triangles" : 10282
     },
     "set-shinkansen500Far-car" : {
-      "hash" : "f1c919e25cf5aac1",
+      "hash" : "b48b096bab6097e1",
       "triangles" : 1316
     },
     "set-shinkansen500Far-centre" : {
-      "hash" : "ec2049337b40a455",
+      "hash" : "95f768d6a79f4f59",
       "triangles" : 1240
     },
     "set-shinkansen500Far-fourth" : {
-      "hash" : "b798df9e60c0d75a",
+      "hash" : "ce9fb7b64fb17bb2",
       "triangles" : 1324
     },
     "set-shinkansen500Far-head" : {
-      "hash" : "cc7ebe013d8cc585",
+      "hash" : "cf40fb0b13439a90",
       "triangles" : 3120
     },
     "set-shinkansen500Far-panto" : {
-      "hash" : "b63a00962843fcf8",
+      "hash" : "4cac3cdde49a176f",
       "triangles" : 1516
     },
     "set-shinkansen500Far-tail" : {
-      "hash" : "7348e946be8368f6",
+      "hash" : "459607fd49e333b1",
       "triangles" : 3120
     }
   }
