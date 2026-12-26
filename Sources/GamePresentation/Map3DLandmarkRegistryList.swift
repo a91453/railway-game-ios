@@ -348,6 +348,7 @@ extension Map3DLandmarkRegistry {
         Map3DOunaskoskenSilta.registration,
         Map3DIsahayaMeganebashi.registration,
         Map3DNakatsuCastle.registration,
+        Map3DYilanStation.registration,
         Map3DYufuinStation.registration,
     ]
 }
