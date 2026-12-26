@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-bank-of-china-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-bank-of-china-tower" : {
+      "hash" : "0815f0dd2c61f085",
+      "triangles" : 3498
+    },
+    "hk-landmark-bank-of-china-tower-far" : {
+      "hash" : "ebe81e147f2590ef",
+      "triangles" : 1434
+    }
+  }
+}

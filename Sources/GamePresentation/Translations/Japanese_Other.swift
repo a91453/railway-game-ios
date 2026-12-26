@@ -213,6 +213,7 @@ extension TranslationTable {
 2 islands · 4 tracks	島式 2面4線
 2 sides · 2 tracks	相対式 2面2線
 2-track style	2線ホーム形式
+2020 LiDAR survey	2020年 LiDAR 測量
 2021 Population Census	2021年人口センサス
 24-hour ridership	24時間の利用者推移
 25.3 m long · 170 passengers	全長25.3 m · 定員170人

@@ -326,6 +326,18 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // over their paving the map cuts it away (`terraces`), which this
         // measure does not read (`Map3DWongTaiSinTests`).
         "hk-wong-tai-sin",
+        // Decision 2253, The Center (`sink` 4.3 m): this measure takes the
+        // ground at its middle for the floor of all of it, and its podium
+        // stands on a street that climbs from one end to the other, its
+        // stone foot as much taller. The Bank of China Tower (`sink` 6.28 m):
+        // this measure reads the ground before its corners are fixed at the
+        // real climb (`Map3DHKBankOfChinaTower.ground`), and the ground over
+        // its two water courts is cut away (`terraces`). As the map draws it
+        // the ground is over no deck, court or stair of either
+        // (`Map3DHKCentralTowersTests`). Two IFC (`sink` 2.25 m): this measure
+        // reads the ground 0.504 m over its middle's, before it is levelled;
+        // as drawn it is at most 0.48 m over its 0, under its doorstep's top.
+        "hk-landmark-the-center", "hk-landmark-bank-of-china-tower", "hk-landmark-two-ifc",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
