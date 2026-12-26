@@ -343,10 +343,12 @@ extension Map3DLandmarkRegistry {
         Map3DOsakaCentralPublicHall.registration,
         Map3DTsuiSingLau.registration,
         Map3DHKTSTClockTower.registration,
+        Map3DHKCulturalCentre.registration,
         Map3DKemijarviChurch.registration,
         Map3DOunaskoskenSilta.registration,
         Map3DIsahayaMeganebashi.registration,
         Map3DNakatsuCastle.registration,
+        Map3DYilanStation.registration,
         Map3DYufuinStation.registration,
         Map3DZuoyingStation.registration,
     ]

@@ -217,6 +217,7 @@ class MapPackDownloadHub internal constructor(
     transport: PackHttpTransport = RegionalPackTransport(),
     headroomBytes: Long = RegionalM3daPackCoordinator.HEADROOM_BYTES,
     ledger: PackSpaceReservationLedger = PackSpaceReservationLedger(),
+    private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
 ) {
     /** One layer of one map, from the player's tap to its end. */
     private class Run {
@@ -246,18 +247,72 @@ class MapPackDownloadHub internal constructor(
     /** Goes up with either: what was read of the packs on the disk is old. */
     val storageRefreshToken: StateFlow<Int> = storageRefreshes.asStateFlow()
 
-    private val scenes: RegionalM3daPackCoordinator? = sceneManifestUrl?.takeIf(::isAllowedPackUrl)?.let { url ->
-        RegionalM3daPackCoordinator(url, sceneRoot, scope, space, transport, headroomBytes, ledger) {
+    private val validSceneUrl: String? = sceneManifestUrl?.takeIf(::isAllowedPackUrl)
+    private val validBasemapUrl: String? = basemapManifestUrl?.takeIf(::isAllowedPackUrl)
+    private val isPadActive: Boolean get() = playAssetDelivery?.isAvailable == true
+
+    /** External 3D pack roots installed via Google Play Asset Delivery. */
+    fun externalM3daRoots(): Map<RegionalM3daPack, File> = playAssetDelivery?.externalM3daRoots().orEmpty()
+
+    /** External 2D basemap roots installed via Google Play Asset Delivery. */
+    fun externalBasemapRoots(): Map<String, File> = playAssetDelivery?.externalBasemapRoots().orEmpty()
+
+    private val scenes: RegionalM3daPackCoordinator? = if (validSceneUrl != null || isPadActive) {
+        RegionalM3daPackCoordinator(
+            validSceneUrl.orEmpty(),
+            sceneRoot,
+            scope,
+            space,
+            transport,
+            headroomBytes,
+            ledger,
+            playAssetDelivery,
+        ) { installedPack ->
             sceneReloads.update { it + 1 }
+            // Decision 2232: a unified PAD regional pack carries both 3D and 2D assets together.
+            val regional = PlayRegionalAssetPack.ofM3daPack(installedPack)
+            if (regional != null && playAssetDelivery?.packAssetsPath(regional) != null) {
+                val main = regional.basemapMap.main
+                if (main != null && RegionalBasemapPackLocator.resolveFile(
+                        main,
+                        RegionalBasemapPackLocator.BASEMAP_FILE,
+                        managedRoot = null,
+                        externalRoots = playAssetDelivery.externalBasemapRoots(),
+                    ) != null
+                ) {
+                    basemapReloads.update { it + 1 }
+                }
+            }
             storageRefreshes.update { it + 1 }
         }
+    } else {
+        null
     }
 
-    private val basemaps: RegionalBasemapPackCoordinator? = basemapManifestUrl?.takeIf(::isAllowedPackUrl)?.let { url ->
-        RegionalBasemapPackCoordinator(url, basemapRoot, scope, space, transport, headroomBytes, ledger) { _, _ ->
+    private val basemaps: RegionalBasemapPackCoordinator? = if (validBasemapUrl != null || isPadActive) {
+        RegionalBasemapPackCoordinator(
+            validBasemapUrl.orEmpty(),
+            basemapRoot,
+            scope,
+            space,
+            transport,
+            headroomBytes,
+            ledger,
+            playAssetDelivery,
+        ) { installedMap, _ ->
             basemapReloads.update { it + 1 }
+            // Decision 2232: a unified PAD regional pack carries both 2D and 3D assets together.
+            val regional = PlayRegionalAssetPack.ofBasemapMap(installedMap)
+            val assetsPath = regional?.let { playAssetDelivery?.packAssetsPath(it) }
+            if (regional != null && assetsPath != null &&
+                RegionalM3daPackLocator.resolveExternalPackFile(regional.m3daPack, assetsPath) != null
+            ) {
+                sceneReloads.update { it + 1 }
+            }
             storageRefreshes.update { it + 1 }
         }
+    } else {
+        null
     }
 
     private val allStates = MutableStateFlow(LaunchStorageRegion.entries.associateWith { RegionDownloads() })
@@ -293,10 +348,19 @@ class MapPackDownloadHub internal constructor(
     /** The layers that can be downloaded and are not whole on the disk. Reads it: call off the main thread. */
     fun offeredLayers(): Map<LaunchStorageRegion, Set<MapPackLayer>> = LaunchStorageRegion.entries.associateWith { region ->
         buildSet {
-            if (basemaps != null && missingFolders(region).isNotEmpty()) add(MapPackLayer.BASEMAP)
-            if (scenes != null && missingPacks(region).isNotEmpty()) add(MapPackLayer.SCENE)
+            if (basemaps != null && canDownloadBasemap(region) && missingFolders(region).isNotEmpty()) add(MapPackLayer.BASEMAP)
+            if (scenes != null && canDownloadScene(region) && missingPacks(region).isNotEmpty()) add(MapPackLayer.SCENE)
         }
     }
+
+    private fun isPadBacked(region: LaunchStorageRegion): Boolean =
+        isPadActive && PlayRegionalAssetPack.ofLaunchRegion(region) != null
+
+    private fun canDownloadBasemap(region: LaunchStorageRegion): Boolean =
+        !region.basemap.isBundledInApk && (validBasemapUrl != null || isPadBacked(region))
+
+    private fun canDownloadScene(region: LaunchStorageRegion): Boolean =
+        validSceneUrl != null || isPadBacked(region)
 
     /**
      * Downloads what [layer] of [region] has not whole on the disk. `false`, and
@@ -308,11 +372,11 @@ class MapPackDownloadHub internal constructor(
         val run = Run()
         val download: suspend () -> RegionDownloadUiState = when (layer) {
             MapPackLayer.BASEMAP -> {
-                val coordinator = basemaps?.takeIf { !region.basemap.isBundledInApk } ?: return false
+                val coordinator = basemaps?.takeIf { canDownloadBasemap(region) } ?: return false
                 suspend { downloadBasemap(coordinator, key, run) }
             }
             MapPackLayer.SCENE -> {
-                val coordinator = scenes ?: return false
+                val coordinator = scenes?.takeIf { canDownloadScene(region) } ?: return false
                 suspend { downloadScenes(coordinator, key, run) }
             }
         }
@@ -378,13 +442,16 @@ class MapPackDownloadHub internal constructor(
     // MARK: 2D
 
     private fun missingFolders(region: LaunchStorageRegion): List<BasemapPackFolder> =
-        RegionalBasemapStorage.inspect(region.basemap, basemapRoot).folders.filter { !it.hasBasemap || it.hasDamaged }.map { it.folder }
+        RegionalBasemapStorage.inspect(region.basemap, basemapRoot, externalBasemapRoots())
+            .folders.filter { !it.hasBasemap || it.hasDamaged }.map { it.folder }
 
     private suspend fun downloadBasemap(coordinator: RegionalBasemapPackCoordinator, key: Key, run: Run): RegionDownloadUiState {
         val map = key.region.basemap
-        val list = coordinator.loadManifest()
-        if (list is RegionalBasemapManifestResult.Failed && coordinator.manifest.value == null) {
-            return RegionDownloadUiState.Failed(list.problem.errorKind(list.httpStatus))
+        if (!isPadBacked(key.region)) {
+            val list = coordinator.loadManifest()
+            if (list is RegionalBasemapManifestResult.Failed && coordinator.manifest.value == null) {
+                return RegionDownloadUiState.Failed(list.problem.errorKind(list.httpStatus))
+            }
         }
         val state = coordinator.state(map)
         state.first { !it.isUnderWay }
@@ -423,13 +490,19 @@ class MapPackDownloadHub internal constructor(
 
     // MARK: 3D
 
-    private fun missingPacks(region: LaunchStorageRegion): List<RegionalM3daPack> =
-        region.scenePacks.filter { !it.isBundledInApk && RegionalM3daPackLocator.resolveReadablePackFile(it, sceneRoot) == null }
+    private fun missingPacks(region: LaunchStorageRegion): List<RegionalM3daPack> {
+        val externals = externalM3daRoots()
+        return region.scenePacks.filter {
+            !it.isBundledInApk && RegionalM3daPackLocator.resolveReadablePackFile(it, sceneRoot, externals) == null
+        }
+    }
 
     private suspend fun downloadScenes(coordinator: RegionalM3daPackCoordinator, key: Key, run: Run): RegionDownloadUiState {
-        val list = coordinator.loadManifest()
-        if (list is RegionalManifestResult.Failed && coordinator.manifest.value == null) {
-            return RegionDownloadUiState.Failed(list.problem.errorKind(list.httpStatus))
+        if (!isPadBacked(key.region)) {
+            val list = coordinator.loadManifest()
+            if (list is RegionalManifestResult.Failed && coordinator.manifest.value == null) {
+                return RegionDownloadUiState.Failed(list.problem.errorKind(list.httpStatus))
+            }
         }
         for (pack in key.region.scenePacks) coordinator.state(pack).first { !it.isUnderWay }
         val packs = missingPacks(key.region)

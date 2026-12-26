@@ -25,7 +25,7 @@ class OpeningEventEngineTest {
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         assertEquals(
             "OpeningEvent.swift changed: carry the change over to OpeningEventEngine.kt, then lock the new one",
-            "2bcbe7159263ec94995954ab1fba33b4b9873b3fc4bf7d99b5715854bc79fd6c", hash,
+            "4a30342dcba5224a70887054e116fccbccf60ba31757451bc0d911d7d4a03dca", hash,
         )
     }
 
@@ -338,6 +338,17 @@ class OpeningEventEngineTest {
             val source = file.readText()
             for (name in listOf("OpeningEventStore", "OpeningEventRecords", "OpeningFestival")) assertFalse("${file.name}: $name", name in source)
         }
+    }
+
+    @Test
+    fun aStaleOpeningShowExpiresAfterTheFestivalEnds() {
+        var now = at("2027-01-31T23:59:00")
+        val festival = OpeningFestival(InMemoryOpeningEventStore(), now = { now }, zone = { taipei })
+        festival.look(OpeningFacts(hasLineOnTime = true))
+        now = at("2027-02-01T00:00:00")
+        assertFalse("stale firework request must not fire after Jan 31", festival.show.take())
+        now = at("2027-01-15T12:00:00")
+        assertFalse("expired request was cleared", festival.show.take())
     }
 
     // endregion

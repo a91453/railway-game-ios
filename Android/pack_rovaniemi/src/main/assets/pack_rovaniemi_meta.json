@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "packName": "pack_rovaniemi",
+  "regionId": "rovaniemi",
+  "deliveryType": "on-demand",
+  "m3daRegionKey": "rovaniemi",
+  "basemapFolders": ["rovaniemi"]
+}

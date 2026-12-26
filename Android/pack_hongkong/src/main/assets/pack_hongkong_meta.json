@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "packName": "pack_hongkong",
+  "regionId": "hongKong",
+  "deliveryType": "on-demand",
+  "m3daRegionKey": "hongKong",
+  "basemapFolders": ["hongkong"]
+}
