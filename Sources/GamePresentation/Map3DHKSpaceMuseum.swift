@@ -37,6 +37,7 @@ enum Map3DHKSpaceMuseum {
         // RealWorldFrame metres).
         latitude: 22.2942168, longitude: 114.1718699,
         palette: palette,
+        glass: [5], floodlit: [0],
         encoded: encoded,
         // 91.00 m by 67.21 m turned 4.2° anticlockwise (bearing 85.8°), 20.40 m to the dome apex.
         size: (93.13, 68.07, 20.40))

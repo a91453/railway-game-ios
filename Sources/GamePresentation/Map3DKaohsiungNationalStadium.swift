@@ -28,6 +28,7 @@ enum Map3DKaohsiungNationalStadium {
                   Map3DPalette.tunnelWall, Map3DPalette.signBracket, Map3DPalette.hallRoofs[1], Map3DPalette.canopy,
                   Map3DPalette.water, Map3DPalette.embankment, Map3DPalette.hallRoofs[3], Map3DPalette.heritageBrick,
                   Map3DPalette.trainRed],
+        floodlit: [1, 8],
         encoded: encoded,
         // 35 m over the street.
         size: (346.55, 369.71, 36.25))

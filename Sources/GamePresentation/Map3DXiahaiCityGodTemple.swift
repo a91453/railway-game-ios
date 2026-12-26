@@ -28,6 +28,7 @@ enum Map3DXiahaiCityGodTemple {
         // south of the studio's origin (25.0556098, 121.5101518).
         latitude: 25.0555979, longitude: 121.5101577,
         palette: palette,
+        floodlit: [1, 8, 9],
         encoded: encoded,
         size: (24.31, 14.85, 8.45))
 }

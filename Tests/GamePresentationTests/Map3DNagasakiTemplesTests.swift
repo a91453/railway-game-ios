@@ -62,7 +62,7 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
                 XCTAssertTrue(model.vertices.contains {
                     abs($0.x + shift.east - tip.x) < 0.02 && abs($0.y + shift.north - tip.y) < 0.02 && $0.z == top
                 }, name)
-                XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "\(name) has no glass")
+                XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "\(name) has no glass")
             }
             let sight = try XCTUnwrap(AttractionCatalog.japanSpots.first { $0.id == item.sight })
             XCTAssertTrue(sight.name.contains(item.name), sight.name)

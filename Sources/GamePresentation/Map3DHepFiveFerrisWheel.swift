@@ -23,7 +23,7 @@ enum Map3DHepFiveFerrisWheel {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.tankSteel, Map3DPalette.paved,
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.terrazzo, Map3DPalette.trunk, Map3DPalette.concrete,
                   Map3DPalette.portal, Map3DPalette.signBracket, Map3DPalette.paneSky],
-        glass: [10, 11],
+        glass: [10, 11], floodlit: [0],
         encoded: encoded,
         // The building close by its south side, 2.8 m off (way 162157816).
         keeps: [(30.7, -23.6)],

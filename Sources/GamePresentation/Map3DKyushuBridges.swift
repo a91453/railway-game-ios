@@ -24,6 +24,7 @@ enum Map3DTsujunBridge {
         // The middle of OpenStreetMap's line (way 113769483).
         latitude: 32.6815660, longitude: 130.9937600,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (31.70, 74.96, 20.20))
 }
@@ -45,6 +46,7 @@ enum Map3DTenmonBridge {
         latitude: 32.6111551, longitude: 130.4586635,
         deck: 43.24,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         // 508 m by 12 m turned 19.7°, its top chord 54 m over the sea.
         size: (482.32, 182.54, 54.07))

@@ -31,6 +31,7 @@ enum Map3DKagoshimaSakurajimaFerryTerminal {
         // 130.5627230) plus `--centre` shift (+4.56 m east, +2.87 m north).
         latitude: 31.5965218, longitude: 130.5627711,
         palette: palette,
+        glass: [3], floodlit: [2],
         encoded: encoded,
         size: (84.61, 100.36, 14.50))
 }

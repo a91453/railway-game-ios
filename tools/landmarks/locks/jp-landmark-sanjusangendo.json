@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-sanjusangendo: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-sanjusangendo" : {
-      "hash" : "719b3960512becde",
+      "hash" : "2f8698259ad0bd16",
       "triangles" : 3992
     },
     "jp-landmark-sanjusangendo-far" : {
-      "hash" : "a91f974e4cf8ac79",
+      "hash" : "7c7b5c56d13c4e41",
       "triangles" : 1676
     }
   }

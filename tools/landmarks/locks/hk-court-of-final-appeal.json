@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-court-of-final-appeal: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-court-of-final-appeal" : {
-      "hash" : "c0b2d286d0b38420",
+      "hash" : "fa860e34032cc857",
       "triangles" : 3570
     },
     "hk-court-of-final-appeal-far" : {
-      "hash" : "7f209f342eb80a39",
+      "hash" : "1f551415e56d2533",
       "triangles" : 1430
     }
   }

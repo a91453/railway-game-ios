@@ -81,7 +81,7 @@ final class Map3DTainanConfuciusTempleTests: XCTestCase {
                 XCTAssertEqual(tip.z, item.tip.up, accuracy: 0.02, name)
                 // The hall's glass all leans, which the map draws as glass
                 // only upright; neither is lit after dark.
-                XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, name)
+                XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, name)
             }
         }
     }

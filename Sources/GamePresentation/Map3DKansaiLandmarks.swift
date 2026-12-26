@@ -48,6 +48,7 @@ enum Map3DOsakaCastleKeep {
         // fall under the keep's terrace).
         sink: 4.0,
         palette: palette,
+        floodlit: [2, 6],
         encoded: encoded,
         // 37.40 m by 41.50 m turned 5.3°; 52.7 m to the ridge's
         // shachihoko over the 4 m below ground.
@@ -81,6 +82,7 @@ enum Map3DOsakaTsutenkaku {
         // Its leg footings 1.5 m into the ground (DEM: 0.30 m of fall).
         sink: 1.5,
         palette: palette,
+        glass: [5], floodlit: [1], glowing: [6, 7],
         encoded: encoded,
         // 25.6 m by 25.5 m turned 15.6°; 108 m to the rod's tip.
         size: (31.52, 31.44, 109.50))
@@ -113,6 +115,7 @@ enum Map3DKyotoTower {
         // The hotel's base 1.5 m into the ground (DEM: 0.55 m of fall).
         sink: 1.5,
         palette: palette,
+        glass: [4], floodlit: [1],
         encoded: encoded,
         size: (53.00, 44.00, 132.50))
 }
@@ -173,6 +176,7 @@ enum Map3DKyotoKiyomizuDera {
         // ground at its middle is 0.12 m higher than that.
         sink: 17.12,
         palette: palette,
+        floodlit: [3, 9, 10, 11],
         encoded: encoded,
         // The wisteria trellis west of Tamura Hall, Jishu Shrine's worship hall
         // behind the main hall, the west-facing Jizo and the hundred Jizo by
@@ -327,6 +331,7 @@ enum Map3DKyotoFushimiInari {
         // that floor.
         sink: 15.26,
         palette: palette,
+        floodlit: [0, 14],
         encoded: encoded,
         // A hall of the shrine beside the landing of the steps (way 301527733).
         keeps: [(57.3, 36.8)],
@@ -455,6 +460,7 @@ enum Map3DKobePortTower {
         // Its round base 1.5 m into the ground (DEM: 0.31 m of fall).
         sink: 1.5,
         palette: palette,
+        glass: [2], floodlit: [5],
         encoded: encoded,
         size: (26.10, 26.10, 109.50))
 }
@@ -478,6 +484,7 @@ enum Map3DKyotoTogetsukyo {
         // The road at the abutments, measured from the riverbed.
         deck: 5.3,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         size: (27.18, 154.46, 7.25))
 }
@@ -504,6 +511,7 @@ enum Map3DKyotoTojiPagoda {
         // Its stone plinth reaches 0.50 m below ground (GSI DEM: 0.36 m of fall).
         sink: 0.50,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (20.40, 20.40, 55.50))
 }

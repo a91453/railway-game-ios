@@ -49,6 +49,7 @@ enum Map3DFoGuangShanBuddha {
         latitude: 22.7576968, longitude: 120.4393180,
         sink: Map3DFoGuangShan.sink,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         // The top of its head 86.5 m over the plaza.
         size: (108.84, 90.53, 88.50))
@@ -68,6 +69,7 @@ enum Map3DFoGuangShanMainHall {
         latitude: 22.7566935, longitude: 120.4423730,
         sink: Map3DFoGuangShan.sink,
         palette: palette,
+        floodlit: [0, 3, 5],
         encoded: encoded,
         // Along the avenue, not the box round it, 292 m from north to south.
         body: [(-291.12, 33.35), (253.49, -168.11), (299.02, -45.01), (-245.58, 156.45)],
@@ -83,6 +85,11 @@ enum Map3DFoGuangShanPagodas {
 
     /// Decision 1989: the one mesh all eight are drawn from.
     static let sharedMesh = "fgs-pagoda"
+    /// Lit at night (decision 2242): the finial (slatGold) and the tiled
+    /// eaves (terracottaTile), in their own colours. Glowing, not floodlit:
+    /// the eight are drawn as instances of one mesh, whose stage has no
+    /// floodlit layer (`Map3DCityKitPrototypes.Prototype`).
+    static let glowing: Set<Int> = [0, 4]
 
     /// The pagoda's near and far meshes under the landmark `id`'s names.
     static func model(as id: String) -> [String: String] {
@@ -93,28 +100,36 @@ enum Map3DFoGuangShanPagodas {
 
     // OSM way 471316484 (一教塔).
     static let first = Map3DLandmarkRegistration(id: "fgs-pagoda-1", map: "taiwan", latitude: 22.7562430, longitude: 120.4423501,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-1"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-1"), size: size, sharedMesh: sharedMesh)
     // OSM way 471316481 (二眾塔).
     static let second = Map3DLandmarkRegistration(id: "fgs-pagoda-2", map: "taiwan", latitude: 22.7570115, longitude: 120.4426526,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-2"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-2"), size: size, sharedMesh: sharedMesh)
     // OSM way 526772902 (三好塔).
     static let third = Map3DLandmarkRegistration(id: "fgs-pagoda-3", map: "taiwan", latitude: 22.7560389, longitude: 120.4429438,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-3"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-3"), size: size, sharedMesh: sharedMesh)
     // OSM way 526772901 (四給塔).
     static let fourth = Map3DLandmarkRegistration(id: "fgs-pagoda-4", map: "taiwan", latitude: 22.7567998, longitude: 120.4432277,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-4"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-4"), size: size, sharedMesh: sharedMesh)
     // OSM way 526772903 (五和塔).
     static let fifth = Map3DLandmarkRegistration(id: "fgs-pagoda-5", map: "taiwan", latitude: 22.7558383, longitude: 120.4435289,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-5"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-5"), size: size, sharedMesh: sharedMesh)
     // OSM way 526772905 (六度塔).
     static let sixth = Map3DLandmarkRegistration(id: "fgs-pagoda-6", map: "taiwan", latitude: 22.7565911, longitude: 120.4438294,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-6"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-6"), size: size, sharedMesh: sharedMesh)
     // OSM way 526772904 (七誡塔).
     static let seventh = Map3DLandmarkRegistration(id: "fgs-pagoda-7", map: "taiwan", latitude: 22.7556303, longitude: 120.4441159,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-7"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-7"), size: size, sharedMesh: sharedMesh)
     // OSM way 526772906 (八道塔).
     static let eighth = Map3DLandmarkRegistration(id: "fgs-pagoda-8", map: "taiwan", latitude: 22.7563930, longitude: 120.4444228,
-        sink: Map3DFoGuangShan.sink, palette: palette, encoded: model(as: "fgs-pagoda-8"), size: size, sharedMesh: sharedMesh)
+        sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
+        encoded: model(as: "fgs-pagoda-8"), size: size, sharedMesh: sharedMesh)
 }
 
 extension Map3DFoGuangShanBuddha {

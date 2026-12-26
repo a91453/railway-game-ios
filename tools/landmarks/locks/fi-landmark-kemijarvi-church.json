@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark fi-landmark-kemijarvi-church: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fi-landmark-kemijarvi-church" : {
-      "hash" : "4ec29daab05cd4ee",
+      "hash" : "f1ed8a3382c46de4",
       "triangles" : 4468
     },
     "fi-landmark-kemijarvi-church-far" : {
-      "hash" : "bf310febabd40798",
+      "hash" : "7fb7d5936a3af6c6",
       "triangles" : 1836
     }
   }

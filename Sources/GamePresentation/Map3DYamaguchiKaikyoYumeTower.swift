@@ -41,6 +41,7 @@ enum Map3DYamaguchiKaikyoYumeTower {
         // the reclaimed waterfront), 1.5 m down.
         sink: 1.5,
         palette: palette,
+        glass: [4], floodlit: [6],
         encoded: encoded,
         // 23 m by 23 m turned 50.1°; 153 m to the rod over the 1.5 m base.
         size: (29.15, 29.19, 154.50))

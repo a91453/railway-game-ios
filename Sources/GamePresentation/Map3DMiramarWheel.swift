@@ -21,6 +21,7 @@ enum Map3DMiramarWheel {
         // frame, frameShade, cable, hub, cabinRed, cabinWhite, deck, warm_lit.
         palette: [Map3DPalette.tileWhite, Map3DPalette.mtrRoofSilver, Map3DPalette.mastSteel, Map3DPalette.steel,
                   Map3DPalette.mtrRed, Map3DPalette.tankWhite, Map3DPalette.concrete, Map3DPalette.tunnelLamp],
+        floodlit: [0], glowing: [7],
         encoded: encoded,
         size: (79.89, 14.0, 83.34))
 }

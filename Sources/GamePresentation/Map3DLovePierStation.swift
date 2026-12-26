@@ -24,7 +24,7 @@ enum Map3DLovePierStation {
                   Map3DPalette.cityRoof, Map3DPalette.commPanelGlass, Map3DPalette.commPanelGlass, Map3DPalette.commPanelGlass,
                   Map3DPalette.commPanelGlass, Map3DPalette.tymetroHardware, Map3DPalette.arcade],
         // The platforms' glass fences and the lift towers' upper panes.
-        glass: [9, 11],
+        glass: [9, 11], floodlit: [0],
         encoded: encoded,
         // Its rails 6.15 m over the street, its own platforms 0.35 m over
         // them; it stands on the real tracks, which the game's follow (one

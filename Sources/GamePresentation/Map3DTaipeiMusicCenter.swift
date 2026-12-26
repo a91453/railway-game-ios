@@ -24,6 +24,7 @@ enum Map3DTaipeiMusicCenter {
         palette: [Map3DPalette.terrazzo, Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.hallWalls[1],
                   Map3DPalette.paved, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.slateRoofTile, Map3DPalette.limestoneWarm],
+        floodlit: [0, 4],
         encoded: encoded,
         // 35.5 m over the street.
         size: (119.64, 120.28, 36.22))

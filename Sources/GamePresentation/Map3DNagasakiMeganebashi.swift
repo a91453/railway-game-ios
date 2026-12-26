@@ -39,6 +39,7 @@ enum Map3DNagasakiMeganebashi {
         // The deck's ends 4.6 m over the water, raised 2.0 m.
         deck: 6.6,
         palette: palette,
+        floodlit: [2, 3],
         encoded: encoded,
         // 22.0 m by 5.25 m turned 140.2°; the railings 6.3 m over the
         // water, the piers' foot 2.0 m under it.

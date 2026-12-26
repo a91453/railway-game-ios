@@ -52,7 +52,7 @@ final class Map3DSumiyoshiTaishaTests: XCTestCase {
             let along = try reach(middle.map(\.x)), across = try reach(middle.map(\.y))
             XCTAssertEqual((along.low + along.high) / 2, -139.80, accuracy: 0.02)
             XCTAssertEqual((across.low + across.high) / 2, 13.21, accuracy: 0.02)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

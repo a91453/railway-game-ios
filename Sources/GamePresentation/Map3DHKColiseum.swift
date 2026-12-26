@@ -31,6 +31,7 @@ enum Map3DHKColiseum {
         // stadium piazza way 102256410); `--centre` shift is (0.00 m, 0.00 m).
         latitude: 22.3014131, longitude: 114.1820504,
         palette: palette,
+        floodlit: [1, 3],
         encoded: encoded,
         // 94.00 m by 94.00 m turned 5.4° clockwise, 42.00 m to the roof plant room.
         size: (102.42, 102.42, 42.00))

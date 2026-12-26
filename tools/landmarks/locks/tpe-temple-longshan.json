@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tpe-temple-longshan: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tpe-temple-longshan" : {
-      "hash" : "8b747c310e79e0df",
+      "hash" : "391f04cabd0c006b",
       "triangles" : 4798
     },
     "tpe-temple-longshan-far" : {
-      "hash" : "0cb4b8e47a04a80d",
+      "hash" : "6bf1f0d6263561b9",
       "triangles" : 1996
     }
   }

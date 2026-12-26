@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark miyazaki-aoshima-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "miyazaki-aoshima-shrine" : {
-      "hash" : "1be31c56666153ca",
+      "hash" : "a90c003c28999be6",
       "triangles" : 4492
     },
     "miyazaki-aoshima-shrine-far" : {
-      "hash" : "ac7610f875c56056",
+      "hash" : "6dbbca7a75a85426",
       "triangles" : 1992
     }
   }

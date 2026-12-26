@@ -29,7 +29,7 @@ enum Map3DTaichungOpera {
                   Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.tunnelLamp, Map3DPalette.cityRoof,
                   Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.terrazzo, Map3DPalette.platform,
                   Map3DPalette.officeWalls[2], Map3DPalette.water],
-        glass: [2],
+        glass: [2], floodlit: [0], glowing: [6],
         encoded: encoded,
         // The turned building and its plaza; the stage tower 36.5 m
         // over its ground floor.

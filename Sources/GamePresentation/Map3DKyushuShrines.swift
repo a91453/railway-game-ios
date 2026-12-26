@@ -33,6 +33,7 @@ enum Map3DMunakataTaisha {
         // buildings here on it.
         latitude: 33.8311251, longitude: 130.5143013,
         palette: palette,
+        floodlit: [4],
         encoded: encoded,
         size: (29.66, 31.26, 11.50))
 }
@@ -53,6 +54,7 @@ enum Map3DYutokuInari {
         // 0.39 m north.
         latitude: 33.0738546, longitude: 130.1077502,
         palette: palette,
+        floodlit: [2, 6],
         encoded: encoded,
         size: (25.07, 33.32, 29.00))
 }
@@ -73,6 +75,7 @@ enum Map3DAoiAsoShrine {
         // 0.29 m south.
         latitude: 32.2134651, longitude: 130.7528825,
         palette: palette,
+        floodlit: [6],
         encoded: encoded,
         size: (27.32, 41.03, 12.60))
 }

@@ -26,7 +26,7 @@ enum Map3DNationalTaiwanMuseum {
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.ballast, Map3DPalette.signBracket,
                   Map3DPalette.paneSky, Map3DPalette.steel, Map3DPalette.signBracket, Map3DPalette.timber,
                   Map3DPalette.ground],
-        glass: [7, 8],
+        glass: [7, 8], floodlit: [1],
         encoded: encoded,
         // 31.5 m over the street, to its lightning rod.
         size: (91.01, 68.94, 32.50))

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-shrines-aoi-aso: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-shrines-aoi-aso" : {
-      "hash" : "dac7a932110429b0",
+      "hash" : "31926515df16f424",
       "triangles" : 2108
     },
     "jp-shrines-aoi-aso-far" : {
-      "hash" : "3648e905561535ab",
+      "hash" : "cb2af777de96dabb",
       "triangles" : 976
     }
   }

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-mojiko-mitsui-club: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-mojiko-mitsui-club" : {
-      "hash" : "265ac0d89c21a455",
+      "hash" : "19821643b5628d50",
       "triangles" : 4178
     },
     "jp-mojiko-mitsui-club-far" : {
-      "hash" : "f952744e7a8a70bd",
+      "hash" : "6ac7c653247e7df1",
       "triangles" : 2030
     }
   }

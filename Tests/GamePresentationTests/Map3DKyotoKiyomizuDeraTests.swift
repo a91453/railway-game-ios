@@ -44,7 +44,7 @@ final class Map3DKyotoKiyomizuDeraTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(top(-105.5, 24.9, 6)), 27.60, accuracy: 0.011, "the pagoda's finial")
             XCTAssertEqual(try XCTUnwrap(top(-150.5, 65.9, 12)), full ? 3.32 : 2.94, accuracy: 0.03, "the Niomon's ridge")
             XCTAssertEqual(try XCTUnwrap(top(53.4, -28.7, 8)), 9.72, accuracy: 0.03, "Okunoin's ridge")
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

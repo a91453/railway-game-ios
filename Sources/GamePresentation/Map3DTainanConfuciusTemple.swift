@@ -24,6 +24,7 @@ enum Map3DTainanConfuciusTemple {
         palette: [Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.terracottaTile, Map3DPalette.limestoneWarm,
                   Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.ballast, Map3DPalette.paneSky,
                   Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.timber, Map3DPalette.signBracket],
+        floodlit: [3, 4, 9],
         encoded: encoded,
         // 13.8 m over the street, to the top of the Wenchang Pavilion.
         size: (96.07, 108.59, 15.65))

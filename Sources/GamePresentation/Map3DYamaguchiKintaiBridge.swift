@@ -42,6 +42,7 @@ enum Map3DYamaguchiKintaiBridge {
         // The deck's ends 6.25 m over the riverbed, raised 4.0 m.
         deck: 10.25,
         palette: palette,
+        floodlit: [4, 5],
         encoded: encoded,
         // 193.3 m by 7.5 m turned 143.0°; the middle arches' railings
         // 13 m over the riverbed, the piers' foot 4 m under it.

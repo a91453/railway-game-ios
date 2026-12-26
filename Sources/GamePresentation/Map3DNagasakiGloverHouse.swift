@@ -39,6 +39,7 @@ enum Map3DNagasakiGloverHouse {
         // under its outline, GSI 5 m DEM).
         sink: 2.5,
         palette: palette,
+        glass: [7], floodlit: [1],
         encoded: encoded,
         // 34.0 m by 26.0 m turned 12° clockwise, 9.6 m to its chimneys over
         // its 2.5 m base.

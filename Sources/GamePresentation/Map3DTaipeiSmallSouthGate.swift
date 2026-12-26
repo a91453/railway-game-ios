@@ -25,6 +25,7 @@ enum Map3DTaipeiSmallSouthGate {
                   Map3DPalette.ground, Map3DPalette.paved, Map3DPalette.playerRim, Map3DPalette.limestoneWarm, Map3DPalette.trunk,
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.tunnelLining,
                   Map3DPalette.park, Map3DPalette.slateRoofTile],
+        floodlit: [1, 2, 7],
         encoded: encoded,
         // 14.22 m over the studio's street, to the tails of the ridge's dragons.
         size: (20.74, 20.74, 16.22),

@@ -22,6 +22,7 @@ enum Map3DWenwuFrontHall {
         latitude: 23.8698184, longitude: 120.9274299,
         sink: 2,
         palette: Map3DWenwuRearHall.palette,
+        floodlit: [1, 4, 5, 6],
         encoded: encoded,
         size: (37.72, 48.40, 20.20))
 }
@@ -37,6 +38,7 @@ enum Map3DWenwuMainHall {
         latitude: 23.869939, longitude: 120.927681,
         sink: 2,
         palette: palette,
+        floodlit: [1, 4, 5, 6],
         encoded: encoded,
         size: (32.32, 35.28, 23.00))
 }
@@ -55,6 +57,7 @@ enum Map3DWenwuRearHall {
         latitude: 23.8700890, longitude: 120.9278931,
         sink: 2,
         palette: palette,
+        floodlit: [1, 4, 5, 6],
         encoded: encoded,
         size: (39.85, 49.90, 18.55))
 }

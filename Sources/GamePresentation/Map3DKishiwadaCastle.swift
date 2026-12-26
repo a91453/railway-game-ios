@@ -27,7 +27,7 @@ enum Map3DKishiwadaCastle {
         palette: [Map3DPalette.paved, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.arcade, Map3DPalette.limestoneWarm,
                   Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.terrazzo, Map3DPalette.plaza, Map3DPalette.embankment,
                   Map3DPalette.water, Map3DPalette.slatGold, Map3DPalette.signBracket],
-        glass: [12],
+        glass: [12], floodlit: [0, 11],
         encoded: encoded,
         size: (129.50, 125.50, 36.39),
         terraces: moat)

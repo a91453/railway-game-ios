@@ -30,6 +30,7 @@ enum Map3DDragonTigerPagodas {
         palette: [Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.embankment, Map3DPalette.heritageBrick,
                   Map3DPalette.patinaGreen, Map3DPalette.paved, Map3DPalette.plaza, Map3DPalette.signBracket,
                   Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.timber],
+        floodlit: [3, 6, 8],
         encoded: encoded,
         // The tips of the spires 31.5 m over the water.
         size: (78.16, 50.23, 33.00))

@@ -42,6 +42,7 @@ enum Map3DHKKaiTakStadium {
         // EventVenueCatalog `hk01` (22.322213, 114.197356).
         latitude: 22.3222132, longitude: 114.1973556,
         palette: palette,
+        glass: [6, 7], floodlit: [3],
         encoded: encoded,
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // ~2.98 m across the 225.80 × 280.80 m stadium footprint (5.00–7.98 m,

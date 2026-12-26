@@ -28,7 +28,7 @@ enum Map3DMinatogawaShrine {
                   Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terracottaTile, Map3DPalette.terrazzo,
                   Map3DPalette.trunk],
         // paneSky: the windows of the offices and the assembly hall.
-        glass: [5],
+        glass: [5], floodlit: [10, 15],
         encoded: encoded,
         size: (180.18, 201.75, 17.66),
         terraces: terraces)

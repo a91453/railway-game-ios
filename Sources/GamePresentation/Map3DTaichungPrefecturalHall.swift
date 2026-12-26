@@ -27,7 +27,7 @@ enum Map3DTaichungPrefecturalHall {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.paved, Map3DPalette.limestoneWarm,
                   Map3DPalette.concrete, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.signBracket,
                   Map3DPalette.ballast, Map3DPalette.cityRoof, Map3DPalette.timber, Map3DPalette.steel, Map3DPalette.park],
-        glass: [7],
+        glass: [7], floodlit: [2],
         encoded: encoded,
         // 23.22 m over the street, to the middle flagpole's top.
         size: (109.83, 125.74, 24.90))

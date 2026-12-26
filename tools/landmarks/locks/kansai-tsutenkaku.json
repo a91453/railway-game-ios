@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kansai-tsutenkaku: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kansai-tsutenkaku" : {
-      "hash" : "b7df1147627170de",
+      "hash" : "78df945c191dd770",
       "triangles" : 2596
     },
     "kansai-tsutenkaku-far" : {
-      "hash" : "ac45af30c7d92630",
+      "hash" : "d04a214f27879f0b",
       "triangles" : 1260
     }
   }

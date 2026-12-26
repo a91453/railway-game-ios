@@ -44,7 +44,7 @@ final class Map3DDragonTigerPagodasTests: XCTestCase {
                 XCTAssertEqual((spire.south + spire.north) / 2, north, accuracy: 0.1, "\(name) \(full)")
             }
             // No glass, nothing lit after dark.
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "\(full)")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "\(full)")
         }
     }
 

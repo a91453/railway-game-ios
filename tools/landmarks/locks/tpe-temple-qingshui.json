@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tpe-temple-qingshui: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tpe-temple-qingshui" : {
-      "hash" : "b3d40c92df5b2277",
+      "hash" : "831bdb2d8c6c9f93",
       "triangles" : 3172
     },
     "tpe-temple-qingshui-far" : {
-      "hash" : "fc62769ba410fae2",
+      "hash" : "6f8c6e4abb42e2a2",
       "triangles" : 1398
     }
   }

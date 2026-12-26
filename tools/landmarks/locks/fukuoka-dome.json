@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark fukuoka-dome: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fukuoka-dome" : {
-      "hash" : "394c638d71700b60",
+      "hash" : "882809b9f4a73e82",
       "triangles" : 7436
     },
     "fukuoka-dome-far" : {
-      "hash" : "f506b0e4d0156408",
+      "hash" : "25ba0fdff8de2f7c",
       "triangles" : 3304
     }
   }

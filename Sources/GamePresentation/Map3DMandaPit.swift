@@ -33,6 +33,7 @@ enum Map3DMandaPit {
         latitude: 33.0028177, longitude: 130.4493625,
         sink: 1.5,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         // Its outline (an L, 32.26 m by 21.33 m at most) turned 70.1°;
         // the headframe's mast 18.9 m up, its footings 1.5 m under the

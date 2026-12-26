@@ -30,7 +30,7 @@ enum Map3DYilanStation {
                   Map3DPalette.crown, Map3DPalette.slatGold, Map3DPalette.trunk, Map3DPalette.rail,
                   Map3DPalette.signBracket, Map3DPalette.paneSky, Map3DPalette.arcade, Map3DPalette.playerRoof],
         // glass_vert: upright panes only.
-        glass: [13],
+        glass: [13], floodlit: [7, 9],
         encoded: encoded,
         // On its square, not set on the rails, and never moved off its
         // survey: only its footbridge crosses the tracks, over the trains.

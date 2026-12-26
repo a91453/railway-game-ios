@@ -42,6 +42,7 @@ enum Map3DHKTSTClockTower {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.limestoneWarm, Map3DPalette.paved,
                   Map3DPalette.platform, Map3DPalette.ground, Map3DPalette.signBracket, Map3DPalette.tankSteel,
                   Map3DPalette.water, Map3DPalette.slateRoofTile, Map3DPalette.arcade],
+        floodlit: [2, 5],
         encoded: encoded,
         // The strip aslant they stand on: the box round it, east and north,
         // reaches over a corner of the raised walk by the harbour (way 184574181).

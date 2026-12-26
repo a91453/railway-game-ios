@@ -38,7 +38,7 @@ final class Map3DTofukujiTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(corners.map(\.y).min()), -85.35, accuracy: 0.02)
             XCTAssertEqual(try XCTUnwrap(corners.map(\.y).max()), 228.67, accuracy: 0.02)
             XCTAssertEqual(try XCTUnwrap(corners.map(\.z).max()), 25.56, accuracy: 0.011, "the main hall's ridge")
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

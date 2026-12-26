@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-old-takao-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-old-takao-station" : {
-      "hash" : "3d4e87409ad27ecc",
+      "hash" : "06423d1d2aa47ec4",
       "triangles" : 4198
     },
     "tw-landmark-old-takao-station-far" : {
-      "hash" : "c86d90231e4a9231",
+      "hash" : "f35c37b62409f4f9",
       "triangles" : 1700
     }
   }

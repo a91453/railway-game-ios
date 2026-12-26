@@ -19,6 +19,7 @@ enum Map3DCienPagoda {
         // granite (the terrace), opening, gold (the finial).
         palette: [Map3DPalette.redBrick, Map3DPalette.dark, Map3DPalette.templeRidge, Map3DPalette.gymGreen,
                   Map3DPalette.tileWhite, Map3DPalette.granite, Map3DPalette.dark, Map3DPalette.gold],
+        floodlit: [2, 4, 7],
         encoded: encoded,
         // The terrace 40 m by 28.55 m, the finial 47.5 m over it.
         size: (40.0, 28.55, 47.5))

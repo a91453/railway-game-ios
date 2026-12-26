@@ -31,6 +31,7 @@ enum Map3DKagoshimaAquarium {
         // 130.5644817) plus `--centre` shift (+0.60 m east, +1.08 m north).
         latitude: 31.5960026, longitude: 130.5644880,
         palette: palette,
+        glass: [7], floodlit: [2],
         encoded: encoded,
         size: (123.31, 84.79, 31.00))
 }

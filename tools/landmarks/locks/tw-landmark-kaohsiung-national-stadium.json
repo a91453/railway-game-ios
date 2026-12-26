@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-kaohsiung-national-stadium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-kaohsiung-national-stadium" : {
-      "hash" : "6169c76748fba6eb",
+      "hash" : "193b4e4e805c192b",
       "triangles" : 5592
     },
     "tw-landmark-kaohsiung-national-stadium-far" : {
-      "hash" : "fb5b235408047d81",
+      "hash" : "013a7845cba538ff",
       "triangles" : 2376
     }
   }

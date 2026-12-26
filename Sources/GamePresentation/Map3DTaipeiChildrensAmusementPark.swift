@@ -32,7 +32,7 @@ enum Map3DTaipeiChildrensAmusementPark {
                   Map3DPalette.cityRoofs[4].color, Map3DPalette.hallRoofs[3], Map3DPalette.water, Map3DPalette.houseWalls[6].color,
                   Map3DPalette.park, Map3DPalette.cityRoofs[3].color, Map3DPalette.gold, Map3DPalette.cityRoofs[2].color,
                   Map3DPalette.timber, Map3DPalette.tunnelLining],
-        glass: [4],
+        glass: [4], glowing: [9, 13, 14],
         encoded: encoded,
         // 45 m over its garden.
         size: (270.30, 184.10, 48.12))

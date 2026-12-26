@@ -28,7 +28,7 @@ enum Map3DEluanbiLighthouse {
         palette: [Map3DPalette.ground, Map3DPalette.hallWalls[0], Map3DPalette.concreteWalls[2], Map3DPalette.concrete,
                   Map3DPalette.heritageBrick, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.rail,
                   Map3DPalette.officeWalls[0], Map3DPalette.arcade, Map3DPalette.hallWalls[1]],
-        glass: [8],
+        floodlit: [0], glowing: [8],
         encoded: encoded,
         // 22.91 m over its ground.
         size: (61.35, 55.66, 27.80))

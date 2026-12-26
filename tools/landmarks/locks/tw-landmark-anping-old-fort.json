@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-anping-old-fort: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-anping-old-fort" : {
-      "hash" : "fb40992f80b176cd",
+      "hash" : "9e06c14440e99cb1",
       "triangles" : 4182
     },
     "tw-landmark-anping-old-fort-far" : {
-      "hash" : "33d8bbf274e03bdf",
+      "hash" : "8b53105db93aa5e3",
       "triangles" : 1738
     }
   }

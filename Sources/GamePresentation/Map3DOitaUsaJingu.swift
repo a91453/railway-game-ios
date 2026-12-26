@@ -51,6 +51,7 @@ enum Map3DOitaUsaJingu {
         // 5 m DEM: 0.3 m of fall under the halls).
         sink: 2.0,
         palette: palette,
+        floodlit: [1, 5],
         encoded: encoded,
         // The 35.4 m by 24.2 m halls, gate and cloister turned 6.9°;
         // 12.4 m to the gate's ridge ends over the 2 m below ground.

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-iwashimizu-hachimangu: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-iwashimizu-hachimangu" : {
-      "hash" : "88b37a241410ad7c",
+      "hash" : "0403b1fec5783180",
       "triangles" : 3998
     },
     "jp-landmark-iwashimizu-hachimangu-far" : {
-      "hash" : "0385f41249ea4d6a",
+      "hash" : "06f8b7dade1aeff6",
       "triangles" : 1794
     }
   }

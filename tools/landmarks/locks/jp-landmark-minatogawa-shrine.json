@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-minatogawa-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-minatogawa-shrine" : {
-      "hash" : "c738efbfe9f07d7d",
+      "hash" : "f48e2adf9a34fc49",
       "triangles" : 3598
     },
     "jp-landmark-minatogawa-shrine-far" : {
-      "hash" : "9eb623379ae6b806",
+      "hash" : "4f52b8f532830dda",
       "triangles" : 1500
     }
   }

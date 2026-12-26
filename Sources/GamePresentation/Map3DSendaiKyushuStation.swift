@@ -51,6 +51,8 @@ enum Map3DSendaiKyushuStation {
                   Map3DPalette.limestoneWarm, Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.roof,
                   Map3DPalette.cityRoof, Map3DPalette.steel, Map3DPalette.slateRoofTile, Map3DPalette.signBracket,
                   Map3DPalette.canopy, Map3DPalette.embankment, Map3DPalette.arcade],
+        // Floodlit forecourt walls and covered platform canopies at night.
+        floodlit: [4, 12],
         encoded: groundsEncoded,
         // A player's own stop on the JR tracks uses these platforms.
         station: Map3DStationLandmark(suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true, middle: (-0.01, 4.44)),

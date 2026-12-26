@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-tokyo-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-tokyo-tower" : {
-      "hash" : "4e9977b5c16f9ad7",
+      "hash" : "e004c36956112417",
       "triangles" : 4492
     },
     "jp-landmark-tokyo-tower-far" : {
-      "hash" : "7327de2e879cb2f8",
+      "hash" : "6c6ac81119d575c8",
       "triangles" : 1800
     }
   }

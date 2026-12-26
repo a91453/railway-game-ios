@@ -27,6 +27,7 @@ enum Map3DSanjusangendo {
                   Map3DPalette.paved, Map3DPalette.slatGold, Map3DPalette.limestoneWarm, Map3DPalette.concrete,
                   Map3DPalette.shutterGrey, Map3DPalette.timber, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick,
                   Map3DPalette.patinaGreen, Map3DPalette.embankment],
+        floodlit: [4, 5, 9, 10, 11],
         encoded: encoded,
         // Six neighbours inside its box, 0.2 m from it at the nearest: the
         // two north of the hall (way 99185523 and the north gate, way

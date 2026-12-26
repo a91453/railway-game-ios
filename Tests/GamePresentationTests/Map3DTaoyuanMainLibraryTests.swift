@@ -88,14 +88,16 @@ final class Map3DTaoyuanMainLibraryTests: XCTestCase {
     }
 
     /// The library's upright panes are glass, lit after dark; the slanting
-    /// top of its light well is not, and the fort has none.
+    /// top of its light well is not; the fort's are its dark window
+    /// openings alone (decision 2242).
     func testOnlyTheLibrarysUprightPanesAreGlass() {
         for full in [true, false] {
-            let panes = Self.library.landmark.model(full: full).vertices.filter { $0.layer != LandmarkMesh.plain }
+            let panes = Self.library.landmark.model(full: full).vertices.filter { $0.isWindow }
             XCTAssertFalse(panes.isEmpty)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 })
             XCTAssertTrue(Set(panes.map(\.color)).isSubset(of: [Map3DPalette.paneSky, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile]))
-            XCTAssertTrue(Self.fort.landmark.model(full: full).vertices.allSatisfy { $0.layer == LandmarkMesh.plain })
+            let openings = Self.fort.landmark.model(full: full).vertices.filter { $0.isWindow }
+            XCTAssertEqual(Set(openings.map(\.color)), [Map3DPalette.signBracket], "\(full)")
         }
     }
 

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-bridges-tsujun: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-bridges-tsujun" : {
-      "hash" : "f8d455cb3ed9856a",
+      "hash" : "22f9d1b27590e742",
       "triangles" : 2632
     },
     "jp-bridges-tsujun-far" : {
-      "hash" : "ecc52078ab63461c",
+      "hash" : "7323e0d4779dbf20",
       "triangles" : 836
     }
   }

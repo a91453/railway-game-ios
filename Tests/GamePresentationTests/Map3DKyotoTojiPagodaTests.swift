@@ -61,7 +61,7 @@ final class Map3DKyotoTojiPagodaTests: XCTestCase {
             XCTAssertEqual(xs.max()! + xs.min()!, 0, accuracy: 0.01, "\(name): centred east")
             XCTAssertEqual(ys.max()! + ys.min()!, 0, accuracy: 0.01, "\(name): centred north")
             XCTAssertEqual(Set(model.vertices.map(\.color)), expectedColours, name)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == Map3DVertex.plain }, "\(name): no emissive or glass layer")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "\(name): no emissive or glass layer")
 
             let finialTop = model.vertices.filter { $0.color == Map3DPalette.patinaGreen }.map(\.z)
             XCTAssertEqual(try XCTUnwrap(finialTop.max()), 55.50, accuracy: 0.01, "\(name): patina-green finial reaches 55.50 m")

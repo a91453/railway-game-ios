@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-tokyo-skytree: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-tokyo-skytree" : {
-      "hash" : "63440e39d0246d02",
+      "hash" : "17082e5dcf30ad2e",
       "triangles" : 4494
     },
     "jp-landmark-tokyo-skytree-far" : {
-      "hash" : "fe57756353336cb3",
+      "hash" : "89f08359afae9c73",
       "triangles" : 1784
     }
   }

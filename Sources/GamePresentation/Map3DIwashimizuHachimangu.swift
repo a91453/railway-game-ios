@@ -43,6 +43,7 @@ enum Map3DIwashimizuHachimangu {
             Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terracottaTile, Map3DPalette.terrazzo, Map3DPalette.timber,
             Map3DPalette.trunk,
         ],
+        floodlit: [13, 17],
         encoded: encoded,
         size: (103.76, 300.73, 32.20),
         terraces: courts + slopes)

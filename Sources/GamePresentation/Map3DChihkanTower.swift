@@ -29,6 +29,7 @@ enum Map3DChihkanTower {
                   Map3DPalette.heritageBrick, Map3DPalette.limestoneWarm, Map3DPalette.park, Map3DPalette.patinaGreen,
                   Map3DPalette.paved, Map3DPalette.rail, Map3DPalette.redBrick, Map3DPalette.signBracket,
                   Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.water],
+        floodlit: [8, 12],
         encoded: encoded,
         // The hall of the temple next door (OpenStreetMap way 561994812) and
         // the canopy before it (way 1382572619), 3 and 4 m from its northern

@@ -39,6 +39,7 @@ enum Map3DHKHungHomStation {
         // `--turn -5.2 --centre` shift is (0.00 m east, 0.00 m north).
         latitude: 22.302946, longitude: 114.181895,
         palette: palette,
+        glass: [5, 6], floodlit: [3],
         encoded: encoded,
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // ~5.88 m across the 150.00 × 190.00 m podium footprint (11.08–16.96 m).

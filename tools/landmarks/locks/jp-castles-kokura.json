@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-castles-kokura: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-castles-kokura" : {
-      "hash" : "7289187a695cf628",
+      "hash" : "c07681069ad16b2a",
       "triangles" : 6872
     },
     "jp-castles-kokura-far" : {
-      "hash" : "04c83f04b4c0daec",
+      "hash" : "84b7ef79d0a80aaa",
       "triangles" : 512
     }
   }

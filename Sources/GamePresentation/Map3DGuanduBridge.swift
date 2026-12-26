@@ -27,6 +27,7 @@ enum Map3DGuanduBridge {
         sink: 1,
         // archRed, hanger, deck, pier.
         palette: [Map3DPalette.mtrRed, Map3DPalette.tankSteel, Map3DPalette.portal, Map3DPalette.concrete],
+        floodlit: [0],
         encoded: encoded,
         // 539 m by 20.6 m turned 32.2°: its footprint's box east and
         // north; the arches' crown 36.1 m over the water, with the footing

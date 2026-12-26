@@ -29,6 +29,7 @@ enum Map3DSumiyoshiTaisha {
                   Map3DPalette.paved, Map3DPalette.embankment, Map3DPalette.patinaGreen, Map3DPalette.limestoneWarm,
                   Map3DPalette.ballast, Map3DPalette.timber, Map3DPalette.shopInterior, Map3DPalette.plaza,
                   Map3DPalette.slateRoofTile, Map3DPalette.slatGold],
+        floodlit: [2, 13],
         encoded: encoded,
         // Real buildings within 5 m of it that stay the map's: the
         // purification hall (way 530931817), Omotosha (234736167) and four

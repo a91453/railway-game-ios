@@ -66,7 +66,7 @@ final class Map3DTainanArtMuseum2Tests: XCTestCase {
         for item in Self.all {
             for full in [true, false] {
                 let vertices = item.landmark.model(full: full).vertices
-                let panes = vertices.filter { $0.layer != Map3DVertex.plain }
+                let panes = vertices.filter { $0.isWindow }
                 XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 }, item.landmark.id)
                 XCTAssertEqual(Set(panes.map(\.color)), item.glass, "\(item.landmark.id) \(full)")
             }

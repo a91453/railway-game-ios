@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark suizenji-noh-stage: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "suizenji-noh-stage" : {
-      "hash" : "5e2a121f1d15a886",
+      "hash" : "35b609427a9ce732",
       "triangles" : 1000
     },
     "suizenji-noh-stage-far" : {
-      "hash" : "48672e90330afa87",
+      "hash" : "ff0ccb4a1fb7b4d3",
       "triangles" : 446
     }
   }

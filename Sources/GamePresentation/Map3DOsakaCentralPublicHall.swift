@@ -26,7 +26,7 @@ enum Map3DOsakaCentralPublicHall {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.limestoneWarm, Map3DPalette.paved,
                   Map3DPalette.concrete, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile, Map3DPalette.rail,
                   Map3DPalette.tunnelLining, Map3DPalette.paneSky],
-        glass: [8, 9],
+        glass: [8, 9], floodlit: [2],
         encoded: encoded,
         size: (69.84, 56.06, 31.90))
 }

@@ -34,7 +34,7 @@ final class Map3DTianTanBuddhaTests: XCTestCase {
                                             (XCTUnwrap(vertices.map(\.z).min()), 0), (XCTUnwrap(vertices.map(\.z).max()), half.z)] {
                     XCTAssertEqual(found, wanted, accuracy: 0.02, "\(landmark.id) \(full)")
                 }
-                XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "\(landmark.id) has no glass")
+                XCTAssertTrue(!vertices.contains(where: \.isWindow), "\(landmark.id) has no glass")
             }
         }
         // The Buddha over the middle of his terraces (OSM way 45659816).

@@ -36,6 +36,7 @@ enum Map3DPengwanBridge {
         latitude: 22.4493010, longitude: 120.4545770,
         sink: 5.5,
         palette: palette,
+        floodlit: [0, 3],
         encoded: encoded,
         // 232 m by 29.6 m turned 134.7°: its footprint's box east and
         // north; the tower 72 m over the water, the piers' feet 5.5 m

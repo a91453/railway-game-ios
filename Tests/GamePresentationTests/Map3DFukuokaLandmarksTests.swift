@@ -49,12 +49,12 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
         }
         for full in [true, false] {
             let station = Map3DHakataStation.registration.model(full: full).vertices
-            let panes = station.filter { $0.layer != Map3DVertex.plain }
+            let panes = station.filter { $0.isWindow }
             XCTAssertFalse(panes.isEmpty)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == sky && abs($0.nz) < 0.02 })
         }
         for full in [true, false] {
-            let panes = Map3DFukuokaDome.registration.model(full: full).vertices.filter { $0.layer != Map3DVertex.plain }
+            let panes = Map3DFukuokaDome.registration.model(full: full).vertices.filter { $0.isWindow }
             XCTAssertFalse(panes.isEmpty)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == sky && abs($0.nz) < 0.7 })
         }

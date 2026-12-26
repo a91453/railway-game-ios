@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-yasaka-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-yasaka-shrine" : {
-      "hash" : "30c19b50fcb93a98",
+      "hash" : "d8afbe92f138e750",
       "triangles" : 4492
     },
     "jp-landmark-yasaka-shrine-far" : {
-      "hash" : "3c7269280b4d258e",
+      "hash" : "7c951b9dc2e6ce4e",
       "triangles" : 1890
     }
   }

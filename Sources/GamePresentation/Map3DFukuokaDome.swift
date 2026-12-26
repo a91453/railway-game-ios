@@ -30,6 +30,9 @@ enum Map3DFukuokaDome {
         ],
         // paneSky: the ring of windows and the entrances' doors.
         glass: [7],
+        // Decision 2242: the galleries on its sides and the ring round the
+        // roof, tankSteel in the far model.
+        floodlit: [1, 5],
         encoded: encoded,
         // 84.80 m from the lowest ground to the top of the roof.
         size: (265.11, 309.37, 86.90))

@@ -20,6 +20,7 @@ enum Map3DHeijoSuzakumon {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.paved, Map3DPalette.patinaGreen,
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.slatGold, Map3DPalette.terrazzo,
                   Map3DPalette.concrete, Map3DPalette.ballast, Map3DPalette.plaza],
+        floodlit: [0],
         encoded: encoded,
         // The hut (way 592409736) 2 m south of the eastern wall.
         keeps: [(east: 38.9, north: -5.9)],

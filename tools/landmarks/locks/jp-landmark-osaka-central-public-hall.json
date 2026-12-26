@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-osaka-central-public-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-osaka-central-public-hall" : {
-      "hash" : "d21bb0b704b7f074",
+      "hash" : "9352e59f4fbbb234",
       "triangles" : 3568
     },
     "jp-landmark-osaka-central-public-hall-far" : {
-      "hash" : "5b1f032fbb5f3a31",
+      "hash" : "7ca128c024b92b37",
       "triangles" : 1448
     }
   }

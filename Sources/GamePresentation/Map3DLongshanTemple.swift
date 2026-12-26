@@ -28,6 +28,7 @@ enum Map3DLongshanTemple {
         // south of the studio's origin (25.0371740, 121.4998949).
         latitude: 25.0371597, longitude: 121.4998750,
         palette: palette,
+        floodlit: [2, 7, 10],
         encoded: encoded,
         size: (46.22, 87.82, 15.25))
 }

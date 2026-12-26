@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-sumiyoshi-taisha: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-sumiyoshi-taisha" : {
-      "hash" : "310c8a6d52c93926",
+      "hash" : "1569285dc5377e72",
       "triangles" : 4796
     },
     "jp-landmark-sumiyoshi-taisha-far" : {
-      "hash" : "a20013b596230070",
+      "hash" : "6c733dfe6d7f5c90",
       "triangles" : 1952
     }
   }

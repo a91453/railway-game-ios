@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-bridges-tenmon: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-bridges-tenmon" : {
-      "hash" : "7ea8f507a422c465",
+      "hash" : "a38a42528d2fd33d",
       "triangles" : 6000
     },
     "jp-bridges-tenmon-far" : {
-      "hash" : "b9074b63b1a78cfa",
+      "hash" : "6d742109440ecf16",
       "triangles" : 2216
     }
   }

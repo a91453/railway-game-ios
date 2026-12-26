@@ -21,6 +21,7 @@ enum Map3DHKPalaceMuseum {
         // the cuts), roofStorey, hall_lit (a strip of light in each cut).
         palette: [Map3DPalette.limestoneWarm, Map3DPalette.arcade, Map3DPalette.timber, Map3DDepotFacilities.glass,
                   Map3DPalette.mtrCharcoal, Map3DPalette.tunnelLamp],
+        glass: [3], floodlit: [2], glowing: [5],
         encoded: encoded,
         // 96.8 m by 82.8 m at its roof (76 m by 62 m at the ground), 45 m high.
         size: (96.80, 82.80, 45.0))

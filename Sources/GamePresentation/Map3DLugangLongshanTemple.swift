@@ -20,6 +20,7 @@ enum Map3DLugangLongshanTemple {
         palette: [Map3DPalette.redBrick, Map3DPalette.heritageBrick, Map3DPalette.terrazzo, Map3DPalette.concrete,
                   Map3DPalette.limestoneWarm, Map3DPalette.trunk, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.canopy, Map3DPalette.patinaGreen, Map3DPalette.crown, Map3DPalette.park],
+        floodlit: [2],
         encoded: encoded,
         // The house behind the south gallery, 8 m off its wall, in the same
         // 4 m squares as the precinct's plan.

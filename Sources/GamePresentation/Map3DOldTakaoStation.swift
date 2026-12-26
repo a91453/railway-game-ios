@@ -29,7 +29,7 @@ enum Map3DOldTakaoStation {
                   Map3DPalette.shopInterior, Map3DPalette.rail, Map3DPalette.paneSky, Map3DPalette.patinaGreen,
                   Map3DPalette.trunk, Map3DPalette.timber, Map3DPalette.paved, Map3DPalette.tunnelLining,
                   Map3DPalette.slateRoofTile],
-        glass: [12],
+        glass: [12], floodlit: [7, 9, 10],
         encoded: encoded,
         // Along the platform, 21.4° east of north: the box east and north
         // would reach over the light rail beside it, and the station would

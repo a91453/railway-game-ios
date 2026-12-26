@@ -24,7 +24,7 @@ enum Map3DJinanChurch {
         sink: 0.25,
         palette: palette,
         // paneSky: the windows, lit at night; the slate roof is not glass.
-        glass: [5],
+        glass: [5], floodlit: [1],
         encoded: encoded,
         size: (26.67, 20.84, 20.95))
 }

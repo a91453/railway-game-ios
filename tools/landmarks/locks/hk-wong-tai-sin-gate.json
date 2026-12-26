@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-wong-tai-sin-gate: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-wong-tai-sin-gate" : {
-      "hash" : "b66076a0c7125d37",
+      "hash" : "22ad84617a98dd17",
       "triangles" : 2196
     },
     "hk-wong-tai-sin-gate-far" : {
-      "hash" : "e4fdfaf4e47ec212",
+      "hash" : "a49316e3ce9f47ba",
       "triangles" : 928
     }
   }

@@ -33,6 +33,7 @@ enum Map3DDazaifuHonden {
         // (26.1 m by 20.3 m) against its back, moved 0.17 m north.
         latitude: 33.5215138, longitude: 130.5348300,
         palette: palette,
+        floodlit: [5, 6],
         encoded: encoded,
         // The precinct's outline, whose middle (the mean of its corners)
         // is in the courtyard, 1.8 m west and 21.3 m south of the hall's.
@@ -57,6 +58,7 @@ enum Map3DDazaifuRomon {
         // body (15.0 m by 7.7 m) with its front there.
         latitude: 33.5209343, longitude: 130.5347796,
         palette: palette,
+        floodlit: [1, 6],
         encoded: encoded,
         // LANDMARK-PLINTH: the map's ground under the gate rises 1.4 m to
         // its south-east corner.
@@ -79,6 +81,7 @@ enum Map3DDazaifuTaikoBridge {
         // 0.82 m south to the middle of the model, longer to the south.
         latitude: 33.5200816, longitude: 130.5347055,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (8.02, 58.67, 5.84))
 }

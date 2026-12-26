@@ -35,7 +35,7 @@ final class Map3DCityGodAndJinanTests: XCTestCase {
             let roof = church.filter { $0.color == Map3DPalette.taipeiTempleRoofSlate }
             XCTAssertFalse(roof.isEmpty)
             XCTAssertTrue(roof.allSatisfy { $0.layer == LandmarkMesh.plain })
-            XCTAssertTrue(Self.temple.model(full: full).vertices.allSatisfy { $0.layer == LandmarkMesh.plain })
+            XCTAssertTrue(Self.temple.model(full: full).vertices.allSatisfy { !$0.isWindow })
         }
     }
 

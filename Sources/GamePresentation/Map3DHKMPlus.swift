@@ -24,6 +24,7 @@ enum Map3DHKMPlus {
         // hall_lit (the back walls of the five entrances).
         palette: [Map3DPalette.dark, Map3DPalette.mtrCharcoal, Map3DPalette.paneSky, Map3DDepotFacilities.glass,
                   Map3DPalette.portal, Map3DPalette.tunnelLamp],
+        glass: [2, 3], glowing: [5],
         encoded: encoded,
         // The podium's outline, 121.3 m east to west by 132.3 m north to
         // south, turned 4°; the slab's top 66 m up.

@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-weiwuying: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-weiwuying" : {
-      "hash" : "803caa931432042f",
+      "hash" : "d935a68ed7effce3",
       "triangles" : 5596
     },
     "tw-weiwuying-far" : {
-      "hash" : "aadf54ebf34535c8",
+      "hash" : "50846dd7aba7b7fc",
       "triangles" : 2032
     }
   }

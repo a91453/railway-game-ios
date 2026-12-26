@@ -50,8 +50,8 @@ final class Map3DMinatogawaShrineTests: XCTestCase {
             try check(red, east: full ? (27.57, 48.47) : (27.53, 48.51), north: full ? (-25.28, -8.94) : (-25.31, -8.91), top: 2.10)
             // The offices' and the hall's windows are the only glass, near
             // alone.
-            XCTAssertEqual(model.vertices.contains { $0.layer != LandmarkMesh.plain }, full)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain || $0.color == Map3DPalette.paneSky })
+            XCTAssertEqual(model.vertices.contains { $0.isWindow }, full)
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow || $0.color == Map3DPalette.paneSky })
         }
     }
 

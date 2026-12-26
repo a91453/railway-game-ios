@@ -28,7 +28,7 @@ enum Map3DAnpingOldFort {
                   Map3DPalette.terrazzo, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.timber,
                   Map3DPalette.limestoneWarm, Map3DPalette.patinaGreen, Map3DPalette.embankment, Map3DPalette.crown,
                   Map3DPalette.trunk],
-        glass: [10],
+        glass: [10], floodlit: [6, 11],
         encoded: encoded,
         // The small building 1.6 m from its eastern wall (OpenStreetMap way
         // 303616610).

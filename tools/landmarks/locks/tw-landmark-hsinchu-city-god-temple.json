@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-hsinchu-city-god-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-hsinchu-city-god-temple" : {
-      "hash" : "4d5cb6bb22f27269",
+      "hash" : "70958d80eec89bb1",
       "triangles" : 5564
     },
     "tw-landmark-hsinchu-city-god-temple-far" : {
-      "hash" : "5449dc4ea42b3f44",
+      "hash" : "4ef7fc5f5dbfe824",
       "triangles" : 1854
     }
   }

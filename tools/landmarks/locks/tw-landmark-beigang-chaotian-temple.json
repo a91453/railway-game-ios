@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-beigang-chaotian-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-beigang-chaotian-temple" : {
-      "hash" : "7df4915cef349831",
+      "hash" : "45c26a6137fd476f",
       "triangles" : 5588
     },
     "tw-landmark-beigang-chaotian-temple-far" : {
-      "hash" : "fc171a82e72beabc",
+      "hash" : "2addb70537c7d380",
       "triangles" : 2152
     }
   }

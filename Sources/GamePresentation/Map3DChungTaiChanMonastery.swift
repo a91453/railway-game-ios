@@ -31,7 +31,7 @@ enum Map3DChungTaiChanMonastery {
                   Map3DPalette.concrete, Map3DPalette.gold, Map3DPalette.slatGold, Map3DPalette.slateRoofTile,
                   Map3DPalette.signBracket, Map3DPalette.houseWalls[6].color, Map3DPalette.terrazzo, Map3DPalette.platform,
                   Map3DPalette.patinaGreen],
-        glass: [7],
+        glass: [7], floodlit: [5, 6],
         encoded: encoded,
         // The small building 1.5 m behind its northern wing.
         keeps: [(-2.9, 94.2)],

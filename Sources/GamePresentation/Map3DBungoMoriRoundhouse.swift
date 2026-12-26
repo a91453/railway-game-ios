@@ -28,6 +28,7 @@ enum Map3DBungoMoriRoundhouse {
         // The middle of the box round the fan and its turntable.
         latitude: 33.281095, longitude: 131.158469,
         palette: palette,
+        glass: [5],
         encoded: encoded,
         // Decision 1162: the ground under the fan falls 1.4 m (GSI 5 m
         // DEM) and the map's 64 m ground 1.0-1.4 m: the yard stands level

@@ -28,7 +28,7 @@ enum Map3DKaohsiungNewStation {
         palette: [Map3DPalette.paved, Map3DPalette.ground, Map3DPalette.signBracket, Map3DPalette.park,
                   Map3DPalette.embankment, Map3DPalette.plaza, Map3DPalette.road(.minor), Map3DPalette.tankSteel,
                   Map3DPalette.paneSky, Map3DPalette.arcade, Map3DPalette.concrete],
-        glass: [8],
+        glass: [8], floodlit: [0],
         encoded: encoded,
         // The railways' station is underground: it stands over it before and
         // after they are bought, and never slides (a tower is 0.7 m away).

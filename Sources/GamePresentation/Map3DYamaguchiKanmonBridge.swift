@@ -62,6 +62,7 @@ enum Map3DYamaguchiKanmonBridge {
         latitude: 33.9634264, longitude: 130.9553677,
         sink: 8.0, deck: deck,
         palette: palette,
+        floodlit: [2],
         encoded: Shimonoseki.encoded,
         size: size)
 
@@ -74,6 +75,7 @@ enum Map3DYamaguchiKanmonBridge {
         latitude: 33.9609081, longitude: 130.9602165,
         sink: 8.0, deck: deck,
         palette: palette,
+        floodlit: [2],
         encoded: Moji.encoded,
         size: size)
 

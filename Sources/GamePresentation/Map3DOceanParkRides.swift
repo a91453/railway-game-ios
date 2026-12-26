@@ -21,6 +21,7 @@ enum Map3DOceanParkRides {
         id: "hk-ocean-park-theatre", map: "hongkong", latitude: 22.2332577, longitude: 114.170774,
         sink: 12.27,
         palette: [Map3DPalette.canopy, Map3DPalette.mtrRoofSilver, Map3DPalette.platformEdge, Map3DPalette.plaza, Map3DPalette.steel, Map3DPalette.stone, Map3DPalette.tankBlue, Map3DPalette.tileWhite, Map3DPalette.trimBlue, Map3DPalette.water],
+        floodlit: [8], glowing: [2],
         encoded: models("hk-ocean-park-theatre"),
         size: (76.05, 56.34, 30.1))
 
@@ -31,6 +32,7 @@ enum Map3DOceanParkRides {
         id: "hk-ocean-park-slides", map: "hongkong", latitude: 22.2367275, longitude: 114.1682466,
         sink: 3.98,
         palette: [Map3DPalette.canopy, Map3DPalette.e500Orange, Map3DPalette.lantern, Map3DPalette.oceanParkCrownPink, Map3DPalette.platformEdge, Map3DPalette.steel, Map3DPalette.tankBlue, Map3DPalette.templeTeal, Map3DPalette.tileWhite],
+        floodlit: [1, 4],
         encoded: models("hk-ocean-park-slides"),
         size: (310.88, 120.39, 44.25))
 
@@ -40,6 +42,7 @@ enum Map3DOceanParkRides {
         id: "hk-ocean-park-arctic-blast", map: "hongkong", latitude: 22.2350719, longitude: 114.1716313,
         sink: 5.9,
         palette: [Map3DPalette.tankBlue, Map3DPalette.tileWhite],
+        floodlit: [1],
         encoded: models("hk-ocean-park-arctic-blast"),
         size: (127.79, 66.29, 15.29))
 
@@ -48,6 +51,7 @@ enum Map3DOceanParkRides {
     static let galleon = Map3DLandmarkRegistration(
         id: "hk-ocean-park-galleon", map: "hongkong", latitude: 22.2316589, longitude: 114.171761,
         palette: [Map3DPalette.dark, Map3DPalette.e500Orange, Map3DPalette.lantern, Map3DPalette.platformEdge, Map3DPalette.stone, Map3DPalette.tileWhite],
+        floodlit: [2, 5],
         encoded: models("hk-ocean-park-galleon"),
         plinth: Map3DPalette.stone,
         size: (15.41, 20.3, 15.9))
@@ -57,6 +61,7 @@ enum Map3DOceanParkRides {
     static let flyingSwing = Map3DLandmarkRegistration(
         id: "hk-ocean-park-flying-swing", map: "hongkong", latitude: 22.2318627, longitude: 114.1725411,
         palette: [Map3DPalette.canopy, Map3DPalette.lantern, Map3DPalette.platformEdge, Map3DPalette.steel, Map3DPalette.stone, Map3DPalette.templeTeal],
+        floodlit: [2, 3], glowing: [1],
         encoded: models("hk-ocean-park-flying-swing"),
         plinth: Map3DPalette.stone,
         size: (17.4, 17.4, 10.6))
@@ -66,6 +71,7 @@ enum Map3DOceanParkRides {
     static let whirlyBird = Map3DLandmarkRegistration(
         id: "hk-ocean-park-whirly-bird", map: "hongkong", latitude: 22.234587, longitude: 114.1711777,
         palette: [Map3DPalette.canopy, Map3DPalette.lantern, Map3DPalette.platformEdge, Map3DPalette.steel, Map3DPalette.stone, Map3DPalette.templeTeal],
+        floodlit: [2, 3], glowing: [0],
         encoded: models("hk-ocean-park-whirly-bird"),
         plinth: Map3DPalette.stone,
         size: (24.4, 24.4, 15.6))
@@ -75,6 +81,7 @@ enum Map3DOceanParkRides {
     static let revBooster = Map3DLandmarkRegistration(
         id: "hk-ocean-park-rev-booster", map: "hongkong", latitude: 22.2349, longitude: 114.1712475,
         palette: [Map3DPalette.oceanParkCrownPink, Map3DPalette.platformEdge, Map3DPalette.steel, Map3DPalette.stone],
+        floodlit: [1],
         encoded: models("hk-ocean-park-rev-booster"),
         plinth: Map3DPalette.stone,
         size: (18.54, 18.54, 17.5))
@@ -84,6 +91,7 @@ enum Map3DOceanParkRides {
     static let merryGoRound = Map3DLandmarkRegistration(
         id: "hk-ocean-park-merry-go-round", map: "hongkong", latitude: 22.2446336, longitude: 114.1772951,
         palette: [Map3DPalette.lantern, Map3DPalette.platformEdge, Map3DPalette.stone, Map3DPalette.tileWhite],
+        floodlit: [3],
         encoded: models("hk-ocean-park-merry-go-round"),
         plinth: Map3DPalette.stone,
         size: (16.12, 16.12, 9.2))
