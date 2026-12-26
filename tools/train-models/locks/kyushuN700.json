@@ -1,31 +1,103 @@
 {
   "comment" : "Decision 782: the models of the registered train kyushuN700: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
-  "lampCount" : 3,
-  "lamps" : "b1b162f91a96891a",
+  "lampCount" : 12,
+  "lamps" : "10081e1d4b5efaea",
   "models" : {
     "light-set-kyushuN700-car" : {
-      "hash" : "7c12922f7ac7dd81",
-      "triangles" : 184
+      "hash" : "304df26b4688e758",
+      "triangles" : 264
+    },
+    "light-set-kyushuN700-carBack" : {
+      "hash" : "67daaca1d94e6958",
+      "triangles" : 264
     },
     "light-set-kyushuN700-head" : {
-      "hash" : "922dbb37e496fc1c",
-      "triangles" : 124
+      "hash" : "ae6b2eaf53dda81c",
+      "triangles" : 304
+    },
+    "light-set-kyushuN700-panto" : {
+      "hash" : "304df26b4688e758",
+      "triangles" : 264
+    },
+    "light-set-kyushuN700-pantoBack" : {
+      "hash" : "67daaca1d94e6958",
+      "triangles" : 264
     },
     "light-set-kyushuN700-tail" : {
-      "hash" : "f616d7083859791c",
-      "triangles" : 124
+      "hash" : "29c7c14e3edc231c",
+      "triangles" : 304
+    },
+    "light-set-kyushuN700Far-car" : {
+      "hash" : "8eeb2dcb90e5f505",
+      "triangles" : 48
+    },
+    "light-set-kyushuN700Far-carBack" : {
+      "hash" : "f165139f66a3aa05",
+      "triangles" : 48
+    },
+    "light-set-kyushuN700Far-head" : {
+      "hash" : "a59c7a90fb0f9ef1",
+      "triangles" : 36
+    },
+    "light-set-kyushuN700Far-panto" : {
+      "hash" : "8eeb2dcb90e5f505",
+      "triangles" : 48
+    },
+    "light-set-kyushuN700Far-pantoBack" : {
+      "hash" : "f165139f66a3aa05",
+      "triangles" : 48
+    },
+    "light-set-kyushuN700Far-tail" : {
+      "hash" : "92c592c400bdc0f1",
+      "triangles" : 36
     },
     "set-kyushuN700-car" : {
-      "hash" : "dac2d9355f8f7fdd",
-      "triangles" : 3004
+      "hash" : "5e836ff8e226bfca",
+      "triangles" : 3648
+    },
+    "set-kyushuN700-carBack" : {
+      "hash" : "b7945fba53283575",
+      "triangles" : 3648
     },
     "set-kyushuN700-head" : {
-      "hash" : "390345ec322e40b6",
-      "triangles" : 3052
+      "hash" : "11145245b18ed0da",
+      "triangles" : 6174
+    },
+    "set-kyushuN700-panto" : {
+      "hash" : "881d65174cecb32",
+      "triangles" : 3986
+    },
+    "set-kyushuN700-pantoBack" : {
+      "hash" : "20f2dabba6c5eba4",
+      "triangles" : 3986
     },
     "set-kyushuN700-tail" : {
-      "hash" : "1100641b381b5135",
-      "triangles" : 3052
+      "hash" : "98927f8d412160b2",
+      "triangles" : 6174
+    },
+    "set-kyushuN700Far-car" : {
+      "hash" : "84ea24645fb2baa1",
+      "triangles" : 1496
+    },
+    "set-kyushuN700Far-carBack" : {
+      "hash" : "6902e36ebe818398",
+      "triangles" : 1496
+    },
+    "set-kyushuN700Far-head" : {
+      "hash" : "d673558cae53d11a",
+      "triangles" : 2738
+    },
+    "set-kyushuN700Far-panto" : {
+      "hash" : "9146312bdd3a6e9b",
+      "triangles" : 1660
+    },
+    "set-kyushuN700Far-pantoBack" : {
+      "hash" : "79fb100df4ef92fa",
+      "triangles" : 1660
+    },
+    "set-kyushuN700Far-tail" : {
+      "hash" : "8fa2dd06d68e81c8",
+      "triangles" : 2738
     }
   }
 }

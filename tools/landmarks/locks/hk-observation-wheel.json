@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark hk-observation-wheel: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-observation-wheel" : {
-      "hash" : "13405f915fb60bdb",
-      "triangles" : 5108
+      "hash" : "1fb0b41d636b3a9e",
+      "triangles" : 6944
     },
     "hk-observation-wheel-far" : {
-      "hash" : "b6b6c1f3d496a436",
-      "triangles" : 1168
+      "hash" : "0759c4004d7fc028",
+      "triangles" : 2964
     }
   }
 }

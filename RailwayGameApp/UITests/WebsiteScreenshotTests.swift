@@ -6092,6 +6092,55 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("line-block-show-me", app)
     }
 
+    /// Decision 2261: the station stamp passport's district and local food
+    /// pages: as a player with no stamp finds them (the passport opens on
+    /// them, each card locked and saying what to do next), then with
+    /// stations served and food unlocked (`-sample-passport`): a station
+    /// complete, one only served, and the first line folded away. For the
+    /// screenshot review of the pull request that made them.
+    func testPassportDistricts() {
+        for sample in [false, true] {
+            let app = launch(extra: sample ? ["-sample-passport"] : [])
+            defer { app.terminate() }
+            let achievements = app.buttons["start.achievements"]
+            app.bringStartButtonIntoView(achievements)
+            achievements.tap()
+            tapButton("achievements.stamps", in: app)
+            let pages = app.segmentedControls["stamps.arrangement"].firstMatch
+            XCTAssertTrue(pages.appears(within: 10), "The passport opens")
+            pages.waitUntilSettled()
+            let districts = pages.buttons.element(boundBy: 2)
+            if sample { districts.tap() }
+            XCTAssertTrue(districts.isSelectedWithin(5), sample ? "The districts are chosen" : "With no stamp the passport opens on the districts")
+            let summary = app.staticTexts["stamps.districts.summary"].firstMatch
+            XCTAssertTrue(summary.appears(within: 10), "The region's progress shows")
+            let name = sample ? "passport-districts-unlocked" : "passport-districts-new"
+            settle()
+            keep(name, app)
+
+            // A whole card: the phone on its side shows the top of the
+            // first one only.
+            let line = "stamps.districts.line.tw:line:west-coast"
+            let list = app.scrollViews.containing(.button, identifier: line).firstMatch
+            let westCoast = app.buttons[line]
+            if sample {
+                westCoast.tap()
+                let keelung = app.descendants(matching: .any)["stamps.districts.station.tw:station:keelung"].firstMatch
+                XCTAssertTrue(keelung.disappears(within: 5), "A tap on the line folds its cards away")
+                settle()
+                keep("passport-districts-folded", app)
+                westCoast.tap()
+                XCTAssertTrue(keelung.appears(within: 5), "Another tap opens it again")
+            }
+            for station in sample ? ["keelung", "banqiao"] : ["keelung"] {
+                let card = app.descendants(matching: .any)["stamps.districts.station.tw:station:\(station)"].firstMatch
+                XCTAssertTrue(app.dragUntilWhollyOnScreen(card, in: list, clearOf: .segmentedControl), "The whole card of \(station) shows")
+                settle(seconds: 1)
+                keep("\(name)-\(station)", app)
+            }
+        }
+    }
+
     private func launch(extra: [String] = [], english: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft

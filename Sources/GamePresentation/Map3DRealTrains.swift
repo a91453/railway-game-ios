@@ -509,7 +509,7 @@ public struct Map3DRealTrains: Sendable {
     }
 
     /// The windows of `line`'s shape (``window``) with a point within
-    /// ``margin`` of `region`, or next to one.
+    /// ``margin`` of `region`, or next to one, or that run through there.
     static func stretches(of line: RealTrainTraffic.Line, frame: RealWorldFrame, region: WorldRegion) -> [Stretch] {
         let margin = Self.margin * Double(WorldCoordinate.unitsPerMetre)
         func near(_ p: WorldVector) -> Bool {
@@ -524,14 +524,15 @@ public struct Map3DRealTrains: Sendable {
         for index in points.indices where near(points[index]) {
             for neighbour in max(0, index - 1)...min(points.count - 1, index + 1) { windows.insert(window(neighbour)) }
         }
-        // Decision 2244: and one a straight stretch between two far points
-        // crosses near the region: the High Speed Rail's shape has none for
-        // kilometres either side of Taichung's station.
+        // Decision 2275 (2244 did it only of points two windows apart): and
+        // each one a straight stretch between two points crosses near the
+        // region, neither of which need be near: the High Speed Rail's shape
+        // has none for kilometres either side of seven of its stations.
         let box = Map3DBaseMap.Bounds(minX: region.minX - margin, minZ: region.minY - margin, maxX: region.maxX + margin, maxZ: region.maxY + margin)
-        for index in points.indices.dropLast() where window(index + 1) - window(index) > 1 {
-            let a = points[index], b = points[index + 1]
-            guard let (from, to) = Map3DScene.Builder.clipSegment(.init(x: a.x, z: a.y), .init(x: b.x, z: b.y), to: box) else { continue }
-            let length = (b - a).length
+        for index in points.indices.dropLast() {
+            let a = points[index], b = points[index + 1], length = (b - a).length
+            // Two points in one place, as real shapes have, are no stretch.
+            guard length > 0, let (from, to) = Map3DScene.Builder.clipSegment(.init(x: a.x, z: a.y), .init(x: b.x, z: b.y), to: box) else { continue }
             func at(_ p: Map3DBaseMap.Point) -> Int {
                 Int(((km[index] + (km[index + 1] - km[index]) * (WorldVector(x: p.x, y: p.z) - a).length / length) / Self.window).rounded(.down))
             }

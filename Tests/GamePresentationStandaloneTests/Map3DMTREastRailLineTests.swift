@@ -4,6 +4,7 @@ import XCTest
 
 /// Decision 843: the local studio's cars of Hong Kong's East Rail line train.
 /// Decision 2251: its four cars made again, with doors that open.
+/// Decision 2277: its cab car's front rounder.
 final class Map3DMTREastRailLineTests: XCTestCase {
     typealias Unit = Map3DMTREastRailLine.Unit
 
@@ -70,7 +71,7 @@ final class Map3DMTREastRailLineTests: XCTestCase {
     /// triangles lost on the way in (its report's count), the far car under
     /// 45% of the near one and in the very same outline.
     func testEveryCarKeepsTheStudiosTriangles() throws {
-        let triangles: [Unit: (Int, Int)] = [.cab: (5_290, 2_098), .car: (3_532, 1_420), .pantograph: (3_748, 1_492), .first: (3_004, 1_084)]
+        let triangles: [Unit: (Int, Int)] = [.cab: (6_236, 2_680), .car: (3_532, 1_420), .pantograph: (3_748, 1_492), .first: (3_004, 1_084)]
         for unit in Unit.allCases {
             let near = try XCTUnwrap(Map3DMTREastRailLine.model(unit)), far = try XCTUnwrap(Map3DMTREastRailLine.model(unit, far: true))
             XCTAssertEqual(near.triangleCount, triangles[unit]!.0, unit.rawValue)
@@ -89,7 +90,7 @@ final class Map3DMTREastRailLineTests: XCTestCase {
     /// nine).
     func testTheNineCarsStayWithinATrainsBudget() throws {
         let formation: [Unit] = [.cab, .pantograph, .car, .first, .pantograph, .car, .car, .pantograph, .cab]
-        for (far, triangles) in [(false, 35_424), (true, 14_016)] {
+        for (far, triangles) in [(false, 37_316), (true, 15_180)] {
             let train = try formation.reduce(0) { sum, unit in
                 try sum + XCTUnwrap(Map3DMTREastRailLine.model(unit, far: far)).triangleCount
             }
@@ -108,6 +109,35 @@ final class Map3DMTREastRailLineTests: XCTestCase {
             for (height, back) in [(2.7, 0.19), (3.27, 0.34), (3.5, 0.49)] as [(Float, Float)] {
                 XCTAssertEqual(low - Self.front(of: model, at: height), back, accuracy: 0.03, "\(model.name) \(height) m up")
             }
+        }
+    }
+
+    /// Decision 2277: the coupler cover is one curved piece: from side to
+    /// side it draws back, more and more, from the middle; going up it leans
+    /// back into the front without a step; and its upper seam is an arch.
+    /// The square cover before was flat for 2.4 m, its top edge standing
+    /// 9 cm out over it.
+    func testTheCouplerCoverIsRounded() throws {
+        for far in [false, true] {
+            let model = try XCTUnwrap(Map3DMTREastRailLine.model(.cab, far: far))
+            for side in [-1, 1] as [Float] {
+                for height in [0.65, 0.85] as [Float] {
+                    let across = stride(from: Float(0.011), to: 1.4, by: 0.1).map { Self.front(of: model, at: height, beside: $0 * side) }
+                    XCTAssertTrue(zip(across, across.dropFirst()).allSatisfy { $0 >= $1 - 0.001 }, "\(model.name) \(height) m up, side \(side): \(across)")
+                    XCTAssertEqual(across[0] - across[12], 0.14, accuracy: 0.02, "\(model.name) \(height) m up, side \(side)")
+                }
+                for beside in [0.011, 0.6] as [Float] {
+                    let up = stride(from: Float(0.8), to: 1.16, by: 0.05).map { Self.front(of: model, at: $0, beside: beside * side) }
+                    XCTAssertTrue(zip(up, up.dropFirst()).allSatisfy { $0 >= $1 - 0.001 }, "\(model.name) \(beside) m to side \(side): \(up)")
+                }
+            }
+            let seam = model.vertices.filter { $0.color == Map3DPalette.steel && $0.x > 12.2 && (0.85...1.2).contains($0.z) }
+            func top(_ beside: ClosedRange<Float>) throws -> Float {
+                try XCTUnwrap(seam.filter { beside.contains(abs($0.y)) }.map(\.z).max(), "\(model.name): the seam \(beside) m to the side")
+            }
+            XCTAssertEqual(try top(0...0.05), 1.041, accuracy: 0.005, model.name)
+            XCTAssertGreaterThan(try top(0...0.05), try top(0.9...1.1) + 0.05, "\(model.name): the seam falls away to the sides")
+            XCTAssertGreaterThan(try top(0.9...1.1), try top(1.2...1.4) + 0.03, "\(model.name): the seam falls away to the sides")
         }
     }
 
@@ -263,6 +293,24 @@ final class Map3DMTREastRailLineTests: XCTestCase {
                 guard (a.z - height) * (b.z - height) <= 0, a.z != b.z else { continue }
                 most = max(most, a.x + (b.x - a.x) * (height - a.z) / (b.z - a.z))
             }
+        }
+        return most
+    }
+
+    /// Where `model` reaches furthest forward `height` metres up and
+    /// `beside` metres to the left.
+    private static func front(of model: Map3DModelPack.Model, at height: Float, beside: Float) -> Float {
+        var most = -Float.infinity
+        for start in stride(from: 0, to: model.vertices.count, by: 3) {
+            // The triangle's cut at that height, then that cut beside.
+            var cut: [Map3DPoint] = []
+            for k in 0..<3 {
+                let a = model.vertices[start + k].position, b = model.vertices[start + (k + 1) % 3].position
+                guard (a.z <= height) != (b.z <= height) else { continue }
+                cut.append(a + (b - a) * ((height - a.z) / (b.z - a.z)))
+            }
+            guard cut.count == 2, (cut[0].y <= beside) != (cut[1].y <= beside) else { continue }
+            most = max(most, cut[0].x + (cut[1].x - cut[0].x) * (beside - cut[0].y) / (cut[1].y - cut[0].y))
         }
         return most
     }

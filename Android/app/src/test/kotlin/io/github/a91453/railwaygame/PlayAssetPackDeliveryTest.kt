@@ -551,9 +551,17 @@ class PlayAssetPackDeliveryTest {
         assertEquals(PlayAssetPackError.ACCESS_DENIED, mapPlayAssetPackErrorCode(-7))
         assertEquals(PlayAssetPackError.INSUFFICIENT_STORAGE, mapPlayAssetPackErrorCode(-10))
         assertEquals(PlayAssetPackError.APP_NOT_OWNED, mapPlayAssetPackErrorCode(-13))
-        assertEquals(PlayAssetPackError.INTERNAL_ERROR, mapPlayAssetPackErrorCode(-14))
         assertEquals(PlayAssetPackError.PLAY_STORE_UNAVAILABLE, mapPlayAssetPackErrorCode(-15))
         assertEquals(PlayAssetPackError.INTERNAL_ERROR, mapPlayAssetPackErrorCode(-100))
+
+        // Decision 2278: "no confirmation required" is no error; every other code still is, and so is none at all.
+        assertEquals(PlayAssetPackStatus.Canceled, failedPlayStatus(PlayAssetPackError.INTERNAL_ERROR, errorCode = -14, totalBytes = 5L))
+        for (code in listOf(-100, -15, -13, -10, -7, -6, -5, -4, -3, -2, -1, 0, null)) {
+            assertEquals(
+                PlayAssetPackStatus.Failed(PlayAssetPackError.INTERNAL_ERROR, errorCode = code, totalBytes = 5L),
+                failedPlayStatus(PlayAssetPackError.INTERNAL_ERROR, errorCode = code, totalBytes = 5L),
+            )
+        }
 
         val throwing = object : PlayAssetPackDeliverySource {
             override fun packAssetsPath(pack: PlayRegionalAssetPack): File = error("boom")
