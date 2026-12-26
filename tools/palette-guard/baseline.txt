@@ -64,7 +64,6 @@ Map3DHongKongVehicles.swift F4F1E6
 Map3DKaohsiung.swift 45D3C0
 Map3DMTRAirportLine.swift 1D2125
 Map3DMTRDisneylandLine.swift 1D2125
-Map3DMTREastRailLine.swift 1D2125
 Map3DMTRSouthIslandLine.swift 1D2125
 Map3DMTRTuenMaLine.swift 1D2125
 Map3DMTRUrbanLine.swift 1D2125
