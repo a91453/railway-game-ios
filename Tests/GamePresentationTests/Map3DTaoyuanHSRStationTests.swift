@@ -18,7 +18,9 @@ final class Map3DTaoyuanHSRStationTests: XCTestCase {
     private static let hallMiddle = SIMD2<Float>(31.91, -52.43), airportMiddle = SIMD2<Float>(-34.70, 31.33)
 
     /// Every triangle kept, near and far in one box; only their upright
-    /// panes are glass; the study they replace gone.
+    /// panes are glass; the fifty white columns and the roofs' rims of the
+    /// hall, and A18's skylights and struts, floodlit from near and far, and
+    /// little else is; the study they replace gone.
     func testTheModelsAreTheStudios() throws {
         XCTAssertNil(Map3DExteriorStudy.allCases.first { hypot($0.origin.latitude - Self.hall.latitude, $0.origin.longitude - Self.hall.longitude) < 0.005 })
         var near = 0, far = 0
@@ -28,7 +30,10 @@ final class Map3DTaoyuanHSRStationTests: XCTestCase {
                 let model = landmark.model(full: full), name = "\(landmark.id) \(full ? "near" : "far")"
                 XCTAssertEqual(model.indices.count / 3, full ? triangles.0 : triangles.1, name)
                 if full { near += model.indices.count / 3 } else { far += model.indices.count / 3 }
-                let glass = model.vertices.filter { $0.layer != Map3DVertex.plain }
+                let lit = model.vertices.filter { $0.layer == Map3DVertex.floodlit }
+                XCTAssertEqual(Set(lit.map(\.color)), landmark.id == Self.hall.id ? [Map3DPalette.ground, Map3DPalette.bridge] : [Map3DPalette.ground], name)
+                XCTAssertLessThan(Map3DLandmarkNightLightingTests.share(model, Map3DVertex.floodlit), 0.05, name)
+                let glass = model.vertices.filter { $0.layer != Map3DVertex.plain && $0.layer != Map3DVertex.floodlit }
                 XCTAssertFalse(glass.isEmpty, name)
                 XCTAssertTrue(glass.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == Map3DPalette.paneSky && abs($0.nz) < 0.02 }, name)
             }
