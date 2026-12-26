@@ -276,10 +276,11 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
     /// revision 2), near and far; the `light` car is the far one, and the
     /// EMA and EMB are one body. (Hashes and triangle counts.)
     func testTheEMU800NearAndFarCarsAreAsTheyWere() {
-        let near: [Map3DEMU800.Role: (Int, String)] = [.ed: (3_584, "e1266ebe9f9f76d2"), .ema: (2_720, "2c285266377f1251"),
-                                                       .ep: (3_436, "f86786f416603802"), .emb: (2_720, "2c285266377f1251")]
-        let far: [Map3DEMU800.Role: (Int, String)] = [.ed: (1_750, "db2ab8f42c9ca9a9"), .ema: (1_332, "5b1a273af6538639"),
-                                                      .ep: (1_600, "4ea244779171a557"), .emb: (1_332, "5b1a273af6538639")]
+        // Decision 2268: their curves smoothed, only the normals changed.
+        let near: [Map3DEMU800.Role: (Int, String)] = [.ed: (3_584, "c17ac8482b4c25dd"), .ema: (2_720, "89cba8e768706f83"),
+                                                       .ep: (3_436, "5164d52529864e9c"), .emb: (2_720, "89cba8e768706f83")]
+        let far: [Map3DEMU800.Role: (Int, String)] = [.ed: (1_750, "459963e593648314"), .ema: (1_332, "1f0311b65011bd24"),
+                                                      .ep: (1_600, "78e09fcef6feb0bc"), .emb: (1_332, "1f0311b65011bd24")]
         for role in Map3DEMU800.Role.allCases {
             let n = Map3DEMU800.model(role), f = Map3DEMU800.model(role, far: true)
             XCTAssertEqual(n.triangleCount, near[role]?.0, "\(role)")

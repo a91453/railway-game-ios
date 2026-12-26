@@ -60,67 +60,67 @@
       "triangles" : 20
     },
     "set-mtrAirportExpress-car" : {
-      "hash" : "9c9fc414c0d677cb",
+      "hash" : "605e831c968bf640",
       "triangles" : 4446
     },
     "set-mtrAirportExpress-head" : {
-      "hash" : "a670fc45adae921f",
+      "hash" : "f6d398feb0b608d",
       "triangles" : 4859
     },
     "set-mtrAirportExpress-panto" : {
-      "hash" : "2d3e47687984718a",
+      "hash" : "78edc4002126af42",
       "triangles" : 4550
     },
     "set-mtrAirportExpress-tail" : {
-      "hash" : "5e03130521098c66",
+      "hash" : "a81d9bb3b589f239",
       "triangles" : 5475
     },
     "set-mtrAirportExpressFar-car" : {
-      "hash" : "fb1618cd5ecf56e",
+      "hash" : "d61f973c32d2e1b8",
       "triangles" : 1738
     },
     "set-mtrAirportExpressFar-head" : {
-      "hash" : "336a153b22216d9a",
+      "hash" : "f9e89f66f1b3510b",
       "triangles" : 1719
     },
     "set-mtrAirportExpressFar-panto" : {
-      "hash" : "7918e1901eda9bcd",
+      "hash" : "8c1fb675cc79bd4e",
       "triangles" : 1794
     },
     "set-mtrAirportExpressFar-tail" : {
-      "hash" : "4b0cfc62fff3ddbe",
+      "hash" : "f442aa99dfd1aaad",
       "triangles" : 1019
     },
     "set-mtrTungChung-car" : {
-      "hash" : "e02e52f69ecddc9b",
+      "hash" : "7243faeae6f66832",
       "triangles" : 7322
     },
     "set-mtrTungChung-head" : {
-      "hash" : "5231fe927d9c4f75",
+      "hash" : "878139c538789f",
       "triangles" : 7701
     },
     "set-mtrTungChung-panto" : {
-      "hash" : "ae9442e5cb51382a",
+      "hash" : "c88cead179b8c074",
       "triangles" : 7426
     },
     "set-mtrTungChung-tail" : {
-      "hash" : "e45ccaf73e97b712",
+      "hash" : "96a16bafe53fed28",
       "triangles" : 7701
     },
     "set-mtrTungChungFar-car" : {
-      "hash" : "d236919189690ad2",
+      "hash" : "7818e6756e71ddb",
       "triangles" : 1518
     },
     "set-mtrTungChungFar-head" : {
-      "hash" : "72349b2d811b082a",
+      "hash" : "cd0c9305e4b9371a",
       "triangles" : 1527
     },
     "set-mtrTungChungFar-panto" : {
-      "hash" : "541e8ca616d59e0",
+      "hash" : "a02c20fe9b217890",
       "triangles" : 1574
     },
     "set-mtrTungChungFar-tail" : {
-      "hash" : "f1fc95cc82ef08c7",
+      "hash" : "df95e929dc13147c",
       "triangles" : 1527
     }
   }

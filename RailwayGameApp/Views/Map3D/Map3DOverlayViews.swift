@@ -1487,22 +1487,22 @@ struct Map3DBuildBar: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            builtLineOffer
-            if showsOptions || needsOptions, hasOptions { optionsCard }
-            confirmBanner
+            BuiltLineOffer(host: self)
+            if showsOptions || needsOptions, hasOptions { OptionsCard(host: self) }
+            ConfirmBanner(host: self)
 
             // Decision 1848: with five tools, two rows on a narrow map too.
             if dynamicTypeSize.isAccessibilitySize {
-                twoRows
+                TwoRows(host: self)
             } else if isNarrow {
-                twoRows
+                TwoRows(host: self)
             } else {
                 HStack(spacing: 5) {
-                    modeSwitcher
-                    toolControls
-                    undoAndRedo
-                    moreMenu
-                    doneButton
+                    ModeSwitcher(host: self)
+                    ToolControls(host: self)
+                    UndoAndRedo(host: self)
+                    MoreMenu(host: self)
+                    DoneButton(host: self)
                 }
             }
         }
@@ -1513,14 +1513,63 @@ struct Map3DBuildBar: View {
     @ViewBuilder
     private var twoRows: some View {
         HStack(spacing: 5) {
-            modeSwitcher
-            moreMenu
-            doneButton
+            ModeSwitcher(host: self)
+            MoreMenu(host: self)
+            DoneButton(host: self)
         }
         HStack(spacing: 5) {
-            toolControls
-            undoAndRedo
+            ToolControls(host: self)
+            UndoAndRedo(host: self)
         }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct ModeSwitcher: View {
+        let host: Map3DBuildBar
+        var body: some View { host.modeSwitcher }
+    }
+
+    private struct ToolControls: View {
+        let host: Map3DBuildBar
+        var body: some View { host.toolControls }
+    }
+
+    private struct UndoAndRedo: View {
+        let host: Map3DBuildBar
+        var body: some View { host.undoAndRedo }
+    }
+
+    private struct MoreMenu: View {
+        let host: Map3DBuildBar
+        var body: some View { host.moreMenu }
+    }
+
+    private struct DoneButton: View {
+        let host: Map3DBuildBar
+        var body: some View { host.doneButton }
+    }
+
+    private struct TwoRows: View {
+        let host: Map3DBuildBar
+        var body: some View { host.twoRows }
+    }
+
+    private struct BuiltLineOffer: View {
+        let host: Map3DBuildBar
+        var body: some View { host.builtLineOffer }
+    }
+
+    private struct ConfirmBanner: View {
+        let host: Map3DBuildBar
+        var body: some View { host.confirmBanner }
+    }
+
+    private struct OptionsCard: View {
+        let host: Map3DBuildBar
+        var body: some View { host.optionsCard }
     }
 
     @ViewBuilder

@@ -80,13 +80,15 @@ final class Map3DChristmasLiveryTests: XCTestCase {
             XCTAssertGreaterThan(all.count, model.vertices.count, name)
             XCTAssertEqual(all.count % 3, 0, name)
             var snowed = 0
-            for (old, new) in zip(model.vertices, all) {
+            for (index, (old, new)) in zip(model.vertices, all).enumerated() {
                 XCTAssertEqual(old.position, new.position)
                 guard old != new else { continue }
                 snowed += 1
                 XCTAssertFalse(old.glows, name)
                 XCTAssertNotEqual(old.layer, Map3DVertex.trainGlass, name)
-                XCTAssertGreaterThanOrEqual(old.nz, Map3DChristmasLivery.upward, "\(name): only what looks up")
+                // The triangle's own way: a curve's corners lean (decision 2268).
+                XCTAssertGreaterThanOrEqual(Map3DTrainNormals.faceNormal(model.vertices, index / 3 * 3).z, Map3DChristmasLivery.upward,
+                                            "\(name): only what looks up")
                 XCTAssertGreaterThan(old.z, wear.top - 1.2, name)
                 XCTAssertEqual(new.color >> 24, 0xFF)
                 XCTAssertTrue(isShade(new.color, of: Map3DChristmasLivery.snow), name)

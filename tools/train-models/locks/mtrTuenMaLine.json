@@ -68,67 +68,67 @@
       "triangles" : 84
     },
     "set-mtrTuenMaLine-car" : {
-      "hash" : "2d7832c3784e06e0",
+      "hash" : "19fc7f06a8547346",
       "triangles" : 3350
     },
     "set-mtrTuenMaLine-carBack" : {
-      "hash" : "1891fc0c0c9bcf29",
+      "hash" : "47614a616f5ba1f7",
       "triangles" : 3350
     },
     "set-mtrTuenMaLine-centre" : {
-      "hash" : "2d7832c3784e06e0",
+      "hash" : "19fc7f06a8547346",
       "triangles" : 3350
     },
     "set-mtrTuenMaLine-centreBack" : {
-      "hash" : "1891fc0c0c9bcf29",
+      "hash" : "47614a616f5ba1f7",
       "triangles" : 3350
     },
     "set-mtrTuenMaLine-head" : {
-      "hash" : "c38647211343282c",
+      "hash" : "ede43c553f18f6d1",
       "triangles" : 6225
     },
     "set-mtrTuenMaLine-panto" : {
-      "hash" : "848667e1d68e9d98",
+      "hash" : "a27164e6ebe4dd3e",
       "triangles" : 3494
     },
     "set-mtrTuenMaLine-pantoBack" : {
-      "hash" : "ba807e22ba876485",
+      "hash" : "a68aeb5519708601",
       "triangles" : 3494
     },
     "set-mtrTuenMaLine-tail" : {
-      "hash" : "5e072b0ec55adbf",
+      "hash" : "12443e5bb1e465ea",
       "triangles" : 6225
     },
     "set-mtrTuenMaLineFar-car" : {
-      "hash" : "2c7ddcab6e3975b7",
+      "hash" : "d60d350616b6f48e",
       "triangles" : 1530
     },
     "set-mtrTuenMaLineFar-carBack" : {
-      "hash" : "3dcbccb74e093e0f",
+      "hash" : "a28e18d8243ec7ea",
       "triangles" : 1530
     },
     "set-mtrTuenMaLineFar-centre" : {
-      "hash" : "2c7ddcab6e3975b7",
+      "hash" : "d60d350616b6f48e",
       "triangles" : 1530
     },
     "set-mtrTuenMaLineFar-centreBack" : {
-      "hash" : "3dcbccb74e093e0f",
+      "hash" : "a28e18d8243ec7ea",
       "triangles" : 1530
     },
     "set-mtrTuenMaLineFar-head" : {
-      "hash" : "ff1cbd16d4c5457b",
+      "hash" : "21bb8dde4154528",
       "triangles" : 2117
     },
     "set-mtrTuenMaLineFar-panto" : {
-      "hash" : "9e718a02dfab4685",
+      "hash" : "77d06e5310dcc1a8",
       "triangles" : 1626
     },
     "set-mtrTuenMaLineFar-pantoBack" : {
-      "hash" : "1780dfb643b801a",
+      "hash" : "7199a4cb36ce46c7",
       "triangles" : 1626
     },
     "set-mtrTuenMaLineFar-tail" : {
-      "hash" : "41f6d6a1684af8f2",
+      "hash" : "ffc09a1b2d7cb1f5",
       "triangles" : 2117
     }
   }

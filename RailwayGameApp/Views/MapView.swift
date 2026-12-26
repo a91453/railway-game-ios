@@ -340,6 +340,11 @@ struct MapView: View {
         EdgeInsets(top: safeArea.top, leading: safeArea.leading, bottom: safeArea.bottom, trailing: safeArea.trailing + creditsTrailing)
     }
 
+    /// Decision 2271: the map's layers and its groups of watches are types
+    /// of their own, each read and timed as this body is
+    /// (``timedFlatMap(_:_:)``), so the map's type stays shallow and its
+    /// stack frames small: the runtime works a type out by recursion on the
+    /// main thread's 1 MB of stack.
     private var timedBody: some View {
         GeometryReader { proxy in
             timedFlatMap(session) {
@@ -416,683 +421,1039 @@ struct MapView: View {
             )
             let framing = cover.framing(in: viewport)
             let projection = (camera?.resized(to: viewport) ?? openingCamera(viewport: viewport, clearOf: framing)).limited(toReferenceSize: zoomLimit)
-            // Decision 182: the time of day, and how strongly the night's
-            // lights shine, in twentieths so that the canvases are redrawn
-            // twenty times as they come on, not on every tick.
-            let tint = showsDayNight ? DayNight.tint(at: session.flatMapWorld.clock.now) : .day
-            let lights = DayNight.step(tint.lights)
-            // Once for the map and its loupe, not once for each canvas.
-            let waitingCounts = MapLayers.waitingPassengerCounts(in: session.flatMapWorld)
-            let networkOverlay = session.networkOverlay, buildingOverlay = session.buildingOverlay, busOverlay = session.busMapOverlay
-            let roadOverlay = session.roadMapOverlay, cablewayOverlay = session.cablewayMapOverlay, ferryOverlay = session.ferryMapOverlay
-            let airRouteOverlay = session.airRouteMapOverlay
-            let expansionOverlay = session.mapExpansionOverlay, routePreview = session.routePreview
-            let lineCodes = LineBadge.codes(for: session.flatMapWorld.lines)
-            // Decision 1872: read here, not in the canvases' `ForEach`,
-            // whose closure SwiftUI runs later.
-            let selectedTrainID = session.selectedTrainID, followedTrainID = session.followedTrain?.id
-            let selectedStationID = session.selectedStation?.id
-            let journey = journeyTrace.flatMap { $0.station == tracedStationID && $0.line == tracedLineID ? $0 : nil }
             let sleep = sleepWatch.note(covered: screen.showsMap3D)
+            let laid = Laid(
+                proxy: proxy, bounds: bounds, realWorld: realWorld, screenEdges: screenEdges, clear: clear,
+                attribution: attribution, viewport: viewport, besideTrailing: besideTrailing, cornerPlace: cornerPlace,
+                bandEnd: bandEnd, rowInBand: rowInBand, coverTrailing: coverTrailing, legendBesideCard: legendBesideCard,
+                zoomLimit: zoomLimit, cover: cover, framing: framing, projection: projection, sleep: sleep
+            )
 
             VStack(spacing: 0) {
-                ZStack {
-                    // The land and the population and travel layer: redrawn
-                    // only when the camera or the layer changes, never for
-                    // a moving train.
-                    MapBaseCanvas(
-                        bounds: bounds,
-                        drawsLand: realWorld == nil,
-                        // Decision 126: a city layer colours the cells instead.
-                        // Decision 140: a real-world map draws only the
-                        // night's growth.
-                        skyline: mapLayers.popTravelMode?.isCityLayer != true
-                            ? skyline.map {
-                                SkylineLayer(skyline: $0, growth: skylineGrowth, growthOnly: realWorld != nil, version: skylineVersion)
-                            } : nil,
-                        layer: popTravelLayer(realWorld: realWorld),
-                        // Decision 182: the town's windows at night.
-                        lights: realWorld == nil ? lights : 0,
-                        streets: realWorld == nil ? streets : nil,
-                        streetsVersion: streetsVersion,
-                        camera: projection
-                    )
-                    .equatable()
-                    // Decision 311: where a station would have riders, over
-                    // the town and under the railway; it fades in and out
-                    // (``MotionRule/change``), at once with Reduce Motion.
-                    if let potentialMap {
-                        MapPotentialCanvas(map: potentialMap, opacity: opacity(for: .potential), camera: projection)
-                            .equatable()
-                            .transition(reduceMotion ? .identity : .opacity.animation(MotionRule.change.animation))
-                    }
-                    // Decision 371: the railway, and over it traffic
-                    // control and the stations, each in a canvas of its
-                    // own: a train reserving track further on (nearly every
-                    // tick with traffic control on) redraws only the second.
-                    ForEach([MapArt.MapPart.railway, .trafficAndStations], id: \.self) { part in
-                        MapCanvas(
-                            world: session.flatMapWorld,
-                            selectedTrainID: selectedTrainID,
-                            highlightedTrainID: followedTrainID,
-                            selectedStationID: selectedStationID,
-                            network: networkOverlay,
-                            building: buildingOverlay,
-                            expansion: expansionOverlay,
-                            // Decision 477: the tiles' prices keep out from
-                            // under the top bar, its column and the cards.
-                            expansionClear: expansionOverlay == nil ? nil : MapLabelPlacement.Box(
-                                x: Double(clear.leading), y: Double(max(clear.top, topColumnDepth)),
-                                width: viewport.width - Double(clear.leading + clear.trailing),
-                                height: viewport.height - Double(max(clear.top, topColumnDepth) + clear.bottom)
-                            ),
-                            traffic: traffic,
-                            camera: projection,
-                            edges: edges,
-                            layers: mapLayers,
-                            waitingCounts: waitingCounts,
-                            lines: lineMap,
-                            routePreview: routePreview,
-                            labels: stationLabels,
-                            flowStrokes: mapLayers.popTravelMode == .sectionFlow ? flowStrokes : [],
-                            flowVersion: flowStrokesVersion,
-                            lights: lights,
-                            lineCodes: lineCodes,
-                            linePalette: mapLinePalette,
-                            differentiateWithoutColor: differentiateWithoutColor,
-                            // Only the traced station's: not the last one's while
-                            // the next is worked out, nor once its panel closes.
-                            journey: journey,
-                            journeyProgress: journeyProgress,
-                            buses: busOverlay,
-                            roads: roadOverlay,
-                            cableways: cablewayOverlay,
-                            ferries: ferryOverlay,
-                            airRoutes: airRouteOverlay,
-                            drawsLabels: false,
-                            part: part,
-                            sleep: sleep
-                        )
-                        .equatable()
-                    }
-                    // Decision 182: the time of day over the ground, the
-                    // town, the track and the stations; the trains and the
-                    // weather stay over it.
-                    if tint.strength > 0 {
-                        Palette.tint(tint)
-                            .blendMode(.multiply)
-                            .allowsHitTesting(false)
-                    }
-                    // Decision 304: the real lines' trains, faint and
-                    // under the player's.
-                    if showsRealTrains, let realWorld, let realTrains, let realTrainClock {
-                        RealTrainCanvas(
-                            traffic: realTrains,
-                            version: realTrainsVersion,
-                            yield: realRailwayYield,
-                            yieldVersion: realRailwayYieldVersion,
-                            clock: realTrainClock,
-                            frame: realWorld,
-                            animating: CoveredMap.glides(
-                                !session.flatMapWorld.clock.isPaused && !reduceMotion && realTrainClock.isMoving, covered: screen.showsMap3D
-                            ),
-                            camera: projection
-                        )
-                        .equatable()
-                    }
-                    MapTrainCanvas(
-                        motion: trainMotion,
-                        version: trainMotionVersion,
-                        animating: CoveredMap.glides(!session.flatMapWorld.clock.isPaused && trainMotion.isMoving, covered: screen.showsMap3D),
-                        selectedTrainID: session.selectedTrainID,
-                        lights: lights,
-                        plain: mapLayers.popTravelMode == .sectionFlow,
-                        traffic: traffic,
-                        depotRuns: session.flatMapWorld.depotRuns(),
-                        // PERF_3D_COCKPIT: the waits' pulse and a deadlock's
-                        // beat stand still under the 3D map (``CoveredMap``).
-                        reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
-                        running: !session.flatMapWorld.clock.isPaused,
-                        language: session.language,
-                        linePalette: mapLinePalette,
-                        lineColours: MapArt.lineColours(session.flatMapWorld, palette: mapLinePalette),
-                        camera: projection,
-                        sleep: sleep
-                    )
-                    .equatable()
-                    // Decision 182, later: following a gliding train, the
-                    // camera follows its glide frame by frame.
-                    if followsGlide {
-                        // Decision 371: each frame redraws the whole map.
-                        TimelineView(.animation(minimumInterval: MapGlide.followMinimumInterval)) { timeline in
-                            Color.clear.onChange(of: timeline.date) { last, now in
-                                centerOnFollowedTrain(
-                                    projection: projection, at: now.timeIntervalSinceReferenceDate, elapsed: now.timeIntervalSince(last)
-                                )
-                            }
-                        }
-                        .allowsHitTesting(false)
-                    }
-                    // The stations' names and waiting counts over the
-                    // trains (docs/MAP_LAYERS.md 55–57), and the network
-                    // tool's preview and the tracks' numbers over them;
-                    // darkened with the map at night, as under the tint.
-                    // Decision 371: the names, the waiting counts and the
-                    // network tool's marks, each in a canvas of its own.
-                    ForEach([MapLabelCanvas.Part.names, .counts, .marks], id: \.self) { part in
-                        MapLabelCanvas(
-                            part: part,
-                            world: session.flatMapWorld,
-                            camera: projection,
-                            layers: mapLayers,
-                            waitingCounts: waitingCounts,
-                            labels: stationLabels,
-                            lineCodes: lineCodes,
-                            linePalette: mapLinePalette,
-                            network: networkOverlay,
-                            routePreview: routePreview,
-                            edges: edges,
-                            clearBottom: viewport.height - Double(clear.bottom),
-                            sleep: sleep
-                        )
-                        .equatable()
-                        .colorMultiply(Palette.dimming(tint))
-                    }
-                    if showsWeather, mapWeather.sky != .clear || !mapWeather.typhoonStations.isEmpty {
-                        MapWeatherLayer(
-                            weather: mapWeather,
-                            // PERF_3D_COCKPIT: no rain falls on the 2D map
-                            // under the 3D map (``CoveredMap``).
-                            reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
-                            typhoonStations: session.flatMapWorld.stations.filter { mapWeather.typhoonStations.contains($0.id) }.map(\.location),
-                            camera: projection
-                        )
-                        .equatable()
-                    }
-                    // Decision 204: while a finger draws track, the map
-                    // under it three times closer, on the other side of
-                    // the map from the finger, with the stretch's tightest
-                    // radius.
-                    if !sleep.isAsleep, let finger = session.networkDragFinger {
-                        let side = 132.0
-                        let leftOfFinger = projection.screenPoint(of: finger).x > viewport.width / 2
-                        VStack(spacing: 4) {
-                            ZStack {
-                                MapCanvas(
-                                    world: session.flatMapWorld,
-                                    selectedTrainID: session.selectedTrainID,
-                                    highlightedTrainID: session.followedTrain?.id,
-                                    selectedStationID: session.selectedStation?.id,
-                                    network: session.networkOverlay,
-                                    building: session.buildingOverlay,
-                                    expansion: session.mapExpansionOverlay,
-                                    traffic: traffic,
-                                    camera: projection.loupe(at: finger, size: ScreenSize(width: side, height: side), magnification: 3),
-                                    edges: edges,
-                                    layers: mapLayers,
-                                    waitingCounts: waitingCounts,
-                                    lines: lineMap,
-                                    routePreview: session.routePreview,
-                                    labels: stationLabels,
-                                    flowStrokes: mapLayers.popTravelMode == .sectionFlow ? flowStrokes : [],
-                                    flowVersion: flowStrokesVersion,
-                                    lights: lights,
-                                    lineCodes: LineBadge.codes(for: session.flatMapWorld.lines),
-                                    linePalette: mapLinePalette,
-                                    differentiateWithoutColor: differentiateWithoutColor,
-                                    journey: nil,
-                                    journeyProgress: 1,
-                                    buses: session.busMapOverlay,
-                                    roads: session.roadMapOverlay
-                                )
-                                .equatable()
-                                // Where the finger is.
-                                Path { path in
-                                    path.move(to: CGPoint(x: side / 2 - 8, y: side / 2))
-                                    path.addLine(to: CGPoint(x: side / 2 + 8, y: side / 2))
-                                    path.move(to: CGPoint(x: side / 2, y: side / 2 - 8))
-                                    path.addLine(to: CGPoint(x: side / 2, y: side / 2 + 8))
-                                }
-                                .stroke(Palette.ink, lineWidth: 1.5)
-                            }
-                            .frame(width: side, height: side)
-                            .background(Theme.background)
-                            .clipShape(Circle())
-                            .overlay { Circle().stroke(Palette.ink, lineWidth: 2) }
-                            LoupeCaptions(session: session)
-                        }
-                        .position(
-                            x: leftOfFinger ? clear.leading + 12 + side / 2 : viewport.width - clear.trailing - 12 - side / 2,
-                            y: clear.top + 12 + side / 2
-                        )
-                        .accessibilityHidden(true)
-                    }
-                }
-                .mask { attribution.fill() }
-                // The gestures take the touches, and let those on the
-                // attribution go to it.
+                Canvases(host: self, laid: laid)
+                    .modifier(Touches(host: self, laid: laid))
+                    .modifier(Described(host: self, laid: laid))
+                    .modifier(CornerLayers(host: self, laid: laid))
+                    .modifier(CornerWatches(host: self, laid: laid))
+                    .modifier(TooltipLayer(host: self, laid: laid))
+            }
+            .modifier(BaseMapLayer(host: self, laid: laid))
+            .modifier(CameraWatches(host: self, laid: laid))
+            .modifier(FocusWatches(host: self, laid: laid))
+            .modifier(FollowWatches(host: self, laid: laid))
+            }
+        }
+        .modifier(TrafficWatches(host: self))
+        .modifier(RailwayWatches(host: self))
+        .modifier(DemandWatches(host: self))
+        .modifier(GroundWatches(host: self))
+        .modifier(LayerWatches(host: self))
+    }
+
+    /// Where everything stands, worked out once each time the map is laid
+    /// out.
+    private struct Laid {
+        let proxy: GeometryProxy
+        let bounds: WorldBounds
+        let realWorld: RealWorldFrame?
+        let screenEdges: EdgeInsets
+        let clear: EdgeInsets
+        let attribution: AttributionCutout
+        let viewport: ScreenSize
+        let besideTrailing: Bool
+        let cornerPlace: MapCornerButtons
+        let bandEnd: CGFloat?
+        let rowInBand: Bool
+        let coverTrailing: CGFloat
+        let legendBesideCard: Bool
+        let zoomLimit: Double?
+        let cover: MapCover
+        let framing: ScreenInsets
+        let projection: PlanCamera
+        let sleep: FlatMapSleep
+    }
+
+    /// The map's canvases, from the ground up.
+    private struct Canvases: View {
+        let host: MapView
+        let laid: Laid
+        var body: some View { timedFlatMap(host.session) { host.canvases(laid) } }
+    }
+
+    private struct Touches: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.touches(content, laid) } }
+    }
+
+    private struct Described: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.described(content, laid) } }
+    }
+
+    private struct CornerLayers: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.cornerLayers(content, laid) } }
+    }
+
+    private struct CornerWatches: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.cornerWatches(content, laid) } }
+    }
+
+    private struct TooltipLayer: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.tooltipLayer(content, laid) } }
+    }
+
+    private struct BaseMapLayer: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.baseMapLayer(content, laid) } }
+    }
+
+    private struct CameraWatches: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.cameraWatches(content, laid) } }
+    }
+
+    private struct FocusWatches: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.focusWatches(content, laid) } }
+    }
+
+    private struct FollowWatches: ViewModifier {
+        let host: MapView
+        let laid: Laid
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.followWatches(content, laid) } }
+    }
+
+    private struct TrafficWatches: ViewModifier {
+        let host: MapView
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.trafficWatches(content) } }
+    }
+
+    private struct RailwayWatches: ViewModifier {
+        let host: MapView
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.railwayWatches(content) } }
+    }
+
+    private struct DemandWatches: ViewModifier {
+        let host: MapView
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.demandWatches(content) } }
+    }
+
+    private struct GroundWatches: ViewModifier {
+        let host: MapView
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.groundWatches(content) } }
+    }
+
+    private struct LayerWatches: ViewModifier {
+        let host: MapView
+        func body(content: Content) -> some View { timedFlatMap(host.session) { host.layerWatches(content) } }
+    }
+
+    /// What several canvases draw from, worked out once for them all.
+    private struct Drawn {
+        let tint: DayNight.Tint
+        let lights: Double
+        let waitingCounts: [StationID: Int64]
+        let networkOverlay: NetworkOverlay?
+        let buildingOverlay: BuildingOverlay?
+        let busOverlay: BusMapOverlay?
+        let roadOverlay: RoadMapOverlay?
+        let cablewayOverlay: CablewayMapOverlay?
+        let ferryOverlay: FerryMapOverlay?
+        let airRouteOverlay: AirRouteMapOverlay?
+        let expansionOverlay: MapExpansionOverlay?
+        let routePreview: RoutePreview?
+        let lineCodes: [LineID: String]
+        let selectedTrainID: TrainID?
+        let followedTrainID: TrainID?
+        let selectedStationID: StationID?
+        let journey: JourneyTrace?
+    }
+
+    /// Decision 2271: in five views, not one: each canvas takes the world,
+    /// some 17 KB of it in the stack frame of the function that makes it.
+    private func canvases(_ laid: Laid) -> some View {
+        // Decision 182: the time of day, and how strongly the night's
+        // lights shine, in twentieths so that the canvases are redrawn
+        // twenty times as they come on, not on every tick.
+        let tint = showsDayNight ? DayNight.tint(at: session.flatMapWorld.clock.now) : .day
+        let lights = DayNight.step(tint.lights)
+        // Once for the map and its loupe, not once for each canvas.
+        let waitingCounts = MapLayers.waitingPassengerCounts(in: session.flatMapWorld)
+        let networkOverlay = session.networkOverlay, buildingOverlay = session.buildingOverlay, busOverlay = session.busMapOverlay
+        let roadOverlay = session.roadMapOverlay, cablewayOverlay = session.cablewayMapOverlay, ferryOverlay = session.ferryMapOverlay
+        let airRouteOverlay = session.airRouteMapOverlay
+        let expansionOverlay = session.mapExpansionOverlay, routePreview = session.routePreview
+        let lineCodes = LineBadge.codes(for: session.flatMapWorld.lines)
+        // Decision 1872: read here, not in the canvases' `ForEach`,
+        // whose closure SwiftUI runs later.
+        let selectedTrainID = session.selectedTrainID, followedTrainID = session.followedTrain?.id
+        let selectedStationID = session.selectedStation?.id
+        let journey = journeyTrace.flatMap { $0.station == tracedStationID && $0.line == tracedLineID ? $0 : nil }
+        let drawn = Drawn(
+            tint: tint, lights: lights, waitingCounts: waitingCounts, networkOverlay: networkOverlay,
+            buildingOverlay: buildingOverlay, busOverlay: busOverlay, roadOverlay: roadOverlay,
+            cablewayOverlay: cablewayOverlay, ferryOverlay: ferryOverlay, airRouteOverlay: airRouteOverlay,
+            expansionOverlay: expansionOverlay, routePreview: routePreview, lineCodes: lineCodes,
+            selectedTrainID: selectedTrainID, followedTrainID: followedTrainID,
+            selectedStationID: selectedStationID, journey: journey
+        )
+
+        return ZStack {
+            GroundCanvases(host: self, laid: laid, drawn: drawn)
+            RailwayCanvases(host: self, laid: laid, drawn: drawn)
+            TrainCanvases(host: self, laid: laid, drawn: drawn)
+            LabelCanvases(host: self, laid: laid, drawn: drawn)
+            Loupe(host: self, laid: laid, drawn: drawn)
+        }
+    }
+
+    private struct GroundCanvases: View {
+        let host: MapView
+        let laid: Laid
+        let drawn: Drawn
+        var body: some View { timedFlatMap(host.session) { host.groundCanvases(laid, drawn) } }
+    }
+
+    private struct RailwayCanvases: View {
+        let host: MapView
+        let laid: Laid
+        let drawn: Drawn
+        var body: some View { timedFlatMap(host.session) { host.railwayCanvases(laid, drawn) } }
+    }
+
+    private struct TrainCanvases: View {
+        let host: MapView
+        let laid: Laid
+        let drawn: Drawn
+        var body: some View { timedFlatMap(host.session) { host.trainCanvases(laid, drawn) } }
+    }
+
+    private struct LabelCanvases: View {
+        let host: MapView
+        let laid: Laid
+        let drawn: Drawn
+        var body: some View { timedFlatMap(host.session) { host.labelCanvases(laid, drawn) } }
+    }
+
+    private struct Loupe: View {
+        let host: MapView
+        let laid: Laid
+        let drawn: Drawn
+        var body: some View { timedFlatMap(host.session) { host.loupe(laid, drawn) } }
+    }
+
+    /// The land and the layer over it.
+    @ViewBuilder
+    private func groundCanvases(_ laid: Laid, _ drawn: Drawn) -> some View {
+        let bounds = laid.bounds
+        let realWorld = laid.realWorld
+        let projection = laid.projection
+        let lights = drawn.lights
+        // The land and the population and travel layer: redrawn
+        // only when the camera or the layer changes, never for
+        // a moving train.
+        MapBaseCanvas(
+            bounds: bounds,
+            drawsLand: realWorld == nil,
+            // Decision 126: a city layer colours the cells instead.
+            // Decision 140: a real-world map draws only the
+            // night's growth.
+            skyline: mapLayers.popTravelMode?.isCityLayer != true
+                ? skyline.map {
+                    SkylineLayer(skyline: $0, growth: skylineGrowth, growthOnly: realWorld != nil, version: skylineVersion)
+                } : nil,
+            layer: popTravelLayer(realWorld: realWorld),
+            // Decision 182: the town's windows at night.
+            lights: realWorld == nil ? lights : 0,
+            streets: realWorld == nil ? streets : nil,
+            streetsVersion: streetsVersion,
+            camera: projection
+        )
+        .equatable()
+        // Decision 311: where a station would have riders, over
+        // the town and under the railway; it fades in and out
+        // (``MotionRule/change``), at once with Reduce Motion.
+        if let potentialMap {
+            MapPotentialCanvas(map: potentialMap, opacity: opacity(for: .potential), camera: projection)
+                .equatable()
+                .transition(reduceMotion ? .identity : .opacity.animation(MotionRule.change.animation))
+        }
+    }
+
+    /// The railway, traffic control and the stations.
+    @ViewBuilder
+    private func railwayCanvases(_ laid: Laid, _ drawn: Drawn) -> some View {
+        let clear = laid.clear
+        let viewport = laid.viewport
+        let projection = laid.projection
+        let sleep = laid.sleep
+        let lights = drawn.lights
+        let waitingCounts = drawn.waitingCounts
+        let networkOverlay = drawn.networkOverlay
+        let buildingOverlay = drawn.buildingOverlay
+        let busOverlay = drawn.busOverlay
+        let roadOverlay = drawn.roadOverlay
+        let cablewayOverlay = drawn.cablewayOverlay
+        let ferryOverlay = drawn.ferryOverlay
+        let airRouteOverlay = drawn.airRouteOverlay
+        let expansionOverlay = drawn.expansionOverlay
+        let routePreview = drawn.routePreview
+        let lineCodes = drawn.lineCodes
+        let selectedTrainID = drawn.selectedTrainID
+        let followedTrainID = drawn.followedTrainID
+        let selectedStationID = drawn.selectedStationID
+        let journey = drawn.journey
+        // Decision 371: the railway, and over it traffic
+        // control and the stations, each in a canvas of its
+        // own: a train reserving track further on (nearly every
+        // tick with traffic control on) redraws only the second.
+        ForEach([MapArt.MapPart.railway, .trafficAndStations], id: \.self) { part in
+            MapCanvas(
+                world: session.flatMapWorld,
+                selectedTrainID: selectedTrainID,
+                highlightedTrainID: followedTrainID,
+                selectedStationID: selectedStationID,
+                network: networkOverlay,
+                building: buildingOverlay,
+                expansion: expansionOverlay,
+                // Decision 477: the tiles' prices keep out from
+                // under the top bar, its column and the cards.
+                expansionClear: expansionOverlay == nil ? nil : MapLabelPlacement.Box(
+                    x: Double(clear.leading), y: Double(max(clear.top, topColumnDepth)),
+                    width: viewport.width - Double(clear.leading + clear.trailing),
+                    height: viewport.height - Double(max(clear.top, topColumnDepth) + clear.bottom)
+                ),
+                traffic: traffic,
+                camera: projection,
+                edges: edges,
+                layers: mapLayers,
+                waitingCounts: waitingCounts,
+                lines: lineMap,
+                routePreview: routePreview,
+                labels: stationLabels,
+                flowStrokes: mapLayers.popTravelMode == .sectionFlow ? flowStrokes : [],
+                flowVersion: flowStrokesVersion,
+                lights: lights,
+                lineCodes: lineCodes,
+                linePalette: mapLinePalette,
+                differentiateWithoutColor: differentiateWithoutColor,
+                // Only the traced station's: not the last one's while
+                // the next is worked out, nor once its panel closes.
+                journey: journey,
+                journeyProgress: journeyProgress,
+                buses: busOverlay,
+                roads: roadOverlay,
+                cableways: cablewayOverlay,
+                ferries: ferryOverlay,
+                airRoutes: airRouteOverlay,
+                drawsLabels: false,
+                part: part,
+                sleep: sleep
+            )
+            .equatable()
+        }
+    }
+
+    /// The time of day over the ground, and the trains.
+    @ViewBuilder
+    private func trainCanvases(_ laid: Laid, _ drawn: Drawn) -> some View {
+        let realWorld = laid.realWorld
+        let projection = laid.projection
+        let sleep = laid.sleep
+        let tint = drawn.tint
+        let lights = drawn.lights
+        // Decision 182: the time of day over the ground, the
+        // town, the track and the stations; the trains and the
+        // weather stay over it.
+        if tint.strength > 0 {
+            Palette.tint(tint)
+                .blendMode(.multiply)
                 .allowsHitTesting(false)
-                .overlay {
-                    MapGestures(camera: projection, passesThrough: attribution.holes, onCameraChange: { moved in
-                        camera = moved
-                        cellTooltip = nil
-                        cityTooltip = nil
-                        terrainTooltip = nil
-                        sectionFlowTooltip = nil
-                        session.mapDidMove()
-                    }, paintsFrom: { location in
-                        // Decision 98: zoning, one finger drags out the
-                        // cells to zone. Decision 102: building track, a
-                        // drag from the start or from track draws the next
-                        // stretch. Any other drag, and two fingers, move
-                        // and zoom the map.
-                        if isZoning { return true }
-                        guard screen.panel != .lines else { return false }
-                        // Decision 438: laying a road, one finger draws it.
-                        if session.tool == .bus { return session.busMode == .roads && session.flatMapWorld.roads != nil }
-                        // Decision 103: a drag on the building shown moves it.
-                        if session.tool == .building {
-                            return session.buildingDragMoves(from: projection.planPoint(at: location))
-                        }
-                        guard session.tool == .network, !screen.blueprint.isOn else { return false }
-                        return session.networkDragDraws(
-                            from: projection.planPoint(at: location),
-                            reach: projection.worldDistance(NetworkBuilding.touchRadius)
-                        )
-                    }, onPaint: { start, end, phase in
-                        // Decision 226: the tools fade while the finger is under them.
-                        noteDrawing(at: phase == .moved ? end : nil, mapOrigin: proxy.frame(in: .global).origin)
-                        let from = projection.planPoint(at: start), to = projection.planPoint(at: end)
-                        if isZoning {
-                            switch phase {
-                            case .moved: session.dragZone(from: from, to: to)
-                            case .ended: session.endZoneDrag(from: from, to: to)
-                            case .cancelled: session.cancelZoneDrag()
-                            }
-                        } else if session.tool == .bus {
-                            switch phase {
-                            case .moved: session.dragRoad(from: from, to: to)
-                            case .ended: session.endRoadDrag(from: from, to: to)
-                            case .cancelled: session.cancelRoadDrag()
-                            }
-                        } else if session.tool == .building {
-                            switch phase {
-                            case .moved: session.dragBuildingSite(from: from, to: to)
-                            case .ended: session.endBuildingDrag(from: from, to: to)
-                            case .cancelled: session.cancelBuildingDrag()
-                            }
-                        } else {
-                            let reach = projection.worldDistance(NetworkBuilding.touchRadius)
-                            switch phase {
-                            case .moved: session.dragNetwork(from: from, to: to, reach: reach)
-                            case .ended: session.endNetworkDrag(from: from, to: to, reach: reach)
-                            case .cancelled: session.cancelNetworkDrag()
-                            }
-                        }
-                    }, holdsAt: { location in
-                        // Decision 119: holding a station, while only
-                        // looking at the map, opens its panel.
-                        // Which way a hold went, for the UI tests' trace: the
-                        // flaky hold of MapInteractionTests ends with no panel
-                        // and nothing yet says why (PR #755–#784 review).
-                        guard session.tool == .select, screen.panel != .lines else {
-                            UITestTrace.action("map.hold refused: tool \(session.tool), panel \(String(describing: screen.panel))")
-                            return false
-                        }
-                        let reach = projection.worldDistance(NetworkBuilding.touchRadius)
-                        let point = projection.planPoint(at: location)
-                        let found = session.flatMapWorld.station(near: point, within: reach) != nil
-                        UITestTrace.action("map.hold at (\(Int(location.x)), \(Int(location.y))): station \(found ? "found" : "none")")
-                        // Decision 276: off a station, a line's track.
-                        return found || session.lineHeld(at: point, reach: reach) != nil
-                    }, onHold: { location in
-                        let reach = projection.worldDistance(NetworkBuilding.touchRadius)
-                        let point = projection.planPoint(at: location)
-                        let held = session.holdMap(at: point, reach: reach)
-                        UITestTrace.action("map.hold began: \(held.map { "station \($0.rawValue)" } ?? "no station")")
-                        // Decision 276: a line held where no station is opens
-                        // its panel and traces its busiest trips.
-                        let line = held == nil ? session.holdLine(at: point, reach: reach) : nil
-                        if line != nil { UserDefaults.standard.set(true, forKey: TrackHoldHint.seenKey) }
-                        if held != nil || line != nil {
-                            cellTooltip = nil
-                            cityTooltip = nil
-                            terrainTooltip = nil
-                            sectionFlowTooltip = nil
-                            holdFeedback += 1
-                            screen.panel = held != nil ? .station : .lines
-                        }
-                    }, onPinchCloser: { pinched in
-                        // Decision 269, later: resting near the closest
-                        // zoom, the 3D scene starts building.
-                        guard Map3DHandoff.hands(building: session.tool != .select, tutorialRuns: session.tutorial != nil,
-                                                 pinchOpens: pinchOpens3D && map3DQuality.shows3D),
-                              !screen.showsMap3D else { return }
-                        buildAheadIfResting(near: pinched)
-                    }, onPinchEnded: { pinched, asked in
-                        // Decision 313: decided only as the fingers lift. A
-                        // pinch that went on past the 2D map's closest zoom
-                        // hands it over to the 3D map, where the 2D map
-                        // was and as close (not with a building tool out,
-                        // in the tutorial, or with the setting off).
-                        UITestTrace.action("map.pinch let go: tool \(session.tool == .select ? "select" : "building") tutorial \(session.tutorial != nil) setting \(pinchOpens3D) shows3D \(map3DQuality.shows3D) open \(screen.showsMap3D) size \(String(format: "%.1f", pinched.referenceSize)) of \(String(format: "%.1f", MapScale.largestSize)) asked \(String(format: "%.1f", asked)) opens \(Map3DHandoff.opensOnRelease(referenceSize: pinched.referenceSize, asked: asked))")
-                        guard Map3DHandoff.hands(building: session.tool != .select, tutorialRuns: session.tutorial != nil,
-                                                 pinchOpens: pinchOpens3D && map3DQuality.shows3D),
-                              !screen.showsMap3D,
-                              Map3DHandoff.opensOnRelease(referenceSize: pinched.referenceSize, asked: asked) else { return }
-                        UITestTrace.action("map.pinch let go past the closest zoom: 3D")
-                        screen.map3DHandoff = Map3DHandoff.Plan(x: pinched.centerX, y: pinched.centerY, referenceSize: pinched.referenceSize)
-                        var cut = Transaction()
-                        cut.disablesAnimations = true
-                        withTransaction(cut) { screen.showsMap3D = true }
-                    }) { location in
-                        let point = projection.planPoint(at: location)
-                        let reach = projection.worldDistance(NetworkBuilding.touchRadius)
-                        showCellTooltip(at: location, projection: projection)
-                        // With the lines panel open the map is where the
-                        // player picks stations for a line (the tutorial's
-                        // line step), whichever tool is chosen.
-                        // Decision 1859: which tool takes it is the same rule
-                        // on every map (``MapToolTap``).
-                        // Decision 1917: in blueprint mode it draws the plan.
-                        if screen.blueprint.isOn, screen.panel != .lines {
-                            screen.blueprint.tap(at: point, reach: reach, in: session)
-                        } else if !session.tapChosenTool(at: point, reach: reach, picksStations: screen.panel == .lines) {
-                            session.tapMap(at: point, reach: reach)
-                        }
+        }
+        // Decision 304: the real lines' trains, faint and
+        // under the player's.
+        if showsRealTrains, let realWorld, let realTrains, let realTrainClock {
+            RealTrainCanvas(
+                traffic: realTrains,
+                version: realTrainsVersion,
+                yield: realRailwayYield,
+                yieldVersion: realRailwayYieldVersion,
+                clock: realTrainClock,
+                frame: realWorld,
+                animating: CoveredMap.glides(
+                    !session.flatMapWorld.clock.isPaused && !reduceMotion && realTrainClock.isMoving, covered: screen.showsMap3D
+                ),
+                camera: projection
+            )
+            .equatable()
+        }
+        MapTrainCanvas(
+            motion: trainMotion,
+            version: trainMotionVersion,
+            animating: CoveredMap.glides(!session.flatMapWorld.clock.isPaused && trainMotion.isMoving, covered: screen.showsMap3D),
+            selectedTrainID: session.selectedTrainID,
+            lights: lights,
+            plain: mapLayers.popTravelMode == .sectionFlow,
+            traffic: traffic,
+            depotRuns: session.flatMapWorld.depotRuns(),
+            // PERF_3D_COCKPIT: the waits' pulse and a deadlock's
+            // beat stand still under the 3D map (``CoveredMap``).
+            reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
+            running: !session.flatMapWorld.clock.isPaused,
+            language: session.language,
+            linePalette: mapLinePalette,
+            lineColours: MapArt.lineColours(session.flatMapWorld, palette: mapLinePalette),
+            camera: projection,
+            sleep: sleep
+        )
+        .equatable()
+        // Decision 182, later: following a gliding train, the
+        // camera follows its glide frame by frame.
+        if followsGlide {
+            // Decision 371: each frame redraws the whole map.
+            TimelineView(.animation(minimumInterval: MapGlide.followMinimumInterval)) { timeline in
+                Color.clear.onChange(of: timeline.date) { last, now in
+                    centerOnFollowedTrain(
+                        projection: projection, at: now.timeIntervalSinceReferenceDate, elapsed: now.timeIntervalSince(last)
+                    )
+                }
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// The names and marks, and the weather.
+    @ViewBuilder
+    private func labelCanvases(_ laid: Laid, _ drawn: Drawn) -> some View {
+        let clear = laid.clear
+        let viewport = laid.viewport
+        let projection = laid.projection
+        let sleep = laid.sleep
+        let tint = drawn.tint
+        let waitingCounts = drawn.waitingCounts
+        let networkOverlay = drawn.networkOverlay
+        let routePreview = drawn.routePreview
+        let lineCodes = drawn.lineCodes
+        // The stations' names and waiting counts over the
+        // trains (docs/MAP_LAYERS.md 55–57), and the network
+        // tool's preview and the tracks' numbers over them;
+        // darkened with the map at night, as under the tint.
+        // Decision 371: the names, the waiting counts and the
+        // network tool's marks, each in a canvas of its own.
+        ForEach([MapLabelCanvas.Part.names, .counts, .marks], id: \.self) { part in
+            MapLabelCanvas(
+                part: part,
+                world: session.flatMapWorld,
+                camera: projection,
+                layers: mapLayers,
+                waitingCounts: waitingCounts,
+                labels: stationLabels,
+                lineCodes: lineCodes,
+                linePalette: mapLinePalette,
+                network: networkOverlay,
+                routePreview: routePreview,
+                edges: edges,
+                clearBottom: viewport.height - Double(clear.bottom),
+                sleep: sleep
+            )
+            .equatable()
+            .colorMultiply(Palette.dimming(tint))
+        }
+        if showsWeather, mapWeather.sky != .clear || !mapWeather.typhoonStations.isEmpty {
+            MapWeatherLayer(
+                weather: mapWeather,
+                // PERF_3D_COCKPIT: no rain falls on the 2D map
+                // under the 3D map (``CoveredMap``).
+                reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
+                typhoonStations: session.flatMapWorld.stations.filter { mapWeather.typhoonStations.contains($0.id) }.map(\.location),
+                camera: projection
+            )
+            .equatable()
+        }
+    }
+
+    /// The map under a finger that draws track.
+    @ViewBuilder
+    private func loupe(_ laid: Laid, _ drawn: Drawn) -> some View {
+        let clear = laid.clear
+        let viewport = laid.viewport
+        let projection = laid.projection
+        let sleep = laid.sleep
+        // Decision 204: while a finger draws track, the map
+        // under it three times closer, on the other side of
+        // the map from the finger, with the stretch's tightest
+        // radius.
+        if !sleep.isAsleep, let finger = session.networkDragFinger {
+            let side = 132.0
+            let leftOfFinger = projection.screenPoint(of: finger).x > viewport.width / 2
+            VStack(spacing: 4) {
+                ZStack {
+                    LoupeCanvas(host: self, laid: laid, drawn: drawn, finger: finger, side: side)
+                    // Where the finger is.
+                    Path { path in
+                        path.move(to: CGPoint(x: side / 2 - 8, y: side / 2))
+                        path.addLine(to: CGPoint(x: side / 2 + 8, y: side / 2))
+                        path.move(to: CGPoint(x: side / 2, y: side / 2 - 8))
+                        path.addLine(to: CGPoint(x: side / 2, y: side / 2 + 8))
                     }
-                    .accessibilityHidden(true)
+                    .stroke(Palette.ink, lineWidth: 1.5)
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(bounds.mapLabel(in: session.language))
-                .accessibilityIdentifier(TutorialTarget.map.rawValue)
-                .accessibilityValue(selectionDescription)
-                .background(realWorld == nil ? Color(uiColor: .secondarySystemBackground) : Color.clear)
-                .clipped()
-                // Decision 1917: the blueprint, under the controls.
-                .overlay(alignment: .topLeading) {
-                    MapBlueprintDrawing(session: session, camera: projection, viewport: viewport)
-                        .mask { attribution.fill() }
-                }
-                // Decision 590, 114.1: the overlays in view modifiers of
-                // their own, so that what they hold is not part of this
-                // closure's own value and stack.
-                .modifier(MapTopColumnOverlay(
-                    session: session, traffic: traffic, trafficOperational: trafficOperationalSummary,
-                    showsFrameRate: showsFrameRate,
-                    // Mac playtest A3: clear of the tools column only.
-                    clear: EdgeInsets(top: clear.top, leading: (topLeading ?? insets.leading) + screenEdges.leading,
-                                      bottom: clear.bottom, trailing: clear.trailing),
-                    topColumnDepth: $topColumnDepth
-                ))
-                .overlay(alignment: .bottomTrailing) {
-                    // TestFlight 98.1: under a phone's panel the legend
-                    // goes down to the credits, clear of what stands at
-                    // the bottom under it (``HUDMargins/legendFootUnderPanel``).
-                    // Decision 1194: lift above `clear.bottom` too when the
-                    // bottom dock or a degraded bottom drawer crowds the
-                    // corner buttons on a narrow portrait screen (e.g.
-                    // iPhone Duo 466 pt cover or 669 pt drawer).
-                    let cornerWidthEstimate = max(bottomTrailingFrame.width, 196)
-                    let dockCrowdsCorner = bottomOccupiedWidth > 0
-                        && (bottomOccupiedWidth == .infinity
-                            || bottomOccupiedWidth + cornerWidthEstimate + 2 * CGFloat(HUDMargins.edge) > CGFloat(viewport.width))
-                    let standardFoot = (besideTrailing || dockCrowdsCorner) ? clear.bottom : screenEdges.bottom
-                    let global = proxy.frame(in: .global)
-                    let foot: CGFloat = !buttonsUnderPanel ? standardFoot : CGFloat(HUDMargins.legendFootUnderPanel(
-                        standard: Double(standardFoot), screenBottom: Double(screenEdges.bottom), mapHeight: viewport.height,
-                        legendStart: Double(bottomTrailingFrame.minX), legendEnd: Double(bottomTrailingFrame.maxX),
-                        beside: ([cornerRowFrame, bottomLeadingFrame] + attributionFrames
-                            + [screen.editsFrame.offsetBy(dx: -global.minX, dy: -global.minY)])
-                            .map { ScreenFrame($0) },
-                        // Mac playtest A4: kept above the station master.
-                        above: [ScreenFrame(screen.stationMasterFrame.offsetBy(dx: -global.minX, dy: -global.minY))]
-                    ))
-                    // Decision 382: the legend, the overview map and the
-                    // buttons end on the status bar's trailing line, and the
-                    // buttons stand on the bottom row (``HUDMargins``).
-                    VStack(alignment: .trailing, spacing: CGFloat(HUDMargins.cornerStackGap)) {
-                        if let mode = mapLayers.popTravelMode {
-                            PopulationLegendView(
-                                mode: mode,
-                                language: session.language,
-                                opacity: opacityBinding(for: mode),
-                                hour: Bindable(screen).popTravelHour,
-                                isPlaying: screen.isPlayingPopTravel,
-                                onTogglePlay: togglePopTravelPlay,
-                                nothingZoned: session.flatMapWorld.zones.isEmpty,
-                                isFlat: terrainMap?.isFlat ?? false,
-                                tracksLevel: terrainMap?.tracksLevel ?? false,
-                                isFolded: Binding(
-                                    get: {
-                                        // Decision 568: folded to its title row while a
-                                        // new line is picked, so the pill has room.
-                                        legendFoldsWhileDrawing || LegendFold.isFolded(
-                                            stored: legendFold, compactHeight: verticalSizeClass == .compact,
-                                            besideCard: legendBesideCard, openedBesideCard: legendOpenedBesideCard
-                                        )
-                                    },
-                                    set: { folded in
-                                        // Opened while drawing: for now, not stored.
-                                        if legendFoldsWhileDrawing {
-                                            legendFoldsWhileDrawing = folded
-                                        } else if legendBesideCard {
-                                            legendOpenedBesideCard = !folded
-                                        } else {
-                                            legendFold = LegendFold.stored(folded: folded)
-                                        }
-                                    }
-                                ),
-                                titleOnly: legendFoldsWhileDrawing,
-                                coverage: mode == .coverage ? cityMap?.coverage : nil,
-                                building: buildingLayer.isOn ? buildingLegend : nil,
-                                onShowRanking: mode == .sectionFlow && session.showsNetworkFlowReport
-                                    ? { screen.panel = .networkFlow } : nil,
-                                // TestFlight 83.1: under the status bar, the
-                                // layer strip and the banner, over the buttons.
-                                maxHeight: CGFloat(HUDMargins.legendMaximumHeight(
-                                    mapHeight: viewport.height, top: Double(max(clear.top, topColumnDepth)),
-                                    bottom: Double(foot), buttons: !buttonsUnderPanel
-                                ))
-                            ) {
-                                stopPopTravelPlay()
-                                cellTooltip = nil
-                                cityTooltip = nil
-                                terrainTooltip = nil
-                                sectionFlowTooltip = nil
-                                if buildingLayer.isOn {
-                                    // Decision 311: put away, as the corner button does.
-                                    buildingLayerAutoShows = buildingLayer.toggle()
-                                } else {
-                                    popTravelModeName = ""
-                                }
-                            }
-                            .transition(.scale.combined(with: .opacity))
-                        } else if coverTrailing == 0, session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).showsMapExtras,
-                                  // Decision 803: nor while a building tool is out.
-                                  session.buildModeChrome().showsMiniMap {
-                            // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
-                            // spots button, hidden during tutorials, panels and
-                            // building tools so it never disturbs layout tests.
-                            if session.tutorial == nil {
-                                CameraSpotsButton(
-                                    count: cameraSpots.count,
-                                    language: session.language,
-                                    accessibilityID: "map.cameraSpots"
-                                ) {
-                                    cameraSpotsProjection = projection
-                                    refreshCameraSpots()
-                                    showsCameraSpots = true
-                                }
-                            }
-                            // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
-                            // street or place name under the camera focus, clear of
-                            // the tutorial overlay, legend, tools and minimap.
-                            if session.tutorial == nil, let currentPlace {
-                                CurrentPlacePill(
-                                    place: currentPlace,
-                                    language: session.language,
-                                    accessibilityID: "map.currentPlace"
-                                )
-                            }
-                            if miniMap?.isShown(beside: projection.visibleRegion) ?? false {
-                                // Decision 568: not while a new line is picked,
-                                // where the pill went over it.
-                                // Decision 116: the whole map, small; it gives
-                                // way to a layer's legend, which needs the height,
-                                // and to the details card or a panel at the
-                                // trailing side: beside them it would stand in
-                                // the middle of a phone's map, under the finger.
-                                // Not while it has nothing to draw or the view
-                                // shows all of it (``MiniMap/isShown(beside:)``).
-                                MiniMapView(map: miniMap, visible: projection.visibleRegion, language: session.language) { point in
-                                    if session.isFollowingVehicle { session.stopFollowingTrain() }
-                                    camera = projection.centered(atX: point.x, y: point.y)
-                                    session.mapDidMove()
-                                }
-                            }
-                        }
-                        // Decision 300: under a phone's panel they stand
-                        // in a row of their own (below).
-                        if !buttonsUnderPanel {
-                            cornerButtons(camera: projection, limit: zoomLimit, place: cornerPlace)
-                        }
-                    }
-                    .hudFrameMark("map.corner")
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { bottomTrailingFrame = $0 }
-                    .padding(CGFloat(HUDMargins.edge))
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                        bottomTrailingHeight = frame.height
-                        screen.mapCornerFrame = frame
-                    }
-                    // Beside the trailing controls only where they reach,
-                    // and then above the dock too: moved in from the edge on
-                    // a phone, the zoom buttons were under it.
-                    // Decision 892: and always beside a phone's tools column.
-                    .padding(.trailing, besideTrailing ? clear.trailing : screenEdges.trailing + trailingColumn)
-                    .padding(.bottom, foot)
-                    .animation(.easeInOut(duration: 0.2), value: trailingInsetDepth)
-                    .ambientHidden(screen.ambient != nil)
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    // Decision 300: under a phone's panel, at the screen's
-                    // edge, as tall as the credit button: in the credits'
-                    // band where it has room beside them, a finger's target
-                    // reaching into the home indicator's margin below;
-                    // otherwise just above the band, and the panel ends
-                    // higher (``MapCornerRow/panelRaise(underPanel:inBand:)``).
-                    if buttonsUnderPanel {
-                        let below: CGFloat = rowInBand ? safeArea.bottom + 1 : screenEdges.bottom + 2
-                        let reach: CGFloat = min(CGFloat(MapCornerRow.reach - MapCornerRow.height), rowInBand || realWorld == nil ? below : 0)
-                        // Decision 382: on the panel's trailing line above it.
-                        // Decision 892: beside a phone's tools column.
-                        let rowEnd: CGFloat = bandEnd ?? CGFloat(viewport.width) - screenEdges.trailing
-                            - (trailingColumn > 0 ? trailingColumn : CGFloat(HUDMargins.edge))
-                        cornerButtons(camera: projection, limit: zoomLimit, place: .underPanel, compactReach: reach)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { cornerRowFrame = $0 }
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.mapCornerRowFrame = $0 }
-                            .onDisappear { screen.mapCornerRowFrame = .zero }
-                            .padding(.trailing, CGFloat(viewport.width) - rowEnd)
-                            .padding(.bottom, below - reach)
-                            .transition(.opacity)
-                            .ambientHidden(screen.ambient != nil)
-                    }
-                }
-                .onChange(of: buttonsUnderPanel && rowInBand, initial: true) { _, inBand in
-                    screen.mapRowInBand = inBand
-                }
-                .onChange(of: session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).foldsLegend, initial: true) { _, folds in
-                    legendFoldsWhileDrawing = folds
-                }
-                .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language), initial: true) { _, _ in
-                    refreshCurrentPlace(under: projection)
-                }
-                // Decision 1903: a quick drag can stop within the second
-                // between two lookups; the name is looked up once more then.
-                .task(id: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language)) {
-                    try? await Task.sleep(for: .seconds(CurrentPlaceName.coarseMinimumIntervalSeconds))
-                    if !Task.isCancelled { refreshCurrentPlace(under: projection) }
-                }
-                .overlay(alignment: .bottomLeading) {
-                    // On a phone's bottom row, one above the other beside the
-                    // station master (decision 226, 2026-10-15, the owner).
-                    let rowLayout = leadingRowFoot == nil
-                        ? AnyLayout(HStackLayout(spacing: 8))
-                        : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                    // Decision 226, step 3: the map style is chosen in the
-                    // layer list; here the expansion, and the layer list's
-                    // own button while the strip does not show.
-                    // Decision 568: put away while a new line is picked on
-                    // the map; back after its ✓ or ✕.
-                    let drawing = session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines)
-                    rowLayout {
-                        if !showsLayerStrip, drawing.showsLayers {
-                            mapLayersButton
-                        }
-                        // Not while building: beside the tools' Done
-                        // button it was tapped by mistake (TestFlight 56.1).
-                        // Not among the building tools either: a phone held
-                        // sideways has no height for a fifth (decision 226).
-                        if session.showsMapExpansionButton, drawing.showsMapExpansion {
-                            mapExpansionButton(viewport: viewport, cover: cover)
-                        }
-                        // Decision 351: the demo mode's real lines, in view.
-                        if DemoMode.isOn(testBuild: TestBuild.isTest, switchOn: demoModeOn), session.canLayDemoRealLines {
-                            DemoRealLinesButton(session: session) { projection.visibleRegion }
-                        }
-                    }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { bottomLeadingFrame = $0 }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.mapLeadingRowFrame = $0 }
-                    // Decision 382: on the dock's or the column's leading
-                    // line, and on a phone's bottom row (``HUDMargins``).
-                    .padding(CGFloat(HUDMargins.edge))
-                    // Above the dock (decision 106), beside the tools
-                    // (decision 114); on a phone's bottom row beside the
-                    // tools column (decision 226, 2026-10-15).
-                    .padding(.bottom, leadingRowFoot.map { screenEdges.bottom + $0 - CGFloat(HUDMargins.edge) } ?? clear.bottom)
-                    .padding(.leading, clear.leading)
-                    .ambientHidden(screen.ambient != nil)
-                }
-                .modifier(MapMarkOverlays(
-                    session: session, projection: projection, viewport: viewport, clear: clear,
-                    topColumnDepth: topColumnDepth, attribution: attribution,
-                    confirmAvoiding: [
-                        bottomLeadingFrame, bottomTrailingFrame, buttonsUnderPanel ? cornerRowFrame : .zero,
-                        // Decision 384: the new line's station pair drawer,
-                        // measured on the screen, in the map's points.
-                        screen.stationPairFrame.isEmpty ? .zero : screen.stationPairFrame.offsetBy(
-                            dx: -proxy.frame(in: .global).minX, dy: -proxy.frame(in: .global).minY
-                        )
-                    ],
-                    showsFaresAndStamps: mapLayers.showsFaresAndStamps
-                ))
-                // After the map's own accessibility element, which ignores
-                // what lies inside it: the tooltips are read on their own.
-                // And after the other overlays, so the legend and the zoom
-                // and layer buttons do not cover a tooltip near them (it
-                // takes no touches, so they can still be tapped).
-                .overlay(alignment: .topLeading) {
-                    // Not while the build's ✕ and ✓ are up (a player's
-                    // report: the population grid's tooltip covered the
-                    // ✓): the tap that picked the track asked the layer
-                    // for its cell too.
-                    if !buildPillShown {
-                        cellTooltips(clear: clear, viewport: viewport, screenEdges: screenEdges)
-                    }
-                }
-                // Nor come back, out of date, when they go.
-                .onChange(of: buildPillShown) {
+                .frame(width: side, height: side)
+                .background(Theme.background)
+                .clipShape(Circle())
+                .overlay { Circle().stroke(Palette.ink, lineWidth: 2) }
+                LoupeCaptions(session: session)
+            }
+            .position(
+                x: leftOfFinger ? clear.leading + 12 + side / 2 : viewport.width - clear.trailing - 12 - side / 2,
+                y: clear.top + 12 + side / 2
+            )
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// The canvas in the loupe, apart from the frame round it: it holds the
+    /// world, which each modifier on it would copy in one stack frame.
+    private struct LoupeCanvas: View {
+        let host: MapView
+        let laid: Laid
+        let drawn: Drawn
+        let finger: PlanPoint
+        let side: Double
+        var body: some View { timedFlatMap(host.session) { host.loupeCanvas(laid, drawn, finger: finger, side: side) } }
+    }
+
+    private func loupeCanvas(_ laid: Laid, _ drawn: Drawn, finger: PlanPoint, side: Double) -> some View {
+        let projection = laid.projection
+        let waitingCounts = drawn.waitingCounts
+        let lights = drawn.lights
+        return MapCanvas(
+            world: session.flatMapWorld,
+            selectedTrainID: session.selectedTrainID,
+            highlightedTrainID: session.followedTrain?.id,
+            selectedStationID: session.selectedStation?.id,
+            network: session.networkOverlay,
+            building: session.buildingOverlay,
+            expansion: session.mapExpansionOverlay,
+            traffic: traffic,
+            camera: projection.loupe(at: finger, size: ScreenSize(width: side, height: side), magnification: 3),
+            edges: edges,
+            layers: mapLayers,
+            waitingCounts: waitingCounts,
+            lines: lineMap,
+            routePreview: session.routePreview,
+            labels: stationLabels,
+            flowStrokes: mapLayers.popTravelMode == .sectionFlow ? flowStrokes : [],
+            flowVersion: flowStrokesVersion,
+            lights: lights,
+            lineCodes: LineBadge.codes(for: session.flatMapWorld.lines),
+            linePalette: mapLinePalette,
+            differentiateWithoutColor: differentiateWithoutColor,
+            journey: nil,
+            journeyProgress: 1,
+            buses: session.busMapOverlay,
+            roads: session.roadMapOverlay
+        )
+        .equatable()
+    }
+
+    /// The gestures over the canvases.
+    private func touches(_ content: some View, _ laid: Laid) -> some View {
+        let proxy = laid.proxy
+        let attribution = laid.attribution
+        let projection = laid.projection
+        return content
+            .mask { attribution.fill() }
+            // The gestures take the touches, and let those on the
+            // attribution go to it.
+            .allowsHitTesting(false)
+            .overlay {
+                MapGestures(camera: projection, passesThrough: attribution.holes, onCameraChange: { moved in
+                    camera = moved
                     cellTooltip = nil
                     cityTooltip = nil
                     terrainTooltip = nil
                     sectionFlowTooltip = nil
+                    session.mapDidMove()
+                }, paintsFrom: { location in
+                    // Decision 98: zoning, one finger drags out the
+                    // cells to zone. Decision 102: building track, a
+                    // drag from the start or from track draws the next
+                    // stretch. Any other drag, and two fingers, move
+                    // and zoom the map.
+                    if isZoning { return true }
+                    guard screen.panel != .lines else { return false }
+                    // Decision 438: laying a road, one finger draws it.
+                    if session.tool == .bus { return session.busMode == .roads && session.flatMapWorld.roads != nil }
+                    // Decision 103: a drag on the building shown moves it.
+                    if session.tool == .building {
+                        return session.buildingDragMoves(from: projection.planPoint(at: location))
+                    }
+                    guard session.tool == .network, !screen.blueprint.isOn else { return false }
+                    return session.networkDragDraws(
+                        from: projection.planPoint(at: location),
+                        reach: projection.worldDistance(NetworkBuilding.touchRadius)
+                    )
+                }, onPaint: { start, end, phase in
+                    // Decision 226: the tools fade while the finger is under them.
+                    noteDrawing(at: phase == .moved ? end : nil, mapOrigin: proxy.frame(in: .global).origin)
+                    let from = projection.planPoint(at: start), to = projection.planPoint(at: end)
+                    if isZoning {
+                        switch phase {
+                        case .moved: session.dragZone(from: from, to: to)
+                        case .ended: session.endZoneDrag(from: from, to: to)
+                        case .cancelled: session.cancelZoneDrag()
+                        }
+                    } else if session.tool == .bus {
+                        switch phase {
+                        case .moved: session.dragRoad(from: from, to: to)
+                        case .ended: session.endRoadDrag(from: from, to: to)
+                        case .cancelled: session.cancelRoadDrag()
+                        }
+                    } else if session.tool == .building {
+                        switch phase {
+                        case .moved: session.dragBuildingSite(from: from, to: to)
+                        case .ended: session.endBuildingDrag(from: from, to: to)
+                        case .cancelled: session.cancelBuildingDrag()
+                        }
+                    } else {
+                        let reach = projection.worldDistance(NetworkBuilding.touchRadius)
+                        switch phase {
+                        case .moved: session.dragNetwork(from: from, to: to, reach: reach)
+                        case .ended: session.endNetworkDrag(from: from, to: to, reach: reach)
+                        case .cancelled: session.cancelNetworkDrag()
+                        }
+                    }
+                }, holdsAt: { location in
+                    // Decision 119: holding a station, while only
+                    // looking at the map, opens its panel.
+                    // Which way a hold went, for the UI tests' trace: the
+                    // flaky hold of MapInteractionTests ends with no panel
+                    // and nothing yet says why (PR #755–#784 review).
+                    guard session.tool == .select, screen.panel != .lines else {
+                        UITestTrace.action("map.hold refused: tool \(session.tool), panel \(String(describing: screen.panel))")
+                        return false
+                    }
+                    let reach = projection.worldDistance(NetworkBuilding.touchRadius)
+                    let point = projection.planPoint(at: location)
+                    let found = session.flatMapWorld.station(near: point, within: reach) != nil
+                    UITestTrace.action("map.hold at (\(Int(location.x)), \(Int(location.y))): station \(found ? "found" : "none")")
+                    // Decision 276: off a station, a line's track.
+                    return found || session.lineHeld(at: point, reach: reach) != nil
+                }, onHold: { location in
+                    let reach = projection.worldDistance(NetworkBuilding.touchRadius)
+                    let point = projection.planPoint(at: location)
+                    let held = session.holdMap(at: point, reach: reach)
+                    UITestTrace.action("map.hold began: \(held.map { "station \($0.rawValue)" } ?? "no station")")
+                    // Decision 276: a line held where no station is opens
+                    // its panel and traces its busiest trips.
+                    let line = held == nil ? session.holdLine(at: point, reach: reach) : nil
+                    if line != nil { UserDefaults.standard.set(true, forKey: TrackHoldHint.seenKey) }
+                    if held != nil || line != nil {
+                        cellTooltip = nil
+                        cityTooltip = nil
+                        terrainTooltip = nil
+                        sectionFlowTooltip = nil
+                        holdFeedback += 1
+                        screen.panel = held != nil ? .station : .lines
+                    }
+                }, onPinchCloser: { pinched in
+                    // Decision 269, later: resting near the closest
+                    // zoom, the 3D scene starts building.
+                    guard Map3DHandoff.hands(building: session.tool != .select, tutorialRuns: session.tutorial != nil,
+                                             pinchOpens: pinchOpens3D && map3DQuality.shows3D),
+                          !screen.showsMap3D else { return }
+                    buildAheadIfResting(near: pinched)
+                }, onPinchEnded: { pinched, asked in
+                    // Decision 313: decided only as the fingers lift. A
+                    // pinch that went on past the 2D map's closest zoom
+                    // hands it over to the 3D map, where the 2D map
+                    // was and as close (not with a building tool out,
+                    // in the tutorial, or with the setting off).
+                    UITestTrace.action("map.pinch let go: tool \(session.tool == .select ? "select" : "building") tutorial \(session.tutorial != nil) setting \(pinchOpens3D) shows3D \(map3DQuality.shows3D) open \(screen.showsMap3D) size \(String(format: "%.1f", pinched.referenceSize)) of \(String(format: "%.1f", MapScale.largestSize)) asked \(String(format: "%.1f", asked)) opens \(Map3DHandoff.opensOnRelease(referenceSize: pinched.referenceSize, asked: asked))")
+                    guard Map3DHandoff.hands(building: session.tool != .select, tutorialRuns: session.tutorial != nil,
+                                             pinchOpens: pinchOpens3D && map3DQuality.shows3D),
+                          !screen.showsMap3D,
+                          Map3DHandoff.opensOnRelease(referenceSize: pinched.referenceSize, asked: asked) else { return }
+                    UITestTrace.action("map.pinch let go past the closest zoom: 3D")
+                    screen.map3DHandoff = Map3DHandoff.Plan(x: pinched.centerX, y: pinched.centerY, referenceSize: pinched.referenceSize)
+                    var cut = Transaction()
+                    cut.disablesAnimations = true
+                    withTransaction(cut) { screen.showsMap3D = true }
+                }) { location in
+                    let point = projection.planPoint(at: location)
+                    let reach = projection.worldDistance(NetworkBuilding.touchRadius)
+                    showCellTooltip(at: location, projection: projection)
+                    // With the lines panel open the map is where the
+                    // player picks stations for a line (the tutorial's
+                    // line step), whichever tool is chosen.
+                    // Decision 1859: which tool takes it is the same rule
+                    // on every map (``MapToolTap``).
+                    // Decision 1917: in blueprint mode it draws the plan.
+                    if screen.blueprint.isOn, screen.panel != .lines {
+                        screen.blueprint.tap(at: point, reach: reach, in: session)
+                    } else if !session.tapChosenTool(at: point, reach: reach, picksStations: screen.panel == .lines) {
+                        session.tapMap(at: point, reach: reach)
+                    }
                 }
-                .animation(.easeInOut(duration: 0.2), value: session.networkPreview != nil)
-                .animation(.easeInOut(duration: 0.2), value: session.followedTrain?.id)
-                .animation(.easeInOut(duration: 0.2), value: mapLayers.popTravelMode)
-                .frame(height: viewport.height)
-                .coordinateSpace(.named(Self.mapArea))
+                .accessibilityHidden(true)
             }
+    }
+
+    /// The map as VoiceOver reads it.
+    private func described(_ content: some View, _ laid: Laid) -> some View {
+        let bounds = laid.bounds
+        let realWorld = laid.realWorld
+        return content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(bounds.mapLabel(in: session.language))
+            .accessibilityIdentifier(TutorialTarget.map.rawValue)
+            .accessibilityValue(selectionDescription)
+            .background(realWorld == nil ? Color(uiColor: .secondarySystemBackground) : Color.clear)
+            .clipped()
+    }
+
+    /// The blueprint, the top column, the legend and the buttons.
+    private func cornerLayers(_ content: some View, _ laid: Laid) -> some View {
+        let proxy = laid.proxy
+        let realWorld = laid.realWorld
+        let screenEdges = laid.screenEdges
+        let clear = laid.clear
+        let attribution = laid.attribution
+        let viewport = laid.viewport
+        let besideTrailing = laid.besideTrailing
+        let cornerPlace = laid.cornerPlace
+        let bandEnd = laid.bandEnd
+        let rowInBand = laid.rowInBand
+        let coverTrailing = laid.coverTrailing
+        let legendBesideCard = laid.legendBesideCard
+        let zoomLimit = laid.zoomLimit
+        let projection = laid.projection
+        return content
+            // Decision 1917: the blueprint, under the controls.
+            .overlay(alignment: .topLeading) {
+                MapBlueprintDrawing(session: session, camera: projection, viewport: viewport)
+                    .mask { attribution.fill() }
+            }
+            // Decision 590, 114.1: the overlays in view modifiers of
+            // their own, so that what they hold is not part of this
+            // closure's own value and stack.
+            .modifier(MapTopColumnOverlay(
+                session: session, traffic: traffic, trafficOperational: trafficOperationalSummary,
+                showsFrameRate: showsFrameRate,
+                // Mac playtest A3: clear of the tools column only.
+                clear: EdgeInsets(top: clear.top, leading: (topLeading ?? insets.leading) + screenEdges.leading,
+                                  bottom: clear.bottom, trailing: clear.trailing),
+                topColumnDepth: $topColumnDepth
+            ))
+            .overlay(alignment: .bottomTrailing) {
+                // TestFlight 98.1: under a phone's panel the legend
+                // goes down to the credits, clear of what stands at
+                // the bottom under it (``HUDMargins/legendFootUnderPanel``).
+                // Decision 1194: lift above `clear.bottom` too when the
+                // bottom dock or a degraded bottom drawer crowds the
+                // corner buttons on a narrow portrait screen (e.g.
+                // iPhone Duo 466 pt cover or 669 pt drawer).
+                let cornerWidthEstimate = max(bottomTrailingFrame.width, 196)
+                let dockCrowdsCorner = bottomOccupiedWidth > 0
+                    && (bottomOccupiedWidth == .infinity
+                        || bottomOccupiedWidth + cornerWidthEstimate + 2 * CGFloat(HUDMargins.edge) > CGFloat(viewport.width))
+                let standardFoot = (besideTrailing || dockCrowdsCorner) ? clear.bottom : screenEdges.bottom
+                let global = proxy.frame(in: .global)
+                let foot: CGFloat = !buttonsUnderPanel ? standardFoot : CGFloat(HUDMargins.legendFootUnderPanel(
+                    standard: Double(standardFoot), screenBottom: Double(screenEdges.bottom), mapHeight: viewport.height,
+                    legendStart: Double(bottomTrailingFrame.minX), legendEnd: Double(bottomTrailingFrame.maxX),
+                    beside: ([cornerRowFrame, bottomLeadingFrame] + attributionFrames
+                        + [screen.editsFrame.offsetBy(dx: -global.minX, dy: -global.minY)])
+                        .map { ScreenFrame($0) },
+                    // Mac playtest A4: kept above the station master.
+                    above: [ScreenFrame(screen.stationMasterFrame.offsetBy(dx: -global.minX, dy: -global.minY))]
+                ))
+                // Decision 382: the legend, the overview map and the
+                // buttons end on the status bar's trailing line, and the
+                // buttons stand on the bottom row (``HUDMargins``).
+                VStack(alignment: .trailing, spacing: CGFloat(HUDMargins.cornerStackGap)) {
+                    if let mode = mapLayers.popTravelMode {
+                        PopulationLegendView(
+                            mode: mode,
+                            language: session.language,
+                            opacity: opacityBinding(for: mode),
+                            hour: Bindable(screen).popTravelHour,
+                            isPlaying: screen.isPlayingPopTravel,
+                            onTogglePlay: togglePopTravelPlay,
+                            nothingZoned: session.flatMapWorld.zones.isEmpty,
+                            isFlat: terrainMap?.isFlat ?? false,
+                            tracksLevel: terrainMap?.tracksLevel ?? false,
+                            isFolded: Binding(
+                                get: {
+                                    // Decision 568: folded to its title row while a
+                                    // new line is picked, so the pill has room.
+                                    legendFoldsWhileDrawing || LegendFold.isFolded(
+                                        stored: legendFold, compactHeight: verticalSizeClass == .compact,
+                                        besideCard: legendBesideCard, openedBesideCard: legendOpenedBesideCard
+                                    )
+                                },
+                                set: { folded in
+                                    // Opened while drawing: for now, not stored.
+                                    if legendFoldsWhileDrawing {
+                                        legendFoldsWhileDrawing = folded
+                                    } else if legendBesideCard {
+                                        legendOpenedBesideCard = !folded
+                                    } else {
+                                        legendFold = LegendFold.stored(folded: folded)
+                                    }
+                                }
+                            ),
+                            titleOnly: legendFoldsWhileDrawing,
+                            coverage: mode == .coverage ? cityMap?.coverage : nil,
+                            building: buildingLayer.isOn ? buildingLegend : nil,
+                            onShowRanking: mode == .sectionFlow && session.showsNetworkFlowReport
+                                ? { screen.panel = .networkFlow } : nil,
+                            // TestFlight 83.1: under the status bar, the
+                            // layer strip and the banner, over the buttons.
+                            maxHeight: CGFloat(HUDMargins.legendMaximumHeight(
+                                mapHeight: viewport.height, top: Double(max(clear.top, topColumnDepth)),
+                                bottom: Double(foot), buttons: !buttonsUnderPanel
+                            ))
+                        ) {
+                            stopPopTravelPlay()
+                            cellTooltip = nil
+                            cityTooltip = nil
+                            terrainTooltip = nil
+                            sectionFlowTooltip = nil
+                            if buildingLayer.isOn {
+                                // Decision 311: put away, as the corner button does.
+                                buildingLayerAutoShows = buildingLayer.toggle()
+                            } else {
+                                popTravelModeName = ""
+                            }
+                        }
+                        .transition(.scale.combined(with: .opacity))
+                    } else if coverTrailing == 0, session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).showsMapExtras,
+                              // Decision 803: nor while a building tool is out.
+                              session.buildModeChrome().showsMiniMap {
+                        // Decision 1081 (FUSE-CAMERA-SPOTS): saved camera
+                        // spots button, hidden during tutorials, panels and
+                        // building tools so it never disturbs layout tests.
+                        if session.tutorial == nil {
+                            CameraSpotsButton(
+                                count: cameraSpots.count,
+                                language: session.language,
+                                accessibilityID: "map.cameraSpots"
+                            ) {
+                                cameraSpotsProjection = projection
+                                refreshCameraSpots()
+                                showsCameraSpots = true
+                            }
+                        }
+                        // Decision 1074 (CURRENT-PLACE-NAME): nearest station,
+                        // street or place name under the camera focus, clear of
+                        // the tutorial overlay, legend, tools and minimap.
+                        if session.tutorial == nil, let currentPlace {
+                            CurrentPlacePill(
+                                place: currentPlace,
+                                language: session.language,
+                                accessibilityID: "map.currentPlace"
+                            )
+                        }
+                        if miniMap?.isShown(beside: projection.visibleRegion) ?? false {
+                            // Decision 568: not while a new line is picked,
+                            // where the pill went over it.
+                            // Decision 116: the whole map, small; it gives
+                            // way to a layer's legend, which needs the height,
+                            // and to the details card or a panel at the
+                            // trailing side: beside them it would stand in
+                            // the middle of a phone's map, under the finger.
+                            // Not while it has nothing to draw or the view
+                            // shows all of it (``MiniMap/isShown(beside:)``).
+                            MiniMapView(map: miniMap, visible: projection.visibleRegion, language: session.language) { point in
+                                if session.isFollowingVehicle { session.stopFollowingTrain() }
+                                camera = projection.centered(atX: point.x, y: point.y)
+                                session.mapDidMove()
+                            }
+                        }
+                    }
+                    // Decision 300: under a phone's panel they stand
+                    // in a row of their own (below).
+                    if !buttonsUnderPanel {
+                        cornerButtons(camera: projection, limit: zoomLimit, place: cornerPlace)
+                    }
+                }
+                .hudFrameMark("map.corner")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { bottomTrailingFrame = $0 }
+                .padding(CGFloat(HUDMargins.edge))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    bottomTrailingHeight = frame.height
+                    screen.mapCornerFrame = frame
+                }
+                // Beside the trailing controls only where they reach,
+                // and then above the dock too: moved in from the edge on
+                // a phone, the zoom buttons were under it.
+                // Decision 892: and always beside a phone's tools column.
+                .padding(.trailing, besideTrailing ? clear.trailing : screenEdges.trailing + trailingColumn)
+                .padding(.bottom, foot)
+                .animation(.easeInOut(duration: 0.2), value: trailingInsetDepth)
+                .ambientHidden(screen.ambient != nil)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                // Decision 300: under a phone's panel, at the screen's
+                // edge, as tall as the credit button: in the credits'
+                // band where it has room beside them, a finger's target
+                // reaching into the home indicator's margin below;
+                // otherwise just above the band, and the panel ends
+                // higher (``MapCornerRow/panelRaise(underPanel:inBand:)``).
+                if buttonsUnderPanel {
+                    let below: CGFloat = rowInBand ? safeArea.bottom + 1 : screenEdges.bottom + 2
+                    let reach: CGFloat = min(CGFloat(MapCornerRow.reach - MapCornerRow.height), rowInBand || realWorld == nil ? below : 0)
+                    // Decision 382: on the panel's trailing line above it.
+                    // Decision 892: beside a phone's tools column.
+                    let rowEnd: CGFloat = bandEnd ?? CGFloat(viewport.width) - screenEdges.trailing
+                        - (trailingColumn > 0 ? trailingColumn : CGFloat(HUDMargins.edge))
+                    cornerButtons(camera: projection, limit: zoomLimit, place: .underPanel, compactReach: reach)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { cornerRowFrame = $0 }
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.mapCornerRowFrame = $0 }
+                        .onDisappear { screen.mapCornerRowFrame = .zero }
+                        .padding(.trailing, CGFloat(viewport.width) - rowEnd)
+                        .padding(.bottom, below - reach)
+                        .transition(.opacity)
+                        .ambientHidden(screen.ambient != nil)
+                }
+            }
+    }
+
+    /// What follows the corners, and the marks over the map.
+    private func cornerWatches(_ content: some View, _ laid: Laid) -> some View {
+        let proxy = laid.proxy
+        let screenEdges = laid.screenEdges
+        let clear = laid.clear
+        let attribution = laid.attribution
+        let viewport = laid.viewport
+        let rowInBand = laid.rowInBand
+        let cover = laid.cover
+        let projection = laid.projection
+        return content
+            .onChange(of: buttonsUnderPanel && rowInBand, initial: true) { _, inBand in
+                screen.mapRowInBand = inBand
+            }
+            .onChange(of: session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines).foldsLegend, initial: true) { _, folds in
+                legendFoldsWhileDrawing = folds
+            }
+            .onChange(of: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language), initial: true) { _, _ in
+                refreshCurrentPlace(under: projection)
+            }
+            // Decision 1903: a quick drag can stop within the second
+            // between two lookups; the name is looked up once more then.
+            .task(id: CurrentPlaceFocusKey(camera: projection, stationCount: session.flatMapWorld.stations.count, language: session.language)) {
+                try? await Task.sleep(for: .seconds(CurrentPlaceName.coarseMinimumIntervalSeconds))
+                if !Task.isCancelled { refreshCurrentPlace(under: projection) }
+            }
+            .overlay(alignment: .bottomLeading) {
+                // On a phone's bottom row, one above the other beside the
+                // station master (decision 226, 2026-10-15, the owner).
+                let rowLayout = leadingRowFoot == nil
+                    ? AnyLayout(HStackLayout(spacing: 8))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                // Decision 226, step 3: the map style is chosen in the
+                // layer list; here the expansion, and the layer list's
+                // own button while the strip does not show.
+                // Decision 568: put away while a new line is picked on
+                // the map; back after its ✓ or ✕.
+                let drawing = session.lineDrawingChrome(linesPanelOpen: screen.panel == .lines)
+                rowLayout {
+                    if !showsLayerStrip, drawing.showsLayers {
+                        mapLayersButton
+                    }
+                    // Not while building: beside the tools' Done
+                    // button it was tapped by mistake (TestFlight 56.1).
+                    // Not among the building tools either: a phone held
+                    // sideways has no height for a fifth (decision 226).
+                    if session.showsMapExpansionButton, drawing.showsMapExpansion {
+                        mapExpansionButton(viewport: viewport, cover: cover)
+                    }
+                    // Decision 351: the demo mode's real lines, in view.
+                    if DemoMode.isOn(testBuild: TestBuild.isTest, switchOn: demoModeOn), session.canLayDemoRealLines {
+                        DemoRealLinesButton(session: session) { projection.visibleRegion }
+                    }
+                }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.mapArea)) } action: { bottomLeadingFrame = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen.mapLeadingRowFrame = $0 }
+                // Decision 382: on the dock's or the column's leading
+                // line, and on a phone's bottom row (``HUDMargins``).
+                .padding(CGFloat(HUDMargins.edge))
+                // Above the dock (decision 106), beside the tools
+                // (decision 114); on a phone's bottom row beside the
+                // tools column (decision 226, 2026-10-15).
+                .padding(.bottom, leadingRowFoot.map { screenEdges.bottom + $0 - CGFloat(HUDMargins.edge) } ?? clear.bottom)
+                .padding(.leading, clear.leading)
+                .ambientHidden(screen.ambient != nil)
+            }
+            .modifier(MapMarkOverlays(
+                session: session, projection: projection, viewport: viewport, clear: clear,
+                topColumnDepth: topColumnDepth, attribution: attribution,
+                confirmAvoiding: [
+                    bottomLeadingFrame, bottomTrailingFrame, buttonsUnderPanel ? cornerRowFrame : .zero,
+                    // Decision 384: the new line's station pair drawer,
+                    // measured on the screen, in the map's points.
+                    screen.stationPairFrame.isEmpty ? .zero : screen.stationPairFrame.offsetBy(
+                        dx: -proxy.frame(in: .global).minX, dy: -proxy.frame(in: .global).minY
+                    )
+                ],
+                showsFaresAndStamps: mapLayers.showsFaresAndStamps
+            ))
+    }
+
+    /// The cells' tooltips, over the rest.
+    private func tooltipLayer(_ content: some View, _ laid: Laid) -> some View {
+        let screenEdges = laid.screenEdges
+        let clear = laid.clear
+        let viewport = laid.viewport
+        return content
+            // After the map's own accessibility element, which ignores
+            // what lies inside it: the tooltips are read on their own.
+            // And after the other overlays, so the legend and the zoom
+            // and layer buttons do not cover a tooltip near them (it
+            // takes no touches, so they can still be tapped).
+            .overlay(alignment: .topLeading) {
+                // Not while the build's ✕ and ✓ are up (a player's
+                // report: the population grid's tooltip covered the
+                // ✓): the tap that picked the track asked the layer
+                // for its cell too.
+                if !buildPillShown {
+                    cellTooltips(clear: clear, viewport: viewport, screenEdges: screenEdges)
+                }
+            }
+            // Nor come back, out of date, when they go.
+            .onChange(of: buildPillShown) {
+                cellTooltip = nil
+                cityTooltip = nil
+                terrainTooltip = nil
+                sectionFlowTooltip = nil
+            }
+            .animation(.easeInOut(duration: 0.2), value: session.networkPreview != nil)
+            .animation(.easeInOut(duration: 0.2), value: session.followedTrain?.id)
+            .animation(.easeInOut(duration: 0.2), value: mapLayers.popTravelMode)
+            .frame(height: viewport.height)
+            .coordinateSpace(.named(Self.mapArea))
+    }
+
+    /// The real map under the canvases.
+    private func baseMapLayer(_ content: some View, _ laid: Laid) -> some View {
+        let realWorld = laid.realWorld
+        let clear = laid.clear
+        let attribution = laid.attribution
+        let projection = laid.projection
+        return content
             .background {
                 if let realWorld {
                     Group {
@@ -1150,6 +1511,17 @@ struct MapView: View {
                 expansionTileReadout(projection)
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: holdFeedback)
+    }
+
+    /// What moves the camera: the map, the selection and building.
+    private func cameraWatches(_ content: some View, _ laid: Laid) -> some View {
+        let bounds = laid.bounds
+        let viewport = laid.viewport
+        let legendBesideCard = laid.legendBesideCard
+        let cover = laid.cover
+        let framing = laid.framing
+        let projection = laid.projection
+        return content
             .onChange(of: isZoning) { _, zoning in
                 // Decision 98: zoning shows the zones.
                 if zoning {
@@ -1199,6 +1571,14 @@ struct MapView: View {
                 guard screen.panel == .lines else { return }
                 keepSelectionClear(projection: projection, cover: cover, line: true)
             }
+    }
+
+    /// What asks for a place in view.
+    private func focusWatches(_ content: some View, _ laid: Laid) -> some View {
+        let cover = laid.cover
+        let framing = laid.framing
+        let projection = laid.projection
+        return content
             // TestFlight 59.1: the details card opens and closes all through
             // building (the tool's card, a start tapped, Clear, Done); the
             // line the session keeps selected then zoomed the map out to its
@@ -1238,6 +1618,15 @@ struct MapView: View {
             .onChange(of: framing) { _, framing in
                 frameTheLesson(session.tutorialFraming, from: projection, clearOf: framing)
             }
+    }
+
+    /// The camera on its train, and back from the 3D map.
+    private func followWatches(_ content: some View, _ laid: Laid) -> some View {
+        let proxy = laid.proxy
+        let viewport = laid.viewport
+        let framing = laid.framing
+        let projection = laid.projection
+        return content
             // Decision 188, later fix: where the places the tutorial's
             // step has the player tap stand, which its card keeps clear of.
             .onChange(of: tutorialSites(projection: projection, origin: proxy.frame(in: .global).origin), initial: true) { _, sites in
@@ -1288,303 +1677,326 @@ struct MapView: View {
                 openedCamera = OpenedCamera(camera: reopened, at: opened.at)
                 camera = reopened
             }
+    }
+
+    /// The camera spots, traffic control and the trains.
+    private func trafficWatches(_ content: some View) -> some View {
+        content
+            .onChange(of: CameraSpotStore.mapKey(for: session.flatMapWorld), initial: true) { _, _ in
+                refreshCameraSpots()
             }
-        }
-        .onChange(of: CameraSpotStore.mapKey(for: session.flatMapWorld), initial: true) { _, _ in
-            refreshCameraSpots()
-        }
-        .onChange(of: screen.showsMap3D) { _, shown in
-            if !shown { refreshCameraSpots() }
-        }
-        .sheet(isPresented: $showsCameraSpots) {
-            cameraSpotsSheet()
-        }
-        // Decision 379: what follows a tick here is timed for the frame
-        // readout.
-        .onChange(of: TrafficKey(world: session.flatMapWorld, taken: session.trafficReadingsTaken), initial: true) { _, _ in
-            // PERF_3D_COCKPIT: not under the 3D map, whose closing reads it
-            // again (``CoveredMap``): each change drew the track again.
-            guard CoveredMap.takesTraffic(covered: screen.showsMap3D) else { return }
-            // Decision 64, later fix: read with the tick, off the main actor.
-            FrameCostMeter.shared.measure(.mapTraffic) {
-                traffic = session.trafficOverlay
-                refreshTrafficOperationalSummary()
+            .onChange(of: screen.showsMap3D) { _, shown in
+                if !shown { refreshCameraSpots() }
             }
-        }
-        .task(id: TrafficClosureKey(world: session.flatMapWorld, lineMapVersion: lineMapVersion, shown: CoveredMap.takesTraffic(covered: screen.showsMap3D))) {
-            await workOutTrafficClosureDetail()
-        }
-        // Decision 379 續四: and once a step's glide stops going on.
-        // Decision 1872: none under the 3D map; the glide of the world as
-        // it is then, as its cover goes.
-        .onChange(of: session.flatMapGlideKey(covered: screen.showsMap3D), initial: true) { _, key in
-            // Decision 182: each tick's trains glide from the last tick's.
-            guard let key, !key.goesOn else { return }
-            FrameCostMeter.shared.measure(.mapGlide) {
-                // Decision 379: worked out with the tick, off the main actor.
-                trainMotion = session.trainMotion(after: trainMotion, at: Date().timeIntervalSinceReferenceDate)
+            .sheet(isPresented: $showsCameraSpots) {
+                cameraSpotsSheet()
             }
-            trainMotionVersion &+= 1
-        }
-        .onChange(of: session.flatMapRealClockKey(covered: screen.showsMap3D), initial: true) { _, key in
-            // Decision 304: the real trains glide with the game clock;
-            // CABVIEW-2 (decision 379 續三): over the game loop's whole
-            // step, as the trains do. Decision 661: and taken when a step
-            // ends early with the clock where its last tick left it.
-            guard realTrains != nil, let key, !key.goesOn else { return }
-            FrameCostMeter.shared.measure(.mapTick) {
-                realTrainClock = RealTrainClock(world: session.flatMapWorld, previous: realTrainClock, time: Date().timeIntervalSinceReferenceDate)
-            }
-        }
-        .task(id: RealTrainsKey(
-            realWorld: RealWorldFrame(world: session.flatMapWorld), bounds: session.flatMapWorld.bounds,
-            hasData: session.railways?.operations != nil, shown: showsRealTrains,
-            bought: Set(session.flatMapWorld.acquisitions.map(\.realLine)).union(realRailwayYield.quietLines)
-        )) {
-            await workOutRealTrains()
-        }
-        .task(id: RealRailwayYieldKey(world: session.flatMapWorld, hasData: session.railways != nil)) {
-            await workOutRealRailwayYield()
-        }
-        .task {
-            // Decision 546: the 3D map's train models made ahead, a while
-            // after the game opens, so opening the 3D map does not wait for
-            // them; not with 3D off, nor on a device of little memory
-            // (decision 460), nor under a UI test, whose Simulator they
-            // would keep busy. Only Debug builds look: in Release a guard on
-            // a constant false is code that "will never be executed", an
-            // error there (testflight.yml run 41426172323).
-            #if DEBUG
-            guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
-            #endif
-            try? await Task.sleep(for: Map3DTrainModels.aheadAfter)
-            guard !Task.isCancelled, map3DQuality.shows3D, FrameTimeRecorder.memoryTier.keepsSceneBuilt else { return }
-            // Decision 1678: made, they are written to their mapped file
-            // and let go of at once (or mapped from an earlier launch's
-            // file with nothing made), so a game played on the 2D map
-            // alone does not hold their vertices.
-            Map3DTrainModels.shared.start()
-        }
-        .onChange(of: MapWeatherKey(world: session.flatMapWorld), initial: true) { _, _ in
-            FrameCostMeter.shared.measure(.mapTick) { mapWeather = MapWeather(world: session.flatMapWorld) }
-        }
-        .task(id: JourneyTraceKey(world: session.flatMapWorld, station: tracedStationID, line: tracedLineID, active: !screen.showsMap3D)) {
-            await workOutJourneyTrace()
-        }
-        .task(id: LineMapKey(world: session.flatMapWorld)) {
-            // A journey a line costs a route search a leg: on a large map
-            // that is too slow for a frame.
-            let world = session.flatMapWorld
-            let (map, labels, mini) = await Task.detached(priority: .userInitiated) {
-                (LineMap(world: world), StationLabels(world: world), MiniMap(world: world))
-            }.value
-            if !Task.isCancelled {
-                lineMap = map
-                lineMapVersion &+= 1
-                stationLabels = labels
-                miniMap = mini
-            }
-        }
-        .onChange(of: HeatmapKey(total: session.population?.total, realWorld: RealWorldFrame(world: session.flatMapWorld)), initial: true) { _, key in
-            // The grid is laid out once for a map, not on every draw.
-            if let population = session.population, let frame = key.realWorld {
-                heatmap = PopulationHeatmap(grid: population, frame: frame)
-            } else {
-                heatmap = nil
-            }
-            heatmapVersion &+= 1
-        }
-        .onChange(of: session.flatMapWorld.land, initial: true) { _, land in
-            // A real-world map draws WorldPop's grid, which its land is from.
-            landTiles = session.flatMapWorld.geoAnchor == nil ? LandMap.tiles(of: land) : []
-            landTilesVersion &+= 1
-        }
-        .task(id: TravelDemandKey(world: session.flatMapWorld, isShown: !screen.showsMap3D && mapLayers.popTravelMode?.usesHour == true)) {
-            // Every station's day of demand, each a search over the whole
-            // map with network routing: too slow for a frame on a large map.
-            guard !screen.showsMap3D, mapLayers.popTravelMode?.usesHour == true else { return }
-            let world = session.flatMapWorld
-            let task = Task.detached(priority: .userInitiated) {
-                world.travelDemandMap { !Task.isCancelled }
-            }
-            let demand = await withTaskCancellationHandler {
-                await task.value
-            } onCancel: {
-                task.cancel()
-            }
-            if !Task.isCancelled, let demand {
-                travelDemand = demand
-            }
-        }
-        // Decision 1872: the hour the network overview plays over the 3D
-        // map is the same one: the squares and the strokes wait for it to go.
-        .onChange(of: screen.showsMap3D ? nil : TravelTilesKey(mode: mapLayers.popTravelMode, hour: screen.popTravelHour, demand: travelDemand), initial: true) { _, key in
-            guard let key else { return }
-            travelTiles = key.mode.map { key.demand.tiles(for: $0, at: key.hour) } ?? []
-            travelTilesVersion &+= 1
-        }
-        .task(id: CityMapKey(world: session.flatMapWorld, isShown: mapLayers.popTravelMode?.isCityLayer == true)) {
-            // Worked out once for what the layers read, not on every draw,
-            // and off the main thread (decision 89): on the whole of Taiwan
-            // it takes seconds with hundreds of stations.
-            guard mapLayers.popTravelMode?.isCityLayer == true else {
-                cityMap = nil
-                cityMapVersion &+= 1
-                return
-            }
-            let world = session.flatMapWorld
-            let map = await Task.detached(priority: .userInitiated) { CityMap(world: world) }.value
-            if !Task.isCancelled {
-                cityMap = map
-                cityMapVersion &+= 1
-            }
-        }
-        .task(id: SectionFlowKey(world: session.flatMapWorld, isShown: mapLayers.popTravelMode == .sectionFlow)) {
-            // Decision 178: every section's day of riders against its
-            // trains' capacity, read from the world's kept passenger plan
-            // and worked out off the main thread (a journey a line).
-            guard mapLayers.popTravelMode == .sectionFlow else {
-                sectionFlow = SectionFlow()
-                sectionFlowVersion &+= 1
-                return
-            }
-            let world = session.flatMapWorld
-            let flow = await Task.detached(priority: .userInitiated) { SectionFlow(world: world) }.value
-            if !Task.isCancelled {
-                sectionFlow = flow
-                sectionFlowVersion &+= 1
-            }
-        }
-        .onChange(of: screen.showsMap3D ? nil : FlowStrokesKey(isShown: mapLayers.popTravelMode == .sectionFlow, hour: screen.popTravelHour, flow: sectionFlowVersion), initial: true) { _, key in
-            guard let key else { return }
-            flowStrokes = key.isShown ? sectionFlow.strokes(at: key.hour) : []
-            flowStrokesVersion &+= 1
-            sectionFlowTooltip = nil
-        }
-        .task(id: TerrainMapKey(world: session.flatMapWorld, hasHeights: session.heights != nil, isShown: mapLayers.popTravelMode == .terrain)) {
-            // Decision 124, H3: the heights at the cells' corners, sampled
-            // once for the map, off the main thread.
-            guard mapLayers.popTravelMode == .terrain else {
-                terrainMap = nil
-                terrainMapVersion &+= 1
-                return
-            }
-            let world = session.flatMapWorld, heights = session.heights
-            let map = await Task.detached(priority: .userInitiated) { TerrainMap(world: world, heights: heights) }.value
-            if !Task.isCancelled {
-                terrainMap = map
-                terrainMapVersion &+= 1
-            }
-        }
-        .task(id: SkylineKey(world: session.flatMapWorld)) {
-            // Decision 126: what the plain map shows of the city, worked out
-            // off the main thread when the land or its buildings change
-            // (each night at most). A real-world map shows its own town, and
-            // decision 140 only what grew of it, where the land grows.
-            guard session.flatMapWorld.geoAnchor == nil || session.flatMapWorld.landDemand, !session.flatMapWorld.land.isEmpty else {
-                skyline = nil
-                skylineMemory.latest = nil
-                skylineGrowth = nil
-                skylineVersion &+= 1
-                return
-            }
-            // Decision 140: what grew since the last one, played over the
-            // next second and a half (and faded out on a real-world map);
-            // not with Reduce Motion.
-            let world = session.flatMapWorld
-            let playing = world.geoAnchor == nil ? SkylineGrowth.duration : SkylineGrowth.fadedDuration
-            let built = await Task.detached(priority: .utility) { CitySkyline(world: world) }.value
-            // Compared with the last skyline built, kept even when its task
-            // was cancelled: land read in at 23:59 whose skyline was still
-            // being built when midnight changed the key would otherwise be
-            // missing from the one compared with, and rise as the night's
-            // growth.
-            let previous = reduceMotion ? nil : skylineMemory.latest
-            skylineMemory.latest = built
-            guard !Task.isCancelled else { return }
-            let growth = await Task.detached(priority: .utility) { previous.flatMap { SkylineGrowth(from: $0, to: built) } }.value
-            guard !Task.isCancelled else { return }
-            skyline = built
-            skylineGrowth = growth.map { SkylineLayer.Growth(growth: $0, start: .now) }
-            skylineVersion &+= 1
-            guard growth != nil else { return }
-            try? await Task.sleep(for: .seconds(playing))
-            guard !Task.isCancelled else { return }
-            skylineGrowth = nil
-            skylineVersion &+= 1
-        }
-        .task(id: Map3DSceneKey(world: session.flatMapWorld, hasHeights: false)) {
-            // Decision 270: a blank map's seeded streets (decision 263),
-            // worked out off the main thread when the track, the platforms,
-            // the buildings or the week's city change, as the 3D map lays
-            // them. None on a real-world map, which draws its own roads.
-            guard session.flatMapWorld.geoAnchor == nil, !session.flatMapWorld.land.isEmpty else {
-                streets = nil
-                streetsVersion &+= 1
-                return
-            }
-            let world = session.flatMapWorld
-            let plan = await Task.detached(priority: .utility) { Map3DScene.seededStreets(world: world) }.value
-            guard !Task.isCancelled else { return }
-            streets = plan
-            streetsVersion &+= 1
-        }
-        .onChange(of: session.offersCoverageShortcut, initial: true) { _, offered in
-            // Decision 311: building shows where people are (or coverage,
-            // as the player last chose) over the player's layer, unless
-            // they put it away; leaving the tool shows their layer again.
-            if offered {
-                buildingLayer.choose(PopTravelMode(rawValue: buildingLayerName) ?? .potential)
-                buildingLayer.buildingBegan(autoShows: buildingLayerAutoShows)
-            } else {
-                buildingLayer.buildingEnded()
-            }
-        }
-        .onChange(of: showsCatchmentRings) { _, on in
-            // Decision 630: the rings off take the coverage shortcut with them.
-            buildingLayer.catchmentRingsSwitched(on: on)
-        }
-        .onChange(of: popTravelModeName) {
-            // A layer the player chose shows instead (decision 311).
-            buildingLayer.playerChoseLayer()
-        }
-        .onChange(of: potentialKey, initial: true) { _, key in
-            potentialMap = key.map(StationPotentialMap.init(key:))
-        }
-        .onChange(of: mapLayers.popTravelMode) { _, mode in
-            cellTooltip = nil
-            cityTooltip = nil
-            terrainTooltip = nil
-            sectionFlowTooltip = nil
-            if mode?.usesHour != true { stopPopTravelPlay() }
-        }
-        .onChange(of: session.flatMapWorld.network, initial: true) { _, network in
-            // Edges are immutable: keep their sampled geometry across
-            // ticks, pans and zooms; discard removals. A world never reuses
-            // an ID, but Undo puts an earlier world back and the next edge
-            // built takes the ID of the one taken back, so a drawing is
-            // kept only while it is still that edge's.
-            let world = session.flatMapWorld
-            var next: [TrackEdgeID: MapEdgeDrawing] = [:]
-            for edge in network.edges {
-                if let kept = edges[edge.id], kept.draws(edge, in: world) {
-                    next[edge.id] = kept
-                } else {
-                    next[edge.id] = MapEdgeDrawing(edge: edge, world: world)
+            // Decision 379: what follows a tick here is timed for the frame
+            // readout.
+            .onChange(of: TrafficKey(world: session.flatMapWorld, taken: session.trafficReadingsTaken), initial: true) { _, _ in
+                // PERF_3D_COCKPIT: not under the 3D map, whose closing reads it
+                // again (``CoveredMap``): each change drew the track again.
+                guard CoveredMap.takesTraffic(covered: screen.showsMap3D) else { return }
+                // Decision 64, later fix: read with the tick, off the main actor.
+                FrameCostMeter.shared.measure(.mapTraffic) {
+                    traffic = session.trafficOverlay
+                    refreshTrafficOperationalSummary()
                 }
             }
-            edges = next
-        }
-        // Decision 421: the flat map's beat, for the frame time record.
-        .onAppear { FrameTimeRecorder.shared.show2D(session) }
-        .onDisappear {
-            // A game left while a pinch rested near the 3D line builds
-            // nothing for it afterwards.
-            buildAhead?.cancel()
-            buildAhead = nil
-            session.mapStoppedGliding()
-            FrameTimeRecorder.shared.show2D(nil)
-        }
+            .task(id: TrafficClosureKey(world: session.flatMapWorld, lineMapVersion: lineMapVersion, shown: CoveredMap.takesTraffic(covered: screen.showsMap3D))) {
+                await workOutTrafficClosureDetail()
+            }
+            // Decision 379 續四: and once a step's glide stops going on.
+            // Decision 1872: none under the 3D map; the glide of the world as
+            // it is then, as its cover goes.
+            .onChange(of: session.flatMapGlideKey(covered: screen.showsMap3D), initial: true) { _, key in
+                // Decision 182: each tick's trains glide from the last tick's.
+                guard let key, !key.goesOn else { return }
+                FrameCostMeter.shared.measure(.mapGlide) {
+                    // Decision 379: worked out with the tick, off the main actor.
+                    trainMotion = session.trainMotion(after: trainMotion, at: Date().timeIntervalSinceReferenceDate)
+                }
+                trainMotionVersion &+= 1
+            }
+            .onChange(of: session.flatMapRealClockKey(covered: screen.showsMap3D), initial: true) { _, key in
+                // Decision 304: the real trains glide with the game clock;
+                // CABVIEW-2 (decision 379 續三): over the game loop's whole
+                // step, as the trains do. Decision 661: and taken when a step
+                // ends early with the clock where its last tick left it.
+                guard realTrains != nil, let key, !key.goesOn else { return }
+                FrameCostMeter.shared.measure(.mapTick) {
+                    realTrainClock = RealTrainClock(world: session.flatMapWorld, previous: realTrainClock, time: Date().timeIntervalSinceReferenceDate)
+                }
+            }
+            .task(id: RealTrainsKey(
+                realWorld: RealWorldFrame(world: session.flatMapWorld), bounds: session.flatMapWorld.bounds,
+                hasData: session.railways?.operations != nil, shown: showsRealTrains,
+                bought: Set(session.flatMapWorld.acquisitions.map(\.realLine)).union(realRailwayYield.quietLines)
+            )) {
+                await workOutRealTrains()
+            }
+    }
+
+    /// The real railways, the weather and the lines' map.
+    private func railwayWatches(_ content: some View) -> some View {
+        content
+            .task(id: RealRailwayYieldKey(world: session.flatMapWorld, hasData: session.railways != nil)) {
+                await workOutRealRailwayYield()
+            }
+            .task {
+                // Decision 546: the 3D map's train models made ahead, a while
+                // after the game opens, so opening the 3D map does not wait for
+                // them; not with 3D off, nor on a device of little memory
+                // (decision 460), nor under a UI test, whose Simulator they
+                // would keep busy. Only Debug builds look: in Release a guard on
+                // a constant false is code that "will never be executed", an
+                // error there (testflight.yml run 41426172323).
+            #if DEBUG
+                guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
+            #endif
+                try? await Task.sleep(for: Map3DTrainModels.aheadAfter)
+                guard !Task.isCancelled, map3DQuality.shows3D, FrameTimeRecorder.memoryTier.keepsSceneBuilt else { return }
+                // Decision 1678: made, they are written to their mapped file
+                // and let go of at once (or mapped from an earlier launch's
+                // file with nothing made), so a game played on the 2D map
+                // alone does not hold their vertices.
+                Map3DTrainModels.shared.start()
+            }
+            .onChange(of: MapWeatherKey(world: session.flatMapWorld), initial: true) { _, _ in
+                FrameCostMeter.shared.measure(.mapTick) { mapWeather = MapWeather(world: session.flatMapWorld) }
+            }
+            .task(id: JourneyTraceKey(world: session.flatMapWorld, station: tracedStationID, line: tracedLineID, active: !screen.showsMap3D)) {
+                await workOutJourneyTrace()
+            }
+            .task(id: LineMapKey(world: session.flatMapWorld)) {
+                // A journey a line costs a route search a leg: on a large map
+                // that is too slow for a frame.
+                let world = session.flatMapWorld
+                let (map, labels, mini) = await Task.detached(priority: .userInitiated) {
+                    (LineMap(world: world), StationLabels(world: world), MiniMap(world: world))
+                }.value
+                if !Task.isCancelled {
+                    lineMap = map
+                    lineMapVersion &+= 1
+                    stationLabels = labels
+                    miniMap = mini
+                }
+            }
+            .onChange(of: HeatmapKey(total: session.population?.total, realWorld: RealWorldFrame(world: session.flatMapWorld)), initial: true) { _, key in
+                // The grid is laid out once for a map, not on every draw.
+                if let population = session.population, let frame = key.realWorld {
+                    heatmap = PopulationHeatmap(grid: population, frame: frame)
+                } else {
+                    heatmap = nil
+                }
+                heatmapVersion &+= 1
+            }
+    }
+
+    /// The land, demand and flows.
+    private func demandWatches(_ content: some View) -> some View {
+        content
+            .onChange(of: session.flatMapWorld.land, initial: true) { _, land in
+                // A real-world map draws WorldPop's grid, which its land is from.
+                landTiles = session.flatMapWorld.geoAnchor == nil ? LandMap.tiles(of: land) : []
+                landTilesVersion &+= 1
+            }
+            .task(id: TravelDemandKey(world: session.flatMapWorld, isShown: !screen.showsMap3D && mapLayers.popTravelMode?.usesHour == true)) {
+                // Every station's day of demand, each a search over the whole
+                // map with network routing: too slow for a frame on a large map.
+                guard !screen.showsMap3D, mapLayers.popTravelMode?.usesHour == true else { return }
+                let world = session.flatMapWorld
+                let task = Task.detached(priority: .userInitiated) {
+                    world.travelDemandMap { !Task.isCancelled }
+                }
+                let demand = await withTaskCancellationHandler {
+                    await task.value
+                } onCancel: {
+                    task.cancel()
+                }
+                if !Task.isCancelled, let demand {
+                    travelDemand = demand
+                }
+            }
+            // Decision 1872: the hour the network overview plays over the 3D
+            // map is the same one: the squares and the strokes wait for it to go.
+            .onChange(of: screen.showsMap3D ? nil : TravelTilesKey(mode: mapLayers.popTravelMode, hour: screen.popTravelHour, demand: travelDemand), initial: true) { _, key in
+                guard let key else { return }
+                travelTiles = key.mode.map { key.demand.tiles(for: $0, at: key.hour) } ?? []
+                travelTilesVersion &+= 1
+            }
+            .task(id: CityMapKey(world: session.flatMapWorld, isShown: mapLayers.popTravelMode?.isCityLayer == true)) {
+                // Worked out once for what the layers read, not on every draw,
+                // and off the main thread (decision 89): on the whole of Taiwan
+                // it takes seconds with hundreds of stations.
+                guard mapLayers.popTravelMode?.isCityLayer == true else {
+                    cityMap = nil
+                    cityMapVersion &+= 1
+                    return
+                }
+                let world = session.flatMapWorld
+                let map = await Task.detached(priority: .userInitiated) { CityMap(world: world) }.value
+                if !Task.isCancelled {
+                    cityMap = map
+                    cityMapVersion &+= 1
+                }
+            }
+            .task(id: SectionFlowKey(world: session.flatMapWorld, isShown: mapLayers.popTravelMode == .sectionFlow)) {
+                // Decision 178: every section's day of riders against its
+                // trains' capacity, read from the world's kept passenger plan
+                // and worked out off the main thread (a journey a line).
+                guard mapLayers.popTravelMode == .sectionFlow else {
+                    sectionFlow = SectionFlow()
+                    sectionFlowVersion &+= 1
+                    return
+                }
+                let world = session.flatMapWorld
+                let flow = await Task.detached(priority: .userInitiated) { SectionFlow(world: world) }.value
+                if !Task.isCancelled {
+                    sectionFlow = flow
+                    sectionFlowVersion &+= 1
+                }
+            }
+            .onChange(of: screen.showsMap3D ? nil : FlowStrokesKey(isShown: mapLayers.popTravelMode == .sectionFlow, hour: screen.popTravelHour, flow: sectionFlowVersion), initial: true) { _, key in
+                guard let key else { return }
+                flowStrokes = key.isShown ? sectionFlow.strokes(at: key.hour) : []
+                flowStrokesVersion &+= 1
+                sectionFlowTooltip = nil
+            }
+    }
+
+    /// The heights, the skyline and the streets.
+    private func groundWatches(_ content: some View) -> some View {
+        content
+            .task(id: TerrainMapKey(world: session.flatMapWorld, hasHeights: session.heights != nil, isShown: mapLayers.popTravelMode == .terrain)) {
+                // Decision 124, H3: the heights at the cells' corners, sampled
+                // once for the map, off the main thread.
+                guard mapLayers.popTravelMode == .terrain else {
+                    terrainMap = nil
+                    terrainMapVersion &+= 1
+                    return
+                }
+                let world = session.flatMapWorld, heights = session.heights
+                let map = await Task.detached(priority: .userInitiated) { TerrainMap(world: world, heights: heights) }.value
+                if !Task.isCancelled {
+                    terrainMap = map
+                    terrainMapVersion &+= 1
+                }
+            }
+            .task(id: SkylineKey(world: session.flatMapWorld)) {
+                // Decision 126: what the plain map shows of the city, worked out
+                // off the main thread when the land or its buildings change
+                // (each night at most). A real-world map shows its own town, and
+                // decision 140 only what grew of it, where the land grows.
+                guard session.flatMapWorld.geoAnchor == nil || session.flatMapWorld.landDemand, !session.flatMapWorld.land.isEmpty else {
+                    skyline = nil
+                    skylineMemory.latest = nil
+                    skylineGrowth = nil
+                    skylineVersion &+= 1
+                    return
+                }
+                // Decision 140: what grew since the last one, played over the
+                // next second and a half (and faded out on a real-world map);
+                // not with Reduce Motion.
+                let world = session.flatMapWorld
+                let playing = world.geoAnchor == nil ? SkylineGrowth.duration : SkylineGrowth.fadedDuration
+                let built = await Task.detached(priority: .utility) { CitySkyline(world: world) }.value
+                // Compared with the last skyline built, kept even when its task
+                // was cancelled: land read in at 23:59 whose skyline was still
+                // being built when midnight changed the key would otherwise be
+                // missing from the one compared with, and rise as the night's
+                // growth.
+                let previous = reduceMotion ? nil : skylineMemory.latest
+                skylineMemory.latest = built
+                guard !Task.isCancelled else { return }
+                let growth = await Task.detached(priority: .utility) { previous.flatMap { SkylineGrowth(from: $0, to: built) } }.value
+                guard !Task.isCancelled else { return }
+                skyline = built
+                skylineGrowth = growth.map { SkylineLayer.Growth(growth: $0, start: .now) }
+                skylineVersion &+= 1
+                guard growth != nil else { return }
+                try? await Task.sleep(for: .seconds(playing))
+                guard !Task.isCancelled else { return }
+                skylineGrowth = nil
+                skylineVersion &+= 1
+            }
+            .task(id: Map3DSceneKey(world: session.flatMapWorld, hasHeights: false)) {
+                // Decision 270: a blank map's seeded streets (decision 263),
+                // worked out off the main thread when the track, the platforms,
+                // the buildings or the week's city change, as the 3D map lays
+                // them. None on a real-world map, which draws its own roads.
+                guard session.flatMapWorld.geoAnchor == nil, !session.flatMapWorld.land.isEmpty else {
+                    streets = nil
+                    streetsVersion &+= 1
+                    return
+                }
+                let world = session.flatMapWorld
+                let plan = await Task.detached(priority: .utility) { Map3DScene.seededStreets(world: world) }.value
+                guard !Task.isCancelled else { return }
+                streets = plan
+                streetsVersion &+= 1
+            }
+    }
+
+    /// The layers' choices, the track's drawings and the map's beat.
+    private func layerWatches(_ content: some View) -> some View {
+        content
+            .onChange(of: session.offersCoverageShortcut, initial: true) { _, offered in
+                // Decision 311: building shows where people are (or coverage,
+                // as the player last chose) over the player's layer, unless
+                // they put it away; leaving the tool shows their layer again.
+                if offered {
+                    buildingLayer.choose(PopTravelMode(rawValue: buildingLayerName) ?? .potential)
+                    buildingLayer.buildingBegan(autoShows: buildingLayerAutoShows)
+                } else {
+                    buildingLayer.buildingEnded()
+                }
+            }
+            .onChange(of: showsCatchmentRings) { _, on in
+                // Decision 630: the rings off take the coverage shortcut with them.
+                buildingLayer.catchmentRingsSwitched(on: on)
+            }
+            .onChange(of: popTravelModeName) {
+                // A layer the player chose shows instead (decision 311).
+                buildingLayer.playerChoseLayer()
+            }
+            .onChange(of: potentialKey, initial: true) { _, key in
+                potentialMap = key.map(StationPotentialMap.init(key:))
+            }
+            .onChange(of: mapLayers.popTravelMode) { _, mode in
+                cellTooltip = nil
+                cityTooltip = nil
+                terrainTooltip = nil
+                sectionFlowTooltip = nil
+                if mode?.usesHour != true { stopPopTravelPlay() }
+            }
+            .onChange(of: session.flatMapWorld.network, initial: true) { _, network in
+                // Edges are immutable: keep their sampled geometry across
+                // ticks, pans and zooms; discard removals. A world never reuses
+                // an ID, but Undo puts an earlier world back and the next edge
+                // built takes the ID of the one taken back, so a drawing is
+                // kept only while it is still that edge's.
+                let world = session.flatMapWorld
+                var next: [TrackEdgeID: MapEdgeDrawing] = [:]
+                for edge in network.edges {
+                    if let kept = edges[edge.id], kept.draws(edge, in: world) {
+                        next[edge.id] = kept
+                    } else {
+                        next[edge.id] = MapEdgeDrawing(edge: edge, world: world)
+                    }
+                }
+                edges = next
+            }
+            // Decision 421: the flat map's beat, for the frame time record.
+            .onAppear { FrameTimeRecorder.shared.show2D(session) }
+            .onDisappear {
+                // A game left while a pinch rested near the 3D line builds
+                // nothing for it afterwards.
+                buildAhead?.cancel()
+                buildAhead = nil
+                session.mapStoppedGliding()
+                FrameTimeRecorder.shared.show2D(nil)
+            }
     }
 
     /// Decision 304: the real lines on a real-world map and their trains,

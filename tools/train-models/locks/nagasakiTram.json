@@ -52,51 +52,51 @@
       "triangles" : 12
     },
     "set-nagasakiTram3000-head" : {
-      "hash" : "e2139f663d678ab2",
+      "hash" : "e8dbc7347920f19",
       "triangles" : 3936
     },
     "set-nagasakiTram3000-single" : {
-      "hash" : "840048b11dde6231",
+      "hash" : "ccb1eb58f5761e76",
       "triangles" : 3936
     },
     "set-nagasakiTram3000Far-head" : {
-      "hash" : "b494edf8b58534ae",
+      "hash" : "53088f4083ff83f5",
       "triangles" : 1916
     },
     "set-nagasakiTram3000Far-single" : {
-      "hash" : "b494edf8b58534ae",
+      "hash" : "53088f4083ff83f5",
       "triangles" : 1916
     },
     "set-nagasakiTram5000-head" : {
-      "hash" : "fb4323666ca03a23",
+      "hash" : "b26a74b970e0e9bc",
       "triangles" : 4164
     },
     "set-nagasakiTram5000-single" : {
-      "hash" : "271ae962db51e84e",
+      "hash" : "bd02e8f3c0e42f55",
       "triangles" : 4164
     },
     "set-nagasakiTram5000Far-head" : {
-      "hash" : "e723539ad05ac000",
+      "hash" : "3b1b48c1d5c5fe9a",
       "triangles" : 2008
     },
     "set-nagasakiTram5000Far-single" : {
-      "hash" : "e723539ad05ac000",
+      "hash" : "3b1b48c1d5c5fe9a",
       "triangles" : 2008
     },
     "set-nagasakiTram6000-head" : {
-      "hash" : "537b2a28d942dda",
+      "hash" : "45163fd4a8efaaf5",
       "triangles" : 3120
     },
     "set-nagasakiTram6000-single" : {
-      "hash" : "b3b2b1e4c9ba7cb6",
+      "hash" : "d0929521223e8581",
       "triangles" : 3120
     },
     "set-nagasakiTram6000Far-head" : {
-      "hash" : "90855044d696ca7d",
+      "hash" : "de7993af89e0165a",
       "triangles" : 1552
     },
     "set-nagasakiTram6000Far-single" : {
-      "hash" : "ba93bd2121b9ce2e",
+      "hash" : "b82ab121b6e00c5",
       "triangles" : 1552
     }
   }

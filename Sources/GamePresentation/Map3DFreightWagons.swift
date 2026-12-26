@@ -183,7 +183,7 @@ enum Map3DFreightHopper {
         guard let file = file(wagon) else { return nil }
         let name = file + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette) else { return nil }
+              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true) else { return nil }
         return Map3DTrainSet.litLenses(mesh, front: false)
     }
 }

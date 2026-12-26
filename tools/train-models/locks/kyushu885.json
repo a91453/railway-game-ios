@@ -52,51 +52,51 @@
       "triangles" : 156
     },
     "set-kyushu885-car" : {
-      "hash" : "e4db2dfdc059567",
+      "hash" : "27a81956064f65f2",
       "triangles" : 3208
     },
     "set-kyushu885-carBack" : {
-      "hash" : "cc323a79dac99e35",
+      "hash" : "e5aec4386d712f1f",
       "triangles" : 3208
     },
     "set-kyushu885-head" : {
-      "hash" : "9833ec0f03e02eea",
+      "hash" : "f494f4e2a77b20c1",
       "triangles" : 10210
     },
     "set-kyushu885-panto" : {
-      "hash" : "11235c843f3e7fd",
+      "hash" : "1fd0720bb742be80",
       "triangles" : 3996
     },
     "set-kyushu885-pantoBack" : {
-      "hash" : "86e196202fb930cf",
+      "hash" : "70da39c4b5076d41",
       "triangles" : 3996
     },
     "set-kyushu885-tail" : {
-      "hash" : "f7e42afaabbb3b27",
+      "hash" : "ec99fe1f31799f6a",
       "triangles" : 10210
     },
     "set-kyushu885Far-car" : {
-      "hash" : "fe37a9637382a62e",
+      "hash" : "5cb3603c4f7e9553",
       "triangles" : 1176
     },
     "set-kyushu885Far-carBack" : {
-      "hash" : "4fa5375af82e8870",
+      "hash" : "6d1ebd2c4efb421f",
       "triangles" : 1176
     },
     "set-kyushu885Far-head" : {
-      "hash" : "51ed699c11661493",
+      "hash" : "dab4f8f41603c39",
       "triangles" : 3600
     },
     "set-kyushu885Far-panto" : {
-      "hash" : "a29e38a613b10943",
+      "hash" : "b8089c5f851bc632",
       "triangles" : 1448
     },
     "set-kyushu885Far-pantoBack" : {
-      "hash" : "e7d52a76f053e25c",
+      "hash" : "b8629c406d9c889b",
       "triangles" : 1448
     },
     "set-kyushu885Far-tail" : {
-      "hash" : "7632a5ff8421b862",
+      "hash" : "37be1692e1a0d659",
       "triangles" : 3600
     }
   }

@@ -57,7 +57,7 @@ struct FleetOverviewSheet: View {
             ScrollViewReader { proxy in
                 List {
                     Section {
-                        summaryCard
+                        SummaryCard(host: self)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -98,7 +98,7 @@ struct FleetOverviewSheet: View {
                                 }
                             }
                             ForEach(shown) { train in
-                                trainRow(train)
+                                TrainRow(host: self, train: train)
                             }
                         }
                     } header: {
@@ -231,6 +231,21 @@ struct FleetOverviewSheet: View {
             RollingStockCatalogView(browsing: session)
                 .coversTheMap(session)
         }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct SummaryCard: View {
+        let host: FleetOverviewSheet
+        var body: some View { host.summaryCard }
+    }
+
+    private struct TrainRow: View {
+        let host: FleetOverviewSheet
+        let train: Train
+        var body: some View { host.trainRow(train) }
     }
 
     private static let rosterAnchor = "fleet.roster.top"

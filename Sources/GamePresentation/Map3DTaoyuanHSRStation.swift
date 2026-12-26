@@ -31,8 +31,9 @@ enum Map3DTaoyuanHSRStation {
         palette: [Map3DPalette.concrete, Map3DPalette.ground, Map3DPalette.tankSteel, Map3DPalette.cityRoof,
                   Map3DPalette.bridge, Map3DPalette.rail, Map3DPalette.slateRoofTile, Map3DPalette.tunnelLining,
                   Map3DPalette.paneSky, Map3DPalette.heritageBrick, Map3DPalette.roof],
-        // paneSky: upright panes only.
-        glass: [8],
+        // paneSky: upright panes only. Floodlit: the white columns, and the
+        // rims of the main roof, its skylights and the bus shelters.
+        glass: [8], floodlit: [1, 4],
         encoded: encoded,
         station: Map3DStationLandmark(maxShift: 0, ownsPlatforms: true),
         size: (218.72, 230.06, 13.66))
@@ -46,7 +47,9 @@ enum Map3DTaoyuanHSRStation {
         palette: [Map3DPalette.concrete, Map3DPalette.ground, Map3DPalette.tankSteel, Map3DPalette.cityRoof,
                   Map3DPalette.bridge, Map3DPalette.rail, Map3DPalette.slateRoofTile, Map3DPalette.tunnelLining,
                   Map3DPalette.paneSky, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.paved],
-        glass: [8],
+        // Floodlit: the white skylights along the roof and the white struts
+        // under it.
+        glass: [8], floodlit: [1],
         encoded: airportMRTEncoded,
         // The foot of the columns keeps its height. Up to the concourse's
         // floor (8.7) the trackbed was pressed into the trains' room.

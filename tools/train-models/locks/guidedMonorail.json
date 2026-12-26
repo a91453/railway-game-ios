@@ -28,27 +28,27 @@
       "triangles" : 32
     },
     "set-MONORAIL-car" : {
-      "hash" : "8864bf20f6c2b2ef",
+      "hash" : "e8e1f688fad7e6c1",
       "triangles" : 3988
     },
     "set-MONORAIL-head" : {
-      "hash" : "59f5397158cee0c5",
+      "hash" : "f507919d19a9f9ba",
       "triangles" : 4918
     },
     "set-MONORAIL-tail" : {
-      "hash" : "abee718daed285fa",
+      "hash" : "15e9966f7ec41bdf",
       "triangles" : 4918
     },
     "set-MONORAILFar-car" : {
-      "hash" : "8c76dc2f66bb5228",
+      "hash" : "e1e4b75a050a6a1a",
       "triangles" : 1440
     },
     "set-MONORAILFar-head" : {
-      "hash" : "a7ba158e05834984",
+      "hash" : "cc65a94a43e86bdf",
       "triangles" : 1868
     },
     "set-MONORAILFar-tail" : {
-      "hash" : "23ad9882a9103d4f",
+      "hash" : "29b3f43cc5c59d7d",
       "triangles" : 1868
     }
   }

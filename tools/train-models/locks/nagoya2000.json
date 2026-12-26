@@ -28,27 +28,27 @@
       "triangles" : 44
     },
     "set-nagoya2000-car" : {
-      "hash" : "531ea3c5805b4b30",
+      "hash" : "cf6c41751f2bc27c",
       "triangles" : 3428
     },
     "set-nagoya2000-head" : {
-      "hash" : "a763cef74f49bde",
+      "hash" : "394a7dd94516bf99",
       "triangles" : 4276
     },
     "set-nagoya2000-tail" : {
-      "hash" : "c8fbaa9f353e7d9",
+      "hash" : "37d9b0ed1f8712f2",
       "triangles" : 4276
     },
     "set-nagoya2000Far-car" : {
-      "hash" : "aa35ac547c822566",
+      "hash" : "dd5def9df10697ff",
       "triangles" : 1244
     },
     "set-nagoya2000Far-head" : {
-      "hash" : "6f1eb3f28a067bd6",
+      "hash" : "63b008b135548191",
       "triangles" : 1636
     },
     "set-nagoya2000Far-tail" : {
-      "hash" : "777dccecb74671a1",
+      "hash" : "c89664b36c0b48a0",
       "triangles" : 1636
     }
   }

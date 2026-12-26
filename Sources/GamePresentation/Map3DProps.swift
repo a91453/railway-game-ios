@@ -320,15 +320,22 @@ extension Map3DProp {
 
 extension Map3DModelPack.Model {
     /// `mesh` in a model's space (+x the front, +y the left, +z up), three
-    /// vertices to a triangle, each with the triangle's own normal.
-    static func flat(named name: String, from mesh: Map3DMesh) -> Map3DModelPack.Model {
+    /// vertices to a triangle, each with the triangle's own normal. With
+    /// `keepsCurves` (decision 2268: a train put together of studio cars), a
+    /// triangle whose corners face different ways keeps their normals.
+    static func flat(named name: String, from mesh: Map3DMesh, keepsCurves: Bool = false) -> Map3DModelPack.Model {
         var vertices: [Map3DVertex] = []
         vertices.reserveCapacity(mesh.indices.count)
         for start in stride(from: 0, to: mesh.indices.count, by: 3) {
             let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[start + $0])] }
             let points = corners.map { Map3DPoint($0.x, -$0.z, $0.y) }
             guard let normal = (points[1] - points[0]).cross(points[2] - points[0]).normalized else { continue }
-            for (corner, point) in zip(corners, points) {
+            var normals = [normal, normal, normal]
+            if keepsCurves {
+                let own = corners.map { Map3DPoint($0.nx, -$0.nz, $0.ny) }
+                if own[0] != own[1] || own[0] != own[2] { normals = own }
+            }
+            for ((corner, point), normal) in zip(zip(corners, points), normals) {
                 // Decision 615: a train material (a cabin's marked glass) keeps
                 // its layer; everything else is plain or glowing as before.
                 let layer = corner.isTrainMaterial ? corner.layer : corner.glows ? Map3DVertex.glowing : Map3DVertex.plain

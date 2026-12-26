@@ -76,9 +76,12 @@ public enum Map3DTEMU2000 {
         let front = model.maximum.x
         for first in stride(from: 0, to: vertices.count - 2, by: 3) {
             let face = vertices[first ..< first + 3]
-            guard face.allSatisfy({ $0.color == dark && $0.layer == Map3DVertex.plain }), vertices[first].nx > 0.3,
-                  vertices[first].nz >= Map3DTrainMaterial.lowestNormal,
+            let normal = Map3DTrainNormals.faceNormal(vertices, first)
+            guard face.allSatisfy({ $0.color == dark && $0.layer == Map3DVertex.plain }), normal.x > 0.3,
+                  normal.z >= Map3DTrainMaterial.lowestNormal,
                   face.allSatisfy({ $0.x > front - windscreenReach && $0.z > windscreenFloor }) else { continue }
+            // Glass is flat (decision 2268).
+            Map3DTrainNormals.flatten(&vertices, first)
             for index in first ..< first + 3 { vertices[index].layer = Map3DVertex.trainGlass }
         }
         return Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
