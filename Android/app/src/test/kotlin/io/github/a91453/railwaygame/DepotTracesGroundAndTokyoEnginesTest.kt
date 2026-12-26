@@ -24,7 +24,7 @@ class DepotTracesGroundAndTokyoEnginesTest {
             .first { it.resolve("Sources/GamePresentation").isDirectory }.resolve("Sources/GamePresentation")
         for ((name, hash) in mapOf(
             "RealLineDepotTraces" to "4514bcc1ed5c2877e61905e73a4e8148d36e6edb2b13807d436b1f0613b88913",
-            "RealWorldDemoGround" to "3f8bb681945e9e5c076a72626d19b273398fbd65d3817ba79e3dd2b62952f542",
+            "RealWorldDemoGround" to "63f12bd12cfe4acaa10a78d5ea70d2b9a1f8d54720213c8906b1d1cb68b9eaeb",
             "TokyoWave12WiringSpec" to "e709fffd15a81818635813e40d75c1bababd128046053677ff1d9a545be49fa1",
         )) assertEquals(name, hash, sha(root.resolve("$name.swift").readBytes()))
     }
@@ -121,7 +121,7 @@ class DepotTracesGroundAndTokyoEnginesTest {
             rows += listOf(station.name, station.latitude.bits(), station.longitude.bits(), station.track.bits())
             for (x in 0..200) rows += HighSpeedStationHeights.raised(8.0, listOf(x * 8.0 to station.track, 1600 - x * 8.0 to 17.55)).bits()
         }
-        sweep("ce3b3a0b133d748827682baa27fb42c4de5fb91d2f4fad59ca8aabb1e3e1bb54", rows)
+        sweep("ba6915035507592384c55d84d20b7430e61811e38af6f34919cb8aa1de394a65", rows)
     }
 
     @Test fun wiringFailures() {

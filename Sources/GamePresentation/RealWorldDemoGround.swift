@@ -612,12 +612,12 @@ enum HighSpeedStationHeights {
     /// From north to south, as `thsr_track.json` places them. Where each
     /// height is from: `docs/decisions/2254.md`.
     static let stations = [
-        Station(name: "新竹", latitude: 24.808441, longitude: 121.04026, track: 10.95),
-        Station(name: "苗栗", latitude: 24.605448, longitude: 120.825272, track: 10),
+        Station(name: "新竹", latitude: 24.808441, longitude: 121.04026, track: 9.95),
+        Station(name: "苗栗", latitude: 24.605448, longitude: 120.825272, track: 11.55),
         Station(name: "台中", latitude: 24.112484, longitude: 120.615967, track: 17.55),
-        Station(name: "彰化", latitude: 23.874327, longitude: 120.574608, track: 10),
-        Station(name: "雲林", latitude: 23.736231, longitude: 120.416512, track: 10),
-        Station(name: "嘉義", latitude: 23.459507, longitude: 120.323257, track: 10),
+        Station(name: "彰化", latitude: 23.874327, longitude: 120.574608, track: 12.15),
+        Station(name: "雲林", latitude: 23.736231, longitude: 120.416512, track: 11.15),
+        Station(name: "嘉義", latitude: 23.459507, longitude: 120.323257, track: 12.15),
         Station(name: "台南", latitude: 22.925077, longitude: 120.286201, track: 11.65),
     ]
 

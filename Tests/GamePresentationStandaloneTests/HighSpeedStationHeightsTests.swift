@@ -32,17 +32,15 @@ final class HighSpeedStationHeightsTests: XCTestCase {
             places[name] = (latitude, longitude)
         }
         XCTAssertEqual(Set(places.keys).subtracting(Heights.stations.map(\.name)), ["南港", "台北", "板橋", "桃園", "左營"])
+        let rails = ["新竹": 10.8, "苗栗": 12.4, "台中": 18.4, "彰化": 13, "雲林": 12, "嘉義": 13, "台南": 12.5]
         for station in Heights.stations {
             let place = try XCTUnwrap(places[station.name], station.name)
             XCTAssertEqual(station.latitude, place.0, accuracy: 0.00001, station.name)
             XCTAssertEqual(station.longitude, place.1, accuracy: 0.00001, station.name)
-            XCTAssertGreaterThanOrEqual(station.track * metre, TrackRise.carriedHeight, "\(station.name): a viaduct's height at least")
+            // The rails are 0.85 m over the track; decision 2254 says where
+            // each height is from.
+            XCTAssertEqual(station.track + 0.85, try XCTUnwrap(rails[station.name]), accuracy: 0.001, station.name)
         }
-        // Taichung's rails 16 to 18 m over the street, 0.85 m over the track.
-        XCTAssertEqual(try track("台中") + 0.85, 18.4, accuracy: 0.001)
-        // Hsinchu's 13.6 m over its model's foot, 1.8 m under the ground.
-        XCTAssertEqual(try track("新竹") + 0.85 + 1.8, 13.6, accuracy: 0.001)
-        XCTAssertEqual(try track("台南") + 0.85, 12.5, accuracy: 0.001)
     }
 
     // MARK: - The line nobody has bought
