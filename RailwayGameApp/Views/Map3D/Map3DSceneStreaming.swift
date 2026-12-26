@@ -1032,8 +1032,13 @@ final class Map3DSceneCache {
 
 /// Decision 358: a scene built, and what it was built from, from which
 /// the chunks ahead of the camera are built as it moves.
+///
+/// CRASH-182: the screen keeps it (`@State`), SwiftUI and the cache hand it
+/// on by value, on the main thread's stack: so its two large parts are
+/// references, the scene in a box and ``Map3DChunkSource`` a class.
 struct Map3DBuiltScene: Sendable {
-    let scene: Map3DScene
+    private let held: Held
+    var scene: Map3DScene { held.scene }
     let source: Map3DChunkSource
     /// Decision 517 續: its number in ``Map3DSceneBuildLog``, for the time
     /// it takes to show.
@@ -1062,6 +1067,28 @@ struct Map3DBuiltScene: Sendable {
     var stagedUpload = false
     /// Decision 1892: when it was built (`CACurrentMediaTime`).
     var builtAt: CFTimeInterval = CACurrentMediaTime()
+
+    private final class Held: Sendable {
+        let scene: Map3DScene
+        init(_ scene: Map3DScene) { self.scene = scene }
+    }
+
+    init(scene: Map3DScene, source: Map3DChunkSource, buildNumber: Int?, rebuilt: (from: Int, keys: Set<Map3DStreaming.Key>)? = nil,
+         rebuiltFrom: [Int: Set<Map3DStreaming.Key>] = [:], rebuiltPoints: [(x: Double, y: Double)] = [],
+         rebuiltPointsFrom: [Int: [(x: Double, y: Double)]] = [:], upload: Upload?, stagedUpload: Bool, key: Map3DSceneKey?,
+         focus: (x: Double, y: Double)?) {
+        held = Held(scene)
+        self.source = source
+        self.buildNumber = buildNumber
+        self.rebuilt = rebuilt
+        self.rebuiltFrom = rebuiltFrom
+        self.rebuiltPoints = rebuiltPoints
+        self.rebuiltPointsFrom = rebuiltPointsFrom
+        self.upload = upload
+        self.stagedUpload = stagedUpload
+        self.key = key
+        self.focus = focus
+    }
 
     @MainActor
     final class Upload {
@@ -1102,8 +1129,9 @@ struct Map3DBuiltScene: Sendable {
 
 /// Decision 358: what a scene is built from, read once (the files) and
 /// worked out once (the snapshot, the skyline), so the chunks built later
-/// are the scene's own.
-struct Map3DChunkSource: Sendable {
+/// are the scene's own. CRASH-182: a class of constants, not a struct: it
+/// holds a whole ``GameWorld`` and is handed on by value.
+final class Map3DChunkSource: Sendable {
     let world: GameWorld
     let snapshot: RailwaySnapshot
     let skyline: CitySkyline
@@ -1124,6 +1152,26 @@ struct Map3DChunkSource: Sendable {
     let facades: Bool
     /// Decision 1095 (FUSE-LINE-ERA): track edges rendered in vintage era style.
     let vintageEdges: Set<TrackEdgeID>
+
+    init(world: GameWorld, snapshot: RailwaySnapshot, skyline: CitySkyline, baseMap: BaseMapTiles?, cityTiles: [CityTileArea],
+         footprints: FootprintTiles?, heights: HeightGrid?, landCover: LandCoverGrid?, lineBands: Map3DLineBands, railways: RealRailways?,
+         temples: RealTemples?, noBuild: RealNoBuildLand?, water: WaterGrid?, facades: Bool, vintageEdges: Set<TrackEdgeID>) {
+        self.world = world
+        self.snapshot = snapshot
+        self.skyline = skyline
+        self.baseMap = baseMap
+        self.cityTiles = cityTiles
+        self.footprints = footprints
+        self.heights = heights
+        self.landCover = landCover
+        self.lineBands = lineBands
+        self.railways = railways
+        self.temples = temples
+        self.noBuild = noBuild
+        self.water = water
+        self.facades = facades
+        self.vintageEdges = vintageEdges
+    }
 
     /// Decision 1597 (REVIEW-L55 P2-4): `nil` when `isCancelled` said so
     /// between the scene's layers (``Map3DSceneCancelled``).

@@ -36,6 +36,12 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         }
     }
 
+    /// CRASH-182: the list's one-time initializer may keep a copy of every
+    /// element on the stack, so an element is a pointer, not the values.
+    func testAListedLandmarkIsAReference() {
+        XCTAssertEqual(MemoryLayout<Map3DLandmarkRegistration>.size, MemoryLayout<UnsafeRawPointer>.size)
+    }
+
     /// Every model decodes, near and far, as tall and wide as its
     /// registration says (half a metre either way), standing on its foot
     /// with its footprint's middle at the origin (or, decision 2179, where

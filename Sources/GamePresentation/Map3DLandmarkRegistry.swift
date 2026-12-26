@@ -16,7 +16,12 @@ import Foundation
 /// are until they are made again or changed (the owner, 2026-11-20: the
 /// old ones are not moved for the sake of it); a new or remade one comes
 /// in here.
-public struct Map3DLandmarkRegistration: Sendable {
+///
+/// CRASH-182: a class of constants, not a struct. The list's one-time
+/// initializer keeps a copy of every element on the stack: of a struct of
+/// some 350 bytes, 116 KB of it for the landmarks of 0.8.0 (182), more
+/// with each one added. Of a reference it is a pointer each, at most.
+public final class Map3DLandmarkRegistration: Sendable {
     /// Its name: its near model's (its far one's is `<id>-far`) and its
     /// lock file's stem.
     public let id: String
@@ -166,14 +171,14 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// which keeps clear of the track.
     let railDeck: Map3DLandmarkRailDeck?
 
-    init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
-         palette: [UInt32],
-         glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
-         encoded: [String: String], station: Map3DStationLandmark? = nil,
-         replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
-         body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
-         turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-         sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
+    convenience init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+                     palette: [UInt32],
+                     glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
+                     encoded: [String: String], station: Map3DStationLandmark? = nil,
+                     replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
+                     body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
+                     turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
+                     sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, floodlit: floodlit, glowing: glowing,
                   source: .encoded(encoded), station: station,

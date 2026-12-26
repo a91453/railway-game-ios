@@ -60,7 +60,10 @@ public struct SharedNetwork: Sendable {
         guard (size ?? 0) <= Self.maximumBytes else { throw .tooLarge }
         let data: Data
         do {
-            data = try Data(contentsOf: url, options: .mappedIfSafe)
+            // CRASH-182: read, not mapped: the file is another app's, which
+            // may cut it short while it is decoded, and touching a mapped
+            // page past the new end stops the app.
+            data = try Data(contentsOf: url)
         } catch {
             throw .fileSystem
         }
