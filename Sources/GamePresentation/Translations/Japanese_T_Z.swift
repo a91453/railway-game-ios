@@ -80,6 +80,7 @@ Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.rail
 Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.	台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。
 Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus real-track depots with multi-train stabling.	台湾に彰化・員林・斗六・新営の専用3D駅舎を追加。安坑・淡海・文湖・北屯・大寮・博多は実在配線の車両基地となり複数編成を縦列留置できます。
 Taiwan railway history	台湾の鉄道史
+Taiwan stations in 3D: Taichung HSR–TRA–MRT complex, Zuoying HSR–TRA complex, and Yilan Station with Diudiudang Forest.	台湾の新駅モデル：高鉄台中3路線連絡駅、高鉄左営・新左営駅、宜蘭駅と向かいの丟丟噹森林。
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実在の地図に台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
@@ -115,6 +116,7 @@ Take this line's trains off first to change it back to passengers.	旅客路線�
 Take up this road	この道路を撤去
 Take visitors to a sight and build beside it.	観光客を名所へ運び、その近くに建設します。
 Take {0} off {1}? It finishes the trip it is on; it stays yours, off the line, and no longer costs the line its keep.	{0}を{1}から外しますか？今の便は走り終えます。列車はあなたのもののまま路線外になり、この路線の維持費はかからなくなります。
+Taken seat	着席中
 Takeo Onsen	武雄温泉
 Takeo-Onsen Station on Kyushu's map now has its elevated Shinkansen and red-brick Romon-guchi station hall.	九州マップの武雄温泉駅に、西九州新幹線の高架駅舎と北口・楼門口の赤レンガ外観が加わりました。
 Takeo-Onsen Station on the Japan map now has its Nishi-Kyushu Shinkansen viaduct hall and north-side red-brick gate.	九州の武雄温泉駅が、西九州新幹線の高架駅舎と北口の赤れんが楼門風駅舎になりました。
@@ -1071,6 +1073,7 @@ Trends	推移
 Trimmed 3D background street crowds and halved them at 60×+ speed to reduce heat and save headroom while keeping all trains and buses.	3D街路の背景人車を適度に抑え、60倍速以上ではさらに半減して発熱を抑えつつ、列車とバスはすべて表示します。
 Trip Briefing	乗務前の確認
 Trip Challenge	連続運転チャレンジ
+Trip Challenge: drive several stops in a row in 3D and earn an S to C grade for the whole run.	3D連続運転チャレンジを追加：複数駅を続けて手動運転し、全区間のS〜C評価を獲得できます。
 Trip Report	運転成績表
 Trips	便数
 Trips a day	1日の旅客数
@@ -1408,6 +1411,7 @@ With a change	乗り換え
 With a passing loop	待避線1か所付き
 With a train	列車1本付き
 With a train and a passing loop	列車1本と待避線1か所付き
+With block signals on, a train behind one ending its run now takes a free platform right away instead of waiting.	閉塞信号オン時、終着列車がホームにいる場合でも後続列車が空きホームへ即座に進入するようになりました。
 With realistic rules, a Japan game that owns the Kyushu Shinkansen can buy the Sanyo Shinkansen from Hakata to Kokura: its sixteen-car trains run into the Kyushu Shinkansen's platforms at Hakata.	リアルルールの日本地図では、九州新幹線を持っていれば山陽新幹線（博多〜小倉）を買収できます。16両の列車が博多で九州新幹線のホームに入ります。
 With realistic rules, the Kagoshima tram no longer jams beside its depot at night, and its first trams of the morning leave on time.	リアルルールで鹿児島市電が夜間に車庫の出入口で詰まらなくなり、早朝の始発も定刻に発車します。
 With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata through Yamaguchi to Shin-Iwakuni.	リアルルールの日本地図で、山陽新幹線が博多から山口県を経て新岩国まで延びました。
@@ -1547,6 +1551,7 @@ Your own metro stations can have platform screen doors on the 3D map: pick full-
 Your request was sent. Regions open automatically once it's approved. Until then, play as usual.	購入のリクエストを送りました。承認されると自動で開放されます。それまではこれまでどおり遊べます。
 Your route	自社路線
 Your saves are in your iCloud (synced {0}), so you can go on playing on your other iPhone or iPad.	セーブデータはiCloudにあります（{0}に同期）。他のiPhoneやiPadでも続きを遊べます。
+Your seat	あなたの席
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営

@@ -521,6 +521,7 @@ Beimen station of the Alishan Forest Railway has its own historic timber buildin
 Beipu Old Street	北埔老街
 Beitou Hot Springs	北投温泉
 Below ICAO C	ICAOコードC未満
+Best Free Seat	おすすめの空席
 Best day's riders	1日最多利用者
 Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
 Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
@@ -544,6 +545,7 @@ Blue Hour	ブルーアワー
 Blue Train sightseeing train	藍皮解憂号
 Blueprint	計画案
 Blueprint Mode	計画案モード
+Blueprint mode lets you sketch tracks, stations and lines on the 2D map, check budget and warnings, and build all at once.	2Dマップに設計図モードを追加：線路・駅・路線を下描きし、予算と注意を確認してから一括建設できます。
 Blueprint {0}	計画案 {0}
 Blueprints you save for this map show here.	このマップで保存した計画案がここに並びます。
 Boarding	乗車中
@@ -773,6 +775,7 @@ Cape Hado	波戸岬
 Cape Nagasakibana	長崎鼻
 Cape Sata	佐多岬
 Cape Toi	都井岬
+Car {0}	{0}号車
 Care centre	医療介護センター
 Career Goal Reached	経営目標を達成しました
 Career goal	経営目標
@@ -854,6 +857,7 @@ Chiran Samurai Residences	知覧武家屋敷
 Chishang Brown Avenue	池上伯朗大道
 Choose Draw to lay a road. Tap one of your roads to take it up.	「描く」に切り替えると道路を敷けます。自分で敷いた道路をタップすると撤去できます。
 Choose a Destination	目的地を選択
+Choose a Seat	窓側の席を選ぶ
 Choose a Station	駅を選択
 Choose a route for a leg of this service.	この停車パターンの区間の経路を選んでください。
 Choose a station	駅を選択
@@ -1006,6 +1010,7 @@ Copy	コピー
 Copy Code	コードをコピー
 Copy a station's ridership first.	先に駅の利用者をコピーしてください。
 Copy the Results	結果をコピー
+Copying a line keeps its code and dwell time; late trains obey curve limits after holds, and load charts show riders with network routing off.	路線コピーでコードと停車時間を保持、遅延再開後も曲線制限を遵守、広域経路オフ時も乗車率グラフを表示。
 Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox, under the BSD 2-Clause License. The licence and the notices of the software it includes come with the app and are at the link below.	Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2020 Mapbox、BSD 2-Clause License に基づき利用。ライセンスと、含まれるソフトウェアの表示はアプリに同梱しており、下のリンクからも読めます。
 Copyright (c) 2026 Mr.doob, under the MIT License.	Copyright (c) 2026 Mr.doob、MIT License に基づき利用。
 Copyright (c) 2026 Yong Su, under the MIT License. It bundles three.js, postprocessing, N8AO, takram three-geospatial, ez-tree, lil-gui and earcut; the page is on the game's website, and their licences (MIT, Zlib, ISC) are next to it, at the link below.	Copyright (c) 2026 Yong Su、MIT Licenseで利用。three.js、postprocessing、N8AO、takram three-geospatial、ez-tree、lil-gui、earcutを同梱しています。ページはゲームのウェブサイトにあり、それぞれのライセンス（MIT、Zlib、ISC）も下のリンク先で読めます。

@@ -50,6 +50,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-maibara",
             // Decision 2129: JR Tokuyama Station (Map3DTokuyamaStationTests).
             "jp-station-tokuyama", "jp-station-yufuin",
+            // Decision 2224: JR Nobeoka Station (Map3DNobeokaStationTests).
+            "jp-station-nobeoka-encross",
             // Decision 2225: JR Sendai Station in Kagoshima (Map3DSendaiKyushuStationTests).
             "jp-station-sendai", "jp-station-sendai-grounds",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
@@ -94,7 +96,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
         // Its own platforms stay; every other station's are cut for the game's.
         // Yilan's and Kemijärvi's have none, and are clear of the game's as they are laid (decisions 2222 and 2247).
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["jp-station-maibara", "jp-station-tokuyama", "jp-station-izumi", "jp-station-izumi-grounds",
+                       ["jp-station-maibara", "jp-station-tokuyama",
+                        "jp-station-nobeoka-encross", "jp-station-izumi", "jp-station-izumi-grounds",
                         "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai", "jp-station-sendai-grounds",
                         "tw-station-yilan", "jp-station-yufuin", "fi-station-kemijarvi",
                         "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
@@ -131,6 +134,9 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DTokuyamaStation.registration.station?.keepsBelow, 6)
         XCTAssertEqual(Map3DTokuyamaStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DTokuyamaStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DNobeokaStation.registration.station?.railHeight, 1.9)
+        XCTAssertEqual(Map3DNobeokaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DNobeokaStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DIzumiStation.registration.station?.railHeight, 13.8)
         XCTAssertEqual(Map3DIzumiStation.registration.station?.keepsBelow, 6.9)
         XCTAssertEqual(Map3DIzumiStation.registration.station?.suppressesPlatforms, .all)
@@ -180,6 +186,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
             "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso", "jp-station-maibara",
+            "jp-station-nobeoka-encross",
             "jp-station-tokuyama", "jp-station-yufuin", "jp-station-sendai", "jp-station-sendai-grounds",
             "tw-station-kaohsiung-c11-love-pier",
             "tw-station-hsr-zuoying",
@@ -821,6 +828,43 @@ final class Map3DStationLandmarksTests: XCTestCase {
                 let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
                 XCTAssertTrue(buildings.notice.contains("plateau-35215-shunan-shi-2024"), "\(language): PLATEAU Shunan 2024 credit")
                 XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024" })
+            }
+        }
+    }
+
+    /// Decision 2224: Nobeoka Station (`jp-station-nobeoka-encross`) round
+    /// the Nippo Line (`jrkyushu:NP` and `NS`): not moved, the game's six
+    /// tracks where the real ones lie, track 1 along the building's
+    /// platform, 2 and 3 either side of the island and the sidings in the
+    /// yard east of it, so no more than the first platform's edge and south
+    /// end is cut away for them; and Project PLATEAU Nobeoka City (2023) in Data
+    /// Sources.
+    func testNobeokaStandsRoundTheNippoLine() throws {
+        let landmark = Map3DNobeokaStation.registration
+        try verifyStationLandmark(landmark, stationName: "延岡", start: 7, coverTiles: true,
+                                  bundles: [[NippoLineTests.north, NippoLineTests.south]]) { _, _, place in
+            XCTAssertLessThan(hypot(place.centre.x, place.centre.z), 0.05, "moved off its tracks")
+            XCTAssertLessThan(place.share, 0.035, "more than the first platform's edge and south end")
+            // The tracks where they pass its origin, metres east of it.
+            var tracks = Set<Int>()
+            for stretch in place.room.stretches where stretch.half == Map3DScene.Builder.stationCarHalf {
+                let (a, b) = (stretch.a, stretch.b)
+                guard (a.z < place.centre.z) != (b.z < place.centre.z) else { continue }
+                let share = (place.centre.z - a.z) / (b.z - a.z)
+                tracks.insert(Int(((a.x + (b.x - a.x) * share - place.centre.x) * 10).rounded()))
+            }
+            let across = tracks.sorted().map { Float($0) / 10 }
+            print("DECISION-2224 tracks \(across) m east")
+            // The building's platform ends 4.4 m east, the island stands
+            // from 12.5 to 18.3 m.
+            XCTAssertEqual(across.count, 6)
+            for (track, wanted) in zip(across, [4.6, 9.6, 20.6, 26.6, 33.1, 38.6] as [Float]) {
+                XCTAssertEqual(track, wanted, accuracy: 0.3)
+            }
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+                XCTAssertTrue(buildings.notice.contains("plateau-45203-nobeoka-shi-2023"), "\(language): PLATEAU Nobeoka 2023 credit")
+                XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-45203-nobeoka-shi-2023" })
             }
         }
     }

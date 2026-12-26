@@ -55,22 +55,13 @@ extension StationKitBuilder {
         }
         face(rings[0],inside:inside,color:white)
         face(rings[3],inside:inside,color:white)
-        box(0,0.59,0,14.65,2.19,0.18,ink)
-        // Two conventional bogies, each with two continuous supported axles.
-        for centre: Float in [-4.98,4.98] {
-            box(centre,0.42,0,2.65,2.12,0.24,ink)
-            for offset: Float in [-0.84,0.84] {
-                let x = centre + offset
-                civicTube(Map3DPoint(x,0.34,-1.20),Map3DPoint(x,0.34,1.20),radius:0.085,color:steel,sides:8)
-                for side: Float in [-1,1] {
-                    civicTube(Map3DPoint(x,0.34,side*1.02),Map3DPoint(x,0.34,side*1.20),radius:0.34,color:Map3DStreetModel.tyre,sides:12)
-                    civicTube(Map3DPoint(x,0.34,side*1.20),Map3DPoint(x,0.34,side*1.212),radius:0.19,color:steel,sides:10)
-                }
-            }
-            for side: Float in [-1,1] { box(centre,0.37,side*1.19,2.34,0.07,0.16,ink) }
-        }
-        // Suspended cabinets meet the closed floor; no floating underside boxes.
-        for x: Float in [-1.55,1.55] { box(x,0.34,0,2.25,1.86,0.27,steel) }
+        // Decision 2246: the shared bogies and underfloor equipment
+        // (``Map3DTrainRunningGear``), the wheels on the 1,067 mm gauge's
+        // rails rather than out at the body's sides.
+        box(0,0.59,0,14.65,2.19,0.18,Map3DTrainRunningGear.deep)
+        let gear = Map3DTrainRunningGear(gauge: Map3DTrainRunningGear.narrowGauge, axles: [-0.84, 0.84], radius: 0.34, seat: 0.59)
+        for centre: Float in [-4.98,4.98] { trainBogie(at: centre, gear) }
+        trainUnderfloor(from: -3.70, to: 3.70, halfWidth: 1.14, bottom: 0.24, seat: 0.59)
         for side: Float in [-1,1] {
             box(0,0.69,side*1.267,14.60,0.10,0.13,steel)
             box(0,1.13,side*1.326,13.92,0.008,0.075,darkGreen)

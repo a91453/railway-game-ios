@@ -205,8 +205,10 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
     /// 1,592 the others), as decision 435 had each far car.
     func testTheFarTriangleBudget() throws {
         let old = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90).build()
-        XCTAssertEqual(old.head.triangleCount, 2_467)
-        XCTAssertEqual(old.middle?.triangleCount, 1_592)
+        // Decision 2246: 800 and 812 more with the shared bogies and
+        // underfloor equipment; the ceilings below stay the old ones.
+        XCTAssertEqual(old.head.triangleCount, 3_267)
+        XCTAssertEqual(old.middle?.triangleCount, 2_404)
         for unit in Self.units {
             let near = pack.models[try XCTUnwrap(pack.index(of: "set-emu900-\(unit)"), unit)]
             let far = pack.models[try XCTUnwrap(pack.index(of: "set-emu900Far-\(unit)"), unit)]

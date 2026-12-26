@@ -78,6 +78,7 @@ Photo Mode	撮影モード
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
+Pick a car and a window seat to look out from.	車両と窓側の席を選んで、そこから車窓を眺めます。
 Pick a different track to join.	別の線路につないでください。
 Pick a seed	シードを指定
 Pick a spot in the town. The ring shows who lives within a walk.	町の中の場所を選びましょう。円の中は、駅まで歩いて行ける範囲に住む人です。
@@ -185,6 +186,7 @@ Profit is this line's fares less its own running costs, before interest, buildin
 Project PLATEAU: Kitakyushu City (2020)	Project PLATEAU：北九州市（2020）
 Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
 Project PLATEAU: Kyoto City (2025)	Project PLATEAU：京都市（2025）
+Project PLATEAU: Nobeoka City (2023)	Project PLATEAU：延岡市（2023）
 Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Shunan City (2024)	Project PLATEAU：周南市（2024）
@@ -509,6 +511,7 @@ Rovaniemi Airport	ロヴァニエミ空港
 Rovaniemi Church	ロヴァニエミ教会
 Rovaniemi Local Heritage Museum	ロヴァニエミ郷土博物館
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
+Rovaniemi on the 3D map: rebuilt Santa Claus Village with the Arctic Circle line, double-deck Ounaskoski Bridge and Kemijärvi Station.	ロヴァニエミを強化：北極圏ライン付きサンタクロース村を刷新し、オウナスコスキ併用橋とケミヤルヴィ駅を追加。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
 Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
@@ -628,8 +631,10 @@ School · about {0} {1} ride here today, in the morning and home after school	�
 Scores come after the line's first full day of running.	評価は路線の運行開始から丸1日たつと表示されます。
 Screen Pace Test	画面描画テスト
 Screen pace test on {0}:	{0}の画面ペーステスト：
+Sea and sunset side	海と夕日側
 Sea bridge	海上橋
 Sea bridge at grade	地平の海上橋
+Sea side	海側
 Seafoam Green	シーフォームグリーン
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
@@ -942,6 +947,7 @@ Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC 
 South	南
 South-Link Line	南廻線
 Southern Branch of the Palace Museum	故宮南院
+Southern Taiwan landmarks rebuilt: Fo Guang Shan Buddha Museum with eight pagodas, Chihkan Tower garden and Dragon & Tiger Pagodas.	南台湾の名所を刷新：高雄・仏光山仏陀記念館の八塔、台南・赤崁楼の庭園全域、蓮池潭の龍虎塔。
 Southernmost station	最南端の駅
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
@@ -1172,6 +1178,7 @@ Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-b
 Sun Yat-sen Memorial Hall	国父紀念館
 Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
+Sunset side	夕日側
 Support	サポート・お問い合わせ
 Surface	地平
 Surroundings	周辺と土地

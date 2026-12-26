@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-changhua-roundhouse: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-changhua-roundhouse" : {
+      "hash" : "4afb9f0ab2dedb3e",
+      "triangles" : 8592
+    },
+    "tw-landmark-changhua-roundhouse-far" : {
+      "hash" : "0059d5e2ac3d4d3d",
+      "triangles" : 3388
+    }
+  }
+}

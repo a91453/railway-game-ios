@@ -5,8 +5,8 @@ import XCTest
 
 /// Decision 581, later: the locomotives parked in the Changhua Roundhouse
 /// stand on their stalls' tracks, through the doorway, clear of the walls,
-/// the piers and the turntable's pit; the turntable and every other
-/// landmark are as they were on main, the roundhouse decision 1154's.
+/// the piers and the turntable's pit; every landmark made before the
+/// registry is as it was on main.
 final class Map3DRoundhouseStockTests: XCTestCase {
     /// Every vertex field and index, FNV-1a.
     private func hash(_ vertices: [Map3DVertex], _ indices: [UInt32]) -> String {
@@ -23,7 +23,7 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     }
 
     /// Main's landmarks: triangles and hash, close by and far off (the
-    /// roundhouse decision 1154's, the music center decision 1884's; Kaohsiung
+    /// music center decision 1884's; Kaohsiung
     /// Main Station's two towers alone, its old station and its canopy
     /// landmarks of their own since decisions 1898 and 2003; Kaohsiung 85 Sky Tower, the National Theater and the
     /// National Concert Hall decision 1902's; the Shin Kong Life Tower and the
@@ -34,7 +34,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .kaohsiungMainStation: ((715, "8eef272ad39d5f79"), (165, "b8aa3ebbc1946ef")),
         .kaohsiung85SkyTower: ((5964, "d8223e56820ce9bd"), (2500, "22702e4bfac67d78")),
         .shinKongLifeTower: ((3426, "a1d85dcdd0e8bfbe"), (1594, "3ea42e56510faf20")),
-        .changhuaRoundhouse: ((5466, "57307f2fe1e7fb9d"), (2134, "b1974212fe4788f")),
         .kaohsiungMusicCenter: ((5484, "bffaefb3da22ae73"), (2498, "1b34bd3b9404db57")),
         .gushanFerryTerminal: ((774, "b5cc6f28be300997"), (268, "a81434fe3c8223b5")),
         .cijinFerryTerminal: ((1121, "2afe5b61589b3071"), (415, "f040db6e78aee5e6")),
@@ -48,9 +47,9 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .grandHotel: ((4988, "4003ea3a0fcd05bb"), (2180, "af41d6a391b6cd07")),
     ]
 
-    /// The roundhouse (decision 1154) and its turntable (decision 441) are
-    /// main's, and so is every other landmark, close by and far off.
-    func testTheLandmarksAndTheTurntableAreAsTheyWere() {
+    /// Each landmark made before the registry is main's, close by and far
+    /// off (the roundhouse's hashes are in its lock file).
+    func testTheLandmarksAreAsTheyWere() {
         XCTAssertEqual(Set(Self.landmarks.keys), Set(Map3DTaipeiLandmark.allCases))
         for landmark in Map3DTaipeiLandmark.allCases {
             guard let pinned = Self.landmarks[landmark] else { continue }
@@ -60,8 +59,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
                 XCTAssertEqual(hash(model.vertices, model.indices), expected.1, "\(landmark) \(full)")
             }
         }
-        XCTAssertEqual(hash(Map3DDepotFacilities.turntable.vertices, Map3DDepotFacilities.turntable.indices), "2b84de18cfdb7a61")
-        XCTAssertEqual(hash(Map3DDepotFacilities.turntableFar.vertices, Map3DDepotFacilities.turntableFar.indices), "a8c505f8448f48fe")
     }
 
     /// The stalls and their locomotives: fixed, none side by side, at
@@ -76,55 +73,81 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     /// Each locomotive, close by and far off, in the roundhouse's own
     /// space: its wheels on the rails, centred on its stall's track, its
     /// front towards the turntable; within its stall's sides and in front
-    /// of the dark inside wall; through the doorway under the lintel
-    /// (5.29 m), clear of the piers (a tenth of the stall's width each
-    /// side, the old model's) and the corner haunches (a fifth, from
-    /// 4.92 m); outside the turntable's pit round the focus.
-    func testParkedOnTheStallTracksClearOfTheWalls() {
+    /// of the back wall; outside the turntable's pit round the focus; and
+    /// nothing of the roundhouse itself in the room it takes, through the
+    /// doorway under the lintel and the corner haunches.
+    func testParkedOnTheStallTracksClearOfTheWalls() throws {
         let focus = LandmarkMesh.roundhouseFocus
         let bounds = LandmarkMesh.roundhouseStallBounds
         let inner = LandmarkMesh.roundhouseStallRIn, outer = LandmarkMesh.roundhouseStallROut
         for full in [true, false] {
             let mesh = Map3DRoundhouseStock.model(full: full)
+            let roundhouse = Map3DChanghuaRoundhouse.registration.model(full: full)
             XCTAssertFalse(mesh.vertices.contains { $0.layer == Map3DVertex.glowing }, "parked, its lamps are off")
             var start = 0
             for spot in Map3DRoundhouseStock.parked {
                 let count = spot.kind.model(far: !full).vertices.count
                 let vertices = mesh.vertices[start ..< start + count]
                 start += count
-                let i = spot.stall - 1, a0 = bounds[i], a1 = bounds[i + 1], span = a1 - a0
+                let i = spot.stall - 1, a0 = bounds[i], a1 = bounds[i + 1]
                 let axis = Map3DRoundhouseStock.axis(ofStall: spot.stall) * .pi / 180
                 let along = (x: cos(axis), y: sin(axis)), across = (x: -sin(axis), y: cos(axis))
-                var radii: [Float] = [], sides: [Float] = []
-                for v in vertices {
+                /// Metres out from the focus along the stall's track, beside
+                /// it and over the rails.
+                func local(_ v: Map3DVertex) -> SIMD3<Float> {
                     let dx = v.x - focus.x, dy = v.y - focus.y
-                    let r = (dx * dx + dy * dy).squareRoot()
-                    let angle = atan2(dy, dx) * 180 / .pi
-                    radii.append(dx * along.x + dy * along.y)
-                    sides.append(dx * across.x + dy * across.y)
-                    let label = "stall \(spot.stall) \(full) at r \(r), angle \(angle), z \(v.z)"
-                    XCTAssertGreaterThanOrEqual(v.z, Map3DRoundhouseStock.railTop - 0.001, label)
-                    XCTAssertLessThan(r, inner[i] + 0.9 * (outer[i] - inner[i]), "inside wall: " + label)
-                    if r > inner[i] + 0.45 {
-                        XCTAssertTrue(angle > a0 && angle < a1, "side walls: " + label)
-                    } else if r > inner[i] - 0.34 {
-                        XCTAssertTrue(angle > a0 + 0.11 * span && angle < a1 - 0.11 * span, "piers: " + label)
-                        XCTAssertLessThan(v.z, 5.29, "lintel: " + label)
-                        if v.z > 4.90 {
-                            XCTAssertTrue(angle > a0 + 0.19 * span && angle < a1 - 0.19 * span, "haunches: " + label)
-                        }
-                    }
-                    let tx = v.x - focus.x, ty = v.y - focus.y
-                    XCTAssertGreaterThan((tx * tx + ty * ty).squareRoot(), Map3DDepotFacilities.pitRadius + 0.3, "pit: " + label)
+                    return SIMD3(dx * along.x + dy * along.y, dx * across.x + dy * across.y, v.z - Map3DRoundhouseStock.railTop)
                 }
-                XCTAssertEqual(vertices.map(\.z).min() ?? 0, Map3DRoundhouseStock.railTop, accuracy: 0.001)
-                XCTAssertEqual(((sides.min() ?? 0) + (sides.max() ?? 0)) / 2, 0, accuracy: 0.05, "on the track's centre")
+                let points = vertices.map(local)
+                for (v, p) in zip(vertices, points) {
+                    let dx = v.x - focus.x, dy = v.y - focus.y, r = hypot(dx, dy), angle = atan2(dy, dx) * 180 / .pi
+                    let label = "stall \(spot.stall) \(full) at r \(r), angle \(angle), z \(p.z)"
+                    XCTAssertGreaterThanOrEqual(p.z, -0.001, label)
+                    XCTAssertLessThan(r, inner[i] + 0.9 * (outer[i] - inner[i]), "inside wall: " + label)
+                    if r > inner[i] - 0.34 { XCTAssertTrue(angle > a0 && angle < a1, "side walls: " + label) }
+                    XCTAssertGreaterThan(r, 9.8 + 0.3, "pit: " + label)
+                }
+                let low = points.reduce(points[0]) { pointwiseMin($0, $1) }, high = points.reduce(points[0]) { pointwiseMax($0, $1) }
+                XCTAssertEqual(low.z, 0, accuracy: 0.001)
+                XCTAssertEqual((low.y + high.y) / 2, 0, accuracy: 0.05, "on the track's centre")
                 // The front, the model's +x, out of the doorway towards the turntable.
-                XCTAssertEqual(radii.min() ?? 0, inner[i] - spot.out, accuracy: 0.05)
-                XCTAssertLessThan(radii.max() ?? 0, outer[i] - 0.25)
+                XCTAssertEqual(low.x, inner[i] - spot.out, accuracy: 0.05)
+                XCTAssertLessThan(high.x, outer[i] - 0.25)
+                // The room it takes from a wheel's flange over the rails up.
+                let room = (low: SIMD3(low.x, low.y, 0.05), high: high)
+                var hits = 0
+                for at in stride(from: 0, to: roundhouse.indices.count - 2, by: 3) {
+                    let corners = (0..<3).map { local(roundhouse.vertices[Int(roundhouse.indices[at + $0])]) }
+                    if Self.reaches(corners, into: room.low, room.high) { hits += 1 }
+                }
+                print("DECISION-2252 stall \(spot.stall) \(full ? "near" : "far"): \(room.low) to \(room.high), \(hits) triangles of the roundhouse in it")
+                XCTAssertEqual(hits, 0, "stall \(spot.stall) \(full): the roundhouse in the locomotive")
+                // And its rails under the wheels.
+                XCTAssertTrue(stride(from: 0, to: roundhouse.indices.count - 2, by: 3).contains { at in
+                    Self.reaches((0..<3).map { local(roundhouse.vertices[Int(roundhouse.indices[at + $0])]) },
+                                 into: SIMD3(low.x + 1, -0.7, -0.02), SIMD3(high.x - 1, 0.7, 0.02))
+                }, "stall \(spot.stall) \(full): no rail under it")
             }
             XCTAssertEqual(start, mesh.vertices.count)
         }
+    }
+
+    /// Whether any of the triangle is inside the box, cut by its six sides.
+    private static func reaches(_ triangle: [SIMD3<Float>], into low: SIMD3<Float>, _ high: SIMD3<Float>) -> Bool {
+        var ring = triangle
+        for axis in 0..<3 {
+            for (limit, side) in [(low[axis], Float(1)), (-high[axis], -1)] {
+                var kept: [SIMD3<Float>] = []
+                for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
+                    let da = side * a[axis] - limit, db = side * b[axis] - limit
+                    if da > 0 { kept.append(a) }
+                    if (da > 0) != (db > 0) { kept.append(a + (b - a) * (da / (da - db))) }
+                }
+                ring = kept
+                if ring.isEmpty { return false }
+            }
+        }
+        return true
     }
 
     /// The front is the locomotive's front: the R200's radiator and fan
@@ -153,32 +176,23 @@ final class Map3DRoundhouseStockTests: XCTestCase {
     }
 
     /// A new game at the roundhouse builds it with its locomotives, close
-    /// by and far off, their colours kept; Taipei's scene has none.
+    /// by and far off, their colours kept; none where the player's track
+    /// left the roundhouse out.
     func testTheSceneHasThem() throws {
-        let roundhouse = Map3DTaipeiLandmark.changhuaRoundhouse
+        let roundhouse = Map3DChanghuaRoundhouse.registration
         let world = GameWorld.newGame(anchor: GeoAnchor(latitudeDegrees: roundhouse.latitude, longitudeDegrees: roundhouse.longitude)!)
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         let (region, originX, originY) = Map3DScene.frame(world: world, focus: nil)
         var builder = Map3DScene.Builder(originX: originX, originY: originY, region: region, world: world, heights: nil)
-        XCTAssertEqual(Set(builder.addTaipeiLandmarks(frame: frame).keys), [roundhouse])
         func triangles(_ meshes: [Map3DScene.ChunkKey: Map3DMesh]) -> Int { meshes.values.reduce(0) { $0 + $1.indices.count / 3 } }
-        XCTAssertEqual(triangles(builder.nearMeshes),
-                       roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
-        XCTAssertEqual(triangles(builder.farMeshes),
-                       roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
+        builder.addRoundhouseStock(frame: frame)
+        XCTAssertEqual(triangles(builder.nearMeshes), 0, "no roundhouse yet")
+        XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(roundhouse.id))
+        let near = triangles(builder.nearMeshes), far = triangles(builder.farMeshes)
+        builder.addRoundhouseStock(frame: frame)
+        XCTAssertEqual(triangles(builder.nearMeshes) - near, Map3DRoundhouseStock.model(full: true).indices.count / 3)
+        XCTAssertEqual(triangles(builder.farMeshes) - far, Map3DRoundhouseStock.model(full: false).indices.count / 3)
         XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DR200.navy) })
         XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DR200.white) })
-    }
-}
-
-extension Map3DTaipeiLandmark {
-    /// Decision 1162: the triangles of its model and of the yard it
-    /// lays round its foot (``yard``), as the scene builds them.
-    func trianglesWithYard(full: Bool) -> Int {
-        var mesh = model(full: full)
-        if let colour = yard, let foot = model(full: true).footOutline() {
-            mesh.addPlinth(foot.ring, top: -Self.yardUnder, bottom: -1, colour: colour)
-        }
-        return mesh.indices.count / 3
     }
 }

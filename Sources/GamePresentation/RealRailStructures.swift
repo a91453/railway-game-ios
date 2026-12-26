@@ -168,6 +168,14 @@ public struct RealRailStructures: Sendable, Equatable {
                 }
             }
         }
+        // Decision 2254: the high-speed stations its viaducts carry.
+        let stands = HighSpeedStationHeights.stands(along: path, frame: frame, system: system, beside: reach - Self.reach)
+        if !stands.isEmpty {
+            merged = merged.map { stretch in
+                guard stretch.kind == .bridge, stretch.rail == nil else { return stretch }
+                return TrackRise.Carried(range: stretch.range, kind: .bridge, length: stretch.length, stands: stands.filter { stretch.range.contains($0.at) })
+            }
+        }
         return merged.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 }

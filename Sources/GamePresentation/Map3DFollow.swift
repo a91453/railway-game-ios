@@ -253,6 +253,27 @@ public struct Map3DFollow: Hashable, Sendable {
         /// how fast its speed feels (``Map3DSpeedSense/blended(speed:maxSpeed:from:)``);
         /// `nil` where it is not known.
         public var maxSpeed: Float? = nil
+        /// Decision 2258: the train's cars, front to back, and its seats,
+        /// for a seat in one of them (``Map3DFollow/windowSeat``); empty
+        /// and `nil` for any other vehicle.
+        public var cars: [Car] = []
+        public var seats: Map3DWindowSeatConsist? = nil
+
+        /// Decision 2258: one car on the rail: its two ends, and the drawn
+        /// ground over its middle.
+        public struct Car: Equatable, Sendable {
+            public var front: Map3DPoint
+            public var back: Map3DPoint
+            public var ground: Float?
+            public var inTunnel: Bool
+
+            public init(front: Map3DPoint, back: Map3DPoint, ground: Float? = nil, inTunnel: Bool = false) {
+                self.front = front
+                self.back = back
+                self.ground = ground
+                self.inTunnel = inTunnel
+            }
+        }
 
         /// Decision 1954: a camera a vehicle places itself: `offset` from
         /// `anchor`, facing `heading`, `lookDown` under level, through
@@ -300,8 +321,11 @@ public struct Map3DFollow: Hashable, Sendable {
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
                     bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
                     speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false,
-                    lookDown: Float? = nil, skyReach: Float = 0, rig: Rig? = nil, maxSpeed: Float? = nil) {
+                    lookDown: Float? = nil, skyReach: Float = 0, rig: Rig? = nil, maxSpeed: Float? = nil,
+                    cars: [Car] = [], seats: Map3DWindowSeatConsist? = nil) {
             self.maxSpeed = maxSpeed
+            self.cars = cars
+            self.seats = seats
             self.lookDown = lookDown
             self.skyReach = skyReach
             self.rig = rig
@@ -353,6 +377,10 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): which side of a train the
     /// window view looks out of; the left by default (decision 578).
     public var windowSide: WindowSide = .left
+    /// Decision 2258: the seat of a train the window view looks out from,
+    /// in its own car, turned with that car through a curve; `nil` looks
+    /// out of the middle of the train on ``windowSide``, as before.
+    public var windowSeat: Map3DPassengerWindowSeatSelection? = nil
     /// Decision 1966: a train's cab view from low over the rails
     /// (``lowCabEyeHeight``) rather than the driver's seat; no other view
     /// and no other vehicle heeds it (``standsLow``).
@@ -669,6 +697,40 @@ public struct Map3DFollow: Hashable, Sendable {
         return next
     }
 
+    /// Decision 2258: the car ``windowSeat`` is in and the seat's place in
+    /// it; `nil` with no seat picked, for another vehicle, and before the
+    /// train's cars are drawn.
+    func seatRide(in head: Pose) -> (car: Pose.Car, place: Map3DWindowSeatConsist.Place)? {
+        guard let windowSeat, train != nil, let seats = head.seats, !head.cars.isEmpty else { return nil }
+        let place = seats.place(of: windowSeat)
+        return (head.cars[min(place.car, head.cars.count - 1)], place)
+    }
+
+    /// Decision 2258: the window view from a seat: along its own car's rails
+    /// and square to them, not to the train's front, so on a curve the eye
+    /// stays at that car's side. Over the ground at that car.
+    static func camera(in ride: (car: Pose.Car, place: Map3DWindowSeatConsist.Place), from camera: Map3DCamera) -> Map3DCamera {
+        let (car, place) = ride
+        let along = car.front - car.back
+        guard let way = along.normalized, let level = Map3DPoint(along.x, 0, along.z).normalized else { return camera }
+        var next = camera
+        let out = Map3DPoint(level.z, 0, -level.x) * (place.side == .left ? 1 : -1)
+        let tilt = .pi / 2 - place.lookDown
+        next.heading = heading(of: out)
+        next.pitch = tilt
+        next.lens = cabLens
+        next.distance = Map3DCamera.nearest
+        next.roll = 0
+        // A car drawn shorter than its seats were laid out for keeps them
+        // off its ends.
+        let most = max(0, along.length / 2 - Float(Map3DPassengerWindowSeatRegistry.endClearanceGuardMm) / 1_000)
+        var eye = (car.front + car.back) * 0.5 + way * min(max(place.ahead, -most), most) + out * place.across
+        eye.y += place.height
+        if let ground = car.ground, !car.inTunnel { eye.y = max(eye.y, ground + place.height) }
+        next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
+        return next
+    }
+
     /// Decision 1976: whether the marker posts beside the followed train's
     /// track (decision 1971) are worked out: only from its cab, the one view
     /// they are drawn from, and never with Reduce Motion.
@@ -727,6 +789,8 @@ public struct Map3DFollow: Hashable, Sendable {
             // Decision 583: a cabin's seat is its own (``Pose/window``).
             // Review L9-8: a bus keeps right, so its window is the right one.
             // Decision 1142: a train's is the side the player chose.
+            // Decision 2258: or the seat they picked, in its own car.
+            if let ride = seatRide(in: head) { return Self.camera(in: ride, from: next) }
             let forward = head.forward
             let toLeft: Float = bus != nil ? -1 : windowSide == .left ? 1 : -1
             let left = Map3DPoint(forward.z, 0, -forward.x) * toLeft

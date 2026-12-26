@@ -64,6 +64,7 @@ Deep Navy	ディープネイビー
 Deep tunnel (−3)	大深度トンネル（−3）
 Default	標準
 Default (35°)	標準（35°）
+Default Window	いつもの車窓に戻す
 Dejima	出島
 Delay	遅延
 Delay on	遅延の発生先
@@ -213,8 +214,8 @@ Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	
 Draws visitors who ride your trains to it and leave offerings.	参拝客があなたの列車で訪れ、お供えをします。
 Drive	運転
 Drive Again	もう一度運転
-Drive a train by hand, or follow one on the 3D map.	列車を自分で運転するか、3Dマップで列車を追いかけましょう。
 Drive Another Trip	もう一度走る
+Drive a train by hand, or follow one on the 3D map.	列車を自分で運転するか、3Dマップで列車を追いかけましょう。
 Drive several stops in a row and get a grade for the whole trip.	何駅も続けて運転し、全体の評価を受けます。
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
 Driven without ATS-P: no better than A.	ATS-Pなしで走った区間があるため、最高でA。
@@ -283,6 +284,7 @@ Easy	やさしい
 Easy starts with {0} and no holidays or weather; Standard with {1} and light ones; Expert with {2} and all of them in full. Open New Game options on the start screen to change each rule separately, and to type a map seed to share a map.	「やさしい」は{0}から始まり、祝日や天気の影響はありません。「標準」は{1}で影響は軽め、「エキスパート」は{2}で影響はすべてフルです。スタート画面の「ニューゲームの設定」を開くと、ルールを1つずつ変えたり、地図のシードを入力して地図を共有したりできます。
 Easy to reach + {0}	交通の便 + {0}
 Ebino Plateau	えびの高原
+Edge stations on overseas maps draw full ridership, and moving a line to another platform updates transfer routes right away.	海外マップ端の駅でも市内並みに集客し、路線のホーム変更後は新しい乗換時間で即座に経路再計算されます。
 Edit 1-bar cab chime…	1小節の車内チャイムを編集…
 Edit stop {0}, {1}	停車駅 {0}（{1}）を編集
 Edit {0}	「{0}」を編集
@@ -546,6 +548,7 @@ Free play has no fares or running costs, and you set each station's ridership. B
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
 Free region: {0}. Other regions need {1}.	無料地域：{0}。ほかの地域には「{1}」が必要です。
+Free seat	空席
 Freezes and exits recorded on this device:	この端末で記録されたフリーズと終了：
 Freezes that day by length: {0}.	その日のフリーズ（長さ別）：{0}。
 Freight	貨物
@@ -574,6 +577,7 @@ From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏�
 From {0} · {1}	{0}から · {1}
 From {0}{1}. Tap where it ends, or drag there from the start.	{0}{1}から。終点をタップするか、始点からドラッグしてください。
 Front	先頭
+Front of the train	列車の前方
 Froze {0} at {1}	{1}に{0}フリーズ
 Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%下がります。
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
@@ -757,8 +761,8 @@ Haowangjiao	好望角
 Harajiri Falls	原尻の滝
 Harazuru Onsen	原鶴温泉
 Harbour	港
-Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
 Hard braking	急ブレーキ
+Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔
@@ -838,6 +842,7 @@ Home fleet {0} · Stand capacity unknown	配備機材{0}機 · スポット数�
 Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
+Hong Kong 3D landmarks: Wong Tai Sin, Chi Lin Nunnery, Coastal Defence Museum, Cultural Centre, Clock Tower and Tsui Sing Lau.	香港の3Dランドマーク刷新：黄大仙祠、志蓮浄苑と南蓮園池、海防博物館、文化中心、尖沙咀時計台、聚星楼。
 Hong Kong Airport Express train	香港エアポート・エクスプレスの車両
 Hong Kong Coliseum	香港コロシアム
 Hong Kong Convention and Exhibition Centre	香港会議展覧中心
@@ -1204,6 +1209,7 @@ Kansai International Airport	関西国際空港
 Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
 Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.	京都3Dランドマーク大充実：清水寺、伏見稲荷大社、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫。
+Kansai additions: Horyuji's western precinct, Saidaiji Temple in Nara, and the double-deck Kansai Airport Sky Gate Bridge.	関西に追加：奈良・法隆寺西院伽藍、西大寺境内全域、そして道路上層・鉄道下層の関西国際空港連絡橋。
 Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
@@ -1330,6 +1336,7 @@ Kushida Shrine	櫛田神社
 Kyocera Dome Osaka	京セラドーム大阪
 Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
+Kyoto's Togetsukyo Bridge stands above the river again, and roads meet the decks of 3D landmark bridges cleanly.	京都・渡月橋が川面上に正しく表示され、3Dランドマーク橋の両端道路も橋面と滑らかに接続されます。
 Kyushu National Museum	九州国立博物館
 Kyushu Railway History Museum	九州鉄道記念館
 Kyushu Saga International Airport	九州佐賀国際空港
@@ -1341,6 +1348,7 @@ Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport,
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi on the 3D map: rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji and Suwa Shrine, plus Tokuyama Station.	九州・山口の3Dマップ：熊本城と水前寺成趣園を全面刷新し、長崎の崇福寺と諏訪神社、山口の徳山駅と駅前図書館を追加しました。
 Kyushu and Yamaguchi place names	九州・山口の地名
+Kyushu stations and landmarks: Hakata, Yufuin, Sendai and Izumi Stations, plus Fukuoka Dome, Oka Castle, Nakatsu Castle and Meganebashi.	九州の駅と名所を拡充：博多・由布院・川内・出水駅に加え、福岡ドーム、岡城跡、中津城、諫早眼鏡橋が登場。
 Kyushu's two-car Kawasemi Yamasemi and four-car 783 series trains join the garage and local runs, with opening doors.	九州に「かわせみ やませみ」2両編成と783系4両編成を追加し、客用ドア開閉にも対応しました。
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック
