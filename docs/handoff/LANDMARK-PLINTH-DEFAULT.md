@@ -13,7 +13,7 @@
 
 ## 還留下什麼（給 B2，LANDMARK-SITE-FIX）
 
-1. **基座到 6 m 為止、上坡側還埋著的 8 座**（`stillSunk`；括號是還埋多深）：`hk-chi-lin-nunnery`（13.5 m）、`hk-che-kung-temple`（7.5）、`hk-po-lin-hall`（6.6）、`fgs-main-hall`（3.1）、`tw-cien-pagoda`（3.0）、`fukuoka-gas-holder-701217745`（2.4）、`jp-shrines-yutoku-inari`（1.9）、`fgs-big-buddha`（0.6）。B2 重量座標與地坪後，改一座就從 `stillSunk` 拿掉一座。要整平地面的話等單 D 的定高區。
+1. **基座到 6 m 為止、上坡側還埋著的 8 座**（`stillSunk`；括號是還埋多深）：`hk-chi-lin-nunnery`（13.5 m）、`hk-che-kung-temple`（7.5）、`hk-po-lin-hall`（6.6）、`fgs-main-hall`（3.1）、`tw-cien-pagoda`（3.0）、`fukuoka-gas-holder-701217745`（2.4）、`jp-shrines-yutoku-inari`（1.9）、`fgs-big-buddha`（0.6）。B2 重量座標與地坪後，改一座就從 `stillSunk` 拿掉一座。（2026-12-26：`hk-po-lin-hall` 換新模型後已移出，決策 2262。）要整平地面的話等單 D 的定高區。
 2. **站低的 3 座**（`LandmarkMesh.standingLow`，不補基座）：`jp-bridges-tsujun`（兩端埋 5.3 m；該改成 `deck:` 那樣兩端對地面）、`jp-dazaifu-taiko-bridge`（0.8 m）、`tw-dragon-tiger-pagodas`（2.1 m；等單 H 把湖面定高）。改好就從名單拿掉。
 3. **指南宮**（`Map3DTaipeiTemple.zhinan`）：落差 23.3 m，基座 6 m，還埋 16.4 m。計畫說它離 OSM 主體 49.3 m，先重量位置。
 4. **不畫的 240 座廟**：廟埕範圍內地面落差超過 6 m，連土地公廟大小（12 × 11 m）都站不下。`templesNotStood` 是門檻。單 D 的定高區做好後可以替它們整一塊平地。
