@@ -73,8 +73,14 @@ final class Map3DRoadBridgeTests: XCTestCase {
         XCTAssertTrue(Map3DRoadBridges.ridesOver(from: a, to: b, level: 1, track: track, room: -2))
         XCTAssertTrue(Map3DRoadBridges.ridesOver(from: a, to: b, level: 2, track: track, room: 8.1))
         XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: b, level: 2, track: track, room: 16))
-        // Across the track, not along it: never.
-        XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: Map3DBaseMap.Point(x: 2, z: 20), level: 2, track: track, room: 3))
+        // Decision 2256: across the track, not along it, the way nearer
+        // its level: over a low viaduct, under a tall one; a first level
+        // never over one with room under it.
+        let across = Map3DBaseMap.Point(x: 2, z: 20)
+        XCTAssertTrue(Map3DRoadBridges.ridesOver(from: a, to: across, level: 2, track: track, room: 3))
+        XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: across, level: 2, track: track, room: 12))
+        XCTAssertTrue(Map3DRoadBridges.ridesOver(from: a, to: across, level: 3, track: track, room: 12))
+        XCTAssertFalse(Map3DRoadBridges.ridesOver(from: a, to: across, level: 1, track: track, room: 0))
     }
 
     /// The owner's question: a road bridge over track on the ground clears
@@ -360,7 +366,10 @@ final class Map3DRoadBridgeTests: XCTestCase {
             // Held every 50 m or nearer, giving way at 5 % between.
             XCTAssertGreaterThanOrEqual(top, bed + Map3DRoadBridges.overTrack - 1.5, "over the track at \(x)")
         }
-        let across = built(world, roads: [road([(500, 300), (500, 724)], level: 3, kind: .motorway)])
+        // Decision 2256: one crossing it goes the way nearer its own
+        // level: a first-level bridge under it, a third-level one over it
+        // (under it too before, `Map3DRoadOverpassControlTests`).
+        let across = built(world, roads: [road([(500, 300), (500, 724)], level: 1, kind: .motorway)])
         XCTAssertLessThan(try XCTUnwrap(roadTop(500, 512, in: meshes(across), kind: .motorway)), bed, "under the viaduct where it crosses")
     }
 

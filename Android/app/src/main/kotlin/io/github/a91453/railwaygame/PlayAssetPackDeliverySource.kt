@@ -90,6 +90,14 @@ enum class PlayRegionalAssetPack(
 
         fun ofPackName(packName: String): PlayRegionalAssetPack? =
             entries.firstOrNull { it.packName == packName }
+
+        /**
+         * Decision 2250: the pack Play knows for [name], which may also be one of decision
+         * 1745's names of a single folder or 3D pack: since decision 2232 a region's all
+         * come in one pack, and Play has no other to remove.
+         */
+        fun ofStoredName(name: String): PlayRegionalAssetPack? = ofPackName(name)
+            ?: entries.firstOrNull { pack -> name == pack.m3daPack.padPackName || pack.basemapFolders.any { it.padPackName == name } }
     }
 }
 
@@ -104,6 +112,14 @@ enum class PlayAssetPackError {
     APP_NOT_OWNED,
     INVALID_REQUEST,
     INTERNAL_ERROR,
+}
+
+/** Decision 2250: why Play holds a pack back until the player answers its own dialog. */
+enum class PackConfirmationReason {
+    /** Large, or Play is set to download over Wi-Fi only, and there is no Wi-Fi: it goes on by itself once there is. */
+    WAITING_FOR_WIFI,
+    /** Play did not install this copy of the game: it goes on only with the player's word, which may first update the game. */
+    PLAY_PERMISSION,
 }
 
 /** Observable lifecycle of a single regional PAD pack. */
@@ -177,10 +193,19 @@ interface PlayAssetPackDeliverySource {
     fun cancel(pack: PlayRegionalAssetPack): Boolean
 
     /**
-     * Removes an installed PAD pack via Play (`AssetPackManager.removePack(...)`).
-     * Never deletes files directly. Never throws.
+     * Decision 2250: opens Play's own dialog (`AssetPackManager.showConfirmationDialog(...)`),
+     * which asks about every pack that is [PlayAssetPackStatus.WaitingForWifi] or
+     * [PlayAssetPackStatus.RequiresUserConfirmation] at once. `false` when it could not be
+     * opened. Call on the main thread. Never throws.
      */
-    fun remove(pack: PlayRegionalAssetPack): Boolean = false
+    fun showConfirmation(): Boolean = false
+
+    /**
+     * Removes an installed PAD pack via Play (`AssetPackManager.removePack(...)`), and
+     * answers once Play is done: `true` when its files are gone. Never deletes files
+     * directly, never cancels a download, never throws but for its own cancellation.
+     */
+    suspend fun remove(pack: PlayRegionalAssetPack): Boolean = false
 
     /** Refreshes pack locations and remote states from Play. Safe no-op offline. Never throws. */
     fun refresh() {}

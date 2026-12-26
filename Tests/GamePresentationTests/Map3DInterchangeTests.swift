@@ -214,8 +214,12 @@ extension Map3DSceneMemoryTests {
         // dropping back at its road class's side-street grade (5–11 %)
         // along its bends, 269 (ramps 289 → 179, a deck and the ground
         // 46 → 47, two decks 43).
+        // Decision 2256: a high road over a low viaduct instead of under
+        // it, and a link road level with its main road while it lies on
+        // it, 260 (from 268: two decks 44 → 36, a deck and the ground
+        // 49 → 48, ramps 175 → 176).
         XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 80, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
-        XCTAssertLessThanOrEqual(all.count, 270, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
+        XCTAssertLessThanOrEqual(all.count, 262, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
     }
 }
 

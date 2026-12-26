@@ -811,6 +811,32 @@ internal object Map3DRealTrainsEngine {
             val hi = minOf(points.size - 1, index + 1)
             for (neighbour in lo..hi) windows.add(window(neighbour))
         }
+        // Decision 2244: and one a straight stretch between two far points
+        // crosses near the region: the High Speed Rail's shape has none for
+        // kilometres either side of Taichung's station.
+        val box = Map3DRealGroundEngine.Bounds(
+            minX = region.minX - margin,
+            minZ = region.minY - margin,
+            maxX = region.maxX + margin,
+            maxZ = region.maxY + margin,
+        )
+        for (index in 0 until points.size - 1) {
+            if (window(index + 1) - window(index) <= 1) continue
+            val a = points[index]
+            val b = points[index + 1]
+            val clipped = Map3DRealGroundEngine.clipSegment(
+                Map3DRealGroundEngine.Point2D(a.x, a.y),
+                Map3DRealGroundEngine.Point2D(b.x, b.y),
+                box,
+            ) ?: continue
+            val (from, to) = clipped
+            val length = (b - a).length
+            fun at(p: Map3DRealGroundEngine.Point2D): Int =
+                swiftFloorInt((km[index] + (km[index + 1] - km[index]) * (WorldVec(p.x, p.z) - a).length / length) / WINDOW)
+            val lo = at(from)
+            val hi = maxOf(lo, at(to))
+            for (w in lo..hi) windows.add(w)
+        }
         val out = ArrayList<Stretch>()
         for (w in windows.sorted()) {
             val core = (w.toDouble() * WINDOW)..((w + 1).toDouble() * WINDOW)

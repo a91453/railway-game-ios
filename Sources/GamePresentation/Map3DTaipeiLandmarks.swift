@@ -17,7 +17,7 @@ import GameCore
 /// Decision 370, 431, 457, 548, 550, 581, 592: the landmarks, each built in its own metres (x right,
 /// y back, z up, its middle at the origin), then stood where it is.
 enum Map3DTaipeiLandmark: CaseIterable, Sendable {
-    case taipei101, taipeiMainStation, kaohsiungMainStation, kaohsiung85SkyTower, shinKongLifeTower, changhuaRoundhouse
+    case taipei101, taipeiMainStation, kaohsiungMainStation, kaohsiung85SkyTower, shinKongLifeTower
     // Decision 592: Kaohsiung Harbor's music center and ferry terminals (its
     // swing bridge is ``Map3DGreatHarborBridge`` since decision 2002).
     case kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
@@ -35,7 +35,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: 22.6394462
         case .kaohsiung85SkyTower: 22.611616109117193
         case .shinKongLifeTower: 25.04598631427511
-        case .changhuaRoundhouse: 24.0858608
         case .kaohsiungMusicCenter: 22.6180431
         case .gushanFerryTerminal: 22.6198008
         case .cijinFerryTerminal: 22.6139938
@@ -56,7 +55,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: 120.3025654
         case .kaohsiung85SkyTower: 120.3001601108381
         case .shinKongLifeTower: 121.51531117744537
-        case .changhuaRoundhouse: 120.5401168
         case .kaohsiungMusicCenter: 120.2888741
         case .gushanFerryTerminal: 120.2700518
         case .cijinFerryTerminal: 120.2697235
@@ -77,7 +75,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: 0
         case .kaohsiung85SkyTower: 108.5
         case .shinKongLifeTower: 90.5
-        case .changhuaRoundhouse: 0
         case .kaohsiungMusicCenter: 51.1
         case .gushanFerryTerminal: 2.5
         case .cijinFerryTerminal: 303.7
@@ -92,10 +89,9 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         }
     }
     /// Decision 1162: the colour of the yard it lays round its foot, level
-    /// on the highest drawn ground under it (the Changhua Roundhouse's
-    /// gravel: its stalls' floor a centimetre over its foot and its
-    /// tracks' bed were under the map's ground on its uphill side), or
-    /// `nil` to stand on the lowest ground at its body's corners. Its
+    /// on the highest drawn ground under it, or `nil` to stand on the
+    /// lowest ground at its body's corners (the Changhua Roundhouse's gravel
+    /// was the first; decision 2252's model stands in the registry). Its
     /// later note (LANDMARK-GROUND): the seven whose uphill side the
     /// ground was drawn over by 0.65 m to 2 m, each on a base the colour
     /// of the lowest band of its own walls or terrace, so the base reads
@@ -103,7 +99,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// terrace wall (``hillsideEntrance``).
     var yard: UInt32? {
         switch self {
-        case .changhuaRoundhouse: Map3DPalette.ballast
         case .taipei101: Map3DPalette.arcade
         case .kaohsiungMainStation, .ximenRedHouse: Self.palette["plinth"]
         // Decision 1900: the studio's plinth stone and terrace stone.
@@ -134,8 +129,8 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     var hillsideEntrance: LandmarkMesh.P2? { self == .grandHotel ? (x: 0, y: -37.1) : nil }
 
     /// Decision 1162: how far under its model's foot a ``yard``'s top is,
-    /// so the stalls' floor a centimetre over that foot is not drawn in
-    /// the same plane.
+    /// so a floor a centimetre over that foot is not drawn in the same
+    /// plane.
     static let yardUnder: Float = 0.03
 
     /// Half the length and width of the ground it clears of the city
@@ -149,7 +144,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: (336, 170)
         case .kaohsiung85SkyTower: (78, 40)
         case .shinKongLifeTower: (48, 25)
-        case .changhuaRoundhouse: (48, 30)
         case .kaohsiungMusicCenter: (98, 55)
         case .gushanFerryTerminal: (22, 33)
         case .cijinFerryTerminal: (42, 22)
@@ -196,7 +190,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: (88.3, 109.4)
         case .kaohsiung85SkyTower: (71.7, 33.9)
         case .shinKongLifeTower: (42.5, 20.2)
-        case .changhuaRoundhouse: (43, 28)
         case .kaohsiungMusicCenter: (93.5, 51.0)
         case .gushanFerryTerminal: (19.0, 29.8)
         case .cijinFerryTerminal: (38.0, 18.5)
@@ -241,7 +234,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiungMainStation: mesh.kaohsiungMainStation()
         case .kaohsiung85SkyTower: mesh = studioModel(full: full)
         case .shinKongLifeTower: mesh = studioModel(full: full)
-        case .changhuaRoundhouse: mesh = Map3DChanghuaRoundhouse.model(full: full)
         case .kaohsiungMusicCenter: mesh = Map3DKaohsiungMusicCenter.model(full: full)
         case .gushanFerryTerminal: mesh.gushanFerryTerminal()
         case .cijinFerryTerminal: mesh.cijinFerryTerminal()
@@ -788,12 +780,6 @@ extension Map3DScene.Builder {
                 if full { shape = mesh }
                 keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: centre)
                 self.mesh(at: centre) { $0.append(mesh) }
-                // Decision 581, later: the roundhouse's parked locomotives.
-                if landmark == .changhuaRoundhouse {
-                    let stock = Map3DRoundhouseStock.model(full: full).placed(origin: centre, ground: ground, rotation: landmark.rotation)
-                    keepLandmarkColours(stock.vertices.lazy.map(\.color), at: centre)
-                    self.mesh(at: centre) { $0.append(stock) }
-                }
             }
             target = saved
             // Kaohsiung's canopy: only the ground under it and beside it,
@@ -830,10 +816,9 @@ extension Map3DScene.Builder {
         let model = landmark.model(full: true)
         guard landmark.yardByPart || landmark.hillsideEntrance != nil else {
             guard let yard = yard(under: model, colour: colour, centre: centre, rotation: landmark.rotation) else { return (lowest, []) }
-            // The roundhouse's gravel is its tracks' bed wherever it
-            // stands; a base is built only where the ground falls under it.
+            // A base is built only where the ground falls under it.
             let shows = yard.top - yard.bottom - LandmarkMesh.plinthTuck
-            guard landmark == .changhuaRoundhouse || shows >= Map3DTaipeiLandmark.partLeast else { return (yard.ground, []) }
+            guard shows >= Map3DTaipeiLandmark.partLeast else { return (yard.ground, []) }
             return (yard.ground, [(yard.ring, yard.top, yard.bottom, yard.colour)])
         }
         let parts: (rings: [[LandmarkMesh.P2]], z: Float)? = landmark.yardByPart
@@ -864,7 +849,7 @@ extension Map3DScene.Builder {
     /// with its middle on `centre` turned `rotation` degrees: its foot on
     /// the highest drawn ground under the convex hull of its foot, and
     /// that hull a base capped ``Map3DTaipeiLandmark/yardUnder`` under its
-    /// foot (under a stall floor a centimetre over it) down to
+    /// foot (under a floor a centimetre over it) down to
     /// ``LandmarkMesh/plinthTuck`` under the lowest ground. `nil` where it
     /// has no foot.
     mutating func yard(under model: LandmarkMesh, colour: UInt32, centre: Map3DPoint, rotation: Float)

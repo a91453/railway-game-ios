@@ -59,10 +59,10 @@ final class Map3DThreeCarUrbanTests: XCTestCase {
     func testBogieWheelsAndDoorOpeningsAppearAtTheReferenceLocations() {
         for unit in Map3DThreeCarUrban.Unit.allCases {
             let model=Map3DThreeCarUrban.model(unit)
-            let wheels=model.vertices.filter { $0.color == Map3DStreetModel.tyre }
+            let wheels=model.vertices.filter { $0.color == Map3DTrainRunningGear.wheel }
             for x: Float in [-5.82,-4.14,4.14,5.82] {
                 for sign: Float in [-1,1] {
-                    let wheel=wheels.filter { abs($0.x-x)<0.35 && $0.y*sign>1 }
+                    let wheel=wheels.filter { abs($0.x-x)<0.35 && $0.y*sign>0.5 }
                     XCTAssertGreaterThan(wheel.count,20)
                     XCTAssertEqual(wheel.map(\.z).min()!,0,accuracy:0.001)
                 }

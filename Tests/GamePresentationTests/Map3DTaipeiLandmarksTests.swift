@@ -65,17 +65,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     private static let shinKongHeight: Float = 244.15
     private static let shinKongShaftHeight: Float = 211.04
     private static let shinKongCrownHeight: Float = 237.67
-    /// Decision 1154: Changhua Roundhouse (OSM way 220285047 outer footprint
-    /// 85.03 m × 49.79 m, railway = roundhouse, building = garages,
-    /// building:levels = 1; turntable way 220285048; 12 radial stall tracks
-    /// ways 307329549..307329565 & 966441326): the old model's low roof
-    /// over the front 7.06 m, its main roof behind the clerestory 8.43 m,
-    /// 12 smokejack caps 10.28 m.
-    private static let changhuaRoundhouseLength: Float = 85.03
-    private static let changhuaRoundhouseWidth: Float = 49.79
-    private static let changhuaRoundhouseHeight: Float = 10.28
-    private static let changhuaRoundhouseRoofHeight: Float = 8.43
-    private static let changhuaRoundhouseCorniceHeight: Float = 7.06
     /// Decision 592: Kaohsiung Music Center (OSM relation 6459914, Wave Tower & Hi-Ing
     /// Auditorium Hall way 913343429, nodes 11082673815, 12287197434 &
     /// 13354524802: 183.30 m × 99.39 m; Hi-Ing Auditorium Hall honeycomb
@@ -109,8 +98,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
     /// spire, Taipei Main Station's roof 48 m, Kaohsiung Main Station's
     /// hotel tower 38.5 m (way 1298938834), Kaohsiung 85 Sky Tower 378 m to its spire (way
     /// 345038767), Taipei Shin Kong Life Tower 244.15 m to its spire (way
-    /// 204711206), Changhua Roundhouse 10.28 m to its 12 smokejack caps
-    /// (way 220285047), and Decision 592's Kaohsiung Harbor landmarks;
+    /// 204711206), and Decision 592's Kaohsiung Harbor landmarks;
     /// each within the ground it clears, lit by finite unit outward
     /// normals, drawn with the line patterns; from afar, fewer triangles.
     func testTheModels() {
@@ -127,7 +115,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .kaohsiungMainStation: Self.kaohsiungHotelHeight
             case .kaohsiung85SkyTower: Self.kaohsiung85Height
             case .shinKongLifeTower: Self.shinKongHeight
-            case .changhuaRoundhouse: Self.changhuaRoundhouseHeight
             case .kaohsiungMusicCenter: Self.kaohsiungMusicCenterHeight
             case .gushanFerryTerminal: Self.gushanFerryHeight
             case .cijinFerryTerminal: Self.cijinFerryHeight
@@ -164,7 +151,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             case .taipeiMainStation, .ximenRedHouse, .grandHotel: [Map3DVertex.plain, Map3DVertex.curtainGlass]
             case .chiangKaiShekMemorialHall, .libertySquareGate: [Map3DVertex.plain]
             case .kaohsiungMainStation: [Map3DVertex.plain, Map3DVertex.curtainGlass]
-            case .changhuaRoundhouse: [Map3DVertex.plain]
             // Decision 1884's model: its canyon's panes.
             case .kaohsiungMusicCenter: [Map3DVertex.plain, Map3DVertex.curtainGlass]
             case .gushanFerryTerminal, .cijinFerryTerminal:
@@ -178,13 +164,13 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertTrue(used.isSuperset(of: expectedLayers), "\(landmark)")
         }
         // Pin Taipei 101 and Taipei Main Station triangle counts so adding
-        // new landmarks never alters them; check Kaohsiung's, Shin Kong's and Changhua's budgets.
+        // new landmarks never alters them; check Kaohsiung's and Shin Kong's budgets.
         XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: true).indices.count / 3, 6_000)
         XCTAssertEqual(Map3DTaipeiLandmark.taipei101.model(full: false).indices.count / 3, 2_498)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: true).indices.count / 3, 5_964)
         XCTAssertEqual(Map3DTaipeiLandmark.taipeiMainStation.model(full: false).indices.count / 3, 2_500)
         for landmark in [Map3DTaipeiLandmark.taipei101, .kaohsiungMainStation, .kaohsiung85SkyTower, .shinKongLifeTower,
-                         .changhuaRoundhouse, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
+                         .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal] {
             let full = landmark.model(full: true), far = landmark.model(full: false)
             XCTAssertLessThanOrEqual(full.indices.count / 3, 6_000, "\(landmark)")
             XCTAssertLessThanOrEqual(far.indices.count / 3, 2_500, "\(landmark)")
@@ -286,7 +272,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
             XCTAssertLessThanOrEqual(landmark.model(full: true).indices.count / 3, 6_000, "\(landmark)")
             XCTAssertLessThanOrEqual(landmark.model(full: false).indices.count / 3, 2_500, "\(landmark)")
         }
-        XCTAssertEqual(Set(plans.keys).count, Map3DTaipeiLandmark.allCases.count - 9)
+        XCTAssertEqual(Set(plans.keys).count, Map3DTaipeiLandmark.allCases.count - 8)
         // Each stands within 2 m of its way's minimum box's middle.
         let middles: [Map3DTaipeiLandmark: (Double, Double)] = [
             .chiangKaiShekMemorialHall: (25.03468, 121.52172), .libertySquareGate: (25.03665, 121.51772),
@@ -641,59 +627,6 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertNotNil(tunnel.addTaipeiLandmarks(frame: frame)[tower])
     }
 
-    /// Decision 1154: Changhua Roundhouse's fan (OSM way 220285047:
-    /// 85.03 m × 49.79 m) in its walls within 2 m, its low roof over the
-    /// front (7.06 m), its main roof (8.43 m), its 12 smokejack caps
-    /// (10.28 m) and the white roof over stalls 5–8's addition reaching
-    /// the outline's back; the turntable's courtyard round the focus open
-    /// above the tracks; clear of surface track while allowing underground
-    /// track.
-    func testChanghuaRoundhouse() throws {
-        let roundhouse = Map3DTaipeiLandmark.changhuaRoundhouse
-        let wall = Map3DPalette.hallWalls[1], roof = Map3DPalette.steel, whiteRoof = Map3DPalette.hallWalls[0]
-        let focus = LandmarkMesh.roundhouseFocus
-        for model in [roundhouse.model(full: true), roundhouse.model(full: false)] {
-            let zs = model.vertices.map(\.z)
-            XCTAssertEqual((zs.max() ?? 0) - (zs.min() ?? 0), Self.changhuaRoundhouseHeight, accuracy: 0.01)
-            let walls = model.vertices.filter { $0.color == wall }
-            let xs = walls.map(\.x), ys = walls.map(\.y)
-            XCTAssertEqual((xs.max() ?? 0) - (xs.min() ?? 0), Self.changhuaRoundhouseLength, accuracy: 2.0)
-            XCTAssertEqual((ys.max() ?? 0) - (ys.min() ?? 0), Self.changhuaRoundhouseWidth, accuracy: 2.0)
-            XCTAssertEqual(((xs.max() ?? 0) + (xs.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            XCTAssertEqual(((ys.max() ?? 0) + (ys.min() ?? 0)) / 2, 0, accuracy: 2.0)
-            XCTAssertEqual(walls.map(\.z).max() ?? 0, Self.changhuaRoundhouseHeight, accuracy: 0.01)
-            let roofs = model.vertices.filter { $0.color == roof }.map(\.z)
-            XCTAssertTrue(roofs.contains { abs($0 - Self.changhuaRoundhouseCorniceHeight) < 0.02 })
-            XCTAssertTrue(roofs.contains { abs($0 - Self.changhuaRoundhouseRoofHeight) < 0.02 })
-            let white = model.vertices.filter { $0.color == whiteRoof }
-            XCTAssertEqual(white.map(\.y).max() ?? 0, ys.max() ?? 0, accuracy: 0.01)
-            XCTAssertFalse(model.vertices.contains {
-                (($0.x - focus.x) * ($0.x - focus.x) + ($0.y - focus.y) * ($0.y - focus.y)).squareRoot() < 13.5 && $0.z > 0.5
-            })
-            XCTAssertFalse(model.vertices.contains { $0.color == Self.wall })
-        }
-        let roundhouseAnchor = GeoAnchor(latitudeDegrees: roundhouse.latitude, longitudeDegrees: roundhouse.longitude)!
-        let world = GameWorld.newGame(anchor: roundhouseAnchor)
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        var builder = builder(world)
-        let built = builder.addTaipeiLandmarks(frame: frame)
-        XCTAssertEqual(Set(built.keys), [roundhouse])
-        // With decision 581's later parked locomotives (Map3DRoundhouseStockTests).
-        XCTAssertEqual(triangles(builder.nearMeshes),
-                       roundhouse.trianglesWithYard(full: true) + Map3DRoundhouseStock.model(full: true).indices.count / 3)
-        XCTAssertEqual(triangles(builder.farMeshes),
-                       roundhouse.trianglesWithYard(full: false) + Map3DRoundhouseStock.model(full: false).indices.count / 3)
-        XCTAssertTrue(builder.state.landmarks.keptColours.values.contains { $0.contains(Map3DPalette.hallWalls[0]) })
-        let middle = builder.point(x: frame.middleX, y: frame.middleY, height: 0)
-        let line = stride(from: Float(-120), through: 120, by: 2).map { middle + Map3DPoint($0, 0, 10) }
-        var blocked = self.builder(world)
-        blocked.state.track.trackLines = [(line, .surface)]
-        XCTAssertTrue(blocked.addTaipeiLandmarks(frame: frame).isEmpty)
-        var tunnel = self.builder(world)
-        tunnel.state.track.trackLines = [(line, .tunnel)]
-        XCTAssertEqual(Set(tunnel.addTaipeiLandmarks(frame: frame).keys), [roundhouse])
-    }
-
     /// Decision 592: Kaohsiung Music Center (OSM relation 6459914 &
     /// Wave Tower / Hi-Ing Auditorium Hall way 913343429: 184.57 m × 99.39 m
     /// × 68.0 m), Gushan Ferry Terminal (OSM node 3921289758, ways 205060865,
@@ -797,7 +730,7 @@ final class Map3DTaipeiLandmarksTests: XCTestCase {
         XCTAssertTrue(Set(built.keys).isSuperset(of: [station, .shinKongLifeTower, .presidentialOffice, .chiangKaiShekMemorialHall]))
         XCTAssertTrue(built.keys.allSatisfy {
             ![.taipei101, .sunYatSenMemorialHall, .grandHotel, .kaohsiungMainStation, .kaohsiung85SkyTower,
-              .changhuaRoundhouse, .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal].contains($0)
+              .kaohsiungMusicCenter, .gushanFerryTerminal, .cijinFerryTerminal].contains($0)
         })
         let taken = try XCTUnwrap(built[station])
         XCTAssertEqual(triangles(builder.nearMeshes), built.keys.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })

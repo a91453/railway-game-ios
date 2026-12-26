@@ -30,6 +30,8 @@ enum class PackDownloadErrorKind(
     CHECK_FAILED,
     SERVER_BUSY,
     WRITE_FAILED,
+    /** Decision 2250: the store's own question could not be put to the player. */
+    CONFIRMATION_UNAVAILABLE,
     NOT_OFFERED(isRetryable = false),
     BUILT_IN(isRetryable = false),
     ALREADY_RUNNING(isRetryable = false),
@@ -46,6 +48,7 @@ val PackDownloadErrorKind.messageRes: Int
         PackDownloadErrorKind.CHECK_FAILED -> R.string.storage_download_error_check
         PackDownloadErrorKind.SERVER_BUSY -> R.string.storage_download_error_busy
         PackDownloadErrorKind.WRITE_FAILED -> R.string.storage_download_error_write
+        PackDownloadErrorKind.CONFIRMATION_UNAVAILABLE -> R.string.storage_download_error_confirm
         PackDownloadErrorKind.NOT_OFFERED -> R.string.storage_download_error_not_offered
         PackDownloadErrorKind.BUILT_IN -> R.string.storage_download_error_built_in
         PackDownloadErrorKind.ALREADY_RUNNING -> R.string.storage_download_error_running
@@ -75,6 +78,7 @@ internal fun RegionalPackInstallProblem.errorKind(httpStatus: Int? = null): Pack
     RegionalPackInstallProblem.STORAGE -> PackDownloadErrorKind.WRITE_FAILED
     RegionalPackInstallProblem.INSUFFICIENT_SPACE -> PackDownloadErrorKind.INSUFFICIENT_SPACE
     RegionalPackInstallProblem.NOT_IN_MANIFEST -> PackDownloadErrorKind.NOT_OFFERED
+    RegionalPackInstallProblem.CONFIRMATION_UNAVAILABLE -> PackDownloadErrorKind.CONFIRMATION_UNAVAILABLE
 }
 
 internal fun RegionalBasemapInstallProblem.errorKind(httpStatus: Int? = null): PackDownloadErrorKind = when (this) {
@@ -100,6 +104,7 @@ internal fun RegionalBasemapInstallProblem.errorKind(httpStatus: Int? = null): P
     RegionalBasemapInstallProblem.NOT_IN_MANIFEST,
     RegionalBasemapInstallProblem.UNKNOWN_FOLDER,
     -> PackDownloadErrorKind.NOT_OFFERED
+    RegionalBasemapInstallProblem.CONFIRMATION_UNAVAILABLE -> PackDownloadErrorKind.CONFIRMATION_UNAVAILABLE
 }
 
 /** 408, 425, 429 and the 500s pass by themselves; any other answer is the address's fault. */
@@ -119,6 +124,12 @@ sealed interface RegionDownloadUiState {
 
     /** Asked for, and no byte here yet: what is offered and the free space are being looked at. */
     data object CheckingSpace : RegionDownloadUiState
+
+    /**
+     * Decision 2250: nothing comes until the player has a say ([MapPackDownloadHub.confirm]) or
+     * gives it up; with [PackConfirmationReason.WAITING_FOR_WIFI], or until there is Wi-Fi.
+     */
+    data class AwaitingConfirmation(val reason: PackConfirmationReason) : RegionDownloadUiState
 
     /** Of part [activePartIndex] (from 0) of [totalParts] alone; [totalBytes] is negative while it is not known. */
     data class Downloading(
@@ -145,7 +156,11 @@ sealed interface RegionDownloadUiState {
         val availableBytes: Long? = null,
     ) : RegionDownloadUiState
 
-    val isUnderWay: Boolean get() = this is CheckingSpace || this is Downloading || this is Verifying
+    /** Whether it can be cancelled, and not begun again. */
+    val isUnderWay: Boolean get() = isWriting || this is AwaitingConfirmation
+
+    /** Whether files may be coming to the disk now. */
+    val isWriting: Boolean get() = this is CheckingSpace || this is Downloading || this is Verifying
 
     /** Whether to offer the download again beside how it ended. */
     val isRetryable: Boolean
@@ -186,6 +201,17 @@ data class RegionDownloads(
     }
 }
 
+/** Decision 2250: how taking a downloaded map off the device goes, or went. */
+sealed interface RegionRemovalUiState {
+    data object Idle : RegionRemovalUiState
+
+    data object Removing : RegionRemovalUiState
+
+    data class Removed(val freedBytes: Long) : RegionRemovalUiState
+
+    data object Failed : RegionRemovalUiState
+}
+
 /** What the storage tab is given to show downloads and to start and cancel them; there is none where nothing can be downloaded. */
 class MapPackDownloadControls(
     val states: StateFlow<Map<LaunchStorageRegion, RegionDownloads>>,
@@ -193,6 +219,12 @@ class MapPackDownloadControls(
     val offered: Map<LaunchStorageRegion, Set<MapPackLayer>>,
     val onStart: (LaunchStorageRegion, MapPackLayer) -> Unit,
     val onCancel: (LaunchStorageRegion, MapPackLayer) -> Unit,
+    /** Decision 2250: the player is ready for the store's own question about a download that waits for it. */
+    val onConfirm: (LaunchStorageRegion, MapPackLayer) -> Unit,
+    /** The maps the store has put on the device, as last read from the disk. */
+    val removable: Set<LaunchStorageRegion>,
+    val removals: StateFlow<Map<LaunchStorageRegion, RegionRemovalUiState>>,
+    val onRemove: (LaunchStorageRegion) -> Unit,
 )
 
 /**
@@ -206,6 +238,10 @@ class MapPackDownloadControls(
  * A layer's packs come one after another, and only those not whole on the disk:
  * so trying again fetches what is missing alone. The list is fetched anew each
  * time, for a host that has mended it.
+ *
+ * Decision 2250: a map the store has put on the device is taken off it with
+ * [remove]. [beforeConfirmation] is told just before the store's own dialog
+ * opens, which may end in the game being updated and started again.
  */
 class MapPackDownloadHub internal constructor(
     private val sceneRoot: File,
@@ -218,6 +254,7 @@ class MapPackDownloadHub internal constructor(
     headroomBytes: Long = RegionalM3daPackCoordinator.HEADROOM_BYTES,
     ledger: PackSpaceReservationLedger = PackSpaceReservationLedger(),
     private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
+    private val beforeConfirmation: () -> Unit = {},
 ) {
     /** One layer of one map, from the player's tap to its end. */
     private class Run {
@@ -318,22 +355,28 @@ class MapPackDownloadHub internal constructor(
     private val allStates = MutableStateFlow(LaunchStorageRegion.entries.associateWith { RegionDownloads() })
     val states: StateFlow<Map<LaunchStorageRegion, RegionDownloads>> = allStates.asStateFlow()
 
+    private val allRemovals =
+        MutableStateFlow<Map<LaunchStorageRegion, RegionRemovalUiState>>(LaunchStorageRegion.entries.associateWith { RegionRemovalUiState.Idle })
+
+    /** Decision 2250: how each map's [remove] goes, or how the last one went until a new download of the map. */
+    val removals: StateFlow<Map<LaunchStorageRegion, RegionRemovalUiState>> = allRemovals.asStateFlow()
+
     /** The last run of each layer, until it is over. Held whenever [allStates] is set, so an old run never speaks over a new one. */
     private val runs = HashMap<Key, Run>()
 
     /** Whether anything can be downloaded at all. Where not, the storage tab is as it was. */
     val isDownloadEnabled: Boolean get() = scenes != null || basemaps != null
 
-    /** Whether files are being written, by a download just cancelled too. */
+    /** Whether files are being written, by a download just cancelled too; not by one that waits for the player. */
     val isWriting: Boolean
-        get() = RegionalM3daPack.entries.any { scenes?.state(it)?.value?.isUnderWay == true } ||
-            RegionalBasemapMap.entries.any { basemaps?.state(it)?.value?.isUnderWay == true }
+        get() = RegionalM3daPack.entries.any { scenes?.state(it)?.value?.isWriting == true } ||
+            RegionalBasemapMap.entries.any { basemaps?.state(it)?.value?.isWriting == true }
 
     /** Until none is: before that a cleanup would take away what a download is writing. */
     suspend fun awaitWritten() {
         while (isWriting) {
-            for (pack in RegionalM3daPack.entries) scenes?.state(pack)?.first { !it.isUnderWay }
-            for (map in RegionalBasemapMap.entries) basemaps?.state(map)?.first { !it.isUnderWay }
+            for (pack in RegionalM3daPack.entries) scenes?.state(pack)?.first { !it.isWriting }
+            for (map in RegionalBasemapMap.entries) basemaps?.state(map)?.first { !it.isWriting }
         }
     }
 
@@ -364,7 +407,7 @@ class MapPackDownloadHub internal constructor(
 
     /**
      * Downloads what [layer] of [region] has not whole on the disk. `false`, and
-     * nothing changed, when it is under way, built in, or cannot be downloaded.
+     * nothing changed, when it is under way, built in, cannot be downloaded, or the map is being removed.
      * One cancelled a moment ago may be started again: it waits for the old one's end.
      */
     fun start(region: LaunchStorageRegion, layer: MapPackLayer): Boolean {
@@ -381,8 +424,9 @@ class MapPackDownloadHub internal constructor(
             }
         }
         synchronized(runs) {
-            if (runs[key]?.isCancelled == false) return false
+            if (runs[key]?.isCancelled == false || allRemovals.value[region] == RegionRemovalUiState.Removing) return false
             runs[key] = run
+            setRemoval(region, RegionRemovalUiState.Idle)
             set(key, RegionDownloadUiState.CheckingSpace)
         }
         scope.launch(Dispatchers.IO) { finish(key, run, download()) }
@@ -407,12 +451,92 @@ class MapPackDownloadHub internal constructor(
         return true
     }
 
+    // MARK: Decision 2250: the player's word, and removing a map
+
+    /**
+     * Opens the store's own dialog for [layer] of [region], which waits for the player. It asks
+     * about every download that waits, so its answer goes to [confirmationAnswered]. `false`
+     * when that layer does not wait, or when the dialog could not be opened: the state then
+     * says so, and the download may be tried again. Call on the main thread.
+     */
+    fun confirm(region: LaunchStorageRegion, layer: MapPackLayer): Boolean {
+        if (state(region, layer) !is RegionDownloadUiState.AwaitingConfirmation) return false
+        val pack = PlayRegionalAssetPack.ofLaunchRegion(region) ?: return false
+        beforeConfirmation()
+        return when (layer) {
+            MapPackLayer.BASEMAP -> basemaps?.requestConfirmation(pack.basemapMap)
+            MapPackLayer.SCENE -> scenes?.requestConfirmation(pack.m3daPack)
+        } ?: false
+    }
+
+    /** What the player answered in the store's dialog: refused or closed, all that still waits is cancelled and may be tried again. */
+    fun confirmationAnswered(accepted: Boolean) {
+        basemaps?.confirmationAnswered(accepted)
+        scenes?.confirmationAnswered(accepted)
+    }
+
+    /** The store's packs to take away for [regions], as [planCombinedCleanup] names them; no other map's. */
+    private fun storePacksOf(regions: Set<LaunchStorageRegion>): List<PlayRegionalAssetPack> =
+        MapPackStorageAdvisor.planCombinedCleanup(sceneRoot, basemapRoot, externalM3daRoots(), externalBasemapRoots(), regions)
+            .padPacksToRemove.mapNotNull(PlayRegionalAssetPack::ofPackName).filter { it.launchRegion in regions }
+
+    /** The maps the store has put on the device, whole or not. Reads the disk: call off the main thread. */
+    fun removableRegions(): Set<LaunchStorageRegion> =
+        if (isPadActive) storePacksOf(LaunchStorageRegion.entries.toSet()).mapTo(LinkedHashSet()) { it.launchRegion } else emptySet()
+
+    /**
+     * Has the store take [region]'s downloaded map off the device, 2D and 3D together, as they
+     * came; [removals] tells how it goes. No file is deleted here: the store would fetch it
+     * again with the game's next update. `false`, and nothing changed, for a map the store does
+     * not bring, one being downloaded, and one already being removed.
+     */
+    fun remove(region: LaunchStorageRegion): Boolean {
+        val delivery = playAssetDelivery ?: return false
+        if (!isPadBacked(region)) return false
+        synchronized(runs) {
+            if (runs.keys.any { it.region == region } || allRemovals.value[region] == RegionRemovalUiState.Removing) return false
+            setRemoval(region, RegionRemovalUiState.Removing)
+        }
+        scope.launch(Dispatchers.IO) {
+            var freed = 0L
+            var isRemoved = true
+            for (pack in storePacksOf(setOf(region))) {
+                val bytes = delivery.packAssetsPath(pack)?.let(::bytesUnder) ?: 0L
+                if (delivery.remove(pack)) freed += bytes else isRemoved = false
+            }
+            synchronized(runs) {
+                // How the downloads ended is old: what is gone can be downloaded again.
+                if (isRemoved) for (layer in MapPackLayer.entries) set(Key(region, layer), RegionDownloadUiState.Idle)
+                setRemoval(region, if (isRemoved) RegionRemovalUiState.Removed(freed) else RegionRemovalUiState.Failed)
+            }
+            // After a failure too: part of it may be gone.
+            sceneReloads.update { it + 1 }
+            basemapReloads.update { it + 1 }
+            storageRefreshes.update { it + 1 }
+        }.invokeOnCompletion { error ->
+            if (error != null) synchronized(runs) { setRemoval(region, RegionRemovalUiState.Failed) }
+        }
+        return true
+    }
+
+    private fun bytesUnder(dir: File): Long =
+        runCatching { dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L)
+
+    private fun setRemoval(region: LaunchStorageRegion, state: RegionRemovalUiState) {
+        allRemovals.update { it + (region to state) }
+    }
+
     private fun set(key: Key, state: RegionDownloadUiState) {
         allStates.update { all -> all + (key.region to all.getValue(key.region).with(key.layer, state)) }
     }
 
     private fun tell(key: Key, run: Run, state: RegionDownloadUiState) = synchronized(runs) {
         if (runs[key] === run && !run.isCancelled) set(key, state)
+    }
+
+    /** Decision 2250: the player has had their say, and the store gets ready anew. Told only then: a download does not begin again. */
+    private fun tellResumed(key: Key, run: Run) = synchronized(runs) {
+        if (state(key.region, key.layer) is RegionDownloadUiState.AwaitingConfirmation) tell(key, run, RegionDownloadUiState.CheckingSpace)
     }
 
     private fun finish(key: Key, run: Run, end: RegionDownloadUiState) = synchronized(runs) {
@@ -472,6 +596,8 @@ class MapPackDownloadHub internal constructor(
                     tell(key, run, RegionDownloadUiState.Downloading(now.bytesDownloaded, now.totalBytes, now.completedFolders, now.totalFolders))
                 }
                 is RegionalBasemapDownloadState.Verifying -> tell(key, run, part)
+                is RegionalBasemapDownloadState.AwaitingConfirmation -> tell(key, run, RegionDownloadUiState.AwaitingConfirmation(now.reason))
+                RegionalBasemapDownloadState.CheckingSpace -> tellResumed(key, run)
                 else -> Unit
             }
             !now.isUnderWay
@@ -521,7 +647,9 @@ class MapPackDownloadHub internal constructor(
                     is RegionalPackState.Downloading ->
                         tell(key, run, RegionDownloadUiState.Downloading(now.downloadedBytes, now.totalBytes, index, packs.size))
                     RegionalPackState.Verifying -> tell(key, run, RegionDownloadUiState.Verifying(index, packs.size))
+                    is RegionalPackState.AwaitingConfirmation -> tell(key, run, RegionDownloadUiState.AwaitingConfirmation(now.reason))
                     // A second pack's look at the space is not told: the whole does not begin again.
+                    RegionalPackState.CheckingSpace -> tellResumed(key, run)
                     else -> Unit
                 }
                 !now.isUnderWay
@@ -542,8 +670,14 @@ class MapPackDownloadHub internal constructor(
 }
 
 private val RegionalPackState.isUnderWay: Boolean
+    get() = isWriting || this is RegionalPackState.AwaitingConfirmation
+
+private val RegionalPackState.isWriting: Boolean
     get() = this is RegionalPackState.CheckingSpace || this is RegionalPackState.Downloading || this is RegionalPackState.Verifying
 
 private val RegionalBasemapDownloadState.isUnderWay: Boolean
+    get() = isWriting || this is RegionalBasemapDownloadState.AwaitingConfirmation
+
+private val RegionalBasemapDownloadState.isWriting: Boolean
     get() = this is RegionalBasemapDownloadState.CheckingSpace || this is RegionalBasemapDownloadState.Downloading ||
         this is RegionalBasemapDownloadState.Verifying

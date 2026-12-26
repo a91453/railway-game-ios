@@ -201,6 +201,13 @@ extension Map3DScene.Builder {
             let x = Double(column) * cell, y = Double(row) * cell
             return Map3DPoint(Float((x - originX) / Self.metre), groundCorner(row: row, column: column), Float((y - originY) / Self.metre))
         }
+        // Decision 2259: how near the shore the water cells' corners are; past
+        // the map's edge its last cells run on, so the edge is no shore.
+        let bounds = world.bounds, world = world
+        let mapRows = Land.rows(in: bounds), mapColumns = Land.columns(in: bounds)
+        let shore = drawsWater ? Map3DWaterCells(rows: firstRow...lastRow, columns: firstColumn...lastColumn) { row, column in
+            !world.isWater(row: min(max(row, 0), mapRows - 1), column: min(max(column, 0), mapColumns - 1))
+        } : nil
         for row in firstRow...lastRow {
             for column in firstColumn...lastColumn {
                 let a = corner(row, column), b = corner(row + 1, column), c = corner(row + 1, column + 1), d = corner(row, column + 1)
@@ -208,6 +215,16 @@ extension Map3DScene.Builder {
                 let lift = Map3DPoint(0, water ? 0.05 : 0, 0)
                 let middle = (a + c) * 0.5
                 let colour = water ? Map3DPalette.water : Map3DPalette.ground
+                // Decision 2259: at a point of the cell, over its two
+                // triangles as its height is.
+                let near = water ? [(row, column), (row + 1, column), (row + 1, column + 1), (row, column + 1)].map {
+                    shore?.proximity(row: $0.0, column: $0.1) ?? 0
+                } : []
+                let proximity = { (x: Float, z: Float) -> Float in
+                    let fx = min(max((x - a.x) / (c.x - a.x), 0), 1), fz = min(max((z - a.z) / (c.z - a.z), 0), 1)
+                    return fz >= fx ? near[0] + fx * (near[2] - near[1]) + fz * (near[1] - near[0])
+                        : near[0] + fx * (near[3] - near[0]) + fz * (near[2] - near[3])
+                }
                 let tints = water ? [] : [tint(row, column), tint(row + 1, column), tint(row + 1, column + 1), tint(row, column + 1)]
                 // Decision 375: less the trenches, each triangle's
                 // pieces at its own heights, lit as the whole square.
@@ -223,7 +240,7 @@ extension Map3DScene.Builder {
                         let start = $0.vertices.count
                         if water {
                             $0.addQuad(a + lift, b + lift, c + lift, d + lift, color: colour)
-                            $0.makeWater(from: start)
+                            $0.makeWater(from: start, proximity: proximity)
                         } else {
                             $0.addGroundQuad(a, b, c, d, normals: normals, color: colour)
                             $0.recolour(from: start) { index, _ in tints[index] }
@@ -247,7 +264,7 @@ extension Map3DScene.Builder {
                 mesh(at: middle) {
                     let start = $0.vertices.count
                     for (piece, normals) in zip(pieces, pieceNormals) { $0.addFan(piece, normals: normals, color: colour) }
-                    if water { $0.makeWater(from: start) } else if tints.contains(where: { $0 != colour }) {
+                    if water { $0.makeWater(from: start, proximity: proximity) } else if tints.contains(where: { $0 != colour }) {
                         // A cut square's pieces: each vertex its nearest corner's colour.
                         let corners = [a, b, c, d]
                         $0.recolour(from: start) { _, at in

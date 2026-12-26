@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 625: the exterior studies of #1904 (ten since decision 2235) stood on the 3D map
+/// Decision 625: the exterior studies of #1904 (nine since decision 2244) stood on the 3D map
 /// where OpenStreetMap has the real stations, as the landmarks are
 /// (decision 370), in the demo's real lines laid round each (decision
 /// 351) or the high-speed demo's line, cut clear of the track and the
@@ -19,7 +19,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     static let laidAt: [Study: (system: String, name: String)] = [
         .taichungTRA: ("tra_sched", "臺中"), .hsinchuTRA: ("tra_sched", "新竹"), .hualienTRA: ("tra_sched", "花蓮"),
         .taitungTRA: ("tra_sched", "臺東"), .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
-        .taoyuanHSR: ("thsr_sched", "桃園"), .hsinchuHSR: ("thsr_sched", "新竹"), .taichungHSR: ("thsr_sched", "台中"),
+        .taoyuanHSR: ("thsr_sched", "桃園"), .hsinchuHSR: ("thsr_sched", "新竹"),
         .tainanHSR: ("thsr_sched", "台南"),
     ]
 
@@ -108,7 +108,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
         let expected: [Map3DStationKit.Profile: Study] = [
             .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA, .taitung: .taitungTRA,
             .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrTaoyuan: .taoyuanHSR, .hsrHsinchu: .hsinchuHSR,
-            .hsrTaichung: .taichungHSR, .hsrTainan: .tainanHSR,
+            .hsrTainan: .tainanHSR,
         ]
         for profile in Map3DStationKit.Profile.allCases {
             XCTAssertEqual(Map3DStationExteriorBatch1.study(for: profile), expected[profile], "\(profile)")
@@ -245,7 +245,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     }
 
     /// Decision 1060: no study, near or far, keeps a floor on a roof once
-    /// it is cut; the Taichung High Speed Rail station's did as modelled.
+    /// it is cut; Hsinchu's high-speed station's does as modelled.
     func testNoStudyCutKeepsAFloorOnARoof() {
         for study in Map3DExteriorStudy.allCases {
             for detail in [Map3DExteriorStudy.LevelOfDetail.near, .far] {
@@ -256,9 +256,9 @@ final class Map3DStationExteriorsTests: XCTestCase {
                 XCTAssertTrue(left.isEmpty, "\(study.rawValue) \(detail): \(left.count) floors on roofs, the first at \(left.first.map { "\($0)" } ?? "")")
             }
         }
-        var taichung = Map3DMesh()
-        taichung.append(Map3DExteriorStudy.batch1(.taichungHSR).sceneMesh(detail: .near), at: Map3DPoint(0, 0, 0), forward: Map3DPoint(1, 0, 0))
-        XCTAssertFalse(Self.floorsOnRoofs(taichung).isEmpty, "as modelled: the glass storey's floor on the walls' roof")
+        var hsinchu = Map3DMesh()
+        hsinchu.append(Map3DExteriorStudy.batch1(.hsinchuHSR).sceneMesh(detail: .near), at: Map3DPoint(0, 0, 0), forward: Map3DPoint(1, 0, 0))
+        XCTAssertFalse(Self.floorsOnRoofs(hsinchu).isEmpty, "as modelled: the glass storey's floor on the walls' roof")
     }
 
     /// Decision 625 續: a roof mostly over the track stands as its frame,
@@ -439,18 +439,16 @@ final class Map3DStationExteriorsTests: XCTestCase {
     /// Decision 625 續: the HSR Taichung screenshot
     /// (`WebsiteScreenshotTests.shootStationExterior`, its
     /// `exteriorTaichungHSR` place, 24.11248, 120.61598) looks at the
-    /// middle of the station's platforms, not at the study's origin by the
-    /// high-rises.
-    func testTheHSRTaichungScreenshotLooksAtItsPlatforms() async throws {
-        let (world, built) = try await Self.built(round: .taichungHSR)
-        let exterior = try XCTUnwrap(built.builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.taichungHSR) })
-        let points = world.railwaySnapshot().platforms
-            .filter { platform in platform.points.contains { exterior.covers(built.builder.point($0), margin: Map3DScene.Builder.exteriorCovers) } }
-            .flatMap(\.points)
+    /// middle of the station's platforms, not at the origin of its model
+    /// (a station landmark since decision 2244) by the high-rises.
+    func testTheHSRTaichungScreenshotLooksAtItsPlatforms() throws {
+        let world = try HighSpeedDemoTests.opened.get()
+        let taichung = try XCTUnwrap(world.stations.first { $0.name == "Taichung" || $0.name == "台中" })
+        let points = world.railwaySnapshot().platforms.filter { $0.platform.station == taichung.id }.flatMap(\.points)
         XCTAssertFalse(points.isEmpty)
         let x = points.reduce(0.0) { $0 + Double($1.x) } / Double(points.count)
         let y = points.reduce(0.0) { $0 + Double($1.y) } / Double(points.count)
-        let shot = built.frame.worldPosition(latitude: 24.11248, longitude: 120.61598)
+        let shot = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: 24.11248, longitude: 120.61598)
         let apart = Double(hypot(shot.x - x, shot.y - y)) / Double(WorldCoordinate.unitsPerMetre)
         XCTAssertLessThan(apart, 20, "the screenshot's place is the platforms' middle")
     }
@@ -510,9 +508,9 @@ final class Map3DStationExteriorsTests: XCTestCase {
     /// their size; before, any level past 0 (from some 2.3 km out) drew
     /// none of it.
     func testDrawnFromTheFarthestAmongThinnedBuildings() async throws {
-        let (_, built) = try await Self.built(round: .taichungHSR)
+        let (_, built) = try await Self.built(round: .taoyuanHSR)
         var builder = built.builder
-        let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.taichungHSR) })
+        let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.taoyuanHSR) })
         let key = builder.key(of: exterior.origin)
         // A small building beside it, as the base map's footprints are
         // kept: a part of the far mesh, of a class the far view leaves out.

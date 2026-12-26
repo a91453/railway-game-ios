@@ -121,6 +121,9 @@ extension Map3DScene.Builder {
             crossings[deck][key] = p
         }
         var alongTrack = [[Map3DScene.ChunkKey: Map3DRoadBridges.Bound]](repeating: [:], count: members.count)
+        // Decision 2256: where a deck passes under a viaduct (its bound,
+        // the height riding over it asks, the bridge's level).
+        var passesUnder = [[(bound: Int, over: Float, level: Int)]](repeating: [], count: members.count)
         for (number, bridge) in bridges.enumerated() where !trackCover.isEmpty {
             let deck = deckOf[root(number)]!
             for index in 1..<bridge.points.count {
@@ -147,11 +150,13 @@ extension Map3DScene.Builder {
                                    Map3DRoadBridges.ridesOver(from: a, to: b, level: bridge.level, track: piece, room: room) {
                                     let spacing = Map3DRoadBridges.liftSpacing
                                     let key = Map3DScene.ChunkKey(column: Int((on.point.x / spacing).rounded(.down)), row: Int((on.point.z / spacing).rounded(.down)))
-                                    let hold = Map3DRoadBridges.Bound(point: on.point, height: bed + Map3DRoadBridges.overTrack, isFloor: true)
+                                    var hold = Map3DRoadBridges.Bound(point: on.point, height: bed + Map3DRoadBridges.overTrack, isFloor: true)
                                     let kept = alongTrack[deck][key]
-                                    if kept.map({ ($0.height, $0.point.x, $0.point.z) < (hold.height, hold.point.x, hold.point.z) }) ?? true {
-                                        alongTrack[deck][key] = hold
-                                    }
+                                    // The least level of those riding there.
+                                    let least = min(kept?.level ?? bridge.level, bridge.level)
+                                    if let kept, (kept.height, kept.point.x, kept.point.z) >= (hold.height, hold.point.x, hold.point.z) { hold = kept }
+                                    hold.level = least
+                                    alongTrack[deck][key] = hold
                                     cross(deck, at: on.point)
                                 }
                             }
@@ -174,9 +179,11 @@ extension Map3DScene.Builder {
                                 // Under a viaduct with room for it over the
                                 // ground, it passes under, its surface clear
                                 // of the girder, as at both tracks of a pair.
+                                passesUnder[deck].append((bounds[deck].count, bed + Map3DRoadBridges.overTrack, bridge.level))
                                 bounds[deck].append(.init(point: at, height: bed - piece.underViaduct - Self.lift(of: bridge.kind), isFloor: false))
                             } else {
-                                bounds[deck].append(.init(point: at, height: bed + Map3DRoadBridges.overTrack, isFloor: true))
+                                bounds[deck].append(.init(point: at, height: bed + Map3DRoadBridges.overTrack, isFloor: true,
+                                                          level: piece.isViaduct ? bridge.level : nil))
                                 cross(deck, at: at)
                             }
                         }
@@ -186,6 +193,27 @@ extension Map3DScene.Builder {
         }
         for deck in members.indices {
             bounds[deck] += alongTrack[deck].sorted { ($0.key.row, $0.key.column) < ($1.key.row, $1.key.column) }.map(\.value)
+            // Decision 2256: a bridge riding over one viaduct's track with
+            // no room to come down under the next at its grade (the other
+            // track of a pair, a hair higher) rides over that too: the
+            // ceiling had won, through the first one's trains. And what
+            // passes under holds down no bridge of a level riding over.
+            let grade = members[deck].map { Map3DRoadBridges.grade(bridges[$0].kind) }.min() ?? 0
+            var under = passesUnder[deck]
+            var rides = bounds[deck].filter { $0.isFloor && $0.level != nil }
+            while let index = under.firstIndex(where: { pass in
+                let held = bounds[deck][pass.bound]
+                return pass.level > 1 && rides.contains { ride in
+                    let dx = ride.point.x - held.point.x, dz = ride.point.z - held.point.z
+                    return ride.level! <= pass.level && held.height + grade * Float((dx * dx + dz * dz).squareRoot()) < ride.height
+                }
+            }) {
+                let pass = under.remove(at: index)
+                bounds[deck][pass.bound] = .init(point: bounds[deck][pass.bound].point, height: pass.over, isFloor: true, level: pass.level)
+                rides.append(bounds[deck][pass.bound])
+                cross(deck, at: bounds[deck][pass.bound].point)
+            }
+            for pass in under { bounds[deck][pass.bound].level = rides.compactMap(\.level).filter { $0 > pass.level }.min() }
         }
         // The lower roads it crosses: a road on the ground or a bridge of a
         // lower level, not where either ends (a junction at its end).
@@ -387,6 +415,31 @@ extension Map3DScene.Builder {
                 bounds[deck] += holds.map { .init(point: $0, height: height, isFloor: true, flat: flat) }
             }
         }
+        // Decision 2256: the reference deck points of Taiwan's elevated
+        // roads by its bridges (``Map3DRoadOverpassControlPoints``): on a
+        // main road's bridge of the highest level there, at most as high
+        // as its own level, the highest one a ``liftSpacing`` square.
+        var carried = [[Map3DScene.ChunkKey: (point: Point, rise: Float)]](repeating: [:], count: members.count)
+        if let frame, let around = Self.coordinates(of: bridges.map(\.points), frame: frame, originX: originX, originY: originY) {
+            for control in Map3DRoadOverpassControlPoints.points(latitudes: around.latitudes, longitudes: around.longitudes) {
+                let world = frame.worldPosition(latitude: control.latitude, longitude: control.longitude)
+                let p = Point(x: (world.x - originX) / Self.metre, z: (world.y - originY) / Self.metre)
+                var best: (level: Int, distance: Double, piece: Int, point: Point)?
+                for (piece, index) in cells[Map3DRoadBridges.key(p.x, p.z)] ?? [] {
+                    let points = bridges[piece].points
+                    let on = Map3DRoadBridges.nearest(p, points[index - 1], points[index])
+                    guard on.distance <= Map3DRoadBridges.controlReach else { continue }
+                    if let best, (-best.level, best.distance, best.piece) <= (-bridges[piece].level, on.distance, piece) { continue }
+                    best = (bridges[piece].level, on.distance, piece, on.point)
+                }
+                guard let best, !bridges[best.piece].isRamp else { continue }
+                let rise = min(control.rise, Map3DRoadBridges.rise(ofLevel: best.level)), spacing = Map3DRoadBridges.liftSpacing
+                let key = Map3DScene.ChunkKey(column: Int((best.point.x / spacing).rounded(.down)), row: Int((best.point.z / spacing).rounded(.down)))
+                let deck = deckOf[root(best.piece)]!
+                if let kept = carried[deck][key], (kept.rise, kept.point.x, kept.point.z) >= (rise, best.point.x, best.point.z) { continue }
+                carried[deck][key] = (best.point, rise)
+            }
+        }
         for (deck, numbers) in members.enumerated() {
             let length = numbers.reduce(0.0) { total, number in
                 zip(bridges[number].points, bridges[number].points.dropFirst()).reduce(total) { sum, step in
@@ -412,7 +465,12 @@ extension Map3DScene.Builder {
                 // height holds, not a crossing's (西螺大橋's 8.5 m over the
                 // riverside road at its north bank).
                 .filter { lift in !arches.contains { $0.covers(x: Float(lift.point.x), z: Float(lift.point.z)) } }
-            result.decks.append(.init(lifts: lifts, grade: Map3DRoadBridges.grade(kind), bounds: bounds[deck]))
+            // Decision 2256: nor a reference point on either.
+            let controls = length < Map3DRoadBridges.culvert ? [] : carried[deck].sorted { ($0.key.row, $0.key.column) < ($1.key.row, $1.key.column) }
+                .map(\.value)
+                .filter { held in !cuttings.contains { ($0.x - held.point.x) * ($0.x - held.point.x) + ($0.z - held.point.z) * ($0.z - held.point.z) <= near } }
+                .filter { held in !arches.contains { $0.covers(x: Float(held.point.x), z: Float(held.point.z)) } }
+            result.decks.append(.init(lifts: lifts, grade: Map3DRoadBridges.grade(kind), bounds: bounds[deck], controls: controls))
         }
         result.pieces = bridges.enumerated().map { number, bridge in
             .init(kind: bridge.kind, points: bridge.points, deck: deckOf[root(number)]!, isRamp: bridge.isRamp,
@@ -429,6 +487,7 @@ extension Map3DScene.Builder {
         // `layer` 2–4, which goes on), comes down inside itself as a link
         // road does: it ramped on from its end at the deck's height, over
         // the streets under the viaduct, 1–6 m beneath it.
+        var turned = Set<Int>()
         for (number, last) in openEnds where !bridges[number].isRamp {
             let bridge = bridges[number], deck = deckOf[root(number)]!
             let end = last ? bridge.points[bridge.points.count - 1] : bridge.points[0]
@@ -458,9 +517,12 @@ extension Map3DScene.Builder {
             // deck where it comes down (忠孝橋's east end under 市民大道's
             // viaduct) does so too: it stands at its own level there, a
             // storey under the higher one (``levelHeights(into:others:)``).
-            if under { result.pieces[number].isRamp = true }
+            if under {
+                result.pieces[number].isRamp = true
+                turned.insert(number)
+            }
         }
-        rampDistances(into: &result, others: others)
+        rampDistances(into: &result, turned: turned, others: others)
         // ELEVATED-ROAD-HEIGHT: the ends of each deck's highest bridges
         // first, whose heights the lower ones are lifted to meet, then
         // the lower ones' own.
@@ -503,6 +565,24 @@ extension Map3DScene.Builder {
         spreadRamps(into: &result)
         joinSideStreets(into: &result)
         return result
+    }
+
+    /// Decision 2256: the latitudes and longitudes `lines` of a scene reach
+    /// over, `nil` with no points.
+    static func coordinates(of lines: [[Map3DBaseMap.Point]], frame: RealWorldFrame, originX: Double, originY: Double)
+        -> (latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>)? {
+        let points = lines.joined()
+        guard let first = points.first else { return nil }
+        var low = first, high = first
+        for p in points {
+            low = .init(x: min(low.x, p.x), z: min(low.z, p.z))
+            high = .init(x: max(high.x, p.x), z: max(high.z, p.z))
+        }
+        let corners = [(low.x, low.z), (low.x, high.z), (high.x, low.z), (high.x, high.z)].map {
+            frame.coordinate(worldX: originX + $0.0 * metre, worldY: originY + $0.1 * metre)
+        }
+        let latitudes = corners.map(\.latitude), longitudes = corners.map(\.longitude)
+        return (latitudes.min()!...latitudes.max()!, longitudes.min()!...longitudes.max()!)
     }
 
     /// Decision 822: how far out from a deck's end at `end`, along level
@@ -708,18 +788,24 @@ extension Map3DScene.Builder {
     /// under what it must keep, giving way at its grade; never under the
     /// ground.
     /// Decision 865: over `ground` when given, the deck's bed there.
-    mutating func deckRise(_ deck: Map3DRoadBridges.Deck, at p: Map3DBaseMap.Point, ground known: Float? = nil) -> Float {
+    /// Decision 2256: as a bridge of `level` of it stands, not held down
+    /// by what the lower ones pass under (``Map3DRoadBridges/Bound/level``).
+    mutating func deckRise(_ deck: Map3DRoadBridges.Deck, at p: Map3DBaseMap.Point, level: Int, ground known: Float? = nil) -> Float {
         let ground = known ?? drawnGround(x: Float(p.x), z: Float(p.z))
         var height = ground
         for lift in deck.lifts {
             let distance = Float(((p.x - lift.point.x) * (p.x - lift.point.x) + (p.z - lift.point.z) * (p.z - lift.point.z)).squareRoot())
             height = max(height, ground + lift.rise - deck.grade * max(0, distance - Map3DRoadBridges.plateau))
         }
+        for control in deck.controls {
+            let distance = Float(((p.x - control.point.x) * (p.x - control.point.x) + (p.z - control.point.z) * (p.z - control.point.z)).squareRoot())
+            height = max(height, ground + control.rise - deck.grade * max(0, distance - Map3DRoadBridges.controlFlat))
+        }
         for bound in deck.bounds where bound.isFloor {
             let distance = Float(((p.x - bound.point.x) * (p.x - bound.point.x) + (p.z - bound.point.z) * (p.z - bound.point.z)).squareRoot())
             height = max(height, bound.height - deck.grade * max(0, distance - bound.flat))
         }
-        for bound in deck.bounds where !bound.isFloor {
+        for bound in deck.bounds where !bound.isFloor && level < bound.level ?? .max {
             let distance = Float(((p.x - bound.point.x) * (p.x - bound.point.x) + (p.z - bound.point.z) * (p.z - bound.point.z)).squareRoot())
             height = min(height, bound.height + deck.grade * distance)
         }
@@ -736,7 +822,7 @@ extension Map3DScene.Builder {
     /// the main road at the main road's height; never under what it must
     /// clear of the track.
     mutating func pieceRise(_ bridges: Map3DRoadBridges, piece number: Int, at p: Map3DBaseMap.Point, ground: Float? = nil) -> Float {
-        pieceRise(bridges, piece: number, at: p, deckRise: deckRise(bridges.decks[bridges.pieces[number].deck], at: p, ground: ground), along: nil,
+        pieceRise(bridges, piece: number, at: p, deckRise: deckRise(bridges.decks[bridges.pieces[number].deck], at: p, level: bridges.pieces[number].level, ground: ground), along: nil,
                   ground: ground)
     }
 
@@ -752,10 +838,9 @@ extension Map3DScene.Builder {
         guard rise > 0, !bridges.pieces[number].dips.isEmpty else { return rise }
         let piece = bridges.pieces[number], deck = bridges.decks[piece.deck]
         let along = known ?? piece.travelled(to: p)
-        var dip: Float = 0
-        for mark in piece.dips { dip = max(dip, min(mark.drop, mark.drop - mark.grade * Float(abs(along - mark.from) - mark.flat))) }
+        let dip = piece.dip(at: along)
         guard dip > 0 else { return rise }
-        return max(rise - dip, min(rise, floorRise(deck, at: p, ground: ground)), 0)
+        return max(rise - dip, min(rise, floorRise(deck, at: p, level: piece.level, ground: ground)), 0)
     }
 
     /// ``pieceRise(_:piece:at:deckRise:along:ground:)`` before its
@@ -775,7 +860,7 @@ extension Map3DScene.Builder {
                 along = s
                 cap = piece.levelCap(at: s)
             }
-            if cap < rise { rise = max(cap, min(rise, floorRise(deck, at: p, ground: ground))) }
+            if cap < rise { rise = max(cap, min(rise, floorRise(deck, at: p, level: piece.level, ground: ground))) }
         }
         guard let ramp = piece.ramp, rise > 0, ramp.samples.count >= 2 else { return rise }
         let s = along ?? piece.travelled(to: p)
@@ -794,16 +879,17 @@ extension Map3DScene.Builder {
         let top = piece.lifted.isEmpty ? rise : max(rise, min(full, piece.lifted.map(\.rise).max() ?? rise))
         let cap = down + up > 0 ? max(Float(down) * grade, top * Float(down / (down + up))) : 0
         guard cap < rise else { return rise }
-        return min(rise, max(cap, floorRise(deck, at: p, ground: ground)))
+        return min(rise, max(cap, floorRise(deck, at: p, level: piece.level, ground: ground)))
     }
 
     /// What `deck` must clear of the track at `p`: how far over the drawn
     /// ground it must stand there, metres (0 where nothing holds it up).
-    mutating func floorRise(_ deck: Map3DRoadBridges.Deck, at p: Map3DBaseMap.Point, ground known: Float? = nil) -> Float {
+    /// Decision 2256: a bridge of `level` of it (``Map3DRoadBridges/Bound/level``).
+    mutating func floorRise(_ deck: Map3DRoadBridges.Deck, at p: Map3DBaseMap.Point, level: Int, ground known: Float? = nil) -> Float {
         guard deck.bounds.contains(where: \.isFloor) else { return 0 }
         let ground = known ?? drawnGround(x: Float(p.x), z: Float(p.z))
         var floor: Float = 0
-        for bound in deck.bounds where bound.isFloor {
+        for bound in deck.bounds where bound.isFloor && level >= bound.level ?? 0 {
             let distance = Float(((p.x - bound.point.x) * (p.x - bound.point.x) + (p.z - bound.point.z) * (p.z - bound.point.z)).squareRoot())
             floor = max(floor, bound.height - deck.grade * max(0, distance - bound.flat) - ground)
         }
@@ -851,7 +937,7 @@ extension Map3DScene.Builder {
             guard span > 1e-6 else { continue }
             let rise = pieceRise(result, piece: number, at: end)
             let nearest = deck.lifts.reduce(Double.infinity) { min($0, distance(end, $1.point)) }
-            let drop = min(gain, deck.grade * Float(max(nearest - Map3DRoadBridges.dipClear, 0)), rise - floorRise(deck, at: end))
+            let drop = min(gain, deck.grade * Float(max(nearest - Map3DRoadBridges.dipClear, 0)), rise - floorRise(deck, at: end, level: piece.level))
             guard drop > 0.05 else { continue }
             let run = levelRun(from: end, outward: Point(x: dx / span, z: dz / span), rise: rise,
                                reach: Double(rise / Map3DRoadBridges.grade(piece.kind)), in: result)
@@ -866,6 +952,42 @@ extension Map3DScene.Builder {
             }
         }
         let join = Map3DRoadBridges.join
+        // Decision 2256 (LINK-DECK-DIP): how much lower than a main road
+        // of its deck a link road's bridge `drop` lower at `along` would
+        // stand where its middle still lies on that road's surface, the two at one
+        // height before either comes down; 0 off it. Not of `besides`,
+        // which come down with it.
+        func step(_ number: Int, along: Double, drop: Float, besides: Set<Int>) -> Float {
+            let piece = result.pieces[number], deck = result.decks[piece.deck], q = piece.point(along: along)
+            let reach = Double(Map3DRoadBridges.half(.motorway))
+            let low = Map3DRoadBridges.key(q.x - reach, q.z - reach), high = Map3DRoadBridges.key(q.x + reach, q.z + reach)
+            var seen = Set<Int>(), most: Float = 0, own: Float?
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    for (other, index) in result.segments[Map3DScene.ChunkKey(column: column, row: row)] ?? [] {
+                        let main = result.pieces[other]
+                        guard main.deck == piece.deck, !main.isRamp, !besides.contains(other), !seen.contains(other) else { continue }
+                        let a = main.points[index - 1], b = main.points[index]
+                        let dx = b.x - a.x, dz = b.z - a.z, squared = dx * dx + dz * dz
+                        guard squared > 1e-6, Map3DRoadBridges.nearest(q, a, b).distance < Double(Map3DRoadBridges.half(main.kind)) else { continue }
+                        // Beside it, not past one of its ends.
+                        let share = ((q.x - a.x) * dx + (q.z - a.z) * dz) / squared
+                        if share < 0 && index == 1 || share > 1 && index == main.points.count - 1 { continue }
+                        seen.insert(other)
+                        if own == nil { own = levelRise(result, piece: number, at: q, deckRise: deckRise(deck, at: q, level: piece.level), along: along) }
+                        let mine = own ?? 0
+                        let there = main.travelled(to: q)
+                        let theirs = levelRise(result, piece: other, at: q, deckRise: deckRise(deck, at: q, level: main.level), along: there)
+                        guard abs(mine - theirs) < Map3DRoadBridges.levelGap else { continue }
+                        most = max(most, drop - main.dip(at: there))
+                    }
+                }
+            }
+            return most
+        }
+        // The main roads' ends first: a link road ending beside one comes
+        // down with it.
+        planned = planned.filter { !result.pieces[$0.piece].isRamp } + planned.filter { result.pieces[$0.piece].isRamp }
         for plan in planned {
             let piece = result.pieces[plan.piece], deck = result.decks[piece.deck]
             // RAMP-GRADE: one already coming down towards its end (a link
@@ -879,8 +1001,8 @@ extension Map3DScene.Builder {
             var grade = deck.grade
             if abs(far - turn) > 1 {
                 let near = piece.point(along: turn), away = piece.point(along: far)
-                let falling = (levelRise(result, piece: plan.piece, at: away, deckRise: deckRise(deck, at: away), along: far)
-                    - levelRise(result, piece: plan.piece, at: near, deckRise: deckRise(deck, at: near), along: turn)) / Float(abs(far - turn))
+                let falling = (levelRise(result, piece: plan.piece, at: away, deckRise: deckRise(deck, at: away, level: piece.level), along: far)
+                    - levelRise(result, piece: plan.piece, at: near, deckRise: deckRise(deck, at: near, level: piece.level), along: turn)) / Float(abs(far - turn))
                 if falling > 0.002 {
                     grade = (piece.isRamp ? Map3DRoadBridges.rampGrade(piece.kind) : deck.grade) - falling
                     guard grade >= 0.005 else { continue }
@@ -928,6 +1050,19 @@ extension Map3DScene.Builder {
                         guard along > join, along < total - join else { continue }
                         let rest = rest(item, along)
                         if rest.drop > 0.01 { queue.append((touch.piece, touch.last ? length(touch.piece) : 0, rest.drop, rest.flat)) }
+                    }
+                }
+                // Decision 2256: nor may any of the link roads coming down
+                // stand under the main road they lie on.
+                for mark in marks where result.pieces[mark.piece].isRamp {
+                    let total = length(mark.piece), way: Double = mark.from > 0 ? -1 : 1
+                    var out = 0.0
+                    while out <= total {
+                        let rest = rest(mark, mark.from + way * out)
+                        guard rest.drop > Map3DRoadBridges.linkStep else { break }
+                        let under = step(mark.piece, along: mark.from + way * out, drop: rest.drop, besides: seen)
+                        if under > Map3DRoadBridges.linkStep { left = max(left, under) }
+                        out += Map3DRoadBridges.rampSample
                     }
                 }
                 guard left > 0 else { break }
@@ -1043,8 +1178,10 @@ extension Map3DScene.Builder {
         // and those it crosses.
         var holds: [Int: [(sample: Int, other: Int, point: Point, deck: Float, along: Double, crossing: Bool, own: Float)]] = [:]
         func hold(_ number: Int, _ index: Int, _ other: Int, _ point: Point, crossing: Bool = false) {
-            let deck = deckRise(result.decks[result.pieces[other].deck], at: point)
-            holds[number, default: []].append((index, other, point, deck, result.pieces[other].travelled(to: point), crossing, crossing ? deck : 0))
+            let deck = result.decks[result.pieces[other].deck]
+            holds[number, default: []].append((index, other, point, deckRise(deck, at: point, level: result.pieces[other].level),
+                                               result.pieces[other].travelled(to: point), crossing,
+                                               crossing ? deckRise(deck, at: point, level: result.pieces[number].level) : 0))
         }
         for touch in touches {
             let along = result.pieces[touch.piece].travelled(to: touch.point)
@@ -1137,9 +1274,10 @@ extension Map3DScene.Builder {
     /// from where they leave the main road: their ends that meet it, and
     /// where they still lie on its surface with room enough to come down
     /// (slop-taipei's `build-elevated.mjs`, MIT: Dijkstra from the
-    /// portals). `others` gives the pieces within ``Map3DRoadBridges/join``
-    /// of a point.
-    func rampDistances(into result: inout Map3DRoadBridges, others: (Map3DBaseMap.Point, Int) -> [Int]) {
+    /// portals). `turned` are the ramp pieces that are no link roads
+    /// (decision 822's lower ends), `others` gives the pieces within
+    /// ``Map3DRoadBridges/join`` of a point.
+    func rampDistances(into result: inout Map3DRoadBridges, turned: Set<Int>, others: (Map3DBaseMap.Point, Int) -> [Int]) {
         typealias Point = Map3DBaseMap.Point
         let pieces = result.pieces
         var mains = Set<Int>()
@@ -1262,18 +1400,44 @@ extension Map3DScene.Builder {
             return found
         }
         var down = distances(from: portals)
+        // Decision 2256 (LINK-DECK-DIP): the way to the nearest open end
+        // of a link road that leaves its main road: not one going on
+        // beside it, which lands there (a diamond interchange's, at the
+        // street under the main road), nor one ending where the main
+        // road's own bridge does, which comes down with it.
+        let mainEnds = pieces.filter { !$0.isRamp }.flatMap { piece in
+            (piece.opens.first ? [(piece.deck, piece.points[0])] : []) + (piece.opens.last ? [(piece.deck, piece.points[piece.points.count - 1])] : [])
+        }
+        let leaving = portals.filter { node in
+            let piece = pieces[samples[node].piece], inner = node == first[samples[node].piece]! ? node + 1 : node - 1
+            let p = samples[node].point, q = samples[inner].point, length = distance(p, q)
+            guard length > 1e-6 else { return true }
+            let on = Point(x: p.x + (p.x - q.x) / length * Map3DRoadBridges.linkLands, z: p.z + (p.z - q.z) / length * Map3DRoadBridges.linkLands)
+            return onMain(on, deck: piece.deck, half: Double(piece.kind.width(ramp: true)) / 2) == nil
+                && !mainEnds.contains { $0.0 == piece.deck && distance($0.1, p) <= Map3DRoadBridges.linkLands }
+        }
+        let away = leaving.count == portals.count ? down : distances(from: leaving)
         // Where a link road still lies on its main road's surface with
         // room to come down from there at a ramp's grade at most, it
         // leaves the main road there.
         // ROAD-LAYER-HEIGHT: the main road's own level's height, not the
         // deck's highest (a link beside a `layer` 2 road came down past
         // it only where it had room to come down from a `layer` 4's).
+        // Decision 2256 (LINK-DECK-DIP): one whose middle is still on a
+        // main road of its own level it goes on away from always leaves
+        // it there: with too little room past it, it came down on that
+        // road, 1–4 m under it (their edges alone may overlap,
+        // ``underHigherDeck(_:along:rise:)``). It stands higher at its
+        // open end instead (below), and the road on from it comes down
+        // the rest.
         for (node, sample) in samples.enumerated() where down[node].isFinite {
             let piece = pieces[sample.piece]
             guard let level = onMain(sample.point, deck: piece.deck, half: Double(piece.kind.width(ramp: true)) / 2) else { continue }
             let rise = min(Double(result.decks[piece.deck].lifts.map(\.rise).max() ?? 0), Double(Map3DRoadBridges.rise(ofLevel: level)))
             // RAMP-GRADE: room at a ramp's grade, not twice its own.
-            if down[node] * Double(Map3DRoadBridges.rampGrade(piece.kind)) >= rise { junctions.append(node) }
+            if down[node] * Double(Map3DRoadBridges.rampGrade(piece.kind)) >= rise
+                || away[node] == down[node] && !turned.contains(sample.piece)
+                && onMain(sample.point, deck: piece.deck, half: 0) == piece.level { junctions.append(node) }
         }
         guard !junctions.isEmpty else { return }
         let up = distances(from: junctions)

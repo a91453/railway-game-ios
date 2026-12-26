@@ -75,21 +75,14 @@ extension StationKitBuilder {
                 face([skirtRings[k][i],skirtRings[k][j],skirtRings[k+1][j],skirtRings[k+1][i]],inside:localCentre,color:blue)
             } }
         }
-        box(0,0.43,0,1.8,1.6,0.17,steel)
         // Concealed conventional two-axle supports are a display completion,
         // NOT a claim that the photograph identifies the real bogie/axle design.
+        // Decision 2246: the shared ones, plain behind the low skirts, and
+        // the equipment between them (``Map3DTrainRunningGear``).
         let bogieCentre: Float=cab == 0 ? 2.28:2.50
-        for bx: Float in [-bogieCentre,bogieCentre] {
-            box(bx,0.31,0,1.65,1.75,0.16,ink)
-            box(bx,0.44,0,0.8,1.42,0.13,steel)
-            for dx: Float in [-0.52,0.52] {
-                civicTube(Map3DPoint(bx+dx,0.25,-1.08),Map3DPoint(bx+dx,0.25,1.08),radius:0.055,color:steel,sides:8)
-                for side: Float in [-1,1] {
-                    civicTube(Map3DPoint(bx+dx,0.25,side*0.94),Map3DPoint(bx+dx,0.25,side*1.14),radius:0.25,color:Map3DStreetModel.tyre,sides:12)
-                    civicTube(Map3DPoint(bx+dx,0.25,side*1.14),Map3DPoint(bx+dx,0.25,side*1.155),radius:0.145,color:steel,sides:12)
-                }
-            }
-        }
+        let gear=Map3DTrainRunningGear(gauge:Map3DTrainRunningGear.standardGauge,axles:[-0.52,0.52],radius:0.25,seat:0.55,detail:.plain)
+        for bx: Float in [-bogieCentre,bogieCentre] { trainBogie(at:bx,gear) }
+        trainUnderfloor(from:-bogieCentre+0.96,to:bogieCentre-0.96,halfWidth:1.16,bottom:0.22,seat:0.55,detail:.plain)
         for side: Float in [-1,1] {
             let windows: [(Float,Float)]
             if cab == 0 { windows=[(-3.11,0.70),(0,1.96),(3.11,0.70)] }

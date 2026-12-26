@@ -14,7 +14,7 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
         let world = GameWorld.newOverseasGame(try FukuokaRailwaysTests.ground())
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         for (landmark, reach, height) in [(Map3DFukuokaTower.registration, 800.0, Float(234)),
-                                          (Map3DFukuokaDome.registration, 400, 84.85),
+                                          (Map3DFukuokaDome.registration, 400, 84.25),
                                           (Map3DHakataStation.registration, 400, 61)] {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             let metre = Double(WorldCoordinate.unitsPerMetre), reach = reach * metre
@@ -32,8 +32,8 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
     /// at night as curtain glass is), and none of it curtain glass; the
     /// studio's model (decision 1902) has it in five panes' colours, the
     /// far one's blended slots among them. Hakata
-    /// Station's curtain glass (decision 2179) is its upright panes alone;
-    /// the dome has no glass.
+    /// Station's curtain glass (decision 2179) is its upright panes alone,
+    /// and so is the dome's (decision 2247).
     func testTheirGlass() {
         let sky = Map3DPalette.paneSky
         for full in [true, false] {
@@ -53,7 +53,10 @@ final class Map3DFukuokaLandmarksTests: XCTestCase {
             XCTAssertFalse(panes.isEmpty)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == sky && abs($0.nz) < 0.02 })
         }
-        let dome = Map3DFukuokaDome.registration.model(full: true).vertices
-        XCTAssertFalse(dome.contains { $0.layer == Map3DVertex.curtainGlass || $0.layer == Map3DVertex.floorLines })
+        for full in [true, false] {
+            let panes = Map3DFukuokaDome.registration.model(full: full).vertices.filter { $0.layer != Map3DVertex.plain }
+            XCTAssertFalse(panes.isEmpty)
+            XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == sky && abs($0.nz) < 0.7 })
+        }
     }
 }

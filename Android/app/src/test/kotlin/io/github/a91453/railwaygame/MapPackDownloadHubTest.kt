@@ -567,6 +567,7 @@ class MapPackDownloadHubTest {
         PackDownloadErrorKind.CHECK_FAILED to setOf("TOO_LARGE", "WRONG_SIZE", "WRONG_SHA256", "BAD_PACK", "BAD_ANCHORS", "BAD_ARCHIVE"),
         PackDownloadErrorKind.SERVER_BUSY to setOf("HTTP_STATUS"),
         PackDownloadErrorKind.WRITE_FAILED to setOf("STORAGE"),
+        PackDownloadErrorKind.CONFIRMATION_UNAVAILABLE to setOf("CONFIRMATION_UNAVAILABLE"),
         PackDownloadErrorKind.NOT_OFFERED to setOf("NOT_IN_MANIFEST", "UNKNOWN_FOLDER"),
         PackDownloadErrorKind.BUILT_IN to setOf("BUNDLED_IN_APK"),
         PackDownloadErrorKind.ALREADY_RUNNING to setOf("ALREADY_INSTALLING"),

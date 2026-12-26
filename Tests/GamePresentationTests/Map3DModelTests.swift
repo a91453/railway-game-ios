@@ -117,8 +117,9 @@ final class Map3DModelTests: XCTestCase {
                 guard let index = pack.index(of: name) else { return XCTFail(name) }
                 let model = pack.models[index]
                 XCTAssertEqual(model.vertices.count % 3, 0)
-                // Decision 410: a cab within 4,000 triangles, a middle car 2,000.
-                XCTAssertTrue((100...(name.hasSuffix("-cab") ? 4_000 : 2_000)).contains(model.triangleCount), "\(name): \(model.triangleCount) triangles")
+                // Decision 410: a cab within 4,000 triangles, a middle car 2,000;
+                // decision 2246: 2,700, the shared bogies and equipment 844 at most.
+                XCTAssertTrue((100...(name.hasSuffix("-cab") ? 4_000 : 2_700)).contains(model.triangleCount), "\(name): \(model.triangleCount) triangles")
                 XCTAssertEqual(model.length, style.length, accuracy: 0.5, name)
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, "\(name) stands on the rail")
                 // The roof and its boxes (decision 410: a high-speed car's

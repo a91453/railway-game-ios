@@ -80,10 +80,17 @@ final class Map3DLandmarkColoursTests: XCTestCase {
         try check("registered", hall.latitude, hall.longitude, colours: colours(hall.model(full: true))) {
             $0.addHongKongLandmarks(frame: $1).contains(hall.id)
         }
-        let roundhouse = Map3DTaipeiLandmark.changhuaRoundhouse
-        try check("Taipei's", roundhouse.latitude, roundhouse.longitude,
+        let tower = Map3DTaipeiLandmark.shinKongLifeTower
+        try check("Taipei's", tower.latitude, tower.longitude, colours: colours(tower.model(full: true))) {
+            $0.addTaipeiLandmarks(frame: $1)[tower] != nil
+        }
+        // The parked locomotives with it (decision 581).
+        let roundhouse = Map3DChanghuaRoundhouse.registration
+        try check("with its locomotives", roundhouse.latitude, roundhouse.longitude,
                   colours: colours(roundhouse.model(full: true)).union(colours(Map3DRoundhouseStock.model(full: true)))) {
-            $0.addTaipeiLandmarks(frame: $1)[roundhouse] != nil
+            $0.addHongKongLandmarks(frame: $1)
+            $0.addRoundhouseStock(frame: $1)
+            return $0.state.landmarks.placedGround[roundhouse.id] != nil
         }
         // A pier has its timber ramp too, the pavilion its stone base.
         for landmark in Map3DSunMoonLandmark.all where landmark.model != .boat {

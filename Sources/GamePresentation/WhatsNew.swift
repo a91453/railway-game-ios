@@ -39,6 +39,82 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 182 (0.8.0 Blueprint, Trip Challenge, Opening Festival & 5-Region 2.0 Fleet/Landmark Wave): Blueprint mode (1917), Trip Challenge (1915), Network Timelapse (1916), Opening Festival 1/7-1/31 (2173); Japan smooth-nose 2.0 trains (500 series 2169, 281 Haruka 2240, Nankai Rapi:t 2190, Kintetsu Hinotori 2228, JR Kyushu 787 2206 & 885 2154); Metro sliding-door 2.0 trains (Taipei C381 2245, MTR Q-Train 2239, MTR East Rail R-Train 2251); Taiwan 2.0 stations & landmarks (Taichung HSR complex 2244, Zuoying HSR 2235, Yilan Station 2222, Fo Guang Shan 2211, Chihkan Tower 2189, Dragon & Tiger Pagodas 2198); Hong Kong 2.0 (Wong Tai Sin 2243, Chi Lin Nunnery & Coastal Defence 2247, Cultural Centre 2231, Clock Tower 2220, Tsui Sing Lau 2130); Kyushu 2.0 (Hakata 2179, Yufuin 2226, Sendai 2225, Izumi 2234, Fukuoka Dome & Oka Castle 2247, Nakatsu Castle 2160, Isahaya Meganebashi 2158); Kansai 2.0 (Horyuji 2155, Saidaiji 2233, Kansai Airport Sky Gate Bridge 2236); Rovaniemi 2.0 (Santa Claus Village 2147, Ounaskoski Bridge 2162, Kemijärvi Station 2247); fixes (2167, 2168, 2183, 2205, 2237, berth-behind-ending-train, overview-first-pack, overview-map-parts).
+        Entry(
+            id: "2026-12-26-182",
+            items: [
+                Line(
+                    english: "Blueprint mode lets you sketch tracks, stations and lines on the 2D map, check budget and warnings, and build all at once.",
+                    chinese: "2D 地圖新增藍圖模式：先畫軌道、車站與路線、看預算與提醒，再一次全部興建。"
+                ),
+                Line(
+                    english: "Trip Challenge: drive several stops in a row in 3D and earn an S to C grade for the whole run.",
+                    chinese: "新增 3D 連跑挑戰：連續手動開好幾站，完成整趟拿下 S 到 C 評級。"
+                ),
+                Line(
+                    english: "Opening Festival runs 7 to 31 January: finish three missions for badges, fireworks and a navy-and-gold livery.",
+                    chinese: "1/7 到 1/31 舉辦開業紀念祭：完成三項任務，拿徽章、放煙火並解鎖深藍金腰帶塗裝。"
+                ),
+                Line(
+                    english: "Network Timelapse plays back how your railway grew day by day with milestones and clearance overlays.",
+                    chinese: "新增路網縮時回顧：按日期播放鐵道擴張歷程，附成長摘要卡與淨空檢視。"
+                ),
+                Line(
+                    english: "New smooth-nose 3D trains in Japan: 500 series Shinkansen, JR West 281 Haruka, Nankai Rapi:t, Kintetsu Hinotori and JR Kyushu 787.",
+                    chinese: "日本流線列車全面翻新：新幹線 500 系、281 系 HARUKA、南海 Rapi:t、近鐵火之鳥與九州 787 系。"
+                ),
+                Line(
+                    english: "Metro fleets rebuilt with sliding doors: Taipei Metro C381, Hong Kong Urban Line Q-Train and East Rail Line R-Train.",
+                    chinese: "捷運與港鐵滑門新車上線：台北捷運 C381、港鐵市區綫 Q-Train 與東鐵綫 R-Train（含頭等黃門）。"
+                ),
+                Line(
+                    english: "Taiwan stations in 3D: Taichung HSR–TRA–MRT complex, Zuoying HSR–TRA complex, and Yilan Station with Diudiudang Forest.",
+                    chinese: "台灣新車站：高鐵臺中三鐵共構、高鐵左營與新左營站，以及宜蘭車站與對街丟丟噹森林。"
+                ),
+                Line(
+                    english: "Southern Taiwan landmarks rebuilt: Fo Guang Shan Buddha Museum with eight pagodas, Chihkan Tower garden and Dragon & Tiger Pagodas.",
+                    chinese: "南台灣全園區翻新：高雄佛光山佛陀紀念館八塔、臺南赤崁樓全園與蓮池潭龍虎塔。"
+                ),
+                Line(
+                    english: "Hong Kong 3D landmarks: Wong Tai Sin, Chi Lin Nunnery, Coastal Defence Museum, Cultural Centre, Clock Tower and Tsui Sing Lau.",
+                    chinese: "香港 2.0 地標大集合：黃大仙祠、志蓮淨苑與南蓮園池、海防博物館、文化中心、尖沙咀鐘樓與屏山聚星樓。"
+                ),
+                Line(
+                    english: "Kyushu stations and landmarks: Hakata, Yufuin, Sendai and Izumi Stations, plus Fukuoka Dome, Oka Castle, Nakatsu Castle and Meganebashi.",
+                    chinese: "九州大補水：博多、由布院、川內、出水四座車站，加上福岡巨蛋、岡城跡、中津城與諫早眼鏡橋。"
+                ),
+                Line(
+                    english: "Kansai additions: Horyuji's western precinct, Saidaiji Temple in Nara, and the double-deck Kansai Airport Sky Gate Bridge.",
+                    chinese: "京阪神新增奈良法隆寺西院伽藍、西大寺全園區，以及公路在上鐵路在下的關西機場聯絡橋。"
+                ),
+                Line(
+                    english: "Rovaniemi on the 3D map: rebuilt Santa Claus Village with the Arctic Circle line, double-deck Ounaskoski Bridge and Kemijärvi Station.",
+                    chinese: "羅瓦涅米三連發：聖誕老人村與北極圈白線全翻新、歐納斯公鐵雙層橋與終點凱米耶爾維車站。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Edge stations on overseas maps draw full ridership, and moving a line to another platform updates transfer routes right away.",
+                    chinese: "海外地圖邊緣車站不再少客；調整路線停靠月台後，旅客立刻依新轉乘時間重選路徑。"
+                ),
+                Line(
+                    english: "Copying a line keeps its code and dwell time; late trains obey curve limits after holds, and load charts show riders with network routing off.",
+                    chinese: "複製路線會保留代碼與停站時間；誤點再開守彎道限速；關閉跨線路徑時載客圖正常顯示。"
+                ),
+                Line(
+                    english: "Kyoto's Togetsukyo Bridge stands above the river again, and roads meet the decks of 3D landmark bridges cleanly.",
+                    chinese: "京都渡月橋回到河面上不沉水，3D 地標橋兩端馬路也與橋面平順接齊。"
+                ),
+                Line(
+                    english: "With block signals on, a train behind one ending its run now takes a free platform right away instead of waiting.",
+                    chinese: "開閉塞號誌時，前車在月台收班，後車會立刻改進其他空月台不再乾等。"
+                ),
+                Line(
+                    english: "Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.",
+                    chinese: "大阪或福岡開局的路網全覽直接涵蓋全區並補齊離線底圖；日文介面顯示日文地名。"
+                ),
+            ]
+        ),
         // 181 (0.8.0 New Year & 5-Region Landmark Grand Slam): New Year fireworks 12/26-1/6 (2013); 3D compass (1997), sleigh responsiveness (2016), postcard Network Records (2011), offline Network Overview geography, Taiwan streetscape (2000), smoother long 3D ride adaptive quality (2001); Taiwan landmarks & stations: Kaohsiung Main Station cloud canopy (2003), Old Takao Station (2042), Formosa Boulevard always-on entrances (1998), Taipei 4 historic gates (1953/2010/2026/2033), National Taiwan Museum (1961), Taoyuan Main Library & Fort San Domingo (1974), Hsinchu City God & Dajia Jenn Lann (1958), Taichung Prefectural Hall (2004), Beigang Chaotian, Lugang Folk Arts, Tainan Great South Gate, National Stadium & Great Harbor Bridge (2002); Kansai Wave I 35+ landmarks & stations (Kiyomizu-dera, Fushimi Inari, Yasaka, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu, Umekoji Roundhouse, Todaiji, Heijo Suzakumon & Audience Hall, Shitennoji, Sumiyoshi, Osaka Central Public Hall, Kyocera Dome, Hanazono Rugby Stadium, Kishiwada, Kyoto Racecourse, Shimamoto Distillery, Rinku Gate Tower, Umeda/Hirakata/Kobe big wheels, Kobe/Maibara/Wakayamashi Stations, Hikone/Wakayama/Amagasaki Castles, Kobe Maritime Museum, Minatogawa/Ikuta/Nishinomiya Shrines); Kyushu/Yamaguchi: rebuilt Kumamoto Castle (2118) & Suizenji Garden (2122), Nagasaki Sofukuji & Suwa Shrine (1987), Tokuyama Station (2129); Hong Kong: Science Park Golden Egg (2146), Hong Kong Railway Museum (2133); Rovaniemi: Kemijärvi church & 1774 bell tower (2132); fixes: map-specific data-source credits (2065), Nankai Airport Line shared platform at Rinku Town.
         Entry(
             id: "2026-12-25-181",

@@ -24,7 +24,7 @@ class DepotTracesGroundAndTokyoEnginesTest {
             .first { it.resolve("Sources/GamePresentation").isDirectory }.resolve("Sources/GamePresentation")
         for ((name, hash) in mapOf(
             "RealLineDepotTraces" to "4514bcc1ed5c2877e61905e73a4e8148d36e6edb2b13807d436b1f0613b88913",
-            "RealWorldDemoGround" to "654b6ece74d19daf88e3dc3111ae5717f81b1b7cf1075c8e5f69b5df308276aa",
+            "RealWorldDemoGround" to "2dc433292e4fc35bad059f5fcd8558fe6d45971ad921d9cc63af83e82a54948e",
             "TokyoWave12WiringSpec" to "e709fffd15a81818635813e40d75c1bababd128046053677ff1d9a545be49fa1",
         )) assertEquals(name, hash, sha(root.resolve("$name.swift").readBytes()))
     }

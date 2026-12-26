@@ -188,7 +188,16 @@ internal object RealWorldDemoGroundEngine {
                 if (conflicts.isNotEmpty()) {
                     val surface = conflicts.filter { it.band.onGround }
                     val over = conflicts.filter { q.sunk && it.band.high == Double.POSITIVE_INFINITY }
-                    kept.removeAll(surface.ifEmpty { over.ifEmpty { conflicts } }.toSet())
+                    // Decision 2236: of a landmark's deck and what is beside it,
+                    // the other's: a viaduct comes down to the bridge.
+                    val besideDeck = conflicts.filter { it.band.rail == null }
+                    val first = when {
+                        surface.isNotEmpty() -> surface
+                        besideDeck.isNotEmpty() && besideDeck.size < conflicts.size -> besideDeck
+                        over.isEmpty() || over.size == conflicts.size -> conflicts
+                        else -> over
+                    }
+                    kept.removeAll(first.toSet())
                     continue
                 }
                 val nearest = runs.indices.filterNot { it in tunnels }.minByOrNull {

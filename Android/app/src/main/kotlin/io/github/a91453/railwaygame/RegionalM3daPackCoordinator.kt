@@ -28,6 +28,13 @@ internal sealed interface RegionalPackState {
 
     data object CheckingSpace : RegionalPackState
 
+    /**
+     * Decision 2250: Play holds the pack back until the player has a say
+     * ([RegionalM3daPackCoordinator.requestConfirmation]). No byte comes
+     * meanwhile; with [PackConfirmationReason.WAITING_FOR_WIFI] it goes on by itself on Wi-Fi.
+     */
+    data class AwaitingConfirmation(val reason: PackConfirmationReason) : RegionalPackState
+
     /** The pack and its anchors together; [totalBytes] is negative while it is not known. */
     data class Downloading(val downloadedBytes: Long, val totalBytes: Long) : RegionalPackState
 
@@ -85,6 +92,10 @@ internal class RegionalM3daPackCoordinator(
     /** One download. */
     private class Run(val share: PackSpaceReservationLedger.Share) {
         lateinit var job: Job
+
+        /** Set before [job] is cancelled for another reason than the player's word: how it then ends. */
+        @Volatile
+        var failure: RegionalPackState.Failed? = null
     }
 
     private val installer = RegionalM3daPackInstaller(packRoot, transport)
@@ -171,8 +182,42 @@ internal class RegionalM3daPackCoordinator(
         synchronized(running) {
             if (running.remove(pack, run)) {
                 run.share.release()
-                states.getValue(pack).value = end
+                states.getValue(pack).value = run.failure?.takeIf { end is RegionalPackState.Cancelled } ?: end
             }
+        }
+    }
+
+    /**
+     * Decision 2250: opens Play's dialog for [pack], which waits for the player
+     * ([RegionalPackState.AwaitingConfirmation]). Play asks about every pack that
+     * waits, so the answer goes to [confirmationAnswered] and not to one pack. `false`
+     * when it does not wait, or when the dialog could not be opened: the download is
+     * then over, as [RegionalPackInstallProblem.CONFIRMATION_UNAVAILABLE],
+     * and may be tried again. Call on the main thread.
+     */
+    fun requestConfirmation(pack: RegionalM3daPack): Boolean {
+        val delivery = playAssetDelivery ?: return false
+        if (states.getValue(pack).value !is RegionalPackState.AwaitingConfirmation) return false
+        if (delivery.showConfirmation()) return true
+        // Meanwhile it may have gone on by itself.
+        val isWaiting = synchronized(running) {
+            (states.getValue(pack).value is RegionalPackState.AwaitingConfirmation).also {
+                if (it) running[pack]?.failure = RegionalPackState.Failed(RegionalPackInstallProblem.CONFIRMATION_UNAVAILABLE)
+            }
+        }
+        if (isWaiting) cancel(pack)
+        return false
+    }
+
+    /**
+     * Decision 2250: what the player answered in Play's dialog. Accepted, each download goes
+     * on as Play reports it. Refused or closed, every one that still waits is cancelled,
+     * and may be started again.
+     */
+    fun confirmationAnswered(accepted: Boolean) {
+        if (accepted) return
+        for ((pack, state) in states) {
+            if (state.value is RegionalPackState.AwaitingConfirmation) cancel(pack)
         }
     }
 
@@ -243,11 +288,16 @@ internal class RegionalM3daPackCoordinator(
                     true
                 } else {
                     when (status) {
-                        PlayAssetPackStatus.Pending,
-                        PlayAssetPackStatus.WaitingForWifi,
-                        PlayAssetPackStatus.RequiresUserConfirmation,
-                        -> {
+                        PlayAssetPackStatus.Pending -> {
                             state.value = RegionalPackState.CheckingSpace
+                            false
+                        }
+                        PlayAssetPackStatus.WaitingForWifi -> {
+                            state.value = RegionalPackState.AwaitingConfirmation(PackConfirmationReason.WAITING_FOR_WIFI)
+                            false
+                        }
+                        PlayAssetPackStatus.RequiresUserConfirmation -> {
+                            state.value = RegionalPackState.AwaitingConfirmation(PackConfirmationReason.PLAY_PERMISSION)
                             false
                         }
                         is PlayAssetPackStatus.Downloading -> {
