@@ -153,8 +153,8 @@ final class Map3DOunaskoskenSiltaTests: XCTestCase {
         }
     }
 
-    /// The height is this bridge's alone: no other structure of any map has
-    /// one, and the track of the line's other bridges and of the map's other
+    /// The height is this bridge's: no other structure of any map has one but
+    /// Sky Gate Bridge R's, and the track of the line's other bridges and of the map's other
     /// line is where it was.
     func testNoOtherBridgeMoves() throws {
         var count = 0
@@ -163,8 +163,13 @@ final class Map3DOunaskoskenSiltaTests: XCTestCase {
             let structures = try RealRailStructures(data: Data(contentsOf: file)).structures
             count += structures.count
             let held = structures.filter { $0.rail != nil }
-            XCTAssertEqual(held.count, file.path.contains("rovaniemi") ? 1 : 0, file.path)
-            for one in held { XCTAssertEqual(try XCTUnwrap(one.rail), Double(Self.rails - Map3DScene.railLift), accuracy: 0.001) }
+            // Decision 2236: and Sky Gate Bridge R's, JR's two (`Map3DSkyGateBridgeTests`).
+            let isKansai = file.path.contains("MapPacks/kansai")
+            XCTAssertEqual(held.count, isKansai ? 2 : file.path.contains("rovaniemi") ? 1 : 0, file.path)
+            for one in held {
+                XCTAssertEqual(one.system, isKansai ? Map3DSkyGateBridge.system : "vr")
+                XCTAssertEqual(try XCTUnwrap(one.rail), isKansai ? Map3DSkyGateBridge.trackLevel : Double(Self.rails - Map3DScene.railLift), accuracy: 0.001)
+            }
         }
         XCTAssertGreaterThan(count, 3_000)
         let now = try Self.bought(), then = try Self.bought(before: true)

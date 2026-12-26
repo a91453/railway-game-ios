@@ -955,7 +955,12 @@ struct TrackRise {
                     // viaduct beyond it, the viaduct's (it comes down
                     // sooner; the tunnel stays a tunnel).
                     let overGround = sunk ? clashing.filter { kept[$0].high == .infinity } : []
-                    let first = !onGround.isEmpty ? onGround : overGround.isEmpty || overGround.count == clashing.count ? clashing : overGround
+                    // Decision 2236: of a landmark's deck and what is beside it,
+                    // the other's: a viaduct comes down to the bridge.
+                    let besideDeck = clashing.filter { kept[$0].rail == nil }
+                    let first = !onGround.isEmpty ? onGround
+                        : besideDeck.count < clashing.count && !besideDeck.isEmpty ? besideDeck
+                        : overGround.isEmpty || overGround.count == clashing.count ? clashing : overGround
                     for index in first.reversed() {
                         kept.remove(at: index)
                     }

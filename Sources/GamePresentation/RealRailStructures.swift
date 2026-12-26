@@ -31,7 +31,7 @@ public struct RealRailStructures: Sendable, Equatable {
         public let points: [RealRailways.Coordinate]
         /// Decision 2162: the height its track is laid at, metres over the
         /// map's datum, where a landmark carries it
-        /// (``Map3DLandmarkRailDeck/trackLevel(ofWay:)``).
+        /// (``Map3DLandmarkRailDeck/trackLevel(ofWay:system:)``).
         var rail: Double?
     }
 
@@ -66,7 +66,7 @@ public struct RealRailStructures: Sendable, Equatable {
 
             let structures: [Structure]
         }
-        structures = try JSONDecoder().decode(File.self, from: data).structures.map { structure in
+        structures = try JSONDecoder().decode(File.self, from: data).structures.flatMap { structure -> [Structure] in
             let points = try structure.points.map { point -> RealRailways.Coordinate in
                 guard point.count == 2, (-180...180).contains(point[0]), (-90...90).contains(point[1]) else {
                     throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A structure's point is not [longitude, latitude]"))
@@ -76,7 +76,14 @@ public struct RealRailStructures: Sendable, Equatable {
             guard points.count >= 2 else {
                 throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A structure has fewer than two points"))
             }
-            return Structure(system: structure.system, kind: structure.kind, points: points, rail: structure.way?.id.flatMap(Map3DLandmarkRailDeck.trackLevel(ofWay:)))
+            let rail = structure.way?.id.flatMap { Map3DLandmarkRailDeck.trackLevel(ofWay: $0, system: structure.system) }
+            // Decision 2236: a way that begins on a viaduct on land is only
+            // level from where its landmark begins.
+            if rail != nil, structure.way?.id == Map3DSkyGateBridge.way, let parts = Map3DSkyGateBridge.cut(points) {
+                return [Structure(system: structure.system, kind: structure.kind, points: parts.before),
+                        Structure(system: structure.system, kind: structure.kind, points: parts.on, rail: rail)]
+            }
+            return [Structure(system: structure.system, kind: structure.kind, points: points, rail: rail)]
         }
     }
 

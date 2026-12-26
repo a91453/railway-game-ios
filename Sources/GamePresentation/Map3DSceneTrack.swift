@@ -184,6 +184,8 @@ extension Map3DScene.Builder {
                     trackCover.recordEmbeddedFlush(points)
                 }
             }
+            // Decision 2236: an embankment up to a landmark's deck is its viaduct.
+            let carrier = guideway == nil && isBeforeRailDeck(points, kind: span.kind) ? .viaduct : span.kind
             let lineIndex = state.track.trackLines.count
             // Decision 964: nor over a third rail or a rubber-tyred track.
             if guideway != nil || !effectiveTrack.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
@@ -197,7 +199,7 @@ extension Map3DScene.Builder {
                 state.track.vintageTrackLines[lineIndex] = fast.contains(edge.id)
             }
             // Decision 2162: on a landmark's deck, the masts stand on that.
-            state.track.trackLines.append((points, isOnRailDeck(points) ? .bridge : span.kind))
+            state.track.trackLines.append((points, isOnRailDeck(points) ? .bridge : carrier))
             // Decision 1352: route enabled quad-track main spans into the
             // shared DC 1,500 V portal overhead builder.
             if let quadMember, guideway == nil, quadMember.group.overheadEnabled {
@@ -224,7 +226,7 @@ extension Map3DScene.Builder {
                 }
             } else {
                 for piece in Self.pieces(of: points) {
-                    addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: effectiveTrack, gauges: gauges)
+                    addTrackPiece(piece, kind: carrier, viaduct: viaduct, guideway: guideway, track: effectiveTrack, gauges: gauges)
                 }
             }
         }
@@ -367,6 +369,17 @@ extension Map3DScene.Builder {
         case _ where isOnDeck:
             // Its sleepers in the model's ballast, as on the track either
             // side of the bridge.
+            // Decision 2236: or, on a deck with none, on a bed of its own down
+            // to the model's floor, whatever lies under its rails.
+            if let deck = railDeck(under: line), let floor = deck.floor {
+                let isBallast = track == .ballast
+                mesh(at: middle) {
+                    $0.addRibbon(along: line, width: Self.bedTop, lift: -Self.bedDrop, depth: deck.rails - Self.bedDrop - floor + 0.05,
+                                 top: isBallast ? Map3DPalette.ballast : Map3DPalette.concrete, side: Map3DPalette.concrete,
+                                 topPaint: isBallast ? Self.ballast : Self.concrete, sidePaint: Self.concrete)
+                }
+                break
+            }
             guard track == .ballast else { break }
             mesh(at: middle) {
                 $0.addRibbon(along: line, width: Self.bedTop, lift: -PlacedRailDeck.bed, depth: 0.15, top: Map3DPalette.ballast, side: Map3DPalette.ballast,

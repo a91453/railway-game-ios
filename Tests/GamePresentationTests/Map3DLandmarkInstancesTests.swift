@@ -3,7 +3,8 @@
 import XCTest
 
 /// Decision 1989: the 54 pieces of the two long truss bridges and Fo Guang
-/// Shan's eight pagodas drawn as instances of six shared meshes
+/// Shan's eight pagodas (and decision 2236: Sky Gate Bridge R's truss,
+/// `Map3DSkyGateBridgeTests`) drawn as instances of seven shared meshes
 /// (``Map3DLandmarkPrototypes``), standing and looking as their copies in
 /// the chunks did, at a fraction of the memory.
 final class Map3DLandmarkInstancesTests: XCTestCase {
@@ -67,16 +68,18 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
         }.sorted { $0.lexicographicallyPrecedes($1) }
     }
 
-    /// Six shared meshes, near and far, each the model itself and one the
+    /// Seven shared meshes, near and far, each the model itself and one the
     /// instanced vertex stage draws as the chunk's own does.
     func testThePrototypes() throws {
         let prototypes = Map3DLandmarkPrototypes.all
-        XCTAssertEqual(prototypes.map(\.name), ["tw-xiluo-span", "tw-xiluo-end", "tw-xiluo-pier", "tw-dashu-span", "tw-dashu-pier", "fgs-pagoda"])
+        XCTAssertEqual(prototypes.map(\.name), ["tw-xiluo-span", "tw-xiluo-end", "tw-xiluo-pier", "tw-dashu-span", "tw-dashu-pier", "fgs-pagoda",
+                                                  "jp-skygate-truss-span"])
         for prototype in prototypes {
             XCTAssertTrue(prototype.instanceable, prototype.name)
             let bridge = Map3DTrussBridge.allCases.first { $0.pieces.contains { $0.model == prototype.name } }
             for (mesh, full) in [(prototype.near, true), (prototype.far, false)] {
-                let model = try bridge?.model(prototype.name, full: full) ?? XCTUnwrap(Self.pagodas.first).model(full: full)
+                let model = try bridge?.model(prototype.name, full: full)
+                    ?? (prototype.name.hasPrefix("jp-skygate") ? Map3DSkyGateBridge.model(prototype.name, full: full) : XCTUnwrap(Self.pagodas.first).model(full: full))
                 XCTAssertEqual(mesh.indices, model.indices, prototype.name)
                 XCTAssertEqual(mesh.vertices.map(\.color), model.vertices.map(\.color), "\(prototype.name): its own colours, not the look's")
                 XCTAssertTrue(mesh.vertices.allSatisfy(Map3DCityKitPrototypes.Prototype.drawnByInstance), prototype.name)
