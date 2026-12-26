@@ -201,7 +201,7 @@ struct TrainControls: View {
                     HStack(spacing: 4) {
                         Image(systemName: "plus")
                             .font(.caption.weight(.bold))
-                        Text("Buy · \(session.world.economy.costs.train.moneyText)")
+                        Text("Buy · \(session.world.chargedCosts.train.moneyText)")
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                     }
@@ -214,7 +214,7 @@ struct TrainControls: View {
                 .frame(minHeight: 44)
             }
             .buttonStyle(ThemeProminentButtonStyle())
-            .accessibilityLabel(Text(verbatim: session.language.text("Buy a train for \(session.world.economy.costs.train.moneyText)", "花 \(session.world.economy.costs.train.moneyText) 購買列車")))
+            .accessibilityLabel(Text(verbatim: session.language.text("Buy a train for \(session.world.chargedCosts.train.moneyText)", "花 \(session.world.chargedCosts.train.moneyText) 購買列車")))
             // The step that asks for it keeps the card off it.
             .tutorialTarget(.buyTrain)
         }

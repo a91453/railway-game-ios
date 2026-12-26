@@ -1103,8 +1103,9 @@ extension GameSession {
             message = StatusMessage(kind: .failure, text: language.text("Tap the track to remove.", "請點選要拆除的軌道。"))
             return
         }
-        let removed = perform(.removeTrack(id)) { _, _, _ in
+        let removed = perform(.removeTrack(id)) { _, before, after in
             language.text("Removed \(id.displayText(in: language).lowercased()).", "已拆除\(id.displayText(in: language))。")
+                + after.misbuildRefundText(since: before, in: language)
         }
         if removed != nil {
             networkEdgePoint = nil

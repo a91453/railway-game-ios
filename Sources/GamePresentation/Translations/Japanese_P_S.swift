@@ -55,7 +55,10 @@ Pay {0}	{0}を支払う
 Payback period	投資回収期間
 Payback takes more than 20 years.	投資回収に20年以上かかります。
 Pays back in about {0} days	約{0}日で回収
+Pays {0}	達成で {0}
 Pays {0} when due	期日に{0}支払い
+Pays {0}% of each day's loss, up to {1} in all	毎日の赤字の{0}%を補助、合計で最大 {1}
+Pays {0}% of the price of the clean trains bought for it, {1} to {2}	このために買った低排出車両の価格の{0}%、{1}〜{2}
 Peace Memorial Day	和平記念日
 Peak	ピーク
 Peak Tram car (2022)	ピークトラムの車両（2022年）
@@ -214,6 +217,7 @@ Public holidays raise demand on every line, announced a week ahead. Rain lowers 
 Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
 Puli Winery	埔里酒造
 Punctuality	定時率
+Punctuality bonuses so far {0}	定時運行ボーナスの累計 {0}
 Punctuality goal	定時の目標
 Purchase for {0}	{0}で購入
 Purchase restored. Every region is open.	購入を復元しました。すべての地域が開放されています。
@@ -340,6 +344,8 @@ Reference photograph	参考写真
 Reference train · {0}	参考車両・{0}
 Refined Japanese railway terminology and regional IC card labels, added a tutorial skip resume hint, and fixed horizontal photo bar and save summary edge cases.	メニューの日本語鉄道用語と地域別ICカード表記を整え、チュートリアル省略後の再開案内を追加し、横向き写真バーやセーブ概要の境界処理を修正しました。
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
+Refund for building by mistake	建て間違いの返金
+Refund within (game time)	返金の期限（ゲーム内時間）
 Regional examples only. Speeds and distances are game estimates.	この地域の代表例です。速度と距離はゲーム内の試算値です。
 Regional sight limit {0} km/h	この地域の見通し運転の上限 {0} km/h
 Registered Man-made Slopes	登録人工斜面
@@ -545,6 +551,7 @@ Run {0} trains	{0}本運行する
 Run {0} {1}, every {2} min (the others go to no line)	{0}本運行、{2}分間隔（残りは路線外へ）
 Run-ahead margin {0} s · Extra wait {1} s	先行余裕 {0}秒・追加待ち時間 {1}秒
 Running	運行中
+Running and upkeep	運行と維持
 Running cost {0} a day	運行費 1日{0}
 Running costs	運行費用
 Running costs paid	運行費の支払
@@ -559,6 +566,7 @@ Runs as its line is planned.	路線の設定どおりに走ります。
 Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.	実際のダイヤ通りに全便運行します。始発や終電を動かすと、最も早い便や遅い便を運休にできます。ほかの便の時刻は変わりません。
 Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
+Rural branch subsidy	地方支線の運行補助
 Rurikoji Five-storied Pagoda	瑠璃光寺五重塔
 Rush {0}	ラッシュ {0}
 S	南
@@ -576,6 +584,7 @@ Sakurajima	桜島
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
+Sandbox, no costs	サンドボックス（費用なし）
 Sandiao Cape Lighthouse	三貂角灯台
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa Claus Village	サンタクロース村
@@ -724,6 +733,7 @@ Service tracks	種別ごとの走行線
 Set First & Last Train	始発と終電を設定
 Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
+Set the prices, the income and the refund yourself.	費用・収入・返金を自分で決めます。
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。
 Sets outbound and inbound melodies for this line; station overrides take priority.	この路線の往路と復路の発車メロディを設定します。駅の個別設定が優先されます。
 Sets the camera up again by the track, ahead of where the train is now.	いまの列車の位置より前方の線路脇に、カメラを据え直します。

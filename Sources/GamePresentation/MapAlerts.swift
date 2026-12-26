@@ -311,13 +311,13 @@ public struct MapAlertNavigationIntent: Equatable, Sendable {
     public let cashShortfall: Money
 
     fileprivate enum Quote: Equatable, Sendable {
-        case expansion(StationExpansion)
+        case expansion(StationExpansion, price: Money)
         case staffing(LineStaffingPlan)
         case additionalTrains(LineTrainShortfall)
 
         var price: Money {
             switch self {
-            case .expansion(let step): step.price
+            case .expansion(_, let price): price
             case .staffing(let plan): plan.cost
             case .additionalTrains(let shortage): shortage.cost
             }
@@ -325,7 +325,7 @@ public struct MapAlertNavigationIntent: Equatable, Sendable {
 
         func title(in language: DisplayLanguage) -> String {
             switch self {
-            case .expansion(let step): step.title(in: language)
+            case .expansion(let step, _): step.title(in: language)
             case .staffing(let plan): language.text("Every \(plan.headway) min", "每 \(plan.headway) 分")
             case .additionalTrains(let shortage): shortage.title(in: language)
             }
@@ -369,7 +369,9 @@ extension MapAlert {
             if case .insolvency = kind { return .init(.loans(station), at: stop.location, in: world) }
             if case .materialsShort = kind { return .init(.station(station, .freight), at: stop.location, in: world) }
             let step = world.nextStationExpansion(of: station)
-            return .init(.station(station, .riders), at: stop.location, in: world, quote: step.map { .expansion($0) })
+            return .init(.station(station, .riders), at: stop.location, in: world, quote: step.map {
+                .expansion($0, price: world.ruleModifiers.constructionCost($0.price))
+            })
         case .lineWithoutTrains(let id), .lineLosingMoney(let id):
             guard let line = world.line(id: id), let first = line.stops.first,
                   let stop = world.station(id: first) else { return nil }

@@ -154,6 +154,12 @@ extension GameWorld {
         tourism != nil
     }
 
+    /// What a level of a souvenir shop costs now (decision 2257: by the
+    /// world's rules).
+    var souvenirShopPrice: Money {
+        ruleModifiers.constructionCost(Money(Tourism.souvenirCost))
+    }
+
     /// The sights for the tourism panel, the best rated first; with
     /// `visitors`, each with its official count of a year (decision 724).
     public func attractionRows(in language: DisplayLanguage, visitors: SightVisitors? = nil) -> [AttractionRow] {
@@ -169,13 +175,14 @@ extension GameWorld {
             if sight.souvenir < Tourism.maximumSouvenirLevel {
                 let next = sight.withSouvenir(level: sight.souvenir + 1)
                 let after = status == .ok ? touristsExpected(for: next, onDay: day) : 0
-                let cost = Money(Tourism.souvenirCost)
-                let revenue = Tourism.shopRevenue(tourists: after, level: next.souvenir)
+                let cost = souvenirShopPrice
+                let revenue = ruleModifiers.revenue(Tourism.shopRevenue(tourists: after, level: next.souvenir))
+                let upkeep = ruleModifiers.maintenanceCost(Money(Tourism.souvenirCost * Int64(next.souvenir) * Tourism.upkeepPerDay / 100_000))
                 offer = ShopOffer(
                     cost: cost, canAfford: economy.canAfford(cost),
                     preview: language.text(
-                        "\(starsText(of: sight)) → \(starsText(of: next)); about \(today) → \(after) tourists today and \(revenue.moneyText) a day in the shop (upkeep \(Money(Tourism.souvenirCost * Int64(next.souvenir) * Tourism.upkeepPerDay / 100_000).moneyText)).",
-                        "\(starsText(of: sight)) → \(starsText(of: next))；今天觀光客約 \(today) → \(after) 人，名產店每天約收 \(revenue.moneyText)（維護 \(Money(Tourism.souvenirCost * Int64(next.souvenir) * Tourism.upkeepPerDay / 100_000).moneyText)）。"
+                        "\(starsText(of: sight)) → \(starsText(of: next)); about \(today) → \(after) tourists today and \(revenue.moneyText) a day in the shop (upkeep \(upkeep.moneyText)).",
+                        "\(starsText(of: sight)) → \(starsText(of: next))；今天觀光客約 \(today) → \(after) 人，名產店每天約收 \(revenue.moneyText)（維護 \(upkeep.moneyText)）。"
                     )
                 )
             }
@@ -306,10 +313,11 @@ extension GameSession {
     /// Builds the next level of sight `id`'s souvenir shop.
     public func investInSouvenirShop(of id: AttractionID) {
         guard let sight = world.attraction(id: id) else { return }
+        let price = world.souvenirShopPrice
         perform(.investInSouvenirShop(id)) { _, _, _ in
             language.text(
-                "\(sight.englishName) has a souvenir shop of level \(sight.souvenir + 1) for \(Money(Tourism.souvenirCost).moneyText).",
-                "\(sight.name)的名產店升到 \(sight.souvenir + 1) 級，花費 \(Money(Tourism.souvenirCost).moneyText)。"
+                "\(sight.englishName) has a souvenir shop of level \(sight.souvenir + 1) for \(price.moneyText).",
+                "\(sight.name)的名產店升到 \(sight.souvenir + 1) 級，花費 \(price.moneyText)。"
             )
         }
     }

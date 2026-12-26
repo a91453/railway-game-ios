@@ -395,6 +395,12 @@ struct CompanyRankSection: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityIdentifier("goals.uncounted")
+            } else if session.world.ruleModifiers.easesTheGame {
+                // Decision 2257: nor is one with easier money rules.
+                Text(verbatim: GameEconomy.easedRulesUncountedText(in: language))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityIdentifier("goals.uncounted")
             } else if let rank {
                 // Decision 224 (1C): the titles as a line, the company's
                 // train where it stands.
@@ -472,13 +478,19 @@ struct CompanyRankSection: View {
                     }
                     .accessibilityIdentifier("goals.nextTown")
                 }
-                if let achievements, session.world.economy.unlimitedFunds {
-                    // Decision 200: the entry is greyed and says why.
+                if let achievements, session.world.moneyRulesCountNoFeats {
+                    // Decision 200: the entry is greyed and says why; since
+                    // decision 2257 for easier money rules too.
                     Label {
-                        Text(verbatim: language.text(
-                            "Achievements \(achievements.count)/\(Achievement.all.count): not counted with unlimited funds",
-                            "成就 \(achievements.count)/\(Achievement.all.count)：資金無限的局不計成就"
-                        ))
+                        Text(verbatim: session.world.economy.unlimitedFunds
+                            ? language.text(
+                                "Achievements \(achievements.count)/\(Achievement.all.count): not counted with unlimited funds",
+                                "成就 \(achievements.count)/\(Achievement.all.count)：資金無限的局不計成就"
+                            )
+                            : language.text(
+                                "Achievements \(achievements.count)/\(Achievement.all.count): not counted with easier money rules",
+                                "成就 \(achievements.count)/\(Achievement.all.count)：收支規則較輕鬆時不計成就"
+                            ))
                     } icon: {
                         Image(systemName: "rosette")
                     }

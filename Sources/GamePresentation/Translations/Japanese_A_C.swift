@@ -39,6 +39,7 @@ A challenge is being played: its goals are judged only for a managed company. Fi
 A challenge's rules are fixed and the same for every player: no holidays, weather, typhoons or fuel spells.	チャレンジのルールは固定で、全プレイヤー共通です：祝日・天気・台風・燃料価格の変動はありません。
 A challenge's rules are fixed: it has no holidays, weather or other events.	チャレンジのルールは固定です：祝日、天気などのイベントはありません。
 A company worth {0}	企業価値{0}
+A contract starts the day after you take it on. What it earns is paid on the 1st of the next month, and missing one costs nothing.	契約は引き受けた翌日から始まります。補助金は翌月1日に入金されます。達成できなくても罰金はありません。
 A crisp 1-bar piano chime plays before each cab announcement while following or driving a passenger train at 10× or slower. Follows Sound Effects and stops immediately if muted, paused, unfollowed, or sped up.	旅客列車の追従または手動運転中（10倍速以下）、車内放送の前に軽やかな1小節ピアノチャイムを鳴らします。効果音設定と音量に従い、消音・一時停止・追従解除・早送り時に即座に停止します。
 A crossing is longer than {0} km: add a pier between.	{0} kmを超える区間があります：間に桟橋を追加してください。
 A day that makes money	黒字の1日
@@ -240,6 +241,7 @@ Achievement unlocked: {0} ({1})	実績解除：{0}（{1}）
 Achievement unlocked: {0} and {1} more	実績解除：{0}ほか{1}件
 Achievements	実績
 Achievements {0}/{1}	実績 {0}/{1}
+Achievements {0}/{1}: not counted with easier money rules	実績 {0}/{1}：収支ルールが易しいため対象外
 Achievements {0}/{1}: not counted with unlimited funds	実績 {0}/{1}：資金無制限では対象外
 Acquire all real lines	マップ上の実在路線をすべて買収
 Acquire every real railway line available for sale on this map.	このマップで買収可能な実在鉄道路線をすべて買収します。
@@ -317,6 +319,7 @@ Airport	空港
 Airport Line	空港線
 Airport MRT Type 1000	空港MRT 1000型
 Airport express	空港特急
+Airport link reward	空港アクセス報奨金
 Airport passengers, flights and destinations	空港の旅客数・便数・就航地
 Airports	空港
 Airports and open land	空港と空地
@@ -630,6 +633,7 @@ Build track first, then choose Station in the building tools and tap the track. 
 Build track joining the line's stations, with a platform at each, and its trains can run.	路線の駅を結ぶ線路を敷き、各駅にホームを造ると列車が走れます。
 Build where I tap	タップで即建設
 Building	建設
+Building and buying	建設と購入
 Building data	Building data
 Building demolished	建物を解体
 Building materials	建材
@@ -640,6 +644,8 @@ Building storeys	建物の階数
 Building upkeep	建物維持費
 Building upkeep, land tax and demolition	建物維持費、地価税、解体費
 Building upkeep, land tax and demolition paid	建物維持費、地価税、解体費の支払
+Building, buying, running and upkeep cost nothing, and fares still come in. Loans are still paid back.	建設・購入・運行・維持がすべて無料になり、運賃収入は入ります。借入金は返済が必要です。
+Building, running and upkeep cost what they usually do.	建設・運行・維持に通常の費用がかかります。
 Building: book value {0} × {1}% (under half full) = {2}	建物：簿価 {0} × {1}%（入居半数未満）= {2}
 Building: book value {0}, in full at half full = {1}	建物：簿価 {0}、入居半数以上で全額 = {1}
 Buildings	建物
@@ -996,6 +1002,9 @@ Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}
 Continue · {0}	続きから · {0}
 Continues existing track	既存の線路を延長
 Continuing a saved game no longer sometimes leaves the loading screen up over the map.	セーブデータを再開した際、読み込み画面がマップ上に残ることがある不具合を修正しました。
+Contract given up. {0}.	契約をやめました。{0}。
+Contract taken on, starting tomorrow. {0}.	契約を引き受けました。明日から始まります。{0}。
+Contract turned down. {0}.	契約を断りました。{0}。
 Contracts	契約
 Contracts and Borrowing…	契約と借入…
 Convenience store	コンビニ
@@ -1067,6 +1076,7 @@ Cutting (−1)	切り通し（−1）
 a few more riders	やや多い
 a fixed 16 km map	16 km固定の地図
 a limited express	特急列車
+a line removed	削除した路線
 a local service	普通列車
 a mix of work	多様な職種
 a new point	新しい地点
@@ -1094,6 +1104,7 @@ add trains to the line	路線に列車を追加
 add {0}	{0}を増設
 after tick	ティック後
 all-stations high-speed rail	高速鉄道（各駅停車タイプ）
+an airport	空港
 arr	着
 assign the train to a line	列車を路線に割り当て
 average use {0}%	平均使用率 {0}%

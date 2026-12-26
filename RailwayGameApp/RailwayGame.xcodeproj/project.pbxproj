@@ -280,6 +280,7 @@
 		AF92C9C88BE3029BAAEC6A23 /* MapButtonsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58125CB8705666FD497C6E13 /* MapButtonsUITests.swift */; };
 		B032E26564844BF9E7344B62 /* melody-felt-74.wav in Resources */ = {isa = PBXBuildFile; fileRef = 76EAC5761205F308AE5E84D1 /* melody-felt-74.wav */; };
 		B0440D353DD982E7ECA1AFBC /* real_buses_Keelung.json in Resources */ = {isa = PBXBuildFile; fileRef = D70569DF2A7B974DC2964234 /* real_buses_Keelung.json */; };
+		B24E3C49811D867C0448EB76 /* GovernmentContractsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1D554C98E4730F8763B70A /* GovernmentContractsSection.swift */; };
 		B254D84D28603B6DF754191E /* real_buses_PingtungCounty.json in Resources */ = {isa = PBXBuildFile; fileRef = 8DBD0CD0D1C1450DD0CFFE9A /* real_buses_PingtungCounty.json */; };
 		B278788B3A4A4880EB077519 /* rail-turnout-01.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 51D684E53A15BCD1884EA737 /* rail-turnout-01.m4a */; };
 		B2E315F0FCFC44707DC846E7 /* whoosh.wav in Resources */ = {isa = PBXBuildFile; fileRef = 58D2ECE334BAC4B7C9744680 /* whoosh.wav */; };
@@ -402,6 +403,7 @@
 		FC698A6F5A2379335FC7CC65 /* NewsLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2E4A53A2F134FC8BD9D4F7 /* NewsLogView.swift */; };
 		FC936165E05580706AC8015F /* ntmc_circular_ridership.json in Resources */ = {isa = PBXBuildFile; fileRef = 60AD430078BC348CA2F99EFB /* ntmc_circular_ridership.json */; };
 		FCACC6D082F78ADFFCC373DB /* departure-e.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 503321E830F0B6D127E92AE9 /* departure-e.m4a */; };
+		FD30DB4BAF206D7BF6626C68 /* WorldRulesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80D3C34B1ACD60571A0740B /* WorldRulesSection.swift */; };
 		FF0593890A5FFD11320358ED /* rail-squeal-int-02.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 9202762735DDBFF775121B10 /* rail-squeal-int-02.m4a */; };
 		FFEF84F63CF8801B104C3067 /* env-urban-bed.m4a in Resources */ = {isa = PBXBuildFile; fileRef = EEFE672F092A2319A9CBA372 /* env-urban-bed.m4a */; };
 /* End PBXBuildFile section */
@@ -476,6 +478,7 @@
 		17DDE7FD43D5C9514F89C9CA /* LinesPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinesPanel.swift; sourceTree = "<group>"; };
 		19CAEB9422AA0A6E9579487E /* run-motor-brake-06.caf */ = {isa = PBXFileReference; path = "run-motor-brake-06.caf"; sourceTree = "<group>"; };
 		1ACC17DC0E166BCC6795AF34 /* tra-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tra-schedule.json"; sourceTree = "<group>"; };
+		1B1D554C98E4730F8763B70A /* GovernmentContractsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GovernmentContractsSection.swift; sourceTree = "<group>"; };
 		1B3A4AFE4C3FEAE576188263 /* run-diesel-idle.caf */ = {isa = PBXFileReference; path = "run-diesel-idle.caf"; sourceTree = "<group>"; };
 		1C6C1FDA849A67753482B535 /* rail-squeal-ext-01.m4a */ = {isa = PBXFileReference; path = "rail-squeal-ext-01.m4a"; sourceTree = "<group>"; };
 		1CEAC255D3FFB54FF35BCF39 /* MapMarkTapUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapMarkTapUITests.swift; sourceTree = "<group>"; };
@@ -692,6 +695,7 @@
 		A7D933E24E26C2077E5BC12A /* RailwayGame.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RailwayGame.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7ED2D129CD02CF28F0AD143 /* rain-cab.caf */ = {isa = PBXFileReference; path = "rain-cab.caf"; sourceTree = "<group>"; };
 		A7FF4913762612E1C28FB88E /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A80D3C34B1ACD60571A0740B /* WorldRulesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldRulesSection.swift; sourceTree = "<group>"; };
 		A92B62C199B3DE4F7602175F /* MapArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapArt.swift; sourceTree = "<group>"; };
 		A9DE94465E1EE177931CD29F /* MapUnlockRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapUnlockRow.swift; sourceTree = "<group>"; };
 		AA99629FC37425F02A383B9F /* melody-bell-78.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-bell-78.wav"; sourceTree = "<group>"; };
@@ -1023,6 +1027,7 @@
 				10CD1930FBBEEDFCB26CC5A3 /* FollowBar.swift */,
 				4E5B19D3B11CAE01ADC9F0A2 /* FrameTimeBenchView.swift */,
 				EA92CA4D96486CF019CFB053 /* GoalsPanel.swift */,
+				1B1D554C98E4730F8763B70A /* GovernmentContractsSection.swift */,
 				BEB483D5847D06BCBC26230C /* HelpView.swift */,
 				903982CCE649E985E784BE87 /* HUDView.swift */,
 				908DF494BE421AA1D9D8EE60 /* InspectorView.swift */,
@@ -1097,6 +1102,7 @@
 				F488A7BFC7F63D86EDB96548 /* TutorialOverlay.swift */,
 				0E01CB29C26C0F92124DEE0C /* TutorialTargets.swift */,
 				3B5995200C877BF409F730A8 /* WhatsNewView.swift */,
+				A80D3C34B1ACD60571A0740B /* WorldRulesSection.swift */,
 				1FC5AEB0936E154EABD2610F /* YearEndReport.swift */,
 				185F8FF9096D2AE9332F7219 /* Map3D */,
 			);
@@ -1813,6 +1819,7 @@
 				6FDAFF341E0A4ECA23966804 /* GameAudio.swift in Sources */,
 				84A1D1C6352E4D84E1A55FB4 /* GameCenterLink.swift in Sources */,
 				E0751BAC4F08ABCE62170267 /* GoalsPanel.swift in Sources */,
+				B24E3C49811D867C0448EB76 /* GovernmentContractsSection.swift in Sources */,
 				4E6FB096EF541BCE135C2911 /* HUDView.swift in Sources */,
 				CA2D393EB1EEDB99A27C093F /* HelpView.swift in Sources */,
 				2250B0EFBAFD1F4B9CC2AE34 /* IAPStoreModel.swift in Sources */,
@@ -1908,6 +1915,7 @@
 				543A1EE337FEC2FCA74B2603 /* TutorialOverlay.swift in Sources */,
 				231927FCE953BD76302D19BE /* TutorialTargets.swift in Sources */,
 				A948AFEE87E21806376AA8C4 /* WhatsNewView.swift in Sources */,
+				FD30DB4BAF206D7BF6626C68 /* WorldRulesSection.swift in Sources */,
 				7044884A77678D3AA560B162 /* YearEndReport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

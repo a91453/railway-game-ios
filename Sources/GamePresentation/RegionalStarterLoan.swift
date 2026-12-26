@@ -203,7 +203,9 @@ public enum RegionalStarterLoan {
             wholeMap: wholeMap,
             currentBalance: world.economy.balance,
             mode: world.accounts.mode,
-            unlimitedFunds: world.economy.unlimitedFunds,
+            // Decision 2257: nor is there anything to borrow for where
+            // nothing costs anything.
+            unlimitedFunds: world.economy.unlimitedFunds || world.ruleModifiers.noCosts,
             isDemo: isDemo
         ) else { return nil }
         guard let loan = try? world.grantStarterTermLoan(principal: plan.principal, years: plan.years) else {

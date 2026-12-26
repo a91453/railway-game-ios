@@ -1263,7 +1263,8 @@ public final class GameLauncher {
     }
 
     /// Unlocks the achievements `session`'s world meets (decision 181),
-    /// unless it is a demo or a game with unlimited funds (decision 200,
+    /// unless it is a demo or a game with unlimited funds or easier money
+    /// rules (decisions 200 and 2257,
     /// read from the world, so a save opened again still counts nothing),
     /// and says so in the game.
     func checkAchievements(of session: GameSession, at date: Date = Date()) {
@@ -1271,7 +1272,7 @@ public final class GameLauncher {
         // 2026-11-14: nor the whole of Taiwan, open from the start, as
         // the map picker says (fair to the maps bought tile by tile).
         // Decision 992: nor a city's map opened whole.
-        guard !session.news.isDemo, session.tutorial == nil, session.lesson == nil, !session.world.economy.unlimitedFunds,
+        guard !session.news.isDemo, session.tutorial == nil, session.lesson == nil, !session.world.moneyRulesCountNoFeats,
               !session.world.isWholeTaiwan, !session.world.wholeMapOpen else { return }
         let facts = AchievementFacts(world: session.world)
         let scope = Self.achievementScope(of: session.world)
@@ -1290,7 +1291,7 @@ public final class GameLauncher {
     @discardableResult
     func checkCompanyRankPromotion(of session: GameSession, rank: CompanyRank? = nil) -> CompanyTitle? {
         guard !session.news.isDemo, session.tutorial == nil, session.lesson == nil,
-              !session.world.economy.unlimitedFunds, session.world.scenario == nil,
+              !session.world.moneyRulesCountNoFeats, session.world.scenario == nil,
               session.news.unrecognizedCompanyTitleIdentifier == nil
         else { return nil }
         let evaluated = rank ?? CompanyRank(world: session.world, highestTitle: session.news.highestCompanyTitle)

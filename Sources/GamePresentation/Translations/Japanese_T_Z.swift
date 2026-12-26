@@ -105,6 +105,7 @@ Take back the last stop	最後の停留所を取り消す
 Take off a train	列車を1本外す
 Take on	引き受ける
 Take on the city's requests for a reward.	都市の依頼を引き受けて報酬を得ます。
+Take on: {0}	引き受ける：{0}
 Take the Reins	そりを操縦
 Take the railway on to Seaview Point	鉄道を望海岬まで延ばす
 Take the reins of Santa's sleigh over the 3D map until 6 January, and see his team fly low over the city all through Christmas Day.	1月6日まで3Dマップでサンタのそりを操縦でき、クリスマス当日は一日中、街の上空を低空飛行します。
@@ -510,6 +511,7 @@ The company still owes {0}. Free play pays no interest, so repay the loan before
 The company's brand new and this is all the money we've got, so the three towns are in your hands. Start with a line between two of them and show everyone what a train can do.	会社はできたばかりで、お金はこれで全部だ。3つの町は君にかかっている。まずは2つの町の間に路線を作って、列車の力をみんなに見せてやってくれ。
 The company's money isn't only for laying track. Use the Buildings tool to open a department store, hotel or amusement park beside a station, and the more passengers there are, the better it'll do.	会社の金は線路を敷くためだけのものじゃない。「建物」ツールで駅の隣に百貨店やホテル、遊園地を開けば、乗客が多いほど繁盛するぞ。
 The conifers in the 3D map’s mountain woods, the bushes by the stations and the line, the tanks in the factory yards and the cars on the streets: Kenney’s models, reshaped and in the game’s colours.	3D地図の山林の針葉樹、駅前と沿線の植え込み、工場敷地のタンク、街の自動車：Kenney のモデルを形を変えてゲームの配色にしたもの。
+The contracts in hand end, subsidies not yet paid are lost, and express yards send ordinary goods.	契約中のものは終了し、未入金の補助金はなくなり、宅配貨物のヤードは普通の貨物に戻ります。
 The crossover on {0}, section {1} needs at least two tracks.	{0}の第{1}区間に渡り線を設置するには複線以上が必要です。
 The data sources page no longer lists the author's own models.	データ出典のページに作者自身のモデルを載せなくなりました。
 The dataset	データセット
@@ -643,6 +645,7 @@ The road now costs {0}. Tap again to lay it.	道路の費用は現在{0}です�
 The roads could not be read for this part of the map.	地図のこの部分の道路を読み込めませんでした。
 The roads haven't grown this far yet: a station road reaches at most 512 m.	道路はまだここまで伸びていません：駅前道路は最長512 mです。
 The route menus are under Advanced in Lines.	経路メニューは「路線」の「詳細」にあります。
+The rules of challenges and lessons are fixed.	チャレンジとレッスンのルールは固定です。
 The runway is too short for this aircraft: it needs {0} m. Pick a smaller one.	滑走路が短すぎます：この機体には{0} mが必要です。小さい機体を選んでください。
 The same seed draws the same towns and events, so a map can be shared. Digits only, up to 10 of them.	同じシードなら同じ町とイベントになるので、地図を共有できます。数字のみ、最大10桁。
 The save could not be read or written. Try again.	セーブデータを読み書きできませんでした。もう一度お試しください。
@@ -729,12 +732,14 @@ The two diagonals would cross too shallowly to tell apart: make the crossover sh
 The two tracks must be level	2本の線路は同じ高さに
 The two tracks spread apart round one platform between them.	2線が間のホーム1面を挟んで広がります。
 The typhoon arrives today.	台風は今日到来します。
+The usual prices. Take down track, a station or a company building within {0} of game time and {1}% of its price comes back. The time stands still while the game is paused.	費用は通常どおりです。線路・駅・会社の建物を、建ててからゲーム内時間で{0}以内に撤去すると、費用の{1}%が戻ります。一時停止中は時間が進みません。
 The way ahead is taken: waits for it to clear	前方が使用中：空くのを待ちます
 The whole of Hong Kong, about 63 by 45 km, all open from the start with no land to buy. Achievements and rankings do not count it.	香港全域、約63 × 45 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。
 The whole of Taiwan	台湾全土
 The whole of the Japan map, the Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	日本の地図全体（福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
 The whole of the Kansai map, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	関西の地図全体（大阪と京都・神戸・奈良・大津・和歌山の一帯）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
 The yard is full: twelve types stand on its tracks. Later ones are kept in the hall.	展示線は満杯です：12種類が線路に並んでいます。以降は館内に収蔵します。
+The yard makes {0}% as much, but each ton pays up to {1} times the usual when it arrives soon. A late one never pays less than ordinary goods. Turned on, {2}% of what is waiting stays.	生産量はふだんの{0}%になりますが、早く届くほど運賃が上がり、1トンあたり最大{1}倍です。遅れても普通の貨物より安くはなりません。オンにすると、出荷待ちの貨物は{2}%だけ残ります。
 The year's books are closed, so see what we earned and where we're still losing money. As the towns grow, add trains bit by bit so more people get a seat.	今年の帳簿が締まりました。何で稼いで、どこがまだ赤字か見てみましょう。町が育つのに合わせて少しずつ列車を増やせば、座れる人も増えます。
 The year's books are closed. See what earned and what lost, and add trains where the platforms are full rather than everywhere.	今年の帳簿が締まりました。何が稼いで何が赤字だったかを見て、列車はどこでもではなく、ホームが混んでいる所に増やしましょう。
 Theatre	劇場
@@ -885,6 +890,7 @@ Today	今日
 Today about {0} sold: {1} against what their trips would have paid, and {2} extra rides.	今日の販売は約{0}枚：通常の運賃との差 {1}、乗車 {2} 回増。
 Today so far (through last hour): {0} riders	今日（直近の正時まで）：利用者{0}人
 Today so far {0} riders	今日これまで 利用者{0}人
+Today {0} / {1} runs · {2} days met	今日 {0}／{1}便 · 達成 {2}日
 Today {0} · yesterday {1}	今日 {0} · 昨日 {1}
 Today {0} · yesterday {1} · this year {2} · last year {3}	今日 {0} · 昨日 {1} · 今年 {2} · 昨年 {3}
 Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	本日の1面：「田んぼから摩天楼へ　すべては鉄道のおかげ」。
@@ -902,6 +908,7 @@ Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
 Too fast: brake	速すぎ：ブレーキ
 Too few riders yet.	利用者がまだ少なすぎます。
+Too few trains for {0} day{1}: it ends after {2} in a row.	便数の不足が{0}日続いています。{2}日続くと契約は終了します。
 Too few trains have run yet.	運行した列車がまだ少なすぎます。
 Too few trips have finished yet.	走り終えた便がまだ少なすぎます。
 Too high above the ground	地面から高すぎる
@@ -1097,6 +1104,8 @@ Turn Right	右に曲がる
 Turn a small railway into a great company: {0} of profit in a year, and a company worth {1}.	小さな鉄道を大企業に育てましょう。目標は年間利益{0}、会社の価値{1}です。
 Turn back at {0} · {1} of {2} trainsets · {3} round trips per hour	{0}で折り返し・{2}編成のうち{1}編成を配分・毎時{3}往復
 Turn down	断る
+Turn down: {0}	断る：{0}
+Turn off	オフにする
 Turn off Run All Day: after the last train, they go to the depot.	「終日運行」をオフにすると、終電のあと列車は車両基地に入ります。
 Turn off Snap to track to lay a parallel track 4 m or more beside another by hand; "Double" lays both at once.	「線路にスナップ」をオフにすると、他の線路から4 m以上離れた平行線を手で敷けます。「複線」は2本同時に敷きます。
 Turn on Advanced	「詳細設定」をオンにする
@@ -1202,6 +1211,7 @@ Updating an installed map pack no longer stalls on a duplicate download error, s
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
+Uphill trips earn more, freight yards can send express cargo, and the government offers a contract with a subsidy on the 1st of most months. With realistic rules, lines that run on time earn a daily bonus. Nothing is ever fined.	上り坂の運賃と貨物運賃が高くなり、貨物ヤードから宅配貨物を送れます。多くの月の1日に、政府が補助金つきの契約を募集します。リアルルールでは、定時に走る路線に毎日ボーナスが出ます。罰金は一切ありません。
 Uphill {0}‰	上り勾配 {0}‰
 Upkeep rises by {0} a month, before trains.	毎月の固定費が{0}増えます（列車を除く）。
 Ureshino Onsen	嬉野温泉
@@ -1375,6 +1385,7 @@ Which sections are busiest, and where do riders go unserved?	いちばん混む�
 Which stretches of the TRA, the High Speed Rail, the metros and the light rails are on bridges and viaducts or in tunnels: the demos’ track and the track you trace along a real railway rise and dip to match.	台鉄・高鉄・MRT・ライトレールのどの区間が橋や高架、トンネルにあるか：デモの線路と、実在の鉄道に沿って引いた線路はこれに合わせて上下します。
 Which track does a train take?	列車はどの線路を通りますか？
 While following a train in 3D, switch the camera to Cab to ride inside the cab. Six cab interiors match the type of train (steam, heritage, high-speed, airport line, metro and regular). On rainy days, raindrops gather on the windscreen and the wipers sweep them away. Tap Clean View on the follow bar—or toggle Show Cab / Clean View in Settings—at any time to hide the cab for an unobstructed view ahead.	3Dマップで列車を追従しているとき、視点を「運転台」に切り替えると運転台の中から眺められます。車種に合わせて6種類の内装（蒸気機関車、レトロ車両、高速列車、空港線、都市の通勤車、一般列車）が切り替わります。雨の日は前面窓に雨粒がつき、ワイパーが動きます。景色だけを見たいときは、追従バーの「クリア視界」をタップするか、「設定」の「運転台を表示／クリア視界」からいつでもワンタップで運転台を隠せます。
+While money rules are easier than standard, the game does not count for achievements or the company rank.	収支ルールが標準より易しい間は、実績と会社ランクの対象になりません。
 While you lay track, the bar at the top of the map shows how high the new end stands above the ground. Hold that figure and slide up or down to change it a metre at a time, or tap it for − and +. Raise an end to cross a river or another line, or to join an elevated line; lower it to join one underground. When a stretch is refused because of what lies in its way, its card offers a height that gets through.	線路を敷いている間、地図上部のバーに新しい端の地面からの高さが表示されます。その数字を長押しして上下にスライドすると1 mずつ変わり、タップすると−と＋が出ます。川やほかの路線を越えるときや高架の路線につなぐときは端を上げ、地下の路線につなぐときは下げます。途中にある物のせいで区間が建設できないときは、カードに通り抜けられる高さが提案されます。
 While you pick stations for a new line or follow a lesson, tapping a leg of a line's route opens its list of tracks again.	新路線の駅を選んでいる間やチュートリアル中でも、路線区間のタップで走行可能な線路の一覧が再び開くようになりました。
 White	白
@@ -1413,6 +1424,8 @@ With realistic rules, the Kagoshima tram no longer jams beside its depot at nigh
 With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata through Yamaguchi to Shin-Iwakuni.	リアルルールの日本地図で、山陽新幹線が博多から山口県を経て新岩国まで延びました。
 Within 800 m: {0} residents · {1} jobs	800 m以内：住民{0}人 · 就業{1}人
 Within a walk of the sight and the station.	名所と駅の両方に歩いて行ける場所です。
+Within {0} days, have a station within 800 m of the airport send {1} passenger trains a day for {2} days in a row, on a line that also calls where {3} people live within 800 m.	{0}日以内に、空港から800m以内の駅から1日{1}本の旅客列車を{2}日続けて出します。その路線は、800m以内に{3}人が住む駅にも停まる必要があります。
+Within {0} days, run this line for {1} days in a row with no diesel or steam trains.	{0}日以内に、この路線を{1}日続けて、ディーゼル車や蒸気機関車を使わずに運行します。
 Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.	渡り線がないと、列車はここで2線を行き来できず、運行本数が減ります。
 Without it, your saved games still open, play and save.	購入しなくても、保存済みのゲームは引き続き読み込み・プレイ・保存できます。
 Without that track, two tracks nearby would run less than 4 m apart with no junction near. Remove one of them first.	その線路がなくなると、近くの2本が4 m未満で並び、近くに分岐もありません。先にどちらかを撤去してください。
@@ -1503,6 +1516,7 @@ You drive when it leaves the stop.	発車後はあなたが運転します。
 You fly it	運航中
 You fly the sleigh on from where it is.	今の位置から、自分でそりを操縦します。
 You get {0} now and pay {1} in one sum on {2}. Repaying before then costs an early fee.	今{0}を受け取り、{2}に{1}を一括で支払います。期日前の返済には繰上手数料がかかります。
+You have {0} contracts in hand. Finish or give up one to take on another.	すでに{0}件を契約中です。どれかを達成するか、やめると引き受けられます。
 You haven't chosen a free region yet. Other regions need {0}.	無料地域はまだ選ばれていません。ほかの地域には「{0}」が必要です。
 You need {0} to start a new game here. Tap to see.	ここで新しいゲームを始めるには「{0}」が必要です。タップして確認できます。
 You own every real branch line on this map.	この地図の実在の支線はすべて所有済みです。

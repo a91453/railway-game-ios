@@ -666,6 +666,11 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
     public var rules = NewGameRules.simple
     /// Decision 1072: optional long-term career goal; none by default.
     public var careerGoal = CareerGoalChoice.none
+    /// Decision 2257: what building, running and upkeep cost and what is
+    /// earned (decision 1800); standard unless chosen.
+    public var worldRules = WorldRuleModifiers.standard
+    /// Decision 2257: the deeper economy (decision 1802); off unless chosen.
+    public var economyDepth = false
 
     public init() {}
 
@@ -686,6 +691,8 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
         funds = try container.decodeIfPresent(Funds.self, forKey: .funds) ?? standard.funds
         rules = try container.decodeIfPresent(NewGameRules.self, forKey: .rules) ?? standard.rules
         careerGoal = try container.decodeIfPresent(CareerGoalChoice.self, forKey: .careerGoal) ?? standard.careerGoal
+        worldRules = try container.decodeIfPresent(WorldRuleModifiers.self, forKey: .worldRules) ?? standard.worldRules
+        economyDepth = try container.decodeIfPresent(Bool.self, forKey: .economyDepth) ?? standard.economyDepth
     }
 
     public var startingBalance: Money { difficulty.startingBalance }
@@ -734,6 +741,9 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
         if let goal = careerGoal.careerGoal, goal != .acquireAllRealLines || world.geoAnchor != nil {
             try? world.setCareerGoal(goal)
         }
+        // Decision 2257: the money rules and the deeper economy.
+        world.setRuleModifiers(worldRules)
+        world.setEconomyDepth(economyDepth, seed: world.economyDepthSeed, regionMultiplier: world.economyDepthRegionMultiplier)
     }
 
     /// The seed as typed: digits only, up to ``UInt32/max``; `nil` for
@@ -763,6 +773,11 @@ public struct NewGameOptions: Hashable, Codable, Sendable {
         if funds == .unlimited {
             rules.append(language.text("unlimited funds, no achievements", "資金無限，不計成就"))
         }
+        if worldRules != .standard {
+            let title = WorldRulePreset(of: worldRules).title(in: language)
+            rules.append(language.text("money rules: \(title)", "收支規則：\(title)"))
+        }
+        if economyDepth { rules.append(language.text("deeper economy on", "開啟深度經營")) }
         if careerGoal != .none {
             let title = careerGoal.title(in: language)
             rules.append(language.text("career goal: \(title)", "經營志向：\(title)"))

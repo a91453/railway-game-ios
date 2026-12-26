@@ -357,7 +357,7 @@ extension GameSession {
             default: error.playerMessage(in: language)
             }
             preview = CablewayPreview(
-                stations: cablewayDraft.filter(\.boards).count, metres: metres, price: Cableway.price(of: cablewayDraft, metres: metres),
+                stations: cablewayDraft.filter(\.boards).count, metres: metres, price: world.ruleModifiers.constructionCost(Cableway.price(of: cablewayDraft, metres: metres)),
                 rideMinutes: 0, problem: problem
             )
         }

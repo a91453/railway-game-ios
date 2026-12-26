@@ -374,11 +374,11 @@ extension GameSession {
         }
         let fee = world.demolitionCost(of: building)
         let name = { (language: DisplayLanguage) in building.kind.title(in: language) }
-        let demolished = perform(.demolishBuilding(id)) { _, _, _ in
+        let demolished = perform(.demolishBuilding(id)) { _, before, after in
             guard fee > .zero else {
                 return language.text(
                     "Demolished \(name(.english).lowercased()).", "拆除\(name(.traditionalChinese))。"
-                )
+                ) + after.misbuildRefundText(since: before, in: language)
             }
             return language.text(
                 "Demolished \(name(.english).lowercased()) for \(fee.moneyText).",

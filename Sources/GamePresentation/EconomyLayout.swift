@@ -25,6 +25,8 @@ public enum EconomySection: String, CaseIterable, Hashable, Sendable {
     case today
     /// The challenge being played.
     case goals
+    /// The government's contracts (decision 2257).
+    case contracts
     /// The growth charts.
     case trend
     /// The week's punctuality.
@@ -63,20 +65,26 @@ public struct EconomyLayout: Equatable, Sendable {
         public var hasScenario: Bool
         /// Whether the week has trips enough to say how many were on time.
         public var hasPunctuality: Bool
+        /// Whether the deeper economy is on (decision 2257), and so the
+        /// government's contracts.
+        public var hasContracts: Bool
 
-        public init(unlimitedFunds: Bool, showsTermLoans: Bool, hasToday: Bool, hasScenario: Bool, hasPunctuality: Bool) {
+        public init(
+            unlimitedFunds: Bool, showsTermLoans: Bool, hasToday: Bool, hasScenario: Bool, hasPunctuality: Bool, hasContracts: Bool = false
+        ) {
             self.unlimitedFunds = unlimitedFunds
             self.showsTermLoans = showsTermLoans
             self.hasToday = hasToday
             self.hasScenario = hasScenario
             self.hasPunctuality = hasPunctuality
+            self.hasContracts = hasContracts
         }
 
         public init(world: GameWorld) {
             self.init(
                 unlimitedFunds: world.economy.unlimitedFunds, showsTermLoans: world.showsTermLoans,
                 hasToday: world.todayAccount() != nil, hasScenario: world.scenario != nil,
-                hasPunctuality: world.companyWeeklyPunctuality() != nil
+                hasPunctuality: world.companyWeeklyPunctuality() != nil, hasContracts: world.economyDepth
             )
         }
     }
@@ -118,7 +126,8 @@ public struct EconomyLayout: Equatable, Sendable {
         switch page {
         case .overview:
             Columns(
-                leading: [.balance] + (facts.hasToday ? [.today] : []) + (facts.hasScenario ? [.goals] : []) + [.shortcuts, .mode],
+                leading: [.balance] + (facts.hasToday ? [.today] : []) + (facts.hasScenario ? [.goals] : [])
+                    + (facts.hasContracts ? [.contracts] : []) + [.shortcuts, .mode],
                 trailing: [.trend] + (facts.hasPunctuality ? [.punctuality] : [])
             )
         case .loans:

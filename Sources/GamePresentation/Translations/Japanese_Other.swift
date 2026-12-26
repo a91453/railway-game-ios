@@ -96,6 +96,7 @@ extension TranslationTable {
  {0} more {1} off the track, not assigned to the line: traffic control lets only one train wait at {2}'s platform. Once it is free, place {3} at {4} and assign {5} to {6}.	ほか{0}本は線路外で、路線に未割り当て：運行管理により、{2}のホームで待てるのは1本だけです。ホームが空いたら{4}に置き、{6}に割り当ててください。
  {0} more {1} off the track, not assigned to the line: {2} too long to stand at {3}. Fewer cars would fit.	ほか{0}本は線路外で、路線に未割り当て：編成が長すぎて{3}に停まれません。両数を減らせば停まれます。
  {0} now runs {1}.	{0}は{1}本運行になりました。
+ {0} of the price came back: {1}.	費用の{0}が戻りました：{1}。
  {0} of them go on by your trains and {1} come by your trains to catch a coach.	うち{0}人があなたの列車に乗り継ぎ、{1}人があなたの列車で来てバスに乗ります。
  {0} of them {1} off the track, not assigned: 	うち{0}本は線路外で未割り当て：
  {0} of them {1} off the track, not assigned: there is no room at the line's first stop.	うち{0}本は線路外で未割り当て：路線の最初の停車駅に空きがありません。
@@ -172,6 +173,7 @@ extension TranslationTable {
 1 car	1両
 1 cell	1マス
 1 cell zoned	用途地域 1マス
+1 day	1日
 1 island loop · 2 tracks	交換用 島式 1面2線
 1 island · 2 tracks	島式 1面2線
 1 leg on set tracks	指定進路 1区間
@@ -281,6 +283,7 @@ extension TranslationTable {
 : cash has been below zero at midnight	：深夜0時に現金がマイナスでした
 : {0} of {1} runs ({2} after a fresh start)	：{0}／{1}回（コールドスタート後{2}回）
 ; 	；
+; about {0} at last week's loss	。先週の赤字なら約 {0}
 ; longest {0} at {1} s	；最長 {0}（{1}秒時点）
 ; longest {0} at {1} s ({2})	；最長 {0}（{1}秒時点、{2}）
 ; median {0}, p95 {1}, p99 {2}	；中央値 {0}、p95 {1}、p99 {2}
@@ -299,6 +302,7 @@ extension TranslationTable {
 {0} +{1} more	{0} ほか{1}
 {0} - Fork	{0} - 分岐
 {0} / {1} calls a day	1日{0}/{1}回停車
+{0} / {1} days in a row	{0}／{1}日連続
 {0} / {1} operating lines profitable	運行路線の黒字 {0} / {1} 本
 {0} / {1} real lines acquired	実在路線 {0} / {1} 本を買収済み
 {0} / {1} residents	住民 {0}/{1}人
@@ -397,6 +401,7 @@ extension TranslationTable {
 {0} high-rises	高層ビル{0}棟
 {0} hit a record: +{1}%	{0}が過去最高：+{1}%
 {0} hotel{1} within 800 m	800 m以内のホテル {0}軒
+{0} hour{1}	{0}時間
 {0} in depot	車両基地に{0}本
 {0} in hand	受託中 {0}件
 {0} intervals	間隔{0}件
@@ -575,6 +580,7 @@ extension TranslationTable {
 {0} seats	{0}席
 {0} seats · domestic flights and the islands	{0}席 · 国内線と離島便
 {0} seats · short hops to the small islands	{0}席 · 離島への短距離便
+{0} seconds	{0}秒
 {0} shares the single track between {1} and {2} with {3}, with no place to pass: a train may turn back early at {4}. A passing loop lets them pass.	{0}は{1}〜{2}間の単線を{3}と共用し、行き違う場所がありません：列車が{4}で早めに折り返すことがあります。待避線を造ると行き違えます。
 {0} short	{0}手前
 {0} short of the price.	価格まであと{0}足りません。
@@ -712,6 +718,8 @@ extension TranslationTable {
 {0}'s trains now go to the depot {1} too: each goes back to the nearest.	{0}の列車は車両基地{1}にも行きます：各列車は最寄りの車両基地に戻ります。
 {0}'s trains now stay at its ends.	{0}の列車は両端の駅に留置されます。
 {0}'s trains run on this line's track. Remove {1} first.	{0}の列車がこの路線の線路を走っています。先に{1}を削除してください。
+{0}'s yard sends express cargo.	{0}の貨物ヤードは宅配貨物を送ります。
+{0}'s yard sends ordinary goods again.	{0}の貨物ヤードは普通の貨物に戻りました。
 {0}'s yard sends {1}.	{0}のヤードは{1}を出荷します。
 {0}'s {1} m of track are laid again level, with a passing track beside each platform, and the express trains run again, passing the stations they pass in real life and overtaking at {2}. For {3}.	{0}前後の線路{1} mを平坦に敷き直し、各ホームの脇に待避線を設けます。急行が復活し、実際どおり駅を通過して{2}で追い越します。{3}。
 {0}'s {1} trains have no place to pass on the single track between {2} and {3}: they stand waiting for each other. A passing loop there lets them pass.	{0}の列車{1}本は、{2}〜{3}間の単線で行き違う場所がなく、互いに待ち続けています。そこに待避線を造ると行き違えます。

@@ -2124,6 +2124,7 @@ internal object NetworkSessionEngine {
                 return
             }
             val draft = world.deepCopy()
+            val refundText = misbuildRefundText(MisbuildRefundLedger.Kind.TRACK, id.number)
             when (val res = GameWorldOperationsEngine.removeTrackEdge(draft, id)) {
                 is GameErrorOutcome.Done -> {
                     for (endNode in listOf(edge.from, edge.to)) {
@@ -2138,7 +2139,7 @@ internal object NetworkSessionEngine {
                     val edgeLower = with(DisplayTextEngine) { edgeText.lowercaseAscii() }
                     message = StatusMessage(
                         kind = StatusMessage.Kind.SUCCESS,
-                        text = language.pick("Removed $edgeLower.", "已拆除$edgeText。", "${edgeText}を削除しました。"),
+                        text = language.pick("Removed $edgeLower.", "已拆除$edgeText。", "${edgeText}を削除しました。") + refundText,
                     )
                     hooks.onSound("dismantled")
                 }
@@ -2152,6 +2153,17 @@ internal object NetworkSessionEngine {
                     message = StatusMessage(kind = StatusMessage.Kind.FAILURE, text = text)
                 }
             }
+        }
+
+        /** What demolishing [owner] now gives back, for the message's end; empty when nothing (decision 2257). */
+        private fun misbuildRefundText(kind: MisbuildRefundLedger.Kind, owner: Long): String {
+            val rules = world.ruleModifiers
+            val refund = MisbuildRefundEngine.refund(world.misbuildRefundLedger, rules, kind, owner, world.clock.now.seconds)
+            if (refund == null || refund <= Money.ZERO) return ""
+            val permille = rules.misbuildRefundPermille
+            val share = if (permille % 10L == 0L) "${permille / 10L}%" else "${permille / 10L}.${permille % 10L}%"
+            val amount = currency.moneyText(refund)
+            return language.pick(" $share of the price came back: $amount.", "已退還 $share 費用：$amount。", "費用の${share}が戻りました：$amount。")
         }
 
         fun platformsBlockRemovalText(edge: TrackEdgeID): String {
