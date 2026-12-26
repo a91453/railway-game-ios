@@ -109,7 +109,7 @@ public enum Map3DChristmasLivery {
     static func wallTop(_ vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint) -> Float {
         let half = max(abs(minimum.y), abs(maximum.y))
         var top: Float = 0
-        for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(vertices[first].ny) >= sideward {
+        for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(Map3DTrainNormals.faceNormal(vertices, first).y) >= sideward {
             for at in first..<first + 3 where abs(vertices[at].y) >= half * 0.8 { top = max(top, vertices[at].z) }
         }
         return top > 0 ? top : minimum.z + (maximum.z - minimum.z) * 0.85
@@ -135,7 +135,7 @@ public enum Map3DChristmasLivery {
     /// Whether the triangle at `first` is a roof face the snow lies on.
     static func isRoof(_ vertices: [Map3DVertex], _ first: Int, top: Float) -> Bool {
         let a = vertices[first]
-        guard a.nz >= upward, a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, a.color >> 24 == 0xFF,
+        guard Map3DTrainNormals.faceNormal(vertices, first).z >= upward, a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, a.color >> 24 == 0xFF,
               !Map3DTrainLights.isGlass(a.color), !Map3DTrainLights.lensColours.contains(a.color) else { return false }
         let middle = (a.z + vertices[first + 1].z + vertices[first + 2].z) / 3
         guard middle >= top - roofUnder, middle <= top + roofOver else { return false }
@@ -242,7 +242,7 @@ struct Dresser {
                       case let edge = min(a.z, b.z, c.z), edge >= bottom, max(a.x, b.x, c.x) > maximum.x - 1.5 || min(a.x, b.x, c.x) < minimum.x + 1.5 {
                 lowGlass = min(lowGlass ?? edge, edge)
             }
-            guard abs(v.ny) >= Map3DChristmasLivery.sideward, v.color >> 24 == 0xFF, !Map3DTrainLights.isGlass(v.color),
+            guard abs(Map3DTrainNormals.faceNormal(vertices, first).y) >= Map3DChristmasLivery.sideward, v.color >> 24 == 0xFF, !Map3DTrainLights.isGlass(v.color),
                   a.z >= bottom, a.z <= top else { continue }
             let area = (b - a).cross(c - a).length / 2
             let ch = Map3DChristmasLivery.channels(v.color)

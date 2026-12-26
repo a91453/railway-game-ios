@@ -117,7 +117,25 @@ try FileManager.default.createDirectory(at: modelsDir, withIntermediateDirectori
 
 func nativeFile(_ model: Map3DModelPack.Model) throws -> Data {
     var data = Data("M3DM".utf8)
-    let meta = try JSONSerialization.data(withJSONObject: ["extras": ["assetId": model.name]])
+    // Decision 2268: the corners' normals when some are smoothed (x, y, z of
+    // each corner, Int16 little-endian over 32767, base64), for renderer.js;
+    // other readers work a flat one out of the corners as before.
+    var extras = ["assetId": model.name]
+    let isSmooth = stride(from: 0, to: model.vertices.count, by: 3).contains { start in
+        let t = model.vertices[start..<start + 3].map { [$0.nx, $0.ny, $0.nz] }
+        return t[0] != t[1] || t[0] != t[2]
+    }
+    if isSmooth {
+        var normals = Data(capacity: model.vertices.count * 6)
+        for v in model.vertices {
+            for n in [v.nx, v.ny, v.nz] {
+                let word = UInt16(bitPattern: Int16((max(-1, min(1, n)) * 32767).rounded()))
+                normals.append(UInt8(word & 255)); normals.append(UInt8(word >> 8))
+            }
+        }
+        extras["normals"] = normals.base64EncodedString()
+    }
+    let meta = try JSONSerialization.data(withJSONObject: ["extras": extras])
     func u16(_ n: UInt16) { data.append(UInt8(n & 255)); data.append(UInt8(n >> 8)) }
     func u32(_ n: UInt32) { for s: UInt32 in [0, 8, 16, 24] { data.append(UInt8((n >> s) & 255)) } }
     u16(1); u16(0); u32(UInt32(model.vertices.count / 3)); u32(UInt32(meta.count)); data.append(meta)

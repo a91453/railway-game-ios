@@ -110,7 +110,8 @@ public enum Map3DTrainMaterial {
         var changed = false
         for start in stride(from: 0, to: vertices.count - 2, by: 3) {
             let first = vertices[start]
-            guard first.layer == Map3DVertex.plain || first.layer == Map3DVertex.glowing, first.nz >= lowestNormal else { continue }
+            guard first.layer == Map3DVertex.plain || first.layer == Map3DVertex.glowing,
+                  Map3DTrainNormals.faceNormal(vertices, start).z >= lowestNormal else { continue }
             let layer: Float
             if !ownGlass, isGlassColour(first.color) {
                 layer = first.glows ? Map3DVertex.trainGlassLit : Map3DVertex.trainGlass

@@ -68,67 +68,67 @@
       "triangles" : 56
     },
     "set-jreastE233_3000-car" : {
-      "hash" : "3eef1f0506c29c6d",
+      "hash" : "79c17d16352d924f",
       "triangles" : 3704
     },
     "set-jreastE233_3000-centre" : {
-      "hash" : "654c0bc38409e88a",
+      "hash" : "36bc33d0915249c3",
       "triangles" : 4072
     },
     "set-jreastE233_3000-fifth" : {
-      "hash" : "8c8c323ce525cbe8",
+      "hash" : "bf8103c68c178",
       "triangles" : 4720
     },
     "set-jreastE233_3000-fourth" : {
-      "hash" : "7e87cbd60079ebbd",
+      "hash" : "fad1a193d33fe7a4",
       "triangles" : 4072
     },
     "set-jreastE233_3000-head" : {
-      "hash" : "323671322d1ca63f",
+      "hash" : "da03e7963a0526b9",
       "triangles" : 4720
     },
     "set-jreastE233_3000-panto" : {
-      "hash" : "2b0ec22779126bb0",
+      "hash" : "e8984bbee88fd20b",
       "triangles" : 4040
     },
     "set-jreastE233_3000-sixth" : {
-      "hash" : "c610e5b22765a747",
+      "hash" : "668dae9224ada49e",
       "triangles" : 4720
     },
     "set-jreastE233_3000-tail" : {
-      "hash" : "5081da2c9003d20",
+      "hash" : "3809e5c2e52bd7ca",
       "triangles" : 4720
     },
     "set-jreastE233_3000Far-car" : {
-      "hash" : "56677490c0dcdbd4",
+      "hash" : "f692730442cfa244",
       "triangles" : 1356
     },
     "set-jreastE233_3000Far-centre" : {
-      "hash" : "2b313e203b964c42",
+      "hash" : "4dea6175757153ed",
       "triangles" : 1736
     },
     "set-jreastE233_3000Far-fifth" : {
-      "hash" : "95a3f4749ad79b94",
+      "hash" : "d2eddafcdd51dd07",
       "triangles" : 1950
     },
     "set-jreastE233_3000Far-fourth" : {
-      "hash" : "4ee3535dd4cc4d29",
+      "hash" : "743f3d1ae000bb1f",
       "triangles" : 1736
     },
     "set-jreastE233_3000Far-head" : {
-      "hash" : "8b52dab92b56a604",
+      "hash" : "8f156c9982b3ec91",
       "triangles" : 1950
     },
     "set-jreastE233_3000Far-panto" : {
-      "hash" : "c84480234fc59be1",
+      "hash" : "33368a18ecbef9d5",
       "triangles" : 1560
     },
     "set-jreastE233_3000Far-sixth" : {
-      "hash" : "cbdf206bc39d3ae3",
+      "hash" : "78eee36eeeabdbee",
       "triangles" : 1950
     },
     "set-jreastE233_3000Far-tail" : {
-      "hash" : "5ec40f3c6d0bb308",
+      "hash" : "8c187cf5f8c6e83",
       "triangles" : 1950
     }
   }

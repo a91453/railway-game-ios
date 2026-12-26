@@ -52,51 +52,51 @@
       "triangles" : 56
     },
     "set-mtrEastRailLine-car" : {
-      "hash" : "34baa062c5dd448b",
+      "hash" : "9135b011bf07cc30",
       "triangles" : 3532
     },
     "set-mtrEastRailLine-centre" : {
-      "hash" : "5c1c3f4377e485e8",
+      "hash" : "dc0c9cb4bf5df516",
       "triangles" : 3004
     },
     "set-mtrEastRailLine-fourth" : {
-      "hash" : "d8fbc56a992caab7",
+      "hash" : "4d0b23cd50c78f31",
       "triangles" : 3748
     },
     "set-mtrEastRailLine-head" : {
-      "hash" : "d33e1d08f2eb2071",
+      "hash" : "8bb6558285811b27",
       "triangles" : 5290
     },
     "set-mtrEastRailLine-panto" : {
-      "hash" : "ee1f26a97691c1eb",
+      "hash" : "4433876f6288af01",
       "triangles" : 3748
     },
     "set-mtrEastRailLine-tail" : {
-      "hash" : "63143e507a3a94f2",
+      "hash" : "6c45b2635aeb351d",
       "triangles" : 5290
     },
     "set-mtrEastRailLineFar-car" : {
-      "hash" : "cb6c662999484ce1",
+      "hash" : "1cccd09d19562b08",
       "triangles" : 1420
     },
     "set-mtrEastRailLineFar-centre" : {
-      "hash" : "a28555fc3468fe8c",
+      "hash" : "101e92c6d90517fd",
       "triangles" : 1084
     },
     "set-mtrEastRailLineFar-fourth" : {
-      "hash" : "41618516b7fd1c11",
+      "hash" : "11512e7056fcc361",
       "triangles" : 1492
     },
     "set-mtrEastRailLineFar-head" : {
-      "hash" : "e608f1a2a3ed0e2f",
+      "hash" : "8c5cb3e30d89f66",
       "triangles" : 2098
     },
     "set-mtrEastRailLineFar-panto" : {
-      "hash" : "4ddee9d798530fab",
+      "hash" : "7cb64d87b7f2c5d5",
       "triangles" : 1492
     },
     "set-mtrEastRailLineFar-tail" : {
-      "hash" : "90203570473debbf",
+      "hash" : "c2ab82224d33151c",
       "triangles" : 2098
     }
   }
