@@ -149,13 +149,13 @@ import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
+import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkRecordsPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkRecordsProps
-import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationCutawayDialog
