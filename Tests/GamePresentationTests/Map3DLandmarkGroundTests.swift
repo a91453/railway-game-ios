@@ -365,6 +365,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // it (`terraces`) the ground is over none of its paving, before and
         // after the Tuen Ma Line is bought (`Map3DCheKungTempleTests`).
         "hk-che-kung-temple",
+        // Decision 2280, Huis Ten Bosch's tower and houses (`sink` 3 m) on
+        // the raised terrace of the resort: this measure takes the ground at
+        // their middle for their floor, which is the terrace's top, 2.15 m
+        // over that. The ground is nowhere over it
+        // (`Map3DFerryTerminalsAndHuisTenBoschTests`).
+        "jp-landmark-huis-ten-bosch",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
@@ -443,13 +449,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(measured.first { $0.id == Map3DHongKongLandmark.conventionCentre.rawValue }).over, Self.between)
     }
 
-    /// Decision 1162's later note (LANDMARK-GROUND): Taipei's seven the
+    /// Decision 1162's later note (LANDMARK-GROUND): the six left of Taipei's
+    /// seven (Cijin's ferry terminal is registered since decision 2280) the
     /// ground was drawn over by 0.65 m to 2 m stand on the highest ground
     /// under their foot, each on a base that reaches under the lowest and
     /// is capped under its foot.
     func testTaipeiLandmarksStandOnTheirYards() throws {
         let fixed: [Map3DTaipeiLandmark] = [.kaohsiungMainStation, .kaohsiungMusicCenter, .taipei101, .chiangKaiShekMemorialHall,
-                                            .taipeiMainStation, .ximenRedHouse, .cijinFerryTerminal]
+                                            .taipeiMainStation, .ximenRedHouse]
         let over = try Self.taipeiOver()
         for landmark in fixed {
             XCTAssertLessThan(try XCTUnwrap(over.first { $0.id == "\(landmark)" }).over, Self.between, "\(landmark): the ground over its foot")

@@ -369,5 +369,8 @@ extension Map3DLandmarkRegistry {
         Map3DTaichungHSRStation.registration,
         Map3DTaichungHSRStation.grounds,
         Map3DZuoyingStation.registration,
+        Map3DGushanFerry.registration,
+        Map3DCijinFerry.registration,
+        Map3DHuisTenBosch.registration,
     ]
 }
