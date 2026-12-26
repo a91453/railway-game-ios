@@ -201,8 +201,8 @@ final class Map3DChuKuangIntegrationTests: XCTestCase {
     func testTheLocomotivesAreUnchanged() throws {
         let heads: [String: String] = [
             // Decision 1143: the E200 less its hidden faces; decision 1146:
-            // its corners and roof rounded.
-            "E200CK": "543b3b76083133af", "R200CK": "68cb6eb6e5a1db9d", // decision 1302: the R200's second round
+            // its corners and roof rounded; decision 2246: the shared bogies.
+            "E200CK": "6f8eba5c4d37e520", "R200CK": "68cb6eb6e5a1db9d", // decision 1302: the R200's second round
             "SUMMER": "891cc9af87e29f8",
             // Decision 1137: the studio's E500 (assets-2 #1007); decision
             // 1302: its third round (#1355).

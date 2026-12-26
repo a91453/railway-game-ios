@@ -260,14 +260,18 @@ public enum Map3DReflection {
     /// `trains`, or ``trainStrength(_:lowPower:heat:)`` of `quality`
     /// alone); the zenith (the horizon is the fog's
     /// colour, as the sky's); the glint's colour, the sun's light as a share
-    /// of its brightest channel (warm at dawn and dusk).
+    /// of its brightest channel (warm at dawn and dusk). Decision 2259: the
+    /// last of the zenith's and of the glint's, spare until then, the level
+    /// way toward a low sun, x and z
+    /// (``Map3DWaterAtmosphereOptical/scatterWay(sun:shown:)``).
     public static func rows(sky: Map3DSky, sunLight: SIMD3<Float>, quality: Map3DQuality, seconds: Double, reduceMotion: Bool,
                             trains: Float? = nil) -> [Float] {
         let peak = max(sunLight.x, max(sunLight.y, sunLight.z))
         let hue = peak > 0 ? sunLight / peak : SIMD3<Float>(repeating: 1)
+        let toward = Map3DWaterAtmosphereOptical.scatterWay(sun: sky.sun, shown: sky.sunShown)
         return [strength(quality), rippleSeconds(seconds, reduceMotion: reduceMotion), sky.sunShown, trains ?? trainStrength(quality),
-                sky.zenith.x, sky.zenith.y, sky.zenith.z, 0,
-                hue.x, hue.y, hue.z, 0]
+                sky.zenith.x, sky.zenith.y, sky.zenith.z, toward.x,
+                hue.x, hue.y, hue.z, toward.y]
     }
 
     public static let rowCount = 12

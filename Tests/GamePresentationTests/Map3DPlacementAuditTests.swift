@@ -118,6 +118,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DRoadBridge.swift",
         "Sources/GamePresentation/Map3DRoadBridgeBuilder.swift",
         "Sources/GamePresentation/Map3DRoadBridgePiers.swift",
+        "Sources/GamePresentation/Map3DRoadOverpassControlPoints.swift",
         "Sources/GamePresentation/Map3DRoadBed.swift",
         "Sources/GamePresentation/StreetLevelGrid.swift",
         "Sources/GamePresentation/Map3DRoadGrade.swift",

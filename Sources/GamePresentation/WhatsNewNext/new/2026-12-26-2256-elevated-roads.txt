@@ -1,0 +1,2 @@
+en: Elevated roads now cross over low railway viaducts instead of ducking under them, slip roads come down only after leaving the main road, and Taiwan's elevated roads no longer drop to the ground midway.
+zh: 高架道路會從較低的鐵路高架上方跨過，匝道離開主線後才下坡；台灣的高架道路也不會中途落到地面。
