@@ -133,6 +133,9 @@ internal object FerryEngine {
                 return maxOf(service.minutesApart, fewest)
             }
 
+        /** Whether a boat leaves on some day of the week (`FerryRoute.sails`, decision 2205). */
+        val sails: Boolean get() = (0L until 7L).any { dailyDepartures(it) > 0L }
+
         /** Departures each way on game day [day]. */
         fun dailyDepartures(day: Long): Long {
             val hw = headway ?: return 0L
@@ -471,7 +474,7 @@ internal object FerryEngine {
             val nearest = HashMap<Int, BusRouteEngine.NearestStop>()
             for (position in routes.indices) {
                 val route = routes[position]
-                if (route.boats <= 0L) continue
+                if (!route.sails) continue
                 for (pier in route.piers.indices) {
                     val cell = route.piers[pier]
                     withTransfers.land.forEachCell(BusRouteEngine.STOP_REACH, BusRouteEngine.middle(cell)) { index, squared ->

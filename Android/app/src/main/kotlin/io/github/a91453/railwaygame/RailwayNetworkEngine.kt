@@ -401,7 +401,8 @@ internal object RailwayNetworkEngine {
             _platforms.add(insertAt, platform)
             insertIndexedPlatform(platform)
             recutSpans(platform.edge)
-            updateFouling(setOf(platform.edge))
+            if (old.edge != platform.edge) recutSpans(old.edge)
+            updateFouling(setOf(old.edge, platform.edge))
         }
 
         private fun insertIndexedPlatform(platform: TrackPlatform) {

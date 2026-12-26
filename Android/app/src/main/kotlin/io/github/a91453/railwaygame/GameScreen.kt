@@ -143,6 +143,8 @@ import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FleetStatusEmpty
 import io.github.a91453.railwaygame.ui.panels.FleetStatusFilterRow
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
+import io.github.a91453.railwaygame.ui.panels.GoalsPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.GoalsPanelProps
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
@@ -154,6 +156,7 @@ import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkRecordsPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkRecordsProps
+import io.github.a91453.railwaygame.ui.panels.OpeningNoticeCard
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationCutawayDialog
@@ -286,6 +289,8 @@ private class OperationalHudProps(
     val packDownloadHub: MapPackDownloadHub? = null,
     /** Decision 2034: the network's records and its postcard; `null` where there is no game to read. */
     val networkRecords: NetworkRecordsProps? = null,
+    /** Decision 2223: the goals and the opening festival; `null` where there is no game to read. */
+    val goals: GoalsPanelProps? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -508,6 +513,10 @@ fun GameScreen(
     val setFestiveDecorations: (Boolean) -> Unit = { enabled ->
         festiveDecorations = enabled
         miniMapPrefs?.saveFestiveDecorations(enabled)
+    }
+    // Decision 2223: the opening festival, its badges kept on the device and never in a save.
+    val openingFestival = remember(context, inspectionMode) {
+        OpeningFestival(miniMapPrefs?.openingEvent ?: InMemoryOpeningEventStore())
     }
     // Decision 1734: the player's train look per line (decision 1732), kept on the device and
     // never in a save; a choice is written at once and the 3D map draws it on its next frame.
@@ -882,6 +891,7 @@ fun GameScreen(
                     Key.P -> if (isInitialPress) { togglePanel(HudPanel.STATIONS); true } else false
                     Key.T -> if (isInitialPress) { togglePanel(HudPanel.TRAINS); true } else false
                     Key.B -> if (isInitialPress) { togglePanel(HudPanel.FINANCE); true } else false
+                    Key.G -> if (isInitialPress) { togglePanel(HudPanel.GOALS); true } else false
                     Key.F -> if (isInitialPress) { toggleFollow(); true } else false
                     Key.M, Key.Comma -> if (isInitialPress) { togglePanel(HudPanel.SETTINGS); true } else false
                     Key.S -> if (event.isShiftPressed || event.isCtrlPressed || event.isAltPressed) {
@@ -993,6 +1003,8 @@ fun GameScreen(
                         // Decision 2027: the settings' switch of decision 2017, at work on the map.
                         festiveDecorationsEnabled = festiveDecorations,
                         onFireworkBoom = { boom -> audio?.playFireworkBoom(boom) },
+                        // Decision 2223: the opening's fireworks, a badge's or the goals' button's.
+                        takeOpeningShow = openingFestival.show::take,
                         // Decision 1894: nor is there a map to see under the whole-screen network overview.
                         suspended = stationCutawayOpen || networkOverviewFull,
                         trainLiveryChoices = trainLiveryChoices,
@@ -1190,6 +1202,51 @@ fun GameScreen(
                             onLocate = { target -> locateNetworkRecord(current.map.stations, target) },
                             onClose = { showRecordsPage(networkRecordsPages().closed()) },
                         ),
+                        goals = GoalsPanelProps(
+                            festival = openingFestival,
+                            economyFlow = session.economy,
+                            linesFlow = session.lines,
+                            lineStopsFlow = session.networkLineStops,
+                            festiveDecorations = festiveDecorations,
+                            lowPower3D = lowPower3D,
+                            clayOverview = clayOverview,
+                            onRequestLineStops = { session.requestNetworkLineStops() },
+                            onLaunchFireworks = {
+                                activePanel = HudPanel.NONE
+                                mode = ViewMode.MAP_3D
+                                openingFestival.show.ask()
+                            },
+                            onOpen = { activePanel = HudPanel.GOALS },
+                        ),
+                    )
+                }
+
+                // Decision 2223: the opening festival's missions, and its word over the bare map, before the coach's.
+                OpeningFestivalEffects(
+                    festival = openingFestival,
+                    session = session,
+                    goalsOpen = activePanel == HudPanel.GOALS,
+                    isRidingTrain = isFollowingTrain && followedTrainId != null,
+                    isTakingPhoto = hudHidden && mode == ViewMode.MAP_3D && !recreating3DEngine,
+                    region = liveRegion,
+                    stations = current.map.stations,
+                    regionalPackRoot = regionalPackRoot,
+                    orbitFlow = cameraOrbitFlow,
+                )
+                val isMapBare = !hudHidden && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
+                val openingNotice = openingFestival.notice
+                if (openingNotice != null && isMapBare) {
+                    OpeningNoticeCard(
+                        notice = openingNotice,
+                        onOpenGoals = {
+                            openingFestival.dismissNotice()
+                            activePanel = HudPanel.GOALS
+                        },
+                        onDismiss = { openingFestival.dismissNotice() },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
                     )
                 }
 
@@ -1204,7 +1261,7 @@ fun GameScreen(
                     lineOpened = selectedLineIndex != null,
                     followingTrain = isFollowingTrain,
                     financeOpen = activePanel == HudPanel.FINANCE,
-                    visible = !hudHidden && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null,
+                    visible = isMapBare && openingNotice == null,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
@@ -2062,6 +2119,7 @@ fun GameHudOverlay(
     onShowLineOnOverview: ((LineSummary) -> Unit)? = null,
     packDownloadHub: MapPackDownloadHub? = null,
     networkRecords: NetworkRecordsProps? = null,
+    goals: GoalsPanelProps? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2137,6 +2195,7 @@ fun GameHudOverlay(
         onShowLineOnOverview = onShowLineOnOverview,
         packDownloadHub = packDownloadHub,
         networkRecords = networkRecords,
+        goals = goals,
     )
 
     AlongSafeHudBox(
@@ -3986,6 +4045,7 @@ private fun PanelBody(
             onClose = onClose,
             onOpenRecords = ops.networkRecords?.onOpenRecords,
             onOpenPostcard = ops.networkRecords?.onOpenPostcard,
+            onOpenGoals = ops.goals?.onOpen,
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
@@ -4038,6 +4098,7 @@ private fun PanelBody(
         HudPanel.NETWORK -> ops.networkPanel(LocalNetworkOverviewLayout.current)
         HudPanel.RECORDS -> ops.networkRecords?.let { NetworkRecordsPanelLeaf(it) } ?: Unit
         HudPanel.POSTCARD -> ops.networkRecords?.let { NetworkPostcardPanelLeaf(it) } ?: Unit
+        HudPanel.GOALS -> ops.goals?.let { GoalsPanelLeaf(it, onClose) } ?: Unit
         HudPanel.NONE -> Unit
     }
 }

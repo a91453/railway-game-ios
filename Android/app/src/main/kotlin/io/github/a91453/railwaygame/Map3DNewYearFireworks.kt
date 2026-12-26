@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -74,6 +75,10 @@ internal enum class FireworkColour(val rgb: Int) {
     VIOLET(0xB98CFF),
     PINK(0xFF8FC0),
     ICE(0xBFE8FF),
+
+    // Decision 2223: the opening's own, beside its gold, red and blue.
+    CREAM(0xFFE2A6),
+    ORANGE(0xF06A2A),
     ;
 
     val red: Float get() = (rgb shr 16 and 0xFF) / 255f
@@ -148,7 +153,8 @@ internal class FireworkStage(val show: FireworkShow, val points: List<FireworkPo
 
 /** One shell, from its launch to its last spark. */
 internal data class FireworkShell(
-    val show: FireworkShow,
+    /** `null` for one of an opening celebration ([FireworkCelebration]). */
+    val show: FireworkShow?,
     /** Which salvo it is of, and which shell of that salvo. */
     val salvo: Long,
     val index: Int,
@@ -162,8 +168,118 @@ internal data class FireworkShell(
     val first: FireworkColour,
     val second: FireworkColour,
     val seed: Long,
+    /** How large it is beside its [pattern]'s own size: how far it flies, and falls. */
+    val scale: Double = 1.0,
 ) {
     val endMillis: Long get() = bloomMillis + pattern.lifeMillis
+}
+
+/**
+ * Decision 2223, iOS's `Map3DOpeningShow` (decision 2173): the opening's
+ * fireworks, ten seconds over the place the camera looked at as they began, by
+ * day too. The flowers are the New Year's, drawn the same way; which go up, where
+ * and in what colours is written here, so every show is the same one.
+ */
+internal class FireworkCelebration(
+    /** When it began, by the device's clock. */
+    val beganMillis: Long,
+    /** The ground it goes up from. */
+    val base: FireworkPoint,
+    /** How large it is: the farther the camera, the larger, so it fills the same share of the picture. */
+    val scale: Double,
+) {
+    val shells: List<FireworkShell> = ROWS.mapIndexed { index, row ->
+        val launch = beganMillis + row.waits
+        val foot = FireworkPoint(base.x + row.east * scale, base.y, base.z + row.south * scale)
+        FireworkShell(
+            show = null, salvo = beganMillis, index = index, pattern = row.pattern,
+            launchMillis = launch, bloomMillis = launch + row.climbs,
+            foot = foot, bloom = foot.copy(y = foot.y + row.height * scale),
+            first = row.first, second = row.second, seed = Map3DNewYearFireworks.mix(SEED + index),
+            scale = row.radius / row.pattern.reach * scale,
+        )
+    }
+
+    /** Whether every spark is out at [epochMillis]; so it is when the clock was put back to before it began. */
+    fun isOver(epochMillis: Long): Boolean = epochMillis - beganMillis !in 0 until MILLIS
+
+    /** The shells in the air at [epochMillis]. */
+    fun shellsAt(epochMillis: Long): List<FireworkShell> =
+        if (isOver(epochMillis)) emptyList() else shells.filter { epochMillis >= it.launchMillis && epochMillis < it.endMillis }
+
+    private class Row(
+        val pattern: FireworkPattern, val waits: Long, val climbs: Long,
+        val east: Double, val south: Double, val height: Double,
+        val first: FireworkColour, val second: FireworkColour,
+    ) {
+        val radius: Double get() = min(height * 0.5, 115.0) * if (pattern == FireworkPattern.WILLOW) 0.85 else 1.0
+    }
+
+    companion object {
+        /** How long it lasts: the last spark is out by then. */
+        const val MILLIS = 10_000L
+
+        /** The most of its shells in the air at once: each has that share of a frame's sparks. */
+        const val MOST_SHELLS = 6
+
+        /** The camera's distance at which it is its own size, and the smallest it is, metres and times. */
+        const val OWN_SIZE_DISTANCE = 1_000.0
+        const val LEAST_SCALE = 0.15
+
+        /** Seen from beside a train, nearer than the first of these, it goes up this far ahead, this large. */
+        const val CLOSE_BY = 220.0
+        const val AHEAD = 450.0
+        const val AHEAD_SCALE = 0.55
+
+        /** How bright it is by day; at night 1. */
+        const val DAY_LIGHT = 0.9
+
+        private const val SEED = 0x2173L
+
+        /**
+         * What goes up: when and how long it climbs, where from the middle and how
+         * high (metres at its own size), and its colours. The second willow is a
+         * tenth of a second before iOS's: a willow hangs longer here, and it too
+         * is out by the end.
+         */
+        private val ROWS = listOf(
+            Row(FireworkPattern.PEONY, 0, 1_000, 0.0, 0.0, 200.0, FireworkColour.GOLD, FireworkColour.RED),
+            Row(FireworkPattern.RING, 900, 1_000, -80.0, 20.0, 170.0, FireworkColour.RED, FireworkColour.CREAM),
+            Row(FireworkPattern.PEONY, 1_600, 1_000, 85.0, -15.0, 185.0, FireworkColour.BLUE, FireworkColour.CREAM),
+            Row(FireworkPattern.RING, 2_500, 1_000, 15.0, 40.0, 235.0, FireworkColour.GOLD, FireworkColour.RED),
+            Row(FireworkPattern.PEONY, 3_100, 1_000, -95.0, -25.0, 210.0, FireworkColour.RED, FireworkColour.GOLD),
+            Row(FireworkPattern.WILLOW, 3_800, 1_100, 60.0, 25.0, 250.0, FireworkColour.GOLD, FireworkColour.GOLD),
+            Row(FireworkPattern.PEONY, 4_600, 1_000, -20.0, -40.0, 165.0, FireworkColour.ORANGE, FireworkColour.BLUE),
+            Row(FireworkPattern.WILLOW, 4_700, 1_100, -65.0, 10.0, 240.0, FireworkColour.GOLD, FireworkColour.GOLD),
+            // The last three together.
+            Row(FireworkPattern.PEONY, 6_400, 900, -90.0, 0.0, 190.0, FireworkColour.RED, FireworkColour.GOLD),
+            Row(FireworkPattern.PEONY, 6_600, 900, 90.0, 0.0, 190.0, FireworkColour.BLUE, FireworkColour.CREAM),
+            Row(FireworkPattern.PEONY, 6_700, 900, 0.0, 0.0, 245.0, FireworkColour.GOLD, FireworkColour.CREAM),
+        )
+
+        /**
+         * One that begins at [epochMillis] where a camera at [eye] looks, at
+         * [target]. [ground] is the height at a scene point, NaN where it is not
+         * known, and [fallbackGround] stands in for it.
+         */
+        fun beginning(
+            epochMillis: Long, eye: FireworkPoint, target: FireworkPoint, fallbackGround: Double, ground: (Double, Double) -> Double,
+        ): FireworkCelebration {
+            val east = target.x - eye.x
+            val south = target.z - eye.z
+            val reach = sqrt(east * east + south * south)
+            val distance = target.distanceTo(eye)
+            // Nearly level and close by, as when following a train: ahead.
+            val isAhead = distance < CLOSE_BY && reach > abs(eye.y - target.y)
+            val x = if (isAhead) eye.x + east * (AHEAD / reach) else target.x
+            val z = if (isAhead) eye.z + south * (AHEAD / reach) else target.z
+            val height = ground(x, z)
+            return FireworkCelebration(
+                epochMillis, FireworkPoint(x, if (height.isFinite()) height else fallbackGround, z),
+                if (isAhead) AHEAD_SCALE else max(distance / OWN_SIZE_DISTANCE, LEAST_SCALE),
+            )
+        }
+    }
 }
 
 /** The far, soft boom of a shell: the light comes first, the sound [delaySeconds] after it. */
@@ -194,6 +310,9 @@ internal object Map3DNewYearFireworks {
     const val NIGHT_LIGHTS = 0.6f
 
     fun isNight(lights: Float): Boolean = lights >= NIGHT_LIGHTS
+
+    /** From this much of the lamps lit on, the sky begins to be dark ([darkness]). */
+    private const val DARK_FROM = 0.35f
 
     /** What is on at [epochMillis] by the calendar of [zone]. By day, with Reduce Motion or switched off: nothing. */
     fun mode(epochMillis: Long, zone: ZoneId, conditions: FireworkConditions): FireworkMode {
@@ -401,21 +520,54 @@ internal object Map3DNewYearFireworks {
         val sparks = Sparks(into)
         for (stage in playing) {
             for (shell in shells(mode, stage, epochMillis)) {
-                sparks.size = max(SPARK_SIZE, shell.bloom.distanceTo(eye) * SPARK_SIZE_FAR)
-                val age = (epochMillis - shell.bloomMillis) / 1_000.0
-                when {
-                    age < 0.0 -> rise(shell, age + RISE_MILLIS / 1_000.0, share, sparks)
-                    shell.pattern == FireworkPattern.PEONY -> peony(shell, age, share, sparks)
-                    shell.pattern == FireworkPattern.WILLOW -> willow(shell, age, share, sparks)
-                    shell.pattern == FireworkPattern.RING -> ring(shell, age, share, sparks)
-                    else -> cascade(shell, age, share, sparks)
-                }
+                draw(shell, epochMillis, eye, share, sparks)
             }
         }
         return sparks.count
     }
 
-    private class Sparks(private val into: FloatArray) {
+    /**
+     * [write] for an opening's celebration (decision 2223). [lights] is how much of
+     * the lamps are lit: by day the sparks are a little dimmer.
+     */
+    fun writeCelebration(
+        celebration: FireworkCelebration, eye: FireworkPoint, epochMillis: Long, lights: Float,
+        tier: Map3DRideTier?, into: FloatArray,
+    ): Int {
+        val share = min(mostSparks(tier), into.size / SPARK_FLOATS) / FireworkCelebration.MOST_SHELLS
+        val sparks = Sparks(into, FireworkCelebration.DAY_LIGHT + (1 - FireworkCelebration.DAY_LIGHT) * darkness(lights), celebration.scale)
+        for (shell in celebration.shellsAt(epochMillis)) draw(shell, epochMillis, eye, share, sparks)
+        return sparks.count
+    }
+
+    /** 0 while the map's sky is light, 1 once it is dark, as iOS's (`Map3DNewYearFireworks.darkness`). */
+    fun darkness(lights: Float): Double {
+        // `!`: a light that is not known is day's.
+        if (!(lights > DARK_FROM)) return 0.0
+        val way = ((lights.toDouble() - DARK_FROM) / (NIGHT_LIGHTS - DARK_FROM)).coerceIn(0.0, 1.0)
+        return way * way * (3 - 2 * way)
+    }
+
+    private fun draw(shell: FireworkShell, epochMillis: Long, eye: FireworkPoint, share: Int, sparks: Sparks) {
+        sparks.size = max(SPARK_SIZE * sparks.scale, shell.bloom.distanceTo(eye) * SPARK_SIZE_FAR)
+        val age = (epochMillis - shell.bloomMillis) / 1_000.0
+        when {
+            age < 0.0 -> rise(shell, age + shell.riseSeconds, share, sparks)
+            shell.pattern == FireworkPattern.PEONY -> peony(shell, age, share, sparks)
+            shell.pattern == FireworkPattern.WILLOW -> willow(shell, age, share, sparks)
+            shell.pattern == FireworkPattern.RING -> ring(shell, age, share, sparks)
+            else -> cascade(shell, age, share, sparks)
+        }
+    }
+
+    private val FireworkShell.riseSeconds: Double get() = (bloomMillis - launchMillis) / 1_000.0
+
+    private class Sparks(
+        private val into: FloatArray,
+        /** How bright they all are, and how large beside [SPARK_SIZE]. */
+        private val shown: Double = 1.0,
+        val scale: Double = 1.0,
+    ) {
         var count = 0
             private set
         var size = SPARK_SIZE
@@ -423,7 +575,7 @@ internal object Map3DNewYearFireworks {
         fun add(x: Double, y: Double, z: Double, colour: FireworkColour, light: Double) {
             val at = count * SPARK_FLOATS
             into[at] = x.toFloat(); into[at + 1] = y.toFloat(); into[at + 2] = z.toFloat(); into[at + 3] = size.toFloat()
-            into[at + 4] = colour.red; into[at + 5] = colour.green; into[at + 6] = colour.blue; into[at + 7] = light.toFloat()
+            into[at + 4] = colour.red; into[at + 5] = colour.green; into[at + 6] = colour.blue; into[at + 7] = (light * shown).toFloat()
             count += 1
         }
     }
@@ -446,7 +598,7 @@ internal object Map3DNewYearFireworks {
         for (step in 0 until min(RISE_TAIL, share)) {
             val then = age - step / 25.0
             if (then < 0.0) return
-            val left = 1 - then / (RISE_MILLIS / 1_000.0)
+            val left = 1 - then / shell.riseSeconds
             val y = shell.foot.y + (shell.bloom.y - shell.foot.y) * (1 - left * left)
             sparks.add(shell.foot.x, y, shell.foot.z, FireworkColour.GOLD, 0.7 * (1 - step.toDouble() / RISE_TAIL))
         }
@@ -454,8 +606,8 @@ internal object Map3DNewYearFireworks {
 
     private fun peony(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
         val pattern = shell.pattern
-        val out = pattern.reach * outAt(pattern, age)
-        val fallen = fallenAt(pattern, age)
+        val out = pattern.reach * shell.scale * outAt(pattern, age)
+        val fallen = fallenAt(pattern, age) * shell.scale
         val light = lightAt(pattern, age)
         val turn = Turn(2 * PI * unit(shell.seed))
         for (spark in 0 until share) {
@@ -480,8 +632,8 @@ internal object Map3DNewYearFireworks {
         for (step in 0 until WILLOW_TAIL) {
             val then = age - step * 4 / 25.0
             if (then < 0.0) return
-            val out = pattern.reach * outAt(pattern, then)
-            val fallen = fallenAt(pattern, then)
+            val out = pattern.reach * shell.scale * outAt(pattern, then)
+            val fallen = fallenAt(pattern, then) * shell.scale
             for (branch in 0 until branches) {
                 // The upper two thirds of a ball: the branches go up and out, and hang.
                 val up = 1 - 4.0 / 3 * (branch + 0.5) / branches
@@ -498,12 +650,12 @@ internal object Map3DNewYearFireworks {
 
     private fun ring(shell: FireworkShell, age: Double, share: Int, sparks: Sparks) {
         val pattern = shell.pattern
-        val fallen = fallenAt(pattern, age)
+        val fallen = fallenAt(pattern, age) * shell.scale
         val light = lightAt(pattern, age)
         val outer = share * 5 / 8
         for (circle in 0..1) {
             val number = if (circle == 0) outer else share - outer
-            val out = pattern.reach * (if (circle == 0) 1.0 else 0.55) * outAt(pattern, age)
+            val out = pattern.reach * shell.scale * (if (circle == 0) 1.0 else 0.55) * outAt(pattern, age)
             val seed = mix(shell.seed + circle)
             val turn = Turn(2 * PI * unit(seed))
             // Tilted 20° to 70° from lying flat, so it is a ring from anywhere on the ground.
@@ -595,7 +747,7 @@ internal object Map3DNewYearFireworks {
     // region The dice that always fall the same
 
     /** SplitMix64's last step (Steele, Lea and Flood 2014; public domain). */
-    private fun mix(value: Long): Long {
+    fun mix(value: Long): Long {
         var z = value + -0x61c8864680b583ebL
         z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
         z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L

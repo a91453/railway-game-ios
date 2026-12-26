@@ -190,11 +190,15 @@ extension GameWorld {
             let distance = travelShare(of: before, from: start, memo: &memo)(span)
             guard distance > 0 else { continue }
             let travel = travelling(before, distance: distance, memo: &memo)
-            // Decision 248: what it has gone of its allowance.
-            if let allowance = spacingAllowances[trains[index].id], allowance.left != .max {
-                spacingAllowances[trains[index].id]?.left = allowance.left - min(distance, allowance.left)
-            }
             guard travel.position != position || travel.cursor != movement.cursor else { continue }
+            // Decision 248: what it has gone of its allowance. Decision
+            // 2205: the way it went, not the way it was offered, so that a
+            // train that cannot move, or comes to the end of its way, has
+            // the same left however the minute's seconds are stepped.
+            if let allowance = spacingAllowances[before.id], allowance.left != .max {
+                let gone = wayGone(from: position, to: travel.position, entering: movement.edges[movement.cursor..<travel.cursor])
+                spacingAllowances[before.id]?.left = allowance.left - min(gone, allowance.left)
+            }
             switch (position, travel.position) {
             case (.onEdge(let traversal, _), .onEdge(_, let reached)):
                 trains[index].trailEdges = networkTrail(
@@ -218,6 +222,17 @@ extension GameWorld {
             moved = true
         }
         return moved
+    }
+
+    /// The units a train's head went from `position` to `reached`, entering
+    /// the edges `entered` on its way.
+    private func wayGone(from position: TrainPosition, to reached: TrainPosition, entering entered: ArraySlice<TrackEdgeID>) -> Int64 {
+        switch (position, reached) {
+        case (.onEdge(let traversal, let offset), .onEdge(_, let end)):
+            guard !entered.isEmpty else { return end - offset }
+            let first = network.edge(traversal.edge)!.length - offset
+            return entered.dropLast().reduce(first + end) { $0 + network.edge($1)!.length }
+        }
     }
 
     /// Stage W2c: every travelling service's train that could not follow its

@@ -412,8 +412,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     func testHongKongLandmarksAreNotUnderTheGround() throws {
         let measured = try Self.hongKongOver()
         XCTAssertEqual(measured.count, Map3DHongKongLandmark.allCases.count)
-        // Under the half metre a base is added from (LandmarkMesh.plinthLeast):
-        // the Tsim Sha Tsui Clock Tower's 0.24 m stays as it was.
+        // Under the half metre a base is added from (LandmarkMesh.plinthLeast).
         for (id, over) in measured { XCTAssertLessThan(over, Self.sunk, id) }
         XCTAssertLessThan(try XCTUnwrap(measured.first { $0.id == Map3DHongKongLandmark.conventionCentre.rawValue }).over, Self.between)
     }

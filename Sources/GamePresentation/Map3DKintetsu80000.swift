@@ -3,12 +3,13 @@ import Map3DMeshData
 
 /// Decision 1294 (KANSAI-4-FLAGSHIP-TRAINS-INTEGRATE): Kintetsu's 80000
 /// series "Hinotori", the Osaka Namba to Kintetsu Nagoya limited express
-/// in its six-car sets, the owner's old cars rebuilt to the real car's
-/// size and repainted from photographs by the local studio (the private
-/// assets repository's
-/// `game-art-previews/docs/art/jp-train-kintetsu-80000-2026-12/revision-1`,
-/// its `tools/build.py`; reviewed twice) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// in its six-car sets. Decision 2228: all four cars made again by the
+/// local studio, near and far, in the same size, doors and formation: a
+/// smooth nose measured from photographs, the tall windscreen in its two
+/// parts, two rows of headlamps in a real hollow, windows really set into
+/// the sides, and the studio's standard bogies and pantographs. Written
+/// here by `tools/train-models/glb_to_swift.py` (``encoded``,
+/// millimetres).
 ///
 /// The real cars' size: the cab cars 21.60 m and the others 20.50 m over
 /// their couplers, 2.80 m wide, on the 1,435 mm gauge, the cab cars'
@@ -41,20 +42,38 @@ public enum Map3DKintetsu80000 {
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: bodyRed, fadeMaroon,
     /// goldStripe, roofDark, bogieGrey, insulator, steel, dark, glass,
-    /// headlamp, taillamp. The studio matched each to an existing colour
-    /// from its photographs (its README): the trains' red, Hankyu's
+    /// headlamp, taillamp, rail, cab_glass. The studio matched each to an
+    /// existing colour from its photographs: the trains' red, Hankyu's
     /// maroon, gold, the commercial kit's dark roof, the roof slate, white
     /// tile for the insulators, steel, dark, the trains' glass and the
-    /// game's two lamps: no new colour.
+    /// game's two lamps; decision 2228: the rails' steel for the bogies'
+    /// springs and the pantographs' joints, and the trains' glass again for
+    /// the cab's: no new colour.
     static let meshPalette: [UInt32] = [
         Map3DPalette.trainRed, Map3DPalette.hankyuMaroon, Map3DPalette.gold, Map3DPalette.commDarkRoof,
         Map3DPalette.roofSlate, Map3DPalette.tileWhite, Map3DPalette.steel, Map3DPalette.dark,
         Map3DTrainStyle.glass, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DPalette.rail, Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
     /// windows the game lights at night.
     static let glassIndex = 8
+
+    /// Decision 2228: the palette index of the windscreen's, the driver's
+    /// side windows' and the crew doors' glass: glass by day, dark at night
+    /// (``cabReach``).
+    static let cabGlassIndex = 12
+
+    /// Decision 2228: where a cab car's cab glass begins, metres ahead of
+    /// its middle: the windscreen, the driver's side windows and the crew
+    /// doors' glass all lie beyond it, the saloon's windows short of it.
+    static let cabGlassFrom: Float = 6.55
+
+    /// Decision 2228: how far back from the nose's tip (10.80 m) the cab
+    /// goes at night (``Map3DTrainLights/cabReach(for:)``). The crew doors
+    /// stand behind the long nose, past the usual cab's 2.8 m.
+    static let cabReach: Float = 4.25
 
     /// `unit`'s car, its cab (if it has one) at +x; `far`, the light
     /// version drawn from 500 m out (decision 420). `nil` if its mesh does
@@ -62,12 +81,13 @@ public enum Map3DKintetsu80000 {
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                            cabGlass: cabGlassIndex)
     }
 
     /// Decision 782: its set, near and far, its showcase row (six cars)
-    /// and its cars' triangles (1,008 to 3,900) and lengths (20.50 and
-    /// 21.60 m).
+    /// and its cars' triangles (1,340 to 10,196, decision 2228) and lengths
+    /// (20.50 and 21.60 m).
     static let registration = Map3DTrainRegistration(
         id: "kintetsu80000",
         sets: [Map3DTrainSet.kintetsu80000(), .kintetsu80000(far: true)],
@@ -75,7 +95,7 @@ public enum Map3DKintetsu80000 {
             Map3DShowcase.Entry(key, "Kintetsu 80000 series Hinotori", "近鐵 80000 系「火之鳥」", .japan, cars: cars, fixed: true,
                                 gauge: 1.435),
         ],
-        triangles: 950...3_950, length: 20.45...21.65)
+        triangles: 950...12_000, length: 20.45...21.65)
 }
 
 extension Map3DTrainSet {

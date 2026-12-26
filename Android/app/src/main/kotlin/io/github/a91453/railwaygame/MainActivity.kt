@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
             "network" -> HudPanel.NETWORK
             "records" -> HudPanel.RECORDS
             "postcard" -> HudPanel.POSTCARD
+            "goals" -> HudPanel.GOALS
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }

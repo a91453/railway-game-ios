@@ -848,7 +848,8 @@ extension GameWorld {
     /// Each running route's share of the land, worked out afresh into its
     /// ``BusRoute/feederTrips`` and ``BusRoute/feederMinutes``: every cell
     /// whose middle lies within ``BusRoute/stopReach`` of a stop of a
-    /// route that runs (one bus at least), a feeder to a station the land
+    /// route that runs (one bus leaving a day at least, decision 2205: not
+    /// one whose few buses take longer than a day), a feeder to a station the land
     /// is shared among or a city route (decision 438), and outside every
     /// such station's ``Land/catchmentRadius``, goes whole to its nearest
     /// stop (then the lower route, then the earlier stop). Its minutes are
@@ -877,7 +878,7 @@ extension GameWorld {
             }
             let ids = Set(fed.map(\.id))
             var nearest: [Int: (squared: Int64, route: Int, stop: Int)] = [:]
-            for (position, route) in busRoutes.enumerated() where route.buses > 0 && route.station.map(ids.contains) ?? true {
+            for (position, route) in busRoutes.enumerated() where route.dailyDepartures > 0 && route.station.map(ids.contains) ?? true {
                 for (stop, cell) in route.stops.enumerated() {
                     land.forEachCell(within: BusRoute.stopReach, of: Self.middle(of: cell)) { index, squared in
                         guard !walkable.contains(index), !excluded.contains(index) else { return }

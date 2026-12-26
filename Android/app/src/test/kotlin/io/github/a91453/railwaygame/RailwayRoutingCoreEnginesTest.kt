@@ -167,7 +167,7 @@ class RailwayRoutingCoreEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val locks = mapOf(
-            "RailwayNetwork.swift" to "3b4cb42d0e115224e1353297d53ab9a66e1663c5dd97d8ed807ce7c330c8a5b1",
+            "RailwayNetwork.swift" to "9243203a712a2107d5ec92b91cf2760daf2d29e5a70da95c014eb5c8c3d0ad38",
             "RouteFollowing.swift" to "a86156414adcebcc9d26f0f63e28ceef427c155de1a33351178276003bacf42d",
             "RouteNeeds.swift" to "87b0424c1e3ac0e48a18f6593be614f8bcfd42bc79d988345e9d4dd1ebce63d6",
             "RouteResources.swift" to "d3681f65d88ab1e7584f71141f866c7d1226e84fa26b97625b955df307543b9c",
@@ -1153,7 +1153,7 @@ class RailwayRoutingCoreEnginesTest {
         assertTrue(arr4.trailEdges.isEmpty())
         assertEquals(listOf("2+[0..1000]"), RouteNeedsEngine.bodyStretches(net4, arr4).map { fmtStretch(it) })
 
-        // Quirk 5: replacePlatform onto a different edge leaves old edge's spans stale
+        // Decision 2205: replacePlatform onto a different edge cuts both edges anew
         val net5 = RailwayNetworkEngine.RailwayNetwork()
         val p5a = net5.addNode(WorldCoordinate(0L, 0L, 0L), next = 2L)
         val p5b = net5.addNode(WorldCoordinate(3000L, 0L, 0L), next = 3L)
@@ -1162,10 +1162,13 @@ class RailwayRoutingCoreEnginesTest {
         val gp2 = TrackGeometry.of(net5.node(p5b)!!.position, net5.node(p5c)!!.position)!!
         val ep1 = net5.addEdge(p5a, p5b, TrackClearanceCurve.Straight, TrackProfile.UNIFORM, TrackProfileStructure.SURFACE, geometry = gp1, next = 2L)
         val ep2 = net5.addEdge(p5b, p5c, TrackClearanceCurve.Straight, TrackProfile.UNIFORM, TrackProfileStructure.SURFACE, geometry = gp2, next = 3L)
+        val bare = net5.spans(ep1, 3000L)
         net5.addPlatform(TrackPlatform(1L, ep1, 500L, 1500L))
         assertEquals(5, net5.spans(ep1, 3000L).size)
         net5.replacePlatform(0, TrackPlatform(1L, ep2, 500L, 1500L))
-        assertEquals(5, net5.spans(ep1, 3000L).size)
+        assertEquals(bare, net5.spans(ep1, 3000L))
+        assertEquals(5, net5.spans(ep2, 3000L).size)
+        assertEquals(net5.workOutFouling(), net5.foulingSpans)
     }
 
     // endregion

@@ -152,7 +152,7 @@ object CameraPresets3D {
 
     /** Each map's core station and its landmark; every point is one the game already has (sources in decision 1838). */
     private val PLACES: Map<CameraMapRegion, Pair<CameraPlace, CameraPlace>> = mapOf(
-        // `MapPacks/hongkong/hkmtr.json`, the Airport Express's Hong Kong; `Map3DHongKongLandmark.tsimShaTsuiClockTower`.
+        // `MapPacks/hongkong/hkmtr.json`, the Airport Express's Hong Kong; `hk-landmark-tst-clock-tower`.
         CameraMapRegion.HONG_KONG to Pair(
             station(22.285016, 114.158366),
             CameraPlace(22.2935845, 114.1695373, 24.0, -46.0, 25.0, 700.0),

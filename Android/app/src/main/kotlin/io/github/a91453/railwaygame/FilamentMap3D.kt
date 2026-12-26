@@ -308,6 +308,11 @@ fun FilamentMap3D(
      * off, and when the map stops drawing or closes. Runs on the main thread.
      */
     onFireworkBoom: ((FireworkBoom?) -> Unit)? = null,
+    /**
+     * Decision 2223: whether the opening's ten seconds of fireworks were asked for
+     * since last asked. Asked on the frames drawn, on the main thread.
+     */
+    takeOpeningShow: (() -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -316,6 +321,7 @@ fun FilamentMap3D(
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
     val latestOnRideSound by rememberUpdatedState(onRideSound)
     val latestOnFireworkBoom by rememberUpdatedState(onFireworkBoom)
+    val latestTakeOpeningShow by rememberUpdatedState(takeOpeningShow)
     val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val latestSuspended by rememberUpdatedState(suspended)
@@ -339,6 +345,7 @@ fun FilamentMap3D(
                     speedLines = speedLines,
                     onRideSound = { sound -> latestOnRideSound?.invoke(sound) },
                     onFireworkBoom = { boom -> latestOnFireworkBoom?.invoke(boom) },
+                    takeOpeningShow = { latestTakeOpeningShow?.invoke() == true },
                     runtimeGuard = runtimeGuard,
                     onGraphicsProbeChange = { backend -> latestOnGraphicsProbeChange(backend) },
                 )
@@ -661,6 +668,8 @@ internal val FireworkPattern.boomStyle: FireworkBoomStyle
  */
 internal class NewYearFireworkMapShow(
     private val zoneNow: () -> ZoneId = ZoneId::systemDefault,
+    /** Decision 2223: whether an opening's celebration was asked for since last asked; the map takes each once. */
+    private val takeCelebration: () -> Boolean = { false },
     private val onBoom: (FireworkBoom?) -> Unit,
 ) {
     private var stages: List<FireworkStage> = emptyList()
@@ -670,13 +679,21 @@ internal class NewYearFireworkMapShow(
     private var conditions = FireworkConditions(festiveDecorationsEnabled = false, reduceMotion = false, isNight = false)
     private var isOn = false
 
+    /** Decision 2223: the opening's celebration now on, and the ground it goes up from; none begins before there is any. */
+    private var celebration: FireworkCelebration? = null
+    private var ground: ((Double, Double) -> Double)? = null
+
     /** Whether a boom was given since the last hush, so may still be on its way. */
     private var mayBeHeard = false
 
-    /** The shows of the land now drawn; another map's are heard no more. */
-    fun place(next: List<FireworkStage>) {
-        if (next.map { it.show } != stages.map { it.show }) hush()
+    /** The shows of the land now drawn, and the height of its [ground]; another map's are heard no more. */
+    fun place(next: List<FireworkStage>, ground: ((Double, Double) -> Double)? = null) {
+        if (next.map { it.show } != stages.map { it.show }) {
+            hush()
+            celebration = null
+        }
         stages = next
+        this.ground = ground
     }
 
     /**
@@ -692,20 +709,45 @@ internal class NewYearFireworkMapShow(
     ): NewYearFireworkScene3DBatch? {
         if (!festiveDecorationsEnabled || reduceMotion || clayOverview || !mayDraw) {
             hush()
+            // Decision 2223: as on iOS, one asked for meanwhile is not kept for later.
+            celebration = null
+            takeCelebration()
             return null
+        }
+        celebrationAt(epochMillis, camera)?.let { now ->
+            val drawn = batch ?: NewYearFireworkScene3DBatch().also { batch = it }
+            drawn.updateCelebration(now, epochMillis, clockSec, lights, camera, tier)
+            return drawn.heard()
         }
         if (stages.isEmpty()) return null
         ask(epochMillis, lights, gameSeconds)
         if (!isOn) return null
         val drawn = batch ?: NewYearFireworkScene3DBatch().also { batch = it }
         drawn.update(epochMillis, clockSec, zone, conditions, stages, camera, tier)
+        return drawn.heard()
+    }
+
+    /** The celebration on at [epochMillis]; one asked for while another is on begins after it. */
+    private fun celebrationAt(epochMillis: Long, camera: SpeedSense3D.Eye): FireworkCelebration? {
+        celebration?.let { if (!it.isOver(epochMillis)) return it }
+        celebration = null
+        val land = ground ?: return null
+        if (!takeCelebration()) return null
+        return FireworkCelebration.beginning(
+            epochMillis, FireworkPoint(camera.x, camera.y, camera.z), FireworkPoint(camera.targetX, camera.targetY, camera.targetZ),
+            UNMAPPED_GROUND, land,
+        ).also { celebration = it }
+    }
+
+    /** Tells [onBoom] of the shells that opened; [this] when there is anything to draw. */
+    private fun NewYearFireworkScene3DBatch.heard(): NewYearFireworkScene3DBatch? {
         // Decision 2020 §5: these, and not decision 2014's own cues as well, or each shell would boom twice.
-        for (index in 0 until drawn.cueCount) {
-            val cue = drawn.cue(index)
+        for (index in 0 until cueCount) {
+            val cue = this.cue(index)
             mayBeHeard = true
             onBoom(FireworkBoom(cue.pattern.boomStyle, cue.triggerTimeSec, cue.distanceMetres, cue.pan, cue.intensity))
         }
-        return drawn.takeIf { it.indexCount > 0 }
+        return takeIf { it.indexCount > 0 }
     }
 
     /** The fireworks are out of sight for another reason than their end: what is on its way is not heard. */
@@ -733,6 +775,9 @@ internal class NewYearFireworkMapShow(
 
     private companion object {
         const val NEVER = Long.MIN_VALUE
+
+        /** The ground where the land does not know its height, metres. */
+        const val UNMAPPED_GROUND = 6.0
     }
 }
 
@@ -811,6 +856,7 @@ private class FilamentTaipeiController(
     private val speedLines: SpeedLinesState? = null,
     private val onRideSound: (RideSound?) -> Unit = {},
     private val onFireworkBoom: (FireworkBoom?) -> Unit = {},
+    private val takeOpeningShow: () -> Boolean = { false },
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
     private val onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
 ) {
@@ -972,7 +1018,7 @@ private class FilamentTaipeiController(
     // Decision 2027: the New Year fireworks: one mesh, made the first time a spark is
     // seen and written anew each frame. The switch is told before the first is drawn.
     private var festiveDecorations = false
-    private val fireworks = NewYearFireworkMapShow(onBoom = onFireworkBoom)
+    private val fireworks = NewYearFireworkMapShow(takeCelebration = takeOpeningShow, onBoom = onFireworkBoom)
     private var fireworkEntity = 0
     private var fireworkMesh: GpuMesh? = null
     private val fireworkBox = Box()
@@ -2442,6 +2488,7 @@ private class FilamentTaipeiController(
         val land = ground
         fireworks.place(
             if (land == null) emptyList() else Map3DNewYearFireworks.stages(region, frame, UNMAPPED_GROUND, land::heightAt),
+            land?.let { it::heightAt },
         )
     }
 

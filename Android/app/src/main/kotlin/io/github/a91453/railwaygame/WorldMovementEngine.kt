@@ -505,14 +505,16 @@ internal object WorldMovementEngine {
             val distance = travelShare(current, before, from, memo, ops)(forSpan)
             if (distance <= 0L) continue
             val travel = travelling(current, before, distance, memo, ops)
-            val allowance = current.spacingAllowances[before.id]
-            if (allowance != null && allowance.left != Long.MAX_VALUE) {
-                val updatedAllowances = current.spacingAllowances.toMutableMap()
-                updatedAllowances[before.id] = allowance.copy(left = allowance.left - minOf(distance, allowance.left))
-                current = current.copy(spacingAllowances = updatedAllowances)
-            }
             if (travel.position == position && travel.cursor == movement.cursor) continue
             val entered = movement.edges.subList(movement.cursor, travel.cursor)
+            // Decision 2205: the way it went, not the way it was offered.
+            val allowance = current.spacingAllowances[before.id]
+            if (allowance != null && allowance.left != Long.MAX_VALUE) {
+                val gone = wayGone(current, position, travel.position, entered)
+                val updatedAllowances = current.spacingAllowances.toMutableMap()
+                updatedAllowances[before.id] = allowance.copy(left = allowance.left - minOf(gone, allowance.left))
+                current = current.copy(spacingAllowances = updatedAllowances)
+            }
             val newTrail = ops.networkTrail(
                 world = current,
                 after = position.traversal.edge,
@@ -547,6 +549,20 @@ internal object WorldMovementEngine {
             moved = true
         }
         return MoveResult(world = current, moved = moved)
+    }
+
+    /** The units a head went from [position] to [reached], entering [entered] (`GameWorld.wayGone(from:to:entering:)`). */
+    private fun wayGone(
+        world: MovementWorld,
+        position: TrainCorePosition,
+        reached: TrainCorePosition,
+        entered: List<TrackEdgeID>,
+    ): Long {
+        if (entered.isEmpty()) return reached.offset - position.offset
+        fun length(id: TrackEdgeID): Long = requireNotNull(world.network.edge(id)) { "Unknown edge $id" }.length
+        var gone = Math.addExact(length(position.traversal.edge) - position.offset, reached.offset)
+        for (id in entered.dropLast(1)) gone = Math.addExact(gone, length(id))
+        return gone
     }
 
     /**

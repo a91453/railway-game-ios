@@ -132,9 +132,9 @@ class MultimodalAndFareClassEnginesTest {
     fun swiftSourcesAreLockedToPortedRevision() {
         val locks = mapOf(
             "AirRoute.swift" to "0a037237a3289b38cfee7a689b227cb2d8c7a49e0c44ce77926901d06c88b4b3",
-            "BusRoute.swift" to "41d5fef454c68e4886902ac931dc2fe1c755f6efe00d43fc7b8b7ee093c01159",
+            "BusRoute.swift" to "ec9105cc2ccb7331a3860b6fd5dbebdd296b81c954adefe0a8b6653edb86f614",
             "Cableway.swift" to "4e0b51c4c769c9541373049fe0490da1b43429381ccf81e7b51e301a1018fdc5",
-            "Ferry.swift" to "de977daa720e1a5cba6bd08d5c537efb5ae0436a9939022bb31acf4dcf8aafc0",
+            "Ferry.swift" to "cd422e70ee7fd9f4dbe33193ef35a87786478104e8477a7502ff3ebdf540f424",
             "FareClassDemand.swift" to "a0346b59d8d0124a37368bf1c1e3203869eb1c1defb19c93f12a04c443b6763a",
         )
         for ((file, expected) in locks) {
@@ -573,7 +573,7 @@ class MultimodalAndFareClassEnginesTest {
         val cell = CityLand.CELL_LENGTH
         val bounds = CatalogWorldBounds(48L * cell, 16L * cell)
 
-        // Probe 2: 400 km bus route with 1 bus has 0 departures / 0 capacity yet still claims land and sets feederTrips=200
+        // Decision 2205: a 400 km bus route with 1 bus has 0 departures a day, so it claims no land; with 2 it has 1 and does
         val busWorld = BusRouteEngine.World(
             bounds = bounds,
             land = CityLand.of(listOf(LandBlockCell(8L, 24L, LandBlockUse.RESIDENTIAL, 1_000L, 0L))),
@@ -597,9 +597,12 @@ class MultimodalAndFareClassEnginesTest {
         assertEquals(2_677L, busCreated.route.headway)
         assertEquals(0L, busCreated.route.dailyDepartures)
         assertEquals(0L, busCreated.route.dailyCapacity)
-        assertEquals(200L, busCreated.route.feederTrips)
+        assertEquals(0L, busCreated.route.feederTrips)
+        val twoBuses = BusRouteEngine.setBusCount(busCreated.world, busCreated.route.id, 2L).done().world
+        assertEquals(1L, BusRouteEngine.busRoute(twoBuses, busCreated.route.id)!!.dailyDepartures)
+        assertEquals(200L, BusRouteEngine.busRoute(twoBuses, busCreated.route.id)!!.feederTrips)
 
-        // Probe 3: 120 km ferry route with 1 boat has 0 departures on weekday & weekend yet still claims land and sets feederTrips=200
+        // Decision 2205: a 120 km ferry route with 1 boat has 0 departures on any day, so it claims no land; with 2 it has 1 and does
         val ferryWorld = FerryEngine.World(
             bounds = bounds,
             land = CityLand.of(listOf(LandBlockCell(6L, 24L, LandBlockUse.RESIDENTIAL, 1_000L, 0L))),
@@ -626,7 +629,12 @@ class MultimodalAndFareClassEnginesTest {
         assertEquals(1_216L, ferryCreated.route.headway)
         assertEquals(0L, ferryCreated.route.dailyDepartures(1L))
         assertEquals(0L, ferryCreated.route.dailyDepartures(5L))
-        assertEquals(200L, ferryCreated.route.feederTrips)
+        assertFalse(ferryCreated.route.sails)
+        assertEquals(0L, ferryCreated.route.feederTrips)
+        assertTrue(FerryEngine.refreshFerryFeeders(ferryCreated.world).takenCells.isEmpty())
+        val twoBoats = FerryEngine.setFerryBoats(ferryCreated.world, ferryCreated.route.id, 2L).done().world
+        assertTrue(FerryEngine.ferryRoute(twoBoats, ferryCreated.route.id)!!.sails)
+        assertEquals(200L, FerryEngine.ferryRoute(twoBoats, ferryCreated.route.id)!!.feederTrips)
 
         // Probe 4: Cableway JSON accepts meetsNear outside namedTransferReach; cablewaysProblem returns null
         val cwJson = """{"id":1,"stops":[{"row":0,"column":0},{"row":0,"column":1}],"legMetres":[100],"meetsNear":{"x":500000,"y":500000}}"""

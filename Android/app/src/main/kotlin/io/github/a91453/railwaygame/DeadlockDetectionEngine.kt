@@ -798,21 +798,23 @@ internal object DeadlockDetectionEngine {
             }
         }
         takeAwayThoseThatCouldGo(spares)
-        // Decision 2194: a spare on its way into a depot now gives up its
+        // Decision 2194: a spare on its way into a depot gives up its
         // track; asked only while trains are left waiting.
-        val entering = if (waiting.isEmpty()) emptySet() else trainsEnteringDepots(world, spares, dispatch, context)
+        val entering = if (waiting.isEmpty()) emptySet() else trainsEnteringDepots(world, spares, waiting.keys, dispatch, context)
         if (entering.isNotEmpty()) takeAwayThoseThatCouldGo(spares - entering)
         return waiting
     }
 
-    /** `GameWorld.trainsEnteringDepots(among:memo:)` (decision 2194). */
+    /** `GameWorld.trainsEnteringDepots(among:waiting:memo:)` (decision 2194; decision 2205: past the trains that will leave). */
     private fun <M, DM, P, H, B, C, E, T> trainsEnteringDepots(
         world: DeadlockDetWorld,
         spares: Set<Long>,
+        waiting: Set<Long>,
         dispatchMemo: DM,
         context: DeadlockDetContext<M, DM, P, H, B, C, E, T>,
     ): Set<Long> {
         if (!world.blockSections) return emptySet()
+        val staying = waiting + spares
         val entering = HashSet<Long>()
         for (line in world.lines) {
             if (!line.hasRuns || line.trains.none { it in spares }) continue
@@ -820,8 +822,8 @@ internal object DeadlockDetectionEngine {
                 val id = world.trains[index].id
                 if (id !in spares || context.turnedBackForARun(world, line, index, dispatchMemo)) continue
                 val leaving = context.runDepotEntryLeaving(world, line, index, dispatchMemo) ?: continue
-                val granted = context.reservingDeparture(world, leaving, context.directionsOf(dispatchMemo))
-                if (granted is DeadlockDetReserving.Granted) entering.add(id)
+                val request = DeadlockResStuckEntry(leaving, departs = true)
+                if (couldGo(world, request, null, staying - id, context.directionsOf(dispatchMemo), context)) entering.add(id)
             }
         }
         return entering

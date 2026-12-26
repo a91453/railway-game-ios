@@ -72,6 +72,17 @@ class BackNavigationTest {
         assertEquals(BackAction.STOP_FOLLOW, resolveBackAction(following))
     }
 
+    /** Decision 2223: nothing of another panel's stands before the goals. */
+    @Test
+    fun theGoalsCloseInOnePress_afterTheTrainFollowedIsLeft() {
+        val goals = BackNavigationState(
+            activePanel = HudPanel.GOALS, selectedLineIndex = 1, selectedStationIndex = 2, airRoutesOpen = true, recordsOverPostcard = true,
+        )
+        assertEquals(BackAction.CLOSE_PANEL, resolveBackAction(goals))
+        assertEquals(BackAction.STOP_FOLLOW, resolveBackAction(goals.copy(followingTrain = true)))
+        assertEquals(BackAction.SHOW_HUD, resolveBackAction(goals.copy(hudHidden = true)))
+    }
+
     @Test
     fun holdingEscapeAfterClosingAStationDetailLeavesTheListOpen() {
         val detail = BackNavigationState(activePanel = HudPanel.STATIONS, selectedStationIndex = 1)
