@@ -4,9 +4,9 @@ import Foundation
 import XCTest
 
 /// Decision 1162: the map's ground is not drawn over a landmark's floor.
-/// The two roundhouses' yards stand level on the highest drawn ground
-/// under them (Bungo-Mori's stalls, pit and tracks were up to 0.8 m
-/// under it, Changhua's stalls' floor 0.26 m); and a landmark added from
+/// Bungo-Mori's roundhouse's yard stands level on the highest drawn ground
+/// under it (its stalls, pit and tracks were up to 0.8 m under it;
+/// Changhua's is `Map3DChanghuaRoundhouseTests`'); and a landmark added from
 /// now on (a model brought into the game) whose ground rises half a metre
 /// or more over its floor turns this red until it is fixed or written
 /// into ``sunkByDesign`` with its reason.
@@ -389,33 +389,6 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         let heights: [Float] = landmark.model(full: true).vertices.map(\.z)
         let floors = heights.filter { (z: Float) -> Bool in z > 0.001 && z < 0.3 }
         XCTAssertGreaterThanOrEqual(floors.min() ?? 1, 0.049, "the lowest floor over the yard's cap")
-    }
-
-    /// Changhua: its yard on the highest ground under it, its stalls'
-    /// floor (a centimetre over its foot) over the yard's cap; its
-    /// turntable on the highest ground under its pit.
-    func testChanghuaRoundhouseIsNotUnderTheGround() throws {
-        let over = try XCTUnwrap(Self.taipeiOver().first { $0.id == "changhuaRoundhouse" })
-        XCTAssertLessThan(over.over, Self.between)
-        XCTAssertEqual(Map3DTaipeiLandmark.changhuaRoundhouse.yard, Map3DPalette.ballast)
-        let landmark = Map3DTaipeiLandmark.changhuaRoundhouse
-        var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
-                                                                        longitude: landmark.longitude, half: 400)
-        let yard = try XCTUnwrap(builder.yard(under: landmark.model(full: true), colour: Map3DPalette.ballast, centre: .zero, rotation: 0))
-        XCTAssertLessThan(yard.top, 0.01, "its cap under the stalls' floor")
-        XCTAssertLessThan(yard.bottom, yard.top - LandmarkMesh.plinthTuck + 0.001)
-
-        let place = Map3DDepotFacilities.turntablePlace
-        var (table, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: place.latitude, longitude: place.longitude, half: 300)
-        XCTAssertFalse(table.addRoundhouseTurntable(frame: frame).isEmpty)
-        let r = Map3DDepotFacilities.pitRadius - 1
-        var high = -Float.infinity
-        for x in stride(from: -r, through: r, by: 1) {
-            for z in stride(from: -r, through: r, by: 1) where x * x + z * z <= r * r { high = max(high, table.drawnGround(x: x, z: z)) }
-        }
-        // The pit's floor, 3 cm over its foot, over all of the ground.
-        let floors = table.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DDepotFacilities.dark }.map(\.position.y)
-        XCTAssertGreaterThan(try XCTUnwrap(floors.min()), high, "the pit's floor over the ground")
     }
 
     /// Decision 798's later note: Hong Kong's landmarks made before the

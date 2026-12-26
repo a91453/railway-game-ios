@@ -3,9 +3,9 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 441: a depot's maintenance shed beside its sidings, and the
-/// Changhua Roundhouse's turntable, from the private reference's Railway
-/// Facilities Pack 01 laid again as native recipes.
+/// Decision 441: a depot's maintenance shed beside its sidings, from the
+/// private reference's Railway Facilities Pack 01 laid again as a native
+/// recipe.
 @MainActor
 final class Map3DDepotFacilitiesTests: XCTestCase {
     private func triangles(_ mesh: Map3DMesh) -> Int { mesh.indices.count / 3 }
@@ -20,9 +20,8 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
     }
 
     /// The shed is the pack's 408 triangles, 36 m long (its roof 0.35 m
-    /// over each end), 16 m wide and 9 m to its ridge (its vent on top);
-    /// the turntable's pit 13 m round, its bridge 24 m. Far off, a box
-    /// each, and the turntable's pit.
+    /// over each end), 16 m wide and 9 m to its ridge (its vent on top).
+    /// Far off, a box.
     func testTheModels() throws {
         XCTAssertEqual(triangles(Map3DDepotFacilities.shed), 408)
         let shed = try XCTUnwrap(Map3DDepotFacilities.shed.bounds)
@@ -31,20 +30,11 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
         XCTAssertEqual(shed.max.z - shed.min.z, 16, accuracy: 0.6)
         XCTAssertEqual(shed.min.y, 0, accuracy: 0.001)
         XCTAssertEqual(shed.max.y, 9.28, accuracy: 0.05)
-        XCTAssertEqual(triangles(Map3DDepotFacilities.turntable), 860)
-        let turntable = try XCTUnwrap(Map3DDepotFacilities.turntable.bounds)
-        XCTAssertEqual(turntable.max.x, 13, accuracy: 0.01)
-        XCTAssertEqual(turntable.min.z, -13, accuracy: 0.05)
-        XCTAssertEqual(turntable.min.y, 0, accuracy: 0.001)
-        XCTAssertEqual(turntable.max.y, 2.48, accuracy: 0.01)
         XCTAssertEqual(triangles(Map3DDepotFacilities.shedFar), 10)
-        XCTAssertEqual(triangles(Map3DDepotFacilities.turntableFar), 22)
         // Every face lit from outside: no normal pointing into the floor.
-        for mesh in [Map3DDepotFacilities.shed, Map3DDepotFacilities.turntable] {
-            for vertex in mesh.vertices {
-                let length = (vertex.nx * vertex.nx + vertex.ny * vertex.ny + vertex.nz * vertex.nz).squareRoot()
-                XCTAssertEqual(length, 1, accuracy: 0.01)
-            }
+        for vertex in Map3DDepotFacilities.shed.vertices {
+            let length = (vertex.nx * vertex.nx + vertex.ny * vertex.ny + vertex.nz * vertex.nz).squareRoot()
+            XCTAssertEqual(length, 1, accuracy: 0.01)
         }
     }
 
@@ -213,50 +203,6 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
         }
     }
 
-    /// A new game round the Changhua Roundhouse has its turntable where
-    /// it stands, its bridge towards the roundhouse; in full close by, its
-    /// pit and a box far off. None in Taipei, on a map of nowhere, or
-    /// where the player's track runs.
-    func testTheRoundhouseTurntable() throws {
-        let world = GameWorld.newGame(anchor: GeoAnchor(latitudeDegrees: 24.0857, longitudeDegrees: 120.5401)!)
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        var builder = builder(world)
-        let cells = builder.addRoundhouseTurntable(frame: frame)
-        XCTAssertFalse(cells.isEmpty)
-        // Decision 1162: and its gravel pad, a capped box.
-        XCTAssertEqual(triangles(builder.nearMeshes), triangles(Map3DDepotFacilities.turntable) + 10)
-        XCTAssertEqual(triangles(builder.farMeshes), triangles(Map3DDepotFacilities.turntableFar) + 10)
-        let place = Map3DDepotFacilities.turntablePlace, house = Map3DDepotFacilities.roundhouse
-        let at = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
-        let centre = builder.point(x: at.x, y: at.y, height: 0)
-        let bounds = try XCTUnwrap(builder.nearMeshes.values.first?.bounds)
-        XCTAssertEqual((bounds.min.x + bounds.max.x) / 2, centre.x, accuracy: 0.5)
-        XCTAssertEqual((bounds.min.z + bounds.max.z) / 2, centre.z, accuracy: 0.5)
-        // Decision 1154: on OpenStreetMap's turntable, 33.6 m from the
-        // roundhouse's middle (6.64 m east, 32.91 m south).
-        let toward = frame.worldPosition(latitude: house.latitude, longitude: house.longitude)
-        let middle = builder.point(x: toward.x, y: toward.y, height: 0)
-        XCTAssertEqual((middle - centre).length, 33.6, accuracy: 0.5)
-        // The bridge's yellow plates lie along the line to the roundhouse.
-        let way = try XCTUnwrap((middle - centre).normalized)
-        let plates = builder.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.platformEdge }
-        XCTAssertFalse(plates.isEmpty)
-        for plate in plates {
-            let d = plate.position - centre
-            XCTAssertGreaterThan(abs(Map3DPoint(d.x, 0, d.z).dot(way)), 11.5)
-        }
-
-        var blocked = self.builder(world)
-        blocked.state.track.trackLines = [(stride(from: Float(-200), through: 200, by: 2).map { centre + Map3DPoint($0, 0, 3) }, .surface)]
-        XCTAssertTrue(blocked.addRoundhouseTurntable(frame: frame).isEmpty)
-        XCTAssertTrue(blocked.nearMeshes.isEmpty)
-
-        let taipei = GameWorld.newGame(anchor: GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)!)
-        var far = self.builder(taipei)
-        XCTAssertTrue(far.addRoundhouseTurntable(frame: try XCTUnwrap(RealWorldFrame(world: taipei))).isEmpty)
-        XCTAssertNil(RealWorldFrame(world: GameWorld.newGame()))
-    }
-
     /// The triangles each adds: printed for the decision.
     func testTheTriangleReport() {
         let kit = Map3DDepotYardKit.System.allCases.map { "\($0.rawValue) \(triangles(Map3DDepotYardKit.shedMesh(system: $0, tracks: 2, bays: 3)))–\(triangles(Map3DDepotYardKit.shedMesh(system: $0, tracks: 4, bays: Map3DDepotYardKit.maxBays)))" }
@@ -266,7 +212,6 @@ final class Map3DDepotFacilitiesTests: XCTestCase {
             return "\(part.rawValue) \(near)/\(far)"
         }
         print("depot yard shed near \(kit.joined(separator: ", "));",
-              "turntable near \(triangles(Map3DDepotFacilities.turntable)), far \(triangles(Map3DDepotFacilities.turntableFar));",
               "depot parts \(parts.joined(separator: ", "))")
     }
 
