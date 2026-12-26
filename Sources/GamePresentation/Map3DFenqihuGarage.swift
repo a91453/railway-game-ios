@@ -33,6 +33,7 @@ enum Map3DFenqihuGarage {
         // record has it.
         latitude: 23.5057190, longitude: 120.6955451,
         palette: palette,
+        glass: [5],
         encoded: encoded,
         // The model's rectangle (X ±21.5 m, Y ±8.75 m) turned: the
         // Alishan line runs some 6 m clear of its north-west wall, inside

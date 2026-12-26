@@ -27,6 +27,7 @@ enum Map3DNagasakiPeaceStatue {
         // it where the park slopes.
         sink: 1.5,
         palette: palette,
+        floodlit: [2],
         encoded: encoded,
         // The 9 m square pedestal turned 27°; 13.6 m to the raised hand
         // over the 1.5 m foot.

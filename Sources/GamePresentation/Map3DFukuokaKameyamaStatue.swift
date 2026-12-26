@@ -34,6 +34,7 @@ enum Map3DFukuokaKameyamaStatue {
         // OSM node 5959743185 (亀山上皇立像, artist 山崎朝雲).
         latitude: 33.6052984, longitude: 130.4198664,
         palette: palette,
+        floodlit: [0, 1],
         encoded: encoded,
         // The base 3.63 m by 3.66 m turned 60.9° from the map's axes;
         // 9.50 m to the crown.

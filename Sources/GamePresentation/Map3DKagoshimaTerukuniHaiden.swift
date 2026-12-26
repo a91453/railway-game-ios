@@ -30,6 +30,7 @@ enum Map3DKagoshimaTerukuniHaiden {
         // 130.5502669) plus `--centre` shift (+6.98 m east, -4.08 m north).
         latitude: 31.5945730, longitude: 130.5503405,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (61.95, 63.39, 13.00))
 }

@@ -22,6 +22,7 @@ enum Map3DRovaniemiCandleBridge {
         // steel (deck girders and stays), roadGrey (the road), dark (the
         // railings), concrete (pylon and piers), beacon_lit (the lamps).
         palette: [Map3DPalette.steel, Map3DPalette.arcade, Map3DPalette.dark, Map3DPalette.concrete, CableParts.Paint.warm],
+        floodlit: [3], glowing: [4],
         encoded: encoded,
         // 320 m by 25.5 m turned 155.5°, the pylon 54.5 m over the river.
         size: (301.76, 155.9, 54.5))

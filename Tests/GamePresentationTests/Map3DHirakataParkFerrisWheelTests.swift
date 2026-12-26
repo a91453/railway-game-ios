@@ -53,7 +53,7 @@ final class Map3DHirakataParkFerrisWheelTests: XCTestCase {
         let rainbow = Array(Self.landmark.palette.prefix(10))
         for (full, windows) in [(true, 320), (false, 0)] {
             let vertices = Self.landmark.model(full: full).vertices
-            let panes = vertices.filter { $0.layer != LandmarkMesh.plain }
+            let panes = vertices.filter { $0.isWindow }
             XCTAssertEqual(panes.count, windows * 3)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.001 && $0.color == Map3DPalette.slateRoofTile })
 

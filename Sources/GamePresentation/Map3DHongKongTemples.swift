@@ -61,6 +61,7 @@ enum Map3DWongTaiSin {
             Map3DPalette.plaza, Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.paneSky, Map3DPalette.bridge,
             Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.trunk, Map3DPalette.arcade,
         ],
+        floodlit: [0, 3],
         encoded: encoded,
         // The thin canopy along the arcade south-west of it: a crescent,
         // whose roof's edge the map draws as a square frame, through the
@@ -105,6 +106,7 @@ enum Map3DWongTaiSinGate {
             Map3DPalette.patinaGreen, Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.slateRoofTile, Map3DPalette.signBracket,
             Map3DPalette.bridge, Map3DPalette.arcade,
         ],
+        floodlit: [0, 3],
         encoded: encoded,
         size: (13.35, 4.91, 12.26),
         clearsProps: true)
@@ -147,6 +149,9 @@ enum Map3DChiLinNunnery {
             Map3DPalette.terracottaTile, Map3DPalette.signBracket, Map3DPalette.crown, Map3DPalette.ground, Map3DPalette.terrazzo,
             Map3DPalette.timber,
         ],
+        // Decision 2242: the halls' walls, columns and brackets, and the gold
+        // of the garden's pavilion.
+        floodlit: [5, 6, 7, 9],
         encoded: encoded,
         // The home beside its eastern wall, the house behind it and the
         // kiosk by the garden's gate are not of it.
@@ -173,6 +178,7 @@ enum Map3DCheKungTemple {
         // middle).
         latitude: 22.3733565, longitude: 114.1828640,
         palette: palette,
+        floodlit: [2, 4],
         encoded: encoded,
         size: (103.78, 101.54, 22.00))
 }

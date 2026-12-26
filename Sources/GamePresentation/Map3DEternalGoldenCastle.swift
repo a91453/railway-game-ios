@@ -23,6 +23,7 @@ enum Map3DEternalGoldenCastle {
                   Map3DPalette.patinaGreen, Map3DPalette.platform, Map3DPalette.plaza, Map3DPalette.redBrick,
                   Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.terracottaTile, Map3DPalette.terrazzo,
                   Map3DPalette.water],
+        floodlit: [4, 5, 15],
         encoded: encoded,
         // 7.48 m over the ground.
         size: (257.40, 256.96, 8.48))

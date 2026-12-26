@@ -17,6 +17,13 @@ extension PlayerCommand {
         /// Switches take time to throw (decision 756).
         case setSwitchInterlocking(Bool)
         case setDisruptions(Disruptions?)
+        /// Decision 2257: the world's money rules (decision 1800), and the
+        /// deeper economy (decision 1802) with what its contracts are drawn
+        /// from and its region's multiplier.
+        case setWorldRules(WorldRuleModifiers)
+        case setEconomyDepth(Bool, seed: UInt32, regionMultiplier: Int64)
+        case acceptGovernmentContract(Int)
+        case declineGovernmentContract(Int)
         case setPassengerRoutingMode(PassengerRoutingMode)
         case setEconomyMode(EconomyMode)
         case setFareRules(FareRules)
@@ -117,6 +124,8 @@ extension PlayerCommand {
         /// map, whose roads are read with its land) (decision 428).
         case turnOnRoads(towns: [PlanPoint])
         case setFreightProduct(StationID, CargoKind)
+        /// Decision 2257: a yard sends its goods as express, or not.
+        case setFreightExpress(StationID, Bool)
         /// A depot, or an ordinary station again (decision 209).
         case setStationDepot(StationID, Bool)
         /// The arrival chime the station rings, `nil` for automatic
@@ -323,6 +332,10 @@ extension GameSession {
         case .setTrafficControl(let enabled): try world.setTrafficControl(enabled)
         case .setSwitchInterlocking(let enabled): world.setSwitchInterlocking(enabled)
         case .setDisruptions(let disruptions): world.setDisruptions(disruptions)
+        case .setWorldRules(let modifiers): world.setRuleModifiers(modifiers)
+        case .setEconomyDepth(let enabled, let seed, let multiplier): world.setEconomyDepth(enabled, seed: seed, regionMultiplier: multiplier)
+        case .acceptGovernmentContract(let id): try world.acceptGovernmentContract(id)
+        case .declineGovernmentContract(let id): try world.declineGovernmentContract(id)
         case .setPassengerRoutingMode(let mode): world.setPassengerRoutingMode(mode)
         case .setEconomyMode(let mode):
             // Decision 497 (P2-5, B): a managed company switching to free
@@ -478,6 +491,7 @@ extension GameSession {
         case .setAirRouteSize(let id, let size): try world.setAirRouteSize(id, to: size)
         case .sellAirRoute(let id): try world.sellAirRoute(id)
         case .setFreightProduct(let id, let kind): try world.setFreightProduct(at: id, to: kind)
+        case .setFreightExpress(let id, let enabled): try world.setFreightExpress(at: id, to: enabled)
         case .setStationDepot(let id, let isDepot): try world.setStationDepot(id, to: isDepot)
         case .setStationChime(let id, let chime): try world.setStationChime(id, to: chime)
         case .setStationDepartureMelody(let id, let melody): try world.setStationDepartureMelody(id, to: melody)

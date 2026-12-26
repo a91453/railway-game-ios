@@ -18,6 +18,7 @@ enum Map3DBaguashanBuddha {
         // lotusRim, base (the plinth), steps.
         palette: [Map3DPalette.counters[1], Map3DPalette.dark, Map3DPalette.templeRoof, Map3DPalette.templeRidge,
                   Map3DPalette.gymGreen, Map3DPalette.stone, Map3DPalette.ballast],
+        floodlit: [0],
         encoded: encoded,
         // The plinth 20 m across, the steps 6 m west of it, the Buddha's
         // head 26 m up.

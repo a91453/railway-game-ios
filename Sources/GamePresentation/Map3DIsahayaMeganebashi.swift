@@ -35,6 +35,7 @@ enum Map3DIsahayaMeganebashi {
         palette: [Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.crown, Map3DPalette.embankment,
                   Map3DPalette.limestoneWarm, Map3DPalette.park, Map3DPalette.platform, Map3DPalette.shopInterior,
                   Map3DPalette.trunk, Map3DPalette.water],
+        floodlit: [1],
         encoded: encoded,
         size: (57.73, 48.58, 13.70),
         terraces: bed + pond + slopes,

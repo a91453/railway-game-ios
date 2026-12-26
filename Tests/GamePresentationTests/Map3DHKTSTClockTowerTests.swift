@@ -59,7 +59,7 @@ final class Map3DHKTSTClockTowerTests: XCTestCase {
     func testItsFourSides() throws {
         for full in [true, false] {
             let vertices = Self.landmark.model(full: full).vertices
-            XCTAssertTrue(vertices.allSatisfy { $0.layer == LandmarkMesh.plain })
+            XCTAssertTrue(vertices.allSatisfy { !$0.isWindow })
             XCTAssertEqual(Set(vertices.map(\.color)), Set(Self.landmark.palette), "\(full)")
             // The dials' middles stand 20.68 m over the paving.
             let dials = vertices.filter { $0.color == Map3DPalette.ground && abs($0.z - Self.paving - 20.68) < 1.5 }

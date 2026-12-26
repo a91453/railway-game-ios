@@ -34,6 +34,9 @@ enum Map3DChanghuaRoundhouse {
                   Map3DPalette.redBrick, Map3DPalette.concrete, Map3DPalette.ballast, Map3DPalette.trunk, Map3DPalette.rail,
                   Map3DPalette.bridge],
         glass: [9],
+        // Decision 2242: the walls, the piers between the stalls and the
+        // smokejacks; the roofs, the pit and the oil tanks stay dark.
+        floodlit: [0, 1],
         encoded: Map3DMeshData.Map3DChanghuaRoundhouseMesh.encoded,
         // The motive power depot's office, storehouse A1 and three sheds
         // (ways 307329570, 307329571, 307329572, 307329575 and 307329576),

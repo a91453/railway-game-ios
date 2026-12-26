@@ -96,7 +96,7 @@ extension GameSession {
     /// affordable changes with the cash, so it is part of the key.
     public var sightsPanelRows: [AttractionRow] {
         let day = world.clock.now.seconds / GameTime.secondsPerDay
-        let canAffordShop = world.economy.canAfford(Money(Tourism.souvenirCost))
+        let canAffordShop = world.economy.canAfford(world.souvenirShopPrice)
         if let memo = sightRowsMemo, memo.day == day, memo.commandRevision == commandRevision, memo.language == language, memo.canAffordShop == canAffordShop {
             return memo.rows
         }

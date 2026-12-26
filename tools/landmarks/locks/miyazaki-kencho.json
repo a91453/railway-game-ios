@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark miyazaki-kencho: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "miyazaki-kencho" : {
-      "hash" : "9b8e6627cc34bd5a",
+      "hash" : "f1e2476672bcc20a",
       "triangles" : 3548
     },
     "miyazaki-kencho-far" : {
-      "hash" : "1dfe8c846d3c610b",
+      "hash" : "1dd24c0764746a1c",
       "triangles" : 1540
     }
   }

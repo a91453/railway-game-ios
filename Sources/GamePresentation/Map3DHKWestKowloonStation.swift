@@ -32,6 +32,7 @@ enum Map3DHKWestKowloonStation {
         // plus `--centre` shift (+4.72 m east, +0.91 m north).
         latitude: 22.3040822, longitude: 114.1656011,
         palette: palette,
+        glass: [4, 5], floodlit: [2],
         encoded: encoded,
         // LANDMARK-PLINTH: the station plaza is level with Austin Road West,
         // while the Copernicus DEM captures the 2011–2015 open-cut excavation

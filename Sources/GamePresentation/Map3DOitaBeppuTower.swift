@@ -42,6 +42,7 @@ enum Map3DOitaBeppuTower {
         // fall under it).
         sink: 2.0,
         palette: palette,
+        glass: [3], floodlit: [0],
         encoded: encoded,
         // The 19.6 m square base turned 15°; 100 m to the lightning rod's
         // tip over the 2 m below ground.

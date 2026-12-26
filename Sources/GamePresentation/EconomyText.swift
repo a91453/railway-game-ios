@@ -193,7 +193,7 @@ extension GameWorld {
     /// each car added is paid for and taking cars off pays nothing back, so
     /// stepping up, down and up again pays twice. `nil` when cars are free.
     public func carPriceText(in language: DisplayLanguage) -> String? {
-        let price = economy.costs.car
+        let price = chargedCosts.car
         guard price > .zero else { return nil }
         return language.text(
             "Each car added costs \(price.moneyText); taking cars off refunds nothing.",
@@ -224,6 +224,12 @@ extension GameEconomy {
     /// Why a game with unlimited funds has no achievements or rank.
     public static func uncountedText(in language: DisplayLanguage) -> String {
         language.text("Games with unlimited funds do not count for achievements or the company rank.", "資金無限的局不計成就與公司評等。")
+    }
+
+    /// Decision 2257: why a game with easier money rules
+    /// (``WorldRuleModifiers/easesTheGame``) has no rank either.
+    public static func easedRulesUncountedText(in language: DisplayLanguage) -> String {
+        language.text("While money rules are easier than standard, the game does not count for achievements or the company rank.", "收支規則比標準輕鬆時，不計成就與公司評等。")
     }
 }
 

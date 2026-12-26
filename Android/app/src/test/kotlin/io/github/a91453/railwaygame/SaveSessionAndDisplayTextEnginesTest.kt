@@ -88,8 +88,8 @@ class SaveSessionAndDisplayTextEnginesTest {
             ),
             Triple(
                 "GamePresentation/NetworkSession.swift",
-                "b78af12f83b5a500892dfaa17c9d6aba84bd0ce27d2cbf6d4d8951fadbb8dc34",
-                "2232e390d8fe59be4d1bf3372d3215ab516fb020657c470fe38715a7a8211d23",
+                "a29497638a2009c4ecab470e2ed125887e61df5745b2f662e5ab2012c0b23d08",
+                "8fc362d53ee4514304fe28da84e05ab12f60c404a2a20e759900cb824d62dc74",
             ),
             Triple(
                 "GamePresentation/DisplayText.swift",
@@ -754,6 +754,33 @@ class SaveSessionAndDisplayTextEnginesTest {
     // endregion
 
     // region 4. Swift 6.4.4 Golden Sweep 3 — NetworkSession.swift (246 lines)
+
+    /** Decision 2257: removing track within the refund window says what came back, which is what the balance gained. */
+    @Test
+    fun removingTrackSaysWhatCameBack() {
+        for ((language, ending) in listOf(
+            DisplayTextEngine.DisplayLanguage.ENGLISH to " 75% of the price came back: ",
+            DisplayTextEngine.DisplayLanguage.TRADITIONAL_CHINESE to "已退還 75% 費用：",
+            DisplayTextEngine.DisplayLanguage.JAPANESE to "費用の75%が戻りました：",
+        )) {
+            for (refunds in listOf(true, false)) {
+                val w = newGameWorld()
+                if (refunds) w.ruleModifiers = WorldRuleModifiers(misbuildRefundWindowSeconds = 60L)
+                val a = unwrap(GameWorldOperationsEngine.buildTrackNode(w, WorldCoordinate(2_048L, 4_096L, 0L)))
+                val b = unwrap(GameWorldOperationsEngine.buildTrackNode(w, WorldCoordinate(18_432L, 4_096L, 0L)))
+                val edge = unwrap(GameWorldOperationsEngine.buildTrackEdge(w, a, b))
+                val session = NetworkSessionEngine.NetworkSession(world = w, language = language)
+                session.networkEdgePoint = NetworkSessionEngine.NetworkEdgePoint(edge, 512L)
+                val before = w.economy.balance
+                session.removeNetworkEdge()
+                val text = checkNotNull(session.message).text
+                val back = w.economy.balance - before
+                assertEquals(refunds, back > Money.ZERO)
+                assertEquals(text, refunds, text.contains(ending + DisplayTextEngine.DisplayCurrency.TWD.moneyText(back)))
+                assertEquals(text, refunds, text.contains("75%"))
+            }
+        }
+    }
 
     @Test
     fun swiftGoldenSweep3NetworkSession() {

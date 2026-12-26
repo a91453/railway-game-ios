@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-children-amusement-park: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-taipei-children-amusement-park" : {
-      "hash" : "28fb9842adf5f3d8",
+      "hash" : "9d2118dda3ad1be4",
       "triangles" : 4800
     },
     "tw-landmark-taipei-children-amusement-park-far" : {
-      "hash" : "c9b421ca7d85cda2",
+      "hash" : "68e9e1e8c1d480c6",
       "triangles" : 2000
     }
   }

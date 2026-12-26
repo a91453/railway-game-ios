@@ -48,7 +48,7 @@ final class Map3DSendaiKyushuStationTests: XCTestCase {
             XCTAssertGreaterThan(reaching.count, full ? 16 : 4, name)
             XCTAssertTrue(reaching.allSatisfy { $0.z < keeps }, name)
             XCTAssertFalse(high.vertices.contains { abs(height($0, building) - 1.12) < 0.02 }, "\(name): left standing on the platform")
-            let glass = both.filter { $0.layer != Map3DVertex.plain }
+            let glass = both.filter { $0.layer != Map3DVertex.plain && $0.layer != Map3DVertex.floodlit && $0.layer != Map3DVertex.glowing }
             XCTAssertFalse(glass.isEmpty, name)
             XCTAssertTrue(glass.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 && $0.color == Map3DPalette.paneSky }, name)
         }
