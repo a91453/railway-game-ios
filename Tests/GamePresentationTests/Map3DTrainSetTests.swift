@@ -96,7 +96,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : set.key == "emu500" ? (name == set.middleName || name == set.middleBackName || [set.headName, set.tailName].contains(name) ? 4_400...4_700 : 2_800...2_950)
                     // Decision 988: the 700T is the owner's old 700 series, 2,212
                     // a cab car and 1,600 to 1,684 the others (after bogie-refresh-2026-11).
-                    : set.key == "highSpeed" ? Map3DTHSR700T.triangles
+                    : ["highSpeed", "highSpeedFar"].contains(set.key) ? Map3DTHSR700T.triangles
                     // Decision 461: #1323's C371 and C381 cabs, 5,358 and 6,976.
                     : ["metroC371", "metroC381"].contains(set.key) && [set.headName, set.tailName].contains(name) ? 5_300...7_000
                     // Decision 466: #1422's Sanying cabs, 4,306 each.
@@ -158,7 +158,7 @@ final class Map3DTrainSetTests: XCTestCase {
                 // Decision 988: the owner's old 700 series as the 700T, 25 m,
                 // its cab cars the real 27 m; no far set.
                 let alishan = ["ALISHAN", "ALISHANFar"].contains(set.key)
-                let length: ClosedRange<Float> = registered?.length ?? (set.key == "highSpeed" ? 24.9...27.1
+                let length: ClosedRange<Float> = registered?.length ?? (["highSpeed", "highSpeedFar"].contains(set.key) ? 24.9...27.1
                     // Decision 433: and #1323's C341 units, 23.6 and 23.7 m with their couplers.
                     // Decision 461: and its C371 and C381 units, 23.6 and 23.9 m; the
                     // 610's 16.7 and 17.6 m.
@@ -243,7 +243,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;
                     // decision 989: the 700 series', the 700T's own).
-                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700A.key, Map3DN700A.key + "Far", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
+                    : ["E200CK", "E200CKFar", "highSpeed", "highSpeedFar", "n700s", Map3DN700A.key, Map3DN700A.key + "Far", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
                     // Decision 432: and the EMU800's and EMU500's pantographs, 5.2 and 5.0 m;
                     // decision 435: and the EMU900's, 5.18 m.
                     // Decision 554: and #1539's EP's, 5.0 m.

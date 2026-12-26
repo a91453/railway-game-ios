@@ -1,49 +1,26 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 988: the Taiwan High Speed Rail 700T, the owner's old 700
-/// series cars (model 7a188937, the cab car, and e33da7fa, the
-/// middle car: a long nose, two bogies and eight wheels) painted as the
-/// real train by `tools/texture-palette/thsr_700t.py` and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``).
+/// Decision 2260: the Taiwan High Speed Rail 700T, the local studio's
+/// photo-led cars, near and far (``encoded``, written by
+/// `tools/train-models/glb_to_swift.py`). They take the place of the
+/// owner's old 700 series cars painted as the 700T (decision 988), whose
+/// nose was a few flat faces and which had no far set.
 ///
-/// It takes the place of the 700T the recipe drew
-/// (``Map3DTrainShapeRefresh``, decisions 408 and 422, whose cab car was
-/// 25.2 m, shorter than the real one's 27 m, and its far set): the
-/// high-speed trains' set, `highSpeed`.
+/// They keep the old cars' size, doors, bogies and formation: 25 m from
+/// coupling to coupling, the cab car 27 m, 3.38 m wide and 3.65 m to the
+/// roof, on the 1,435 mm gauge; the bogies 3.75 m from a coupling face and
+/// 17.5 m apart, each in the middle of its skirt's opening; fourteen
+/// windows a side on the cab car, twenty on the others.
 ///
-/// The old game drew every car 21 m long and 2.80 m wide; here they are
-/// the real cars' size: 25 m from coupling to coupling, the cab car 27 m,
-/// 3.38 m wide and 3.65 m to the roof, on the 1,435 mm gauge. The cab
-/// car's nose and doors are scaled as the middle car's are, its nose given
-/// no stretch of its own and no other shape (the owner's rule), and its
-/// straight body is 2 m longer, with fourteen windows at the middle car's
-/// spacing where the old car had twelve (the old cab car's windows and
-/// doors were already the middle car's size, so scaling it whole would
-/// have made them 8 % larger than the cars behind it).
-///
-/// The old car wore a white and blue livery; the paint is the real
-/// 700T's, measured on photographs (Wikimedia Commons): a white body, a
-/// black line over an orange band under the windows, the band running
-/// through the doors to the nose, deep from the skirt up before the front
-/// door, its top falling toward the nose's tip and round it, the nose's
-/// faces that look up all white (the owner, 2026-11-25); a black
-/// piece leaning back over the skirt behind the front door, and the black
-/// line starting in a point two metres behind it; and on the nose a black
-/// mask over the windscreen and the lamps, from the lamps up to the
-/// windscreen's top (the old car's were two patches with white between
-/// them; the owner, 2026-11-25). The driver's door of
-/// the old car is not drawn (the 700T's cab car has only its passenger
-/// doors). The old game had no car under the pantograph: it is the middle
-/// car with a single-arm pantograph, its insulator cover and its two wind
-/// shields written by the tool. No company mark, lettering or number is
-/// drawn.
-/// The bogies stand where the real cars' do, 3.75 m from a coupling face
-/// and 17.5 m apart, and the skirts' openings are moved to them, each
-/// with its bogie in its middle; the cab car's front opening, shallow and
-/// narrow on the old car, is made as wide as the back one and 0.70 m high,
-/// a strip of the nose's skirt left over the wheels as on the real car
-/// (the owner, 2026-11-26: the wheels were not in their openings).
+/// The nose is one curved surface measured on photographs of the real
+/// train, white where it looks up and orange round the cheeks; a black
+/// mask runs from the lamps to the windscreen's top, with the white lamps
+/// inside the red ones. Every window is set into the wall, the skirts hide
+/// the bogies' frames, and the fourth and ninth cars have the shared parts
+/// kit's low-noise pantograph between two white wind shields. The cab car
+/// has only its passenger doors, as the real one. No company mark,
+/// lettering or number is drawn.
 public enum Map3DTHSR700T {
     /// The cars the game draws: the cab car, the middle car and the car
     /// under the pantograph.
@@ -58,9 +35,9 @@ public enum Map3DTHSR700T {
     /// The key of its set (``Map3DTrainSet``): the high-speed trains'.
     public static let key = "highSpeed"
 
-    /// The key the recipe's far set had (decision 422), which now names
-    /// this train (``Map3DTrainSet/named(_:)``).
-    static let formerFarKey = "highSpeedFar"
+    /// The key of its far set, the light cars drawn from 500 m out (the
+    /// key the recipe's far set had, decision 422).
+    static let formerFarKey = key + "Far"
 
     /// How many cars its trains have.
     public static let cars = 12
@@ -76,40 +53,49 @@ public enum Map3DTHSR700T {
     /// `unit`'s length, metres.
     public static func length(_ unit: Unit) -> Float { unit.isCab ? cabLength : pitch }
 
-    /// How far short of its coupling a car's hood ends, metres. The old
-    /// cars' bodies end 0.30 m short of their couplings, as the real cars'
-    /// do, with only a gangway 1.2 m wide between them: 0.6 m of open air
-    /// beside it. The real train covers it with a hood of the body's own
-    /// outline (photographs), and so does the tool, as the N700S's does
-    /// (``Map3DN700S``, decision 979): the end wall's outline drawn out to
-    /// this far from the coupling, white over the skirt's grey, the band
-    /// and the line not carried across it.
+    /// How far short of its coupling a car's hood ends on the car's middle
+    /// line, metres; it falls back 38 mm more for each metre to the side,
+    /// so two cars' hoods do not meet on a curve. The real train covers the
+    /// gap between two cars with a hood of the body's own outline
+    /// (photographs): white over the skirt's grey, the band and the line
+    /// not carried across it.
     public static let hoodGap: Float = 0.02
 
-    /// What a car may have, triangles (2,212 the cab car, 1,600 the middle
-    /// car, 1,684 the car under the pantograph: a twelve-car train some
-    /// 20,600, few enough to be drawn at any distance a train's model is,
-    /// so no far set).
-    static let triangles = 1_200...2_300
+    /// What a car may have, triangles: near, 9,464 the cab car, 3,752 the
+    /// middle car and 4,354 the car under the pantograph (57,652 a
+    /// twelve-car train); far, 4,196, 1,400 and 1,716 (23,024).
+    static let triangles = 1_300...12_000
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: white, orange, black,
-    /// skirt, glass, dark, headlamp, taillamp, frame. The body's white and
-    /// the band's orange are the 700T's
+    /// skirt, glass, dark, headlamp, taillamp, steel, rail, insulator, cab
+    /// glass. The body's white and the band's orange are the 700T's
     /// (``Map3DTrainShapeRefresh/highSpeedBodyColor`` and
     /// ``Map3DTrainShapeRefresh/highSpeedBandColor``, the colour the teal
     /// paint of decision 983 swaps), the line black, the skirts a darker
     /// grey than the door frames' steel, the trains' glass, the dark
-    /// bogies, gangways and pantograph, and the lamps.
+    /// bogies and gangways, the lamps, the bogies' springs, the
+    /// pantograph's insulators, and the windscreen, the glass's colour in
+    /// a slot of its own.
     static let meshPalette: [UInt32] = [
         Map3DTrainShapeRefresh.highSpeedBodyColor, Map3DTrainShapeRefresh.highSpeedBandColor, Map3DPalette.dark,
         Map3DPalette.tankStand, Map3DTrainStyle.glass, Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
-        Map3DPalette.steel,
+        Map3DPalette.steel, Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
     /// windows the game lights at night and mirrors the sky in.
     static let glassIndex = 4
+
+    /// The palette index of the cab's glass, which mirrors the sky by day
+    /// and which the night's lit windows leave dark (``cabReach``).
+    static let cabGlassIndex = 11
+
+    /// How far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``): the cab car's half length
+    /// less 5.80 m, between its passengers' glass (behind x 5.60) and its
+    /// cab's (before x 6.00).
+    static let cabReach: Float = cabLength / 2 - 5.8
 
     /// A door of a car: where its leaf, with its frame, its window and the
     /// piece of the band and line across it, is on each of the car's two
@@ -121,7 +107,7 @@ public enum Map3DTHSR700T {
     public typealias Door = Map3DCarDoor
 
     /// `unit`'s doors, from its front to its back; each is on both sides.
-    /// As `tools/texture-palette/thsr_700t.py` reports them.
+    /// The outlines of the meshes' door nodes, the same near and far.
     public static func doors(_ unit: Unit) -> [Door] {
         switch unit {
         case .cab:
@@ -131,27 +117,30 @@ public enum Map3DTHSR700T {
         }
     }
 
-    /// `unit`'s car, its cab (if it has one) at +x; the pantograph car's
-    /// pantograph over its back half. `nil` if its mesh does not decode.
-    public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: meshPalette, glass: glassIndex)
+    /// `unit`'s car, near or `far`, its cab (if it has one) at +x; the
+    /// pantograph car's pantograph over its back half. `nil` if its mesh
+    /// does not decode.
+    public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
+        let name = unit.rawValue + (far ? "-far" : "")
+        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
     }
 }
 
 extension Map3DTrainSet {
-    /// Decision 988: the owner's old 700 series cars as the 700T
-    /// (``Map3DTHSR700T``): the cab car at the front and turned round at
-    /// the back, middle cars between, the pantograph car fourth and ninth
-    /// of twelve (as the real train's, and decision 408's), the back
-    /// half's cars turned round so the two pantographs face each other.
+    /// Decision 2260: the 700T (``Map3DTHSR700T``), near or `far`: the cab
+    /// car at the front and turned round at the back, middle cars between,
+    /// the pantograph car fourth and ninth of twelve (as the real train's,
+    /// and decision 408's), the back half's cars turned round so the two
+    /// pantographs face each other.
     /// The front's white lamps and the back's red ones lit (``litEnd(_:leading:)``).
-    static func highSpeed700T() -> Map3DTrainSet {
-        Map3DTrainSet(key: Map3DTHSR700T.key, pantographCars: [3, 8], ownLengths: true) {
+    static func highSpeed700T(far: Bool = false) -> Map3DTrainSet {
+        Map3DTrainSet(key: far ? Map3DTHSR700T.formerFarKey : Map3DTHSR700T.key, pantographCars: [3, 8], ownLengths: true,
+                      far: far ? nil : Map3DTHSR700T.formerFarKey) {
             func model(_ unit: Map3DTHSR700T.Unit) -> Map3DModelPack.Model {
                 // A unit that fails to decode draws as a plain car of its
                 // length rather than nothing.
-                Map3DTHSR700T.model(unit)
+                Map3DTHSR700T.model(unit, far: far)
                     ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: unit.isCab).model(named: unit.rawValue)
             }
             let cab = model(.cab), middle = model(.middle), pantograph = model(.pantograph)
@@ -161,7 +150,7 @@ extension Map3DTrainSet {
     }
 
     /// A cab car whose nose has a white lamp and a red one side by side
-    /// (the old 700 series cars'), with the lamps a train shows at that
+    /// (the 700T's and the 700 series'), with the lamps a train shows at that
     /// end lit: the white ones when the car leads, the red ones when it
     /// is last. The others stay as unlit lenses.
     static func litEnd(_ model: Map3DModelPack.Model, leading: Bool) -> Map3DModelPack.Model {

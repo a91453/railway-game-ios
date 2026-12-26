@@ -131,6 +131,7 @@ public enum Map3DTrainLights {
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
+        ("set-" + Map3DTHSR700T.key, Map3DTHSR700T.cabReach),
         ("set-" + Map3DKyushu787.key, Map3DKyushu787.cabReach),
         ("set-" + Map3DKyushu883.key, Map3DKyushu883.cabReach),
         ("set-" + Map3DKyushu885.key, Map3DKyushu885.cabReach),

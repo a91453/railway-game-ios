@@ -19,16 +19,16 @@ final class Map3DHighSpeedSetsTests: XCTestCase {
         try XCTUnwrap(pack.layout(forType: key, count: count), key).map { (pack.models[$0.model].name, $0.length, $0.gap) }
     }
 
-    /// The 700T: the owner's old cars (``Map3DTHSR700T``), twelve at
+    /// The 700T: the studio's cars (``Map3DTHSR700T``), twelve at
     /// their own lengths, the pantographs on the fourth and ninth, the
     /// back half turned round.
-    func testThe700TIsTheOwnersOldCars() throws {
+    func testThe700TIsTheStudiosCars() throws {
         let cars = try layout("HSR", 12)
         XCTAssertEqual(cars.map(\.0), ["head", "car", "car", "panto", "car", "car", "carBack", "carBack", "pantoBack", "carBack", "carBack", "tail"]
             .map { "set-highSpeed-" + $0 })
         for (name, unit) in [("head", Map3DTHSR700T.Unit.cab), ("car", .middle), ("panto", .pantograph), ("tail", .cab), ("carBack", .middle), ("pantoBack", .pantograph)] {
             let car = try model("set-highSpeed-" + name), source = try XCTUnwrap(Map3DTHSR700T.model(unit))
-            XCTAssertEqual(car.triangleCount, source.triangleCount, "\(name): the old car as the tool cut it")
+            XCTAssertEqual(car.triangleCount, source.triangleCount, "\(name): the car as the tool wrote it")
             XCTAssertEqual(car.length, Map3DTHSR700T.length(unit), accuracy: 0.01, name)
             XCTAssertEqual(cars.first { $0.0 == "set-highSpeed-" + name }?.1 ?? 0, Map3DTHSR700T.length(unit), accuracy: 0.01, "\(name): its own length")
         }
@@ -61,16 +61,15 @@ final class Map3DHighSpeedSetsTests: XCTestCase {
         XCTAssertNotNil(pack.models(forType: "n700s"))
     }
 
-    /// Decision 988: a 700T car is under two thousand triangles, so it is
-    /// drawn as itself as far as any train's model (the light far cars of
-    /// decision 422 are gone), beyond that a box.
-    func testThe700THasNoFarSet() throws {
-        XCTAssertEqual(Map3DTrainSet.reach(of: "HSR"), Map3DTrains.modelReach)
-        XCTAssertNil(pack.index(of: "set-highSpeedFar-head"))
+    /// The 700T is drawn with its light far cars from 500 m out, car for
+    /// car, as far as any train's model, beyond that a box.
+    func testThe700THasItsFarSet() throws {
+        XCTAssertEqual(Map3DTrainSet.reach(of: "HSR"), Map3DTrainSet.tramReach)
         for name in ["head", "car", "panto", "tail"] {
             let near = try XCTUnwrap(pack.index(of: "set-highSpeed-" + name))
+            let far = try XCTUnwrap(pack.index(of: "set-highSpeedFar-" + name))
             XCTAssertEqual(pack.model(near, forType: "HSR", count: 12, at: 100), near, name)
-            XCTAssertEqual(pack.model(near, forType: "HSR", count: 12, at: 700), near, name)
+            XCTAssertEqual(pack.model(near, forType: "HSR", count: 12, at: 700), far, name)
             XCTAssertNil(pack.model(near, forType: "HSR", count: 12, at: Map3DTrains.modelReach + 100), name)
         }
     }
