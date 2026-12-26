@@ -95,7 +95,7 @@ final class LayoutOverviewDumpTests: XCTestCase {
         for grove in Map3DLandmarkRegistry.landmarks where grove.drapes {
             var (builder, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: grove.map, latitude: grove.latitude,
                                                                                 longitude: grove.longitude, half: 500)
-            // Every building within 150 m (Wenwu Temple's three halls).
+            // Every building within 150 m.
             var stood = Map3DMesh(vertices: [], indices: [])
             for landmark in Map3DLandmarkRegistry.landmarks where !landmark.drapes && landmark.map == grove.map && landmark.station == nil {
                 let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)

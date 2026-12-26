@@ -40,10 +40,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         "fi-landmark-ounaskosken-silta",
         // Set into their hillside (`sink`), the floor on the ground at the middle.
         "hk-ocean-park-theatre", "nagasaki-oura-church", "nagasaki-inasa-observatory", "yamaguchi-akama-shrine", "hk-peak-tower",
-        "nagasaki-glover-house", "tw-wenwu-main-hall", "tw-wenwu-rear-hall", "tw-wenwu-front-hall", "oita-usa-jingu",
+        "nagasaki-glover-house", "oita-usa-jingu",
         "nagasaki-peace-fountain", "yamaguchi-rurikoji-pagoda", "nagasaki-peace-statue", "miyazaki-aoshima-shrine",
         "hk-ocean-park-arctic-blast", "hk-park-paths-trees-west", "hk-park-paths-trees-east", "hk-park-castle-grounds",
         "tw-dragon-tiger-pagodas",
+        // Decision 2282, Sun Moon Lake's Wenwu Temple, up 24 m of its
+        // hillside: its foot is held at 796.45 m, 25.55 m under where this
+        // measure takes its floor to be, and the ground over its courts is
+        // cut away by its `terraces`, which this measure does not read. As
+        // the map draws it the ground is over none of its paving
+        // (`Map3DWenwuTempleTests`).
+        "tw-wenwu-temple",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over

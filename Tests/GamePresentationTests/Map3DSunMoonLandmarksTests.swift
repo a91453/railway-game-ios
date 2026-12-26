@@ -88,8 +88,8 @@ final class Map3DSunMoonLandmarksTests: XCTestCase {
 
     /// All landmarks stand in a scene that holds the lake, near and far;
     /// the pavilion on its stone base, in the place of the real building
-    /// under it alone (Wenwu Temple's middle hall is now registered in
-    /// ``Map3DLandmarkRegistry`` as ``Map3DWenwuMainHall``).
+    /// under it alone (Wenwu Temple is registered in
+    /// ``Map3DLandmarkRegistry`` as ``Map3DWenwuTemple``).
     func testOnTheLake() throws {
         var (builder, frame) = try scene()
         let built = builder.addSunMoonLandmarks(frame: frame)

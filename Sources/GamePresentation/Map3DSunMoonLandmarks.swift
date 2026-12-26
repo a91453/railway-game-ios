@@ -115,11 +115,8 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
     ///   `[-58, -44, -30]` at z 18 beside a pier at x -42, z 35; 3 m
     ///   farther out here, where the Blender pier's head, longer than the
     ///   scene's first boxes, would stand in the middle boat).
-    /// - Wenwu Temple's middle hall (OpenStreetMap's way 799608745) was
-    ///   formerly placed here as the legacy `wenwu-temple`; all three halls
-    ///   (``Map3DWenwuFrontHall``, ``Map3DWenwuMainHall``, ``Map3DWenwuRearHall``)
-    ///   are now registered studio landmarks so they stand in a row up the hill
-    ///   without overlapping the legacy model.
+    /// - Wenwu Temple was formerly placed here as `wenwu-temple`; it is now a
+    ///   registered landmark, its whole precinct in one (``Map3DWenwuTemple``).
     /// - The pavilion: at 梅荷園 on the shore west of the pier
     ///   (OpenStreetMap's node 3605024438), as the earlier scene's stood
     ///   66 m west of its pier, turned 0.5 rad from it, on a base as wide as
