@@ -9,6 +9,8 @@ import Map3DMeshData
 /// lines faces of their own, and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). Decision 2251: the
 /// four cars made again, near and far, with about half the triangles.
+/// Decision 2277: the cab car's brow, silver cheeks and coupler cover
+/// rounder.
 ///
 /// A front leaning back into a rounded roof, black round a deep blue middle
 /// door and edged by a red U that runs on along the eaves of every car, a
@@ -74,15 +76,15 @@ public enum Map3DMTREastRailLine {
 
 extension Map3DMTREastRailLine {
     /// Decision 782: its set, near and far, its showcase row (nine cars)
-    /// and its cars' triangles (3,004 to 5,290 near and 1,084 to 2,098
-    /// far, decision 2251) and lengths (the cab car 25.00 m).
+    /// and its cars' triangles (3,004 to 6,236 near and 1,084 to 2,680
+    /// far, decision 2277) and lengths (the cab car 25.00 m).
     static let registration = Map3DTrainRegistration(
         id: "mtrEastRailLine",
         sets: [Map3DTrainSet.mtrEastRailLine(), .mtrEastRailLine(far: true)],
         showcase: [
             Map3DShowcase.Entry(key, "Hong Kong East Rail line train", "香港東鐵綫列車", .hongKong, cars: 9, fixed: true),
         ],
-        triangles: 1_000...5_300, length: 24.1...25.1)
+        triangles: 1_000...6_500, length: 24.1...25.1)
 }
 
 extension Map3DTrainSet {
