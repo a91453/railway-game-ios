@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-two-ifc: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-two-ifc" : {
+      "hash" : "92b47b71e58fe739",
+      "triangles" : 4480
+    },
+    "hk-landmark-two-ifc-far" : {
+      "hash" : "ba5b28b9e096d0be",
+      "triangles" : 1776
+    }
+  }
+}
