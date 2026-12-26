@@ -238,6 +238,17 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 count(bridge.model(piece.model, full: true), bridge.model(piece.model, full: false), sharing: piece.model, on: "taiwan")
             }
         }
+        // Decision 2236: and Sky Gate Bridge R in Kansai's, each span where it
+        // stands: the straight truss spans one shared mesh, the rest cut to
+        // their joints in their chunks.
+        let bridge = Map3DSkyGateBridge.placed { latitude, longitude in
+            Map3DPoint(Float(longitude * 111_320 * cos(latitude * .pi / 180) - 12_400_000), 0, Float(3_800_000 - latitude * 110_574))
+        }
+        for span in bridge.spans {
+            let near = Map3DSkyGateBridge.model(span.model, full: true), far = Map3DSkyGateBridge.model(span.model, full: false)
+            placed["kansai", default: []].append((Double(span.middle.x) + 12_400_000, 3_800_000 - Double(span.middle.z), near.indices.count / 3))
+            count(near, far, sharing: span.isStraight ? span.model : nil, on: "kansai")
+        }
         for (map, landmarks) in placed {
             // The fullest square has a landmark on its west edge and one on
             // its south edge.

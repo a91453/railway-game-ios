@@ -22,6 +22,8 @@ extension Map3DStationExteriorBatch1 {
     /// the stations (and those built with them) a profile of its own.
     /// Decision 2244: Taichung's high-speed station has none; it is a
     /// landmark (``Map3DTaichungHSRStation``).
+    /// Decision 2235: Zuoying's has none; its station is a landmark
+    /// (``Map3DZuoyingStation``).
     static func study(for profile: Map3DStationKit.Profile) -> Station? {
         switch profile {
         case .taichung: .taichungTRA
@@ -33,7 +35,6 @@ extension Map3DStationExteriorBatch1 {
         case .hsrTaoyuan: .taoyuanHSR
         case .hsrHsinchu: .hsinchuHSR
         case .hsrTainan: .tainanHSR
-        case .zuoying: .zuoyingHSR
         default: nil
         }
     }
@@ -51,7 +52,6 @@ extension Map3DStationExteriorBatch1 {
         case .taoyuanHSR: (25.01347985, 121.214539)
         case .hsinchuHSR: (24.8083231, 121.04001555)
         case .tainanHSR: (22.92464555, 120.28626105)
-        case .zuoyingHSR: (22.68726485, 120.3074864)
         }
     }
 
@@ -70,7 +70,6 @@ extension Map3DStationExteriorBatch1 {
         case .taoyuanHSR: [taoyuanHSRFootprint, taoyuanA18Footprint]
         case .hsinchuHSR: [hsinchuHSRFootprint, liujiaFootprint]
         case .tainanHSR: [tainanHSRFootprint, tainanPlatformWestFootprint, tainanPlatformEastFootprint, shalunFootprint]
-        case .zuoyingHSR: [zuoyingHSRFootprint, xinzuoyingFootprint]
         }
     }
 
@@ -126,7 +125,7 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     }
 
     /// The study for a station of the kit's `profile`: the first batch's
-    /// ten, and the second batch's Keelung, Chiayi and Tainan (the kit
+    /// nine, and the second batch's Keelung, Chiayi and Tainan (the kit
     /// gives them a profile of their own). The forest and sugar railways'
     /// stations share the kit's timber and halt profiles with many
     /// others, so they stand for a station only whose platforms lie

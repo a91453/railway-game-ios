@@ -754,7 +754,8 @@ extension Map3DScene.Builder {
                     // OHL-MAST-ON-DECK: on the deck, however narrow.
                     let reach = Self.deckReach(viaduct, over: line.kind)
                     offset = Self.mastOffset(onDeck: reach)
-                    foot = p.y - Self.bedDrop
+                    // Decision 2236: on a landmark's own floor, where it has one.
+                    foot = railDeck(under: [p])?.floor ?? p.y - Self.bedDrop
                     deck = reach
                 } else {
                     let at = p + right * (side * offset)
