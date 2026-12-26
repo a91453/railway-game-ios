@@ -1023,13 +1023,13 @@ public struct Map3DTrainSet: Sendable {
     /// Decision 461: #1323's C381 units, laid and lit as the C341's: DM T
     /// M M T DM, the cabs 23.71 m. `far`: ``Map3DC381/model(_:far:)``'s
     /// light units. The scene kit's generic car this key drew before is
-    /// `metroGeneric`'s now.
+    /// `metroGeneric`'s now. Decision 2245: the studio's cars, their lamps
+    /// lit by their own lenses (``Map3DC381/mesh(_:far:running:)``).
     static func metroC381(far: Bool = false) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? "metroC381Far" : "metroC381", cycle: [.middle, .centre], ownLengths: true,
                       far: far ? nil : "metroC381Far") {
-            func part(_ unit: Map3DC381.Unit) -> Map3DModelPack.Model { Map3DC381.model(unit, far: far) }
-            return Cars(head: lit(part(.dm), front: true), middle: part(.t), tail: lit(part(.rear), front: false), single: nil,
-                        centre: part(.m))
+            func part(_ unit: Map3DC381.Unit) -> Map3DModelPack.Model { Map3DC381.mesh(unit, far: far, running: true) }
+            return Cars(head: part(.dm), middle: part(.t), tail: part(.rear), single: nil, centre: part(.m))
         }
     }
 
