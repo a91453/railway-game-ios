@@ -256,6 +256,9 @@ public enum Map3DTrainDoors {
         add(Map3DMTRSouthIslandLine.key, meshes: ["head": "mtr-south-island-line-cab", "car": "mtr-south-island-line-pantograph",
                                                   "panto": "mtr-south-island-line-pantograph",
                                                   "tail": "mtr-south-island-line-cab"], turning: back)
+        // Decision 2245: the Taipei Metro's C381.
+        add("metroC381", meshes: ["head": "c381-cab", "tail": "c381-cab", "car": "c381-car", "centre": "c381-centre"],
+            turning: ["tail"])
         add(Map3DGuidedMonorail.key, meshes: ["head": Map3DGuidedMonorail.cab, "car": Map3DGuidedMonorail.middle,
                                               "tail": Map3DGuidedMonorail.cab], turning: back, lift: Map3DGuidedMonorail.lift)
         add(Map3DJRWest223.key, meshes: ["head": "jr-west-223-2000-cab", "car": "jr-west-223-2000-mid",
