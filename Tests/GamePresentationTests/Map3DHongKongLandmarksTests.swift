@@ -16,7 +16,6 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         .cheungKongCenter: (66.5, 66.2, 284.9),
         .hsbcMainBuilding: (80.3, 72.8, 185.1),
         .theCenter: (59.1, 59.2, 346.7),
-        .culturalCentre: (144.3, 123.5, 56.3),
         .conventionCentre: (201.3, 349.0, 67.9),
     ]
 
@@ -76,14 +75,14 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         var central = builder()
         let names = central.addHongKongLandmarks(frame: frame)
         let built = Set(names.compactMap(Map3DHongKongLandmark.init(rawValue:)))
-        // Decision 925 / 895 / 1816 / 2220: the Observation Wheel, Court of
-        // Final Appeal, Peninsula Hotel, Space Museum, and Tsim Sha Tsui
-        // Clock Tower (registered) stand within the Central / Victoria
-        // Harbour scene too.
+        // Decision 925 / 895 / 1816 / 2220 / 2231: the Observation Wheel,
+        // Court of Final Appeal, Peninsula Hotel, Space Museum, Tsim Sha
+        // Tsui Clock Tower, and Cultural Centre (registered) stand within
+        // the Central / Victoria Harbour scene too.
         let registered = names.compactMap(Map3DLandmarkRegistry.registration)
         XCTAssertEqual(Set(registered.map(\.id)),
                        ["hk-observation-wheel", "hk-court-of-final-appeal", "hk-peninsula-hotel", "hk-space-museum",
-                        "hk-landmark-tst-clock-tower"],
+                        "hk-landmark-tst-clock-tower", "hk-landmark-cultural-centre"],
                        "\(names)")
         XCTAssertEqual(built.count + registered.count, names.count, "\(names)")
         XCTAssertTrue(built.isSuperset(of: [.twoIFC, .bankOfChinaTower, .cheungKongCenter, .hsbcMainBuilding, .theCenter, .centralPlaza, .conventionCentre]), "\(built)")
