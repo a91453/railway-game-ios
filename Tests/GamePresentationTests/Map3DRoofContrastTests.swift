@@ -46,7 +46,7 @@ final class Map3DRoofContrastTests: XCTestCase {
         "station-kit/halt-v6", "station-kit/regional-v0-t3", "station-kit/regional-v1-t3", "station-kit/regional-v2-t3",
         "station-kit/regional-v4-t3", "station-kit/regional-v5-t3", "station-kit/regional-v6-t3",
         "station-kit/zuoying-v1", "station-kit/zuoying-v4",
-        "station-study/b2-tainan", "station-study/hsr-hsinchu", "station-study/hsr-taichung", "station-study/hsr-tainan",
+        "station-study/b2-tainan", "station-study/hsr-hsinchu", "station-study/hsr-tainan",
         "station-study/hsr-taoyuan", "station-study/hsr-zuoying", "station-study/tra-banqiao", "station-study/tra-hualien",
         "station-study/tra-taichung",
         // Decision 929: the studio's high-speed Miaoli, its wide pale roof
