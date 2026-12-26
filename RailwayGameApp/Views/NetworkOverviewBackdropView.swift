@@ -54,8 +54,12 @@ final class NetworkOverviewBackdropModel {
     private var version = 0
     @ObservationIgnored private var tiles = NetworkOverviewBackdropTiles<NetworkOverviewBackdropDrawing>()
     @ObservationIgnored private var ranked: (version: Int, tiles: [NetworkOverviewBackdrop.TileID], places: [NetworkOverviewPlace])?
+    @ObservationIgnored private var cachedLayer: (version: Int, tiles: [NetworkOverviewBackdrop.TileID], layer: NetworkOverviewBackdropLayer)?
 
     var isShown: Bool { source != nil }
+    /// Decision 2238: fixed anchor for the corner attribution strip, read
+    /// without observing `session.map3DWorld` on every simulation tick.
+    var anchor: GeoAnchor? { source?.anchor }
 
     /// Finds the base map under `session`'s world: none on a map with no
     /// real place.
@@ -63,6 +67,8 @@ final class NetworkOverviewBackdropModel {
         let found = await NetworkOverviewBackdrop.open(baseMap: session.baseMap, world: session.map3DWorld, population: session.population)
         guard !Task.isCancelled else { return }
         tiles = NetworkOverviewBackdropTiles(wholeMap: found?.wholeMap ?? [])
+        ranked = nil
+        cachedLayer = nil
         version += 1
         source = found
     }
@@ -81,6 +87,7 @@ final class NetworkOverviewBackdropModel {
             // Kept also when the map has moved on: it may come back.
             guard self.source?.region == source.region else { return }
             tiles.keep(drawing, points: drawing.pointCount, as: id, shown: wanted)
+            cachedLayer = nil
             version += 1
             if Task.isCancelled { return }
         }
@@ -88,25 +95,37 @@ final class NetworkOverviewBackdropModel {
 
     func layer(of wanted: [NetworkOverviewBackdrop.TileID]) -> NetworkOverviewBackdropLayer? {
         guard let source else { return nil }
+        if let cached = cachedLayer, cached.version == version, cached.tiles == wanted {
+            return cached.layer
+        }
         let pieces = tiles.pieces(for: wanted)
         if ranked?.version != version || ranked?.tiles != wanted {
             ranked = (version, wanted, NetworkOverviewPlaceNames.ranked(pieces.lazy.flatMap(\.drawing.places)))
         }
-        return NetworkOverviewBackdropLayer(source: source, pieces: pieces, places: ranked?.places ?? [], version: version)
+        let built = NetworkOverviewBackdropLayer(source: source, pieces: pieces, places: ranked?.places ?? [], version: version)
+        cachedLayer = (version, wanted, built)
+        return built
     }
 }
 
 /// Draws the backdrop in the overview's own canvas, by its projection.
 enum NetworkOverviewBackdropArt {
-    static func draw(
-        _ layer: NetworkOverviewBackdropLayer, style: NetworkOverviewBackdropStyle, projection: NetworkOverviewProjection, in context: GraphicsContext
-    ) {
+    private struct TransformedTile {
+        let context: GraphicsContext
+        let scale: Double
+        let zoom: Int
+        let drawing: NetworkOverviewBackdropDrawing
+    }
+
+    private static func preparedTiles(
+        _ layer: NetworkOverviewBackdropLayer, projection: NetworkOverviewProjection, in context: GraphicsContext
+    ) -> [TransformedTile] {
         let view = projection.visibleRegion
         var ground = context
         ground.clip(to: Path(rect(of: projection.region, in: projection)))
         // Each tile's paths are drawn as they are, moved and scaled by its
         // context.
-        let tiles = layer.pieces.compactMap { piece -> (context: GraphicsContext, scale: Double, zoom: Int, drawing: NetworkOverviewBackdropDrawing)? in
+        return layer.pieces.compactMap { piece -> TransformedTile? in
             let parts = (piece.within.isEmpty ? [piece.id] : piece.within).map(layer.source.area).filter { $0.intersects(view) }
             guard !parts.isEmpty else { return nil }
             var tile = ground
@@ -118,32 +137,95 @@ enum NetworkOverviewBackdropArt {
             let scale = area.width / NetworkOverviewBackdrop.Tile.side
             tile.translateBy(x: area.minX, y: area.minY)
             tile.scaleBy(x: scale, y: scale)
-            return (tile, scale, piece.id.zoom, piece.drawing)
+            return TransformedTile(context: tile, scale: scale, zoom: piece.id.zoom, drawing: piece.drawing)
         }
-        func stroke(_ path: Path, _ rgb: Int, _ width: Double, _ tile: (context: GraphicsContext, scale: Double, zoom: Int, drawing: NetworkOverviewBackdropDrawing)) {
-            guard !path.isEmpty else { return }
-            tile.context.stroke(path, with: .color(Palette.rgb(rgb)), style: StrokeStyle(lineWidth: width / tile.scale, lineCap: .round, lineJoin: .round))
-        }
+    }
+
+    private static func stroke(_ path: Path, color: Color, width: Double, in tile: TransformedTile) {
+        guard !path.isEmpty else { return }
+        tile.context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width / tile.scale, lineCap: .round, lineJoin: .round))
+    }
+
+    static func draw(
+        _ layer: NetworkOverviewBackdropLayer, style: NetworkOverviewBackdropStyle, projection: NetworkOverviewProjection, in context: GraphicsContext
+    ) {
+        let tiles = preparedTiles(layer, projection: projection, in: context)
         // Every tile's coast, then every tile's water over it: the half of
         // the line over water goes, and with it the line where a river
         // meets the sea.
-        for tile in tiles { stroke(tile.drawing.coast, style.coast, 2 * style.coastWidth, tile) }
+        for tile in tiles { stroke(tile.drawing.coast, color: Palette.rgb(style.coast), width: 2 * style.coastWidth, in: tile) }
         for tile in tiles {
-            stroke(tile.drawing.rivers, style.water, NetworkOverviewBackdropStyle.riverWidth(zoom: tile.zoom), tile)
+            stroke(tile.drawing.rivers, color: Palette.rgb(style.water), width: NetworkOverviewBackdropStyle.riverWidth(zoom: tile.zoom), in: tile)
             tile.context.fill(tile.drawing.water, with: .color(Palette.rgb(style.water)))
         }
         for road in NetworkOverviewBackdrop.Road.allCases {
             for tile in tiles {
                 guard let path = tile.drawing.roads.first(where: { $0.road == road })?.path else { continue }
-                stroke(path, style.color(of: road), NetworkOverviewBackdropStyle.width(of: road, zoom: tile.zoom), tile)
+                stroke(path, color: Palette.rgb(style.color(of: road)), width: NetworkOverviewBackdropStyle.width(of: road, zoom: tile.zoom), in: tile)
             }
         }
     }
 
-    static func drawNames(_ labels: [NetworkOverviewPlaceNames.Label], style: NetworkOverviewBackdropStyle, in context: GraphicsContext) {
+    /// Decision 2238: draws crisp translucent waterways (bays, lakes, rivers,
+    /// coastlines) and major arterial roads (`main`, `motorway`) OVER an area
+    /// heatmap so players can read population density in geographic context.
+    static func drawOverHeatmap(
+        _ layer: NetworkOverviewBackdropLayer, style: NetworkOverviewBackdropStyle, projection: NetworkOverviewProjection, in context: GraphicsContext
+    ) {
+        let tiles = preparedTiles(layer, projection: projection, in: context)
+        // Soft water tint keeps bays, lakes and wide rivers readable through
+        // population blocks near shore.
+        for tile in tiles {
+            tile.context.fill(tile.drawing.water, with: .color(Palette.rgb(style.overlayWater).opacity(0.38)))
+        }
+        // Subtle light casing under coastlines and rivers so they never vanish
+        // against deep-navy high-density cells.
+        for tile in tiles {
+            let coastWidth = max(1.0, style.coastWidth * 1.35)
+            stroke(tile.drawing.coast, color: Palette.rgb(style.overlayRiverCasing).opacity(0.55), width: coastWidth + 1.2, in: tile)
+            let riverWidth = NetworkOverviewBackdropStyle.riverWidth(zoom: tile.zoom)
+            stroke(tile.drawing.rivers, color: Palette.rgb(style.overlayRiverCasing).opacity(0.55), width: riverWidth + 1.2, in: tile)
+        }
+        for tile in tiles {
+            let coastWidth = max(1.0, style.coastWidth * 1.35)
+            stroke(tile.drawing.coast, color: Palette.rgb(style.overlayCoast).opacity(0.88), width: coastWidth, in: tile)
+            let riverWidth = NetworkOverviewBackdropStyle.riverWidth(zoom: tile.zoom)
+            stroke(tile.drawing.rivers, color: Palette.rgb(style.overlayRiver).opacity(0.92), width: riverWidth, in: tile)
+        }
+        // Major roads only (skip local street noise over heatmaps).
+        let arterial: [(road: NetworkOverviewBackdrop.Road, rgb: Int, alpha: Double)] = [
+            (.main, style.overlayMainRoad, 0.78),
+            (.motorway, style.overlayMotorway, 0.88),
+        ]
+        for entry in arterial {
+            for tile in tiles {
+                guard let path = tile.drawing.roads.first(where: { $0.road == entry.road })?.path else { continue }
+                let width = NetworkOverviewBackdropStyle.width(of: entry.road, zoom: tile.zoom)
+                stroke(path, color: Palette.rgb(style.overlayRoadCasing).opacity(0.45), width: width + 1.1, in: tile)
+                stroke(path, color: Palette.rgb(entry.rgb).opacity(entry.alpha), width: width, in: tile)
+            }
+        }
+    }
+
+    static func drawNames(
+        _ labels: [NetworkOverviewPlaceNames.Label], style: NetworkOverviewBackdropStyle, withPlate: Bool = false, in context: GraphicsContext
+    ) {
+        let unlimited = CGSize(width: CGFloat.infinity, height: CGFloat.infinity)
         for label in labels {
-            context.draw(Text(verbatim: label.name).font(.system(size: label.fontSize, weight: .semibold)).foregroundStyle(Palette.rgb(style.name)),
-                         at: CGPoint(x: label.point.x, y: label.point.y))
+            let text = Text(verbatim: label.name)
+                .font(.system(size: label.fontSize, weight: .semibold))
+                .foregroundStyle(Palette.rgb(style.name))
+            let at = CGPoint(x: label.point.x, y: label.point.y)
+            if withPlate {
+                let resolved = context.resolve(text)
+                let size = resolved.measure(in: unlimited)
+                let plate = CGRect(x: at.x - size.width / 2, y: at.y - size.height / 2, width: size.width, height: size.height)
+                context.fill(Path(roundedRect: plate.insetBy(dx: -3, dy: -1), cornerRadius: 3),
+                             with: .color(Palette.rgb(style.land).opacity(0.84)))
+                context.draw(resolved, at: at)
+            } else {
+                context.draw(text, at: at)
+            }
         }
     }
 

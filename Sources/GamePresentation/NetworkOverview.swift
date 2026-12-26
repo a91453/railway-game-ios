@@ -19,6 +19,11 @@ public struct NetworkOverviewProjection: MapProjection, Equatable, Sendable {
     /// The closest it goes on a large map: 1 m to a point, where a train's
     /// length fills a phone's width.
     public static let closestMetresPerPoint = 1.0
+    /// Decision 2238: the closest an area heatmap layer (such as the 230 m
+    /// population grid) zooms in on the network overview, so a single census
+    /// cell never fills the whole panel without surrounding rivers, avenues
+    /// and stations for orientation.
+    public static let areaLayerClosestMetresPerPoint = 4.0
     /// The least it frames, in metres a side: a lone station is shown with
     /// what is round it.
     public static let leastFramedMetres = 500.0
@@ -31,6 +36,10 @@ public struct NetworkOverviewProjection: MapProjection, Equatable, Sendable {
     /// The whole map.
     public let region: WorldRegion
     public let size: ScreenSize
+    /// Closest metres per screen point allowed for this view
+    /// (``closestMetresPerPoint`` normally, or
+    /// ``areaLayerClosestMetresPerPoint`` while a coarse grid layer shows).
+    public let minimumMetresPerPoint: Double
     public private(set) var pointsPerUnit: Double
     /// The world point in the middle of the view.
     public private(set) var centre: MiniMap.WorldPoint
@@ -39,9 +48,17 @@ public struct NetworkOverviewProjection: MapProjection, Equatable, Sendable {
     public private(set) var focus: WorldRegion?
 
     /// `focus` framed, or the whole map, in a view of `size`.
-    public init(region: WorldRegion, size: ScreenSize, showing focus: WorldRegion? = nil) {
+    public init(
+        region: WorldRegion,
+        size: ScreenSize,
+        showing focus: WorldRegion? = nil,
+        minimumMetresPerPoint: Double = NetworkOverviewProjection.closestMetresPerPoint
+    ) {
         self.region = region
         self.size = ScreenSize(width: Self.side(size.width), height: Self.side(size.height))
+        self.minimumMetresPerPoint = minimumMetresPerPoint.isFinite && minimumMetresPerPoint > 0
+            ? minimumMetresPerPoint
+            : Self.closestMetresPerPoint
         pointsPerUnit = 1
         centre = MiniMap.WorldPoint(x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2)
         frame(focus ?? region)
@@ -65,7 +82,7 @@ public struct NetworkOverviewProjection: MapProjection, Equatable, Sendable {
     /// The closest in.
     public var maximumPointsPerUnit: Double {
         max(minimumPointsPerUnit * Self.minimumMagnification,
-            1 / (Self.closestMetresPerPoint * Double(WorldCoordinate.unitsPerMetre)))
+            1 / (minimumMetresPerPoint * Double(WorldCoordinate.unitsPerMetre)))
     }
 
     /// Whether it can go closer, or farther out: a button that cannot is
@@ -108,7 +125,22 @@ public struct NetworkOverviewProjection: MapProjection, Equatable, Sendable {
 
     /// The same view in another size.
     public func resized(to size: ScreenSize) -> Self {
-        var next = Self(region: region, size: size, showing: focus)
+        var next = Self(region: region, size: size, showing: focus, minimumMetresPerPoint: minimumMetresPerPoint)
+        guard focus == nil else { return next }
+        next.focus = nil
+        next.pointsPerUnit = min(max(pointsPerUnit, next.minimumPointsPerUnit), next.maximumPointsPerUnit)
+        next.centre = centre
+        next.clampCentre()
+        return next
+    }
+
+    /// Decision 2238: updates the maximum-zoom floor when toggling a coarse
+    /// grid layer (such as Population), pulling back smoothly if the current
+    /// view was zoomed closer than the new floor allows.
+    public func withMinimumMetresPerPoint(_ metres: Double) -> Self {
+        let clamped = metres.isFinite && metres > 0 ? metres : Self.closestMetresPerPoint
+        guard abs(clamped - minimumMetresPerPoint) > 1e-9 else { return self }
+        var next = Self(region: region, size: size, showing: focus, minimumMetresPerPoint: clamped)
         guard focus == nil else { return next }
         next.focus = nil
         next.pointsPerUnit = min(max(pointsPerUnit, next.minimumPointsPerUnit), next.maximumPointsPerUnit)
@@ -180,6 +212,14 @@ extension MiniMap {
     /// What the overview opens on: all the stops of `line`, or everything
     /// built (a depot apart), or the whole map while nothing is.
     public func overviewFocus(line id: LineID? = nil) -> WorldRegion {
+        overviewFocus(line: id, including: nil)
+    }
+
+    /// Decision 2238: what the overview opens on, optionally expanding the
+    /// general focus to include `cameraPoint` so the player immediately sees
+    /// where their 3D camera currently stands on the map. When a specific
+    /// `line` is requested, that line stays framed on its own.
+    public func overviewFocus(line id: LineID?, including cameraPoint: WorldPoint?) -> WorldRegion {
         var points: [WorldPoint] = []
         if let id, let line = lines.first(where: { $0.id == id }) {
             points = line.stops
@@ -194,6 +234,14 @@ extension MiniMap {
             shown.minY = min(shown.minY, point.y)
             shown.maxX = max(shown.maxX, point.x)
             shown.maxY = max(shown.maxY, point.y)
+        }
+        if id == nil, let cameraPoint, cameraPoint.x.isFinite, cameraPoint.y.isFinite {
+            let clampedX = min(max(cameraPoint.x, region.minX), region.maxX)
+            let clampedY = min(max(cameraPoint.y, region.minY), region.maxY)
+            shown.minX = min(shown.minX, clampedX)
+            shown.minY = min(shown.minY, clampedY)
+            shown.maxX = max(shown.maxX, clampedX)
+            shown.maxY = max(shown.maxY, clampedY)
         }
         return shown
     }
@@ -510,16 +558,50 @@ public enum NetworkOverviewLayers {
         default: "square.3.layers.3d"
         }
     }
+
+    /// Decision 2238: gentler default opacity on the network overview so
+    /// translucent area heatmaps never obliterate rivers, roads and towns
+    /// underneath, while keeping the player's opacity slider up to 100 %.
+    public static func defaultOpacity(for mode: PopTravelMode, compactWidth: Bool) -> Double {
+        switch mode {
+        case .population: 0.46
+        case .coverage: 0.52
+        case .sectionFlow: 1.0
+        default: PopTravel.baseOpacity(for: mode, compactWidth: compactWidth)
+        }
+    }
+
+    /// Decision 2238: whether `mode` fills ground cells and benefits from
+    /// crisp waterways, arterial roads and backed place names drawn over it.
+    public static func isAreaLayer(_ mode: PopTravelMode?) -> Bool {
+        mode == .population || mode == .coverage
+    }
+
+    /// Decision 2238: closest metres per point allowed while `mode` shows.
+    public static func closestMetresPerPoint(for mode: PopTravelMode?) -> Double {
+        mode == .population
+            ? NetworkOverviewProjection.areaLayerClosestMetresPerPoint
+            : NetworkOverviewProjection.closestMetresPerPoint
+    }
 }
 
 /// When a layer is worked out again: when the network changes, once a game
 /// day as people move in, and for the passengers every six hours, as on the
-/// 2D map. Not every tick.
+/// 2D map. Not every tick. On a real-world map, the census population grid is
+/// static, so clock ticks never rebuild it (decision 2238).
 public struct NetworkOverviewLayerKey: Equatable, Sendable {
     public let mode: PopTravelMode?
     let map: MiniMapWorldKey?
     let window: Int64
-    let isReady: Bool
+    public let isReady: Bool
+
+    /// Whether `mode` changes with the simulation clock on a map with or
+    /// without a real-world `geoAnchor`.
+    public static func refreshesWithClock(mode: PopTravelMode?, hasGeoAnchor: Bool) -> Bool {
+        guard let mode else { return false }
+        if mode == .population && hasGeoAnchor { return false }
+        return true
+    }
 
     public init(mode: PopTravelMode?, world: GameWorld, commandRevision: Int, hasPopulation: Bool) {
         self.mode = mode
@@ -531,7 +613,9 @@ public struct NetworkOverviewLayerKey: Equatable, Sendable {
         }
         map = MiniMapWorldKey(world: world, commandRevision: commandRevision)
         let hours: Int64 = mode == .sectionFlow ? 6 : 24
-        window = world.clock.now.seconds / (hours * GameTime.secondsPerHour)
+        window = Self.refreshesWithClock(mode: mode, hasGeoAnchor: world.geoAnchor != nil)
+            ? world.clock.now.seconds / (hours * GameTime.secondsPerHour)
+            : 0
         isReady = mode == .sectionFlow ? world.keepsPassengerPlan : hasPopulation
     }
 }
@@ -667,5 +751,130 @@ extension Map3DCamera {
         var moved = self
         moved.target = Map3DPoint(target.x - shift.x, target.y, target.z - shift.z)
         return moved
+    }
+}
+
+// MARK: - Layout and static-canvas caching invariants (decision 2238)
+
+/// Decision 2238: compact-height layout policy for the network overview panel
+/// so iPhone landscape cards keep at least 65–70 % of their height open for
+/// the map canvas instead of letting top bars, a two-row legend and a wrapped
+/// credit strip squeeze it into a narrow slit.
+public enum NetworkOverviewLayout {
+    /// Canvas heights below this threshold (e.g. landscape phone side panel or
+    /// half-height portrait sheet) switch to single-row compact overlays.
+    public static let compactCanvasHeightThreshold = 360.0
+    /// Nominal compact navigation bar height in points on landscape phones.
+    public static let compactNavigationBarHeight = 44.0
+    /// Nominal height of the compact single-row horizontal layer strip
+    /// (button visual height 34 pt + 2 pt vertical padding above and below).
+    public static let compactLayerRowHeight = 38.0
+    /// Nominal height of the single-line bottom attribution strip.
+    public static let compactCreditHeight = 18.0
+    /// Nominal height of the single-row folded legend pill in compact mode.
+    public static let compactFoldedLegendHeight = 36.0
+
+    /// True when the measured map canvas height is short enough that compact
+    /// single-row overlays are needed to protect visible map area.
+    public static func isCompactCanvasHeight(_ height: Double) -> Bool {
+        height.isFinite && height > 0 && height < compactCanvasHeightThreshold
+    }
+
+    /// True when either the environment reports compact vertical size class
+    /// (landscape phone) or the measured canvas height falls under
+    /// ``compactCanvasHeightThreshold``.
+    public static func usesCompactChrome(canvasHeight: Double, isCompactVerticalSizeClass: Bool) -> Bool {
+        isCompactVerticalSizeClass || isCompactCanvasHeight(canvasHeight)
+    }
+
+    /// Vertical padding around the top layer button strip, in points.
+    public static func layerRowVerticalPadding(compact: Bool) -> Double {
+        compact ? 2.0 : 6.0
+    }
+
+    /// Maximum height allowed for an expanded legend card inside the overview
+    /// canvas so it stays clear of the top edge and the single-line credit.
+    public static func legendMaxHeight(canvasHeight: Double, showsCredit: Bool, compact: Bool) -> Double {
+        let creditReserve = showsCredit ? (compact ? 22.0 : 28.0) : (compact ? 8.0 : 16.0)
+        return max(44.0, canvasHeight - creditReserve)
+    }
+
+    /// Share of a panel of `panelHeight` points allocated to the map canvas
+    /// itself (excluding the top navigation bar and layer row).
+    public static func mapCanvasHeightShare(panelHeight: Double, compact: Bool) -> Double {
+        guard panelHeight.isFinite, panelHeight > 0 else { return 0 }
+        let topChrome = compact
+            ? compactNavigationBarHeight + compactLayerRowHeight
+            : compactNavigationBarHeight + 56.0
+        return max(0, (panelHeight - topChrome) / panelHeight)
+    }
+
+    /// Share of a panel of `panelHeight` points whose map canvas stays clear of
+    /// the top chrome and the single-line bottom credit strip.
+    public static func unobstructedCanvasShare(panelHeight: Double, showsCredit: Bool, compact: Bool) -> Double {
+        guard panelHeight.isFinite, panelHeight > 0 else { return 0 }
+        let topChrome = compact
+            ? compactNavigationBarHeight + compactLayerRowHeight
+            : compactNavigationBarHeight + 56.0
+        let bottomChrome = showsCredit ? compactCreditHeight : 0
+        return max(0, (panelHeight - topChrome - bottomChrome) / panelHeight)
+    }
+}
+
+/// Decision 2238: O(1) equality key for ``NetworkOverviewCanvas`` (the static
+/// ground, backdrop, area heatmap, tracks, lines, stations and names).
+/// Deliberately excludes live train positions, simulation clock ticks, 3D
+/// camera poses and station selection rings so none of those high-frequency
+/// updates can invalidate or redraw the cached map canvas.
+public struct NetworkOverviewCanvasKey: Equatable, Sendable {
+    public let projection: NetworkOverviewProjection
+    public let networkVersion: Int
+    public let backdropVersion: Int
+    public let layerVersion: Int
+    /// Normalized to `-1` unless the section-flow layer is shown, so hourly
+    /// playback changes never invalidate static layers.
+    public let flowHour: Int
+    /// Quantized to whole percent (10…100) to ignore sub-percent float noise.
+    public let opacityPercent: Int
+    public let focus: LineID?
+    public let lineColours: [LineID: Int]
+    public let outlinesLines: Bool
+    public let quietsBackdrop: Bool
+    public let strengthensCoast: Bool
+    public let hasAreaOverlay: Bool
+    public let language: DisplayLanguage
+    public let isDark: Bool
+
+    public init(
+        projection: NetworkOverviewProjection,
+        networkVersion: Int,
+        backdropVersion: Int,
+        layerVersion: Int,
+        mode: PopTravelMode?,
+        hour: Int,
+        opacity: Double,
+        focus: LineID?,
+        lineColours: [LineID: Int],
+        outlinesLines: Bool,
+        quietsBackdrop: Bool,
+        strengthensCoast: Bool,
+        hasAreaOverlay: Bool,
+        language: DisplayLanguage,
+        isDark: Bool
+    ) {
+        self.projection = projection
+        self.networkVersion = networkVersion
+        self.backdropVersion = backdropVersion
+        self.layerVersion = layerVersion
+        self.flowHour = mode == .sectionFlow ? hour : -1
+        self.opacityPercent = opacity.isFinite ? Int((opacity * 100).rounded()) : 100
+        self.focus = focus
+        self.lineColours = lineColours
+        self.outlinesLines = outlinesLines
+        self.quietsBackdrop = quietsBackdrop
+        self.strengthensCoast = strengthensCoast
+        self.hasAreaOverlay = hasAreaOverlay
+        self.language = language
+        self.isDark = isDark
     }
 }

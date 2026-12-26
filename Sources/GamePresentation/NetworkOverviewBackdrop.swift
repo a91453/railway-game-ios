@@ -46,6 +46,9 @@ public struct NetworkOverviewBackdrop: Sendable {
     let archives: [PMTilesArchive]
     let frame: RealWorldFrame
     public let region: WorldRegion
+    /// Decision 2238: the map's fixed anchor, read for the corner credit
+    /// without observing `session.map3DWorld` on every simulation tick.
+    public var anchor: GeoAnchor { frame.anchor }
     let population: PopulationGrid?
     /// How wide the Earth's square of tiles is in this world, and where its
     /// north-west corner lies, in world units.
@@ -725,6 +728,17 @@ public struct NetworkOverviewBackdropStyle: Equatable, Sendable {
     public let coastWidth: Double
     /// The names, read over land and water alike.
     public let name: Int
+    /// Decision 2238: crisp geography reference colours drawn gently over an
+    /// area heatmap (population / coverage) so rivers, coastlines and major
+    /// arterial roads remain legible instead of disappearing under dark blue
+    /// grid blocks.
+    public let overlayWater: Int
+    public let overlayCoast: Int
+    public let overlayRiver: Int
+    public let overlayRiverCasing: Int
+    public let overlayMotorway: Int
+    public let overlayMainRoad: Int
+    public let overlayRoadCasing: Int
     private let roads: [NetworkOverviewBackdrop.Road: Int]
 
     /// `isQuiet`: under a layer or the land for sale, nearer still to the
@@ -738,6 +752,13 @@ public struct NetworkOverviewBackdropStyle: Equatable, Sendable {
         coast = isStrong ? (isDark ? 0x7F8CC8 : 0x6E85AE) : faint(isDark ? 0x47528F : 0x9DB2D3, by: 0.35)
         coastWidth = isStrong ? 1.5 : 0.75
         name = isDark ? 0xAEB5DB : 0x525B7E
+        overlayWater = isDark ? 0x162447 : 0xB8D8F5
+        overlayCoast = isDark ? 0x7AB8F5 : 0x2463A0
+        overlayRiver = isDark ? 0x6CC4FF : 0x3D94DF
+        overlayRiverCasing = isDark ? 0x161D3E : 0xF7F6F2
+        overlayMotorway = isDark ? 0xD6B37C : 0xB58643
+        overlayMainRoad = isDark ? 0xA6B0D6 : 0x75726A
+        overlayRoadCasing = isDark ? 0x1C2248 : 0xFFFFFF
         roads = [
             .motorway: faint(isDark ? 0x4C558C : 0xC9C5BB, by: 0.5),
             .main: faint(isDark ? 0x3D4579 : 0xD9D6CD, by: 0.5),
