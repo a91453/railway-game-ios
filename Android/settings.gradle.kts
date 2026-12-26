@@ -30,3 +30,8 @@ dependencyResolutionManagement {
 }
 rootProject.name = "RailwayGameAndroid"
 include(":app")
+// Decision 2232: Google Play Asset Delivery on-demand regional asset packs (4 / 100 quota).
+include(":pack_hongkong")
+include(":pack_kyushu")
+include(":pack_kansai")
+include(":pack_rovaniemi")

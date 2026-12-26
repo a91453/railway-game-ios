@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import java.io.File
 import java.util.EnumMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,13 +72,14 @@ internal sealed interface RegionalManifestResult {
  * leaves room for the other's downloads too.
  */
 internal class RegionalM3daPackCoordinator(
-    private val manifestUrl: String,
-    packRoot: File,
+    private val manifestUrl: String = "",
+    private val packRoot: File,
     private val scope: CoroutineScope,
     private val space: StorageSpaceProbe = StatFsStorageSpaceProbe(packRoot),
     private val transport: PackHttpTransport = RegionalPackTransport(),
     private val headroomBytes: Long = HEADROOM_BYTES,
     private val ledger: PackSpaceReservationLedger = PackSpaceReservationLedger(),
+    private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
     private val onPackInstalled: (RegionalM3daPack) -> Unit = {},
 ) {
     /** One download. */
@@ -138,6 +141,17 @@ internal class RegionalM3daPackCoordinator(
     }
 
     /**
+     * Decision 2232: resolves [pack]'s whole `.m3da`, trying Play Asset Delivery's
+     * unpacked `assetsPath()` first and falling back to [packRoot]. Never throws.
+     */
+    fun resolveInstalledPack(pack: RegionalM3daPack): File? =
+        RegionalM3daPackLocator.resolveReadablePackFile(
+            pack,
+            packRoot,
+            playAssetDelivery?.externalM3daRoots().orEmpty(),
+        )
+
+    /**
      * Cancels [pack]'s download, and no other; `false` when there is none. Its
      * state is [RegionalPackState.Cancelled] once its `.part` files are gone:
      * at the next piece read, or after the 30 seconds a silent host is given.
@@ -146,6 +160,9 @@ internal class RegionalM3daPackCoordinator(
     fun cancel(pack: RegionalM3daPack): Boolean {
         val run = synchronized(running) { running[pack] } ?: return false
         run.job.cancel()
+        if (playAssetDelivery != null) {
+            PlayRegionalAssetPack.ofM3daPack(pack)?.let { playAssetDelivery.cancel(it) }
+        }
         return true
     }
 
@@ -159,8 +176,17 @@ internal class RegionalM3daPackCoordinator(
         }
     }
 
-    private fun install(pack: RegionalM3daPack, run: Run, isCancelled: () -> Boolean): RegionalPackState {
+    private suspend fun install(pack: RegionalM3daPack, run: Run, isCancelled: () -> Boolean): RegionalPackState {
         if (pack.isBundledInApk) return RegionalPackState.Failed(RegionalPackInstallProblem.BUNDLED_IN_APK)
+        if (playAssetDelivery != null) {
+            val regional = PlayRegionalAssetPack.ofM3daPack(pack)
+            if (regional != null) {
+                return installViaPlayAssetDelivery(pack, regional, playAssetDelivery, isCancelled)
+            }
+            if (manifestUrl.isBlank()) {
+                return RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
+            }
+        }
         val entry = manifest.value?.entryFor(pack) ?: return RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
         shortOfSpace(entry, run)?.let { return it }
 
@@ -181,6 +207,104 @@ internal class RegionalM3daPackCoordinator(
             is RegionalPackInstallResult.Installed -> RegionalPackState.Installed(result.file.length())
             is RegionalPackInstallResult.Failed -> RegionalPackState.Failed(result.problem, result.httpStatus, result.headerProblem)
         }
+    }
+
+    /**
+     * Decision 2232: resolves [pack] directly from Google Play Asset Delivery's
+     * unpacked `assetsPath()` when already installed, or triggers on-demand
+     * `fetch(...)` and streams progress until completion, cancellation, or
+     * safe degradation when offline or outside Play.
+     */
+    private suspend fun installViaPlayAssetDelivery(
+        pack: RegionalM3daPack,
+        regional: PlayRegionalAssetPack,
+        delivery: PlayAssetPackDeliverySource,
+        isCancelled: () -> Boolean,
+    ): RegionalPackState {
+        val state = states.getValue(pack)
+        delivery.packAssetsPath(regional)?.let { assetsPath ->
+            RegionalM3daPackLocator.resolveExternalPackFile(pack, assetsPath)?.let { file ->
+                return RegionalPackState.Installed(file.length())
+            }
+        }
+        if (!delivery.isAvailable) {
+            return RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
+        }
+        if (isCancelled()) return RegionalPackState.Cancelled
+        val started = delivery.fetch(regional)
+        if (!started) {
+            return terminalPadState(pack, delivery.status(regional).value)
+                ?: RegionalPackState.Failed(RegionalPackInstallProblem.NOT_IN_MANIFEST)
+        }
+        val terminal = try {
+            delivery.status(regional).first { status ->
+                if (isCancelled()) {
+                    delivery.cancel(regional)
+                    true
+                } else {
+                    when (status) {
+                        PlayAssetPackStatus.Pending,
+                        PlayAssetPackStatus.WaitingForWifi,
+                        PlayAssetPackStatus.RequiresUserConfirmation,
+                        -> {
+                            state.value = RegionalPackState.CheckingSpace
+                            false
+                        }
+                        is PlayAssetPackStatus.Downloading -> {
+                            state.value = RegionalPackState.Downloading(status.bytesDownloaded, status.totalBytes)
+                            false
+                        }
+                        PlayAssetPackStatus.Transferring -> {
+                            state.value = RegionalPackState.Verifying
+                            false
+                        }
+                        is PlayAssetPackStatus.Completed,
+                        PlayAssetPackStatus.Canceled,
+                        is PlayAssetPackStatus.Failed,
+                        -> true
+                        PlayAssetPackStatus.NotInstalled -> false
+                    }
+                }
+            }
+        } catch (_: CancellationException) {
+            delivery.cancel(regional)
+            return RegionalPackState.Cancelled
+        }
+        if (isCancelled()) {
+            delivery.cancel(regional)
+            return RegionalPackState.Cancelled
+        }
+        return terminalPadState(pack, terminal) ?: RegionalPackState.Cancelled
+    }
+
+    private fun terminalPadState(pack: RegionalM3daPack, status: PlayAssetPackStatus): RegionalPackState? = when (status) {
+        is PlayAssetPackStatus.Completed -> {
+            val file = RegionalM3daPackLocator.resolveExternalPackFile(pack, status.assetsPath)
+            if (file != null) {
+                RegionalPackState.Installed(file.length())
+            } else {
+                RegionalPackState.Failed(RegionalPackInstallProblem.BAD_PACK)
+            }
+        }
+        PlayAssetPackStatus.Canceled -> RegionalPackState.Cancelled
+        is PlayAssetPackStatus.Failed -> {
+            if (status.error == PlayAssetPackError.INSUFFICIENT_STORAGE) {
+                val available = runCatching { space.availableBytes() }.getOrDefault(-1L)
+                val required = status.totalBytes
+                if (required != null && required > 0L && available >= 0L && required > available) {
+                    RegionalPackState.Failed(
+                        RegionalPackInstallProblem.INSUFFICIENT_SPACE,
+                        requiredBytes = required,
+                        availableBytes = available,
+                    )
+                } else {
+                    RegionalPackState.Failed(RegionalPackInstallProblem.STORAGE)
+                }
+            } else {
+                RegionalPackState.Failed(status.error.toM3daProblem())
+            }
+        }
+        else -> null
     }
 
     /**
