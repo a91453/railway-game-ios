@@ -4,3 +4,6 @@ build/
 local.properties
 # Built by tools/android-probe/build-jnilibs.sh: GameCore and the Swift runtime.
 app/src/main/jniLibs/
+# Staged by tools/android-probe/stage-pad-packs.py for Play Asset Delivery AAB builds.
+pack_*/src/main/assets/scene3d/
+pack_*/src/main/assets/mappacks/

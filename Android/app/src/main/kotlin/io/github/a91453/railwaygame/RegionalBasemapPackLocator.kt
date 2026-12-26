@@ -94,6 +94,7 @@ object RegionalBasemapPackLocator {
     const val PART_SUFFIX = ".part"
     const val BUNDLED_BASEMAP_URL = "pmtiles://asset://basemap/taiwan.pmtiles"
     const val BUNDLED_TERRAIN_URL = "pmtiles://asset://basemap/taiwan_terrain.pmtiles"
+    private const val MAPPACKS_DIRECTORY = "mappacks"
 
     /** PMTiles v3's fixed header. */
     const val PMTILES_HEADER_BYTES = 127
@@ -134,13 +135,16 @@ object RegionalBasemapPackLocator {
 
     /**
      * Where [fileName] of [folder] may lie, in the order tried: under its
-     * external root `<root>/<folder>/<file>` then `<root>/<file>`, then
-     * `<managedRoot>/<folder>/<file>`.
+     * external root (`<root>/<folder>/<file>`, `<root>/mappacks/<folder>/<file>`
+     * for Decision 2232's unified regional PAD packs, then `<root>/<file>`),
+     * then `<managedRoot>/<folder>/<file>`.
      */
     fun candidates(folder: BasemapPackFolder, fileName: String, managedRoot: File?, externalRoots: Map<String, File>): List<File> {
         val external = externalRoots[folder.padPackName]
+            ?: PlayRegionalAssetPack.ofBasemapFolder(folder)?.packName?.let { externalRoots[it] }
         return listOfNotNull(
             external?.let { File(File(it, folder.directory), fileName) },
+            external?.let { File(File(File(it, MAPPACKS_DIRECTORY), folder.directory), fileName) },
             external?.let { File(it, fileName) },
             managedRoot?.let { File(File(it, folder.directory), fileName) },
         )

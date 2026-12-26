@@ -81,7 +81,9 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// metres east and north of its middle, in turn, that the track is
     /// kept clear of: for a long building turned across the map, whose
     /// box east and north would reach over the line beside it (Ōmura's
-    /// sheds). `nil` for that box.
+    /// sheds). `nil` for that box. Decision 2231: or, of more than four
+    /// corners, its own outline, bends and all (the Hong Kong Cultural
+    /// Centre's, with the clock tower in its bend).
     let body: [(x: Float, y: Float)]?
     /// Decision 1018 (continued 4): the middles (the mean of their
     /// outlines' corners, as ``Map3DFootprints`` takes them) of the real
@@ -324,6 +326,10 @@ public struct Map3DStationLandmark: Sendable {
     /// out of it, not the room over the game's platforms, which would take
     /// its platforms and their roofs' posts away and leave the roofs in
     /// the air (Love Pier's side platforms, inside 8 m of the tracks).
+    /// Decision 2222: also for a building beside the tracks that is clear
+    /// of the game's platforms as they are laid, which that room, 8 m
+    /// either side of every track, does not ask: it took the foot of
+    /// Yilan's footbridge away where no platform is.
     public let ownsPlatforms: Bool
 
     /// Decision 2179: where the middle of the model's footprint is, metres
@@ -340,9 +346,17 @@ public struct Map3DStationLandmark: Sendable {
     /// stood as a wall between the two.
     public let clearsBetweenTracks: Bool
 
+    /// Decision 2222: how far beside its plan, metres, the middle of a
+    /// platform of its station may be for the game to leave out its own
+    /// building, entrances and canopies there; 0 for a platform it stands
+    /// over, as every other station landmark's. Yilan's building stands
+    /// beside its tracks, and the game lays a station bought by itself with
+    /// its platforms' middles past it, where only the open sky is.
+    public let platformReach: Float
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false,
-                middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false) {
+                middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
@@ -352,6 +366,7 @@ public struct Map3DStationLandmark: Sendable {
         self.ownsPlatforms = ownsPlatforms
         self.middle = middle
         self.clearsBetweenTracks = clearsBetweenTracks
+        self.platformReach = platformReach
     }
 }
 

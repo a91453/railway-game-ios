@@ -71,6 +71,21 @@ extension Map3DScene.Builder {
         let plan: LandmarkPlan
         var stands: Bool { share <= Map3DScene.Builder.stationCutShare }
 
+        /// Decision 2222: whether it stands for a station with the middle
+        /// of a platform at `point`: over it, or no further than `reach`
+        /// metres beside it (``Map3DStationLandmark/platformReach``).
+        func standsFor(_ point: Map3DPoint, reach: Float) -> Bool {
+            if plan.covers(point) { return true }
+            guard reach > 0 else { return false }
+            let steps = Int((reach / LandmarkPlan.cell).rounded(.up)), step = reach / Float(steps)
+            for east in -steps...steps {
+                for south in -steps...steps where east * east + south * south <= steps * steps {
+                    if plan.holds(point + Map3DPoint(Float(east) * step, 0, Float(south) * step)) { return true }
+                }
+            }
+            return false
+        }
+
         /// `model` stood here: its rails on the drawn ones, what is in the
         /// room cut away.
         func mesh(_ model: LandmarkMesh) -> Map3DMesh {
@@ -374,7 +389,7 @@ extension Map3DScene.Builder {
         guard let frame else { return [:] }
         // Only those whose ground may reach into the scene.
         let margin = 400 * Self.metre
-        let stood = Map3DLandmarkRegistry.landmarks.compactMap { landmark -> (place: StationLandmarkPlace, suppression: Map3DStationLandmark.PlatformSuppression)? in
+        let stood = Map3DLandmarkRegistry.landmarks.compactMap { landmark -> (place: StationLandmarkPlace, reach: Float, suppression: Map3DStationLandmark.PlatformSuppression)? in
             guard let station = landmark.station else { return nil }
             if onlySuppressing && station.suppressesPlatforms == .none { return nil }
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
@@ -385,12 +400,12 @@ extension Map3DScene.Builder {
             // Decision 1284: one built round rails but standing on the
             // ground (the drawn rails under it another storey's, or none)
             // has no platforms of its own where the game's stop: theirs stay.
-            return (placed, station.railHeight != nil && placed.rails == nil ? .none : station.suppressesPlatforms)
+            return (placed, station.platformReach, station.railHeight != nil && placed.rails == nil ? .none : station.suppressesPlatforms)
         }
         guard !stood.isEmpty else { return [:] }
         var covered: [StationID: Map3DStationLandmark.PlatformSuppression] = [:]
         for (id, points) in anchors {
-            for item in stood where points.contains(where: { item.place.plan.covers($0) }) {
+            for item in stood where points.contains(where: { item.place.standsFor($0, reach: item.reach) }) {
                 covered[id] = max(covered[id] ?? .none, item.suppression)
             }
         }
@@ -399,7 +414,8 @@ extension Map3DScene.Builder {
 
     /// The stations of the game a standing station landmark stands for:
     /// those with any platform whose middle (from the whole network) it
-    /// stands over.
+    /// stands over, or as near beside as it asks
+    /// (``Map3DStationLandmark/platformReach``).
     mutating func stationsUnderLandmarks(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
                                          anchors: [StationID: [Map3DPoint]]) -> Set<StationID> {
         Set(stationLandmarkSuppressions(snapshot, frame: frame, anchors: anchors).keys)

@@ -277,8 +277,13 @@ internal fun loadRegionalLandmarkPack(source: RegionalPackSource?): RegionalLand
  * on the disk: the bundled ones are drawn alone. The added pack is not opened
  * while [memoryDegraded]. Runs off the main thread; never throws.
  */
-internal fun loadRegionalLandmarks(region: WorldRegionInfo?, packRoot: File?, memoryDegraded: Boolean): RegionalLandmarkPack? {
-    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(region, packRoot))?.let { return it }
+internal fun loadRegionalLandmarks(
+    region: WorldRegionInfo?,
+    packRoot: File?,
+    memoryDegraded: Boolean,
+    externalRootFor: (RegionalM3daPack) -> File? = { null },
+): RegionalLandmarkPack? {
+    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(region, packRoot, externalRootFor))?.let { return it }
     if (memoryDegraded) return null
-    return loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.supplementarySourceFor(region, packRoot))
+    return loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.supplementarySourceFor(region, packRoot, externalRootFor))
 }

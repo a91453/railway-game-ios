@@ -519,8 +519,8 @@ class RegionalLandmarkAnchorsTest {
         assertTrue(destroy.indexOf("destroyRegionalLandmarks()") in 0 until destroy.indexOf("engine.destroyMaterialInstance(matCity)"))
         // Set on the land just uploaded, so after the effect that uploads it.
         assertTrue(map.indexOf("controller.uploadCorridorMesh(sceneMesh)") < map.indexOf("controller.applyRegionalLandmarks(spots, meshes)"))
-        // Decision 1988: northern Taiwan's pack too, counted with the bundled one; looked for again once memory is back.
-        assertTrue(map.contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)"))
+        // Decision 1988 & 2232: northern Taiwan's pack too, counted with the bundled one, with PAD external root lookup.
+        assertTrue(map.contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)"))
         assertTrue(map.contains("bundled = landmarks.besideBundled(controller.bundledLandmarkTriangles)"))
         assertTrue(map.contains("if (memoryDegraded && RegionalM3daRuntimeResolver.supplementaryPackFor(region) != null) {\n                    controller.markRegionalLandmarksNeeded()"))
         assertFalse(StringsAndWiringTestSources.source("RegionalLandmarkAnchors.kt").contains("import android"))
