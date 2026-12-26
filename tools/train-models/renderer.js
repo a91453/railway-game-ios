@@ -77,6 +77,9 @@ export class NativeRenderer {
     if (magic !== 'M3DM' || d.getUint16(4, true) !== 1 || d.getUint16(6, true) !== 0) throw Error('not a native model');
     const count = d.getUint32(8, true), length = d.getUint32(12, true), start = 16 + Math.ceil(length / 4) * 4;
     if (count < 1 || start + count * 52 !== buffer.byteLength) throw Error('native model size mismatch');
+    // Decision 2268: a smoothed car's corners bring their own normals (export.swift).
+    const packed = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 16, length)) || '{}').extras?.normals;
+    const own = packed && new DataView(Uint8Array.from(atob(packed), c => c.charCodeAt(0)).buffer);
     const data = new Float32Array(count * 3 * 12), low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < count; i++) {
       const at = start + i * 52, flags = d.getUint32(at, true), points = [];
@@ -84,7 +87,7 @@ export class NativeRenderer {
       const u = points[1].map((x, k) => x - points[0][k]), v = points[2].map((x, k) => x - points[0][k]), normal = unit(cross(u, v));
       for (let j = 0; j < 3; j++) {
         const k = (i * 3 + j) * 12, color = d.getUint32(at + 4 + j * 16 + 12, true);
-        data.set(points[j], k); data.set(normal, k + 3);
+        data.set(points[j], k); data.set(own ? [0, 2, 4].map(o => own.getInt16((i * 3 + j) * 6 + o, true) / 32767) : normal, k + 3);
         data.set([color & 255, (color >>> 8) & 255, (color >>> 16) & 255].map(x => x / 255), k + 6); data[k + 9] = (color >>> 24) / 255; data[k + 10] = material === 'color' ? flags & 1 : 0;
         data[k + 11] = material !== 'color' ? 0 : (flags & 2) ? 1 : (flags & 4) ? 2 : 0;
         if(material === 'clay') data.set([0.827,0.831,0.855,1],k+6);

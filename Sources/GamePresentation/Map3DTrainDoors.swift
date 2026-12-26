@@ -837,7 +837,7 @@ public enum Map3DTrainDoors {
             if start.x <= mid { rear.append(start) }
             guard min(start.x, end.x) < mid, max(start.x, end.x) > mid else { continue }
             // Always interpolate from low to high so shared edges meet
-            // exactly. Each triangle has one flat normal and material.
+            // exactly. Each triangle has one material.
             let lo = start.x < end.x ? start : end, hi = start.x < end.x ? end : start
             let t = (mid - lo.x) / (hi.x - lo.x)
             var cut = lo
@@ -846,6 +846,8 @@ public enum Map3DTrainDoors {
             cut.z += (hi.z - lo.z) * t
             cut.u += (hi.u - lo.u) * t
             cut.v += (hi.v - lo.v) * t
+            let normal = Map3DTrainNormals.between(lo, hi, at: t)
+            (cut.nx, cut.ny, cut.nz) = (normal.x, normal.y, normal.z)
             front.append(cut)
             rear.append(cut)
         }

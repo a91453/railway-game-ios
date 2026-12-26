@@ -28,27 +28,27 @@
       "triangles" : 40
     },
     "set-SKYRAIL-car" : {
-      "hash" : "dd2f8ad1cd03a0fe",
+      "hash" : "55b3242ac6dd731d",
       "triangles" : 2260
     },
     "set-SKYRAIL-head" : {
-      "hash" : "bfbd2ad70dd8ee5c",
+      "hash" : "7cafa026c5222a7",
       "triangles" : 2846
     },
     "set-SKYRAIL-tail" : {
-      "hash" : "13b143827b497538",
+      "hash" : "6dd7e1bc127fa3dc",
       "triangles" : 2846
     },
     "set-SKYRAILFar-car" : {
-      "hash" : "b9b8b18e4ff54893",
+      "hash" : "8e815b5718dd725e",
       "triangles" : 892
     },
     "set-SKYRAILFar-head" : {
-      "hash" : "44db976635594e1c",
+      "hash" : "c9212f99bd4a8de5",
       "triangles" : 1258
     },
     "set-SKYRAILFar-tail" : {
-      "hash" : "72f204aafa38db8b",
+      "hash" : "b8669a512efe92fd",
       "triangles" : 1258
     }
   }

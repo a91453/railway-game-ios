@@ -157,6 +157,91 @@ struct EconomyPanel: View {
         }
     }
 
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct BalancePart: View {
+        let host: EconomyPanel
+        var body: some View { host.balanceSection }
+    }
+
+    private struct GoalsPart: View {
+        let host: EconomyPanel
+        var body: some View { host.goalsSection }
+    }
+
+    private struct TrendPart: View {
+        let host: EconomyPanel
+        var body: some View { host.trendSection }
+    }
+
+    private struct PunctualityPart: View {
+        let host: EconomyPanel
+        var body: some View { host.punctualitySection }
+    }
+
+    private struct FleetPart: View {
+        let host: EconomyPanel
+        var body: some View { host.fleetSection }
+    }
+
+    private struct ModePart: View {
+        let host: EconomyPanel
+        var body: some View { host.modeSection }
+    }
+
+    private struct LoanPart: View {
+        let host: EconomyPanel
+        var body: some View { host.loanSection }
+    }
+
+    private struct TermLoanPart: View {
+        let host: EconomyPanel
+        var body: some View { host.termLoanSection }
+    }
+
+    private struct FaresPart: View {
+        let host: EconomyPanel
+        var body: some View { host.faresSection }
+    }
+
+    private struct DayPassPart: View {
+        let host: EconomyPanel
+        var body: some View { host.dayPassSection }
+    }
+
+    private struct ReportPart: View {
+        let host: EconomyPanel
+        var body: some View { host.reportSection }
+    }
+
+    private struct LastHourPart: View {
+        let host: EconomyPanel
+        var body: some View { host.lastHourSection }
+    }
+
+    private struct BalanceSheetPart: View {
+        let host: EconomyPanel
+        var body: some View { host.balanceSheetSection }
+    }
+
+    private struct ClosedYearsPart: View {
+        let host: EconomyPanel
+        var body: some View { host.closedYearsSection }
+    }
+
+    private struct LedgerPart: View {
+        let host: EconomyPanel
+        var body: some View { host.ledgerSection }
+    }
+
+    private struct TodayPart: View {
+        let host: EconomyPanel
+        let today: TodayAccount
+        var body: some View { host.todaySection(today) }
+    }
+
     private var accounts: CompanyAccounts {
         session.world.accounts
     }
@@ -171,26 +256,26 @@ struct EconomyPanel: View {
     @ViewBuilder
     private func section(_ section: EconomySection) -> some View {
         switch section {
-        case .balance: balanceSection
+        case .balance: BalancePart(host: self)
         case .today:
             if let today = session.world.todayAccount() {
-                todaySection(today)
+                TodayPart(host: self, today: today)
             }
-        case .goals: goalsSection
+        case .goals: GoalsPart(host: self)
         case .contracts: GovernmentContractsSection(session: session)
-        case .trend: trendSection
-        case .punctuality: punctualitySection
-        case .shortcuts: fleetSection
-        case .mode: modeSection
-        case .loan: loanSection
-        case .termLoans: termLoanSection
-        case .fares: faresSection
-        case .dayPass: dayPassSection
-        case .report: reportSection
-        case .lastHour: lastHourSection
-        case .balanceSheet: balanceSheetSection
-        case .closedYears: closedYearsSection
-        case .ledger: ledgerSection
+        case .trend: TrendPart(host: self)
+        case .punctuality: PunctualityPart(host: self)
+        case .shortcuts: FleetPart(host: self)
+        case .mode: ModePart(host: self)
+        case .loan: LoanPart(host: self)
+        case .termLoans: TermLoanPart(host: self)
+        case .fares: FaresPart(host: self)
+        case .dayPass: DayPassPart(host: self)
+        case .report: ReportPart(host: self)
+        case .lastHour: LastHourPart(host: self)
+        case .balanceSheet: BalanceSheetPart(host: self)
+        case .closedYears: ClosedYearsPart(host: self)
+        case .ledger: LedgerPart(host: self)
         }
     }
 

@@ -134,7 +134,8 @@ public enum Map3DOldUndergroundStation {
             guard let text = Map3DOldUndergroundStationMesh.encoded[node.rawValue],
                   let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
                   let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: node.rawValue, palette: meshPalette,
-                                                           glass: shadedGlassIndex, lamps: [lampIndex], perMetre: 100) else { continue }
+                                                           glass: shadedGlassIndex, lamps: [lampIndex], perMetre: 100,
+                                                           smooth: false) else { continue }
             // Preserve glass tagging even on underside edges of the thin glass panes when desired,
             // while Map3DRedCommuter already marks all non-downward (`nz >= -0.3`) shadedGlass faces.
             result[node] = model

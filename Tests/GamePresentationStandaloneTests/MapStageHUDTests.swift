@@ -261,9 +261,13 @@ final class MapStageHUDTests: XCTestCase {
     /// the bottom pushed the top row off a phone on its side.
     func testTheTopAndBottomRowsAreHeldToTheirOwnEdges() throws {
         let map3D = try source("Map3D/Map3DPreviewScreen.swift")
-        let rows = try block("Group {\n                Map3DTopBarStack(", to: ".padding(CGFloat(HUDMargins.edge))", in: map3D)
-        let bottom = try XCTUnwrap(rows.range(of: "Map3DBottomBarStack("))
-        for (row, edge) in [(rows[..<bottom.lowerBound], "top"), (rows[bottom.lowerBound...], "bottom")] {
+        let rows = try block("Group {\n            TopBar(host: self, now: now)", to: ".padding(CGFloat(HUDMargins.edge))", in: map3D)
+        XCTAssertTrue(rows.contains("\n            BottomBar(host: self, now: now)\n        }\n"))
+        // Each is a view of its own (decision 2271).
+        for (name, stack, edge) in [("topBar", "Map3DTopBarStack(", "top"), ("bottomBar", "Map3DBottomBarStack(", "bottom")] {
+            XCTAssertTrue(map3D.contains("var body: some View { host.\(name)(now) }"), name)
+            let row = try block("private func \(name)(_ now: Moment)", to: "\n    }\n", in: map3D)
+            XCTAssertTrue(row.contains(stack), name)
             XCTAssertTrue(row.contains(".frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .\(edge))"), edge)
             XCTAssertFalse(row.contains("Spacer()"), edge)
         }
@@ -359,7 +363,7 @@ final class MapStageHUDTests: XCTestCase {
         XCTAssertFalse(map3D.contains(".onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets }"))
         XCTAssertFalse(map3D.contains(".onGeometryChange(for: CGSize.self) { $0.size }"))
         let probeStart = try XCTUnwrap(map3D.range(of: "Color.clear\n            .onGeometryChange(for: EdgeInsets.self)"))
-        let overlayStart = try XCTUnwrap(map3D.range(of: ".overlay {\n                ZStack {", range: probeStart.upperBound..<map3D.endIndex))
+        let overlayStart = try XCTUnwrap(map3D.range(of: ".overlay { Stage(host: self, now: now) }", range: probeStart.upperBound..<map3D.endIndex))
         let probeBlock = String(map3D[probeStart.lowerBound..<overlayStart.lowerBound])
         XCTAssertTrue(probeBlock.contains("reservedRegionInsets"), "reserved insets measured before overlay")
         XCTAssertTrue(probeBlock.contains("stageSize = $0"), "stage size measured before overlay")

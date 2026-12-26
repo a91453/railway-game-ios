@@ -36,35 +36,35 @@
       "triangles" : 60
     },
     "set-hankyu8000-car" : {
-      "hash" : "fa8376522cd81bbb",
+      "hash" : "efcbe8ac7b2b21a",
       "triangles" : 3204
     },
     "set-hankyu8000-head" : {
-      "hash" : "99d8bcabeff4d225",
+      "hash" : "c6a3e2923621f390",
       "triangles" : 4576
     },
     "set-hankyu8000-panto" : {
-      "hash" : "29cc357c22f29a5a",
+      "hash" : "25a81e399aff7bcc",
       "triangles" : 3720
     },
     "set-hankyu8000-tail" : {
-      "hash" : "5e34374394c7cbdf",
+      "hash" : "8eedfde5a1655cb2",
       "triangles" : 4060
     },
     "set-hankyu8000Far-car" : {
-      "hash" : "96b1547ed6f7b836",
+      "hash" : "af1a4f10e524eb50",
       "triangles" : 1196
     },
     "set-hankyu8000Far-head" : {
-      "hash" : "ba0e1f77de1ef170",
+      "hash" : "a4b5dfbc0afa17c9",
       "triangles" : 1968
     },
     "set-hankyu8000Far-panto" : {
-      "hash" : "be9de2c7ad17770f",
+      "hash" : "6fab13046e43aa30",
       "triangles" : 1496
     },
     "set-hankyu8000Far-tail" : {
-      "hash" : "80847e5afab6d23a",
+      "hash" : "44d8a7bfe453005f",
       "triangles" : 1668
     }
   }

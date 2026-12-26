@@ -52,51 +52,51 @@
       "triangles" : 60
     },
     "set-hanshin1000-car" : {
-      "hash" : "66858f3ecaa16f0a",
+      "hash" : "7c60fc133cdf9a30",
       "triangles" : 3036
     },
     "set-hanshin1000-centre" : {
-      "hash" : "f4673717aaa19df9",
+      "hash" : "2d924e75113865d7",
       "triangles" : 4466
     },
     "set-hanshin1000-fourth" : {
-      "hash" : "b3d4c3468c9c3a75",
+      "hash" : "f8d7bbdfb518443",
       "triangles" : 3858
     },
     "set-hanshin1000-head" : {
-      "hash" : "c34c9a6381c056a9",
+      "hash" : "4cb27839f41ef18c",
       "triangles" : 3858
     },
     "set-hanshin1000-panto" : {
-      "hash" : "69704bb2bd5cb6e8",
+      "hash" : "d133f21ea3f09b2d",
       "triangles" : 3340
     },
     "set-hanshin1000-tail" : {
-      "hash" : "11df08d86d10c94f",
+      "hash" : "f2425ac9d8f4cf63",
       "triangles" : 3858
     },
     "set-hanshin1000Far-car" : {
-      "hash" : "5f3be79e628b83bb",
+      "hash" : "1eb488c47a81ff28",
       "triangles" : 1412
     },
     "set-hanshin1000Far-centre" : {
-      "hash" : "c25cd7c44d66bbb8",
+      "hash" : "295d35b69948c977",
       "triangles" : 1986
     },
     "set-hanshin1000Far-fourth" : {
-      "hash" : "e9b0e946f6eca48a",
+      "hash" : "65b3e4450f2a2479",
       "triangles" : 1834
     },
     "set-hanshin1000Far-head" : {
-      "hash" : "a280271ee6612a2",
+      "hash" : "25186f9d58bb96",
       "triangles" : 1834
     },
     "set-hanshin1000Far-panto" : {
-      "hash" : "b5967f28ce326358",
+      "hash" : "cef47ecde9887fe6",
       "triangles" : 1488
     },
     "set-hanshin1000Far-tail" : {
-      "hash" : "d00f70e9c4064003",
+      "hash" : "bb99a50f98373214",
       "triangles" : 1834
     }
   }

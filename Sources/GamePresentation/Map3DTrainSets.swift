@@ -697,7 +697,7 @@ public struct Map3DTrainSet: Sendable {
             var builder = StationKitBuilder()
             builder.add(locomotive, at: Map3DPoint(half, 0, 0))
             builder.add(locomotive, at: Map3DPoint(-half, 0, 0), angle: .pi)
-            let head = litLenses(.flat(named: key, from: builder.mesh), front: true)
+            let head = litLenses(.flat(named: key, from: builder.mesh, keepsCurves: true), front: true)
             func coach(_ role: Map3DBreezyBlueCoaches.Role) -> Map3DModelPack.Model { Map3DBreezyBlueCoaches.model(role, far: far) }
             return Cars(head: head, middle: coach(.mixed), tail: breezyBlueTail(far: far), single: nil,
                         pantograph: coach(.exhibition), fourth: coach(.rotatingSeat))
@@ -717,6 +717,7 @@ public struct Map3DTrainSet: Sendable {
         var vertices = coach.vertices
         for start in stride(from: 0, to: vertices.count, by: 3) where Map3DBreezyBlueCoaches.isMarkerLamp(coach, at: start) {
             guard vertices[start].x < 0 else { continue }
+            Map3DTrainNormals.flatten(&vertices, start) // a lamp is flat (decision 2268)
             for i in start ..< start + 3 {
                 vertices[i].color = Map3DPalette.lantern
                 vertices[i].layer = Map3DVertex.glowing
@@ -1387,7 +1388,7 @@ public struct Map3DTrainSet: Sendable {
                                           reach: (index < cuts.count ? reach : 0, index > 0 ? reach : 0)), at: .zero)
                 if let lamps, index == 0 { builder.cabLamps(lamps, atX: lamps.x, colour: Map3DTrainStyle.headlamp) }
                 if let lamps, index == cuts.count { builder.cabLamps(lamps, atX: -lamps.x, colour: Map3DPalette.lantern) }
-                let model = Map3DModelPack.Model.flat(named: key, from: builder.mesh)
+                let model = Map3DModelPack.Model.flat(named: key, from: builder.mesh, keepsCurves: true)
                 return Map3DModelPack.Model(name: key, vertices: model.vertices, minimum: Map3DPoint(back, model.minimum.y, model.minimum.z),
                                             maximum: Map3DPoint(front, model.maximum.y, model.maximum.z))
             }
@@ -1543,7 +1544,7 @@ extension Map3DModelPack.Model {
         var cuts: [(plane: Float, outward: Float, reach: Float, segments: [Segment])] = [(back, -1, reach.back, []), (front, 1, reach.front, [])]
         for start in stride(from: 0, to: self.vertices.count, by: 3) {
             var polygon = Array(self.vertices[start..<start + 3])
-            let normal = Map3DPoint(polygon[0].nx, polygon[0].ny, polygon[0].nz)
+            let normal = Map3DTrainNormals.faceNormal(self.vertices, start)
             for c in cuts.indices {
                 let plane = cuts[c].plane, outward = cuts[c].outward
                 var kept: [Map3DVertex] = [], crossing: [Map3DPoint] = []
@@ -1560,6 +1561,8 @@ extension Map3DModelPack.Model {
                     v.x = plane
                     v.y = p.y + (q.y - p.y) * t
                     v.z = p.z + (q.z - p.z) * t
+                    let turned = Map3DTrainNormals.between(p, q, at: t)
+                    (v.nx, v.ny, v.nz) = (turned.x, turned.y, turned.z)
                     kept.append(v)
                     crossing.append(v.position)
                 }
