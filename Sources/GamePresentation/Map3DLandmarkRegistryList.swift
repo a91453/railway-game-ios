@@ -360,6 +360,8 @@ extension Map3DLandmarkRegistry {
         Map3DSendaiKyushuStation.registration,
         Map3DSendaiKyushuStation.grounds,
         Map3DYilanStation.registration,
+        Map3DTainanHSRStation.registration,
+        Map3DTainanHSRStation.shalun,
         Map3DYufuinStation.registration,
         Map3DTaoyuanHSRStation.registration,
         Map3DTaoyuanHSRStation.airportMRT,

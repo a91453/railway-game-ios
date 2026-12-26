@@ -114,6 +114,12 @@ class RealLineAcquisitionRealDataTest {
         }
     }
 
+    /** `testOfTheBranchLinesOnlyShalunEndsAtItsPlatforms` (decision 2273): the answer is iOS's. */
+    @Test fun ofTheBranchLinesOnlyShalunEndsAtItsPlatforms() {
+        val ends = all.flatMap { line -> line.stops.filter { line.endsAtItsPlatforms(it) }.map { "${line.id} $it" } }
+        assertEquals(listOf("tra:SHALUN 沙崙"), ends)
+    }
+
     /** `testThePingxiLineIsBoughtAgainAfterItIsRemoved` (decision 528) and `testRemovingALineBoughtSellsItsTrains`. */
     @Test fun thePingxiLineIsBoughtAgainAfterItIsRemoved() {
         val world = game(pingxi)
