@@ -110,6 +110,57 @@ final class InTheWayDepotTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 
+    /// Decision 2194: while T1, its run ended, stands at A with T3 stopped
+    /// short of it, and its line sends it into the depot at the
+    /// dispatcher's next look, the two are no deadlock: T1 leaves, and T3
+    /// runs on, with nothing to resolve.
+    func testATrainAboutToGoIntoTheDepotIsNoDeadlock() throws {
+        var scene = try makeScene(xLeaves: 607)
+        var waited = 0
+        for _ in 0..<40 {
+            try scene.world.advance(ticks: 1)
+            let world = scene.world
+            XCTAssertEqual(world.deadlockedTrains(), [], "at \(world.clock.now)")
+            guard let t1 = world.train(id: scene.t1), world.isSpare(t1), world.trainHoldingRoute(of: scene.t3) == scene.t1 else { continue }
+            waited += 1
+            var next = world
+            try next.advance(ticks: 1)
+            XCTAssertEqual(next.train(id: scene.t1)?.timetable.last?.station, scene.depot, "T1 is off to the depot a minute later")
+        }
+        XCTAssertGreaterThan(waited, 0, "T3 waited for T1, without a service, to leave")
+        XCTAssertTrue(scene.world.stationsStoppedAt(by: scene.t1).contains(scene.depot), "T1 went into the depot")
+        XCTAssertTrue(scene.world.stationsStoppedAt(by: scene.t3).contains(scene.c), "T3 ran the 10:05 run to C")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 2205: nor while the way into the depot is held by a train
+    /// on the move, which will leave: M has just run through K towards C.
+    /// One standing for good in that way, waiting for T1's track itself,
+    /// would still make it a deadlock.
+    func testATrainWaitingForAMovingOneToGoIntoTheDepotIsNoDeadlock() throws {
+        var scene = try makeScene(xLeaves: 607)
+        var asked = false
+        for _ in 0..<40 where !asked {
+            try scene.world.advance(ticks: 1)
+            guard let t1 = scene.world.train(id: scene.t1), scene.world.isSpare(t1), scene.world.trainHoldingRoute(of: scene.t3) == scene.t1 else { continue }
+            asked = true
+            var world = scene.world
+            let m = try world.purchaseTrain(named: "M").id
+            try world.setTrainCars(m, to: 2)
+            try world.placeTrain(m, at: .onEdge(forward(2), offset: 3_072))
+            try world.setTrainContinuation(m, along: [], stoppingAt: 20_480)
+            try world.setTrainMovementRate(m, to: 64)
+            var memo = GameWorld.DispatchMemo()
+            let index = try XCTUnwrap(world.trains.firstIndex { $0.id == scene.t1 })
+            let leaving = try XCTUnwrap(world.runDepotEntry(of: world.lines[0], index: index, memo: &memo)?.leaving)
+            guard case .held(let by) = world.reservingDeparture(leaving, memo: &memo.directions) else { return XCTFail("M is in T1's way") }
+            XCTAssertEqual(by, m)
+            XCTAssertEqual(world.trainHoldingRoute(of: scene.t3), scene.t1)
+            XCTAssertEqual(world.deadlockedTrains(), [])
+        }
+        XCTAssertTrue(asked, "T3 waited for T1, without a service, to leave")
+    }
+
     /// Decision 1125: with the depot farther off and its next run from A
     /// at 10:26, sooner than T1 could be into the depot and out again
     /// (``GameWorld/leavesBeforeBack(_:of:on:)``), and T3 not due out of

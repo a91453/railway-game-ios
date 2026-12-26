@@ -52,7 +52,7 @@ class EconomyAndTerrainEnginesTest {
             "City/Terrain.swift" to "88e379061593804a539492a5a8a60144abb8d6f7124c7c7bfd5341df65b1c7a9",
             "Economy/Accounts.swift" to "c41f480e1a8a883a4700fc914053669903c4eb6a2e23e90cda4d8ed8d312302d",
             "Economy/Fares.swift" to "437fafeb362e221a0dcfdb8db0fa6821dab3c2267f6c1576d76adc0f038235ae",
-            "Economy/Operations.swift" to "b1235ebeded1722abbe212f247b8a3c8a6cfc362b99371630947481b7a7ad83d",
+            "Economy/Operations.swift" to "563036b57abdb8028f33c5d93c3ec09aa68fb47b90f693920cf3a1faa9d5e010",
             "Economy/Requests.swift" to "5dc878efb1ffab1b3876fdff500ac3aabfd06dd374efce10bc6bed2c5fe60bdd",
         )
         for ((path, expected) in locks) {
@@ -381,8 +381,8 @@ class EconomyAndTerrainEnginesTest {
     }
 
     @Test
-    fun operationsMatchesSwiftQuirksExactly() {
-        // 1. dailyDepot does not round to whole dollars under non-standard maintenanceCostMultiplierPermille.
+    fun operationsRoundTheDepotFeeAndKeepTripsUnderModifiers() {
+        // Decision 2194. 1. dailyDepot is in whole dollars under a non-standard maintenanceCostMultiplierPermille.
         val depotWorld = OperationsWorld(
             economy = GameEconomy(Money(10_000_000L)),
             accounts = CompanyAccounts(mode = EconomyMode.MANAGEMENT, openedAt = GameTime.ZERO),
@@ -392,9 +392,9 @@ class EconomyAndTerrainEnginesTest {
         )
         val settled = OperationsEngine.settleAccounts(depotWorld, GameTime(GameTime.SECONDS_PER_DAY))
         val depotRow = settled.accounts.entries.single { it.kind == LedgerEntry.Kind.DAILY_DEPOT }
-        assertEquals(Money(-39_960L), depotRow.amount)
+        assertEquals(Money(-40_000L), depotRow.amount)
 
-        // 2. Under noCosts with zero fareRevenue, settleHour returns before addTrips, dropping fareTrips.
+        // 2. Under noCosts with zero fareRevenue, settleHour still counts the hour's trips on their day.
         val noCostWorld = OperationsWorld(
             economy = GameEconomy(Money.ZERO),
             accounts = CompanyAccounts(
@@ -406,8 +406,15 @@ class EconomyAndTerrainEnginesTest {
             ruleModifiers = WorldRuleModifiers(noCosts = true),
         )
         val noCostSettled = OperationsEngine.settleAccounts(noCostWorld, GameTime(3_600L))
-        assertTrue(noCostSettled.accounts.days.isEmpty())
+        assertEquals(42L, noCostSettled.accounts.days.single().fareTrips)
         assertEquals(0L, noCostSettled.accounts.pending.fareTrips)
+        val quietHour = noCostSettled.accounts.entries.single()
+        assertEquals(LedgerEntry.Kind.HOURLY_NET, quietHour.kind)
+        assertEquals(Money.ZERO, quietHour.amount)
+        assertTrue(OperationsEngine.isWellFormed(quietHour))
+        // An hour with no trips either still writes nothing.
+        val emptyHour = noCostWorld.copy(accounts = noCostWorld.accounts.copy(pending = HourlyAccrual()))
+        assertTrue(OperationsEngine.settleAccounts(emptyHour, GameTime(3_600L)).accounts.entries.isEmpty())
     }
 
     @Test
@@ -1368,7 +1375,7 @@ class EconomyAndTerrainEnginesTest {
             it.copy(accounts = it.accounts.copy(entries = listOf(e)))
         }
 
-        assertEquals("2312 afb2468782968903142e2d9cb50e8d559cdcc3ee256c0e2a39a9e879bc03ba00", digest.result)
+        assertEquals("2312 a21a047e1f464f15198f0ba3d3b314056f45a5eb2de731ba9d8faaea494c69e0", digest.result)
     }
 
     // endregion

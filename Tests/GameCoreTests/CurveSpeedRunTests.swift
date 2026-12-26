@@ -143,6 +143,39 @@ final class CurveSpeedRunTests: XCTestCase {
         XCTAssertEqual(lateFitting.seconds, RunCurve.leastSeconds(length: late.length, performance: moving.performance, limits: lateFitting.limits))
     }
 
+    /// Decision 2205: a train of a real timetable held up before the bend
+    /// until after it should have arrived sets off again under the curve's
+    /// limits too. Its timetable gives A–B 300 s, which fit under it; the
+    /// time left, 1 s, is no reason to run without.
+    func testALateRealRunHeldUpOnItsWayGoesOnUnderTheLimits() throws {
+        var (world, train) = try build(limits: true)
+        try world.setLineRuns(main, to: [LineRun(from: 0, to: 1, times: [
+            LineRunTime(arrival: 600, departure: 600), LineRunTime(arrival: 900, departure: 900),
+        ])])
+        // Under traffic control a train held up drops its run; without, it
+        // keeps it, later (decision 228).
+        try world.setTrafficControl(true)
+        for _ in 0..<1_200 {
+            try world.advance(ticks: 1)
+            if case .travellingToStop(1, _)? = world.train(id: train)?.execution { break }
+        }
+        let first = try XCTUnwrap(world.train(id: train)?.times?.run)
+        XCTAssertFalse(first.limits.isEmpty, "on time, it runs under the limit")
+        // Held short of the bend, until ten minutes after its time at B.
+        try world.setTrainMovementRate(train, to: 0)
+        while world.clock.now.seconds < 1_500 { try world.advance(ticks: 1) }
+        XCTAssertNil(world.train(id: train)?.times?.run, "held, it has no run")
+        try world.setTrainMovementRate(train, to: 1_024)
+        world.setSpeed(.x10)
+        try world.advance(ticks: 1)
+        let moving = try XCTUnwrap(world.train(id: train))
+        let resumed = try XCTUnwrap(moving.times?.run)
+        XCTAssertLessThan(resumed.length, first.length, "from where it stood")
+        XCTAssertFalse(resumed.limits.isEmpty, "it keeps to the curve")
+        XCTAssertEqual(resumed.seconds, RunCurve.leastSeconds(length: resumed.length, performance: moving.performance, limits: resumed.limits),
+                       "as fast as the curve lets it")
+    }
+
     func testWithTheSwitchOffARunMeetsNoLimit() throws {
         var (world, train) = try build(limits: false)
         for _ in 0..<300 {

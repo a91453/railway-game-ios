@@ -24,8 +24,8 @@ import java.security.MessageDigest
  * - Two compiled Swift 6.4.4 `GameCore` golden SHA-256 sweeps (1,615-line
  *   primitives sweep + 13-line real `GameWorld` end-to-end sweep covering
  *   deadlock detection, passing places, short turns, spares, counterflow,
- *   follower claims, depot/loop/full-end rescues, and the Decision 1111
- *   `berthChange` early-return behavior)
+ *   follower claims, depot/loop/full-end rescues, and a berth change behind a
+ *   train that ends there, with and without an idle train: Decisions 1111, 2194)
  * - Dedicated unit tests for every rule, branch, overflow edge case, and
  *   all 15 steps of `DeadlockRescueList`
  */
@@ -281,6 +281,13 @@ class DeadlockAndRescueActionsEnginesTest {
             index: Int,
             dispatchMemo: Unit,
         ): DeadlockDetTrain? = null
+
+        override fun turnedBackForARun(
+            world: DeadlockDetWorld,
+            line: DeadlockDetLine,
+            index: Int,
+            dispatchMemo: Unit,
+        ): Boolean = false
 
         override fun held(world: DeadlockDetWorld, train: DeadlockDetTrain): Set<LoopCrossingResource> {
             val out = LinkedHashSet<LoopCrossingResource>()
@@ -644,7 +651,7 @@ class DeadlockAndRescueActionsEnginesTest {
     @Test
     fun allFifteenSwiftSourcesMatchTheirSha256Locks() {
         val locks = mapOf(
-            "Deadlock.swift" to "7b88fe1bf051d869387dbd197f3004b50513688c9582a782d135e121dc1f1595",
+            "Deadlock.swift" to "d23e51b994914fd03b89125e64b3f852c770d9f91e900cd603a5bfb657e27cda",
             "DeadlockRescue/DeadlockRescueList.swift" to "c7252b7a0b718a65ada2b3c79887272aa56e45afe011ed213405aa22657f7000",
             "DeadlockRescue/DepartureIgnoringFollowerClaims.swift" to "38ffcaf030cda9190f057ebd87996b0717a7af2fb4d653497232af5fe7edb99e",
             "DeadlockRescue/RunTrainEmptyToALoop.swift" to "3680900eb7cb1a8277d4d6102436da66c87c277e8099f6fbb60f8ac29405d390",
@@ -1548,7 +1555,7 @@ class DeadlockAndRescueActionsEnginesTest {
             lines.add("S9:dl=${stuck.keys.sorted()}:pNorm=${pNorm != null}:pAny=${pAny != null}:r1100=${r1100.trainId ?: -1L}:edges=${r1100.world.trains[0].movementEdges}")
         }
 
-        // S10a & S10b: BerthChange Decision 1111 early-return behavior (noIdle -> waits=true, changed=-1; withIdle -> waits=true, changed=2, edge=4)
+        // S10a & S10b: BerthChange behind a train that ends there (Decisions 1111 and 2194: waits=true, changed=2, edge=4, with an idle train or without one)
         run {
             val nodes = listOf(
                 InterlockingNode(1, listOf(InterlockingNodeEnd(1, emptyList()))),
@@ -1665,7 +1672,7 @@ class DeadlockAndRescueActionsEnginesTest {
 
         assertEquals(13, lines.size)
         val text = lines.joinToString("\n") + "\n"
-        assertEquals("4251b4e731e672d3b6251bab10bb523ca9d6db828e5ea7859ac5e2843a7d746e", sha256(text))
+        assertEquals("200ce29795e6133be2e5077568a4c88d779185e79e0eb5bbd4eaa2b6301ea9a5", sha256(text))
     }
 
     // endregion
@@ -1706,6 +1713,45 @@ class DeadlockAndRescueActionsEnginesTest {
 
         // With traffic control OFF: delegates to spacingDeadlock().keys.sorted()
         assertEquals(listOf(12L, 99L), DeadlockDetectionEngine.deadlockedTrains(world.copy(isTrafficControlEnabled = false), ctx))
+    }
+
+    /** Decision 2194: a spare its line sends into a depot keeps no train in a deadlock; 2205: nor while a moving train is ahead of it. */
+    @Test
+    fun deadlockLeavesOutASpareAboutToEnterADepot() {
+        val net = singleTrackMeetNetwork(withLoop = false)
+        val stations = listOf(DeadlockDetStation(1), DeadlockDetStation(2), DeadlockDetStation(3, isDepot = true))
+        val line = DeadlockDetLine(id = 1L, stops = listOf(1, 2), depots = listOf(3L), trains = listOf(4L), hasRuns = true)
+        val waiting = DeadlockDetTrain(3L, position = EmptyRunPlatPosition(InterlockingTraversal(1, FORWARD), 1_024L), movementRate = 1_024L, movementEnd = 1_024L, execution = EmptyRunPlatExecution.WaitingAtStop(0), times = ServiceDwellTimes(GameTime(0), closing = GameTime(0)), timetable = listOf(EmptyRunPlatScheduledStop(1, GameTime(0), GameTime(0)), EmptyRunPlatScheduledStop(2, GameTime(60), GameTime(60))))
+        val spare = DeadlockDetTrain(4L, position = EmptyRunPlatPosition(InterlockingTraversal(2, FORWARD), 9_216L), movementRate = 1_024L, movementEnd = 9_216L, execution = null)
+        val world = DeadlockDetWorld(net, stations, lines = listOf(line), trains = listOf(waiting, spare), now = GameTime(60), blockSections = true)
+
+        class DepotContext(
+            private val candidates: List<Int> = listOf(1),
+            private val turnedBack: Boolean = false,
+            private val way: List<Long> = listOf(3L),
+        ) : StubActContext() {
+            override fun leaving(world: DeadlockDetWorld, train: DeadlockDetTrain, stop: Int, cycle: Long, memo: Unit): DeadlockDetLeaving =
+                DeadlockDetLeaving.SetsOff(train.copy(execution = EmptyRunPlatExecution.TravellingToStop(1), movementEdges = listOf(2L)), 1_000L)
+
+            override fun runDepotEntryCandidates(world: DeadlockDetWorld, line: DeadlockDetLine, dispatchMemo: Unit): List<Int> = candidates
+
+            override fun runDepotEntryLeaving(world: DeadlockDetWorld, line: DeadlockDetLine, index: Int, dispatchMemo: Unit): DeadlockDetTrain =
+                world.trains[index].copy(movementEdges = way)
+
+            override fun turnedBackForARun(world: DeadlockDetWorld, line: DeadlockDetLine, index: Int, dispatchMemo: Unit): Boolean = turnedBack
+
+            override fun reservingDeparture(world: DeadlockDetWorld, candidate: DeadlockDetTrain, memo: Unit): DeadlockDetReserving =
+                if (candidate.id == 4L) DeadlockDetReserving.Held(5L) else super.reservingDeparture(world, candidate, memo)
+        }
+
+        assertEquals(emptyList<Long>(), DeadlockDetectionEngine.deadlockedTrains(world, DepotContext()))
+        // Decision 2205: so too with a train on the move ahead of it on its way there, which will leave.
+        val moving = DeadlockDetTrain(5L, position = EmptyRunPlatPosition(InterlockingTraversal(3, FORWARD), 2_048L), movementRate = 1_024L, movementEnd = 4_096L, execution = null)
+        assertEquals(emptyList<Long>(), DeadlockDetectionEngine.deadlockedTrains(world.copy(trains = listOf(waiting, spare, moving)), DepotContext()))
+        // It stays: not sent in, back from a depot for a run, or its way there kept by the train that waits for it.
+        assertEquals(listOf(3L), DeadlockDetectionEngine.deadlockedTrains(world, DepotContext(candidates = emptyList())))
+        assertEquals(listOf(3L), DeadlockDetectionEngine.deadlockedTrains(world, DepotContext(turnedBack = true)))
+        assertEquals(listOf(3L), DeadlockDetectionEngine.deadlockedTrains(world, DepotContext(way = listOf(1L))))
     }
 
     @Test

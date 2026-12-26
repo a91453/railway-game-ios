@@ -71,7 +71,7 @@
     <string name="camera_desc_map_centre">このマップの中央</string>
     <string name="camera_desc_train">走行中の列車を3Dで追従</string>
     <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動 · 2本指を横に並べて上へドラッグで、街のスカイラインを見渡す</string>
-    <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
+    <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/G/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
 
     <string name="panel_trains_title">運行中の列車</string>
     <string name="panel_trains_subtitle">列車を選んで3D追従を開始</string>
@@ -790,4 +790,47 @@
     <string name="postcard_light">ライト</string>
     <string name="postcard_dark">ダーク</string>
     <string name="postcard_share_failed">ポストカードを共有できませんでした。もう一度お試しください。</string>
+
+    <!-- Decision 2223: the goals and the opening festival. -->
+    <string name="panel_goals_title">目標</string>
+    <string name="panel_goals_subtitle">鉄道づくりの次の一歩</string>
+    <string name="goals_open_action">目標を見る</string>
+    <string name="goals_next_heading">次のステップ</string>
+    <string name="goals_none">次のステップは「経営モード」のゲームに表示されます。</string>
+    <string name="goals_all_done">すべてのステップを達成しました。</string>
+    <string name="goals_done">達成</string>
+    <string name="goals_progress_fmt">%1$d／%2$d</string>
+    <string name="next_first_line_title">最初の路線を開設</string>
+    <string name="next_first_line_hint">「建設」をタップして、買収する実在の路線を選びましょう。</string>
+    <string name="next_profitable_day_title">黒字の1日</string>
+    <string name="next_profitable_day_hint">毎日深夜0時に精算します。運賃が収入、運行費・人件費・電気代が支出です。</string>
+    <string name="next_second_line_title">2本目の路線を開設</string>
+    <string name="next_second_line_hint">別の町か、途中のにぎやかな場所につなぎましょう。</string>
+    <string name="next_second_train_title">1路線で列車を2本運行</string>
+    <string name="next_second_train_hint">「路線」をタップし、路線を選んで列車を増備しましょう。</string>
+    <string name="next_transfer_station_title">2路線が停まる駅</string>
+    <string name="next_transfer_station_hint">すでに営業している駅に停まる路線を買収すると、乗客がそこで乗り換えられます。</string>
+    <string name="opening_header_fmt">開業記念祭 %1$s</string>
+    <string name="opening_greeting_title">全線開業！</string>
+    <string name="opening_greeting_body">ご乗車ありがとうございます。3つのミッションで開業をお祝いしましょう。</string>
+    <string name="opening_badges_fmt">獲得したバッジ：%1$d／%2$d</string>
+    <string name="opening_first_run_title">出発式のテープカット</string>
+    <string name="opening_first_run_how">路線の列車を1本、定刻で走らせましょう。</string>
+    <string name="opening_first_run_badge">1.0 初代駅長</string>
+    <string name="opening_drive_title">運転士デビュー</string>
+    <string name="opening_drive_how">3Dマップで列車を追いかけましょう。</string>
+    <string name="opening_drive_badge">開業日の運転士</string>
+    <string name="opening_stamps_title">沿線スタンプめぐり</string>
+    <string name="opening_stamps_how">3Dマップで台北101などの名所を画面に入れて、UIを非表示にしましょう。</string>
+    <string name="opening_stamps_badge">開業スタンプコレクター</string>
+    <string name="opening_done_fmt">達成：%1$s</string>
+    <string name="opening_not_done">未達成</string>
+    <string name="opening_footer">ミッションの順番は自由です。バッジはこの端末のすべてのゲームに残ります。</string>
+    <string name="opening_fireworks_action">開業記念の花火を上げる</string>
+    <string name="opening_fireworks_need_decorations">設定で「季節の飾りつけ」をオンにすると花火を見られます。</string>
+    <string name="opening_fireworks_need_animations">端末のアニメーションがオフのときは花火は上がりません。</string>
+    <string name="opening_fireworks_need_power">省電力 3D モードでは花火は上がりません。</string>
+    <string name="opening_fireworks_need_colour">「白模型俯瞰」をオフにすると花火を見られます。</string>
+    <string name="opening_badge_earned_fmt">バッジ獲得：%1$s</string>
+    <string name="opening_announcement">全線開業しました！1月31日まで、「目標」に3つの開業ミッションがあります。達成するとバッジがもらえます。</string>
 </resources>

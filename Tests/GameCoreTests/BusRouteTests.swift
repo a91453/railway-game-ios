@@ -93,6 +93,33 @@ final class BusRouteTests: XCTestCase {
 
     // MARK: - The feeder
 
+    /// Decision 2205: one bus on a route of 400 km comes round every 2,677
+    /// minutes, so none leaves in a day: it draws no land, and leaves it to
+    /// a route that runs. Enough buses and it draws land again.
+    func testARouteNoBusLeavesOnInADayDrawsNoLand() throws {
+        var world = try world()
+        let far = try world.createBusRoute(to: a, stops: [stop, CellPosition(row: 8, column: 20)], legMetres: [200_000, 200_000],
+                                           service: .every(minutes: 10), buses: 1)
+        XCTAssertEqual(far.headway, 2_677)
+        XCTAssertEqual(far.dailyDepartures, 0)
+        XCTAssertEqual(world.busRoute(id: far.id)?.feederTrips, 0)
+        XCTAssertEqual(world.busRoute(id: far.id)?.feederMinutes, 0)
+        XCTAssertEqual(trips(world, a), 400)
+        // A city route the same: no trips between its stops either.
+        let city = try world.createBusRoute(to: nil, stops: [CellPosition(row: 8, column: 5), CellPosition(row: 8, column: 20), stop], legMetres: [200_000, 200_000],
+                                            service: .every(minutes: 10), buses: 1)
+        XCTAssertEqual(city.dailyDepartures, 0)
+        XCTAssertEqual(world.busRoute(id: city.id)?.feederTrips, 0)
+        XCTAssertEqual(world.busRoute(id: city.id)?.localTrips, 0)
+        let near = try world.createBusRoute(to: a, stops: [stop], service: .every(minutes: 10), buses: 2)
+        XCTAssertEqual(world.busRoute(id: near.id)?.feederTrips, 200, "the land is the running route's, the later one")
+        XCTAssertEqual(trips(world, a), 600)
+        try world.removeBusRoute(near.id)
+        try world.setBusCount(far.id, to: 2)
+        XCTAssertEqual(world.busRoute(id: far.id)?.dailyDepartures, 1)
+        XCTAssertEqual(world.busRoute(id: far.id)?.feederTrips, 200)
+    }
+
     /// The stop at (8, 26) reaches the five cells (400 m is 6.25 cells):
     /// 1,000 residents, riding half as much as A's own (500 people), 200
     /// trips, A's 400 its own. Their minutes: the walk 2, 1, 0, 1, 2, half

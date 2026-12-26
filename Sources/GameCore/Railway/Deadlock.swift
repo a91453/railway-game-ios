@@ -258,8 +258,10 @@ extension GameWorld {
     /// moving train, or for one that will set off later, is never in one:
     /// that one will leave. A line's spare (see ``isSpare(_:)``) always
     /// keeps its track, as the trains left do, but is not in the deadlock
-    /// itself: it waits for nothing. Empty when there is none, and when
-    /// traffic control is off.
+    /// itself: it waits for nothing. Decision 2194: but not one its line
+    /// sends into a depot (see ``trainsEnteringDepots(among:waiting:memo:)``),
+    /// which will leave. Empty when there is none, and when traffic control
+    /// is off.
     func deadlock(memo: inout DirectionMemo) -> [TrainID: (candidate: Train, departs: Bool)] {
         var waiting: [TrainID: (candidate: Train, departs: Bool)] = [:]
         // Decision 570: the line's preferred route of each that departs.
@@ -277,18 +279,54 @@ extension GameWorld {
         }
         var dispatch = DispatchMemo()
         let spares = waiting.isEmpty ? [] : Set(trains.filter { waiting[$0.id] == nil && isSpare($0, memo: &dispatch) }.map(\.id))
-        var changed = true
-        while changed {
-            changed = false
-            for id in waiting.keys.sorted() {
-                let others = Set(waiting.keys).union(spares).subtracting([id])
-                if couldGo(waiting[id]!, preferred: preferred[id], among: others, memo: &memo) {
-                    waiting[id] = nil
-                    changed = true
+        func takeAwayThoseThatCouldGo(keeping spares: Set<TrainID>) {
+            var changed = true
+            while changed {
+                changed = false
+                for id in waiting.keys.sorted() {
+                    let others = Set(waiting.keys).union(spares).subtracting([id])
+                    if couldGo(waiting[id]!, preferred: preferred[id], among: others, memo: &memo) {
+                        waiting[id] = nil
+                        changed = true
+                    }
                 }
             }
         }
+        takeAwayThoseThatCouldGo(keeping: spares)
+        // Decision 2194: a spare on its way into a depot gives up its
+        // track; asked only while trains are left waiting.
+        let entering = waiting.isEmpty ? [] : trainsEnteringDepots(among: spares, waiting: Set(waiting.keys), memo: &dispatch)
+        if !entering.isEmpty { takeAwayThoseThatCouldGo(keeping: spares.subtracting(entering)) }
         return waiting
+    }
+
+    /// Decision 2194: of `spares`, those the dispatcher sends into a depot
+    /// at its next look (see ``runTrainEnteringDepot(of:memo:)``): their
+    /// line has them go in, and nothing that stays is in their way there.
+    /// At Kyoto a Tokaido Shinkansen train ended its run with the next one
+    /// stopped short of its platform and left for Torikai Depot within the
+    /// minute, and until then the two counted as a deadlock. Decision 2205:
+    /// nor does it stay for the trains ahead that will leave, as with the
+    /// trains that wait: of its way there, only what the trains `waiting`
+    /// and the other spares keep counts (see
+    /// ``couldGo(_:preferred:among:memo:)``).
+    ///
+    /// A spare of a line with runs is one only with block sections, where
+    /// no empty run waits for a run coming at it (decision 1911).
+    private func trainsEnteringDepots(among spares: Set<TrainID>, waiting: Set<TrainID>, memo: inout DispatchMemo) -> Set<TrainID> {
+        guard blockSections else { return [] }
+        let staying = waiting.union(spares)
+        var entering: Set<TrainID> = []
+        for line in lines where line.hasRuns && line.trains.contains(where: spares.contains) {
+            for index in runDepotEntryCandidates(of: line, memo: &memo) where spares.contains(trains[index].id) {
+                guard !turnedBackForARun(of: line, index: index, memo: &memo),
+                      let leaving = runDepotEntry(of: line, index: index, memo: &memo)?.leaving,
+                      couldGo((candidate: leaving, departs: true), preferred: nil, among: staying.subtracting([leaving.id]), memo: &memo.directions)
+                else { continue }
+                entering.insert(trains[index].id)
+            }
+        }
+        return entering
     }
 
     /// The trains in a deadlock under traffic control (Stage V2, see
@@ -550,7 +588,9 @@ extension GameWorld {
     func berthChange(memo dispatch: inout DispatchMemo) -> Train? {
         guard isTrafficControlEnabled else { return nil }
         let idle = Set(trains.lazy.filter { $0.execution == nil && $0.position != nil }.map(\.id))
-        guard !idle.isEmpty || !blockSections else { return nil }
+        // Decision 2194: a train standing for the last call of its service is
+        // one to look at too, when no train is without a service.
+        guard !idle.isEmpty || !blockSections || trains.contains(where: standsForLastCall) else { return nil }
         // Decision 810: the spares among them, found when first asked for.
         var spares: Set<TrainID>?
         for train in trains.sorted(by: { $0.id < $1.id }) {
@@ -676,10 +716,14 @@ extension GameWorld {
     func waitsForServiceEnding(_ train: Train, holders: TrackHolders) -> Bool {
         guard blockSections else { return false }
         let holding = holders.holding(envelopeCover(of: train), except: train.id, fouling: false, in: network)
-        return zip(trains, holding).contains { other, holds in
-            guard holds, case .waitingAtStop(let stop, let cycle)? = other.execution else { return false }
-            return other.call(after: stop, cycle: cycle) == nil
-        }
+        return zip(trains, holding).contains { other, holds in holds && standsForLastCall(other) }
+    }
+
+    /// Decision 1111: whether `train` stands for the last call of its
+    /// service.
+    private func standsForLastCall(_ train: Train) -> Bool {
+        guard case .waitingAtStop(let stop, let cycle)? = train.execution else { return false }
+        return train.call(after: stop, cycle: cycle) == nil
     }
 
     /// Decision 810: `train`, a service on its way with `left` of its

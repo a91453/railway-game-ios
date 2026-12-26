@@ -316,6 +316,10 @@ internal object QuadSceneLayoutEngine {
                 hash.mix(platform.start)
                 hash.mix(platform.end)
             }
+            // Decision 2205: a signal station has no platform to draw.
+            for (station in world.stations) {
+                if (station.isSignal && station.id.rawValue in coveredStations) hash.mix(station.id.rawValue)
+            }
             return if (hash.value == 0L) 1uL else hash.value.toULong()
         }
 

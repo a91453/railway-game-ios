@@ -459,8 +459,10 @@ extension GameWorld {
     // MARK: - Validation
 
     func acquisitionsProblem() -> String? {
-        guard acquisitions.allSatisfy({ $0.isValid && ($0.line?.rawValue ?? 0) < lineIDsHandedOut
-                  && ($0.busRoute?.rawValue ?? 0) < nextBusRouteID }),
+        // Decision 2194: both are numbered from 1; a purchase has one of them.
+        func isNumbered(_ number: Int?, below next: Int) -> Bool { number.map { $0 >= 1 && $0 < next } ?? true }
+        guard acquisitions.allSatisfy({ $0.isValid && isNumbered($0.line?.rawValue, below: lineIDsHandedOut)
+                  && isNumbered($0.busRoute?.rawValue, below: nextBusRouteID) }),
               Set(acquisitions.map(\.realLine)).count == acquisitions.count,
               Set(acquisitions.compactMap(\.line)).count == acquisitions.filter({ $0.kind == .railway }).count,
               Set(acquisitions.compactMap(\.busRoute)).count == acquisitions.filter({ $0.kind == .bus }).count else {

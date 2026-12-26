@@ -451,7 +451,9 @@ extension GameWorld {
         countDepotHour(assets: assets)
         // Decision 179: the lines' shares of the hour.
         settleLineHour(day: dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute)), assets: assets, operating: operating, maintenance: maintenance)
-        guard pending.fareRevenue > .zero || operating > .zero || maintenance > .zero else { return }
+        // Decision 2194: trips count on their day even in an hour that
+        // neither earned nor cost anything.
+        guard pending.fareRevenue > .zero || operating > .zero || maintenance > .zero || pending.fareTrips > 0 else { return }
         let breakdown = [
             LedgerLine(item: .fareRevenue, amount: pending.fareRevenue),
             LedgerLine(item: .operatingCost, amount: .zero - operating),
@@ -521,8 +523,9 @@ extension GameWorld {
                 ]
             ), day: day)
         }
-        // Decision 209: the depots' sidings.
-        let depotFee = ruleModifiers.maintenanceCost(Money(Self.depotSidingDailyFee.amount * depotSidingCount()))
+        // Decision 209: the depots' sidings. Decision 2194: in whole dollars
+        // at the world's modifier, as the hour's maintenance is.
+        let depotFee = Self.wholeDollars(ruleModifiers.maintenanceCost(Money(Self.depotSidingDailyFee.amount * depotSidingCount())).amount)
         if depotFee > .zero {
             write(LedgerEntry(
                 kind: .dailyDepot, time: time, amount: .zero - depotFee,

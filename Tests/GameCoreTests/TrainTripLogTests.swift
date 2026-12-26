@@ -288,6 +288,9 @@ final class TrainTripLogTests: XCTestCase {
         }, "a call left before it arrived")
         try refuses({ $0[0]["calls"] = [] as [Any] }, "no calls")
         try refuses({ $0[$0.count - 1]["train"] = 99 }, "a train never bought")
+        // Decision 2194: trains are numbered from 1.
+        try refuses({ $0[0]["train"] = 0 }, "train 0")
+        try refuses({ $0[0]["train"] = -3 }, "a train numbered below 1")
         try refuses({ $0[0]["fare"] = -100 }, "a negative fare")
         // Beyond the caps the line's takings keep: the next riders would
         // overflow the sum and stop the game.

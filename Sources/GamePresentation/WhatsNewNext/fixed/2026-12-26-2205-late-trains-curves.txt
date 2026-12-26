@@ -1,0 +1,2 @@
+en: A late train that was held between stations now keeps to the speed limits on curves when it sets off again.
+zh: 誤點列車在半路停下後再開，過彎道時會守住限速。

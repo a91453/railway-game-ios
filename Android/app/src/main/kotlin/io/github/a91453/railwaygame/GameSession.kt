@@ -338,6 +338,12 @@ class GameSession internal constructor(
     private val _trainServices = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainServices: StateFlow<Map<Long, Int>> = _trainServices
 
+    private val onTimeTrainLook = OnTimeTrainLook()
+    private val _lineOnTime = MutableStateFlow(false)
+
+    /** Decision 2223: whether a line has a train out on time, looked at once a second while this is collected. */
+    val lineOnTime: StateFlow<Boolean> = _lineOnTime
+
     /** Decision 1842: every line's stops, by line id, as [requestNetworkLineStops] last read them; empty until it is asked. */
     private val _networkLineStops = MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap())
     val networkLineStops: StateFlow<Map<Long, MiniMapLineStops>> = _networkLineStops
@@ -1019,6 +1025,8 @@ class GameSession internal constructor(
         if (trainLineDirectory.clear()) _trainLines.value = emptyMap()
         trainLinesDue = true
         if (trainServiceDirectory.clear()) _trainServices.value = emptyMap()
+        onTimeTrainLook.clear()
+        _lineOnTime.value = false
         _networkLineStops.value = emptyMap()
         _networkSnapshot.value = null
         ctx.analysis.clear()
@@ -1119,6 +1127,16 @@ class GameSession internal constructor(
                     null
                 }
             }
+            // Decision 2223: how many seconds late a train of a line runs, `null` for one of none or without a service.
+            val latenessOfTrain: (Long) -> Double? = { id ->
+                if (GameCoreNative.trainFollow(ctx.world, id, trainLineBuf) > TRAIN_FOLLOW_LATENESS_FIELD &&
+                    trainLineBuf[TRAIN_FOLLOW_LINE_FIELD] >= 0
+                ) {
+                    trainLineBuf[TRAIN_FOLLOW_LATENESS_FIELD].takeIf { it >= 0 }
+                } else {
+                    null
+                }
+            }
             var telemetryTicks = 0
             var next = System.nanoTime()
             while (!closed) {
@@ -1205,6 +1223,9 @@ class GameSession internal constructor(
                     trainServiceDirectory.clear()
                 }
                 if (servicesChanged) _trainServices.value = trainServiceDirectory.snapshot()
+                if (telemetryTicks >= TELEMETRY_DIVISOR && _lineOnTime.subscriptionCount.value > 0) {
+                    _lineOnTime.value = onTimeTrainLook.look(trains3d, safe3d, latenessOfTrain)
+                }
                 if (operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {
                     val includeCatalog = operationalDirty
                     operationalDirty = false

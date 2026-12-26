@@ -34,7 +34,9 @@ final class BerthChangeTests: XCTestCase {
     /// `ending` (decision 1111): I is instead a service standing at T for
     /// the last call of its timetable, its doors open until minute 20;
     /// then its service ends, and it stays there.
-    private func makeScene(blocks: Bool, spare: Bool = false, ending: Bool = false) throws -> Scene {
+    ///
+    /// `leaderLeaves` (decision 2194): the minute X's call at U ends.
+    private func makeScene(blocks: Bool, spare: Bool = false, ending: Bool = false, leaderLeaves: Int64 = 31) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 106_496, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(speed: .normal)
@@ -62,7 +64,7 @@ final class BerthChangeTests: XCTestCase {
         try world.addTrackPlatform(u, on: .edge(5), from: e4 - 6_144, to: e4 - 2_048)
         world.setBlockSections(blocks)
 
-        func train(_ name: String, at traversal: TrackTraversal, offset: Int64, from: StationID, to: StationID, leaving minute: Int64) throws -> TrainID {
+        func train(_ name: String, at traversal: TrackTraversal, offset: Int64, from: StationID, to: StationID, leaving minute: Int64, ending: Int64 = 31) throws -> TrainID {
             let id = try world.purchaseTrain(named: name).id
             try world.setTrainCars(id, to: 2)
             try world.placeTrain(id, at: .onEdge(traversal, offset: offset))
@@ -70,11 +72,11 @@ final class BerthChangeTests: XCTestCase {
             try world.setTrainMovementRate(id, to: 4_096)
             try world.setTrainTimetable(id, to: [
                 ScheduledStop(station: from, arrival: GameTime(minutes: minute), departure: GameTime(minutes: minute)),
-                ScheduledStop(station: to, arrival: GameTime(minutes: minute + 30), departure: GameTime(minutes: minute + 30)),
+                ScheduledStop(station: to, arrival: GameTime(minutes: 31), departure: GameTime(minutes: ending)),
             ])
             return id
         }
-        let leader = try train("X", at: forward(2), offset: 8_192, from: s, to: u, leaving: 1)
+        let leader = try train("X", at: forward(2), offset: 8_192, from: s, to: u, leaving: 1, ending: leaderLeaves)
         let follower = try train("F", at: forward(1), offset: 5_120, from: r, to: t, leaving: 1)
         try world.setTrafficControl(true)
         try world.startTrainService(leader)
@@ -170,6 +172,26 @@ final class BerthChangeTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(changed, "F's way changed to P2"), GameTime(minutes: 45), "while I still stands for its call")
         guard case .onEdge(let traversal, _)? = scene.world.train(id: scene.follower)?.position else { return XCTFail("F is placed") }
         XCTAssertEqual(traversal.edge, .edge(4), "at P2")
+        XCTAssertEqual(scene.world.train(id: scene.idle)?.position, .onEdge(forward(3), offset: 36_864), "I has not moved")
+    }
+
+    /// Decision 2194: so too while every train of the map runs a service.
+    /// X now calls at U until minute 60, so no train is without a service while I
+    /// stands for its last call; F used to wait for I's service to end.
+    func testAFollowerChangesBerthWithNoTrainWithoutAService() throws {
+        var scene = try makeScene(blocks: true, ending: true, leaderLeaves: 60)
+        var changed: GameTime?
+        while changed == nil, scene.world.clock.now < GameTime(minutes: 44) {
+            try scene.world.advance(ticks: 1)
+            XCTAssertTrue(scene.world.trains.allSatisfy { $0.execution != nil }, "every train runs a service at \(scene.world.clock.now)")
+            XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+            if scene.world.train(id: scene.follower)?.movement.edges.last == .edge(4) { changed = scene.world.clock.now }
+        }
+        XCTAssertNotNil(changed, "F's way changed to P2 while I still stands for its call")
+        for _ in 0..<30 where scene.world.stationsStoppedAt(by: scene.follower) != [scene.t] {
+            try scene.world.advance(ticks: 1)
+        }
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.follower), [scene.t], "F calls at T")
         XCTAssertEqual(scene.world.train(id: scene.idle)?.position, .onEdge(forward(3), offset: 36_864), "I has not moved")
     }
 

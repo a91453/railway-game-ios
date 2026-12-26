@@ -172,6 +172,13 @@ public struct FerryRoute: Hashable, Sendable {
         }
     }
 
+    /// Whether a boat leaves on some day of the week (decision 2205): not
+    /// without a boat, nor where the few there are take longer to come round
+    /// than the longest day they sail.
+    var sails: Bool {
+        (0..<7).contains { dailyDepartures(onDay: $0) > 0 }
+    }
+
     /// What its boats cost on game day `day`: ``costPerKilometre`` for each
     /// kilometre there and back of each departure, rounded half up to the
     /// cent.
@@ -417,7 +424,7 @@ extension GameWorld {
 
     /// Each sailing route's share of the land, worked out afresh: every
     /// cell whose middle lies within ``BusRoute/stopReach`` of a pier of a
-    /// route with a boat, outside every station's ``Land/catchmentRadius``
+    /// route a boat leaves on (``FerryRoute/sails``), outside every station's ``Land/catchmentRadius``
     /// and not in `excluded` (a cableway's), goes whole to its nearest pier
     /// (then the lower route, then the earlier pier). A route that meets a
     /// station (``FerryRoute/transfer``, worked out here first) brings
@@ -445,7 +452,7 @@ extension GameWorld {
                 land.forEachCell(within: Land.catchmentRadius, of: station.location) { index, _ in walkable.insert(index) }
             }
             var nearest: [Int: (squared: Int64, route: Int, pier: Int)] = [:]
-            for (position, route) in ferryRoutes.enumerated() where route.boats > 0 {
+            for (position, route) in ferryRoutes.enumerated() where route.sails {
                 for (pier, cell) in route.piers.enumerated() {
                     land.forEachCell(within: BusRoute.stopReach, of: Self.middle(of: cell)) { index, squared in
                         guard !walkable.contains(index), !excluded.contains(index) else { return }

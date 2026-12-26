@@ -44,6 +44,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         "nagasaki-peace-fountain", "yamaguchi-rurikoji-pagoda", "nagasaki-peace-statue", "miyazaki-aoshima-shrine",
         "hk-ocean-park-arctic-blast", "hk-park-paths-trees-west", "hk-park-paths-trees-east", "hk-park-castle-grounds",
         "tw-dragon-tiger-pagodas",
+        // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
+        // 2 m), measured here before its ground is laid: the map lays one
+        // level under all ten, the plaza's 60.5 m, and none of it is over
+        // their paving (`Map3DFoGuangShanTests`).
+        "fgs-big-buddha", "fgs-main-hall", "fgs-pagoda-1", "fgs-pagoda-2", "fgs-pagoda-3", "fgs-pagoda-4", "fgs-pagoda-5",
+        "fgs-pagoda-6", "fgs-pagoda-7", "fgs-pagoda-8",
         // The Grand Hotel (decision 1162's later note): its entrance on the
         // ground, its back in Yuanshan's slope, which falls 13.1 m under it.
         "grandHotel",
@@ -406,8 +412,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
     func testHongKongLandmarksAreNotUnderTheGround() throws {
         let measured = try Self.hongKongOver()
         XCTAssertEqual(measured.count, Map3DHongKongLandmark.allCases.count)
-        // Under the half metre a base is added from (LandmarkMesh.plinthLeast):
-        // the Tsim Sha Tsui Clock Tower's 0.24 m stays as it was.
+        // Under the half metre a base is added from (LandmarkMesh.plinthLeast).
         for (id, over) in measured { XCTAssertLessThan(over, Self.sunk, id) }
         XCTAssertLessThan(try XCTUnwrap(measured.first { $0.id == Map3DHongKongLandmark.conventionCentre.rawValue }).over, Self.between)
     }

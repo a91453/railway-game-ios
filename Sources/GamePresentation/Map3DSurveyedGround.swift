@@ -24,6 +24,14 @@ struct Map3DSurveyedGround: Sendable {
     /// its shore. The base map draws the pond itself on the surveyed ground
     /// (as on a levelled site, ``Map3DLevelledSite/height``).
     var land: [(east: Float, north: Float)] = []
+    /// Decision 2211: a level place that lies askew of the map, whose grid
+    /// is laid otherwise in each game: the line round it, metres east and
+    /// north of the place, and its height over the sea. The corners of every
+    /// triangle of the ground that reaches inside the line are at that
+    /// height, and no other, so the hills beside it are cut as little as the
+    /// grid can; the cells round them are land, as ``land``'s are. `nil` for
+    /// a place whose ``corners`` are listed.
+    var level: (height: Float, outline: [(east: Float, north: Float)])?
     /// How far a corner of the grid may lie from where it is listed, metres
     /// either way: on a map laid out otherwise none is moved.
     static let near = 2.0
@@ -42,6 +50,8 @@ enum Map3DSurveyedGrounds {
         Map3DKyotoKiyomizuDera.ground,
         Map3DHoryujiSaiin.ground,
         Map3DIsahayaMeganebashi.ground,
+        Map3DFoGuangShan.ground,
+        Map3DHKTSTClockTower.ground,
     ]
 }
 
@@ -51,6 +61,9 @@ extension Map3DScene.Builder {
     func surveyedCorners(of ground: Map3DSurveyedGround, frame: RealWorldFrame) -> [(row: Int, column: Int, height: Float)] {
         let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
         guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
+        if let level = ground.level {
+            return levelCorners(inside: level.outline, round: place).map { ($0.row, $0.column, level.height) }
+        }
         let cell = Double(Land.cellLength), off = Map3DSurveyedGround.near * Self.metre
         return ground.corners.compactMap { corner in
             // The world's y runs south.
@@ -66,12 +79,58 @@ extension Map3DScene.Builder {
     func surveyedLand(of ground: Map3DSurveyedGround, frame: RealWorldFrame) -> [Map3DScene.ChunkKey] {
         let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
         guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
+        if let level = ground.level {
+            // Every cell round a corner it fixes, or a pond's beside it would
+            // hold that corner at its water.
+            return Array(Set(levelCorners(inside: level.outline, round: place).flatMap { corner in
+                [(0, 0), (0, -1), (-1, 0), (-1, -1)].map { Map3DScene.ChunkKey(column: corner.column + $0.0, row: corner.row + $0.1) }
+            }))
+        }
         let cell = Double(Land.cellLength)
         // The world's y runs south.
         return ground.land.map { point in
             Map3DScene.ChunkKey(column: Int(((place.x + Double(point.east) * Self.metre) / cell).rounded(.down)),
                                 row: Int(((place.y - Double(point.north) * Self.metre) / cell).rounded(.down)))
         }
+    }
+
+    /// Decision 2211: the grid's corners, by column and row, of the triangles
+    /// of the drawn ground (two a 64 m cell, ``drawnGround(x:z:)``) that
+    /// reach inside `outline`, metres east and north of the world point
+    /// `place`.
+    private func levelCorners(inside outline: [(east: Float, north: Float)], round place: (x: Double, y: Double)) -> [Map3DScene.ChunkKey] {
+        let cell = Double(Land.cellLength)
+        // In cells of the grid; the world's y runs south.
+        let ring = outline.map { (x: (place.x + Double($0.east) * Self.metre) / cell, y: (place.y - Double($0.north) * Self.metre) / cell) }
+        let xs = ring.map(\.x), ys = ring.map(\.y)
+        guard let west = xs.min(), let east = xs.max(), let north = ys.min(), let south = ys.max() else { return [] }
+        var found = Set<Map3DScene.ChunkKey>()
+        for row in Int(north.rounded(.down))...Int(south.rounded(.down)) {
+            for column in Int(west.rounded(.down))...Int(east.rounded(.down)) {
+                for lower in [true, false] {
+                    // From its cell's corner, a point is in the lower one
+                    // where 0 <= x <= y <= 1, in the upper where 0 <= y <= x <= 1.
+                    func edges(_ x: Double, _ y: Double) -> [Double] {
+                        let (small, large) = lower ? (x - Double(column), y - Double(row)) : (y - Double(row), x - Double(column))
+                        return [small, large - small, 1 - large]
+                    }
+                    let crossed = zip(ring, ring.dropFirst() + ring.prefix(1)).contains { a, b in
+                        // The stretch of the line's side inside all three.
+                        var from = 0.0, to = 1.0
+                        for (start, end) in zip(edges(a.x, a.y), edges(b.x, b.y)) {
+                            if start < 0, end < 0 { return false }
+                            if start < 0 { from = max(from, start / (start - end)) }
+                            if end < 0 { to = min(to, start / (start - end)) }
+                        }
+                        return from <= to
+                    }
+                    let third = 1.0 / 3, middle = (x: Double(column) + (lower ? third : 2 * third), y: Double(row) + (lower ? 2 * third : third))
+                    guard crossed || Map3DOceanParkRides.contains(ring, x: middle.x, y: middle.y) else { continue }
+                    found.formUnion([(0, 0), lower ? (0, 1) : (1, 0), (1, 1)].map { Map3DScene.ChunkKey(column: column + $0.0, row: row + $0.1) })
+                }
+            }
+        }
+        return found.sorted()
     }
 
     /// Decision 2061: fixes the surveyed corners, whatever the region built,

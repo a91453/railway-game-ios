@@ -463,4 +463,23 @@ final class WorldRuleModifiersTests: XCTestCase {
             XCTAssertEqual(batched, try play(stepped: false), name)
         }
     }
+
+    /// Decision 2194: with no costs, an hour that earned nothing still
+    /// counts the trips made in it; one without trips writes no row.
+    func testAnHourWithNothingEarnedKeepsItsTrips() throws {
+        var world = try world(.sandbox)
+        try world.advance(ticks: 3_600)
+        XCTAssertEqual(world.accounts.entries, [], "a quiet hour writes nothing")
+        XCTAssertEqual(world.accounts.days, [])
+        let balance = world.economy.balance
+        world.accounts.pending.fareTrips = 42
+        try world.advance(ticks: 3_600)
+        XCTAssertEqual(world.accounts.pending, .empty)
+        XCTAssertEqual(world.accounts.days.map(\.fareTrips), [42])
+        XCTAssertEqual(world.accounts.entries.map(\.kind), [.hourlyNet])
+        XCTAssertEqual(world.accounts.entries.map(\.amount), [.zero])
+        XCTAssertEqual(world.economy.balance, balance)
+        XCTAssertNil(world.accountsProblem())
+        XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world)), world)
+    }
 }
