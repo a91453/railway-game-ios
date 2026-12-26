@@ -673,7 +673,7 @@ final class Map3DTrainFeed {
             _ = cutawaySession?.takeOpeningShow()
             return nil
         }
-        if openingShow == nil, cutawaySession?.takeOpeningShow() == true {
+        if openingShow == nil, cutawaySession?.takeOpeningShow(at: now) == true {
             openingShow = Map3DOpeningShow(at: now, camera: camera, ground: ground)
         }
         return openingShow

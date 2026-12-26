@@ -285,6 +285,14 @@ public enum OpeningLandmarkPhoto {
     /// Every landmark the map draws: where, how wide and how high, metres.
     static let places: [(latitude: Double, longitude: Double, width: Float, height: Float)] =
         Map3DLandmarkRegistry.landmarks.map { ($0.latitude, $0.longitude, max($0.size.x, $0.size.y), $0.size.z) }
+            // Decision 2230: include the 17 legacy Taiwan landmarks (Taipei 101,
+            // Taipei Main Station, CKS Memorial Hall, etc.) so photographing
+            // them counts for the Opening Festival mission.
+            + Map3DTaipeiLandmark.allCases.map { landmark in
+                let half = landmark.body
+                let height = landmark.model(full: false).vertices.map(\.z).max() ?? 30
+                return (landmark.latitude, landmark.longitude, max(half.x, half.y) * 2, max(height, 10))
+            }
             // Hong Kong's towers, drawn from the city's own model.
             + Map3DHongKongLandmark.allCases.map { ($0.latitude, $0.longitude, 40, 60) }
 }
@@ -324,10 +332,13 @@ extension GameSession {
     public func celebrateOpening() { openingShowWaits = true }
 
     /// Whether the fireworks were asked for since last asked; the 3D map
-    /// takes the request once.
-    public func takeOpeningShow() -> Bool {
+    /// takes the request once. Decision 2230: when `date` is supplied, a
+    /// stale request from before the festival ended is cleared without firing.
+    public func takeOpeningShow(at date: Date? = nil, calendar: Calendar = WinterEvent.calendar()) -> Bool {
         defer { if openingShowWaits { openingShowWaits = false } }
-        return openingShowWaits
+        guard openingShowWaits else { return false }
+        if let date, !OpeningEvent.isOn(at: date, calendar: calendar) { return false }
+        return true
     }
 
     // MARK: The livery
