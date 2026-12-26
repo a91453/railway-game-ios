@@ -64,6 +64,9 @@ struct Map3DArchBridgeDeck: Sendable {
     /// its middle; its foot is the lowest drawn ground under them
     /// (``Map3DScene/Builder/foot(of:)``). None: the water at its middle.
     var piers: [Float] = []
+    /// Decision 2236: its foot where it was surveyed, metres over the sea, and
+    /// not read from the drawn ground.
+    var foot: Float?
 
     static let all = [Map3DGuanduBridge.deck, Map3DTrussBridge.xiluo.line, Map3DPengwanBridge.deck]
 
@@ -127,6 +130,9 @@ extension Map3DScene.Builder {
                       ys.max()! >= region.minY - reach, ys.min()! <= region.maxY + reach else { continue }
                 found.append(placed)
             }
+            // Decision 2236: Sky Gate Bridge R, stretch by stretch, where it
+            // stands (``railDecks(_:frame:)``, asked before the map's roads).
+            if let deck = skyGateDeck { found += Map3DSkyGateBridge.roadDecks(deck.line) }
         }
         state.archBridges.placedArchBridges = found
         return found

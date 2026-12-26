@@ -133,6 +133,7 @@ extension Map3DScene.Builder {
     /// and its road's deck is held over: the lowest drawn ground under its
     /// piers, or, with none given, the water at its middle (decision 944).
     mutating func foot(of bridge: Map3DArchBridgeDeck.Placed) -> Float {
+        if let foot = bridge.deck.foot { return foot }
         guard !bridge.deck.piers.isEmpty else { return drawnGround(x: bridge.middle.x, z: bridge.middle.z) }
         return bridge.deck.piers.map { at -> Float in
             let p = bridge.point(along: at)

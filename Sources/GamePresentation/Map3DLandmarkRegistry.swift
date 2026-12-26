@@ -38,9 +38,10 @@ public struct Map3DLandmarkRegistration: Sendable {
     public let sink: Float
     /// BRIDGE-LANDMARK-DECK: a road bridge's road surface over its model's
     /// foot (metres), or `nil` for a landmark no road crosses: its deck
-    /// is set level with the drawn ground at its two ends (their mean),
-    /// and the real map's own bridge under it is left out
-    /// (``Map3DBaseMap/leavingOut(_:)``).
+    /// is set level with the banks at its two ends (their mean, and over
+    /// the water between them: decision 2237), the roads that end there
+    /// come up or down to it, and the real map's own bridge under it is
+    /// left out (``Map3DBaseMap/leavingOut(_:)``).
     public let deck: Float?
     /// The colour of each of its mesh's materials, in the order
     /// `glb_to_swift.py --materials` gave them: ``Map3DPalette``'s.
