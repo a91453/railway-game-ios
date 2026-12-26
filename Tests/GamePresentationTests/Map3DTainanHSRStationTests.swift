@@ -14,10 +14,6 @@ import XCTest
 final class Map3DTainanHSRStationTests: XCTestCase {
     private static let hall = Map3DTainanHSRStation.registration, shalun = Map3DTainanHSRStation.shalun
     private static let both = [hall, shalun]
-    /// How far round it the scene is built, metres: the high-speed line's
-    /// drawing has no point nearer than 1,973 m, and a smaller scene draws
-    /// none of it.
-    private static let reach = 2_000.0
     /// The studio's 0, the street, over the model's foot.
     private static let floor: Float = 1.2
     /// The middles of the stations' own buildings on the map, metres east
@@ -73,6 +69,9 @@ final class Map3DTainanHSRStationTests: XCTestCase {
                 for landmark in Self.both {
                     XCTAssertTrue(built.contains(landmark.id), landmark.id)
                     let place = builder.stationLandmarkPlace(landmark, snapshot: world.railwaySnapshot(), frame: frame)
+                    if real != nil {
+                        XCTAssertEqual(try XCTUnwrap(place.rails, landmark.id).drawn, landmark.id == Self.hall.id ? 13.7 : 10.05, accuracy: 0.02, landmark.id)
+                    }
                     let sunk = Self.feet(of: landmark).map { builder.drawnGround(x: place.centre.x + $0.x, z: place.centre.z - $0.y) - place.ground }
                     XCTAssertGreaterThan(sunk.count, 80, landmark.id)
                     least = min(least, sunk.min()!)
@@ -90,7 +89,7 @@ final class Map3DTainanHSRStationTests: XCTestCase {
     func testOnTheMap() throws {
         let landmark = Self.hall, world = try Self.world(east: 0, north: 0)
         let heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
-        var (builder, _) = try Map3DStationLandmarksTests.built(round: landmark, world: world, heights: heights, railways: try BundledRealData.railways(), reach: Self.reach)
+        var (builder, _) = try Map3DStationLandmarksTests.built(round: landmark, world: world, heights: heights, railways: try BundledRealData.railways())
         let frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
         let place = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
         let base = Map3DTrenchTests.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap")
@@ -173,8 +172,7 @@ final class Map3DTainanHSRStationTests: XCTestCase {
 
     private func check(_ session: GameSession, _ name: String, stations: Int, shalunRails: Float) throws {
         let world = session.world, snapshot = world.railwaySnapshot()
-        var (builder, built) = try Map3DStationLandmarksTests.built(round: Self.hall, world: world, heights: session.heights, railways: session.railways,
-                                                                   reach: Self.reach)
+        var (builder, built) = try Map3DStationLandmarksTests.built(round: Self.hall, world: world, heights: session.heights, railways: session.railways)
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
         var centre = Map3DPoint(0, 0, 0), plans: [LandmarkPlan] = []
         for landmark in Self.both {
