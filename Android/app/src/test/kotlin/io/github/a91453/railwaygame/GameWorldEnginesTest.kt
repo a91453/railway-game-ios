@@ -176,13 +176,13 @@ class GameWorldEnginesTest {
         val raw = swift("World/GameWorld.swift")
         assertEquals(
             "GameWorld.swift raw content changed: update Kotlin port first, then refresh lock",
-            "00533bf04d05d65ecf4f3d314be2e88fa0117d0f1dfbcab4824bf7644894530d",
+            "4c251bf1255f9910011d532abf658b76e038a5046f33f1cab8f1e21e05566972",
             sha256(raw),
         )
         val bare = raw.replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
         assertEquals(
             "GameWorld.swift bare content changed: update Kotlin port first, then refresh lock",
-            "112db720d43d00052a608a42cb6b97e2a6c25218c5065d11d6d8a352c586d73e",
+            "867a737d302fe04e4406eae1e92bd9c79055d38e6ac1f3e69ff9f1bd802fa3de",
             sha256(bare),
         )
     }
@@ -847,7 +847,7 @@ class GameWorldEnginesTest {
 
         assertEquals(24, out.size)
         assertEquals(
-            "875bda625cdf3588fa496dc3f2a122e47109e4c6e51931b4af72fb1db3137b22",
+            "c6fb8288437487a4d649095b0fbd4cf5fc2d188a1b10beb0cc32cf7a46c320f9",
             sha256(out.joinToString("\n")),
         )
     }
@@ -1297,7 +1297,7 @@ class GameWorldEnginesTest {
 
     @Test
     fun swiftQuirksAreFaithfullyPreserved() {
-        // Quirk 1: duplicateLine omits code and dwellSeconds while copying color/keepsRight/patterns/depots.
+        // Decision 2205: duplicateLine copies code and dwellSeconds as it does color/keepsRight/patterns/depots.
         val w = makeWorld()
         val s1 = unwrap(GameWorldOperationsEngine.buildStation(w, "S1", CatalogPlanPoint(10_000L, 10_000L)))
         val s2 = unwrap(GameWorldOperationsEngine.buildStation(w, "S2", CatalogPlanPoint(20_000L, 10_000L)))
@@ -1307,8 +1307,8 @@ class GameWorldEnginesTest {
         unwrap(GameWorldOperationsEngine.setLineColor(w, line.id, GameWorldEngine.LineColor.of(0x112233)))
         unwrap(GameWorldOperationsEngine.setLineKeepsRight(w, line.id, true))
         val dup = unwrap(GameWorldOperationsEngine.duplicateLine(w, line.id, "Copy"))
-        assertNull(dup.code)
-        assertNull(dup.dwellSeconds)
+        assertEquals("M1", dup.code?.text)
+        assertEquals(120L, dup.dwellSeconds)
         assertEquals(0x112233, dup.color?.rgb)
         assertTrue(dup.keepsRight)
 

@@ -806,11 +806,17 @@ extension GameWorld {
                 }
                 // Decision 207: with realistic operation, fitted to the time
                 // left to its scheduled arrival; otherwise as fast as it can.
-                var scheduled: Int64?
+                // Decision 2205: and with the timetable's own time for the
+                // leg, as when it set off, so that being late never drops
+                // the curve limits (decision 306).
+                var scheduled: Int64?, timetabled: Int64?
                 if realisticOperation, case .travellingToStop(let stop, let cycle)? = train.execution {
                     scheduled = secondsToScheduledArrival(of: train, stop: stop, cycle: cycle)
+                    timetabled = train.call(before: stop, cycle: cycle).map {
+                        train.scheduledArrival(of: stop, cycle: cycle).seconds - train.scheduledDeparture(of: $0.stop, cycle: $0.cycle).seconds
+                    }
                 }
-                if let run = run(of: train, length: left, scheduled: scheduled) {
+                if let run = run(of: train, length: left, scheduled: scheduled, timetabled: timetabled) {
                     times.run = run
                     changed = true
                 }

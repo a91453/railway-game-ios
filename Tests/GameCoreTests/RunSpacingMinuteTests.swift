@@ -121,6 +121,59 @@ final class RunSpacingMinuteTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: after), [])
     }
 
+    /// Decision 2205: only the way a train goes comes off its allowance.
+    /// One that cannot move keeps all of it, and one that comes to the end
+    /// of its way within the minute is left with the same in one step as in
+    /// sixty.
+    func testOnlyTheWayGoneComesOffTheAllowance() throws {
+        var world = try makeWorld([([alpha, gamma], slow, [run(0, 1, at: 360, taking: 12)], [(3, true)])])
+        world.setSpeed(.x10)
+        for _ in 0..<600 {
+            try world.advance(ticks: 1)
+            if case .travellingToStop? = world.trains[0].execution { break }
+        }
+        guard case .travellingToStop(let stop, let cycle)? = world.trains[0].execution,
+              case .onEdge(let traversal, let offset)? = world.trains[0].position else { return XCTFail("it set off") }
+        // Without a run it goes at its rate, 1,024 a minute.
+        world.trains[0].times?.run = nil
+        world.spacingAllowances = [world.trains[0].id: SpacingAllowance(left: 500, stop: stop, cycle: cycle)]
+        let id = world.trains[0].id
+        let start = GameTime(minutes: 400)
+
+        var standing = world
+        standing.trains[0].movement.edges = []
+        standing.trains[0].movement.cursor = 0
+        standing.trains[0].movement.end = offset
+        var memo = GameWorld.DirectionMemo()
+        XCTAssertFalse(standing.moveTrains(from: start, for: 60, memo: &memo))
+        XCTAssertEqual(standing.spacingAllowances[id]?.left, 500, "it went nowhere")
+
+        var whole = standing
+        whole.trains[0].movement.end = offset + 100
+        XCTAssertLessThan(offset + 100, try XCTUnwrap(world.network.edge(traversal.edge)).length)
+        var seconds = whole
+        memo = GameWorld.DirectionMemo()
+        XCTAssertTrue(whole.moveTrains(from: start, for: 60, memo: &memo))
+        XCTAssertEqual(whole.trains[0].position, .onEdge(traversal, offset: offset + 100))
+        XCTAssertEqual(whole.spacingAllowances[id]?.left, 400)
+        for second in 0..<60 {
+            memo = GameWorld.DirectionMemo()
+            _ = seconds.moveTrains(from: GameTime(seconds: start.seconds + Int64(second)), for: 1, memo: &memo)
+        }
+        XCTAssertEqual(seconds.trains, whole.trains)
+        XCTAssertEqual(seconds.spacingAllowances, whole.spacingAllowances)
+
+        // Over more edges than one, up to all it has.
+        var far = world
+        memo = GameWorld.DirectionMemo()
+        far.spacingAllowances[id]?.left = 3_000
+        for minute in 0..<4 {
+            let before = far.spacingAllowances[id]!.left
+            XCTAssertEqual(far.moveTrains(from: GameTime(minutes: 400 + Int64(minute)), for: 60, memo: &memo), before > 0)
+            XCTAssertEqual(far.spacingAllowances[id]?.left, max(0, before - 1_024))
+        }
+    }
+
     /// Save version 63: saved within a minute, the allowances come back,
     /// and the loaded world goes on as the saved one does.
     func testVersionSixtyThreeKeepsTheAllowances() throws {
