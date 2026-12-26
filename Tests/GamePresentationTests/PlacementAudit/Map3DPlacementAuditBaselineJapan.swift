@@ -139,6 +139,10 @@ extension Map3DPlacementAuditBaseline {
     /// second track (28 ‰ on the line's 25 ‰, 2.2 km from the yard); a
     /// wye that far keeps the line's grade now. Measured on Linux with
     /// ``overGrade(world:snapshot:grades:)`` over the four starts' games.
+    ///
+    /// Decision 2256 (2026-12-26): D4 13 → 12 (博多站 7 → 6): a high road
+    /// crosses over a low viaduct instead of being pressed under it. The
+    /// other road and track counts hold (macOS, Swift 6.4.3).
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
@@ -147,7 +151,7 @@ extension Map3DPlacementAuditBaseline {
         d1: 12,
         d2: 16,
         d3: 0,
-        d4: 13,
+        d4: 12,
         d5: 12,
         d6: 19,
         d7: 10,

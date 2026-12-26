@@ -165,8 +165,8 @@ class Map3DRoadEnginesTest {
                     "58a71a0dc119119a9cc07b77b53a467cbbc24184d2d16b0f80b687a711f34746"
                 ),
             "Map3DRoadBridgeBuilder.swift" to (
-                "e1b7e8126fb0069b81ad380b5bfbe9c80e4843d4c177d34720b3ac255485daf6" to
-                    "f5bf834c3b47fe5d04030b848e495b70f620d23ccaf7199b3d20b92ed1d2784d"
+                "2448414b62692d56b5dc007c0b7e00bb6ee877363ccd4d513547eb80d253d7de" to
+                    "97a3f639e9e89657b059f18dfd915840748f66078261925dfb9c55b4339deba5"
                 ),
         )
         for ((file, expected) in locks) {
@@ -291,6 +291,10 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bridgeSwift, "wideWater"), Bridge.WIDE_WATER, 0.0)
         assertEquals(swiftDouble(swiftFile("Map3DBaseMap.swift"), "wetSpacing"), Bridge.WET_SPACING, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "dipClear"), Bridge.DIP_CLEAR, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "linkStep").toFloat(), Bridge.LINK_STEP, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "linkLands"), Bridge.LINK_LANDS, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "controlReach"), Bridge.CONTROL_REACH, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "controlFlat").toFloat(), Bridge.CONTROL_FLAT, 0f)
         assertEquals(swiftDouble(bridgeSwift, "longestRamp").toFloat(), Bridge.LONGEST_RAMP, 0f)
         assertEquals(swiftDouble(bridgeSwift, "beside").toFloat(), Bridge.BESIDE, 0f)
         assertEquals(swiftDouble(bridgeSwift, "sameLine"), Bridge.SAME_LINE, 0.0)
@@ -1011,6 +1015,71 @@ class Map3DRoadEnginesTest {
         assertTrue(capBuilder.nearMeshes.isEmpty())
     }
 
+    /**
+     * Decision 2256: high roads over a low viaduct and links beside their main road, against Swift 6.4's own
+     * `pieceRise` every 20 m of every bridge: scene, piece, step and the IEEE-754 bit pattern + LF, UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepElevatedRoadHeights() {
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(pts: List<Pair<Double, Double>>, level: Int, kind: Bed.RoadKind = Bed.RoadKind.MOTORWAY, link: Boolean = false): Bed.Road =
+            Bed.Road(kind = kind, isRamp = link, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+        val flatGround: (Float, Float) -> Float = { _, _ -> 20f }
+        val scenes = mutableListOf(
+            listOf(512f to 32f) to listOf(
+                road(listOf(300.0 to 60.0, 300.0 to 964.0), 3),
+                road(listOf(300.0 to 60.0, 700.0 to 60.0, 700.0 to 964.0), 1, Bed.RoadKind.SECONDARY),
+            ),
+            listOf(500f to 33f, 520f to 34f) to listOf(road(listOf(500.0 to 60.0, 500.0 to 964.0), 2)),
+            listOf(512f to 32f) to listOf(
+                road(listOf(400.0 to 60.0, 620.0 to 964.0), 2),
+                road(listOf(300.0 to 700.0, 800.0 to 700.0), 0, Bed.RoadKind.MINOR),
+            ),
+        )
+        for (run in listOf(90.0, 150.0, 260.0)) {
+            scenes.add(
+                emptyList<Pair<Float, Float>>() to listOf(
+                    road(listOf(60.0 to 500.0, 964.0 to 500.0), 1),
+                    road(listOf(400.0 to 500.0, 400.0 + run to 500.0 + run / 10.0), 1, link = true),
+                    road(listOf(400.0 + run to 500.0 + run / 10.0, 900.0 to 500.0 + run / 10.0), 0, link = true),
+                    road(listOf(520.0 to 200.0, 520.0 to 800.0), 0, Bed.RoadKind.MINOR),
+                ),
+            )
+        }
+        val lines = mutableListOf<String>()
+        for ((index, scene) in scenes.withIndex()) {
+            val pieces = scene.first.flatMap { (z, rail) -> straightTrackPieces(64f, z, 960f, z, rail, flatGround, isViaduct = true) }
+            val builder = Bridge.Builder(originX = 0.0, originY = 0.0, drawnGround = flatGround, trackCover = Bed.TrackCover.fromPieces(pieces))
+            val bridges = builder.bridgeDecks(baseMapFrom(scene.second))
+            for ((number, piece) in bridges.pieces.withIndex()) {
+                for (step in 0..40) {
+                    val rise = builder.pieceRise(bridges, number, piece.point(step * 20.0))
+                    lines.add("BC $index $number $step ${fBits(rise)}")
+                }
+            }
+        }
+        assertEquals("elevated road sweep lines", 410, lines.size)
+        assertEquals("44106ef1aa0d49f0e32b1cf541dbd97d5bb7f3981cc8948a3e7bf9b2cfa1e50c", sha256(lines.joinToString("\n") + "\n"))
+    }
+
+    /** Decision 2256: a reference point holds a viaduct up at its own level at most, and never a link road. */
+    @Test
+    fun referencePointsHoldAViaductUpAtItsOwnLevel() {
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        val builder = Bridge.Builder(originX = 0.0, originY = 0.0, drawnGround = { _, _ -> 20f }, trackCover = Bed.TrackCover.fromPieces(emptyList()))
+        fun decks(link: Boolean, references: List<Bridge.Lift>): Bridge.RoadBridges {
+            val line = listOf(Bed.Point(112.0, 512.0), Bed.Point(912.0, 512.0))
+            val road = Bed.Road(kind = Bed.RoadKind.MOTORWAY, isRamp = link, points = line, bounds = bounds, bridgeLevel = 1)
+            return builder.bridgeDecks(baseMapFrom(listOf(road)), references = references)
+        }
+        val middle = Bed.Point(512.0, 512.0)
+        val near = listOf(Bridge.Lift(Bed.Point(512.0, 515.0), 16f))
+        assertEquals(0f, builder.pieceRise(decks(false, emptyList()), 0, middle), 0f)
+        assertEquals(Bridge.rise(1), builder.pieceRise(decks(false, near), 0, middle), 0f)
+        assertTrue(decks(false, listOf(Bridge.Lift(Bed.Point(512.0, 530.0), 16f))).decks.all { it.controls.isEmpty() })
+        assertTrue(decks(true, near).decks.all { it.controls.isEmpty() })
+    }
+
     @Test
     fun roadBridgeBuilderTrackClearancesRidesOverAndRoadMeetsTrack() {
         val girder = Bridge.OVER_TRACK - 0.04f - Bed.ElevatedLook.ROAD_BRIDGE.girderDepth
@@ -1031,7 +1100,12 @@ class Map3DRoadEnginesTest {
         assertTrue(Bridge.ridesOver(a, b, 1, viaductTrack, -2f))
         assertTrue(Bridge.ridesOver(a, b, 2, viaductTrack, 8.1f))
         assertFalse(Bridge.ridesOver(a, b, 2, viaductTrack, 16f))
-        assertFalse(Bridge.ridesOver(a, Bed.Point(2.0, 20.0), 2, viaductTrack, 3f))
+        // Decision 2256: one crossing the track goes the way nearer its own level.
+        val across = Bed.Point(2.0, 20.0)
+        assertTrue(Bridge.ridesOver(a, across, 2, viaductTrack, 3f))
+        assertFalse(Bridge.ridesOver(a, across, 2, viaductTrack, 12f))
+        assertTrue(Bridge.ridesOver(a, across, 3, viaductTrack, 12f))
+        assertFalse(Bridge.ridesOver(a, across, 1, viaductTrack, 3f))
 
         // All 7 Crossing classifications in roadMeetsTrack:
         assertEquals(Bridge.Crossing.ALONGSIDE, Bridge.roadMeetsTrack(0.2f, false, 20f, 20f, 0.27f) { false })
