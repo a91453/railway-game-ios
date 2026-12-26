@@ -147,7 +147,7 @@ jobs:
 
   bundle-release:
     name: Release AAB
-    needs: jnilibs
+    needs: [jnilibs, regional-3d-packs]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -162,6 +162,10 @@ jobs:
         with:
           name: android-release-native-debug-symbols
           path: native-debug-symbols
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-release-regional-3d-packs
+          path: regional-scene3d-packs
       - name: Give AGP the unstripped libraries and NDK r30
         run: |
           # The stripped and the unstripped sets hold the same libraries.
@@ -198,7 +202,9 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
       - name: Self-test the tile tool the build runs
-        run: python3 -I tools/basemap/sea_box.py --selftest
+        run: |
+          python3 -I tools/basemap/sea_box.py --selftest
+          python3 -I tools/android-probe/stage-pad-packs.py --selftest
       - name: Run the app's JVM unit tests (neutral brand)
         working-directory: Android
         run: |
@@ -250,6 +256,16 @@ jobs:
         with:
           brand: ${{ secrets.GAME_BRAND_JSON }}
           required: ${{ inputs.require_signing && 'true' || 'false' }}
+      # Decision 2232: populate the four on-demand Google Play Asset Delivery
+      # regional modules (pack_hongkong, pack_kyushu, pack_kansai, pack_rovaniemi)
+      # with generated 3D .m3da + _anchors.json and sea-box-grown 2D .pmtiles.
+      - name: Stage Play Asset Delivery regional packs
+        run: |
+          python3 -I tools/android-probe/stage-pad-packs.py \
+            --scene3d-dir regional-scene3d-packs \
+            --mappacks-dir RailwayGameApp/Resources/MapPacks \
+            --android-dir Android \
+            --summary-file "$GITHUB_STEP_SUMMARY"
       - name: Build the release bundle
         working-directory: Android
         env:

@@ -255,6 +255,8 @@ android {
             useLegacyPackaging = false
         }
     }
+    // Decision 2232: on-demand Play Asset Delivery regional asset packs (4 / 100 quota).
+    assetPacks += listOf(":pack_hongkong", ":pack_kyushu", ":pack_kansai", ":pack_rovaniemi")
 }
 
 // Decision 1737 & 1799: strict allowlist for merged manifest permissions
@@ -395,6 +397,12 @@ val forbiddenPermissions = listOf(
 val allowedBasePermissions = setOf(
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",
+    // Decision 2232: normal (non-dangerous, non-Data-safety) permissions merged by
+    // com.google.android.play:asset-delivery:2.3.0 (ExtractionForegroundService + WorkManager).
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "android.permission.WAKE_LOCK",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
 )
 val verifyManifestTasks = mutableListOf<TaskProvider<VerifyMergedManifestPermissions>>()
 val verifyFeatureTasks = mutableListOf<TaskProvider<VerifyMergedManifestFeatures>>()
@@ -538,7 +546,13 @@ tasks.withType<Test>().configureEach {
         repository.resolve("tools/android-probe/check-apk-16kb.py"),
         // Decision 1739: ReleaseBundleWiringTest reads these.
         "build.gradle.kts",
+        rootDir.resolve("settings.gradle.kts"),
+        rootDir.resolve("pack_hongkong/build.gradle.kts"),
+        rootDir.resolve("pack_kyushu/build.gradle.kts"),
+        rootDir.resolve("pack_kansai/build.gradle.kts"),
+        rootDir.resolve("pack_rovaniemi/build.gradle.kts"),
         repository.resolve("tools/android-probe/build-jnilibs.sh"),
+        repository.resolve("tools/android-probe/stage-pad-packs.py"),
         repository.resolve(".github/workflows/android-release-aab.yml"),
         // Decision 1811: ClosedBetaPreflightTest checks brand patching and iOS product name parity.
         repository.resolve("tools/brand/apply_brand.py"),
@@ -609,4 +623,7 @@ dependencies {
     // Decision 1184 (Android Spike 3): Google Filament 3D engine (Apache-2.0,
     // Vulkan + OpenGL ES 3.0 backends, 16 KB page-aligned .so).
     implementation("com.google.android.filament:filament-android:1.82.0")
+    // Decision 2232: Google Play Asset Delivery for on-demand overseas regional packs
+    // (zero public CDN URLs; Play-signed delivery).
+    implementation("com.google.android.play:asset-delivery-ktx:2.3.0")
 }

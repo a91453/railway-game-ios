@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import java.io.File
 import java.util.EnumMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,13 +93,14 @@ internal sealed interface RegionalBasemapManifestResult {
  * installed; what it throws is [scope]'s to handle.
  */
 internal class RegionalBasemapPackCoordinator(
-    private val manifestUrl: String,
+    private val manifestUrl: String = "",
     private val managedRoot: File,
     private val scope: CoroutineScope,
     private val space: StorageSpaceProbe = StatFsStorageSpaceProbe(managedRoot),
     private val transport: PackHttpTransport = RegionalPackTransport(),
     private val headroomBytes: Long = RegionalM3daPackCoordinator.HEADROOM_BYTES,
     private val ledger: PackSpaceReservationLedger = PackSpaceReservationLedger(),
+    private val playAssetDelivery: PlayAssetPackDeliverySource? = null,
     private val onMapInstalled: ((RegionalBasemapMap, RegionalBasemapMapResult) -> Unit)? = null,
 ) {
     /** One download. */
@@ -178,6 +181,9 @@ internal class RegionalBasemapPackCoordinator(
     fun cancel(map: RegionalBasemapMap): Boolean {
         val run = synchronized(running) { running[map] } ?: return false
         run.job.cancel()
+        if (playAssetDelivery != null) {
+            PlayRegionalAssetPack.ofBasemapMap(map)?.let { playAssetDelivery.cancel(it) }
+        }
         return true
     }
 
@@ -191,8 +197,17 @@ internal class RegionalBasemapPackCoordinator(
         }
     }
 
-    private fun install(map: RegionalBasemapMap, wanted: Set<BasemapPackFolder>, run: Run, isCancelled: () -> Boolean): End {
+    private suspend fun install(map: RegionalBasemapMap, wanted: Set<BasemapPackFolder>, run: Run, isCancelled: () -> Boolean): End {
         val main = map.main ?: return End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.BUNDLED_IN_APK))
+        if (playAssetDelivery != null) {
+            val regional = PlayRegionalAssetPack.ofBasemapMap(map)
+            if (regional != null) {
+                return installViaPlayAssetDelivery(map, main, regional, playAssetDelivery, isCancelled)
+            }
+            if (manifestUrl.isBlank()) {
+                return End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
+            }
+        }
         val mainIsThere = main !in wanted &&
             RegionalBasemapPackLocator.resolveFile(main, RegionalBasemapPackLocator.BASEMAP_FILE, managedRoot) != null
         // None loaded offers nothing: the installer then says so of each folder.
@@ -231,6 +246,147 @@ internal class RegionalBasemapPackCoordinator(
             },
         )
         return End(stateOf(result), result)
+    }
+
+    /**
+     * Decision 2232: resolves [map]'s PMTiles directly from Play Asset Delivery's
+     * unpacked `assetsPath()` when already installed, or triggers on-demand
+     * `fetch(...)` and streams progress until completion, cancellation, or safe
+     * degradation offline / outside Play.
+     */
+    private suspend fun installViaPlayAssetDelivery(
+        map: RegionalBasemapMap,
+        main: BasemapPackFolder,
+        regional: PlayRegionalAssetPack,
+        delivery: PlayAssetPackDeliverySource,
+        isCancelled: () -> Boolean,
+    ): End {
+        val state = states.getValue(map)
+        delivery.packAssetsPath(regional)?.let { assetsPath ->
+            inspectPadBasemap(map, main, regional, assetsPath)?.let { return it }
+        }
+        if (!delivery.isAvailable) {
+            return End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
+        }
+        if (isCancelled()) return End(RegionalBasemapDownloadState.Cancelled)
+        val started = delivery.fetch(regional)
+        if (!started) {
+            return terminalPadEnd(map, main, regional, delivery.status(regional).value)
+                ?: End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.NOT_IN_MANIFEST))
+        }
+        val terminal = try {
+            delivery.status(regional).first { status ->
+                if (isCancelled()) {
+                    delivery.cancel(regional)
+                    true
+                } else {
+                    when (status) {
+                        PlayAssetPackStatus.Pending,
+                        PlayAssetPackStatus.WaitingForWifi,
+                        PlayAssetPackStatus.RequiresUserConfirmation,
+                        -> {
+                            state.value = RegionalBasemapDownloadState.CheckingSpace
+                            false
+                        }
+                        is PlayAssetPackStatus.Downloading -> {
+                            state.value = RegionalBasemapDownloadState.Downloading(
+                                folder = main,
+                                completedFolders = 0,
+                                totalFolders = 1,
+                                bytesDownloaded = status.bytesDownloaded,
+                                totalBytes = status.totalBytes,
+                            )
+                            false
+                        }
+                        PlayAssetPackStatus.Transferring -> {
+                            state.value = RegionalBasemapDownloadState.Verifying(main)
+                            false
+                        }
+                        is PlayAssetPackStatus.Completed,
+                        PlayAssetPackStatus.Canceled,
+                        is PlayAssetPackStatus.Failed,
+                        -> true
+                        PlayAssetPackStatus.NotInstalled -> false
+                    }
+                }
+            }
+        } catch (_: CancellationException) {
+            delivery.cancel(regional)
+            return End(RegionalBasemapDownloadState.Cancelled)
+        }
+        if (isCancelled()) {
+            delivery.cancel(regional)
+            return End(RegionalBasemapDownloadState.Cancelled)
+        }
+        return terminalPadEnd(map, main, regional, terminal) ?: End(RegionalBasemapDownloadState.Cancelled)
+    }
+
+    private fun terminalPadEnd(
+        map: RegionalBasemapMap,
+        main: BasemapPackFolder,
+        regional: PlayRegionalAssetPack,
+        status: PlayAssetPackStatus,
+    ): End? = when (status) {
+        is PlayAssetPackStatus.Completed -> {
+            inspectPadBasemap(map, main, regional, status.assetsPath)
+                ?: End(RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.BAD_ARCHIVE))
+        }
+        PlayAssetPackStatus.Canceled -> End(RegionalBasemapDownloadState.Cancelled)
+        is PlayAssetPackStatus.Failed -> {
+            val failed = if (status.error == PlayAssetPackError.INSUFFICIENT_STORAGE) {
+                val available = runCatching { space.availableBytes() }.getOrDefault(-1L)
+                val required = status.totalBytes
+                if (required != null && required > 0L && available >= 0L && required > available) {
+                    RegionalBasemapDownloadState.Failed(
+                        RegionalBasemapInstallProblem.INSUFFICIENT_SPACE,
+                        requiredBytes = required,
+                        availableBytes = available,
+                    )
+                } else {
+                    RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.STORAGE)
+                }
+            } else {
+                RegionalBasemapDownloadState.Failed(status.error.toBasemapProblem())
+            }
+            End(failed)
+        }
+        else -> null
+    }
+
+    private fun inspectPadBasemap(
+        map: RegionalBasemapMap,
+        main: BasemapPackFolder,
+        regional: PlayRegionalAssetPack,
+        assetsPath: File,
+    ): End? {
+        val extRoots = mapOf(regional.packName to assetsPath)
+        val mainBasemap = RegionalBasemapPackLocator.resolveFile(
+            main,
+            RegionalBasemapPackLocator.BASEMAP_FILE,
+            managedRoot = null,
+            externalRoots = extRoots,
+        ) ?: return null
+        val mainTerrain = RegionalBasemapPackLocator.resolveFile(
+            main,
+            RegionalBasemapPackLocator.TERRAIN_FILE,
+            managedRoot = null,
+            externalRoots = extRoots,
+        )
+        val installed = mutableListOf(RegionalBasemapFolderResult.Installed(main, mainBasemap, mainTerrain))
+        for (part in map.parts) {
+            val partBasemap = RegionalBasemapPackLocator.resolveFile(
+                part,
+                RegionalBasemapPackLocator.BASEMAP_FILE,
+                managedRoot = null,
+                externalRoots = extRoots,
+            )
+            if (partBasemap != null) {
+                installed += RegionalBasemapFolderResult.Installed(part, partBasemap, terrain = null)
+            }
+        }
+        val result = RegionalBasemapMapResult(map, installed)
+        val totalBytes = installed.sumOf { it.basemap.length() + (it.terrain?.length() ?: 0L) }
+        return End(RegionalBasemapDownloadState.Installed(installed.map { it.folder }, totalBytes), result)
     }
 
     private fun stateOf(result: RegionalBasemapMapResult): RegionalBasemapDownloadState {

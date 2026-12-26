@@ -462,7 +462,7 @@ class StringsAndWiringTest {
         val effects = filament.split(reload).drop(1)
         assertEquals(2, effects.size)
         assertTrue(effects[0].contains("RegionalM3daRuntimeResolver.loadTrainMeshes("))
-        assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)"))
+        assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)"))
     }
 
     @Test

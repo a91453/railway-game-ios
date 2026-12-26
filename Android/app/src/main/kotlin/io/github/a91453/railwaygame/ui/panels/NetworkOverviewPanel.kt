@@ -205,6 +205,8 @@ class NetworkOverviewProps(
     val onOpenFocusedLine: () -> Unit = {},
     /** Decision 2012: where the downloaded base maps are, and a number that goes up when they change. */
     val basemapPackRoot: File? = null,
+    /** Decision 2232: optional Play Asset Delivery unpacked base map roots, tried before [basemapPackRoot]. */
+    val basemapExternalRoots: Map<String, File> = emptyMap(),
     val basemapReloadToken: Int = 0,
 )
 
@@ -350,7 +352,14 @@ internal fun NetworkOverviewPanelLeaf(
     }
     LaunchedEffect(map) { props.onRequestLineStops() }
     val people = remember(drawn?.geo?.originKey, region?.regionId) { PopulationSource(assets, region?.regionId, drawn?.geo) }
-    val backdrop = rememberBackdrop(people, region, drawn?.network?.land, props.basemapPackRoot, props.basemapReloadToken)
+    val backdrop = rememberBackdrop(
+        people,
+        region,
+        drawn?.network?.land,
+        props.basemapPackRoot,
+        props.basemapReloadToken,
+        props.basemapExternalRoots,
+    )
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_MAP) }
     // Decision 1950: read only while the layer can be seen.
@@ -911,11 +920,13 @@ private fun rememberBackdrop(
     known: MiniMapBounds?,
     packRoot: File?,
     reloadToken: Int,
+    externalRoots: Map<String, File> = emptyMap(),
 ): DrawnBackdrop? {
     val assets = LocalContext.current.applicationContext.assets
+    val latestExternalRoots by rememberUpdatedState(externalRoots)
     val files by produceState<BackdropFiles?>(null, region?.regionId, packRoot, reloadToken) {
         value = withContext(Dispatchers.IO) {
-            val found = RegionalBasemapPackLocator.basemapFiles(region?.regionId, packRoot)
+            val found = RegionalBasemapPackLocator.basemapFiles(region?.regionId, packRoot, latestExternalRoots)
             BackdropFiles(
                 isBundled = RegionalBasemapMap.of(region?.regionId)?.isBundledInApk == true,
                 files = found,

@@ -54,6 +54,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -464,10 +465,19 @@ fun GameScreen(
     val basemapPackRoot = remember(context, inspectionMode) {
         if (inspectionMode) null else RegionalBasemapPackLocator.packRoot(context.applicationContext.filesDir)
     }
-    // Decision 2007: the maps' downloads, 2D and 3D, for as long as this screen is there. Where the
-    // maps are kept is not decided: with no address nothing is asked for and no button is shown.
+    // Decision 2232: Google Play Asset Delivery source for the four on-demand overseas
+    // regional packs (zero public HTTP CDN URLs; safely degrades in preview or non-Play installs).
+    val playAssetDelivery = remember(context, inspectionMode) {
+        if (inspectionMode) UnavailablePlayAssetPackDeliverySource else PlayAssetDeliveryFactory.create(context)
+    }
+    DisposableEffect(playAssetDelivery) {
+        playAssetDelivery.refresh()
+        onDispose { playAssetDelivery.close() }
+    }
+    // Decision 2007 & 2232: on-demand map downloads via Google Play Asset Delivery
+    // (no public CDN URLs; HTTP manifest parameters remain null).
     val packDownloadScope = rememberCoroutineScope()
-    val packDownloadHub = remember(regionalPackRoot, basemapPackRoot, packDownloadScope) {
+    val packDownloadHub = remember(regionalPackRoot, basemapPackRoot, packDownloadScope, playAssetDelivery) {
         if (regionalPackRoot == null || basemapPackRoot == null) {
             null
         } else {
@@ -477,6 +487,7 @@ fun GameScreen(
                 scope = packDownloadScope,
                 sceneManifestUrl = null,
                 basemapManifestUrl = null,
+                playAssetDelivery = playAssetDelivery,
             )
         }
     }
@@ -484,6 +495,14 @@ fun GameScreen(
     // Decision 2012: the open 2D map and the network overview follow the 2D base maps on the disk.
     val basemapReloadToken = packDownloadHub?.basemapReloadToken?.collectAsStateWithLifecycle()?.value ?: 0
     val packStorageRefreshToken = packDownloadHub?.storageRefreshToken?.collectAsStateWithLifecycle()?.value ?: 0
+    val basemapExternalRoots by produceState<Map<String, File>>(
+        initialValue = emptyMap(),
+        playAssetDelivery,
+        basemapReloadToken,
+        packStorageRefreshToken,
+    ) {
+        value = withContext(Dispatchers.IO) { playAssetDelivery.externalBasemapRoots() }
+    }
     val miniMapPrefs = remember(context, inspectionMode) {
         if (inspectionMode) null else AppPreferencesStore(context)
     }
@@ -584,8 +603,9 @@ fun GameScreen(
         initialValue = LaunchRegions.BUNDLED_IDS,
         basemapPackRoot,
         regionalPackRoot,
+        playAssetDelivery,
         inspectionMode,
-        // Decision 2007: a map just downloaded can be begun at once.
+        // Decision 2007 & 2232: a map just downloaded (locally or via PAD) can be begun at once.
         packStorageRefreshToken,
     ) {
         value = if (inspectionMode) {
@@ -595,6 +615,8 @@ fun GameScreen(
                 LaunchRegions.availableIds(
                     basemapPackRoot = basemapPackRoot,
                     m3daPackRoot = regionalPackRoot,
+                    externalBasemapRoots = playAssetDelivery.externalBasemapRoots(),
+                    externalM3daRoots = playAssetDelivery.externalM3daRoots(),
                 )
             }
         }
@@ -954,6 +976,7 @@ fun GameScreen(
                         cameraRequests = map2DCameraRequests,
                         regionId = liveRegion?.regionId,
                         basemapPackRoot = basemapPackRoot,
+                        basemapExternalRoots = basemapExternalRoots,
                         basemapReloadToken = basemapReloadToken,
                         runtimeGuard = runtimeGuard,
                     )
@@ -994,6 +1017,7 @@ fun GameScreen(
                         linesFlow = session.lines,
                         trainLinesFlow = session.trainLines,
                         regionalPackRoot = regionalPackRoot,
+                        regionalExternalRootFor = playAssetDelivery::externalRootFor,
                         externalRegionalReloadToken = regionalPackReloadToken,
                         runtimeGuard = runtimeGuard,
                         onGraphicsProbeChange = onGraphicsProbeChange,
@@ -1063,7 +1087,7 @@ fun GameScreen(
                 val overviewOrbitFlow = if (networkOverviewFull && isFollowingTrain) noCameraOrbitFlow else cameraOrbitFlow
                 val networkOverview = remember(
                     current.map, session, networkOverviewFullRequested, mode, overviewOrbitFlow, networkOverviewLayer,
-                    overviewLineId, basemapPackRoot, basemapReloadToken,
+                    overviewLineId, basemapPackRoot, basemapExternalRoots, basemapReloadToken,
                 ) {
                     NetworkOverviewProps(
                         map = current.map,
@@ -1085,6 +1109,7 @@ fun GameScreen(
                         onFocusLine = { id -> overviewLineId = networkLineBridge().focused(id).focusedLineId },
                         onOpenFocusedLine = { goAlongBridge(networkLineBridge().detailsOpened(session.lines.value)) },
                         basemapPackRoot = basemapPackRoot,
+                        basemapExternalRoots = basemapExternalRoots,
                         basemapReloadToken = basemapReloadToken,
                     )
                 }
@@ -4165,23 +4190,28 @@ private fun SettingsPanelLeaf(
     val downloadedRevision = packDownloadHub?.storageRefreshToken?.collectAsStateWithLifecycle()?.value ?: 0
     var offeredDownloads by remember { mutableStateOf<Map<LaunchStorageRegion, Set<MapPackLayer>>>(emptyMap()) }
     LaunchedEffect(storageRevision, downloadedRevision, downloadHub) {
+        val externalM3daRoots = withContext(Dispatchers.IO) { packDownloadHub?.externalM3daRoots().orEmpty() }
+        val externalBasemapRoots = withContext(Dispatchers.IO) { packDownloadHub?.externalBasemapRoots().orEmpty() }
         snapshot = withContext(Dispatchers.IO) {
             runCatching {
                 MapPackStorageAdvisor.inspect(
                     packRoot = RegionalM3daPackLocator.packRoot(filesDir),
                     bundledEstimateBytes = RegionalM3daPackLocator.TAIPEI_BUNDLED_ESTIMATE_BYTES,
                     probe = StatFsStorageSpaceProbe(filesDir),
+                    externalRoots = externalM3daRoots,
                     bundledAssetSize = { path -> bundledAssetSize(appContext.assets, path) },
                 )
             }.getOrNull()
         }
-        // Decision 1745: the 2D base maps (decision 1744) beside the 3D packs.
+        // Decision 1745 & 2232: the 2D base maps (decision 1744) beside the 3D packs, including PAD roots.
         combined = withContext(Dispatchers.IO) {
             runCatching {
                 MapPackStorageAdvisor.inspectCombined(
                     sceneRoot = RegionalM3daPackLocator.packRoot(filesDir),
                     basemapRoot = RegionalBasemapPackLocator.packRoot(filesDir),
                     probe = StatFsStorageSpaceProbe(filesDir),
+                    sceneExternalRoots = externalM3daRoots,
+                    basemapExternalRoots = externalBasemapRoots,
                     bundledAssetSize = { path -> basemapOrSceneAssetSize(appContext.assets, path) },
                 )
             }.getOrNull()
