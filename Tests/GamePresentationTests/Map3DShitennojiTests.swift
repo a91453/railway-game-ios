@@ -51,7 +51,7 @@ final class Map3DShitennojiTests: XCTestCase {
             XCTAssertEqual((across.low + across.high) / 2, 0, accuracy: 0.02)
             XCTAssertEqual((along.low + along.high) / 2, 0, accuracy: 0.02)
             XCTAssertEqual(try reach(hall.map(\.z)).high, 18.61, accuracy: 0.02)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

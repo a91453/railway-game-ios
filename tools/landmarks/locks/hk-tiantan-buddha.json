@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-tiantan-buddha: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-tiantan-buddha" : {
-      "hash" : "e497be3a59e9ccca",
+      "hash" : "30c96e571a31951a",
       "triangles" : 2952
     },
     "hk-tiantan-buddha-far" : {
-      "hash" : "c41f636056910dc6",
+      "hash" : "20588946baf0e19e",
       "triangles" : 1320
     }
   }

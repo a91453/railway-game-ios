@@ -33,6 +33,7 @@ enum Map3DNagasakiPeaceFountain {
         latitude: 32.7754480, longitude: 129.8630590,
         sink: 1.0,
         palette: palette,
+        floodlit: [5],
         encoded: encoded,
         // The 18 m pool, the jets 5.2 m over its 1.0 m foot.
         size: (17.96, 17.96, 6.20))

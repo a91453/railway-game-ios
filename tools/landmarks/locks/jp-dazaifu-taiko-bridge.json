@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-dazaifu-taiko-bridge: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-dazaifu-taiko-bridge" : {
-      "hash" : "548ce4a2e23bf36d",
+      "hash" : "582cbf88fe7d4d65",
       "triangles" : 3432
     },
     "jp-dazaifu-taiko-bridge-far" : {
-      "hash" : "2168e1c608d2f1b8",
+      "hash" : "ecd87a7accea1a34",
       "triangles" : 1564
     }
   }

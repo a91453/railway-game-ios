@@ -30,6 +30,7 @@ enum Map3DKagoshimaTsurumaruGoromon {
         // 130.5556703; `--centre` shift 0.00 m).
         latitude: 31.5982947, longitude: 130.5556703,
         palette: palette,
+        floodlit: [6],
         encoded: encoded,
         size: (20.50, 26.22, 20.00))
 }

@@ -53,7 +53,7 @@ final class Map3DKemijarviChurchTests: XCTestCase {
     /// else: all upright.
     func testItsWindowsAreLit() {
         for (full, faces) in [(true, 138), (false, 54)] {
-            let panes = Self.landmark.model(full: full).vertices.filter { $0.layer != LandmarkMesh.plain }
+            let panes = Self.landmark.model(full: full).vertices.filter { $0.isWindow }
             XCTAssertEqual(panes.count, faces * 3)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == Map3DPalette.paneSky && abs($0.nz) < 0.01 })
         }

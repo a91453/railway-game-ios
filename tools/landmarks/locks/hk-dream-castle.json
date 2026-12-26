@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-dream-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-dream-castle" : {
-      "hash" : "a8c43a32b4c60683",
+      "hash" : "09bff2acb051436f",
       "triangles" : 11904
     },
     "hk-dream-castle-far" : {
-      "hash" : "adc808ccd807306d",
+      "hash" : "9f0f9ebc598a9a19",
       "triangles" : 3400
     }
   }

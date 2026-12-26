@@ -45,7 +45,7 @@ final class Map3DFushimiInariTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(roof.map(\.z).max()), 13.6, accuracy: 0.5)
             XCTAssertEqual((roof.map(\.x).min()! + roof.map(\.x).max()!) / 2, 0, accuracy: 0.5)
             XCTAssertEqual((roof.map(\.y).min()! + roof.map(\.y).max()!) / 2, 0, accuracy: 0.5)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

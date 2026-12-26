@@ -22,6 +22,7 @@ enum Map3DTianTanBuddha {
         // terraces' doorways).
         palette: [Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile, Map3DPalette.stone, Map3DPalette.concrete,
                   Map3DPalette.tileWhite, Map3DPalette.dark],
+        floodlit: [0],
         encoded: encoded,
         // The lowest terrace 42.2 m across (a sixteen-sided ring, turned),
         // the top of his head 34 m over its foot, the short steps' foot

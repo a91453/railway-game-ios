@@ -53,8 +53,8 @@ final class Map3DNishinomiyaShrineTests: XCTestCase {
             try check(red, east: full ? (-59.54, -54.16) : (-59.58, -54.12), north: full ? (-36.42, -34.28) : (-36.43, -34.27), top: 2.68)
             try check(of(Map3DPalette.water) { $0.z > 0 }, east: (-18.70, 20.30), north: (-90.20, -28.40), top: 0.08)
             // The assembly hall's windows are the only glass, near alone.
-            XCTAssertEqual(model.vertices.contains { $0.layer != LandmarkMesh.plain }, full)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain || $0.color == Map3DPalette.paneSky })
+            XCTAssertEqual(model.vertices.contains { $0.isWindow }, full)
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow || $0.color == Map3DPalette.paneSky })
         }
     }
 

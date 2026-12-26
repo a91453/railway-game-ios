@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-dazaifu-honden: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-dazaifu-honden" : {
-      "hash" : "645de8cecbdbaaf7",
+      "hash" : "49337e6b82966993",
       "triangles" : 2416
     },
     "jp-dazaifu-honden-far" : {
-      "hash" : "b691888aaead94d1",
+      "hash" : "cc6ae06ce05aa70d",
       "triangles" : 1112
     }
   }

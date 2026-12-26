@@ -24,7 +24,7 @@ enum Map3DBritishConsulateTakow {
         palette: [Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.terracottaTile, Map3DPalette.hallWalls[3],
                   Map3DPalette.limestoneWarm, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.ground,
                   Map3DPalette.terrazzo, Map3DPalette.hallWalls[1], Map3DPalette.slateRoofTile],
-        glass: [10],
+        glass: [10], floodlit: [3, 7],
         encoded: encoded,
         // The middle of OpenStreetMap's own, smaller outline of it, off the
         // real building's east side.

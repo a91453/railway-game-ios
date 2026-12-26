@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-west-kowloon-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-west-kowloon-station" : {
-      "hash" : "a871e0e76ab4a703",
+      "hash" : "4d3d88e2afbb813e",
       "triangles" : 2952
     },
     "hk-west-kowloon-station-far" : {
-      "hash" : "bb29657a7d456b7e",
+      "hash" : "61674f8395ab29cd",
       "triangles" : 1272
     }
   }

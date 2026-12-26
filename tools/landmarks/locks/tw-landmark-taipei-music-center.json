@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-music-center: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-taipei-music-center" : {
-      "hash" : "0c1eaa775206537a",
+      "hash" : "b230b36ac38beb6e",
       "triangles" : 4158
     },
     "tw-landmark-taipei-music-center-far" : {
-      "hash" : "db73524e0fa97345",
+      "hash" : "09c914528ae44d85",
       "triangles" : 1062
     }
   }

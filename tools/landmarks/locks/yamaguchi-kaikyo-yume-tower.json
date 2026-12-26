@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark yamaguchi-kaikyo-yume-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "yamaguchi-kaikyo-yume-tower" : {
-      "hash" : "7808db6a3033ec3e",
+      "hash" : "f60b056f16dcae96",
       "triangles" : 1832
     },
     "yamaguchi-kaikyo-yume-tower-far" : {
-      "hash" : "699ef1646deaf2af",
+      "hash" : "824c6a9015fef1d6",
       "triangles" : 792
     }
   }

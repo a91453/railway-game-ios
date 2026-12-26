@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-coaster: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-ocean-park-coaster" : {
-      "hash" : "0145ba1bcb1f3698",
+      "hash" : "87a5e3937b142e6c",
       "triangles" : 4236
     },
     "hk-ocean-park-coaster-far" : {
-      "hash" : "dd5e8d090430a025",
+      "hash" : "3000a7ec6d66e43d",
       "triangles" : 1912
     }
   }

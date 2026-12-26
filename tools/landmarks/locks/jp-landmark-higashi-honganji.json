@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-higashi-honganji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-higashi-honganji" : {
-      "hash" : "459820c797c6a030",
+      "hash" : "8c1e39bf0d66e274",
       "triangles" : 5590
     },
     "jp-landmark-higashi-honganji-far" : {
-      "hash" : "804910563fd82f53",
+      "hash" : "559095d0aaf67e5f",
       "triangles" : 2200
     }
   }

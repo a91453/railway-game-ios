@@ -29,6 +29,7 @@ enum Map3DPeninsulaHotel {
         // plus `--centre` shift (+0.59 m east, -0.16 m north).
         latitude: 22.2951691, longitude: 114.1717855,
         palette: palette,
+        glass: [6], floodlit: [1],
         encoded: encoded,
         // 88.00 m by 70.00 m turned 4.6° anticlockwise, 117.70 m to the helipad.
         size: (92.16, 76.53, 117.70))

@@ -33,6 +33,7 @@ enum Map3DCixianTemple {
         // it, its base 0.85 m down into the ground.
         sink: 0.85,
         palette: palette,
+        floodlit: [2, 3, 7, 9],
         encoded: encoded,
         // The building 1.8 m from its western wall (OpenStreetMap way
         // 658689773).

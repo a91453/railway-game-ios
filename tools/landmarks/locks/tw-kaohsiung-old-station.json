@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-kaohsiung-old-station: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-kaohsiung-old-station" : {
-      "hash" : "70f874278ae7e4fa",
+      "hash" : "ffd071ec95baf6ce",
       "triangles" : 3188
     },
     "tw-kaohsiung-old-station-far" : {
-      "hash" : "2cc5506d159bed17",
+      "hash" : "66ff8eaffbaa587f",
       "triangles" : 1384
     }
   }

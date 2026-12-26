@@ -30,12 +30,15 @@ enum Map3DChanghuaRoundhouse {
         Map3DPalette.hallWalls[0],
     ]
 
+    /// The hall's windows, lit at night (decision 2242).
+    static let glass: Set<Int> = [4]
+
     /// The model in full close by, or its far model; empty if it does not
     /// decode (`Map3DRoundhouseStockTests` keeps that from happening).
     static func model(full: Bool) -> LandmarkMesh {
         let name = full ? "tw-changhua-roundhouse" : "tw-changhua-roundhouse-far"
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
+              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: glass)
         else { return LandmarkMesh(full: full) }
         return mesh
     }

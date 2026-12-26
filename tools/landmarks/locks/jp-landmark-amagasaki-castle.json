@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-amagasaki-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-amagasaki-castle" : {
-      "hash" : "69d00f7ead16e408",
+      "hash" : "35b9af27cd293e24",
       "triangles" : 3200
     },
     "jp-landmark-amagasaki-castle-far" : {
-      "hash" : "6cce617066830cb0",
+      "hash" : "d780012d46157082",
       "triangles" : 1342
     }
   }

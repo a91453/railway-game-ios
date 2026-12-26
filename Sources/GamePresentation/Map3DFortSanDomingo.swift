@@ -27,6 +27,7 @@ enum Map3DFortSanDomingo {
                   Map3DPalette.ballast, Map3DPalette.rail, Map3DPalette.limestoneWarm, Map3DPalette.terrazzo,
                   Map3DPalette.ground, Map3DPalette.railTop, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile,
                   Map3DPalette.signBracket, Map3DPalette.embankment],
+        glass: [12], floodlit: [3, 6], glowing: [0],
         encoded: encoded,
         // 21.3 m over its floor, to the top of the flagpole.
         size: (30.59, 27.06, 25.30))

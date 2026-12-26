@@ -24,6 +24,7 @@ enum Map3DGreatHarborBridge {
         palette: [Map3DPalette.ground, Map3DPalette.hallWalls[0], Map3DPalette.concreteWalls[1], Map3DPalette.arcade,
                   Map3DPalette.timber, Map3DPalette.terracottaTile, Map3DPalette.concrete, Map3DPalette.slateRoofTile,
                   Map3DPalette.steel],
+        floodlit: [0],
         encoded: encoded,
         // Along the bridge, 63.0° from east: the box east and north would
         // reach over the light rail past its stairs' foot, and the bridge

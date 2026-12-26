@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-tofukuji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-tofukuji" : {
-      "hash" : "7b544ba45ee5b028",
+      "hash" : "0e2c0f6ef1eef910",
       "triangles" : 5594
     },
     "jp-landmark-tofukuji-far" : {
-      "hash" : "0290b4249573fd90",
+      "hash" : "9671b45ff967a818",
       "triangles" : 2198
     }
   }

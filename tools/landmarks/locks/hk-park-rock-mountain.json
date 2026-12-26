@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-park-rock-mountain: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-park-rock-mountain" : {
-      "hash" : "1de03816e5aefa1a",
+      "hash" : "d4e65825ed17f846",
       "triangles" : 5940
     },
     "hk-park-rock-mountain-far" : {
-      "hash" : "1fb8dcefb441dab2",
+      "hash" : "acb2b687b681f5bc",
       "triangles" : 2734
     }
   }

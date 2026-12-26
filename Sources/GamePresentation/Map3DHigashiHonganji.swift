@@ -25,6 +25,7 @@ enum Map3DHigashiHonganji {
         palette: [Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.signBracket, Map3DPalette.arcade,
                   Map3DPalette.trunk, Map3DPalette.paved, Map3DPalette.slatGold, Map3DPalette.terrazzo,
                   Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.limestoneWarm, Map3DPalette.portal],
+        floodlit: [5, 6, 7],
         encoded: encoded,
         // Five neighbours hard against it: the house inside the street wall
         // (way 99130308), the three galleries to the west (ways 1239574516,

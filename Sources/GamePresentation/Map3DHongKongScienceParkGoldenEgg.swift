@@ -26,7 +26,7 @@ enum Map3DHongKongScienceParkGoldenEgg {
                   Map3DPalette.trunk, Map3DPalette.tankSteel, Map3DPalette.steel, Map3DPalette.concrete,
                   Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.patinaGreen, Map3DPalette.water,
                   Map3DPalette.park],
-        glass: [9],
+        glass: [9], floodlit: [0],
         encoded: encoded,
         size: (64.72, 68.04, 25.95))
 }

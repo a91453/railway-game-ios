@@ -19,7 +19,7 @@ final class Map3DHKXiquCentreTests: XCTestCase {
         XCTAssertEqual(landmark.latitude, 22.3021579, accuracy: 1e-7)
         XCTAssertEqual(landmark.longitude, 114.1672137, accuracy: 1e-7)
         XCTAssertEqual(Map3DLandmarkRegistry.registration(landmark.id)?.id, landmark.id)
-        XCTAssertTrue(landmark.glass.isEmpty)
+        XCTAssertEqual(landmark.glass, [4, 5], "its blue panes and its dark ones, lit at night (decision 2242)")
         XCTAssertTrue(landmark.bandedGlass.isEmpty)
         XCTAssertEqual(landmark.plinth, Map3DPalette.concrete)
         XCTAssertNil(landmark.station)

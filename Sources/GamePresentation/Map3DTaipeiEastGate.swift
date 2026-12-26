@@ -25,6 +25,7 @@ enum Map3DTaipeiEastGate {
                   Map3DPalette.ground, Map3DPalette.paved, Map3DPalette.playerRim, Map3DPalette.limestoneWarm, Map3DPalette.trunk,
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.tunnelLining,
                   Map3DPalette.park],
+        floodlit: [1, 2, 7],
         encoded: encoded,
         // 15.54 m over the street, to the tails of the ridge's dragons.
         size: (29.40, 29.25, 17.04))

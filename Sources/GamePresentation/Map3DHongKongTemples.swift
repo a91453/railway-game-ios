@@ -35,6 +35,7 @@ enum Map3DWongTaiSin {
         // 15 m behind its middle).
         latitude: 22.3427105, longitude: 114.1933774,
         palette: palette,
+        floodlit: [3],
         encoded: encoded,
         size: (57.38, 66.92, 16.00))
 }
@@ -50,6 +51,7 @@ enum Map3DWongTaiSinGate {
         // OSM way 264462878 (the arch, 13.3 m wide, facing south).
         latitude: 22.3419123, longitude: 114.1935320,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (13.48, 4.86, 9.80))
 }
@@ -68,6 +70,7 @@ enum Map3DChiLinNunnery {
         // 29°; the model's 47 m).
         latitude: 22.3405259, longitude: 114.2051093,
         palette: palette,
+        floodlit: [2, 3],
         encoded: encoded,
         size: (121.10, 134.74, 20.00))
 }
@@ -86,6 +89,7 @@ enum Map3DCheKungTemple {
         // middle).
         latitude: 22.3733565, longitude: 114.1828640,
         palette: palette,
+        floodlit: [2, 4],
         encoded: encoded,
         size: (103.78, 101.54, 22.00))
 }

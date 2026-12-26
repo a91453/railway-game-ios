@@ -27,6 +27,7 @@ enum Map3DProvincialCityGodTemple {
         // 1.91 m south and 0.01 m west to the middle of the model.
         latitude: 25.0437926, longitude: 121.5126805,
         palette: palette,
+        floodlit: [0, 9],
         encoded: encoded,
         size: (14.74, 25.38, 12.00))
 }

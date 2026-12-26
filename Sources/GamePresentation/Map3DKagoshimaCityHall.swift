@@ -31,6 +31,7 @@ enum Map3DKagoshimaCityHall {
         // 130.5571932) plus `--centre` shift (+4.34 m east, -2.53 m north).
         latitude: 31.5967691, longitude: 130.5572390,
         palette: palette,
+        glass: [7], floodlit: [3],
         encoded: encoded,
         size: (74.32, 79.55, 28.50))
 }

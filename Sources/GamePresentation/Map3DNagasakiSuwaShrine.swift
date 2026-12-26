@@ -26,6 +26,7 @@ enum Map3DNagasakiSuwaShrine {
                   Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.platform,
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.embankment, Map3DPalette.heritageBrick,
                   Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.slatGold],
+        floodlit: [8, 16, 19],
         encoded: encoded,
         // The houses along both sides of the approach and behind the gate,
         // which stand within a cell of it.

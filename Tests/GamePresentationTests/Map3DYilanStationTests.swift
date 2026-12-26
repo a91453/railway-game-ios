@@ -34,7 +34,7 @@ final class Map3DYilanStationTests: XCTestCase {
                                     (up.min(), -2), (up.max(), 14.40)] as [(Float?, Float)] {
                 XCTAssertEqual(try XCTUnwrap(found), wanted, accuracy: 0.02, name)
             }
-            let glass = model.vertices.filter { $0.layer != Map3DVertex.plain }
+            let glass = model.vertices.filter { $0.isWindow }
             XCTAssertFalse(glass.isEmpty, name)
             XCTAssertTrue(glass.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == Map3DPalette.paneSky && abs($0.nz) < 0.02 }, name)
         }

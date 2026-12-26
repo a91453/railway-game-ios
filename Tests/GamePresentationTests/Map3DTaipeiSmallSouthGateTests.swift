@@ -53,7 +53,7 @@ final class Map3DTaipeiSmallSouthGateTests: XCTestCase {
             let colours = Set(model.vertices.map(\.color))
             XCTAssertTrue(colours.isSuperset(of: [Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.ground]))
             XCTAssertFalse(colours.contains(Map3DTaipeiLandmark.palette["goldTile"]!))
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "nothing of it is glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "nothing of it is glass")
         }
     }
 

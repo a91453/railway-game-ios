@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-landmark-science-park-golden-egg: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-landmark-science-park-golden-egg" : {
-      "hash" : "e7faa5b570055def",
+      "hash" : "c758416f0c12167f",
       "triangles" : 4480
     },
     "hk-landmark-science-park-golden-egg-far" : {
-      "hash" : "5f02e5b366523d04",
+      "hash" : "a98cf832c4e7011c",
       "triangles" : 1892
     }
   }

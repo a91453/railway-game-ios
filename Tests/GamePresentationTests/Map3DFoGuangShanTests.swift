@@ -38,7 +38,7 @@ final class Map3DFoGuangShanTests: XCTestCase {
                 }
                 XCTAssertEqual(try XCTUnwrap(zs.min()), 0, unit.id)
                 XCTAssertEqual(try XCTUnwrap(zs.max()) - 2, tops[unit.id] ?? 38, accuracy: 0.02, unit.id)
-                XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, unit.id)
+                XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, unit.id)
             }
         }
     }

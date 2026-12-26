@@ -24,6 +24,7 @@ enum Map3DTainanSouthGate {
                   Map3DPalette.concrete, Map3DPalette.redBrick, Map3DPalette.heritageBrick, Map3DPalette.terracottaTile,
                   Map3DPalette.slateRoofTile, Map3DPalette.arcade, Map3DPalette.signBracket, Map3DPalette.park,
                   Map3DPalette.crown, Map3DPalette.trunk],
+        floodlit: [0, 3],
         encoded: encoded,
         size: (90.50, 78.50, 16.50))
 }

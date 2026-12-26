@@ -27,7 +27,8 @@ final class Map3DKaohsiungOldStationTests: XCTestCase {
             XCTAssertEqual(glass.count, model.vertices.filter { $0.color == Map3DPalette.tymetroHardware }.count)
             XCTAssertFalse(glass.isEmpty)
             XCTAssertTrue(glass.allSatisfy { abs($0.nz) < 0.001 })
-            XCTAssertTrue(model.vertices.allSatisfy { [Map3DVertex.plain, Map3DVertex.curtainGlass].contains($0.layer) })
+            // Decision 2242: the cornices are floodlit, the rest plain.
+            XCTAssertTrue(model.vertices.allSatisfy { [Map3DVertex.plain, Map3DVertex.curtainGlass, Map3DVertex.floodlit].contains($0.layer) })
             // Its porch to the south, the way the real one faces: the front
             // steps reach further from the crown roof than the back wall.
             let finial = try XCTUnwrap(model.vertices.max { $0.z < $1.z })

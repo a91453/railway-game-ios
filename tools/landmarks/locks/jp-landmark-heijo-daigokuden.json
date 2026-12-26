@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-heijo-daigokuden: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-heijo-daigokuden" : {
-      "hash" : "e7cf9c565a9dfc88",
+      "hash" : "14df22af45941bf0",
       "triangles" : 4380
     },
     "jp-landmark-heijo-daigokuden-far" : {
-      "hash" : "54877d5900463c65",
+      "hash" : "038332d521a50fd9",
       "triangles" : 1782
     }
   }

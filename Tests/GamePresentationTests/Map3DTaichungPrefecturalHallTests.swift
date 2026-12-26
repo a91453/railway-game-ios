@@ -62,7 +62,7 @@ final class Map3DTaichungPrefecturalHallTests: XCTestCase {
     /// else of it is.
     func testOnlyTheWindowsAreGlass() {
         for full in [true, false] {
-            let model = Self.landmark.model(full: full), panes = model.vertices.filter { $0.layer != LandmarkMesh.plain }
+            let model = Self.landmark.model(full: full), panes = model.vertices.filter { $0.isWindow }
             XCTAssertFalse(panes.isEmpty)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.05 && $0.color == Map3DPalette.signBracket })
             XCTAssertEqual(panes.count, model.vertices.filter { $0.color == Map3DPalette.signBracket }.count)

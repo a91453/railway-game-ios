@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-bitan-bridge: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-bitan-bridge" : {
-      "hash" : "0a5e64bdb62bcd8d",
+      "hash" : "cfdad09e060f6c11",
       "triangles" : 7816
     },
     "tw-bitan-bridge-far" : {
-      "hash" : "37d235db2485bacd",
+      "hash" : "2fee4e5bb2f7a4c1",
       "triangles" : 3128
     }
   }

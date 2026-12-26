@@ -40,7 +40,7 @@ final class Map3DYasakaShrineTests: XCTestCase {
             }
             XCTAssertEqual(try XCTUnwrap(top(-17 ... -3, -92 ... -89)), 11.15, accuracy: 0.011)
             XCTAssertEqual(try XCTUnwrap(top(-104 ... -92, 7 ... 20)), full ? 3.66 : 3.44, accuracy: 0.011)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

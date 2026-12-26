@@ -20,9 +20,9 @@ enum Map3DTokyoSkytree {
         // white, clad, pale, core, steel, dark, glass: all existing slots.
         palette: [Map3DPalette.ground, Map3DPalette.officeWalls[1], Map3DPalette.concreteWalls[2], Map3DPalette.officeWalls[0],
                   Map3DPalette.steel, Map3DPalette.slateRoofTile, Map3DPalette.paneSky],
-        // The two decks' windows and the hall's at the foot; the lattice
-        // and the antenna stay dark at night.
-        glass: [6],
+        // The two decks' windows and the hall's at the foot; the decks'
+        // cladding and the antenna floodlit, the lattice dark at night.
+        glass: [6], floodlit: [1, 2, 4],
         encoded: encoded,
         // A point in the west of Tokyo Solamachi (relation 7967788) and of
         // its podium (way 362351420), 77 m west and 5 m south of the axis

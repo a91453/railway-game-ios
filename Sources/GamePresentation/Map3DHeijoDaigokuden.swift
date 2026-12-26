@@ -25,6 +25,7 @@ enum Map3DHeijoDaigokuden {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.paved, Map3DPalette.patinaGreen,
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.slatGold, Map3DPalette.limestoneWarm,
                   Map3DPalette.plaza, Map3DPalette.signBracket],
+        floodlit: [0, 6],
         encoded: encoded,
         size: (61.60, 268.78, 36.21),
         // The foot of the hall's three northern stairs, where the map's

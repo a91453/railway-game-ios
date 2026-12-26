@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kansai-kobe-port-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kansai-kobe-port-tower" : {
-      "hash" : "385eded95f8923ff",
+      "hash" : "5ed226f199968a93",
       "triangles" : 3780
     },
     "kansai-kobe-port-tower-far" : {
-      "hash" : "cd01a1c01be24820",
+      "hash" : "94847a7322ca0954",
       "triangles" : 1716
     }
   }

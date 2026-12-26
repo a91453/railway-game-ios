@@ -30,7 +30,7 @@ enum Map3DHirakataParkFerrisWheel {
                   Map3DPalette.water, Map3DPalette.canopy,
                   Map3DPalette.paved, Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.steel,
                   Map3DPalette.playerRim, Map3DPalette.paneSky, Map3DPalette.slateRoofTile],
-        glass: [16],
+        glass: [16], floodlit: [11], glowing: [0, 2, 3, 4, 6, 7],
         encoded: encoded,
         size: (28.12, 53.36, 58.20),
         terraces: [square])

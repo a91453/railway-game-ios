@@ -64,6 +64,7 @@ enum Map3DMiyazakiAoshimaShrine {
         // (GSI 5 m DEM: 4.05 m of fall over the precinct).
         sink: 4.5,
         palette: palette,
+        floodlit: [0, 1, 2, 8],
         encoded: encoded,
         // The 60 m by 50 m precinct and forest turned 35°; 11.4 m to the
         // forest's top over the 4.5 m below its sand.

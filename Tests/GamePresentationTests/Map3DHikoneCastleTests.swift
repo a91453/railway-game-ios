@@ -34,7 +34,7 @@ final class Map3DHikoneCastleTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(corners.map(\.y).max()), 14.43, accuracy: 0.02)
             XCTAssertEqual(try XCTUnwrap(corners.map(\.z).min()), -10, accuracy: 0.011, "the northern walls' foot")
             XCTAssertEqual(try XCTUnwrap(corners.map(\.z).max()), 21.44, accuracy: 0.011, "the roof ornaments' tips")
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

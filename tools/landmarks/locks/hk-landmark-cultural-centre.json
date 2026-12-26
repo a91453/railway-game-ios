@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-landmark-cultural-centre: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-landmark-cultural-centre" : {
-      "hash" : "fae841405c67e69f",
+      "hash" : "9fb1e9fa4720599f",
       "triangles" : 4466
     },
     "hk-landmark-cultural-centre-far" : {
-      "hash" : "deba8b2946781ed6",
+      "hash" : "f4ec65b0689a7f12",
       "triangles" : 1974
     }
   }

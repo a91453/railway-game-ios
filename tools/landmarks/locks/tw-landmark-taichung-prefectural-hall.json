@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-prefectural-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-taichung-prefectural-hall" : {
-      "hash" : "5df9cd56c18f646b",
+      "hash" : "d0e74dbebe521057",
       "triangles" : 4500
     },
     "tw-landmark-taichung-prefectural-hall-far" : {
-      "hash" : "430f8c2764693c79",
+      "hash" : "c5d1d0364cc4ba0d",
       "triangles" : 1800
     }
   }

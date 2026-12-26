@@ -115,7 +115,7 @@ final class Map3DRovaniemiLandmarksTests: XCTestCase {
     func testTheirGlassIsLit() {
         for item in Self.all {
             for full in [true, false] {
-                let panes = item.landmark.model(full: full).vertices.filter { $0.layer != LandmarkMesh.plain }
+                let panes = item.landmark.model(full: full).vertices.filter { $0.isWindow }
                 XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass }, item.landmark.id)
                 XCTAssertEqual(Set(panes.map(\.color)), item.glass, "\(item.landmark.id) \(full)")
             }
@@ -129,7 +129,7 @@ final class Map3DRovaniemiLandmarksTests: XCTestCase {
                     return sum + Map3DPoint(b.x - a.x, b.y - a.y, b.z - a.z).cross(Map3DPoint(c.x - a.x, c.y - a.y, c.z - a.z)).length / 2
                 }
             }
-            let lit = area { $0.layer != LandmarkMesh.plain }, all = area { _ in true }
+            let lit = area { $0.isWindow }, all = area { _ in true }
             print("DECISION-1965 Arktikum's vault \(full): \(lit) m² of \(all) m² lit")
             XCTAssertGreaterThan(lit, all * 0.4, "the vault's sides glow")
         }

@@ -32,6 +32,7 @@ enum Map3DBitanBridge {
         latitude: 24.9563720, longitude: 121.5360047,
         deck: 7.0,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         // 198 m by 5.2 m turned 4.7°; the towers' saddles 20.5 m over
         // the deck, the abutments' foot 7 m under it.

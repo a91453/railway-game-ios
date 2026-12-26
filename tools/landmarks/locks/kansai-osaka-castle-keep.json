@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kansai-osaka-castle-keep: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kansai-osaka-castle-keep" : {
-      "hash" : "9013dd4e9c4c7443",
+      "hash" : "a750cf41858cbe03",
       "triangles" : 4140
     },
     "kansai-osaka-castle-keep-far" : {
-      "hash" : "9ef1ed2ecaef8743",
+      "hash" : "3829b038b4d485f7",
       "triangles" : 1716
     }
   }

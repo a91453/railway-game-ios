@@ -74,6 +74,7 @@ enum Map3DYamaguchiAkamaShrine {
         // the hillside of the precinct).
         sink: 4.0,
         palette: palette,
+        floodlit: [5, 8],
         encoded: encoded,
         // 29.1 m by 14.8 m and the steps, wall and lanterns before it,
         // turned 36.3°; 14.5 m to the ridge ornaments over the 4 m base.

@@ -19,6 +19,7 @@ enum Map3DTaipeiNorthGate {
         palette: [Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.portal, Map3DPalette.concrete, Map3DPalette.terrazzo,
                   Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.terracottaTile, Map3DPalette.signBracket,
                   Map3DPalette.timber],
+        floodlit: [4, 6, 9],
         encoded: encoded,
         size: (19.40, 16.72, 14.05))
 }

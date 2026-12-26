@@ -18,7 +18,7 @@ enum Map3DWeiwuying {
         // opening, lawn, seatWhite (the outdoor theatre), warm_lit.
         palette: [Map3DPalette.ground, Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.signBracket,
                   Map3DPalette.slateRoofTile, Map3DPalette.park, Map3DPalette.terrazzo, Map3DPalette.tunnelLamp],
-        glass: [3],
+        glass: [3], floodlit: [6], glowing: [7],
         encoded: encoded,
         // The map's ground is near level under it, but for its edges, up to
         // 1.1 m lower: on its highest, over a base of its paving's concrete.

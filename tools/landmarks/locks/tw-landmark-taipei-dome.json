@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-dome: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-taipei-dome" : {
-      "hash" : "0b9a41f323f0fb18",
+      "hash" : "7044520968dc9658",
       "triangles" : 4466
     },
     "tw-landmark-taipei-dome-far" : {
-      "hash" : "d74b3233a5292597",
+      "hash" : "7512e90a6a7a8aff",
       "triangles" : 1536
     }
   }

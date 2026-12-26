@@ -42,6 +42,7 @@ enum Map3DYamaguchiRurikojiPagoda {
         // into the ground (GSI 5 m DEM: 0.70 m of fall under it).
         sink: 1.5,
         palette: palette,
+        floodlit: [3, 6],
         encoded: encoded,
         // 12.0 m by 11.8 m turned 16.9°; 31.2 m to the finial over the
         // 1.5 m podium.

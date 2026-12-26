@@ -25,6 +25,7 @@ enum Map3DKagoshimaSenganenSuzumon {
         // 130.5798652; `--centre` shift 0.00 m).
         latitude: 31.6183811, longitude: 130.5798652,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (7.70, 3.84, 4.80))
 }

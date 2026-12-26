@@ -29,6 +29,7 @@ enum Map3DXingtianTemple {
         // north of the studio's origin (25.0630501, 121.5338409).
         latitude: 25.0630523, longitude: 121.5338381,
         palette: palette,
+        floodlit: [5, 6, 11],
         encoded: encoded,
         size: (82.48, 82.56, 16.77))
 }

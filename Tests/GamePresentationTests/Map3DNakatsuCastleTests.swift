@@ -64,7 +64,7 @@ final class Map3DNakatsuCastleTests: XCTestCase {
     /// Its windows are glass, all upright, lit after dark; nothing else is.
     func testOnlyItsWindowsAreGlass() {
         for (full, count) in [(true, 80), (false, 12)] {
-            let panes = Self.landmark.model(full: full).vertices.filter { $0.layer != LandmarkMesh.plain }
+            let panes = Self.landmark.model(full: full).vertices.filter { $0.isWindow }
             XCTAssertEqual(panes.count, 3 * count)
             XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 })
             XCTAssertEqual(Set(panes.map(\.color)), [Map3DPalette.paneSky], "\(full)")

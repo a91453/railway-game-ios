@@ -43,7 +43,7 @@ final class Map3DHongKongScienceParkGoldenEggTests: XCTestCase {
             let panes = model.vertices.filter { $0.color == Map3DPalette.paneSky }
             XCTAssertFalse(panes.isEmpty)
             XCTAssertTrue(panes.allSatisfy { abs($0.nz) < 0.02 }, "a pane that is not upright: \(full)")
-            XCTAssertTrue(model.vertices.allSatisfy { ($0.layer == LandmarkMesh.plain) == ($0.color != Map3DPalette.paneSky) })
+            XCTAssertTrue(model.vertices.allSatisfy { (!$0.isWindow) == ($0.color != Map3DPalette.paneSky) })
         }
     }
 

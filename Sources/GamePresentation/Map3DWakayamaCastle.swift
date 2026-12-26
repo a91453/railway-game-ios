@@ -34,6 +34,7 @@ enum Map3DWakayamaCastle {
         palette: [Map3DPalette.ground, Map3DPalette.paved, Map3DPalette.roof, Map3DPalette.slateRoofTile, Map3DPalette.steel,
                   Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.trunk, Map3DPalette.arcade, Map3DPalette.ballast,
                   Map3DPalette.portal, Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.embankment],
+        floodlit: [0, 6],
         encoded: encoded,
         // 31.61 m over the ground, to the dolphins on the great keep's ridge.
         size: (99.78, 64.01, 42.61))

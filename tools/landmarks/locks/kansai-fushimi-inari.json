@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kansai-fushimi-inari: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kansai-fushimi-inari" : {
-      "hash" : "00a41ff45c8f4f0e",
+      "hash" : "9fb301c61cb63c66",
       "triangles" : 5198
     },
     "kansai-fushimi-inari-far" : {
-      "hash" : "e9c107bce3738baf",
+      "hash" : "7a9ecbd01c2bf6b7",
       "triangles" : 2098
     }
   }

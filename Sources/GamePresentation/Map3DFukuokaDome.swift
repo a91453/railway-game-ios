@@ -15,6 +15,7 @@ enum Map3DFukuokaDome {
         latitude: 33.5952487, longitude: 130.3621835,
         // wallWarm, bandDark (not lit), roofWarm, wallPale.
         palette: [Map3DPalette.cityConcreteWalls[3], Map3DPalette.dark, Map3DPalette.cityRoofs[2].color, Map3DPalette.cityConcreteWalls[4]],
+        floodlit: [3],
         encoded: encoded,
         // OpenStreetMap's outline, 84 m high, with the hall on its
         // south-east side.

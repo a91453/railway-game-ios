@@ -22,6 +22,7 @@ enum Map3DPoLinMonastery {
         // concrete (the path between the halls).
         palette: [Map3DPalette.templeRoof, Map3DPalette.templeRidge, Map3DPalette.limestoneWarm, Map3DPalette.tileWhite,
                   Map3DPalette.dark, Map3DPalette.concrete],
+        glass: [4], floodlit: [3],
         encoded: encoded,
         // The two halls 75.2 m from back to front and 51 m across, turned
         // 2.7 degrees off east to west; the great hall's ridge 35 m up.

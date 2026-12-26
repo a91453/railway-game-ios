@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-bungo-mori-roundhouse: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-bungo-mori-roundhouse" : {
-      "hash" : "893472ae693ad290",
+      "hash" : "01fb79f1fb07b53e",
       "triangles" : 3616
     },
     "jp-bungo-mori-roundhouse-far" : {
-      "hash" : "a36a5c679f147d7e",
+      "hash" : "ad83bc698a099fa0",
       "triangles" : 1276
     }
   }

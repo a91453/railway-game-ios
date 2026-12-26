@@ -27,7 +27,7 @@ enum Map3DDreamMallKaohsiung {
                   Map3DPalette.water, Map3DPalette.paneSky, Map3DPalette.hallRoofs[3], Map3DPalette.cityConcreteWalls[4],
                   Map3DPalette.cityRoof, Map3DPalette.officeWalls[0], Map3DPalette.park, Map3DPalette.tankSteel,
                   Map3DPalette.hallWalls[3], Map3DPalette.hallWalls[4], Map3DPalette.hallRoofs[1], Map3DPalette.tunnelLamp],
-        glass: [4, 5],
+        glass: [4, 5], floodlit: [7], glowing: [15],
         encoded: encoded,
         // 102.5 m over its floor.
         size: (310.38, 180.66, 104.00))

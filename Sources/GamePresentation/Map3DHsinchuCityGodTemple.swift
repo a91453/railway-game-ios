@@ -23,6 +23,7 @@ enum Map3DHsinchuCityGodTemple {
                   Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.cityRoof, Map3DPalette.tankSteel,
                   Map3DPalette.portal, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.paneSky, Map3DPalette.gold, Map3DPalette.trainRed],
+        floodlit: [4, 13, 14],
         encoded: encoded,
         // The shops along its south side, in the same 4 m squares as its
         // plan.

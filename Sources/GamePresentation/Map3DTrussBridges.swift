@@ -94,6 +94,12 @@ enum Map3DTrussBridge: CaseIterable, Sendable {
         }
     }
 
+    /// The parts lit at night (decision 2242): the steel, both `palette[0]`,
+    /// not the deck or the piers. It glows in its own colour, not floodlit
+    /// as the other bridges' is: the pieces are drawn as instances, whose
+    /// stage has no floodlit layer (`Map3DCityKitPrototypes.Prototype`).
+    var glowing: Set<Int> { [0] }
+
     var encoded: [String: String] {
         switch self {
         case .xiluo: Map3DXiluoBridge.encoded
@@ -105,7 +111,7 @@ enum Map3DTrussBridge: CaseIterable, Sendable {
     /// does not decode (`Map3DTrussBridgesTests` keeps that from happening).
     func model(_ name: String, full: Bool) -> LandmarkMesh {
         guard let text = encoded[full ? name : name + "-far"], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
+              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [], glowing: glowing)
         else { return LandmarkMesh(full: full) }
         return mesh
     }

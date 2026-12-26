@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-british-consulate-takow: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-british-consulate-takow" : {
-      "hash" : "a5007fbbdf63a806",
+      "hash" : "e37650a600fe601e",
       "triangles" : 5480
     },
     "tw-landmark-british-consulate-takow-far" : {
-      "hash" : "9a53ccf7244a3d4b",
+      "hash" : "b140ece20cfedc8b",
       "triangles" : 1818
     }
   }

@@ -34,6 +34,7 @@ enum Map3DHuijiTemple {
         // least that keeps the hill out of its courts.
         sink: 5,
         palette: palette,
+        floodlit: [3, 4], glowing: [12],
         encoded: encoded,
         // The small building 6 m off the front corner of its terrace, in
         // the same 4 m squares as its plan.

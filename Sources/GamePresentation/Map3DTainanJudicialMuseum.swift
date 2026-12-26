@@ -25,7 +25,7 @@ enum Map3DTainanJudicialMuseum {
         palette: [Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.limestoneWarm, Map3DPalette.concrete,
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.arcade, Map3DPalette.terrazzo,
                   Map3DPalette.roof, Map3DPalette.paneSky, Map3DPalette.signBracket, Map3DPalette.gold],
-        glass: [9],
+        glass: [9], floodlit: [2, 7, 11],
         encoded: encoded,
         // The two real buildings that touch its back: the enforcement
         // agency's offices (OpenStreetMap relation 7598521) and the one west

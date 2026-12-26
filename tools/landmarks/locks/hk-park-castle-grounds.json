@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-park-castle-grounds: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-park-castle-grounds" : {
-      "hash" : "5cf4eca673b5adcb",
+      "hash" : "7d1d6d8c0b6177bb",
       "triangles" : 8582
     },
     "hk-park-castle-grounds-far" : {
-      "hash" : "89a985a5976a07e4",
+      "hash" : "5515d4b27f12059c",
       "triangles" : 3688
     }
   }

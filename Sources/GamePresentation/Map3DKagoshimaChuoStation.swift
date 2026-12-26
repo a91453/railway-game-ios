@@ -52,7 +52,7 @@ enum Map3DKagoshimaChuoStation {
         // `windowPane` faces are strictly vertical (|n.z| = 0.000) and draw
         // as night-lit curtain glazing on the Shinkansen hall, cross-track
         // concourse, plaza facades, annex, and hotel.
-        glass: [13],
+        glass: [13], glowing: [11],
         encoded: encoded,
         // Decision 1020 & 1200: an elevated Shinkansen terminus whose built-in
         // island platforms sit at 13.25 m over the 12.0 m rail deck while

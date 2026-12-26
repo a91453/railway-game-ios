@@ -25,7 +25,7 @@ enum Map3DDuoliangStation {
         // glass (lit at night).
         palette: [Map3DPalette.templeRidge, Map3DPalette.dark, Map3DPalette.cityConcreteWalls[4], Map3DPalette.gold,
                   Map3DPalette.platform, Map3DPalette.platformEdge, Map3DPalette.cityConcreteWalls[3], Map3DPalette.glazing],
-        glass: [7],
+        glass: [7], floodlit: [0, 2],
         encoded: encoded,
         // Its rails 2.5 m over its foot (the retaining walls' foot).
         station: Map3DStationLandmark(railHeight: 2.5),

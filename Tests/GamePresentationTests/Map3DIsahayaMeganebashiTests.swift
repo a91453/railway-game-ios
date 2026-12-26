@@ -40,7 +40,7 @@ final class Map3DIsahayaMeganebashiTests: XCTestCase {
                 XCTAssertEqual(low[axis], least, accuracy: 0.02, "\(full) \(axis)")
                 XCTAssertEqual(high[axis], most, accuracy: 0.02, "\(full) \(axis)")
             }
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

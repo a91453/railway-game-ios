@@ -25,6 +25,7 @@ enum Map3DKagoshimaSenganenGoten {
         // 130.5801096) plus `--centre` shift (+0.07 m east, +0.08 m north).
         latitude: 31.6187946, longitude: 130.5801103,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (74.47, 36.23, 6.20))
 }

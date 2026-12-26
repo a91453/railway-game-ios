@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-merry-go-round: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-ocean-park-merry-go-round" : {
-      "hash" : "2ce24b8df7b8ad9e",
+      "hash" : "b9a2b02a54cebdae",
       "triangles" : 262
     },
     "hk-ocean-park-merry-go-round-far" : {
-      "hash" : "a1eef6957bbec674",
+      "hash" : "a5ec7e2546e95df4",
       "triangles" : 46
     }
   }

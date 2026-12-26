@@ -24,6 +24,7 @@ enum Map3DKumamotoNagabei {
             Map3DPalette.ground, Map3DPalette.paved, Map3DPalette.signBracket, Map3DPalette.slateRoofTile,
             Map3DPalette.rail, Map3DPalette.steel, Map3DPalette.arcade, Map3DPalette.shopInterior, Map3DPalette.ballast,
         ],
+        floodlit: [0],
         encoded: encoded,
         // The harness turret (馬具櫓) 2 m past its west end is drawn.
         keeps: [(-123.4, -41.0)],

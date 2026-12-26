@@ -25,6 +25,7 @@ enum Map3DShitennoji {
                   Map3DPalette.steel, Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.ground,
                   Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.platform,
                   Map3DPalette.ballast, Map3DPalette.arcade],
+        floodlit: [6, 7],
         encoded: encoded,
         // The house beside the south gate (way 258317672).
         keeps: [(east: 90.9, north: -68.4)],

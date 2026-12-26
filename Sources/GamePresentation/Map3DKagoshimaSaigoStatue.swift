@@ -34,6 +34,7 @@ enum Map3DKagoshimaSaigoStatue {
         // OSM node 2289002536 (西郷隆盛像, wikidata Q111023721).
         latitude: 31.5952442, longitude: 130.5536284,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         // The base 3.21 m by 3.00 m turned 34.5°; 8.00 m to the head.
         size: (3.40, 3.27, 8.00))

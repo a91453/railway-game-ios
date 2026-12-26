@@ -37,6 +37,7 @@ enum Map3DByodoinPhoenixHall {
         palette: [Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.slateRoofTile, Map3DPalette.rail,
                   Map3DPalette.paved, Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.terrazzo,
                   Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.shutterGrey, Map3DPalette.arcade],
+        floodlit: [0, 6],
         encoded: encoded,
         size: (47.09, 64.65, 17.06))
 }

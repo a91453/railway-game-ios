@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-shrines-yutoku-inari: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-shrines-yutoku-inari" : {
-      "hash" : "93b13382c9830339",
+      "hash" : "fe73da5735fefbe9",
       "triangles" : 4412
     },
     "jp-shrines-yutoku-inari-far" : {
-      "hash" : "f94ff6c663e7215c",
+      "hash" : "da2c982b9ec27ba4",
       "triangles" : 1924
     }
   }

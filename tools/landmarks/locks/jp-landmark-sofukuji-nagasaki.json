@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-sofukuji-nagasaki: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-sofukuji-nagasaki" : {
-      "hash" : "7686dcfa90f96724",
+      "hash" : "7422cbe31ef617aa",
       "triangles" : 4500
     },
     "jp-landmark-sofukuji-nagasaki-far" : {
-      "hash" : "8f3122f60af8c0d5",
+      "hash" : "021e7cb2969f38dd",
       "triangles" : 1898
     }
   }

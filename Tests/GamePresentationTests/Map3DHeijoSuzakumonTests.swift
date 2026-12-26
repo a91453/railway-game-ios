@@ -37,7 +37,7 @@ final class Map3DHeijoSuzakumonTests: XCTestCase {
             XCTAssertGreaterThan(try XCTUnwrap(earth.map(\.x).max()), 85)
             XCTAssertLessThan(try XCTUnwrap(earth.map(\.x).min()), -84.5)
             XCTAssertTrue(model.vertices.allSatisfy { $0.color != Map3DPalette.paved || abs($0.x) < 20 }, "no white wall")
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

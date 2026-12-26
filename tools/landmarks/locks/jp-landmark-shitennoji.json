@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-shitennoji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-shitennoji" : {
-      "hash" : "6f125e617cdafd89",
+      "hash" : "281407d0cfa40625",
       "triangles" : 5158
     },
     "jp-landmark-shitennoji-far" : {
-      "hash" : "63f35bb958447863",
+      "hash" : "fcaaac7173ec645b",
       "triangles" : 2098
     }
   }

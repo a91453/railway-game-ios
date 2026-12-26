@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark nagasaki-dejima-omotemon: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "nagasaki-dejima-omotemon" : {
-      "hash" : "de75830858ded718",
+      "hash" : "e40e66a70f70d04c",
       "triangles" : 2936
     },
     "nagasaki-dejima-omotemon-far" : {
-      "hash" : "213d5db99ac69fc5",
+      "hash" : "52788f85b16afe31",
       "triangles" : 1288
     }
   }

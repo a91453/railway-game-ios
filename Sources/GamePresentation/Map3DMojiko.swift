@@ -32,6 +32,7 @@ enum Map3DMojikoStation {
         // 2.04 m south, to the turned model's footprint middle.
         latitude: 33.9451280, longitude: 130.9614742,
         palette: palette,
+        glass: [6], floodlit: [1],
         encoded: encoded,
         // Decision 1020: a station's building, under the one rule of the
         // station landmarks.
@@ -53,6 +54,7 @@ enum Map3DMojikoCustoms {
         // 2.41 m north.
         latitude: 33.9477331, longitude: 130.9635841,
         palette: palette,
+        glass: [7], floodlit: [2],
         encoded: encoded,
         size: (38.55, 29.12, 14.00))
 }
@@ -72,6 +74,7 @@ enum Map3DMojikoMitsuiClub {
         // 0.13 m north.
         latitude: 33.9457279, longitude: 130.9625731,
         palette: palette,
+        glass: [6], floodlit: [2],
         encoded: encoded,
         size: (33.60, 35.38, 13.50))
 }

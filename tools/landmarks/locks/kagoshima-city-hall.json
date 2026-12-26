@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kagoshima-city-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kagoshima-city-hall" : {
-      "hash" : "a1908772a87bffb3",
+      "hash" : "a24d0eba2ba6d789",
       "triangles" : 3688
     },
     "kagoshima-city-hall-far" : {
-      "hash" : "4b7df497607e1795",
+      "hash" : "1d961006dffa7e44",
       "triangles" : 1612
     }
   }

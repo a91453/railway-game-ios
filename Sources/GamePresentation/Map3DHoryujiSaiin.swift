@@ -40,6 +40,7 @@ enum Map3DHoryujiSaiin {
             Map3DPalette.limestoneWarm, Map3DPalette.portal, Map3DPalette.paved, Map3DPalette.arcade, Map3DPalette.shopInterior,
             Map3DPalette.heritageBrick, Map3DPalette.rail, Map3DPalette.slateRoofTile, Map3DPalette.slatGold,
         ],
+        floodlit: [7, 10, 13],
         encoded: encoded,
         // A hut 1.4 m from the eastern cloister (way 809901312).
         keeps: [(52.8, -22.4)],

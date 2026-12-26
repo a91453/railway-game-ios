@@ -33,7 +33,7 @@ final class Map3DQingshuiAndChildrensParkTests: XCTestCase {
                 if full { XCTAssertEqual(Set(model.vertices.map(\.color)).count, colours, landmark.id) }
                 // The temple has no glass; the park's is its deck's shop
                 // fronts and its visitor centre's windows, all upright.
-                let panes = model.vertices.filter { $0.layer != LandmarkMesh.plain }
+                let panes = model.vertices.filter { $0.isWindow }
                 XCTAssertEqual(Set(panes.map(\.color)), landmark.id == Self.park.id ? [Map3DPalette.paneSky] : [], landmark.id)
                 XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 }, landmark.id)
             }

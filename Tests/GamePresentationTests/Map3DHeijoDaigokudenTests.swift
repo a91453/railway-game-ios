@@ -51,7 +51,7 @@ final class Map3DHeijoDaigokudenTests: XCTestCase {
             let gilt = hall.filter { $0.color == Map3DPalette.slatGold && $0.at.z > 28 }.map(\.at)
             let west = gilt.filter { $0.x < -5 }.map(\.z).max(), east = gilt.filter { $0.x > 5 }.map(\.z).max()
             XCTAssertEqual(try XCTUnwrap(west), try XCTUnwrap(east), accuracy: 0.011, "a ridge out of level")
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

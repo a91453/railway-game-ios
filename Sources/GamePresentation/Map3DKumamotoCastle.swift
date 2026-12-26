@@ -38,6 +38,7 @@ enum Map3DKumamotoCastleKeep {
         // the lowest of the entrance's ten steps comes down to it.
         sink: 6.10,
         palette: palette,
+        floodlit: [0],
         encoded: encoded,
         size: (37.24, 64.56, 45.20))
 }
@@ -54,6 +55,7 @@ enum Map3DKumamotoCastleUto {
         // walls show, and the ground is well under its doors.
         sink: 6.33,
         palette: Map3DKumamotoCastleKeep.palette,
+        floodlit: [0],
         encoded: encoded,
         size: (23.89, 52.49, 32.36))
 }

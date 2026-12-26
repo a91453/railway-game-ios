@@ -28,7 +28,7 @@ enum Map3DIkutaShrine {
                   Map3DPalette.tankSteel, Map3DPalette.terracottaTile, Map3DPalette.terrazzo, Map3DPalette.timber,
                   Map3DPalette.trunk, Map3DPalette.water],
         // paneSky: the windows of the offices, the assembly hall and the tea house.
-        glass: [7],
+        glass: [7], floodlit: [13, 17],
         encoded: encoded,
         // The two-storey house on the precinct's eastern edge (way
         // 1424613450), of which the studio built the part inside it.

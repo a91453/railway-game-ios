@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-cien-pagoda: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-cien-pagoda" : {
-      "hash" : "90eaca768d554f7b",
+      "hash" : "339a6c3bc5435067",
       "triangles" : 4500
     },
     "tw-cien-pagoda-far" : {
-      "hash" : "dd85308584d05a43",
+      "hash" : "623a1387c2feb4cb",
       "triangles" : 764
     }
   }

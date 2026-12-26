@@ -44,7 +44,7 @@ final class Map3DLanyangMuseumTests: XCTestCase {
     private static let lighthouse = Model(
         landmark: Map3DEluanbiLighthouse.registration, latitude: 21.9022361, longitude: 120.8526589, near: 5_596, far: 1_986,
         west: -30.79, east: 30.56, south: -41.78, north: 13.88, tip: (-0.05, 0, 22.91), floor: 4.58,
-        slope: (0.066, 0.0215), glass: [Map3DPalette.officeWalls[0]], doors: [(0, -4), (0, -41), (-13, -25), (17, -4)], outlines: 5)
+        slope: (0.066, 0.0215), glass: [], doors: [(0, -4), (0, -41), (-13, -25), (17, -4)], outlines: 5)
     private static let aquarium = Model(
         landmark: Map3DNmmbaAquarium.registration, latitude: 22.0463270, longitude: 120.6967354, near: 5_538, far: 2_196,
         west: -70.91, east: 108.88, south: -96.53, north: 100.09, tip: (-31.69, 71.53, 17.93), floor: 4.71,
@@ -84,16 +84,21 @@ final class Map3DLanyangMuseumTests: XCTestCase {
         }
     }
 
-    /// Their windows, the lighthouse's lantern and the aquarium's glass
-    /// fronts are glass, all upright though their floors lean with the
-    /// ground, lit after dark, and nothing else is.
+    /// The museum's windows and the aquarium's glass fronts are glass, all
+    /// upright though their floors lean with the ground, lit after dark,
+    /// and nothing else is; the lighthouse's lantern is a lamp, not a
+    /// window (decision 2242).
     func testOnlyTheWindowsAreGlass() {
         for item in Self.all {
             for full in [true, false] {
-                let panes = item.landmark.model(full: full).vertices.filter { $0.layer != LandmarkMesh.plain }
+                let panes = item.landmark.model(full: full).vertices.filter { $0.isWindow }
                 XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.02 }, item.landmark.id)
                 XCTAssertEqual(Set(panes.map(\.color)), item.glass, "\(item.landmark.id) \(full)")
             }
+        }
+        for full in [true, false] {
+            let lamps = Map3DEluanbiLighthouse.registration.model(full: full).vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertEqual(Set(lamps.map(\.color)), [Map3DPalette.officeWalls[0]], "\(full)")
         }
     }
 

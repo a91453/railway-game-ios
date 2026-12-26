@@ -19,7 +19,7 @@ final class Map3DHKSpaceMuseumTests: XCTestCase {
         XCTAssertEqual(landmark.latitude, 22.2942168, accuracy: 1e-7)
         XCTAssertEqual(landmark.longitude, 114.1718699, accuracy: 1e-7)
         XCTAssertEqual(Map3DLandmarkRegistry.registration(landmark.id)?.id, landmark.id)
-        XCTAssertTrue(landmark.glass.isEmpty)
+        XCTAssertEqual(landmark.glass, [5], "its dark panes, lit at night (decision 2242)")
         XCTAssertTrue(landmark.bandedGlass.isEmpty)
 
         // All 7 palette slots are pairwise distinct existing Map3DPalette constants,

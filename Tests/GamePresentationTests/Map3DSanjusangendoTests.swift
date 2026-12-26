@@ -45,7 +45,7 @@ final class Map3DSanjusangendoTests: XCTestCase {
             XCTAssertEqual((across.low + across.high) / 2, 0, accuracy: 0.02)
             XCTAssertEqual((along.low + along.high) / 2, 0, accuracy: 0.02)
             XCTAssertGreaterThan(along.high - along.low, 115, "the length of the hall")
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

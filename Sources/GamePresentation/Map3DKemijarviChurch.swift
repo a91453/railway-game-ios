@@ -27,7 +27,7 @@ enum Map3DKemijarviChurch {
                   Map3DPalette.paneSky, Map3DPalette.patinaGreen, Map3DPalette.paved, Map3DPalette.portal,
                   Map3DPalette.shutterGrey, Map3DPalette.signBracket, Map3DPalette.slatGold, Map3DPalette.slateRoofTile,
                   Map3DPalette.terracottaTile, Map3DPalette.timber],
-        glass: [4],
+        glass: [4], floodlit: [6, 10],
         encoded: encoded,
         // 54.10 m over the bell tower's ground; the rest is the slope and its
         // bases.

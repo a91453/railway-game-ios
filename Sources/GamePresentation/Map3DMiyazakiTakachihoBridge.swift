@@ -66,6 +66,7 @@ enum Map3DMiyazakiTakachihoBridge {
         latitude: 32.7066688, longitude: 131.3293588,
         baseHeight: railLevel, sink: railHeight,
         palette: palette,
+        floodlit: [2],
         encoded: East.encoded,
         size: size)
 
@@ -77,6 +78,7 @@ enum Map3DMiyazakiTakachihoBridge {
         latitude: 32.7080542, longitude: 131.3284274,
         baseHeight: railLevel, sink: railHeight,
         palette: palette,
+        floodlit: [2],
         encoded: West.encoded,
         size: size)
 

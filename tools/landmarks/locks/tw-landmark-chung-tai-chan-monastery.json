@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-chung-tai-chan-monastery: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-chung-tai-chan-monastery" : {
-      "hash" : "e5f5b8d9d13eb6a4",
+      "hash" : "6a9e46225d42e462",
       "triangles" : 4562
     },
     "tw-landmark-chung-tai-chan-monastery-far" : {
-      "hash" : "4d62e780d97667f0",
+      "hash" : "f574eb33f3c271cc",
       "triangles" : 1890
     }
   }

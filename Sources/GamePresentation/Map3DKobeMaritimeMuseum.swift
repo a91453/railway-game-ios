@@ -26,7 +26,7 @@ enum Map3DKobeMaritimeMuseum {
         palette: [Map3DPalette.ground, Map3DPalette.railTop, Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.platform,
                   Map3DPalette.timber, Map3DPalette.arcade, Map3DPalette.signBracket, Map3DPalette.patinaGreen,
                   Map3DPalette.slateRoofTile, Map3DPalette.paneSky],
-        glass: [9, 10],
+        glass: [9, 10], floodlit: [0, 1],
         encoded: encoded,
         // 50.8 m over its floor to the middle sail's tip.
         size: (114.93, 96.63, 51.80))

@@ -47,7 +47,7 @@ final class Map3DKumamotoCastleTests: XCTestCase {
                 try expect(model.vertices.map { $0.x + shift.east }, part.east, "east")
                 try expect(model.vertices.map { $0.y + shift.north }, part.north, "north")
                 try expect(model.vertices.map { $0.z - part.base }, -part.base...part.top, "up")
-                XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "\(id): it has no glass")
+                XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "\(id): it has no glass")
             }
         }
     }

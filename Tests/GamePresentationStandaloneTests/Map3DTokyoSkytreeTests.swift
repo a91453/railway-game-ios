@@ -23,10 +23,13 @@ final class Map3DTokyoSkytreeTests: XCTestCase {
             let top = try XCTUnwrap(model.vertices.map(\.z).max())
             XCTAssertEqual(top - Self.skytree.sink, 634, accuracy: 0.001, "634 m over the ground")
 
-            // What is lit after dark: upright panes in the hall, on the
-            // Tembo Deck and round the Tembo Galleria; nothing between
-            // them, nor the lattice, nor the antenna.
-            let glass = model.vertices.filter { $0.layer != LandmarkMesh.plain }
+            // Its windows, lit after dark: upright panes in the hall, on the
+            // Tembo Deck and round the Tembo Galleria; none between them.
+            // Decision 2242: the decks and the antenna are floodlit, the
+            // white lattice is not.
+            let glass = model.vertices.filter { ![LandmarkMesh.plain, Map3DVertex.floodlit].contains($0.layer) }
+            let floodlit = Set(model.vertices.filter { $0.layer == Map3DVertex.floodlit }.map(\.color))
+            XCTAssertEqual(floodlit, [Map3DPalette.officeWalls[1], Map3DPalette.concreteWalls[2], Map3DPalette.steel], "\(full)")
             XCTAssertTrue(glass.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == Map3DPalette.paneSky && abs($0.nz) < 0.01 })
             let floors: [ClosedRange<Float>] = [0...7, 340...358, 444...459]
             for floor in floors { XCTAssertTrue(glass.contains { floor.contains($0.z) }, "\(full): glass at \(floor) m") }

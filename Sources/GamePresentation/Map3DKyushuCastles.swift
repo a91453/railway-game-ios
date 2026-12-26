@@ -31,6 +31,7 @@ enum Map3DKokuraCastle {
         // than the turret's.
         latitude: 33.8844951, longitude: 130.8741605,
         palette: palette,
+        floodlit: [2],
         encoded: encoded,
         size: (57.55, 50.46, 32.85))
 }
@@ -50,6 +51,7 @@ enum Map3DKaratsuCastle {
         // 22.5 m, its long side at 105.3°).
         latitude: 33.4535132, longitude: 129.9781934,
         palette: palette,
+        floodlit: [2],
         encoded: encoded,
         size: (31.15, 30.10, 30.50))
 }

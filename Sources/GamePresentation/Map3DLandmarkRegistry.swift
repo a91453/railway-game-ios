@@ -52,6 +52,19 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// (``Map3DVertex/floorLines``), as Fukuoka Tower's bands of mirror
     /// panes; lit at night as the rest.
     let bandedGlass: Set<Int>
+    /// Decision 2242: the palette's parts lit by floodlights after dark
+    /// (``Map3DVertex/floodlit``), whichever way they face: a keep's
+    /// plaster, a hall's columns, the ribs of an arch. The light is the
+    /// same warm white whatever they are painted, so only a part that
+    /// draws the building's shape, never the whole of it; and only on a
+    /// landmark copied into its chunk (a ``sharedMesh`` takes ``glowing``
+    /// alone, ``Map3DLandmarkPrototypes``).
+    let floodlit: Set<Int>
+    /// Decision 2242: the palette's parts that shine in their own colour
+    /// after dark (``Map3DVertex/glowing``), whichever way they face: a
+    /// lighthouse's lantern, a temple's lanterns, a clock's face, a
+    /// wheel's rim. No part is in two of the four sets.
+    let glowing: Set<Int>
     /// Decision 1785: where its models' bytes come from.
     public enum MeshSource: Sendable {
         /// `glb_to_swift.py`'s `encoded`: base64 by model name (its id and
@@ -154,13 +167,15 @@ public struct Map3DLandmarkRegistration: Sendable {
 
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
-         glass: Set<Int> = [], bandedGlass: Set<Int> = [], encoded: [String: String], station: Map3DStationLandmark? = nil,
+         glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
+         encoded: [String: String], station: Map3DStationLandmark? = nil,
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
          sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
-                  palette: palette, glass: glass, bandedGlass: bandedGlass, source: .encoded(encoded), station: station,
+                  palette: palette, glass: glass, bandedGlass: bandedGlass, floodlit: floodlit, glowing: glowing,
+                  source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
                   terraces: terraces, sharedMesh: sharedMesh, clearsProps: clearsProps, railDeck: railDeck)
     }
@@ -168,7 +183,8 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// Decision 1785: a landmark whose models come from `source`.
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
          palette: [UInt32],
-         glass: Set<Int> = [], bandedGlass: Set<Int> = [], source: MeshSource, station: Map3DStationLandmark? = nil,
+         glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
+         source: MeshSource, station: Map3DStationLandmark? = nil,
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
@@ -192,6 +208,8 @@ public struct Map3DLandmarkRegistration: Sendable {
         self.palette = palette
         self.glass = glass
         self.bandedGlass = bandedGlass
+        self.floodlit = floodlit
+        self.glowing = glowing
         self.source = source
         self.station = station
         self.body = body
@@ -217,7 +235,8 @@ public struct Map3DLandmarkRegistration: Sendable {
             // Decision 1785: no base64 round trip; no far model, the near one.
             bytes = Array(full ? near : far ?? near)
         }
-        guard let mesh = LandmarkMesh.decodedLandmark(bytes, full: full, palette: palette, glass: glass, bandedGlass: bandedGlass)
+        guard let mesh = LandmarkMesh.decodedLandmark(bytes, full: full, palette: palette, glass: glass, bandedGlass: bandedGlass,
+                                                       floodlit: floodlit, glowing: glowing)
         else { return LandmarkMesh(full: full) }
         return mesh
     }
@@ -376,9 +395,11 @@ extension LandmarkMesh {
     /// three vertex indices (UInt16) and `palette` index (UInt8),
     /// little-endian; whole or not at all. Its `glass` walls are curtain
     /// glass (decision 817), u metres along the wall and v metres up; its
-    /// `bandedGlass` walls floor-lined glass.
-    static func decodedLandmark(_ bytes: [UInt8], full: Bool, palette: [UInt32], glass: Set<Int>, bandedGlass: Set<Int> = [])
-        -> LandmarkMesh? {
+    /// `bandedGlass` walls floor-lined glass. Decision 2242: its `floodlit`
+    /// and `glowing` parts take their light after dark on every face, a
+    /// roof's and a soffit's too, and by day are the plain colour.
+    static func decodedLandmark(_ bytes: [UInt8], full: Bool, palette: [UInt32], glass: Set<Int>, bandedGlass: Set<Int> = [],
+                                floodlit: Set<Int> = [], glowing: Set<Int> = []) -> LandmarkMesh? {
         var at = 0
         func u16() -> Int? {
             guard at + 2 <= bytes.count else { return nil }
@@ -406,7 +427,8 @@ extension LandmarkMesh {
                 let uv = [p, q, s].map { (x: $0.x * along.x + $0.y * along.y, y: $0.z) }
                 mesh.tri(p, q, s, palette[paint], bandedGlass.contains(paint) ? LandmarkMesh.floors : LandmarkMesh.curtain, uv)
             } else {
-                mesh.tri(p, q, s, palette[paint], LandmarkMesh.plain)
+                let layer = glowing.contains(paint) ? Map3DVertex.glowing : floodlit.contains(paint) ? Map3DVertex.floodlit : LandmarkMesh.plain
+                mesh.tri(p, q, s, palette[paint], layer)
             }
         }
         guard at == bytes.count else { return nil }

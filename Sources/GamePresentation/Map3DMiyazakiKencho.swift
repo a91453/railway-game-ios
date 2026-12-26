@@ -46,6 +46,7 @@ enum Map3DMiyazakiKencho {
         // ground (GSI 5 m DEM: 1.5 m of fall under it).
         sink: 2.5,
         palette: palette,
+        glass: [5], floodlit: [2, 3],
         encoded: encoded,
         // 72.8 m by 48.1 m (OSM), the porch and palms reaching 14 m further
         // south; 22.2 m to the tower's pinnacles over the 2.5 m base.
