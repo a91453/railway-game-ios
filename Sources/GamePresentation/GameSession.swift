@@ -858,6 +858,10 @@ public final class GameSession {
     }
     /// Lays out the offer of ``preparingRealLine`` off the main actor.
     @ObservationIgnored var realLineOfferTask: Task<Void, Never>?
+    /// Decision 2171: how often the worlds built for offers were let go of
+    /// (``memoryRunsShort(on:)``), so that an offer being laid out then is
+    /// shown without its own.
+    @ObservationIgnored var trialReleases = 0
     /// Decision 649: why each real line for sale cannot be bought from the
     /// land owned (by its id), worked out off the main actor
     /// (``refreshRealLineAvailability()``); a line not here is buyable or

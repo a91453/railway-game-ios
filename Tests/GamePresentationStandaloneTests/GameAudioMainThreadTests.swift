@@ -36,6 +36,9 @@ final class GameAudioMainThreadTests: XCTestCase {
         XCTAssertTrue(prepare.contains("Task.detached(priority: .utility)"))
         XCTAssertTrue(prepare.contains("[weak self]"))
         XCTAssertTrue(prepare.contains("!Task.isCancelled"))
+        // Decision 2171: the detached task is cancelled with the one that
+        // waits for it.
+        XCTAssertTrue(prepare.contains("withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }"))
         // The work itself touches nothing of the main actor's.
         let work = try Self.part(of: audio, from: "private nonisolated static func wavWithoutJoints(", to: "private func useWithoutJoints(")
         XCTAssertTrue(work.contains("SpeedAcousticEngine.withoutRecordedJoints"))
@@ -46,6 +49,36 @@ final class GameAudioMainThreadTests: XCTestCase {
         XCTAssertTrue(use.contains("runningLoops[loop] = patched"))
         XCTAssertTrue(use.contains("patched.currentTime = min(recorded.currentTime"))
         XCTAssertTrue(use.contains("updateRunning()"))
+    }
+
+    /// Decision 2171: a loop as recorded that only plays on because it is
+    /// fading out (the sounds just turned off, the app just gone away) hands
+    /// over in silence: the copy is started only where the loop is heard.
+    func testTheCopyIsNotStartedWhileTheLoopFadesOut() throws {
+        let audio = try Self.source("RailwayGameApp/App/GameAudio.swift")
+        let use = try Self.part(of: audio, from: "private func useWithoutJoints(", to: "private func loadMotor(")
+        XCTAssertTrue(use.contains("let isHeard = plays && soundsOn && isActive && audibleLoop == loop"))
+        XCTAssertEqual(use.components(separatedBy: "patched.play()").count, 2, "in one place")
+        XCTAssertTrue(use.contains("if isHeard { patched.play() }"))
+        XCTAssertTrue(use.contains("if isHeard { updateRunning() }"))
+        // The recorded one ends either way, once it has faded.
+        XCTAssertTrue(use.contains("        recorded.setVolume(0, fadeDuration: 0.5)\n"))
+        XCTAssertTrue(use.contains("recorded.stop()"))
+        // Going away and turning the sounds off both say so before the loops
+        // are looked at again, which sets the loop heard.
+        let running = try Self.part(of: audio, from: "private func updateRunning() {", to: "for loop in RunningSound.Loop.allCases")
+        XCTAssertTrue(running.contains("plays && soundsOn && isActive && level > 0 ? running?.loop : nil"))
+        XCTAssertTrue(running.contains("audibleLoop = playing"))
+    }
+
+    /// Decision 2171: the copies being made end with the audio.
+    func testTheCopiesBeingMadeEndWithTheAudio() throws {
+        let audio = try Self.source("RailwayGameApp/App/GameAudio.swift")
+        let object = try Self.part(of: audio, from: "final class GameAudio {", to: "private final class SpeedAcousticPlayer")
+        let deinitBody = try Self.part(of: object, from: "    deinit {\n", to: "\n    }\n")
+        XCTAssertTrue(deinitBody.contains("jointlessLoads.values.forEach { $0.cancel() }"))
+        let work = try Self.part(of: audio, from: "private nonisolated static func wavWithoutJoints(", to: "private func useWithoutJoints(")
+        XCTAssertTrue(work.contains("!Task.isCancelled"), "given up between reading and patching")
     }
 
     func testSilencePausesTheEngineAtOnce() throws {

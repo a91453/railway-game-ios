@@ -108,6 +108,14 @@ struct RailwayGameApp: App {
         launcher.biomeAmbienceSound = { audio.setBiomeAmbience($0) }
         launcher.cabAnnouncement = { audio.handleCabAnnouncement($0) }
         launcher.musicMoodTarget = { audio.updateMoodTarget($0, at: $1) }
+        // Decision 2171: on a device of little memory, the worlds built for
+        // the purchase card's offer go when the system warns.
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+        ) { [weak launcher] _ in
+            // Delivered on the main queue.
+            MainActor.assumeIsolated { launcher?.session?.memoryRunsShort(on: FrameTimeRecorder.memoryTier) }
+        }
         // Decision 1791: wire the StoreKit 2 coordinator at launch so
         // `Transaction.updates` starts immediately. When the paywall is off
         // (0.7.x default), `start` performs zero store or Keychain calls.

@@ -2319,7 +2319,7 @@ extension GameSession {
 
     private func layRealLineOffer(_ bundle: RealLineBundle) {
         realLineOfferTask?.cancel()
-        let laying = realLineLaying, revision = commandRevision, railways = railwaysRevision
+        let laying = realLineLaying, revision = commandRevision, railways = railwaysRevision, releases = trialReleases
         realLineOfferTask = Task {
             let offer = await Task.detached(priority: .userInitiated) { laying.offer(for: bundle) }.value
             guard !Task.isCancelled, preparingRealLine == bundle else { return }
@@ -2329,7 +2329,7 @@ extension GameSession {
             }
             realLineOfferTask = nil
             // The offer first: with neither, the card is closed.
-            shownRealLineOffer = offer
+            shownRealLineOffer = trialReleases == releases ? offer : offer.withoutTrials
             preparingRealLine = nil
         }
     }

@@ -55,7 +55,7 @@ public struct TracedSaleHint: Hashable, Sendable {
 /// A line's offer laid out for ``TracedSaleHint``, and on which world.
 /// Decision 862: the offer of the bundle it is sold in.
 struct TracedSaleQuote: Sendable {
-    let offer: RealLineBundleOffer
+    var offer: RealLineBundleOffer
     /// ``GameSession/commandRevision`` and ``GameSession/railwaysRevision``
     /// as they were.
     let revision: Int
@@ -196,7 +196,7 @@ extension GameSession {
     private func quoteTracedSale(_ line: RealBranchLine, in bundle: RealLineBundle) {
         if let running = tracedSaleQuoteTask, running.line == line { return }
         tracedSaleQuoteTask?.task.cancel()
-        let laying = realLineLaying, revision = commandRevision, railways = railwaysRevision
+        let laying = realLineLaying, revision = commandRevision, railways = railwaysRevision, releases = trialReleases
         let task = Task {
             let offer = await Task.detached(priority: .utility) { laying.offer(for: bundle) }.value
             guard !Task.isCancelled else { return }
@@ -209,7 +209,9 @@ extension GameSession {
                 if networkPreview(now: true)?.forSale == line { quoteTracedSale(line, in: realLineBundle(of: line)) }
                 return
             }
-            tracedSaleQuote = TracedSaleQuote(offer: offer, revision: revision, railways: railways)
+            tracedSaleQuote = TracedSaleQuote(
+                offer: trialReleases == releases ? offer : offer.withoutTrials, revision: revision, railways: railways
+            )
         }
         tracedSaleQuoteTask = (line, task)
     }
