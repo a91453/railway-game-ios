@@ -75,6 +75,22 @@ final class ScreenshotSceneTests: XCTestCase {
         XCTAssertLessThan(opening.width, Double(Land.cellLength) * 40, "only the ferry, not the whole map")
     }
 
+    /// Decision 2258: the window seats' scene shows both marks: its train
+    /// runs north past Duoliang, the sea on its right and the evening sun on
+    /// its left.
+    func testTheSeatCoastSceneHasTheSeaAndTheEveningSun() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let water = try WaterGrid(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/RealWorld/taiwan_water.json")))
+        XCTAssertTrue(ScreenshotScene.seatCoast.needsWater)
+        let world = ScreenshotScene.seatCoast.make(in: .traditionalChinese, water: water)
+        XCTAssertEqual(world.clock.speed, .paused)
+        let train = try XCTUnwrap(world.trains.first)
+        guard case .travellingToStop? = train.execution else { return XCTFail("not running: \(String(describing: train.execution))") }
+        let picker = try XCTUnwrap(Map3DWindowSeatPicker(train: train, in: world, outlook: .ahead(of: train, in: world, water: water)))
+        XCTAssertEqual(picker.hint(.right), .ocean)
+        XCTAssertEqual(picker.hint(.left), .sunset)
+    }
+
     /// Decision 585 PR-3 (FERRY3): the Gushan–Cijin scenes open the real
     /// ferry with the double-ended boat, at 10:00 and 18:30 of the second
     /// day, each pier facing the water, a boat to point the camera at;

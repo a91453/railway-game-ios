@@ -184,6 +184,12 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
     /// station view greyed out while the next stop is too far.
     case farStops
 
+    /// Decision 2258: a new real-world game at Duoliang on the South-Link
+    /// line's coast, a line of two stations 800 m apart, north and south, its
+    /// train running late in a clear afternoon: for the screenshot of the
+    /// window seats, the Pacific to the east and the low sun to the west.
+    case seatCoast
+
     /// Decision 845: a new real-world game round Taipei Main Station, a
     /// line from it to Shandao Temple, its stations named after the real
     /// ones: for the screenshot of the station card's nameboard with each
@@ -399,6 +405,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
         case .gushanFerry, .gushanFerryEvening, .cijinShore: (22.6165, 120.26775)
         // Decision 578: its first station, 7 km west and 300 m north of it.
         case .farStops: (25.0478 + 0.0026949, 121.5170 - 7_000 * 0.00000991)
+        case .seatCoast: (22.5066, 120.9587)
         // Decision 611: between each pair of portals (the base map's ends).
         case .hsuehshanTunnel: (24.84776, 121.79127)
         case .suhuaTunnel: (24.52307, 121.82816)
@@ -478,6 +485,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
             Self.realLineWorld(at: self, ticks: 117, in: language)
         case .platformStop: Self.platformStopWorld(in: language)
         case .farStops: Self.farStopsWorld(in: language)
+        case .seatCoast: Self.seatCoastWorld(in: language, water: water)
         case .stationNames: Self.stationNamesWorld(in: language)
 
         case .depotOffer: Self.pausedDemo(in: language)
@@ -985,7 +993,7 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
     /// Whether the scene is by the water and waits for the app's map of
     /// Taiwan's water (decision 585).
     public var needsWater: Bool {
-        self == .tamsuiFerry || self == .gushanFerry || self == .gushanFerryEvening || self == .tamsuiFerryCrossing || self == .cijinShore || self == .wenhu
+        self == .tamsuiFerry || self == .gushanFerry || self == .gushanFerryEvening || self == .tamsuiFerryCrossing || self == .cijinShore || self == .wenhu || self == .seatCoast
     }
 
     /// Whether the scene waits for the app's real-world data before it
@@ -1194,6 +1202,32 @@ public enum ScreenshotScene: String, CaseIterable, Sendable {
                                                            PlanPoint(x: Int64(middle.x + half), y: y)], in: world) else { return world }
         for _ in 0..<7_200 {
             if opened.trains.first(where: { $0.position != nil }) != nil, case .travellingToStop? = opened.trains.first?.execution { break }
+            try? opened.advance(ticks: 1)
+        }
+        opened.setSpeed(.paused)
+        return opened
+    }
+
+    // MARK: - Window seats
+
+    /// Decision 2258: ``seatCoast``'s world, paused with its train running
+    /// north, from ten past four in the afternoon on.
+    private static func seatCoastWorld(in language: DisplayLanguage, water grid: WaterGrid?) -> GameWorld {
+        guard let place = ScreenshotScene.seatCoast.place,
+              let anchor = GeoAnchor(latitudeDegrees: place.latitude, longitudeDegrees: place.longitude) else { return DemoWorld.make(in: language) }
+        let frame = RealWorldFrame(anchor: anchor, bounds: GameWorld.newGameBounds)
+        let world = GameWorld.newGame(anchor: anchor, water: grid?.cells(frame: frame, bounds: GameWorld.newGameBounds) ?? [])
+        let middle = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
+        let x = Int64(middle.x), half = 400 * Double(WorldCoordinate.unitsPerMetre)
+        guard var opened = try? LineBuilder.line(through: [PlanPoint(x: x, y: Int64(middle.y + half)), PlanPoint(x: x, y: Int64(middle.y - half))],
+                                                 in: world, carLength: world.platformCarLength) else { return world }
+        // .fast is ten minutes a tick.
+        opened.setSpeed(.fast)
+        try? opened.advance(ticks: (16 * 60 + 10) / 10)
+        opened.setSpeed(.x1)
+        for _ in 0..<7_200 {
+            if let train = opened.trains.first, case .travellingToStop? = train.execution, case .onEdge(let way, _)? = train.position,
+               way.direction == .forward { break }
             try? opened.advance(ticks: 1)
         }
         opened.setSpeed(.paused)

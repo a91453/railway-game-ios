@@ -8,6 +8,7 @@
 
 - 做到哪：簡報的程式、測試、三語文案、更新小卡、決策檔都寫完，沒有做到一半的修改。
 - 已驗證（雲端 Linux，Swift 6.4.4）：零警告建置；`Map3DWindowSeatRideTests` 18 項與 PR 描述列出的相關類別 0 失敗；完整 Android JVM 測試 5,115 項 0 失敗（JDK 21）。
+- 接手的工作串（2026-12-26）：把 `2d85b1a1` 的 Kotlin 和 Swift 逐行對過，沒有發現差異；加了截圖場景 `seatCoast`（多良海岸，右邊是海、左邊是夕陽）與截圖測試 `testFollowWindowSeat`。沒有改功能。
 - 下一步：`gh api "repos/a91453/railway-game-ios/commits/$(git rev-parse HEAD)/check-runs?per_page=100" --jq '.check_runs[]|"\(.status) \(.conclusion) \(.name)"'`，紅的才修。
 
 ## 還留下什麼
@@ -16,7 +17,7 @@
 | --- | --- | --- |
 | CI | 交接時還沒有完整結果 | 接手的工作串修到全綠，再回報總控 |
 | iOS 建置 | UNVERIFIED，雲端沒有 Xcode | 看 `ios-build.yml` 的結果 |
-| 選座面板與窗景的畫面、手指操作、VoiceOver | UNVERIFIED，沒有截圖 | 這是新畫面：`website-screenshots.yml` 只跑一次，合併前由總控看截圖 |
+| 選座面板與窗景的畫面、手指操作、VoiceOver | UNVERIFIED，截圖用 `website-screenshots.yml` 拍一次，`tests` 填 `testFollowWindowSeat` | 這是新畫面，合併前由總控看截圖，結果寫在 PR |
 | Android 的選座畫面 | 沒有做，只有引擎與鏡頭的鏡像 | 要做就另開一單 |
 
 ## 接手要知道的
