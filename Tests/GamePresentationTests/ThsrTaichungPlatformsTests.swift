@@ -56,7 +56,9 @@ final class ThsrTaichungPlatformsTests: XCTestCase {
             let frame = Map3DScene.frame(world: world, focus: (x: Double(station.location.x), y: Double(station.location.y)))
             var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
             builder.shared = shared
-            builder.addPlatforms(snapshot)
+            // Decision 2244: the map draws the studio's platforms at Taichung;
+            // these are the game's own, as without its model.
+            builder.addPlatforms(snapshot, suppressed: [:])
             let buried = Map3DUndergroundStations.lay(snapshot, point: builder.point, stopping: stopping).filter { $0.station == id }
             let surface = builder.state.platforms.laidPlatforms.filter { $0.station == id }
             let all: [(line: [Map3DPoint], offset: Float, width: Float, island: Bool, edge: TrackEdgeID?)] =
