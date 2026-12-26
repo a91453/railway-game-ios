@@ -59,6 +59,7 @@ enum Map3DSurveyedGrounds {
         Map3DHKCoastalDefence.ground,
         Map3DWongTaiSin.ground,
         Map3DTianTanBuddha.ground,
+        Map3DCheKungTemple.ground,
     ]
 }
 

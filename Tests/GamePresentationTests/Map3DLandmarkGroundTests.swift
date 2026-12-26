@@ -346,6 +346,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // lies over their paving the map cuts it away (`terraces`), which
         // this measure does not read (`Map3DTianTanBuddhaTests`).
         "hk-tiantan-buddha", "hk-po-lin-hall", "hk-po-lin-paifang",
+        // Decision 2270, Che Kung Temple, its courts at the heights they
+        // were measured at at the foot of a hill (`baseHeight` 15 m, `sink`
+        // 14.80 m): this measure stands it on the ground at its middle and
+        // reads the hill behind it before it is cut away. As the map draws
+        // it (`terraces`) the ground is over none of its paving, before and
+        // after the Tuen Ma Line is bought (`Map3DCheKungTempleTests`).
+        "hk-che-kung-temple",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

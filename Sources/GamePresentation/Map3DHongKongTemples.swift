@@ -8,7 +8,8 @@
 // OpenStreetMap outline and where that hall stands in the model. Decision
 // 2243: Wong Tai Sin Temple and its arch from newer models of their own,
 // already turned and centred. Decision 2247: Chi Lin Nunnery from a newer
-// one too, laid on its outlines as it was built.
+// one too, laid on its outlines as it was built. Decision 2270: Che Kung
+// Temple from a newer one of its whole precinct.
 
 import Map3DMeshData
 
@@ -159,22 +160,90 @@ enum Map3DChiLinNunnery {
         ], open: [0])])
 }
 
-/// Che Kung Temple's main hall and its square, turned 53° clockwise to
-/// face south-west, where the square and the paths in are.
+/// Decision 2270: Che Kung Temple (車公廟) at Tai Wai, the whole precinct in
+/// place of decision 1018's hall and square: the gate with its two stone
+/// lions, the red walls with their cloisters on three sides, the bell tower
+/// (south-east) and the drum tower (north-west), the worshippers' shed with
+/// the incense burner, the eight stone generals, the main hall (OSM way
+/// 137331553) and, behind it, the old temple (way 137331575) between its two
+/// back houses. From the studio's model (outlines © OpenStreetMap
+/// contributors, ODbL 1.0; heights checked against the Lands Department's 3D
+/// Visualisation Map); its tablets are blank.
+///
+/// Converted with `glb_to_swift.py --turn 0 --raise 3.50`, its bearing its
+/// own and its footprint's middle its origin. The studio's zero is 3.70 m
+/// over the principal datum.
 enum Map3DCheKungTemple {
-    /// granite, stone, templeWall, dark, templeRoof, teal, slate.
-    static let palette: [UInt32] = [Map3DPalette.granite, Map3DPalette.stone, Map3DPalette.templeWall, Map3DPalette.dark,
-                                    Map3DPalette.templeRoof, Map3DPalette.templeTeal, Map3DPalette.roofSlate]
+    static let latitude = 22.3734256, longitude = 114.1829102
+
+    /// The 64 m corners under it at the heights of the map's own terrain
+    /// file. The scene's levelling (decision 737) lays them up to 3 m over it
+    /// before the Tuen Ma Line is bought, and once it is, its viaduct's cells
+    /// have the file's own again: this way the ground round the temple is the
+    /// same before and after. The two cells to its north-west, which the
+    /// Shing Mun River reaches into, are land, or their corners would be let
+    /// down to the river until the line is bought.
+    static let ground = Map3DSurveyedGround(id: "hk-che-kung-temple", latitude: latitude, longitude: longitude, corners: [
+        (-89.7, 63.8, 5), (-25.7, 63.8, 8), (38.3, 63.8, 11), (102.3, 63.8, 15),
+        (-89.7, -0.2, 8), (-25.7, -0.2, 8), (38.3, -0.2, 16), (102.3, -0.2, 33),
+        (-89.7, -64.2, 7), (-25.7, -64.2, 7), (38.3, -64.2, 20), (102.3, -64.2, 50),
+    ], land: [(-122, 96), (-58, 96)])
 
     static let registration = Map3DLandmarkRegistration(
         id: "hk-che-kung-temple", map: "hongkong",
-        // 20 m south-west of the hall's outline middle (OSM way 137331553,
-        // 45.1 m along its front; the model's hall stands 20 m behind its
-        // middle).
-        latitude: 22.3733565, longitude: 114.1828640,
-        palette: palette,
+        latitude: latitude, longitude: longitude,
+        // Its foot 0.20 m over the datum whatever the ground at its middle,
+        // so that its courts are at the heights they were measured at.
+        baseHeight: 15.0, sink: 14.80,
+        // Its materials' names are the palette's own; it has no glass.
+        palette: [
+            Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.timber, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile,
+            Map3DPalette.signBracket, Map3DPalette.terrazzo, Map3DPalette.platform, Map3DPalette.limestoneWarm, Map3DPalette.concrete,
+            Map3DPalette.portal, Map3DPalette.slatGold, Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.trunk, Map3DPalette.arcade,
+        ],
         encoded: encoded,
-        size: (103.78, 101.54, 22.00))
+        // Turned with its walls: the square round it on the map would reach
+        // the Tuen Ma Line's viaduct.
+        body: [(-48.63, 2.93), (-8.19, -50.99), (52.29, -5.63), (11.85, 48.29)],
+        size: (83.87, 80.29, 25.05),
+        terraces: terraces,
+        // It has its own trees.
+        clearsProps: true)
+
+    /// Its courts at the foot of the hill, for the ground over them to be cut
+    /// away: metres east and north of its middle and over its foot, a hand
+    /// under the model's paving. The stone ones are the paving round it that
+    /// the model does not have.
+    static let terraces: [Map3DLandmarkTerrace] = [
+        // The forecourt, the inner court and the ground along the walls.
+        level(5.20, [(-41.93, -1.42), (-12.89, -40.14), (-0.57, -39.65), (1.06, -38.99), (36.82, -12.17), (-1.16, 38.47), (-39.16, 9.97)]),
+        // Before the gate, where the lions sit.
+        level(5.20, [(-35.17, -14.85), (-23.89, -29.89), (-21.77, -28.30), (-33.05, -13.26)]),
+        // The old temple's yard, 1.35 m lower.
+        level(3.85, [(8.65, 25.39), (27.01, 0.91), (39.97, 10.63), (21.61, 35.11)]),
+        // The south-eastern back house and the corner of the walls beside it.
+        level(5.20, [(27.01, 0.91), (31.90, -5.61), (41.94, 1.92), (37.05, 8.44)]),
+        level(5.20, [(31.90, -5.61), (34.39, -8.93), (39.11, -5.39), (36.62, -2.07)]),
+        level(5.20, [(34.39, -8.93), (36.82, -12.17), (39.06, -10.49), (36.63, -7.25)]),
+        // The north-western one.
+        level(5.20, [(3.76, 31.91), (8.65, 25.39), (18.69, 32.92), (13.80, 39.44)]),
+        level(5.20, [(1.27, 35.23), (3.76, 31.91), (8.48, 35.45), (5.99, 38.77)]),
+        level(5.20, [(-1.16, 38.47), (1.27, 35.23), (3.51, 36.91), (1.08, 40.15)]),
+        // The slope down from the street to the gate.
+        Map3DLandmarkTerrace([(-47.97, -24.45, 7.25), (-36.69, -39.49, 7.25), (-23.89, -29.89, 5.20), (-35.17, -14.85, 5.20)], open: [0], surface: .stone),
+        // Along the front wall, west and east of the gate.
+        level(5.20, [(-44.05, -3.01), (-35.17, -14.85), (-33.05, -13.26), (-41.93, -1.42)], .stone),
+        level(5.20, [(-23.89, -29.89), (-15.01, -41.73), (-12.89, -40.14), (-21.77, -28.30)], .stone),
+        // Round its two ends.
+        level(5.20, [(-48.52, 2.95), (-44.05, -3.01), (-41.93, -1.42), (-39.16, 9.97)], .stone),
+        level(5.20, [(-15.01, -41.73), (-10.90, -47.21), (-0.83, -39.66), (-12.89, -40.14)], .stone),
+        // Before the drum tower's outer door.
+        level(5.20, [(-33.09, 18.21), (-31.32, 15.85), (-25.96, 19.87), (-27.73, 22.23)], .stone),
+    ]
+
+    private static func level(_ height: Float, _ ring: [(x: Float, y: Float)], _ surface: Map3DLandmarkTerrace.Surface? = nil) -> Map3DLandmarkTerrace {
+        Map3DLandmarkTerrace(ring.map { ($0.x, $0.y, height) }, surface: surface)
+    }
 }
 
 extension Map3DCheKungTemple {
