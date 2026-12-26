@@ -2,9 +2,10 @@
 import XCTest
 
 /// Decision 2169: JR West's 500 series 7000, its five cars made again near
-/// and far with a smooth nose. `Map3DKansaiModelsTests` checks their size,
-/// gauge and formation with the other Kansai trains, `Map3DTrainDoorsTests`
-/// their doors; this file what the new cars add.
+/// and far with a smooth nose; decision 2272: their grey blue roofs.
+/// `Map3DKansaiModelsTests` checks their size, gauge and formation with the
+/// other Kansai trains, `Map3DTrainDoorsTests` their doors; this file what
+/// the new cars add.
 final class Map3DShinkansen500Tests: XCTestCase {
     typealias Unit = Map3DShinkansen500.Unit
 
@@ -117,6 +118,51 @@ final class Map3DShinkansen500Tests: XCTestCase {
             XCTAssertTrue(glowing(tail, Map3DTrainStyle.headlamp).isEmpty, "far=\(far): the tail's white lamps dark")
             for middle in [cars.middle, cars.pantograph, cars.centre, cars.fourth] {
                 XCTAssertFalse(try XCTUnwrap(middle).vertices.contains { $0.layer == Map3DVertex.glowing }, "far=\(far): no lamps between the cars")
+            }
+        }
+    }
+
+    /// Decision 2272: one grey blue from behind the nose's silver lip to the
+    /// last car's: as many faces of it as the studio recoloured, reaching
+    /// both ends of every car equally wide, so the eight roofs join; the
+    /// deep blue left to the stripe under the windows and the dark grey to
+    /// the window band.
+    func testTheNosesBackAndTheRoofsAreOneGreyBlue() throws {
+        XCTAssertEqual(Map3DPalette.shinkansen500RoofBlue, Map3DColor.rgb(0x84A1D6))
+        XCTAssertEqual(Map3DShinkansen500.meshPalette.count, 14)
+        XCTAssertEqual(Map3DShinkansen500.meshPalette.last, Map3DPalette.shinkansen500RoofBlue)
+        let faces: [Unit: (Int, Int)] = [.cab: (1_232, 372), .middlePantograph: (106, 38), .middle: (104, 36), .car6: (104, 36), .car7: (106, 38)]
+        for unit in Unit.allCases {
+            for far in [false, true] {
+                let name = "\(unit.rawValue) far=\(far)"
+                let vertices = try XCTUnwrap(Map3DShinkansen500.model(unit, far: far), name).vertices
+                func painted(_ colour: UInt32) -> [Map3DVertex] { vertices.filter { $0.color == colour } }
+                let roof = painted(Map3DPalette.shinkansen500RoofBlue)
+                XCTAssertEqual(roof.count / 3, far ? faces[unit]!.1 : faces[unit]!.0, name)
+                for end in unit.isCab ? [Float(-13.25)] : [-12.25, 12.25] {
+                    let edge = roof.filter { abs($0.x - end) < 0.001 }.map(\.y)
+                    XCTAssertEqual(try XCTUnwrap(edge.max(), name), 0.78, accuracy: 0.001, "\(name) at \(end)")
+                    XCTAssertEqual(try XCTUnwrap(edge.min(), name), -0.78, accuracy: 0.001, "\(name) at \(end)")
+                }
+                if unit.isCab { XCTAssertGreaterThan(try XCTUnwrap(roof.map(\.x).max(), name), 13.4, "\(name): to the nose's lip") }
+                XCTAssertLessThan(try XCTUnwrap(painted(Map3DPalette.canopy).map(\.z).max(), name), 2.24, "\(name): the stripe")
+                XCTAssertLessThan(try XCTUnwrap(painted(Map3DPalette.slateRoofTile).map(\.z).max(), name), 2.93, "\(name): the window band")
+            }
+        }
+    }
+
+    /// The map draws that grey blue as it is: the pack only bakes its soft
+    /// shade in (a face in the open keeps its colour), and never the pale
+    /// version ``Map3DLook`` gives the city's colours.
+    func testTheMapDoesNotPaleTheRoofs() {
+        let blue = Map3DPalette.shinkansen500RoofBlue, pale = Map3DLook.colour(blue)
+        XCTAssertNotEqual(pale, blue)
+        for far in [false, true] {
+            let pack = Map3DModelPack(recipes: Map3DTrainSet.shinkansen500(far: far).models(), baked: true)
+            for model in pack.models where Map3DTrainOcclusion.isTrain(model.name) {
+                let colours = Set(model.vertices.map(\.color))
+                XCTAssertTrue(colours.contains(blue), model.name)
+                XCTAssertFalse(colours.contains(pale), model.name)
             }
         }
     }
