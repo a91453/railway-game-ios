@@ -58,9 +58,9 @@ struct Map3DRoadGrade: Sendable {
         var inCut: [Bool] = []
     }
 
-    /// The steepest a motorway climbs or falls (decision 391's 5 % for an
-    /// expressway).
-    static let grade: Float = 0.05
+    /// The steepest a motorway climbs or falls: decision 391's 5 % for an
+    /// expressway, less what the bends between its samples add (decision 2255).
+    static let grade: Float = 0.048
     /// The steepest the profile is let climb anywhere: where the ground
     /// climbs faster than ``grade`` for longer than the window (林口's
     /// climb from the basin), held at 5 % the road would sink 27 m into
