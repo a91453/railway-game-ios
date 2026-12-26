@@ -90,11 +90,11 @@ struct MelodyWorkshopView: View {
 
                 switch selectedTab {
                 case .compose:
-                    composeContent(in: language)
+                    ComposeContent(host: self, language: language)
                 case .library:
-                    libraryContent(in: language)
+                    LibraryContent(host: self, language: language)
                 case .cabChime:
-                    cabChimeContent(in: language)
+                    CabChimeContent(host: self, language: language)
                 }
             }
             .background(Theme.background)
@@ -147,6 +147,28 @@ struct MelodyWorkshopView: View {
                 }
             }
         }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct ComposeContent: View {
+        let host: MelodyWorkshopView
+        let language: DisplayLanguage
+        var body: some View { host.composeContent(in: language) }
+    }
+
+    private struct LibraryContent: View {
+        let host: MelodyWorkshopView
+        let language: DisplayLanguage
+        var body: some View { host.libraryContent(in: language) }
+    }
+
+    private struct CabChimeContent: View {
+        let host: MelodyWorkshopView
+        let language: DisplayLanguage
+        var body: some View { host.cabChimeContent(in: language) }
     }
 
     // MARK: - Top Tab Bar & Feedback

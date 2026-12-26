@@ -95,8 +95,8 @@ final class VoiceOverAndFollowBarUIPolishTests: XCTestCase {
     func testThePlaceIsReadApartFromTheScreen() throws {
         let screen = try source("Map3D/Map3DPreviewScreen.swift")
         XCTAssertTrue(screen.contains("""
-                        .modifier(Map3DViewVoiceOver(currentPlace: currentPlace, language: language))
-                        .accessibilityIdentifier("map3D.view")
+                    .modifier(Map3DViewVoiceOver(currentPlace: currentPlace, language: now.language))
+                    .accessibilityIdentifier("map3D.view")
         """))
         let modifier = try block("private struct Map3DViewVoiceOver: ViewModifier {", to: "\n}\n", in: screen)
         XCTAssertTrue(modifier.contains(".accessibilityLabel(Text(verbatim: Map3DFollow.mapLabel(place: currentPlace.place"))

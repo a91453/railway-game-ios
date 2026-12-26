@@ -181,8 +181,53 @@ struct ContentView: View {
     // Decision 379: timed for the frame readout.
     var body: some View { timed(.screenBody) { timedBody } }
 
+    /// Decision 2271: each group of modifiers is a type of its own, so the
+    /// screen's type stays shallow: the runtime works a type out by
+    /// recursion on the main thread's 1 MB of stack. In this order, as
+    /// they stood in one chain.
     @ViewBuilder private var timedBody: some View {
         gameLayout
+            .modifier(MapOverlays(host: self))
+            .modifier(ScreenshotTraces(host: self))
+            .modifier(Covers(host: self))
+            .modifier(SettingWatches(host: self))
+            .modifier(PanelWatches(host: self))
+            .modifier(GameWatches(host: self))
+    }
+
+    private struct MapOverlays: ViewModifier {
+        let host: ContentView
+        func body(content: Content) -> some View { timed(.screenBody) { host.mapOverlays(content) } }
+    }
+
+    private struct ScreenshotTraces: ViewModifier {
+        let host: ContentView
+        func body(content: Content) -> some View { timed(.screenBody) { host.screenshotTraces(content) } }
+    }
+
+    private struct Covers: ViewModifier {
+        let host: ContentView
+        func body(content: Content) -> some View { timed(.screenBody) { host.covers(content) } }
+    }
+
+    private struct SettingWatches: ViewModifier {
+        let host: ContentView
+        func body(content: Content) -> some View { timed(.screenBody) { host.settingWatches(content) } }
+    }
+
+    private struct PanelWatches: ViewModifier {
+        let host: ContentView
+        func body(content: Content) -> some View { timed(.screenBody) { host.panelWatches(content) } }
+    }
+
+    private struct GameWatches: ViewModifier {
+        let host: ContentView
+        func body(content: Content) -> some View { timed(.screenBody) { host.gameWatches(content) } }
+    }
+
+    /// The tutorial, the banners and what covers the whole screen.
+    private func mapOverlays(_ content: some View) -> some View {
+        content
             // Inside the text size limit below: the tutorial's card shares the
             // screen with the controls it must not cover.
             .tutorialOverlay(session: session, panelTargets: screen.tutorialPanelTargets, mapSites: screen.tutorialMapSites,
@@ -236,6 +281,11 @@ struct ContentView: View {
             .onChange(of: session.tutorial == nil) { _, none in
                 if !none { AmbientMode.end(session: session, screen: screen) }
             }
+    }
+
+    /// The screenshot tests' traces, and the text size limit.
+    private func screenshotTraces(_ content: some View) -> some View {
+        content
             #if DEBUG
             // Decision 468, later: the website screenshot test's trace
             // along a real line for sale, once the real railways are in.
@@ -273,6 +323,11 @@ struct ContentView: View {
             // (200%+); the map and outer chrome clamp themselves to xxxLarge
             // in their own views so the map stays readable.
             .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+    }
+
+    /// The panels presented over the map, and the 3D map.
+    private func covers(_ content: some View) -> some View {
+        content
             // Presented from here, above the layout, so rebuilding it
             // neither closes the panel nor loses what is typed in it. The
             // panels shown beside the map are not presented (decision 106).
@@ -353,6 +408,11 @@ struct ContentView: View {
             // Decision 334: a station board's train is shown once.
             // Decision 517: and building from the 3D map goes back there.
             .modifier(Map3DShownWatch(session: session, screen: screen, shows3D: map3DQuality.shows3D))
+    }
+
+    /// The settings handed to the session.
+    private func settingWatches(_ content: some View) -> some View {
+        content
             .environment(screen)
             .onAppear {
                 syncSecretarySettings()
@@ -365,6 +425,11 @@ struct ContentView: View {
             .onChange(of: highSpeedGuardrailTrainStuck) { _, _ in syncSecretarySettings() }
             .onChange(of: highSpeedGuardrailStationFull) { _, _ in syncSecretarySettings() }
             .onChange(of: highSpeedGuardrailCashCrisis) { _, _ in syncSecretarySettings() }
+    }
+
+    /// The session's cards, and what follows the open panel.
+    private func panelWatches(_ content: some View) -> some View {
+        content
             .onChange(of: monthlyReportMode) { _, _ in syncSecretarySettings() }
             .onChange(of: currencyDisplayMode) { _, _ in syncCurrencySettings() }
             // Decision 1833 (UI-A): single-owner session modal cards (reports,
@@ -408,6 +473,11 @@ struct ContentView: View {
             .onChange(of: screen.panel == .station, initial: true) { _, shown in
                 session.stationPanelDidChange(isShown: shown)
             }
+    }
+
+    /// The details card, another game, and leaving.
+    private func gameWatches(_ content: some View) -> some View {
+        content
             .onChange(of: ControlDetails.Subject(session, foldsWhileDrawing: verticalSizeClass == .compact)) { _, _ in
                 detailsChoice = nil
             }
@@ -1055,16 +1125,26 @@ struct ContentView: View {
                 // Decision 253: the rest of the screen makes room as one
                 // change; with Reduce Motion at once, the cards and panels
                 // only fading.
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: isOpen)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: showsRail)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: toolsColumn)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: sidePanel)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: isBottomDrawer)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: drawerExpanded)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.lineDraft.count >= 2)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: drawing)
-                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.followBar?.train)
+                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: LayoutAnimationKey(
+                    isOpen: isOpen, showsRail: showsRail, toolsColumn: toolsColumn, sidePanel: sidePanel,
+                    isBottomDrawer: isBottomDrawer, drawerExpanded: drawerExpanded,
+                    comparesStations: session.lineDraft.count >= 2, drawing: drawing, followedTrain: session.followBar?.train
+                ))
         }
+    }
+
+    /// What makes the screen make room, compared as one: each value had an
+    /// `.animation` of its own, all with the same animation (decision 2271).
+    private struct LayoutAnimationKey: Equatable {
+        let isOpen: Bool
+        let showsRail: Bool
+        let toolsColumn: Bool
+        let sidePanel: GameScreenState.Panel?
+        let isBottomDrawer: Bool
+        let drawerExpanded: Bool
+        let comparesStations: Bool
+        let drawing: LineDrawingChrome
+        let followedTrain: TrainID?
     }
 
     /// Decision 382: one inset inside the safe area for everything floating
