@@ -20,6 +20,7 @@ enum Map3DHikoneCastle {
         // stoneGrey, stoneWarm, stoneDeep.
         palette: [Map3DPalette.paved, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.signBracket,
                   Map3DPalette.shopInterior, Map3DPalette.slatGold, Map3DPalette.ballast, Map3DPalette.limestoneWarm, Map3DPalette.arcade],
+        floodlit: [0, 5],
         encoded: encoded,
         size: (43.16, 32.33, 31.44))
 }

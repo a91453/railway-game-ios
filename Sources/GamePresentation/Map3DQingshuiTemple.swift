@@ -35,6 +35,7 @@ enum Map3DQingshuiTemple {
         // ground. No base: one would cover the forecourt between them.
         sink: 1,
         palette: palette,
+        floodlit: [3, 4, 8, 9],
         encoded: encoded,
         // The two rows of houses on either side of the lane from the gate
         // to the temple (OpenStreetMap ways 399155200, north, and

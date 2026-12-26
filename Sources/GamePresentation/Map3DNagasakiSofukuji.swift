@@ -24,6 +24,7 @@ enum Map3DNagasakiSofukuji {
                   Map3DPalette.rail, Map3DPalette.steel, Map3DPalette.cityRoof, Map3DPalette.signBracket, Map3DPalette.paved,
                   Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.platform,
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.slatGold],
+        floodlit: [0, 8, 17],
         encoded: encoded,
         // The house beside the abbot's lodgings (way 716597807), its own.
         keeps: [(13.9, -25.9)],

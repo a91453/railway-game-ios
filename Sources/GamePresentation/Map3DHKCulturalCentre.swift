@@ -37,7 +37,7 @@ enum Map3DHKCulturalCentre {
         palette: [Map3DPalette.terrazzo, Map3DPalette.plaza, Map3DPalette.limestoneWarm, Map3DPalette.redBrick,
                   Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.paneSky, Map3DPalette.slateRoofTile,
                   Map3DPalette.signBracket, Map3DPalette.steel, Map3DPalette.arcade],
-        glass: [6],
+        glass: [6], floodlit: [2],
         encoded: encoded,
         // The glass hall against its eastern wall is a building of its own.
         keeps: [(83, 0)],

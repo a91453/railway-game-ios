@@ -19,6 +19,7 @@ enum Map3DHKObservationWheel {
         // rim_lit (the warm band inside the rim).
         palette: [Map3DPalette.tileWhite, Map3DPalette.mastSteel, Map3DPalette.mtrRed, Map3DPalette.glazing,
                   Map3DPalette.granite, Map3DPalette.dark, Map3DPalette.tunnelLamp],
+        floodlit: [0], glowing: [6],
         encoded: encoded,
         // The A-legs' feet 25.6 m apart east to west, the wheel 55.1 m
         // along the shore, its top 60 m up.

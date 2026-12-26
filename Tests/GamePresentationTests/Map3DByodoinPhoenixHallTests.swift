@@ -42,7 +42,7 @@ final class Map3DByodoinPhoenixHallTests: XCTestCase {
                 XCTAssertEqual(try XCTUnwrap(height(middle - 3 ... middle + 3)), top, accuracy: 0.011, "a phoenix")
                 XCTAssertEqual(try XCTUnwrap(height(side < 0 ? -26 ... -16 : 16 ... 26)), 11.29, accuracy: 0.011, "a corner tower")
             }
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

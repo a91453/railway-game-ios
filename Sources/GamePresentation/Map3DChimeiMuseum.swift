@@ -26,7 +26,7 @@ enum Map3DChimeiMuseum {
                   Map3DPalette.tymetroRoof, Map3DPalette.trackPaving, Map3DPalette.trackLawn, Map3DPalette.embankment,
                   Map3DPalette.tymetroHardware, Map3DPalette.tymetroHardware, Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark,
                   Map3DPalette.gold],
-        glass: [8],
+        glass: [8], floodlit: [1, 12],
         encoded: encoded,
         // 42 m over its ground.
         size: (169.35, 160.75, 44.50))

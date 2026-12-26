@@ -52,7 +52,7 @@ final class Map3DSuizenjiGardenTests: XCTestCase {
                     XCTAssertEqual(low[axis], item.low[axis], accuracy: 0.02, "\(name) \(axis)")
                     XCTAssertEqual(high[axis], item.high[axis], accuracy: 0.02, "\(name) \(axis)")
                 }
-                XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "\(name) has no glass")
+                XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "\(name) has no glass")
             }
         }
     }

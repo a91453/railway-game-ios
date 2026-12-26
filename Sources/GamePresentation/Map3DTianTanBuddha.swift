@@ -46,6 +46,9 @@ enum Map3DTianTanBuddha {
             Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.arcade, Map3DPalette.patinaGreen, Map3DPalette.timber,
             Map3DPalette.platform, Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.portal, Map3DPalette.heritageBrick,
         ],
+        // Decision 2242: his robe, his face and hands (arcade, the buried
+        // foot's colour too) and the six Devas; the terraces stay dark.
+        floodlit: [0, 2, 4],
         encoded: encoded,
         // The small tower west of the stairs (way 700634968), inside its box.
         keeps: [(-0.05, 37.44)],

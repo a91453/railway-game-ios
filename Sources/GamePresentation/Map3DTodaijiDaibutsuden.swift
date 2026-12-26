@@ -25,6 +25,7 @@ enum Map3DTodaijiDaibutsuden {
         palette: [Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.slatGold, Map3DPalette.patinaGreen, Map3DPalette.arcade,
                   Map3DPalette.signBracket, Map3DPalette.paved, Map3DPalette.ballast, Map3DPalette.signBracket, Map3DPalette.signBracket,
                   Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.steel, Map3DPalette.ballast, Map3DPalette.embankment],
+        floodlit: [2, 4, 6],
         encoded: encoded,
         // The cloisters that come up to it on either side (ways 591639944
         // and 591639942): their outlines' middles are beside its approach.

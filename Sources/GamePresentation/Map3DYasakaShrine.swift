@@ -24,6 +24,7 @@ enum Map3DYasakaShrine {
                   Map3DPalette.tunnelLining, Map3DPalette.patinaGreen, Map3DPalette.embankment, Map3DPalette.ground,
                   Map3DPalette.paved, Map3DPalette.plaza, Map3DPalette.terrazzo, Map3DPalette.limestoneWarm,
                   Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.slatGold],
+        floodlit: [0, 20],
         encoded: encoded,
         // Four neighbours the precinct bends round, 0.6 m from it at the nearest
         // (ways 328903225, 466400446, 466400427 and 466400419).

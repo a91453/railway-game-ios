@@ -70,7 +70,7 @@ final class Map3DDecision2247LandmarksTests: XCTestCase {
                 for (found, wanted) in zip([xs.min(), xs.max(), ys.min(), ys.max(), zs.min()], site.box + [0]) {
                     XCTAssertEqual(try XCTUnwrap(found), wanted, accuracy: 0.25, "\(id) \(full)")
                 }
-                let glass = model.vertices.filter { $0.layer != Map3DVertex.plain }
+                let glass = model.vertices.filter { $0.isWindow }
                 print("DECISION-2247 \(id) \(full ? "near" : "far"): \(faces) triangles, \(glass.count / 3) of glass, \(xs.min()!) \(xs.max()!) \(ys.min()!) \(ys.max()!) \(zs.max()!)")
                 XCTAssertEqual(glass.isEmpty, landmark.glass.isEmpty, id)
                 XCTAssertTrue(glass.allSatisfy { $0.layer == Map3DVertex.curtainGlass && $0.color == Map3DPalette.paneSky }, id)

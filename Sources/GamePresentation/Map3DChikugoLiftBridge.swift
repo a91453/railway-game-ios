@@ -28,6 +28,7 @@ enum Map3DChikugoLiftBridge {
         // (machinery, cables, the decks under the trusses), railing,
         // concrete (piers and the walkway).
         palette: [Map3DPalette.mtrRed, Map3DPalette.mtrCharcoal, Map3DPalette.timberSiding, Map3DPalette.concrete],
+        floodlit: [0],
         encoded: encoded,
         // 507.2 m by 9.6 m turned 146.85°, the towers 30 m up.
         size: (429.02, 284.06, 30.00))

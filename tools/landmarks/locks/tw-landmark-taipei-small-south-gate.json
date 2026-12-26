@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-small-south-gate: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-landmark-taipei-small-south-gate" : {
-      "hash" : "ee52229cb9e81e20",
+      "hash" : "419030decec28b98",
       "triangles" : 3498
     },
     "tw-landmark-taipei-small-south-gate-far" : {
-      "hash" : "ffeee4d5eeedba06",
+      "hash" : "46bedbc38ddf085e",
       "triangles" : 1398
     }
   }

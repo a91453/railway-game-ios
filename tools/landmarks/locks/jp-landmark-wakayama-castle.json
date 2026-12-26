@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-landmark-wakayama-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-landmark-wakayama-castle" : {
-      "hash" : "404b0ca51d33c547",
+      "hash" : "69d8b670b934f69b",
       "triangles" : 4796
     },
     "jp-landmark-wakayama-castle-far" : {
-      "hash" : "2c6a2f106fb06b18",
+      "hash" : "e7c5751cb3508a7c",
       "triangles" : 1892
     }
   }

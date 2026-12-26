@@ -34,6 +34,7 @@ enum Map3DSuizenjiShrine {
             Map3DPalette.platform, Map3DPalette.rail, Map3DPalette.shopInterior, Map3DPalette.signBracket, Map3DPalette.slatGold,
             Map3DPalette.slateRoofTile, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.tunnelLining,
         ],
+        floodlit: [3, 9],
         encoded: encoded,
         // The small three-storey house 1.5 m east of its office.
         keeps: [(28.1, 3.6)],
@@ -113,6 +114,7 @@ enum Map3DSuizenjiTeahouse {
             Map3DPalette.portal, Map3DPalette.rail, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.steel,
             Map3DPalette.timber, Map3DPalette.trunk,
         ],
+        floodlit: [3],
         encoded: encoded,
         // The house 3 m south-west of it.
         keeps: [(-4.1, -11.5)],
@@ -148,6 +150,7 @@ enum Map3DSuizenjiNohStage {
             Map3DPalette.rail, Map3DPalette.shopInterior, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.steel,
             Map3DPalette.timber, Map3DPalette.trunk,
         ],
+        floodlit: [4, 10],
         encoded: encoded,
         // The house 2 m south of the dressing rooms.
         keeps: [(7.0, -11.1)],

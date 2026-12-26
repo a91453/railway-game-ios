@@ -36,6 +36,7 @@ enum Map3DHKQueenVictoriaStatue {
         // OSM node 3049050101 (historic=memorial, memorial=statue; no polygon).
         latitude: 22.2811047, longitude: 114.189378,
         palette: palette,
+        floodlit: [0, 1, 3],
         encoded: encoded,
         // Pedestal base 2.16 m east–west by 2.04 m north–south after -90° turn;
         // 4.94 m official height (2.49 m bronze + 2.45 m granite pedestal).
