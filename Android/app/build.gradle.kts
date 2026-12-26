@@ -556,25 +556,23 @@ tasks.withType<Test>().configureEach {
         repository.resolve(".github/workflows/android-release-aab.yml"),
         // Decision 1811: ClosedBetaPreflightTest checks brand patching and iOS product name parity.
         repository.resolve("tools/brand/apply_brand.py"),
-        repository.resolve("Sources/GamePresentation/MapUnlockCopy.swift"),
-        repository.resolve("Sources/GamePresentation/Translations/Japanese_T_Z.swift"),
         // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
         repository.resolve("RailwayGameApp/Resources/Licenses/MIT-notices.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
-        // Decision 1973: DataSourceCreditsParityTest compares Android's credits with iOS's.
-        fileTree(repository.resolve("Sources/GamePresentation")) { include("DataSourceCredits*.swift") },
+        // Decision 2265: the parity tests read the Swift sources the Kotlin ports follow.
+        fileTree(repository.resolve("Sources/GameCore")) { include("**/*.swift") },
+        fileTree(repository.resolve("Sources/GameCoreC")) { include("**/*.swift", "**/*.h", "**/*.c") },
+        fileTree(repository.resolve("Sources/GameCoreJNI")) { include("**/*.h", "**/*.c") },
+        fileTree(repository.resolve("Sources/Map3DTrackLayout")) { include("**/*.swift") },
+        fileTree(repository.resolve("Sources/GamePresentation")) { include("*.swift", "Translations/*.swift") },
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),
         rootDir.resolve("materials"),
-        repository.resolve("Sources/GamePresentation/Map3DStationCutaway.swift"),
-        repository.resolve("Sources/GamePresentation/Map3DMinquanWestStation.swift"),
         cutawayAssets.resolve("cutaway/minquan_west.bin"),
-        // Decision 1973: ChristmasSleighEngineTest reads the packed sleigh and iOS's rules for it.
+        // Decision 1973: ChristmasSleighEngineTest reads the packed sleigh.
         sleighAssets.resolve("sleigh/santa_sleigh.bin"),
-        repository.resolve("Sources/GamePresentation/SantaFlight.swift"),
-        repository.resolve("Sources/GamePresentation/Map3DReindeer.swift"),
         // Decision 1868: AudioEngineTest reads these.
         rootDir.resolve("audio/caf_to_wav.py"),
         repository.resolve("tools/audio/manifest.json"),
