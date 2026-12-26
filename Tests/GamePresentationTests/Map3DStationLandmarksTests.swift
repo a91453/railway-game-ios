@@ -50,6 +50,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-tokuyama", "jp-station-yufuin",
             // Decision 2224: JR Nobeoka Station (Map3DNobeokaStationTests).
             "jp-station-nobeoka-encross",
+            // Decision 2225: JR Sendai Station in Kagoshima (Map3DSendaiKyushuStationTests).
+            "jp-station-sendai", "jp-station-sendai-grounds",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
             "tw-station-kaohsiung-c11-love-pier",
             // Decision 2003: Kaohsiung Main Station's canopy (Map3DKaohsiungNewStationTests).
@@ -87,7 +89,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
         // Yilan's has none, and is clear of the game's as they are laid (decision 2222).
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
                        ["jp-station-maibara", "jp-station-tokuyama", "jp-station-nobeoka-encross", "tw-station-kaohsiung-c11-love-pier",
-                        "tw-station-yilan", "jp-station-yufuin"])
+                        "jp-station-sendai", "jp-station-sendai-grounds", "tw-station-yilan", "jp-station-yufuin"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
@@ -112,6 +114,12 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DNobeokaStation.registration.station?.railHeight, 1.9)
         XCTAssertEqual(Map3DNobeokaStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DNobeokaStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DSendaiKyushuStation.registration.station?.railHeight, 5.3)
+        XCTAssertEqual(Map3DSendaiKyushuStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DSendaiKyushuStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DSendaiKyushuStation.grounds.station?.railHeight, "its forecourts stay on the ground")
+        XCTAssertEqual(Map3DSendaiKyushuStation.grounds.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DSendaiKyushuStation.grounds.station?.maxShift, 0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
@@ -146,7 +154,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
             "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso", "jp-station-maibara",
-            "jp-station-tokuyama", "jp-station-yufuin", "jp-station-nobeoka-encross",
+            "jp-station-tokuyama", "jp-station-yufuin", "jp-station-nobeoka-encross", "jp-station-sendai",
+            "jp-station-sendai-grounds",
             "tw-station-kaohsiung-c11-love-pier",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
@@ -822,6 +831,47 @@ final class Map3DStationLandmarksTests: XCTestCase {
                 let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
                 XCTAssertTrue(buildings.notice.contains("plateau-45203-nobeoka-shi-2023"), "\(language): PLATEAU Nobeoka 2023 credit")
                 XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-45203-nobeoka-shi-2023" })
+            }
+        }
+    }
+
+    /// Decision 2225: JR Sendai Station in Kagoshima on the Kyushu
+    /// Shinkansen, whose rails the game lays 8.33 m over the ground, not
+    /// 3.80 m: its building goes up with them, its Shinkansen platforms at
+    /// the trains' doors; its forecourts and the platforms on the ground
+    /// stay as they were built, and what stands on those still reaches them.
+    func testSendaiStandsOverTheKyushuShinkansen() throws {
+        let landmark = Map3DSendaiKyushuStation.registration, grounds = Map3DSendaiKyushuStation.grounds
+        try verifyStationLandmark(landmark, stationName: "川內", bundles: [[KyushuShinkansenTests.id]]) { session, builder, place in
+            XCTAssertLessThan(place.share, 0.02, "its platforms' edges only")
+            let rails = try XCTUnwrap(place.rails)
+            XCTAssertEqual(rails.drawn, 9.83, accuracy: 0.1)
+            let up = rails.drawn - rails.model
+            for full in [true, false] {
+                let model = landmark.model(full: full)
+                for (built, drawn) in zip(model.vertices, place.stood(model).vertices) {
+                    if built.z >= rails.model { XCTAssertEqual(drawn.y - place.ground, built.z + up, accuracy: 0.001) }
+                    if built.z <= rails.model / 2 { XCTAssertEqual(drawn.y - place.ground, built.z, accuracy: 0.001) }
+                }
+            }
+            var probe = builder
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+            let low = probe.stationLandmarkPlace(grounds, snapshot: session.world.railwaySnapshot(), frame: frame)
+            print("DECISION-2225 grounds: ground \(low.ground) m, cut \(low.intrusion) m² (\(low.share * 100) %), building cut \(place.intrusion) m² (\(place.share * 100) %)")
+            XCTAssertTrue(low.stands)
+            XCTAssertNil(low.rails)
+            XCTAssertEqual(low.ground + grounds.sink, place.ground + landmark.sink, accuracy: 0.001, "one ground under both")
+            XCTAssertLessThan(hypot(low.centre.x - place.centre.x, low.centre.z - place.centre.z), 0.01)
+            XCTAssertLessThan(low.share, 0.01)
+            // The game's own platforms neither float nor sink where they are
+            // laid without it (the placement audit's R1 and R2).
+            let stop = try XCTUnwrap(session.world.stations.first { $0.name == "川內" })
+            let audit = Map3DPlacementAuditTests.platforms(of: stop.id, at: stop.point, world: session.world, session: session,
+                                                           snapshot: session.world.railwaySnapshot())
+            XCTAssertFalse(audit.floating || audit.buried, "\(audit)")
+            let model = grounds.model(full: true)
+            for (built, drawn) in zip(model.vertices, low.stood(model).vertices) {
+                XCTAssertEqual(drawn.y - low.ground, built.z, accuracy: 0.001)
             }
         }
     }
