@@ -1,0 +1,2 @@
+en: The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.
+zh: 車站紀念章護照多了「街區美食」：看沿線車站的街區與在地美食，還有每條路線的徽章進度。

@@ -286,14 +286,27 @@ public enum StationStampPassport {
 
     /// How the passport lists its stamps (decision 353, the reference's
     /// two tabs, `时间` and `城市`, in `voyager-collection.js`): pages in
-    /// the order collected, or a list by county or city.
+    /// the order collected, or a list by county or city; and (decision 2261)
+    /// the districts along the lines with their local food.
     public enum Arrangement: String, CaseIterable, Hashable, Sendable {
-        case date, county
+        case date, county, districts
+
+        /// The one a passport opens at: the districts while it has no stamp,
+        /// which show a new player what there is to collect.
+        public static func first(stamps: Int) -> Arrangement {
+            stamps == 0 ? .districts : .date
+        }
 
         public func title(in language: DisplayLanguage) -> String {
             switch self {
             case .date: language.text("By date", "依時間")
             case .county: language.text("By county", "依縣市")
+            case .districts:
+                switch language {
+                case .english: "Districts"
+                case .traditionalChinese: "街區美食"
+                case .japanese: "沿線グルメ"
+                }
             }
         }
     }

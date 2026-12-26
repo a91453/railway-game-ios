@@ -9,7 +9,7 @@
 //
 // `StationStamps` (decision 348) stays the record of which stations were
 // served, and `StationPassportJournalSpec` (decision 2066) of how a stamp
-// looks. No screen reads this yet.
+// looks. `StationDistrictJournalPresenter` (decision 2261) shows this one.
 //
 // Android has the same in `DistrictStationPassportJournalSpec.kt`: change the
 // two together.

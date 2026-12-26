@@ -7,7 +7,9 @@ import SwiftUI
 /// (``StationStampPassport/layout(_:)``), with the date it was collected.
 /// Opened from the achievements; since decision 353 also listed by
 /// county or city; since decision 1098 also includes a collapsible
-/// scenic rail Exploration Missions section (``ExplorationBounty``).
+/// scenic rail Exploration Missions section (``ExplorationBounty``);
+/// since decision 2261 also the districts along the lines with their
+/// local food (``StationDistrictJournalPresenter``).
 struct StationStampPassportView: View {
     let language: DisplayLanguage
     let records: StationStampRecords
@@ -30,12 +32,26 @@ struct StationStampPassportView: View {
     @State private var showsMissions = false
     /// Decision 1098: whether non-featured regions' missions are expanded inside the card.
     @State private var showsOtherRegions = false
+    /// Decision 2261: the districts' pages, `nil` until their file is read.
+    @State private var journal: StationPassportJournalStore.Opened?
 
     var body: some View {
         let pages = StationStampPassport.pages(records.stamps)
         let missions = ExplorationBounty.evaluate(world: world, records: records)
         VStack(spacing: 12) {
-            if pages.isEmpty {
+            Picker(selection: $arrangement) {
+                ForEach(StationStampPassport.Arrangement.allCases, id: \.self) { choice in
+                    Text(verbatim: choice.title(in: language)).tag(choice)
+                }
+            } label: {
+                Text(verbatim: language.text("Show", "顯示"))
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .accessibilityIdentifier("stamps.arrangement")
+            switch arrangement {
+            case .date where pages.isEmpty:
                 ScrollView {
                     VStack(spacing: 16) {
                         Text(verbatim: StationStampPassport.empty(in: language))
@@ -50,34 +66,24 @@ struct StationStampPassportView: View {
                     }
                     .padding(.bottom, 12)
                 }
-            } else {
-                Picker(selection: $arrangement) {
-                    ForEach(StationStampPassport.Arrangement.allCases, id: \.self) { choice in
-                        Text(verbatim: choice.title(in: language)).tag(choice)
+            case .date:
+                TabView {
+                    ForEach(pages.indices, id: \.self) { index in
+                        StationStampPage(stamps: pages[index], number: index + 1, language: language)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 36)
                     }
-                } label: {
-                    Text(verbatim: language.text("Show", "顯示"))
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .accessibilityIdentifier("stamps.arrangement")
-                switch arrangement {
-                case .date:
-                    TabView {
-                        ForEach(pages.indices, id: \.self) { index in
-                            StationStampPage(stamps: pages[index], number: index + 1, language: language)
-                                .padding(.horizontal, 20)
-                                .padding(.bottom, 36)
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: pages.count > 1 ? .always : .never))
-                    .indexViewStyle(.page(backgroundDisplayMode: .always))
-                case .county:
-                    countyList
-                }
+                .tabViewStyle(.page(indexDisplayMode: pages.count > 1 ? .always : .never))
+                .indexViewStyle(.page(backgroundDisplayMode: .always))
                 explorationMissionsCard(missions: missions, maxListHeight: 260)
                     .padding(.horizontal, 16)
+            case .county:
+                countyList
+                explorationMissionsCard(missions: missions, maxListHeight: 260)
+                    .padding(.horizontal, 16)
+            case .districts:
+                districtList(missions: missions)
             }
             Text(verbatim: StationStampPassport.footer(in: language))
                 .font(.footnote)
@@ -93,6 +99,14 @@ struct StationStampPassportView: View {
             if records.stamps.isEmpty {
                 showsMissions = true
             }
+            arrangement = .first(stamps: records.count)
+        }
+        .onChange(of: arrangement) {
+            // The missions, open for a new player, leave the counties no room.
+            if arrangement == .county, records.stamps.isEmpty { showsMissions = false }
+        }
+        .task(id: records.count) {
+            journal = await StationPassportJournalStore.open(beside: records)
         }
         .task(id: railways == nil) {
             guard let railways else { return }
@@ -193,6 +207,26 @@ struct StationStampPassportView: View {
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stamps.exploration.section")
+    }
+
+    /// Decision 2261: the districts' pages, the missions after them.
+    @ViewBuilder
+    private func districtList(missions: [ExplorationBountyProgress]) -> some View {
+        if let journal {
+            let home = StationDistrictJournalPresenter.homeRegion(world: world, stamps: records.stamps)
+            ScrollView {
+                VStack(spacing: 16) {
+                    StationDistrictJournalList(journal: journal, home: home, language: language)
+                    explorationMissionsCard(missions: missions, maxListHeight: nil)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+            }
+        } else {
+            Spacer()
+            ProgressView()
+            Spacer()
+        }
     }
 
     /// Decision 353: each county or city with a real station, how many of
@@ -392,5 +426,191 @@ private struct ExplorationMissionRow: View {
         .background(Theme.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("stamps.exploration.mission.\(progress.id)")
+    }
+}
+
+/// Decision 2261: a region's lines, each with its badge's progress and its
+/// stations' cards; a line folds away with a tap.
+private struct StationDistrictJournalList: View {
+    let journal: StationPassportJournalStore.Opened
+    let home: PassportRegionCode?
+    let language: DisplayLanguage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var region: PassportRegionCode
+    @State private var folded: Set<String> = []
+
+    init(journal: StationPassportJournalStore.Opened, home: PassportRegionCode?, language: DisplayLanguage) {
+        self.journal = journal
+        self.home = home
+        self.language = language
+        _region = State(initialValue: StationDistrictJournalPresenter.firstRegion(home: home))
+    }
+
+    var body: some View {
+        let shown = StationDistrictJournalPresenter(payload: journal.payload, region: region, language: language)
+        LazyVStack(alignment: .leading, spacing: 12) {
+            if let notice = journal.notice {
+                Label {
+                    Text(verbatim: StationDistrictJournalPresenter.text(of: notice, in: language))
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.warning)
+                .accessibilityIdentifier("stamps.districts.notice")
+            }
+            if let note = StationDistrictJournalPresenter.elsewhereNote(home: home, in: language) {
+                Text(verbatim: note)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityIdentifier("stamps.districts.elsewhere")
+            }
+            if StationDistrictJournalPresenter.regions.count > 1 {
+                Picker(selection: $region) {
+                    ForEach(StationDistrictJournalPresenter.regions, id: \.self) { choice in
+                        Text(verbatim: StationDistrictJournalPresenter.title(of: choice, in: language)).tag(choice)
+                    }
+                } label: {
+                    Text(verbatim: language.text("Show", "顯示"))
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("stamps.districts.region")
+            }
+            Text(verbatim: shown.summary)
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityIdentifier("stamps.districts.summary")
+            ForEach(shown.lines) { line in
+                VStack(alignment: .leading, spacing: 8) {
+                    StationDistrictLineHeader(line: line, isFolded: folded.contains(line.id), language: language) {
+                        withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                            folded.formSymmetricDifference([line.id])
+                        }
+                    }
+                    if !folded.contains(line.id) {
+                        ForEach(line.cards) { card in
+                            StationDistrictCard(card: card)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+}
+
+/// A line's name, how far its badge is, and the fold.
+private struct StationDistrictLineHeader: View {
+    let line: StationDistrictJournalPresenter.Line
+    let isFolded: Bool
+    let language: DisplayLanguage
+    let toggle: () -> Void
+
+    var body: some View {
+        let tint = line.isEarned ? Theme.success : Theme.primary
+        Button(action: toggle) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: line.isEarned ? "rosette" : "tram.fill")
+                        .foregroundStyle(tint)
+                    Text(verbatim: line.name)
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer(minLength: 4)
+                    Image(systemName: isFolded ? "chevron.down" : "chevron.up")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                ProgressView(value: line.fraction)
+                    .tint(tint)
+                Text(verbatim: line.progress)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(line.isEarned ? Theme.success : Theme.textSecondary)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: line.accessibilityLabel))
+        .accessibilityValue(Text(verbatim: isFolded ? language.text("Collapsed", "已收合") : language.text("Expanded", "已展開")))
+        .accessibilityIdentifier("stamps.districts.line.\(line.id)")
+    }
+}
+
+/// A station's card: its steps, its district and food, and how to get on.
+private struct StationDistrictCard: View {
+    let card: StationDistrictJournalPresenter.Card
+
+    var body: some View {
+        let tint = card.isComplete ? Theme.success : card.stage == .locked ? Theme.textSecondary : Theme.primary
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: card.symbolName)
+                    .foregroundStyle(tint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: card.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: card.lineName)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 4)
+                Text(verbatim: card.stateTitle)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Theme.chip, in: Capsule())
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { steps }
+                VStack(alignment: .leading, spacing: 4) { steps }
+            }
+            Text(verbatim: card.place)
+                .font(.footnote)
+                .foregroundStyle(Theme.textPrimary)
+            Label {
+                Text(verbatim: card.food)
+            } icon: {
+                Image(systemName: "fork.knife")
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.textPrimary)
+            if let story = card.foodStory {
+                Text(verbatim: story)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if let clue = card.clue {
+                Label {
+                    Text(verbatim: clue)
+                } icon: {
+                    Image(systemName: "lightbulb.fill")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 1))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: card.accessibilityLabel))
+        .accessibilityIdentifier("stamps.districts.station.\(card.id)")
+    }
+
+    private var steps: some View {
+        ForEach(card.steps) { step in
+            Label {
+                Text(verbatim: step.title)
+            } icon: {
+                Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")
+            }
+            .font(.caption)
+            .foregroundStyle(step.isDone ? Theme.success : Theme.textSecondary)
+        }
     }
 }

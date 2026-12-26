@@ -306,9 +306,38 @@ final class StationStampTests: XCTestCase {
         XCTAssertEqual(Set(StationStampCounties.names.map(\.chinese)), Set(ModeShiftCounties.shares.keys))
     }
 
-    func testThePassportSortsByDateOrCounty() {
-        XCTAssertEqual(StationStampPassport.Arrangement.allCases, [.date, .county])
+    func testThePassportSortsByDateOrCountyOrDistrict() {
+        XCTAssertEqual(StationStampPassport.Arrangement.allCases, [.date, .county, .districts])
         XCTAssertEqual(StationStampPassport.Arrangement.date.title(in: .traditionalChinese), "依時間")
         XCTAssertEqual(StationStampPassport.Arrangement.county.title(in: .english), "By county")
+        XCTAssertEqual(DisplayLanguage.allCases.map { StationStampPassport.Arrangement.districts.title(in: $0) }, ["Districts", "街區美食", "沿線グルメ"])
+        // Decision 2261: with no stamp it opens at what there is to collect.
+        XCTAssertEqual(StationStampPassport.Arrangement.first(stamps: 0), .districts)
+        XCTAssertEqual(StationStampPassport.Arrangement.first(stamps: 1), .date)
+    }
+
+    // MARK: - Decision 2261: a ride to a real station
+
+    /// A whole ride to the game's station that is 台北 opens its food; one to
+    /// a station that is no real one, or half a ride, nothing.
+    @MainActor
+    func testARideToARealStationUnlocksItsFood() throws {
+        let (session, real, numbered) = try taipeiGame()
+        let railways = try XCTUnwrap(session.railways)
+        func ride(from start: Station, to end: Station, view: Map3DFollow.View) throws -> PassportRideLegTracker.Arrival {
+            var tracker = PassportRideLegTracker()
+            let train = TrainID(rawValue: 1)
+            let far = PlanPoint(x: end.point.x + 64 * 900, y: end.point.y)
+            _ = tracker.observe(.init(train: train, view: view, stop: .init(station: start.id, point: far, doorsOpened: true), atEpochSec: 100))
+            _ = tracker.observe(.init(train: train, view: view, stop: nil, atEpochSec: 130))
+            return try XCTUnwrap(tracker.observe(.init(train: train, view: view, stop: .init(station: end.id, point: end.point, doorsOpened: true), atEpochSec: 190)))
+        }
+        let empty = PassportJournalSavePayload()
+        let whole = PassportRideLegTracker.record(try ride(from: numbered, to: real, view: .window), in: session.world, railways: railways, to: empty)
+        XCTAssertEqual(whole.records, [PassportJournalRecord(entryID: "tw:station:taipei", openedAtEpochSec: 190, foodAtEpochSec: 190, colorAtEpochSec: nil)])
+        let outside = PassportRideLegTracker.record(try ride(from: numbered, to: real, view: .side), in: session.world, railways: railways, to: empty)
+        XCTAssertEqual(outside, empty)
+        let nowhere = PassportRideLegTracker.record(try ride(from: real, to: numbered, view: .cab), in: session.world, railways: railways, to: empty)
+        XCTAssertEqual(nowhere, empty)
     }
 }

@@ -1,0 +1,7 @@
+en: The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.
+zh: 車站紀念章護照多了「街區美食」：看沿線車站的街區與在地美食，還有每條路線的徽章進度。
+decision: 2261
+branch: feat/2261-passport-journal-ui
+save version: 不動（131）
+golden schema: 不動（79）
+files: Sources/GamePresentation/StationDistrictJournalPresenter.swift, Sources/GamePresentation/StationPassportJournalStore+Stamps.swift, Sources/GamePresentation/PassportRideLegTracker.swift, Sources/GamePresentation/StationStamps.swift, RailwayGameApp/Views/StationStampPassportView.swift
