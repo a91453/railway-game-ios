@@ -699,11 +699,15 @@ public struct RealBranchLine: Hashable, Sendable {
         // Decision 1147: the Nippo Line's Nobeoka, south of Oita, where
         // the Hyuga's four sets stand overnight and start their day: its
         // three platform tracks (2 面 3 線, the timetable study's §B3) and
-        // the sidings beside them, five loops off the main track laid as
-        // every single track's station is (``RealLineLaying/endStationSides(of:name:loops:layout:)``),
-        // a third level on the right for the fifth; a single track's
-        // station has two levels either side, four loops, and the
-        // timetable stands six trains there at once.
+        // the sidings beside them, five loops off the main track; a single
+        // track's station has two levels either side, four loops, and the
+        // timetable stands six trains there at once. Decision 2224: as the
+        // real ones lie (OpenStreetMap), the main track track 2: track 1
+        // beside it on the right going down to Miyazaki, west, along the
+        // station building's platform; track 3 across the island on the
+        // left, and the sidings beyond it, where the real yard is. Laid
+        // evenly either side, two ran through the station building and the
+        // hall at its front (``Map3DNobeokaStation``).
         // Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): the Kitakyushu
         // Monorail's Kokura, an island between two beams that run into
         // Kokura Station's fourth floor (``Map3DKokuraStation``): the
@@ -717,7 +721,7 @@ public struct RealBranchLine: Hashable, Sendable {
         }
         if system == "jrkyushu", network == "NS", end, name == "延岡" {
             let offset = RealWorldDemo.groundLoopOffset
-            return [(offset, 1, false), (-offset, 1, false), (2 * offset, 2, false), (-2 * offset, 2, false), (3 * offset, 3, false)]
+            return [(-island, 1, false), (between, 1, false)] + (1...3).map { (-island - Double($0) * offset, $0 + 1, false) }
         }
         guard system == "kyushushinkansen" else { return nil }
         if network == "NK" {

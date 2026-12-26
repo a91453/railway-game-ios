@@ -185,6 +185,7 @@ Profit is this line's fares less its own running costs, before interest, buildin
 Project PLATEAU: Kitakyushu City (2020)	Project PLATEAU：北九州市（2020）
 Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
 Project PLATEAU: Kyoto City (2025)	Project PLATEAU：京都市（2025）
+Project PLATEAU: Nobeoka City (2023)	Project PLATEAU：延岡市（2023）
 Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Shunan City (2024)	Project PLATEAU：周南市（2024）
