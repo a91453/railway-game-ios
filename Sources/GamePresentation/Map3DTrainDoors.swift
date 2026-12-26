@@ -259,6 +259,9 @@ public enum Map3DTrainDoors {
         // Decision 2239: Hong Kong's urban line train.
         add(Map3DMTRUrbanLine.key, meshes: ["head": "mtr-urban-line-cab", "car": "mtr-urban-line-car",
                                             "panto": "mtr-urban-line-pantograph", "tail": "mtr-urban-line-cab"], turning: back)
+        // Decision 2245: the Taipei Metro's C381.
+        add("metroC381", meshes: ["head": "c381-cab", "tail": "c381-cab", "car": "c381-car", "centre": "c381-centre"],
+            turning: ["tail"])
         // Decision 2251: Hong Kong's East Rail line train, its last
         // pantograph car turned round too.
         add(Map3DMTREastRailLine.key, meshes: ["head": "mtr-east-rail-line-cab", "car": "mtr-east-rail-line-car",

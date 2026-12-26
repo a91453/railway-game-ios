@@ -1,0 +1,2 @@
+en: The Taipei Metro C381 has a new 3D model, and all four pairs of doors on each side now slide open at platforms.
+zh: 台北捷運 C381 換上新的 3D 模型，每側四對車門到站會滑開，車窗也凹進側牆。
