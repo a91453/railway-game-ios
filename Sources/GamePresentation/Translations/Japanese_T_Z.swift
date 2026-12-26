@@ -115,6 +115,7 @@ Take this line's trains off first to change it back to passengers.	旅客路線�
 Take up this road	この道路を撤去
 Take visitors to a sight and build beside it.	観光客を名所へ運び、その近くに建設します。
 Take {0} off {1}? It finishes the trip it is on; it stays yours, off the line, and no longer costs the line its keep.	{0}を{1}から外しますか？今の便は走り終えます。列車はあなたのもののまま路線外になり、この路線の維持費はかからなくなります。
+Taken seat	着席中
 Takeo Onsen	武雄温泉
 Takeo-Onsen Station on Kyushu's map now has its elevated Shinkansen and red-brick Romon-guchi station hall.	九州マップの武雄温泉駅に、西九州新幹線の高架駅舎と北口・楼門口の赤レンガ外観が加わりました。
 Takeo-Onsen Station on the Japan map now has its Nishi-Kyushu Shinkansen viaduct hall and north-side red-brick gate.	九州の武雄温泉駅が、西九州新幹線の高架駅舎と北口の赤れんが楼門風駅舎になりました。
@@ -1547,6 +1548,7 @@ Your own metro stations can have platform screen doors on the 3D map: pick full-
 Your request was sent. Regions open automatically once it's approved. Until then, play as usual.	購入のリクエストを送りました。承認されると自動で開放されます。それまではこれまでどおり遊べます。
 Your route	自社路線
 Your saves are in your iCloud (synced {0}), so you can go on playing on your other iPhone or iPad.	セーブデータはiCloudにあります（{0}に同期）。他のiPhoneやiPadでも続きを遊べます。
+Your seat	あなたの席
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営

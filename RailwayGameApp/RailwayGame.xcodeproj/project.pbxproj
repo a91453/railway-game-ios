@@ -291,6 +291,7 @@
 		B66C11081A6C43C87B222D37 /* TourismPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BDC97F7CE4B4CD1486F8245 /* TourismPanel.swift */; };
 		B76DCD14C8E6638E9C47BD1E /* QAProcessTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 321459506AA65077E82C1EE0 /* QAProcessTelemetry.swift */; };
 		B8177FC64F19B52B124B4256 /* env-bird-04.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 4A53C6CD634DE0EAA674DB05 /* env-bird-04.m4a */; };
+		B833904C57F2BA076D8C9249 /* SeatPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFD1F87FE19B6489C3AB6D8 /* SeatPickerSheet.swift */; };
 		B8B325969899BBA81E72BD3B /* MonthlyReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC0DA778E9B720DF0A4177A /* MonthlyReport.swift */; };
 		BA06C7F655DD32316C62FB3B /* run-motor-power-09.caf in Resources */ = {isa = PBXBuildFile; fileRef = DF4ECEF39653EB84A83986DA /* run-motor-power-09.caf */; };
 		BB5F13C5775274242DF7E68C /* PostcardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEAD664FAAE1ADFB437DDCA2 /* PostcardView.swift */; };
@@ -734,6 +735,7 @@
 		BE5F9CA2A582C25F505C6761 /* ntalrt_times.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ntalrt_times.json; sourceTree = "<group>"; };
 		BEB483D5847D06BCBC26230C /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		BF99D3AA87D898A7B9F0A295 /* FeedbackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackViews.swift; sourceTree = "<group>"; };
+		BFFD1F87FE19B6489C3AB6D8 /* SeatPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatPickerSheet.swift; sourceTree = "<group>"; };
 		C02012D8840DFEC5FEBCB494 /* LessonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonUITests.swift; sourceTree = "<group>"; };
 		C08B430E6B57DEDAF0C1964E /* EconomyPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EconomyPanel.swift; sourceTree = "<group>"; };
 		C08BDAD17AE71940CF931C07 /* taiwan_land_price.dat */ = {isa = PBXFileReference; path = taiwan_land_price.dat; sourceTree = "<group>"; };
@@ -886,6 +888,7 @@
 				4F9A3E00736ED2F139B7EBF4 /* Map3DStopBar.swift */,
 				B68F4584863C556480BEEDE8 /* Map3DTrainFeed.swift */,
 				C237440FA730949DCE15107E /* Map3DViewRepresentable.swift */,
+				BFFD1F87FE19B6489C3AB6D8 /* SeatPickerSheet.swift */,
 				0CB59798A068C5D184EA4D58 /* TrainShowcaseScreen.swift */,
 			);
 			path = Map3D;
@@ -1882,6 +1885,7 @@
 				7620F6925D1B67C07C540F42 /* RegionStyle.swift in Sources */,
 				7B2C7C245265CD7529B9371B /* RollingStockCatalogView.swift in Sources */,
 				9C967885AEABC53789FB4165 /* RouteStrip.swift in Sources */,
+				B833904C57F2BA076D8C9249 /* SeatPickerSheet.swift in Sources */,
 				A3960BFF1A41CEBA47C4ADE1 /* SettingsView.swift in Sources */,
 				9EA1EEFC5B90497C518B4A03 /* SharedNetworkViews.swift in Sources */,
 				AF80C7D3AA57530427081DFF /* StartView.swift in Sources */,

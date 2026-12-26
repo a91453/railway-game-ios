@@ -147,7 +147,8 @@ final class Map3DTrainFeed {
     private var manualDriveSpeedMPS: Float?
     /// Decision 1966: the followed train's top speed, m/s, and at 1× its
     /// speed by its own running curve, read with the tick.
-    private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?)?
+    /// Decision 2258: and its seats.
+    private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?, seats: Map3DWindowSeatConsist?)?
     /// Decision 1971: the marker posts beside the followed train's track.
     private var opticalFlow = Map3DOpticalFlow()
     private var isCabAudio = false
@@ -199,7 +200,8 @@ final class Map3DTrainFeed {
         manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
         followedReading = followedTrain.flatMap { world.train(id: $0) }.map { train in
             (train.id, Float(train.performance.topSpeed) / 3.6,
-             world.clock.speed == .x1 ? Float(world.trainSpeedKMH(of: train.id)) / 3.6 : nil)
+             world.clock.speed == .x1 ? Float(world.trainSpeedKMH(of: train.id)) / 3.6 : nil,
+             Map3DWindowSeatConsist(train: train, in: world))
         }
         isCabAudio = session.isCabView
         if cutawaySession !== session { cutawayReading = nil }
@@ -346,6 +348,7 @@ final class Map3DTrainFeed {
         if let followedTrain, let head = frame.heads.firstIndex(where: { $0.train == followedTrain }) {
             if let reading = followedReading, reading.train == followedTrain {
                 frame.heads[head].maxSpeed = reading.maxSpeed
+                frame.heads[head].seats = reading.seats
                 if let speed = reading.speed, frame.heads[head].speed > 0 { frame.heads[head].speed = speed }
             }
             if driven?.track.train == followedTrain, let live = cutawaySession?.manualDriveLiveSpeedKMH {

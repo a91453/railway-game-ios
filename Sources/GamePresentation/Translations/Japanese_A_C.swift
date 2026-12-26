@@ -521,6 +521,7 @@ Beimen station of the Alishan Forest Railway has its own historic timber buildin
 Beipu Old Street	北埔老街
 Beitou Hot Springs	北投温泉
 Below ICAO C	ICAOコードC未満
+Best Free Seat	おすすめの空席
 Best day's riders	1日最多利用者
 Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
 Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
@@ -773,6 +774,7 @@ Cape Hado	波戸岬
 Cape Nagasakibana	長崎鼻
 Cape Sata	佐多岬
 Cape Toi	都井岬
+Car {0}	{0}号車
 Care centre	医療介護センター
 Career Goal Reached	経営目標を達成しました
 Career goal	経営目標
@@ -854,6 +856,7 @@ Chiran Samurai Residences	知覧武家屋敷
 Chishang Brown Avenue	池上伯朗大道
 Choose Draw to lay a road. Tap one of your roads to take it up.	「描く」に切り替えると道路を敷けます。自分で敷いた道路をタップすると撤去できます。
 Choose a Destination	目的地を選択
+Choose a Seat	窓側の席を選ぶ
 Choose a Station	駅を選択
 Choose a route for a leg of this service.	この停車パターンの区間の経路を選んでください。
 Choose a station	駅を選択

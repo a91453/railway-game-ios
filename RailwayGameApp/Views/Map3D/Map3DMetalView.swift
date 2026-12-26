@@ -1979,7 +1979,7 @@ final class Map3DMetalView: MTKView {
         // Decision 1142: the window view turned to the other side flies
         // there as a change of view does.
         if current.view == follow.view, current.lookScale == follow.lookScale, current.windowSide == follow.windowSide,
-           current.lowCab == follow.lowCab {
+           current.windowSeat == follow.windowSeat, current.lowCab == follow.lowCab {
             // Decision 403 (續): from the station, flying on to the next
             // stop's platform; staying on the one it left until it is
             // well past, and on one the train is still running to while
@@ -1995,6 +1995,7 @@ final class Map3DMetalView: MTKView {
         following?.lookScale = follow.lookScale
         following?.windowSide = follow.windowSide
         following?.lowCab = follow.lowCab
+        following?.windowSeat = follow.windowSeat
         flying = (Map3DFlight(from: camera, began: CACurrentMediaTime(), rule: rule), nil)
     }
 

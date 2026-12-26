@@ -64,6 +64,7 @@ Deep Navy	ディープネイビー
 Deep tunnel (−3)	大深度トンネル（−3）
 Default	標準
 Default (35°)	標準（35°）
+Default Window	いつもの車窓に戻す
 Dejima	出島
 Delay	遅延
 Delay on	遅延の発生先
@@ -213,8 +214,8 @@ Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	
 Draws visitors who ride your trains to it and leave offerings.	参拝客があなたの列車で訪れ、お供えをします。
 Drive	運転
 Drive Again	もう一度運転
-Drive a train by hand, or follow one on the 3D map.	列車を自分で運転するか、3Dマップで列車を追いかけましょう。
 Drive Another Trip	もう一度走る
+Drive a train by hand, or follow one on the 3D map.	列車を自分で運転するか、3Dマップで列車を追いかけましょう。
 Drive several stops in a row and get a grade for the whole trip.	何駅も続けて運転し、全体の評価を受けます。
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
 Driven without ATS-P: no better than A.	ATS-Pなしで走った区間があるため、最高でA。
@@ -546,6 +547,7 @@ Free play has no fares or running costs, and you set each station's ridership. B
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
 Free region: {0}. Other regions need {1}.	無料地域：{0}。ほかの地域には「{1}」が必要です。
+Free seat	空席
 Freezes and exits recorded on this device:	この端末で記録されたフリーズと終了：
 Freezes that day by length: {0}.	その日のフリーズ（長さ別）：{0}。
 Freight	貨物
@@ -574,6 +576,7 @@ From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏�
 From {0} · {1}	{0}から · {1}
 From {0}{1}. Tap where it ends, or drag there from the start.	{0}{1}から。終点をタップするか、始点からドラッグしてください。
 Front	先頭
+Front of the train	列車の前方
 Froze {0} at {1}	{1}に{0}フリーズ
 Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%下がります。
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
@@ -757,8 +760,8 @@ Haowangjiao	好望角
 Harajiri Falls	原尻の滝
 Harazuru Onsen	原鶴温泉
 Harbour	港
-Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
 Hard braking	急ブレーキ
+Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔

@@ -78,6 +78,7 @@ Photo Mode	撮影モード
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
+Pick a car and a window seat to look out from.	車両と窓側の席を選んで、そこから車窓を眺めます。
 Pick a different track to join.	別の線路につないでください。
 Pick a seed	シードを指定
 Pick a spot in the town. The ring shows who lives within a walk.	町の中の場所を選びましょう。円の中は、駅まで歩いて行ける範囲に住む人です。
@@ -628,8 +629,10 @@ School · about {0} {1} ride here today, in the morning and home after school	�
 Scores come after the line's first full day of running.	評価は路線の運行開始から丸1日たつと表示されます。
 Screen Pace Test	画面描画テスト
 Screen pace test on {0}:	{0}の画面ペーステスト：
+Sea and sunset side	海と夕日側
 Sea bridge	海上橋
 Sea bridge at grade	地平の海上橋
+Sea side	海側
 Seafoam Green	シーフォームグリーン
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
@@ -1172,6 +1175,7 @@ Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-b
 Sun Yat-sen Memorial Hall	国父紀念館
 Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
+Sunset side	夕日側
 Support	サポート・お問い合わせ
 Surface	地平
 Surroundings	周辺と土地
