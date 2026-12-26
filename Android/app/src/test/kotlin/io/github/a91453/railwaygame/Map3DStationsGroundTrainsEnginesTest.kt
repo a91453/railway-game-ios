@@ -187,8 +187,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
-                raw = "4ccf8e504f7f4ab6926cda67fa4d9514b0da95fce9473f066b075c5f915ac128",
-                bare = "cc33a8db596d590851784798e8c40cf58a8a9fab97cbbb52fa3c95b5462607a1",
+                raw = "2c949bf429d371cd4a6a41d232dbd9d5a46b0ab48f43fee7732fc8ef9f408a2f",
+                bare = "3c98b050736c836358f9e71bee5abe7aea2de9d34ebf553d558c89c249e86989",
             ),
         )
         for (lock in locks) {
@@ -1269,6 +1269,54 @@ class Map3DStationsGroundTrainsEnginesTest {
         rt.add(culledFrame, second = 3900.0, day = day, dayBefore = day, models = pack, eye = Point(0f, 50f, 50_000f), sight = farSight)
         assertTrue(culledFrame.instances.isEmpty())
         assertTrue(culledFrame.passingTargets.isEmpty())
+    }
+
+    @Test
+    fun realTrainsStretchesCoversStraightSpanAcrossRegion() {
+        // Decision 2244: a long straight segment between two far endpoints
+        // (> 1 window apart) crossing the region still emits the crossed windows.
+        val frame = WorldFrame.of(
+            requireNotNull(GeoAnchor.create(latitude = 241_500_000L, longitude = 1_206_500_000L)),
+            CatalogWorldBounds(262_144L, 262_144L),
+        )
+        val a = Coordinate(24.02, 120.65)
+        val b = Coordinate(24.28, 120.65)
+        val shape = requireNotNull(RealLineShape.of(listOf(a, b)))
+        assertTrue(shape.cumulativeKm.last() > 20.0)
+        val opLine = OperationLine(
+            id = "THSR",
+            name = "THSR",
+            peakHeadwaySec = 600,
+            offpeakHeadwaySec = 600,
+            stations = listOf(
+                OperationStation("South", a.latitude, a.longitude),
+                OperationStation("North", b.latitude, b.longitude),
+            ),
+            segmentRunSec = listOf(600),
+            shape = listOf(a, b),
+        )
+        val run = requireNotNull(
+            RealTrainRun.of(
+                listOf(
+                    RealTrainRun.Stop(0.0, 3600, 3600),
+                    RealTrainRun.Stop(shape.lengthKm, 4200, 4200),
+                ),
+            ),
+        )
+        val line = RealTrainTraffic.Line(
+            system = "thsr",
+            line = opLine,
+            color = RGB(240, 100, 0),
+            shape = shape,
+            stationKm = listOf(0.0, shape.lengthKm),
+            ringKm = null,
+            schedule = RealTrainTraffic.Schedule.Daily(RealTrainTraffic.Runs.numbered(listOf(run), listOf("101"))),
+        )
+        val mid = frame.worldPosition(24.15, 120.65)
+        val region = WorldRegion(mid.x - 1_000.0, mid.y - 1_000.0, mid.x + 1_000.0, mid.y + 1_000.0)
+        val stretches = Map3DRealTrainsEngine.stretches(line, frame, region)
+        assertTrue("Expected crossed windows for long straight segment", stretches.isNotEmpty())
+        assertTrue(stretches.any { it.core.start >= 8.0 && it.core.endInclusive <= 24.0 })
     }
 
     // endregion
