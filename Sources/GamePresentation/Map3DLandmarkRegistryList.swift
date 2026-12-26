@@ -356,5 +356,6 @@ extension Map3DLandmarkRegistry {
         Map3DYilanStation.registration,
         Map3DYufuinStation.registration,
         Map3DChanghuaRoundhouse.registration,
+        Map3DZuoyingStation.registration,
     ]
 }
