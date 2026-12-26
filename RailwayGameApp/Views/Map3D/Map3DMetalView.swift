@@ -2395,23 +2395,26 @@ final class Map3DMetalView: MTKView {
         device.flatMap { Self.makeChunk(chunk, device: $0) }
     }
 
+    /// `mesh`'s buffers on `device`, `nil` for an empty one. Decision 2267:
+    /// each vertex once (``Map3DPackedMesh``, which the landmarks' budget
+    /// counts by).
+    nonisolated static func makeIndexedMesh(_ mesh: Map3DMesh, device: MTLDevice) -> IndexedMesh? {
+        guard !mesh.isEmpty else { return nil }
+        let packed = Map3DPackedMesh(mesh)
+        guard let vertices = makeBuffer(packed.vertices, device: device) else { return nil }
+        if packed.usesUInt16Indices {
+            guard let indices = makeBuffer(Map3DPackedVertex.packUInt16Indices(packed.indices), device: device) else { return nil }
+            return IndexedMesh(vertices: vertices, indices: indices, indexCount: packed.indices.count, indexType: .uint16)
+        }
+        guard let indices = makeBuffer(packed.indices, device: device) else { return nil }
+        return IndexedMesh(vertices: vertices, indices: indices, indexCount: packed.indices.count, indexType: .uint32)
+    }
+
     /// `chunk` made ready to draw on `device`: its props sorted into runs,
     /// every instance's floats, and its buffers. WURI-FPS (decision 1027):
     /// off the main thread for a streamed block (``Map3DReadyChunks``):
     /// a block of a city's chunks round a station took the main thread
     /// some 250–520 ms at a time, the frames waiting on it.
-    nonisolated static func makeIndexedMesh(_ mesh: Map3DMesh, device: MTLDevice) -> IndexedMesh? {
-        guard !mesh.isEmpty,
-              let vertices = makeBuffer(Map3DPackedVertex.pack(mesh.vertices), device: device)
-        else { return nil }
-        if Map3DPackedVertex.canUseUInt16Indices(vertexCount: mesh.vertices.count) {
-            guard let indices = makeBuffer(Map3DPackedVertex.packUInt16Indices(mesh.indices), device: device) else { return nil }
-            return IndexedMesh(vertices: vertices, indices: indices, indexCount: mesh.indices.count, indexType: .uint16)
-        }
-        guard let indices = makeBuffer(mesh.indices, device: device) else { return nil }
-        return IndexedMesh(vertices: vertices, indices: indices, indexCount: mesh.indices.count, indexType: .uint32)
-    }
-
     nonisolated static func makeChunk(_ chunk: Map3DScene.Chunk, device: MTLDevice) -> Chunk? {
         func buffer<Element>(_ array: [Element]) -> MTLBuffer? { Map3DMetalView.makeBuffer(array, device: device) }
         guard let main = makeIndexedMesh(chunk.mesh, device: device) else { return nil }
