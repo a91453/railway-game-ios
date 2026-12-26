@@ -16,8 +16,8 @@
 | 項目 | 現況 | 下一步 |
 | --- | --- | --- |
 | CI | 交接時還沒有完整結果 | 接手的工作串修到全綠，再回報總控 |
-| iOS 建置 | UNVERIFIED，雲端沒有 Xcode | 看 `ios-build.yml` 的結果 |
-| 選座面板與窗景的畫面、手指操作、VoiceOver | UNVERIFIED，截圖用 `website-screenshots.yml` 拍一次，`tests` 填 `testFollowWindowSeat` | 這是新畫面，合併前由總控看截圖，結果寫在 PR |
+| iOS 建置 | 截圖 run 的 Xcode 模擬器建置通過（`99791ae5`） | 最新 head 看 `ios-build.yml` 的結果 |
+| 選座面板與窗景的畫面、手指操作、VoiceOver | UNVERIFIED。截圖拍過一次，建置花了 29 分鐘，整個 run 到 40 分鐘上限被停掉，一張都沒拍到 | 照只拍一次的規定不重拍，作者發版後自己看：車窗視角的座椅鈕、選座面板的靠海側與夕陽側、選最佳空位後的窗景 |
 | Android 的選座畫面 | 沒有做，只有引擎與鏡頭的鏡像 | 要做就另開一單 |
 
 ## 接手要知道的
