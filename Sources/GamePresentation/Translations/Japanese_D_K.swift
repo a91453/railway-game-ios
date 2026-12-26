@@ -826,6 +826,7 @@ High-speed rail sample	高速鉄道の試算例
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
+High-speed trains now look out over open country: tall noise barriers stand only beside dense housing, schools and hospitals.	高速鉄道の高い防音壁は住宅密集地と学校・病院のそばだけになり、開けた平野では低い壁越しに車窓の景色を楽しめます。
 Hinoki Village	桧意森活村
 Hirado Castle	平戸城
 Hirado Xavier Memorial Church	平戸ザビエル記念教会
