@@ -783,6 +783,32 @@ struct RailwayGameApp: App {
                     try library.save(DemoWorld.make(in: .traditionalChinese), as: .manual, at: now.addingTimeInterval(-3 * 86_400))
                     try library.save(world, as: .autosave, at: now.addingTimeInterval(-300), row: row.id)
                 }
+                // Decision 2261: a passport with stations at every stage a
+                // player can reach, for the district pages' screenshots:
+                // three only served, four ridden to as well (民權西路
+                // waits for its stamp desk; 奮起湖 is its line's one
+                // page, so the line has its badge).
+                if DebugLaunch.isSet("-sample-passport") {
+                    let earned = Date(timeIntervalSince1970: 1_798_300_800)
+                    var stamps = StationStampRecords(file: directory.appendingPathComponent(StationStampRecords.fileName))
+                    _ = stamps.collect([
+                        .init(key: "基隆", chinese: "基隆", english: "Keelung", system: "tra_sched"),
+                        .init(key: "台北", chinese: "台北", english: "Taipei", system: "tra_sched"),
+                        .init(key: "板橋", chinese: "板橋", english: "Banqiao", system: "tra_sched"),
+                        .init(key: "瑞芳", chinese: "瑞芳", english: "Ruifang", system: "tra_sched"),
+                        .init(key: "淡水", chinese: "淡水", english: "Tamsui", system: "mrt"),
+                        .init(key: "民權西路", chinese: "民權西路", english: "Minquan W. Rd.", system: "mrt"),
+                        .init(key: "奮起湖", chinese: "奮起湖", english: "Fenqihu", system: "afr_sched"),
+                    ], at: earned)
+                    let store = StationPassportJournalStore(beside: stamps)
+                    let ride = RideLegQualification(isWindowOrCabView: true, boardedAtPreviousStop: true, isContinuous: true,
+                                                    doorsOpenedOnArrival: true, distanceM: 5_000, elapsedSec: 300)
+                    let ridden = ["tw:station:keelung", "tw:station:taipei", "tw:station:minquan-west-road", "tw:station:fenqihu"]
+                    let journal = ridden.reduce(store.load().payload) {
+                        DistrictStationPassportJournalEngine.recordRide($0, entryID: $1, leg: ride, atEpochSec: Int64(earned.timeIntervalSince1970))
+                    }
+                    guard store.save(journal).status == .written else { fatalError("Could not write the sample passport") }
+                }
                 // Decision 497 (P2-6): a folder no save can be written
                 // to, as on a full phone, for the screenshot of Back to
                 // Start's question to leave without saving.
