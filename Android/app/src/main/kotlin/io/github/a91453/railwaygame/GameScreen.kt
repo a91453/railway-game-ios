@@ -150,6 +150,8 @@ import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
+import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
+import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
@@ -649,6 +651,12 @@ fun GameScreen(
     }
     // Decision 1741: the advisor cards read GameCore's live snapshots through LocalLiveAdvisorTelemetry.
     val advisorTelemetryState = session.advisorTelemetry.collectAsStateWithLifecycle()
+    // Decision 2214: the real lines for sale read and buy through this.
+    val realLineSales = remember(session) {
+        RealLineSales(
+            session.realLines, session::offerRealLines, session::closeRealLineOffer, session::acquireRealLines, session::dismissRealLineAcquired,
+        )
+    }
     // Decision 1870: the line card's headway for each period reads and changes the game through this.
     val lineHeadwayEditing = remember(session) { LineHeadwayEditing(session.lineHeadways, session::setLinePeriodHeadway) }
 
@@ -1091,6 +1099,7 @@ fun GameScreen(
                 CompositionLocalProvider(
                     LocalLiveAdvisorTelemetry provides advisorTelemetryState,
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
+                    LocalRealLineSales provides realLineSales,
                     LocalOpenStationCutaway provides openStationCutaway,
                 ) {
                     GameHudOverlay(
