@@ -47,6 +47,10 @@ extension Map3DScene.Builder {
     /// rails under a station landmark must have for it to stand on them;
     /// lower ones are another storey's.
     static let stationRailsShare: Float = 0.5
+    /// Decision 2234: how far apart, metres, the middles of two tracks side
+    /// by side may be for the ground between them to be no platform's: the
+    /// Shinkansen's 5 m, and a little more.
+    static let tracksTogether: Float = 6
 
     /// Where a station landmark stands: its middle on its ground, its
     /// ground, its rails and the drawn ones over that, the room it is cut
@@ -108,9 +112,12 @@ extension Map3DScene.Builder {
     /// ``Map3DStationLandmark/guideway``).
     /// Decision 1902: without `platforms`, the people's room over them is
     /// left out (``Map3DStationLandmark/ownsPlatforms``).
+    /// Decision 2234: with `between`, the room between two tracks side by
+    /// side is taken too (``Map3DStationLandmark/clearsBetweenTracks``).
     func stationRoom(_ snapshot: RailwaySnapshot?, within box: (min: Map3DPoint, max: Map3DPoint),
-                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true, platforms: Bool = true) -> Map3DTrainRoom {
-        var room = Map3DTrainRoom()
+                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true, platforms: Bool = true,
+                     between: Bool = false) -> Map3DTrainRoom {
+        var room = Map3DTrainRoom(), tracks: [[Map3DPoint]] = []
         func reaches(_ a: Map3DPoint, _ b: Map3DPoint) -> Bool {
             max(a.x, b.x) > box.min.x - 20 && min(a.x, b.x) < box.max.x + 20 && max(a.z, b.z) > box.min.z - 20 && min(a.z, b.z) < box.max.z + 20
         }
@@ -139,6 +146,7 @@ extension Map3DScene.Builder {
                 for span in spans where span.end > span.start && span.kind != .tunnel && span.reaches(near, by: past) {
                     for run in runs(span.line.map { point($0) + Self.lifted }) {
                         room.add(line: run, half: Self.stationCarHalf, above: above, ground: 0, below: 0.3, guideway: guideway)
+                        if between { tracks.append(run) }
                     }
                 }
             }
@@ -159,9 +167,38 @@ extension Map3DScene.Builder {
         for line in state.realTrains.realTrackLines {
             for run in runs(line) {
                 room.add(line: run, half: Self.stationCarHalf, above: above, ground: 0, below: 0.3)
+                if between { tracks.append(run) }
+            }
+        }
+        for (index, track) in tracks.enumerated() {
+            for other in tracks.dropFirst(index + 1) {
+                var middles: [Map3DPoint] = [], gap: Float = 0
+                for point in track {
+                    guard let found = Self.beside(point, on: other) else { continue }
+                    middles.append((point + found) * 0.5)
+                    gap = max(gap, (found - point).length)
+                }
+                guard middles.count > 1, gap > 2 * Self.stationCarHalf else { continue }
+                room.add(line: middles, half: gap / 2 - Self.stationCarHalf, above: above, ground: 0, below: 0.3)
             }
         }
         return room
+    }
+
+    /// Decision 2234: the point of `line` straight across from `point` on
+    /// the ground, no further than ``tracksTogether`` and on its level;
+    /// `nil` where the line does not pass beside it.
+    static func beside(_ point: Map3DPoint, on line: [Map3DPoint]) -> Map3DPoint? {
+        var best: (distance: Float, point: Map3DPoint)?
+        for (a, b) in zip(line, line.dropFirst()) {
+            let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z), ap = Map3DPoint(point.x - a.x, 0, point.z - a.z)
+            let share = ab.dot(ap) / max(ab.dot(ab), 1e-6), distance = (ap - ab * share).length
+            guard share >= 0, share <= 1, distance <= tracksTogether, distance < best?.distance ?? .greatestFiniteMagnitude else { continue }
+            let q = a + (b - a) * share
+            guard abs(q.y - point.y) < 1 else { continue }
+            best = (distance, q)
+        }
+        return best?.point
     }
 
     /// Decision 1272: the drawn lines of `snapshot`'s guideways
@@ -227,7 +264,8 @@ extension Map3DScene.Builder {
         let box = (min: Map3DPoint(body.map(\.x).min()! - reach, 0, body.map(\.z).min()! - reach),
                    max: Map3DPoint(body.map(\.x).max()! + reach, 0, body.map(\.z).max()! + reach))
         let beam = landmark.station?.guideway
-        let room = stationRoom(snapshot, within: box, guideways: beam == nil, platforms: landmark.station?.ownsPlatforms != true)
+        let room = stationRoom(snapshot, within: box, guideways: beam == nil, platforms: landmark.station?.ownsPlatforms != true,
+                               between: landmark.station?.clearsBetweenTracks == true)
         // Decision 1272: across onto the game's guideway where it runs
         // along the model's beam, and that guideway's height there.
         let guidewayLines = beam != nil ? snapshot.map { guidewayLines($0, within: box) } ?? [] : []
