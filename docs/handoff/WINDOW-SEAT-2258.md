@@ -1,6 +1,6 @@
 # WINDOW-SEAT-2258 交接（2026-12-26，雲端 session）
 
-派工簡報 #306，決策 [2258](../decisions/2258.md)：3D 跟車的車窗視角可以自己選座位，並標出靠海側與夕陽側。PR #4323，分支 `claude/project-thread-f95wyz`，從 `4974ec0e` 開出。`Sources/GameCore/`、存檔 131、golden schema 79、`SaveFixtures/`、`GoldenScenarios/`、`ReplayFixtures/` 都沒動。
+派工簡報 #306，決策 [2258](../decisions/2258.md)：3D 跟車的車窗視角可以自己選座位，並標出靠海側與夕陽側。PR #4323（分支 `claude/project-thread-f95wyz`），之後由分支 `claude/project-thread-fpbogc` 的新 PR 接替，功能的 commit 相同；從 `4974ec0e` 開出。`Sources/GameCore/`、存檔 131、golden schema 79、`SaveFixtures/`、`GoldenScenarios/`、`ReplayFixtures/` 都沒動。
 
 這個 session 的上下文已壓縮 2 次，依規定停手交接。Android 跟車鏡頭的鏡像（commit `2d85b1a1`）是在第 2 次壓縮之後才寫完的，沒有照規定先停手，審查時請特別看那一段。
 
