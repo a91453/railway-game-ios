@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-hsr-taichung: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-hsr-taichung" : {
+      "hash" : "b2934a5c70863847",
+      "triangles" : 5584
+    },
+    "tw-station-hsr-taichung-far" : {
+      "hash" : "079fabbdea63826a",
+      "triangles" : 1912
+    }
+  }
+}

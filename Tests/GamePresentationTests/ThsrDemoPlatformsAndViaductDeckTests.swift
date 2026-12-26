@@ -19,7 +19,9 @@ final class ThsrDemoPlatformsAndViaductDeckTests: XCTestCase {
         let snapshot = world.railwaySnapshot()
         let frame = Map3DScene.frame(world: world, focus: (x: Double(taichung.location.x), y: Double(taichung.location.y)))
         var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
-        builder.addPlatforms(snapshot)
+        // Decision 2244: the map draws the studio's platforms at Taichung;
+        // these are the game's own, as without its model.
+        builder.addPlatforms(snapshot, suppressed: [:])
 
         let laid = builder.state.platforms.laidPlatforms.filter { $0.station == taichung.id }
         let shape = laid.map { "\($0.island ? "island" : "side") \($0.width)" }
