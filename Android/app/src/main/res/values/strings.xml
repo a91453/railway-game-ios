@@ -72,7 +72,7 @@
     <string name="camera_desc_map_centre">The middle of this map</string>
     <string name="camera_desc_train">Track a moving consist in 3D</string>
     <string name="camera_gesture_hint">Drag to orbit · pinch or scroll wheel to zoom · two-finger drag to pan · two fingers side by side, drag up to see the skyline</string>
-    <string name="input_shortcuts_hint">Keyboard: Space pause · 1–4 speed · E build · L/P/T/B/C/F/M/H panels (Shift+S settings) · WASD/Arrows pan · +/- zoom · Esc close</string>
+    <string name="input_shortcuts_hint">Keyboard: Space pause · 1–4 speed · E build · L/P/T/B/G/C/F/M/H panels (Shift+S settings) · WASD/Arrows pan · +/- zoom · Esc close</string>
 
     <string name="panel_trains_title">Live Trains</string>
     <string name="panel_trains_subtitle">Select a train to follow in 3D</string>
@@ -819,4 +819,47 @@
     <string name="postcard_light">Light</string>
     <string name="postcard_dark">Dark</string>
     <string name="postcard_share_failed">The postcard couldn\'t be shared. Please try again.</string>
+
+    <!-- Decision 2223: the goals and the opening festival. -->
+    <string name="panel_goals_title">Goals</string>
+    <string name="panel_goals_subtitle">What to do next for your railway</string>
+    <string name="goals_open_action">See Goals</string>
+    <string name="goals_next_heading">Next Steps</string>
+    <string name="goals_none">Only Managed Company games have next steps.</string>
+    <string name="goals_all_done">You have done every step.</string>
+    <string name="goals_done">Done</string>
+    <string name="goals_progress_fmt">%1$d / %2$d</string>
+    <string name="next_first_line_title">Open your first line</string>
+    <string name="next_first_line_hint">Tap Build, then pick a real line to buy.</string>
+    <string name="next_profitable_day_title">A day that makes money</string>
+    <string name="next_profitable_day_hint">Each day is settled at midnight: fares in, running costs, staff and energy out.</string>
+    <string name="next_second_line_title">Open a second line</string>
+    <string name="next_second_line_hint">Join another town, or a busy place on the way.</string>
+    <string name="next_second_train_title">Run two trains on one line</string>
+    <string name="next_second_train_hint">Tap Lines, pick a line and add a train.</string>
+    <string name="next_transfer_station_title">A station two lines share</string>
+    <string name="next_transfer_station_hint">Buy a line that calls at a station you already serve, so passengers can change there.</string>
+    <string name="opening_header_fmt">Opening Festival %1$s</string>
+    <string name="opening_greeting_title">Open for Service!</string>
+    <string name="opening_greeting_body">Thank you for riding with us. Celebrate the opening with three missions.</string>
+    <string name="opening_badges_fmt">Badges earned: %1$d of %2$d</string>
+    <string name="opening_first_run_title">Cut the Ribbon</string>
+    <string name="opening_first_run_how">Have a train on one of your lines running on time.</string>
+    <string name="opening_first_run_badge">1.0 Founding Station Master</string>
+    <string name="opening_drive_title">A Driver\'s First Day</string>
+    <string name="opening_drive_how">Follow a train on the 3D map.</string>
+    <string name="opening_drive_badge">Opening Day Driver</string>
+    <string name="opening_stamps_title">Stamps Along the Line</string>
+    <string name="opening_stamps_how">On the 3D map, bring a landmark such as Taipei 101 into view, then hide the controls.</string>
+    <string name="opening_stamps_badge">Opening Stamp Collector</string>
+    <string name="opening_done_fmt">Done: %1$s</string>
+    <string name="opening_not_done">Not done yet</string>
+    <string name="opening_footer">Do the missions in any order. Badges stay on this device, in every game.</string>
+    <string name="opening_fireworks_action">Launch the Opening Fireworks</string>
+    <string name="opening_fireworks_need_decorations">Turn on Festive Decorations in Settings to see the fireworks.</string>
+    <string name="opening_fireworks_need_animations">The fireworks rest while your device\'s animations are off.</string>
+    <string name="opening_fireworks_need_power">The fireworks rest in Low-Power 3D Mode.</string>
+    <string name="opening_fireworks_need_colour">Turn off Clay Overview to see the fireworks.</string>
+    <string name="opening_badge_earned_fmt">Badge earned: %1$s</string>
+    <string name="opening_announcement">We are open for service! Until 31 January, three opening missions wait for you in Goals, each with a badge.</string>
 </resources>
