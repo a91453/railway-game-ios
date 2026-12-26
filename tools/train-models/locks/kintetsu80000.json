@@ -1,87 +1,87 @@
 {
   "comment" : "Decision 782: the models of the registered train kintetsu80000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 10,
-  "lamps" : "93e3f6c240b70c63",
+  "lamps" : "1dccf4141f79865c",
   "models" : {
     "light-set-kintetsu80000-car" : {
-      "hash" : "83e62c21421211a5",
-      "triangles" : 316
+      "hash" : "38c86e01052f2dda",
+      "triangles" : 216
     },
     "light-set-kintetsu80000-centre" : {
-      "hash" : "83e62c21421211a5",
-      "triangles" : 316
+      "hash" : "38c86e01052f2dda",
+      "triangles" : 216
     },
     "light-set-kintetsu80000-head" : {
-      "hash" : "23b39ee44a6a5e82",
-      "triangles" : 186
+      "hash" : "a5774a0330d6fab8",
+      "triangles" : 174
     },
     "light-set-kintetsu80000-panto" : {
-      "hash" : "83e62c21421211a5",
-      "triangles" : 316
+      "hash" : "38c86e01052f2dda",
+      "triangles" : 216
     },
     "light-set-kintetsu80000-tail" : {
-      "hash" : "abadea14247bd82",
-      "triangles" : 186
+      "hash" : "70962fa7db8ce6b8",
+      "triangles" : 174
     },
     "light-set-kintetsu80000Far-car" : {
-      "hash" : "438e57c3a646f18d",
-      "triangles" : 140
+      "hash" : "d1275d0e4e77f415",
+      "triangles" : 96
     },
     "light-set-kintetsu80000Far-centre" : {
-      "hash" : "438e57c3a646f18d",
-      "triangles" : 140
+      "hash" : "d1275d0e4e77f415",
+      "triangles" : 96
     },
     "light-set-kintetsu80000Far-head" : {
-      "hash" : "67a5e6a100e9692a",
-      "triangles" : 74
+      "hash" : "19539b9ae4d9742e",
+      "triangles" : 70
     },
     "light-set-kintetsu80000Far-panto" : {
-      "hash" : "438e57c3a646f18d",
-      "triangles" : 140
+      "hash" : "d1275d0e4e77f415",
+      "triangles" : 96
     },
     "light-set-kintetsu80000Far-tail" : {
-      "hash" : "9c9e8373db766a2a",
-      "triangles" : 74
+      "hash" : "4be100b94bfc952e",
+      "triangles" : 70
     },
     "set-kintetsu80000-car" : {
-      "hash" : "6a9eb8d3a489bdd4",
-      "triangles" : 3640
+      "hash" : "25ad47885f64f878",
+      "triangles" : 3692
     },
     "set-kintetsu80000-centre" : {
-      "hash" : "c12c4feb98b42f2f",
-      "triangles" : 3900
+      "hash" : "58269323c400d0ac",
+      "triangles" : 4104
     },
     "set-kintetsu80000-head" : {
-      "hash" : "ca599e370f87a19f",
-      "triangles" : 3828
+      "hash" : "14b4c4818f2795c5",
+      "triangles" : 10196
     },
     "set-kintetsu80000-panto" : {
-      "hash" : "a2165bc1f6aafc23",
-      "triangles" : 3900
+      "hash" : "87a9f910ca68b57b",
+      "triangles" : 4104
     },
     "set-kintetsu80000-tail" : {
-      "hash" : "d336fc1e676b620f",
-      "triangles" : 3828
+      "hash" : "4d271a5b5f69b2c2",
+      "triangles" : 10196
     },
     "set-kintetsu80000Far-car" : {
-      "hash" : "3cc545c3a101eb01",
-      "triangles" : 1008
+      "hash" : "c0eb57fee12fe3f9",
+      "triangles" : 1340
     },
     "set-kintetsu80000Far-centre" : {
-      "hash" : "1dd5bc7aab273b28",
-      "triangles" : 1104
+      "hash" : "b5aa75704b228450",
+      "triangles" : 1436
     },
     "set-kintetsu80000Far-head" : {
-      "hash" : "ad7e3565b42bc606",
-      "triangles" : 1794
+      "hash" : "123cdfce206d788a",
+      "triangles" : 4016
     },
     "set-kintetsu80000Far-panto" : {
-      "hash" : "ced69b9fbc99189b",
-      "triangles" : 1104
+      "hash" : "2f9e2d0a59813591",
+      "triangles" : 1436
     },
     "set-kintetsu80000Far-tail" : {
-      "hash" : "5fa1309aeafc53e1",
-      "triangles" : 1794
+      "hash" : "78daf76d94ed0092",
+      "triangles" : 4016
     }
   }
 }
