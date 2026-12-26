@@ -5,7 +5,7 @@ import Foundation
 /// player runs. Each stall keeps the same locomotive every time; none is
 /// picked at random.
 ///
-/// A locomotive stands on a stall's centre line (decision 1154's model
+/// A locomotive stands on a stall's centre line (decision 2252's model
 /// leaves every stall open, its piers on the outline's front), its front
 /// towards the turntable and through the doorway, the rest under the roof,
 /// as the real roundhouse's engines wait with their noses at the open
@@ -14,7 +14,8 @@ enum Map3DRoundhouseStock {
     /// The locomotives the roundhouse keeps: the depot's diesels. No
     /// electric one, the model draws no overhead wire; no steam one yet,
     /// the steam locomotive then measured standing 4.76 m on the rails,
-    /// above decision 581's 4.50 m lintel (decision 1154's is 5.29 m).
+    /// above decision 581's 4.50 m lintel (decision 2252's is 5.16 m over
+    /// its rails, its corner haunches 4.74 m).
     enum Kind: CaseIterable, Sendable {
         /// The R100 in TRA orange (``Map3DR100``).
         case r100
@@ -41,9 +42,9 @@ enum Map3DRoundhouseStock {
         (12, .r200, 2.0),
     ]
 
-    /// The rails' top above the ground, where the wheels stand (decision
-    /// 1154's stall rails on their bed).
-    static let railTop: Float = 0.19
+    /// The rails' top above the model's foot, where the wheels stand: 1.08 m
+    /// over the ground (decision 2252's stall rails on their bed).
+    static let railTop: Float = Map3DChanghuaRoundhouse.datum + 1.08
 
     /// The middle of stall `stall`'s track, in degrees round the
     /// roundhouse's focus.
@@ -59,8 +60,8 @@ enum Map3DRoundhouseStock {
     }
 
     /// The locomotives in the roundhouse model's own space (as
-    /// ``Map3DTaipeiLandmark/model(full:)``: +x east, +y north, +z up,
-    /// metres round the roundhouse's middle): close by in full, far off
+    /// ``Map3DChanghuaRoundhouse/registration``'s: +x east, +y north, +z up,
+    /// metres round the middle of its footprint): close by in full, far off
     /// their own far models.
     static func model(full: Bool) -> LandmarkMesh {
         var mesh = LandmarkMesh(full: full)
@@ -88,16 +89,37 @@ enum Map3DRoundhouseStock {
     }
 }
 
+extension Map3DScene.Builder {
+    /// Decision 581, later: the parked locomotives, on the rails of the
+    /// Changhua Roundhouse where it stands (``LandmarkState/placedGround``);
+    /// none where it does not. After the landmarks.
+    mutating func addRoundhouseStock(frame: RealWorldFrame) {
+        let roundhouse = Map3DChanghuaRoundhouse.registration
+        guard let ground = state.landmarks.placedGround[roundhouse.id] else { return }
+        let place = frame.worldPosition(latitude: roundhouse.latitude, longitude: roundhouse.longitude)
+        let centre = point(x: place.x, y: place.y, height: 0)
+        let saved = target
+        defer { target = saved }
+        for (level, full) in [(Target.near, true), (.far, false)] {
+            target = level
+            let stock = Map3DRoundhouseStock.model(full: full).placed(origin: centre, ground: ground, rotation: 0)
+            keepLandmarkColours(stock.vertices.lazy.map(\.color), at: centre)
+            mesh(at: centre) { $0.append(stock) }
+        }
+    }
+}
+
 extension LandmarkMesh {
     /// Decision 581: the focus the 12 stalls radiate from, the middle of
-    /// OpenStreetMap's turntable (way 220285048) from way 220285047's
-    /// bounding-box middle.
-    static let roundhouseFocus: P2 = (6.64, -32.91)
+    /// OpenStreetMap's turntable (way 220285048), 6.64 m east and 32.91 m
+    /// south of the middle of way 220285047's bounding box, from the middle
+    /// of the model's footprint.
+    static let roundhouseFocus: P2 = (6.64 - Map3DChanghuaRoundhouse.middle.x, -32.91 - Map3DChanghuaRoundhouse.middle.y)
 
     /// Decision 1154: the 13 pier angles (degrees round the focus)
     /// bounding stalls 1…12, east to west: the fan's two ends on
     /// OpenStreetMap's outline, and between them midway between the
-    /// stall tracks' bearings (`tools/landmarks/changhua_roundhouse.py`).
+    /// stall tracks' bearings. Decision 2252's model is built to them.
     static let roundhouseStallBounds: [Float] = [
         55.64, 64.37, 72.18, 79.95, 88.58,
         97.26, 105.65, 113.25, 121.36,
