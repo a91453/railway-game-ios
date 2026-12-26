@@ -231,28 +231,118 @@ class RegionalM3daRuntimeResolverTest {
     }
 
     @Test
-    fun everyDownloadablePack_offersEveryKind_fromDecision1716sTrains() {
+    fun everyDownloadablePack_offersEveryKind_fromAutoDerivedRegionalTrains() {
         val trainKeys = mapOf(
-            RegionalM3daPack.TAIPEI_NORTH to setOf("highSpeed", "puyuma", "emu3000", "emu900"),
-            RegionalM3daPack.TAIWAN_SOUTH to setOf("highSpeed", "puyuma", "emu900", "kaohsiung", "taichungGreen", "klrtCAF"),
-            RegionalM3daPack.KANSAI to setOf("jrWest323", "osakaMetro30000", "n700s", "hankyu2300"),
-            RegionalM3daPack.KYUSHU to setOf("n700sKamome", "kyushu883", "kyushu885", "kyushu787", "fukuokaKaizukaLine"),
-            RegionalM3daPack.HONG_KONG to setOf("mtrUrbanLine", "mtrAirportExpress", "mtrEastRailLine", "mtrTuenMaLine"),
-            RegionalM3daPack.ROVANIEMI to setOf("finlandIntercity", "finlandIntercitySr3", "finlandNight"),
+            RegionalM3daPack.TAIPEI_NORTH to setOf(
+                "highSpeed", "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
+                "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK",
+                "metroC341", "metroC371", "metroC381", "circular610", "wenhu370", "wenhuVAL256",
+                "sanying", "taoyuanAirport1000", "taoyuanAirport2000", "danhaiLRT", "ankengLRT",
+            ),
+            RegionalM3daPack.TAIWAN_SOUTH to setOf(
+                "highSpeed", "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
+                "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK", "BLUE",
+                "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "ALISHAN",
+            ),
+            RegionalM3daPack.KANSAI to setOf(
+                "jrWest323", "osakaMetro30000", "n700s", "hankyu2300",
+                "shinkansen500", "nankai50000", "n700a", "kyushuN700",
+                "jrWest223", "jrWest225", "jrWest281", "jrWest271",
+                "hankyu1300", "hanshin1000", "hanshin5700", "hanshin8000",
+                "kintetsu5820", "kintetsu9020", "kintetsu8A",
+                "keihan8000", "keihan3000", "keihan13000",
+                "nankai8300", "nankai12000", "kitaOsaka9000",
+            ),
+            RegionalM3daPack.KYUSHU to setOf(
+                "n700sKamome", "kyushu883", "kyushu885", "kyushu787", "fukuokaKaizukaLine",
+                "shinkansen500", "n700s", "n700a", "kyushuN700", "kyushu800",
+                "kyushu783", "kyushu305", "fukuokaAirportLine", "fukuokaNanakumaLine",
+                "kyushuKiha185", "kyushuAsoboy", "kyushuKawasemiYamasemi",
+                "kyushuKiha200", "kyushuKiha220", "kumamotoTram", "kumamotoTram1200",
+                "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram6000", "nagasakiTram300",
+                "kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram7500", "kagoshimaTram9500",
+                "MONORAIL",
+            ),
+            RegionalM3daPack.HONG_KONG to setOf(
+                "mtrUrbanLine", "mtrAirportExpress", "mtrTungChung", "mtrEastRailLine",
+                "mtrTuenMaLine", "mtrSouthIslandLine", "mtrDisneylandLine", "hkPeakTram",
+            ),
+            RegionalM3daPack.ROVANIEMI to setOf(
+                "finlandIntercity", "finlandIntercitySr3", "finlandNight", "finlandNightSr3",
+            ),
         )
         for ((pack, keys) in trainKeys) {
+            val allOffered = LinkedHashSet<String>()
             for (variant in TrainModelVariant.entries) {
                 val offered = RegionalM3daRuntimeResolver.trainSetKeys(pack, variant)
                 assertTrue("$pack $variant", offered.isNotEmpty())
                 assertTrue("$pack $variant: $offered", keys.containsAll(offered))
+                allOffered.addAll(offered)
             }
-            assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-${keys.first()}-head"))
-            assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-${keys.first()}Far-car"))
+            assertEquals("$pack covers every auto-derived regional train key", keys, allOffered)
+            for (key in keys) {
+                assertTrue("$pack recognizes near $key", RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-$key-head"))
+                assertTrue("$pack recognizes far $key", RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-${key}Far-car"))
+            }
             assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, keys.first()))
             assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-tymetro_2000-head"))
         }
         // Rovaniemi's Sr3 set is not taken for its Sr2 set, nor the other way.
         assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.ROVANIEMI, "set-finlandIntercitySr4-head"))
+        // Nankai 50000 Rapi:t is Kansai's only; Series 500 runs on both Kansai and Kyushu Sanyo Shinkansen sections.
+        assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KANSAI, "set-shinkansen500Far-head"))
+        assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KYUSHU, "set-shinkansen500Far-head"))
+        assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KANSAI, "set-nankai50000Far-head"))
+        assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KYUSHU, "set-nankai50000Far-head"))
+    }
+
+    @Test
+    fun decision2227_resolvesShinkansen500Nankai50000AndArbitraryFutureTrainKeysDynamically() {
+        val kansaiNames = listOf(
+            "osaka-castle",
+            "set-shinkansen500Far-head", "set-shinkansen500Far-car", "set-shinkansen500Far-tail",
+            "set-shinkansen500Far-panto", "set-shinkansen500Far-centre", "set-shinkansen500Far-fourth",
+            "set-nankai50000Far-head", "set-nankai50000Far-car", "set-nankai50000Far-tail",
+            "set-kintetsu5820Far-head", "set-kintetsu5820Far-car",
+            "set-futureSeries999Far-head", "set-futureSeries999Far-panto",
+        )
+        assertEquals(
+            setOf("shinkansen500", "nankai50000", "kintetsu5820", "futureSeries999"),
+            RegionalM3daRuntimeResolver.availableTrainSetKeys(kansaiNames),
+        )
+        assertEquals(
+            RegionalTrainMeshPair("set-shinkansen500Far-head", "set-shinkansen500Far-car"),
+            RegionalM3daRuntimeResolver.trainMeshPair("shinkansen500", kansaiNames),
+        )
+        assertEquals(
+            RegionalTrainMeshPair("set-nankai50000Far-head", "set-nankai50000Far-car"),
+            RegionalM3daRuntimeResolver.trainMeshPair("nankai50000", kansaiNames),
+        )
+        assertEquals(
+            RegionalTrainMeshPair("set-futureSeries999Far-head", "set-futureSeries999Far-panto"),
+            RegionalM3daRuntimeResolver.trainMeshPair("futureSeries999", kansaiNames),
+        )
+        assertNull(RegionalM3daRuntimeResolver.trainMeshPair("", kansaiNames))
+        assertNull(RegionalM3daRuntimeResolver.trainMeshPair("missingTrain", kansaiNames))
+
+        // Variant picks fall back cleanly onto Series 500, Nankai 50000 and Kintetsu 5820 when earlier keys are absent.
+        val picks = RegionalM3daRuntimeResolver.trainMeshes(RegionalM3daPack.KANSAI, kansaiNames)
+        assertEquals(RegionalTrainMeshPair("set-shinkansen500Far-head", "set-shinkansen500Far-car"), picks[TrainModelVariant.INTERCITY])
+        assertEquals(RegionalTrainMeshPair("set-nankai50000Far-head", "set-nankai50000Far-car"), picks[TrainModelVariant.EXPRESS])
+        assertEquals(RegionalTrainMeshPair("set-kintetsu5820Far-head", "set-kintetsu5820Far-car"), picks[TrainModelVariant.COMMUTER])
+
+        // Kyushu also recognizes Series 500 on its Sanyo Shinkansen section.
+        val kyushuPicks = RegionalM3daRuntimeResolver.trainMeshes(
+            RegionalM3daPack.KYUSHU,
+            listOf("set-shinkansen500Far-head", "set-shinkansen500Far-car", "set-kyushu787Far-head", "set-kyushu787Far-car"),
+        )
+        assertEquals(RegionalTrainMeshPair("set-kyushu787Far-head", "set-kyushu787Far-car"), kyushuPicks[TrainModelVariant.INTERCITY])
+        assertEquals(RegionalTrainMeshPair("set-kyushu787Far-head", "set-kyushu787Far-car"), kyushuPicks[TrainModelVariant.EXPRESS])
+        val kyushuOnly500 = RegionalM3daRuntimeResolver.trainMeshes(
+            RegionalM3daPack.KYUSHU,
+            listOf("set-shinkansen500Far-head", "set-shinkansen500Far-car"),
+        )
+        assertEquals(RegionalTrainMeshPair("set-shinkansen500Far-head", "set-shinkansen500Far-car"), kyushuOnly500[TrainModelVariant.INTERCITY])
     }
 
     @Test
