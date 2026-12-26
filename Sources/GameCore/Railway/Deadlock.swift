@@ -258,8 +258,10 @@ extension GameWorld {
     /// moving train, or for one that will set off later, is never in one:
     /// that one will leave. A line's spare (see ``isSpare(_:)``) always
     /// keeps its track, as the trains left do, but is not in the deadlock
-    /// itself: it waits for nothing. Empty when there is none, and when
-    /// traffic control is off.
+    /// itself: it waits for nothing. Decision 2194: but not one its line
+    /// sends into a depot now (see ``trainsEnteringDepots(among:memo:)``),
+    /// which will leave. Empty when there is none, and when traffic control
+    /// is off.
     func deadlock(memo: inout DirectionMemo) -> [TrainID: (candidate: Train, departs: Bool)] {
         var waiting: [TrainID: (candidate: Train, departs: Bool)] = [:]
         // Decision 570: the line's preferred route of each that departs.
@@ -277,18 +279,49 @@ extension GameWorld {
         }
         var dispatch = DispatchMemo()
         let spares = waiting.isEmpty ? [] : Set(trains.filter { waiting[$0.id] == nil && isSpare($0, memo: &dispatch) }.map(\.id))
-        var changed = true
-        while changed {
-            changed = false
-            for id in waiting.keys.sorted() {
-                let others = Set(waiting.keys).union(spares).subtracting([id])
-                if couldGo(waiting[id]!, preferred: preferred[id], among: others, memo: &memo) {
-                    waiting[id] = nil
-                    changed = true
+        func takeAwayThoseThatCouldGo(keeping spares: Set<TrainID>) {
+            var changed = true
+            while changed {
+                changed = false
+                for id in waiting.keys.sorted() {
+                    let others = Set(waiting.keys).union(spares).subtracting([id])
+                    if couldGo(waiting[id]!, preferred: preferred[id], among: others, memo: &memo) {
+                        waiting[id] = nil
+                        changed = true
+                    }
                 }
             }
         }
+        takeAwayThoseThatCouldGo(keeping: spares)
+        // Decision 2194: a spare on its way into a depot now gives up its
+        // track; asked only while trains are left waiting.
+        let entering = waiting.isEmpty ? [] : trainsEnteringDepots(among: spares, memo: &dispatch)
+        if !entering.isEmpty { takeAwayThoseThatCouldGo(keeping: spares.subtracting(entering)) }
         return waiting
+    }
+
+    /// Decision 2194: of `spares`, those the dispatcher sends into a depot
+    /// at its next look (see ``runTrainEnteringDepot(of:memo:)``): their
+    /// line has them go in, and their way there is free now. At Kyoto a
+    /// Tokaido Shinkansen train ended its run with the next one stopped
+    /// short of its platform and left for Torikai Depot within the minute,
+    /// and until then the two counted as a deadlock.
+    ///
+    /// A spare of a line with runs is one only with block sections, where
+    /// no empty run waits for a run coming at it (decision 1911).
+    private func trainsEnteringDepots(among spares: Set<TrainID>, memo: inout DispatchMemo) -> Set<TrainID> {
+        guard blockSections else { return [] }
+        var entering: Set<TrainID> = []
+        for line in lines where line.hasRuns && line.trains.contains(where: spares.contains) {
+            for index in runDepotEntryCandidates(of: line, memo: &memo) where spares.contains(trains[index].id) {
+                guard !turnedBackForARun(of: line, index: index, memo: &memo),
+                      let leaving = runDepotEntry(of: line, index: index, memo: &memo)?.leaving,
+                      case .granted = reservingDeparture(leaving, memo: &memo.directions)
+                else { continue }
+                entering.insert(trains[index].id)
+            }
+        }
+        return entering
     }
 
     /// The trains in a deadlock under traffic control (Stage V2, see

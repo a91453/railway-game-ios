@@ -436,6 +436,8 @@ internal interface DeadlockDetContext<Memo, DispatchMemo, Plan, Holders, Blocked
         dispatchMemo: DispatchMemo,
     ): DeadlockDetTrain?
 
+    fun turnedBackForARun(world: DeadlockDetWorld, line: DeadlockDetLine, index: Int, dispatchMemo: DispatchMemo): Boolean
+
     fun held(world: DeadlockDetWorld, train: DeadlockDetTrain): Set<LoopCrossingResource>
 
     fun routeEnvelopeResources(world: DeadlockDetWorld, train: DeadlockDetTrain): Set<LoopCrossingResource>
@@ -778,22 +780,51 @@ internal object DeadlockDetectionEngine {
         } else {
             world.trains.filter { it.id !in waiting && isSpare(world, it, dispatch, context) }.mapTo(HashSet()) { it.id }
         }
-        var changed = true
-        while (changed) {
-            changed = false
-            for (id in waiting.keys.sorted()) {
-                val entry = waiting[id] ?: continue
-                val others = HashSet<Long>(waiting.size + spares.size)
-                others.addAll(waiting.keys)
-                others.addAll(spares)
-                others.remove(id)
-                if (couldGo(world, entry, preferred[id], others, memo, context)) {
-                    waiting.remove(id)
-                    changed = true
+        fun takeAwayThoseThatCouldGo(spares: Set<Long>) {
+            var changed = true
+            while (changed) {
+                changed = false
+                for (id in waiting.keys.sorted()) {
+                    val entry = waiting[id] ?: continue
+                    val others = HashSet<Long>(waiting.size + spares.size)
+                    others.addAll(waiting.keys)
+                    others.addAll(spares)
+                    others.remove(id)
+                    if (couldGo(world, entry, preferred[id], others, memo, context)) {
+                        waiting.remove(id)
+                        changed = true
+                    }
                 }
             }
         }
+        takeAwayThoseThatCouldGo(spares)
+        // Decision 2194: a spare on its way into a depot now gives up its
+        // track; asked only while trains are left waiting.
+        val entering = if (waiting.isEmpty()) emptySet() else trainsEnteringDepots(world, spares, dispatch, context)
+        if (entering.isNotEmpty()) takeAwayThoseThatCouldGo(spares - entering)
         return waiting
+    }
+
+    /** `GameWorld.trainsEnteringDepots(among:memo:)` (decision 2194). */
+    private fun <M, DM, P, H, B, C, E, T> trainsEnteringDepots(
+        world: DeadlockDetWorld,
+        spares: Set<Long>,
+        dispatchMemo: DM,
+        context: DeadlockDetContext<M, DM, P, H, B, C, E, T>,
+    ): Set<Long> {
+        if (!world.blockSections) return emptySet()
+        val entering = HashSet<Long>()
+        for (line in world.lines) {
+            if (!line.hasRuns || line.trains.none { it in spares }) continue
+            for (index in context.runDepotEntryCandidates(world, line, dispatchMemo)) {
+                val id = world.trains[index].id
+                if (id !in spares || context.turnedBackForARun(world, line, index, dispatchMemo)) continue
+                val leaving = context.runDepotEntryLeaving(world, line, index, dispatchMemo) ?: continue
+                val granted = context.reservingDeparture(world, leaving, context.directionsOf(dispatchMemo))
+                if (granted is DeadlockDetReserving.Granted) entering.add(id)
+            }
+        }
+        return entering
     }
 
     /** `GameWorld.deadlockedTrains()`. */
