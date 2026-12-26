@@ -56,6 +56,9 @@ internal object Map3DRealGroundEngine {
     val ISLAND_COVER: Cover = Cover.GRASS
     const val ISLAND_LIFT: Float = 0.0175f
 
+    /** Decision 2259: how far under water areas a river's line lies, metres. */
+    const val WATERWAY_SINK: Float = 0.008f
+
     /** Cover lift step (`lift(of: Cover)` = `0.035 * (rawValue + 1)`). */
     const val COVER_LIFT_STEP: Float = 0.035f
 
@@ -1507,7 +1510,7 @@ internal object Map3DRealGroundEngine {
                     points = waterway.points,
                     bounds = waterway.bounds,
                     width = waterway.kind.width,
-                    lift = lift(Cover.WATER),
+                    lift = lift(Cover.WATER) - WATERWAY_SINK,
                     color = COLOR_WATER,
                     water = true,
                     taken = taken.whole,
