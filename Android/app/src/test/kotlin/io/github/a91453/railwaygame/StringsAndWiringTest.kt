@@ -641,6 +641,68 @@ class StringsAndWiringTest {
         // No test was skipped or filtered out, and the count is checked against the reports.
         assertFalse(job.contains("--tests"))
         assertTrue(job.contains("app/build/test-results/testDebugUnitTest"))
+        // Nor is it left out for some changes: whatever starts the workflow runs it.
+        assertFalse(Regex("""\n    if:""").containsMatchIn(job))
+    }
+
+    @Test
+    fun decision2265_anySwiftFileTheTestsReadStartsTheProbeWorkflow() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-probe.yml").readText()
+        val paths = Regex("""\n    paths:\n((?:      - '[^']+'\n)+)""").find(text)!!.groupValues[1]
+            .lines().filter { it.isNotBlank() }.map { it.trim().removePrefix("- '").removeSuffix("'") }
+        for (folder in listOf("GameCore", "GameCoreC", "GameCoreJNI", "GamePresentation", "Map3DTrackLayout")) {
+            assertTrue("Sources/$folder/** does not start the workflow", "Sources/$folder/**" in paths)
+        }
+        // The only folders left out are the two no test reads; the order matters, the last match wins.
+        val leftOut = listOf("!Sources/GamePresentation/WhatsNewNext/**", "!Sources/GamePresentation/Resources/**")
+        assertEquals(leftOut, paths.filter { it.startsWith("!") })
+        assertTrue(leftOut.all { paths.indexOf(it) > paths.indexOf("Sources/GamePresentation/**") })
+    }
+
+    @Test
+    fun decision2265_onlyWhatTheEmulatorOrTheApkNeedsRunsThem() {
+        val text = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-probe.yml").readText()
+        fun pattern(name: String) = Regex(Regex("""\n          $name='([^']+)'\n""").find(text)!!.groupValues[1])
+        val core = pattern("core")
+        val tests = pattern("tests")
+        val app = pattern("app")
+        assertTrue(text.contains("grep -Eq -e \"\$core\" -e \"\$tests\" <<<\"\$files\" || swift_probe=false\n"))
+        assertTrue(text.contains("grep -Eq -e \"\$core\" -e \"\$app\" <<<\"\$files\" || app_build=false\n"))
+        fun probe(path: String) = core.containsMatchIn(path) || tests.containsMatchIn(path)
+        fun apk(path: String) = core.containsMatchIn(path) || app.containsMatchIn(path)
+
+        // A presentation or track layout source runs the JVM tests alone.
+        val emulatorSources = setOf("Map3DPortableMath.swift", "Map3DEMU3000.swift", "AndroidMath.swift", "AndroidScene3DPack.swift")
+        for (folder in listOf("Sources/GamePresentation", "Sources/Map3DTrackLayout")) {
+            val files = StringsAndWiringTestSources.repositoryFile(folder).listFiles { file -> file.extension == "swift" }!!.map { it.name }
+            assertTrue("$folder has no Swift source", files.isNotEmpty())
+            for (name in files) {
+                assertEquals("$folder/$name", name in emulatorSources, probe("$folder/$name"))
+                assertEquals("$folder/$name", name in emulatorSources, apk("$folder/$name"))
+            }
+            if (folder.endsWith("GamePresentation")) assertTrue(files.containsAll(emulatorSources))
+        }
+        assertFalse(probe("Sources/GamePresentation/Translations/Japanese_T_Z.swift"))
+        for (path in listOf(
+            "Package.swift", "Sources/GameCore/World/GameWorld.swift", "Sources/GameCoreC/Scene3D.swift",
+            "Sources/GameCoreJNI/GameCoreJNI.c", "GoldenScenarios/economy-depth.json", "SaveFixtures/v118-venues.json",
+            "ReplayFixtures/README.md", "tools/train-models/hashes.lock.json", "tools/android-probe/run-on-device.sh",
+            ".github/workflows/android-probe.yml",
+        )) {
+            assertTrue(path, probe(path) && apk(path))
+        }
+        assertTrue(probe("Tests/GameCoreTests/SavedGameTests.swift"))
+        assertFalse(apk("Tests/GameCoreTests/SavedGameTests.swift"))
+        for (path in listOf("Android/app/build.gradle.kts", "RailwayGameApp/Resources/BaseMap/taiwan.pmtiles", "tools/basemap/sea_box.py")) {
+            assertTrue(path, apk(path) && !probe(path))
+        }
+
+        // The heavy jobs ask for the answer, and the APK goes with the libraries it packs.
+        fun job(name: String) = text.substringAfter("\n  $name:\n").split(Regex("""\n  [a-z][a-z-]*:\n"""))[0]
+        for (name in listOf("build", "run")) assertTrue(name, job(name).contains("\n    if: needs.changes.outputs.swift_probe == 'true'\n"))
+        assertTrue(job("jnilibs").contains("\n    if: needs.changes.outputs.app_build == 'true'\n"))
+        assertTrue(job("apk").contains("needs: jnilibs\n"))
+        assertFalse(job("apk").contains("\n    if:"))
     }
 
     @Test

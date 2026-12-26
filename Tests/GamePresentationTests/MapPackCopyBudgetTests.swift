@@ -28,7 +28,7 @@ final class MapPackCopyBudgetTests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    // MARK: - F4: Per-pack 2× manifest and 450 MB app-wide daily budget
+    // MARK: - F4: Per-pack 2× manifest and 800 MB app-wide daily budget
 
     func testPerPackCapEnforcesTwiceManifestBytes() throws {
         var budget = MapPackCopyBudget()
@@ -45,17 +45,18 @@ final class MapPackCopyBudgetTests: XCTestCase {
 
         // Even 1 extra byte for this pack is blocked today.
         XCTAssertFalse(budget.canWrite(bytes: 1, pack: "fukuoka", manifestBytes: manifestBytes, now: day1))
-        // Another pack still has room under the 450 MB app-wide ceiling.
+        // Another pack still has room under the 800 MB app-wide ceiling.
         XCTAssertTrue(budget.canWrite(bytes: 15_000_000, pack: "rovaniemi", manifestBytes: 15_600_000, now: day1))
     }
 
-    func testAppWideDailyCapEnforces450MegabytesAcrossPacks() throws {
+    func testAppWideDailyCapEnforces800MegabytesAcrossPacks() throws {
         var budget = MapPackCopyBudget()
         let day1 = try utcDate(year: 2026, month: 12, day: 22)
 
-        XCTAssertEqual(MapPackCopyBudget.appWideDailyLimitBytes, 450_000_000)
-        budget.recordWrite(bytes: 200_000_000, pack: "fukuoka", now: day1)
-        budget.recordWrite(bytes: 200_000_000, pack: "kansai", now: day1)
+        XCTAssertEqual(MapPackCopyBudget.appWideDailyLimitBytes, 800_000_000)
+        XCTAssertEqual(MapPackCopyBudget.perPackMultiplier, 2)
+        budget.recordWrite(bytes: 400_000_000, pack: "fukuoka", now: day1)
+        budget.recordWrite(bytes: 350_000_000, pack: "kansai", now: day1)
         XCTAssertTrue(budget.canWrite(bytes: 50_000_000, pack: "fukuoka-kumamoto", manifestBytes: 50_000_000, now: day1))
         XCTAssertFalse(budget.canWrite(bytes: 50_000_001, pack: "fukuoka-kumamoto", manifestBytes: 50_000_000, now: day1))
 
@@ -70,11 +71,11 @@ final class MapPackCopyBudgetTests: XCTestCase {
         let day2 = try utcDate(year: 2026, month: 12, day: 23, hour: 0)
 
         var budget = MapPackCopyBudget()
-        budget.recordWrite(bytes: 450_000_000, pack: "fukuoka", now: day1)
+        budget.recordWrite(bytes: 800_000_000, pack: "fukuoka", now: day1)
         budget.save(to: defaults)
 
         var loaded = MapPackCopyBudget.load(from: defaults)
-        XCTAssertEqual(loaded.bytesWritten(for: "fukuoka", now: day1), 450_000_000)
+        XCTAssertEqual(loaded.bytesWritten(for: "fukuoka", now: day1), 800_000_000)
         XCTAssertTrue(loaded.isExhausted(pack: "fukuoka", manifestBytes: 100_000_000, now: day1))
 
         // Next UTC day resets counters cleanly.
@@ -83,6 +84,38 @@ final class MapPackCopyBudgetTests: XCTestCase {
         XCTAssertTrue(loaded.canWrite(bytes: 100_000_000, pack: "fukuoka", manifestBytes: 100_000_000, now: day2))
         XCTAssertEqual(loaded.appWideBytes, 0)
         XCTAssertEqual(loaded.dayKey, "2026-12-23")
+    }
+
+    // MARK: - Decision 2266: every pack of a release in one day
+
+    /// The packs as shipped, copied one after another as the app does: what
+    /// 0.8.0 (182) stopped at 444 MB of 600, with nothing wrong.
+    func testEveryShippedPackCopiesInOneDay() throws {
+        var budget = MapPackCopyBudget()
+        let day = try utcDate(year: 2026, month: 12, day: 26)
+        var total: Int64 = 0
+        for city in [OverseasMap.fukuoka, .kansai, .hongKong, .rovaniemi] {
+            let manifest = try XCTUnwrap(HongKongRailwaysTests.pack(city)).file("pack", "json")
+            let whole = [(city.packFolder, MapPackDownloads.baseBytes(listedIn: manifest) + Int64(manifest.count))]
+                + city.partFolders.map { ($0, MapPackDownloads.partBytes($0, listedIn: manifest)) }
+            for (folder, bytes) in whole {
+                XCTAssertGreaterThan(bytes, 0, folder)
+                XCTAssertTrue(budget.canWrite(bytes: bytes, pack: folder, manifestBytes: bytes, now: day), folder)
+                budget.recordWrite(bytes: bytes, pack: folder, now: day)
+                total += bytes
+            }
+        }
+        XCTAssertEqual(budget.appWideBytes, total)
+        XCTAssertGreaterThan(total, 450_000_000, "what the limit before decision 2266 cut off")
+        XCTAssertLessThan(total, MapPackCopyBudget.appWideDailyLimitBytes, "raise the limit, or split the release, before the packs outgrow it")
+
+        // A pack that keeps failing is still held to twice its size.
+        let manifest = try XCTUnwrap(HongKongRailwaysTests.pack(.rovaniemi)).file("pack", "json")
+        let whole = MapPackDownloads.baseBytes(listedIn: manifest) + Int64(manifest.count)
+        XCTAssertTrue(budget.canWrite(bytes: whole, pack: "rovaniemi", manifestBytes: whole, now: day))
+        budget.recordWrite(bytes: whole, pack: "rovaniemi", now: day)
+        XCTAssertFalse(budget.canWrite(bytes: whole, pack: "rovaniemi", manifestBytes: whole, now: day))
+        XCTAssertLessThan(budget.appWideBytes, MapPackCopyBudget.appWideDailyLimitBytes)
     }
 
     // MARK: - F5: Unused copy 24-hour retention
@@ -102,7 +135,7 @@ final class MapPackCopyBudgetTests: XCTestCase {
         let day1 = try utcDate(year: 2026, month: 12, day: 22)
         let day2 = try utcDate(year: 2026, month: 12, day: 23)
         let whole: Int64 = 104_000_000
-        budget.recordWrite(bytes: 380_000_000, pack: "kansai", now: day1)
+        budget.recordWrite(bytes: 730_000_000, pack: "kansai", now: day1)
 
         // Its first file alone would fit, and the old copies would be gone
         // for it; the whole pack does not.
@@ -182,6 +215,12 @@ final class MapPackCopyBudgetTests: XCTestCase {
         XCTAssertEqual(ja, "本日の地図データの再試行上限に達したため、コピーを一時停止しています。明日もう一度お試しください。")
     }
 
+    func testDailyCopyLimitNoteIsTrilingualAndSaysNothingOfRetries() {
+        XCTAssertEqual(MapPackCopyBudget.dailyCopyLimitNote(in: .traditionalChinese), "今日地圖複製額度已達上限，剩餘更新請明天再試。")
+        XCTAssertEqual(MapPackCopyBudget.dailyCopyLimitNote(in: .english), "Daily map copy limit reached. Remaining updates will resume tomorrow.")
+        XCTAssertEqual(MapPackCopyBudget.dailyCopyLimitNote(in: .japanese), "本日の地図データのコピー上限に達しました。残りの更新は明日再開します。")
+    }
+
     // MARK: - Source guards for iOS app target (`MapPackDownloader.swift`)
 
     func testCopierChecksFstatAndCopyBudgetBeforeWriting() throws {
@@ -227,6 +266,19 @@ final class MapPackCopyBudgetTests: XCTestCase {
         XCTAssertTrue(downloader.contains("            removeLeftoverStagings()\n"))
         // L3-08: which of the two notes the settings show.
         XCTAssertTrue(downloader.contains("noteFuseBlocked(target, notice == .versionMismatch)"))
-        XCTAssertTrue(downloader.contains("noteCopyBudgetExceeded(target, notice == .tryTomorrow)"))
+        XCTAssertTrue(downloader.contains("noteRetryLimitReached(target, notice == .tryTomorrow)"))
+        XCTAssertFalse(downloader.contains("noteCopyBudgetExceeded(target, notice"), "decision 2266: retries are not the copy budget")
+    }
+
+    /// Decision 2266: the last step of a fetch and the settings' rows, which
+    /// no Linux test can run.
+    func testAPackShortOfTheBudgetIsNeverSaidToBeUnusable() throws {
+        let downloader = try Self.source("RailwayGameApp/App/MapPackDownloader.swift")
+        XCTAssertTrue(downloader.contains("note(target, .notTaken(refusal, outOfCopyBudget: taken.outOfCopyBudget))"))
+        XCTAssertFalse(downloader.contains("note(target, .refused("), "a fetch says so only through notTaken")
+        let settings = try Self.source("RailwayGameApp/Views/SettingsView.swift")
+        XCTAssertTrue(settings.contains("MapPackChoices.pauseNote(city, status: status, in: language)"))
+        XCTAssertTrue(settings.contains("MapPackChoices.pauseNote(part, status: status, in: language)"))
+        XCTAssertFalse(settings.contains("isCopyBudgetExceeded"), "pauseNote decides, so no note stands beside a download under way")
     }
 }
