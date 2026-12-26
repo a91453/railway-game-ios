@@ -10,6 +10,8 @@ import kotlin.math.sqrt
  *
  * Pure deterministic JVM 17 rules only — no Android/UI dependencies, no `HashMap`/`HashSet`.
  * Preserves Swift behavior 1:1, including documented Swift edge cases.
+ * Decision 2237: Swift's step that brings roads onto landmark bridge decks (`bringRoadsToDecks`)
+ * and its end wall are not ported yet; add them when this engine is wired to the Android scene.
  */
 internal object Map3DRoadBedEngine {
     // region Map3DRoadBed constants (locked against Map3DRoadBed.swift)

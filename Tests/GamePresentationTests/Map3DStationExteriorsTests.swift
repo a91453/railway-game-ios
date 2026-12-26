@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 625: the exterior studies of #1904 (ten since decision 2248) stood on the 3D map
+/// Decision 625: the exterior studies of #1904 (nine since decisions 2235 and 2248) stood on the 3D map
 /// where OpenStreetMap has the real stations, as the landmarks are
 /// (decision 370), in the demo's real lines laid round each (decision
 /// 351) or the high-speed demo's line, cut clear of the track and the
@@ -20,7 +20,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
         .taichungTRA: ("tra_sched", "臺中"), .hsinchuTRA: ("tra_sched", "新竹"), .hualienTRA: ("tra_sched", "花蓮"),
         .taitungTRA: ("tra_sched", "臺東"), .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
         .hsinchuHSR: ("thsr_sched", "新竹"), .taichungHSR: ("thsr_sched", "台中"),
-        .tainanHSR: ("thsr_sched", "台南"), .zuoyingHSR: ("thsr_sched", "左營"),
+        .tainanHSR: ("thsr_sched", "台南"),
     ]
 
     /// Building gauge the tests hold the studies to, smaller than the room
@@ -108,7 +108,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
         let expected: [Map3DStationKit.Profile: Study] = [
             .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA, .taitung: .taitungTRA,
             .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrHsinchu: .hsinchuHSR,
-            .hsrTaichung: .taichungHSR, .hsrTainan: .tainanHSR, .zuoying: .zuoyingHSR,
+            .hsrTaichung: .taichungHSR, .hsrTainan: .tainanHSR,
         ]
         for profile in Map3DStationKit.Profile.allCases {
             XCTAssertEqual(Map3DStationExteriorBatch1.study(for: profile), expected[profile], "\(profile)")

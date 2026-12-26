@@ -20,8 +20,9 @@ import GameCore
 extension Map3DStationExteriorBatch1 {
     /// The study for a station of the kit's `profile`: the kit gives each of
     /// the stations (and those built with them) a profile of its own.
-    /// Decision 2248: HSR Taoyuan's has none; its station is a landmark
-    /// (``Map3DTaoyuanHSRStation``).
+    /// Decisions 2235 and 2248: Zuoying's and HSR Taoyuan's have none;
+    /// their stations are landmarks (``Map3DZuoyingStation``,
+    /// ``Map3DTaoyuanHSRStation``).
     static func study(for profile: Map3DStationKit.Profile) -> Station? {
         switch profile {
         case .taichung: .taichungTRA
@@ -33,7 +34,6 @@ extension Map3DStationExteriorBatch1 {
         case .hsrHsinchu: .hsinchuHSR
         case .hsrTaichung: .taichungHSR
         case .hsrTainan: .tainanHSR
-        case .zuoying: .zuoyingHSR
         default: nil
         }
     }
@@ -51,7 +51,6 @@ extension Map3DStationExteriorBatch1 {
         case .hsinchuHSR: (24.8083231, 121.04001555)
         case .taichungHSR: (24.1112536, 120.61474665)
         case .tainanHSR: (22.92464555, 120.28626105)
-        case .zuoyingHSR: (22.68726485, 120.3074864)
         }
     }
 
@@ -70,7 +69,6 @@ extension Map3DStationExteriorBatch1 {
         case .hsinchuHSR: [hsinchuHSRFootprint, liujiaFootprint]
         case .taichungHSR: [xinwuriFootprint, taichungHSRFootprint, taichungLinkEWFootprint, taichungLinkNSFootprint, taichungMRTFootprint]
         case .tainanHSR: [tainanHSRFootprint, tainanPlatformWestFootprint, tainanPlatformEastFootprint, shalunFootprint]
-        case .zuoyingHSR: [zuoyingHSRFootprint, xinzuoyingFootprint]
         }
     }
 
@@ -126,7 +124,7 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     }
 
     /// The study for a station of the kit's `profile`: the first batch's
-    /// ten, and the second batch's Keelung, Chiayi and Tainan (the kit
+    /// nine, and the second batch's Keelung, Chiayi and Tainan (the kit
     /// gives them a profile of their own). The forest and sugar railways'
     /// stations share the kit's timber and halt profiles with many
     /// others, so they stand for a station only whose platforms lie

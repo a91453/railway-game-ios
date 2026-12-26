@@ -87,10 +87,12 @@ final class Map3DStationExteriorBatch2MapTests: XCTestCase {
             XCTAssertNil(Map3DExteriorStudy.study(for: profile), "\(profile)")
         }
         // Decision 929: and the studio's four high-speed stations.
+        // Decision 2235: without Zuoying's, a station landmark now.
+        XCTAssertNil(Map3DExteriorStudy.study(for: .zuoying))
         // Decision 2248: without HSR Taoyuan's, a station landmark now.
         XCTAssertNil(Map3DExteriorStudy.study(for: .hsrTaoyuan))
-        XCTAssertEqual(Map3DExteriorStudy.allCases.count, 23)
-        XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, 23)
+        XCTAssertEqual(Map3DExteriorStudy.allCases.count, 22)
+        XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, 22)
     }
 
     /// Each study's outlines, on the ground round its origin, and the
