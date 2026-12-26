@@ -42,10 +42,11 @@ final class CarGapTests: XCTestCase {
     }
 
     func testTheRealTrainsCarsStandTheirOwnGapApart() throws {
-        // Decision 988: the 700T's hoods close its joints to 4 cm, as the
-        // real train's (the old 700T's gangways were 0.4 m apart).
+        // Decision 2260: the 700T's hoods close its joints to 4 cm on the
+        // middle line, 38 mm more a car for each metre to the side; what
+        // is measured here is 1.37 m out.
         let highSpeed = try realGaps("highSpeed", cars: 12)
-        for gap in highSpeed { XCTAssertEqual(gap, Map3DTHSR700T.hoodGap * 2, accuracy: 0.02, "highSpeed") }
+        for gap in highSpeed { XCTAssertEqual(gap, (Map3DTHSR700T.hoodGap + 0.038 * 1.37) * 2, accuracy: 0.02, "highSpeed") }
         // Taiwan Railway's stock on its lines (Map3DRealTrains.formation).
         // Its multiple units' gaps are a gangway's, as the old 700T's but a
         // little wider (the EMU3000's some 0.7 m, was 1.3 m).

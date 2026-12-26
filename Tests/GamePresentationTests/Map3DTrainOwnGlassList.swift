@@ -48,7 +48,7 @@ enum Map3DTrainOwnGlassList {
         "set-kyushuN700", // Decision 977: the Kyushu Shinkansen's N700 series.
         "set-n700s-", // Decision 979: the N700S.
         "set-n700st-", // N700ST-PAINT: the N700S in the N700ST's paint.
-        "set-highSpeed-", // Decision 988: the 700T, the owner's old 700 series.
+        "set-highSpeed", // Decision 2260: the 700T, near and far.
         "set-series700-", // Decision 989: the 700 series in its own paint.
         "set-kyushu800", // Decision 978: the Kyushu Shinkansen's 800 series.
         "set-n700sKamome", // Decision 998 (continued): the N700S Kamome; decision 1327, near and far.

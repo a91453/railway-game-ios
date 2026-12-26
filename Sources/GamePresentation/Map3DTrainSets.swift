@@ -214,11 +214,11 @@ public struct Map3DTrainSet: Sendable {
             Map3DEMU3000.trainSet(),
             Map3DEMU3000.trainSet(far:true),
             // Decision 408: the 700T, each car its own length, the
-            // pantographs on cars 4 and 9. Decision 988: the owner's old
-            // 700 series cars painted as the real train
-            // (``Map3DTHSR700T``), in the place of the recipe's cars and
-            // their far set (decision 422).
+            // pantographs on cars 4 and 9. Decision 2260: the studio's
+            // cars (``Map3DTHSR700T``), and their light version from 500 m
+            // out.
             highSpeed700T(),
+            highSpeed700T(far: true),
             // Decision 408's second high-speed set, the N700S-G, and
             // its far set (decision 422) were here until decision 979:
             // the owner's old N700S, a registered train, has its place.
@@ -398,9 +398,6 @@ public struct Map3DTrainSet: Sendable {
         // Decision 979: the N700S-G's keys, as the N700S that has its
         // place.
         "n700sG": Map3DN700S.key, "n700sGFar": Map3DN700S.key,
-        // Decision 988: the recipe's 700T's far set's key, as the 700T that
-        // has its place.
-        Map3DTHSR700T.formerFarKey: Map3DTHSR700T.key,
     ]
 
     /// How far from the eye a car of `key` is drawn with its model, in
@@ -412,10 +409,9 @@ public struct Map3DTrainSet: Sendable {
         named(key).map { nearOnly.contains($0.key) } == true ? tramReach : Map3DTrains.modelReach
     }
 
-    /// Decision 408: and the 700T, 5,600 to 9,100 a car (its ``far`` set
-    /// between), until decision 988, whose 700T, 1,300 to 1,800 a car, is
-    /// drawn as far as any model; the N700S-G too until decision 979,
-    /// whose N700S, two to three thousand a car, is too.
+    /// Decision 408: and the 700T, 3,700 to 9,500 a car since decision 2260
+    /// (its ``far`` set); the N700S-G too until decision 979, whose N700S,
+    /// two to three thousand a car, is drawn as far as any model.
     /// Decision 420: and the Taroko and the EMU800 (their far sets).
     /// Decision 426: and the Puyuma (its far set).
     /// Decision 427: and the push-pull Tze-Chiang's E1000 look.
@@ -441,15 +437,15 @@ public struct Map3DTrainSet: Sendable {
     static let nearOnly: Set<String> = Set(Map3DTrainRegistry.sets.filter { $0.far != nil }.map(\.key)).union(["E200CK", "R100CK", "R200CK", "E500CK", "MINGRI", "STAR", "pushPull", "pushPullE1000", "greenTram", "SUMMER", "BLUE", "emu3000",
                                 "taroko", "emu800", "emu500", "puyuma", "metroC341", "emu900", "emu700", "metroC371", "metroC381", "circular610", "sanying",
                                 "kaohsiung", "taichungGreen", "danhaiLRT", "ankengLRT", "klrtCAF", "klrtCitadis", "ALISHAN", freightKey, Map3DRedCommuter.key,
-                                "HAIFENG", "SHANLAN", "dieselRailcar", "dieselExpress", wenhuVAL256Key, wenhu370Key, taoyuanAirport1000Key, taoyuanAirport2000Key])
+                                "HAIFENG", "SHANLAN", Map3DTHSR700T.key, "dieselRailcar", "dieselExpress", wenhuVAL256Key, wenhu370Key, taoyuanAirport1000Key, taoyuanAirport2000Key])
 
     /// Decision 408: the set a train of `key` numbered `number` is drawn
     /// as: half the high-speed trains, the odd-numbered, the N700S-G
     /// (decision 979: the owner's old N700S, ``Map3DN700S``), the rest the
     /// 700T. Decision 338 (second later): while it is in `locked` (the
-    /// train pack's), every one of them the 700T (decision 988: with no
-    /// far set). Decision 427: every push-pull Tze-Chiang, odd
-    /// or even, the E1000 look unless `locked` has `pushPullE1000`.
+    /// train pack's), every one of them the 700T. Decision 427:
+    /// every push-pull Tze-Chiang, odd or even, the E1000 look unless
+    /// `locked` has `pushPullE1000`.
     /// Decision 432: and half the Taiwan Railway local trains, the
     /// odd-numbered, the EMU500; not locked, the train pack's has no part
     /// in it. Decision 435: the local trains split three ways instead, by

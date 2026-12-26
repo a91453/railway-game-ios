@@ -443,6 +443,12 @@ light-set-highSpeed-head
 light-set-highSpeed-panto
 light-set-highSpeed-pantoBack
 light-set-highSpeed-tail
+light-set-highSpeedFar-car
+light-set-highSpeedFar-carBack
+light-set-highSpeedFar-head
+light-set-highSpeedFar-panto
+light-set-highSpeedFar-pantoBack
+light-set-highSpeedFar-tail
 light-set-kaohsiung-car
 light-set-kaohsiung-head
 light-set-kaohsiung-tail
@@ -879,12 +885,18 @@ set-greenTramFar-car lamps light-set-greenTramFar-car cbf29ce484222325
 set-greenTramFar-head lamps light-set-greenTramFar-head 9e2b16156bb58525
 set-greenTramFar-single lamps light-set-greenTramFar-single 32076093a11a7b15
 set-greenTramFar-tail lamps light-set-greenTramFar-tail d3d1554d9e9a264d
-set-highSpeed-car lamps light-set-highSpeed-car 87d2b132e5326695
-set-highSpeed-carBack lamps light-set-highSpeed-carBack 87d2b132e5326695
-set-highSpeed-head lamps light-set-highSpeed-head ea927ef1d7080c09
+set-highSpeed-car lamps light-set-highSpeed-car cbf29ce484222325
+set-highSpeed-carBack lamps light-set-highSpeed-carBack cbf29ce484222325
+set-highSpeed-head lamps light-set-highSpeed-head caf940bfbdac446d
 set-highSpeed-panto lamps light-set-highSpeed-panto cbf29ce484222325
 set-highSpeed-pantoBack lamps light-set-highSpeed-pantoBack cbf29ce484222325
-set-highSpeed-tail lamps light-set-highSpeed-tail 5ec0849d33230d89
+set-highSpeed-tail lamps light-set-highSpeed-tail 9185fccc7ea2ab4d
+set-highSpeedFar-car lamps light-set-highSpeedFar-car cbf29ce484222325
+set-highSpeedFar-carBack lamps light-set-highSpeedFar-carBack cbf29ce484222325
+set-highSpeedFar-head lamps light-set-highSpeedFar-head 944d0ca1bbd99b89
+set-highSpeedFar-panto lamps light-set-highSpeedFar-panto cbf29ce484222325
+set-highSpeedFar-pantoBack lamps light-set-highSpeedFar-pantoBack cbf29ce484222325
+set-highSpeedFar-tail lamps light-set-highSpeedFar-tail cf3ba175025fcb59
 set-kaohsiung-car lamps light-set-kaohsiung-car 65507ba9710a09d5
 set-kaohsiung-head lamps light-set-kaohsiung-head a4faa34f4ae330d2
 set-kaohsiung-tail lamps light-set-kaohsiung-tail 885fe00b774a5b1a
