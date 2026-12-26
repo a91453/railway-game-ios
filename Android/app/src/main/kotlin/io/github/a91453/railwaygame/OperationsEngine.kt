@@ -600,7 +600,9 @@ internal object OperationsEngine {
                 maintenance = maintenance,
             ),
         )
-        if (pending.fareRevenue <= Money.ZERO && operating <= Money.ZERO && maintenance <= Money.ZERO) return current
+        // Decision 2194: trips count on their day even in an hour that neither earned nor cost anything.
+        val isEmptyHour = pending.fareRevenue <= Money.ZERO && operating <= Money.ZERO && maintenance <= Money.ZERO
+        if (isEmptyHour && pending.fareTrips <= 0L) return current
         val breakdown = listOf(
             LedgerLine(LedgerItem.FARE_REVENUE, pending.fareRevenue),
             LedgerLine(LedgerItem.OPERATING_COST, Money.ZERO - operating),
@@ -708,8 +710,11 @@ internal object OperationsEngine {
                 day = day,
             )
         }
-        val depotFee = current.ruleModifiers.maintenanceCost(
-            Money(Math.multiplyExact(DEPOT_SIDING_DAILY_FEE.amount, current.depotSidingCount())),
+        // Decision 2194: in whole dollars whatever the maintenance modifier.
+        val depotFee = wholeDollars(
+            current.ruleModifiers.maintenanceCost(
+                Money(Math.multiplyExact(DEPOT_SIDING_DAILY_FEE.amount, current.depotSidingCount())),
+            ).amount,
         )
         if (depotFee > Money.ZERO) {
             current = write(

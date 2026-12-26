@@ -198,15 +198,12 @@ internal object StationExpansionEngine {
         stationFullDays(world, id) >= StationExpansion.FULL_DAYS_NEEDED
 
     /**
-     * Next expansion for station [id], or `null` when unknown, a depot, or maxed out
-     * (`GameWorld.nextStationExpansion(of:)`).
-     *
-     * Note: faithfully preserves Swift's check (`!station.isDepot` only, without
-     * checking `station.isSignal`).
+     * Next expansion for station [id], or `null` when unknown, a depot, a signal
+     * station (decision 1153), or maxed out (`GameWorld.nextStationExpansion(of:)`).
      */
     fun nextStationExpansion(world: StationExpWorld, id: Long): StationExpansion? {
         val station = world.station(id) ?: return null
-        if (station.isDepot) return null
+        if (station.isDepot || station.isSignal) return null
         val current = station.expansion ?: return StationExpansion.FIRST
         return current.next
     }

@@ -203,6 +203,18 @@ final class StationExpansionTests: XCTestCase {
         XCTAssertNil(world.assetsProblem())
     }
 
+    /// Decision 2194: a signal station offers no expansion, as the command
+    /// refuses one there (decision 1153).
+    func testASignalStationOffersNoExpansion() throws {
+        var world = try makeCorridor()
+        XCTAssertEqual(world.nextStationExpansion(of: d), .concourse)
+        try world.setStationSignal(d, to: true)
+        XCTAssertNil(world.nextStationExpansion(of: d))
+        XCTAssertThrowsGameError(try world.expandStation(at: d), .stationIsSignal(d))
+        try world.setStationSignal(d, to: false)
+        XCTAssertEqual(world.nextStationExpansion(of: d), .concourse)
+    }
+
     // MARK: - The room
 
     /// An expanded station lets twice, then four times, as many wait

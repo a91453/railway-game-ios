@@ -756,6 +756,7 @@ internal object LineJourneyEngine {
             roundTripSeconds = seconds,
             isRing = true,
             dwellSeconds = dwell,
+            terminalDwellSeconds = RealisticOperationEngine.terminalDwellSeconds(realisticWorld, realisticLine),
         )
     }
 

@@ -772,7 +772,7 @@ class SanyoPhase4WiringSpecTest {
         assertEquals("SanyoPhase4WiringSpec.swift changed: port it, then update this lock", "ec2ceff806c1b4bb0eae7b9ba49ca68cc06a4ca9da087f38b99159a77b26e0c9", lock(spec))
         assertEquals("SanyoPhase4WiringTests.swift changed: port it, then update this lock", "72b2f833f442d670df3d9405fd0174dfd0c088c57e8f092d785a5d10c3a827e4", lock(iosTests))
         val ofRealLine = trackGauge.substringAfter("public static func ofRealLine").substringBefore("\n    }\n")
-        assertEquals("TrackGauge.ofRealLine changed: port it, then update this lock", "7862e597e1093ddef0bb3482dea985a5c45e235edcd710263e5f8bf075db0600", lock(ofRealLine))
+        assertEquals("TrackGauge.ofRealLine changed: port it, then update this lock", "75a812f499ca2cb8331129f0cc1dd6e782213be9f04465decdd2872f1c501254", lock(ofRealLine))
     }
 
     /** GameCore's gauges by system, read from its `switch`. */
@@ -801,11 +801,11 @@ class SanyoPhase4WiringSpecTest {
         val mixed = mapOf(
             "kintetsu" to "standard", "kintetsu:A" to "standard", "kintetsu:F" to "cape", "kintetsu:N" to "cape", "kintetsu:O" to "cape",
             "kintetsu:P" to "cape", "kintetsu:F:1" to "standard", "fksubway" to "cape", "fksubway:K" to "cape", "fksubway:N" to "standard",
-            // Swift's `split` drops what is empty in front, and keeps the rest whole.
-            ":jrwest" to "cape", "::fksubway:N" to "standard", "fksubway::N" to "cape",
+            "kintetsu:" to "standard", "fksubway:" to "cape",
         )
         for ((name, gauge) in mixed) assertEquals(name, gauges.getValue(gauge), SanyoPhase4TrackGauge.ofRealLine(name))
-        for (unknown in listOf("", ":", "okaden", "hiroden:city", "astram:1", "JRWEST:A", " jrwest")) {
+        // Decision 2194: a name that starts with a colon, or has two together after the system, is no line's.
+        for (unknown in listOf("", ":", "okaden", "hiroden:city", "astram:1", "JRWEST:A", " jrwest", ":jrwest", "::fksubway:N", "fksubway::N", "kintetsu::F")) {
             assertNull(unknown, SanyoPhase4TrackGauge.ofRealLine(unknown))
         }
     }

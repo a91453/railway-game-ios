@@ -1196,7 +1196,8 @@ internal object PassengerDemandEngine {
                 )
             }
         }
-        // Matches Swift exactly: does not strip newly emptied records here.
+        // Decision 2194: a record with nothing left in it is not kept, as a save refuses it.
+        updated.removeAll { it.isEmpty }
         return world.copy(passengers = updated)
     }
 
@@ -1279,7 +1280,8 @@ internal object PassengerDemandEngine {
                 journey.legs.any { it.line == line && (it.pattern ?: -1L) >= removingPattern }
             }
         }
-        // Matches Swift exactly: does not strip newly emptied records here.
+        // Decision 2194: a record with nothing left in it is not kept, as a save refuses it.
+        updatedPassengers.removeAll { it.isEmpty }
         return world.copy(
             passengers = updatedPassengers,
             riders = updatedRiders,
