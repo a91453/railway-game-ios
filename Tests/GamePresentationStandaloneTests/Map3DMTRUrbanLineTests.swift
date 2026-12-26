@@ -4,6 +4,7 @@ import XCTest
 
 /// Decision 786: the local studio's cars of Hong Kong's urban line train.
 /// Decision 2239: its three cars made again, with doors that open.
+/// Decision 2279: its cab car's front rounder.
 final class Map3DMTRUrbanLineTests: XCTestCase {
     typealias Unit = Map3DMTRUrbanLine.Unit
 
@@ -11,7 +12,7 @@ final class Map3DMTRUrbanLineTests: XCTestCase {
     /// triangles lost on the way in (its report's count), the far car under
     /// 45% of the near one and in the very same outline.
     func testEveryCarKeepsTheStudiosTriangles() throws {
-        let triangles: [Unit: (Int, Int)] = [.cab: (4_736, 1_816), .car: (3_364, 1_296), .pantograph: (3_580, 1_368)]
+        let triangles: [Unit: (Int, Int)] = [.cab: (6_418, 2_488), .car: (3_364, 1_296), .pantograph: (3_580, 1_368)]
         for unit in Unit.allCases {
             let near = try XCTUnwrap(Map3DMTRUrbanLine.model(unit)), far = try XCTUnwrap(Map3DMTRUrbanLine.model(unit, far: true))
             XCTAssertEqual(near.triangleCount, triangles[unit]!.0, unit.rawValue)
@@ -29,12 +30,41 @@ final class Map3DMTRUrbanLineTests: XCTestCase {
     /// triangles, twelve far ones 120,000, so two thirds of each for eight).
     func testTheEightCarsStayWithinATrainsBudget() throws {
         let formation: [Unit] = [.cab, .pantograph, .car, .pantograph, .car, .pantograph, .car, .cab]
-        for (far, triangles) in [(false, 30_304), (true, 11_624)] {
+        for (far, triangles) in [(false, 33_668), (true, 12_968)] {
             let train = try formation.reduce(0) { sum, unit in
                 try sum + XCTUnwrap(Map3DMTRUrbanLine.model(unit, far: far)).triangleCount
             }
             XCTAssertEqual(train, triangles, "far=\(far)")
             XCTAssertLessThan(train, far ? 80_000 : 160_000, "far=\(far)")
+        }
+    }
+
+    /// Decision 2279: the front is rounded, on both sides, near and far. The
+    /// covers beside the coupler draw back more and more towards the side
+    /// (they were flat wedges, 23 mm every 10 cm); the silver cheeks draw
+    /// back without a step and still stand well forward at the corner (it
+    /// was cut off, up to 0.8 m further back); the brow leans back over a
+    /// longer curve (3.6 m up it lay 0.36 m behind the face, now 0.08 m).
+    func testTheFrontIsRounded() throws {
+        for far in [false, true] {
+            let model = try XCTUnwrap(Map3DMTRUrbanLine.model(.cab, far: far))
+            let front = stride(from: 0, to: model.vertices.count, by: 3).map { model.vertices[$0 ..< $0 + 3].map(\.position) }
+                .filter { $0.contains { $0.x > 10 } }
+            for side in [-1, 1] as [Float] {
+                for height in [0.7, 0.8] as [Float] {
+                    let cover = stride(from: Float(0.811), to: 1.42, by: 0.1).map { Self.reach(of: front, at: height, beside: $0 * side) }
+                    let steps = zip(cover, cover.dropFirst()).map { $0 - $1 }
+                    XCTAssertTrue(zip(steps, steps.dropFirst()).allSatisfy { $0 < $1 }, "\(model.name) cover \(height) m up, side \(side): \(cover)")
+                    XCTAssertGreaterThan(steps[5], 4 * steps[0], "\(model.name) cover \(height) m up, side \(side): \(cover)")
+                }
+                for height in [1.15, 1.2] as [Float] {
+                    let cheek = stride(from: Float(0.011), to: 1.52, by: 0.1).map { Self.reach(of: front, at: height, beside: $0 * side) }
+                    XCTAssertTrue(zip(cheek, cheek.dropFirst()).allSatisfy { $0 >= $1 - 0.002 }, "\(model.name) cheek \(height) m up, side \(side): \(cheek)")
+                    XCTAssertGreaterThan(cheek[15], 11.95, "\(model.name) cheek \(height) m up, side \(side)")
+                }
+                XCTAssertGreaterThan(Self.reach(of: front, at: 3.6, beside: 0.011 * side), 12.2, "\(model.name): the brow, side \(side)")
+                XCTAssertGreaterThan(Self.reach(of: front, at: 3.6, beside: 0.611 * side), 12.05, "\(model.name): the brow, side \(side)")
+            }
         }
     }
 
@@ -159,6 +189,24 @@ final class Map3DMTRUrbanLineTests: XCTestCase {
                 XCTAssertTrue(panes.allSatisfy { $0.y * way + 0.018 > 1.486 }, unit.rawValue)
             }
         }
+    }
+
+    /// How far forward `triangles` reach `height` metres up and `beside`
+    /// metres to the left.
+    private static func reach(of triangles: [[Map3DPoint]], at height: Float, beside: Float) -> Float {
+        var most = -Float.infinity
+        for corners in triangles {
+            // The triangle's cut at that height, then that cut beside.
+            var cut: [Map3DPoint] = []
+            for k in 0..<3 {
+                let a = corners[k], b = corners[(k + 1) % 3]
+                guard (a.z <= height) != (b.z <= height) else { continue }
+                cut.append(a + (b - a) * ((height - a.z) / (b.z - a.z)))
+            }
+            guard cut.count == 2, (cut[0].y <= beside) != (cut[1].y <= beside) else { continue }
+            most = max(most, cut[0].x + (cut[1].x - cut[0].x) * (beside - cut[0].y) / (cut[1].y - cut[0].y))
+        }
+        return most
     }
 
     /// A set's model's place in it: the last part of its name.
