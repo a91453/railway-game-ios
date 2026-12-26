@@ -68,14 +68,20 @@ extension Map3DScene.Builder {
         /// How far to the side of its middle no other track may run: its
         /// piers' ice noses, or its road's edge and a train's (metres).
         let clear: Float
+        /// Decision 2236: how far before its beginning the real line comes to
+        /// it on a viaduct (metres), where the game's rules, under
+        /// ``TrackSectionRules/highestFill`` over the ground, make its track an
+        /// embankment as wide as the roads beside it.
+        let approach: Float
 
-        init(landmark: String, line: [Map3DPoint], rails: Float, floor: Float? = nil, side: Float = 0.6, clear: Float = 13) {
+        init(landmark: String, line: [Map3DPoint], rails: Float, floor: Float? = nil, side: Float = 0.6, clear: Float = 13, approach: Float = 0) {
             self.landmark = landmark
             self.line = line
             self.rails = rails
             self.floor = floor
             self.side = side
             self.clear = clear
+            self.approach = approach
             starts = zip(line, line.dropFirst()).reduce(into: [0]) { $0.append($0[$0.count - 1] + ($1.1 - $1.0).length) }
         }
 
@@ -148,7 +154,8 @@ extension Map3DScene.Builder {
         let skyGate = skyGateBridge(frame: frame).line
         if reaches(skyGate, within: Float(Map3DBaseMap.bridgeReach)) {
             typealias Bridge = Map3DSkyGateBridge
-            let deck = PlacedRailDeck(landmark: Bridge.id, line: skyGate, rails: Bridge.rail, floor: Bridge.floor, side: 5.2, clear: Bridge.half + 2)
+            let deck = PlacedRailDeck(landmark: Bridge.id, line: skyGate, rails: Bridge.rail, floor: Bridge.floor, side: 5.2, clear: Bridge.half + 2,
+                                      approach: Bridge.approach)
             if snapshot.map({ stands(deck, under: $0) }) ?? true { placed.append(deck) }
         }
         state.landmarks.railDecks = placed
@@ -192,6 +199,19 @@ extension Map3DScene.Builder {
 
     /// Whether the whole of `line` (its rails) runs on a landmark's deck.
     func isOnRailDeck(_ line: [Map3DPoint]) -> Bool { railDeck(under: line) != nil }
+
+    /// Decision 2236: whether `line` (its rails), on an embankment by the
+    /// game's rules, is a landmark's viaduct up to its deck
+    /// (``PlacedRailDeck/approach``).
+    func isBeforeRailDeck(_ line: [Map3DPoint], kind: TrackSectionKind) -> Bool {
+        guard kind == .embankment, let decks = state.landmarks.railDecks else { return false }
+        return decks.contains { deck in
+            deck.approach > 0 && line.allSatisfy { p in
+                let at = deck.place(p)
+                return at.along >= -deck.approach && at.along <= PlacedRailDeck.end && abs(at.across) <= deck.clear + deck.side
+            }
+        }
+    }
 
     /// `line` (its rails) cut at the ends of the landmarks' decks it runs
     /// on, each part with whether it is on one and how far along `line` it

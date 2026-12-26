@@ -53,6 +53,20 @@ enum Map3DSkyGateBridge {
     /// carriageway's middle runs, metres.
     static let half: Float = 14.75, carriageway: Double = 7.4
 
+    /// How far past its two ends each carriageway has swung back to where it
+    /// is mapped, metres: at Rinku Town before the slip roads join it, 19 m
+    /// off; at the airport by where the railway is out from under it.
+    static let swing = (start: 18.0, end: 70.0)
+
+    /// How far before its Rinku Town end JR's track, coming down to it between
+    /// the carriageways, is drawn on the viaduct it really has, metres.
+    static let approach: Float = 280
+
+    /// How far before its Rinku Town end the road is up at its height, metres:
+    /// to where the railway has come out from under the carriageway that
+    /// crosses over it.
+    static let roadApproach: Float = 250
+
     /// The OpenStreetMap way of the track on it, and whose is laid there.
     static let way = 394_999_725, system = "jrwest"
     /// The height that track is laid at over the sea, metres: its rails are
@@ -169,9 +183,14 @@ enum Map3DSkyGateBridge {
     }
 
     /// The bridge's stretches between its bends as decks the map's road is
-    /// held on (decision 944).
+    /// held on (decision 944), and before them its approach at Rinku Town,
+    /// level with it (``roadApproach``).
     static func roadDecks(_ line: [Map3DPoint]) -> [Map3DArchBridgeDeck.Placed] {
-        line.indices.dropLast().map { index in
+        let way = (line[1] - line[0]) * (1 / (line[1] - line[0]).length), before = roadApproach / 2
+        // No part of the bridge: nothing of it is under the road there
+        // (``Map3DArchBridgeDeck/Placed/covers(x:z:)``), which has piers.
+        let approach = Map3DArchBridgeDeck(latitude: bends[0].latitude, longitude: bends[0].longitude, bearing: 0, half: before, width: -half, top: road, foot: 0)
+        return [.init(middle: line[0] - way * before, along: way, across: Map3DPoint(-way.z, 0, way.x), deck: approach)] + line.indices.dropLast().map { index in
             let along = (line[index + 1] - line[index]) * (1 / (line[index + 1] - line[index]).length)
             // Past a bend's joint, so that none of the road outside it is
             // between the two.
@@ -243,12 +262,19 @@ extension Map3DBaseMap {
     /// from its middle on the side it runs, a bridge from end to end (the map
     /// has the last 70 m on the ground), at a level under the slip roads'
     /// beside its end, so that only the deck's own height holds it
-    /// (``Map3DScene/Builder/archBridges()``); before and after it as mapped,
-    /// joined to its ends.
+    /// (``Map3DScene/Builder/archBridges()``); past each end it swings back
+    /// to where it is mapped (``Map3DSkyGateBridge/swing``), at the airport
+    /// still a bridge, as the railway comes out from under it there.
     func carried(on bridge: Map3DScene.Builder.PlacedRailDeck) -> Map3DBaseMap {
-        let level = 2, length = Double(bridge.length)
-        /// `points` in parts, each on the bridge or not; `nil` for a line
-        /// that does not run along it.
+        let level = 2, length = Double(bridge.length), swing = Map3DSkyGateBridge.swing
+        let from = -swing.start, to = length + swing.end
+        // Where the road takes a point besides its own: at the bridge's bends,
+        // and closely where it swings, so its asphalt and its deck, cut
+        // apart, bend at the same points.
+        let step = 2.0
+        let stops = stride(from: from, to: 0, by: step) + bridge.starts.map(Double.init) + stride(from: length + step, through: to, by: step)
+        /// `points` in parts, each on a bridge or not; `nil` for a line that
+        /// does not run along it.
         func parts(_ points: [Point]) -> [(points: [Point], isOn: Bool)]? {
             guard points.count > 1 else { return nil }
             let places = points.map { p -> (along: Double, across: Double) in
@@ -256,29 +282,31 @@ extension Map3DBaseMap {
                 return (Double(at.along), Double(at.across))
             }
             guard zip(places, places.dropFirst()).contains(where: { a, b in
-                min(max(a.along, b.along), length) - max(min(a.along, b.along), 0) > 1 && min(abs(a.across), abs(b.across)) < 20
+                min(max(a.along, b.along), to) - max(min(a.along, b.along), from) > 1 && min(abs(a.across), abs(b.across)) < 20
             }) else { return nil }
-            let near = places.filter { $0.along > -50 && $0.along < length + 50 }
+            let near = places.filter { $0.along > -50 && $0.along < length + 100 }
             let side: Double = (near.isEmpty ? places : near).reduce(0) { $0 + $1.across } < 0 ? -1 : 1
-            func on(_ along: Double) -> Point {
-                let p = bridge.point(along: Float(along), across: Float(side * Map3DSkyGateBridge.carriageway))
-                return Point(x: Double(p.x), z: Double(p.z))
+            /// Where the road runs `along` the bridge, mapped at `p`.
+            func place(_ along: Double, _ p: Point) -> Point {
+                let out = min(max(along < 0 ? -along / swing.start : (along - length) / swing.end, 0), 1), share = out * out * (3 - 2 * out)
+                let on = bridge.point(along: Float(along), across: Float(side * Map3DSkyGateBridge.carriageway))
+                return Point(x: Double(on.x) + (p.x - Double(on.x)) * share, z: Double(on.z) + (p.z - Double(on.z)) * share)
             }
             var found: [(points: [Point], isOn: Bool)] = []
-            func add(_ a: Point, _ b: Point, isOn: Bool) {
-                if let last = found.last, last.isOn == isOn { found[found.count - 1].points.append(b) } else { found.append(([a, b], isOn)) }
-            }
             for index in 1..<points.count {
-                let a = places[index - 1].along, b = places[index].along
-                let low = min(max(min(a, b), 0), length), high = min(max(max(a, b), 0), length)
-                guard high - low > 0.01 else { add(points[index - 1], points[index], isOn: false); continue }
-                // Round the bridge's bends between them.
-                var stops = [low] + bridge.starts.map(Double.init).filter { $0 > low + 0.5 && $0 < high - 0.5 } + [high]
-                if a > b { stops.reverse() }
-                let (from, to) = (min(max(a, 0), length), min(max(b, 0), length))
-                if a != from { add(points[index - 1], on(from), isOn: false) }
-                for (p, q) in zip(stops, stops.dropFirst()) { add(on(p), on(q), isOn: true) }
-                if b != to { add(on(to), points[index], isOn: false) }
+                let a = places[index - 1].along, b = places[index].along, p = points[index - 1], q = points[index]
+                let low = min(a, b), high = max(a, b)
+                var cuts = [low] + stops.filter { $0 > low + 0.05 && $0 < high - 0.05 } + [high]
+                if a > b { cuts.reverse() }
+                func at(_ along: Double) -> Point {
+                    let share = high - low > 0.01 ? (along - a) / (b - a) : along == a ? 0 : 1
+                    let mapped = share == 0 ? p : share == 1 ? q : Point(x: p.x + (q.x - p.x) * share, z: p.z + (q.z - p.z) * share)
+                    return along > from && along < to ? place(along, mapped) : mapped
+                }
+                for (s, e) in zip(cuts, cuts.dropFirst()) {
+                    let isOn = (s + e) / 2 > 0 && (s + e) / 2 < to
+                    if let last = found.last, last.isOn == isOn { found[found.count - 1].points.append(at(e)) } else { found.append(([at(s), at(e)], isOn)) }
+                }
             }
             return found
         }

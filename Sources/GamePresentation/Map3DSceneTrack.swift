@@ -184,6 +184,8 @@ extension Map3DScene.Builder {
                     trackCover.recordEmbeddedFlush(points)
                 }
             }
+            // Decision 2236: an embankment up to a landmark's deck is its viaduct.
+            let carrier = guideway == nil && isBeforeRailDeck(points, kind: span.kind) ? .viaduct : span.kind
             let lineIndex = state.track.trackLines.count
             // Decision 964: nor over a third rail or a rubber-tyred track.
             if guideway != nil || !effectiveTrack.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
@@ -197,7 +199,7 @@ extension Map3DScene.Builder {
                 state.track.vintageTrackLines[lineIndex] = fast.contains(edge.id)
             }
             // Decision 2162: on a landmark's deck, the masts stand on that.
-            state.track.trackLines.append((points, isOnRailDeck(points) ? .bridge : span.kind))
+            state.track.trackLines.append((points, isOnRailDeck(points) ? .bridge : carrier))
             // Decision 1352: route enabled quad-track main spans into the
             // shared DC 1,500 V portal overhead builder.
             if let quadMember, guideway == nil, quadMember.group.overheadEnabled {
@@ -224,7 +226,7 @@ extension Map3DScene.Builder {
                 }
             } else {
                 for piece in Self.pieces(of: points) {
-                    addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: effectiveTrack, gauges: gauges)
+                    addTrackPiece(piece, kind: carrier, viaduct: viaduct, guideway: guideway, track: effectiveTrack, gauges: gauges)
                 }
             }
         }

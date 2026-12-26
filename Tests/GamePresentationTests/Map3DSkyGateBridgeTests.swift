@@ -157,18 +157,32 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
         }.map(\.y)
         XCTAssertEqual(try XCTUnwrap(drawn.min()), Bridge.floor - 0.05, accuracy: 0.03)
         XCTAssertLessThan(try XCTUnwrap(drawn.max()), Bridge.rail + 0.25)
+        // And up to it from Rinku Town on a viaduct, though the game's rules
+        // make some 130 m of it an embankment.
+        func before(_ line: [Map3DPoint]) -> Bool {
+            line.allSatisfy { p in
+                let at = deck.place(p)
+                return at.along > -Bridge.approach && at.along < 1 && abs(at.across) < 25
+            }
+        }
+        let laid = builder.shared.samples(of: game.snapshot).edges.joined().filter { before($0.line.map { builder.point($0) }) }
+        XCTAssertEqual(laid.filter { $0.kind == .embankment }.count, 2)
+        let lines = builder.state.track.trackLines.filter { before($0.points) }
+        XCTAssertEqual(lines.count, laid.count)
+        XCTAssertTrue(lines.allSatisfy { $0.kind == .viaduct || $0.kind == .bridge })
     }
 
     /// The map's two carriageways run on the upper deck from end to end, a
     /// little over it, within its edges and on their own sides, with no pier of
-    /// the road's under them, and go on past its ends.
+    /// the road's under them, and go on past its ends, at Rinku Town over the
+    /// railway until it is out from under them.
     func testTheRoadRunsOnItsUpperDeck() throws {
         for order in [[], ["jrwest:R", "jrwest:S"]] {
             let game = try Self.game(order), deck = try XCTUnwrap(game.builder.skyGateDeck)
             var builder = game.builder
             let before = try Self.map(game), map = before.carried(on: deck)
             let bridges = builder.bridgeDecks(of: map, frame: game.frame)
-            var covered: [Bool: Set<Int>] = [true: [], false: []], off: Float = 0
+            var covered: [Bool: Set<Int>] = [true: [], false: []], off: Float = 0, lowest = Float.infinity
             for piece in bridges.pieces.indices where bridges.pieces[piece].kind == .motorway && !bridges.pieces[piece].isRamp {
                 let points = bridges.pieces[piece].points
                 for (a, b) in zip(points, points.dropFirst()) {
@@ -176,6 +190,10 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
                     for step in 0...steps {
                         let share = Double(step) / Double(steps), p = Map3DBaseMap.Point(x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share)
                         let at = deck.place(Map3DPoint(Float(p.x), 0, Float(p.z)))
+                        if at.along > -200, at.along < -1, abs(at.across) < 30 {
+                            let top = builder.drawnGround(x: Float(p.x), z: Float(p.z)) + builder.pieceRise(bridges, piece: piece, at: p)
+                            lowest = min(lowest, top)
+                        }
                         guard at.along > 1, at.along < deck.length - 1, abs(at.across) < 30 else { continue }
                         XCTAssertEqual(abs(at.across), Float(Bridge.carriageway), accuracy: 0.05)
                         covered[at.across > 0]!.insert(Int(at.along / 20))
@@ -188,9 +206,12 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
             }
             let ends = bridges.ends.map { (deck.place(Map3DPoint(Float($0.point.x), 0, Float($0.point.z))), $0.rise, $0.grade, $0.roads.count) }
                 .filter { $0.0.along > deck.length - 60 && abs($0.0.across) < 40 }
-            print("DECISION-2236 \(order) the road up to \(off) m off its height; past the airport's end \(ends)")
+            print("DECISION-2236 \(order) the road up to \(off) m off its height, before it down to \(lowest) m; past the airport's end \(ends)")
             for (side, found) in covered { XCTAssertEqual(found.count, Int(deck.length / 20) + 1, accuracy: 1, "\(side)") }
             XCTAssertLessThan(off, 0.05)
+            // JR's rails are 12.2 m up there: a train's 4.1 m and the road's
+            // girder under its top.
+            XCTAssertGreaterThan(lowest, 18.2)
             XCTAssertEqual(Set(ends.map { $0.0.across > 0 }).count, 2)
             XCTAssertFalse(map.groundRoads.contains { road in
                 road.kind == .motorway && road.points.contains { p in
