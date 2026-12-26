@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 // Decision 2261: which rides the player takes on the 3D map count for the
@@ -130,5 +131,34 @@ public struct PassportRideLegTracker: Hashable, Sendable {
     private static func metres(from a: PlanPoint, to b: PlanPoint) -> Int64 {
         let x = Double(b.x) - Double(a.x), y = Double(b.y) - Double(a.y)
         return Int64((x * x + y * y).squareRoot() / Double(WorldCoordinate.unitsPerMetre))
+    }
+}
+
+/// The tracker at work under the 3D map: it watches the train `session`
+/// follows, and writes the food a whole ride unlocks in the passport's file.
+@MainActor
+public final class PassportRideRecorder {
+    private var tracker = PassportRideLegTracker()
+
+    public init() {}
+
+    /// Takes in the followed train as it is now, from the view the player
+    /// chose; a `nil` view is no ride (the idle mode's). Called whenever the
+    /// world or the view changes. Like the stamps (decision 353), the demo,
+    /// the tutorial and the lessons collect nothing. Returns what became of
+    /// the file when a whole ride ended, `nil` otherwise.
+    @discardableResult
+    public func observe(_ session: GameSession, view: Map3DFollow.View?, beside records: StationStampRecords,
+                        at date: Date = Date()) -> StationPassportJournalStore.SaveStatus? {
+        var sighting: PassportRideLegTracker.Sighting?
+        if session.collectsStationStamps, let view, let train = session.followedTrain,
+           let now = Int64(exactly: date.timeIntervalSince1970.rounded(.down)) {
+            sighting = .init(train: train.id, view: view, in: session.world, atEpochSec: now)
+        }
+        guard let ride = tracker.observe(sighting), ride.leg.isQualified, let railways = session.railways else { return nil }
+        // Only this ride: the store adds it to what the file holds.
+        let unlocked = PassportRideLegTracker.record(ride, in: session.world, railways: railways, to: PassportJournalSavePayload())
+        guard !unlocked.records.isEmpty else { return nil }
+        return StationPassportJournalStore(beside: records).save(unlocked).status
     }
 }

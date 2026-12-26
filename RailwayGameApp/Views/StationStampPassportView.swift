@@ -435,7 +435,6 @@ private struct StationDistrictJournalList: View {
     let journal: StationPassportJournalStore.Opened
     let home: PassportRegionCode?
     let language: DisplayLanguage
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var region: PassportRegionCode
     @State private var folded: Set<String> = []
 
@@ -448,6 +447,10 @@ private struct StationDistrictJournalList: View {
 
     var body: some View {
         let shown = StationDistrictJournalPresenter(payload: journal.payload, region: region, language: language)
+        let language = language
+        let folded = $folded
+        // The rows' closures are sendable, not main-actor code: a lazy stack
+        // builds its cells as it lays them out (CRASHSWEEP-2).
         LazyVStack(alignment: .leading, spacing: 12) {
             if let notice = journal.notice {
                 Label {
@@ -467,7 +470,7 @@ private struct StationDistrictJournalList: View {
             }
             if StationDistrictJournalPresenter.regions.count > 1 {
                 Picker(selection: $region) {
-                    ForEach(StationDistrictJournalPresenter.regions, id: \.self) { choice in
+                    ForEach(StationDistrictJournalPresenter.regions, id: \.self) { @Sendable choice in
                         Text(verbatim: StationDistrictJournalPresenter.title(of: choice, in: language)).tag(choice)
                     }
                 } label: {
@@ -480,22 +483,34 @@ private struct StationDistrictJournalList: View {
                 .font(.subheadline.monospacedDigit().weight(.semibold))
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityIdentifier("stamps.districts.summary")
-            ForEach(shown.lines) { line in
-                VStack(alignment: .leading, spacing: 8) {
-                    StationDistrictLineHeader(line: line, isFolded: folded.contains(line.id), language: language) {
-                        withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
-                            folded.formSymmetricDifference([line.id])
-                        }
-                    }
-                    if !folded.contains(line.id) {
-                        ForEach(line.cards) { card in
-                            StationDistrictCard(card: card)
-                        }
-                    }
-                }
+            ForEach(shown.lines) { @Sendable line in
+                StationDistrictLineSection(line: line, folded: folded, language: language)
             }
         }
         .padding(.top, 4)
+    }
+}
+
+/// A line's header and, unless it is folded away, its stations' cards.
+private struct StationDistrictLineSection: View {
+    let line: StationDistrictJournalPresenter.Line
+    @Binding var folded: Set<String>
+    let language: DisplayLanguage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            StationDistrictLineHeader(line: line, isFolded: folded.contains(line.id), language: language) {
+                withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) {
+                    folded.formSymmetricDifference([line.id])
+                }
+            }
+            if !folded.contains(line.id) {
+                ForEach(line.cards) { @Sendable card in
+                    StationDistrictCard(card: card)
+                }
+            }
+        }
     }
 }
 
@@ -603,14 +618,24 @@ private struct StationDistrictCard: View {
     }
 
     private var steps: some View {
-        ForEach(card.steps) { step in
-            Label {
-                Text(verbatim: step.title)
-            } icon: {
-                Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")
-            }
-            .font(.caption)
-            .foregroundStyle(step.isDone ? Theme.success : Theme.textSecondary)
+        // Sendable: the card's two layouts stand in a ViewThatFits (CRASH101).
+        ForEach(card.steps) { @Sendable step in
+            StationDistrictStep(step: step)
         }
+    }
+}
+
+/// One of a card's steps, ticked once it is done.
+private struct StationDistrictStep: View {
+    let step: StationDistrictJournalPresenter.Step
+
+    var body: some View {
+        Label {
+            Text(verbatim: step.title)
+        } icon: {
+            Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")
+        }
+        .font(.caption)
+        .foregroundStyle(step.isDone ? Theme.success : Theme.textSecondary)
     }
 }

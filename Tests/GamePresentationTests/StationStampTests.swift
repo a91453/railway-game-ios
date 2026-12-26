@@ -340,4 +340,98 @@ final class StationStampTests: XCTestCase {
         let nowhere = PassportRideLegTracker.record(try ride(from: real, to: numbered, view: .cab), in: session.world, railways: railways, to: empty)
         XCTAssertEqual(nowhere, empty)
     }
+
+    /// A game with a line from a station 1 km west to the one that is 台北,
+    /// its train followed on the 3D map.
+    @MainActor
+    private func rideToTaipei(isDemo: Bool = false) throws -> (session: GameSession, taipei: StationID, train: TrainID) {
+        let tra = try BundledRealData.station("臺北", in: "tra_sched")
+        var world = GameWorld.newGame(anchor: try XCTUnwrap(tra.anchor))
+        let point = try BundledRealData.point(tra.coordinate, in: world)
+        let x = point.x, y = point.y
+        let nodes = try [x - 70_144, x - 66_048, x - 2_048, x + 2_048].map { try world.buildTrackNode(at: WorldCoordinate(x: $0, y: y)) }
+        let first = try world.buildTrackEdge(from: nodes[0], to: nodes[1])
+        _ = try world.buildTrackEdge(from: nodes[1], to: nodes[2])
+        let last = try world.buildTrackEdge(from: nodes[2], to: nodes[3])
+        let start = try world.buildStation(named: "車站 1", at: PlanPoint(x: x - 68_096, y: y + 512)).id
+        try world.addTrackPlatform(start, on: first, from: 0, to: 4_096)
+        let taipei = try world.buildStation(named: "台北車站", at: PlanPoint(x: x, y: y + 512)).id
+        try world.addTrackPlatform(taipei, on: last, from: 0, to: 4_096)
+        let line = try world.createLine(named: "Main", stops: [start, taipei]).id
+        try world.setLineServiceWindow(line, to: .allDay)
+        try world.setLineTrainsInService(line, to: TrainsInService(peak: 1, offPeak: 1, low: 1))
+        let train = try world.purchaseTrain(named: "T").id
+        try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: first, direction: .forward), offset: 4_096))
+        try world.setTrainMovementRate(train, to: 1_024)
+        try world.assignTrain(train, to: line)
+        world.setSpeed(.x10)
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = try BundledRealData.railways()
+        session.news.isDemo = isDemo
+        session.followTrain(train)
+        return (session, taipei, train)
+    }
+
+    /// What the 3D map does (``PassportRideRecorder``): the followed train
+    /// runs to 台北, and the passport's file holds its food, once; seen from
+    /// outside, in the idle mode or in the demo there is no file.
+    @MainActor
+    func testRidingInThe3DMapUnlocksTheFoodInThePassportsFile() throws {
+        /// What the recorder says as the train runs until it has left 台北.
+        func ride(_ view: Map3DFollow.View?, isDemo: Bool = false) throws -> (saved: [StationPassportJournalStore.SaveStatus], store: StationPassportJournalStore) {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ride-\(UUID().uuidString)")
+            addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+            let records = StationStampRecords(file: folder.appendingPathComponent(StationStampRecords.fileName))
+            let (session, taipei, train) = try rideToTaipei(isDemo: isDemo)
+            let recorder = PassportRideRecorder()
+            var saved: [StationPassportJournalStore.SaveStatus] = []
+            var arrived = false
+            for tick in 0..<30_000 {
+                try session.world.advance(ticks: 1)
+                if let status = recorder.observe(session, view: view, beside: records, at: Date(timeIntervalSince1970: Double(1_000 + tick / 10))) {
+                    saved.append(status)
+                }
+                let running = try XCTUnwrap(session.world.train(id: train))
+                if case .waitingAtStop(let index, _)? = running.execution {
+                    if running.timetable[index].station == taipei { arrived = true }
+                } else if arrived {
+                    return (saved, StationPassportJournalStore(beside: records))
+                }
+            }
+            XCTFail("The train runs to 台北 and leaves")
+            return (saved, StationPassportJournalStore(beside: records))
+        }
+        for view in [Map3DFollow.View.window, .cab] {
+            let (saved, store) = try ride(view)
+            XCTAssertEqual(saved, [.written], view.rawValue)
+            let records = store.load().payload.records
+            XCTAssertEqual(records.map(\.entryID), ["tw:station:taipei"])
+            XCTAssertNotNil(records.first?.foodAtEpochSec)
+            // The passport's card, as it opens next.
+            let shown = StationDistrictJournalPresenter(payload: store.open(adding: []).payload, region: .taiwan, language: .traditionalChinese)
+            let card = try XCTUnwrap(shown.lines.flatMap(\.cards).first { $0.id == "tw:station:taipei" })
+            XCTAssertNotNil(card.foodStory, "The food is open")
+        }
+        for (view, isDemo) in [(Map3DFollow.View.side, false), (nil, false), (.window, true)] {
+            let (saved, store) = try ride(view, isDemo: isDemo)
+            XCTAssertEqual(saved, [])
+            XCTAssertEqual(store.load().status, .missing)
+        }
+    }
+
+    /// The 3D map gives the recorder the view the player chose, not the look
+    /// from beside at a run driven by hand that has just stopped.
+    func testThe3DMapWatchesTheRide() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DPreviewScreen.swift")
+        let screen = try String(contentsOf: file, encoding: .utf8)
+        for wired in [
+            "Map3DPassportRideWatch(session: session, stamps: launcher?.stationStamps, view: passportRideView)",
+            "ambientScreen?.ambient == nil ? photoMode.followView ?? followView : nil",
+            "Moment(now: session.map3DWorld.clock.now, train: session.followedTrainID, view: view)",
+            "rides.observe(session, view: view, beside: stamps)",
+        ] {
+            XCTAssertTrue(screen.contains(wired), wired)
+        }
+    }
 }
