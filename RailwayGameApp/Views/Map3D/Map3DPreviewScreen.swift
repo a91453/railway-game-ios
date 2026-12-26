@@ -622,6 +622,7 @@ struct Map3DPreviewScreen: View {
             // options is watched, not built round: building ends.
             if quickBuildTool != nil { exitQuickBuild() }
         })
+        .modifier(Map3DPassportRideWatch(session: session, stamps: launcher?.stationStamps, view: passportRideView))
         // Decision 1848: a new line started anywhere over this map (the
         // station's own page too) is picked on it.
         .onChange(of: session.isPickingLineStops) { _, picking in
@@ -1515,6 +1516,13 @@ struct Map3DPreviewScreen: View {
               case .train = follow.subject
         else { return nil }
         return follow.view
+    }
+
+    /// Decision 2261: the view the player chose to ride in, `nil` in the
+    /// idle mode. Not the look at a run that has just stopped (decision
+    /// 710), which leaves the cab by itself.
+    private var passportRideView: Map3DFollow.View? {
+        ambientScreen?.ambient == nil ? photoMode.followView ?? followView : nil
     }
 
     private func followed(ambient: AmbientScreen?) -> Map3DFollow? {
@@ -3330,6 +3338,44 @@ private struct Map3DToolWatch: ViewModifier {
             }
             .onChange(of: session.isFollowingVehicle) { _, follows in
                 if follows { startedFollowing() }
+            }
+    }
+}
+
+/// Decision 2261: a ride in the train followed unlocks the food of the
+/// station it ends at (``PassportRideRecorder``). A view of its own, so a
+/// tick works out nothing else; the settings' own 3D preview, which has no
+/// passport, watches nothing.
+private struct Map3DPassportRideWatch: ViewModifier {
+    let session: GameSession
+    let stamps: StationStampRecords?
+    let view: Map3DFollow.View?
+
+    func body(content: Content) -> some View {
+        content.background {
+            if let stamps { Map3DPassportRides(session: session, stamps: stamps, view: view) }
+        }
+    }
+}
+
+private struct Map3DPassportRides: View {
+    let session: GameSession
+    let stamps: StationStampRecords
+    let view: Map3DFollow.View?
+    @State private var rides = PassportRideRecorder()
+
+    private struct Moment: Equatable {
+        let now: GameTime
+        let train: TrainID?
+        let view: Map3DFollow.View?
+    }
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onChange(of: Moment(now: session.map3DWorld.clock.now, train: session.followedTrainID, view: view), initial: true) { _, _ in
+                rides.observe(session, view: view, beside: stamps)
             }
     }
 }
