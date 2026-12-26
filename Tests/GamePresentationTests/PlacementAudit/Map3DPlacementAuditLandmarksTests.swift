@@ -27,7 +27,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// more than ``LandmarkMesh/plinthMost``, so their base stops there
     /// and the rest of their uphill side stays in the ground.
     static let stillSunk: Set<String> = [
-        "hk-che-kung-temple", "hk-po-lin-hall", "tw-cien-pagoda",
+        "hk-che-kung-temple", "tw-cien-pagoda",
         // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in;
         // decision 1115's re-centring shifted them back.
         "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari",
@@ -116,7 +116,7 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let before = reached.filter { $0.sunkBefore >= Self.sunk }, after = reached.filter { $0.sunk >= Self.sunk }
         XCTAssertGreaterThanOrEqual(before.count, 40, "the measure: \(before.count) were sunk before")
         XCTAssertEqual(Set(after.map(\.landmark.id)), Self.stillSunk)
-        XCTAssertLessThanOrEqual(after.count, 11)
+        XCTAssertLessThanOrEqual(after.count, 9)
         for standing in reached {
             let id = standing.landmark.id
             if standing.based {

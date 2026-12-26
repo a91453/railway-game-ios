@@ -334,6 +334,18 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // over their paving the map cuts it away (`terraces`), which this
         // measure does not read (`Map3DWongTaiSinTests`).
         "hk-wong-tai-sin",
+        // Decision 2262, the Tian Tan Buddha (`sink` 24.18 m), Po Lin
+        // Monastery (3.25 m) and its stone arch (3.09 m) down one hillside:
+        // this measure reads the ground before its corners are the terrain
+        // file's, and takes the ground at each one's middle for the floor of
+        // all of it: of the 268 steps that climb 29 m to the Buddha, and of
+        // the monastery's courts and its upper terrace 5.3 m over them. Set
+        // into the hill on purpose are the stairs' retaining walls, the feet
+        // of the refectory, of the two northern guest houses and of the
+        // south-eastern wall, and the arc of stone posts. Where the ground
+        // lies over their paving the map cuts it away (`terraces`), which
+        // this measure does not read (`Map3DTianTanBuddhaTests`).
+        "hk-tiantan-buddha", "hk-po-lin-hall", "hk-po-lin-paifang",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
