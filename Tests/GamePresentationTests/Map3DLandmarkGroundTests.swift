@@ -218,6 +218,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // As the map draws it the ground is over none of its gravel, floors
         // and steps (`Map3DHoryujiSaiinTests`).
         "jp-landmark-horyuji-saiin",
+        // Decision 2233, Saidaiji's precinct (`sink` 3.68 m, a box 245 by
+        // 156 m): this measure reads the ground before the surveyed one is
+        // laid, which rises 2 m from its middle to its north-western corner,
+        // and takes the ground at its middle for its floor. Its western
+        // courts are higher too, and as the map draws it the ground is 0.2 m
+        // or more under all of its courts, paths and steps
+        // (`Map3DSaidaijiNaraTests`).
+        "jp-landmark-saidaiji-nara",
         // Decision 1974, Fort San Domingo (`sink` 1.55 m) on its hillside
         // over Tamsui: this measure reads the ground before it is levelled,
         // which rises 1.64 m from its middle to its north-eastern corner,

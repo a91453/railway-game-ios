@@ -124,6 +124,8 @@ public enum Map3DTrainLights {
     /// its long nose (``Map3DKintetsu80000/cabReach``).
     /// Decision 2239: and Hong Kong's urban line train's, past the crew
     /// windows on both cab cars (``Map3DMTRUrbanLine/cabReach``).
+    /// Decision 2240: and the 281 series', past the whole of its crew
+    /// doors' windows (``Map3DJRWest281/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -187,6 +189,7 @@ public enum Map3DTrainLights {
         ("set-" + Map3DNankai50000.key, Map3DNankai50000.cabReach),
         ("set-" + Map3DKintetsu80000.key, Map3DKintetsu80000.cabReach),
         ("set-" + Map3DMTRUrbanLine.key, Map3DMTRUrbanLine.cabReach),
+        ("set-" + Map3DJRWest281.key, Map3DJRWest281.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {
