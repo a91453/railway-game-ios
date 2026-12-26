@@ -34,7 +34,7 @@ final class Map3DTrainRunningGearTests: XCTestCase {
             }
         }
         for far in [false, true] {
-            cars += [Map3DC371.model(.dm, far: far), Map3DC371.model(.t, far: far), Map3DC381.model(.dm, far: far), Map3DC381.model(.m, far: far)]
+            cars += [Map3DC371.model(.dm, far: far), Map3DC371.model(.t, far: far)]
                 .map { Car(name: "\($0.name) \(far)", model: $0, gauge: standard, radius: 0.425, axles: 4, seat: 0.92, belly: -6.3...6.3) }
             cars += [Map3DC341.model(.dm, far: far), Map3DC341.model(.t, far: far)]
                 .map { Car(name: "\($0.name) \(far)", model: $0, gauge: standard, radius: 0.42, axles: 4, seat: 0.88, belly: -5.9...5.9) }

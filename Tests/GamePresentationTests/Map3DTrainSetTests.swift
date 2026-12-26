@@ -97,10 +97,11 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 988: the 700T is the owner's old 700 series, 2,212
                     // a cab car and 1,600 to 1,684 the others (after bogie-refresh-2026-11).
                     : set.key == "highSpeed" ? Map3DTHSR700T.triangles
-                    // Decision 461: #1323's C371 and C381 cabs, 5,358 and 6,976;
-                    // decision 2246: 5,810 and 7,876 with the shared bogies, and
-                    // the C341's 4,522 (3,894 before).
-                    : ["metroC371", "metroC381"].contains(set.key) && [set.headName, set.tailName].contains(name) ? 5_800...7_900
+                    // Decision 461: #1323's C371 cab, 5,358; decision 2246: 5,810
+                    // with the shared bogies, and the C341's 4,522 (3,894 before).
+                    // The C381 cab uses its own studio mesh (5,470 triangles).
+                    : set.key == "metroC371" && [set.headName, set.tailName].contains(name) ? 5_800...5_900
+                    : set.key == "metroC381" && [set.headName, set.tailName].contains(name) ? 5_400...5_600
                     : set.key == "metroC341" && [set.headName, set.tailName].contains(name) ? 4_500...4_600
                     // Decision 466: #1422's Sanying cabs, 4,306 each.
                     : set.key == "sanying" ? 4_200...4_400
