@@ -23,8 +23,8 @@ enum Map3DTaichungHSRStation {
         palette: [Map3DPalette.bridge, Map3DPalette.cityRoof, Map3DPalette.concrete, Map3DPalette.paneSky,
                   Map3DPalette.patinaGreen, Map3DPalette.paved, Map3DPalette.platform, Map3DPalette.rail,
                   Map3DPalette.slatGold, Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel],
-        // patinaGreen: the halls' grey-green windows. paneSky is the
-        // canopies and the blinds, not lit.
+        // patinaGreen: the windows lit after dark, upright panes only.
+        // paneSky is the blinded window bands and the canopies, not lit.
         glass: [4],
         encoded: encoded,
         station: Map3DStationLandmark(railHeight: 22, suppressesPlatforms: .all, keepsBelow: 10.9, maxShift: 0,
