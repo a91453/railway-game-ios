@@ -81,7 +81,9 @@ public struct Map3DLandmarkRegistration: Sendable {
     /// metres east and north of its middle, in turn, that the track is
     /// kept clear of: for a long building turned across the map, whose
     /// box east and north would reach over the line beside it (Ōmura's
-    /// sheds). `nil` for that box.
+    /// sheds). `nil` for that box. Decision 2231: or, of more than four
+    /// corners, its own outline, bends and all (the Hong Kong Cultural
+    /// Centre's, with the clock tower in its bend).
     let body: [(x: Float, y: Float)]?
     /// Decision 1018 (continued 4): the middles (the mean of their
     /// outlines' corners, as ``Map3DFootprints`` takes them) of the real
