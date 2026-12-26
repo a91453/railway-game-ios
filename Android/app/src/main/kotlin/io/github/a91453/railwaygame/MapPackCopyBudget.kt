@@ -35,7 +35,7 @@ internal class InMemoryMapPackCopyBudgetStore : MapPackCopyBudgetStore {
  *
  * - Per-pack daily cap: [PER_PACK_MULTIPLIER] (`2×`) the pack's listed manifest
  *   byte size (when known).
- * - App-wide daily cap: [APP_WIDE_DAILY_LIMIT_BYTES] (450 MB).
+ * - App-wide daily cap: [APP_WIDE_DAILY_LIMIT_BYTES] (800 MB; 450 MB before decision 2266).
  * - Resets automatically whenever the UTC calendar day advances.
  */
 internal class MapPackCopyBudget(
@@ -82,7 +82,7 @@ internal class MapPackCopyBudget(
     /**
      * Whether writing [bytes] for [pack] (whose manifest lists [manifestBytes])
      * stays within both the per-pack cap (`2 × manifestBytes`) and the app-wide
-     * daily cap (`450 MB`). Automatically resets on a new day.
+     * daily cap (`800 MB`). Automatically resets on a new day.
      */
     fun canWrite(
         bytes: Long,
@@ -194,8 +194,8 @@ internal class MapPackCopyBudget(
         /** Per-pack daily multiplier over the pack's listed manifest bytes. */
         const val PER_PACK_MULTIPLIER: Long = 2L
 
-        /** App-wide daily copy ceiling across all map packs (450 MB). */
-        const val APP_WIDE_DAILY_LIMIT_BYTES: Long = 450_000_000L
+        /** App-wide daily copy ceiling across all map packs (800 MB); decision 2266: every shipped pack in one day is some 600 MB. */
+        const val APP_WIDE_DAILY_LIMIT_BYTES: Long = 800_000_000L
 
         /** Retention window before pruning unused copy folders (24 hours). */
         const val UNUSED_COPY_RETENTION_SECONDS: Long = 86_400L
@@ -293,7 +293,14 @@ internal class MapPackCopyBudget(
         fun leftoverStagings(names: List<String>, run: String): List<String> =
             names.filter { it.startsWith("staging-") && !it.startsWith("staging-$run-") }
 
-        /** Player-facing Settings note when the daily copy byte budget is exhausted. */
+        /** Decision 2266: player-facing Settings note when today's copy budget holds no more. */
+        fun dailyCopyLimitNote(language: AdvisorLanguage): String = language.pick(
+            english = "Daily map copy limit reached. Remaining updates will resume tomorrow.",
+            chinese = "今日地圖複製額度已達上限，剩餘更新請明天再試。",
+            japanese = "本日の地図データのコピー上限に達しました。残りの更新は明日再開します。",
+        )
+
+        /** Decision 1828 (L3-08): player-facing Settings note when a pack was fetched whole as often as a day allows. */
         fun exhaustedNote(language: AdvisorLanguage): String = language.pick(
             english = "Too many map retries today. Copy paused until tomorrow.",
             chinese = "今天已重試多次，暫停複製地圖資料。請明天再試。",

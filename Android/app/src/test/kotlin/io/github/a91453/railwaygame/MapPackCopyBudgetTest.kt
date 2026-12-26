@@ -25,7 +25,7 @@ class MapPackCopyBudgetTest {
     private fun utcInstant(year: Int, month: Int, day: Int, hour: Int = 12): Instant =
         LocalDateTime.of(year, month, day, hour, 0, 0).toInstant(ZoneOffset.UTC)
 
-    // MARK: - F4: Per-pack 2× manifest and 450 MB app-wide daily budget
+    // MARK: - F4: Per-pack 2× manifest and 800 MB app-wide daily budget
 
     @Test
     fun perPackCapEnforcesTwiceManifestBytes() {
@@ -43,18 +43,18 @@ class MapPackCopyBudgetTest {
 
         // Even 1 extra byte for this pack is blocked today.
         assertFalse(budget.canWrite(1L, "fukuoka", manifestBytes, day1))
-        // Another pack still has room under the 450 MB app-wide ceiling.
+        // Another pack still has room under the 800 MB app-wide ceiling.
         assertTrue(budget.canWrite(15_000_000L, "rovaniemi", 15_600_000L, day1))
     }
 
     @Test
-    fun appWideDailyCapEnforces450MegabytesAcrossPacks() {
+    fun appWideDailyCapEnforces800MegabytesAcrossPacks() {
         val budget = MapPackCopyBudget()
         val day1 = utcInstant(2026, 12, 22)
 
-        assertEquals(450_000_000L, MapPackCopyBudget.APP_WIDE_DAILY_LIMIT_BYTES)
-        budget.recordWrite(200_000_000L, "fukuoka", day1)
-        budget.recordWrite(200_000_000L, "kansai", day1)
+        assertEquals(800_000_000L, MapPackCopyBudget.APP_WIDE_DAILY_LIMIT_BYTES)
+        budget.recordWrite(400_000_000L, "fukuoka", day1)
+        budget.recordWrite(350_000_000L, "kansai", day1)
         assertTrue(budget.canWrite(50_000_000L, "fukuoka-kumamoto", 50_000_000L, day1))
         assertFalse(budget.canWrite(50_000_001L, "fukuoka-kumamoto", 50_000_000L, day1))
 
@@ -70,12 +70,12 @@ class MapPackCopyBudgetTest {
         val day2 = utcInstant(2026, 12, 23, hour = 0)
 
         val budget = MapPackCopyBudget()
-        budget.recordWrite(450_000_000L, "fukuoka", day1)
+        budget.recordWrite(800_000_000L, "fukuoka", day1)
         budget.save(store)
 
         val loaded = MapPackCopyBudget.load(store)
         assertEquals(budget, loaded)
-        assertEquals(450_000_000L, loaded.bytesWritten("fukuoka", day1))
+        assertEquals(800_000_000L, loaded.bytesWritten("fukuoka", day1))
         assertTrue(loaded.isExhausted("fukuoka", 100_000_000L, day1))
 
         // Next UTC day resets counters cleanly.
@@ -116,6 +116,29 @@ class MapPackCopyBudgetTest {
         assertFalse(budget.canWrite(1L, "fukuoka", 0L, day1))
     }
 
+    // MARK: - Decision 2266: every pack of a release in one day
+
+    @Test
+    fun everyShippedPackCopiesInOneDay() {
+        val budget = MapPackCopyBudget()
+        val day = utcInstant(2026, 12, 26)
+        for (folder in listOf("fukuoka", "kansai", "hongkong", "rovaniemi")) {
+            val text = StringsAndWiringTestSources
+                .repositoryFile("RailwayGameApp/Resources/MapPacks/$folder/pack.json")
+                .readText()
+            val parts = MapPackCopyBudget.listedFileSizes(text).keys
+                .mapNotNull { if ('/' in it) it.substringBefore('/') else null }.toSortedSet()
+            val whole = listOf(folder to MapPackCopyBudget.baseBytes(text) + text.encodeToByteArray().size) +
+                parts.map { it to MapPackCopyBudget.partBytes(it, text) }
+            for ((pack, bytes) in whole) {
+                assertTrue(pack, budget.canWrite(bytes, pack, bytes, day))
+                budget.recordWrite(bytes, pack, day)
+            }
+        }
+        assertTrue("what the limit before decision 2266 cut off", budget.appWideBytes > 450_000_000L)
+        assertTrue(budget.appWideBytes < MapPackCopyBudget.APP_WIDE_DAILY_LIMIT_BYTES)
+    }
+
     // MARK: - F5: Unused copy 24-hour retention
 
     @Test
@@ -135,7 +158,7 @@ class MapPackCopyBudgetTest {
         val day1 = utcInstant(2026, 12, 22)
         val day2 = utcInstant(2026, 12, 23)
         val whole = 104_000_000L
-        budget.recordWrite(380_000_000L, "kansai", day1)
+        budget.recordWrite(730_000_000L, "kansai", day1)
 
         assertTrue(budget.canWrite(60_000L, "fukuoka", whole, day1))
         assertFalse(budget.canWrite(whole, "fukuoka", whole, day1))
@@ -260,17 +283,24 @@ class MapPackCopyBudgetTest {
         )
     }
 
+    @Test
+    fun dailyCopyLimitNoteIsTrilingualAndSaysNothingOfRetries() {
+        assertEquals("今日地圖複製額度已達上限，剩餘更新請明天再試。", MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.TRADITIONAL_CHINESE))
+        assertEquals("Daily map copy limit reached. Remaining updates will resume tomorrow.", MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.ENGLISH))
+        assertEquals("本日の地図データのコピー上限に達しました。残りの更新は明日再開します。", MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.JAPANESE))
+    }
+
     // MARK: - Cross-Platform Zero-Drift Checks Against Swift Original
 
     @Test
     fun constantsEnumsJsonSchemaAndTranslationsMatchSwiftOriginal() {
         assertTrue("public static let perPackMultiplier: Int64 = 2" in swiftBudget)
-        assertTrue("public static let appWideDailyLimitBytes: Int64 = 450_000_000" in swiftBudget)
+        assertTrue("public static let appWideDailyLimitBytes: Int64 = 800_000_000" in swiftBudget)
         assertTrue("public static let unusedCopyRetentionSeconds: TimeInterval = 86_400" in swiftBudget)
         assertTrue("public static let defaultsKey = \"mapPacks.copyBudget.v1\"" in swiftBudget)
 
         assertEquals(2L, MapPackCopyBudget.PER_PACK_MULTIPLIER)
-        assertEquals(450_000_000L, MapPackCopyBudget.APP_WIDE_DAILY_LIMIT_BYTES)
+        assertEquals(800_000_000L, MapPackCopyBudget.APP_WIDE_DAILY_LIMIT_BYTES)
         assertEquals(86_400L, MapPackCopyBudget.UNUSED_COPY_RETENTION_SECONDS)
         assertEquals("mapPacks.copyBudget.v1", MapPackCopyBudget.DEFAULTS_KEY)
 
@@ -295,6 +325,16 @@ class MapPackCopyBudgetTest {
             .repositoryFile("Sources/GamePresentation/Translations/Japanese_T_Z.swift")
             .readText()
         assertTrue("$en\t$ja" in jaTable)
+
+        // Decision 2266: and dailyCopyLimitNote.
+        assertTrue("\"${MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.ENGLISH)}\"" in swiftBudget)
+        assertTrue("\"${MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.TRADITIONAL_CHINESE)}\"" in swiftBudget)
+        val dailyTable = StringsAndWiringTestSources
+            .repositoryFile("Sources/GamePresentation/Translations/Japanese_D_K.swift")
+            .readText()
+        val daily = MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.ENGLISH) + "\t" +
+            MapPackCopyBudget.dailyCopyLimitNote(AdvisorLanguage.JAPANESE)
+        assertTrue(daily in dailyTable)
 
         // Pure Kotlin check.
         val ktSource = StringsAndWiringTestSources.source("MapPackCopyBudget.kt")
@@ -369,6 +409,6 @@ class MapPackCopyBudgetTest {
     }
 
     private companion object {
-        const val IOS_SWIFT_HASH = "9a7450d0e830d22b"
+        const val IOS_SWIFT_HASH = "79e16f624c165a2d"
     }
 }

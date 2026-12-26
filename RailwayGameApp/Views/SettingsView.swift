@@ -725,9 +725,9 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        // Decision 1812 (F4): daily copy byte budget reached.
-        if MapPackDownloads.isCopyBudgetExceeded(city) {
-            Text(verbatim: MapPackCopyBudget.exhaustedNote(in: language))
+        // Decision 1812 (F4) & 2266: why the rest waits until tomorrow.
+        if let paused = MapPackChoices.pauseNote(city, status: status, in: language) {
+            Text(verbatim: paused)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -900,9 +900,9 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        // Decision 1812 (F4): daily copy byte budget reached.
-        if MapPackDownloads.isCopyBudgetExceeded(part) {
-            Text(verbatim: MapPackCopyBudget.exhaustedNote(in: language))
+        // Decision 1812 (F4) & 2266: why the rest waits until tomorrow.
+        if let paused = MapPackChoices.pauseNote(part, status: status, in: language) {
+            Text(verbatim: paused)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

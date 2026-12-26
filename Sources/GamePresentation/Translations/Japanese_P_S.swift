@@ -49,6 +49,7 @@ Pause	一時停止
 Pause for important events	重要なイベントで一時停止
 Pause ticket sales into the closed section.	運転見合わせ区間への乗車券の発売を一時停止します。
 Paused	一時停止中
+Paused until tomorrow	明日まで一時停止
 Paused while you build, so every edit can be undone. Leave the tool or press play to go on.	建設中は一時停止し、すべての編集を取り消せます。ツールを離れるか再生を押すと再開します。
 Paused: {0}.	一時停止中：{0}。
 Pay {0}	{0}を支払う
