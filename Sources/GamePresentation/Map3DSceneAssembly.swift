@@ -138,6 +138,8 @@ extension Map3DScene {
             // Decision 2162: and a railway bridge's, where the track is on it.
             _ = builder.railDecks(snapshot, frame: frame)
             real = real?.leavingOut(builder.landmarkDecks(frame: frame))
+            // Decision 2236: Sky Gate Bridge R's two carriageways on its deck.
+            if let deck = builder.skyGateDeck { real = real?.carried(on: deck) }
             // Decision 1110 (continued): a park's back lanes are its models' paths.
             real = real?.leavingOutServiceRoads(within: builder.levelledSiteSquares(frame: frame))
             // Decision 2022: a pond on under the island a landmark brings.
@@ -249,6 +251,8 @@ extension Map3DScene {
         if let worldFrame { builder.addSunMoonLandmarks(frame: worldFrame) }
         // Decision 1033: 西螺大橋 and 大樹舊鐵橋, span by span.
         if let worldFrame { builder.addTrussBridges(frame: worldFrame) }
+        // Decision 2236: Sky Gate Bridge R, joint by joint.
+        if let worldFrame { builder.addSkyGateBridge(frame: worldFrame) }
         // Decision 869: the suspension bridges' towers and cables.
         builder.addSuspensionBridges()
         // Decision 625: the real stations' exterior studies, as landmarks,
