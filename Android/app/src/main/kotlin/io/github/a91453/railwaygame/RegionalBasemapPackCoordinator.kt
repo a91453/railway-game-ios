@@ -30,6 +30,13 @@ internal sealed interface RegionalBasemapDownloadState {
     data object CheckingSpace : RegionalBasemapDownloadState
 
     /**
+     * Decision 2250: Play holds the pack back until the player has a say
+     * ([RegionalBasemapPackCoordinator.requestConfirmation]). No byte comes
+     * meanwhile; with [PackConfirmationReason.WAITING_FOR_WIFI] it goes on by itself on Wi-Fi.
+     */
+    data class AwaitingConfirmation(val reason: PackConfirmationReason) : RegionalBasemapDownloadState
+
+    /**
      * [bytesDownloaded] of [totalBytes] of [folder]'s own files; [totalBytes] is
      * negative while it is not known. [completedFolders] of the [totalFolders]
      * asked for are over with, those that failed too.
@@ -106,6 +113,10 @@ internal class RegionalBasemapPackCoordinator(
     /** One download. */
     private class Run(val share: PackSpaceReservationLedger.Share) {
         lateinit var job: Job
+
+        /** Set before [job] is cancelled for another reason than the player's word: how it then ends. */
+        @Volatile
+        var failure: RegionalBasemapDownloadState.Failed? = null
     }
 
     /** How a download ended; [result] is `null` when it was not begun. */
@@ -192,8 +203,42 @@ internal class RegionalBasemapPackCoordinator(
         synchronized(running) {
             if (running.remove(map, run)) {
                 run.share.release()
-                states.getValue(map).value = end
+                states.getValue(map).value = run.failure?.takeIf { end is RegionalBasemapDownloadState.Cancelled } ?: end
             }
+        }
+    }
+
+    /**
+     * Decision 2250: opens Play's dialog for [map], which waits for the player
+     * ([RegionalBasemapDownloadState.AwaitingConfirmation]). Play asks about every pack that
+     * waits, so the answer goes to [confirmationAnswered] and not to one map. `false`
+     * when it does not wait, or when the dialog could not be opened: the download is
+     * then over, as [RegionalBasemapInstallProblem.CONFIRMATION_UNAVAILABLE],
+     * and may be tried again. Call on the main thread.
+     */
+    fun requestConfirmation(map: RegionalBasemapMap): Boolean {
+        val delivery = playAssetDelivery ?: return false
+        if (states.getValue(map).value !is RegionalBasemapDownloadState.AwaitingConfirmation) return false
+        if (delivery.showConfirmation()) return true
+        // Meanwhile it may have gone on by itself.
+        val isWaiting = synchronized(running) {
+            (states.getValue(map).value is RegionalBasemapDownloadState.AwaitingConfirmation).also {
+                if (it) running[map]?.failure = RegionalBasemapDownloadState.Failed(RegionalBasemapInstallProblem.CONFIRMATION_UNAVAILABLE)
+            }
+        }
+        if (isWaiting) cancel(map)
+        return false
+    }
+
+    /**
+     * Decision 2250: what the player answered in Play's dialog. Accepted, each download goes
+     * on as Play reports it. Refused or closed, every one that still waits is cancelled,
+     * and may be started again.
+     */
+    fun confirmationAnswered(accepted: Boolean) {
+        if (accepted) return
+        for ((map, state) in states) {
+            if (state.value is RegionalBasemapDownloadState.AwaitingConfirmation) cancel(map)
         }
     }
 
@@ -281,11 +326,16 @@ internal class RegionalBasemapPackCoordinator(
                     true
                 } else {
                     when (status) {
-                        PlayAssetPackStatus.Pending,
-                        PlayAssetPackStatus.WaitingForWifi,
-                        PlayAssetPackStatus.RequiresUserConfirmation,
-                        -> {
+                        PlayAssetPackStatus.Pending -> {
                             state.value = RegionalBasemapDownloadState.CheckingSpace
+                            false
+                        }
+                        PlayAssetPackStatus.WaitingForWifi -> {
+                            state.value = RegionalBasemapDownloadState.AwaitingConfirmation(PackConfirmationReason.WAITING_FOR_WIFI)
+                            false
+                        }
+                        PlayAssetPackStatus.RequiresUserConfirmation -> {
+                            state.value = RegionalBasemapDownloadState.AwaitingConfirmation(PackConfirmationReason.PLAY_PERMISSION)
                             false
                         }
                         is PlayAssetPackStatus.Downloading -> {
