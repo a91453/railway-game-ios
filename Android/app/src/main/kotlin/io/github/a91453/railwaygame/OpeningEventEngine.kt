@@ -343,8 +343,9 @@ internal object OpeningLandmarkPhoto {
 /**
  * The opening's fireworks over the 3D map, asked for: they go up when the map is
  * next drawn, which takes each request once (`GameSession.takeOpeningShow`).
+ * Decision 2230: a stale request expires if the festival has already ended.
  */
-internal class OpeningShowRequest {
+internal class OpeningShowRequest(private val isFestivalOn: () -> Boolean = { true }) {
     @Volatile private var waits = false
 
     fun ask() {
@@ -354,6 +355,6 @@ internal class OpeningShowRequest {
     fun take(): Boolean {
         if (!waits) return false
         waits = false
-        return true
+        return isFestivalOn()
     }
 }

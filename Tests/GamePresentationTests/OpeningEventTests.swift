@@ -164,8 +164,11 @@ final class OpeningEventTests: XCTestCase {
         XCTAssertEqual(launcher.openingEvent.badges.map(\.id), ["firstRun"])
         XCTAssertEqual(session.message?.text, "獲得徽章：1.0 創始站長")
         XCTAssertTrue(session.news.items.contains { $0.text(in: .traditionalChinese).hasPrefix("開業紀念祭：完成「首航剪綵」") })
-        XCTAssertTrue(session.takeOpeningShow())
-        XCTAssertFalse(session.takeOpeningShow(), "one show")
+        XCTAssertTrue(session.takeOpeningShow(at: date(2027, 1, 10), calendar: calendar))
+        XCTAssertFalse(session.takeOpeningShow(at: date(2027, 1, 10), calendar: calendar), "one show")
+        session.celebrateOpening()
+        XCTAssertFalse(session.takeOpeningShow(at: date(2027, 2, 1), calendar: calendar), "stale show expires after 1/31")
+        XCTAssertFalse(session.takeOpeningShow(at: date(2027, 1, 10), calendar: calendar), "expired request is cleared")
         XCTAssertFalse(session.hasOpeningPostcardMark || session.openingLiveryAvailable)
 
         launcher.checkOpeningEvent(of: session, deed: .rode, at: date(2027, 1, 10), calendar: calendar)
@@ -291,6 +294,18 @@ final class OpeningEventTests: XCTestCase {
         XCTAssertTrue(shows(target, 500))
         XCTAssertFalse(shows(target, 20_000), "a dot")
         XCTAssertFalse(shows(target + Map3DPoint(1_500, 0, 0), 300), "out of the picture")
+
+        // Decision 2230: photographing legacy Taiwan landmarks such as Taipei 101 counts.
+        let taipei101 = Map3DTaipeiLandmark.taipei101
+        var taipeiWorld = GameWorld.newGame()
+        taipeiWorld.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitude: Int64(taipei101.latitude * 1e7), longitude: Int64(taipei101.longitude * 1e7))))
+        let taipeiFrame = try XCTUnwrap(RealWorldFrame(world: taipeiWorld))
+        let at101 = taipeiFrame.worldPosition(latitude: taipei101.latitude, longitude: taipei101.longitude)
+        let target101 = Map3DPoint(Float(at101.x / metre), 0, Float(at101.y / metre))
+        XCTAssertTrue(
+            OpeningLandmarkPhoto.showsLandmark(in: taipeiWorld, camera: Map3DCamera(target: target101, distance: 800), origin: (0, 0)) { _, _ in 0 },
+            "Taipei 101 must count for the opening photo mission"
+        )
     }
 
     // MARK: The station master and the drawings
