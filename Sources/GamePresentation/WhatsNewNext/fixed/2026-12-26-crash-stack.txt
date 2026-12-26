@@ -1,0 +1,2 @@
+en: The 3D map uses less working memory while it opens and rebuilds, so the game is less likely to close unexpectedly.
+zh: 3D 地圖開啟與重建時占用的工作記憶體變少，遊戲比較不會意外關閉。
