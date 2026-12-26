@@ -333,9 +333,17 @@ public struct Map3DStationLandmark: Sendable {
     /// from, on the real tracks; its origin stays there.
     public let middle: (x: Float, y: Float)
 
+    /// Decision 2222: how far beside its plan, metres, the middle of a
+    /// platform of its station may be for the game to leave out its own
+    /// building, entrances and canopies there; 0 for a platform it stands
+    /// over, as every other station landmark's. Yilan's building stands
+    /// beside its tracks, and the game lays a station bought by itself with
+    /// its platforms' middles past it, where only the open sky is.
+    public let platformReach: Float
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false,
-                middle: (x: Float, y: Float) = (0, 0)) {
+                middle: (x: Float, y: Float) = (0, 0), platformReach: Float = 0) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
@@ -344,6 +352,7 @@ public struct Map3DStationLandmark: Sendable {
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
         self.middle = middle
+        self.platformReach = platformReach
     }
 }
 
