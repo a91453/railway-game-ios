@@ -136,8 +136,21 @@ final class Map3DOunaskoskenSiltaTests: XCTestCase {
         var builder = game.builder
         XCTAssertEqual(builder.railDecks(game.snapshot, frame: game.frame), [])
         XCTAssertFalse(builder.addHongKongLandmarks(frame: game.frame, snapshot: game.snapshot).contains(Self.landmark.id))
-        let map = try Self.map(game)
-        XCTAssertEqual(map.leavingOut(builder.landmarkDecks(frame: game.frame)).roads.count, map.roads.count)
+        let map = try Self.map(game), left = map.leavingOut(builder.landmarkDecks(frame: game.frame)), line = try Self.line()
+        XCTAssertGreaterThan(Self.roads(map, along: line).count, 0, "the map's own bridge")
+        XCTAssertEqual(Self.roads(left, along: line).map(\.points), Self.roads(map, along: line).map(\.points))
+        // Decision 2237: the Candle Bridge reaches in from beside the
+        // region, and only the map's road under it is left out.
+        let candle = try XCTUnwrap(Map3DLandmarkRegistry.registration("rovaniemi-candle-bridge"))
+        let place = game.frame.worldPosition(latitude: candle.latitude, longitude: candle.longitude)
+        let centre = builder.point(x: place.x, y: place.y, height: 0), half = Double(hypot(candle.size.x, candle.size.y)) / 2
+        let gone = map.roads.filter { road in !left.roads.contains { $0.points == road.points && $0.bridgeLevel == road.bridgeLevel } }
+        XCTAssertFalse(builder.contains(x: place.x, y: place.y))
+        XCTAssertEqual(map.roads.count - left.roads.count, gone.count)
+        for road in gone {
+            XCTAssertGreaterThan(road.bridgeLevel, 0)
+            for p in road.points { XCTAssertLessThan(hypot(p.x - Double(centre.x), p.z - Double(centre.z)), half + 20, "\(p)") }
+        }
     }
 
     /// The height is this bridge's alone: no other structure of any map has

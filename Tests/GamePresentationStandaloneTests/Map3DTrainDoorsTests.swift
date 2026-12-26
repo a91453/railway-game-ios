@@ -509,6 +509,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DKeihan13000.key]
         + [Map3DNankai12000.key]
         + [Map3DN700A.key, Map3DKagoshimaTram9500.key, Map3DKumamotoTram1200.key, Map3DNagasakiTram300.key, Map3DKyushu305.key]
+        // Decision 2239: Hong Kong's urban line train.
+        + [Map3DMTRUrbanLine.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -629,9 +631,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1817: Nankai's 12000 series adds 3 meshes and 2 single-leaf doors on each of four roles.
         // decision 1843: the five-train pack adds 9 meshes and 16 roles / 76 doors
         // (N700A 6 roles / 20 doors; Kagoshima 9500, Kumamoto 1200 and Nagasaki 300 each 2 roles / 8 doors; JR Kyushu 305 4 roles / 32 doors).
+        // decision 2239: Hong Kong's urban line train adds 3 meshes and 10 doors on each of four roles.
         // decision 2245: the Taipei Metro C381 adds 3 meshes and 4 roles of 8 doors.
-        XCTAssertEqual(used.count, 259)
-        XCTAssertEqual(doors, 2198)
+        XCTAssertEqual(used.count, 262)
+        XCTAssertEqual(doors, 2238)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

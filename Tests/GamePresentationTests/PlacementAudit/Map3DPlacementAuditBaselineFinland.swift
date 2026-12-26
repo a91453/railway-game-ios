@@ -1,5 +1,8 @@
 /// Finland placement-audit baseline counts for ``Map3DPlacementAuditBaseline``.
 /// See `Map3DPlacementAuditBaseline.swift` for history and update rules.
+///
+/// Decision 2237: D11 38 → 36 in both, the roads onto the Candle Bridge
+/// brought to its deck (nothing else moved).
 extension Map3DPlacementAuditBaseline {
     static let sampleFinland = CountryCounts(
         r1: 0,
@@ -16,7 +19,7 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 5,
         d10: 34,
-        d11: 38
+        d11: 36
     )
 
     static let wholeFinland = CountryCounts(
@@ -34,6 +37,6 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 5,
         d10: 34,
-        d11: 38
+        d11: 36
     )
 }
