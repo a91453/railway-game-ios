@@ -50,7 +50,7 @@ enum Map3DTrainOwnGlassList {
         "set-n700st-", // N700ST-PAINT: the N700S in the N700ST's paint.
         "set-highSpeed-", // Decision 988: the 700T, the owner's old 700 series.
         "set-series700-", // Decision 989: the 700 series in its own paint.
-        "set-kyushu800", // Decision 978: the Kyushu Shinkansen's 800 series.
+        "set-kyushu800", // Decisions 978 and 2269: the Kyushu Shinkansen's 800 series, near and far.
         "set-n700sKamome", // Decision 998 (continued): the N700S Kamome; decision 1327, near and far.
         "set-kyushu885", // Decision 1028 (continued): the Relay Kamome's 885 series; decision 1327, near and far.
         "set-kyushu787", // Decision 1028 (continued): and its 787 series; decision 1323, near and far.
@@ -188,7 +188,7 @@ enum Map3DTrainOwnGlassList {
         { far in far ? [] : Map3DKyushuN700.Unit.allCases.map { Map3DKyushuN700.model($0) } }, // Decision 977: near only.
         { far in far ? [] : Map3DN700S.Unit.allCases.map { Map3DN700S.model($0) } }, // Decision 979: near only.
         { far in far ? [] : Map3DN700S.Unit.allCases.map { Map3DN700ST.model($0) } }, // N700ST-PAINT: near only.
-        { far in far ? [] : Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.model($0) } }, // Decision 978: near only.
+        { far in Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.model($0, far: far) } }, // Decision 2269.
         { far in Map3DN700SKamome.Unit.allCases.map { Map3DN700SKamome.model($0, far: far) } }, // Decision 1327: near and far.
         { far in Map3DKyushu885.Unit.allCases.map { Map3DKyushu885.model($0, far: far) } }, // Decision 1327: near and far.
         { far in Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0, far: far) } }, // Decision 1323: the 787 series, near and far.

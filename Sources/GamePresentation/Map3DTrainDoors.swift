@@ -210,7 +210,8 @@ public enum Map3DTrainDoors {
             centre: Map3DSeries700.doors(.green), reverseCars: true, reversePanto: true)
         add(Map3DTHSR700T.key, Map3DTHSR700T.doors(.cab), car: Map3DTHSR700T.doors(.middle),
             panto: Map3DTHSR700T.doors(.pantograph), reverseCars: true, reversePanto: true)
-        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle))
+        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle),
+            panto: Map3DKyushu800.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DKyushu787.key, Map3DKyushu787.doors(.cab), tail: Map3DKyushu787.doors(.cabPantograph),
             car: Map3DKyushu787.doors(.middle), panto: Map3DKyushu787.doors(.middlePantograph), reverseCars: true)
         add(Map3DKyushu815.key, Map3DKyushu815.doors(.motor), tail: Map3DKyushu815.doors(.trailer))
