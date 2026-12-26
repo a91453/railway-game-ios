@@ -290,6 +290,8 @@ fun FinancePanelLeaf(
     // Decision 2034: the network's records and its postcard, under what the network counts.
     onOpenRecords: (() -> Unit)? = null,
     onOpenPostcard: (() -> Unit)? = null,
+    // Decision 2223: the goals, first of what the company opens from here.
+    onOpenGoals: (() -> Unit)? = null,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val financeLines by linesFlow.collectAsStateWithLifecycle()
@@ -429,6 +431,15 @@ fun FinancePanelLeaf(
             }
         }
 
+        onOpenGoals?.let {
+            AlongActionButton(
+                text = stringResource(R.string.goals_open_action),
+                style = CtaStyle.SECONDARY,
+                leadingGlyph = AlongGlyph.Check,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = it,
+            )
+        }
         onOpenRecords?.let {
             AlongActionButton(
                 text = stringResource(R.string.network_records_title),
