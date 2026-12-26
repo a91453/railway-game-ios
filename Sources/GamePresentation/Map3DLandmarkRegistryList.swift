@@ -342,6 +342,7 @@ extension Map3DLandmarkRegistry {
         Map3DNishinomiyaShrine.registration,
         Map3DOsakaCentralPublicHall.registration,
         Map3DTsuiSingLau.registration,
+        Map3DHKTSTClockTower.registration,
         Map3DKemijarviChurch.registration,
         Map3DOunaskoskenSilta.registration,
         Map3DIsahayaMeganebashi.registration,

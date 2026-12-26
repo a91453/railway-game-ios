@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-tst-clock-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-tst-clock-tower" : {
+      "hash" : "3c176213853cf969",
+      "triangles" : 3392
+    },
+    "hk-landmark-tst-clock-tower-far" : {
+      "hash" : "2a90de794e814e36",
+      "triangles" : 1394
+    }
+  }
+}
