@@ -37,6 +37,7 @@ final class Map3DTaipeiMetro461Tests: XCTestCase {
         XCTAssertEqual(c371.reduce(0) { $0 + $1.length }, 141.7, accuracy: 0.6)
         let c381 = try XCTUnwrap(pack.layout(forType: "metroC381", count: 6))
         XCTAssertGreaterThan(c381[0].length, c381[1].length)
+        XCTAssertEqual(c381.reduce(0) { $0 + $1.length }, 141.42, accuracy: 0.001)
         let ring = try XCTUnwrap(pack.layout(forType: "circular610", count: 4))
         XCTAssertEqual(ring.reduce(0) { $0 + $1.length }, 68.4, accuracy: 1.0)
     }
@@ -65,7 +66,7 @@ final class Map3DTaipeiMetro461Tests: XCTestCase {
         let triangles = Dictionary(uniqueKeysWithValues: (Map3DC371.Unit.allCases.map { Map3DC371.model($0) }
             + Map3DC381.Unit.allCases.map { Map3DC381.model($0) }).map { ($0.name, $0.triangleCount) })
         XCTAssertEqual(triangles, ["c371-dm": 5_358, "c371-t": 2_188, "c371-m": 2_200, "c371-rear": 5_358,
-                                   "c381-dm": 6_976, "c381-t": 1_804, "c381-m": 1_816, "c381-rear": 6_976])
+                                   "c381-dm": 5_470, "c381-t": 3_568, "c381-m": 3_604, "c381-rear": 5_470])
         for unit in Map3DC371.Unit.allCases { XCTAssertEqual(Map3DC371.model(unit).vertices, Map3DC371.model(unit, far: false).vertices) }
     }
 
