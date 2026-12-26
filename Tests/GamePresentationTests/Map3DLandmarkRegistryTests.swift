@@ -294,7 +294,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         let most: [String: Int] = [
             "taipei101": 710_712, "taipeiMainStation": 805_120, "kaohsiungMainStation": 63_872, "kaohsiung85SkyTower": 615_616,
             "shinKongLifeTower": 384_784, "kaohsiungMusicCenter": 835_240,
-            "gushanFerryTerminal": 74_488, "cijinFerryTerminal": 109_344, "chiangKaiShekMemorialHall": 403_248,
+            "chiangKaiShekMemorialHall": 403_248,
             "libertySquareGate": 415_624, "nationalTheater": 448_192, "nationalConcertHall": 444_544, "presidentialOffice": 575_912,
             "ximenRedHouse": 359_224, "sunYatSenMemorialHall": 386_352, "grandHotel": 623_168,
             "formosaEntrances": 452_000,

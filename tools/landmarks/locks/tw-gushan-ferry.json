@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-gushan-ferry: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-gushan-ferry" : {
+      "hash" : "77fba51f3d2b98f6",
+      "triangles" : 3456
+    },
+    "tw-gushan-ferry-far" : {
+      "hash" : "e6979da21507ade6",
+      "triangles" : 1468
+    }
+  }
+}
