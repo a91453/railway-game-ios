@@ -13,9 +13,11 @@ name: Android probe
 # Decision 1421: the Android app's own JVM unit tests (Android/app/src/test),
 # in a job of their own that waits for no Swift build: they load no GameCore.
 #
-# Decision 2050 / 2063: the Map3D*Spec / *Engine pairs below have a Kotlin
-# port whose JVM tests read the Swift source, so an iOS-only change must run
-# them too.
+# Decision 2265 (from 2050 / 2063): the Kotlin ports' JVM tests read the Swift
+# source of GamePresentation and Map3DTrackLayout, so an iOS-only change must
+# run them too. Such a change alone runs only the unit-tests job: `changes`
+# tells it from one the emulator probe or the APK needs. No JVM test reads the
+# two folders left out (next build's news, the announcer's audio clips).
 on:
   pull_request:
     paths:
@@ -24,30 +26,11 @@ on:
       - 'Sources/GameCoreC/**'
       - 'Sources/GameCoreJNI/**'
       - 'Android/**'
-      - 'Sources/GamePresentation/Map3DPortableMath.swift'
-      - 'Sources/GamePresentation/Map3DEMU3000.swift'
-      - 'Sources/GamePresentation/AndroidMath.swift'
-      - 'Sources/GamePresentation/AndroidScene3DPack.swift'
-      - 'Sources/GamePresentation/Map3DAudioSpatialMixSpec.swift'
-      - 'Sources/GamePresentation/Map3DAudioSpatialMixEngine.swift'
-      - 'Sources/GamePresentation/Map3DWeatherAtmosphereSpec.swift'
-      - 'Sources/GamePresentation/Map3DWeatherAtmosphereEngine.swift'
-      - 'Sources/GamePresentation/Map3DNightTunnelFacadeSpec.swift'
-      - 'Sources/GamePresentation/Map3DNightTunnelFacadeEngine.swift'
-      - 'Sources/GamePresentation/Map3DTerrainPatchTileGovernorSpec.swift'
-      - 'Sources/GamePresentation/Map3DTerrainPatchTileGovernorEngine.swift'
-      - 'Sources/GamePresentation/Map3DCameraFollowClippingSpec.swift'
-      - 'Sources/GamePresentation/Map3DCameraFollowClippingEngine.swift'
-      - 'Sources/GamePresentation/Map3DStationCrowdFlowSpec.swift'
-      - 'Sources/GamePresentation/Map3DStationCrowdFlowEngine.swift'
-      - 'Sources/GamePresentation/Map3DCoastUnderpassElevationSpec.swift'
-      - 'Sources/GamePresentation/Map3DCoastUnderpassElevationEngine.swift'
-      - 'Sources/GamePresentation/Map3DCorridorLandscapeSpec.swift'
-      - 'Sources/GamePresentation/Map3DCorridorLandscapeEngine.swift'
-      - 'Sources/GamePresentation/Map3DFarmlandShadingSpec.swift'
-      - 'Sources/GamePresentation/Map3DFarmlandShadingEngine.swift'
-      - 'Sources/GamePresentation/Map3DShadowProxySubgridSpec.swift'
-      - 'Sources/GamePresentation/Map3DShadowProxySubgridEngine.swift'
+      - 'Sources/GamePresentation/**'
+      - '!Sources/GamePresentation/WhatsNewNext/**'
+      - '!Sources/GamePresentation/Resources/**'
+      - 'Sources/Map3DTrackLayout/**'
+      - 'Sources/Map3DMeshData/Map3DMinquanWestMesh.swift'
       - 'GoldenScenarios/**'
       - 'SaveFixtures/**'
       - 'ReplayFixtures/**'
@@ -73,11 +56,12 @@ env:
   TRIPLE: x86_64-unknown-linux-android33
 jobs:
   changes:
-    name: Changes (does the Swift Android emulator probe need to run?)
+    name: Changes (do the emulator probe and the APK need to run?)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       swift_probe: ${{ steps.detect.outputs.swift_probe }}
+      app_build: ${{ steps.detect.outputs.app_build }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,22 +72,27 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
+          # Decision 2265. The emulator probe also runs for the package's tests;
+          # the C interface and the APK also for the app and its map tiles.
+          # Anything else that starts this workflow runs the JVM tests alone.
+          core='^(Package\.swift$|Sources/GameCore/|Sources/GameCoreC/|Sources/GameCoreJNI/|Sources/GamePresentation/(Map3DPortableMath|Map3DEMU3000|AndroidMath|AndroidScene3DPack)\.swift$|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json$|tools/android-probe/|\.github/workflows/android-probe\.yml$)'
+          tests='^Tests/'
+          app='^(Android/|RailwayGameApp/Resources/BaseMap/|tools/basemap/(sea_box|slim_tiles)\.py$)'
           swift_probe=true
+          app_build=true
           if [[ "$EVENT" == pull_request ]]; then
             if files="$(git diff --name-only HEAD^1 HEAD)"; then
               echo "Changed files:"
               echo "$files"
-              if grep -Eq '^(Package\.swift|Sources/GameCore/|Sources/GameCoreC/|Sources/GamePresentation/|Tests/|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json|tools/android-probe/|\.github/workflows/android-probe\.yml)' <<<"$files"; then
-                swift_probe=true
-              else
-                swift_probe=false
-              fi
+              grep -Eq -e "$core" -e "$tests" <<<"$files" || swift_probe=false
+              grep -Eq -e "$core" -e "$app" <<<"$files" || app_build=false
             else
-              echo "::warning::Could not list changed files; running the Swift Android emulator probe."
+              echo "::warning::Could not list changed files; running the emulator probe and the APK build."
             fi
           fi
           echo "swift_probe=$swift_probe" >> "$GITHUB_OUTPUT"
-          echo "Swift Android emulator probe: $swift_probe"
+          echo "app_build=$app_build" >> "$GITHUB_OUTPUT"
+          echo "Swift Android emulator probe: $swift_probe; C interface and APK: $app_build"
 
   build:
     name: Build for Android (x86_64, API 33)
@@ -219,6 +208,9 @@ jobs:
 
   jnilibs:
     name: GameCore's C interface (arm64, x86_64)
+    needs: changes
+    # The apk job needs this one, so it is skipped with it.
+    if: needs.changes.outputs.app_build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
