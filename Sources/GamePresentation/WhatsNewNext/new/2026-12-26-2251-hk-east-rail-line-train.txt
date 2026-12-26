@@ -1,0 +1,2 @@
+en: The Hong Kong East Rail line train has a new 3D model, and its doors now slide open at platforms, first class's yellow ones too.
+zh: 香港東鐵綫列車換上新的 3D 模型，車頭照實車往後斜，車門到站會滑開，頭等車的黃色車門也會。
