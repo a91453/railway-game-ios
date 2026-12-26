@@ -1,29 +1,43 @@
 import Map3DMeshData
 
-/// Decision 925: the Hong Kong Observation Wheel on the Central waterfront,
-/// beside the Star Ferry's Central piers: a white wheel 60 m high with 42
-/// red cabins, on two A-shaped pairs of legs over a low boarding deck.
-/// Modelled by the local studio from photographs
-/// (the private assets repository's
-/// `game-art-previews/docs/art/hk-observation-wheel-2026-11/revision-1`,
-/// #292; lessons in `docs/studio/lessons/hk-observation-wheel.md`), its
-/// wheel along the shore (north-north-west to south-south-east), and
-/// written here by `tools/landmarks/glb_to_swift.py` (``encoded``).
+/// Decisions 925 and 2274: the Hong Kong Observation Wheel on the Central
+/// waterfront, beside the Star Ferry's Central piers, and the whole of its
+/// site: the white wheel, 63 m to its top, its two rims with 21 pairs of
+/// spokes and 42 red and white cabins hung between them, the two big hub
+/// discs, its six legs in three A-frames (the third leaning out to the sea),
+/// the boarding deck with its two stairs, awnings and control booth, the row
+/// of pointed white tents and the two pavilions. From the author's studio's
+/// model: the wheel, its bearing (160.98°), its legs and its pavilions as the
+/// Lands Department's 3D Visualisation Map measures them, the outlines of
+/// the site © OpenStreetMap contributors (ODbL 1.0), the rest from
+/// photographs. No sign, name or logo is on it.
+///
+/// Converted with `glb_to_swift.py --turn 0 --raise 2.50`: the studio's
+/// origin is the middle of its box, where it is registered; the wheel's
+/// axle is 8.42 m west of that. Its two pavilions, stairs and leaning legs
+/// are all on the side of the sea.
 enum Map3DHKObservationWheel {
     static let registration = Map3DLandmarkRegistration(
         id: "hk-observation-wheel", map: "hongkong",
-        // The game's tourist spot hk16, the wheel's axle.
-        latitude: 22.28545, longitude: 114.16172,
-        // white (rim, spokes, legs, cabin bands), hub, cabinRed, glass
-        // (the cabins' windows), base (the deck), dark (the hangers),
-        // rim_lit (the warm band inside the rim).
-        palette: [Map3DPalette.tileWhite, Map3DPalette.mastSteel, Map3DPalette.mtrRed, Map3DPalette.glazing,
-                  Map3DPalette.granite, Map3DPalette.dark, Map3DPalette.tunnelLamp],
-        floodlit: [0], glowing: [6],
+        latitude: 22.2852905, longitude: 114.1617702,
+        // Its paving on the ground at its middle, its bases 2.5 m deep.
+        sink: 2.50,
+        // white (rims, spokes, legs, discs, awnings and tents), hub, rail,
+        // hanger, rimEdge, cabin, cabinFloor (and the pavilions' eaves),
+        // pane, base, deck, slat, foundation.
+        palette: [Map3DPalette.tileWhite, Map3DPalette.tankSteel, Map3DPalette.steel, Map3DPalette.signBracket,
+                  Map3DPalette.slateRoofTile, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick, Map3DPalette.paneSky,
+                  Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.timber, Map3DPalette.arcade],
+        // At night the white frame is floodlit, the rims' edges shine and
+        // the cabins and booths have their windows lit.
+        glass: [7], floodlit: [0], glowing: [4],
         encoded: encoded,
-        // The A-legs' feet 25.6 m apart east to west, the wheel 55.1 m
-        // along the shore, its top 60 m up.
-        size: (25.58, 55.14, 60.0))
+        // The ground its legs, deck, tents and pavilions stand on, askew of
+        // the map; the wheel turns out past both ends of it, 12 m up and
+        // more.
+        body: [(-18.53, 17.35), (-5.62, -20.08), (19.15, -11.55), (6.24, 25.89)],
+        size: (39.29, 58.12, 65.65),
+        clearsProps: true)
 }
 
 extension Map3DHKObservationWheel {
