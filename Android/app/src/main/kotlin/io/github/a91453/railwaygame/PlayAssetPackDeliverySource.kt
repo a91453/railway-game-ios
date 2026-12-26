@@ -281,8 +281,24 @@ internal fun mapPlayAssetPackErrorCode(errorCode: Int): PlayAssetPackError = whe
     -7 -> PlayAssetPackError.ACCESS_DENIED // ACCESS_DENIED
     -13 -> PlayAssetPackError.APP_NOT_OWNED // APP_NOT_OWNED
     -3 -> PlayAssetPackError.INVALID_REQUEST // INVALID_REQUEST
-    else -> PlayAssetPackError.INTERNAL_ERROR // INTERNAL_ERROR (-100), CONFIRMATION_NOT_REQUIRED (-14), or unknown
+    else -> PlayAssetPackError.INTERNAL_ERROR // INTERNAL_ERROR (-100) or unknown; -14 is no error (failedPlayStatus)
 }
+
+/** `AssetPackErrorCode.CONFIRMATION_NOT_REQUIRED`: Play was asked for its dialog, and no pack waits for the player. */
+internal const val PLAY_CONFIRMATION_NOT_REQUIRED: Int = -14
+
+/**
+ * How a download that Play gave up with [errorCode] ended. Decision 2278:
+ * [PLAY_CONFIRMATION_NOT_REQUIRED] says that nothing had to be asked, not that anything
+ * went wrong, so no error is shown; but no more comes of that download either, so it is
+ * over as [PlayAssetPackStatus.Canceled] and may be tried again, and never waits for good.
+ */
+internal fun failedPlayStatus(error: PlayAssetPackError, errorCode: Int?, totalBytes: Long? = null): PlayAssetPackStatus =
+    if (errorCode == PLAY_CONFIRMATION_NOT_REQUIRED) {
+        PlayAssetPackStatus.Canceled
+    } else {
+        PlayAssetPackStatus.Failed(error = error, errorCode = errorCode, totalBytes = totalBytes)
+    }
 
 internal fun PlayAssetPackError.toM3daProblem(): RegionalPackInstallProblem = when (this) {
     PlayAssetPackError.NETWORK_UNAVAILABLE -> RegionalPackInstallProblem.NETWORK

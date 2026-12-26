@@ -15,6 +15,7 @@ import com.google.android.play.core.assetpacks.AssetPackManager
 import com.google.android.play.core.assetpacks.AssetPackState
 import com.google.android.play.core.assetpacks.AssetPackStateUpdateListener
 import com.google.android.play.core.assetpacks.AssetPackStates
+import com.google.android.play.core.assetpacks.model.AssetPackErrorCode
 import com.google.android.play.core.assetpacks.model.AssetPackStatus
 import java.io.File
 import java.lang.reflect.Proxy
@@ -79,10 +80,16 @@ class PlayAssetPackConfirmationTest {
         override fun addOnCompleteListener(executor: Executor, listener: OnCompleteListener<T>) = addOnCompleteListener(listener)
     }
 
-    private class State(private val name: String, private val status: Int, private val bytes: Long, private val total: Long) : AssetPackState() {
+    private class State(
+        private val name: String,
+        private val status: Int,
+        private val bytes: Long,
+        private val total: Long,
+        private val error: Int = AssetPackErrorCode.NO_ERROR,
+    ) : AssetPackState() {
         override fun name() = name
         override fun status() = status
-        override fun errorCode() = 0
+        override fun errorCode() = error
         override fun bytesDownloaded() = bytes
         override fun totalBytesToDownload() = total
         override fun transferProgressPercentage() = 0
@@ -127,6 +134,9 @@ class PlayAssetPackConfirmationTest {
 
         fun tell(pack: PlayRegionalAssetPack, status: Int, bytes: Long = 0L, total: Long = 0L) =
             listener.onStateUpdate(State(pack.packName, status, bytes, total))
+
+        fun fail(pack: PlayRegionalAssetPack, error: Int) =
+            listener.onStateUpdate(State(pack.packName, AssetPackStatus.FAILED, 0L, 0L, error))
 
         fun install(pack: PlayRegionalAssetPack, assets: File) {
             installed[pack.packName] = assets
@@ -440,6 +450,38 @@ class PlayAssetPackConfirmationTest {
         val end = hub.await(LaunchStorageRegion.HONG_KONG, MapPackLayer.BASEMAP) { !it.isUnderWay }
         assertEquals(RegionDownloadUiState.Failed(PackDownloadErrorKind.CONFIRMATION_UNAVAILABLE), end)
         assertTrue(end.isRetryable)
+    }
+
+    // MARK: Decision 2278: Play says there was nothing to confirm
+
+    @Test
+    fun confirmationNotRequired_isTheCodePlayDocuments() {
+        assertEquals(AssetPackErrorCode.CONFIRMATION_NOT_REQUIRED, PLAY_CONFIRMATION_NOT_REQUIRED)
+    }
+
+    @Test
+    fun confirmationNotRequired_isNoError_andNeitherLayerIsLeftWaiting() {
+        val region = LaunchStorageRegion.HONG_KONG
+        val ends = mapOf(
+            AssetPackErrorCode.CONFIRMATION_NOT_REQUIRED to RegionDownloadUiState.Cancelled,
+            // Any other code is an error as before, and says so.
+            AssetPackErrorCode.NETWORK_ERROR to RegionDownloadUiState.Failed(PackDownloadErrorKind.CONNECTION_LOST),
+        )
+        for (status in reasons.keys) {
+            for ((code, expected) in ends) {
+                play.onFetch = status
+                val hub = hub()
+                for (layer in MapPackLayer.entries) assertTrue(hub.start(region, layer))
+                // Once both wait, Play has answered both fetches: nothing older comes after what it says next.
+                for (layer in MapPackLayer.entries) hub.await(region, layer) { it is RegionDownloadUiState.AwaitingConfirmation }
+                play.fail(hongKong, code)
+                for (layer in MapPackLayer.entries) {
+                    val end = hub.await(region, layer) { !it.isUnderWay }
+                    assertEquals(expected, end)
+                    assertTrue(end.isRetryable)
+                }
+            }
+        }
     }
 
     // MARK: Removing a map

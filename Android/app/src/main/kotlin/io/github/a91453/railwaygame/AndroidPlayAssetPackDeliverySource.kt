@@ -249,7 +249,7 @@ internal class AndroidPlayAssetPackDeliverySource(
             AssetPackStatus.WAITING_FOR_WIFI -> PlayAssetPackStatus.WaitingForWifi
             AssetPackStatus.REQUIRES_USER_CONFIRMATION -> PlayAssetPackStatus.RequiresUserConfirmation
             AssetPackStatus.CANCELED -> PlayAssetPackStatus.Canceled
-            AssetPackStatus.FAILED -> PlayAssetPackStatus.Failed(
+            AssetPackStatus.FAILED -> failedPlayStatus(
                 error = mapPlayAssetPackErrorCode(state.errorCode()),
                 errorCode = state.errorCode(),
                 totalBytes = state.totalBytesToDownload().takeIf { it > 0L },
@@ -273,6 +273,6 @@ internal class AndroidPlayAssetPackDeliverySource(
         } else {
             PlayAssetPackError.PLAY_STORE_UNAVAILABLE
         }
-        states.getValue(pack).value = PlayAssetPackStatus.Failed(error = error, errorCode = code)
+        states.getValue(pack).value = failedPlayStatus(error = error, errorCode = code)
     }
 }
