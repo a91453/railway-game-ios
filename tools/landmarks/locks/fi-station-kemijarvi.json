@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fi-station-kemijarvi: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fi-station-kemijarvi" : {
+      "hash" : "15a5e685f1d42dc0",
+      "triangles" : 3420
+    },
+    "fi-station-kemijarvi-far" : {
+      "hash" : "3d1b7c9531635b3e",
+      "triangles" : 1472
+    }
+  }
+}
