@@ -769,7 +769,7 @@ jobs:
       needs.changes.outputs.swift == 'true' && needs.changes.outputs.tier != 'notes' &&
       (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     continue-on-error: true
     container: ghcr.io/a91453/railway-game-swift:6.4-noble
     steps:
