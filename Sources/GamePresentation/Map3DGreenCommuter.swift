@@ -38,7 +38,6 @@ extension StationKitBuilder {
         let skirt = Map3DColor.shaded(green, 0.79)
         let glass = Map3DGreenCommuter.glass
         let ink = Self.ink
-        let steel = Self.steel
         let cabSign: Float = unit == .leading ? 1 : -1
         let centre = Map3DPoint(0, 2, 0)
 
@@ -79,26 +78,13 @@ extension StationKitBuilder {
         face(rings[0],inside:centre,color:green)
         face(rings[rings.count - 1],inside:centre,color:green)
 
-        // Full two-axle bogies: four wheels per visible side, rather than the
-        // isolated little wheels of the earlier low-floor tram.
-        box(0,0.68,0,18.95,2.25,0.17,ink)
-        for bogie: Float in [-6.80,6.80] {
-            box(bogie,0.46,0,3.55,2.20,0.23,Map3DColor.shaded(ink,0.86))
-            for axle: Float in [-1.02,1.02] {
-                for side: Float in [-1,1] {
-                    civicTube(Map3DPoint(bogie+axle,0.38,side*1.12),
-                              Map3DPoint(bogie+axle,0.38,side*1.29),
-                              radius:0.38,color:Map3DStreetModel.tyre,sides:14)
-                    civicTube(Map3DPoint(bogie+axle,0.38,side*1.29),
-                              Map3DPoint(bogie+axle,0.38,side*1.302),
-                              radius:0.17,color:steel,sides:12)
-                }
-            }
-            for side: Float in [-1,1] {
-                box(bogie,0.52,side*1.30,2.85,0.045,0.19,ink)
-            }
-        }
-        for x: Float in [-3.0,0,3.0] { box(x,0.55,0,1.80,2.15,0.32,Map3DColor.shaded(steel,0.75)) }
+        // Two two-axle bogies a car. Decision 2246: the shared ones and the
+        // underfloor equipment (``Map3DTrainRunningGear``), the wheels on the
+        // 1,067 mm gauge's rails rather than out at the body's sides.
+        box(0,0.68,0,18.95,2.25,0.17,Map3DTrainRunningGear.deep)
+        let gear = Map3DTrainRunningGear(gauge: Map3DTrainRunningGear.narrowGauge, axles: [-1.02, 1.02], radius: 0.38, seat: 0.68)
+        for bogie: Float in [-6.80,6.80] { trainBogie(at: bogie, gear) }
+        trainUnderfloor(from: -5.36, to: 5.36, halfWidth: 1.17, bottom: 0.27, seat: 0.68)
 
         // Side elevations: three double passenger doors per car. The narrow
         // cab access door is separate and only at the outer driving end.
